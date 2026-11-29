@@ -365,6 +365,8 @@ export class GPUVectorModel extends Resource {
   _attributeInfos: Record<string, AttributeInfo> = {};
   protected props: Required<GPUVectorModelProps>;
   private batchUniformBuffer?: BatchUniformBuffer;
+  /** Module uniform versions last packed into this model's uniform store. */
+  private _uploadedUniformVersions: Record<string, number> = {};
   /** Borrowed graph outputs and the last resolved physical resources. */
   private graphBindings?: ModelGraphBindings;
   private geometryVectorBindings!: GPUVectorBindings;
@@ -1463,6 +1465,7 @@ export class GPUVectorModel extends Resource {
     }
     this.shaderInputs = shaderInputs;
     this._uniformStore = uniformStore;
+    this._uploadedUniformVersions = {};
     Object.assign(this.bindings, uniformBindings);
     if (previousStore) this.destroyResourceIfOwned(previousStore);
     this.setNeedsRedraw('shaderInputs');
@@ -1477,7 +1480,13 @@ export class GPUVectorModel extends Resource {
    * subsequent draw commands.
    */
   updateShaderInputs(commandEncoder?: CommandEncoder): void {
-    this._uniformStore.setUniforms(this.shaderInputs.getUniformValues(), commandEncoder);
+    // Re-pack only the modules whose values changed since the last upload: draw() calls this for
+    // every draw on WebGPU, and flattening every block of a PBR model each time cost about
+    // 0.08 ms per draw when nothing had changed.
+    this._uniformStore.setUniforms(
+      this.shaderInputs.getChangedUniformValues(this._uploadedUniformVersions),
+      commandEncoder
+    );
     this.applyBindings(this._getShaderInputBindings());
     // TODO - this is already tracked through buffer/texture update times?
     this.setNeedsRedraw('shaderInputs');

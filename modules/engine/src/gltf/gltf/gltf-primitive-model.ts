@@ -69,7 +69,7 @@ export class GLTFPrimitiveModel extends Model {
     const drawMatrix =
       this.skeletonWinding || this.userData['gltfAnimatedCrowd']
         ? undefined
-        : this.shaderInputs.getUniformValues()['pbrProjection']?.['modelMatrix'];
+        : this.shaderInputs.moduleUniforms['pbrProjection']?.['modelMatrix'];
     if (
       drawMatrix &&
       typeof drawMatrix === 'object' &&
