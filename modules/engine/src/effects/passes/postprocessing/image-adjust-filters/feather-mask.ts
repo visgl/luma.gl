@@ -5,8 +5,8 @@
 import type {
   ConfigurableEffectDefinition,
   EffectDefinition
-} from '../../../../passes/effect-renderer';
-import type {FullscreenEffectModule} from '../../../../passes/fullscreen-effect-module';
+} from '../../../../api/passes/effect-renderer';
+import type {FullscreenEffectModule} from '../../../../api/passes/fullscreen-effect-module';
 import {DETAIL_RESOURCES, makeDetailBlurPasses} from '../detail/detail-blur';
 
 /** Feather radius in output pixels. Zero preserves the original coverage. */
