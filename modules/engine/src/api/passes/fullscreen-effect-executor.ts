@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import type {RenderPassParameters} from '@luma.gl/core/api';
 import type {
   Binding,
   BindingDeclaration,
@@ -205,7 +206,8 @@ export class FullscreenEffectExecutor {
   drawOutput(
     commandEncoder: CommandEncoder,
     outputTexture: Texture,
-    target: Framebuffer | null
+    target: Framebuffer | null,
+    parameters?: RenderPassParameters
   ): void {
     const framebuffer =
       target ??
@@ -213,13 +215,13 @@ export class FullscreenEffectExecutor {
     if (!framebuffer) return;
     // Prepare fullscreen presentation bindings before opening the render pass so WebGPU
     // uploads stay on the parent command encoder rather than the active render pass encoder.
-    this.textureModel.setProps({backgroundTexture: outputTexture}, [
-      framebuffer.width,
-      framebuffer.height
-    ]);
+    const width = parameters?.viewport?.[2] ?? framebuffer.width;
+    const height = parameters?.viewport?.[3] ?? framebuffer.height;
+    this.textureModel.setProps({backgroundTexture: outputTexture}, [width, height]);
     this.textureModel.predraw(commandEncoder);
     const renderPass = commandEncoder.beginRenderPass({
       id: 'fullscreen-effect-executor-to-screen',
+      ...(parameters && {parameters, clearColor: false, clearStencil: false}),
       framebuffer,
       clearDepth: false
     });
