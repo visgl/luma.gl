@@ -30,7 +30,7 @@ export type GPUTableGeometryProps = {
 export class GPUTableGeometry extends GPUGeometry {
   /** Backing table whose GPU buffers are exposed as geometry vertex buffers. */
   readonly table: GPUTable;
-  private readonly ownsTableStorage: boolean;
+  private ownsTableStorage: boolean;
 
   constructor(props: GPUTableGeometryProps) {
     const {table, topology, indices = null, ownsTable = false} = props;
@@ -56,9 +56,13 @@ export class GPUTableGeometry extends GPUGeometry {
     this.ownsTableStorage = ownsTable;
   }
 
-  /** Releases the table only when the caller transferred its storage lifetime. */
+  /** Destroys owned indices and optionally the borrowed table storage. */
   protected override onDestroy(): void {
-    if (this.ownsTableStorage) this.table.destroy();
+    this.indices?.destroy();
+    if (this.ownsTableStorage) {
+      this.table.destroy();
+      this.ownsTableStorage = false;
+    }
   }
 }
 
