@@ -5,11 +5,19 @@
 import {assert} from '../../utils/assert';
 import {DISPOSE_SYMBOL} from '../../utils/disposal-symbols';
 
-/** Initial lifetime policy for a resource. */
-export type ResourceProps = {
-  /** Omit to allow adoption, use null for caller-managed lifetime, or provide an owner. */
-  owner?: Resource | null;
-};
+/** A supplied resource is borrowed unless its recipient explicitly claims it. */
+export type ResourceInput<T extends Resource> =
+  | T
+  | {readonly borrow: T; readonly own?: never}
+  | {readonly own: T; readonly borrow?: never};
+
+/** A device-independent lifetime with exclusive ownership and deterministic cleanup. */
+export abstract class Resource {
+  private _owner: Resource | null = null;
+  private readonly _ownedResources = new Set<Resource>();
+  private _state: 'live' | 'destroying' | 'destroyed' = 'live';
+  private _destroyingOwnedResources = false;
+  private _destroyRequested = false;
 
 /**
  * A device-independent lifetime with exclusive ownership and deterministic cleanup.
@@ -46,8 +54,21 @@ export abstract class Resource {
     return this._state === 'destroyed';
   }
 
-  /** Transfer exclusive ownership, use null for caller management, or undefined to allow adoption. */
-  transferOwnershipTo(owner: Resource | null | undefined): this {
+  /** Move a live child into this resource's lifetime. */
+  takeOwnershipOf<T extends Resource>(child: T): T {
+    child.transferOwnershipTo(this);
+    return child;
+  }
+
+  /** Return a direct child to caller-managed lifetime. */
+  releaseOwnershipOf<T extends Resource>(child: T): T {
+    assert(child.owner === this);
+    child.transferOwnershipTo(null);
+    return child;
+  }
+
+  /** Transfer exclusive ownership, or return lifetime responsibility to the caller with null. */
+  transferOwnershipTo(owner: Resource | null): this {
     // Neither endpoint, nor the previous owner, may be tearing down its ownership tree.
     assert(this._state === 'live');
     assert(!this._owner || this._owner.canChangeOwnership());
@@ -146,5 +167,36 @@ export abstract class Resource {
     } finally {
       this._ownedResources.clear();
     }
+  }
+}
+
+/** Resolve resource inputs before mutating ownership, then publish the completed resource. */
+export function createWithResourceInputs<T extends Resource>(
+  owner: Resource | undefined,
+  prepare: (resolve: <R extends Resource>(input: ResourceInput<R>) => R) => () => T
+): T {
+  const claims = new Set<Resource>();
+  let accepted = false;
+  let result: T | undefined;
+  function resolve<R extends Resource>(input: ResourceInput<R>): R {
+    if (input instanceof Resource) return input;
+    if (input.borrow) return input.borrow;
+    const child = input.own!;
+    assert(!child.owner && !child.destroyed);
+    claims.add(child);
+    return child;
+  }
+  try {
+    assert(!owner?.destroyed);
+    const create = prepare(resolve);
+    accepted = true;
+    result = create();
+    for (const child of claims) result.takeOwnershipOf(child);
+    owner?.takeOwnershipOf(result);
+    return result;
+  } catch (error) {
+    result?.destroy();
+    if (accepted) for (const child of claims) if (!child.owner) child.destroy();
+    throw error;
   }
 }
