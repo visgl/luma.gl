@@ -18,14 +18,13 @@ for device-backed resources.
 
 ## Methods
 
-### `constructor(props?: ResourceProps)`
+### `takeOwnershipOf(child)` and `releaseOwnershipOf(child)`
 
-- `owner?` specifies an owning `Resource`. The owner automatically destroys its owned resources
-  when it is destroyed.
-  - Omitting `owner` creates the resource without an owner and allows adoption.
-  - Set `owner` to `null` to prevent [automatic adoption](/docs/api-guide/gpu/resource-ownership#automatic-adoption).
+Both methods return the child. Taking ownership moves a live child from its previous owner.
+Releasing requires the receiver to own the child and returns cleanup responsibility to the caller.
+See the [Resource ownership guide](/docs/api-guide/gpu/resource-ownership) for examples.
 
-### `transferOwnershipTo(owner: Resource | null | undefined): this`
+### `transferOwnershipTo(owner: Resource | null): this`
 
 Transfers exclusive ownership without destroying the resource. Removes it from the old owner
 and registers it with the new owner. Use `null` to return lifetime responsibility to the caller
