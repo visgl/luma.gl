@@ -22,10 +22,10 @@ import type {
   BufferProps,
   SamplerProps,
   ShaderProps,
-  CreateTextureProps,
+  TextureProps,
   Texture,
   ExternalTextureProps,
-  CreateFramebufferProps,
+  FramebufferProps,
   RenderPipelineProps,
   ComputePipelineProps,
   VertexArrayProps,
@@ -238,8 +238,8 @@ export class WebGPUDevice extends Device {
     return new WebGPUBuffer(this, newProps);
   }
 
-  createTexture(props: CreateTextureProps): WebGPUTexture {
-    return new WebGPUTexture(this, props);
+  createTexture(props: TextureProps): WebGPUTexture {
+    return createOwnedTexture(props, resolved => new WebGPUTexture(this, resolved));
   }
 
   createExternalTexture(props: ExternalTextureProps): WebGPUExternalTexture {
@@ -271,8 +271,8 @@ export class WebGPUDevice extends Device {
     return await WebGPURenderPipeline.createAsync(this, props);
   }
 
-  createFramebuffer(props: CreateFramebufferProps): WebGPUFramebuffer {
-    return new WebGPUFramebuffer(this, props);
+  createFramebuffer(props: FramebufferProps): WebGPUFramebuffer {
+    return createOwnedFramebuffer(props, resolved => new WebGPUFramebuffer(this, resolved));
   }
 
   createComputePipeline(props: ComputePipelineProps): WebGPUComputePipeline {
