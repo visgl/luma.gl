@@ -42,16 +42,15 @@ export class GPUTableGeometry extends GPUGeometry {
     }
 
     const attributes = getStaticGeometryAttributes(table);
-    super(
-      {
-        topology,
-        indices,
-        vertexCount: props.vertexCount ?? table.numRows,
-        attributes,
-        bufferLayout: table.bufferLayout
-      },
-      indices ? [indices] : []
-    );
+    super({
+      topology,
+      indices: indices && {borrow: indices},
+      vertexCount: props.vertexCount ?? table.numRows,
+      attributes: Object.fromEntries(
+        Object.entries(attributes).map(([name, buffer]) => [name, {borrow: buffer}])
+      ),
+      bufferLayout: table.bufferLayout
+    });
     this.table = table;
     this.ownsTableStorage = ownsTable;
   }
