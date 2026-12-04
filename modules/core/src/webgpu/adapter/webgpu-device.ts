@@ -239,7 +239,7 @@ export class WebGPUDevice extends Device {
   }
 
   createTexture(props: CreateTextureProps): WebGPUTexture {
-    return createOwnedTexture(props, resolved => new WebGPUTexture(this, resolved));
+    return new WebGPUTexture(this, props);
   }
 
   createExternalTexture(props: ExternalTextureProps): WebGPUExternalTexture {
@@ -272,7 +272,7 @@ export class WebGPUDevice extends Device {
   }
 
   createFramebuffer(props: CreateFramebufferProps): WebGPUFramebuffer {
-    return createOwnedFramebuffer(props, resolved => new WebGPUFramebuffer(this, resolved));
+    return new WebGPUFramebuffer(this, props);
   }
 
   createComputePipeline(props: ComputePipelineProps): WebGPUComputePipeline {

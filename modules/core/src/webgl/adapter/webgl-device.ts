@@ -366,7 +366,7 @@ export class WebGLDevice extends Device {
   }
 
   createFramebuffer(props: CreateFramebufferProps): WEBGLFramebuffer {
-    return createOwnedFramebuffer(props, resolved => new WEBGLFramebuffer(this, resolved));
+    return new WEBGLFramebuffer(this, props);
   }
 
   createVertexArray(props: VertexArrayProps): VertexArray {

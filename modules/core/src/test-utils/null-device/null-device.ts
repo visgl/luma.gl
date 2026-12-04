@@ -109,7 +109,7 @@ export class NullDevice extends Device {
   }
 
   createTexture(props: CreateTextureProps): NullTexture {
-    return createOwnedTexture(props, resolved => new NullTexture(this, resolved));
+    return new NullTexture(this, props);
   }
 
   createExternalTexture(_props: ExternalTextureProps): never {
@@ -125,7 +125,7 @@ export class NullDevice extends Device {
   }
 
   createFramebuffer(props: CreateFramebufferProps): NullFramebuffer {
-    return createOwnedFramebuffer(props, resolved => new NullFramebuffer(this, resolved));
+    return new NullFramebuffer(this, props);
   }
 
   createVertexArray(props: VertexArrayProps): VertexArray {

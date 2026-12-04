@@ -230,21 +230,5 @@ export abstract class Framebuffer extends DeviceResource<FramebufferProps> {
   };
 }
 
-export type CreateFramebufferProps = Omit<
-  FramebufferProps,
-  'colorAttachments' | 'depthStencilAttachment'
-> & {
-  owner?: Resource;
-  colorAttachments?: (ResourceInput<Texture> | TextureView | TextureFormatColor)[];
-  depthStencilAttachment?: ResourceInput<Texture> | TextureView | TextureFormatDepthStencil | null;
-};
-
-function cloneAttachment(
-  texture: Texture,
-  size: {width: number; height: number},
-  copies: Texture[]
-) {
-  const clone = texture.clone(size);
-  copies.push(clone);
-  return {own: clone};
-}
+/** Input accepted by Device.createFramebuffer(). */
+export type CreateFramebufferProps = FramebufferProps;

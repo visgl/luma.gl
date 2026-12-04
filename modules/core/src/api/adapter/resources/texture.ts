@@ -806,7 +806,5 @@ export abstract class Texture extends DeviceResource<TextureProps> {
   };
 }
 
-export type CreateTextureProps = Omit<TextureProps, 'sampler'> & {
-  owner?: Resource;
-  sampler?: ResourceInput<Sampler> | SamplerProps;
-};
+/** Input accepted by Device.createTexture(). */
+export type CreateTextureProps = TextureProps;
