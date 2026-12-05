@@ -36,7 +36,7 @@ Update the luma.gl packages together and regenerate your lockfile. Most v9 appli
 | `@luma.gl/text` | `@luma.gl/engine/text` |
 | `@luma.gl/arrow` | `@luma.gl/graph/arrow` for GPU data and `@luma.gl/engine/arrow` for rendering adapters |
 | `@luma.gl/test-utils` | `@luma.gl/core/test-utils` |
-| `@luma.gl/gpgpu` | [Graph](./api-reference/graph/README.md) for GPU operations and Engine for model integration |
+| `@luma.gl/gpgpu` | [Graph](./packages/graph/README.md) for GPU operations and Engine for model integration |
 
 Import the ANARI and Slang APIs from `@luma.gl/anari/api` and `@luma.gl/slang/api`.
 

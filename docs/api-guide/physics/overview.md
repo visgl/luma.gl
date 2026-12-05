@@ -80,8 +80,8 @@ pinned capability report and collision matrix for the workload you need.
 
 ## API contracts and maturity
 
-The [module reference](/docs/api-reference/graph/gpu-physics) includes feature cards,
-ownership rules and implementation boundaries. The [collision coverage matrix](/docs/api-reference/graph/gpu-physics-collision-coverage)
+The [module reference](/docs/packages/graph/gpu-physics) includes feature cards,
+ownership rules and implementation boundaries. The [collision coverage matrix](/docs/packages/graph/gpu-physics/gpu-physics-collision-coverage)
 distinguishes implemented shape pairs from qualification evidence.
 
 Physics remains experimental. Complete execution, a plausible image and competitive

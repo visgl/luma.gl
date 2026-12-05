@@ -6,13 +6,13 @@ For a rendering application, install `@luma.gl/core` and `@luma.gl/engine`. Core
 
 | I want to… | Start here |
 | --- | --- |
-| Create buffers and textures or encode a custom pass | [Core](/docs/api-reference/core#feature-card) |
-| Draw geometry, load glTF, or apply fullscreen effects | [Engine](/docs/api-reference/engine#feature-card) |
-| Reuse shader functions or customize how a model shades its fragments | [Shaders](/docs/api-reference/shaders#feature-card) |
-| Compose GPU computations and pass results between operations | [Graph](/docs/api-reference/graph#feature-card) |
-| Explore retained scenes, compile Slang shaders, or integrate Three.js | [ANARI](/docs/api-reference/anari#feature-card), [Slang](/docs/api-reference/slang#feature-card), or [Three.js](/docs/api-reference/three#feature-card) |
+| Create buffers and textures or encode a custom pass | [Core](/docs/packages/core#feature-card) |
+| Draw geometry, load glTF, or apply fullscreen effects | [Engine](/docs/packages/engine#feature-card) |
+| Reuse shader functions or customize how a model shades its fragments | [Shaders](/docs/packages/shaders#feature-card) |
+| Compose GPU computations and pass results between operations | [Graph](/docs/packages/graph#feature-card) |
+| Explore retained scenes, compile Slang shaders, or integrate Three.js | [ANARI](/docs/packages/anari#feature-card), [Slang](/docs/packages/slang#feature-card), or [Three.js](/docs/packages/three#feature-card) |
 
-For example, to animate a colored mesh, upload its vertices to a Core buffer and pass that buffer to an Engine model. Add a shader module if several models share the same coloring function. Add Graph if a computation produces new vertex positions each frame. See [how the layers fit together](/docs/api-guide/luma-layers) for a worked example and the [package reference](/docs/api-reference) for individual imports.
+For example, to animate a colored mesh, upload its vertices to a Core buffer and pass that buffer to an Engine model. Add a shader module if several models share the same coloring function. Add Graph if a computation produces new vertex positions each frame. See [how the layers fit together](/docs/api-guide/luma-layers) for a worked example and the [package reference](/docs/packages/reference) for individual imports.
 
 ## Choose a backend
 

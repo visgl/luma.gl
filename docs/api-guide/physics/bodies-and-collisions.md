@@ -26,7 +26,7 @@ triangle meshes handle more complex geometry at greater cost.
 
 A convex hull closes openings. Triangle-mesh contacts preserve original openings but use
 surface semantics; they do not generally recover a body initially deep inside a closed
-solid. Check the [collision coverage matrix](/docs/api-reference/graph/gpu-physics-collision-coverage)
+solid. Check the [collision coverage matrix](/docs/packages/graph/gpu-physics/gpu-physics-collision-coverage)
 for supported pairs and qualification limits.
 
 ## Materials and filters
@@ -51,7 +51,7 @@ Rigid-body worlds opt into contact events with `eventCapacity`, and queries with
 
 These are asynchronous GPU results. Keep simulation step identity, consumer latency and
 reported event loss explicit. Queries do not advance physics, and query selection is
-independent of simulation collision filters. See the [collision API reference](/docs/api-reference/graph/gpu-rigid-body-world#game-facing-collision-apis)
+independent of simulation collision filters. See the [collision API reference](/docs/packages/graph/gpu-physics/gpu-rigid-body-world#game-facing-collision-apis)
 for geometry semantics and concurrency limits.
 
 ## Fast motion
@@ -59,5 +59,5 @@ for geometry semantics and concurrency limits.
 Discrete steps can miss thin objects. A smaller timestep reduces risk but is not a general
 continuous-collision guarantee. The worlds offer different bounded CCD paths; moving
 convex CCD, sphere/static CCD, jointed bodies and nonconvex shapes have different envelopes.
-Use the [rigid-body reference](/docs/api-reference/graph/gpu-rigid-body-world#moving-convex-ccd)
+Use the [rigid-body reference](/docs/packages/graph/gpu-physics/gpu-rigid-body-world#moving-convex-ccd)
 and qualify the actual geometry, speed and timestep.

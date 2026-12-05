@@ -205,7 +205,7 @@ uniforms, and bindings in a `ShaderModule`; a plugin can attach one primary
 module and place supporting modules in its dependencies. The application still
 owns the base shader, buffer layout, buffers, and resource lifecycle.
 
-See the [ShaderPlugin](/docs/api-reference/shaders/shader-plugin) and
-[ShaderAssembler](/docs/api-reference/shaders/shader-assembler) reference pages
+See the [ShaderPlugin](/docs/packages/shaders/api/shader-plugin) and
+[ShaderAssembler](/docs/packages/shaders/api/shader-assembler) reference pages
 for exact fields, and the [Shader Injection tutorial](/docs/tutorials/shader-injection)
 for a runnable example.
