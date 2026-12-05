@@ -497,6 +497,15 @@ fn gpuTable_getRowIndex(rowIndex : u32, rowMultiplier : u32) -> u32 {
 
 function getWebGLConstantValue(constant: GPUConstant): TypedArray {
   const formatInfo = getGPUVectorFormatInfo(constant.format);
+  if (constant.format === 'snorm10-10-10-2') {
+    const word = constant.value[0];
+    return new Float32Array([
+      Math.max(-1, ((word << 22) >> 22) / 511),
+      Math.max(-1, ((word << 12) >> 22) / 511),
+      Math.max(-1, ((word << 2) >> 22) / 511),
+      Math.max(-1, word >> 30)
+    ]);
+  }
   if (constant.format === 'unorm10-10-10-2') {
     const word = (constant.value as Uint32Array)[0];
     return new Float32Array([

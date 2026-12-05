@@ -42,6 +42,7 @@ partial view properties; omitted ranges are resolved by the backend from the tex
 | `format` | `TextureFormat` | Texture format or a compatible format declared in the texture's `viewFormats`. |
 | `dimension` | `'1d' \| '2d' \| '2d-array' \| 'cube' \| 'cube-array' \| '3d'` | How to interpret the selected subresources. |
 | `aspect` | `'all' \| 'depth-only' \| 'stencil-only'` | Accessible aspects; defaults to `'all'`. |
+| `swizzle` | `string` | Sampled RGBA channel mapping, such as `bgra` or `rrr1`. Defaults to `rgba`. Other mappings require WebGPU `texture-component-swizzle`. |
 | `baseMipLevel` | `number` | First mip level; defaults to `0`. |
 | `mipLevelCount` | `number` | Number of accessible mip levels. |
 | `baseArrayLayer` | `number` | First array layer; defaults to `0`. |
