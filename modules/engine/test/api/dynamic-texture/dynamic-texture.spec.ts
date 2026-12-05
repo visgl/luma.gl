@@ -4,7 +4,7 @@
 
 import {expect, it} from 'vitest';
 import {getNullTestDevice, getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {Buffer, Texture, type TextureFormat} from '@luma.gl/core/api';
+import {Buffer, Texture, textureFormatDecoder, type TextureFormat} from '@luma.gl/core/api';
 import {DynamicTexture} from '../../../src/api/index';
 
 const RENDER_MIPMAP_TEST_FORMAT = 'rgba8unorm';
@@ -890,17 +890,27 @@ it('DynamicTexture NullDevice truncates invalid mip dimensions', async () => {
   void 0;
 });
 
-it('DynamicTexture NullDevice caps compressed mip arrays at one block', async () => {
+it('DynamicTexture NullDevice retains compressed mip levels smaller than one block', async () => {
   const device = await getNullTestDevice();
 
   const texture = new DynamicTexture(device, {
     dimension: '2d',
-    data: [makeMipLevel(16, 16, 'astc-10x10-unorm'), makeMipLevel(8, 8, 'astc-10x10-unorm')]
+    data: [20, 10, 5, 2, 1].map(size => {
+      const textureFormat = 'astc-10x10-unorm';
+      const {byteLength} = textureFormatDecoder.computeMemoryLayout({
+        format: textureFormat,
+        width: size,
+        height: size,
+        depth: 1,
+        byteAlignment: 1
+      });
+      return {data: new Uint8Array(byteLength), width: size, height: size, textureFormat};
+    })
   });
   await texture.ready;
 
   expect(texture.texture.format, 'compressed format is preserved').toBe('astc-10x10-unorm');
-  expect(texture.texture.mipLevels, 'mip levels below one block are ignored').toBe(1);
+  expect(texture.texture.mipLevels, 'small mip levels still occupy one encoded block').toBe(5);
 
   texture.destroy();
   void 0;

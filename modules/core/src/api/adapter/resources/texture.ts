@@ -157,7 +157,7 @@ export type TextureWriteOptions = {
   byteOffset?: number;
   /** The stride, in bytes, between successive texel rows in the source data or buffer. */
   bytesPerRow?: number;
-  /** The number of rows that make up one image when writing multiple layers or slices. */
+  /** The number of texel rows (block rows for compressed formats) between layers or slices. */
   rowsPerImage?: number;
   /** Start writing into offset x (default 0) */
   x?: number;
@@ -659,20 +659,17 @@ export abstract class Texture extends DeviceResource<TextureProps> {
     options.byteOffset = byteOffset;
 
     const formatInfo = this.device.getTextureFormatInfo(this.format);
-    const minimumBytesPerRow = formatInfo.bytesPerPixel * options.width;
+    const minimumBytesPerRow = getTextureBytesPerRow(formatInfo, options.width, 1);
+    const minimumRowsPerImage = Math.ceil(options.height / (formatInfo.blockHeight ?? 1));
     options.bytesPerRow =
       bytesPerRow ?? getTextureBytesPerRow(formatInfo, options.width, this.byteAlignment);
-    options.rowsPerImage = rowsPerImage ?? options.height;
+    options.rowsPerImage = rowsPerImage ?? minimumRowsPerImage;
 
     if (options.bytesPerRow < minimumBytesPerRow) {
-      throw new Error(
-        `bytesPerRow (${options.bytesPerRow}) must be at least ${minimumBytesPerRow} for ${this.format}`
-      );
+      throw new Error(`bytesPerRow must be at least ${minimumBytesPerRow}`);
     }
-    if (options.rowsPerImage < options.height) {
-      throw new Error(
-        `rowsPerImage (${options.rowsPerImage}) must be at least ${options.height} for ${this.format}`
-      );
+    if (options.rowsPerImage < minimumRowsPerImage) {
+      throw new Error(`rowsPerImage must be at least ${minimumRowsPerImage}`);
     }
 
     const {bytesPerPixel} = formatInfo;
