@@ -40,7 +40,7 @@ Update the luma.gl packages together and regenerate your lockfile. Most v9 appli
 
 Import the ANARI and Slang APIs from `@luma.gl/anari/api` and `@luma.gl/slang/api`.
 
-Use the [package index](./packages.mdx) to find APIs formerly imported from
+Use the [package index](./packages/README.mdx) to find APIs formerly imported from
 `@luma.gl/experimental`. Scene rendering moved into `@luma.gl/anari`.
 
 If you used the earlier engine text entry points, change `@luma.gl/engine/text-3d` to
