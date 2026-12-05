@@ -4,7 +4,7 @@
 
 import {expect, it} from 'vitest';
 import {getNullTestDevice, getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {Buffer, Texture, type TextureFormat} from '@luma.gl/core/api';
+import {Buffer, Texture, textureFormatDecoder, type TextureFormat} from '@luma.gl/core/api';
 import {DynamicTexture} from '../../../src/api/index';
 
 const RENDER_MIPMAP_TEST_FORMAT = 'rgba8unorm';
@@ -895,7 +895,17 @@ it('DynamicTexture NullDevice retains compressed mip levels smaller than one blo
 
   const texture = new DynamicTexture(device, {
     dimension: '2d',
-    data: [20, 10, 5, 2, 1].map(size => makeMipLevel(size, size, 'astc-10x10-unorm'))
+    data: [20, 10, 5, 2, 1].map(size => {
+      const textureFormat = 'astc-10x10-unorm';
+      const {byteLength} = textureFormatDecoder.computeMemoryLayout({
+        format: textureFormat,
+        width: size,
+        height: size,
+        depth: 1,
+        byteAlignment: 1
+      });
+      return {data: new Uint8Array(byteLength), width: size, height: size, textureFormat};
+    })
   });
   await texture.ready;
 

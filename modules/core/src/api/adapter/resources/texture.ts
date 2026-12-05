@@ -666,14 +666,10 @@ export abstract class Texture extends DeviceResource<TextureProps> {
     options.rowsPerImage = rowsPerImage ?? minimumRowsPerImage;
 
     if (options.bytesPerRow < minimumBytesPerRow) {
-      throw new Error(
-        `bytesPerRow (${options.bytesPerRow}) must be at least ${minimumBytesPerRow} for ${this.format}`
-      );
+      throw new Error(`bytesPerRow must be at least ${minimumBytesPerRow}`);
     }
     if (options.rowsPerImage < minimumRowsPerImage) {
-      throw new Error(
-        `rowsPerImage (${options.rowsPerImage}) must be at least ${minimumRowsPerImage} for ${this.format}`
-      );
+      throw new Error(`rowsPerImage must be at least ${minimumRowsPerImage}`);
     }
 
     const {bytesPerPixel} = formatInfo;
