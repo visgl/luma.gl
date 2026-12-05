@@ -24,7 +24,7 @@ export class WEBGLTextureView extends TextureView {
     this.handle = null;
     this.texture = props.texture;
     // WebGL has no texture view channel swizzle.
-    assert(props.swizzle === undefined || props.swizzle === 'rgba');
+    assert((props.swizzle ?? 'rgba') === 'rgba');
     if (props.aspect === 'stencil-only') {
       // WebGL can select stencil for sampling only on packed textures with the extension enabled.
       assert(
