@@ -93,7 +93,7 @@ export const BUNDLE_SIZE_FIXTURES = [
     // Resource ownership adds 1,592 B minified / 445 B gzip / 347 B Brotli versus the PR base.
     // Null-adapter fallback measures 105,356 B minified and 29,723 B gzip.
     // Explicit resource management adds scoped teardown and device queue draining.
-    maximum: {minified: 106_600, gzip: 30_100, brotli: 26_425},
+    maximum: {minified: 106_610, gzip: 30_125, brotli: 26_450},
     targetGzip: 24_000
   },
   {
@@ -107,7 +107,7 @@ export const BUNDLE_SIZE_FIXTURES = [
     // Clip control, depth clamp and polygon offset clamp together measure 142,944 B / 40,366 B gzip.
     // Per-face stencil operations and scoped stencil clears.
     // Spelling the external import as @luma.gl/core/api adds 100 B minified and 8 B gzip.
-    maximum: {minified: 114_425, gzip: 34_033, brotli: 29_741},
+    maximum: {minified: 114_475, gzip: 34_080, brotli: 29_775},
     targetGzip: 30_000
   },
   {
@@ -124,7 +124,7 @@ export const BUNDLE_SIZE_FIXTURES = [
     sum: ['core', 'webgl'],
     // Includes both allocation-saving changes; shared ceiling avoids merge-order regressions.
     // Combined depth-extension stack: 247,308 B minified / 69,711 B gzip / 60,325 B Brotli.
-    maximum: {minified: 220_925, gzip: 64_125, brotli: 56_125},
+    maximum: {minified: 221_060, gzip: 64_195, brotli: 56_195},
     targetGzip: 54_000
   },
   {

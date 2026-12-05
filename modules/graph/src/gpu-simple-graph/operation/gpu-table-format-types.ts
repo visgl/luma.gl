@@ -38,7 +38,7 @@ type VertexFormatComponentCount<FormatT extends VertexFormat> = FormatT extends 
   ? 2
   : FormatT extends `${string}x3` | `${string}x3-webgl`
     ? 3
-    : FormatT extends `${string}x4` | `${string}x4-bgra` | 'unorm10-10-10-2'
+    : FormatT extends `${string}x4` | `${string}x4-bgra` | 'unorm10-10-10-2' | 'snorm10-10-10-2'
       ? 4
       : 1;
 
