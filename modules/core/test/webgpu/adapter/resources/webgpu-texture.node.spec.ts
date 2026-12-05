@@ -7,6 +7,29 @@ import type {Buffer, TextureWriteOptions} from '@luma.gl/core/api';
 import {describe, expect, test, vi} from 'vitest';
 import type {WebGPUDevice} from '../../../../src/webgpu/adapter/webgpu-device';
 import {WebGPUTexture} from '../../../../src/webgpu/adapter/resources/webgpu-texture';
+import {WebGPUTextureView} from '../../../../src/webgpu/adapter/resources/webgpu-texture-view';
+
+test('passes texture view swizzles to new and reinitialized WebGPU views', () => {
+  const device = makeMockWebGPUDevice();
+  const handle = makeMockGPUTexture();
+  const texture = new WebGPUTexture(device, {handle, width: handle.width, height: handle.height});
+  const view = texture.createView({swizzle: 'rrr1', mipLevelCount: 1, arrayLayerCount: 1});
+  const replacementHandle = makeMockGPUTexture();
+  const replacement = new WebGPUTexture(device, {handle: replacementHandle, width: 8, height: 4});
+
+  try {
+    expect(handle.createView).toHaveBeenLastCalledWith(expect.objectContaining({swizzle: 'rrr1'}));
+    expect(view).toBeInstanceOf(WebGPUTextureView);
+    view._reinitialize(replacement);
+    expect(replacementHandle.createView).toHaveBeenLastCalledWith(
+      expect.objectContaining({swizzle: 'rrr1'})
+    );
+  } finally {
+    view.destroy();
+    replacement.destroy();
+    texture.destroy();
+  }
+});
 
 describe('borrowed WebGPU textures', () => {
   test('never modifies opaque borrowed texture labels or destroys their handles', () => {

@@ -207,7 +207,10 @@ export class WEBGLVertexArray extends VertexArray {
     if (!attributeInfo) {
       throw new Error(`Unknown attribute location ${location}`);
     }
-    const glType = getGLFromVertexType(attributeInfo.bufferDataType);
+    const glType =
+      attributeInfo.vertexFormat === 'snorm10-10-10-2'
+        ? GL.INT_2_10_10_10_REV
+        : getGLFromVertexType(attributeInfo.bufferDataType);
     return {
       size: attributeInfo.bufferComponents,
       type: glType,

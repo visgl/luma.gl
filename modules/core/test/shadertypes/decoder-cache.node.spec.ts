@@ -46,6 +46,7 @@ it.each<VertexFormat>([
   'float32x3',
   'unorm8x4-bgra',
   'unorm10-10-10-2',
+  'snorm10-10-10-2',
   'uint16x3-webgl'
 ])('shares immutable vertex metadata for %s', format => {
   const info = vertexFormatDecoder.getVertexFormatInfo(format);

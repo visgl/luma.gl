@@ -49,6 +49,14 @@ it('shadertypes#vertexFormatDecoder.getVertexFormatInfo validates parsed formats
     signed: false,
     normalized: true
   });
+  expect(vertexFormatDecoder.getVertexFormatInfo('snorm10-10-10-2')).toEqual({
+    type: 'snorm8',
+    components: 4,
+    byteLength: 4,
+    integer: false,
+    signed: true,
+    normalized: true
+  });
   expect(
     vertexFormatDecoder.getVertexFormatInfo('uint8x3-webgl'),
     'decodes webgl-only x3 formats'
