@@ -25,7 +25,9 @@ const device = await luma.createDevice({
 
 <WebGLDocsTabs active="overview" />
 
-### Context options {#webgldeviceprops}
+<span id="webgldeviceprops" aria-hidden="true" />
+
+### Context options
 
 Pass WebGL context attributes such as `antialias` and `preserveDrawingBuffer` through the
 `webgl` field of [CreateDeviceProps](/docs/packages/core/api/luma#createdeviceprops).
