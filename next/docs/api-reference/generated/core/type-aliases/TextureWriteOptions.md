@@ -72,7 +72,7 @@ Which mip-level to write into (default 0)
 
 Defined in: [modules/core/src/api/adapter/resources/texture.ts:161](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L161)
 
-The number of rows that make up one image when writing multiple layers or slices.
+The number of texel rows (block rows for compressed formats) between layers or slices.
 
 ***
 

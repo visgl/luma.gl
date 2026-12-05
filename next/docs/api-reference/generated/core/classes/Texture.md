@@ -278,7 +278,7 @@ The texture can be used as the source of a copy operation
 
 > `static` **defaultProps**: `Required`<[`TextureProps`](https://luma.gl/next/docs/api-reference/generated/core/type-aliases/TextureProps.md)>
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:730](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L730)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:727](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L727)
 
 Default properties for resource
 
