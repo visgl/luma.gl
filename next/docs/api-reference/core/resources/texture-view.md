@@ -34,15 +34,16 @@ const textureView = texture.createView({...});
 
 Views inherit [DeviceResourceProps](https://luma.gl/next/docs/api-reference/core/resources/device-resource.md#deviceresourceprops). `texture.createView()` accepts partial view properties; omitted ranges are resolved by the backend from the texture.
 
-| Property          | Type                                                           | Description                                                                    |
-| ----------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `format`          | `TextureFormat`                                                | Texture format or a compatible format declared in the texture's `viewFormats`. |
-| `dimension`       | `'1d' \| '2d' \| '2d-array' \| 'cube' \| 'cube-array' \| '3d'` | How to interpret the selected subresources.                                    |
-| `aspect`          | `'all' \| 'depth-only' \| 'stencil-only'`                      | Accessible aspects; defaults to `'all'`.                                       |
-| `baseMipLevel`    | `number`                                                       | First mip level; defaults to `0`.                                              |
-| `mipLevelCount`   | `number`                                                       | Number of accessible mip levels.                                               |
-| `baseArrayLayer`  | `number`                                                       | First array layer; defaults to `0`.                                            |
-| `arrayLayerCount` | `number`                                                       | Number of accessible array layers.                                             |
+| Property          | Type                                                           | Description                                                                                                                            |
+| ----------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `format`          | `TextureFormat`                                                | Texture format or a compatible format declared in the texture's `viewFormats`.                                                         |
+| `dimension`       | `'1d' \| '2d' \| '2d-array' \| 'cube' \| 'cube-array' \| '3d'` | How to interpret the selected subresources.                                                                                            |
+| `aspect`          | `'all' \| 'depth-only' \| 'stencil-only'`                      | Accessible aspects; defaults to `'all'`.                                                                                               |
+| `swizzle`         | `string`                                                       | Sampled RGBA channel mapping, such as `bgra` or `rrr1`. Defaults to `rgba`. Other mappings require WebGPU `texture-component-swizzle`. |
+| `baseMipLevel`    | `number`                                                       | First mip level; defaults to `0`.                                                                                                      |
+| `mipLevelCount`   | `number`                                                       | Number of accessible mip levels.                                                                                                       |
+| `baseArrayLayer`  | `number`                                                       | First array layer; defaults to `0`.                                                                                                    |
+| `arrayLayerCount` | `number`                                                       | Number of accessible array layers.                                                                                                     |
 
 The parent texture owns its storage. A view does not copy pixels or transfer texture ownership. Keep the texture alive while the view is used. Backend support for dimensions and alternate view formats varies; check the parent texture's format and feature requirements.
 

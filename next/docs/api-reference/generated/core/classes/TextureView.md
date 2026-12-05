@@ -1,6 +1,6 @@
 # Abstract Class: TextureView
 
-Defined in: [modules/core/src/api/adapter/resources/texture-view.ts:29](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture-view.ts#L29)
+Defined in: [modules/core/src/api/adapter/resources/texture-view.ts:31](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture-view.ts#L31)
 
 Immutable TextureView object
 
@@ -14,7 +14,7 @@ Immutable TextureView object
 
 > **new TextureView**(`device`, `props`): `TextureView`
 
-Defined in: [modules/core/src/api/adapter/resources/texture-view.ts:37](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture-view.ts#L37)
+Defined in: [modules/core/src/api/adapter/resources/texture-view.ts:39](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture-view.ts#L39)
 
 Should not be constructed directly. Use `texture.createView(props)`
 
@@ -98,7 +98,7 @@ The props that this resource was created with
 
 > `abstract` **texture**: [`Texture`](https://luma.gl/next/docs/api-reference/generated/core/classes/Texture.md)
 
-Defined in: [modules/core/src/api/adapter/resources/texture-view.ts:30](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture-view.ts#L30)
+Defined in: [modules/core/src/api/adapter/resources/texture-view.ts:32](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture-view.ts#L32)
 
 ***
 
@@ -120,7 +120,7 @@ User data object, reserved for the application
 
 > `static` **defaultProps**: `Required`<[`TextureViewProps`](https://luma.gl/next/docs/api-reference/generated/core/type-aliases/TextureViewProps.md)>
 
-Defined in: [modules/core/src/api/adapter/resources/texture-view.ts:41](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture-view.ts#L41)
+Defined in: [modules/core/src/api/adapter/resources/texture-view.ts:43](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture-view.ts#L43)
 
 Default properties for resource
 
@@ -136,7 +136,7 @@ Default properties for resource
 
 > **get** **\[toStringTag]**(): `string`
 
-Defined in: [modules/core/src/api/adapter/resources/texture-view.ts:32](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture-view.ts#L32)
+Defined in: [modules/core/src/api/adapter/resources/texture-view.ts:34](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture-view.ts#L34)
 
 ##### Returns[​](#returns-1 "Direct link to Returns")
 

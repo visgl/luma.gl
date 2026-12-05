@@ -25,6 +25,7 @@ The `VertexFormat` type is a string union of all the defined vertex formats.
 | `unorm8x4`        | N/A                | `vec2<f16>`, `vec2<f32>` | `vec4`     | —                                                                                                                           |
 | `unorm8x4-bgra`   | N/A                | `vec4<f16>`, `vec4<f32>` | ❌         | [Chrome v133+](https://developer.chrome.com/blog/new-in-webgpu-133#additional_unorm8x4-bgra_and_1-component_vertex_formats) |
 | `unorm10-10-10-2` | N/A                | `vec4<f16>`, `vec4<f32>` | ❌         | [Chrome v119+](https://developer.chrome.com/blog/new-in-webgpu-119#unorm10-10-10-2_vertex_format)                           |
+| `snorm10-10-10-2` | N/A                | `vec4<f16>`, `vec4<f32>` | ✅         | [Chrome v155–156](https://developer.chrome.com/blog/new-in-webgpu-155-156#additional_snorm10-10-10-2_vertex_format)         |
 | `snorm8`          | N/A                | `f16`, `f32`             | `float`    | [Chrome v133+](https://developer.chrome.com/blog/new-in-webgpu-133#additional_unorm8x4-bgra_and_1-component_vertex_formats) |
 | `snorm8x2`        | N/A                | `vec2<f16>`, `vec2<f32>` | `vec2`     | —                                                                                                                           |
 | `snorm8x4`        | N/A                | `vec2<f16>`, `vec2<f32>` | `vec4`     | —                                                                                                                           |

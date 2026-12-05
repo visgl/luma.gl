@@ -49,3 +49,9 @@ The format of the texture view. Must be either the format of the texture or one 
 > **mipLevelCount**: `number`
 
 How many mipmap levels, starting with baseMipLevel, are accessible to the texture view.
+
+### swizzle?[​](#swizzle "Direct link to swizzle?")
+
+> `optional` **swizzle?**: `string`
+
+Maps RGBA outputs to four characters chosen from `r`, `g`, `b`, `a`, `0`, and `1`. A non-identity mapping requires WebGPU `texture-component-swizzle`.

@@ -2,7 +2,7 @@
 
 > **DeviceProps** = `object`
 
-Defined in: [modules/core/src/api/adapter/device.ts:398](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L398)
+Defined in: [modules/core/src/api/adapter/device.ts:402](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L402)
 
 Device properties
 
@@ -12,7 +12,7 @@ Device properties
 
 > `optional` **\_cachePipelines?**: `boolean`
 
-Defined in: [modules/core/src/api/adapter/device.ts:484](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L484)
+Defined in: [modules/core/src/api/adapter/device.ts:488](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L488)
 
 Enable pipeline caching (via PipelineFactory)
 
@@ -22,7 +22,7 @@ Enable pipeline caching (via PipelineFactory)
 
 > `optional` **\_cacheShaders?**: `boolean`
 
-Defined in: [modules/core/src/api/adapter/device.ts:476](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L476)
+Defined in: [modules/core/src/api/adapter/device.ts:480](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L480)
 
 Enable shader caching (via ShaderFactory)
 
@@ -32,7 +32,7 @@ Enable shader caching (via ShaderFactory)
 
 > `optional` **\_destroyPipelines?**: `boolean`
 
-Defined in: [modules/core/src/api/adapter/device.ts:492](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L492)
+Defined in: [modules/core/src/api/adapter/device.ts:496](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L496)
 
 Destroy cached pipelines when they become unused. Defaults to `false` so repeated create/destroy cycles can still reuse cached pipelines. Enable this if the application creates very large numbers of distinct pipelines and needs cache eviction.
 
@@ -42,7 +42,7 @@ Destroy cached pipelines when they become unused. Defaults to `false` so repeate
 
 > `optional` **\_destroyShaders?**: `boolean`
 
-Defined in: [modules/core/src/api/adapter/device.ts:482](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L482)
+Defined in: [modules/core/src/api/adapter/device.ts:486](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L486)
 
 Destroy cached shaders when they become unused. Defaults to `false` so repeated create/destroy cycles can still reuse cached shaders. Enable this if the application creates very large numbers of distinct shaders and needs cache eviction.
 
@@ -52,7 +52,7 @@ Destroy cached shaders when they become unused. Defaults to `false` so repeated 
 
 > `optional` **\_disabledFeatures?**: `Partial`<`Record`<[`DeviceFeature`](https://luma.gl/next/docs/api-reference/generated/core/type-aliases/DeviceFeature.md), `boolean`>>
 
-Defined in: [modules/core/src/api/adapter/device.ts:472](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L472)
+Defined in: [modules/core/src/api/adapter/device.ts:476](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L476)
 
 Disable specific features
 
@@ -62,7 +62,7 @@ Disable specific features
 
 > `optional` **\_handle?**: `unknown`
 
-Defined in: [modules/core/src/api/adapter/device.ts:495](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L495)
+Defined in: [modules/core/src/api/adapter/device.ts:499](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L499)
 
 #### Deprecated[​](#deprecated "Direct link to Deprecated")
 
@@ -74,7 +74,7 @@ Internal, Do not use directly! Use `luma.attachDevice()` to attach to pre-create
 
 > `optional` **\_initializeFeatures?**: `boolean`
 
-Defined in: [modules/core/src/api/adapter/device.ts:474](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L474)
+Defined in: [modules/core/src/api/adapter/device.ts:478](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L478)
 
 WebGL specific - Initialize all features on startup
 
@@ -84,7 +84,7 @@ WebGL specific - Initialize all features on startup
 
 > `optional` **\_reuseDevices?**: `boolean`
 
-Defined in: [modules/core/src/api/adapter/device.ts:470](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L470)
+Defined in: [modules/core/src/api/adapter/device.ts:474](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L474)
 
 adapter.create() returns the existing Device if the provided canvas' WebGL context is already associated with a Device.
 
@@ -94,7 +94,7 @@ adapter.create() returns the existing Device if the provided canvas' WebGL conte
 
 > `optional` **\_sharePipelines?**: `boolean`
 
-Defined in: [modules/core/src/api/adapter/device.ts:486](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L486)
+Defined in: [modules/core/src/api/adapter/device.ts:490](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L490)
 
 Enable sharing of backend render-pipeline implementations when caching is enabled. Currently used by WebGL.
 
@@ -104,7 +104,7 @@ Enable sharing of backend render-pipeline implementations when caching is enable
 
 > `optional` **createCanvasContext?**: [`CanvasContextProps`](https://luma.gl/next/docs/api-reference/generated/core/type-aliases/CanvasContextProps.md) | `true`
 
-Defined in: [modules/core/src/api/adapter/device.ts:402](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L402)
+Defined in: [modules/core/src/api/adapter/device.ts:406](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L406)
 
 Properties for creating a default canvas context
 
@@ -114,7 +114,7 @@ Properties for creating a default canvas context
 
 > `optional` **debug?**: `boolean`
 
-Defined in: [modules/core/src/api/adapter/device.ts:451](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L451)
+Defined in: [modules/core/src/api/adapter/device.ts:455](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L455)
 
 Turn on implementation defined checks that slow down execution but help break where errors occur
 
@@ -124,7 +124,7 @@ Turn on implementation defined checks that slow down execution but help break wh
 
 > `optional` **debugFactories?**: `boolean`
 
-Defined in: [modules/core/src/api/adapter/device.ts:459](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L459)
+Defined in: [modules/core/src/api/adapter/device.ts:463](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L463)
 
 Traces resource caching, reuse, and destroys in the PipelineFactory
 
@@ -134,7 +134,7 @@ Traces resource caching, reuse, and destroys in the PipelineFactory
 
 > `optional` **debugFramebuffers?**: `boolean`
 
-Defined in: [modules/core/src/api/adapter/device.ts:457](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L457)
+Defined in: [modules/core/src/api/adapter/device.ts:461](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L461)
 
 Renders a small version of updated Framebuffers into the primary canvas context. Can be set in console luma.log.set('debug-framebuffers', true)
 
@@ -144,7 +144,7 @@ Renders a small version of updated Framebuffers into the primary canvas context.
 
 > `optional` **debugGPUTime?**: `boolean`
 
-Defined in: [modules/core/src/api/adapter/device.ts:453](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L453)
+Defined in: [modules/core/src/api/adapter/device.ts:457](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L457)
 
 Enable GPU timestamp collection without enabling all debug validation paths.
 
@@ -154,7 +154,7 @@ Enable GPU timestamp collection without enabling all debug validation paths.
 
 > `optional` **debugShaders?**: `"never"` | `"errors"` | `"warnings"` | `"always"`
 
-Defined in: [modules/core/src/api/adapter/device.ts:455](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L455)
+Defined in: [modules/core/src/api/adapter/device.ts:459](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L459)
 
 Show shader source in browser? The default is `'error'`, meaning that logs are shown when shader compilation has errors
 
@@ -164,7 +164,7 @@ Show shader source in browser? The default is `'error'`, meaning that logs are s
 
 > `optional` **debugSpectorJS?**: `boolean`
 
-Defined in: [modules/core/src/api/adapter/device.ts:463](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L463)
+Defined in: [modules/core/src/api/adapter/device.ts:467](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L467)
 
 WebGL specific - Initialize the SpectorJS WebGL debugger. Can be set in console luma.log.set('debug-spectorjs', true)
 
@@ -174,7 +174,7 @@ WebGL specific - Initialize the SpectorJS WebGL debugger. Can be set in console 
 
 > `optional` **debugSpectorJSUrl?**: `string`
 
-Defined in: [modules/core/src/api/adapter/device.ts:465](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L465)
+Defined in: [modules/core/src/api/adapter/device.ts:469](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L469)
 
 WebGL specific - SpectorJS URL. Override if CDN is down or different SpectorJS version is desired.
 
@@ -184,7 +184,7 @@ WebGL specific - SpectorJS URL. Override if CDN is down or different SpectorJS v
 
 > `optional` **debugWebGL?**: `boolean`
 
-Defined in: [modules/core/src/api/adapter/device.ts:461](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L461)
+Defined in: [modules/core/src/api/adapter/device.ts:465](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L465)
 
 WebGL specific - Trace WebGL calls (instruments WebGL2RenderingContext at the expense of performance). Can be set in console luma.log.set('debug-webgl', true)
 
@@ -194,7 +194,7 @@ WebGL specific - Trace WebGL calls (instruments WebGL2RenderingContext at the ex
 
 > `optional` **failIfMajorPerformanceCaveat?**: `boolean`
 
-Defined in: [modules/core/src/api/adapter/device.ts:408](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L408)
+Defined in: [modules/core/src/api/adapter/device.ts:412](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L412)
 
 Hints that device creation should fail if no hardware GPU is available (if the system performance is "low").
 
@@ -204,7 +204,7 @@ Hints that device creation should fail if no hardware GPU is available (if the s
 
 > `optional` **featureLevel?**: [`WebGPUFeatureLevel`](https://luma.gl/next/docs/api-reference/generated/core/type-aliases/WebGPUFeatureLevel.md)
 
-Defined in: [modules/core/src/api/adapter/device.ts:410](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L410)
+Defined in: [modules/core/src/api/adapter/device.ts:414](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L414)
 
 WebGPU only: selects the feature and limit profile. Defaults to `'core'`.
 
@@ -214,7 +214,7 @@ WebGPU only: selects the feature and limit profile. Defaults to `'core'`.
 
 > `optional` **id?**: `string`
 
-Defined in: [modules/core/src/api/adapter/device.ts:400](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L400)
+Defined in: [modules/core/src/api/adapter/device.ts:404](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L404)
 
 string id for debugging. Stored on the object, used in logging and set on underlying GPU objects when feasible.
 
@@ -224,7 +224,7 @@ string id for debugging. Stored on the object, used in logging and set on underl
 
 > `optional` **onDevicePixelRatioChange?**: (`ctx`, `info`) => `unknown`
 
-Defined in: [modules/core/src/api/adapter/device.ts:443](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L443)
+Defined in: [modules/core/src/api/adapter/device.ts:447](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L447)
 
 Called when the device pixel ratio of a CanvasContext's canvas changes
 
@@ -250,7 +250,7 @@ Called when the device pixel ratio of a CanvasContext's canvas changes
 
 > `optional` **onError?**: (`error`, `context?`) => `unknown`
 
-Defined in: [modules/core/src/api/adapter/device.ts:429](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L429)
+Defined in: [modules/core/src/api/adapter/device.ts:433](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L433)
 
 Error handler. If it returns a probe logger style function, it will be called at the site of the error to optimize console error links.
 
@@ -274,7 +274,7 @@ Error handler. If it returns a probe logger style function, it will be called at
 
 > `optional` **onPositionChange?**: (`ctx`, `info`) => `unknown`
 
-Defined in: [modules/core/src/api/adapter/device.ts:436](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L436)
+Defined in: [modules/core/src/api/adapter/device.ts:440](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L440)
 
 Called when the absolute position of a CanvasContext's canvas changes. Must set `CanvasContextProps.trackPosition: true`
 
@@ -300,7 +300,7 @@ Called when the absolute position of a CanvasContext's canvas changes. Must set 
 
 > `optional` **onResize?**: (`ctx`, `info`) => `unknown`
 
-Defined in: [modules/core/src/api/adapter/device.ts:431](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L431)
+Defined in: [modules/core/src/api/adapter/device.ts:435](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L435)
 
 Called when the size of a CanvasContext's canvas changes
 
@@ -326,7 +326,7 @@ Called when the size of a CanvasContext's canvas changes
 
 > `optional` **onVisibilityChange?**: (`ctx`) => `unknown`
 
-Defined in: [modules/core/src/api/adapter/device.ts:441](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L441)
+Defined in: [modules/core/src/api/adapter/device.ts:445](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L445)
 
 Called when the visibility of a CanvasContext's canvas changes
 
@@ -346,7 +346,7 @@ Called when the visibility of a CanvasContext's canvas changes
 
 > `optional` **optionalFeatures?**: readonly [`WebGPUDeviceFeature`](https://luma.gl/next/docs/api-reference/generated/core/type-aliases/WebGPUDeviceFeature.md)\[]
 
-Defined in: [modules/core/src/api/adapter/device.ts:412](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L412)
+Defined in: [modules/core/src/api/adapter/device.ts:416](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L416)
 
 WebGPU only: additional supported device features to request without enabling the full `'core-max'` profile. Unsupported entries are ignored.
 
@@ -356,7 +356,7 @@ WebGPU only: additional supported device features to request without enabling th
 
 > `optional` **ownsHandle?**: `boolean`
 
-Defined in: [modules/core/src/api/adapter/device.ts:404](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L404)
+Defined in: [modules/core/src/api/adapter/device.ts:408](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L408)
 
 Whether destroy() releases the native handle. Defaults to true for creation and false for attachment or implicit WebGL reuse.
 
@@ -366,7 +366,7 @@ Whether destroy() releases the native handle. Defaults to true for creation and 
 
 > `optional` **powerPreference?**: `"default"` | `"high-performance"` | `"low-power"`
 
-Defined in: [modules/core/src/api/adapter/device.ts:406](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L406)
+Defined in: [modules/core/src/api/adapter/device.ts:410](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L410)
 
 Control which type of GPU is preferred on systems with both integrated and discrete GPU. Defaults to the platform preference.
 
@@ -376,7 +376,7 @@ Control which type of GPU is preferred on systems with both integrated and discr
 
 > `optional` **requiredLimits?**: `Partial`<`Record`\<keyof [`DeviceLimits`](https://luma.gl/next/docs/api-reference/generated/core/classes/DeviceLimits.md), `number`>>
 
-Defined in: [modules/core/src/api/adapter/device.ts:421](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L421)
+Defined in: [modules/core/src/api/adapter/device.ts:425](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L425)
 
 WebGPU only: device limits to request, forwarded to `GPUDeviceDescriptor.requiredLimits`. The device gets exactly these values when they are better than the spec defaults; values worse than the defaults are raised to the defaults. Values the adapter cannot provide make device creation fail. Ignored by `attach()`, WebGL, and null devices.
 
@@ -386,7 +386,7 @@ WebGPU only: device limits to request, forwarded to `GPUDeviceDescriptor.require
 
 > `optional` **webgl?**: `WebGLContextProps`
 
-Defined in: [modules/core/src/api/adapter/device.ts:424](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L424)
+Defined in: [modules/core/src/api/adapter/device.ts:428](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L428)
 
 WebGL specific: Properties passed through to WebGL2RenderingContext creation: `canvas.getContext('webgl2', props.webgl)`
 
@@ -396,6 +396,6 @@ WebGL specific: Properties passed through to WebGL2RenderingContext creation: `c
 
 > `optional` **xrCompatible?**: `boolean`
 
-Defined in: [modules/core/src/api/adapter/device.ts:414](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L414)
+Defined in: [modules/core/src/api/adapter/device.ts:418](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L418)
 
 WebGPU only: requests an adapter that can present frames to a WebXR session.
