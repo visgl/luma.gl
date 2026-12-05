@@ -383,6 +383,7 @@ export class WebGPUTexture extends Texture {
       } = options;
 
       const gpuDevice = this.device.handle;
+      const {blockWidth = 1, blockHeight = 1} = this.device.getTextureFormatInfo(this.format);
 
       this.device.pushErrorScope('validation');
       const commandEncoder = gpuDevice.createCommandEncoder();
@@ -399,7 +400,11 @@ export class WebGPUTexture extends Texture {
           mipLevel,
           aspect
         },
-        {width, height, depthOrArrayLayers}
+        {
+          width: Math.ceil(width / blockWidth) * blockWidth,
+          height: Math.ceil(height / blockHeight) * blockHeight,
+          depthOrArrayLayers
+        }
       );
       const commandBuffer = commandEncoder.finish();
       this.device.handle.queue.submit([commandBuffer]);
@@ -425,9 +430,7 @@ export class WebGPUTexture extends Texture {
       const formatInfo = this.device.getTextureFormatInfo(this.format);
       // queue.writeTexture() defaults to tightly packed rows, unlike WebGPU buffer copy paths.
       const bytesPerRow = options_.bytesPerRow ?? getTextureBytesPerRow(formatInfo, width, 1);
-      const rowsPerImage =
-        options_.rowsPerImage ??
-        (formatInfo.compressed ? Math.ceil(height / (formatInfo.blockHeight ?? 1)) : height);
+      const {rowsPerImage} = options;
       let copyWidth = width;
       let copyHeight = height;
 
