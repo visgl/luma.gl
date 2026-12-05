@@ -53,7 +53,7 @@ export class GPUConstant<T extends VertexFormat = VertexFormat> {
 }
 
 function getGPUConstantTypedArrayConstructor(format: VertexFormat): TypedArrayConstructor {
-  if (format === 'unorm10-10-10-2') {
+  if (format === 'unorm10-10-10-2' || format === 'snorm10-10-10-2') {
     return Uint32Array;
   }
   return getTypedArrayFromDataType(getGPUVectorFormatInfo(format).type);

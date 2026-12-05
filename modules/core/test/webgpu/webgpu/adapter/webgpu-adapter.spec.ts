@@ -25,6 +25,21 @@ it('WebGPUAdapter imports from the ESM package entry without circular init error
   expect(webgpuModule.WebGPUDevice.name, 'exports the WebGPU device class').toBe('WebGPUDevice');
 });
 
+it('opts into supported shader and texture-view extensions', () => {
+  const requested = [
+    'primitive-index',
+    'texture-component-swizzle',
+    'subgroup-size-control',
+    'atomic-vec2u-min-max'
+  ] as const;
+  const available = new Set(requested) as GPUSupportedFeatures;
+  expect(getRequiredWebGPUFeatures(available, 'core', requested)).toEqual(requested);
+  const subset = new Set(['texture-component-swizzle']) as GPUSupportedFeatures;
+  expect(getRequiredWebGPUFeatures(subset, 'core', requested)).toEqual([
+    'texture-component-swizzle'
+  ]);
+});
+
 it('getRequiredWebGPULimits reads non-enumerable supported limits directly', () => {
   const supportedLimits = {} as GPUSupportedLimits;
   Object.defineProperties(supportedLimits, {

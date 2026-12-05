@@ -29,6 +29,7 @@ The `VertexFormat` type is a string union of all the defined vertex formats.
 | `unorm8x4` | <Vf f="unorm8x4" /> | `vec2<f16>`, `vec2<f32>` | `vec4` | — |
 | `unorm8x4-bgra` | <Vf f="unorm8x4-bgra" /> | `vec4<f16>`, `vec4<f32>` | ❌ | [Chrome v133+][chrome_133_vf] |
 | `unorm10-10-10-2` | <Vf f="unorm10-10-10-2" /> | `vec4<f16>`, `vec4<f32>` | ❌ | [Chrome v119+][chrome_119_vf] |
+| `snorm10-10-10-2` | <Vf f="snorm10-10-10-2" /> | `vec4<f16>`, `vec4<f32>` | ✅ | [Chrome v155–156][chrome_155_vf] |
 | `snorm8` | <Vf f="snorm8" /> | `f16`, `f32` | `float` | [Chrome v133+][chrome_133_vf] |
 | `snorm8x2` | <Vf f="snorm8x2" /> | `vec2<f16>`, `vec2<f32>` | `vec2` | — |
 | `snorm8x4` | <Vf f="snorm8x4" /> | `vec2<f16>`, `vec2<f32>` | `vec4` | — |
@@ -113,3 +114,5 @@ Notes:
 - WebGPU: 8 and 16 bit formats only support 1, 2 or 4 components (only 2 or 4 components pre Chrome c133).
 - WebGL: GLSL supports `bool` and `bvec*` but these are not portable to WebGPU and are not included by luma.gl.
 - WebGL: GLSL types `double` and `dvec*` are not supported in any WebGL version (nor is `f64` supported in WebGPU).
+
+[chrome_155_vf]: https://developer.chrome.com/blog/new-in-webgpu-155-156#additional_snorm10-10-10-2_vertex_format
