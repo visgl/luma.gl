@@ -121,7 +121,7 @@ export function DocumentationModuleCards({
         <li className={styles.item} key={documentationModule.name}>
           <Link
             className={styles.card}
-            to={`/docs/api-reference/${documentationModule.reference ?? documentationModule.name}`}
+            to={`/docs/packages/${documentationModule.reference ?? documentationModule.name}`}
           >
             <img
               className={styles.image}

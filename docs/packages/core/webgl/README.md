@@ -25,17 +25,92 @@ const device = await luma.createDevice({
 
 <WebGLDocsTabs active="overview" />
 
-## Optional depth extensions
+## DeviceLimits
 
-Check the created WebGL device with `device.features.has(...)`. Extension availability depends on the context and its driver.
+The WebGL2 adapter maps these [DeviceLimits](/docs/packages/core/api/device-limits) fields to
+`gl.getParameter()` queries. The last three rows show values supplied by luma.gl.
 
-| Device feature | WebGL extension | luma.gl setting |
-| --- | --- | --- |
-| `clip-control-webgl` | [EXT_clip_control](https://registry.khronos.org/webgl/extensions/EXT_clip_control/) | `RenderPassProps.clipDepthMode` selects the projection's clip depth range. |
-| `depth-clip-control` | [EXT_depth_clamp](https://registry.khronos.org/webgl/extensions/EXT_depth_clamp/) | Pipeline `unclippedDepth` controls clipping against the near and far planes. |
-| `polygon-offset-clamp-webgl` | [EXT_polygon_offset_clamp](https://registry.khronos.org/webgl/extensions/EXT_polygon_offset_clamp/) | Pipeline `depthBiasClamp` bounds the polygon offset. Ordinary polygon offset is available in WebGL 2 core. |
+<div className="device-profile-table">
 
-For shared WebGL contexts, set clip origin and depth mode through luma.gl's tracked `setGLParameters` when mixing these settings with render passes. Direct calls on the extension object bypass the tracker. See [Depth buffers](/docs/api-guide/gpu/depth-buffers) for projection examples and WebGPU equivalents.
+| Limit | WebGL2 source |
+| --- | --- |
+| `maxTextureDimension2D` | `GL.MAX_TEXTURE_SIZE` |
+| `maxTextureDimension3D` | `GL.MAX_3D_TEXTURE_SIZE` |
+| `maxTextureArrayLayers` | `GL.MAX_ARRAY_TEXTURE_LAYERS` |
+| `maxSampledTexturesPerShaderStage` | `GL.MAX_VERTEX_TEXTURE_IMAGE_UNITS` |
+| `maxSamplersPerShaderStage` | `GL.MAX_COMBINED_TEXTURE_IMAGE_UNITS` |
+| `maxUniformBuffersPerShaderStage` | `GL.MAX_UNIFORM_BUFFER_BINDINGS` |
+| `maxUniformBufferBindingSize` | `GL.MAX_UNIFORM_BLOCK_SIZE` |
+| `minUniformBufferOffsetAlignment` | `GL.UNIFORM_BUFFER_OFFSET_ALIGNMENT` |
+| `maxVertexAttributes` | `GL.MAX_VERTEX_ATTRIBS` |
+| `maxInterStageShaderVariables` | `GL.MAX_VARYING_COMPONENTS` |
+| `maxColorAttachments` | `GL.MAX_COLOR_ATTACHMENTS` |
+| `maxVertexBuffers` | `16` |
+| `maxVertexBufferArrayStride` | `2048` bytes |
+| `maxBufferSize` | `Number.MAX_SAFE_INTEGER` indicates an unknown limit |
+
+</div>
+
+The adapter caches parameter queries and reports `0` for unsupported limits such as
+storage buffers, storage textures, bind groups, and compute workgroups.
+
+## DeviceFeatures
+
+Use `device.features.has(name)` to check support. These
+[DeviceFeatures](/docs/packages/core/api/device-features) names map to browser APIs and WebGL2
+extensions. A `+` means all listed requirements must be met.
+
+### Rendering and shaders
+
+<div className="device-profile-table">
+
+| Feature | WebGL2 requirement |
+| --- | --- |
+| `html-in-canvas` | `texElementImage2D` and HTML-in-Canvas APIs |
+| `depth-clip-control` | `EXT_depth_clamp` |
+| `timestamp-query` | `EXT_disjoint_timer_query_webgl2` |
+| `compilation-status-async-webgl` | `KHR_parallel_shader_compile` |
+| `stencil-texturing-webgl` | `WEBGL_stencil_texturing` |
+| `clip-control-webgl` | `EXT_clip_control` |
+| `polygon-mode-webgl` | `WEBGL_polygon_mode` |
+| `polygon-offset-clamp-webgl` | `EXT_polygon_offset_clamp` |
+| `provoking-vertex-webgl` | `WEBGL_provoking_vertex` |
+| `shader-clip-cull-distance-webgl` | `WEBGL_clip_cull_distance` |
+| `shader-noperspective-interpolation-webgl` | `NV_shader_noperspective_interpolation` |
+| `shader-conservative-depth-webgl` | `EXT_conservative_depth` |
+
+</div>
+
+### Textures and compression
+
+<div className="device-profile-table">
+
+| Feature | WebGL2 requirement |
+| --- | --- |
+| `float32-renderable-webgl` | `EXT_color_buffer_float` |
+| `float16-renderable-webgl` | `EXT_color_buffer_half_float` |
+| `rgb9e5ufloat-renderable-webgl` | `WEBGL_render_shared_exponent` |
+| `snorm8-renderable-webgl` | `EXT_render_snorm` |
+| `norm16-webgl` | `EXT_texture_norm16` |
+| `norm16-renderable-webgl` | `norm16-webgl` |
+| `snorm16-renderable-webgl` | `norm16-webgl` + `EXT_render_snorm` |
+| `float32-filterable` | `OES_texture_float_linear` |
+| `float16-filterable-webgl` | `OES_texture_half_float_linear` |
+| `texture-filterable-anisotropic-webgl` | `EXT_texture_filter_anisotropic` |
+| `texture-blend-float-webgl` | `EXT_float_blend` |
+| `texture-compression-bc` | `WEBGL_compressed_texture_s3tc` + `WEBGL_compressed_texture_s3tc_srgb` + `EXT_texture_compression_rgtc` + `EXT_texture_compression_bptc` |
+| `texture-compression-bc5-webgl` | `EXT_texture_compression_rgtc` |
+| `texture-compression-bc7-webgl` | `EXT_texture_compression_bptc` |
+| `texture-compression-etc2` | `WEBGL_compressed_texture_etc` |
+| `texture-compression-astc` | `WEBGL_compressed_texture_astc` |
+| `texture-compression-etc1-webgl` | `WEBGL_compressed_texture_etc1` |
+| `texture-compression-pvrtc-webgl` | `WEBGL_compressed_texture_pvrtc` |
+| `texture-compression-atc-webgl` | `WEBGL_compressed_texture_atc` |
+
+</div>
+
+See [Depth buffers](/docs/api-guide/gpu/depth-buffers#backend-mappings) for how the
+depth extensions affect rendering.
 
 ## WebGL constants
 

@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs';
 import {describe, expect, test} from 'vitest';
 
 const graphOverviewDocumentation = readFileSync(
-  new URL('../../docs/api-reference/graph/gpu-graph-algorithms/README.md', import.meta.url),
+  new URL('../../docs/packages/graph/gpu-graph-algorithms/README.md', import.meta.url),
   'utf8'
 );
 const graphOperationsDocumentation = [
@@ -19,7 +19,7 @@ const graphOperationsDocumentation = [
 ]
   .map(fileName =>
     readFileSync(
-      new URL(`../../docs/api-reference/graph/gpu-graph-algorithms/${fileName}`, import.meta.url),
+      new URL(`../../docs/packages/graph/gpu-graph-algorithms/${fileName}`, import.meta.url),
       'utf8'
     )
   )
@@ -30,7 +30,7 @@ const packageDocumentation = readFileSync(
   'utf8'
 );
 const experimentalOverview = readFileSync(
-  new URL('../../docs/api-reference/experimental/README.md', import.meta.url),
+  new URL('../../docs/packages/experimental/README.md', import.meta.url),
   'utf8'
 );
 const capabilitiesDocumentation = readFileSync(
@@ -59,20 +59,20 @@ describe('GPU Graph GPU-resident graph analytics documentation', () => {
   test('publishes one canonical guide in the package sidebar, overview, and tabs', () => {
     expect(graphDocumentation).toContain('# GPU Graph');
     expect(graphDocumentation).toContain('<ExperimentalDocsTabs active="gpu-graph" />');
-    expect(
-      sidebar.match(/"api-reference\/graph\/gpu-graph-algorithms\/README"[,\]\s]/gu)
-    ).toHaveLength(1);
+    expect(sidebar.match(/"packages\/graph\/gpu-graph-algorithms\/README"[,\]\s]/gu)).toHaveLength(
+      1
+    );
     expect(sidebar).toMatch(
-      /"label": "\/gpu-graph-algorithms"[\s\S]*?"api-reference\/graph\/gpu-graph-algorithms\/README"/u
+      /"label": "\/gpu-graph-algorithms"[\s\S]*?"packages\/graph\/gpu-graph-algorithms\/README"/u
     );
     expect(experimentalTabs).toContain("| 'gpu-graph'");
-    expect(experimentalTabs).toContain("href: '/docs/api-reference/experimental/gpu-graph'");
+    expect(experimentalTabs).toContain("href: '/docs/packages/graph/gpu-graph-algorithms'");
     expect(experimentalOverview).toContain('### GPU Core and GPU analytics');
     expect(experimentalOverview).toContain(
-      '| [`@luma.gl/graph/gpu-graph-algorithms`](/docs/api-reference/experimental/gpu-graph) |'
+      '| [`@luma.gl/graph/gpu-graph-algorithms`](/docs/packages/graph/gpu-graph-algorithms) |'
     );
-    expect(experimentalOverview).toContain('/docs/api-reference/experimental/gpu-graph');
-    expect(packageDocumentation).toContain('/docs/api-reference/experimental/gpu-graph');
+    expect(experimentalOverview).toContain('/docs/packages/graph/gpu-graph-algorithms');
+    expect(packageDocumentation).toContain('/docs/packages/graph/gpu-graph-algorithms');
   });
 
   test('embeds an honest full-population GPU explorer and explains its practical interactions', () => {
@@ -116,7 +116,7 @@ describe('GPU Graph GPU-resident graph analytics documentation', () => {
     expect(graphExplorerExample).toContain('**Reset layout**');
     expect(graphExplorerExample).toContain('**Hold Shift and drag**');
     expect(graphExplorerExample).toContain('nonempty, empty, and nonempty');
-    expect(graphExplorerExample).toContain('/docs/api-reference/experimental/gpu-graph');
+    expect(graphExplorerExample).toContain('/docs/packages/graph/gpu-graph-algorithms');
 
     for (const documentation of [graphDocumentation, graphExplorerExample]) {
       expect(documentation).toContain('**Label-propagation communities**');

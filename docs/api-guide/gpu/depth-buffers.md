@@ -69,6 +69,11 @@ Clearing to 1 starts each sample at the far end of the range. A closer fragment 
 
 Shader-defined clip planes are another capability. WebGPU exposes `clip-distances` and WebGL exposes `shader-clip-cull-distance-webgl` through `WEBGL_clip_cull_distance`. Use these when geometry must be clipped against application-defined planes.
 
+When mixing luma.gl render passes with a shared WebGL context, set the clip origin and depth
+mode through the tracked `setGLParameters` API. Direct calls on `EXT_clip_control` bypass that
+state tracking. See the [WebGL2 feature mappings](/docs/packages/core/webgl#devicefeatures) for
+the extension names.
+
 ### Check which operations are available
 
 The two `-webgl` flags below identify luma.gl capabilities named for their WebGL extensions. Both are true on WebGPU because WebGPU provides the corresponding operations in core. Use them directly in `device.features.has(...)`. WebGPU's fixed clip convention supports zero-to-one depth; it cannot switch to negative-one-to-one or change the clip origin through these flags.

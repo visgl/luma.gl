@@ -48,35 +48,64 @@ const config = getDocusaurusConfig({
       '@docusaurus/plugin-client-redirects',
       {
         redirects: [
-          {from: '/docs/faq', to: '/docs/getting-started'},
-          {from: '/docs/credits', to: '/docs/references-and-credits'},
-          {from: '/docs/tutorials/whats-next', to: '/docs/tutorials'},
-          {from: '/docs/legacy/porting-guide', to: '/docs/upgrade-guide'},
-          {from: '/docs/api-reference/shaders/sections/utilities', to: '/docs/api-reference/shaders/sections/color-and-depth'},
-          {from: '/docs/api-reference/shaders/sections/lighting-and-materials', to: '/docs/api-reference/shaders/sections/materials'},
-          {from: '/docs/api-reference/shaders/sections/precision', to: '/docs/api-reference/shaders/sections/math'},
-          {from: ['/docs/api-reference/shaders/sections/precision-and-utility', '/docs/api-reference/shaders/sections/projection-and-interaction'], to: '/docs/api-reference/shaders/entry-points/modules'},
-          {from: ['/docs/api-reference/shaders/shader-modules/gpu-picking', '/docs/api-reference/shadertools/shader-modules/gpu-picking'], to: '/docs/api-guide/engine/gpu-picking'},
-          {from: '/docs/api-reference/shaders/sections/shader-module-catalog', to: '/docs/api-reference/shaders/entry-points/modules'},
-          {from: '/docs/api-reference/shaders/shader-plugins', to: '/docs/api-reference/shaders/entry-points/plugins'},
-          {from: '/docs/api-guide/shaders/shader-passes', to: '/docs/api-guide/engine/shader-passes'},
-          {from: '/docs/api-guide/shaders/scene-effect-attachments', to: '/docs/api-guide/engine/scene-effect-attachments'},
-          {from: '/docs/api-guide/shaders/declarative-effects', to: '/docs/api-guide/engine/declarative-effects'},
-          {from: '/docs/api-reference/shaders/entry-points/root', to: '/docs/api-reference/shaders/entry-points/api'},
-          {from: '/docs/api-reference/shaders/sections/shader-pass-catalog', to: '/docs/api-reference/effects'},
-          {from: ['/docs/api-reference/shaders/shader-info', '/docs/api-reference/shadertools/shader-info'], to: '/docs/api-reference/shaders/entry-points/glsl'},
-          {from: ['/docs/api-reference/shaders/entry-points/wgsl', '/docs/api-reference/shaders/wgsl-support', '/docs/api-reference/shadertools/wgsl-support'], to: '/docs/api-guide/shaders/wgsl-bindings'},
-          {from: '/docs/api-reference/graph/foundations', to: '/docs/api-reference/graph'},
-          {from: '/docs/api-reference/experimental/lucim', to: '/docs/api-reference/experimental/gpu-volume'},
-          {from: '/examples/experimental/lucim-volume-lab', to: '/examples/experimental/gpu-volume-lab'},
-          {from: '/docs/api-reference/graph/entry-points/experimental-simulation', to: '/docs/api-reference/graph/entry-points/gpu-simulation'},
-          {from: '/docs/api-reference/graph/entry-points/gpu-simple-graph-webgpu-alias', to: '/docs/api-reference/graph/entry-points/gpu-simple-graph-webgpu'},
-          {from: '/docs/api-reference/core/entry-points/test-utils-legacy', to: '/docs/api-reference/test-utils'},
-          {from: "/docs/legacy/legacy-upgrade-guide", to: "/docs/upgrade-guide"},
-          {from: "/docs/legacy/legacy-whats-new", to: "/docs/whats-new"},
-          {from: ["/docs/api-guide/shaders/writing-customizable-shaders"], to: "/docs/api-guide/shaders/shader-injection"},
-          {from: ["/docs/tutorials/shader-hooks"], to: "/docs/tutorials/shader-injection"},
-          {from: ["/examples/tutorials/shader-hooks"], to: "/examples/tutorials/shader-injection"},
+          {
+            "from": "/docs/faq",
+            "to": "/docs/getting-started"
+          },
+          {
+            "from": "/docs/credits",
+            "to": "/docs/references-and-credits"
+          },
+          {
+            "from": "/docs/tutorials/whats-next",
+            "to": "/docs/tutorials"
+          },
+          {
+            "from": "/docs/legacy/porting-guide",
+            "to": "/docs/upgrade-guide"
+          },
+          {
+            "from": "/docs/api-guide/shaders/shader-passes",
+            "to": "/docs/api-guide/engine/shader-passes"
+          },
+          {
+            "from": "/docs/api-guide/shaders/scene-effect-attachments",
+            "to": "/docs/api-guide/engine/scene-effect-attachments"
+          },
+          {
+            "from": "/docs/api-guide/shaders/declarative-effects",
+            "to": "/docs/api-guide/engine/declarative-effects"
+          },
+          {
+            "from": "/examples/experimental/lucim-volume-lab",
+            "to": "/examples/experimental/gpu-volume-lab"
+          },
+          {
+            "from": "/docs/legacy/legacy-upgrade-guide",
+            "to": "/docs/upgrade-guide"
+          },
+          {
+            "from": "/docs/legacy/legacy-whats-new",
+            "to": "/docs/whats-new"
+          },
+          {
+            "from": [
+              "/docs/api-guide/shaders/writing-customizable-shaders"
+            ],
+            "to": "/docs/api-guide/shaders/shader-injection"
+          },
+          {
+            "from": [
+              "/docs/tutorials/shader-hooks"
+            ],
+            "to": "/docs/tutorials/shader-injection"
+          },
+          {
+            "from": [
+              "/examples/tutorials/shader-hooks"
+            ],
+            "to": "/examples/tutorials/shader-injection"
+          },
           {
             "from": [
               "/docs/developer-guide/editing"
@@ -88,213 +117,6 @@ const config = getDocusaurusConfig({
               "/docs/developer-guide/documentation"
             ],
             "to": "/docs/developer-guide/contributing"
-          },
-          {
-            "from": [
-              "/docs/api-reference/engine/entry-points/gltf-physics"
-            ],
-            "to": "/docs/api-reference/gltf/physics"
-          },
-          {
-            "from": [
-              "/docs/api-reference/engine/controls",
-              "/docs/api-reference/engine/entry-points/tables",
-              "/docs/api-reference/engine/entry-points/experimental-textures"
-            ],
-            "to": "/docs/api-reference/engine/entry-points/api"
-          },
-          {
-            "from": [
-              "/docs/api-reference/core/entry-points/dynamic"
-            ],
-            "to": "/docs/api-reference/graph/api"
-          },
-          {
-            "from": [
-              "/docs/api-reference/core/dynamic/dynamic-buffer"
-            ],
-            "to": "/docs/api-reference/graph/api/dynamic-buffer"
-          },
-          {
-            "from": [
-              "/docs/api-reference/core/dynamic/dynamic-texture"
-            ],
-            "to": "/docs/api-reference/graph/api/dynamic-texture"
-          },
-          {
-            "from": [
-              "/docs/api-reference/graph/entry-points/gpu-data",
-              "/docs/api-reference/graph/entry-points/gpu-graph"
-            ],
-            "to": "/docs/api-reference/graph/api"
-          },
-          {
-            "from": [
-              "/docs/api-reference/graph/entry-points/gpu-graph-diagnostics"
-            ],
-            "to": "/docs/api-reference/graph/api/diagnostics"
-          },
-          {
-            "from": [
-              "/docs/api-reference/gpgpu"
-            ],
-            "to": "/docs/api-reference/graph/gpu-evaluation"
-          },
-          {
-            "from": [
-              "/docs/api-reference/gpgpu/clean-evaluate"
-            ],
-            "to": "/docs/api-reference/graph/clean-evaluate"
-          },
-          {
-            "from": [
-              "/docs/api-reference/gpgpu/custom-operation"
-            ],
-            "to": "/docs/api-reference/graph/custom-operation"
-          },
-          {
-            "from": [
-              "/docs/api-reference/gpgpu/gpu-constant"
-            ],
-            "to": "/docs/api-reference/graph/gpu-constant"
-          },
-          {
-            "from": [
-              "/docs/api-reference/gpgpu/gpu-data-evaluator"
-            ],
-            "to": "/docs/api-reference/graph/gpu-data-evaluator"
-          },
-          {
-            "from": [
-              "/docs/api-reference/gpgpu/gpu-data-view"
-            ],
-            "to": "/docs/api-reference/graph/gpu-data-view"
-          },
-          {
-            "from": [
-              "/docs/api-reference/gpgpu/gpu-data"
-            ],
-            "to": "/docs/api-reference/graph/gpu-data"
-          },
-          {
-            "from": [
-              "/docs/api-reference/gpgpu/gpu-vector-format"
-            ],
-            "to": "/docs/api-reference/graph/gpu-vector-format"
-          },
-          {
-            "from": [
-              "/docs/api-reference/gpgpu/gpu-vector"
-            ],
-            "to": "/docs/api-reference/graph/gpu-vector"
-          },
-          {
-            "from": [
-              "/docs/api-reference/gpgpu/operations"
-            ],
-            "to": "/docs/api-reference/graph/operations"
-          },
-          {
-            "from": [
-              "/docs/api-reference/text"
-            ],
-            "to": "/docs/api-reference/engine/text"
-          },
-          {
-            "from": [
-              "/docs/api-reference/experimental/a-buffer-renderer"
-            ],
-            "to": "/docs/api-reference/anari/a-buffer-renderer"
-          },
-          {
-            "from": [
-              "/docs/api-reference/experimental/clustered-lighting"
-            ],
-            "to": "/docs/api-reference/anari/clustered-lighting"
-          },
-          {
-            "from": [
-              "/docs/api-reference/experimental/deferred-lighting"
-            ],
-            "to": "/docs/api-reference/anari/deferred-lighting"
-          },
-          {
-            "from": [
-              "/docs/api-reference/experimental/deferred-scene-renderer"
-            ],
-            "to": "/docs/api-reference/anari/deferred-scene-renderer"
-          },
-          {
-            "from": [
-              "/docs/api-reference/experimental/g-buffer"
-            ],
-            "to": "/docs/api-reference/anari/g-buffer"
-          },
-          {
-            "from": [
-              "/docs/api-reference/experimental/pbr-environment"
-            ],
-            "to": "/docs/api-reference/anari/pbr-environment"
-          },
-          {
-            "from": [
-              "/docs/api-reference/experimental/scene-renderer"
-            ],
-            "to": "/docs/api-reference/anari/scene-renderer"
-          },
-          {
-            "from": [
-              "/docs/api-reference/experimental/shadow-map-renderer"
-            ],
-            "to": "/docs/api-reference/anari/shadow-map-renderer"
-          },
-          {
-            "from": [
-              "/docs/api-reference/experimental/spectral-caustics-renderer"
-            ],
-            "to": "/docs/api-reference/anari/spectral-caustics-renderer"
-          },
-          {
-            "from": [
-              "/docs/api-reference/experimental/wboit-renderer"
-            ],
-            "to": "/docs/api-reference/anari/wboit-renderer"
-          },
-          {
-            "from": [
-              "/docs/api-reference/experimental/comparison-splitter"
-            ],
-            "to": "/docs/api-reference/engine/controls/comparison-splitter"
-          },
-          {
-            "from": [
-              "/docs/api-reference/experimental/glass-material"
-            ],
-            "to": "/docs/api-reference/engine/materials/glass-material"
-          },
-          {
-            "from": [
-              "/docs/api-reference/experimental/reflective-material"
-            ],
-            "to": "/docs/api-reference/engine/materials/reflective-material"
-          },
-          {
-            "from": [
-              "/docs/api-reference/experimental/webxr"
-            ],
-            "to": "/docs/api-reference/engine/webxr"
-          },
-          {
-            "from": [
-              "/docs/api-reference/experimental/webxr/webxr-camera-texture"
-            ],
-            "to": "/docs/api-reference/engine/webxr/webxr-camera-texture"
-          },
-          {
-            "from": [
-              "/docs/api-reference/experimental/webxr/webxr-manager"
-            ],
-            "to": "/docs/api-reference/engine/webxr/webxr-manager"
           },
           {
             "from": [
@@ -322,31 +144,18 @@ const config = getDocusaurusConfig({
           }
         ],
         createRedirects(existingPath) {
-          if (existingPath.startsWith('/docs/api-reference/effects/passes/')) {
-            return ['shaders', 'shadertools'].map(packageName =>
-              existingPath.replace('effects/passes', packageName + '/shader-passes')
-            );
-          }
-          if (existingPath.startsWith('/docs/api-reference/effects/sections/')) {
-            return [existingPath.replace('effects/sections', 'shaders/sections')];
-          }
-          const legacyShaderRoutes = new Set(["/docs/api-reference/shadertools","/docs/api-reference/shadertools/shader-assembler","/docs/api-reference/shadertools/shader-conventions","/docs/api-reference/shadertools/shader-info","/docs/api-reference/shadertools/shader-module","/docs/api-reference/shadertools/shader-modules/dggs","/docs/api-reference/shadertools/shader-modules/dirlight","/docs/api-reference/shadertools/shader-modules/float-colors","/docs/api-reference/shadertools/shader-modules/fp32","/docs/api-reference/shadertools/shader-modules/fp64-arithmetic","/docs/api-reference/shadertools/shader-modules/fp64","/docs/api-reference/shadertools/shader-modules/gouraud-material","/docs/api-reference/shadertools/shader-modules/lambert-material","/docs/api-reference/shadertools/shader-modules/lighting","/docs/api-reference/shadertools/shader-modules/pbr-material","/docs/api-reference/shadertools/shader-modules/phong-material","/docs/api-reference/shadertools/shader-modules/picking","/docs/api-reference/shadertools/shader-modules/project","/docs/api-reference/shadertools/shader-modules/random","/docs/api-reference/shadertools/shader-modules/skin","/docs/api-reference/shadertools/shader-pass","/docs/api-reference/shadertools/shader-passes/bloom","/docs/api-reference/shadertools/shader-passes/brightness-contrast","/docs/api-reference/shadertools/shader-passes/bulge-pinch","/docs/api-reference/shadertools/shader-passes/camera-reprojection-antialiasing","/docs/api-reference/shadertools/shader-passes/clustered-volumetric-lighting","/docs/api-reference/shadertools/shader-passes/color-halftone","/docs/api-reference/shadertools/shader-passes/denoise","/docs/api-reference/shadertools/shader-passes/depth-aware-blur","/docs/api-reference/shadertools/shader-passes/depth-of-field","/docs/api-reference/shadertools/shader-passes/dot-screen","/docs/api-reference/shadertools/shader-passes/edge-work","/docs/api-reference/shadertools/shader-passes/fxaa","/docs/api-reference/shadertools/shader-passes/gaussian-blur","/docs/api-reference/shadertools/shader-passes/gtao","/docs/api-reference/shadertools/shader-passes/hdr-auto-exposure","/docs/api-reference/shadertools/shader-passes/hexagonal-pixelate","/docs/api-reference/shadertools/shader-passes/hue-saturation","/docs/api-reference/shadertools/shader-passes/image-processing","/docs/api-reference/shadertools/shader-passes/ink","/docs/api-reference/shadertools/shader-passes/magnify","/docs/api-reference/shadertools/shader-passes/motion-blur","/docs/api-reference/shadertools/shader-passes/noise","/docs/api-reference/shadertools/shader-passes/outlines","/docs/api-reference/shadertools/shader-passes/persistence","/docs/api-reference/shadertools/shader-passes/screen-space-global-illumination","/docs/api-reference/shadertools/shader-passes/screen-space-reflections","/docs/api-reference/shadertools/shader-passes/sepia","/docs/api-reference/shadertools/shader-passes/ssao","/docs/api-reference/shadertools/shader-passes/swirl","/docs/api-reference/shadertools/shader-passes/temporal-antialiasing","/docs/api-reference/shadertools/shader-passes/tilt-shift","/docs/api-reference/shadertools/shader-passes/tone-mapping","/docs/api-reference/shadertools/shader-passes/triangle-blur","/docs/api-reference/shadertools/shader-passes/vibrance","/docs/api-reference/shadertools/shader-passes/vignette","/docs/api-reference/shadertools/shader-passes/volumetric-fog","/docs/api-reference/shadertools/shader-passes/zoom-blur","/docs/api-reference/shadertools/shader-plugin","/docs/api-reference/shadertools/wgsl-support"]);
-          const oldShaderPath = existingPath.replace('/docs/api-reference/shaders', '/docs/api-reference/shadertools');
-          if (existingPath.startsWith('/docs/api-reference/shaders') && legacyShaderRoutes.has(oldShaderPath)) {
-            return [oldShaderPath];
-          }
-          // docs/examples/tutorials/*/api-reference <= /docs/tutorials
+          // docs/examples/tutorials/*/packages <= /docs/tutorials
           if (existingPath.includes('/docs/examples/tutorials/')) {
             return [existingPath.replace('/docs/examples/tutorials/', '/docs/tutorials/')];
           }
 
-          // docs/modules/*/api-reference <= modules/*/docs/api-reference
+          // docs/modules/*/packages <= modules/*/docs/packages
           if (existingPath.includes('/docs/modules/')) {
             return [
               existingPath
                 .replace('/docs/modules/', '/modules/')
-                // Replaces api-reference if present
-                .replace('/api-reference/', '/docs/api-reference/')
+                // Replaces packages if present
+                .replace('/packages/', '/docs/packages/')
             ];
           }
           return undefined; // Return a falsy value: no redirect created
@@ -464,7 +273,7 @@ module.exports = {
           '/docs/capabilities',
           '/docs/tutorials/**',
           '/docs/api-guide/**',
-          '/docs/api-reference/**',
+          '/docs/packages/**',
           '/docs/developer-guide/**'
         ].map(prefixWebsiteRoute),
         onRouteError: 'throw',
@@ -489,7 +298,7 @@ module.exports = {
         name: '@luma.gl/core generated API',
         entryPoints: ['../modules/core/src/api/index.ts'],
         tsconfig: '../modules/core/tsconfig.json',
-        out: '../docs/api-reference/generated/core',
+        out: '../docs/packages/core/generated',
         docsPath: '../docs',
         readme: 'none',
         excludeInternal: true,
@@ -513,7 +322,7 @@ module.exports = {
           '../modules/engine/src/scenegraph/index.ts'
         ],
         tsconfig: '../modules/engine/tsconfig.json',
-        out: '../docs/api-reference/generated/engine',
+        out: '../docs/packages/engine/generated',
         docsPath: '../docs',
         readme: 'none',
         excludeInternal: true,
@@ -531,7 +340,7 @@ module.exports = {
         name: '@luma.gl/shaders generated API',
         entryPoints: ['../modules/shaders/src/index.ts'],
         tsconfig: '../modules/shaders/tsconfig.json',
-        out: '../docs/api-reference/generated/shaders',
+        out: '../docs/packages/shaders/generated',
         docsPath: '../docs',
         readme: 'none',
         excludeInternal: true,
