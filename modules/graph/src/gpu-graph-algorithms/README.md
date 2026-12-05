@@ -145,7 +145,7 @@ samples per vertex, retains every rendered vertex, and limits only visible edge 
 explicitly approximate `O(E + 4V)` showcase strategy is not a public graph algorithm, an exact
 all-pairs solver, or a promise of device-independent frame rates.
 
-See the [GPU Graph graph analytics guide](/docs/api-reference/experimental/gpu-graph) for when to use
+See the [GPU Graph graph analytics guide](/docs/packages/graph/gpu-graph-algorithms) for when to use
 each operation, complete GPU-resident composition examples, and ownership and capacity contracts.
 
 ## Attribution and licensing

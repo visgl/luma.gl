@@ -17,7 +17,7 @@ yarn add @luma.gl/slang
 ```
 
 For prereleases, select the same prerelease version explicitly. See the
-[Slang documentation](https://luma.gl/docs/api-reference/slang) for a live example and the API guide.
+[Slang documentation](https://luma.gl/docs/packages/slang) for a live example and the API guide.
 
 A synchronous, dependency-free TypeScript transpiler from Slang shader source to GLSL and WGSL.
 It runs in browsers and Node.js, without a native compiler or WebAssembly runtime.
@@ -425,7 +425,7 @@ specific supported cases, not full Slang compatibility.
 Import `transpileWGSL` from `@luma.gl/slang/wgsl` to compile the initial WGSL vertex/fragment
 subset to GLSL. This separate entry point shares code generation with Slang while excluding its
 parser and registry. Root Slang imports exclude the WGSL frontend. See the
-[WGSL frontend guide](https://luma.gl/docs/api-reference/slang/wgsl) for supported syntax,
+[WGSL frontend guide](https://luma.gl/docs/packages/slang/wgsl) for supported syntax,
 coordinate conventions, diagnostics and deferred features.
 
 
@@ -433,5 +433,5 @@ coordinate conventions, diagnostics and deferred features.
 
 Import `inspectWGSL` or `inspectGLSL` from `@luma.gl/slang/inspect` for shared declaration metadata
 without code generation. The parsers remain independently tree-shakable. See the
-[inspection guide](https://luma.gl/docs/api-reference/slang/inspect) for the supported subsets,
+[inspection guide](https://luma.gl/docs/packages/slang/inspect) for the supported subsets,
 source locations, comparison with core's runtime WGSL scanner, and bundle measurements.

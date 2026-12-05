@@ -56,5 +56,5 @@ selected backend explicitly.
 - `https://luma.gl/docs/api-guide/background/webgpu-vs-webgl.md`
 - `https://luma.gl/docs/api-guide/shaders/writing-portable-shaders.md`
 - `https://luma.gl/docs/api-guide/gpu/gpu-bindings.md`
-- `https://luma.gl/docs/api-reference/core/device-features.md`
-- `https://luma.gl/docs/api-reference/core/shader-layout.md`
+- `https://luma.gl/docs/packages/core/device-features.md`
+- `https://luma.gl/docs/packages/core/api/shader-layout.md`
