@@ -323,6 +323,7 @@ export type WebGPUDeviceFeature =
   | 'texture-compression-etc2'
   | 'texture-compression-astc'
   | 'texture-compression-astc-sliced-3d'
+  | 'texture-compression-unaligned'
   | 'timestamp-query'
   | 'indirect-first-instance'
   | 'shader-f16'

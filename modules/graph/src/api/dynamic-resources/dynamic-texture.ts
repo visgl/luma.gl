@@ -611,11 +611,7 @@ function analyzeTextureSubresources(
       resolvedFormat = baseFormat;
     }
 
-    const mipLevelLimit =
-      resolvedFormat && device.isTextureFormatCompressed(resolvedFormat)
-        ? // Block-compressed formats cannot have mips smaller than a single compression block.
-          getMaxCompressedMipLevels(device, baseSize.width, baseSize.height, resolvedFormat)
-        : device.getMipLevelCount(baseSize.width, baseSize.height);
+    const mipLevelLimit = device.getMipLevelCount(baseSize.width, baseSize.height);
 
     let validMipLevelsForSlice = 0;
     for (
@@ -689,26 +685,6 @@ function getTextureSubresourceSize(
     default:
       throw new Error('Unsupported texture subresource');
   }
-}
-
-// Count the mip levels that stay at or above one compression block in each dimension.
-function getMaxCompressedMipLevels(
-  device: Device,
-  baseWidth: number,
-  baseHeight: number,
-  format: TextureFormat
-): number {
-  const {blockWidth = 1, blockHeight = 1} = device.getTextureFormatInfo(format);
-  let mipLevels = 1;
-  for (let mipLevel = 1; ; mipLevel++) {
-    const width = Math.max(1, baseWidth >> mipLevel);
-    const height = Math.max(1, baseHeight >> mipLevel);
-    if (width < blockWidth || height < blockHeight) {
-      break;
-    }
-    mipLevels++;
-  }
-  return mipLevels;
 }
 
 // HELPERS

@@ -81,6 +81,17 @@ it('WebGPUAdapter feature level helpers map luma props to WebGPU requests', () =
   void 0;
 });
 
+it('requests unaligned compressed textures only when the adapter exposes them', () => {
+  const available = new Set(['texture-compression-unaligned']) as GPUSupportedFeatures;
+  const unavailable = new Set<string>() as GPUSupportedFeatures;
+  expect(getRequiredWebGPUFeatures(available, 'core', ['texture-compression-unaligned'])).toEqual([
+    'texture-compression-unaligned'
+  ]);
+  expect(getRequiredWebGPUFeatures(unavailable, 'core', ['texture-compression-unaligned'])).toEqual(
+    []
+  );
+});
+
 it('WebGPUAdapter feature helpers keep requested profiles separate', () => {
   const coreFeatures = new Set([
     'core-features-and-limits',
