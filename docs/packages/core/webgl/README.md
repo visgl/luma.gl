@@ -25,6 +25,11 @@ const device = await luma.createDevice({
 
 <WebGLDocsTabs active="overview" />
 
+### Context options {#webgldeviceprops}
+
+Pass WebGL context attributes such as `antialias` and `preserveDrawingBuffer` through the
+`webgl` field of [CreateDeviceProps](/docs/packages/core/api/luma#createdeviceprops).
+
 ## DeviceLimits
 
 The WebGL2 adapter maps these [DeviceLimits](/docs/packages/core/api/device-limits) fields to

@@ -48,6 +48,18 @@ const config = getDocusaurusConfig({
       '@docusaurus/plugin-client-redirects',
       {
         redirects: [
+          // Keep reference URLs used by deck.gl and loaders.gl.
+          {from: '/docs/api-reference/core/device', to: '/docs/packages/core/api/device'},
+          {from: '/docs/api-reference/core/canvas-context', to: '/docs/packages/core/api/canvas-context'},
+          {from: '/docs/api-reference/core/parameters', to: '/docs/packages/core/api/parameters'},
+          {from: '/docs/api-reference/core/resources/buffer', to: '/docs/packages/core/api/resources/buffer'},
+          {from: '/docs/api-reference/core/resources/sampler', to: '/docs/packages/core/api/resources/sampler'},
+          {from: '/docs/api-reference/core/resources/texture', to: '/docs/packages/core/api/resources/texture'},
+          {from: '/docs/api-reference/webgl', to: '/docs/packages/core/webgl'},
+          {from: '/docs/api-reference/engine/model', to: '/docs/packages/engine/api/model'},
+          {from: '/docs/api-reference/engine/shader-inputs', to: '/docs/packages/engine/api/shader-inputs'},
+          {from: '/docs/api-reference/shadertools/shader-module', to: '/docs/packages/shaders/api/shader-module'},
+          {from: '/docs/api-reference/gltf/post-process-gltf', to: '/docs/packages/engine/gltf/post-process-gltf'},
           {
             "from": "/docs/faq",
             "to": "/docs/getting-started"
