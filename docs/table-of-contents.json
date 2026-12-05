@@ -791,7 +791,7 @@
             "type": "category",
             "label": "/gpu-physics",
             "items": [
-              "packages/graph/gpu-physics/gpu-physics-collision-coverage",
+
               "packages/graph/gpu-physics/gpu-sphere-world",
               "packages/graph/gpu-physics/gpu-rigid-body-world"
             ],

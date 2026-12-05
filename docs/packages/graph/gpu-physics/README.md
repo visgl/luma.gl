@@ -7,36 +7,36 @@ import {GPUPhysicsExample} from '@site/src/components/docs/gpu-physics-example';
 
 # @luma.gl/graph/gpu-physics
 
+`@luma.gl/graph/gpu-physics` is an experimental WebGPU physics module for interactive
+simulations. It runs collision detection, contact solving, and body integration in
+fixed steps on the GPU. Renderers can read body positions, orientations, and pose
+matrices directly from GPU buffers.
+
+Use the sphere solver for large fields of balls or the rigid-body solver for mixed
+shapes. Rigid-body worlds also provide joints, triggers, contact events, and scene
+queries. The glTF physics adapter can build a world from authored assets, and the
+GPU Graph inspector and timeline show how each simulation step runs.
+
 <GPUPhysicsExample />
 
-Newton's cradle runs the rigid-body solver on the GPU and renders its position and orientation
-buffers directly. Use Reset to release the raised ball again, Pause to inspect a moment, or drag
-to orbit. Open **GPU Graph** and **GPU Graph Timeline** (the GPU Trace view) in the lab to inspect simulation work.
-The cradle uses a fixed 1/480-second timestep; its discrete solver approximates contact and
-constraint response rather than guaranteeing lossless, indefinitely periodic motion.
+Newton's cradle runs a rigid-body world and renders directly from its GPU state.
+Use Reset to release the raised ball again, Pause to inspect a step, or drag to orbit.
+The cradle uses a fixed 1/480-second timestep. Open **GPU Graph** or **GPU Graph Timeline**
+to inspect the simulation commands. See [command graph debugging](/docs/packages/graph/api/debugging).
 
-See [command graph debugging](/docs/packages/graph/api/debugging) for how to
-interpret the panels.
+## Choose a world
 
+Both worlds require a WebGPU device.
 
-`@luma.gl/graph/gpu-physics` provides experimental WebGPU simulation. Import this
-subpath explicitly; the physics API is not exported from the package root. It
-requires a WebGPU device and has no WebGL or CPU simulation fallback.
-
-| World | Use it for | Important boundary |
+| World | Use it for | Coverage |
 | --- | --- | --- |
-| [GPUSphereWorld](gpu-sphere-world.md) | Large sphere fields, rolling balls, pool and small continuous sphere scenes | Dynamic shapes are spheres; continuous mode and events are bounded to small worlds |
-| [GPURigidBodyWorld](gpu-rigid-body-world.md) | Oriented shapes, compounds, mass properties and glTF physics workloads | Discrete contacts with opt-in sphere/static and bounded moving-convex CCD envelopes; parallel solving remains experimental |
+| [GPUSphereWorld](gpu-sphere-world.md) | Large sphere fields, rolling balls, and pool | Sphere bodies, with bounded continuous collision detection and events for small worlds |
+| [GPURigidBodyWorld](gpu-rigid-body-world.md) | Oriented shapes, compounds, joints, and glTF physics | Discrete contacts across multiple shape families, with opt-in continuous detection for selected pairs |
 
-`GPUPhysicsBatch` manages independent rigid-body instances, residency and submission groups; see [large worlds](#large-and-independently-batched-worlds).
-
-These are separate implementations with different controls, storage ownership and
-failure counters. A feature on one world does not imply support on the other.
-Neither establishes complete glTF proposal coverage or state-of-the-art performance.
-The [background guide](/docs/api-guide/gpu/gpu-physics) explains the algorithms and
-GPU tradeoffs; the references below describe the actual contracts.
-
-For task-oriented guides, start with the [Physics overview](/docs/api-guide/physics/overview).
+Use `GPUPhysicsBatch` for [independent rigid-body worlds](#large-and-independently-batched-worlds)
+that need separate state or residency. See the [Physics guide](/docs/api-guide/physics/overview)
+for integration workflows and the [GPU physics guide](/docs/api-guide/gpu/gpu-physics) for the
+algorithms and tradeoffs.
 
 ## Feature cards
 
@@ -68,6 +68,30 @@ experimental as a module.
 See the [remaining tranches](https://github.com/visgl/luma.gl/blob/master/dev-docs/roadmaps/gpu-physics-roadmap.md#remaining-tranches-after-space-salvage)
 for completion gates. The detailed [sphere](gpu-sphere-world.md) and
 [rigid-body](gpu-rigid-body-world.md) references define the API contracts.
+
+## Collision coverage
+
+The rigid-body fixtures in `rigid-body-coverage.spec.ts` exercise all 36 ordered
+pairs of the six finite shape families.
+Thirty-five pairs produce a separating response with complete diagnostics. The
+stationary mesh–mesh pair records the missing penetration recovery. Each fixture
+also verifies a separated case.
+
+| Shape pair | Implementation | Evidence and remaining qualification |
+| --- | --- | --- |
+| Sphere / sphere | Analytic discrete contact | Ordered-pair response fixture; specialized sphere dynamics tests |
+| Sphere / box; box / box | Analytic/SAT contacts | Ordered-pair response fixture; stack and rotated-box tests |
+| Capsule, cylinder, convex hull / finite convex shapes | Bounded convex contact query | Ordered-pair response fixture; tapered primitive tests; degeneracy and convergence remain open |
+| Triangle mesh / convex shapes | Cooked BVH and triangle surface contacts | Ordered-pair response fixture; original-triangle and opening tests; no deep solid containment |
+| Triangle mesh / triangle mesh | Bounded triangle-pair surface contacts | Moving-contact fixtures cover offsets and openings; stationary intersecting cubes have no separating recovery response; no deep solid containment |
+| Plane / finite shape | Plane-aware contact query, static planes only | Existing plane fixtures; broader all-shape reference qualification remains open |
+| Plane / plane | No physical response | Both planes are static; not a supported dynamic pair |
+
+The matrix covers physical response. Sensors and scene queries have their own
+coverage. Continuous response has a narrower set of supported pairs. Remaining
+qualification includes independent distance and penetration-depth references,
+stable feature IDs across mesh seams, thin or degenerate geometry, extreme scales,
+long-running compounds, and closed-mesh containment.
 
 ## Integration contract
 
@@ -134,9 +158,6 @@ in the [adapter reference](https://github.com/visgl/luma.gl/blob/master/modules/
 [Qualification tooling](https://github.com/visgl/luma.gl/blob/master/scripts/physics/README.md)
 separates schema/import evidence, numerical behavior, capacity and performance.
 A successful import, finite poses or zero overflow alone is not proof of accuracy.
-
-See the [collision coverage contract](gpu-physics-collision-coverage.md) for pairwise
-response fixtures and the distinction between coverage and numerical qualification.
 
 ## Capacity recovery and numerical qualification
 

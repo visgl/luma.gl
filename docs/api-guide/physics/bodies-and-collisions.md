@@ -26,7 +26,7 @@ triangle meshes handle more complex geometry at greater cost.
 
 A convex hull closes openings. Triangle-mesh contacts preserve original openings but use
 surface semantics; they do not generally recover a body initially deep inside a closed
-solid. Check the [collision coverage matrix](/docs/packages/graph/gpu-physics/gpu-physics-collision-coverage)
+solid. Check the [collision coverage matrix](/docs/packages/graph/gpu-physics#collision-coverage)
 for supported pairs and qualification limits.
 
 ## Materials and filters
