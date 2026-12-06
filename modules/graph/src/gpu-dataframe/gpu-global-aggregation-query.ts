@@ -87,7 +87,7 @@ export class GPUDataFrameAggregationQuery<
   /** Closed GPU reduction operations in stable caller-provided output-column order. */
   readonly definitions: readonly GPUDataFrameAggregationDefinition[];
 
-  /** Validates selected 32-bit scalar inputs without acquiring a GPU source lease. @internal */
+  /** Validates selected 32-bit scalar inputs without allocating GPU resources. @internal */
   constructor(
     query: GPUDataFrameQuery<Logical, SelectedColumns, Source>,
     definitions: Definitions

@@ -19,33 +19,49 @@ Use GPU Dataframe when columnar data is already on the GPU or when its results w
 additional analysis. It is designed for explicit, repeatable plans rather than ad hoc CPU queries or
 implicit downloads.
 
-## Quick start
+## Run a filter
+
+This example takes ownership of an uploaded table and its validity buffers.
+The compiled graph uses that storage through execution and readback.
 
 ```ts
-import {GPUCommandGraph} from '@luma.gl/graph/api';
+import {GPUDataFrame, column, literal} from '@luma.gl/graph/gpu-dataframe';
 
-import {
-  GPUDataFrame, column, literal,
-  type GPUDataFrameQueryContribution, type GPUDataFrameQueryParameters
-} from '@luma.gl/graph/gpu-dataframe';
+using dataframe = new GPUDataFrame({...uploaded, ownership: 'owned'});
+const query = dataframe.query()
+  .filter(column('duration').greaterThan(literal(10)))
+  .select(['duration']);
 
-using frame = new GPUDataFrame({table});
-using graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
-const query = frame.filter(column('duration').greaterThan(literal(10))).select(['duration']);
-graph.add(query, {id: 'long-trips'});
-const trips = graph.getContribution<GPUDataFrameQueryContribution>('long-trips');
+using graph = query.createGraph({device});
+const result = graph.getContribution('query', query);
+using compiled = graph.compile();
 
-// Use trips.getColumn('duration') and trips.selectionMask in downstream nodes.
-using compiledGraph = graph.compile();
+using encoder = device.createCommandEncoder();
+compiled.encode(encoder, {parameters: {}});
+device.submit(encoder.finish());
+await consumeTrips(result.rowIndices, result.selectedCounts);
 ```
 
-## Core concepts and data model
+`consumeTrips` is application code that finishes using the selected rows before the
+scope exits. You can also pass the result views to another GPU operation in the same
+graph and avoid CPU readback.
 
-- A dataframe borrows or owns explicit GPU table storage.
-- Expressions describe work without encoding or submitting it.
-- Compilation fixes formats, chunk topology, capacities, and execution shape.
-- Filters and derived columns remain GPU-resident. [Contribute them to the same command graph](gpu-dataframe-operations.md#contribute-a-query-to-an-enclosing-graph) as downstream compute or rendering.
-- Global ordering and bounded joins require explicit policies rather than hidden repacking.
+## Dataframes, plans, and graphs
+
+| Object | What it does | Lifetime |
+| --- | --- | --- |
+| `GPUDataFrame` | Exposes a GPU table, validity masks, and dictionaries. | An owned frame destroys its storage. A borrowed frame relies on the caller. |
+| Query plan | Describes filters, projections, and other operations. Start with `dataframe.query()`. | Planning uses CPU metadata. Each fluent operation returns a new plan. |
+| Graph builder | Records GPU work. Create it from the plan or add the plan to an existing graph. | The builder owns its contributions until compilation. |
+| Compiled graph | Encodes the scheduled work, with optional new parameters per execution. | It owns its working allocations and borrows the input storage. |
+
+Keep input owners alive through the last execution and readback. Dispose the
+compiled graph before those owners. Use `dataframe.select(columns)` to create a
+borrowed dataframe view immediately. Use `dataframe.query().select(columns)`
+to choose which columns an executable query publishes.
+
+See the [filter and join walkthrough](gpu-dataframe-operations.md#ownership-fallback-and-intentional-limits)
+or the [expression guide](gpu-dataframe-expressions.md) for reusable plans.
 
 ## Try the interactive example
 

@@ -156,11 +156,8 @@ Projection creates independently borrowed views without calling the destructive
 `GPUTable.select()` operation. Source batches, backing buffers, and sibling projections remain
 intact.
 
-Use `selectView(columns)` when a caller or enclosing scope manages the GPU
-storage. The view borrows the same buffers and selected validity masks. Keep
-that storage alive until the view and any queries compiled from it are done.
-Destroying the source frame wrapper is safe while its caller-owned storage
-remains live.
+The projection borrows the same buffers and selected validity masks. Keep the storage owner
+alive until the projection and any queries compiled from it are done.
 
 ## Operation families
 
@@ -214,7 +211,7 @@ filtered rows from selected rows, and use the column validity mask to distinguis
 
 ```ts
 using graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
-const query = frame.filter(column('fare').isValid()).select(['fare']);
+const query = frame.query().filter(column('fare').isValid()).select(['fare']);
 graph.add(query, {id: 'valid-fares'});
 const result = graph.getContribution<GPUDataFrameQueryContribution>('valid-fares');
 const fare = result.getColumn('fare');
@@ -236,7 +233,7 @@ The columns remain aligned to their original batches and the active counts stay 
 
 ```ts
 graph.add(
-  result.query(source => source.filter(column('fare').greaterThan(literal(20)))),
+  result.query(source => source.query().filter(column('fare').greaterThan(literal(20)))),
   {id: 'high-fares'}
 );
 ```
@@ -248,8 +245,7 @@ original graph. When handling results from different query shapes, check
 to visit rows in order. Materialize that order if another DataFrame query needs it.
 
 The builder owns the contribution until compilation transfers ownership to the compiled graph.
-Scope exit releases the contribution through whichever graph owns it. Use `query.compile(graph)` to own and execute the
-query as a standalone unit.
+Scope exit releases the contribution through whichever graph owns it. For a standalone filter or join, create the builder with `query.createGraph({device})` and compile it with `graph.compile()`.
 
 ### Contribute grouped results
 
@@ -258,7 +254,7 @@ Reuse `graph.add(query, {id})` for a dense grouped DataFrame query.
 ```ts
 import type {GPUDataFrameGroupedAggregationContribution} from '@luma.gl/graph/gpu-dataframe';
 
-const query = trips.groupBy('category').aggregate({totalFare: {sum: 'fare'}});
+const query = trips.query().groupBy('category').aggregate({totalFare: {sum: 'fare'}});
 graph.add(query, {id: 'fare-by-category'});
 const groups = graph.getContribution<
   GPUDataFrameGroupedAggregationContribution<{category: 'uint32'; totalFare: 'float32'}>
@@ -276,7 +272,7 @@ ordering. The enclosing graph owns the grouped buffers through compilation and e
 ```ts
 import type {GPUDataFrameJoinContribution} from '@luma.gl/graph/gpu-dataframe';
 
-const join = trips.leftJoin(accounts, {leftOn: 'accountId', rightOn: 'id'});
+const join = trips.query().leftJoin(accounts, {leftOn: 'accountId', rightOn: 'id'});
 graph.add(join, {id: 'enriched', rightColumns: {accountScore: 'score'}});
 const results = graph.getContribution<GPUDataFrameJoinContribution>('enriched');
 const score = results.getColumn('accountScore');
@@ -284,35 +280,66 @@ const score = results.getColumn('accountScore');
 addAccountConsumer(graph, score.values, score.validity, results.selectionMask, results.contractViolation);
 ```
 
-The graph retains both sources until it is destroyed. Right projections stay aligned to the
+Keep both source owners alive while the graph uses their storage. Right projections stay aligned to the
 original left batches. Compacted right row identifiers line up with the published left row
 identifiers. Consume the required counts and overflow flags when output capacity is bounded.
 
 ## Ownership, fallback, and intentional limits
 
-`ownership: 'borrowed'` is the default: destroying a dataframe or its projections does not destroy
-the caller's original table or validity vectors. With `ownership: 'owned'`, the original table and
-provided validity sidecars are released when the last holder of the source lease
-is destroyed. The original frame, projections made with `select()` from a
-retaining frame, and compiled queries that retain such a frame share the lease.
-`selectView()` leaves the lease with the source. Nested projections and queries
-compiled from that view borrow its storage for their entire use, so keep the
-storage owner alive until they are done.
+`ownership: 'borrowed'` leaves the input table and validity vectors with their caller.
+With `ownership: 'owned'`, disposing the dataframe releases that storage immediately.
+Projections and compiled queries borrow their inputs. Declare the owners first so
+`using` disposes queries and views before their input storage.
 
-This example uses a retaining projection.
+### Compile and run a filter
+
+`query.createGraph({device})` creates a command graph with the query registered under
+the contribution ID `query`. Read the result views from that contribution and compile
+with `graph.compile()`.
 
 ```ts
-const owner = new GPUDataFrame({...uploaded, ownership: 'owned'});
-const retained = owner.filter(column('fare').isValid()).compile(
-  new GPUCommandGraph<GPUDataFrameQueryParameters>(device)
-);
+import {GPUDataFrame, type GPUDataFrameQueryContribution} from '@luma.gl/graph/gpu-dataframe';
 
-owner.destroy();
-retained.destroy();
+using dataframe = new GPUDataFrame({...uploaded, ownership: 'owned'});
+const query = dataframe.query().filter(predicate);
+using graph = query.createGraph({device});
+const result = graph.getContribution<GPUDataFrameQueryContribution>('query');
+using compiledGraph = graph.compile();
+
+using encoder = device.createCommandEncoder();
+compiledGraph.encode(encoder, {parameters: {}});
+device.submit(encoder.finish());
+await consumeSelectedRows(result.rowIndices, result.selectedCounts);
 ```
 
-Always call `destroy()` on compiled queries and owned frames when they are no longer needed; calls
-are idempotent. Applications without an available WebGPU adapter must offer their own CPU path or
+`filter()` returns a query plan and leaves the dataframe available as the storage owner.
+If you need a standalone column projection, declare it with
+`using view = dataframe.select(columns)` inside the owner's scope.
+
+### Compile and run a join
+
+```ts
+import {GPUDataFrame, type GPUDataFrameJoinContribution} from '@luma.gl/graph/gpu-dataframe';
+
+using trips = new GPUDataFrame({...uploadedTrips, ownership: 'owned'});
+using accounts = new GPUDataFrame({...uploadedAccounts, ownership: 'owned'});
+const query = trips.query()
+  .filter(predicate)
+  .innerJoin(accounts, {leftOn: 'accountId', rightOn: 'id', capacity: maxMatches});
+using graph = query.createGraph({device});
+const result = graph.getContribution<GPUDataFrameJoinContribution>('query');
+using compiledGraph = graph.compile();
+
+using encoder = device.createCommandEncoder();
+compiledGraph.encode(encoder, {parameters: {}});
+device.submit(encoder.finish());
+await consumeJoinedRows(result);
+```
+
+The application's `consumeSelectedRows()` and `consumeJoinedRows()` finish using the GPU
+results, including any readback, before the scope exits.
+
+Applications without an available WebGPU adapter must offer their own CPU path or
 display an unsupported-device state. GPU Dataframe does not transparently switch execution backends.
 
 Native GPU `float64` and `int64`, arbitrary GPU strings, distributed or multi-GPU execution, full SQL
@@ -341,7 +368,7 @@ columns, arithmetic, comparisons, boolean operators, unary negation/not,
 `array_float32` of width 2–4, and `cast` to float32/int32. Other nodes fail closed.
 The bridge does not parse SQL itself or execute arbitrary callbacks.
 Pass `makeGPUPredicateFromPortableAST(parseSQLExpression('x > 0'))` to
-`frame.filter()` to require a boolean result.
+`frame.query().filter()` to require a boolean result.
 
 Vector execution uses the packed layout described below. Unsupported scope includes
 float64, normalized/packed integer formats, arbitrary lists, CASE/functions,
@@ -351,8 +378,9 @@ implicit scalar broadcasting, vector ordering and SQL unsigned array syntax.
 
 ```ts
 const position = vector('float32x3', [column('x'), column('y'), column('z')]);
-const query = frame.withColumn('position', position, {format: 'float32x3'});
-const compiledGraph = query.compile(graph);
+const query = frame.query().withColumn('position', position, {format: 'float32x3'});
+using graph = query.createGraph({device});
+using compiledGraph = graph.compile();
 ```
 
 Use `vectorColumn('position')` to reference an existing packed vector column in

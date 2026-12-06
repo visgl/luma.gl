@@ -210,7 +210,6 @@ test('general joins contribute ordered, grouped, and aggregate results over one 
         }
       })
     });
-    for (const frame of Object.values(frames)) frame.destroy();
     const compiled = graph.compile();
     try {
       const encoder = device.createCommandEncoder();
@@ -261,8 +260,6 @@ test.each(
     strategy
   });
   expect(compiled.strategy).toBe(strategy);
-  // Compiled pair leases retain both source tables across execution.
-  for (const frame of Object.values(frames)) frame.destroy();
   try {
     for (let execution = 0; execution < 2; execution++) {
       const encoder = device.createCommandEncoder();

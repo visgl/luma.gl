@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {compileDataFrameQueryForTest} from '../gpu-dataframe/compile-dataframe-test-query';
 import {makeGPUAnalyticsTableFromArrowTable} from '@luma.gl/graph/arrow';
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
@@ -221,7 +222,8 @@ async function readFilterResult(
   device: Device,
   dataFrame: GPUDataFrame<{value: 'float32'}>
 ): Promise<{selected: number; outputChunks: number; rowIndices: number[]}> {
-  const compiled = dataFrame.filter(column('value').greaterThan(literal(0.5))).compile(
+  const compiled = compileDataFrameQueryForTest(
+    dataFrame.query().filter(column('value').greaterThan(literal(0.5))),
     new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
       id: 'arrow-analytics-packed-filter'
     })
