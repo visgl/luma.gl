@@ -427,22 +427,10 @@ export class GPUDataFrame<T extends GPUTypeMap = GPUTypeMap> {
   }
 
   /**
-   * Returns an independent borrowed projection without mutating or destroying source columns.
-   *
-   * Every selected batch receives fresh, non-owning `GPUData` wrappers around the exact source
-   * buffers. Selecting no columns still preserves every batch, row count, and source-row identity.
-   */
-  select<ColumnName extends keyof T & string>(
-    columnNames: readonly ColumnName[]
-  ): GPUDataFrame<Pick<T, ColumnName>> {
-    return this.selectView(columnNames);
-  }
-
-  /**
    * Projects columns as a zero-copy view whose source storage lifetime stays with its owner.
    * Keep the source table and validity buffers alive through every use of the view.
    */
-  selectView<ColumnName extends keyof T & string>(
+  select<ColumnName extends keyof T & string>(
     columnNames: readonly ColumnName[]
   ): GPUDataFrame<Pick<T, ColumnName>> {
     this.assertAvailable();

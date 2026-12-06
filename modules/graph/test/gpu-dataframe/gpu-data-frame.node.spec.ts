@@ -401,7 +401,7 @@ describe('GPUDataFrame ownership and destruction', () => {
       validity: {fare: validity},
       ownership: 'owned'
     });
-    using view = frame.selectView(['fare']);
+    using view = frame.select(['fare']);
     using nested = view.select(['fare']);
     const sourceBuffer = fixture.table.batches[0].gpuData['fare'].buffer;
     const validityBuffers = validity.data.map(data => data.buffer);
@@ -419,7 +419,7 @@ describe('GPUDataFrame ownership and destruction', () => {
   test('a borrowed projection can outlive its source frame when the caller owns the storage', () => {
     const fixture = createDataFrameFixture([2]);
     using frame = new GPUDataFrame({table: fixture.table});
-    using view = frame.selectView(['fare']);
+    using view = frame.select(['fare']);
 
     frame.destroy();
 

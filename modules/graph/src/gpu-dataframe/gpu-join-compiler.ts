@@ -244,7 +244,7 @@ export function planGPUDataFrameJoin<
   function retainRight(graph: GPUCommandGraph<GPUDataFrameQueryParameters>) {
     validateGPUJoinSources(source, right, options, graph);
     if (window?.ordering) validateGPUGlobalSortCapacity(source, graph);
-    return right.selectView(right.columnNames);
+    return right.select(right.columnNames);
   }
 
   function createExtension(
@@ -349,7 +349,7 @@ export function compileGPUDataFrameLookup<
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>
 ): CompiledGPUDataFrameLookup<Selection, Right> {
   validateGPUJoinSources(source, right, options, graph);
-  const retainedRight = right.selectView(right.columnNames);
+  const retainedRight = right.select(right.columnNames);
   try {
     return compileGPUDataFrameQuery<
       Source,
@@ -774,7 +774,7 @@ export function prepareGPUJoinAggregation<
 ): GPUDataFrameQueryExtensionResult<Result, Compiled> {
   const {graph} = context;
   validateGPUJoinSources(source, join.right, join.options, graph);
-  const right = join.right.selectView(join.right.columnNames);
+  const right = join.right.select(join.right.columnNames);
   const ownedVectors: GPUVector[] = [];
   let projection: ReturnType<typeof projectGPUJoinColumns<Selection, GPUTypeMap>> | undefined;
   /** Projection containing expressions over the gathered right payload. */

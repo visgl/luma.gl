@@ -146,7 +146,7 @@ it('the explicit source owner controls storage lifetime', async () => {
   const fixture = createGPUDataFrameQueryFixture(device);
   using storageOwner = fixture.frame;
   using frame = new GPUDataFrame({table: storageOwner.table, validity: storageOwner.validity});
-  using view = frame.selectView(['fare', 'category']);
+  using view = frame.select(['fare', 'category']);
   const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
     id: 'gpu-dataframe-borrowed-projection'
   });

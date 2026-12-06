@@ -156,11 +156,8 @@ Projection creates independently borrowed views without calling the destructive
 `GPUTable.select()` operation. Source batches, backing buffers, and sibling projections remain
 intact.
 
-Use `selectView(columns)` when a caller or enclosing scope manages the GPU
-storage. The view borrows the same buffers and selected validity masks. Keep
-that storage alive until the view and any queries compiled from it are done.
-Destroying the source frame wrapper is safe while its caller-owned storage
-remains live.
+The projection borrows the same buffers and selected validity masks. Keep the storage owner
+alive until the projection and any queries compiled from it are done.
 
 ## Operation families
 
@@ -290,24 +287,58 @@ identifiers. Consume the required counts and overflow flags when output capacity
 
 ## Ownership, fallback, and intentional limits
 
-`ownership: 'borrowed'` is the default: destroying a dataframe or its projections does not destroy
-the caller's original table or validity vectors. With `ownership: 'owned'`, destroying the frame releases its original table and
-validity buffers immediately. Both `select()` and `selectView()` borrow source
-storage, as do queries compiled from either projection. Keep the storage owner
-alive through GPU execution and readback.
+`ownership: 'borrowed'` leaves the input table and validity vectors with their caller.
+With `ownership: 'owned'`, disposing the dataframe releases that storage immediately.
+Projections and compiled queries borrow their inputs. Declare the owners first so
+`using` disposes queries and views before their input storage.
+
+### Compile and run a filter
+
+Create a `GPUCommandGraph` builder from your WebGPU device. The query adds commands to
+the builder and returns the compiled query you encode.
 
 ```ts
-const owner = new GPUDataFrame({...uploaded, ownership: 'owned'});
-const retained = owner.filter(column('fare').isValid()).compile(
-  new GPUCommandGraph<GPUDataFrameQueryParameters>(device)
-);
+import {GPUCommandGraph} from '@luma.gl/graph/api';
+import {GPUDataFrame, type GPUDataFrameQueryParameters} from '@luma.gl/graph/gpu-dataframe';
 
-retained.destroy();
-owner.destroy();
+using dataframe = new GPUDataFrame({...uploaded, ownership: 'owned'});
+using graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
+using compiled = dataframe.filter(predicate).compile(graph);
+
+using encoder = device.createCommandEncoder();
+compiled.encode(encoder);
+device.submit(encoder.finish());
+await consumeSelectedRows(compiled.rowIndices, compiled.selectedCounts);
 ```
 
-Always call `destroy()` on compiled queries and owned frames when they are no longer needed; calls
-are idempotent. Applications without an available WebGPU adapter must offer their own CPU path or
+`filter()` returns a query plan and leaves the dataframe available as the storage owner.
+If you need a standalone column projection, declare it with
+`using view = dataframe.select(columns)` inside the owner's scope.
+
+### Compile and run a join
+
+```ts
+import {GPUCommandGraph} from '@luma.gl/graph/api';
+import {GPUDataFrame, type GPUDataFrameQueryParameters} from '@luma.gl/graph/gpu-dataframe';
+
+using trips = new GPUDataFrame({...uploadedTrips, ownership: 'owned'});
+using accounts = new GPUDataFrame({...uploadedAccounts, ownership: 'owned'});
+using graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
+using compiled = trips
+  .filter(predicate)
+  .innerJoin(accounts, {leftOn: 'accountId', rightOn: 'id', capacity: maxMatches})
+  .compile(graph);
+
+using encoder = device.createCommandEncoder();
+compiled.encode(encoder);
+device.submit(encoder.finish());
+await consumeJoinedRows(compiled);
+```
+
+Here the application methods `consumeSelectedRows()` and `consumeJoinedRows()` finish
+using the GPU results, including any readback, before the scope exits.
+
+Applications without an available WebGPU adapter must offer their own CPU path or
 display an unsupported-device state. GPU Dataframe does not transparently switch execution backends.
 
 Native GPU `float64` and `int64`, arbitrary GPU strings, distributed or multi-GPU execution, full SQL

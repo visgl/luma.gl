@@ -289,12 +289,12 @@ export function addGPUDataFrameJoinPairsToGraph<Left extends GPUTypeMap, Right e
   };
   try {
     /** Borrowed projection that keeps the left key buffers alive. */
-    const leftSource = left.selectView([
+    const leftSource = left.select([
       ...new Set([...keys.map(key => key.left), ...(leftSelection ? [leftSelection] : [])])
     ]);
     retained.push(leftSource);
     /** Borrowed projection that keeps the right key buffers alive. */
-    const rightSource = right.selectView([
+    const rightSource = right.select([
       ...new Set([...keys.map(key => key.right), ...(rightSelection ? [rightSelection] : [])])
     ]);
     retained.push(rightSource);
