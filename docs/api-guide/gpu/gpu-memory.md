@@ -57,7 +57,7 @@ GPU-produced counts without CPU synchronization.
 
 A WebGPU storage buffer can hold data for many shader invocations. Declare `Buffer.STORAGE` at creation and include any copy or vertex usage required by later passes. A compute pass can write a result that a subsequent pass reads on the same device. For its WGSL declaration and element stride, see [Layouts and shader bindings](./gpu-memory-layouts.md).
 
-Use a command encoder when a buffer copy must follow an earlier GPU write in the same ordered workload. Both source and destination need the appropriate copy usage. Check the [device limits](/docs/api-reference/core/device-limits) before allocating large buffers or binding a subrange.
+Use a command encoder when a buffer copy must follow an earlier GPU write in the same ordered workload. Both source and destination need the appropriate copy usage. Check the [device limits](/docs/packages/core/api/device-limits) before allocating large buffers or binding a subrange.
 
 ## Read back deliberately
 
@@ -88,4 +88,4 @@ const result = new Uint32Array(bytes.buffer, bytes.byteOffset, 1)[0];
 - Allowing stale asynchronous readbacks to publish after the view or dataset changed.
 - Ignoring `maxBufferSize`, binding-size, row-alignment, or texture-dimension limits.
 
-See the [Buffer API](/docs/api-reference/core/resources/buffer) for individual update, copy, mapping, and readback methods.
+See the [Buffer API](/docs/packages/core/api/resources/buffer) for individual update, copy, mapping, and readback methods.

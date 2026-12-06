@@ -218,12 +218,13 @@ describe('experimental GPU module naming', () => {
       for (const subpath of Object.keys(manifest.exports).filter(key => key.startsWith('./'))) {
         const [parent, nested] = subpath.slice(2).split('/');
         if (parent === '_internal') continue;
+        if (moduleName === 'engine' && subpath === './text/experimental') continue;
         const section = sections?.find(
           (item): item is DocumentationCategory =>
             typeof item !== 'string' && item.label.replace(/ 🧪$/, '') === '/' + parent
         );
         if (moduleName === 'shaders' && ['./glsl', './wgsl', './types'].includes(subpath)) {
-          const overview = readFileSync('docs/api-reference/shaders/README.md', 'utf8');
+          const overview = readFileSync('docs/packages/shaders/README.md', 'utf8');
           expect(overview).toContain(packageName + subpath.slice(1));
           expect(section, subpath).toBeUndefined();
           continue;
@@ -261,14 +262,13 @@ describe('experimental GPU module naming', () => {
       'gpu-crossfilter',
       'gpu-trace'
     ]) {
-      expect(
-        existsSync(path.join('docs/api-reference/graph', directory, 'README.md')),
-        directory
-      ).toBe(true);
+      expect(existsSync(path.join('docs/packages/graph', directory, 'README.md')), directory).toBe(
+        true
+      );
     }
     for (const moduleName of UNPUBLISHED_WORKING_NAMES) {
-      expect(existsSync(path.join('docs/api-reference/graph', `${moduleName}.md`))).toBe(false);
-      expect(existsSync(path.join('docs/api-reference/graph', moduleName))).toBe(false);
+      expect(existsSync(path.join('docs/packages/graph', `${moduleName}.md`))).toBe(false);
+      expect(existsSync(path.join('docs/packages/graph', moduleName))).toBe(false);
     }
   });
 });

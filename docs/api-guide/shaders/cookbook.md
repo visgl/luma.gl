@@ -95,4 +95,4 @@ Attach it with `new Model(device, {...props, plugins: [tintPlugin]})`.
 - [Shader programming guide](./)
 - [Shader assembly](./shader-assembly)
 - [Shader injection](./shader-injection)
-- [`ShaderModule`](/docs/api-reference/shaders/shader-module)
+- [`ShaderModule`](/docs/packages/shaders/api/shader-module)

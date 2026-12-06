@@ -94,7 +94,7 @@ test('first-party graph composition and examples use declarative operations', ()
       '--',
       'modules/*/src/**',
       'examples',
-      'docs/api-reference/graph'
+      'docs/packages/graph'
     ],
     {encoding: 'utf8'}
   )

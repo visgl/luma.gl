@@ -74,7 +74,7 @@ work completed. With rollback enabled, rejected steps retain the previous state;
 publication does not mean every attempted step succeeded. Check lifetime counters rather
 than just the latest rendered frame. Other failure policies can publish incomplete work.
 
-The [collision matrix](/docs/api-reference/graph/gpu-physics-collision-coverage),
+The [collision matrix](/docs/packages/graph/gpu-physics#collision-coverage),
 [Physics Stress Lab](/examples/experimental/physics-stress), and
 [roadmap](https://github.com/visgl/luma.gl/blob/master/dev-docs/roadmaps/gpu-physics-roadmap.md)
 provide the current evidence and remaining boundaries. Record device/backend, settings,

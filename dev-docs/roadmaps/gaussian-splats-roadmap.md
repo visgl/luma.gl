@@ -1,7 +1,7 @@
 # Gaussian splat implementation roadmap
 
 This maintainer roadmap tracks completed and planned Gaussian-splat work. The user-facing
-[`@luma.gl/engine/splats` documentation](../../docs/api-reference/splats/README.md) describes current
+[`@luma.gl/engine/splats` documentation](../../docs/packages/engine/splats/README.md) describes current
 behavior and supported contracts.
 
 The [SPZ and procedural material integration plan](spz-materialx-integration-roadmap.md) details

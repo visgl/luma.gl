@@ -56,8 +56,8 @@ try {
             '/docs',
             '/docs/tutorials/shader-injection',
             '/examples/tutorials/hello-triangle',
-            '/docs/api-reference/core/canvas-context',
-            '/docs/api-reference/anari'
+            '/docs/packages/core/api/canvas-context',
+            '/docs/packages/anari'
           ]) {
             await page.goto(`${baseUrl}${route}`, {waitUntil: 'domcontentloaded', timeout: 120000});
             await page.locator('html[data-has-hydrated="true"]').waitFor();
@@ -382,7 +382,7 @@ async function isServerReady() {
 
 /** Inline material previews yield touch gestures to the article until explicitly expanded. */
 async function checkEmbeddedTouchPreview(page, browserName) {
-  await page.goto(`${baseUrl}/docs/api-reference/engine/materials/specular`, {waitUntil: 'domcontentloaded'});
+  await page.goto(`${baseUrl}/docs/packages/engine/materials/specular`, {waitUntil: 'domcontentloaded'});
   const example = page.locator('[data-luma-embedded-example]').first();
   const canvas = example.locator('[data-luma-example-canvas-host] > canvas');
   await canvas.waitFor();
