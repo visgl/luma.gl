@@ -5,7 +5,7 @@
 import {Buffer, Resource} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {DynamicBuffer, GPUData, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
-import {expect, it} from 'vitest';
+import {expect, it, vi} from 'vitest';
 
 /** Creates three batch views backed by a single allocation under the supplied owner. */
 function makeSharedBatches(storageOwner?: Resource, useDynamicBuffer = false) {
@@ -209,4 +209,70 @@ it('preserves caller-managed backing storage across a split', () => {
   expect(callerBuffer.owner).toBe(null);
   expect(callerBuffer.destroyed).toBe(false);
   expect(unusedStorageOwner.ownedResources).toEqual([]);
+});
+
+it('rejects a storage owner in teardown before staging a packed batch', () => {
+  const {buffer, batches} = makeSharedBatches();
+  using table = new GPUTable({batches});
+  const createBuffer = vi.spyOn(buffer.device, 'createBuffer');
+  const originalOwner = buffer.owner;
+
+  class DestroyingStorage extends Resource {
+    /** Tries to pack while Resource regards this owner as unavailable. */
+    protected override onBeforeDestroy(): void {
+      expect(() => table.packBatches({minBatchSize: 2, storageOwner: this})).toThrow();
+    }
+  }
+
+  new DestroyingStorage().destroy();
+  expect(createBuffer).not.toHaveBeenCalled();
+  expect(table.batches).toEqual(batches);
+  expect(buffer.owner).toBe(originalOwner);
+  expect(buffer.destroyed).toBe(false);
+});
+
+it('releases staged copies and restores ownership when a later pack group fails', () => {
+  using storageOwner = new (class extends Resource {})();
+  const {buffer, batches} = makeSharedBatches();
+  const device = buffer.device;
+  const middleBatches = [50, 60].map(
+    value =>
+      new GPURecordBatch({
+        gpuData: {
+          values: new GPUData({
+            buffer: device.createBuffer({
+              data: new Uint32Array([value]),
+              usage: Buffer.COPY_SRC | Buffer.COPY_DST
+            }),
+            format: 'uint32',
+            length: 1
+          })
+        }
+      })
+  );
+  const originalBatches = [...batches.slice(0, 2), ...middleBatches, batches[2]];
+  using table = new GPUTable({batches: originalBatches});
+  const originalOwner = buffer.owner;
+  const createCommandEncoder = device.createCommandEncoder.bind(device);
+  const createBuffer = vi.spyOn(device, 'createBuffer');
+  vi.spyOn(device, 'createCommandEncoder')
+    .mockImplementationOnce(createCommandEncoder)
+    .mockImplementationOnce(props => {
+      const encoder = createCommandEncoder(props);
+      vi.spyOn(encoder, 'copyBufferToBuffer').mockImplementationOnce(() => {
+        throw new Error('copy failed in second pack group');
+      });
+      return encoder;
+    });
+
+  expect(() => table.packBatches({minBatchSize: 2, storageOwner})).toThrow(/copy failed/);
+  expect(table.batches).toEqual(originalBatches);
+  expect(buffer.owner).toBe(originalOwner);
+  expect(storageOwner.ownedResources).toEqual([]);
+  expect(originalBatches.every(batch => !batch.destroyed)).toBe(true);
+  expect(createBuffer.mock.results.map(result => result.value.destroyed)).toEqual([true, true]);
+
+  table.packBatches({minBatchSize: 2, storageOwner});
+  expect(table.batches.map(batch => batch.numRows)).toEqual([2, 2, 2]);
+  expect(buffer.owner).toBe(storageOwner);
 });

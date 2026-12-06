@@ -283,22 +283,32 @@ export class GPUTable<T extends GPUTypeMap = GPUTypeMap> extends Resource {
     const ownedBuffers = this.getBatchOwnedBuffers(supersededBatches);
     const unpackedBatches = batchGroups.filter(group => group.length === 1).flat();
     const sharedBuffers = findSharedBatchBuffers(unpackedBatches, ownedBuffers);
-    this.validateStorageOwner(sharedBuffers, options.storageOwner);
-
+    // Transfer before allocating so Resource can reject an owner that is already tearing down.
+    const originalOwners = this.transferSharedBuffers(sharedBuffers, options.storageOwner);
     const nextBatches: GPURecordBatch[] = [];
+    const stagedBatches: GPURecordBatch[] = [];
 
-    for (const batchGroup of batchGroups) {
-      if (batchGroup.length === 1) {
-        nextBatches.push(batchGroup[0]);
-        continue;
+    try {
+      for (const batchGroup of batchGroups) {
+        if (batchGroup.length === 1) {
+          nextBatches.push(batchGroup[0]);
+          continue;
+        }
+        const batch = createPackedGPURecordBatch(
+          batchGroup,
+          this.bufferLayout,
+          getGPUTableVaryingSchema(this)
+        );
+        stagedBatches.push(batch);
+        this.adopt(batch);
+        nextBatches.push(batch);
       }
-      nextBatches.push(
-        createPackedGPURecordBatch(batchGroup, this.bufferLayout, getGPUTableVaryingSchema(this))
-      );
+    } catch (error) {
+      restoreSharedBufferOwners(originalOwners);
+      for (const batch of stagedBatches) batch.destroy();
+      throw error;
     }
 
-    for (const buffer of sharedBuffers) options.storageOwner!.takeOwnershipOf(buffer);
-    for (const batch of nextBatches) this.adopt(batch);
     this.batches.splice(0, this.batches.length, ...nextBatches);
     this.refreshFromBatches();
     for (const batch of supersededBatches) {
@@ -414,9 +424,8 @@ export class GPUTable<T extends GPUTypeMap = GPUTypeMap> extends Resource {
     const detachedSet = new Set(detachedBatches);
     const ownedBuffers = this.getBatchOwnedBuffers(this.batches);
     const sharedBuffers = findSharedBatchBuffers(this.batches, ownedBuffers, detachedSet);
-    this.validateStorageOwner(sharedBuffers, options.storageOwner);
+    this.transferSharedBuffers(sharedBuffers, options.storageOwner);
 
-    for (const buffer of sharedBuffers) options.storageOwner!.takeOwnershipOf(buffer);
     this.batches.splice(first, last - first);
     for (const batch of detachedBatches) {
       if (batch.owner === this && !this.batches.includes(batch))
@@ -440,15 +449,16 @@ export class GPUTable<T extends GPUTypeMap = GPUTypeMap> extends Resource {
     return owners;
   }
 
-  /** Requires a live storage owner outside the table, its batches, and the moved buffers. */
-  private validateStorageOwner(
+  /** Moves shared allocations to an external owner and records their previous ownership. */
+  private transferSharedBuffers(
     sharedBuffers: ReadonlySet<GPUData['buffer']>,
     storageOwner: Resource | undefined
-  ): void {
-    if (sharedBuffers.size === 0) return;
+  ): Map<Resource, Resource | null | undefined> {
+    const originalOwners = new Map<Resource, Resource | null | undefined>();
+    if (sharedBuffers.size === 0) return originalOwners;
 
     // A shared allocation needs an owner that outlives each independently destroyed batch.
-    assert(storageOwner && !storageOwner.destroyed);
+    assert(storageOwner);
     const excludedOwners = new Set<Resource>([this, ...this.batches, ...sharedBuffers]);
     for (
       let ancestor: Resource | null | undefined = storageOwner;
@@ -458,6 +468,18 @@ export class GPUTable<T extends GPUTypeMap = GPUTypeMap> extends Resource {
       // The owner must survive table and batch destruction, and cannot be a moved buffer.
       assert(!excludedOwners.has(ancestor));
     }
+
+    try {
+      for (const buffer of sharedBuffers) {
+        const originalOwner = buffer.owner;
+        buffer.transferOwnershipTo(storageOwner);
+        originalOwners.set(buffer, originalOwner);
+      }
+    } catch (error) {
+      restoreSharedBufferOwners(originalOwners);
+      throw error;
+    }
+    return originalOwners;
   }
 
   /** Check that column edits will only mutate batches owned by this table. */
@@ -617,6 +639,14 @@ function createGPUPackGroups(batches: GPURecordBatch[], minBatchSize?: number): 
   return batchGroups;
 }
 
+/** Restores shared allocations when the operation fails before publishing its batch list. */
+function restoreSharedBufferOwners(
+  owners: ReadonlyMap<Resource, Resource | null | undefined>
+): void {
+  for (const [resource, owner] of owners) resource.transferOwnershipTo(owner);
+}
+
+/** Copies one pack group and releases all partial allocations if staging fails. */
 function createPackedGPURecordBatch(
   batchGroup: GPURecordBatch[],
   bufferLayout: BufferLayout[],
@@ -626,70 +656,82 @@ function createPackedGPURecordBatch(
   const device = getGPURecordBatchDevice(firstBatch);
   const commandEncoder = device.createCommandEncoder();
   const packedData: Record<string, GPUData> = {};
+  const allocatedBuffers: Buffer[] = [];
 
-  for (const columnName of Object.keys(firstBatch.gpuData)) {
-    const sourceData = batchGroup.map(batch => batch.gpuData[columnName]);
-    const firstData = sourceData[0];
-    if (!firstData) {
-      throw new Error(`GPUTable batch is missing GPUData "${columnName}"`);
-    }
-    if (
-      sourceData.some(
-        data =>
-          data.format &&
-          (isValueListGPUVectorFormat(data.format) || isVertexListGPUVectorFormat(data.format))
-      )
-    ) {
-      throw new Error(
-        `GPUTable.packBatches() does not support variable-length GPUData "${columnName}"`
-      );
-    }
-
-    const byteLength = sourceData.reduce(
-      (totalByteLength, data) => totalByteLength + data.length * data.byteStride,
-      0
-    );
-    const buffer = device.createBuffer({
-      ...getGPUDataBufferProps(device, firstData.format === 'uint16' ? 'uint16' : 'uint32'),
-      byteLength
-    });
-    let destinationOffset = 0;
-    for (const data of sourceData) {
-      const copyByteLength = getGPUDataCopyByteLength(data);
-      if (copyByteLength === 0) {
-        continue;
+  try {
+    for (const columnName of Object.keys(firstBatch.gpuData)) {
+      const sourceData = batchGroup.map(batch => batch.gpuData[columnName]);
+      const firstData = sourceData[0];
+      if (!firstData) {
+        throw new Error(`GPUTable batch is missing GPUData "${columnName}"`);
       }
-      commandEncoder.copyBufferToBuffer({
-        sourceBuffer: getGPUDataConcreteBuffer(data),
-        sourceOffset: data.byteOffset,
-        destinationBuffer: buffer,
-        destinationOffset,
-        size: copyByteLength
+      if (
+        sourceData.some(
+          data =>
+            data.format &&
+            (isValueListGPUVectorFormat(data.format) || isVertexListGPUVectorFormat(data.format))
+        )
+      ) {
+        throw new Error(
+          `GPUTable.packBatches() does not support variable-length GPUData "${columnName}"`
+        );
+      }
+
+      const byteLength = sourceData.reduce(
+        (totalByteLength, data) => totalByteLength + data.length * data.byteStride,
+        0
+      );
+      const buffer = device.createBuffer({
+        ...getGPUDataBufferProps(device, firstData.format === 'uint16' ? 'uint16' : 'uint32'),
+        byteLength
       });
-      destinationOffset += data.length * data.byteStride;
+      allocatedBuffers.push(buffer);
+      let destinationOffset = 0;
+      for (const data of sourceData) {
+        const copyByteLength = getGPUDataCopyByteLength(data);
+        if (copyByteLength === 0) {
+          continue;
+        }
+        commandEncoder.copyBufferToBuffer({
+          sourceBuffer: getGPUDataConcreteBuffer(data),
+          sourceOffset: data.byteOffset,
+          destinationBuffer: buffer,
+          destinationOffset,
+          size: copyByteLength
+        });
+        destinationOffset += data.length * data.byteStride;
+      }
+
+      packedData[columnName] = new GPUData({
+        buffer,
+        dataType: firstData.dataType,
+        format: firstData.format,
+        length: sourceData.reduce((length, data) => length + data.length, 0),
+        valueLength: sourceData.reduce((length, data) => length + data.valueLength, 0),
+        stride: firstData.stride,
+        byteStride: firstData.byteStride,
+        rowByteLength: firstData.rowByteLength
+      });
     }
 
-    packedData[columnName] = new GPUData({
-      buffer,
-      dataType: firstData.dataType,
-      format: firstData.format,
-      length: sourceData.reduce((length, data) => length + data.length, 0),
-      valueLength: sourceData.reduce((length, data) => length + data.valueLength, 0),
-      stride: firstData.stride,
-      byteStride: firstData.byteStride,
-      rowByteLength: firstData.rowByteLength
+    device.submit(commandEncoder.finish());
+    return new GPURecordBatch({
+      gpuData: packedData,
+      bufferLayout,
+      fields: schema.fields,
+      metadata: new Map(schema.metadata),
+      sourceInfo: getPackedGPURecordBatchSourceInfo(batchGroup),
+      nullCount: batchGroup.reduce((nullCount, batch) => nullCount + batch.nullCount, 0)
     });
+  } catch (error) {
+    for (const data of Object.values(packedData)) data.destroy();
+    for (const buffer of allocatedBuffers) {
+      if (!buffer.destroyed) buffer.destroy();
+    }
+    throw error;
+  } finally {
+    commandEncoder.destroy();
   }
-
-  device.submit(commandEncoder.finish());
-  return new GPURecordBatch({
-    gpuData: packedData,
-    bufferLayout,
-    fields: schema.fields,
-    metadata: new Map(schema.metadata),
-    sourceInfo: getPackedGPURecordBatchSourceInfo(batchGroup),
-    nullCount: batchGroup.reduce((nullCount, batch) => nullCount + batch.nullCount, 0)
-  });
 }
 
 function getPackedGPURecordBatchSourceInfo(

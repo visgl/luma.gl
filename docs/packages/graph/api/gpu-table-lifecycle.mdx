@@ -134,7 +134,9 @@ table.packBatches({minBatchSize: 50_000, storageOwner});
 The packed batch receives a new buffer. The original allocation moves to
 `storageOwner` because the third batch still reads it. The table destroys the
 superseded chunks after packing. If all users of the original allocation are
-packed together, the original owner can release it during normal cleanup.
+packed together, the original owner can release it during normal cleanup. If
+a copy fails while packing, the original batches and their buffer owners are
+kept and the staged copies are released.
 
 Both operations require a live `storageOwner` only when they detect an affected
 buffer owned by a chunk in the table. Without one, they throw before changing
