@@ -43,6 +43,8 @@ while the parent stays live.
 
 `Model` adopts GPU geometry with an undefined owner. For geometry shared by several models,
 set a common owner before binding it. Use `owner: null` to keep cleanup with the caller.
+`Buffer.delete()` is still available for existing deck.gl integrations.
+
 See [Resource ownership](/docs/api-guide/gpu/resource-ownership).
 
 ### Update package imports
