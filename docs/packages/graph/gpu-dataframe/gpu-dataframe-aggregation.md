@@ -97,14 +97,13 @@ const histogram =
   commandGraph.getContribution<GPUDataFrameTableContribution<GPUDataFrameHistogramResult>>(
     'fare-histogram'
   );
-commandGraph.add(histogram.query(bins => bins.filter(column('count').greaterThan(literal(0)))), {
+commandGraph.add(histogram.query(bins => bins.query().filter(column('count').greaterThan(literal(0)))), {
   id: 'nonempty-bins'
 });
 ```
 
-Add any remaining consumers before compiling the command graph. The compiled graph keeps the
-contributed inputs and outputs alive through encoding and releases them when destroyed. You can
-also compile an individual reduction or histogram with `query.compile(commandGraph)`.
+Add any remaining consumers before compiling the command graph. The compiled graph owns contributed
+outputs and borrows source inputs. Keep the input owners alive through execution and readback.
 
 ## Related pages
 

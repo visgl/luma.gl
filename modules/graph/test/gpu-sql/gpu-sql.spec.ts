@@ -325,6 +325,38 @@ it('SQL projection-only plans do not bind arbitrary source columns', async () =>
       const result = await makeArrowTableFromGPUAnalyticsTable({table, validity});
       expect(Array.from(result.getChild('category') ?? [])).toEqual([7, 9]);
     }
+
+    const packedCount = context
+      .query('SELECT COUNT(position) AS known FROM samples')
+      .compile(new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {id: 'sql-packed-count'}));
+    try {
+      const encoder = device.createCommandEncoder();
+      packedCount.encode(encoder);
+      device.submit(encoder.finish());
+      const result = await makeArrowTableFromGPUAnalyticsTable({table: packedCount.table});
+      expect(result.getChild('known')?.get(0)).toBe(2);
+    } finally {
+      packedCount.destroy();
+    }
+
+    const packedProjection = context
+      .query('SELECT position FROM samples')
+      .compile(
+        new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {id: 'sql-packed-projection'})
+      );
+    try {
+      expect(packedProjection.table.schema.fields.map(field => field.format)).toEqual([
+        'float32x3'
+      ]);
+      expect(packedProjection.table.gpuVectors['position']?.data[0].buffer).toBe(
+        frame.table.gpuVectors['position']?.data[0].buffer
+      );
+      const encoder = device.createCommandEncoder();
+      packedProjection.encode(encoder);
+      device.submit(encoder.finish());
+    } finally {
+      packedProjection.destroy();
+    }
   } finally {
     frame.destroy();
   }
