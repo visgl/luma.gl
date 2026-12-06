@@ -193,28 +193,39 @@ Scene teardown releases models before shared assets.
 
 The result contains:
 
-| Property | Contents |
-| --- | --- |
-| `scenes` | One `@luma.gl/engine` `GroupNode` root per source scene. |
-| `materials` | Shared engine materials in source glTF material order. |
-| `variants` | Source-aware runtime controller for authored material variants. |
-| `cameras` | Runtime camera projections updated by supported animation pointers. |
-| `animator` | A `GLTFAnimator` backed by the shared engine animation mixer. |
-| `animations` | Decoded source clips, including supported animation-pointer channels. |
-| `animationStats` | CPU/GPU playback mode, baked storage estimate, and optional fallback reason. |
-| `skins` | Automatically updated source skin bindings and reusable joint palettes. |
-| `lights` | World-space directional, point, and spot lights from `KHR_lights_punctual`. |
-| `extensionSupport` | A map describing support for extensions reported by the asset. |
-| `sceneBounds` | World-space bounds and camera-framing recommendations for each scene. |
-| `modelBounds` | Combined world-space bounds for the complete asset. |
-| `gltfNodeIdToNodeMap`, `gltfNodeIndexToNodeMap` | Source-node lookup tables for application integration. |
-| `gltfMeshIdToNodeMap` | Source-mesh lookup table. |
-| `gltf` | The original postprocessed glTF document. |
-| `destroy()` | Idempotently releases scene-owned models, materials, buffers, and textures. |
+| Property | Type | Contents |
+| --- | --- | --- |
+| `scenes` | `GroupNode[]` | One `@luma.gl/engine` `GroupNode` root per source scene. |
+| `defaultSceneIndex` | `number` | Index of the default scene in `scenes`. |
+| `nodesById` | `ReadonlyMap<string, GroupNode>` | Runtime node lookup by stable import ID. |
+| `nodesByIndex` | `ReadonlyMap<number, GroupNode>` | Runtime node lookup by import index. |
+| `meshesByNode` | `ReadonlyMap<GroupNode, ScenegraphMesh>` | Runtime mesh groups and their imported primitive index counts. |
+| `lodLevelsByNodeIndex` | `ReadonlyMap<number, readonly ScenegraphLODLevel[]>` | Runtime detail alternatives when `compileNodeLODs` is enabled. |
+| `materials` | `Material[]` | Shared engine materials in source glTF material order. |
+| `variants` | `MaterialVariants` | Source-aware runtime controller for authored material variants. |
+| `cameras` | `GLTFPostprocessed['cameras']` | Runtime camera projections updated by supported animation pointers. |
+| `animator` | `GLTFAnimator` | A `GLTFAnimator` backed by the shared engine animation mixer. |
+| `animations` | `GLTFAnimation[]` | Decoded source clips, including supported animation-pointer channels. |
+| `animationStats` | `GLTFGPUAnimationStats` | CPU/GPU playback mode, baked storage estimate, and optional fallback reason. |
+| `skins` | `SkinController` | Automatically updated source skin bindings and reusable joint palettes. |
+| `lights` | `Light[]` | World-space directional, point, and spot lights from `KHR_lights_punctual`. |
+| `extensionSupport` | `Map<string, GLTFExtensionSupport>` | A map describing support for extensions reported by the asset. |
+| `sceneBounds` | `GLTFScenegraphBounds[]` | World-space bounds and camera-framing recommendations for each scene. |
+| `modelBounds` | `GLTFScenegraphBounds` | Combined world-space bounds for the complete asset. |
+| `gltfNodeIdToNodeMap` | `Map<string, GroupNode>` | Compatibility name for `nodesById`. |
+| `gltfNodeIndexToNodeMap` | `Map<number, GroupNode>` | Compatibility name for `nodesByIndex`. |
+| `gltfMeshIdToNodeMap` | `Map<string, GroupNode>` | Source-mesh lookup table. |
+| `gltf` | `GLTFPostprocessed` | The original postprocessed glTF document. |
+| `destroy()` | `() => void` | Idempotently releases scene-owned models, materials, buffers, and textures. |
 
-`CreateGLTFScenegraphsOptions.gpuAnimation` enables optional baked GPU transform, skeletal,
-and morph playback on both backends. See [GPU pose playback](/docs/packages/engine/gltf/gltf-animation#move-pose-playback-to-the-gpu)
-for CPU/GPU responsibilities, clip controls, and fallback boundaries.
+### Runtime mesh and LOD values
+
+| Type | Property | Field type | Contents |
+| --- | --- | --- | --- |
+| `ScenegraphMesh` | `group` | `GroupNode` | Runtime group containing the drawable primitives. |
+| `ScenegraphMesh` | `primitiveIndexCounts?` | `readonly (number \| undefined)[]` | Imported index count per primitive. |
+| `ScenegraphLODLevel` | `nodeIndex` | `number` | Index into `nodesByIndex` for this detail level. |
+| `ScenegraphLODLevel` | `screenCoverage` | `number` | Screen coverage threshold for selecting the level. |
 
 Each bounds object contains `bounds`, `center`, `size`, `radius`, and
 `recommendedOrbitDistance`.
@@ -232,30 +243,25 @@ textures. The application-owned device and borrowed image-based-lighting texture
 
 ### Options
 
-```ts
-type ParseGLTFOptions = {
-  modelOptions?: Partial<ModelProps>;
-  pbrDebug?: boolean;
-  imageBasedLightingEnvironment?: PBREnvironment | PBRLightingEnvironment;
-  lights?: boolean;
-  useTangents?: boolean;
-  useByteColors?: boolean;
-};
-```
+`CreateGLTFScenegraphsOptions` extends `ParseGLTFOptions`. All the options below are optional.
 
-- `modelOptions` supplies additional props to generated primitive models.
-- `pbrDebug` enables shader-level material debugging.
-- `imageBasedLightingEnvironment` supplies existing diffuse, specular, and BRDF lookup textures.
-  It accepts a loaded `PBREnvironment`, or a linear-light
-  [`PBRLightingEnvironment`](/docs/packages/engine/lighting/pbr-environment) such as the
-  textures of `createPrefilteredEnvironment()`. See
-  [image-based lighting](/docs/packages/engine/gltf/gltf-materials#image-based-lighting).
-- `lights` controls the generated material's punctual-light shader configuration. The returned
-  `lights` array is still parsed from the source asset.
-- `useTangents` enables existing authored `TANGENT` attributes; it does not generate missing
-  tangent data.
-- `useByteColors: false` keeps authored punctual-light colors in the linear `[0, 1]` range. The
-  default preserves luma.gl's legacy byte-style light-color convention.
+| Property | Type | Purpose |
+| --- | --- | --- |
+| `gpuAnimation` | `GLTFGPUAnimationOptions` | Enables baked GPU transform, skeletal, and morph playback. See [GPU pose playback](/docs/packages/engine/gltf/gltf-animation#move-pose-playback-to-the-gpu). |
+| `compileNodeLODs` | `boolean` | Resolves level-of-detail alternatives into `lodLevelsByNodeIndex`. |
+| `properties` | `InteractivityPropertyAdapter \| null` | Supplies resolved host properties for animation pointers. |
+| `publishedTransforms` | `Buffer \| null` | Supplies borrowed rigid GPU matrices for body transforms. |
+| `storageSkinPalettes` | `boolean` | Compiles skinned meshes for a storage palette, including small WebGPU rigs. |
+| `modelOptions` | `Partial<ModelProps>` | Supplies additional props to generated primitive models. |
+| `transmissionFramebuffer` | `boolean` | Compiles transmissive materials to sample the renderer's opaque scene color. |
+| `pbrDebug` | `boolean` | Enables shader-level material debugging. |
+| `imageBasedLightingEnvironment` | `PBREnvironment \| PBRLightingEnvironment` | Supplies existing diffuse, specular, and BRDF lookup textures. [Image-based lighting](/docs/packages/engine/gltf/gltf-materials#image-based-lighting) |
+| `lights` | `boolean` | Controls punctual lighting in generated material shaders. The returned `lights` array is still parsed from the source asset. |
+| `useTangents` | `boolean` | Enables existing authored `TANGENT` attributes. |
+| `useByteColors` | `boolean` | Defaults to the legacy byte-style color range. Set to false to retain authored linear `[0, 1]` colors. |
+| `excludeGaussianSplatPrimitives` | `boolean` | Leaves Gaussian primitives for a caller-managed splat renderer. |
+| `billboards` | `{allowLegacyYAxis?: boolean} \| null` | Resolves supported billboard attachments into an engine controller. |
+| `strictExtensions` | `boolean` | Rejects documents whose required extensions lack a complete runtime implementation. |
 
 Parsed CPU geometry retains source semantics such as `POSITION`, `NORMAL`, `TANGENT`, `COLOR_0`,
 `TEXCOORD_0`, `TEXCOORD_1`, `JOINTS_0`, and `WEIGHTS_0`. Shader-facing attribute names are
@@ -263,9 +269,9 @@ resolved only at model boundaries.
 
 A source mesh drawn from several nodes shares one model per primitive on WebGL. On WebGPU, one node
 draws those models and every other node gets its own, because a model drawn several times in one
-render pass reads the uniforms of its last draw. The per-node models borrow the scenegraph's
-immutable GPU geometry and share compatible materials and textures. Morphable geometry keeps
-model-local storage.
+render pass reads the uniforms of its last draw. Each WebGPU reference gets its own mesh group and primitive model nodes. Each primitive node owns
+its model and draw resources. The models borrow immutable GPU geometry and compatible materials and
+textures from the glTF scenegraph. Morphable geometry keeps model-local storage.
 
 ## Materials, textures, and lights
 
@@ -302,6 +308,28 @@ Expressive actors still use its 19 source-primitive draws instead of 1,900 separ
 See [GPU-animated glTF crowds](/docs/packages/engine/gltf/gltf-animated-crowd) for the complete
 render loop, actor lifecycle, batching, backend requirements, current morph and LOD limitations,
 and Animation Studio controls.
+
+## Mirrored triangles
+
+At draw time, a negative determinant of the node’s global transform reverses the caller’s
+`frontFace` convention. Parent reflections compose, including transforms changed by animation.
+Double-sided materials retain the corrected front-facing classification for lighting. For skinned
+primitives the orientation comes from the skin’s `skeleton` node or, when omitted, the lowest common
+ancestor of its joints. Rigid primitives on the same node still use the mesh node transform.
+Scale clips that can change winding use CPU scene animation. Rigid draws use the current
+`pbrProjection.modelMatrix` when supplied, including scene-root reflections. A shared rigid model
+needs that matrix for each draw.
+
+Authored `EXT_mesh_gpu_instancing` rows with opposite orientations use separate instanced
+draws sharing immutable geometry. Opaque rows need at most two winding groups per primitive.
+Blended meshes and material variants keep authored order by splitting consecutive runs.
+On split batches, `modelNode.userData.gltfInstancing.sourceIndices` maps local instance
+indices back to the original glTF rows, including custom attribute rows.
+
+Application-supplied instance buffers and animated crowd actor placements have their own draw
+order and transforms. Callers mixing mirrored and ordinary placements on those paths must
+separate compatible orientations and set each batch’s baseline front face. Include camera or projection reflections in the baseline. The rigid model matrix already
+accounts for reflections supplied through that matrix.
 
 ## Source-faithful asset interchange
 

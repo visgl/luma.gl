@@ -14,33 +14,47 @@ import {
 import type {ScenegraphBounds} from './scenegraph-bounds';
 import type {ScenegraphTransformSource} from './transform-source';
 
+/** Options for group node. */
 export type GroupNodeProps = ScenegraphNodeProps & {
+  /** Child nodes in traversal order. */
   children?: ScenegraphNode[];
+  /** Transform source when supplied. */
   transformSource?: ScenegraphTransformSource;
 };
 
 /** Camera-relative ordering options for a flattened scenegraph traversal. */
 export type DepthSortedTraversalOptions = {
+  /** Transform from world space into camera space. */
   viewMatrix: NumericArray;
+  /** Transform from local node coordinates into world space. */
   worldMatrix?: NumericArray;
+  /** Order when supplied. */
   order?: 'back-to-front' | 'front-to-back';
 };
 
 /** Model transform, local aggregate bounds, and positive camera depth for one visited node. */
 export type DepthSortedTraversalContext = {
+  /** Transform from local node coordinates into world space. */
   worldMatrix: Matrix4;
+  /** Bounds. */
   bounds: [number[], number[]] | null;
+  /** Depth. */
   depth: number;
 };
 
+/** Transform node that groups, traverses, and disposes its child nodes. */
 export class GroupNode extends ScenegraphNode {
-  children: ScenegraphNode[];
+  /** Child nodes in traversal order. */
+  children: ScenegraphNode[] = [];
   /** Optional evaluated GPU poses; authored matrices remain unchanged. */
   transformSource: ScenegraphTransformSource | null;
 
+  /** Creates a group node with the supplied inputs. */
   constructor(children: ScenegraphNode[]);
+  /** Creates a group node with the supplied inputs. */
   constructor(props?: GroupNodeProps);
 
+  /** Creates a group node with the supplied inputs. */
   constructor(props: ScenegraphNode[] | GroupNodeProps = {}) {
     props = Array.isArray(props) ? {children: props} : props;
     const {children = []} = props;
@@ -48,11 +62,21 @@ export class GroupNode extends ScenegraphNode {
       children.every(child => child instanceof ScenegraphNode),
       'every child must an instance of ScenegraphNode'
     );
-    super(props);
-    this.children = children;
+    super({...props, owner: undefined});
     this.transformSource = props.transformSource ?? null;
+    this._initializeOwner(props.owner);
+    try {
+      this.add(children);
+    } catch (error) {
+      for (const child of this.children) {
+        if (child.owner === this) child.transferOwnershipTo(undefined);
+      }
+      this.destroy();
+      throw error;
+    }
   }
 
+  /** Returns the available bounds for this object. */
   override getBounds(): ScenegraphBounds | null {
     const result = makeEmptyScenegraphBounds();
 
@@ -67,25 +91,25 @@ export class GroupNode extends ScenegraphNode {
     return areScenegraphBoundsDefined(result) ? result : null;
   }
 
-  override destroy(): void {
-    // A child can detach itself during destruction. Visit the original children.
-    for (const child of [...this.children]) child.destroy();
-    this.removeAll();
-    super.destroy();
+  protected override onDestroy(): void {
+    this.children = [];
   }
 
   // Unpacks arrays and nested arrays of children
+  /** Adds nodes to traversal order and adopts nodes that lack an owner. */
   add(...children: (ScenegraphNode | ScenegraphNode[])[]): this {
+    log.assert(!this.destroyed, 'Cannot add children to a destroyed group');
     for (const child of children) {
       if (Array.isArray(child)) {
         this.add(...child);
       } else {
-        this.children.push(child);
+        this.children.push(this.adopt(child));
       }
     }
     return this;
   }
 
+  /** Removes the supplied child from traversal. */
   remove(child: ScenegraphNode): this {
     const children = this.children;
     const indexOf = children.indexOf(child);
@@ -95,6 +119,7 @@ export class GroupNode extends ScenegraphNode {
     return this;
   }
 
+  /** Removes every child from traversal. */
   removeAll(): this {
     this.children = [];
     return this;
@@ -124,9 +149,15 @@ export class GroupNode extends ScenegraphNode {
     const matches: ScenegraphNode[] = [];
     const ancestors: string[] = [];
     const visited = new Set<ScenegraphNode>();
-    const pending: {node: ScenegraphNode; depth: number}[] = [{node: this, depth: 0}];
+    const pending: {
+      /** Node. */
+      node: ScenegraphNode;
+      /** Depth. */
+      depth: number;
+    }[] = [{node: this, depth: 0}];
     while (pending.length) {
       const {node, depth} = pending.pop()!;
+      if (node.destroyed) continue;
       // Structural lookup requires a tree: cycles and shared node objects are invalid.
       assert(!visited.has(node));
       visited.add(node);
@@ -148,18 +179,25 @@ export class GroupNode extends ScenegraphNode {
     return matches;
   }
 
+  /** Visits the node hierarchy with the accumulated world matrix. */
   traverse(
-    visitor: (node: ScenegraphNode, context: {worldMatrix: Matrix4}) => void,
+    visitor: (
+      node: ScenegraphNode,
+      context: {
+        /** Transform from local node coordinates into world space. */
+        worldMatrix: Matrix4;
+      }
+    ) => void,
     {worldMatrix = new Matrix4()} = {}
   ) {
-    if (!this.display) {
+    if (this.destroyed || !this.display) {
       return;
     }
 
     const modelMatrix = new Matrix4(worldMatrix).multiplyRight(this.matrix);
 
     for (const child of this.children) {
-      if (!child.display) {
+      if (child.destroyed || !child.display) {
         continue;
       }
       if (child instanceof GroupNode) {
@@ -176,7 +214,14 @@ export class GroupNode extends ScenegraphNode {
     {viewMatrix, worldMatrix = new Matrix4(), order = 'back-to-front'}: DepthSortedTraversalOptions
   ): void {
     const cameraMatrix = new Matrix4(viewMatrix);
-    const nodes: {node: ScenegraphNode; context: DepthSortedTraversalContext; index: number}[] = [];
+    const nodes: {
+      /** Node. */
+      node: ScenegraphNode;
+      /** Context. */
+      context: DepthSortedTraversalContext;
+      /** Index of this entry in its containing collection. */
+      index: number;
+    }[] = [];
 
     this.traverse(
       (node, context) => {
@@ -206,14 +251,23 @@ export class GroupNode extends ScenegraphNode {
     }
   }
 
+  /** Visits each parent before its children with the accumulated world matrix. */
   preorderTraversal(
-    visitor: (node: ScenegraphNode, context: {worldMatrix: Matrix4}) => void,
+    visitor: (
+      node: ScenegraphNode,
+      context: {
+        /** Transform from local node coordinates into world space. */
+        worldMatrix: Matrix4;
+      }
+    ) => void,
     {worldMatrix = new Matrix4()} = {}
   ) {
+    if (this.destroyed) return;
     const modelMatrix = new Matrix4(worldMatrix).multiplyRight(this.matrix);
     visitor(this, {worldMatrix: modelMatrix});
 
     for (const child of this.children) {
+      if (child.destroyed) continue;
       if (child instanceof GroupNode) {
         child.preorderTraversal(visitor, {worldMatrix: modelMatrix});
       } else {

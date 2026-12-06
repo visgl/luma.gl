@@ -6,6 +6,7 @@ import {type Device, type Framebuffer, type RenderPass, Texture} from '@luma.gl/
 import type {NumberArray4} from '@math.gl/core/types';
 import {Matrix4} from '@math.gl/core/matrix';
 import type {LightingProps} from '@luma.gl/shaders/modules';
+import {GLTFPrimitiveModel} from './gltf-primitive-model';
 import {ModelNode} from '../../scenegraph/model-node';
 import {getScenegraphDepth} from '../../scenegraph/group-node';
 import {compareSceneDrawOrder} from '../../scenegraph/scene-draw-order';
@@ -42,10 +43,14 @@ const lightSources = {
 export class GLTFSceneRenderer {
   /** Owned scene resources, including animation and material variant controls. */
   readonly scenegraphs: GLTFScenegraphs;
+  /** Transmission target when supplied. */
   private transmissionTarget?: Framebuffer;
+  /** Inactive transmission texture when supplied. */
   private inactiveTransmissionTexture?: Texture;
 
+  /** Creates a glTF scene renderer with the supplied inputs. */
   constructor(
+    /** Device. */
     private readonly device: Device,
     gltf: GLTFPostprocessed,
     options: CreateGLTFScenegraphsOptions = {}
@@ -88,7 +93,7 @@ export class GLTFSceneRenderer {
         colorAttachments: [color],
         depthStencilAttachment: 'depth24plus'
       });
-      this.transmissionTarget.attachResource(color);
+      color.transferOwnershipTo(this.transmissionTarget);
     }
     return this.transmissionTarget;
   }
@@ -111,14 +116,19 @@ export class GLTFSceneRenderer {
     camera,
     clearColor,
     lighting: lightingOverride,
-    sceneIndex = Math.max(0, this.scenegraphs.gltf.scenes.indexOf(this.scenegraphs.gltf.scene!))
+    sceneIndex = this.scenegraphs.defaultSceneIndex
   }: {
+    /** Transform from world space into camera space. */
     viewMatrix: Matrix4;
+    /** Projection matrix. */
     projectionMatrix: Matrix4;
+    /** Camera. */
     camera: number[];
+    /** Clear color. */
     clearColor: NumberArray4;
     /** Override authored or default lighting, for example to view a baked lightmap alone. */
     lighting?: LightingProps;
+    /** Index of the scene. */
     sceneIndex?: number;
   }): 'pending' | 'ready' | Error {
     const device = this.device;
@@ -130,11 +140,17 @@ export class GLTFSceneRenderer {
     const lighting =
       lightingOverride ?? (sceneLights.length ? {lights: sceneLights} : lightSources);
     const entries: {
+      /** Node. */
       node: ModelNode;
+      /** Model matrix. */
       modelMatrix: Matrix4;
+      /** Whether this material transmits scene light. */
       transmissive: boolean;
+      /** Whether the drawable supports a transmission pass. */
       transmissionCapable: boolean;
+      /** Controls whether materials use opaque rendering, alpha testing, or blending. */
       alphaMode: 'OPAQUE' | 'BLEND';
+      /** Depth. */
       depth: number;
     }[] = [];
     scene.traverse((node, {worldMatrix}) => {
@@ -146,13 +162,17 @@ export class GLTFSceneRenderer {
         node.model.material?.shaderInputs.getUniformValues()['pbrMaterial']?.['transmissionFactor'];
       const transmissive = typeof factor === 'number' && factor > 0;
       const blended = Boolean(node.model.parameters.blend);
+      const sortBounds =
+        node.model instanceof GLTFPrimitiveModel ? node.model.windingBatchBounds : undefined;
       entries.push({
         node,
         modelMatrix,
         transmissive,
         transmissionCapable,
         alphaMode: blended ? 'BLEND' : 'OPAQUE',
-        depth: blended ? getScenegraphDepth(node.getBounds(), modelMatrix, viewMatrix) : 0
+        depth: blended
+          ? getScenegraphDepth(sortBounds ?? node.getBounds(), modelMatrix, viewMatrix)
+          : 0
       });
     });
     entries.sort(compareSceneDrawOrder);

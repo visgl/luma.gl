@@ -292,6 +292,40 @@ it.each([false, true])('Model adopts unowned vector geometry (setter: %s)', useS
   }
 });
 
+it.each([
+  'legacy',
+  'vector'
+] as const)('Model rejects destroyed %s geometry before changing state', kind => {
+  using device = new NullDevice({});
+  const source = new Geometry({
+    topology: 'triangle-list',
+    attributes: {POSITION: {size: 3, value: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0])}}
+  });
+  const replacement = new CubeGeometry({indices: true});
+  const destroyedGeometry =
+    kind === 'legacy'
+      ? makeGPUGeometry(device, replacement)
+      : makeGPUVectorGeometry(device, replacement);
+  destroyedGeometry.destroy();
+
+  const props = {vs: VERTEX_SHADER, fs: FRAGMENT_SHADER, shaderLayout: SHADER_LAYOUT};
+  const createBuffer = vi.spyOn(device, 'createBuffer');
+  const createPipeline = vi.spyOn(device, 'createRenderPipeline');
+  const createVertexArray = vi.spyOn(device, 'createVertexArray');
+  expect(() => new Model(device, {...props, geometry: destroyedGeometry})).toThrow();
+  expect(createBuffer).not.toHaveBeenCalled();
+  expect(createPipeline).not.toHaveBeenCalled();
+  expect(createVertexArray).not.toHaveBeenCalled();
+
+  using model = new Model(device, {...props, geometry: source});
+  const previous = model._gpuGeometry;
+  expect(() => model.setGeometry(destroyedGeometry)).toThrow();
+  expect(model.vertexCount).toBe(3);
+  expect(model.sourceGeometry).toBe(source);
+  expect(model._gpuGeometry).toBe(previous);
+  expect(previous?.owner).toBe(model);
+});
+
 it('keeps the backing buffers alive when rebinding an adopted geometry child', () => {
   const device = new NullDevice({});
   const geometry = makeGPUVectorGeometry(device, new CubeGeometry({indices: true}));

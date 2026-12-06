@@ -8,6 +8,7 @@ import {
   type GLTFNodePostprocessed,
   type GLTFPostprocessed
 } from '../types/gltf-postprocessed-schema';
+import {Matrix4} from '@math.gl/core/matrix';
 import {assert, Device, type Texture, type Buffer} from '@luma.gl/core/api';
 import {
   decodeMorphTargetAttribute,
@@ -19,11 +20,22 @@ import {
 import {Material, MaterialFactory} from '@luma.gl/engine/materials';
 import {makeGPUGeometry, type GPUGeometry} from '../../api/geometry/gpu-geometry';
 import type {Resource} from '@luma.gl/core/api';
-import {GroupNode, ModelNode} from '@luma.gl/engine/scenegraph';
+import {GroupNode, ModelNode, type ScenegraphNode} from '@luma.gl/engine/scenegraph';
 import {pbrMaterial, SKIN_MAX_JOINTS} from '@luma.gl/shaders';
+import {
+  areScenegraphBoundsDefined,
+  expandScenegraphBounds,
+  makeEmptyScenegraphBounds
+} from '../../scenegraph/scenegraph-bounds';
+import {GLTFPrimitiveModel} from '../gltf/gltf-primitive-model';
+import {resolveGLTFSkinIndex} from '../gltf/gltf-skin';
 import {createGLTFMaterial, createGLTFModel} from '../gltf/create-gltf-model';
 import type {ScenegraphGPUAnimationModelOptions} from '../../api/animation/scenegraph-gpu-animation-layout';
-import {type GLTFGPUInstancing, getGLTFNodeInstancing} from '../gltf/gltf-instancing';
+import {
+  type GLTFGPUInstancing,
+  getGLTFNodeInstancing,
+  groupGLTFInstancesByWinding
+} from '../gltf/gltf-instancing';
 import {
   type GLTFNodeLightmapExtension,
   type GLTFLightmapInstance,
@@ -73,20 +85,33 @@ export type ParseGLTFOptions = {
   /** Leave Gaussian primitives for a caller-managed splat renderer instead of creating mesh models. */
   excludeGaussianSplatPrimitives?: boolean;
   /** Resolve supported billboard attachments into an engine controller during scene creation. */
-  billboards?: {allowLegacyYAxis?: boolean} | null;
+  billboards?: {
+    /** Whether to allow legacy y axis. */
+    allowLegacyYAxis?: boolean;
+  } | null;
   /** Reject documents whose required extensions have no complete runtime implementation. */
   strictExtensions?: boolean;
 };
 
+/** Options for parse glTF internal. */
 type ParseGLTFInternalOptions = Required<ParseGLTFOptions> & {
+  /** Texture cache. */
   textureCache: Map<object, Texture>;
+  /** Geometry owner when supplied. */
   geometryOwner?: Resource;
-  trackCleanup?: (cleanup: () => void) => void;
+  /** Lifetime owner for imported nodes. */
+  nodeOwner?: Resource;
+  /** Geometry cache. */
   geometryCache: Map<object, GPUGeometry>;
+  /** Generated textures. */
   generatedTextures: Set<Texture>;
+  /** Material instances. */
   materialInstances: Map<number, Material[]>;
+  /** Whether validate attributes applies. */
   validateAttributes?: boolean;
+  /** Whether material resources only applies. */
   materialResourcesOnly?: boolean;
+  /** Whether validate lightmap attributes applies. */
   validateLightmapAttributes?: boolean;
 };
 
@@ -116,7 +141,7 @@ export function parseGLTF(
   gltf: GLTFPostprocessed,
   options: ParseGLTFOptions = {},
   geometryOwner?: Resource,
-  trackCleanup?: (cleanup: () => void) => void
+  nodeOwner?: Resource
 ): {
   /** Scene roots generated from `gltf.scenes`. */
   scenes: GroupNode[];
@@ -130,6 +155,7 @@ export function parseGLTF(
   gltfNodeIdToNodeMap: Map<string, GroupNode>;
   /** Textures generated while parsing source materials, primitives, and variants. */
   generatedTextures: Set<Texture>;
+  /** Material instances. */
   materialInstances: Map<number, Material[]>;
 } {
   const generatedTextures = new Set<Texture>();
@@ -140,7 +166,7 @@ export function parseGLTF(
     generatedTextures,
     textureCache: new Map(),
     geometryOwner,
-    trackCleanup,
+    nodeOwner,
     geometryCache: new Map(),
     materialInstances
   };
@@ -185,7 +211,8 @@ export function parseGLTF(
   // A mesh is claimed once a node attaches its prebuilt group from gltfMeshIdToNodeMap. Instanced
   // and lightmapped nodes take their own copies, so they leave the prebuilt group to a later node.
   const claimedMeshIds = new Set<string>();
-  const independentlySkinnedMeshes = new Set<string>();
+  const skinnedPrebuiltMeshes = new Set<string>();
+  const parents = new Map<GroupNode, GroupNode>();
   gltf.nodes.forEach((gltfNode, idx) => {
     const newNode = createNodeForGLTFNode(device, gltfNode, combinedOptions);
     gltfNodeIndexToNodeMap.set(idx, newNode);
@@ -199,6 +226,7 @@ export function parseGLTF(
       (gltfNode.children ?? []).map(({id}) => {
         const child = gltfNodeIdToNodeMap.get(id);
         if (!child) throw new Error(`Cannot find child ${id} of node ${idx}`);
+        parents.set(child, gltfNodeIndexToNodeMap.get(idx)!);
         return child;
       })
     );
@@ -228,12 +256,18 @@ export function parseGLTF(
         Boolean(primitive.targets?.length)
       );
       const meshClaimed = claimedMeshIds.has(sourceMesh.id);
-      // On WebGPU, uniform writes are queued ahead of the render pass, so every draw of one model
-      // in a pass reads its last values. A mesh drawn from several nodes needs a model per node.
-      // Published transforms are WebGPU only, so this also covers them. Morph weights live in the
-      // models, so a morphed mesh needs a model per node on every device.
+      // WebGPU queues uniform writes before the pass. Give each mesh reference its own
+      // draw state while borrowing immutable geometry and textures from the scenegraph.
+      const needsIndependentModel =
+        meshClaimed &&
+        (device.type === 'webgpu' ||
+          hasMorphTargets ||
+          combinedOptions.scenegraphGPUAnimation ||
+          gltfNode.skin !== undefined ||
+          skinnedPrebuiltMeshes.has(sourceMesh.id));
+      const prebuiltMesh = gltfMeshIdToNodeMap.get(sourceMesh.id);
       const mesh =
-        nodeLightmap || instancing || ((device.type === 'webgpu' || hasMorphTargets) && meshClaimed)
+        nodeLightmap || instancing || needsIndependentModel
           ? createNodeForGLTFMesh(
               device,
               sourceMesh,
@@ -243,41 +277,23 @@ export function parseGLTF(
               instancing || undefined,
               nodeLightmap
             )
-          : gltfMeshIdToNodeMap.get(sourceMesh.id);
+          : prebuiltMesh;
       if (!mesh) {
-        throw new Error(`Cannot find mesh child ${gltfNode.mesh.id} of node ${idx}`);
+        throw new Error(`Cannot find mesh child ${sourceMesh.id} of node ${idx}`);
       }
       const node = gltfNodeIndexToNodeMap.get(idx)!;
-      const sharedMesh = gltfMeshIdToNodeMap.get(sourceMesh.id);
-      const needsIndependentSkin =
-        meshClaimed &&
-        (combinedOptions.scenegraphGPUAnimation ||
-          gltfNode.skin !== undefined ||
-          independentlySkinnedMeshes.has(sourceMesh.id));
-      const ownedMesh =
-        needsIndependentSkin && mesh === sharedMesh
-          ? createNodeForGLTFMesh(
-              device,
-              sourceMesh,
-              gltf,
-              gltfMaterialIdToMaterialMap,
-              combinedOptions
-            )
-          : mesh;
-      node.add(ownedMesh);
-      node.userData['gltfMesh'] = ownedMesh;
-      if (ownedMesh === sharedMesh) {
+      node.add(mesh);
+      node.userData['gltfMesh'] = mesh;
+      if (mesh === prebuiltMesh) {
         claimedMeshIds.add(sourceMesh.id);
-      }
-      if (gltfNode.skin !== undefined) {
-        independentlySkinnedMeshes.add(sourceMesh.id);
+        if (gltfNode.skin !== undefined) skinnedPrebuiltMeshes.add(sourceMesh.id);
       }
       if (hasMorphTargets) {
         const targetCount =
           sourceMesh.primitives.find(primitive => primitive.targets?.length)?.targets?.length || 0;
         const weights =
           gltfNode.weights || sourceMesh.weights || new Array<number>(targetCount).fill(0);
-        node.userData['morphMeshes'] = [ownedMesh];
+        node.userData['morphMeshes'] = [mesh];
         if (
           combinedOptions.scenegraphGPUAnimation ||
           combinedOptions.modelOptions?.userData?.['gltfAnimatedCrowd']
@@ -298,10 +314,44 @@ export function parseGLTF(
       return child;
     });
     return new GroupNode({
+      owner: nodeOwner,
       id: gltfScene.name || gltfScene.id,
       children
     });
   });
+
+  // Parent links are complete only after the entire source hierarchy has been attached.
+  for (const [index, source] of gltf.nodes.entries()) {
+    const node = gltfNodeIndexToNodeMap.get(index)!;
+    const mesh = node.userData['gltfMesh'];
+    if (!(mesh instanceof GroupNode)) continue;
+    const nodePath = getNodePath(node, parents);
+    const skin =
+      source.skin === undefined ? undefined : gltf.skins?.[resolveGLTFSkinIndex(gltf, source.skin)];
+    let skeletonPath: GroupNode[] | undefined;
+    // glTF uses the skeleton root to classify skinned triangles. The mesh node’s
+    // transform is canceled by skinning, and inverse bind matrices only affect deformation.
+    if (skin?.joints.length) {
+      if (skin.skeleton !== undefined) {
+        const skeleton = gltfNodeIndexToNodeMap.get(skin.skeleton);
+        if (skeleton) skeletonPath = getNodePath(skeleton, parents);
+      } else {
+        // The longest shared root-to-joint prefix ends at the joints’ lowest common ancestor.
+        for (const jointIndex of skin.joints) {
+          const joint = gltfNodeIndexToNodeMap.get(jointIndex);
+          if (!joint) continue;
+          const path = getNodePath(joint, parents);
+          if (!skeletonPath) skeletonPath = path;
+          else {
+            let length = 0;
+            while (length < skeletonPath.length && skeletonPath[length] === path[length]) length++;
+            skeletonPath.length = length;
+          }
+        }
+      }
+    }
+    bindWinding(mesh, nodePath, skeletonPath, nodePath.length);
+  }
 
   return {
     scenes,
@@ -314,12 +364,61 @@ export function parseGLTF(
   };
 }
 
+/** Collects the live local transforms in root-to-leaf order. */
+function getNodePath(node: GroupNode, parents: ReadonlyMap<GroupNode, GroupNode>): GroupNode[] {
+  const path = [node];
+  let parent = parents.get(node);
+  while (parent) {
+    path.push(parent);
+    parent = parents.get(parent);
+  }
+  return path.reverse();
+}
+
+/** Attach winding state to triangle drawables, including nested lightmap placements. */
+function bindWinding(
+  node: ScenegraphNode,
+  ancestors: readonly ScenegraphNode[],
+  skeletonPath: readonly ScenegraphNode[] | undefined,
+  meshPathLength: number
+): void {
+  const path = [...ancestors, node];
+  if (node instanceof GroupNode) {
+    for (const child of node.children) bindWinding(child, path, skeletonPath, meshPathLength);
+  } else if (
+    node instanceof ModelNode &&
+    node.model instanceof GLTFPrimitiveModel &&
+    node.model.topology.startsWith('triangle')
+  ) {
+    if (node.model.windingPath) {
+      // The renderer supplies the current model matrix when multiple nodes share one model.
+      node.model.sharedWinding = true;
+    } else {
+      node.model.skeletonWinding = Boolean(node.model.usesSkin && skeletonPath);
+      // The skeleton replaces the authored mesh-node prefix. Draw-local transforms such
+      // as the nested lightmap atlas placement still apply to the skinned primitive.
+      node.model.windingPath =
+        node.model.usesSkin && skeletonPath
+          ? [...skeletonPath, ...path.slice(meshPathLength)]
+          : path;
+    }
+    node.model.instanceMirrored = Boolean(
+      node.instanceMatrices?.length && new Matrix4(node.instanceMatrices[0]).determinant() < 0
+    );
+  }
+}
+
 /** Records every uploaded source texture without taking ownership of borrowed IBL textures. */
 function parseOwnedPBRMaterial(
   device: Device,
   material: Parameters<typeof parsePBRMaterial>[1],
   attributes: Record<string, any>,
-  options: ParseGLTFInternalOptions & {gltf: GLTFPostprocessed; validateAttributes?: boolean}
+  options: ParseGLTFInternalOptions & {
+    /** Postprocessed glTF asset used as the source. */
+    gltf: GLTFPostprocessed;
+    /** Whether validate attributes applies. */
+    validateAttributes?: boolean;
+  }
 ): ReturnType<typeof parsePBRMaterial> {
   const parsedMaterial = parsePBRMaterial(device, material, attributes, {
     ...options,
@@ -338,6 +437,7 @@ function createNodeForGLTFNode(
   options: ParseGLTFInternalOptions
 ): GroupNode {
   return new GroupNode({
+    owner: options.nodeOwner,
     id: gltfNode.name || gltfNode.id,
     children: [],
     matrix: gltfNode.matrix,
@@ -370,10 +470,12 @@ function createNodeForGLTFMesh(
         gltfPrimitives.some(primitive => primitive.material?.extensions?.['KHR_lightmap'])
     );
     return new GroupNode({
+      owner: options.nodeOwner,
       id: gltfMesh.name || gltfMesh.id,
       children: lightmapInstances.map(
         (instance, instanceIndex) =>
           new GroupNode({
+            owner: options.nodeOwner,
             matrix: instancing.matrices[instanceIndex],
             children: [
               createNodeForGLTFMesh(
@@ -391,25 +493,63 @@ function createNodeForGLTFMesh(
       )
     });
   }
-  const primitives = gltfPrimitives.flatMap((gltfPrimitive, i) =>
-    options.excludeGaussianSplatPrimitives && gltfPrimitive.extensions?.KHR_gaussian_splatting
-      ? []
-      : [
-          createNodeForGLTFPrimitive({
-            device,
-            gltfPrimitive,
-            primitiveIndex: i,
-            gltfMesh,
-            gltf,
-            gltfMaterialIdToMaterialMap,
-            options,
-            instancing,
-            nodeLightmap,
-            lightmapInstance
-          })
-        ]
-  );
+  // Cache each partition once, even when several primitives use the same instance rows.
+  let opaqueBatches: GLTFGPUInstancing[] | undefined;
+  let orderedBatches: GLTFGPUInstancing[] | undefined;
+  const getBatches = (primitive: (typeof gltfPrimitives)[number]) => {
+    if (!instancing || (primitive.mode ?? 4) < 4) return [instancing];
+    if (
+      options.modelOptions?.parameters?.blend ||
+      primitive.material?.alphaMode === 'BLEND' ||
+      primitive.material?.extensions?.['KHR_materials_transmission'] ||
+      primitive.extensions?.['KHR_materials_variants']
+    ) {
+      orderedBatches ??= groupGLTFInstancesByWinding(instancing, true);
+      return orderedBatches;
+    }
+    opaqueBatches ??= groupGLTFInstancesByWinding(instancing, false);
+    return opaqueBatches;
+  };
+  const primitives = gltfPrimitives.flatMap((gltfPrimitive, primitiveIndex) => {
+    if (
+      options.excludeGaussianSplatPrimitives &&
+      gltfPrimitive.extensions?.KHR_gaussian_splatting
+    ) {
+      return [];
+    }
+    const nodes = getBatches(gltfPrimitive).map(batch =>
+      createNodeForGLTFPrimitive({
+        device,
+        gltfPrimitive,
+        primitiveIndex,
+        gltfMesh,
+        gltf,
+        gltfMaterialIdToMaterialMap,
+        options,
+        instancing: batch,
+        nodeLightmap,
+        lightmapInstance
+      })
+    );
+    if (nodes.length > 1) {
+      // Give the split draws the source primitive’s sort depth. The renderer’s stable
+      // sort then keeps consecutive blended runs together in authored order.
+      const bounds = makeEmptyScenegraphBounds();
+      const identity = new Matrix4();
+      for (const node of nodes) {
+        const batchBounds = node.getBounds();
+        if (batchBounds) expandScenegraphBounds(bounds, batchBounds, identity);
+      }
+      if (areScenegraphBoundsDefined(bounds)) {
+        for (const node of nodes) {
+          if (node.model instanceof GLTFPrimitiveModel) node.model.windingBatchBounds = bounds;
+        }
+      }
+    }
+    return nodes;
+  });
   const mesh = new GroupNode({
+    owner: options.nodeOwner,
     id: gltfMesh.name || gltfMesh.id,
     children: primitives
   });
@@ -419,15 +559,25 @@ function createNodeForGLTFMesh(
 
 /** Input options for creating one renderable glTF primitive model node. */
 type CreateNodeForGLTFPrimitiveOptions = {
+  /** Device. */
   device: Device;
+  /** GlTF primitive. */
   gltfPrimitive: any;
+  /** Index of the primitive. */
   primitiveIndex: number;
+  /** GlTF mesh. */
   gltfMesh: GLTFMeshPostprocessed;
+  /** Postprocessed glTF asset used as the source. */
   gltf: GLTFPostprocessed;
+  /** GlTF material ID to material map. */
   gltfMaterialIdToMaterialMap: Map<string, Material>;
+  /** Options. */
   options: ParseGLTFInternalOptions;
+  /** Instancing when supplied. */
   instancing?: GLTFGPUInstancing;
+  /** Node lightmap when supplied. */
   nodeLightmap?: GLTFNodeLightmapExtension;
+  /** Lightmap instance when supplied. */
   lightmapInstance?: GLTFLightmapInstance;
 };
 
@@ -480,7 +630,9 @@ function createNodeForGLTFPrimitive({
   }
 
   const sourceVariantMappings: {
+    /** Material. */
     material: number | GLTFPostprocessed['materials'][number];
+    /** Variants when supplied. */
     variants?: number[];
   }[] = gltfPrimitive.extensions?.['KHR_materials_variants']?.mappings || [];
   const variantMaterials = sourceVariantMappings.map(mapping =>
@@ -510,7 +662,7 @@ function createNodeForGLTFPrimitive({
     geometry,
     gpuGeometry,
     resourceOwner: options.geometryOwner,
-    trackCleanup: options.trackCleanup,
+    nodeOwner: options.nodeOwner,
     material:
       !sourceMaterial?.extensions?.KHR_lightmap && gltfPrimitive.material
         ? gltfMaterialIdToMaterialMap.get(gltfPrimitive.material.id) || null
@@ -546,7 +698,12 @@ function createNodeForGLTFPrimitive({
   if (sourceVariantMappings.length) {
     const mappings = new Map<
       number,
-      {material: Material; parameters: PrimitiveMaterialVariants['defaultParameters']}
+      {
+        /** Material. */
+        material: Material;
+        /** Parameters. */
+        parameters: PrimitiveMaterialVariants['defaultParameters'];
+      }
     >();
     for (const [mappingIndex, mapping] of sourceVariantMappings.entries()) {
       const mappedSourceMaterial = variantMaterials[mappingIndex];
@@ -616,7 +773,15 @@ function createNodeForGLTFPrimitive({
 
 /** Selects a GPU palette only when this primitive can index past the uniform palette. */
 function usesLargeSkinPalette(
-  ...jointSets: ({max?: readonly number[]; value?: ArrayLike<number>} | undefined)[]
+  ...jointSets: (
+    | {
+        /** Maximum component values in accessor order. */
+        max?: readonly number[];
+        /** Value associated with this entry. */
+        value?: ArrayLike<number>;
+      }
+    | undefined
+  )[]
 ): boolean {
   for (const joints of jointSets) {
     if (!joints) {
@@ -634,6 +799,7 @@ function usesLargeSkinPalette(
   return false;
 }
 
+/** Creates glTF morph target state. */
 function createGLTFMorphTargetState(
   gltfPrimitive: any,
   gltf: GLTFPostprocessed,
@@ -652,7 +818,16 @@ function createGLTFMorphTargetState(
   }
 
   const targets = gltfPrimitive.targets.map(
-    (target: Record<string, number | {value?: Float32Array}>) => {
+    (
+      target: Record<
+        string,
+        | number
+        | {
+            /** Value associated with this entry. */
+            value?: Float32Array;
+          }
+      >
+    ) => {
       const attributes: MorphTargetAttributes = {};
       for (const attributeName of ['POSITION', 'NORMAL', 'TANGENT'] as const) {
         const accessorReference = target[attributeName];
@@ -698,6 +873,7 @@ function createGeometry(
   const attributes: Record<string, GeometryAttribute> = {};
   for (const [attributeName, attribute] of Object.entries(gltfPrimitive.attributes)) {
     const {components, size, value, normalized} = attribute as GeometryAttribute & {
+      /** Components when supplied. */
       components?: number;
     };
 
@@ -721,10 +897,12 @@ function createGeometry(
   });
 }
 
+/** Returns glTF material ID. */
 function getGLTFMaterialId(gltfMaterial: GLTFMaterialPostprocessed, materialIndex: number): string {
   return gltfMaterial.name || gltfMaterial.id || `material-${materialIndex}`;
 }
 
+/** Registers material instance. */
 function registerMaterialInstance(
   instances: Map<number, Material[]>,
   sourceIndex: number,

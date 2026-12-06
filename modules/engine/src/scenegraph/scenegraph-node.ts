@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {DISPOSE_SYMBOL} from '../api/utils/disposal-symbol';
+import {Resource, type ResourceProps} from '@luma.gl/core/api';
 import {Vector3, Matrix4} from '@math.gl/core/matrix';
 import {NumericArray} from '@math.gl/core/types';
 import {uid} from '../api/utils/uid';
 
+/** Throws when a required scenegraph invariant is false. */
 function assert(condition: boolean, message?: string): asserts condition {
   if (!condition) {
     throw new Error(message);
@@ -14,7 +15,8 @@ function assert(condition: boolean, message?: string): asserts condition {
 }
 
 /** Properties for creating a new Scenegraph */
-export type ScenegraphNodeProps = {
+export type ScenegraphNodeProps = ResourceProps & {
+  /** Stable identifier for the node. A missing ID is generated. */
   id?: string;
   /** Local selection eligibility; ancestors can disable their entire subtree. */
   selectable?: boolean;
@@ -22,81 +24,98 @@ export type ScenegraphNodeProps = {
   hoverable?: boolean;
   /** whether to display the object at all */
   display?: boolean;
+  /** Matrix representing the transform. */
   matrix?: NumericArray;
+  /** Local translation as a three-component vector. */
   position?: NumericArray;
+  /** Local rotation relative to the parent node. */
   rotation?: NumericArray;
+  /** Local scale relative to the parent node. */
   scale?: NumericArray;
+  /** Whether to recompose the local matrix after applying component changes. */
   update?: boolean;
 };
 
-export class ScenegraphNode {
+/** Base node for transforms, visibility, and spatial bounds in a scenegraph. */
+export class ScenegraphNode extends Resource {
+  /** Stable identifier used to address this node. */
   readonly id: string;
+  /** Matrix representing the transform. */
   matrix: Matrix4 = new Matrix4();
 
+  /** Whether this node participates in drawing. */
   display = true;
   /** Local selection eligibility, independent of visibility. */
   selectable = true;
   /** Local hover eligibility, independent of visibility. */
   hoverable = true;
+  /** Current local translation relative to the parent. */
   position = new Vector3();
+  /** Local rotation relative to the parent node. */
   rotation = new Vector3();
+  /** Local scale relative to the parent node. */
   scale = new Vector3(1, 1, 1);
   /** Structured metadata associated with this scene node. */
   metadata: Record<string, unknown> = {};
+  /** Application-defined data attached to this node. */
   userData: Record<string, unknown> = {};
 
+  /** Properties supplied when configuring this node. */
   props: ScenegraphNodeProps = {};
 
+  /** Creates a scenegraph node with the supplied inputs. */
   constructor(props: ScenegraphNodeProps = {}) {
+    super();
     const {id} = props;
 
     this.id = id || uid(this.constructor.name);
 
     this._setScenegraphNodeProps(props);
+    this._initializeOwner(props.owner);
   }
 
+  /** Returns the available bounds for this object. */
   getBounds(): [number[], number[]] | null {
     return null;
   }
-
-  /** Destroys the node when leaving a using scope. */
-  [DISPOSE_SYMBOL](): void {
-    this.destroy();
-  }
-
-  destroy(): void {}
 
   /** @deprecated use .destroy() */
   delete(): void {
     this.destroy();
   }
+  /** Updates props. */
   setProps(props: ScenegraphNodeProps): this {
     this._setScenegraphNodeProps(props);
     return this;
   }
 
-  toString(): string {
+  /** Returns the human-readable debug label. */
+  override toString(): string {
     return `{type: ScenegraphNode, id: ${this.id})}`;
   }
 
+  /** Sets the local translation. Call updateMatrix() to apply it. */
   setPosition(position: any): this {
     assert(position.length === 3, 'setPosition requires vector argument');
     this.position = position;
     return this;
   }
 
+  /** Sets the local Euler angles or quaternion. Call updateMatrix() to apply it. */
   setRotation(rotation: any): this {
     assert(rotation.length === 3 || rotation.length === 4, 'setRotation requires vector argument');
     this.rotation = rotation;
     return this;
   }
 
+  /** Sets the local scale factors. Call updateMatrix() to apply them. */
   setScale(scale: any): this {
     assert(scale.length === 3, 'setScale requires vector argument');
     this.scale = scale;
     return this;
   }
 
+  /** Updates the local matrix used during scene traversal. */
   setMatrix(matrix: any, copyMatrix: boolean = true): void {
     if (copyMatrix) {
       this.matrix.copy(matrix);
@@ -105,10 +124,15 @@ export class ScenegraphNode {
     }
   }
 
+  /** Sets the supplied transform components and optionally recomposes the matrix. */
   setMatrixComponents(components: {
+    /** Local translation as a three-component vector. */
     position?: any;
+    /** Local rotation relative to the parent node. */
     rotation?: any;
+    /** Local scale relative to the parent node. */
     scale?: any;
+    /** Whether to recompose the local matrix after applying component changes. */
     update?: boolean;
   }): this {
     const {position, rotation, scale, update = true} = components;
@@ -127,6 +151,7 @@ export class ScenegraphNode {
     return this;
   }
 
+  /** Updates the local matrix used during scene traversal. */
   updateMatrix(): this {
     this.matrix.identity();
     this.matrix.translate(this.position);
@@ -141,7 +166,19 @@ export class ScenegraphNode {
     return this;
   }
 
-  update({position, rotation, scale}: {position?: any; rotation?: any; scale?: any} = {}): this {
+  /** Performs the update operation. */
+  update({
+    position,
+    rotation,
+    scale
+  }: {
+    /** Local translation as a three-component vector. */
+    position?: any;
+    /** Local rotation relative to the parent node. */
+    rotation?: any;
+    /** Local scale relative to the parent node. */
+    scale?: any;
+  } = {}): this {
     if (position) {
       this.setPosition(position);
     }
@@ -157,15 +194,22 @@ export class ScenegraphNode {
     return this;
   }
 
+  /** Returns coordinate uniforms. */
   getCoordinateUniforms(
     viewMatrix: any,
     modelMatrix?: any
   ): {
+    /** Transform from world space into camera space. */
     viewMatrix: any;
+    /** Model matrix. */
     modelMatrix: any;
+    /** Object matrix. */
     objectMatrix: any;
+    /** Transform from local node coordinates into world space. */
     worldMatrix: any;
+    /** World inverse matrix. */
     worldInverseMatrix: any;
+    /** World inverse transpose matrix. */
     worldInverseTransposeMatrix: any;
   } {
     // TODO - solve multiple class problem
@@ -209,6 +253,7 @@ export class ScenegraphNode {
   }
   */
 
+  /** Performs the  set scenegraph node props operation. */
   _setScenegraphNodeProps(props: ScenegraphNodeProps): void {
     if (props.selectable !== undefined) this.selectable = props.selectable;
     if (props.hoverable !== undefined) this.hoverable = props.hoverable;

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {Texture, assert} from '@luma.gl/core/api';
 import type {Geometry} from '@math.gl/geometry/primitives';
 import type {CommandEncoder, Device, Binding, BindingsByGroup, Resource} from '@luma.gl/core/api';
 import {
@@ -49,6 +50,7 @@ export class Model extends GPUVectorModel {
   constructor(device: Device, props: ModelProps) {
     const sourceGeometry =
       props.geometry === undefined ? new.target.defaultProps.geometry : props.geometry;
+    assertLiveGeometry(sourceGeometry);
     const gpuGeometry =
       sourceGeometry && !(sourceGeometry instanceof GPUVectorGeometry)
         ? makeGPUGeometry(device, sourceGeometry)
@@ -67,10 +69,31 @@ export class Model extends GPUVectorModel {
     }
     const resource =
       gpuGeometry ?? (sourceGeometry instanceof GPUVectorGeometry ? sourceGeometry : null);
-    if (resource && resource.owner === undefined) resource.transferOwnershipTo(this);
+    if (resource) this.adopt(resource);
     this._gpuGeometry = gpuGeometry;
     this.sourceGeometryValue = props.sourceGeometry ?? sourceGeometry;
     if (gpuGeometry) this.setIndexCount(this.props.indexCount);
+    try {
+      if (props.bindings) this.adoptTextureBindings(props.bindings);
+    } catch (error) {
+      super.destroy();
+      throw error;
+    }
+  }
+
+  private adoptTextureBindings(bindings: Record<string, ModelBinding>): void {
+    const adopted: Texture[] = [];
+    try {
+      for (const binding of Object.values(bindings)) {
+        if (!(binding instanceof Texture)) continue;
+        const previousOwner = binding.owner;
+        this.adopt(binding);
+        if (previousOwner === undefined) adopted.push(binding);
+      }
+    } catch (error) {
+      for (const texture of adopted) texture.transferOwnershipTo(undefined);
+      throw error;
+    }
   }
 
   protected override _initializeProps(props: GPUVectorModelProps & {material?: Material}): void {
@@ -98,6 +121,7 @@ export class Model extends GPUVectorModel {
 
   /** Adapts CPU and legacy buffer geometry into the GPU vector geometry API. */
   override setGeometry(geometry: GPUVectorGeometry | GPUGeometry | Geometry | null): void {
+    assertLiveGeometry(geometry);
     const previous = this.getOwnedGeometry(this._gpuGeometry ?? this.props.geometry);
     const gpuGeometry =
       geometry && !(geometry instanceof GPUVectorGeometry)
@@ -114,7 +138,7 @@ export class Model extends GPUVectorModel {
       throw error;
     }
     const resource = gpuGeometry ?? (geometry instanceof GPUVectorGeometry ? geometry : null);
-    if (resource && resource.owner === undefined) resource.transferOwnershipTo(this);
+    if (resource) this.adopt(resource);
     this._gpuGeometry = gpuGeometry;
     this.props.geometry = vectorGeometry instanceof GPUVectorGeometry ? vectorGeometry : null;
     if (previous && previous !== this.getOwnedGeometry(resource)) previous.destroy();
@@ -197,5 +221,12 @@ export class Model extends GPUVectorModel {
       super._getBindingsUpdateTimestamp(),
       this.material?.getBindingsUpdateTimestamp() || 0
     );
+  }
+}
+
+/** GPU geometry must be live before allocating or changing bound draw state. */
+function assertLiveGeometry(geometry: ModelProps['geometry']): void {
+  if (geometry instanceof GPUVectorGeometry || geometry instanceof GPUGeometry) {
+    assert(!geometry.destroyed);
   }
 }

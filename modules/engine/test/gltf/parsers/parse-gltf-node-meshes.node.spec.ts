@@ -3,7 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {createScenegraphsFromGLTF, type GLTFPostprocessed} from '@luma.gl/engine/gltf';
-import {type GroupNode, type Model, ModelNode} from '@luma.gl/engine';
+import {type GroupNode, ModelNode} from '@luma.gl/engine/scenegraph';
+import type {Texture} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {describe, expect, test} from 'vitest';
 
@@ -102,14 +103,14 @@ function createWebGPUNullDevice(): NullDevice {
 }
 
 /** Returns the model of every model node under a scenegraph node, in traversal order. */
-function getModels(root: GroupNode): Model[] {
-  const models: Model[] = [];
+function getModelNodes(root: GroupNode): ModelNode[] {
+  const nodes: ModelNode[] = [];
   root.traverse(node => {
     if (node instanceof ModelNode) {
-      models.push(node.model);
+      nodes.push(node);
     }
   });
-  return models;
+  return nodes;
 }
 
 /** Returns the number of buffers that the device has created and not yet destroyed. */
@@ -119,20 +120,65 @@ function getActiveBufferCount(device: NullDevice): number {
 
 describe('parseGLTF meshes drawn from several nodes', () => {
   // gltf-node-meshes-render.spec.ts checks that each node draws at its own transform on WebGPU.
-  test('borrows one GPU geometry for independent WebGPU node models', () => {
+  test('borrows scene-owned geometry, material and texture for independent WebGPU node models', () => {
     const device = createWebGPUNullDevice();
     const initialBufferCount = getActiveBufferCount(device);
-    const scenegraphs = createScenegraphsFromGLTF(device, makeSharedMeshGLTF(), {lights: false});
+    const source = makeSharedMeshGLTF();
+    const material = {
+      id: 'textured',
+      pbrMetallicRoughness: {
+        baseColorTexture: {
+          texture: {
+            source: {
+              image: {
+                compressed: true,
+                mipmaps: true,
+                data: [
+                  {data: new Uint8Array(16), width: 4, height: 4, textureFormat: 'bc7-rgba-unorm'}
+                ]
+              }
+            },
+            sampler: {parameters: {}}
+          }
+        }
+      }
+    } as unknown as GLTFPostprocessed['materials'][number];
+    source.materials = [material];
+    const primitive = source.meshes[0].primitives[0];
+    primitive.material = material;
+    primitive.attributes['TEXCOORD_0'] = {
+      components: 2,
+      value: new Float32Array([0, 0, 1, 0, 0, 1])
+    } as (typeof primitive.attributes)['TEXCOORD_0'];
+    const initialTextureCount = device.statsManager
+      .getStats('Resource Counts')
+      .get('Textures Active').count;
+    const scenegraphs = createScenegraphsFromGLTF(device, source, {lights: false});
+    const sharedMaterial = scenegraphs.materials[0];
+    const texture = sharedMaterial.getBindings().pbr_baseColorSampler as Texture;
     try {
-      const models = getModels(scenegraphs.scenes[0]);
+      const models = getModelNodes(scenegraphs.scenes[0]);
       expect(models).toHaveLength(2);
       const [left, right] = models;
       expect(left).not.toBe(right);
-      const geometry = left._gpuGeometry!;
+      expect(left.model).not.toBe(right.model);
+      expect(left.model.owner).toBe(left);
+      expect(right.model.owner).toBe(right);
+      expect(scenegraphs.scenes[0].findNode(`/left/triangle/${left.id}`)).toBe(left);
+      expect(scenegraphs.scenes[0].findNode(`/right/triangle/${right.id}`)).toBe(right);
+      const geometry = left.model._gpuGeometry!;
       expect(geometry.owner).toBe(scenegraphs);
-      expect(right._gpuGeometry).toBe(geometry);
+      expect(right.model._gpuGeometry).toBe(geometry);
+      expect(left.model.material).toBe(sharedMaterial);
+      expect(right.model.material).toBe(sharedMaterial);
+      expect(sharedMaterial.owner).toBe(scenegraphs);
+      expect(texture.owner).toBe(scenegraphs);
       left.destroy();
+      expect(left.model.destroyed).toBe(true);
+      expect(right.model.destroyed).toBe(false);
       expect(geometry.destroyed).toBe(false);
+      expect(sharedMaterial.destroyed).toBe(false);
+      expect(texture.destroyed).toBe(false);
       const pass = device.getDefaultRenderPass();
       try {
         expect(right.draw(pass)).toBe(true);
@@ -142,6 +188,10 @@ describe('parseGLTF meshes drawn from several nodes', () => {
     } finally {
       scenegraphs.destroy();
     }
+    expect(texture.destroyed).toBe(true);
+    expect(device.statsManager.getStats('Resource Counts').get('Textures Active').count).toBe(
+      initialTextureCount
+    );
     expect(getActiveBufferCount(device)).toBe(initialBufferCount);
     device.destroy();
   });
@@ -150,9 +200,9 @@ describe('parseGLTF meshes drawn from several nodes', () => {
     const device = new NullDevice({});
     const scenegraphs = createScenegraphsFromGLTF(device, makeSharedMeshGLTF(), {lights: false});
     try {
-      const models = getModels(scenegraphs.scenes[0]);
+      const models = getModelNodes(scenegraphs.scenes[0]);
       expect(models).toHaveLength(2);
-      expect(models[0]).toBe(models[1]);
+      expect(models[0].model).toBe(models[1].model);
     } finally {
       scenegraphs.destroy();
       device.destroy();
@@ -176,11 +226,11 @@ describe('parseGLTF meshes drawn from several nodes', () => {
       lights: false
     });
     try {
-      const drawnModels = getModels(scenegraphs.scenes[0]);
+      const drawnModels = getModelNodes(scenegraphs.scenes[0]);
       expect(drawnModels).toHaveLength(2);
       // The instanced node draws its own copy, so the ordinary node takes the prebuilt mesh
       // instead of leaving it allocated and undrawn.
-      for (const prebuiltModel of getModels(scenegraphs.gltfMeshIdToNodeMap.get('triangle')!)) {
+      for (const prebuiltModel of getModelNodes(scenegraphs.gltfMeshIdToNodeMap.get('triangle')!)) {
         expect(drawnModels).toContain(prebuiltModel);
       }
     } finally {

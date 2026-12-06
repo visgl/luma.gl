@@ -28,7 +28,11 @@ it('TextureTransform#constructor', async () => {
   });
   expect(transform, 'creates transform').toBeTruthy();
   expect(transform.model.constructor).toBe(GPUVectorModel);
+  const framebuffer = transform.getFramebuffer();
+  expect(framebuffer.owner).toBe(transform);
   transform.destroy();
+  expect(framebuffer.destroyed).toBe(true);
+  expect(targetTexture.destroyed).toBe(false);
   targetTexture.destroy();
 });
 
@@ -172,6 +176,8 @@ it('TextureTransform#texture', async () => {
   expect(Array.from(blend), 'computes blend').toEqual(Array.from(dstOffsetData));
 
   transform.destroy();
+  expect(inputTexture.destroyed).toBe(false);
+  expect(targetTexture.destroyed).toBe(false);
   inputTexture.destroy();
   targetTexture.destroy();
 });

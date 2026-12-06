@@ -174,40 +174,6 @@ it('Device debug default helper resolves URL, log, and NODE_ENV precedence', () 
   void 0;
 });
 
-it('Device manages debug GPU timing through a single API', async () => {
-  const device = await getWebGPUTestDevice();
-  if (!device) {
-    void 0;
-    void 0;
-    return;
-  }
-
-  device._disableDebugGPUTime();
-  expect(device._isDebugGPUTimeEnabled(), 'GPU timing starts disabled').toBe(false);
-
-  const querySet = device._enableDebugGPUTime();
-  const shouldEnable = device._supportsDebugGPUTime();
-  expect(device._isDebugGPUTimeEnabled(), 'enableDebugGPUTime follows device policy').toBe(
-    shouldEnable
-  );
-  expect(
-    device.commandEncoder.getTimeProfilingQuerySet(),
-    'command encoder picks up the device-managed timing query set'
-  ).toBe(querySet);
-
-  device._disableDebugGPUTime();
-  expect(
-    device._isDebugGPUTimeEnabled(),
-    'disableDebugGPUTime clears the device timing query'
-  ).toBe(false);
-  expect(
-    device.commandEncoder.getTimeProfilingQuerySet(),
-    'disableDebugGPUTime removes the profiling query set from the command encoder'
-  ).toBe(null);
-
-  void 0;
-});
-
 it.skip('WebGLDevice#lost (Promise)', async () => {
   const device = await luma.createDevice({
     id: 'webgl-test-device-lost',

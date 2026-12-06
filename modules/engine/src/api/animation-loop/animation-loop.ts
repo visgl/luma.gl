@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {luma, Device} from '@luma.gl/core/api';
+import {luma, Device, type QuerySet} from '@luma.gl/core/api';
 import {
   requestAnimationFramePolyfill,
   cancelAnimationFramePolyfill
@@ -42,6 +42,9 @@ export type AnimationLoopProps = {
   onFinalize?: (animationProps: AnimationProps) => void;
   onError?: (reason: Error) => void;
 
+  /** Collect GPU pass timings when timestamp queries are available. */
+  profileGPU?: boolean;
+
   stats?: Stats;
 
   // view parameters - TODO move to CanvasContext?
@@ -76,6 +79,7 @@ export class AnimationLoop {
       console.error(error);
     },
 
+    profileGPU: false,
     stats: undefined!,
 
     // view parameters
@@ -96,6 +100,8 @@ export class AnimationLoop {
   frameRate: Stat;
 
   display: any;
+
+  private gpuTimingQuerySet: QuerySet | null = null;
 
   private _needsRedraw: string | false = 'initialized';
 
@@ -144,7 +150,7 @@ export class AnimationLoop {
     this.stop();
     this._setDisplay(null);
     this._stopEventHandling();
-    this.device?._disableDebugGPUTime();
+    this.destroyGPUTiming();
   }
 
   /** @deprecated Use .destroy() */
@@ -334,7 +340,7 @@ export class AnimationLoop {
     // Default viewport setup, in case onInitialize wants to render
     this._resizeViewport();
 
-    this.device?._enableDebugGPUTime();
+    this.initializeGPUTiming();
   }
 
   _setDisplay(display: any): void {
@@ -568,31 +574,65 @@ export class AnimationLoop {
     }
     this._lastFrameTime = now;
 
-    if (this.device?._isDebugGPUTimeEnabled()) {
-      this._consumeEncodedGpuTime();
-    }
+    this._consumeEncodedGpuTime();
 
     this.cpuTime.timeStart();
   }
 
   _endFrameTimers() {
-    if (this.device?._isDebugGPUTimeEnabled()) {
-      this._consumeEncodedGpuTime();
-    }
+    this._consumeEncodedGpuTime();
 
     this.cpuTime.timeEnd();
     this._updateSharedStats();
   }
 
+  private initializeGPUTiming(): void {
+    const device = this.device;
+    if (!this.props.profileGPU || !device?.features.has('timestamp-query')) {
+      return;
+    }
+    const encoder = device.commandEncoder;
+    if (encoder.getTimeProfilingQuerySet()) {
+      return;
+    }
+    try {
+      this.gpuTimingQuerySet = device.createQuerySet({type: 'timestamp', count: 256});
+      device.commandEncoder = device.createCommandEncoder({
+        id: encoder.props.id,
+        timeProfilingQuerySet: this.gpuTimingQuerySet
+      });
+    } catch {
+      this.gpuTimingQuerySet?.destroy();
+      this.gpuTimingQuerySet = null;
+      return;
+    }
+    encoder.destroy();
+  }
+
+  private destroyGPUTiming(): void {
+    const device = this.device;
+    const querySet = this.gpuTimingQuerySet;
+    if (device && querySet) {
+      const encoder = device.commandEncoder;
+      if (encoder.getTimeProfilingQuerySet() === querySet) {
+        device.commandEncoder = device.createCommandEncoder({id: encoder.props.id});
+        encoder.destroy();
+      }
+      querySet.destroy();
+      this.gpuTimingQuerySet = null;
+    }
+  }
+
   _consumeEncodedGpuTime(): void {
-    if (!this.device) {
+    const encoder = this.device?.commandEncoder;
+    if (!this.props.profileGPU || !encoder?.getTimeProfilingQuerySet()) {
       return;
     }
 
-    const gpuTimeMs = this.device.commandEncoder._gpuTimeMs;
-    if (gpuTimeMs !== undefined) {
-      this.gpuTime.addTime(gpuTimeMs);
-      this.device.commandEncoder._gpuTimeMs = undefined;
+    const gpuTimeMilliseconds = encoder._gpuTimeMs;
+    if (gpuTimeMilliseconds !== undefined) {
+      this.gpuTime.addTime(gpuTimeMilliseconds);
+      encoder._gpuTimeMs = undefined;
     }
   }
 

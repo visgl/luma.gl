@@ -83,6 +83,12 @@ export abstract class Buffer extends DeviceResource<BufferProps> {
     this.updateTimestamp = device.incrementTimestamp();
   }
 
+  /** @deprecated Use destroy(). Kept for interoperability with deck.gl buffer teardown. */
+  delete(): this {
+    this.destroy();
+    return this;
+  }
+
   /**
    * Create a copy of this Buffer with new byteLength, with same props but of the specified size.
    * @note Does not copy contents of the cloned Buffer.

@@ -27,7 +27,12 @@ export function canUseGLTFSceneGPUAnimation(
     }
     if (
       node.camera ||
-      typeof (node as typeof node & {light?: number}).light === 'number' ||
+      typeof (
+        node as typeof node & {
+          /** Light when supplied. */
+          light?: number;
+        }
+      ).light === 'number' ||
       node.extensions?.['KHR_lights_punctual']
     ) {
       cpuNodeIds.add(node.id);
@@ -43,13 +48,26 @@ export function canUseGLTFSceneGPUAnimation(
       cpuNodeIds.add(parentId);
     }
   }
+  // Fixed-function rasterization needs the winding before submitting a draw. Baked GPU
+  // poses do not publish scale signs back to the CPU. Cubic tangents can cross zero
+  // between keys even when both endpoints have the same sign.
+  const nodesById = new Map(gltf.nodes.map(node => [node.id, node]));
   return !animations.some(animation =>
     animation.channels.some(
       channel =>
         channel.type === 'node' &&
         channel.path !== 'weights' &&
         channel.path !== 'visibility' &&
-        cpuNodeIds.has(channel.targetNodeId)
+        (cpuNodeIds.has(channel.targetNodeId) ||
+          (channel.path === 'scale' &&
+            (channel.sampler.interpolation === 'CUBICSPLINE' ||
+              channel.sampler.output.some(scale =>
+                scale.some(
+                  (component, axis) =>
+                    Math.sign(component) !==
+                    Math.sign(nodesById.get(channel.targetNodeId)?.scale?.[axis] ?? 1)
+                )
+              ))))
     )
   );
 }

@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {GLTFPostprocessed} from '@luma.gl/engine/gltf';
-import {Buffer, Texture} from '@luma.gl/core';
-import {ModelNode} from '@luma.gl/engine';
+import {Buffer, Texture} from '@luma.gl/core/api';
+import {ModelNode} from '@luma.gl/engine/scenegraph';
 import {Matrix4} from '@math.gl/core/matrix';
 import {getTestDevice} from '@luma.gl/core/test-utils';
 import {expect, test} from 'vitest';
@@ -35,7 +35,7 @@ function makeSharedMeshGLTF(): GLTFPostprocessed {
   };
   const nodes = [
     {id: 'left', mesh, translation: [-0.5, 0, 0]},
-    {id: 'right', mesh, translation: [0.5, 0, 0]}
+    {id: 'right', mesh, translation: [0.5, 0, 0], scale: [-1, 1, 1]}
   ];
   return {
     asset: {version: '2.0'},
@@ -56,7 +56,7 @@ function makeSharedMeshGLTF(): GLTFPostprocessed {
 }
 
 for (const deviceType of ['webgl', 'webgpu'] as const) {
-  test(`draws a mesh referenced by two nodes at both node transforms in one ${deviceType} render pass`, async context => {
+  test(`draws a mesh referenced by two nodes at ordinary and mirrored transforms in one ${deviceType} render pass`, async context => {
     const device = await getTestDevice(deviceType);
     if (!device) return context.skip(`${deviceType} unavailable`);
     const scenegraphs = createScenegraphsFromGLTF(device, makeSharedMeshGLTF(), {lights: false});
@@ -90,7 +90,7 @@ for (const deviceType of ['webgl', 'webgpu'] as const) {
       scenegraphs.scenes[0].traverse((node, {worldMatrix}) => {
         if (!(node instanceof ModelNode)) return;
         const modelMatrix = new Matrix4(worldMatrix).multiplyRight(node.matrix);
-        node.model.setParameters({depthCompare: 'always', cullMode: 'none'});
+        node.model.setParameters({depthCompare: 'always', cullMode: 'back'});
         node.model.shaderInputs.setProps({
           lighting: {lights: []},
           pbrProjection: {

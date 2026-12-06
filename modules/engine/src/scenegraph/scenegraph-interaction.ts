@@ -39,6 +39,7 @@ export function getFirstScenegraphInteractionHit<Hit extends ScenegraphInteracti
 
 /** One bubbled host interaction event. */
 export type ScenegraphInteractionEvent = {
+  /** Discriminator for the kind of entry. */
   type: 'select' | 'hover-in' | 'hover-out';
   /** Target object where the interaction began or ended. */
   target: ScenegraphNode;
@@ -52,8 +53,11 @@ export type ScenegraphInteractionEvent = {
 
 /** Caller-owned hit testing with per-controller hover tracking and subtree event propagation. */
 export class ScenegraphInteractionManager {
+  /** Hovered hits. */
   private readonly hoveredHits = new Map<number, ScenegraphInteractionHit>();
+  /** Pending hover. */
   private readonly pendingHover = new Map<number, (ScenegraphInteractionHit | undefined)[]>();
+  /** On event. */
   private readonly onEvent: (event: ScenegraphInteractionEvent) => void;
 
   /** Creates a controller that reports bubbled selection and hover events. */

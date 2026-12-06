@@ -44,8 +44,7 @@ export class WebGPUTexture extends Texture {
     } else if (props.sampler === undefined) {
       this.sampler = this.device.getDefaultSampler();
     } else {
-      this.sampler = new WebGPUSampler(this.device, (props.sampler as WebGPUSamplerProps) || {});
-      this.attachResource(this.sampler);
+      this.sampler = this.adopt(this.device.createSampler(props.sampler as WebGPUSamplerProps));
     }
 
     this.device.pushErrorScope('out-of-memory');
@@ -99,7 +98,7 @@ export class WebGPUTexture extends Texture {
       arrayLayerCount:
         this.props.view?.arrayLayerCount ?? (this.dimension !== '3d' ? this.depth : 1)
     });
-    this.attachResource(this.view);
+    this.view.transferOwnershipTo(this);
 
     // Set initial data
     // Texture base class strips out the data prop from this.props, so we need to handle it here

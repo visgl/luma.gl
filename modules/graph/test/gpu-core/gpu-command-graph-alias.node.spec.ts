@@ -214,12 +214,11 @@ describe('GPUCommandGraph physical imported-buffer ownership', () => {
   test('compares DynamicBuffer defaults by their current core-buffer identity', () => {
     const fixture = createGraphAliasFixture('dynamic-default');
     const sharedBuffer = createGraphAliasBuffer(fixture, 'shared-dynamic-buffer');
-    const dynamicBuffer = new DynamicBuffer(fixture.device, {
-      id: 'borrowed-dynamic-buffer',
-      buffer: sharedBuffer,
-      ownsBuffer: false
-    });
-    fixture.dynamicBuffers.push(dynamicBuffer);
+    const dynamicBuffer = createGraphAliasDynamicBuffer(
+      fixture,
+      'borrowed-dynamic-buffer',
+      sharedBuffer
+    );
     const input = importGraphAliasBuffer(fixture, 'dynamic-input', dynamicBuffer);
     const output = importGraphAliasBuffer(fixture, 'core-output', sharedBuffer);
     const encodeNode = vi.fn();
@@ -589,9 +588,10 @@ function createGraphAliasDynamicBuffer(
   identifier: string,
   buffer?: Buffer
 ): DynamicBuffer {
+  if (buffer && buffer.owner === undefined) buffer.transferOwnershipTo(null);
   const dynamicBuffer = new DynamicBuffer(fixture.device, {
     id: identifier,
-    ...(buffer ? {buffer, ownsBuffer: false} : {byteLength: 16, usage: Buffer.STORAGE})
+    ...(buffer ? {buffer} : {byteLength: 16, usage: Buffer.STORAGE})
   });
   fixture.dynamicBuffers.push(dynamicBuffer);
   return dynamicBuffer;

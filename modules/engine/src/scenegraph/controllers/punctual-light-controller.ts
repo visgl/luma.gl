@@ -15,25 +15,41 @@ import type {ScenegraphNode} from '../scenegraph-node';
 
 /** Light parameters in local space with normalized RGB color. */
 export type PunctualLightDefinition = {
+  /** Discriminator for the kind of entry. */
   type: 'directional' | 'point' | 'spot';
+  /** Color when supplied. */
   color?: [number, number, number];
+  /** Intensity when supplied. */
   intensity?: number;
+  /** Range when supplied. */
   range?: number;
-  spot?: {innerConeAngle?: number; outerConeAngle?: number};
+  /** Spot when supplied. */
+  spot?: {
+    /** Inner cone angle when supplied. */
+    innerConeAngle?: number;
+    /** Outer cone angle when supplied. */
+    outerConeAngle?: number;
+  };
 };
 
 /** A light and its root-to-light scenegraph path. */
 export type PunctualLightBinding = {
+  /** Path. */
   path: readonly ScenegraphNode[];
+  /** Definition. */
   definition: PunctualLightDefinition;
 };
 
 /** Projects bound lights using live node transforms and inherited visibility. */
 export class PunctualLightController {
+  /** Lights. */
   readonly lights: Light[] = [];
 
+  /** Creates a punctual light controller with the supplied inputs. */
   constructor(
+    /** Bindings. */
     private readonly bindings: readonly PunctualLightBinding[],
+    /** Whether to use byte colors. */
     private readonly useByteColors = true
   ) {
     this.update();
@@ -52,6 +68,7 @@ export class PunctualLightController {
     return lights;
   }
 
+  /** Collects lights. */
   private collectLights(lights: Light[], scene?: GroupNode): void {
     for (const {path, definition} of this.bindings) {
       const start = scene ? path.findIndex(node => scene.children.includes(node)) : 0;
@@ -145,7 +162,12 @@ function makeSpotLight(
   color: [number, number, number],
   intensity: number,
   range?: number,
-  spot: {innerConeAngle?: number; outerConeAngle?: number} = {}
+  spot: {
+    /** Inner cone angle when supplied. */
+    innerConeAngle?: number;
+    /** Outer cone angle when supplied. */
+    outerConeAngle?: number;
+  } = {}
 ): SpotLight {
   const position = getLightPosition(worldMatrix);
   const direction = getLightDirection(worldMatrix);

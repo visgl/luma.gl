@@ -5,7 +5,9 @@
 import {PrimitiveTopology} from '@luma.gl/core/api';
 import {GLEnum} from './gltf-webgl-constants';
 
+/** Data describing glTF index array. */
 type GLTFIndexArray = Uint8Array | Uint16Array | Uint32Array;
+/** Data describing glTF draw mode. */
 type GLTFDrawMode =
   | GLEnum.POINTS
   | GLEnum.LINES
@@ -15,8 +17,11 @@ type GLTFDrawMode =
   | GLEnum.TRIANGLE_STRIP
   | GLEnum.TRIANGLE_FAN;
 
+/** Data describing normalized glTF topology. */
 export type NormalizedGLTFTopology = {
+  /** Topology. */
   topology: PrimitiveTopology;
+  /** Indices when supplied. */
   indices?: Uint16Array | Uint32Array;
 };
 

@@ -34,6 +34,7 @@ for (const [samples, perSampleDepth] of [
           opacities: new Float32Array(perSampleDepth ? [0.75] : [0.75, 0.75])
         });
         const bound = device.createTexture({
+          owner: null,
           width: size,
           height: size,
           samples,

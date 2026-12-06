@@ -16,6 +16,8 @@ import {
   parseGLTFAnimations,
   parseGLTFLights
 } from '@luma.gl/engine/gltf';
+import {groupGLTFInstancesByWinding} from '../../../src/gltf/gltf/gltf-instancing';
+import {Matrix4} from '@math.gl/core/matrix';
 import {ModelNode} from '@luma.gl/engine/scenegraph';
 
 import {NullDevice} from '@luma.gl/core/test-utils';
@@ -49,6 +51,33 @@ function destroyScenegraphs(
 }
 
 describe('standards-native glTF extension runtime', () => {
+  test('partitions mixed winding without losing instance IDs or reordering blended rows', () => {
+    const instancing = {
+      matrices: [1, -1, 1, -1, -1].map(x => new Matrix4().scale([x, 1, 1])),
+      attributes: {
+        _FEATURE_ID: {
+          value: new Uint16Array([10, 11, 12, 13, 14]),
+          size: 1,
+          count: 5,
+          normalized: false
+        }
+      }
+    };
+    const opaque = groupGLTFInstancesByWinding(instancing, false);
+    expect(opaque.map(batch => batch.sourceIndices)).toEqual([
+      [0, 2],
+      [1, 3, 4]
+    ]);
+    expect(opaque.map(batch => batch.attributes['_FEATURE_ID'].value)).toEqual([
+      new Uint16Array([10, 12]),
+      new Uint16Array([11, 13, 14])
+    ]);
+    expect(groupGLTFInstancesByWinding(instancing, true).map(batch => batch.sourceIndices)).toEqual(
+      [[0], [1], [2], [3, 4]]
+    );
+    expect(groupGLTFInstancesByWinding(opaque[0], false)[0]).toBe(opaque[0]);
+  });
+
   test('draws the official instancing asset with one source primitive and authored matrices', async () => {
     const source = await loadNativeExtensionFixture('SimpleInstancing');
     const device = new NullDevice({});
