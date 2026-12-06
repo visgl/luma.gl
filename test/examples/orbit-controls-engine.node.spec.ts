@@ -77,9 +77,9 @@ describe('engine-owned orbit camera controls', () => {
     const interactionGuide = readRepositoryFile('docs/api-guide/engine/interactivity.md');
     const capabilities = readRepositoryFile('docs/capabilities/rendering-visualization.mdx');
 
-    expect(tableOfContents).toContain('api-reference/engine/orbit-controls');
+    expect(tableOfContents).toContain('packages/engine/api/orbit-controls');
     expect(interactionGuide).toContain("import {OrbitControls} from '@luma.gl/engine/api'");
-    expect(interactionGuide).toContain('/docs/api-reference/engine/orbit-controls');
+    expect(interactionGuide).toContain('/docs/packages/engine/api/orbit-controls');
     expect(capabilities).toContain('| Orbit camera controls | Available |');
   });
 });

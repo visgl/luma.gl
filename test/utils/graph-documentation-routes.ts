@@ -6,7 +6,7 @@ import {readFileSync, readdirSync} from 'node:fs';
 import {join, relative} from 'node:path';
 
 const docsDirectory = join(process.cwd(), 'docs');
-const graphDirectory = join(docsDirectory, 'api-reference/graph');
+const graphDirectory = join(docsDirectory, 'packages/graph');
 
 export const graphDocumentsByRoute = new Map<string, string>();
 for (const entry of readdirSync(graphDirectory, {recursive: true, withFileTypes: true})) {

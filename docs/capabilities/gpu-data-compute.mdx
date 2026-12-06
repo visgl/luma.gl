@@ -30,7 +30,7 @@ Return to the [capabilities overview](/docs/capabilities) for rendering and visu
 | Table transform feedback | Experimental | WebGL2 | `@luma.gl/graph/api` | Apply supported table transforms through WebGL transform feedback. |
 | Table compute dispatch | Experimental | WebGPU | `@luma.gl/graph/api` | Compose typed GPU table inputs and outputs through WebGPU compute. |
 
-See [GPU table structure and lifecycle](/docs/api-reference/experimental/gpu-tables).
+See [GPU table structure and lifecycle](/docs/packages/graph/api/tables).
 
 ### Apache Arrow, geometry, and text
 
@@ -55,7 +55,7 @@ See [GPU table structure and lifecycle](/docs/api-reference/experimental/gpu-tab
 | Dictionary-compressed labels | Experimental | WebGPU | `@luma.gl/engine/text/2d` | Reuse repeated label values through WebGPU storage-based text strategies. |
 | Animated path visualization | Experimental | WebGPU | Engine | Render GPU-resident trips and variable-length paths through storage-backed models. |
 
-See [supported Arrow types and representations](/docs/api-reference/arrow).
+See [supported Arrow types and representations](/docs/packages/graph/arrow).
 
 ### Portable data operations
 
@@ -73,7 +73,7 @@ See [supported Arrow types and representations](/docs/api-reference/arrow).
 | Dynamic backend loading | Available | CPU + WebGPU + WebGL2 | `@luma.gl/graph/gpu-simple-graph` | Select compatible implementations without requiring every execution adapter up front. |
 | Custom operation handlers | Available | CPU + WebGPU + WebGL2 | `@luma.gl/graph/gpu-simple-graph` | Extend evaluator behavior through explicit backend-specific operation handlers. |
 
-See [GPU operations and custom evaluation](/docs/api-reference/graph/gpu-evaluation).
+See [GPU operations and custom evaluation](/docs/packages/graph/gpu-simple-graph/gpu-evaluation).
 
 ### GPU command graphs and execution
 
@@ -93,7 +93,7 @@ See [GPU operations and custom evaluation](/docs/api-reference/graph/gpu-evaluat
 | Execution inspection | Experimental | WebGPU | `@luma.gl/graph/api` | Inspect graph nodes, resource lifetimes, CPU counters, and available GPU timestamps. |
 | Small-result readback | Experimental | WebGPU | `@luma.gl/graph/api` | Return bounded interaction results or aggregates rather than copying every source row. |
 
-See [GPU command graphs](/docs/api-reference/experimental/gpu-core/gpu-command-graph).
+See [GPU command graphs](/docs/packages/graph/api/gpu-command-graph).
 
 ### Parallel algorithms and GPU-native queries
 
@@ -125,7 +125,7 @@ See [GPU command graphs](/docs/api-reference/experimental/gpu-core/gpu-command-g
 | Async picking readback | Experimental | WebGPU | `@luma.gl/graph/api` | Resolve supported selection and picking results through an asynchronous readback ring. |
 | Two-dimensional FFT | Experimental | WebGPU | `@luma.gl/graph/gpu-primitives` | Transform bounded complex fields for spectral simulation and related data workflows. |
 
-See [GPU primitive documentation](/docs/api-reference/experimental/gpu-core).
+See [GPU primitive documentation](/docs/packages/graph/gpu-primitives).
 
 ### GPU dataframe analytics
 
@@ -151,7 +151,7 @@ See [GPU primitive documentation](/docs/api-reference/experimental/gpu-core).
 The `@luma.gl/graph/gpu-dataframe` entry point is experimental; its graph-native
 operations are implemented, but non-unique, outer, or multi-key joins, temporal windows, and
 cross-batch global ordering remain opportunities. See [GPU command graphs and reusable
-primitives](/docs/api-reference/experimental/gpu-core).
+primitives](/docs/packages/graph/gpu-primitives).
 
 ### GPU graph analytics and layout
 
@@ -177,7 +177,7 @@ primitives](/docs/api-reference/experimental/gpu-core).
 | deck.gl-native graph analytics | Experimental | WebGPU | `@deck.gl-community/arrow-layers` | Share supported GPU graph analytics and layout with deck.gl layers while preserving source batches and deck.gl-owned command submission. |
 | CPU and GPU graph benchmarks | Experimental | WebGPU | `@luma.gl/graph/gpu-graph-algorithms` | Compare nine bounded reference workloads while separately reporting encoding, completion, setup, and accuracy costs. |
 
-Read the [GPU-resident graph analytics reference](/docs/api-reference/experimental/gpu-graph),
+Read the [GPU-resident graph analytics reference](/docs/packages/graph/gpu-graph-algorithms),
 the [interactive GPU Graph explorer](/examples/experimental/gpu-graph-explorer), or the
 [deck.gl graph explorer](/examples/deck/gpu-graph-explorer).
 
@@ -231,8 +231,8 @@ community optimization go beyond its six standardized workload families.
 | Indirect contour overlays | Experimental | WebGPU | `@luma.gl/graph/gpu-raster` | Draw GPU-generated contour geometry without downloading or rebuilding every segment on the CPU. |
 | Device-aware raster dispatch | Experimental | WebGPU | `@luma.gl/graph/gpu-raster` | Plan bounded dispatch stripes against the selected device's actual compute limits. |
 
-Start with the [GPURaster concepts and execution guide](/docs/api-reference/experimental/gpu-raster/concepts),
-read the [GPURaster API reference](/docs/api-reference/experimental/gpu-raster), or experiment
+Start with the [GPURaster concepts and execution guide](/docs/packages/graph/gpu-raster/concepts),
+read the [GPURaster API reference](/docs/packages/graph/gpu-raster), or experiment
 with the [Satellite Raster Lab](/examples/showcase/raster-lab).
 
 ### Applied visualization, geospatial, and interaction
@@ -263,5 +263,5 @@ corpora; the GPU-resident working set remains bounded.
 ## Related pages
 
 - [GPGPU programming](/docs/api-guide/gpu/gpgpu)
-- [GPU Core](/docs/api-reference/experimental/gpu-core)
-- [API reference](/docs/api-reference)
+- [GPU Core](/docs/packages/graph/gpu-primitives)
+- [API reference](/docs/packages)

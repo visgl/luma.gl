@@ -26,14 +26,14 @@ textual composition around application-owned shader source.
 
 | Piece | Owns | Use it for | Reference |
 | --- | --- | --- | --- |
-| Application shader source | The shader entry points and primary flow. | The WGSL `source` string or GLSL `vs`/`fs` strings supplied by the application. | [`Model`](/docs/api-reference/engine/model) |
-| `ShaderInputs` | Module props, uniforms, and bindings after assembly. | Updating typed module props and explicit resource bindings after source assembly. | [`ShaderInputs`](/docs/api-reference/engine/shader-inputs) |
-| `ShaderModule` | Reusable WGSL/GLSL source, uniform descriptors, bindings, and dependencies. | Importing a static shader library such as picking, lighting, projection, or a helper library. | [`ShaderModule`](/docs/api-reference/shaders/shader-module) |
-| `ShaderPlugin` | A reusable primary module, defines, shader-facing vertex inputs, varyings, injection targets, and injections resolved for one shader language. | Attaching a dynamic, optional shader extension to a `Model` or `Computation`. | [`ShaderPlugin`](/docs/api-reference/shaders/shader-plugin) |
-| Shader dependency | Module ordering. | Bringing required modules in before a module that calls them. | [`ShaderModule.dependencies`](/docs/api-reference/shaders/shader-module#fields) |
+| Application shader source | The shader entry points and primary flow. | The WGSL `source` string or GLSL `vs`/`fs` strings supplied by the application. | [`Model`](/docs/packages/engine/api/model) |
+| `ShaderInputs` | Module props, uniforms, and bindings after assembly. | Updating typed module props and explicit resource bindings after source assembly. | [`ShaderInputs`](/docs/packages/engine/api/shader-inputs) |
+| `ShaderModule` | Reusable WGSL/GLSL source, uniform descriptors, bindings, and dependencies. | Importing a static shader library such as picking, lighting, projection, or a helper library. | [`ShaderModule`](/docs/packages/shaders/api/shader-module) |
+| `ShaderPlugin` | A reusable primary module, defines, shader-facing vertex inputs, varyings, injection targets, and injections resolved for one shader language. | Attaching a dynamic, optional shader extension to a `Model` or `Computation`. | [`ShaderPlugin`](/docs/packages/shaders/api/shader-plugin) |
+| Shader dependency | Module ordering. | Bringing required modules in before a module that calls them. | [`ShaderModule.dependencies`](/docs/packages/shaders/api/shader-module#fields) |
 | Define | Conditional source selection. | Backend or feature switches evaluated before assembly. | [`WGSL Support`](/docs/api-guide/shaders/wgsl-bindings) |
-| Callable injection target | A named callback emitted by the assembler and called by base shader source. | A deliberate extension point such as `OFFSET_POSITION` or `FILTER_COLOR`. | [`ShaderAssembler`](/docs/api-reference/shaders/shader-assembler#injection-targets-and-injections) |
-| Injection | Ordered source inserted at a callable or built-in target. | Adding declarations or small flow changes without copying the base shader. | [`ShaderAssembler`](/docs/api-reference/shaders/shader-assembler#injection-targets-and-injections) |
+| Callable injection target | A named callback emitted by the assembler and called by base shader source. | A deliberate extension point such as `OFFSET_POSITION` or `FILTER_COLOR`. | [`ShaderAssembler`](/docs/packages/shaders/api/shader-assembler#injection-targets-and-injections) |
+| Injection | Ordered source inserted at a callable or built-in target. | Adding declarations or small flow changes without copying the base shader. | [`ShaderAssembler`](/docs/packages/shaders/api/shader-assembler#injection-targets-and-injections) |
 
 ## Assembly Flow
 
@@ -90,7 +90,7 @@ Callable targets are named functions; built-in targets identify locations in the
 For the authoring choices behind these extension points, continue with
 [Shader Injection](/docs/api-guide/shaders/shader-injection).
 For exact descriptor fields and examples, use the
-[`ShaderModule`](/docs/api-reference/shaders/shader-module),
-[`ShaderPlugin`](/docs/api-reference/shaders/shader-plugin), and
-[`ShaderAssembler`](/docs/api-reference/shaders/shader-assembler) reference
+[`ShaderModule`](/docs/packages/shaders/api/shader-module),
+[`ShaderPlugin`](/docs/packages/shaders/api/shader-plugin), and
+[`ShaderAssembler`](/docs/packages/shaders/api/shader-assembler) reference
 pages.

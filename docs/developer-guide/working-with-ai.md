@@ -71,7 +71,7 @@ Markdown sibling. For example:
 
 - [Getting Started Markdown](https://luma.gl/docs/getting-started.md)
 - [Portable Shaders Markdown](https://luma.gl/docs/api-guide/shaders/writing-portable-shaders.md)
-- [Model API Markdown](https://luma.gl/docs/api-reference/engine/model.md)
+- [Model API Markdown](https://luma.gl/docs/packages/engine/api/model.md)
 
 Ask the agent to fetch only the pages needed for the task. The Markdown is generated
 from the rendered site, so tabs, cards, and other MDX components become readable
