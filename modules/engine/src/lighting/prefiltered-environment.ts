@@ -22,7 +22,7 @@ import {
 } from '@luma.gl/shaders';
 
 /** Source and quality controls for preparing a portable physically based lighting environment. */
-export type PrefilteredEnvironmentOptions = {
+export type PrefilteredEnvironmentOptions = ResourceProps & {
   /** Caller-owned linear HDR or sRGB equirectangular source texture. */
   source: Texture;
   /** Source color encoding. HDR and floating-point sources are linear by default. */
@@ -213,7 +213,7 @@ export class PrefilteredEnvironmentGenerator {
           specularTexture,
           brdfLUTTexture
         },
-        {borrowBrdfLUTTexture: Boolean(options.brdfLUTTexture)}
+        {owner: options.owner, borrowBrdfLUTTexture: Boolean(options.brdfLUTTexture)}
       );
     } catch (error) {
       for (const texture of allocatedTextures) texture.destroy();
@@ -316,7 +316,7 @@ export class PrefilteredEnvironmentGenerator {
   }
 }
 
-/** Prepares one caller-owned lighting environment without retaining the integration pipeline. */
+/** Prepares a lighting environment with an optional owner and releases the integration pipeline. */
 export function createPrefilteredEnvironment(
   device: Device,
   options: PrefilteredEnvironmentOptions
