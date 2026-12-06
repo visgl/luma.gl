@@ -378,7 +378,7 @@ export class GPUVectorModel extends Resource {
     {source: DynamicBuffer; generation: number; byteOffset: number}
   > = {};
   private _colorAttachmentFormats: (TextureFormatColor | null)[] | undefined;
-  private _depthStencilAttachmentFormat: TextureFormatDepthStencil | undefined;
+  private _depthStencilAttachmentFormat: TextureFormatDepthStencil | false | undefined;
 
   _pipelineNeedsUpdate: string | false = 'newly created';
   private _needsRedraw: string | false = 'initializing';
@@ -440,7 +440,6 @@ export class GPUVectorModel extends Resource {
     // depth-only models whose intentional empty color target list must not fall back to the canvas
     // format before the first render pass can synchronize attachment state.
     this._colorAttachmentFormats = this.props.colorAttachmentFormats;
-    this._depthStencilAttachmentFormat = this.props.depthStencilAttachmentFormat;
 
     this.isInstanced = props.isInstanced ?? (props.instanceCount ? true : undefined);
     this.explicitBufferLayout = this.bufferLayout;
@@ -1698,6 +1697,38 @@ export class GPUVectorModel extends Resource {
     return this.pipeline;
   }
 
+  /** Resolves pass-dependent WebGPU depth state before creating or looking up a pipeline. */
+  private _getPipelineParameters(): RenderPipelineParameters {
+    const parameters = this._getDrawParameters();
+    const depthFormat = this._depthStencilAttachmentFormat;
+    if (depthFormat === false) {
+      // A color-only pass needs a descriptor without any depth or stencil state.
+      const {
+        clearDepth,
+        depthBias,
+        depthBiasClamp,
+        depthBiasSlopeScale,
+        depthCompare,
+        depthFormat,
+        depthWriteEnabled,
+        stencilBack,
+        stencilCompare,
+        stencilDepthFailOperation,
+        stencilFailOperation,
+        stencilFront,
+        stencilPassOperation,
+        stencilReadMask,
+        stencilWriteMask,
+        ...colorParameters
+      } = parameters;
+      return colorParameters;
+    }
+    // Resolve an explicit override here. Core also receives the concrete attachment format.
+    return depthFormat && parameters.depthFormat && depthFormat !== parameters.depthFormat
+      ? {...parameters, depthFormat}
+      : parameters;
+  }
+
   private _preparePipelineUpdate(): {
     props: RenderPipelineProps;
     vertexShader: Shader;
@@ -1746,9 +1777,12 @@ export class GPUVectorModel extends Resource {
         bindings: undefined,
         bufferLayout: this.bufferLayout,
         colorAttachmentFormats: this._colorAttachmentFormats,
-        depthStencilAttachmentFormat: this._depthStencilAttachmentFormat,
+        depthStencilAttachmentFormat:
+          this._depthStencilAttachmentFormat === false
+            ? undefined
+            : (this._depthStencilAttachmentFormat ?? this.props.depthStencilAttachmentFormat),
         topology: this.topology,
-        parameters: this._getDrawParameters(),
+        parameters: this._getPipelineParameters(),
         bindGroups: undefined,
         vs: vertexShader,
         fs: fragmentShader
@@ -1921,14 +1955,18 @@ export class GPUVectorModel extends Resource {
       framebuffer?.colorAttachments?.map(colorAttachment =>
         asColorAttachmentFormat(colorAttachment?.texture?.format)
       );
+    // A known framebuffer without a depth attachment and a bundle's `false` both mean no depth
+    // state. Only an unknown framebuffer leaves the format undefined.
+    const depthStencilAttachment = framebuffer?.depthStencilAttachment;
     const nextDepthStencilAttachmentFormat =
-      renderBundleProps.depthStencilAttachmentFormat === false
-        ? undefined
-        : (renderBundleProps.depthStencilAttachmentFormat ??
-          asDepthStencilAttachmentFormat(
-            framebuffer?.depthStencilAttachment?.props?.format ??
-              framebuffer?.depthStencilAttachment?.texture?.format
-          ));
+      renderBundleProps.depthStencilAttachmentFormat ??
+      (framebuffer
+        ? depthStencilAttachment
+          ? asDepthStencilAttachmentFormat(
+              depthStencilAttachment.props?.format ?? depthStencilAttachment.texture?.format
+            )
+          : false
+        : undefined);
 
     if (
       !deepEqual(this._colorAttachmentFormats, nextColorAttachmentFormats, 1) ||
