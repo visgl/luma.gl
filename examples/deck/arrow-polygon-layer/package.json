@@ -1,6 +1,6 @@
 {
   "name": "luma.gl-examples-deck-arrow-polygon-layer",
-  "version": "10.0.0",
+  "version": "10.0.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,9 +12,9 @@
     "@deck.gl-community/arrow-layers": "workspace:*",
     "@deck.gl-community/panels": "10.0.0-alpha.4",
     "@deck.gl/core": "10.0.0-alpha.3",
-    "@luma.gl/core": "10.0.0",
-    "@luma.gl/engine": "10.0.0",
-    "@luma.gl/graph": "10.0.0",
+    "@luma.gl/core": "10.0.1",
+    "@luma.gl/engine": "10.0.1",
+    "@luma.gl/graph": "10.0.1",
     "apache-arrow": "^17.0.0"
   },
   "devDependencies": {

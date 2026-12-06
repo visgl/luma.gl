@@ -1,6 +1,6 @@
 {
   "name": "luma.gl-examples-three",
-  "version": "10.0.0",
+  "version": "10.0.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,10 +12,10 @@
     "@deck.gl-community/panels": "10.0.0-alpha.4",
     "@deck.gl/core": "10.0.0-alpha.3",
     "@deck.gl/layers": "10.0.0-alpha.3",
-    "@luma.gl/core": "10.0.0",
-    "@luma.gl/engine": "10.0.0",
-    "@luma.gl/graph": "10.0.0",
-    "@luma.gl/shaders": "10.0.0",
+    "@luma.gl/core": "10.0.1",
+    "@luma.gl/engine": "10.0.1",
+    "@luma.gl/graph": "10.0.1",
+    "@luma.gl/shaders": "10.0.1",
     "@luma.gl/three": "workspace:*",
     "mjolnir.js": "^3.1.1",
     "preact": "^10.17.0",

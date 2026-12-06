@@ -2,6 +2,18 @@
 
 ## v10.0
 
+### v10.0.1
+
+- Fix mirrored glTF winding, shared-mesh rendering on WebGPU, and crowd transforms on WebGL. Resolve WebGPU depth state from the active render pass and release replaced pipeline references.
+- Improve WebGPU startup recovery and required device feature selection.
+- Clarify ownership of GPU resources, geometry, and table storage. See the [upgrade guide](docs/upgrade-guide.md) for removed ownership aliases and TextureTransform APIs.
+
+- Upgrade math.gl to 5.0.6 and loaders.gl to 5.0.5. External glTF image and buffer requests can now load concurrently.
+- Fix WebGPU compressed texture uploads and mip chains, and expose new WebGPU features and packed signed vertex formats.
+- Correct glTF texture transforms and material map flags, and avoid invalid normals when normal-map UVs are constant. Keep punctual lights within the selected scene and render transmissive material variants.
+- Expand GPU SQL joins, sorts, and Arrow expansion, and consolidate GPU data and graph execution under Graph.
+- Reorganize Engine, Graph, and text entry points. See the [upgrade guide](docs/upgrade-guide.md) for import changes.
+
 ### v10.0.0
 
 - Consolidate the public packages and entry points for WebGPU, WebGL, shaders, glTF, text, Arrow, GPU graph operations, and ANARI. See the [upgrade guide](docs/upgrade-guide.md) for package and API migrations.
