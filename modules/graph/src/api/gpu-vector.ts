@@ -201,19 +201,19 @@ export class GPUVector<T extends GPUVectorFormat = GPUVectorFormat> implements G
         this.byteOffset = byteOffset;
         this.byteStride = byteStride;
         this.rowByteLength = rowByteLength;
-        const dataProps = {
-          buffer,
-          format,
-          length,
-          valueLength,
-          stride,
-          byteOffset,
-          byteStride,
-          rowByteLength,
-          dataType: props.dataType
-        };
         this.data.push(
-          new GPUData<T>({...dataProps, bufferOwnership: ownsBuffer ? 'adopt' : 'borrow'})
+          new GPUData<T>({
+            buffer,
+            bufferOwnership: ownsBuffer ? 'adopt' : 'borrow',
+            format,
+            length,
+            valueLength,
+            stride,
+            byteOffset,
+            byteStride,
+            rowByteLength,
+            dataType: props.dataType
+          })
         );
         return;
       }
@@ -246,19 +246,19 @@ export class GPUVector<T extends GPUVectorFormat = GPUVectorFormat> implements G
         this.byteStride = byteStride;
         this.rowByteLength = rowByteLength;
         this.bufferLayout = {name, byteStride, attributes};
-        const dataProps = {
-          buffer,
-          format,
-          length,
-          valueLength,
-          stride,
-          byteOffset,
-          byteStride,
-          rowByteLength,
-          dataType: props.dataType
-        };
         this.data.push(
-          new GPUData<T>({...dataProps, bufferOwnership: ownsBuffer ? 'adopt' : 'borrow'})
+          new GPUData<T>({
+            buffer,
+            bufferOwnership: ownsBuffer ? 'adopt' : 'borrow',
+            format,
+            length,
+            valueLength,
+            stride,
+            byteOffset,
+            byteStride,
+            rowByteLength,
+            dataType: props.dataType
+          })
         );
         return;
       }
