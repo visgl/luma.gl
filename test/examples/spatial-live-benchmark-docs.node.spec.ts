@@ -10,12 +10,12 @@ const componentSource = readFileSync(
   'utf8'
 );
 const geospatialDocumentation = readFileSync(
-  new URL('../../docs/api-reference/graph/gpu-geospatial/README.md', import.meta.url),
+  new URL('../../docs/packages/graph/gpu-geospatial/README.md', import.meta.url),
   'utf8'
 );
 const benchmarkDocumentation = readFileSync(
   new URL(
-    '../../docs/api-reference/graph/gpu-spatial-index/gpu-spatial-query-benchmark.md',
+    '../../docs/packages/graph/gpu-spatial-index/gpu-spatial-query-benchmark.md',
     import.meta.url
   ),
   'utf8'

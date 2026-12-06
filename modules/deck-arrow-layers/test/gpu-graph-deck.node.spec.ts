@@ -289,9 +289,9 @@ describe('optional GPU Graph deck.gl gallery and API guide', () => {
       'utf8'
     );
     const apiGuide = [
-      '../../../docs/api-reference/graph/gpu-graph-algorithms/README.md',
-      '../../../docs/api-reference/graph/gpu-graph-algorithms/gpu-graph-operations.md',
-      '../../../docs/api-reference/graph/gpu-graph-algorithms/gpu-graph-layouts.md'
+      '../../../docs/packages/graph/gpu-graph-algorithms/README.md',
+      '../../../docs/packages/graph/gpu-graph-algorithms/gpu-graph-operations.md',
+      '../../../docs/packages/graph/gpu-graph-algorithms/gpu-graph-layouts.md'
     ]
       .map(filename => readFileSync(new URL(filename, import.meta.url), 'utf8'))
       .join('\n');
@@ -373,7 +373,7 @@ describe('optional GPU Graph deck.gl gallery and API guide', () => {
     expect(examplePage).toContain('`O(V² + E)`');
     expect(examplePage).toContain('`O(E + 4V)`');
     expect(examplePage).toContain('flat-grid spatial approximation');
-    expect(examplePage).toContain('/docs/api-reference/experimental/gpu-graph');
+    expect(examplePage).toContain('/docs/packages/graph/gpu-graph-algorithms');
     expect(examplePage).toContain('/examples/experimental/gpu-graph-explorer');
   });
 
@@ -383,9 +383,9 @@ describe('optional GPU Graph deck.gl gallery and API guide', () => {
       'utf8'
     );
     const apiGuide = [
-      '../../../docs/api-reference/graph/gpu-graph-algorithms/README.md',
-      '../../../docs/api-reference/graph/gpu-graph-algorithms/gpu-graph-operations.md',
-      '../../../docs/api-reference/graph/gpu-graph-algorithms/gpu-graph-layouts.md'
+      '../../../docs/packages/graph/gpu-graph-algorithms/README.md',
+      '../../../docs/packages/graph/gpu-graph-algorithms/gpu-graph-operations.md',
+      '../../../docs/packages/graph/gpu-graph-algorithms/gpu-graph-layouts.md'
     ]
       .map(filename => readFileSync(new URL(filename, import.meta.url), 'utf8'))
       .join('\n');

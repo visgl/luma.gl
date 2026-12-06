@@ -5,7 +5,7 @@ under the pointer. A visible render uses that identity to highlight the selected
 
 For new applications, import the picking helpers from `@luma.gl/engine`. The legacy
 `picking` module in `@luma.gl/shaders/modules` uses an application-supplied color API; see
-[legacy picking](/docs/api-reference/shaders/shader-modules/picking).
+[legacy picking](/docs/packages/shaders/modules/picking).
 These instructions describe the current engine API, not every earlier v9 release.
 
 ## Usage
@@ -117,7 +117,7 @@ Use matching shader modules and manager modes:
 
 WGSL shaders pass the object index explicitly to the fragment filter functions; the GLSL
 example above cannot be copied unchanged into a WGSL shader.
-See [PickingManager](/docs/api-reference/engine/picking-manager) for readback, callbacks,
+See [PickingManager](/docs/packages/engine/api/picking-manager) for readback, callbacks,
 backend support, and framebuffer details.
 
 Readback can synchronize CPU and GPU work. Use `shouldPick(mousePosition)` to skip unchanged

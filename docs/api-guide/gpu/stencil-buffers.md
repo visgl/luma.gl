@@ -180,7 +180,7 @@ zero. Color mask bits 0 through 3 select red, green, blue, and alpha respectivel
 - Visualize a mask by drawing a solid color through the stencil comparison. For a regression test, read back the resulting color pixels.
 
 See also [GPU parameters](/docs/api-guide/gpu/gpu-commands#change-a-viewport-between-draws), the
-[RenderPass API](/docs/api-reference/core/resources/render-pass), and the
+[RenderPass API](/docs/packages/core/api/resources/render-pass), and the
 [WebGPU depth/stencil state specification](https://www.w3.org/TR/webgpu/#depth-stencil-state).
 
 ## Read stencil in a shader

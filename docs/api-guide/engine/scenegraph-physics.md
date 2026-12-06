@@ -62,7 +62,7 @@ Reset/rebuild refresh borrowed buffers automatically. Existing glTF/custom `Mode
 adapters retain their explicit `physics.publication` path; they are not reinterpreted as
 PBR mesh descriptors. Start with the [box-and-floor walkthrough](/docs/api-guide/physics/getting-started)
 for the complete setup and render loop. See the
-[PhysicsController API](/docs/api-reference/engine/physics-controller) for paths, geometry,
+[PhysicsController API](/docs/packages/engine/physics/physics-controller) for paths, geometry,
 kinematic targets, animation ownership and asynchronous editing boundaries.
 
 ## Physical Joints

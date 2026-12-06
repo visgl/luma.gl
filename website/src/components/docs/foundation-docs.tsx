@@ -17,7 +17,7 @@ const MODULE_DETAILS = {
   core: {
     label: 'Core',
     purpose: 'Portable GPU resources, commands, passes, submission, presentation, and readback.',
-    apiHref: '/docs/api-reference/generated/core',
+    apiHref: '/docs/packages/core/generated',
     guideHref: '/docs/api-guide/gpu',
     cookbookHref: '/docs/api-guide/gpu/gpu-commands',
     concepts: ['Device and adapters', 'Resources and ownership', 'Layouts and bindings', 'Pipelines', 'Encoding and submission', 'Presentation and readback'],
@@ -33,7 +33,7 @@ const MODULE_DETAILS = {
   engine: {
     label: 'Engine',
     purpose: 'Reusable geometry, shader inputs, models, redraw state, interaction, animation, compute, and postprocessing.',
-    apiHref: '/docs/api-reference/generated/engine',
+    apiHref: '/docs/packages/engine/generated',
     guideHref: '/docs/api-guide/engine',
     cookbookHref: '/docs/api-guide/engine/cookbook',
     concepts: ['Geometry', 'Shader inputs', 'Model', 'Redraw lifecycle', 'Picking and scenes', 'Animation, compute, and passes'],
@@ -49,7 +49,7 @@ const MODULE_DETAILS = {
   shaders: {
     label: 'Shaders',
     purpose: 'Composable shader modules, dependencies, hooks, injections, plugins, and portable assembly.',
-    apiHref: '/docs/api-reference/generated/shaders',
+    apiHref: '/docs/packages/shaders/generated',
     guideHref: '/docs/api-guide/shaders',
     cookbookHref: '/docs/api-guide/shaders/cookbook',
     concepts: ['Modules and dependencies', 'Props and bindings', 'Hooks and injections', 'Assembly', 'Plugins', 'Portability and catalogs'],

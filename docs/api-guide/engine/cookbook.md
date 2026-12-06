@@ -105,6 +105,6 @@ The default transform centers the spinner in clip space. Use `spinner.setViewPro
 ## Related pages
 
 - [Engine programming guide](/docs/api-guide/engine)
-- [`Model`](/docs/api-reference/engine/model)
-- [`ShaderInputs`](/docs/api-reference/engine/shader-inputs)
-- [`PickingManager`](/docs/api-reference/engine/picking-manager)
+- [`Model`](/docs/packages/engine/api/model)
+- [`ShaderInputs`](/docs/packages/engine/api/shader-inputs)
+- [`PickingManager`](/docs/packages/engine/api/picking-manager)
