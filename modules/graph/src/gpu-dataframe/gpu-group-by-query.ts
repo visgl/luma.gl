@@ -87,7 +87,7 @@ export class GPUDataFrameGroupByQuery<
   Key extends GPUDataFrameColumnNamesOfFormat<Logical, SelectedColumns, 'uint32'>,
   Source extends GPUTypeMap = Logical
 > {
-  /** Complete immutable source/filter/derived query retained without acquiring a resource lease. */
+  /** Complete immutable source/filter/derived query retained as CPU metadata. */
   readonly query: GPUDataFrameQuery<Logical, SelectedColumns, Source>;
   /** Existing unsigned logical column providing dense categorical row keys. */
   readonly key: Key;

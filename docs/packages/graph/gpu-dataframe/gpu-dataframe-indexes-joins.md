@@ -150,8 +150,9 @@ and ordering.
 The GPU counts candidates in bounded right-side tiles and scans counts before writing
 pairs. Working storage grows with source rows and the explicit output capacity, without
 a materialized Cartesian product. Comparison work can still grow as the product of input
-row counts. The worst-case pair count must fit Uint32. The compiled result keeps source
-buffers alive until `destroy()` and publishes source IDs for downstream gathers.
+row counts. The worst-case pair count must fit Uint32. The compiled result borrows source buffers
+and publishes source IDs for downstream gathers. Keep the source owners alive
+through the last use of the join.
 
 GPU SQL uses the unique-right join path. Right and full outer joins and raw string-key
 hashing remain outside the current native join surface.
@@ -175,7 +176,7 @@ const {rowCounts, leftRowIndices} = graph.getContribution('order-shipments', pai
 initialized row prefix and `overflow` to detect truncation. `requiredLow` and optional
 `requiredHigh` give the exact required count. An absent high word means zero.
 The counts are one-word GPU views that borrow existing buffers. Bind subviews with
-`getViewBinding` and account for `getViewElementOffset` when indexing the storage array in WGSL. The enclosing graph owns the outputs and retains
+`getViewBinding` and account for `getViewElementOffset` when indexing the storage array in WGSL. The enclosing graph owns the outputs and borrows
 source keys through execution.
 
 ## Expand Arrow lists and maps on the GPU

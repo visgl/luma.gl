@@ -87,9 +87,8 @@ export type GPUDataFrameDerivedColumnFormatForExpression<
  * Immutable dataframe query planned entirely on the CPU.
  *
  * Predicates and derived expressions retain access to their complete source schema, while
- * projection changes only the eventual output columns. Planning borrows its source and never
- * acquires a resource lease; explicit compilation retains the source only for the compiled
- * graph's actual lifetime.
+ * projection changes only the eventual output columns. Planning and compilation borrow source storage. Keep its owner alive through
+ * execution of the compiled graph.
  */
 export class GPUDataFrameQuery<
   Logical extends GPUTypeMap = GPUTypeMap,
@@ -162,7 +161,7 @@ export class GPUDataFrameQuery<
     );
   }
 
-  /** Adds one selected derived column without allocating GPU storage or retaining source leases. */
+  /** Adds one selected derived column without allocating GPU storage. */
   withColumn<
     Name extends string,
     ReferencedColumns extends SelectedColumns,

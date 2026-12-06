@@ -284,22 +284,17 @@ const score = results.getColumn('accountScore');
 addAccountConsumer(graph, score.values, score.validity, results.selectionMask, results.contractViolation);
 ```
 
-The graph retains both sources until it is destroyed. Right projections stay aligned to the
+Keep both source owners alive while the graph uses their storage. Right projections stay aligned to the
 original left batches. Compacted right row identifiers line up with the published left row
 identifiers. Consume the required counts and overflow flags when output capacity is bounded.
 
 ## Ownership, fallback, and intentional limits
 
 `ownership: 'borrowed'` is the default: destroying a dataframe or its projections does not destroy
-the caller's original table or validity vectors. With `ownership: 'owned'`, the original table and
-provided validity sidecars are released when the last holder of the source lease
-is destroyed. The original frame, projections made with `select()` from a
-retaining frame, and compiled queries that retain such a frame share the lease.
-`selectView()` leaves the lease with the source. Nested projections and queries
-compiled from that view borrow its storage for their entire use, so keep the
-storage owner alive until they are done.
-
-This example uses a retaining projection.
+the caller's original table or validity vectors. With `ownership: 'owned'`, destroying the frame releases its original table and
+validity buffers immediately. Both `select()` and `selectView()` borrow source
+storage, as do queries compiled from either projection. Keep the storage owner
+alive through GPU execution and readback.
 
 ```ts
 const owner = new GPUDataFrame({...uploaded, ownership: 'owned'});
@@ -307,8 +302,8 @@ const retained = owner.filter(column('fare').isValid()).compile(
   new GPUCommandGraph<GPUDataFrameQueryParameters>(device)
 );
 
-owner.destroy();
 retained.destroy();
+owner.destroy();
 ```
 
 Always call `destroy()` on compiled queries and owned frames when they are no longer needed; calls

@@ -56,7 +56,7 @@ import type {
   GPUDataFrameSortQuery
 } from './gpu-sort-query';
 
-/** Whether a dataframe borrows its source resources or releases them after its final view. */
+/** Whether a dataframe borrows its source resources or destroys them on disposal. */
 export type GPUDataFrameOwnership = 'borrowed' | 'owned';
 
 /** One existing varying or constant GPU table column exposed by a dataframe. */
@@ -101,13 +101,6 @@ export type GPUDataFrameProps<T extends GPUTypeMap = GPUTypeMap> = {
   ownership?: GPUDataFrameOwnership;
 };
 
-/** Keeps an owned source table alive until every borrowed dataframe projection is released. */
-type GPUDataFrameResourceLease = {
-  table: Pick<GPUTable, 'destroy'>;
-  validity: readonly GPUVector<'uint32'>[];
-  referenceCount: number;
-};
-
 /**
  * Immutable analytical views over existing GPU-resident table columns and record batches.
  *
@@ -125,7 +118,6 @@ export class GPUDataFrame<T extends GPUTypeMap = GPUTypeMap> {
   /** Whether this particular dataframe directly owns its source resources. */
   readonly ownership: GPUDataFrameOwnership;
 
-  private resourceLease: GPUDataFrameResourceLease | null = null;
   private ownsProjectedTable = false;
   private destroyed = false;
 
@@ -147,13 +139,6 @@ export class GPUDataFrame<T extends GPUTypeMap = GPUTypeMap> {
     this.validity = Object.freeze({...validity});
     this.dictionaries = Object.freeze({...dictionaries});
     this.ownership = ownership;
-    if (ownership === 'owned') {
-      const ownedValidity = new Set<GPUVector<'uint32'>>();
-      for (const vector of Object.values(this.validity)) {
-        if (vector) ownedValidity.add(vector);
-      }
-      this.resourceLease = {table, validity: Array.from(ownedValidity), referenceCount: 1};
-    }
   }
 
   /** GPU-facing fields and source-adapter schema metadata in dataframe column order. */
@@ -254,7 +239,7 @@ export class GPUDataFrame<T extends GPUTypeMap = GPUTypeMap> {
     );
   }
 
-  /** Plans dense unsigned grouping without allocating GPU resources or retaining source leases. */
+  /** Plans dense unsigned grouping without allocating GPU resources. */
   groupBy<Key extends GPUDataFrameColumnNamesOfFormat<T, keyof T & string, 'uint32'>>(
     key: Key,
     options: GPUDataFrameGroupByOptions = {}
@@ -450,12 +435,7 @@ export class GPUDataFrame<T extends GPUTypeMap = GPUTypeMap> {
   select<ColumnName extends keyof T & string>(
     columnNames: readonly ColumnName[]
   ): GPUDataFrame<Pick<T, ColumnName>> {
-    const projection = this.selectView(columnNames);
-    if (this.resourceLease) {
-      this.resourceLease.referenceCount++;
-      projection.resourceLease = this.resourceLease;
-    }
-    return projection;
+    return this.selectView(columnNames);
   }
 
   /**
@@ -487,29 +467,18 @@ export class GPUDataFrame<T extends GPUTypeMap = GPUTypeMap> {
     this.destroy();
   }
 
-  /**
-   * Releases this view once, deferring owned source destruction until sibling views are released.
-   *
-   * Borrowed source tables and borrowed validity masks remain caller-owned. Projection-local table
-   * wrappers can always be destroyed safely because every projected `GPUData` borrows its buffer.
-   */
+  /** Releases owned source storage or the projection-local table wrapper. */
   destroy(): void {
     if (this.destroyed) {
       return;
     }
     this.destroyed = true;
 
-    if (this.ownsProjectedTable) {
+    if (this.ownsProjectedTable || this.ownership === 'owned') {
       this.table.destroy();
     }
-
-    const lease = this.resourceLease;
-    this.resourceLease = null;
-    if (lease && --lease.referenceCount === 0) {
-      lease.table.destroy();
-      for (const validity of lease.validity) {
-        validity.destroy();
-      }
+    if (this.ownership === 'owned') {
+      for (const validity of new Set(Object.values(this.validity))) validity?.destroy();
     }
   }
 

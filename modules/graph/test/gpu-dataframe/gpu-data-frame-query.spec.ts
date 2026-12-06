@@ -87,10 +87,9 @@ it('GPUDataFrame filters nullable GPU batches while preserving stable source row
       'every source batch has an independent GPU-resident selection count'
     ).toEqual([1, 1, 1]);
 
-    fixture.frame.destroy();
     expect(
       Boolean(fixture.sourceBuffers.every(buffer => !buffer.destroyed)),
-      'compilation retains the owned source lease after the original dataframe is released'
+      'the explicit source owner controls storage lifetime'
     ).toBe(true);
 
     const commandEncoder = device.createCommandEncoder({id: 'gpu-dataframe-nullable-batch-filter'});
@@ -123,9 +122,11 @@ it('GPUDataFrame filters nullable GPU batches while preserving stable source row
       Boolean(outputBuffers.every(buffer => buffer.destroyed)),
       'compiled queries destroy only their owned GPU output allocations'
     ).toBe(true);
+    expect(fixture.sourceBuffers.every(buffer => !buffer.destroyed)).toBe(true);
+    fixture.frame.destroy();
     expect(
       Boolean(fixture.sourceBuffers.every(buffer => buffer.destroyed)),
-      'owned source and validity buffers are released after the final compiled lease'
+      'the explicit source owner controls storage lifetime'
     ).toBe(true);
     compiled.destroy();
   } finally {
@@ -138,7 +139,7 @@ it('GPUDataFrame filters nullable GPU batches while preserving stable source row
   void 0;
 });
 
-it('encodes a borrowed projection after both frame wrappers are released', async () => {
+it('the explicit source owner controls storage lifetime', async () => {
   const device = await getWebGPUTestDevice();
   if (!device) return;
 

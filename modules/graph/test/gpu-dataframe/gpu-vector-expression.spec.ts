@@ -258,7 +258,6 @@ test.for([
   );
   const chained =
     graph.getContribution<GPUDataFrameQueryContribution<{projected: 'float32'}>>('chained');
-  frame.destroy();
   const readback = device.createBuffer({byteLength: 40, usage: Buffer.COPY_DST | Buffer.MAP_READ});
   try {
     const projected = result.getColumn('projected');
@@ -322,6 +321,7 @@ test.for([
   } finally {
     graph.destroy();
     readback.destroy();
+    frame.destroy();
   }
   expect(buffer.destroyed).toBe(true);
 });

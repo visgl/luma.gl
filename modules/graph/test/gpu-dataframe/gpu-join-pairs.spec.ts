@@ -90,8 +90,6 @@ test('contributes two composite joins with repeated keys and GPU-visible capacit
         }
       })
     });
-    left.destroy();
-    right.destroy();
     const compiled = graph.compile();
     try {
       const encoder = device.createCommandEncoder();
@@ -189,8 +187,6 @@ test.each([
       new GPUCommandGraph(device)
     );
     try {
-      left.destroy();
-      right.destroy();
       for (let execution = 0; execution < 2; execution++) {
         const encoder = device.createCommandEncoder();
         compiled.encode(encoder);

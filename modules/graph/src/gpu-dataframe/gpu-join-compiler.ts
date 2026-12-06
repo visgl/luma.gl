@@ -118,7 +118,7 @@ type GPULookupResources<Right extends GPUTypeMap> = GPUJoinCommonResources<Right
   probeCounts: GPUVector<'uint32'>;
 };
 
-/** Shared right-source lease and explicit GPU diagnostics retained by bounded hash consumers. */
+/** Borrowed right-source view and explicit GPU diagnostics retained by bounded hash consumers. */
 abstract class CompiledGPUDataFrameHashQuery<
   Left extends GPUTypeMap,
   Right extends GPUTypeMap
@@ -150,7 +150,7 @@ abstract class CompiledGPUDataFrameHashQuery<
     this.contractViolation = resources.contractViolation;
   }
 
-  /** Releases graph-owned work, both sets of owned outputs, and both retained source leases. */
+  /** Releases graph-owned work, both sets of owned outputs, and both borrowed source views. */
   override destroy(): void {
     super.destroy();
     this.retainedRight.destroy();
@@ -244,7 +244,7 @@ export function planGPUDataFrameJoin<
   function retainRight(graph: GPUCommandGraph<GPUDataFrameQueryParameters>) {
     validateGPUJoinSources(source, right, options, graph);
     if (window?.ordering) validateGPUGlobalSortCapacity(source, graph);
-    return right.select(right.columnNames);
+    return right.selectView(right.columnNames);
   }
 
   function createExtension(
@@ -349,7 +349,7 @@ export function compileGPUDataFrameLookup<
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>
 ): CompiledGPUDataFrameLookup<Selection, Right> {
   validateGPUJoinSources(source, right, options, graph);
-  const retainedRight = right.select(right.columnNames);
+  const retainedRight = right.selectView(right.columnNames);
   try {
     return compileGPUDataFrameQuery<
       Source,
@@ -774,7 +774,7 @@ export function prepareGPUJoinAggregation<
 ): GPUDataFrameQueryExtensionResult<Result, Compiled> {
   const {graph} = context;
   validateGPUJoinSources(source, join.right, join.options, graph);
-  const right = join.right.select(join.right.columnNames);
+  const right = join.right.selectView(join.right.columnNames);
   const ownedVectors: GPUVector[] = [];
   let projection: ReturnType<typeof projectGPUJoinColumns<Selection, GPUTypeMap>> | undefined;
   /** Projection containing expressions over the gathered right payload. */

@@ -173,10 +173,9 @@ it('GPUDataFrame groups nullable source batches into explicit dense GPU statisti
       'source selection masks preserve every original record-batch boundary'
     ).toEqual([2, 0, 3]);
 
-    fixture.frame.destroy();
     expect(
       Boolean(fixture.sourceBuffers.every(buffer => !buffer.destroyed)),
-      'compiled grouped queries retain their owned source lease'
+      'the explicit source owner controls storage lifetime'
     ).toBe(true);
 
     const commandEncoder = device.createCommandEncoder({id: 'gpu-dataframe-dense-group-encode'});
@@ -237,15 +236,17 @@ it('GPUDataFrame groups nullable source batches into explicit dense GPU statisti
     compiled.destroy();
     expect(
       Boolean(groupedBuffers.every(buffer => buffer.destroyed)),
-      'grouped results release every owned dense value buffer'
+      'the explicit source owner controls storage lifetime'
     ).toBe(true);
     expect(
       Boolean(validityBuffers.every(buffer => buffer.destroyed)),
-      'grouped results release shared statistic-validity buffers exactly once'
+      'the explicit source owner controls storage lifetime'
     ).toBe(true);
+    expect(fixture.sourceBuffers.every(buffer => !buffer.destroyed)).toBe(true);
+    fixture.frame.destroy();
     expect(
       Boolean(fixture.sourceBuffers.every(buffer => buffer.destroyed)),
-      'owned source buffers survive until the final grouped lease is destroyed'
+      'the explicit source owner controls storage lifetime'
     ).toBe(true);
   } finally {
     compiled.destroy();

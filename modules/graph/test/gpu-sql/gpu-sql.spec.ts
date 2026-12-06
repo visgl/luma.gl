@@ -2219,8 +2219,6 @@ if (count > 0u) {
 }
 `
     );
-    left.destroy();
-    right.destroy();
     using compiled = graph.compile();
     const encoder = device.createCommandEncoder();
     try {

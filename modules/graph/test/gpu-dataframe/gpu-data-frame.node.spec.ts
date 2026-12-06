@@ -370,7 +370,7 @@ describe('GPUDataFrame explicit validity and dictionaries', () => {
 });
 
 describe('GPUDataFrame ownership and destruction', () => {
-  test('defers destruction of an owned source until all sibling and nested projections are released', () => {
+  test('releases owned storage even when sibling and nested projections still exist', () => {
     const fixture = createDataFrameFixture([2, 0, 3]);
     const validity = createValidityVector(fixture.device, 'fare-validity', [2, 0, 3]);
     const frame = new GPUDataFrame({
@@ -385,26 +385,12 @@ describe('GPUDataFrame ownership and destruction', () => {
     const validityBuffers = validity.data.map(data => data.buffer);
 
     frame.destroy();
-    frame.destroy();
-    expect(sourceBuffers.every(buffer => !buffer.destroyed)).toBe(true);
-    expect(validityBuffers.every(buffer => !buffer.destroyed)).toBe(true);
-    expect(() => frame.column('fare')).toThrow(/destroyed/i);
-    expect(() => frame.select(['fare'])).toThrow(/destroyed/i);
-    expect(fareProjection.column('fare').format).toBe('float32');
-
-    fareProjection.destroy();
-    fareProjection.destroy();
-    expect(nestedProjection.column('fare').format).toBe('float32');
-    expect(sourceBuffers.every(buffer => !buffer.destroyed)).toBe(true);
-
-    nestedProjection.destroy();
-    expect(sourceBuffers.every(buffer => !buffer.destroyed)).toBe(true);
-    expect(validityBuffers.every(buffer => !buffer.destroyed)).toBe(true);
-
-    categoryProjection.destroy();
-    categoryProjection.destroy();
     expect(sourceBuffers.every(buffer => buffer.destroyed)).toBe(true);
     expect(validityBuffers.every(buffer => buffer.destroyed)).toBe(true);
+    expect(() => frame.column('fare')).toThrow(/destroyed/i);
+    fareProjection.destroy();
+    nestedProjection.destroy();
+    categoryProjection.destroy();
   });
 
   test('an explicitly borrowed projection and its nested projections do not retain owned storage', () => {

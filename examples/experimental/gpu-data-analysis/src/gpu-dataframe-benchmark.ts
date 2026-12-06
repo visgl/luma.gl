@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {makeGPUAnalyticsTableFromArrowTable} from '@luma.gl/graph/arrow';
-import {Buffer, type Device} from '@luma.gl/core/api';
+import {Buffer, Resource, type Device} from '@luma.gl/core/api';
 import {
   GPUBatchHashIndex,
   GPUVector,
@@ -220,19 +220,22 @@ export async function runGPUDataFrameBenchmark(
   );
 
   const ownedBuffers: Buffer[] = [];
+  let leftStorage: Resource | undefined;
   let left: GPUDataFrame<BenchmarkColumns> | undefined;
   let right: GPUDataFrame<BenchmarkRightColumns> | undefined;
   let graphs: BenchmarkGraphs | undefined;
   try {
     const uploadStarted = performance.now();
     const leftUpload = makeGPUAnalyticsTableFromArrowTable(device, dataset.left);
-    try {
-      left = new GPUDataFrame({...leftUpload, ownership: 'owned'});
-    } catch (error) {
-      leftUpload.table.destroy();
-      for (const validity of Object.values(leftUpload.validity)) validity?.destroy();
-      throw error;
+    leftStorage = new (class extends Resource {
+      protected override onDestroy(): void {
+        leftUpload.table.destroy();
+      }
+    })();
+    for (const validity of Object.values(leftUpload.validity)) {
+      if (validity) leftStorage.takeOwnershipOf(validity);
     }
+    left = new GPUDataFrame(leftUpload);
     const rightUpload = makeGPUAnalyticsTableFromArrowTable(device, dataset.right);
     try {
       right = new GPUDataFrame({...rightUpload, ownership: 'owned'});
@@ -406,6 +409,7 @@ export async function runGPUDataFrameBenchmark(
       graphs.index.destroy();
     }
     left?.destroy();
+    leftStorage?.destroy();
     right?.destroy();
     for (const buffer of ownedBuffers) buffer.destroy();
   }

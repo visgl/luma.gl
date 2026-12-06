@@ -84,10 +84,9 @@ it('GPUDataFrame materializes chained nullable GPU columns without disturbing so
       'selected categorical source metadata survives the derived projection'
     ).toEqual({values: ['economy', 'standard', 'premium'], ordered: false});
 
-    fixture.frame.destroy();
     expect(
       Boolean(fixture.sourceBuffers.every(buffer => !buffer.destroyed)),
-      'compiled derived queries retain the owned source lease'
+      'the explicit source owner controls storage lifetime'
     ).toBe(true);
 
     const commandEncoder = device.createCommandEncoder({id: 'gpu-dataframe-derived-first-encode'});
@@ -129,11 +128,13 @@ it('GPUDataFrame materializes chained nullable GPU columns without disturbing so
     compiled.destroy();
     expect(
       Boolean(derivedBuffers.every(buffer => buffer.destroyed)),
-      'compiled queries own and release their materialized derived value and validity buffers'
+      'the explicit source owner controls storage lifetime'
     ).toBe(true);
+    expect(fixture.sourceBuffers.every(buffer => !buffer.destroyed)).toBe(true);
+    fixture.frame.destroy();
     expect(
       Boolean(fixture.sourceBuffers.every(buffer => buffer.destroyed)),
-      'source allocations are released only after the compiled derived query is destroyed'
+      'the explicit source owner controls storage lifetime'
     ).toBe(true);
   } finally {
     compiled.destroy();

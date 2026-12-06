@@ -72,10 +72,9 @@ it('GPUDataFrame stably sorts nullable floating-point batches without materializ
       'sorting keeps adapter-owned categorical dictionary metadata'
     ).toEqual({values: ['economy', 'standard', 'premium'], ordered: false});
 
-    fixture.frame.destroy();
     expect(
       Boolean(fixture.sourceBuffers.every(buffer => !buffer.destroyed)),
-      'compiled sorts retain their owned source lease'
+      'the explicit source owner controls storage lifetime'
     ).toBe(true);
 
     const commandEncoder = device.createCommandEncoder({id: 'gpu-dataframe-float-sort-encode'});
@@ -97,9 +96,11 @@ it('GPUDataFrame stably sorts nullable floating-point batches without materializ
     ).toEqual([[1, 1, 1, 1, 1, 1], [], [1, 1, 1, 1, 1, 1, 1]]);
 
     compiled.destroy();
+    expect(fixture.sourceBuffers.every(buffer => !buffer.destroyed)).toBe(true);
+    fixture.frame.destroy();
     expect(
       Boolean(fixture.sourceBuffers.every(buffer => buffer.destroyed)),
-      'owned source buffers release after the compiled sorting lease is destroyed'
+      'the explicit source owner controls storage lifetime'
     ).toBe(true);
   } finally {
     compiled.destroy();
@@ -681,7 +682,6 @@ it('consumes local top-K and global page counts and row IDs in one graph', async
       .add(filtered.sortByGlobal('score', {direction: 'descending'}).page(1, 2), {
         id: 'global-page'
       });
-    frame.destroy();
     expect(sourceBuffers.every(buffer => !buffer.destroyed)).toBe(true);
 
     const local =
@@ -763,6 +763,7 @@ fn main() {
       encoder.destroy();
     }
     compiled.destroy();
+    frame.destroy();
     expect(sourceBuffers.every(buffer => buffer.destroyed)).toBe(true);
   } finally {
     frame.destroy();

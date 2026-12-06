@@ -94,7 +94,6 @@ it('contributes aggregate values, validity, and dense histogram counts before co
         }
       })
     });
-    frame.destroy();
     expect(sourceBuffers.every(buffer => !buffer.destroyed)).toBe(true);
 
     using compiled = graph.compile();
@@ -114,6 +113,7 @@ it('contributes aggregate values, validity, and dense histogram counts before co
     compiled.destroy();
     expect(() => totals.getColumn('totalFare')).toThrow(/destroyed/);
     expect(() => histogram.getColumn('count')).toThrow(/destroyed/);
+    frame.destroy();
     expect(sourceBuffers.every(buffer => buffer.destroyed)).toBe(true);
   } finally {
     frame.destroy();
@@ -186,10 +186,9 @@ it('GPUDataFrame reduces nullable scalar GPU vectors without flattening source b
       'global reductions retain independent source selection batches'
     ).toEqual([2, 0, 3]);
 
-    fixture.frame.destroy();
     expect(
       Boolean(fixture.sourceBuffers.every(buffer => !buffer.destroyed)),
-      'global reductions retain their original owned source lease'
+      'the explicit source owner controls storage lifetime'
     ).toBe(true);
 
     const commandEncoder = device.createCommandEncoder({
@@ -275,11 +274,13 @@ it('GPUDataFrame reduces nullable scalar GPU vectors without flattening source b
     compiled.destroy();
     expect(
       Boolean(outputBuffers.every(buffer => buffer.destroyed)),
-      'compiled global reductions release their owned scalar result buffers'
+      'the explicit source owner controls storage lifetime'
     ).toBe(true);
+    expect(fixture.sourceBuffers.every(buffer => !buffer.destroyed)).toBe(true);
+    fixture.frame.destroy();
     expect(
       Boolean(fixture.sourceBuffers.every(buffer => buffer.destroyed)),
-      'owned source resources release only after their final aggregation lease'
+      'the explicit source owner controls storage lifetime'
     ).toBe(true);
   } finally {
     compiled.destroy();

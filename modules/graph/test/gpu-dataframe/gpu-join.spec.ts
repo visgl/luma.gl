@@ -34,9 +34,7 @@ type GPUJoinFixtureOptions = {
   noRightBatches?: boolean;
 };
 
-it('contributed joins preserve both source leases and publish unique-right violations', async ({
-  skip
-}) => {
+it('contributed joins borrow both sources and publish unique-right violations', async ({skip}) => {
   const device = await getWebGPUTestDevice();
   if (!device) return skip();
   const fixture = createGPUJoinFixture(device, {duplicateRight: true});
@@ -80,8 +78,6 @@ it('contributed joins preserve both source leases and publish unique-right viola
         }
       })
     });
-    left.destroy();
-    right.destroy();
     expect([...leftBuffers, ...rightBuffers].every(buffer => !buffer.destroyed)).toBe(true);
 
     const compiled = graph.compile();
@@ -94,6 +90,8 @@ it('contributed joins preserve both source leases and publish unique-right viola
     } finally {
       compiled.destroy();
     }
+    left.destroy();
+    right.destroy();
     expect([...leftBuffers, ...rightBuffers].every(buffer => buffer.destroyed)).toBe(true);
   } finally {
     graph.destroy();
@@ -104,7 +102,7 @@ it('contributed joins preserve both source leases and publish unique-right viola
   }
 });
 
-it('GPUDataFrame inner joins preserve mismatched nullable batches, stable row identities, and both source leases', async () => {
+it('GPUDataFrame inner joins preserve mismatched nullable batches, stable row identities, and borrowed sources', async () => {
   const device = await getWebGPUTestDevice();
   if (!device) {
     void 0;
@@ -135,11 +133,9 @@ it('GPUDataFrame inner joins preserve mismatched nullable batches, stable row id
       'the retained right side preserves its independent source topology'
     ).toEqual([2, 0, 3]);
 
-    fixture.left.destroy();
-    fixture.right.destroy();
     expect(
       Boolean([...fixture.leftBuffers, ...fixture.rightBuffers].every(buffer => !buffer.destroyed)),
-      'compiled joins retain both owned source leases'
+      'the explicit owners keep both sources alive'
     ).toBe(true);
 
     const commandEncoder = device.createCommandEncoder({id: 'gpu-dataframe-inner-join-encode'});
@@ -171,9 +167,11 @@ it('GPUDataFrame inner joins preserve mismatched nullable batches, stable row id
     expect(await readGPUJoinChunks(compiled.contractViolation), '').toEqual([[0]]);
 
     compiled.destroy();
+    fixture.left.destroy();
+    fixture.right.destroy();
     expect(
       Boolean([...fixture.leftBuffers, ...fixture.rightBuffers].every(buffer => buffer.destroyed)),
-      'both owned sources are destroyed only after the compiled join is released'
+      'destroying both sources releases their buffers'
     ).toBe(true);
   } finally {
     compiled.destroy();

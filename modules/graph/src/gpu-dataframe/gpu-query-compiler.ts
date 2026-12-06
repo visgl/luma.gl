@@ -331,7 +331,7 @@ export class CompiledGPUDataFrameQuery<T extends GPUTypeMap = GPUTypeMap> {
     this.destroy();
   }
 
-  /** Releases owned graph/output resources and the final retained source-table leases. */
+  /** Releases owned graph/output resources and borrowed source views. */
   destroy(): void {
     if (this.destroyed) {
       return;
@@ -379,7 +379,7 @@ export function compileGPUDataFrameQuery<
   }
 }
 
-/** Adds the query to a mutable enclosing graph and returns its results with a resource lease. @internal */
+/** Adds the query to a mutable enclosing graph and returns its results with a cleanup handle. @internal */
 export function addGPUDataFrameQueryToGraph<Source extends GPUTypeMap, Row extends GPUTypeMap>(
   source: GPUDataFrame<Source>,
   predicates: readonly GPUExpression<boolean, string>[],
@@ -636,7 +636,7 @@ function prepareGPUDataFrameQuery<
   resultOrdering?: GPUDataFrameQueryExtensionResult<Result, Compiled>['resultOrdering'];
   createCompiled?: GPUDataFrameQueryExtensionResult<Result, Compiled>['createCompiled'];
 } {
-  const retainedSource = source.select<keyof Source & string>(source.columnNames);
+  const retainedSource = source.selectView<keyof Source & string>(source.columnNames);
   let selectedSource: GPUDataFrame | undefined;
   let ownedTable: GPUTable<Row> | undefined;
   let extensionResult: GPUDataFrameQueryExtensionResult<Result, Compiled> | undefined;

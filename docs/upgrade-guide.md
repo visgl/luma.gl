@@ -34,6 +34,10 @@ metadata updates. Use `buffer.transferOwnershipTo(targetChunk)` in place of
 `source.transferBufferOwnership(target)` when moving the backing allocation
 between two single-chunk views.
 
+Dataframe projections and compiled queries now borrow source storage. Keep the
+source owner alive through execution and readback. Destroying an owned
+`GPUDataFrame` releases its source table and validity vectors immediately.
+
 ## GPU timing
 
 Replace the device option `debugGPUTime` with `profileGPU: true` on `AnimationLoop` or

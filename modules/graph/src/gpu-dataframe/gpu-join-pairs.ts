@@ -279,7 +279,7 @@ export function addGPUDataFrameJoinPairsToGraph<Left extends GPUTypeMap, Right e
     (options.strategy === 'indexed' ||
       (options.strategy !== 'tiled' && right.numRows > RIGHT_TILE_SIZE));
 
-  /** Lease only the key columns used by this compiled graph. */
+  /** Borrow only the key columns used by this compiled graph. */
   const retained: {destroy(): void}[] = [];
   /** Each independently allocated vector is tracked immediately for error cleanup. */
   const outputs: GPUVector<'uint32'>[] = [];
@@ -289,12 +289,12 @@ export function addGPUDataFrameJoinPairsToGraph<Left extends GPUTypeMap, Right e
   };
   try {
     /** Borrowed projection that keeps the left key buffers alive. */
-    const leftSource = left.select([
+    const leftSource = left.selectView([
       ...new Set([...keys.map(key => key.left), ...(leftSelection ? [leftSelection] : [])])
     ]);
     retained.push(leftSource);
     /** Borrowed projection that keeps the right key buffers alive. */
-    const rightSource = right.select([
+    const rightSource = right.selectView([
       ...new Set([...keys.map(key => key.right), ...(rightSelection ? [rightSelection] : [])])
     ]);
     retained.push(rightSource);
