@@ -4,6 +4,7 @@
 
 import {expect, it} from 'vitest';
 import {Buffer, type Device} from '@luma.gl/core/api';
+import {webgpuAdapter} from '@luma.gl/core/webgpu';
 import {DrawCommandBuffer} from '../../src/gpu-core/draw-command-buffer';
 import {
   GPUCommandGraph,
@@ -1178,6 +1179,63 @@ it('GPUTraceComparison publishes aligned aggregate deltas and stable regressions
     resource.buffer.destroy();
   }
   void 0;
+});
+
+it('GPUTraceComparison resolves atomic winner ties and resets its winner on each run', async ({
+  skip
+}) => {
+  if (!(await getWebGPUTestDevice('core'))) skip('WebGPU is unavailable');
+  const device = await webgpuAdapter.create({optionalFeatures: ['atomic-vec2u-min-max']});
+  try {
+    if (!device.features.has('atomic-vec2u-min-max')) {
+      skip('The GPU does not expose atomic-vec2u-min-max');
+    }
+    const graph = new GPUCommandGraph(device, {id: 'trace-comparison-atomic-test'});
+    const groupCount = 8193;
+    const counts = makeOutput(
+      device,
+      graph,
+      'counts',
+      groupCount,
+      new Uint32Array(groupCount).fill(1)
+    );
+    const baselineValues = Array<number>(groupCount).fill(1);
+    const currentValues = baselineValues.slice();
+    currentValues[1] = currentValues[groupCount - 1] = 3;
+    const current = makeFloatOutput(device, graph, 'current', groupCount, currentValues);
+    const baseline = makeFloatOutput(device, graph, 'baseline', groupCount, baselineValues);
+    const errors = makeFloatOutput(device, graph, 'errors', groupCount);
+    const summary = makeOutput(device, graph, 'summary', 6, [111, 0, 0, 0, 0, 222]);
+    const summaryView = graph.createDataView(summary.view.buffer, {
+      format: 'uint32',
+      length: 4,
+      byteOffset: 4
+    });
+    graph.add(gpuTraceComparison, {
+      id: 'trace-comparison',
+      current: {counts: counts.view, durationMeans: current.view, errorRates: errors.view},
+      baseline: {counts: counts.view, durationMeans: baseline.view, errorRates: errors.view},
+      output: {summary: summaryView}
+    });
+    const compiled = graph.compile();
+    try {
+      const run = async () => {
+        const encoder = device.createCommandEncoder();
+        const encoding = compiled.encode(encoder, {parameters: undefined});
+        expect(encoding.stats.nodes.at(-1)?.id).toBe('trace-comparison-write-winner');
+        device.submit(encoder.finish());
+        return await readUint32(summary.buffer);
+      };
+      expect(await run()).toEqual([111, 2, 0x40000000, 1, 0, 222]);
+      current.buffer.write(Float32Array.from(baselineValues));
+      expect(await run()).toEqual([111, 0, 0, 0, 0, 222]);
+    } finally {
+      compiled.destroy();
+      for (const {buffer} of [counts, current, baseline, errors, summary]) buffer.destroy();
+    }
+  } finally {
+    device.destroy();
+  }
 });
 
 it('GPUTraceAnomalyScoring matches an explicit peer-policy CPU oracle', async () => {
