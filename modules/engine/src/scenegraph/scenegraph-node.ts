@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {DISPOSE_SYMBOL} from '../api/utils/disposal-symbol';
 import {Vector3, Matrix4} from '@math.gl/core/matrix';
 import {NumericArray} from '@math.gl/core/types';
-import {uid} from '../utils/uid';
+import {uid} from '../api/utils/uid';
 
 function assert(condition: boolean, message?: string): asserts condition {
   if (!condition) {
@@ -56,6 +57,11 @@ export class ScenegraphNode {
 
   getBounds(): [number[], number[]] | null {
     return null;
+  }
+
+  /** Destroys the node when leaving a using scope. */
+  [DISPOSE_SYMBOL](): void {
+    this.destroy();
   }
 
   destroy(): void {}

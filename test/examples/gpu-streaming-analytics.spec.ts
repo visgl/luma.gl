@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUData} from '@luma.gl/graph/gpu-data';
-import type {GPUIncrementalBatch} from '@luma.gl/graph/gpu-core';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUData, type GPUIncrementalBatch} from '@luma.gl/graph/api';
+
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
   StreamingAnalytics,

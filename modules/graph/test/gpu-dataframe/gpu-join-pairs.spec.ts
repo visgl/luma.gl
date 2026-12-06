@@ -3,11 +3,11 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {makeGPUAnalyticsTableFromArrowTable} from '@luma.gl/graph/arrow';
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
-import {GPUDataFrame} from '@luma.gl/graph/gpu-dataframe';
-import type {GPUVector} from '@luma.gl/graph/gpu-data';
+import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
+import {GPUDataFrame, type GPUDataFrameJoinPairsContribution} from '@luma.gl/graph/gpu-dataframe';
+import type {GPUVector} from '@luma.gl/graph/api';
 import * as arrow from 'apache-arrow';
 import {expect, test} from 'vitest';
 
@@ -18,6 +18,103 @@ async function readWords(vector: GPUVector<'uint32'>, length = vector.length): P
   const bytes = await (buffer instanceof Buffer ? buffer : buffer.buffer).readAsync(0, length * 4);
   return Array.from(new Uint32Array(bytes.buffer, bytes.byteOffset, length));
 }
+
+test('contributes two composite joins with repeated keys and GPU-visible capacity diagnostics', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const left = new GPUDataFrame({
+    ...makeGPUAnalyticsTableFromArrowTable(
+      device,
+      arrow.tableFromArrays({
+        unit: Uint32Array.of(2, 2),
+        slot: Uint32Array.of(0, 1)
+      })
+    ),
+    ownership: 'owned'
+  });
+  const right = new GPUDataFrame({
+    ...makeGPUAnalyticsTableFromArrowTable(
+      device,
+      arrow.tableFromArrays({
+        unit: Uint32Array.of(2, 2, 2),
+        slot: Uint32Array.of(0, 0, 1)
+      })
+    ),
+    ownership: 'owned'
+  });
+  const graph = new GPUCommandGraph(device);
+  const readback = device.createBuffer({byteLength: 24, usage: Buffer.COPY_DST | Buffer.MAP_READ});
+  try {
+    const keys = [
+      {left: 'unit', right: 'unit'},
+      {left: 'slot', right: 'slot'}
+    ] as const;
+    graph.add(left.joinPairs(right, {keys, capacity: 2}), {id: 'bounded'});
+    graph.add(left.joinPairs(right, {keys, capacity: 3, strategy: 'indexed'}), {id: 'complete'});
+    const bounded = graph.getContribution<GPUDataFrameJoinPairsContribution>('bounded');
+    const complete = graph.getContribution<GPUDataFrameJoinPairsContribution>('complete');
+    expect([bounded.rowCounts.capacity, complete.rowCounts.capacity]).toEqual([2, 3]);
+    expect(bounded.rowCounts.requiredHigh).toBeUndefined();
+    const countViews = [bounded, complete].flatMap(({rowCounts}) => [
+      rowCounts.requiredLow,
+      rowCounts.published,
+      rowCounts.overflow
+    ]);
+    const destination = graph.importBuffer(
+      {
+        id: 'readback',
+        byteLength: readback.byteLength,
+        usage: readback.usage
+      },
+      readback
+    );
+    graph.addCopyPass({
+      id: 'consume-pair-counts',
+      resources: [
+        ...countViews.map(buffer => ({buffer, usage: 'copy-source' as const})),
+        {buffer: destination, usage: 'copy-destination'}
+      ],
+      compile: () => ({
+        encode: ({commandEncoder, getBuffer}) => {
+          for (const [index, source] of countViews.entries()) {
+            commandEncoder.copyBufferToBuffer({
+              sourceBuffer: getBuffer(source),
+              sourceOffset: source.byteOffset,
+              destinationBuffer: getBuffer(destination),
+              destinationOffset: index * 4,
+              size: 4
+            });
+          }
+        }
+      })
+    });
+    left.destroy();
+    right.destroy();
+    const compiled = graph.compile();
+    try {
+      const encoder = device.createCommandEncoder();
+      compiled.encode(encoder, {parameters: {}});
+      device.submit(encoder.finish());
+      const bytes = await readback.readAsync();
+      expect(Array.from(new Uint32Array(bytes.buffer, bytes.byteOffset, 6))).toEqual([
+        3, 2, 1, 3, 3, 0
+      ]);
+      expect(await readWords(bounded.leftRowIndices)).toEqual([0, 0]);
+      expect(await readWords(complete.rightRowIndices)).toEqual([0, 1, 2]);
+      expect(complete.strategy).toBe('indexed');
+    } finally {
+      compiled.destroy();
+    }
+    expect(complete.leftRowIndices.data[0].buffer.destroyed).toBe(true);
+  } finally {
+    graph.destroy();
+    readback.destroy();
+    left.destroy();
+    right.destroy();
+  }
+});
 
 test.each([
   {
@@ -118,7 +215,10 @@ test.each([
   }
 });
 
-test('counts every repeated right key while bounding output across right tiles', async () => {
+test.each([
+  'tiled',
+  'indexed'
+] as const)('counts repeated keys and preserves bounded output across %s segments', async strategy => {
   const device = await getWebGPUTestDevice();
   if (!device) return;
   const left = new GPUDataFrame({
@@ -138,7 +238,7 @@ test('counts every repeated right key while bounding output across right tiles',
   try {
     const compiled = left.joinPairs(
       right,
-      {keys: [{left: 'key', right: 'key'}], capacity: 258},
+      {keys: [{left: 'key', right: 'key'}], capacity: 258, strategy, maxIndexRows: 128},
       new GPUCommandGraph(device)
     );
     try {
@@ -191,6 +291,49 @@ test('left joins publish unmatched rows for a schema-only right input', async ()
       expect(await readWords(compiled.rightValidity)).toEqual([0]);
     } finally {
       compiled.destroy();
+    }
+  } finally {
+    left.destroy();
+    right.destroy();
+  }
+});
+
+test('publishes a stable prefix when the potential pair count exceeds uint32', async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const rows = 65_537;
+  const key = Uint32Array.from({length: rows}, (_, index) => index);
+  const left = new GPUDataFrame({
+    ...makeGPUAnalyticsTableFromArrowTable(device, arrow.tableFromArrays({key})),
+    ownership: 'owned'
+  });
+  const right = new GPUDataFrame({
+    ...makeGPUAnalyticsTableFromArrowTable(device, arrow.tableFromArrays({key})),
+    ownership: 'owned'
+  });
+  try {
+    using graph = new GPUCommandGraph(device);
+    const pairs = left.joinPairs(right, {
+      keys: [{left: 'key', right: 'key'}],
+      capacity: 3,
+      maxIndexRows: 32_768
+    });
+    graph.add(pairs, {id: 'wide'});
+    const result = graph.getContribution('wide', pairs);
+    expect(result.strategy).toBe('indexed');
+    expect(result.rowCounts.requiredHigh?.buffer).toBe(result.rowCounts.requiredLow.buffer);
+    expect(result.rowCounts.requiredHigh?.byteOffset).toBe(
+      result.rowCounts.requiredLow.byteOffset + 3 * Uint32Array.BYTES_PER_ELEMENT
+    );
+
+    using compiled = graph.compile();
+    for (let execution = 0; execution < 2; execution++) {
+      const encoder = device.createCommandEncoder();
+      compiled.encode(encoder, {parameters: {}});
+      device.submit(encoder.finish());
+      expect(await readWords(result.counts)).toEqual([rows, 3, 1, 0]);
+      expect(await readWords(result.leftRowIndices)).toEqual([0, 1, 2]);
+      expect(await readWords(result.rightRowIndices)).toEqual([0, 1, 2]);
     }
   } finally {
     left.destroy();

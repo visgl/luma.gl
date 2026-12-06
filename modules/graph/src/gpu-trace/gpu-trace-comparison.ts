@@ -2,17 +2,28 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type Binding} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
-import {GPUCommandGraph, type GraphBufferUse, type GraphDataView} from '@luma.gl/graph/gpu-core';
-import {getBoundedDispatchLayout, getBoundedInvocationIndexSource} from '@luma.gl/graph/gpu-core';
+import {getDispatchBufferBindings} from '../gpu-core/gpu-declarative-command';
 import {
+  GPUCommandGraph,
+  type GPUGraphBufferUse,
+  type GPUGraphDataView
+} from '../gpu-core/gpu-command-graph';
+import {
+  getBoundedDispatchLayout,
+  getBoundedInvocationIndexSource
+} from '../gpu-core/gpu-dispatch-utils';
+import {
+  createTransientView,
   doGraphDataViewsOverlap,
-  getViewBinding,
   getViewElementOffset,
   validatePackedUint32View,
   validatePackedView
-} from '@luma.gl/graph/gpu-core';
+} from '../gpu-core/graph-data-view-utils';
+import {
+  gpuCommandGraphContribution,
+  type GPUCommandGraphContribution,
+  type GPUCommandGraphContributor
+} from '../gpu-core/gpu-command-node';
 
 const COMPARISON_WORKGROUP_SIZE = 256;
 const MAXIMUM_FLOAT32 = 3.402823e38;
@@ -26,29 +37,29 @@ export const GPU_TRACE_COMPARISON_NUMERIC_OVERFLOW = 4;
 /** Aligned aggregate columns for one trace or saved peer cohort. */
 export type GPUTraceComparisonSummary = {
   /** Span count per dense operation or application-defined peer group. */
-  counts: GraphDataView<'uint32'>;
+  counts: GPUGraphDataView<'uint32'>;
   /** Mean span duration per group. */
-  durationMeans: GraphDataView<'float32'>;
+  durationMeans: GPUGraphDataView<'float32'>;
   /** Error probability in the inclusive range zero to one per group. */
-  errorRates: GraphDataView<'float32'>;
+  errorRates: GPUGraphDataView<'float32'>;
 };
 
 /** Caller-owned group columns produced by one trace comparison. */
 export type GPUTraceComparisonOutput = {
   /** Signed current-minus-baseline count per group. */
-  countDeltas: GraphDataView<'float32'>;
+  countDeltas: GPUGraphDataView<'float32'>;
   /** Signed current-minus-baseline mean duration per group. */
-  durationDeltas: GraphDataView<'float32'>;
+  durationDeltas: GPUGraphDataView<'float32'>;
   /** Current mean duration divided by the guarded baseline mean. */
-  durationRatios: GraphDataView<'float32'>;
+  durationRatios: GPUGraphDataView<'float32'>;
   /** Signed current-minus-baseline error probability per group. */
-  errorRateDeltas: GraphDataView<'float32'>;
+  errorRateDeltas: GPUGraphDataView<'float32'>;
   /** Explicit weighted regression score per group. */
-  scores: GraphDataView<'float32'>;
+  scores: GPUGraphDataView<'float32'>;
   /** One when the score reaches the threshold and zero otherwise. */
-  regressionMask: GraphDataView<'uint32'>;
+  regressionMask: GPUGraphDataView<'uint32'>;
   /** Regression count, maximum-score bits, stable group index, and validation flags. */
-  summary: GraphDataView<'uint32'>;
+  summary: GPUGraphDataView<'uint32'>;
 };
 
 /** Properties for aligned baseline/current trace comparison. */
@@ -71,9 +82,53 @@ export type GPUTraceComparisonProps = {
   minimumBaselineDuration?: number;
 };
 
+/** Supply persistent destinations when needed. The graph owns omitted columns. */
+export type GPUTraceComparisonContributionProps = Omit<GPUTraceComparisonProps, 'id' | 'output'> & {
+  id: string;
+  output?: Partial<GPUTraceComparisonOutput>;
+};
+
+/** Append comparison and expose its GPU result views before compilation. */
+export const gpuTraceComparison = {
+  [gpuCommandGraphContribution]<Parameters>(
+    graph: GPUCommandGraph<Parameters>,
+    props: GPUTraceComparisonContributionProps
+  ): GPUCommandGraphContribution<GPUTraceComparisonResult> {
+    const {id} = props;
+    const length = props.current.counts.length;
+    const output = {
+      countDeltas:
+        props.output?.countDeltas ??
+        createTransientView(graph, id + '-countDeltas', 'float32', length),
+      durationDeltas:
+        props.output?.durationDeltas ??
+        createTransientView(graph, id + '-durationDeltas', 'float32', length),
+      durationRatios:
+        props.output?.durationRatios ??
+        createTransientView(graph, id + '-durationRatios', 'float32', length),
+      errorRateDeltas:
+        props.output?.errorRateDeltas ??
+        createTransientView(graph, id + '-errorRateDeltas', 'float32', length),
+      scores: props.output?.scores ?? createTransientView(graph, id + '-scores', 'float32', length),
+      regressionMask:
+        props.output?.regressionMask ??
+        createTransientView(graph, id + '-regressionMask', 'uint32', length),
+      summary: props.output?.summary ?? createTransientView(graph, id + '-summary', 'uint32', 4)
+    };
+    const operation = new GPUTraceComparison({...props, output});
+    operation.addToGraph(graph);
+    return {result: {...output, stats: operation.stats}};
+  }
+} as const satisfies GPUCommandGraphContributor<void, GPUTraceComparisonContributionProps>;
+
 /** Static work information for one trace comparison contributor. */
 export type GPUTraceComparisonStats = {
   groupCount: number;
+};
+
+/** GPU result views and static size information for the contributed operation. */
+export type GPUTraceComparisonResult = Readonly<GPUTraceComparisonOutput> & {
+  readonly stats: Readonly<GPUTraceComparisonStats>;
 };
 
 /**
@@ -88,6 +143,7 @@ export class GPUTraceComparison {
   readonly props: GPUTraceComparisonProps;
   readonly stats: Readonly<GPUTraceComparisonStats>;
 
+  /** @deprecated Use `graph.add(gpuTraceComparison, props)` for a graph contribution. */
   constructor(props: GPUTraceComparisonProps) {
     this.id = props.id ?? 'gpu-trace-comparison';
     this.props = props;
@@ -465,11 +521,11 @@ function validateSummary(summary: GPUTraceComparisonSummary, name: string): void
   }
 }
 
-function getSummaryViews(summary: GPUTraceComparisonSummary): GraphDataView[] {
+function getSummaryViews(summary: GPUTraceComparisonSummary): GPUGraphDataView[] {
   return [summary.counts, summary.durationMeans, summary.errorRates];
 }
 
-function getOutputViews(output: GPUTraceComparisonOutput): GraphDataView[] {
+function getOutputViews(output: GPUTraceComparisonOutput): GPUGraphDataView[] {
   return [
     output.countDeltas,
     output.durationDeltas,
@@ -481,7 +537,7 @@ function getOutputViews(output: GPUTraceComparisonOutput): GraphDataView[] {
   ];
 }
 
-function getComparisonViews(props: GPUTraceComparisonProps): GraphDataView[] {
+function getComparisonViews(props: GPUTraceComparisonProps): GPUGraphDataView[] {
   return [
     ...getSummaryViews(props.current),
     ...getSummaryViews(props.baseline),
@@ -507,44 +563,17 @@ function addComparisonComputePass<Parameters>(
   props: {
     id: string;
     source: string;
-    bindings: Record<string, GraphDataView>;
-    resources: GraphBufferUse[];
+    bindings: Record<string, GPUGraphDataView>;
+    resources: GPUGraphBufferUse[];
     dispatch: {x: number; y: number; z: number};
   }
 ): void {
-  graph.addComputePass({
+  graph.add({
+    command: 'dispatch',
     id: props.id,
-    resources: props.resources,
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {
-        id: props.id,
-        source: props.source,
-        shaderLayout: {
-          bindings: Object.keys(props.bindings).map((name, location) => ({
-            name,
-            type: 'storage' as const,
-            group: 0,
-            location
-          }))
-        }
-      });
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const resolved: Record<string, Binding> = {};
-          for (const [name, view] of Object.entries(props.bindings)) {
-            resolved[name] = getViewBinding(view, getBuffer);
-          }
-          const kernelBindings = resolved;
-          kernel.dispatch(computePass, {
-            bindings: kernelBindings,
-            x: props.dispatch.x,
-            y: props.dispatch.y,
-            z: props.dispatch.z
-          });
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
+    source: props.source,
+    workgroups: [props.dispatch.x, props.dispatch.y, props.dispatch.z],
+    bindings: getDispatchBufferBindings(props.bindings, props.resources)
   });
 }
 

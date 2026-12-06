@@ -3,15 +3,12 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {addGPUCommandNodes} from '../../src/gpu-core/gpu-command-node';
-import {Buffer, type Device} from '@luma.gl/core';
-import {Kernel} from '@luma.gl/graph';
-import {
-  DrawCommandBuffer,
-  GPUCommandGraph,
-  GPUVisibilityWorkflow,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-core';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {Kernel, GPUData, GPUVector} from '@luma.gl/graph/api';
+import {DrawCommandBuffer} from '../../src/gpu-core/draw-command-buffer';
+import {GPUCommandGraph, type GPUGraphDataView} from '../../src/gpu-core/gpu-command-graph';
+import {GPUVisibilityWorkflow} from '../../src/gpu-core/gpu-visibility-workflow';
+
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it, vi} from 'vitest';
 import {getGPUVisibilityWorkflowCommandNodesWithDispatchLimit} from '../../src/gpu-core/gpu-visibility-workflow';
@@ -65,7 +62,7 @@ it('GPUVisibilityWorkflow composes predicates and publishes indirect-ready resul
         graph.createDataView(handle, {format: 'uint32', length: predicateValues.timeRange.length})
       ];
     })
-  ) as Record<keyof typeof predicateValues, GraphDataView<'uint32'>>;
+  ) as Record<keyof typeof predicateValues, GPUGraphDataView<'uint32'>>;
   const output = graph.importGPUData(
     'visible-ids',
     new GPUData({

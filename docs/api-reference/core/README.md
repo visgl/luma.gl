@@ -1,5 +1,5 @@
 ---
-title: Core GPU API
+title: "@luma.gl/core"
 description: Create portable GPU resources, pipelines, passes, commands, and presentation contexts across WebGPU and WebGL 2.
 ---
 
@@ -9,7 +9,7 @@ import {CoreDocsTabs} from '@site/src/components/docs/core-docs-tabs';
 import {DocumentationExampleCard} from '@site/src/components/docs/documentation-example-card';
 import {CoreResourceLifecycle, FoundationAdjacency, FoundationAPIIndex, FoundationFeatureCard, FoundationReadingPath, FoundationTerminology} from '@site/src/components/docs/foundation-docs';
 
-# Core GPU API
+# @luma.gl/core
 
 <CoreDocsTabs group="starting" active="core-reference" />
 
@@ -17,11 +17,18 @@ import {CoreResourceLifecycle, FoundationAdjacency, FoundationAPIIndex, Foundati
 
 `@luma.gl/core` is the portable GPU layer. It gives applications one API for devices,
 resources, pipelines, passes, command submission, presentation, and readback across WebGPU
-and WebGL 2 adapters.
+and WebGL 2 adapters. Import the portable API from `@luma.gl/core/api` and the backend adapters from
+`@luma.gl/core/webgpu` or `@luma.gl/core/webgl`.
 
 The curated pages explain workflows and portability. The
 [generated API index](/docs/api-reference/generated/core) is the exact, source-linked
 TypeScript contract.
+
+## Feature card
+
+<FoundationFeatureCard module="core" />
+
+[Compare backend support](/docs/capabilities/gpu-data-compute).
 
 ## When to use it
 
@@ -67,15 +74,11 @@ record a particular unit of work.
 
 <CoreResourceLifecycle />
 
-## Feature card
-
-<FoundationFeatureCard module="core" />
-
 ## Workflows
 
 <FoundationReadingPath module="core" />
 
-The [Core cookbook](/docs/api-guide/gpu/cookbook) has compact recipes for initialization,
+The [Core cookbook](/docs/api-guide/gpu#continue-by-task) has compact recipes for initialization,
 upload, render, compute, readback, resize, and recovery from validation or device errors.
 
 ## API index
@@ -97,9 +100,3 @@ upload, render, compute, readback, resize, and recovery from validation or devic
 - Move up to [Engine](/docs/api-reference/engine) for managed models and redraw state.
 - Move down to [Shaders](/docs/api-reference/shaders) to author reusable shader behavior.
 - Add [GPU Core](/docs/api-reference/experimental/gpu-core) for multi-operation scheduling.
-
-## Optional dynamic resources
-
-`@luma.gl/core/dynamic` provides [DynamicBuffer](/docs/api-reference/core/dynamic/dynamic-buffer) and [DynamicTexture](/docs/api-reference/core/dynamic/dynamic-texture), along with their props, texture data types and binding-source helpers. They wrap ordinary core resources to support replacement, resizing and, for textures, asynchronous initialization and mipmap generation.
-
-Import these conveniences explicitly; the core root does not re-export them. The optional entry point depends only on core internals. Engine and gpgpu retain compatibility exports with identical class identity.

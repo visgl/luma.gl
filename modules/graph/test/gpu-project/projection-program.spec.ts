@@ -2,10 +2,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {Computation} from '@luma.gl/engine';
-import {GPUCommandGraph, GraphVectorView, type GraphDataView} from '@luma.gl/graph/gpu-core';
-import {GPUData, GPUVector, type GPUVectorFormat} from '@luma.gl/graph/gpu-data';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {Computation} from '@luma.gl/engine/api';
+import {
+  GPUCommandGraph,
+  GPUGraphVectorView,
+  type GPUGraphDataView
+} from '../../src/gpu-core/gpu-command-graph';
+import {GPUData, GPUVector, type GPUVectorFormat} from '@luma.gl/graph/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {projectionEngine} from '@math.gl/geospatial/projection';
 import {planCRSProjection, planProjectionPipeline} from '@luma.gl/graph/gpu-project-crs';
@@ -15,6 +19,9 @@ import {
   compileProjectionProgram,
   evaluateProjectionProgram,
   GPUProjectionProgram,
+  gpuProjectCoordinates,
+  type GPUProjectCoordinatesResult,
+  type CompiledProjection,
   invertProjectionProgram,
   type ProjectionProgram,
   type ProjectionInputFormat
@@ -23,7 +30,7 @@ import {
   addFP64UniformUse,
   addGeospatialPass,
   getPlatformFP64Arithmetic
-} from '../../src/geospatial/geospatial-utils';
+} from '../../src/gpu-geospatial/geospatial-utils';
 import {
   geographicCRS,
   makeTransverseMercatorCRS,
@@ -76,7 +83,7 @@ for (const inputFormat of formats) {
         id: string,
         format: Format,
         data: Float32Array | Uint32Array
-      ): GraphDataView<Format> => {
+      ): GPUGraphDataView<Format> => {
         const buffer = device.createBuffer({
           byteLength: 256 + data.byteLength,
           usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
@@ -410,6 +417,135 @@ it('pairs separately bound offset chunks with masks and preserves parameter upda
   }
 });
 
+it('composes per-encoding projection parameters in one submission and preserves validity', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  using graph = new GPUCommandGraph<{projection?: CompiledProjection}>(device);
+  const input = device.createBuffer({
+    data: Float32Array.of(0, 0, 1, 2, 9, 10),
+    usage: Buffer.STORAGE
+  });
+  const inputFlags = device.createBuffer({
+    data: Uint32Array.of(1, 1, 0),
+    usage: Buffer.STORAGE
+  });
+  const output = device.createBuffer({byteLength: 24, usage: Buffer.STORAGE | Buffer.COPY_SRC});
+  const outputFlags = device.createBuffer({
+    byteLength: 12,
+    usage: Buffer.STORAGE | Buffer.COPY_SRC
+  });
+  const snapshot = device.createBuffer({
+    byteLength: output.byteLength * 2,
+    usage: Buffer.COPY_DST | Buffer.COPY_SRC
+  });
+  const makeVector = <Format extends 'float32x2' | 'uint32'>(
+    id: string,
+    buffer: Buffer,
+    format: Format,
+    components: number
+  ) => {
+    const data = importView(graph, id, buffer, format, 3);
+    const byteLength = components * 4;
+    return new GPUGraphVectorView({
+      id,
+      name: id,
+      format,
+      length: 3,
+      valueLength: 3 * components,
+      stride: components,
+      byteStride: byteLength,
+      rowByteLength: byteLength,
+      data: [
+        graph.createDataView(data.buffer, {format, length: 2}),
+        graph.createDataView(data.buffer, {format, length: 0}),
+        graph.createDataView(data.buffer, {format, length: 1, byteOffset: 2 * byteLength})
+      ]
+    });
+  };
+  const makeProgram = (factor: number) =>
+    compileProjectionProgram({
+      precision: 'local-f32',
+      arithmetic: 'float32',
+      operations: [{type: 'unit', factor}]
+    });
+  try {
+    graph.add(gpuProjectCoordinates, {
+      id: 'scale',
+      program: makeProgram(2),
+      programParameter: 'projection',
+      input: makeVector('positions', input, 'float32x2', 2),
+      inputValidity: makeVector('input-flags', inputFlags, 'uint32', 1),
+      validity: true
+    });
+    const scaled =
+      graph.getContribution<GPUProjectCoordinatesResult<'float32x2', 'vector'>>('scale');
+    expect(scaled.output.data.map(chunk => chunk.length)).toEqual([2, 0, 1]);
+    expect(scaled.validity?.data.map(chunk => chunk.length)).toEqual([2, 0, 1]);
+    const outputView = makeVector('output', output, 'float32x2', 2);
+    const outputValidity = makeVector('output-validity', outputFlags, 'uint32', 1);
+    graph.add(gpuProjectCoordinates, {
+      id: 'restore',
+      program: makeProgram(0.5),
+      input: scaled.output,
+      inputValidity: scaled.validity,
+      output: outputView,
+      validity: outputValidity
+    });
+    const restored =
+      graph.getContribution<GPUProjectCoordinatesResult<'float32x2', 'vector'>>('restore');
+    expect(restored.output).toBe(outputView);
+    expect(restored.validity).toBe(outputValidity);
+
+    using compiled = graph.compile();
+    const incompatible = device.createCommandEncoder();
+    try {
+      expect(() =>
+        compiled.encode(incompatible, {
+          parameters: {
+            projection: compileProjectionProgram({
+              precision: 'local-f32',
+              arithmetic: 'float32',
+              operations: []
+            })
+          }
+        })
+      ).toThrow(/compiled operation layout/);
+    } finally {
+      incompatible.destroy();
+    }
+
+    const encoder = device.createCommandEncoder();
+    const submit = vi.spyOn(device, 'submit');
+    try {
+      for (const [index, parameters] of [{}, {projection: makeProgram(3)}].entries()) {
+        compiled.encode(encoder, {parameters});
+        encoder.copyBufferToBuffer({
+          sourceBuffer: output,
+          destinationBuffer: snapshot,
+          destinationOffset: index * output.byteLength,
+          size: output.byteLength
+        });
+      }
+      expect(submit).not.toHaveBeenCalled();
+      device.submit(encoder.finish());
+      expect(submit).toHaveBeenCalledTimes(1);
+    } finally {
+      submit.mockRestore();
+      encoder.destroy();
+    }
+    const positions = await snapshot.readAsync();
+    const flags = await outputFlags.readAsync();
+    expect(Array.from(new Float32Array(positions.buffer, positions.byteOffset, 12))).toEqual([
+      0, 0, 1, 2, 0, 0, 0, 0, 1.5, 3, 0, 0
+    ]);
+    expect(Array.from(new Uint32Array(flags.buffer, flags.byteOffset, 3))).toEqual([1, 1, 0]);
+  } finally {
+    for (const buffer of [input, inputFlags, output, outputFlags, snapshot]) buffer.destroy();
+  }
+});
+
 it('updates parameters on the existing graph and preserves empty source chunks', async context => {
   const device = await getWebGPUTestDevice();
   if (!device) {
@@ -429,7 +565,7 @@ it('updates parameters on the existing graph and preserves empty source chunks',
   });
   const source = importView(graph, 'source', sourceBuffer, 'float32x2', 2);
   const output = importView(graph, 'output', outputBuffer, 'float32x4', 2);
-  const inputs = new GraphVectorView({
+  const inputs = new GPUGraphVectorView({
     id: 'inputs',
     name: 'inputs',
     length: 2,
@@ -440,7 +576,7 @@ it('updates parameters on the existing graph and preserves empty source chunks',
     format: 'float32x2',
     data: [graph.createDataView(source.buffer, {format: 'float32x2', length: 0}), source]
   });
-  const outputs = new GraphVectorView({
+  const outputs = new GPUGraphVectorView({
     id: 'outputs',
     name: 'outputs',
     length: 2,
@@ -1141,14 +1277,14 @@ function encodePositions(
   );
 }
 
-function importView<Format extends GPUVectorFormat>(
-  graph: GPUCommandGraph,
+function importView<Format extends GPUVectorFormat, Parameters>(
+  graph: GPUCommandGraph<Parameters>,
   id: string,
   buffer: Buffer,
   format: Format,
   length: number,
   byteOffset = 0
-): GraphDataView<Format> {
+): GPUGraphDataView<Format> {
   const handle = graph.importBuffer(
     {id, byteLength: buffer.byteLength, usage: buffer.usage},
     buffer

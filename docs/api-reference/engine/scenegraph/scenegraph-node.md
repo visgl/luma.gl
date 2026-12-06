@@ -10,7 +10,7 @@ It stores an id, transform state, a model matrix, and utility methods for updati
 ## Usage
 
 ```typescript
-import {ScenegraphNode} from '@luma.gl/engine';
+import {ScenegraphNode} from '@luma.gl/engine/scenegraph';
 
 const node = new ScenegraphNode({position: [0, 1, 2]});
 node.updateMatrix();
@@ -74,6 +74,8 @@ Base implementation returns `null`.
 ### `destroy(): void`
 
 Base implementation is a no-op.
+
+A scope-owned scenegraph root also supports [scoped cleanup](/docs/api-reference/core/device#scoped-cleanup). A `GroupNode` destroys its children as part of teardown.
 
 ### `delete(): void`
 

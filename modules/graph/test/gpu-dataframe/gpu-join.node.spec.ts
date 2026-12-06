@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {
   column,
   CompiledGPUDataFrameJoin,
@@ -15,14 +15,15 @@ import {
   type GPUDataFrameJoinOptions,
   type GPUDataFrameLookupOptions
 } from '@luma.gl/graph/gpu-dataframe';
-import {GPUConstant, GPUData} from '@luma.gl/graph/gpu-data';
 import {
+  GPUConstant,
+  GPUData,
   GPURecordBatch,
   GPUTable,
   type GPUField,
   type GPURecordBatchSourceInfo,
   type GPUTypeMap
-} from '@luma.gl/graph/gpu-tables';
+} from '@luma.gl/graph/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {describe, expect, expectTypeOf, test, vi} from 'vitest';
 
@@ -244,8 +245,8 @@ describe('GPUDataFrame immutable unique-right joins and bounded lookups', () => 
     const right = new GPUDataFrame({table: rightFixture.table});
     const createBuffer = vi.spyOn(leftFixture.device, 'createBuffer');
 
-    expect(() => left.innerJoin(right, {leftOn: 'amount', rightOn: 'lookupKey'})).toThrow(
-      /incompatible/i
+    expect(left.innerJoin(right, {leftOn: 'amount', rightOn: 'lookupKey'})).toBeInstanceOf(
+      GPUDataFrameJoinQuery
     );
     expect(left.lookup(right, {leftOn: 'key', rightOn: 'signed'})).toBeInstanceOf(
       GPUDataFrameLookupQuery

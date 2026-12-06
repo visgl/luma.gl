@@ -2,31 +2,33 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {gpuGraphOperationConfiguration} from '../../src/gpu-core/gpu-operation-definition';
 import {expect, test, vi} from 'vitest';
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
   GPUGraph,
-  GPUExpressionOperation,
-  type GPUOperationLowering,
-  type GPUOperation,
-  type GPUOperationContract,
+  gpuExpression,
+  type GPUGraphOperationLowering,
+  type GPUGraphOperationInstance,
+  type GPUGraphOperationContract,
   type GPUGraphVector,
-  type GPUGraphScalar
-} from '@luma.gl/graph';
+  type GPUGraphScalar,
+  GPUData,
+  GPUVector
+} from '@luma.gl/graph/api';
+import {GPUGraphScalarOperation} from '../../src/gpu-core/gpu-semantic-scalar-operation';
 import {
-  GPUGraphScalarOperation,
   GPUGraphVectorMADD,
-  GPULoopOperation,
-  GPUGraphScalarLiteral,
   GPUGraphDotProduct
-} from '@luma.gl/graph/gpu-core';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+} from '../../src/gpu-core/gpu-semantic-vector-operation';
+import {GPULoopOperation} from '../../src/gpu-core/gpu-control-flow-operation';
+import {GPUGraphScalarLiteral} from '../../src/gpu-core/gpu-semantic-state-operation';
 
-class CustomCopy implements GPUOperation {
+class CustomCopy implements GPUGraphOperationInstance {
   readonly id = 'custom-copy';
   readonly type = 'custom-copy';
-  readonly contract: GPUOperationContract;
+  readonly contract: GPUGraphOperationContract;
   constructor(
     readonly input: GPUGraphVector<'uint32x2'>,
     readonly output: GPUGraphVector<'uint32x2'>
@@ -39,10 +41,10 @@ class CustomCopy implements GPUOperation {
     };
   }
 }
-class CustomScalar implements GPUOperation {
+class CustomScalar implements GPUGraphOperationInstance {
   readonly id = 'custom-scalar';
   readonly type = 'custom-scalar';
-  readonly contract: GPUOperationContract;
+  readonly contract: GPUGraphOperationContract;
   constructor(
     readonly input: GPUGraphScalar<'float32'>,
     readonly output: GPUGraphScalar<'float32'>
@@ -90,8 +92,8 @@ test('fixed-count loop scalar producers execute before top-level consumers', asy
   const device = await getWebGPUTestDevice();
   if (!device) return skip();
   const graph = new GPUGraph();
-  const intermediate = graph.scalar('intermediate', 'float32');
-  const output = graph.scalar('output', 'float32');
+  const intermediate = graph.compiler.scalar('intermediate', 'float32');
+  const output = graph.compiler.scalar('output', 'float32');
   graph.add([
     new GPULoopOperation({
       maximumIterations: 1,
@@ -99,7 +101,7 @@ test('fixed-count loop scalar producers execute before top-level consumers', asy
     }),
     new GPUGraphScalarOperation({operation: 'copy', left: intermediate, output})
   ]);
-  const compiled = graph.compile(device, {outputs: ['output']});
+  const compiled = graph.compile<{output: GPUVector}>(device, {outputs: ['output']});
   try {
     const result = await compiled.run({});
     try {
@@ -116,10 +118,10 @@ test('initialized execution vectors can be read before a later replacement', asy
   const device = await getWebGPUTestDevice();
   if (!device) return skip();
   const graph = new GPUGraph();
-  const state = graph.vector('state', 'float32');
-  const intermediate = graph.vector('intermediate', 'float32');
-  const addend = graph.vector('addend', 'float32');
-  const scale = graph.scalar('scale', 'float32');
+  const state = graph.compiler.vector('state', 'float32');
+  const intermediate = graph.compiler.vector('intermediate', 'float32');
+  const addend = graph.compiler.vector('addend', 'float32');
+  const scale = graph.compiler.scalar('scale', 'float32');
   graph.add([
     new GPUGraphVectorMADD({input: state, scale, addend, output: intermediate}),
     new GPUGraphVectorMADD({input: intermediate, scale, addend, output: state})
@@ -144,7 +146,7 @@ test('initialized execution vectors can be read before a later replacement', asy
   const stateVector = makeVector(3);
   const addendVector = makeVector(1);
   const replacement = makeVector(99);
-  const compiled = graph.compile(device, {outputs: ['state']});
+  const compiled = graph.compile<{state: GPUVector}>(device, {outputs: ['state']});
   try {
     await expect(compiled.run({scale: 2, addend: addendVector})).rejects.toThrow('binding state');
     await expect(
@@ -172,20 +174,20 @@ test('custom contracts allocate typed outputs and feed expressions alongside bui
   const device = await getWebGPUTestDevice();
   if (!device) return skip();
   const graph = new GPUGraph();
-  const input = graph.vector('input', 'uint32x2');
-  const copied = graph.vector('copied', 'uint32x2');
-  const scale = graph.scalar('scale', 'float32');
-  const computed = graph.scalar('computed', 'float32');
-  graph.vector('result', 'float32');
+  const input = graph.compiler.vector('input', 'uint32x2');
+  const copied = graph.compiler.vector('copied', 'uint32x2');
+  const scale = graph.compiler.scalar('scale', 'float32');
+  const computed = graph.compiler.scalar('computed', 'float32');
+  graph.compiler.vector('result', 'float32');
   graph.add([
     new CustomCopy(input, copied),
     new CustomScalar(scale, computed),
-    new GPUExpressionOperation({
+    gpuExpression[gpuGraphOperationConfiguration]({
       output: 'result',
       expression: 'select(equalAll(copied, input), computed, 0)'
     })
   ]);
-  const copyLowering: GPUOperationLowering<void, CustomCopy> = {
+  const copyLowering: GPUGraphOperationLowering<void, CustomCopy> = {
     type: 'custom-copy',
     lower: (operation, context) => {
       const source = context.resolveVector(operation.input.id);
@@ -213,7 +215,7 @@ test('custom contracts allocate typed outputs and feed expressions alongside bui
       });
     }
   };
-  const scalarLowering: GPUOperationLowering<void, CustomScalar> = {
+  const scalarLowering: GPUGraphOperationLowering<void, CustomScalar> = {
     type: 'custom-scalar',
     lower: (operation, context) =>
       context.lower(
@@ -226,7 +228,10 @@ test('custom contracts allocate typed outputs and feed expressions alongside bui
       )
   };
   const lowerings = [copyLowering, scalarLowering];
-  const compiled = graph.compile(device, {lowerings, outputs: ['copied', 'computed', 'result']});
+  const compiled = graph.compile<Record<'copied' | 'computed' | 'result', GPUVector>>(device, {
+    lowerings,
+    outputs: ['copied', 'computed', 'result']
+  });
   try {
     for (const rows of [3, 1]) {
       const values = makeInput(device, rows);
@@ -266,14 +271,16 @@ test('existing dot-product algorithm exposes a scalar result through its contrac
   const device = await getWebGPUTestDevice();
   if (!device) return skip();
   const graph = new GPUGraph();
-  const input = graph.vector('input', 'float32');
-  const sum = graph.scalar('sum', 'float32');
-  graph.scalar('result', 'float32');
+  const input = graph.compiler.vector('input', 'float32');
+  const sum = graph.compiler.scalar('sum', 'float32');
+  graph.compiler.scalar('result', 'float32');
   graph.add([
     new GPUGraphDotProduct({left: input, right: input, output: sum}),
-    new GPUExpressionOperation({output: 'result', expression: 'sqrt(sum)'})
+    gpuExpression[gpuGraphOperationConfiguration]({output: 'result', expression: 'sqrt(sum)'})
   ]);
-  const compiled = graph.compile(device, {outputs: ['sum', 'result']});
+  const compiled = graph.compile<Record<'sum' | 'result', GPUVector>>(device, {
+    outputs: ['sum', 'result']
+  });
   const values = new GPUVector({
     type: 'data',
     format: 'float32',

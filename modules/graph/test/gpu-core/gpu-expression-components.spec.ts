@@ -3,11 +3,17 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, test, vi} from 'vitest';
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUGraph, GPUExpressionOperation, type GPUGraphVectorFormat} from '@luma.gl/graph';
+import {
+  GPUGraph,
+  gpuExpression,
+  type GPUGraphVectorFormat,
+  GPUData,
+  GPUVector,
+  getGPUVectorFormatInfo
+} from '@luma.gl/graph/api';
 import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
-import {GPUData, GPUVector, getGPUVectorFormatInfo} from '@luma.gl/graph/gpu-data';
 
 const arrayTypes = {float32: Float32Array, sint32: Int32Array, uint32: Uint32Array};
 function makeVector(device: Device, format: GPUGraphVectorFormat, chunks: number[][]): GPUVector {
@@ -55,11 +61,11 @@ for (const backend of ['webgl-simple', 'webgpu-simple', 'webgpu-full'] as const)
     const device = await getDevice();
     if (!device) return;
     const graph = makeGraph();
-    graph.vector('positions', 'float32x3');
-    graph.vector('weights', 'float32');
-    graph.scalar('scale', 'float32');
-    graph.vector('built', 'float32x4');
-    graph.add(new GPUExpressionOperation({output: 'built', expression: 'vec4(positions, scale)'}));
+    graph.compiler.vector('positions', 'float32x3');
+    graph.compiler.vector('weights', 'float32');
+    graph.compiler.scalar('scale', 'float32');
+    graph.compiler.vector('built', 'float32x4');
+    graph.add(gpuExpression, {output: 'built', expression: 'vec4(positions, scale)'});
     const cases: {
       name: string;
       expression: string;
@@ -135,10 +141,12 @@ for (const backend of ['webgl-simple', 'webgpu-simple', 'webgpu-full'] as const)
       }
     ];
     for (const entry of cases) {
-      graph.vector(entry.name, entry.format);
-      graph.add(new GPUExpressionOperation({output: entry.name, expression: entry.expression}));
+      graph.compiler.vector(entry.name, entry.format);
+      graph.add(gpuExpression, {output: entry.name, expression: entry.expression});
     }
-    const compiled = graph.compile(device, {outputs: cases.map(entry => entry.name)});
+    const compiled = graph.compile<Record<string, GPUVector>>(device, {
+      outputs: cases.map(entry => entry.name)
+    });
     try {
       for (const rows of [
         [
@@ -201,11 +209,11 @@ for (const backend of ['webgl-simple', 'webgpu-simple', 'webgpu-full'] as const)
     const device = await getDevice();
     if (!device) return;
     const graph = makeGraph();
-    graph.vector('ids', 'uint32x2');
-    graph.scalar('last', 'uint32');
-    graph.vector('output', 'uint32x4');
-    graph.add(new GPUExpressionOperation({output: 'output', expression: 'vec4(ids.yx, last.xx)'}));
-    const compiled = graph.compile(device);
+    graph.compiler.vector('ids', 'uint32x2');
+    graph.compiler.scalar('last', 'uint32');
+    graph.compiler.vector('output', 'uint32x4');
+    graph.add(gpuExpression, {output: 'output', expression: 'vec4(ids.yx, last.xx)'});
+    const compiled = graph.compile<Record<string, GPUVector>>(device);
     const ids = makeVector(device, 'uint32x2', [[16777217, 4294967295]]);
     const result = await compiled.run({ids, last: 2147483649});
     compiled.destroy();
@@ -222,10 +230,10 @@ for (const backend of ['webgl-simple', 'webgpu-simple', 'webgpu-full'] as const)
     const device = await getDevice();
     if (!device) return;
     const graph = makeGraph();
-    graph.scalar('scale', 'float32');
-    graph.scalar('output', 'float32');
-    graph.add(new GPUExpressionOperation({output: 'output', expression: 'vec3(1, scale, 3).y'}));
-    const compiled = graph.compile(device);
+    graph.compiler.scalar('scale', 'float32');
+    graph.compiler.scalar('output', 'float32');
+    graph.add(gpuExpression, {output: 'output', expression: 'vec3(1, scale, 3).y'});
+    const compiled = graph.compile<Record<string, GPUVector>>(device);
     try {
       const result = await compiled.run({scale: 5});
       try {

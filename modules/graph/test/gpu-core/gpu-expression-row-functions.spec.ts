@@ -3,11 +3,17 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, test, vi} from 'vitest';
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUGraph, GPUExpressionOperation, type GPUGraphVectorFormat} from '@luma.gl/graph';
+import {
+  GPUGraph,
+  gpuExpression,
+  type GPUGraphVectorFormat,
+  GPUData,
+  GPUVector,
+  getGPUVectorFormatInfo
+} from '@luma.gl/graph/api';
 import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
-import {GPUData, GPUVector, getGPUVectorFormatInfo} from '@luma.gl/graph/gpu-data';
 
 const arrayTypes = {float32: Float32Array, sint32: Int32Array, uint32: Uint32Array};
 function makeVector(device: Device, format: GPUGraphVectorFormat, chunks: number[][]): GPUVector {
@@ -57,11 +63,11 @@ for (const backend of ['webgl-simple', 'webgpu-simple', 'webgpu-full'] as const)
     const device = await getDevice();
     if (!device) return skip();
     const graph = makeGraph();
-    graph.vector('positions', 'float32x3');
-    graph.vector('ids', 'uint32x3');
-    graph.scalar('fallback', 'uint32');
-    graph.vector('mask', 'uint32');
-    graph.add(new GPUExpressionOperation({output: 'mask', expression: 'equalAll(ids, ids.zyx)'}));
+    graph.compiler.vector('positions', 'float32x3');
+    graph.compiler.vector('ids', 'uint32x3');
+    graph.compiler.scalar('fallback', 'uint32');
+    graph.compiler.vector('mask', 'uint32');
+    graph.add(gpuExpression, {output: 'mask', expression: 'equalAll(ids, ids.zyx)'});
     const cases: {
       name: string;
       expression: string;
@@ -74,6 +80,13 @@ for (const backend of ['webgl-simple', 'webgpu-simple', 'webgpu-full'] as const)
         format: 'float32',
         expected: [14, -2, 12]
       },
+      {
+        name: 'above',
+        expression: 'positions > 0',
+        format: 'uint32x3',
+        expected: [1, 1, 0, 0, 0, 1, 1, 0, 1]
+      },
+      {name: 'unsignedAbove', expression: 'ids.x > ids.y', format: 'uint32', expected: [1, 1, 0]},
       {name: 'length', expression: 'length(positions)', format: 'float32', expected: [5, 3, 6]},
       {
         name: 'length4',
@@ -143,10 +156,12 @@ for (const backend of ['webgl-simple', 'webgpu-simple', 'webgpu-full'] as const)
       }
     ];
     for (const entry of cases) {
-      graph.vector(entry.name, entry.format);
-      graph.add(new GPUExpressionOperation({output: entry.name, expression: entry.expression}));
+      graph.compiler.vector(entry.name, entry.format);
+      graph.add(gpuExpression, {output: entry.name, expression: entry.expression});
     }
-    const compiled = graph.compile(device, {outputs: cases.map(entry => entry.name)});
+    const compiled = graph.compile<Record<string, GPUVector>>(device, {
+      outputs: cases.map(entry => entry.name)
+    });
     try {
       for (const rows of [3, 1]) {
         const positionValues = [3, 4, 0, -2, -1, 2, 4, -2, 4].slice(0, rows * 3);
@@ -214,17 +229,15 @@ for (const backend of ['webgl-simple', 'webgpu-simple', 'webgpu-full'] as const)
     const device = await getDevice();
     if (!device) return skip();
     const graph = makeGraph();
-    graph.scalar('value', 'float32');
-    graph.scalar('id', 'sint32');
-    graph.scalar('magnitude', 'float32');
-    graph.scalar('match', 'uint32');
-    graph.scalar('chosen', 'sint32');
-    graph.add(new GPUExpressionOperation({output: 'magnitude', expression: 'length(value)'}));
-    graph.add(new GPUExpressionOperation({output: 'match', expression: 'equalAll(id, id)'}));
-    graph.add(
-      new GPUExpressionOperation({output: 'chosen', expression: 'select(value, id, sint32(0))'})
-    );
-    const compiled = graph.compile(device);
+    graph.compiler.scalar('value', 'float32');
+    graph.compiler.scalar('id', 'sint32');
+    graph.compiler.scalar('magnitude', 'float32');
+    graph.compiler.scalar('match', 'uint32');
+    graph.compiler.scalar('chosen', 'sint32');
+    graph.add(gpuExpression, {output: 'magnitude', expression: 'length(value)'});
+    graph.add(gpuExpression, {output: 'match', expression: 'equalAll(id, id)'});
+    graph.add(gpuExpression, {output: 'chosen', expression: 'select(value, id, sint32(0))'});
+    const compiled = graph.compile<Record<string, GPUVector>>(device);
     const results = await compiled.run({value: -0.25, id: -2147483648});
     compiled.destroy();
     try {

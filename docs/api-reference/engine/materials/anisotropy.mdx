@@ -1,0 +1,66 @@
+---
+title: Anisotropic reflection
+description: Anisotropic reflection stretches highlights along a surface direction, useful for brushed metal and directional surface finishes.
+---
+
+import {GLTFModelExample} from '@site/src/examples';
+
+# Anisotropic reflection
+
+Anisotropic reflection stretches highlights along a surface direction, useful for brushed metal and directional surface finishes.
+
+<figure className="material-example">
+<GLTFModelExample modelUrl="https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/723ffc6706725b618b8c14ceb82e3e6904b08a76/Models/CompareAnisotropy/glTF/CompareAnisotropy.gltf" title="Anisotropy" embedded showEnvironmentLighting showStats={false} />
+<figcaption>The stretched highlights follow the brushing direction.</figcaption>
+</figure>
+
+## Configuration
+
+```ts
+import {Model} from '@luma.gl/engine/api';
+import {createPBRMaterial, type PBRMaterial} from '@luma.gl/engine/materials';
+
+const material: PBRMaterial = createPBRMaterial(device, {
+  uniforms: {
+    anisotropyStrength: 0.8,
+    anisotropyRotation: 0.5,
+    anisotropyDirection: [1, 0]
+  }
+});
+
+// modelProps contains your existing shaders, geometry, and buffer layout.
+const model = new Model(device, {
+  ...modelProps,
+  material,
+  defines: {...modelProps.defines, USE_MATERIAL_EXTENSIONS: true}
+});
+```
+
+The shared shader approximates directional highlights and image-based lighting response; results depend on the surface tangent frame.
+
+## Parameters
+
+<div id="material-parameter-table">
+
+| Parameter | Default | Description |
+| --- | --- | --- |
+| `anisotropyStrength` | `0` | Strength of directional reflection, in the range 0–1. |
+| `anisotropyRotation` | `0` | Rotation of the anisotropy direction in radians. |
+| `anisotropyDirection` | `[1, 0]` | Two-component direction in the surface tangent frame. |
+| `anisotropyMapEnabled` | `false` | Enables anisotropy texture sampling. |
+
+</div>
+
+### Texture bindings
+
+| Binding | Model define | Description |
+| --- | --- | --- |
+| `pbr_anisotropySampler` | `HAS_ANISOTROPYMAP: true` | Linear RG encodes direction. Blue scales anisotropy strength. |
+
+Enable `USE_MATERIAL_EXTENSIONS` on custom models. The glTF importer enables it automatically.
+
+See [Using PBR materials](/docs/api-guide/engine/materials#using-pbr-materials) for material setup.
+
+## Remarks
+
+- [`KHR_materials_anisotropy`](/docs/api-reference/gltf/gltf-extensions#KHR_materials_anisotropy) supplies strength, rotation, and an optional direction map.

@@ -40,8 +40,8 @@ import type {
   RenderPipeline,
   RenderBundleEncoderProps,
   ShaderLayout
-} from '../../index';
-import {Buffer, Device, DeviceFeatures, isHTMLInCanvasSupported} from '../../index';
+} from '../../api/index';
+import {Buffer, Device, DeviceFeatures, isHTMLInCanvasSupported} from '../../api/index';
 import {WebGPUBuffer} from './resources/webgpu-buffer';
 import {WebGPUTexture} from './resources/webgpu-texture';
 import {WebGPUExternalTexture} from './resources/webgpu-external-texture';
@@ -205,6 +205,17 @@ export class WebGPUDevice extends Device {
       this.handle.destroy();
     } else {
       this.handle.removeEventListener('uncapturederror', this._onUncapturedError);
+    }
+  }
+
+  /** Waits for the queue or device loss, whichever settles first. */
+  protected override async waitForSubmittedWork(): Promise<void> {
+    try {
+      await Promise.race([this.handle.queue.onSubmittedWorkDone(), this.lost]);
+    } catch (error) {
+      if (!this.shouldIgnoreDroppedInstanceError(error)) {
+        throw error;
+      }
     }
   }
 
@@ -380,6 +391,29 @@ export class WebGPUDevice extends Device {
   readonly clockCorrelator = new GPUClockCorrelator();
 
   submit(commandBuffer?: WebGPUCommandBuffer): void {
+    this.submitCommandBuffer(commandBuffer, false);
+  }
+
+  /** @internal Submits an explicit buffer and waits for queue validation. */
+  async submitChecked(commandBuffer: WebGPUCommandBuffer): Promise<void> {
+    let validation: Promise<GPUError | null>;
+    this.handle.pushErrorScope('validation');
+    try {
+      this.submitCommandBuffer(commandBuffer, true);
+    } finally {
+      validation = this.handle.popErrorScope();
+      // Preserve a synchronous submission exception if popping the scope also rejects.
+      void validation.catch(() => {});
+    }
+    const error = await validation;
+    if (error) throw error;
+  }
+
+  /** Submits the command buffer and manages profiling and temporary resource lifetimes. */
+  private submitCommandBuffer(
+    commandBuffer: WebGPUCommandBuffer | undefined,
+    checked: boolean
+  ): void {
     let submittedCommandEncoder: WebGPUCommandEncoder | null = null;
     if (!commandBuffer) {
       ({submittedCommandEncoder, commandBuffer} = this._finalizeDefaultCommandEncoderForSubmit());
@@ -391,7 +425,7 @@ export class WebGPUDevice extends Device {
     const transientUploadBuffers = commandBuffer.transientUploadBuffers;
     let didSubmit = false;
     try {
-      this.pushErrorScope('validation');
+      if (!checked) this.pushErrorScope('validation');
       const queueSubmitStartTime = profiler ? getTimestamp() : 0;
       const submissionTime = commandBuffer.timestampSnapshots.length ? performance.now() : 0;
       this.handle.queue.submit([commandBuffer.handle]);
@@ -407,10 +441,12 @@ export class WebGPUDevice extends Device {
         profiler.queueSubmitTimeMs =
           (profiler.queueSubmitTimeMs || 0) + (getTimestamp() - queueSubmitStartTime);
       }
-      this.popErrorScope((error: GPUError) => {
-        this.reportError(new Error(`${this} command submission: ${error.message}`), this)();
-        this.debug();
-      });
+      if (!checked) {
+        this.popErrorScope((error: GPUError) => {
+          this.reportError(new Error(`${this} command submission: ${error.message}`), this)();
+          this.debug();
+        });
+      }
 
       if (submittedCommandEncoder) {
         const submitResolveKickoffStartTime = profiler ? getTimestamp() : 0;

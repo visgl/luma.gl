@@ -123,10 +123,10 @@ describe('GPGPU example catalog navigation', () => {
       id: 'deck/gpu-spatial-taxi',
       label: 'GPU Project + GPU Spatial: Taxi Explorer'
     });
-    expect(spatialAtlasSource).toContain("from '@luma.gl/graph/geospatial'");
+    expect(spatialAtlasSource).toContain("from '@luma.gl/graph/gpu-geospatial'");
     expect(spatialAtlasSource).not.toContain("from '@luma.gl/graph/gpu-project'");
     expect(taxiExampleSource).toContain('@luma.gl/graph/gpu-project');
-    expect(taxiExampleSource).toContain('@luma.gl/graph/geospatial');
+    expect(taxiExampleSource).toContain('@luma.gl/graph/gpu-geospatial');
   });
 
   test('registers GPUCrossfilter throughout GPU Graph API navigation', () => {
@@ -145,14 +145,19 @@ describe('GPGPU example catalog navigation', () => {
 
     collectGraphCategories(documentationTableOfContents);
     expect(graphCategories).toHaveLength(1);
-    const crossfilterCategory = graphCategories[0].items.find(
-      entry => typeof entry !== 'string' && entry.label === '@luma.gl/graph/gpu-crossfilter'
-    );
+    const crossfilterCategory = graphCategories[0].items
+      .find(
+        (entry): entry is ExampleCategory =>
+          typeof entry !== 'string' &&
+          entry.type === 'category' &&
+          entry.label === 'GPU Graph Modules'
+      )
+      ?.items.find(entry => typeof entry !== 'string' && entry.label === '/gpu-crossfilter');
     expect(crossfilterCategory).toBeDefined();
-    expect(crossfilterCategory).toMatchObject({id: 'api-reference/experimental/gpu-crossfilter'});
+    expect(crossfilterCategory).toMatchObject({id: 'api-reference/graph/gpu-crossfilter/README'});
 
     const documentationSource = readFileSync(
-      path.join(DOCUMENTATION_DIRECTORY, 'api-reference/experimental/gpu-crossfilter.md'),
+      path.join(DOCUMENTATION_DIRECTORY, 'api-reference/graph/gpu-crossfilter/README.md'),
       'utf8'
     );
     const experimentalOverviewSource = readFileSync(
@@ -258,11 +263,7 @@ describe('GPGPU example catalog navigation', () => {
     const documentationTableOfContents = JSON.parse(
       readFileSync(path.join(DOCUMENTATION_DIRECTORY, 'table-of-contents.json'), 'utf8')
     ) as ExampleSidebarEntry[];
-    const officialModules = documentationTableOfContents.find(
-      (entry): entry is ExampleCategory =>
-        typeof entry !== 'string' && entry.type === 'category' && entry.label === 'Packages'
-    );
-    const shaderProgramming = officialModules?.items.find(
+    const shaderProgramming = documentationTableOfContents.find(
       (entry): entry is ExampleCategory =>
         typeof entry !== 'string' && entry.type === 'category' && entry.label === '@luma.gl/shaders'
     );
@@ -275,42 +276,20 @@ describe('GPGPU example catalog navigation', () => {
     );
   });
 
-  test('shares GPGPU documentation tabs across precision guides and fp64 shader modules', () => {
-    const precisionDocuments = [
-      [
-        'api-guide/shaders/gpu-floating-point-precision.md',
-        'precision-guide',
-        '/docs/api-guide/shaders/gpu-floating-point-precision'
-      ],
-      [
-        'api-reference/shaders/shader-modules/fp64.md',
-        'fp64',
-        '/docs/api-reference/shaders/shader-modules/fp64'
-      ],
-      [
-        'api-reference/shaders/shader-modules/fp64-arithmetic.md',
-        'fp64-arithmetic',
-        '/docs/api-reference/shaders/shader-modules/fp64-arithmetic'
-      ]
+  test('shows one precision navigation bar across the guide, shader modules and benchmark', () => {
+    const pages = [
+      ['docs/api-guide/shaders/gpu-floating-point-precision.md', 'precision-guide'],
+      ['docs/api-reference/shaders/shader-modules/fp32.md', 'fp32'],
+      ['docs/api-reference/shaders/shader-modules/fp64.md', 'fp64'],
+      ['docs/api-reference/shaders/shader-modules/fp64-arithmetic.md', 'fp64-arithmetic'],
+      ['website/content/examples/experimental/fp64.mdx', 'fp64-example']
     ] as const;
-    const generalPurposeGPUTabs = readFileSync(
-      path.join(process.cwd(), 'website/src/components/docs/gpgpu-docs-tabs.tsx'),
-      'utf8'
-    );
 
-    for (const [documentPath, tabIdentifier, expectedRoute] of precisionDocuments) {
-      const documentSource = readFileSync(path.join(DOCUMENTATION_DIRECTORY, documentPath), 'utf8');
-
-      expect(documentSource).toContain(
-        "import {GPGPUDocsTabs} from '@site/src/components/docs/gpgpu-docs-tabs';"
-      );
-      expect(documentSource).toContain(`<GPGPUDocsTabs active="${tabIdentifier}" />`);
-      expect(documentSource).toContain(
-        `<ShaderModuleDocsTabs group="precision" active="${tabIdentifier}" />`
-      );
-      expect(generalPurposeGPUTabs).toMatch(
-        new RegExp(`id:\\s*['"]${tabIdentifier}['"][^}]*href:\\s*['"]${expectedRoute}['"]`)
-      );
+    for (const [file, active] of pages) {
+      const source = readFileSync(path.join(process.cwd(), file), 'utf8');
+      expect(source.match(/<\w+DocsTabs\b[^>]*\/>/g)).toEqual([
+        `<ShaderModuleDocsTabs group="precision" active="${active}" />`
+      ]);
     }
   });
 });

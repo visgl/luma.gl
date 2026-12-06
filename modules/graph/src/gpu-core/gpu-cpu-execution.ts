@@ -2,21 +2,27 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {assert, type Device} from '@luma.gl/core';
-import {CPUData, CPUVector, GPUVector, getGPUVectorFormatInfo} from '@luma.gl/graph/gpu-data';
+import {gpuGraphOperationConfiguration} from './gpu-operation-definition';
+import {assert, type Device} from '@luma.gl/core/api';
+import {CPUData, CPUVector, GPUVector, getGPUVectorFormatInfo} from '../api/data';
 import {GPUGraph} from './gpu-graph';
-import {gpuGraph} from './gpu-graph-value';
+import {valueDescriptors} from './gpu-graph-value';
 import {GPUCPUOperation, type GPUCPUVector, type GPUCPUArray} from './gpu-cpu-operation';
 import {GPUExpressionProgram, type GPUGraphRunBindings} from './gpu-expression-plan';
-import {GPUUploadOperation} from './gpu-transfer-operation';
+import {gpuUpload} from './gpu-transfer-operation';
+import type {GPUGraphOperationContracts} from './gpu-graph-declarations';
 import type {GPUGraphExecutionBindings} from './gpu-expression-plan';
 
 /** Backend-specific GPU stage; CPU scheduling is shared by both graph executors. */
 export type GPUCPUStage = {
-  run(bindings: GPUGraphExecutionBindings): Promise<Record<string, GPUVector>>;
+  run(bindings: Pick<GPUGraphExecutionBindings, 'inputs'>): Promise<Record<string, GPUVector>>;
   destroy(): void;
 };
-export type GPUCPUStageCompiler = (source: GPUGraph, outputs?: readonly string[]) => GPUCPUStage;
+export type GPUCPUStageCompiler = (
+  source: GPUGraph,
+  outputs?: readonly string[],
+  contracts?: GPUGraphOperationContracts
+) => GPUCPUStage;
 
 /** Submission boundaries around CPU callbacks; each GPU stage resolves its shapes independently. */
 export class GPUCPUExecution {
@@ -43,7 +49,7 @@ export class GPUCPUExecution {
       if (vector)
         graph.addInput(
           name,
-          gpuGraph.vector(vector.format, {
+          valueDescriptors.vector(vector.format, {
             length: vector.length,
             chunkLengths: vector.chunkLengths
           })
@@ -51,7 +57,7 @@ export class GPUCPUExecution {
       else
         graph.addInput(
           name,
-          gpuGraph.scalar(program.scalars.find(value => value.id === name)!.format)
+          valueDescriptors.scalar(program.scalars.find(value => value.id === name)!.format)
         );
     };
     try {
@@ -60,11 +66,12 @@ export class GPUCPUExecution {
           this.stages.push(operation);
           continue;
         }
-        assert('contract' in operation && operation.contract);
-        const inputs = operation.contract.values
+        const contract = program.operationContracts.get(operation);
+        assert(contract);
+        const inputs = contract.values
           .filter(use => use.access !== 'write')
           .map(use => (typeof use.value === 'string' ? use.value : use.value.id));
-        const outputs = operation.contract.values
+        const outputs = contract.values
           .filter(use => use.access !== 'read')
           .map(use => (typeof use.value === 'string' ? use.value : use.value.id));
         const graph = new GPUGraph();
@@ -74,7 +81,7 @@ export class GPUCPUExecution {
           if (vector)
             graph.addDeclaration(
               name,
-              gpuGraph.vector(vector.format, {
+              valueDescriptors.vector(vector.format, {
                 length: vector.length,
                 chunkLengths: vector.chunkLengths
               }),
@@ -83,7 +90,7 @@ export class GPUCPUExecution {
         }
         graph.add(operation);
         this.stages.push({
-          graph: compileStage(graph, outputs),
+          graph: compileStage(graph, outputs, program.operationContracts),
           inputs
         });
       }
@@ -111,7 +118,7 @@ export class GPUCPUExecution {
         if (vector)
           graph.addInput(
             declaration.id,
-            gpuGraph.vector(vector.format, {
+            valueDescriptors.vector(vector.format, {
               length: vector.length,
               chunkLengths: vector.chunkLengths
             })
@@ -119,7 +126,7 @@ export class GPUCPUExecution {
         else
           graph.addInput(
             declaration.id,
-            gpuGraph.scalar(
+            valueDescriptors.scalar(
               this.program.scalars.find(scalar => scalar.id === declaration.id)!.format
             )
           );
@@ -162,13 +169,11 @@ export class GPUCPUExecution {
       if (existing instanceof GPUVector) return existing;
       const view = await ensureCPU(name);
       const graph = new GPUGraph();
-      graph.add(
-        new GPUUploadOperation({
-          output: name,
-          format: view.format,
-          data: view.chunks.map(chunk => chunk.values)
-        })
-      );
+      graph.add(gpuUpload, {
+        output: name,
+        format: view.format,
+        data: view.chunks.map(chunk => chunk.values)
+      });
       const compiled = this.compileStage(graph);
       try {
         const result = (await compiled.run({}))[name];
@@ -196,12 +201,12 @@ export class GPUCPUExecution {
           const outputs = await stage.execute({inputs});
           assert(Object.keys(outputs).length === Object.keys(stage.outputs).length);
           for (const name of Object.keys(stage.outputs)) {
-            // The resolved declaration includes constraints supplied through graph.vector().
+            // The resolved declaration includes explicit compiler constraints.
             const descriptor = this.program.vectors.find(vector => vector.id === name)!;
             const result = outputs[name];
             assert(result);
             const arrays = 'chunks' in result ? result.chunks.map(chunk => chunk.values) : [result];
-            const upload = new GPUUploadOperation({
+            const upload = gpuUpload[gpuGraphOperationConfiguration]({
               output: name,
               format: descriptor.format,
               data: arrays

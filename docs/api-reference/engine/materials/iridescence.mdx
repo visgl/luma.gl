@@ -1,0 +1,67 @@
+---
+title: Iridescence
+description: Thin-film interference produces view-dependent colors, useful for coated glass, soap films, and decorative finishes.
+---
+
+import {GLTFModelExample} from '@site/src/examples';
+
+# Iridescence
+
+Thin-film interference produces view-dependent colors, useful for coated glass, soap films, and decorative finishes.
+
+<figure className="material-example">
+<GLTFModelExample modelUrl="https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/723ffc6706725b618b8c14ceb82e3e6904b08a76/Models/CompareIridescence/glTF/CompareIridescence.gltf" title="Iridescence" embedded showEnvironmentLighting showStats={false} />
+<figcaption>Orbit the surfaces to see the reflected colors change with the viewing angle.</figcaption>
+</figure>
+
+## Configuration
+
+```ts
+import {Model} from '@luma.gl/engine/api';
+import {createPBRMaterial, type PBRMaterial} from '@luma.gl/engine/materials';
+
+const material: PBRMaterial = createPBRMaterial(device, {
+  uniforms: {
+    iridescenceFactor: 1,
+    iridescenceIor: 1.3,
+    iridescenceThicknessRange: [100, 400]
+  }
+});
+
+// modelProps contains your existing shaders, geometry, and buffer layout.
+const model = new Model(device, {
+  ...modelProps,
+  material,
+  defines: {...modelProps.defines, USE_MATERIAL_EXTENSIONS: true}
+});
+```
+
+The stock shader uses a view-dependent thin-film approximation rather than a complete spectral simulation.
+
+## Parameters
+
+<div id="material-parameter-table">
+
+| Parameter | Default | Description |
+| --- | --- | --- |
+| `iridescenceFactor` | `0` | Strength of the thin-film response, in the range 0–1. |
+| `iridescenceIor` | `1.3` | Index of refraction of the thin film. |
+| `iridescenceThicknessRange` | `[100, 400]` | Minimum and maximum film thickness in nanometers. |
+| `iridescenceMapEnabled` | `false` | Enables iridescence-strength texture sampling. |
+
+</div>
+
+### Texture bindings
+
+| Binding | Model define | Description |
+| --- | --- | --- |
+| `pbr_iridescenceSampler` | `HAS_IRIDESCENCEMAP: true` | Linear red scales iridescence strength. |
+| `pbr_iridescenceThicknessSampler` | `HAS_IRIDESCENCETHICKNESSMAP: true` | Linear green interpolates between the minimum and maximum film thickness. |
+
+Enable `USE_MATERIAL_EXTENSIONS` on custom models. The glTF importer enables it automatically.
+
+See [Using PBR materials](/docs/api-guide/engine/materials#using-pbr-materials) for material setup.
+
+## Remarks
+
+- [`KHR_materials_iridescence`](/docs/api-reference/gltf/gltf-extensions#KHR_materials_iridescence) supplies film factors and optional intensity and thickness maps.

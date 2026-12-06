@@ -3,10 +3,9 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, test, vi} from 'vitest';
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUGraph, GPUCopyOperation, GPUExpressionOperation, gpuGraph} from '@luma.gl/graph';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {GPUGraph, gpuCopy, gpuExpression, GPUData, GPUVector} from '@luma.gl/graph/api';
 
 function makeVector(device: Device) {
   return new GPUVector({
@@ -43,13 +42,12 @@ async function read(vector: GPUVector): Promise<number[]> {
 }
 function makeGraph() {
   const graph = new GPUGraph();
-  graph.addInput('factor', gpuGraph.scalar('float32'));
-  graph.addState('positions', gpuGraph.vector('float32x2'));
-  graph.add([
-    new GPUExpressionOperation({output: 'next', expression: 'positions * factor'}),
-    new GPUCopyOperation({input: 'next', target: 'positions'}),
-    new GPUCopyOperation({input: 'positions', output: 'snapshot'})
-  ]);
+  graph.addInput('factor', {type: 'scalar', format: 'float32'});
+  graph.addState('positions', {type: 'vector', format: 'float32x2'});
+  graph
+    .add(gpuExpression, {output: 'next', expression: 'positions * factor'})
+    .add(gpuCopy, {input: 'next', target: 'positions'})
+    .add(gpuCopy, {input: 'positions', output: 'snapshot'});
   return graph;
 }
 
@@ -90,7 +88,7 @@ test('caller encoder orders initialization, execution, reset and execution with 
   const device = await getWebGPUTestDevice();
   if (!device) return skip();
   const initial = makeVector(device);
-  const compiled = makeGraph().compile(device, {outputs: ['snapshot']});
+  const compiled = makeGraph().compile<{snapshot: GPUVector}>(device, {outputs: ['snapshot']});
   const encoder = device.createCommandEncoder();
   const submit = vi.spyOn(device, 'submit');
   const state = compiled.createState({positions: initial}, {copy: true, commandEncoder: encoder});
@@ -144,8 +142,8 @@ test('borrowed state reset preserves integer bits and byte offsets', async ({ski
   const source = makeIntegerVector([9, 0xffffffff, 0x80000001, 9]);
   const destination = makeIntegerVector([7, 0, 0, 7]);
   const graph = new GPUGraph();
-  graph.addState('bits', gpuGraph.vector('uint32x2'));
-  graph.add(new GPUCopyOperation({input: 'bits', output: 'snapshot'}));
+  graph.addState('bits', {type: 'vector', format: 'uint32x2'});
+  graph.add(gpuCopy, {input: 'bits', output: 'snapshot'});
   const compiled = graph.compile(device);
   const state = compiled.createState({bits: destination});
   try {

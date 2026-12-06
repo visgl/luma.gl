@@ -2,8 +2,13 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {CommandEncoder, Device, RenderPass} from '@luma.gl/core';
-import type {ModelProps, PickingManager, PickInfo, PickingShouldPickOptions} from '@luma.gl/engine';
+import type {CommandEncoder, Device, RenderPass} from '@luma.gl/core/api';
+import type {
+  ModelProps,
+  PickingManager,
+  PickInfo,
+  PickingShouldPickOptions
+} from '@luma.gl/engine/api';
 import {
   PolygonAttributeModel,
   createPolygonShaderInputs,
@@ -12,7 +17,7 @@ import {
   type PolygonShaderInputs,
   type PolygonStorageModelProps
 } from '@luma.gl/engine/models';
-import {type PolygonBatchProps} from '@luma.gl/graph/experimental-models';
+import {type PolygonBatchProps} from '@luma.gl/graph/gpu-models';
 import {DataType, RecordBatch, Table, Uint8, Vector} from 'apache-arrow';
 import {canConvertColors} from '@luma.gl/graph/arrow';
 import {convertArrowToGPUVector} from '@luma.gl/graph/arrow';

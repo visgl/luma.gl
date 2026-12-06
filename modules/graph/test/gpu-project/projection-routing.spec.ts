@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUCommandGraph, type GraphDataView} from '@luma.gl/graph/gpu-core';
-import type {GPUVectorFormat} from '@luma.gl/graph/gpu-data';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUCommandGraph, type GPUGraphDataView} from '../../src/gpu-core/gpu-command-graph';
+import type {GPUVectorFormat} from '@luma.gl/graph/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it} from 'vitest';
 import {projectionEngine} from '@math.gl/geospatial/projection';
 import {makeVisualizationFixture} from './projection-visualization-fixtures';
-import {runProjectionRoutingBenchmark} from '@luma.gl/graph/gpu-project-benchmarks';
+import {runProjectionRoutingBenchmark} from '@luma.gl/graph/gpu-project/benchmarks';
 import {
   compileProjectionPartition,
   compileProjectionPlan,
@@ -27,7 +27,7 @@ import {getProjectionShaderFunctions} from '../../src/gpu-project/projection-sha
 import {
   addGeospatialPass,
   getGeospatialDispatchLayout
-} from '../../src/geospatial/geospatial-utils';
+} from '../../src/gpu-geospatial/geospatial-utils';
 import {
   packProjectionPlan,
   PROJECTION_PATCH_WORD_LENGTH,
@@ -342,7 +342,7 @@ async function project(
     format: Format,
     data: Uint32Array | Float32Array,
     length = coordinates.length
-  ): GraphDataView<Format> => {
+  ): GPUGraphDataView<Format> => {
     const buffer = device.createBuffer({
       byteLength: 256 + data.byteLength,
       usage: Buffer.STORAGE | Buffer.COPY_DST | Buffer.COPY_SRC
@@ -381,7 +381,7 @@ async function project(
   const contributor =
     legacy && positions.format !== 'float32x4'
       ? new GPUProjection({
-          positions: positions as GraphDataView<'float32x2' | 'uint32x4'>,
+          positions: positions as GPUGraphDataView<'float32x2' | 'uint32x4'>,
           plan,
           planBuffer,
           output,

@@ -35,8 +35,8 @@ import type {
   DeviceResource,
   VertexFormat,
   DeviceLostInfo
-} from '../../index';
-import {Device, CanvasContext, log} from '../../index';
+} from '../../api/index';
+import {Device, CanvasContext, log} from '../../api/index';
 import type {GLExtensions} from '../../webgl-constants/index';
 import {WebGLStateTracker} from '../context/state-tracker/webgl-state-tracker';
 import {createBrowserContext} from '../context/helpers/create-browser-context';
@@ -305,6 +305,17 @@ export class WebGLDevice extends Device {
       this.loseDevice();
     }
     this._isLost = true;
+  }
+
+  /** Waits for a fence after flushing queued commands to the GPU. */
+  protected override async waitForSubmittedWork(): Promise<void> {
+    const fence = this.createFence();
+    try {
+      this.gl.flush();
+      await fence.signaled;
+    } finally {
+      fence.destroy();
+    }
   }
 
   get isLost(): boolean {

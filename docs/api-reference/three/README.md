@@ -1,11 +1,13 @@
 ---
-title: Three.js 🧪
+title: "@luma.gl/three"
 ---
 
 import {ThreeIntegrationDocsExample} from '@site/src/examples';
 import {ClientOnlyLiveExample} from '@site/src/components/docs/client-only-live-example';
 
-# Three.js 🧪
+import {ModuleFeatureCard} from '@site/src/components/docs/foundation-docs';
+
+# @luma.gl/three
 
 :::caution[Experimental]
 
@@ -20,6 +22,16 @@ The compute buffer bridge has a version-pinned support contract for Three.js **0
 - Use a luma.gl Device as the GPU backend for a Three.js renderer.
 - Use deck.gl in Three.js applications.
 - Add Three.js objects to a deck.gl application.
+
+## Feature card
+
+<ModuleFeatureCard features={[
+  {name: "Share compute buffers", outcome: "Use WebGPU results as Three.js geometry without CPU readback.", href: "#using-with-graph"},
+  {name: "Render with luma.gl", outcome: "Draw a Three.js scene through a luma.gl backend.", href: "#using-with-core"},
+  {name: "Integrate deck.gl", outcome: "Share a WebGL 2 canvas or draw layers in a separate overlay.", href: "#using-with-deckgl"},
+]} />
+
+[Compare rendering and visualization support](/docs/capabilities/rendering-visualization).
 
 <ClientOnlyLiveExample height={360}>
   <ThreeIntegrationDocsExample integration="graph" />
@@ -106,7 +118,7 @@ consumers and queued work have finished. Recreate the bridge after device loss o
 | Add deck.gl layers above an existing Three.js canvas | `@luma.gl/three/overlay` | Three.js WebGL/WebGPU host; separate WebGL2 overlay |
 | Add Three.js objects to a deck.gl layer list | `@luma.gl/three/deck` | WebGPU |
 
-The deck.gl integrations require the workspace's deck.gl **10.0.0-alpha.2** and luma.gl
+The deck.gl integrations require the workspace's deck.gl **10.0.0-alpha.3** and luma.gl
 **10** stack. These are tested versions, rather than a general compatibility range.
 
 ## Other luma.gl integrations

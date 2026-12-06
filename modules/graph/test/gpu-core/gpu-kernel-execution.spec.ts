@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {Computation} from '@luma.gl/engine';
-import {Kernel} from '@luma.gl/graph';
-import {GPUData} from '@luma.gl/graph/gpu-data';
-import {GPUCommandGraph, GPUElementwise} from '@luma.gl/graph/gpu-core';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {Computation} from '@luma.gl/engine/api';
+import {Kernel, GPUData} from '@luma.gl/graph/api';
+
+import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
+import {GPUElementwise} from '../../src/gpu-core/gpu-elementwise';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, test, vi} from 'vitest';
 

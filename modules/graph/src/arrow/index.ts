@@ -97,7 +97,6 @@ export type {NumericArrowType, ArrowColumnInfo} from './arrow-utils/arrow-types'
 export {
   getArrowListNestingLevel,
   isNumericArrowType
-  // isInstanceArrowType,
   // isVertexArrowType,
 } from './arrow-utils/arrow-types';
 export {
@@ -110,8 +109,7 @@ export {
   makeArrowVectorFromArray,
   makeArrowFixedSizeListVector,
   isArrowFixedSizeListVector,
-  getArrowFixedSizeListValues,
-  getArrowVectorBufferSource
+  getArrowFixedSizeListValues
 } from './vectors/arrow-fixed-size-list';
 export {
   convertArrowMatrixToGPUVector,
@@ -192,7 +190,6 @@ export {
   type PreparedArrowGPUVector
 } from './gpu/arrow-gpu-vector-conversion';
 export {
-  getRequiredArrowGPUVectorDataType,
   getGPUVectorFormatFromArrowDataType,
   makeGPUDataFromArrowData,
   makeGPUVectorFromArrow,
@@ -213,7 +210,6 @@ export {
   makeArrowVectorFromCPUVector
 } from './cpu/arrow-cpu-vector-adapters';
 export {
-  projectCPUVector,
   tessellateCPUVectorPolygons,
   tessellateGeoArrowColumnToCPUVectors
 } from './cpu/arrow-cpu-pipelines';
@@ -230,4 +226,33 @@ export {
 } from './gpu/arrow-column-stream';
 export type {ArrowConversionStreamOptions} from './gpu/arrow-conversion-stream';
 
-export {compileGPUUnnestFromArrow} from './gpu/arrow-gpu-unnest';
+export {
+  compileGPUUnnestFromArrow,
+  gpuUnnestFromArrow,
+  type ArrowGPUUnnestContribution,
+  type ArrowGPUUnnestProps
+} from './gpu/arrow-gpu-unnest';
+export {
+  compileArrowGPUSQLUnnest,
+  CompiledArrowGPUSQLUnnest,
+  type ArrowGPUSQLUnnestOptions
+} from './gpu/arrow-gpu-sql-unnest';
+export {encodeArrowGPUTextKeys, type ArrowGPUTextKey} from './gpu/arrow-gpu-text-keys';
+export {
+  arrowGPUInMemorySpill,
+  joinArrowTablesWithGPU,
+  sortArrowTableWithGPU,
+  type ArrowGPUExternalJoinOptions,
+  type ArrowGPUExternalJoinPairs,
+  type ArrowGPUExternalSample,
+  type ArrowGPUExternalSortKey,
+  type ArrowGPUExternalSortOptions,
+  type ArrowGPUIndexRun,
+  type ArrowGPUIndexSpill
+} from './gpu/arrow-gpu-external';
+export {makeArrowGPUOPFSSpill} from './gpu/arrow-gpu-opfs-spill';
+export {
+  makeArrowGPUSQLSpillContext,
+  type ArrowGPUSQLSpillOptions,
+  type ArrowGPUSQLSpillPlan
+} from './gpu/arrow-gpu-sql-spill';

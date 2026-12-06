@@ -3,7 +3,13 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {getWebGLTestDevice} from '@luma.gl/core/test-utils';
-import {GroupNode, ScenegraphNode, ModelNode, Model} from '@luma.gl/engine';
+import {Model} from '@luma.gl/engine/api';
+import {
+  compareSceneDrawOrder,
+  GroupNode,
+  ScenegraphNode,
+  ModelNode
+} from '@luma.gl/engine/scenegraph';
 import {Matrix4} from '@math.gl/core/matrix';
 import {DUMMY_VS, DUMMY_FS} from './model-node.spec';
 import {expect, it} from 'vitest';
@@ -221,4 +227,21 @@ it('GroupNode#traverseDepthSorted orders transformed leaf bounds by camera depth
     reverseViewIds,
     'camera direction determines ordering instead of fixed world-space depth'
   ).toEqual(['near', 'middle', 'far']);
+});
+
+it('scene draw order preserves opaque and masked submission order and sorts blended surfaces by depth', () => {
+  const draws = [
+    {alphaMode: 'BLEND', transmissive: false, depth: 1},
+    {alphaMode: 'MASK', transmissive: false, depth: 3},
+    {alphaMode: 'OPAQUE', transmissive: true, depth: 4},
+    {alphaMode: 'BLEND', transmissive: false, depth: 8},
+    {alphaMode: 'OPAQUE', transmissive: false, depth: 2}
+  ] as const;
+  expect([...draws].sort(compareSceneDrawOrder)).toEqual([
+    draws[1],
+    draws[4],
+    draws[2],
+    draws[3],
+    draws[0]
+  ]);
 });

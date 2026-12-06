@@ -4,12 +4,9 @@
 
 import {expect, test} from 'vitest';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {
-  GPUMatVec,
-  GPUMatMul,
-  type GraphDataView,
-  type GraphVectorView
-} from '@luma.gl/graph/gpu-core';
+import {GPUMatVec} from '../../src/gpu-core/gpu-matvec';
+import {GPUMatMul} from '../../src/gpu-core/gpu-matmul';
+import {type GPUGraphDataView, type GPUGraphVectorView} from '../../src/gpu-core/gpu-command-graph';
 import {BatchConformanceFixture} from './batch-conformance-utils';
 
 const shapes = [
@@ -174,7 +171,7 @@ function splitRows(length: number): number[] {
 
 function writeValues(
   fixture: BatchConformanceFixture,
-  view: GraphDataView<'float32'> | GraphVectorView<'float32'>,
+  view: GPUGraphDataView<'float32'> | GPUGraphVectorView<'float32'>,
   values: number[]
 ): void {
   let offset = 0;

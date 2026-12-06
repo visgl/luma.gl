@@ -1,9 +1,9 @@
 ---
-title: Test utilities
+title: "@luma.gl/core/test-utils"
 description: GPU test devices, null resources, and test helpers from core/test-utils.
 ---
 
-# Test utilities
+# @luma.gl/core/test-utils
 
 Import test devices and resource helpers from `@luma.gl/core/test-utils`. This optional entry
 registers the WebGL and WebGPU adapters without importing engine or graph, or creating a device eagerly.
@@ -30,16 +30,5 @@ nullDevice.destroy();
 - `checkType`, `deepCopy`, `getResourceCounts`, and `getLeakedResources` support test assertions.
 
 Use Vitest and the repository Playwright utilities for browser execution and image comparisons.
-See [Testing](/docs/developer-guide/testing) and
+See [Testing](/docs/developer-guide/contributing#testing) and
 [browser automation](/docs/developer/dev-tools/playwright).
-
-## Compatibility
-
-The `@luma.gl/test-utils` package has been removed. Replace both its root and `/device` imports
-with `@luma.gl/core/test-utils`.
-The deprecated synchronous `createTestDevice` and `webglDevice` exports remain available from
-`@luma.gl/core/test-utils-legacy`. Prefer asynchronous device helpers.
-
-The legacy `SnapshotTestRunner` and `PerformanceTestRunner` are no longer public APIs.
-There is no `@luma.gl/engine/test-utils` entry: device helpers need only core, and the historical
-animation-loop runners are retained solely for the repository's old render/performance harness.

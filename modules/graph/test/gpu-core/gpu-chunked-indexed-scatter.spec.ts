@@ -1,12 +1,13 @@
-import {addGPUCommandNodes} from '@luma.gl/graph/gpu-core';
+import {addGPUCommandNodes} from '../../src/gpu-core/gpu-command-node';
 import {expect, it} from 'vitest';
 // luma.gl
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUChunkedIndexedScatter, GPUCommandGraph} from '@luma.gl/graph/gpu-core';
-import {GPUData} from '@luma.gl/graph/gpu-data';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUChunkedIndexedScatter} from '../../src/gpu-core/gpu-chunked-indexed-scatter';
+import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
+import {GPUData} from '@luma.gl/graph/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 const INVALID_ROUTE = 0xffffffff;

@@ -5,16 +5,14 @@
 import {expect, it} from 'vitest';
 import {resolve} from 'node:path';
 import typescript from 'typescript';
-import {Buffer} from '@luma.gl/core';
-import {GPUData} from '@luma.gl/graph/gpu-data';
+import {Buffer} from '@luma.gl/core/api';
+import {GPUData} from '@luma.gl/graph/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {GPUSimpleGraph, GPUSimpleGraphValue} from '@luma.gl/graph/gpu-simple-graph';
-import {
-  GPUGraph,
-  GPUGraphScalarLiteral,
-  GPUGraphVectorMADD,
-  GPURenderOperation
-} from '@luma.gl/graph/gpu-core';
+import {GPUGraph} from '../../src/gpu-core/gpu-graph';
+import {GPUGraphScalarLiteral} from '../../src/gpu-core/gpu-semantic-state-operation';
+import {GPUGraphVectorMADD} from '../../src/gpu-core/gpu-semantic-vector-operation';
+import {GPURenderOperation} from '../../src/gpu-core/gpu-render-operation';
 
 it('checks render parameter requirements through direct, array, and composite additions', () => {
   const fixture = resolve('modules/graph/test/gpu-simple-graph/fixtures/parameters.type-test.ts');
@@ -42,9 +40,9 @@ for (const uploadFirst of [true, false]) {
     const device = new NullDevice({});
     const buffer = device.createBuffer({byteLength: 8, usage: Buffer.VERTEX | Buffer.STORAGE});
     const program = new GPUGraph();
-    const input = program.vector('input', 'float32', 2, {external: true});
-    const output = program.vector('output', 'float32', 2);
-    const scale = program.scalar('scale', 'float32');
+    const input = program.compiler.vector('input', 'float32', 2, {external: true});
+    const output = program.compiler.vector('output', 'float32', 2);
+    const scale = program.compiler.scalar('scale', 'float32');
     const graph = new GPUSimpleGraph(device);
     const addUpload = () =>
       graph.addValue('input', GPUSimpleGraphValue.upload(new Float32Array([1, 2])));

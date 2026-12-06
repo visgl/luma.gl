@@ -2,14 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Binding, type ShaderLayout} from '@luma.gl/core';
-import type {GPUCommandGraph, GraphBufferHandle} from '../gpu-core/gpu-command-graph';
-import type {GPUCommandGraphComputeExecutable} from '../gpu-core/gpu-command-graph-types';
-import {
-  createBoundKernel,
-  createBoundKernelAsync,
-  type BoundKernel
-} from '../gpu-core/utils/bound-kernel';
+import {Buffer} from '@luma.gl/core/api';
+import type {GPUCommandGraph, GPUGraphBufferHandle} from '../gpu-core/gpu-command-graph';
 import type {GPURigidBodyShape} from './rigid-body-properties';
 import type {GPUArticulationTree} from './gpu-articulation-tree';
 
@@ -48,7 +42,7 @@ export function addArticulationWorldContacts<P>(
   id: string,
   contact: GPUArticulationWorldContact,
   order: Uint32Array,
-  bindings: readonly {name: string; resource: GraphBufferHandle}[]
+  bindings: readonly {name: string; resource: GPUGraphBufferHandle}[]
 ) {
   const count = order.length;
   const indexed = Boolean(contact.colliders);
@@ -67,15 +61,6 @@ export function addArticulationWorldContacts<P>(
       ...fields.map(name => bindings.find(binding => binding.name === name)!.resource)
     ];
     const writable = names.map((_, i) => (gather ? i === 0 : i !== 0));
-    const layout: ShaderLayout = {
-      attributes: [],
-      bindings: names.map((name, location) => ({
-        name,
-        location,
-        group: 0,
-        type: writable[location] ? 'storage' : 'read-only-storage'
-      }))
-    };
     const source =
       worldBoxDeclaration +
       names
@@ -116,28 +101,16 @@ export function addArticulationWorldContacts<P>(
         : ''
     }
     }`;
-    const props = {source, shaderLayout: layout};
-    const executable = (bound: BoundKernel): GPUCommandGraphComputeExecutable<P> => ({
-      encode: ({computePass, getBuffer}) => {
-        const resources: Record<string, Binding> = {};
-        names.forEach((name, index) => {
-          resources[name] = getBuffer(handles[index]);
-        });
-        bound.kernel.dispatch(computePass, {
-          bindings: resources,
-          x: Math.ceil(count / (indexed ? 8 : 64))
-        });
-      },
-      destroy: () => bound.kernel.destroy()
-    });
-    graph.addComputePass({
+    graph.add({
+      command: 'dispatch',
       id: id + (gather ? '-gather-boxes' : '-apply-pad-impulses'),
-      resources: handles.map((buffer, index) => ({
-        buffer,
+      source,
+      workgroups: [Math.ceil(count / (indexed ? 8 : 64)), 1, 1],
+      bindings: names.map((name, index) => ({
+        name,
+        buffer: handles[index],
         usage: writable[index] ? 'storage-read-write' : 'storage-read'
-      })),
-      compile: ({device}) => executable(createBoundKernel(device, props)),
-      compileAsync: async ({device}) => executable(await createBoundKernelAsync(device, props))
+      }))
     });
   };
   transfer(true);

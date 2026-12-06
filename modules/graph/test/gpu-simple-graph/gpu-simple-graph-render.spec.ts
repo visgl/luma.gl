@@ -3,17 +3,15 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it, vi} from 'vitest';
-import {Buffer, Texture, type Device} from '@luma.gl/core';
-import {Model} from '@luma.gl/engine';
+import {Buffer, Texture, type Device} from '@luma.gl/core/api';
+import {Model} from '@luma.gl/engine/api';
 import {GPUEvaluationScope, backendRegistry} from '@luma.gl/graph/gpu-simple-graph';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {
-  GPUCommandGraph,
-  GPURenderOperation,
-  GPURenderInputs,
-  GPUGraph,
-  GPUGraphCompiler
-} from '@luma.gl/graph/gpu-core';
+import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
+import {GPURenderOperation} from '../../src/gpu-core/gpu-render-operation';
+import {GPURenderInputs} from '../../src/gpu-core/gpu-render-inputs';
+import {GPUGraph} from '../../src/gpu-core/gpu-graph';
+import {GPUGraphCompiler} from '../../src/gpu-core/gpu-graph-compiler';
 import {
   GPUSimpleGraph,
   GPUSimpleGraphValue,
@@ -320,7 +318,7 @@ void main() { result = vec4(color, 0., 0., 1.); }`,
     const compiled = graph.compile({outputTargets: {colors: {buffer: colors}}});
     try {
       if (backend === 'webgl') {
-        await backendRegistry.add('webgl', import('@luma.gl/graph/gpu-simple-graph-webgl'));
+        await backendRegistry.add('webgl', import('@luma.gl/graph/gpu-simple-graph/webgl'));
         compiled.runSync();
       } else {
         const scope = new GPUEvaluationScope(device);

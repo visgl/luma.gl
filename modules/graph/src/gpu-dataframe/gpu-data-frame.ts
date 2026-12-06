@@ -3,17 +3,20 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
+import {graphDispose} from '../utils/graph-dispose';
 import {
-  compileGPUDataFrameJoinPairs,
+  GPUDataFrameJoinPairsQuery,
   type CompiledGPUDataFrameJoinPairs,
   type GPUDataFrameJoinPairsOptions
 } from './gpu-join-pairs';
-import type {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import type {GPUCommandGraph} from '../gpu-core/gpu-command-graph';
 import type {GPUDataFrameQueryParameters} from './gpu-query-compiler';
-import type {BufferLayout} from '@luma.gl/core';
+import type {BufferLayout} from '@luma.gl/core/api';
 import type {GPUExpressionNumericValue} from './gpu-expression';
-import {GPUData, GPUVector, type GPUVectorFormat} from '@luma.gl/graph/gpu-data';
 import {
+  GPUData,
+  GPUVector,
+  type GPUVectorFormat,
   GPURecordBatch,
   GPUTable,
   type GPUColumn,
@@ -21,7 +24,7 @@ import {
   type GPUSchema,
   type GPURecordBatchSourceInfo,
   type GPUTypeMap
-} from '@luma.gl/graph/gpu-tables';
+} from '../api/data';
 import {
   GPUDataFrameQuery,
   type GPUDataFrameDerivedColumnFormat,
@@ -343,14 +346,25 @@ export class GPUDataFrame<T extends GPUTypeMap = GPUTypeMap> {
     );
   }
 
-  /** Compiles a bounded GPU row-pair join that accepts repeated and composite keys. */
+  /** Plans a bounded GPU row-pair join with repeated or composite keys. */
+  joinPairs<Right extends GPUTypeMap>(
+    right: GPUDataFrame<Right>,
+    options: GPUDataFrameJoinPairsOptions<keyof T & string, keyof Right & string>
+  ): GPUDataFrameJoinPairsQuery<T, Right>;
+  /** Compiles the join immediately when the caller supplies a command graph. */
   joinPairs<Right extends GPUTypeMap>(
     right: GPUDataFrame<Right>,
     options: GPUDataFrameJoinPairsOptions<keyof T & string, keyof Right & string>,
     graph: GPUCommandGraph<GPUDataFrameQueryParameters>
-  ): CompiledGPUDataFrameJoinPairs {
+  ): CompiledGPUDataFrameJoinPairs;
+  joinPairs<Right extends GPUTypeMap>(
+    right: GPUDataFrame<Right>,
+    options: GPUDataFrameJoinPairsOptions<keyof T & string, keyof Right & string>,
+    graph?: GPUCommandGraph<GPUDataFrameQueryParameters>
+  ): GPUDataFrameJoinPairsQuery<T, Right> | CompiledGPUDataFrameJoinPairs {
     this.assertAvailable();
-    return compileGPUDataFrameJoinPairs(this, right, options, graph);
+    const query = new GPUDataFrameJoinPairsQuery(this, right, options);
+    return graph ? query.compile(graph) : query;
   }
 
   /** Plans a stable unique-right numeric inner join without materializing either dataframe. */
@@ -459,6 +473,11 @@ export class GPUDataFrame<T extends GPUTypeMap = GPUTypeMap> {
     projection.ownsProjectedTable = true;
     this.resourceLease.referenceCount++;
     return projection;
+  }
+
+  /** Releases this object at scope exit. */
+  [graphDispose](): void {
+    this.destroy();
   }
 
   /**

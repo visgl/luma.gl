@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {TypedArray} from '@math.gl/core/types';
-import type {GPUData} from '@luma.gl/graph/gpu-data';
+import type {GPUData} from '../api/data';
 import {GPUDataEvaluator} from './operation/gpu-data-evaluator';
 import {type GPUVectorEvaluator} from './operation/gpu-vector-evaluator';
 import {
@@ -33,7 +33,7 @@ import {sequence} from './operations/sequence';
 import {swizzle} from './operations/swizzle';
 import {castData} from './operations/cast-data';
 import {convertColorData} from './operations/convert-colors';
-import type {GPUOperation, GPUOperationMetadata} from '@luma.gl/graph/gpu-core';
+import type {GPUGraphOperationInstance, GPUGraphOperationMetadata} from '../gpu-core/gpu-operation';
 import type {GPUSimpleGraphUploadProps} from './gpu-simple-graph-transfer';
 
 const OPERATIONS = {
@@ -127,7 +127,7 @@ export const simpleGraphOperations: GPUSimpleGraphOperations = Object.fromEntrie
 ) as GPUSimpleGraphOperations;
 
 /** Publishes an expression as a named graph output. */
-export class GPUSimpleGraphValueOperation implements GPUOperation {
+export class GPUSimpleGraphValueOperation implements GPUGraphOperationInstance {
   readonly type = 'simple-graph-value';
   readonly id: string;
   constructor(
@@ -135,7 +135,7 @@ export class GPUSimpleGraphValueOperation implements GPUOperation {
   ) {
     this.id = props.id;
   }
-  get metadata(): GPUOperationMetadata {
+  get metadata(): GPUGraphOperationMetadata {
     return {outputs: [{name: this.id, kind: 'vector'}]};
   }
 }

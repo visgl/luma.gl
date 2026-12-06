@@ -4,6 +4,7 @@
 
 import {StatsManager, lumaStats} from '../utils/stats-manager';
 import {log} from '../utils/log';
+import {ASYNC_DISPOSE_SYMBOL, DISPOSE_SYMBOL} from '../utils/disposal-symbols';
 import {uid} from '../utils/uid';
 import type {VertexFormat, VertexFormatInfo} from '../../shadertypes/vertex-types/vertex-formats';
 import type {
@@ -322,6 +323,7 @@ export type WebGPUDeviceFeature =
   | 'texture-compression-etc2'
   | 'texture-compression-astc'
   | 'texture-compression-astc-sliced-3d'
+  | 'texture-compression-unaligned'
   | 'timestamp-query'
   | 'indirect-first-instance'
   | 'shader-f16'
@@ -333,7 +335,11 @@ export type WebGPUDeviceFeature =
   | 'texture-formats-tier2'
   | 'clip-distances'
   | 'dual-source-blending'
-  | 'subgroups';
+  | 'subgroups'
+  | 'primitive-index'
+  | 'texture-component-swizzle'
+  | 'subgroup-size-control'
+  | 'atomic-vec2u-min-max';
 // | 'depth-clamping' // removed from the WebGPU spec...
 // | 'pipeline-statistics-query' // removed from the WebGPU spec...
 
@@ -599,6 +605,9 @@ export abstract class Device {
   /** Internal timestamp query set used when GPU timing collection is enabled for this device. */
   protected _debugGPUTimeQuery: QuerySet | null = null;
 
+  /** Shares in-progress teardown across callers and remembers completed device disposal. */
+  private disposalPromise?: Promise<void>;
+
   constructor(props: DeviceProps) {
     this.props = {...Device.defaultProps, ...props};
     this.id = this.props.id || uid(this[Symbol.toStringTag].toLowerCase());
@@ -606,6 +615,38 @@ export abstract class Device {
 
   /** Releases the wrapper and its owned native handle. */
   abstract destroy(): void;
+
+  /** Releases the device when leaving a using scope. */
+  [DISPOSE_SYMBOL](): void {
+    this.destroy();
+  }
+
+  /** Waits for previously submitted GPU work, then releases the device. */
+  [ASYNC_DISPOSE_SYMBOL](): Promise<void> {
+    this.disposalPromise ??= this.disposeAsync().finally(() => {
+      // A reused WebGL wrapper stays live after destroy() and can be used in another scope.
+      if (!this.isLost) {
+        this.disposalPromise = undefined;
+      }
+    });
+    return this.disposalPromise;
+  }
+
+  /** Backends with queued GPU work override this hook to wait for completion. */
+  protected waitForSubmittedWork(): Promise<void> {
+    return Promise.resolve();
+  }
+
+  /** Drains submitted work when possible and destroys the wrapper even if waiting fails. */
+  private async disposeAsync(): Promise<void> {
+    try {
+      if (!this.isLost) {
+        await this.waitForSubmittedWork();
+      }
+    } finally {
+      this.destroy();
+    }
+  }
 
   // TODO - just expose the shadertypes decoders?
 

@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-core';
-import {GPUJacobiPCG} from '@luma.gl/graph/gpu-core/gpu-pcg';
+  type GPUGraphDataView
+} from '@luma.gl/graph/api';
+import {GPUJacobiPCG} from '@luma.gl/graph/gpu-primitives';
 import {
   applyPoissonCSR,
   makeManufacturedPoissonProblem,
@@ -173,7 +173,7 @@ function importView<Format extends 'uint32' | 'float32'>(
   id: string,
   format: Format,
   length: number
-): GraphDataView<Format> {
+): GPUGraphDataView<Format> {
   const handle = graph.importBuffer(
     {id, byteLength: buffer.byteLength, usage: buffer.usage},
     buffer

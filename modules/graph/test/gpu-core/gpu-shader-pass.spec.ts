@@ -3,16 +3,9 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, test, vi} from 'vitest';
-import {Buffer, Texture, type Device, type TextureView} from '@luma.gl/core';
+import {Buffer, Texture, type Device, type TextureView} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {
-  GPUGraph,
-  GPUFullscreenDrawOperation,
-  GPUCopyOperation,
-  GPUExpressionOperation,
-  RenderKernel,
-  gpuGraph
-} from '@luma.gl/graph';
+import {GPUGraph, gpuDrawFullscreen, gpuCopy, gpuExpression} from '@luma.gl/graph/api';
 import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
 import {compileColorAdjustment} from '../../../../examples/v10/gpu-simple-graph/src/color-adjustment';
 
@@ -48,37 +41,40 @@ for (const simple of [false, true]) {
     const device = await getWebGPUTestDevice();
     if (!device) return skip();
     const graph = simple ? new GPUSimpleGraph() : new GPUGraph();
-    graph.addInput('effect-parameters', gpuGraph.texture({format: 'rgba8unorm'}));
-    graph.addInput('gain', gpuGraph.scalar('float32'));
+    graph.addInput('effect-parameters', {type: 'texture', format: 'rgba8unorm'});
+    graph.addInput('gain', {type: 'scalar', format: 'float32'});
     for (const [input, output] of [
       ['effect-parameters', 'effect-parameters-1'],
-      ['effect-parameters-1', 'result']
+      ['effect-parameters-1', 'scratch-two'],
+      ['scratch-two', 'scratch-three'],
+      ['scratch-three', 'result']
     ]) {
-      graph.add(
-        new GPUFullscreenDrawOperation({
-          id: 'effect',
-          inputs: {imageTexture: input},
-          samplers: {imageSampler: {}},
-          parameters: {gain: 'gain'},
-          output,
-          outputDescriptor: gpuGraph.texture({format: 'rgba8unorm', extent: {like: input}}),
-          fragmentSource: `fn shade(textureCoordinates: vec2<f32>) -> vec4<f32> {
+      graph.add(gpuDrawFullscreen, {
+        id: 'effect',
+        inputs: {imageTexture: input},
+        samplers: {imageSampler: {}},
+        parameters: {gain: 'gain'},
+        output,
+        outputDescriptor: {type: 'texture', format: 'rgba8unorm', extent: {like: input}},
+        fragmentSource: `fn shade(textureCoordinates: vec2<f32>) -> vec4<f32> {
           let color = textureSample(imageTexture, imageSampler, textureCoordinates);
           return vec4<f32>(color.rgb * parameters.gain, color.a);
         }`
-        })
-      );
+      });
     }
     const compiled = graph.compile<{result: Texture}>(device);
     const image = makeImage(device);
+    const allocate = vi.spyOn(device, 'createTexture');
     try {
-      const {result} = await compiled.run({inputs: {'effect-parameters': image, gain: 0.5}});
+      const {result} = await compiled.run({inputs: {'effect-parameters': image, gain: 1}});
       try {
-        expect(await readPixel(result)).toEqual([10, 20, 30, 255]);
+        expect(await readPixel(result)).toEqual([40, 80, 120, 255]);
+        expect(allocate.mock.calls.some(([props]) => props.id === 'scratch-three')).toBe(false);
       } finally {
         result.destroy();
       }
     } finally {
+      allocate.mockRestore();
       compiled.destroy();
       image.destroy();
     }
@@ -113,20 +109,18 @@ for (const simple of [false, true]) {
     const device = await getWebGPUTestDevice();
     if (!device) return skip();
     const graph = simple ? new GPUSimpleGraph() : new GPUGraph();
-    graph.addInput('image', gpuGraph.texture({format: 'rgba8unorm'}));
-    graph.addInput('overlay', gpuGraph.texture({format: 'rgba8unorm'}));
-    graph.add(
-      new GPUFullscreenDrawOperation({
-        inputs: {imageTexture: 'image', overlayTexture: 'overlay'},
-        samplers: {nearestSampler: {}, linearSampler: {minFilter: 'linear', magFilter: 'linear'}},
-        output: 'result',
-        outputDescriptor: gpuGraph.texture({format: 'rgba8unorm', extent: {like: 'image'}}),
-        fragmentSource: `fn shade(textureCoordinates: vec2<f32>) -> vec4<f32> {
+    graph.addInput('image', {type: 'texture', format: 'rgba8unorm'});
+    graph.addInput('overlay', {type: 'texture', format: 'rgba8unorm'});
+    graph.add(gpuDrawFullscreen, {
+      inputs: {imageTexture: 'image', overlayTexture: 'overlay'},
+      samplers: {nearestSampler: {}, linearSampler: {minFilter: 'linear', magFilter: 'linear'}},
+      output: 'result',
+      outputDescriptor: {type: 'texture', format: 'rgba8unorm', extent: {like: 'image'}},
+      fragmentSource: `fn shade(textureCoordinates: vec2<f32>) -> vec4<f32> {
         return mix(textureSample(imageTexture, nearestSampler, textureCoordinates),
           textureSample(overlayTexture, linearSampler, textureCoordinates), 0.5);
       }`
-      })
-    );
+    });
     const compiled = graph.compile<{result: Texture}>(device);
     const image = makeImage(device);
     const overlay = device.createTexture({
@@ -157,7 +151,7 @@ for (const simple of [false, true]) {
     const compiled = compileColorAdjustment(device, simple);
     const image = makeImage(device);
     const allocate = vi.spyOn(device, 'createTexture');
-    const draw = vi.spyOn(RenderKernel.prototype, 'draw').mockImplementation(() => {
+    const framebuffer = vi.spyOn(device, 'createFramebuffer').mockImplementation(() => {
       throw new Error('injected shader-pass failure');
     });
     try {
@@ -167,7 +161,7 @@ for (const simple of [false, true]) {
       expect(allocate.mock.results.every(entry => entry.value.destroyed)).toBe(true);
       expect(image.destroyed).toBe(false);
     } finally {
-      draw.mockRestore();
+      framebuffer.mockRestore();
       allocate.mockRestore();
       compiled.destroy();
       image.destroy();
@@ -184,6 +178,7 @@ for (const simple of [false, true]) {
         const image = makeImage(device, width);
         const {result} = await compiled.run({inputs: {image, gain: 0.5}});
         try {
+          if (!(result instanceof Texture)) throw new Error('Expected allocated texture');
           expect(result.width).toBe(width);
           expect(await readPixel(result)).toEqual([20, 40, 60, 255]);
           expect(await readPixel(result, width - 1, width - 1)).toEqual([
@@ -224,6 +219,8 @@ for (const simple of [false, true]) {
       expect(submit).toHaveBeenCalledTimes(1);
       first.destroy();
       second.destroy();
+      if (!(first.outputs.result instanceof Texture && second.outputs.result instanceof Texture))
+        throw new Error('Expected allocated textures');
       expect(await readPixel(first.outputs.result)).toEqual([20, 40, 60, 255]);
       expect(await readPixel(second.outputs.result)).toEqual([40, 80, 120, 255]);
     } finally {
@@ -244,28 +241,27 @@ for (const simple of [false, true]) {
     const device = await getWebGPUTestDevice();
     if (!device) return skip();
     const graph = simple ? new GPUSimpleGraph() : new GPUGraph();
-    graph.addInput('image', gpuGraph.texture({format: 'rgba8unorm'}));
-    graph.addInput('gain', gpuGraph.scalar('float32'));
-    graph.addInput('offset', gpuGraph.scalar('sint32'));
-    graph.addInput('blue', gpuGraph.scalar('uint32'));
-    graph.add(new GPUExpressionOperation({output: 'effectiveGain', expression: 'gain * 2'}));
-    graph.add(
-      new GPUFullscreenDrawOperation({
-        inputs: {imageTexture: 'image'},
-        samplers: {imageSampler: {}},
-        parameters: {gain: 'effectiveGain', offset: 'offset', blue: 'blue'},
-        output: 'filtered',
-        outputDescriptor: gpuGraph.texture({
-          format: 'rgba8unorm',
-          extent: {like: 'image', scale: [0.5, 0.5]}
-        }),
-        fragmentSource: `fn shade(textureCoordinates: vec2<f32>) -> vec4<f32> {
+    graph.addInput('image', {type: 'texture', format: 'rgba8unorm'});
+    graph.addInput('gain', {type: 'scalar', format: 'float32'});
+    graph.addInput('offset', {type: 'scalar', format: 'sint32'});
+    graph.addInput('blue', {type: 'scalar', format: 'uint32'});
+    graph.add(gpuExpression, {output: 'effectiveGain', expression: 'gain * 2'});
+    graph.add(gpuDrawFullscreen, {
+      inputs: {imageTexture: 'image'},
+      samplers: {imageSampler: {}},
+      parameters: {gain: 'effectiveGain', offset: 'offset', blue: 'blue'},
+      output: 'filtered',
+      outputDescriptor: {
+        type: 'texture',
+        format: 'rgba8unorm',
+        extent: {like: 'image', scale: [0.5, 0.5]}
+      },
+      fragmentSource: `fn shade(textureCoordinates: vec2<f32>) -> vec4<f32> {
         let color = textureSample(imageTexture, imageSampler, textureCoordinates);
         return vec4<f32>(color.r * parameters.gain, f32(parameters.offset + 1), f32(parameters.blue), 1.0);
       }`
-      })
-    );
-    graph.add(new GPUCopyOperation({input: 'filtered', output: 'result'}));
+    });
+    graph.add(gpuCopy, {input: 'filtered', output: 'result'});
     const compiled = graph.compile<{result: Texture}>(device);
     const image = makeImage(device, 4);
     const allocate = vi.spyOn(device, 'createTexture');
@@ -295,17 +291,15 @@ for (const simple of [false, true]) {
     const device = await getWebGPUTestDevice();
     if (!device) return skip();
     const graph = simple ? new GPUSimpleGraph() : new GPUGraph();
-    graph.addInput('image', gpuGraph.texture({format: 'rgba8unorm'}));
-    graph.add(
-      new GPUFullscreenDrawOperation({
-        inputs: {imageTexture: 'image'},
-        samplers: {imageSampler: {}},
-        output: 'result',
-        outputDescriptor: gpuGraph.texture({format: 'rgba8unorm', extent: {like: 'image'}}),
-        fragmentSource:
-          'fn shade(textureCoordinates: vec2<f32>) -> vec4<f32> {return textureSample(imageTexture, imageSampler, textureCoordinates);}'
-      })
-    );
+    graph.addInput('image', {type: 'texture', format: 'rgba8unorm'});
+    graph.add(gpuDrawFullscreen, {
+      inputs: {imageTexture: 'image'},
+      samplers: {imageSampler: {}},
+      output: 'result',
+      outputDescriptor: {type: 'texture', format: 'rgba8unorm', extent: {like: 'image'}},
+      fragmentSource:
+        'fn shade(textureCoordinates: vec2<f32>) -> vec4<f32> {return textureSample(imageTexture, imageSampler, textureCoordinates);}'
+    });
     const compiled = graph.compile<{result: TextureView}>(device);
     const source = device.createTexture({
       format: 'rgba8unorm',

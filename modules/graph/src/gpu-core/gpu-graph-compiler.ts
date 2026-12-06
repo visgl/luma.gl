@@ -5,29 +5,29 @@
 import {lowerGPUUpload, lowerGPUCopy, lowerGPUTextureCopy} from './gpu-transfer-lowering';
 import {GPUUploadOperation, GPUCopyOperation} from './gpu-transfer-operation';
 import {GPUCommandOperation} from './gpu-command-operation';
-import {GPUCompactionOperation} from './gpu-compaction-operation';
+import type {GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
+import {BoundGraphOperation} from './gpu-operation-definition';
 import {GPUGraphGroupAggregation, GPUGraphReduction} from './gpu-semantic-aggregation-operation';
 import {GPUGroupAggregation} from './gpu-group-aggregation';
 import {GPUReduction} from './gpu-reduction';
-import {GPUCompaction} from './gpu-compaction';
 
-import type {TextureFormat} from '@luma.gl/core';
+import type {TextureFormat} from '@luma.gl/core/api';
 import {getTextureBindingInfo, getBoundTextureViewProps} from './gpu-texture-plan';
 import type {
-  GraphBufferHandle,
-  GraphTextureHandle,
-  GraphImportedTexture
+  GPUGraphBufferHandle,
+  GPUGraphTextureHandle,
+  GPUGraphImportedTexture
 } from './gpu-command-graph';
-import {GPUGraphTextureView, type GPUGraphTexture} from './gpu-graph-value';
+import {GPUGraphTextureViewRef, type GPUGraphTexture} from './gpu-graph-value';
 
-import {assert, Buffer, TextureView, type Device} from '@luma.gl/core';
-import {getGPUVectorFormatInfo, type GPUVectorInput} from '@luma.gl/graph/gpu-data';
+import {assert, Buffer, TextureView, type Device} from '@luma.gl/core/api';
+import {getGPUVectorFormatInfo, type GPUVectorInput} from '../api/data';
 import type {GPUGraphVectorFormat} from './gpu-graph-value';
-import {type GPUCommandGraph, GraphVectorView} from './gpu-command-graph';
+import {type GPUCommandGraph, GPUGraphVectorView} from './gpu-command-graph';
 import {
   addGPUCommandNodes,
-  type GPUCommandNode,
-  type GPUCommandNodeProducer
+  type GPUCommandGraphNode,
+  type GPUCommandGraphNodeProducer
 } from './gpu-command-node';
 import {GPUCommandLoweringGraph} from './gpu-command-graph-lowering-scope';
 import {createTransientView} from './graph-data-view-utils';
@@ -35,13 +35,16 @@ import {GPUScalarDispatchGate} from './gpu-scalar-dispatch-gate';
 import {createGPUScalar, type GPUScalar} from './gpu-scalar';
 import {GPUScalarCompute} from './gpu-scalar-operation';
 import {GPUScalarLiteral} from './gpu-scalar-literal';
-import {GPUVectorScalarMADD} from './gpu-elementwise-scalar';
-import {GPUDotProductScalar} from './gpu-dot-product-scalar';
 import {GPUAdaptiveSpMV} from './gpu-adaptive-spmv';
 import {GPUPredicateConjunction} from './gpu-predicate-conjunction';
 import {GPUGraphScalarOperation} from './gpu-semantic-scalar-operation';
 import {GPUGraphScalarLiteral} from './gpu-semantic-state-operation';
-import {GPUGraphVectorMADD, GPUGraphDotProduct} from './gpu-semantic-vector-operation';
+import {
+  gpuMultiplyAdd,
+  gpuDotProduct,
+  type GPUGraphVectorMADD,
+  type GPUGraphDotProduct
+} from './gpu-semantic-vector-operation';
 import {GPUGraphSpMV} from './gpu-semantic-spmv';
 import {
   setGPUComputeDispatchWorkgroups,
@@ -49,71 +52,156 @@ import {
 } from './gpu-command-dispatch-metadata';
 import {
   GPUCompositeOperation,
-  isGPUCommandNodeProducer,
-  isGPUOperation,
-  type GPUGraphOperation,
-  type GPUOperationTree
+  isGPUGraphCommandProducer,
+  isGPUGraphOperationInstance,
+  type GPUGraphStep,
+  type GPUGraphOperationInstance,
+  type GPUGraphOperationTree
 } from './gpu-operation';
 import {
   GPUConditionalOperation,
   GPULoopOperation,
-  type GPUOperationPredicate
+  type GPUGraphPredicate
 } from './gpu-control-flow-operation';
 import {
-  type GPUOperationLowering,
-  type GPUOperationLoweringDecision,
+  type GPUGraphOperationLowering,
+  type GPUGraphOperationLoweringDecision,
   type GPUGraphBackendCapabilities
 } from './gpu-graph-lowering';
-import {resolveGPUGraphDeclarations} from './gpu-graph-declarations';
-import {validateGPUGraph, type GPUGraphValidationReport} from './gpu-graph-validation';
+import {
+  compiledOperationContracts,
+  GPUGraphOperationContracts,
+  resolveGPUGraphDeclarations
+} from './gpu-graph-declarations';
+import {validateResolvedGraph, type GPUGraphValidationReport} from './gpu-graph-validation';
 import type {GPUGraphScalar, GPUGraphVector} from './gpu-graph-value';
 import type {GPUGraph} from './gpu-graph';
+/** Identifies storage shared only by the invocation's private texture planner. @internal */
+export const invocationTextureAllocations = Symbol();
+
+/** Check device-known operation requirements before allocating reusable kernels. @internal */
+export function validateWebGPUOperations<Parameters>(
+  operations: readonly GPUGraphStep[],
+  compiler: GPUGraphCompiler<Parameters>,
+  contracts: GPUGraphOperationContracts
+): void {
+  for (const operation of operations) {
+    if (operation instanceof GPUCompositeOperation && operation.type === 'composite') {
+      validateWebGPUOperations(operation.operations, compiler, contracts);
+      continue;
+    }
+    if (isGPUGraphOperationInstance(operation)) {
+      resolveWebGPULowerer(operation, compiler, contracts);
+      if (operation instanceof GPUConditionalOperation || operation instanceof GPULoopOperation)
+        validateWebGPUOperations(operation.operations, compiler, contracts);
+    }
+  }
+}
+
+/**
+ * Check required device features and find the lowering for a semantic operation.
+ * Returns undefined when a concrete producer can emit its own command nodes.
+ */
+function resolveWebGPULowerer<Parameters>(
+  operation: GPUGraphOperationInstance,
+  compiler: GPUGraphCompiler<Parameters>,
+  contracts: GPUGraphOperationContracts,
+  loweringId = operation.id
+) {
+  for (const feature of contracts.get(operation)?.requiredFeatures ?? [])
+    if (!compiler.device.features.has(feature))
+      throw new Error(`${operation.id} requires ${feature}`);
+  if (operation instanceof BoundGraphOperation) {
+    return (
+      _operation: GPUGraphOperationInstance,
+      context: GPUGraphOperationLoweringContext<Parameters>
+    ) => operation.definition.lower(context, operation.bindings, loweringId);
+  }
+  const lowerer = compiler.lowerings.find(lowering => lowering.type === operation.type)?.lower;
+  if (!lowerer && !isGPUGraphCommandProducer(operation))
+    throw new Error(`GPUGraph operation "${operation.id}" has no WebGPU lowering`);
+  return lowerer;
+}
+
+/** External values supplied to the low-level graph compiler by declaration ID. */
 export type GPUGraphBindings = {
+  /** @internal */
+  [invocationTextureAllocations]?: ReadonlyMap<string, string>;
+  /** @internal */
+  [compiledOperationContracts]?: GPUGraphOperationContracts;
+  /** CPU-supplied scalar inputs keyed by their logical graph IDs. */
   scalars?: Readonly<Record<string, number>>;
+  /** Caller-owned vector inputs keyed by their logical graph IDs. */
   vectors?: Readonly<Record<string, GPUVectorInput>>;
-  textures?: Readonly<Record<string, GraphImportedTexture | TextureView>>;
+  /** Caller-owned texture sources, dynamic wrappers, or views keyed by their logical graph IDs. */
+  textures?: Readonly<Record<string, GPUGraphImportedTexture | TextureView>>;
 };
+/** One concrete command-graph node and its origin in the semantic hierarchy. */
 export type GPUGraphLoweredNode = {
+  /** ID of the concrete node in the command graph. */
   nodeId: string;
+  /** Pass category of the lowered node in the command graph. */
   nodeType: 'compute' | 'render' | 'copy';
+  /** Ordered IDs from the outermost semantic group to the operation that emitted this node. */
   operationPath: readonly string[];
 };
+/** Semantic hierarchy, emitted command nodes, and implementation decisions from one lowering. */
 export type GPUGraphLoweringReport = {
-  operations: readonly GPUOperationTree[];
+  /** Semantic operation hierarchy in the order captured from the program. */
+  operations: readonly GPUGraphOperationTree[];
+  /** Concrete command nodes emitted during lowering, with their semantic origin paths. */
   nodes: readonly GPUGraphLoweredNode[];
-  decisions: readonly GPUOperationLoweringDecision[];
+  /** Backend choices recorded by the lowerers, in emission order. */
+  decisions: readonly GPUGraphOperationLoweringDecision[];
 };
+/** A lowered command graph and its resolved physical values, validation, and diagnostics. */
 export type GPUGraphCompilation<Parameters = void> = {
+  /** Source program whose logical values and steps were lowered. */
   program: GPUGraph;
+  /** Concrete command graph produced by lowering. Compile it to obtain an executable. */
   graph: GPUCommandGraph<Parameters>;
+  /** Physical scalar arena references indexed by logical value ID. */
   scalars: ReadonlyMap<string, GPUScalar>;
-  vectors: ReadonlyMap<string, GraphVectorView>;
-  textures: ReadonlyMap<string, GraphTextureHandle>;
+  /** Physical vector views indexed by logical value ID. Each view retains its chunk layout. */
+  vectors: ReadonlyMap<string, GPUGraphVectorView>;
+  /** Command-graph texture handles indexed by logical texture ID. */
+  textures: ReadonlyMap<string, GPUGraphTextureHandle>;
+  /** Issues reported while checking the graph and its supplied bindings. */
   validation: GPUGraphValidationReport;
+  /** Trace from semantic operations to concrete command nodes and backend decisions. */
   lowering: GPUGraphLoweringReport;
 };
 type LoweringState = {
+  contracts: GPUGraphOperationContracts;
   path: string[];
   nodes: GPUGraphLoweredNode[];
-  decisions: GPUOperationLoweringDecision[];
-  predicates: GPUOperationPredicate[];
+  decisions: GPUGraphOperationLoweringDecision[];
+  predicates: GPUGraphPredicate[];
   scalars: Map<string, GPUScalar>;
-  vectors: Map<string, GraphVectorView>;
-  textures: Map<string, GraphTextureHandle>;
+  vectors: Map<string, GPUGraphVectorView>;
+  textures: Map<string, GPUGraphTextureHandle>;
   textureValues: readonly GPUGraphTexture[];
   textureViews: ReadonlyMap<string, TextureView>;
   predicateConjunctions: Map<string, GPUScalar<'uint32'>>;
   commandNodeIds: Set<string>;
   transientResultNames: ReadonlySet<string>;
-  retainedBuffers: readonly GraphBufferHandle[];
+  retainedBuffers: readonly GPUGraphBufferHandle[];
 };
+/**
+ * Lowers semantic GPU graph operations and resource declarations into a concrete WebGPU command
+ * graph.
+ */
 export class GPUGraphCompiler<Parameters = void> {
+  /** Device used to allocate graph resources and compile pipelines. */
   readonly device: Device;
+  /** Graph features available on the selected backend. */
   readonly capabilities: GPUGraphBackendCapabilities;
-  readonly lowerings: readonly GPUOperationLowering<Parameters>[];
-  private compactionIndex = 0;
+  /** Immutable list of built-in and supplied lowerers registered for this compiler. */
+  readonly lowerings: readonly GPUGraphOperationLowering<Parameters>[];
+  private definitionIndex = 0;
   private aggregationIndex = 0;
-  constructor(device: Device, lowerings: readonly GPUOperationLowering<Parameters>[] = []) {
+  /** Registers built-in lowerers and any additional lowerers for the supplied device. */
+  constructor(device: Device, lowerings: readonly GPUGraphOperationLowering<Parameters>[] = []) {
     this.device = device;
     this.capabilities = Object.freeze({
       backend: 'webgpu',
@@ -134,8 +222,12 @@ export class GPUGraphCompiler<Parameters = void> {
       )
     );
   }
+  /**
+   * Validates the declarations and bindings, resolves resource declarations, and lowers the program
+   * into a command graph.
+   */
   compile(program: GPUGraph, bindings: GPUGraphBindings = {}): GPUGraphCompilation<Parameters> {
-    this.compactionIndex = 0;
+    this.definitionIndex = 0;
     this.aggregationIndex = 0;
     // Bound external partitions must be available when resolving shape-inheriting results.
     program = program.clone();
@@ -149,12 +241,13 @@ export class GPUGraphCompiler<Parameters = void> {
         chunkLengths: data.map(chunk => chunk.length)
       });
     }
-    program = resolveGPUGraphDeclarations(program);
+    const contracts = bindings[compiledOperationContracts] ?? new GPUGraphOperationContracts();
+    program = resolveGPUGraphDeclarations(program, contracts);
     const transferUsages = new Map<string, number>();
     const addTransferUsage = (name: string, usage: number): void => {
       transferUsages.set(name, (transferUsages.get(name) ?? 0) | usage);
     };
-    const collectTransferUsages = (operation: GPUGraphOperation): void => {
+    const collectTransferUsages = (operation: GPUGraphStep): void => {
       if (operation instanceof GPUCompositeOperation)
         operation.operations.forEach(collectTransferUsages);
       else if (operation instanceof GPUUploadOperation)
@@ -165,7 +258,7 @@ export class GPUGraphCompiler<Parameters = void> {
       }
     };
     program.operations.forEach(collectTransferUsages);
-    const validation = validateGPUGraph(program, bindings);
+    const validation = validateResolvedGraph(program, bindings, contracts);
     if (!validation.valid)
       throw new Error(
         `GPUGraph "${program.id}" validation failed: ${validation.issues
@@ -207,13 +300,13 @@ export class GPUGraphCompiler<Parameters = void> {
         }
       });
     }
-    const vectors = new Map<string, GraphVectorView>();
+    const vectors = new Map<string, GPUGraphVectorView>();
     for (const vector of program.vectors) {
       if (vector.length === undefined)
         throw new Error(
           `${vector.id}: bind dynamic dimensions through program.compile(device).run(bindings)`
         );
-      let resolved: GraphVectorView;
+      let resolved: GPUGraphVectorView;
       if (vector.external) {
         const binding = bindings.vectors![vector.id];
         const source =
@@ -255,13 +348,13 @@ export class GPUGraphCompiler<Parameters = void> {
           )
         );
         const formatInfo = getGPUVectorFormatInfo(vector.format);
-        resolved = new GraphVectorView({
+        resolved = new GPUGraphVectorView({
           id: vector.id,
           name: vector.id,
           format: vector.format,
           length: vector.length,
-          valueLength: vector.length,
-          stride: formatInfo.components,
+          valueLength: vector.length * (formatInfo.listSize ?? 1),
+          stride: formatInfo.components * (formatInfo.listSize ?? 1),
           byteStride: formatInfo.byteLength,
           rowByteLength: formatInfo.byteLength,
           data
@@ -269,7 +362,8 @@ export class GPUGraphCompiler<Parameters = void> {
       }
       vectors.set(vector.id, resolved);
     }
-    const textures = new Map<string, GraphTextureHandle>();
+    const textures = new Map<string, GPUGraphTextureHandle>();
+    const allocations = new Map<string, GPUGraphTextureHandle>();
     const textureViews = new Map<string, TextureView>();
     for (const texture of program.textures) {
       // Reusable declarations must have execution-resolved dimensions before low-level lowering.
@@ -295,12 +389,18 @@ export class GPUGraphCompiler<Parameters = void> {
           samples: binding.samples
         };
       }
-      const handle = texture.external
-        ? graph.importTexture(descriptor, binding)
-        : graph.createTransientTexture(descriptor);
+      const allocation = bindings[invocationTextureAllocations]?.get(texture.id);
+      const existing = allocation === undefined ? undefined : allocations.get(allocation);
+      const handle =
+        existing ??
+        (texture.external
+          ? graph.importTexture(descriptor, binding)
+          : graph.createTransientTexture(descriptor));
+      if (allocation !== undefined) allocations.set(allocation, handle);
       textures.set(texture.id, handle);
     }
     const state: LoweringState = {
+      contracts,
       path: [],
       nodes: [],
       decisions: [],
@@ -338,7 +438,7 @@ export class GPUGraphCompiler<Parameters = void> {
       })
     });
   }
-  protected createCoreLowerings(): GPUOperationLowering<Parameters>[] {
+  protected createCoreLowerings(): GPUGraphOperationLowering<Parameters>[] {
     return [
       {type: 'vector-upload', lower: lowerGPUUpload},
       {type: 'vector-copy', lower: lowerGPUCopy},
@@ -395,22 +495,6 @@ export class GPUGraphCompiler<Parameters = void> {
         lower: (operation: GPUCommandOperation<Parameters>, context) => operation.lower(context)
       },
       {
-        type: 'compaction',
-        lower: (operation: GPUCompactionOperation, context) => {
-          const {input, flags, output, count} = operation.props;
-          context.graph.add(
-            new GPUCompaction({
-              // Unrolled iterations need distinct scratch resources as well as distinct nodes.
-              id: `${operation.id}-${this.compactionIndex++}`,
-              input: context.resolveVector<'uint32'>(input),
-              flags: context.resolveVector<'uint32'>(flags),
-              output: context.resolveVector<'uint32'>(output),
-              count: context.resolveScalar<'uint32'>(count).view
-            })
-          );
-        }
-      },
-      {
         type: 'scalar-literal',
         lower: (operation: GPUGraphScalarLiteral, context) => {
           const e = new GPUScalarLiteral({
@@ -447,42 +531,15 @@ export class GPUGraphCompiler<Parameters = void> {
         }
       },
       {
-        type: 'vector-madd',
+        type: gpuMultiplyAdd.type,
         lower: (operation: GPUGraphVectorMADD, context) => {
-          const p = operation.props,
-            e = new GPUVectorScalarMADD({
-              id: operation.id,
-              input: context.resolveVector(p.input),
-              scale: context.resolveScalar(p.scale),
-              addend: context.resolveVector(p.addend),
-              output: context.resolveVector(p.output)
-            });
-          this.emitProducer(context.graph, e);
-          context.recordDecision({
-            operationId: operation.id,
-            operationType: operation.type,
-            lowering: 'webgpu-vector-madd',
-            reason: 'dense float32 MADD lowers through explicit command nodes'
-          });
+          gpuMultiplyAdd.lower(context, operation.props, operation.id);
         }
       },
       {
-        type: 'dot-product',
+        type: gpuDotProduct.type,
         lower: (operation: GPUGraphDotProduct, context) => {
-          const p = operation.props,
-            e = new GPUDotProductScalar({
-              id: operation.id,
-              left: context.resolveVector(p.left),
-              right: context.resolveVector(p.right),
-              output: context.resolveScalar(p.output)
-            });
-          this.emitProducer(context.graph, e);
-          context.recordDecision({
-            operationId: operation.id,
-            operationType: operation.type,
-            lowering: 'webgpu-hierarchical-dot',
-            reason: 'chunk dot products use bounded hierarchical reductions into the scalar arena'
-          });
+          gpuDotProduct.lower(context, operation.props, operation.id);
         }
       },
       {
@@ -527,14 +584,12 @@ export class GPUGraphCompiler<Parameters = void> {
       {
         type: 'loop',
         lower: (operation: GPULoopOperation, context) => {
-          if (!operation.predicate || operation.lowering === 'unroll') {
+          if (!operation.predicate) {
             context.recordDecision({
               operationId: operation.id,
               operationType: operation.type,
               lowering: 'bounded-unroll',
-              reason: operation.predicate
-                ? 'explicit unroll preference'
-                : 'loop has no runtime predicate'
+              reason: 'loop has no runtime predicate'
             });
             for (let i = 0; i < operation.maximumIterations; i++)
               for (const child of operation.operations) context.lower(child);
@@ -557,7 +612,7 @@ export class GPUGraphCompiler<Parameters = void> {
   }
   protected lower(
     graph: GPUCommandLoweringGraph<Parameters>,
-    operation: GPUGraphOperation,
+    operation: GPUGraphStep,
     state: LoweringState
   ): void {
     const id =
@@ -567,8 +622,8 @@ export class GPUGraphCompiler<Parameters = void> {
     state.path.push(id);
     const previousRetainedBuffers = state.retainedBuffers;
     const retainedBuffers = [...previousRetainedBuffers];
-    if (isGPUOperation(operation)) {
-      for (const use of operation.contract?.values ?? []) {
+    if (isGPUGraphOperationInstance(operation)) {
+      for (const use of state.contracts.get(operation)?.values ?? []) {
         const name = typeof use.value === 'string' ? use.value : use.value.id;
         if (state.transientResultNames.has(name))
           for (const chunk of state.vectors.get(name)!.data) retainedBuffers.push(chunk.buffer);
@@ -586,10 +641,13 @@ export class GPUGraphCompiler<Parameters = void> {
         for (const child of operation.operations) this.lower(graph, child, state);
         return;
       }
-      if (isGPUOperation(operation)) {
-        for (const feature of operation.contract?.requiredFeatures ?? [])
-          if (!this.device.features.has(feature)) throw new Error(`${id} requires ${feature}`);
-        const lowerer = this.lowerings.find(lowering => lowering.type === operation.type)?.lower;
+      if (isGPUGraphOperationInstance(operation)) {
+        const lowerer = resolveWebGPULowerer(
+          operation,
+          this,
+          state.contracts,
+          `${operation.id}-${this.definitionIndex++}`
+        );
         if (lowerer) {
           const invoke = () =>
             (operation instanceof GPUCopyOperation &&
@@ -611,8 +669,8 @@ export class GPUGraphCompiler<Parameters = void> {
               resolveVector: v => this.resolveVector(v, state),
               resolveTexture: texture => this.resolveTexture(texture, state),
               resolveTextureView: value => {
-                const texture = value instanceof GPUGraphTextureView ? value.texture : value;
-                const props = value instanceof GPUGraphTextureView ? value.props : {};
+                const texture = value instanceof GPUGraphTextureViewRef ? value.texture : value;
+                const props = value instanceof GPUGraphTextureViewRef ? value.props : {};
                 const binding = state.textureViews.get(
                   typeof texture === 'string' ? texture : texture.id
                 );
@@ -629,7 +687,7 @@ export class GPUGraphCompiler<Parameters = void> {
           return;
         }
       }
-      if ('getNodes' in operation || isGPUCommandNodeProducer(operation)) {
+      if (isGPUGraphCommandProducer(operation)) {
         state.decisions.push({
           operationId: id,
           operationType: 'command-node-producer',
@@ -647,7 +705,7 @@ export class GPUGraphCompiler<Parameters = void> {
   }
   private emitProducer(
     graph: GPUCommandGraph<Parameters>,
-    producer: GPUCommandNodeProducer<Parameters>,
+    producer: GPUCommandGraphNodeProducer<Parameters>,
     dispatches?: [number, number, number][]
   ): void {
     const nodes = producer.getCommandNodes(graph);
@@ -663,14 +721,14 @@ export class GPUGraphCompiler<Parameters = void> {
     addGPUCommandNodes(graph, decorated);
   }
   private attachDispatch(
-    node: GPUCommandNode<Parameters>,
+    node: GPUCommandGraphNode<Parameters>,
     dispatch: [number, number, number]
-  ): GPUCommandNode<Parameters> {
+  ): GPUCommandGraphNode<Parameters> {
     if (node.type !== 'compute')
       throw new Error(
         `dispatch geometry can only be attached to compute command nodes; got ${node.type} node "${node.id}"`
       );
-    return setGPUComputeDispatchWorkgroups(node, dispatch) as GPUCommandNode<Parameters>;
+    return setGPUComputeDispatchWorkgroups(node, dispatch) as GPUCommandGraphNode<Parameters>;
   }
   private withNodeDecoration<Result>(
     graph: GPUCommandLoweringGraph<Parameters>,
@@ -747,9 +805,9 @@ export class GPUGraphCompiler<Parameters = void> {
     return {...node, condition: gate.condition};
   }
   private makeCommandNodeIdUnique(
-    node: GPUCommandNode<Parameters>,
+    node: GPUCommandGraphNode<Parameters>,
     state: LoweringState
-  ): GPUCommandNode<Parameters> {
+  ): GPUCommandGraphNode<Parameters> {
     if (!state.commandNodeIds.has(node.id)) {
       state.commandNodeIds.add(node.id);
       return node;
@@ -766,7 +824,7 @@ export class GPUGraphCompiler<Parameters = void> {
   private resolveTexture<Format extends TextureFormat>(
     texture: GPUGraphTexture<Format> | string,
     state: LoweringState
-  ): GraphTextureHandle<Format> {
+  ): GPUGraphTextureHandle<Format> {
     const name = typeof texture === 'string' ? texture : texture.id;
     if (
       typeof texture === 'string'
@@ -775,7 +833,7 @@ export class GPUGraphCompiler<Parameters = void> {
     )
       throw new Error(`Undeclared program texture "${name}"`);
     // The map erases formats; identity validation above preserves the declared texture's format.
-    return state.textures.get(name)! as GraphTextureHandle<Format>;
+    return state.textures.get(name)! as GPUGraphTextureHandle<Format>;
   }
 
   private resolveScalar<T extends 'float32' | 'uint32' | 'sint32'>(
@@ -791,7 +849,7 @@ export class GPUGraphCompiler<Parameters = void> {
   private resolveVector<T extends GPUGraphVectorFormat>(
     vector: GPUGraphVector<T> | string,
     state: LoweringState
-  ): GraphVectorView<T> {
+  ): GPUGraphVectorView<T> {
     const name = typeof vector === 'string' ? vector : vector.id;
     const resolved = state.vectors.get(name);
     if (
@@ -801,7 +859,7 @@ export class GPUGraphCompiler<Parameters = void> {
           (vector.length !== undefined && resolved.length !== vector.length)))
     )
       throw new Error(`GPUGraph vector "${name}" is not part of compilation`);
-    return resolved as GraphVectorView<T>;
+    return resolved as GPUGraphVectorView<T>;
   }
 }
 
@@ -821,7 +879,7 @@ function getTransientChunkLengths(
 
 // These reduction kernels write one packed destination, never just the first of several chunks.
 function getAggregationOutput<Format extends 'uint32' | 'sint32' | 'float32'>(
-  output: GraphVectorView<Format>
+  output: GPUGraphVectorView<Format>
 ) {
   assert(output.data.length === 1);
   return output.data[0];

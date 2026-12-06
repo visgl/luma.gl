@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {assert, Buffer, type CommandEncoder, type Device} from '@luma.gl/core';
+import {graphDispose} from '../../utils/graph-dispose';
+import {assert, Buffer, type CommandEncoder, type Device} from '@luma.gl/core/api';
 
 /** A retained frame in chronological order. Particle identity is its index within the frame. */
 export type FlowTrajectoryFrame = {
@@ -129,6 +130,11 @@ export class FlowTrajectoryHistory {
     assert(!this.buffer.destroyed);
     this.retainedFrames.length = 0;
     this.sequence = 0;
+  }
+
+  /** Releases this object at scope exit. */
+  [graphDispose](): void {
+    this.destroy();
   }
 
   /** Release only the owned history buffer, never captured source buffers. */

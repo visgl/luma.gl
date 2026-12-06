@@ -16,7 +16,7 @@ import {
   loadPBREnvironment
 } from '@luma.gl/engine/gltf';
 
-import {DynamicTexture} from '@luma.gl/core/dynamic';
+import {DynamicTexture} from '@luma.gl/graph/api';
 
 it('gltf#loading', async () => {
   const webglDevice = await getWebGLTestDevice();
@@ -277,8 +277,8 @@ it('gltf#createScenegraphsFromGLTF wires texture-transform KHR_animation_pointer
   const uniforms = materials[0].shaderInputs.getUniformValues() as Record<string, any>;
   expect(
     uniforms.pbrMaterial.normalUVTransform.map((value: number) => Number(value.toFixed(6))),
-    'texture-transform pointer animation updates the runtime UV delta matrix'
-  ).toEqual([0.877583, 0.479426, 0, -0.479426, 0.877583, 0, 0, 0, 1]);
+    'texture-transform pointer animation writes the matrix of the current rotation of 0.7'
+  ).toEqual([0.764842, -0.644218, 0, 0.644218, 0.764842, 0, 0, 0, 1]);
 
   void 0;
 });

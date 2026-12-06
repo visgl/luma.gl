@@ -15,11 +15,12 @@ import {
   type TextureReadOptions,
   type TextureWriteOptions,
   type TextureFormat,
+  assert,
   Buffer,
   getTypedArrayConstructor,
   Texture,
   log
-} from '../../../index';
+} from '../../../api/index';
 
 import {
   GLSamplerParameters,
@@ -90,7 +91,8 @@ export class WEBGLTexture extends Texture {
   _framebufferAttachmentKey: string | null = null;
 
   constructor(device: Device, props: TextureProps) {
-    // const byteAlignment = this._getRowByteAlignment(props.format, props.width);
+    // WebGL cannot swizzle the default view. Reject it before creating a native texture.
+    assert((props.view?.swizzle ?? 'rgba') === 'rgba');
     super(device, props, {byteAlignment: 1});
 
     this.device = device as WebGLDevice;

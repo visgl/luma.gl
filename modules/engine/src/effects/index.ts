@@ -197,6 +197,15 @@ export {
 } from './passes/screen-space/screen-space-reflections';
 export type {SSAOEffectOptions} from './passes/screen-space/ssao';
 export {ssao, ssaoEffect} from './passes/screen-space/ssao';
+
+export {
+  hybridReflectionsEffect,
+  subsurfaceDiffusionEffect,
+  temporalDenoiseEffect,
+  type SubsurfaceDiffusionOptions,
+  type TemporalDenoiseOptions
+} from './passes/screen-space/material-transport-effects';
+
 export {taa} from './passes/screen-space/temporal-antialiasing';
 
 export {
@@ -257,12 +266,14 @@ export {
   GPUEffectOperation,
   appendEffects,
   createEffectRenderOperation,
-  effectOperationLowering
+  effectOperationLowering,
+  gpuEffects
 } from './graph/gpu-effect-operation';
 export type {
   EffectRenderOperationProps,
   GPUEffectEntries,
-  GPUEffectOperationProps
+  GPUEffectOperationProps,
+  GPUGraphEffectsResult
 } from './graph/gpu-effect-operation';
 
 export {GPUCommandEffectOperation, addGraphTAA} from './graph/gpu-effect-operation';

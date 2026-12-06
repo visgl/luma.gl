@@ -3,22 +3,24 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {Effect, EffectContext} from '@deck.gl/core';
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {
   type CompiledGPUCommandGraph,
-  DrawCommandBuffer,
   GPUCommandGraph,
+  type GPUCommandGraphTimingReport,
+  DrawCommandBuffer
+} from '@luma.gl/graph/api';
+import {
   GPUCommandGraphInspector,
   type GPUCommandGraphInspectorObservation,
-  type GPUCommandGraphTimingReport,
   type GPUCommandGraphInspectorSnapshot
-} from '@luma.gl/graph/gpu-core';
+} from '@luma.gl/graph/api/diagnostics';
 import {
   GPUGridIndex,
   type GPUGridIndexBounds,
   type GPUGridIndexSize,
   GPUPointSpatialQuery
-} from '@luma.gl/graph/geospatial';
+} from '@luma.gl/graph/gpu-geospatial';
 import {
   compileProjectionPlan,
   GPUProjection,

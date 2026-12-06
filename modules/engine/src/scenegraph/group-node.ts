@@ -4,7 +4,7 @@
 
 import {Matrix4, Vector3} from '@math.gl/core/matrix';
 import type {NumericArray} from '@math.gl/core/types';
-import {assert, log} from '@luma.gl/core';
+import {assert, log} from '@luma.gl/core/api';
 import {ScenegraphNode, ScenegraphNodeProps} from './scenegraph-node';
 import {
   areScenegraphBoundsDefined,
@@ -68,7 +68,8 @@ export class GroupNode extends ScenegraphNode {
   }
 
   override destroy(): void {
-    this.children.forEach(child => child.destroy());
+    // A child can detach itself during destruction. Visit the original children.
+    for (const child of [...this.children]) child.destroy();
     this.removeAll();
     super.destroy();
   }
@@ -180,15 +181,14 @@ export class GroupNode extends ScenegraphNode {
     this.traverse(
       (node, context) => {
         const bounds = node.getBounds();
-        const center = bounds
-          ? new Vector3(bounds[0]).add(bounds[1]).divide([2, 2, 2])
-          : new Vector3();
         const nodeWorldMatrix = new Matrix4(context.worldMatrix).multiplyRight(node.matrix);
-        nodeWorldMatrix.transformAsPoint(center, center);
-        cameraMatrix.transformAsPoint(center, center);
         nodes.push({
           node,
-          context: {worldMatrix: nodeWorldMatrix, bounds, depth: -center[2]},
+          context: {
+            worldMatrix: nodeWorldMatrix,
+            bounds,
+            depth: getScenegraphDepth(bounds, nodeWorldMatrix, cameraMatrix)
+          },
           index: nodes.length
         });
       },
@@ -221,4 +221,16 @@ export class GroupNode extends ScenegraphNode {
       }
     }
   }
+}
+
+/** Positive camera-space depth at the center of local bounds, or the node origin without bounds. */
+export function getScenegraphDepth(
+  bounds: [number[], number[]] | null,
+  worldMatrix: Matrix4,
+  viewMatrix: Matrix4
+): number {
+  const center = bounds ? new Vector3(bounds[0]).add(bounds[1]).scale(0.5) : new Vector3();
+  worldMatrix.transformAsPoint(center, center);
+  viewMatrix.transformAsPoint(center, center);
+  return -center[2];
 }

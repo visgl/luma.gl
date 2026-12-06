@@ -3,10 +3,15 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, test, vi} from 'vitest';
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {GPUGraph, GPUCommandGraph, gpuGraph, type GPUOperationLowering} from '@luma.gl/graph';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {
+  GPUGraph,
+  GPUCommandGraph,
+  type GPUGraphOperationLowering,
+  GPUData,
+  GPUVector
+} from '@luma.gl/graph/api';
 
 function makeFixture(splitPasses = false, outputs = ['result']) {
   const device = new NullDevice({});
@@ -28,9 +33,9 @@ function makeFixture(splitPasses = false, outputs = ['result']) {
     ]
   });
   const graph = new GPUGraph();
-  graph.addInput('input', gpuGraph.vector('float32'));
+  graph.addInput('input', {type: 'vector', format: 'float32'});
   const buffers = new Map<string, Buffer[]>();
-  const lowerings: GPUOperationLowering[] = [];
+  const lowerings: GPUGraphOperationLowering[] = [];
   for (const [source, destination] of [
     ['input', 'first'],
     ['first', 'second'],
@@ -41,7 +46,7 @@ function makeFixture(splitPasses = false, outputs = ['result']) {
       id: destination,
       type: destination,
       contract: {
-        outputs: {[destination]: gpuGraph.vector('float32')},
+        outputs: {[destination]: {type: 'vector', format: 'float32'}},
         values: [
           {value: source, access: 'read'},
           {value: destination, access: 'write', shape: {like: source}}
@@ -95,7 +100,7 @@ function makeFixture(splitPasses = false, outputs = ['result']) {
       }
     });
   }
-  const compiled = graph.compile(device, {outputs, lowerings});
+  const compiled = graph.compile<Record<string, GPUVector>>(device, {outputs, lowerings});
   return {device, input, compiled, buffers};
 }
 

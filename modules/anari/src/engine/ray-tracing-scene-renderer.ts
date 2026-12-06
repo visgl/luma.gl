@@ -24,30 +24,35 @@ import {
   type TextureFormatColor,
   type TextureFormatDepthStencil,
   textureFormatDecoder
-} from '@luma.gl/core';
+} from '@luma.gl/core/api';
 import {
   applyMorphTargets,
   Computation,
   decodeMorphTargetAttribute,
-  type GroupNode,
   Model
-} from '@luma.gl/engine';
+} from '@luma.gl/engine/api';
+import {type GroupNode} from '@luma.gl/engine/scenegraph';
 import {type Light, PBR_TONE_MAP_MODE} from '@luma.gl/shaders';
 import {Matrix4} from '@math.gl/core/matrix';
 import {type NumericArray} from '@math.gl/core/types';
-import {GPUBVH} from '@luma.gl/graph/gpu-core';
+import {GPUBVH} from '@luma.gl/graph/gpu-spatial-index';
 import {
   type CompiledGPUCommandGraph,
   GPUCommandGraph,
   type GPUCommandGraphEncoding,
   type GPUCommandGraphEncodingStats,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-core';
-import {GPUSegmentedBVH, type GPUBVHSegment} from '@luma.gl/graph/gpu-core';
-import {GPUSegmentedSort, type GPUSortSegment} from '@luma.gl/graph/gpu-core';
-import {GPUSort} from '@luma.gl/graph/gpu-core';
-import {GPUTextureHistory} from '@luma.gl/graph/gpu-core';
-import {createTransientView, getViewBinding, getViewElementOffset} from '@luma.gl/graph/gpu-core';
+  type GPUGraphDataView,
+  GPUGraphFrameHistory,
+  GPUTextureHistory,
+  type GPUGraphFrame,
+  createTransientView,
+  getViewBinding,
+  getViewElementOffset
+} from '@luma.gl/graph/api';
+import {GPUSegmentedBVH, type GPUBVHSegment} from '@luma.gl/graph/gpu-spatial-index';
+import {GPUSegmentedSort, type GPUSortSegment} from '@luma.gl/graph/gpu-primitives';
+import {GPUSort} from '@luma.gl/graph/gpu-primitives';
+
 import {
   getRayTracingScenePresentationShader,
   getRayTracingTraversalShader,
@@ -810,6 +815,7 @@ export class RayTracingSceneRenderer {
   private readonly scenegraphs = new Map<GroupNode, {id: string; adapter: ScenegraphSurfaces}>();
   private nextScenegraphId = 1;
   private readonly frames = new Map<string, RayTracingFrameResources>();
+  private readonly pendingFrames = new Set<string>();
   private readonly emitterAreaCaches = new Map<string, EmitterAreaCache>();
   private readonly irradianceComputations = new Map<
     string,
@@ -830,8 +836,27 @@ export class RayTracingSceneRenderer {
     this.device = device;
   }
 
+  /**
+   * Records a frame. Pass an explicit graph frame to publish ray-tracing history and scene
+   * updates only when its dedicated encoder is submitted. Without one, use device.submit().
+   */
   render(
-    input: RayTracingSceneRenderOptions | RayTracingScenegraphRenderOptions
+    input: RayTracingSceneRenderOptions | RayTracingScenegraphRenderOptions,
+    frame?: GPUGraphFrame
+  ): SceneRenderStatistics {
+    if (frame && frame.device !== this.device)
+      throw new Error('Ray tracing frame uses another device');
+    try {
+      return this.encodeFrame(input, frame);
+    } catch (error) {
+      frame?.fail();
+      throw error;
+    }
+  }
+
+  private encodeFrame(
+    input: RayTracingSceneRenderOptions | RayTracingScenegraphRenderOptions,
+    frame: GPUGraphFrame | undefined
   ): SceneRenderStatistics {
     let options: RayTracingSceneRenderOptions;
     if ('scene' in input) {
@@ -907,7 +932,30 @@ export class RayTracingSceneRenderer {
     const transformRevision = getTransformRevision(options);
     const primitiveRevision = getPrimitiveRevision(options, transformRevision);
     const lightRevision = getLightRevision(options, lights);
-    let resources = this.frames.get(options.id);
+    const committed = this.frames.get(options.id);
+    if (this.pendingFrames.has(options.id)) {
+      throw new Error('Ray tracing scene already has an uncompleted frame');
+    }
+    let resources = frame && committed ? {...committed} : committed;
+    if (frame) {
+      frame.attachHistory(submitted => {
+        this.pendingFrames.delete(options.id);
+        if (!resources) return;
+        if (submitted) {
+          this.frames.set(options.id, resources);
+          if (committed) destroyRayTracingFrameResources(committed, resources);
+        } else {
+          destroyRayTracingFrameResources(resources, committed);
+        }
+      });
+      this.pendingFrames.add(options.id);
+    }
+    const commandEncoder = frame?.commandEncoder ?? this.device.commandEncoder;
+    const writeBuffer = frame
+      ? (buffer: Buffer, data: ArrayBufferView, byteOffset?: number) =>
+          this.device.writeBufferViaCommandEncoder(commandEncoder, buffer, data, byteOffset)
+      : (buffer: Buffer, data: ArrayBufferView, byteOffset?: number) =>
+          buffer.write(data, byteOffset);
     /** Retained commits can skip comparing the structural snapshot on steady frames. */
     const retainedTopologyRevision = options.sceneRevisions
       ? `${options.sceneRevisions.identity}:${options.sceneRevisions.topology}`
@@ -969,7 +1017,7 @@ export class RayTracingSceneRenderer {
       resources.transformRevision = transformRevision;
       resources.materialRevision = options.sceneRevisions?.materials;
       resources.lightRevision = lightRevision;
-      this.frames.set(options.id, resources);
+      if (!frame) this.frames.set(options.id, resources);
     } else {
       updateFrameTiming(
         resources,
@@ -1097,7 +1145,7 @@ export class RayTracingSceneRenderer {
         );
         const previousTransformsNeedCommit =
           resources.previousTransformsNeedCommit || transformChanged;
-        this.destroyFrame(options.id);
+        if (!frame) this.destroyFrame(options.id);
         resources = this.createFrameResources({
           frameIdentifier: options.id,
           shaderOptions,
@@ -1129,10 +1177,10 @@ export class RayTracingSceneRenderer {
         resources.transformRevision = transformRevision;
         resources.materialRevision = options.sceneRevisions?.materials;
         resources.lightRevision = lightRevision;
-        this.frames.set(options.id, resources);
+        if (!frame) this.frames.set(options.id, resources);
       } else {
         if (topology) {
-          resources.triangleBuffer.write(topology.triangles);
+          writeBuffer(resources.triangleBuffer, topology.triangles);
           resources.packedTriangleCount = topology.triangleCount;
           resources.geometryLayouts = topology.geometryLayouts;
           resources.historyNeedsReset = true;
@@ -1144,7 +1192,7 @@ export class RayTracingSceneRenderer {
           scheduleRefittableAccelerationUpdate(resources);
         }
         if (primitiveData) {
-          resources.primitiveBuffer.write(primitiveData.primitives);
+          writeBuffer(resources.primitiveBuffer, primitiveData.primitives);
           resources.previousTransforms = primitiveData.previousTransforms;
           resources.primitivePlacements = primitiveData.placements;
           resources.pickIdentities = primitiveData.pickIdentities;
@@ -1170,7 +1218,8 @@ export class RayTracingSceneRenderer {
             resources.historyNeedsReset = true;
           }
         } else if (sparseTransformInstanceIds || sparsePreviousTransformCommit) {
-          updateSparsePrimitiveTransforms(resources, sparseTransformInstanceIds ?? []);
+          if (frame) resources.previousTransforms = new Map(resources.previousTransforms);
+          updateSparsePrimitiveTransforms(resources, sparseTransformInstanceIds ?? [], writeBuffer);
           if (transformChanged) {
             scheduleRefittableAccelerationUpdate(resources);
             if (!(options.temporalReprojection ?? true)) {
@@ -1180,7 +1229,7 @@ export class RayTracingSceneRenderer {
         }
         if (lightData) {
           const lightCountChanged = resources.lightCount !== lights.length;
-          resources.lightBuffer.write(lightData);
+          writeBuffer(resources.lightBuffer, lightData);
           resources.lightCount = lights.length;
           resources.emitterPrimitiveIndices = emitterPrimitiveIndices;
           if (lightCountChanged || !(options.temporalReprojection ?? true)) {
@@ -1288,7 +1337,8 @@ export class RayTracingSceneRenderer {
         internalDimensions.width,
         internalDimensions.height,
         presentation,
-        shaderOptions
+        shaderOptions,
+        !frame
       );
     } else if (
       materialTexturesChanged ||
@@ -1301,7 +1351,7 @@ export class RayTracingSceneRenderer {
       resources.shaderOptions.emitterSampling !== shaderOptions.emitterSampling ||
       !areRayTracingPresentationOptionsEqual(resources.presentation, presentation)
     ) {
-      this.recreateTraceGraph(options.id, resources, presentation, shaderOptions);
+      this.recreateTraceGraph(options.id, resources, presentation, shaderOptions, !frame);
     }
 
     const materialContentRevision = JSON.stringify(
@@ -1357,7 +1407,8 @@ export class RayTracingSceneRenderer {
       ? 0
       : resources.phaseIndex % activePhaseCount;
     const accumulatedFrameCount = progressive ? resources.accumulatedFrameCount : 0;
-    resources.uniformBuffer.write(
+    writeBuffer(
+      resources.uniformBuffer,
       makeUniformData({
         options,
         inverseViewProjection,
@@ -1394,7 +1445,7 @@ export class RayTracingSceneRenderer {
     let refitEncoding: GPUCommandGraphEncoding | undefined;
     if (resources.topologyNeedsUpdate) {
       topologyUpdate = 'build';
-      topologyEncoding = resources.topologyGraph.encode(this.device.commandEncoder, {
+      topologyEncoding = resources.topologyGraph.encode(commandEncoder, {
         parameters: undefined
       });
       resources.topologyNeedsUpdate = false;
@@ -1410,25 +1461,52 @@ export class RayTracingSceneRenderer {
         reuseTriangleOrder: true
       });
       topologyUpdate = 'refit';
-      topologyEncoding = resources.meshRefitGraph.encode(this.device.commandEncoder, {
+      topologyEncoding = resources.meshRefitGraph.encode(commandEncoder, {
         parameters: undefined
       });
       resources.pendingMeshRefit = undefined;
       resources.meshRefitsSinceRebuild++;
     }
     if (resources.accelerationUpdateMode === 'rebuild') {
-      accelerationEncoding = resources.accelerationGraph.encode(this.device.commandEncoder, {
+      accelerationEncoding = resources.accelerationGraph.encode(commandEncoder, {
         parameters: undefined
       });
       resources.refitsSinceAccelerationRebuild = 0;
     } else if (resources.accelerationUpdateMode === 'refit') {
-      refitEncoding = resources.refitGraph.encode(this.device.commandEncoder, {
+      refitEncoding = resources.refitGraph.encode(commandEncoder, {
         parameters: undefined
       });
       resources.refitsSinceAccelerationRebuild++;
     }
     resources.accelerationUpdateMode = 'none';
-    const traceEncoding = resources.traceGraph.encode(this.device.commandEncoder, {
+    const textureBindings = frame
+      ? new GPUGraphFrameHistory<undefined>(
+          this.device,
+          [
+            {history: resources.colorHistory, previous: 'history', current: 'output'},
+            {
+              history: resources.metadataHistory,
+              previous: 'history-metadata',
+              current: 'output-metadata'
+            },
+            ...(resources.momentHistory
+              ? [
+                  {
+                    history: resources.momentHistory,
+                    previous: 'history-moments',
+                    current: 'output-moments'
+                  }
+                ]
+              : [])
+          ],
+          undefined
+        ).beginFrame(frame, undefined).textures
+      : {
+          ...resources.colorHistory.getBindings('history', 'output'),
+          ...resources.metadataHistory.getBindings('history-metadata', 'output-metadata'),
+          ...resources.momentHistory?.getBindings('history-moments', 'output-moments')
+        };
+    const traceEncoding = resources.traceGraph.encode(commandEncoder, {
       parameters: {
         dispatchWidth: Math.ceil(resources.internalWidth / activePhaseCount),
         carryWidth:
@@ -1437,15 +1515,13 @@ export class RayTracingSceneRenderer {
             : 0,
         ...(options.framebuffer ? {framebuffer: options.framebuffer} : {})
       },
-      textures: {
-        ...resources.colorHistory.getBindings('history', 'output'),
-        ...resources.metadataHistory.getBindings('history-metadata', 'output-metadata'),
-        ...resources.momentHistory?.getBindings('history-moments', 'output-moments')
-      }
+      textures: textureBindings
     });
-    resources.colorHistory.advance();
-    resources.metadataHistory.advance();
-    resources.momentHistory?.advance();
+    if (!frame) {
+      resources.colorHistory.advance();
+      resources.metadataHistory.advance();
+      resources.momentHistory?.advance();
+    }
     resources.previousViewProjection = new Matrix4(viewProjection);
     resources.previousCameraPosition = Array.from(options.camera.position);
     resources.historyNeedsReset = false;
@@ -1916,6 +1992,8 @@ export class RayTracingSceneRenderer {
   }
 
   destroyFrame(frameIdentifier: string): void {
+    if (this.pendingFrames.has(frameIdentifier))
+      throw new Error('Complete the pending ray tracing frame first');
     this.irradianceComputations.get(frameIdentifier)?.computation.destroy();
     this.irradianceComputations.delete(frameIdentifier);
     this.emitterAreaCaches.delete(frameIdentifier);
@@ -1923,28 +2001,7 @@ export class RayTracingSceneRenderer {
     if (!resources) {
       return;
     }
-    resources.topologyGraph.destroy();
-    resources.meshRefitGraph?.destroy();
-    resources.accelerationGraph.destroy();
-    resources.refitGraph.destroy();
-    resources.traceGraph.destroy();
-    resources.uniformBuffer.destroy();
-    resources.primitiveBuffer.destroy();
-    resources.triangleBuffer.destroy();
-    resources.lightBuffer.destroy();
-    resources.nodeMinimaBuffer.destroy();
-    resources.nodeMaximaBuffer.destroy();
-    resources.nodeChildrenBuffer.destroy();
-    resources.leafIdsBuffer.destroy();
-    resources.sortedPrimitiveIdsBuffer.destroy();
-    resources.blasNodesBuffer.destroy();
-    resources.blasTriangleIdsBuffer.destroy();
-    resources.bvhCountBuffer.destroy();
-    resources.bvhOverflowBuffer.destroy();
-    resources.colorHistory.destroy();
-    resources.metadataHistory.destroy();
-    resources.momentHistory?.destroy();
-    resources.traversalTexture?.destroy();
+    destroyRayTracingFrameResources(resources);
     this.frames.delete(frameIdentifier);
   }
 
@@ -1957,6 +2014,7 @@ export class RayTracingSceneRenderer {
   }
 
   destroy(): void {
+    if (this.pendingFrames.size) throw new Error('Complete pending ray tracing frames first');
     for (const scene of this.scenegraphs.keys()) this.destroyScene(scene);
     for (const frameIdentifier of Array.from(this.frames.keys())) {
       this.destroyFrame(frameIdentifier);
@@ -2242,13 +2300,16 @@ export class RayTracingSceneRenderer {
     internalWidth: number,
     internalHeight: number,
     presentation: RayTracingPresentationOptions,
-    shaderOptions: RayTracingShaderOptions
+    shaderOptions: RayTracingShaderOptions,
+    destroyPrevious: boolean
   ): void {
-    resources.traceGraph.destroy();
-    resources.colorHistory.destroy();
-    resources.metadataHistory.destroy();
-    resources.momentHistory?.destroy();
-    resources.traversalTexture?.destroy();
+    if (destroyPrevious) {
+      resources.traceGraph.destroy();
+      resources.colorHistory.destroy();
+      resources.metadataHistory.destroy();
+      resources.momentHistory?.destroy();
+      resources.traversalTexture?.destroy();
+    }
     resources.colorHistory = this.createTextureHistory(
       frameIdentifier,
       'history',
@@ -2311,7 +2372,8 @@ export class RayTracingSceneRenderer {
     frameIdentifier: string,
     resources: RayTracingFrameResources,
     presentation: RayTracingPresentationOptions,
-    shaderOptions: RayTracingShaderOptions
+    shaderOptions: RayTracingShaderOptions,
+    destroyPrevious: boolean
   ): void {
     const traceGraph = this.createTraceGraph({
       useSurfaceAreaBVH: resources.useSurfaceAreaBVH,
@@ -2335,7 +2397,7 @@ export class RayTracingSceneRenderer {
       traversalTexture: resources.traversalTexture,
       momentHistory: resources.momentHistory
     });
-    resources.traceGraph.destroy();
+    if (destroyPrevious) resources.traceGraph.destroy();
     resources.traceGraph = traceGraph;
     resources.shaderOptions = shaderOptions;
     resources.presentation = presentation;
@@ -2391,80 +2453,80 @@ export class RayTracingSceneRenderer {
     const triangleCapacity = Math.max(1, props.topology.triangleCount);
     const blasNodeCount = Math.max(1, props.topology.blasNodeCount);
     const blasTriangleIdCount = Math.max(1, props.topology.blasTriangleIdCount);
-    const triangleMinima: GraphDataView<'float32x3'> = createTransientView(
+    const triangleMinima: GPUGraphDataView<'float32x3'> = createTransientView(
       graph,
       'triangle-minima',
       'float32x3',
       triangleCapacity
     );
-    const triangleMaxima: GraphDataView<'float32x3'> = createTransientView(
+    const triangleMaxima: GPUGraphDataView<'float32x3'> = createTransientView(
       graph,
       'triangle-maxima',
       'float32x3',
       triangleCapacity
     );
-    const mortonKeys: GraphDataView<'uint32'> = createTransientView(
+    const mortonKeys: GPUGraphDataView<'uint32'> = createTransientView(
       graph,
       'blas-morton-keys',
       'uint32',
       blasTriangleIdCount
     );
-    const localTriangleIds: GraphDataView<'uint32'> = createTransientView(
+    const localTriangleIds: GPUGraphDataView<'uint32'> = createTransientView(
       graph,
       'blas-local-triangle-ids',
       'uint32',
       blasTriangleIdCount
     );
-    const sortedMortonKeys: GraphDataView<'uint32'> = createTransientView(
+    const sortedMortonKeys: GPUGraphDataView<'uint32'> = createTransientView(
       graph,
       'blas-sorted-morton-keys',
       'uint32',
       blasTriangleIdCount
     );
-    const sortedTriangleIds: GraphDataView<'uint32'> = createImportedView(
+    const sortedTriangleIds: GPUGraphDataView<'uint32'> = createImportedView(
       graph,
       'blas-triangle-ids',
       props.blasTriangleIdsBuffer,
       'uint32',
       blasTriangleIdCount
     );
-    const sortedMinima: GraphDataView<'float32x3'> = createTransientView(
+    const sortedMinima: GPUGraphDataView<'float32x3'> = createTransientView(
       graph,
       'blas-sorted-minima',
       'float32x3',
       triangleCapacity
     );
-    const sortedMaxima: GraphDataView<'float32x3'> = createTransientView(
+    const sortedMaxima: GPUGraphDataView<'float32x3'> = createTransientView(
       graph,
       'blas-sorted-maxima',
       'float32x3',
       triangleCapacity
     );
-    const nodeMinima: GraphDataView<'float32x3'> = createTransientView(
+    const nodeMinima: GPUGraphDataView<'float32x3'> = createTransientView(
       graph,
       'blas-node-minima',
       'float32x3',
       blasNodeCount
     );
-    const nodeMaxima: GraphDataView<'float32x3'> = createTransientView(
+    const nodeMaxima: GPUGraphDataView<'float32x3'> = createTransientView(
       graph,
       'blas-node-maxima',
       'float32x3',
       blasNodeCount
     );
-    const nodeChildren: GraphDataView<'uint32x2'> = createTransientView(
+    const nodeChildren: GPUGraphDataView<'uint32x2'> = createTransientView(
       graph,
       'blas-node-children',
       'uint32x2',
       blasNodeCount
     );
-    const leafIds: GraphDataView<'uint32'> = createTransientView(
+    const leafIds: GPUGraphDataView<'uint32'> = createTransientView(
       graph,
       'blas-leaf-ids',
       'uint32',
       blasTriangleIdCount
     );
-    const packedNodes: GraphDataView<'float32x4'> = createImportedView(
+    const packedNodes: GPUGraphDataView<'float32x4'> = createImportedView(
       graph,
       'blas-nodes',
       props.blasNodesBuffer,
@@ -2472,13 +2534,13 @@ export class RayTracingSceneRenderer {
       blasNodeCount * 2
     );
     const hierarchyCount = Math.max(1, props.topology.geometryLayouts.size);
-    const blasCounts: GraphDataView<'uint32'> = createTransientView(
+    const blasCounts: GPUGraphDataView<'uint32'> = createTransientView(
       graph,
       'blas-counts',
       'uint32',
       hierarchyCount
     );
-    const blasOverflows: GraphDataView<'uint32'> = createTransientView(
+    const blasOverflows: GPUGraphDataView<'uint32'> = createTransientView(
       graph,
       'blas-overflows',
       'uint32',
@@ -2632,7 +2694,7 @@ export class RayTracingSceneRenderer {
       const usesSegmentedSort = geometryLayout.triangleCount <= 256;
 
       if (!props.reuseTriangleOrder) {
-        const sceneBounds: GraphDataView<'uint32'> = createTransientView(
+        const sceneBounds: GPUGraphDataView<'uint32'> = createTransientView(
           graph,
           `blas-${geometryIndex}-scene-bounds`,
           'uint32',
@@ -2982,56 +3044,56 @@ export class RayTracingSceneRenderer {
       },
       props.blasNodesBuffer
     );
-    const primitiveMinima: GraphDataView<'float32x3'> = createTransientView(
+    const primitiveMinima: GPUGraphDataView<'float32x3'> = createTransientView(
       graph,
       'primitive-minima',
       'float32x3',
       props.primitiveCapacity
     );
-    const primitiveMaxima: GraphDataView<'float32x3'> = createTransientView(
+    const primitiveMaxima: GPUGraphDataView<'float32x3'> = createTransientView(
       graph,
       'primitive-maxima',
       'float32x3',
       props.primitiveCapacity
     );
-    const sceneBounds: GraphDataView<'uint32'> = createTransientView(
+    const sceneBounds: GPUGraphDataView<'uint32'> = createTransientView(
       graph,
       'scene-bounds',
       'uint32',
       6
     );
-    const mortonKeys: GraphDataView<'uint32'> = createTransientView(
+    const mortonKeys: GPUGraphDataView<'uint32'> = createTransientView(
       graph,
       'primitive-morton-keys',
       'uint32',
       props.primitiveCapacity
     );
-    const primitiveIds: GraphDataView<'uint32'> = createTransientView(
+    const primitiveIds: GPUGraphDataView<'uint32'> = createTransientView(
       graph,
       'primitive-ids',
       'uint32',
       props.primitiveCapacity
     );
-    const sortedMortonKeys: GraphDataView<'uint32'> = createTransientView(
+    const sortedMortonKeys: GPUGraphDataView<'uint32'> = createTransientView(
       graph,
       'sorted-primitive-morton-keys',
       'uint32',
       props.primitiveCapacity
     );
-    const sortedPrimitiveIds: GraphDataView<'uint32'> = createImportedView(
+    const sortedPrimitiveIds: GPUGraphDataView<'uint32'> = createImportedView(
       graph,
       'sorted-primitive-ids',
       props.sortedPrimitiveIdsBuffer,
       'uint32',
       props.primitiveCapacity
     );
-    const sortedMinima: GraphDataView<'float32x3'> = createTransientView(
+    const sortedMinima: GPUGraphDataView<'float32x3'> = createTransientView(
       graph,
       'sorted-primitive-minima',
       'float32x3',
       props.primitiveCapacity
     );
-    const sortedMaxima: GraphDataView<'float32x3'> = createTransientView(
+    const sortedMaxima: GPUGraphDataView<'float32x3'> = createTransientView(
       graph,
       'sorted-primitive-maxima',
       'float32x3',
@@ -3324,13 +3386,13 @@ export class RayTracingSceneRenderer {
       },
       props.blasNodesBuffer
     );
-    const primitiveMinima: GraphDataView<'float32x3'> = createTransientView(
+    const primitiveMinima: GPUGraphDataView<'float32x3'> = createTransientView(
       graph,
       'primitive-minima',
       'float32x3',
       props.primitiveCapacity
     );
-    const primitiveMaxima: GraphDataView<'float32x3'> = createTransientView(
+    const primitiveMaxima: GPUGraphDataView<'float32x3'> = createTransientView(
       graph,
       'primitive-maxima',
       'float32x3',
@@ -3469,20 +3531,20 @@ export class RayTracingSceneRenderer {
       return graph.compile();
     }
 
-    const sortedPrimitiveIds: GraphDataView<'uint32'> = createImportedView(
+    const sortedPrimitiveIds: GPUGraphDataView<'uint32'> = createImportedView(
       graph,
       'sorted-primitive-ids',
       props.sortedPrimitiveIdsBuffer,
       'uint32',
       props.primitiveCapacity
     );
-    const sortedMinima: GraphDataView<'float32x3'> = createTransientView(
+    const sortedMinima: GPUGraphDataView<'float32x3'> = createTransientView(
       graph,
       'sorted-primitive-minima',
       'float32x3',
       props.primitiveCapacity
     );
-    const sortedMaxima: GraphDataView<'float32x3'> = createTransientView(
+    const sortedMaxima: GPUGraphDataView<'float32x3'> = createTransientView(
       graph,
       'sorted-primitive-maxima',
       'float32x3',
@@ -4341,9 +4403,43 @@ function getSparseTransformInstanceIds(
   return uniqueInstanceIds;
 }
 
+/** Releases frame-exclusive resources without touching allocations borrowed by another snapshot. */
+function destroyRayTracingFrameResources(
+  frame: RayTracingFrameResources,
+  retained?: RayTracingFrameResources
+): void {
+  for (const key of [
+    'topologyGraph',
+    'meshRefitGraph',
+    'accelerationGraph',
+    'refitGraph',
+    'traceGraph',
+    'uniformBuffer',
+    'primitiveBuffer',
+    'triangleBuffer',
+    'lightBuffer',
+    'nodeMinimaBuffer',
+    'nodeMaximaBuffer',
+    'nodeChildrenBuffer',
+    'leafIdsBuffer',
+    'sortedPrimitiveIdsBuffer',
+    'blasNodesBuffer',
+    'blasTriangleIdsBuffer',
+    'bvhCountBuffer',
+    'bvhOverflowBuffer',
+    'colorHistory',
+    'metadataHistory',
+    'momentHistory',
+    'traversalTexture'
+  ] as const) {
+    if (frame[key] !== retained?.[key]) frame[key]?.destroy();
+  }
+}
+
 function updateSparsePrimitiveTransforms(
   resources: RayTracingFrameResources,
-  changedInstanceIds: readonly string[]
+  changedInstanceIds: readonly string[],
+  writeBuffer: (buffer: Buffer, data: ArrayBufferView, byteOffset?: number) => void
 ): void {
   const changedInstances = new Set(changedInstanceIds);
   for (const instanceIdentifier of resources.pendingPreviousTransformInstanceIds) {
@@ -4356,7 +4452,8 @@ function updateSparsePrimitiveTransforms(
     }
     const transform = resources.previousTransforms.get(placement.placementIdentifier);
     if (transform) {
-      resources.primitiveBuffer.write(
+      writeBuffer(
+        resources.primitiveBuffer,
         Float32Array.from(transform),
         (placement.primitiveIndex * PRIMITIVE_FLOAT_COUNT + 52) * Float32Array.BYTES_PER_ELEMENT
       );
@@ -4376,8 +4473,9 @@ function updateSparsePrimitiveTransforms(
     transformValues.set(new Matrix4(transform).invert(), 16);
     const primitiveByteOffset =
       placement.primitiveIndex * PRIMITIVE_FLOAT_COUNT * Float32Array.BYTES_PER_ELEMENT;
-    resources.primitiveBuffer.write(transformValues, primitiveByteOffset);
-    resources.primitiveBuffer.write(
+    writeBuffer(resources.primitiveBuffer, transformValues, primitiveByteOffset);
+    writeBuffer(
+      resources.primitiveBuffer,
       Float32Array.from(previousTransform),
       primitiveByteOffset + 52 * Float32Array.BYTES_PER_ELEMENT
     );
@@ -5095,11 +5193,11 @@ type RayTracingGraphViewFormat = 'float32x3' | 'float32x4' | 'uint32x2' | 'uint3
 
 function createDataSubview<Format extends RayTracingGraphViewFormat, Parameters>(
   graph: GPUCommandGraph<Parameters>,
-  view: GraphDataView<Format>,
+  view: GPUGraphDataView<Format>,
   format: Format,
   elementOffset: number,
   length: number
-): GraphDataView<Format> {
+): GPUGraphDataView<Format> {
   return graph.createDataView(view.buffer, {
     format,
     length,
@@ -5113,7 +5211,7 @@ function createImportedView<Format extends RayTracingGraphViewFormat, Parameters
   buffer: Buffer,
   format: Format,
   length: number
-): GraphDataView<Format> {
+): GPUGraphDataView<Format> {
   const handle = graph.importBuffer(
     {id: identifier, byteLength: buffer.byteLength, usage: buffer.usage},
     buffer

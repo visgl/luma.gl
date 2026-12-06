@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Binding, BindingDeclaration} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
-import type {GPUCommandGraph, GraphDataView, GraphResourceUse} from '@luma.gl/graph/gpu-core';
-import {getViewBinding, getViewElementOffset} from '@luma.gl/graph/gpu-core';
+import type {RasterDispatchBinding} from './raster-dispatch';
+import {lowerDispatchCommand} from '../gpu-core/gpu-declarative-command';
+import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
+import {addGPUCommandNodes} from '../gpu-core/gpu-command-node';
+import {getViewElementOffset} from '../gpu-core/graph-data-view-utils';
 import {
   assertRasterStorageBindingFits,
   getRasterDispatchSize,
@@ -24,7 +25,10 @@ import type {GPURasterBufferBand} from './types';
 export type GPURasterThresholdOperation = 'above' | 'below' | 'range';
 
 /** Literal sample threshold, ordered literal range, or caller-owned GPU threshold values. */
-export type GPURasterThresholdValue = number | readonly [number, number] | GraphDataView<'float32'>;
+export type GPURasterThresholdValue =
+  | number
+  | readonly [number, number]
+  | GPUGraphDataView<'float32'>;
 
 /** Borrowed source samples and caller-owned uint32 destination for raster classification. */
 export type GPURasterThresholdProps = {
@@ -34,7 +38,9 @@ export type GPURasterThresholdProps = {
   /** Source samples are calibrated only after exact raw-format nodata rejection. */
   input: GPURasterBufferBand;
   /** Caller-owned packed uint32 selection flags, canonicalized to zero or one. */
-  output: GraphDataView<'uint32'>;
+  output: GPUGraphDataView<'uint32'>;
+  /** Optional flags distinguishing invalid observations from valid background. */
+  outputValidity?: GPUGraphDataView<'uint32'>;
   /** One value for above/below, or two ordered values for range. */
   threshold: GPURasterThresholdValue;
   /** Defaults to above. */
@@ -44,17 +50,17 @@ export type GPURasterThresholdProps = {
 };
 
 /** Literal histogram sample extent or caller-owned GPU-resident float32 extent. */
-export type GPURasterOtsuDomain = readonly [number, number] | GraphDataView<'float32'>;
+export type GPURasterOtsuDomain = readonly [number, number] | GPUGraphDataView<'float32'>;
 
 /** Caller-owned histogram, sample domain, and destination for one Otsu threshold. */
 export type GPURasterOtsuThresholdProps = {
   id?: string;
   /** One to 256 uint32 bins whose combined pixel count must fit in uint32. */
-  histogram: GraphDataView<'uint32'>;
+  histogram: GPUGraphDataView<'uint32'>;
   /** Scalar domain used to convert the selected bin boundary into sample space. */
   domain: GPURasterOtsuDomain;
   /** One caller-owned float32 threshold; an empty histogram resolves to zero. */
-  output: GraphDataView<'float32'>;
+  output: GPUGraphDataView<'float32'>;
 };
 
 /**
@@ -68,17 +74,20 @@ export class GPURasterThreshold {
   readonly width: number;
   readonly height: number;
   readonly input: GPURasterBufferBand;
-  readonly output: GraphDataView<'uint32'>;
+  readonly output: GPUGraphDataView<'uint32'>;
+  readonly outputValidity?: GPUGraphDataView<'uint32'>;
   readonly threshold: GPURasterThresholdValue;
   readonly operation: GPURasterThresholdOperation;
   readonly inclusive: boolean;
 
+  /** @deprecated Use `graph.add(gpuRasterThreshold, props)` or `gpuRasterThreshold.commands(props)`. */
   constructor(props: GPURasterThresholdProps) {
     this.id = props.id ?? 'gpu-raster-threshold';
     this.width = props.width;
     this.height = props.height;
     this.input = props.input;
     this.output = props.output;
+    this.outputValidity = props.outputValidity;
     this.threshold = props.threshold;
     this.operation = props.operation ?? 'above';
     this.inclusive = props.inclusive ?? true;
@@ -106,15 +115,17 @@ export class GPURasterThreshold {
     }
 
     const owner = validateRasterBand(this.input, this, `${this.id} input`);
-    validateRasterValidityView(this.output, pixelCount, `${this.id} output`);
-    if (this.output.buffer.graph !== owner) {
-      throw new Error(`${this.id} resources must belong to the same graph`);
-    }
-    if (
-      this.output.buffer === this.input.storage.values.buffer ||
-      this.output.buffer === this.input.validity?.buffer
-    ) {
-      throw new Error(`${this.id} input and output must use separate buffers`);
+    const outputs = [this.output, ...(this.outputValidity ? [this.outputValidity] : [])];
+    const usedBuffers = new Set([this.input.storage.values.buffer, this.input.validity?.buffer]);
+    for (const output of outputs) {
+      validateRasterValidityView(output, pixelCount, `${this.id} output`);
+      if (output.buffer.graph !== owner) {
+        throw new Error(`${this.id} resources must belong to the same graph`);
+      }
+      if (usedBuffers.has(output.buffer)) {
+        throw new Error(`${this.id} input and output must use separate buffers`);
+      }
+      usedBuffers.add(output.buffer);
     }
 
     if (typeof this.threshold === 'number') {
@@ -135,7 +146,7 @@ export class GPURasterThreshold {
       getRasterFloatLiteral(this.threshold[0]);
       getRasterFloatLiteral(this.threshold[1]);
     } else {
-      const threshold = this.threshold as GraphDataView<'float32'>;
+      const threshold = this.threshold as GPUGraphDataView<'float32'>;
       validateRasterScalarView(
         threshold,
         'float32',
@@ -145,7 +156,7 @@ export class GPURasterThreshold {
       if (threshold.buffer.graph !== owner) {
         throw new Error(`${this.id} threshold must belong to the same graph`);
       }
-      if (threshold.buffer === this.output.buffer) {
+      if (outputs.some(output => threshold.buffer === output.buffer)) {
         throw new Error(`${this.id} threshold and output must use separate buffers`);
       }
     }
@@ -156,13 +167,20 @@ export class GPURasterThreshold {
 
   /** Adds one bounded two-dimensional classification pass; its pipeline belongs to the graph. */
   addToGraph<Parameters>(graph: GPUCommandGraph<Parameters>): void {
+    addGPUCommandNodes(graph, this.getCommandNodes(graph));
+  }
+
+  /** Builds the command using this graph’s device limits. */
+  getCommandNodes<Parameters>(graph: GPUCommandGraph<Parameters>) {
     const gpuThreshold = getGPUThreshold(this.threshold);
     const inputViews = [
       this.input.storage.values,
       ...(this.input.validity ? [this.input.validity] : []),
       ...(gpuThreshold ? [gpuThreshold] : [])
     ];
-    for (const view of [...inputViews, this.output]) {
+    const outputValidity = this.outputValidity;
+    const outputValidityBinding = inputViews.length + 1;
+    for (const view of [...inputViews, this.output, ...(outputValidity ? [outputValidity] : [])]) {
       if (view.buffer.graph !== graph) {
         throw new Error(`${this.id} resources must belong to the target graph`);
       }
@@ -175,69 +193,41 @@ export class GPURasterThreshold {
       this.id
     );
 
-    const resources: GraphResourceUse[] = [
-      {buffer: this.input.storage.values, usage: 'storage-read'},
-      {buffer: this.output, usage: 'storage-write'}
+    const bindings: RasterDispatchBinding[] = [
+      {name: 'sourceValues', buffer: this.input.storage.values, usage: 'storage-read'},
+      {name: 'outputValidity', buffer: this.output, usage: 'storage-write'}
     ];
-    if (this.input.validity) resources.push({buffer: this.input.validity, usage: 'storage-read'});
-    if (gpuThreshold) resources.push({buffer: gpuThreshold, usage: 'storage-read'});
+    if (this.input.validity)
+      bindings.push({name: 'sourceValidity', buffer: this.input.validity, usage: 'storage-read'});
+    if (gpuThreshold)
+      bindings.push({name: 'thresholdValues', buffer: gpuThreshold, usage: 'storage-read'});
+    if (outputValidity)
+      bindings.push({name: 'outputObservation', buffer: outputValidity, usage: 'storage-write'});
 
-    graph.addComputePass({
+    const node = lowerDispatchCommand<Parameters>({
       id: this.id,
-      resources,
-      compile: ({device}) => {
-        const bindings: BindingDeclaration[] = [
-          {name: 'sourceValues', type: 'read-only-storage', group: 0, location: 0},
-          {name: 'outputValidity', type: 'storage', group: 0, location: 1}
-        ];
-        if (this.input.validity) {
-          bindings.push({name: 'sourceValidity', type: 'read-only-storage', group: 0, location: 2});
-        }
-        if (gpuThreshold) {
-          bindings.push({
-            name: 'thresholdValues',
-            type: 'read-only-storage',
-            group: 0,
-            location: this.input.validity ? 3 : 2
-          });
-        }
-        const kernel = new Kernel(device, {
-          id: this.id,
-          source: this.getShaderSource(gpuThreshold),
-          shaderLayout: {bindings}
-        });
-        return {
-          encode: ({computePass, getBuffer}) => {
-            const resolvedBindings: Record<string, Binding> = {
-              sourceValues: getViewBinding(this.input.storage.values, getBuffer),
-              outputValidity: getViewBinding(this.output, getBuffer)
-            };
-            if (this.input.validity) {
-              resolvedBindings['sourceValidity'] = getViewBinding(this.input.validity, getBuffer);
-            }
-            if (gpuThreshold) {
-              resolvedBindings['thresholdValues'] = getViewBinding(gpuThreshold, getBuffer);
-            }
-            const kernelBindings = resolvedBindings;
-            kernel.dispatch(computePass, {
-              bindings: kernelBindings,
-              x: horizontalCount,
-              y: verticalCount
-            });
-          },
-          destroy: () => kernel.destroy()
-        };
-      }
+      command: 'dispatch',
+      workgroups: [horizontalCount, verticalCount, 1],
+      source: this.getShaderSource(gpuThreshold, outputValidityBinding),
+      bindings
     });
+    return [node];
   }
 
-  private getShaderSource(gpuThreshold?: GraphDataView<'float32'>): string {
+  private getShaderSource(
+    gpuThreshold: GPUGraphDataView<'float32'> | undefined,
+    outputValidityBinding: number
+  ): string {
     const sourceValidity = this.input.validity;
     const validityDeclaration = sourceValidity
       ? `@group(0) @binding(2) var<storage, read> sourceValidity: array<u32>;\nconst SOURCE_VALIDITY_OFFSET: u32 = ${getViewElementOffset(sourceValidity)}u;`
       : '';
     const thresholdDeclaration = gpuThreshold
       ? `@group(0) @binding(${sourceValidity ? 3 : 2}) var<storage, read> thresholdValues: array<f32>;\nconst THRESHOLD_OFFSET: u32 = ${getViewElementOffset(gpuThreshold)}u;`
+      : '';
+    const outputValidity = this.outputValidity;
+    const outputObservationDeclaration = outputValidity
+      ? `@group(0) @binding(${outputValidityBinding}) var<storage, read_write> outputObservation: array<u32>;`
       : '';
     const thresholdExpression = gpuThreshold
       ? 'thresholdValues[THRESHOLD_OFFSET]'
@@ -285,6 +275,7 @@ const OUTPUT_OFFSET: u32 = ${getViewElementOffset(this.output)}u;
 @group(0) @binding(1) var<storage, read_write> outputValidity: array<u32>;
 ${validityDeclaration}
 ${thresholdDeclaration}
+${outputObservationDeclaration}
 
 fn isFiniteValue(value: f32) -> bool {
   return value == value && abs(value) <= 3.402823466e+38;
@@ -298,8 +289,10 @@ fn main(@builtin(global_invocation_id) globalId: vec3<u32>) {
   let sample = f32(rawSample) * ${getRasterFloatLiteral(this.input.scale ?? 1)} + ${getRasterFloatLiteral(this.input.offset ?? 0)};
   let lowerThreshold = ${thresholdExpression};
   ${upperThresholdExpression ? `let upperThreshold = ${upperThresholdExpression};` : ''}
-  let selected = ${validityConditions.join(' && ')} && (${selectedExpression});
+  let observed = ${validityConditions.join(' && ')};
+  let selected = observed && (${selectedExpression});
   outputValidity[OUTPUT_OFFSET + pixelIndex] = select(0u, 1u, selected);
+  ${outputValidity ? `outputObservation[${getViewElementOffset(outputValidity)}u + pixelIndex] = select(0u, 1u, observed);` : ''}
 }`;
   }
 }
@@ -313,9 +306,9 @@ fn main(@builtin(global_invocation_id) globalId: vec3<u32>) {
  */
 export class GPURasterOtsuThreshold {
   readonly id: string;
-  readonly histogram: GraphDataView<'uint32'>;
+  readonly histogram: GPUGraphDataView<'uint32'>;
   readonly domain: GPURasterOtsuDomain;
-  readonly output: GraphDataView<'float32'>;
+  readonly output: GPUGraphDataView<'float32'>;
 
   constructor(props: GPURasterOtsuThresholdProps) {
     this.id = props.id ?? 'gpu-raster-otsu-threshold';
@@ -352,7 +345,7 @@ export class GPURasterOtsuThreshold {
       getRasterFloatLiteral(this.domain[0]);
       getRasterFloatLiteral(this.domain[1]);
     } else {
-      const domain = this.domain as GraphDataView<'float32'>;
+      const domain = this.domain as GPUGraphDataView<'float32'>;
       validateRasterScalarView(domain, 'float32', 2, `${this.id} domain`);
       if (domain.buffer.graph !== this.histogram.buffer.graph) {
         throw new Error(`${this.id} domain must belong to the same graph`);
@@ -381,45 +374,22 @@ export class GPURasterOtsuThreshold {
       throw new Error(`${this.id} exceeds device workgroup limits`);
     }
 
-    const resources: GraphResourceUse[] = [
-      {buffer: this.histogram, usage: 'storage-read'},
-      {buffer: this.output, usage: 'storage-write'}
+    const bindings: RasterDispatchBinding[] = [
+      {name: 'histogramValues', buffer: this.histogram, usage: 'storage-read'},
+      {name: 'outputThreshold', buffer: this.output, usage: 'storage-write'}
     ];
-    if (gpuDomain) resources.push({buffer: gpuDomain, usage: 'storage-read'});
+    if (gpuDomain) bindings.push({name: 'domainValues', buffer: gpuDomain, usage: 'storage-read'});
 
-    graph.addComputePass({
+    graph.add({
       id: this.id,
-      resources,
-      compile: ({device}) => {
-        const bindings: BindingDeclaration[] = [
-          {name: 'histogramValues', type: 'read-only-storage', group: 0, location: 0},
-          {name: 'outputThreshold', type: 'storage', group: 0, location: 1}
-        ];
-        if (gpuDomain) {
-          bindings.push({name: 'domainValues', type: 'read-only-storage', group: 0, location: 2});
-        }
-        const kernel = new Kernel(device, {
-          id: this.id,
-          source: this.getShaderSource(gpuDomain),
-          shaderLayout: {bindings}
-        });
-        return {
-          encode: ({computePass, getBuffer}) => {
-            const resolvedBindings: Record<string, Binding> = {
-              histogramValues: getViewBinding(this.histogram, getBuffer),
-              outputThreshold: getViewBinding(this.output, getBuffer)
-            };
-            if (gpuDomain) resolvedBindings['domainValues'] = getViewBinding(gpuDomain, getBuffer);
-            const kernelBindings = resolvedBindings;
-            kernel.dispatch(computePass, {bindings: kernelBindings, x: 1});
-          },
-          destroy: () => kernel.destroy()
-        };
-      }
+      command: 'dispatch',
+      workgroups: [1, 1, 1],
+      source: this.getShaderSource(gpuDomain),
+      bindings
     });
   }
 
-  private getShaderSource(gpuDomain?: GraphDataView<'float32'>): string {
+  private getShaderSource(gpuDomain?: GPUGraphDataView<'float32'>): string {
     const domainDeclaration = gpuDomain
       ? `@group(0) @binding(2) var<storage, read> domainValues: array<f32>;\nconst DOMAIN_OFFSET: u32 = ${getViewElementOffset(gpuDomain)}u;`
       : '';
@@ -489,12 +459,14 @@ fn main() {
   }
 }
 
-function getGPUThreshold(threshold: GPURasterThresholdValue): GraphDataView<'float32'> | undefined {
+function getGPUThreshold(
+  threshold: GPURasterThresholdValue
+): GPUGraphDataView<'float32'> | undefined {
   return typeof threshold === 'number' || Array.isArray(threshold)
     ? undefined
-    : (threshold as GraphDataView<'float32'>);
+    : (threshold as GPUGraphDataView<'float32'>);
 }
 
-function getGPUOtsuDomain(domain: GPURasterOtsuDomain): GraphDataView<'float32'> | undefined {
-  return Array.isArray(domain) ? undefined : (domain as GraphDataView<'float32'>);
+function getGPUOtsuDomain(domain: GPURasterOtsuDomain): GPUGraphDataView<'float32'> | undefined {
+  return Array.isArray(domain) ? undefined : (domain as GPUGraphDataView<'float32'>);
 }

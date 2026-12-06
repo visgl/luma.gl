@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {graphDocumentsByRoute} from '../utils/graph-documentation-routes';
 import {existsSync, readFileSync, readdirSync} from 'node:fs';
 import path from 'node:path';
 import {describe, expect, test} from 'vitest';
@@ -26,13 +27,13 @@ const OPERATION_HEADING_ORDER = [
 describe('GPU module documentation contract', () => {
   test('keeps one representative live example near every module overview', () => {
     const overviewFiles = [
-      'docs/api-reference/experimental/gpu-core/README.md',
-      'docs/api-reference/experimental/gpu-graph.md',
-      'docs/api-reference/experimental/gpu-raster/README.md',
-      'docs/api-reference/experimental/gpu-project.md',
-      'docs/api-reference/experimental/gpu-dataframe.md',
-      'docs/api-reference/experimental/gpu-crossfilter.md',
-      'docs/api-reference/experimental/gpu-trace.md'
+      'docs/api-reference/graph/gpu-primitives/README.md',
+      'docs/api-reference/graph/gpu-graph-algorithms/README.md',
+      'docs/api-reference/graph/gpu-raster/README.md',
+      'docs/api-reference/graph/gpu-project/README.md',
+      'docs/api-reference/graph/gpu-dataframe/README.md',
+      'docs/api-reference/graph/gpu-crossfilter/README.md',
+      'docs/api-reference/graph/gpu-trace/README.md'
     ];
 
     for (const filename of overviewFiles) {
@@ -73,19 +74,19 @@ describe('GPU module documentation contract', () => {
 
   test('keeps the basic GPU Core learning funnel connected', () => {
     const overview = readFileSync(
-      path.join(process.cwd(), 'docs/api-reference/experimental/gpu-core/README.md'),
+      path.join(process.cwd(), 'docs/api-reference/graph/gpu-primitives/README.md'),
       'utf8'
     );
     const tutorial = readFileSync(
-      path.join(process.cwd(), 'docs/api-reference/experimental/gpu-core/tutorial.md'),
+      path.join(process.cwd(), 'docs/api-reference/graph/api/tutorial.md'),
       'utf8'
     );
     const recipes = readFileSync(
-      path.join(process.cwd(), 'docs/api-reference/experimental/gpu-core/recipes.md'),
+      path.join(process.cwd(), 'docs/api-reference/graph/api/recipes.md'),
       'utf8'
     );
     const concepts = readFileSync(
-      path.join(process.cwd(), 'docs/api-reference/experimental/gpu-core/concepts.md'),
+      path.join(process.cwd(), 'docs/api-reference/graph/api/concepts.md'),
       'utf8'
     );
 
@@ -95,31 +96,28 @@ describe('GPU module documentation contract', () => {
     expect(recipes).toContain('## Choose a recipe');
     expect(recipes).toContain('## Package a reusable operation');
     expect(recipes).toContain("source: 'cpu'");
-    expect(recipes).toContain('compiled.getExecutionPlan(budget');
+    expect(recipes).toContain('compiledGraph.getExecutionPlan(budget');
     expect(recipes).toMatch(
-      /class VisibleItems[\s\S]*getNodes\(\)[\s\S]*graph\.add\(new VisibleItems/
+      /class VisibleItems[\s\S]*getCommandNodes\(\)[\s\S]*graph\.add\(new VisibleItems/
     );
     expect(concepts).toMatch(/getCommandNodes\(\)[\s\S]*compile\(\)[\s\S]*Encoding/);
   });
 
   test('answers practical contract questions on every operation page', () => {
-    const operationPages = readdirSync(
-      path.join(process.cwd(), 'docs/api-reference/experimental/gpu-core')
-    ).filter(
-      filename =>
-        filename.endsWith('.md') &&
+    const operationPages = [...graphDocumentsByRoute].filter(
+      ([route]) =>
+        route.startsWith('api-reference/experimental/gpu-core/') &&
         ![
-          'README.md',
-          'concepts.md',
-          'recipes.md',
-          'tutorial.md',
-          'webgpu-foundations.md',
-          'execution-techniques.md',
-          'debugging.md',
-          'resources.md'
-        ].includes(filename)
+          'gpu-graph', // Graph authoring overview, not an individual operation.
+          'concepts',
+          'recipes',
+          'tutorial',
+          'webgpu-foundations',
+          'execution-techniques',
+          'debugging',
+          'resources'
+        ].includes(route.split('/').at(-1)!)
     );
-
     const contractSource = readFileSync(
       path.join(process.cwd(), 'website/src/components/docs/gpu-operation-contract.tsx'),
       'utf8'
@@ -128,12 +126,9 @@ describe('GPU module documentation contract', () => {
       match => match[1]
     );
 
-    for (const filename of operationPages) {
-      const source = readFileSync(
-        path.join(process.cwd(), 'docs/api-reference/experimental/gpu-core', filename),
-        'utf8'
-      );
-      const operationIdentifier = filename.replace(/\.md$/, '');
+    for (const [route, filename] of operationPages) {
+      const source = readFileSync(filename, 'utf8');
+      const operationIdentifier = route.split('/').at(-1)!;
       expect(source, `${filename} must provide the shared operation contract`).toContain(
         `<GPUOperationContract operation="${operationIdentifier}" />`
       );
@@ -144,14 +139,9 @@ describe('GPU module documentation contract', () => {
     expect(contractSource.match(/^    cost: /gm)).toHaveLength(catalogIdentifiers.length);
     expect(contractSource.match(/^    mistake: /gm)).toHaveLength(catalogIdentifiers.length);
 
-    const traceOperationPages = readdirSync(
-      path.join(process.cwd(), 'docs/api-reference/experimental/gpu-trace')
-    ).filter(filename => filename.endsWith('.md'));
-    for (const filename of traceOperationPages) {
-      const source = readFileSync(
-        path.join(process.cwd(), 'docs/api-reference/experimental/gpu-trace', filename),
-        'utf8'
-      );
+    for (const [route, filename] of graphDocumentsByRoute) {
+      if (!route.startsWith('api-reference/experimental/gpu-trace/')) continue;
+      const source = readFileSync(filename, 'utf8');
       const match = source.match(/<GPUOperationContract operation="([^"]+)" \/>/);
       expect(match, `${filename} must provide the shared operation contract`).not.toBeNull();
       expect(catalogIdentifiers, `${filename} must have catalog metadata`).toContain(match![1]);
@@ -182,20 +172,17 @@ describe('GPU module documentation contract', () => {
           `${tab.href} must appear in docs/table-of-contents.json`
         ).toBe(true);
         const source = readFileSync(documentationPath!, 'utf8');
-        if (tab.href === '/docs/api-reference/graph') expect(source).toContain('# Graph');
+        if (tab.href === '/docs/api-reference/graph') expect(source).toContain('# @luma.gl/graph');
         else expect(source).toContain(`active="${tab.id}"`);
       }
     }
   });
 
   test('keeps operation headings in the canonical order', () => {
-    const primitiveDirectory = path.join(
-      DOCUMENTATION_DIRECTORY,
-      'api-reference/experimental/gpu-core'
-    );
-
-    for (const filename of readdirSync(primitiveDirectory).filter(name => name.endsWith('.md'))) {
-      const source = readFileSync(path.join(primitiveDirectory, filename), 'utf8');
+    for (const [route, filename] of graphDocumentsByRoute) {
+      if (!route.startsWith('api-reference/experimental/gpu-core/')) continue;
+      if (route === 'api-reference/experimental/gpu-core/gpu-graph') continue;
+      const source = readFileSync(filename, 'utf8');
       expect(source, `${filename} must introduce the operation`).toContain('## Overview');
 
       let previousHeadingOffset = -1;
@@ -212,7 +199,7 @@ describe('GPU module documentation contract', () => {
   });
 
   test('uses stable site imports from public documentation', () => {
-    const experimentalDirectory = path.join(DOCUMENTATION_DIRECTORY, 'api-reference/experimental');
+    const experimentalDirectory = path.join(DOCUMENTATION_DIRECTORY, 'api-reference/graph');
     const documentationSources = readMarkdownFiles(experimentalDirectory);
 
     for (const [filename, source] of documentationSources) {
@@ -226,7 +213,7 @@ describe('GPU module documentation contract', () => {
   test('keeps internal links valid and development-status language out of public docs', () => {
     const publicDocumentation = readMarkdownFiles(DOCUMENTATION_DIRECTORY);
     const experimentalDocumentation = readMarkdownFiles(
-      path.join(DOCUMENTATION_DIRECTORY, 'api-reference/experimental')
+      path.join(DOCUMENTATION_DIRECTORY, 'api-reference/graph')
     );
 
     for (const [filename, source] of publicDocumentation) {
@@ -250,23 +237,23 @@ describe('GPU module documentation contract', () => {
     const contracts = [
       {
         source: 'modules/graph/src/gpu-core/index.ts',
-        documentation: 'docs/api-reference/experimental/gpu-core'
+        documentation: 'docs/api-reference/graph'
       },
       {
         source: 'modules/graph/src/gpu-trace/index.ts',
-        documentation: 'docs/api-reference/experimental'
+        documentation: 'docs/api-reference/graph'
       },
       {
         source: 'modules/graph/src/gpu-dataframe/index.ts',
-        documentation: 'docs/api-reference/experimental'
+        documentation: 'docs/api-reference/graph'
       },
       {
         source: 'modules/graph/src/gpu-graph-algorithms/index.ts',
-        documentation: 'docs/api-reference/experimental'
+        documentation: 'docs/api-reference/graph'
       },
       {
         source: 'modules/graph/src/gpu-raster/index.ts',
-        documentation: 'docs/api-reference/experimental/gpu-raster'
+        documentation: 'docs/api-reference/graph/gpu-raster'
       }
     ] as const;
 
@@ -307,7 +294,11 @@ function resolveDocumentationHref(href: string): string | null {
     path.join(DOCUMENTATION_DIRECTORY, relativePath, 'README.md'),
     path.join(DOCUMENTATION_DIRECTORY, relativePath, 'README.mdx')
   ];
-  return candidates.find(candidate => existsSync(candidate)) ?? null;
+  return (
+    graphDocumentsByRoute.get(relativePath) ??
+    candidates.find(candidate => existsSync(candidate)) ??
+    null
+  );
 }
 
 function getTableOfContentsIdentifier(documentationPath: string): string {

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Device, RenderPass} from '@luma.gl/core';
+import type {Device, RenderPass} from '@luma.gl/core/api';
 import {
   indexPicking,
   getIndexPickingModule,
@@ -12,9 +12,8 @@ import {
   type PickingManagerProps,
   type PickingShouldPickOptions,
   type ShaderInputs
-} from '@luma.gl/engine';
-import type {GPUVector} from '@luma.gl/graph/gpu-data';
-import type {GPURecordBatchSourceInfo, GPUTable} from '@luma.gl/graph/gpu-tables';
+} from '@luma.gl/engine/api';
+import {type GPUVector, type GPURecordBatchSourceInfo, type GPUTable} from '@luma.gl/graph/api';
 import {BufferType, Data, Uint32, Vector} from 'apache-arrow';
 import {makeGPUVectorFromArrow} from '@luma.gl/graph/arrow';
 

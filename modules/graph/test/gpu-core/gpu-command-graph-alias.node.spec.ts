@@ -2,16 +2,16 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer} from '@luma.gl/core';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
+import {Buffer} from '@luma.gl/core/api';
+import {DynamicBuffer} from '@luma.gl/graph/api';
 import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
-  type GraphBufferHandle,
-  type GraphDataView,
-  type GraphImportedBuffer
-} from '@luma.gl/graph/gpu-core';
-import {GPUData} from '@luma.gl/graph/gpu-data';
+  type GPUGraphBufferHandle,
+  type GPUGraphDataView,
+  type GPUGraphImportedBuffer
+} from '../../src/gpu-core/gpu-command-graph';
+import {GPUData} from '@luma.gl/graph/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {describe, expect, test, vi} from 'vitest';
 
@@ -614,16 +614,16 @@ function createGraphAliasData(
 function importGraphAliasBuffer(
   fixture: GraphAliasFixture,
   identifier: string,
-  defaultBuffer?: GraphImportedBuffer,
+  defaultBuffer?: GPUGraphImportedBuffer,
   usage = Buffer.STORAGE
-): GraphBufferHandle {
+): GPUGraphBufferHandle {
   return fixture.graph.importBuffer({id: identifier, byteLength: 16, usage}, defaultBuffer);
 }
 
 function addGraphAliasCopyPass(
   graph: GPUCommandGraph,
-  input: GraphBufferHandle | GraphDataView,
-  output: GraphBufferHandle | GraphDataView,
+  input: GPUGraphBufferHandle | GPUGraphDataView,
+  output: GPUGraphBufferHandle | GPUGraphDataView,
   encode: () => void
 ): void {
   graph.addCopyPass({
@@ -639,7 +639,7 @@ function addGraphAliasCopyPass(
 function encodeGraphAliasFixture(
   fixture: GraphAliasFixture,
   graph: CompiledGPUCommandGraph,
-  buffers: Record<string, GraphImportedBuffer> = {}
+  buffers: Record<string, GPUGraphImportedBuffer> = {}
 ): void {
   const encoder = fixture.device.createCommandEncoder({id: `${fixture.graph.id}-encoder`});
   try {

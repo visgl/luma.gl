@@ -25,6 +25,21 @@ it('WebGPUAdapter imports from the ESM package entry without circular init error
   expect(webgpuModule.WebGPUDevice.name, 'exports the WebGPU device class').toBe('WebGPUDevice');
 });
 
+it('opts into supported shader and texture-view extensions', () => {
+  const requested = [
+    'primitive-index',
+    'texture-component-swizzle',
+    'subgroup-size-control',
+    'atomic-vec2u-min-max'
+  ] as const;
+  const available = new Set(requested) as GPUSupportedFeatures;
+  expect(getRequiredWebGPUFeatures(available, 'core', requested)).toEqual(requested);
+  const subset = new Set(['texture-component-swizzle']) as GPUSupportedFeatures;
+  expect(getRequiredWebGPUFeatures(subset, 'core', requested)).toEqual([
+    'texture-component-swizzle'
+  ]);
+});
+
 it('getRequiredWebGPULimits reads non-enumerable supported limits directly', () => {
   const supportedLimits = {} as GPUSupportedLimits;
   Object.defineProperties(supportedLimits, {
@@ -79,6 +94,17 @@ it('WebGPUAdapter feature level helpers map luma props to WebGPU requests', () =
   ).toEqual({featureLevel: 'compatibility'});
 
   void 0;
+});
+
+it('requests unaligned compressed textures only when the adapter exposes them', () => {
+  const available = new Set(['texture-compression-unaligned']) as GPUSupportedFeatures;
+  const unavailable = new Set<string>() as GPUSupportedFeatures;
+  expect(getRequiredWebGPUFeatures(available, 'core', ['texture-compression-unaligned'])).toEqual([
+    'texture-compression-unaligned'
+  ]);
+  expect(getRequiredWebGPUFeatures(unavailable, 'core', ['texture-compression-unaligned'])).toEqual(
+    []
+  );
 });
 
 it('WebGPUAdapter feature helpers keep requested profiles separate', () => {

@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it} from 'vitest';
-import {Buffer, Texture} from '@luma.gl/core';
+import {Buffer, Texture} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
   appendEffects,
@@ -12,8 +12,11 @@ import {
   ssaoEffect,
   sepiaEffect
 } from '@luma.gl/engine/effects';
-import {GPUGraph, gpuGraph} from '@luma.gl/graph';
-import type {GPUOperation, GPUOperationLowering} from '@luma.gl/graph/gpu-core';
+import {
+  GPUGraph,
+  type GPUGraphOperationInstance,
+  type GPUGraphOperationLowering
+} from '@luma.gl/graph/api';
 
 /** Small MRT scene whose color, encoded view normal and depth remain graph values. */
 const sceneSource = /* wgsl */ `
@@ -42,12 +45,12 @@ const scene = {
       textureUsage: 'render-attachment' as const
     })),
     outputs: {
-      color: gpuGraph.texture({format: 'rgba8unorm', extent}),
-      normal: gpuGraph.texture({format: 'rgba8unorm', extent}),
-      depth: gpuGraph.texture({format: 'depth32float', extent})
+      color: {type: 'texture', format: 'rgba8unorm', extent} as const,
+      normal: {type: 'texture', format: 'rgba8unorm', extent} as const,
+      depth: {type: 'texture', format: 'depth32float', extent} as const
     }
   }
-} satisfies GPUOperation;
+} satisfies GPUGraphOperationInstance;
 
 const sceneLowering = {
   type: scene.type,
@@ -86,7 +89,7 @@ const sceneLowering = {
       }
     });
   }
-} satisfies GPUOperationLowering;
+} satisfies GPUGraphOperationLowering;
 
 it('composes scene capture, SSAO and bloom into a caller-owned destination', async context => {
   const device = await getWebGPUTestDevice();
@@ -96,7 +99,7 @@ it('composes scene capture, SSAO and bloom into a caller-owned destination', asy
   const output = appendEffects(program, {
     input: 'color',
     output: 'present',
-    outputDescriptor: gpuGraph.texture({format: 'rgba8unorm', extent: {like: 'color'}}),
+    outputDescriptor: {type: 'texture', format: 'rgba8unorm', extent: {like: 'color'}},
     effects: [
       {
         effect: ssaoEffect,

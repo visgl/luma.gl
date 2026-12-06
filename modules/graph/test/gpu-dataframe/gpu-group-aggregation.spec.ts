@@ -2,17 +2,18 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {
   GPUDataFrame,
   column,
   literal,
   parameter,
+  type GPUDataFrameGroupedAggregationContribution,
+  type GPUDataFrameQueryContribution,
   type GPUDataFrameQueryParameters
 } from '@luma.gl/graph/gpu-dataframe';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
-import {GPURecordBatch, GPUTable} from '@luma.gl/graph/gpu-tables';
+import {GPUData, GPUVector, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it} from 'vitest';
 import {vi} from 'vitest';
@@ -27,6 +28,87 @@ type GPUGroupedFixture = {
   frame: GPUDataFrame<GPUGroupedSourceSchema>;
   sourceBuffers: Buffer[];
 };
+
+it('contributes dense groups and their nullable metrics to an enclosing graph', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const {frame, sourceBuffers} = createGPUGroupedFixture(device);
+  const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
+  const readback = device.createBuffer({byteLength: 48, usage: Buffer.COPY_DST | Buffer.MAP_READ});
+  try {
+    const query = frame.groupBy('category').aggregate({totalFare: {sum: 'fare'}});
+    expect(graph.add(query, {id: 'totals'})).toBe(graph);
+    const result =
+      graph.getContribution<
+        GPUDataFrameGroupedAggregationContribution<{category: 'uint32'; totalFare: 'float32'}>
+      >('totals');
+    expect(result.table.numRows).toBe(4);
+    expect(result.selection).toBeUndefined();
+    expect(result.supportsQueryChaining).toBe(true);
+    graph.add(
+      result.query(source => source.filter(column('totalFare').greaterThan(literal(30)))),
+      {id: 'high-totals'}
+    );
+    const selected =
+      graph.getContribution<GPUDataFrameQueryContribution>('high-totals').selectionMask.data[0];
+    const total = result.getColumn('totalFare');
+    const value = total.values.data[0];
+    const validity = total.validity!.data[0];
+    const destination = graph.importBuffer(
+      {
+        id: 'readback',
+        byteLength: readback.byteLength,
+        usage: readback.usage
+      },
+      readback
+    );
+    graph.addCopyPass({
+      id: 'consume-grouped-column',
+      resources: [
+        {buffer: value, usage: 'copy-source'},
+        {buffer: validity, usage: 'copy-source'},
+        {buffer: selected, usage: 'copy-source'},
+        {buffer: destination, usage: 'copy-destination'}
+      ],
+      compile: () => ({
+        encode: ({commandEncoder, getBuffer}) => {
+          for (const [index, source] of [value, validity, selected].entries()) {
+            commandEncoder.copyBufferToBuffer({
+              sourceBuffer: getBuffer(source),
+              sourceOffset: source.byteOffset,
+              destinationBuffer: getBuffer(destination),
+              destinationOffset: index * 16,
+              size: 16
+            });
+          }
+        }
+      })
+    });
+    const compiled = graph.compile();
+    try {
+      const encoder = device.createCommandEncoder();
+      compiled.encode(encoder, {parameters: {}});
+      device.submit(encoder.finish());
+      const bytes = await readback.readAsync();
+      expect(Array.from(new Float32Array(bytes.buffer, bytes.byteOffset, 2))).toEqual([40, 20]);
+      expect(Array.from(new Uint32Array(bytes.buffer, bytes.byteOffset + 16, 4))).toEqual([
+        1, 1, 0, 0
+      ]);
+      expect(Array.from(new Uint32Array(bytes.buffer, bytes.byteOffset + 32, 4))).toEqual([
+        1, 0, 0, 0
+      ]);
+    } finally {
+      compiled.destroy();
+    }
+    expect(() => result.getColumn('totalFare')).toThrow(/destroyed/);
+    expect(sourceBuffers.every(buffer => !buffer.destroyed)).toBe(true);
+  } finally {
+    graph.destroy();
+    readback.destroy();
+    frame.destroy();
+    for (const buffer of sourceBuffers) buffer.destroy();
+  }
+});
 
 it('GPUDataFrame groups nullable source batches into explicit dense GPU statistics', async () => {
   const device = await getWebGPUTestDevice();

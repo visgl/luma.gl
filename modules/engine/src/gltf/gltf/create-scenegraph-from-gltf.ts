@@ -4,14 +4,18 @@
 
 import {parseGLTFMetadata} from '../parsers/parse-gltf-metadata';
 import {parseGLTFJointDeclarations} from '../parsers/parse-gltf-joints';
-import {Device} from '@luma.gl/core';
+import {Device} from '@luma.gl/core/api';
+import {Material} from '@luma.gl/engine/materials';
 import {
   GroupNode,
-  Material,
   ModelNode,
   JointController,
   BillboardController
-} from '@luma.gl/engine';
+} from '@luma.gl/engine/scenegraph';
+import {
+  makeEmptyScenegraphBounds,
+  expandScenegraphBounds
+} from '../../scenegraph/scenegraph-bounds';
 import {GLTFPostprocessed} from '../types/gltf-postprocessed-schema';
 import {Light} from '@luma.gl/shaders';
 import {parseGLTF, type ParseGLTFOptions} from '../parsers/parse-gltf';
@@ -22,7 +26,7 @@ import {
 } from '../../scenegraph/controllers/punctual-light-controller';
 import {GLTFAnimator} from './gltf-animator';
 import {parseGLTFSkins} from './gltf-skin';
-import {SkinController, MaterialVariants} from '@luma.gl/engine';
+import {SkinController, MaterialVariants} from '@luma.gl/engine/scenegraph';
 import {parseGLTFAnimations} from '../parsers/parse-gltf-animations';
 import type {GLTFAnimation} from './animations/animations';
 import {
@@ -66,7 +70,7 @@ export type GLTFScenegraphs = {
   /** Opt-in camera-facing scene traversal using resolved runtime node bindings. */
   billboards: BillboardController | null;
   /** Metadata associated with source asset and scene resources. */
-  metadata: import('@luma.gl/engine').SceneMetadata;
+  metadata: import('@luma.gl/engine/scenegraph').SceneMetadata;
   /** Shared physical joint declarations, separate from skeletal skinning. */
   joints: JointController;
   jointIssues: {code: string; path: string; message: string}[];
@@ -267,9 +271,25 @@ export function createScenegraphsFromGLTF(
   });
   const variants = new MaterialVariants(parseGLTFMaterialVariants(gltf, scenes));
   const extensionSupport = getGLTFExtensionSupport(gltf, device);
+  const skins = new SkinController(parseGLTFSkins({device, gltf, scenes, gltfNodeIndexToNodeMap}));
+  // Accessor bounds are in bind space. Bound the initial pose conservatively:
+  // each weighted vertex lies inside the union's AABB for normalized skin weights.
+  for (const binding of skins.bindings) {
+    for (const primitive of binding.models) {
+      if (!primitive.bounds || !binding.joints.length) continue;
+      const posedBounds = makeEmptyScenegraphBounds();
+      for (let index = 0; index < binding.joints.length; index++) {
+        expandScenegraphBounds(
+          posedBounds,
+          primitive.bounds,
+          binding.jointMatrices.subarray(index * 16, index * 16 + 16)
+        );
+      }
+      primitive.bounds = posedBounds;
+    }
+  }
   const sceneBounds = scenes.map(scene => getScenegraphBounds(scene.getBounds()));
   const modelBounds = getCombinedScenegraphBounds(sceneBounds);
-  const skins = new SkinController(parseGLTFSkins({device, gltf, scenes, gltfNodeIndexToNodeMap}));
   animator.setUpdateHandler(() => {
     skins.update();
     if (lightBindings.length) refreshLights();
@@ -296,7 +316,7 @@ export function createScenegraphsFromGLTF(
         if (node instanceof ModelNode) {
           modelNodes.add(node);
           const variants = node.userData['gltfMaterialVariants'] as
-            | import('@luma.gl/engine').PrimitiveMaterialVariants
+            | import('@luma.gl/engine/scenegraph').PrimitiveMaterialVariants
             | undefined;
           if (variants?.defaultMaterial) ownedMaterials.add(variants.defaultMaterial);
           for (const mapping of variants?.mappings.values() || []) {

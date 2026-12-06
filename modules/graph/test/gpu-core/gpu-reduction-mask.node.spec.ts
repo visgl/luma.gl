@@ -3,13 +3,12 @@ import {expect, it} from 'vitest';
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {GPUReduction, type GPUReductionMask} from '../../src/gpu-core/gpu-reduction';
 import {
-  GPUReduction,
-  GraphBufferHandle,
-  GraphDataView,
-  GraphVectorView,
-  type GPUReductionMask
-} from '@luma.gl/graph/gpu-core';
+  GPUGraphBufferHandle,
+  GPUGraphDataView,
+  GPUGraphVectorView
+} from '../../src/gpu-core/gpu-command-graph';
 
 type ScalarFormat = 'float32' | 'sint32' | 'uint32';
 
@@ -70,10 +69,10 @@ function createView<T extends ScalarFormat>(
   format: T,
   length: number,
   props: {byteOffset?: number; byteStride?: number} = {}
-): GraphDataView<T> {
+): GPUGraphDataView<T> {
   const byteOffset = props.byteOffset ?? 0;
   const byteStride = props.byteStride ?? Uint32Array.BYTES_PER_ELEMENT;
-  const buffer = new GraphBufferHandle(
+  const buffer = new GPUGraphBufferHandle(
     {id: 'reduction-mask-validation'},
     {
       id,
@@ -82,7 +81,7 @@ function createView<T extends ScalarFormat>(
     },
     false
   );
-  return new GraphDataView(buffer, {
+  return new GPUGraphDataView(buffer, {
     format,
     length,
     byteOffset,
@@ -95,10 +94,10 @@ function createVector<T extends ScalarFormat>(
   id: string,
   format: T,
   chunkLengths: readonly number[]
-): GraphVectorView<T> {
+): GPUGraphVectorView<T> {
   const data = chunkLengths.map((length, index) => createView(`${id}-${index}`, format, length));
   const length = chunkLengths.reduce((total, chunkLength) => total + chunkLength, 0);
-  return new GraphVectorView({
+  return new GPUGraphVectorView({
     id,
     name: id,
     format,

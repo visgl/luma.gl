@@ -2,18 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type ShaderLayout, type Binding, type BindingDeclaration} from '@luma.gl/core';
-import type {
-  GPUCommandGraph,
-  GraphBufferUse,
-  GraphBufferHandle
-} from '../gpu-core/gpu-command-graph';
-import type {GPUCommandGraphComputeExecutable} from '../gpu-core/gpu-command-graph-types';
-import {
-  createBoundKernel,
-  createBoundKernelAsync,
-  type BoundKernel
-} from '../gpu-core/utils/bound-kernel';
+import {graphDispose} from '../utils/graph-dispose';
+import {Buffer} from '@luma.gl/core/api';
+import type {GPUCommandGraph, GPUGraphBufferHandle} from '../gpu-core/gpu-command-graph';
 import type {GPUArticulationCollider} from './articulation-world-contacts';
 import {getArticulationTreeShader} from './articulation-tree-shader';
 
@@ -273,7 +264,7 @@ export class GPUArticulationTree {
   addToGraph<P>(
     graph: GPUCommandGraph<P>,
     coupling?: {
-      boxes: GraphBufferHandle;
+      boxes: GPUGraphBufferHandle;
       count: number;
       pads?: GPUArticulationPayload['pads'];
       colliders?: readonly GPUArticulationCollider[];
@@ -437,20 +428,10 @@ export class GPUArticulationTree {
         names.push('boxes');
         handles.push(coupling.boxes);
       }
-      const resources: GraphBufferUse[] = handles.map((buffer, index) => ({
-        buffer,
-        usage: index === 5 ? 'uniform' : index < 2 ? 'storage-read' : 'storage-read-write'
-      }));
-      const shaderLayout: ShaderLayout = {
-        attributes: [],
-        bindings: names.map(
-          (name, location): BindingDeclaration =>
-            location === 5
-              ? {name, location, group: 0, type: 'uniform'}
-              : {name, location, group: 0, type: location < 2 ? 'read-only-storage' : 'storage'}
-        )
-      };
-      const props = {
+      graph.add({
+        command: 'dispatch',
+        id: handles[0].id + '-joint-space',
+        description: 'Integrate joint-space dynamics and publish articulated link poses.',
         source: getArticulationTreeShader(
           this.links.length,
           Boolean(this.contact),
@@ -462,24 +443,13 @@ export class GPUArticulationTree {
           Boolean(this.loop),
           Boolean(this.floatingBase)
         ),
-        shaderLayout
-      };
-      const executable = (bound: BoundKernel): GPUCommandGraphComputeExecutable<P> => ({
-        encode: ({computePass, getBuffer}) => {
-          const bindings: Record<string, Binding> = {};
-          names.forEach((name, index) => {
-            bindings[name] = getBuffer(handles[index]);
-          });
-          bound.kernel.dispatch(computePass, {bindings, x: 1});
-        },
-        destroy: () => bound.kernel.destroy()
-      });
-      graph.addComputePass({
-        id: handles[0].id + '-joint-space',
-        description: 'Integrate joint-space dynamics and publish articulated link poses.',
-        resources,
-        compile: ({device}) => executable(createBoundKernel(device, props)),
-        compileAsync: async ({device}) => executable(await createBoundKernelAsync(device, props))
+        workgroups: [1, 1, 1],
+        bindings: names.map((name, index) => {
+          const buffer = handles[index];
+          return index === 5
+            ? {name, buffer, usage: 'uniform'}
+            : {name, buffer, usage: index < 2 ? 'storage-read' : 'storage-read-write'};
+        })
       });
       return handles[3];
     } catch (error) {
@@ -590,6 +560,11 @@ export class GPUArticulationTree {
         : {})
     };
   }
+  /** Releases this object at scope exit. */
+  [graphDispose](): void {
+    this.destroy();
+  }
+
   destroy() {
     this.initialState = undefined;
     this.destroyed = true;

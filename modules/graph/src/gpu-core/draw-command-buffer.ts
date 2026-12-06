@@ -2,9 +2,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device, type RenderPass} from '@luma.gl/core';
-import {GPUData} from '@luma.gl/graph/gpu-data';
-import {GPUCommandGraph, type GraphBufferHandle, type GraphDataView} from './gpu-command-graph';
+import {graphDispose} from '../utils/graph-dispose';
+import {Buffer, type Device, type RenderPass} from '@luma.gl/core/api';
+import {GPUData} from '../api/data';
+import {
+  GPUCommandGraph,
+  type GPUGraphBufferHandle,
+  type GPUGraphDataView
+} from './gpu-command-graph';
 
 const UINT32_BYTE_LENGTH = Uint32Array.BYTES_PER_ELEMENT;
 const DRAW_RECORD_WORDS = 4;
@@ -57,13 +62,13 @@ export type DrawCommandBufferView = {
   type: 'draw' | 'draw-indexed';
   capacity: number;
   recordByteLength: number;
-  buffer: GraphBufferHandle;
+  buffer: GPUGraphBufferHandle;
   /** Packed uint32 words covering every indirect record. */
-  words: GraphDataView<'uint32'>;
+  words: GPUGraphDataView<'uint32'>;
   /** Strided GPU-writable instance-count fields. */
-  instanceCounts: GraphDataView<'uint32'>;
+  instanceCounts: GPUGraphDataView<'uint32'>;
   /** Strided GPU-writable first-instance fields. */
-  firstInstances: GraphDataView<'uint32'>;
+  firstInstances: GPUGraphDataView<'uint32'>;
 };
 
 /**
@@ -213,6 +218,11 @@ export class DrawCommandBuffer {
     } else {
       renderPass.drawIndirect(this.buffer, byteOffset);
     }
+  }
+
+  /** Releases this object at scope exit. */
+  [graphDispose](): void {
+    this.destroy();
   }
 
   /** Releases the backing buffer only when this wrapper owns it. */

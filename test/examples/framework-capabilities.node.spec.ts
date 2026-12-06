@@ -25,7 +25,7 @@ const FRAMEWORK_PACKAGE_NAMES = [
   '@luma.gl/engine/splats',
   '@luma.gl/graph/gpu-simple-graph',
   '@luma.gl/graph/arrow',
-  '@luma.gl/graph/experimental'
+  '@luma.gl/graph/gpu-simulation'
 ] as const;
 const DATA_CAPABILITIES_HEADING = '## GPU-native data, compute, and visualization';
 const RENDERING_CAPABILITIES_HEADING = '## Portable GPU foundation and rendering';
@@ -367,7 +367,7 @@ describe('framework capabilities documentation', () => {
     ).toBeDefined();
     expect(scatterRow!.status).toBe('Experimental');
     expect(scatterRow!.backend).toBe('WebGPU');
-    expect(scatterRow!.packageName).toContain('@luma.gl/graph/gpu-core');
+    expect(scatterRow!.packageName).toContain('@luma.gl/graph/gpu-primitives');
     expect(scatterRow!.details).toMatch(/GPUChunkedIndexedScatter/);
     expect(scatterRow!.details).toMatch(/chunk/i);
     expect(scatterRow!.details).toMatch(/indirect/i);
@@ -538,7 +538,7 @@ describe('framework capabilities documentation', () => {
     expect(startHereSection, 'The API reference must include a Start Here section').toBeDefined();
 
     for (const [packageName, documentationPath] of [
-      ['engine/effects', '/docs/api-guide/shaders/shader-passes'],
+      ['engine/effects', '/docs/api-guide/engine/shader-passes'],
       ['graph/gpu-simple-graph', '/docs/api-reference/graph/gpu-evaluation']
     ]) {
       const moduleRow = moduleRows.find(row => row[0].includes(`@luma.gl/${packageName}`));
@@ -778,9 +778,16 @@ describe('framework capabilities documentation', () => {
     );
 
     expect(documentationTableOfContents[0]).toMatchObject({label: 'Overview'});
-    expect(JSON.stringify(documentationTableOfContents)).toContain('capabilities/gpu-data-compute');
+    expect(JSON.stringify(documentationTableOfContents)).toContain('packages-and-backends');
 
-    expect(gettingStartedSource).toContain('/docs/capabilities');
+    expect(gettingStartedSource).toContain('/docs/packages-and-backends');
+    const chooser = readFileSync(
+      path.join(DOCUMENTATION_DIRECTORY, 'packages-and-backends.md'),
+      'utf8'
+    );
+    for (const page of ['gpu-data-compute', 'rendering-visualization']) {
+      expect(chooser).toContain('/docs/capabilities/' + page);
+    }
   });
 
   test('keeps the framework overview discoverable in generated AI-readable documentation', () => {

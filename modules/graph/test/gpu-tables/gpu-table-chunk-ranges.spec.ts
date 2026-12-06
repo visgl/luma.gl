@@ -9,17 +9,18 @@ import {
   type ComputeShaderLayout,
   type Device,
   type ShaderLayout
-} from '@luma.gl/core';
-import {Model} from '@luma.gl/engine';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+} from '@luma.gl/core/api';
+import {Model} from '@luma.gl/engine/api';
+import {DynamicBuffer} from '@luma.gl/graph/api';
 import {
+  GPUData,
+  GPUVector,
   GPURecordBatch,
   GPUTable,
   GPUTableComputation,
   type GPUInputSchema
-} from '@luma.gl/graph/gpu-tables';
-import {GPUTableModel} from '@luma.gl/engine/tables';
+} from '@luma.gl/graph/api';
+import {GPUTableModel} from '@luma.gl/engine/api';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 const TRIPLE_COMPUTE_SHADER = /* wgsl */ `\

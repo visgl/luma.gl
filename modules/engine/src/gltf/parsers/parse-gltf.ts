@@ -8,21 +8,19 @@ import {
   type GLTFNodePostprocessed,
   type GLTFPostprocessed
 } from '../types/gltf-postprocessed-schema';
-import {assert, Device, type Texture, type Buffer} from '@luma.gl/core';
+import {assert, Device, type Texture, type Buffer} from '@luma.gl/core/api';
 import {
   decodeMorphTargetAttribute,
   Geometry,
   GeometryAttribute,
-  GroupNode,
-  Material,
-  MaterialFactory,
-  ModelNode,
   type ModelProps,
   type MorphTargetAttributes
-} from '@luma.gl/engine';
+} from '@luma.gl/engine/api';
+import {Material, MaterialFactory} from '@luma.gl/engine/materials';
+import {GroupNode, ModelNode} from '@luma.gl/engine/scenegraph';
 import {pbrMaterial, SKIN_MAX_JOINTS} from '@luma.gl/shaders';
 import {createGLTFMaterial, createGLTFModel} from '../gltf/create-gltf-model';
-import type {ScenegraphGPUAnimationModelOptions} from '../../animation/scenegraph-gpu-animation-layout';
+import type {ScenegraphGPUAnimationModelOptions} from '../../api/animation/scenegraph-gpu-animation-layout';
 import {type GLTFGPUInstancing, getGLTFNodeInstancing} from '../gltf/gltf-instancing';
 import {
   type GLTFNodeLightmapExtension,
@@ -31,7 +29,7 @@ import {
   resolveGLTFLightmapTransform,
   validateGLTFNodeLightmaps
 } from '../gltf/gltf-lightmap';
-import type {PrimitiveMaterialVariants} from '@luma.gl/engine';
+import type {PrimitiveMaterialVariants} from '@luma.gl/engine/scenegraph';
 import {type GLTFMorphTargetState, setGLTFMorphWeights} from '../gltf/morph-targets';
 import {type PBRLightingEnvironment} from '../../lighting/pbr-environment';
 import {type PBREnvironment} from '../pbr/pbr-environment';
@@ -46,7 +44,7 @@ import {parsePBRMaterial} from './parse-pbr-material';
 /** Options that influence how a post-processed glTF is turned into a luma.gl scenegraph. */
 export type ParseGLTFOptions = {
   /** Resolved host properties for animation pointers, such as physics motion and drives. */
-  properties?: import('@luma.gl/engine').InteractivityPropertyAdapter | null;
+  properties?: import('@luma.gl/engine/api').InteractivityPropertyAdapter | null;
   /** Borrowed rigid GPU matrices. The renderer selects a body and local transform per draw. */
   publishedTransforms?: Buffer | null;
   /** Compile skinned meshes for a storage palette, including small WebGPU rigs. */
@@ -55,6 +53,8 @@ export type ParseGLTFOptions = {
   modelOptions?: Partial<ModelProps>;
   /** @internal Resolved atlas layout for ordinary scenegraph playback. */
   scenegraphGPUAnimation?: ScenegraphGPUAnimationModelOptions | null;
+  /** Compile transmissive materials to sample opaque scene color supplied by the renderer. */
+  transmissionFramebuffer?: boolean;
   /** Enables shader-level PBR debug output. */
   pbrDebug?: boolean;
   /**
@@ -77,6 +77,7 @@ export type ParseGLTFOptions = {
 };
 
 type ParseGLTFInternalOptions = Required<ParseGLTFOptions> & {
+  textureCache: Map<object, Texture>;
   generatedTextures: Set<Texture>;
   materialInstances: Map<number, Material[]>;
   validateAttributes?: boolean;
@@ -92,6 +93,7 @@ const defaultOptions: Required<ParseGLTFOptions> = {
   modelOptions: {},
   scenegraphGPUAnimation: null,
   pbrDebug: false,
+  transmissionFramebuffer: false,
   imageBasedLightingEnvironment: undefined!,
   lights: true,
   useTangents: false,
@@ -129,6 +131,7 @@ export function parseGLTF(
     ...defaultOptions,
     ...options,
     generatedTextures,
+    textureCache: new Map(),
     materialInstances
   };
   const materialFactory = new MaterialFactory(device, {modules: [pbrMaterial]});
@@ -458,6 +461,22 @@ function createNodeForGLTFPrimitive({
     parsedPPBRMaterial.uniforms.lightmapIntensity = binding.intensity;
   }
 
+  const sourceVariantMappings: {
+    material: number | GLTFPostprocessed['materials'][number];
+    variants?: number[];
+  }[] = gltfPrimitive.extensions?.['KHR_materials_variants']?.mappings || [];
+  const variantMaterials = sourceVariantMappings.map(mapping =>
+    typeof mapping.material === 'number' ? gltf.materials[mapping.material] : mapping.material
+  );
+  if (
+    options.transmissionFramebuffer &&
+    variantMaterials.some(material => material?.extensions?.KHR_materials_transmission)
+  ) {
+    // Compile framebuffer support once; the active material controls whether the renderer captures it.
+    parsedPPBRMaterial.defines['USE_MATERIAL_EXTENSIONS'] = true;
+    parsedPPBRMaterial.defines['USE_TRANSMISSION_FRAMEBUFFER'] = true;
+  }
+
   const modelNode = createGLTFModel(device, {
     id,
     geometry,
@@ -478,6 +497,10 @@ function createNodeForGLTFPrimitive({
     morphTargets: morphTargetState?.targets
   });
 
+  if (parsedPPBRMaterial.defines['USE_TRANSMISSION_FRAMEBUFFER']) {
+    modelNode.userData['gltfTransmissionFramebuffer'] = true;
+  }
+
   if (gltfPrimitive.material && modelNode.model.material) {
     const sourceIndex = gltf.materials.findIndex(
       material => material.id === gltfPrimitive.material.id
@@ -489,16 +512,13 @@ function createNodeForGLTFPrimitive({
     modelNode.userData['gltfInstancing'] = instancing;
   }
 
-  const sourceVariantMappings =
-    gltfPrimitive.extensions?.['KHR_materials_variants']?.mappings || [];
   if (sourceVariantMappings.length) {
     const mappings = new Map<
       number,
       {material: Material; parameters: PrimitiveMaterialVariants['defaultParameters']}
     >();
-    for (const mapping of sourceVariantMappings) {
-      const mappedSourceMaterial =
-        typeof mapping.material === 'number' ? gltf.materials[mapping.material] : mapping.material;
+    for (const [mappingIndex, mapping] of sourceVariantMappings.entries()) {
+      const mappedSourceMaterial = variantMaterials[mappingIndex];
       const sourceMaterial = lightmapOverride
         ? {
             ...mappedSourceMaterial,

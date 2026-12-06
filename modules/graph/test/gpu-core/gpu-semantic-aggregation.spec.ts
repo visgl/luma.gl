@@ -2,18 +2,20 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {gpuGraphOperationConfiguration} from '../../src/gpu-core/gpu-operation-definition';
 import {expect, test} from 'vitest';
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
-import {GPUConditionalOperation, GPUGraphScalarLiteral} from '@luma.gl/graph/gpu-core';
 import {
+  GPUData,
+  GPUVector,
   GPUGraph,
   GPUGraphCompiler,
-  GPUGraphGroupAggregation,
-  GPUGraphReduction,
-  gpuGraph
-} from '@luma.gl/graph';
+  gpuGroupAggregate,
+  gpuReduce
+} from '@luma.gl/graph/api';
+import {GPUConditionalOperation} from '../../src/gpu-core/gpu-control-flow-operation';
+import {GPUGraphScalarLiteral} from '../../src/gpu-core/gpu-semantic-state-operation';
 
 for (const operation of ['count', 'sum', 'min', 'max', 'mean'] as const) {
   test(`semantic grouped ${operation} composes with extent across independent chunks`, async ({
@@ -51,19 +53,19 @@ for (const operation of ['count', 'sum', 'min', 'max', 'mean'] as const) {
       [0, 1]
     ]);
     const program = new GPUGraph();
-    program.addInput('keys', gpuGraph.vector('uint32'));
-    program.addInput('weights', gpuGraph.vector('float32'));
-    program.addInput('mask', gpuGraph.vector('uint32'));
+    program.addInput('keys', {type: 'vector', format: 'uint32'});
+    program.addInput('weights', {type: 'vector', format: 'float32'});
+    program.addInput('mask', {type: 'vector', format: 'uint32'});
     program.add(
       operation === 'count'
-        ? new GPUGraphGroupAggregation({
+        ? gpuGroupAggregate[gpuGraphOperationConfiguration]({
             keys: 'keys',
             mask: 'mask',
             output: 'groups',
             groupCount: 3,
             operation
           })
-        : new GPUGraphGroupAggregation({
+        : gpuGroupAggregate[gpuGraphOperationConfiguration]({
             keys: 'keys',
             values: 'weights',
             mask: 'mask',
@@ -72,11 +74,13 @@ for (const operation of ['count', 'sum', 'min', 'max', 'mean'] as const) {
             operation
           })
     );
-    program.add(new GPUGraphReduction({input: 'groups', output: 'extent', operation: 'extent'}));
-    const compiled = program.compile(device, {outputs: ['groups', 'extent']});
+    program.add(gpuReduce, {input: 'groups', output: 'extent', operation: 'extent'});
+    const compiled = program.compile<Record<'groups' | 'extent', GPUVector>>(device, {
+      outputs: ['groups', 'extent']
+    });
     try {
       const result = await compiled.run({inputs: {keys, weights, mask}});
-      const read = async (name: string) => {
+      const read = async (name: keyof typeof result) => {
         const vector = result[name];
         const bytes = await vector.data[0].buffer.readAsync();
         return Array.from(
@@ -137,18 +141,19 @@ test('semantic aggregation reuses borrowed destinations and resets them between 
   const mask = makeVector([0, 1]);
   const target = makeVector([123, 456]);
   const program = new GPUGraph();
-  program.addInput('keys', gpuGraph.vector('uint32'));
-  program.addInput('mask', gpuGraph.vector('uint32'));
-  program.add([
-    new GPUGraphGroupAggregation({
+  program.addInput('keys', {type: 'vector', format: 'uint32'});
+  program.addInput('mask', {type: 'vector', format: 'uint32'});
+  program
+    .add(gpuGroupAggregate, {
       keys: 'keys',
       output: 'counts',
       groupCount: 2,
       operation: 'count'
-    }),
-    new GPUGraphReduction({input: 'counts', mask: 'mask', output: 'selected', operation: 'sum'})
-  ]);
-  const compiled = program.compile(device, {outputs: ['counts', 'selected']});
+    })
+    .add(gpuReduce, {input: 'counts', mask: 'mask', output: 'selected', operation: 'sum'});
+  const compiled = program.compile<Record<'counts' | 'selected', GPUVector>>(device, {
+    outputs: ['counts', 'selected']
+  });
   try {
     for (const [input, expected] of [
       [
@@ -212,23 +217,27 @@ for (const enabled of [0, 1]) {
     const groups = makeFloatData([100, 200]);
     const extent = makeFloatData([300, 400]);
     const program = new GPUGraph();
-    program.vector('keys', 'uint32', 3, {external: true});
-    program.vector('values', 'float32', 3, {external: true});
-    program.vector('groups', 'float32', 2, {external: true});
-    program.vector('extent', 'float32', 2, {external: true});
-    const active = program.scalar('active', 'uint32');
+    program.compiler.vector('keys', 'uint32', 3, {external: true});
+    program.compiler.vector('values', 'float32', 3, {external: true});
+    program.compiler.vector('groups', 'float32', 2, {external: true});
+    program.compiler.vector('extent', 'float32', 2, {external: true});
+    const active = program.compiler.scalar('active', 'uint32');
     program.add([
       new GPUGraphScalarLiteral({output: active, value: enabled}),
       new GPUConditionalOperation({
         predicate: {id: 'enabled', source: 'gpu', value: active},
         body: [
-          new GPUGraphGroupAggregation({
+          gpuGroupAggregate[gpuGraphOperationConfiguration]({
             keys: 'keys',
             values: 'values',
             output: 'groups',
             operation: 'sum'
           }),
-          new GPUGraphReduction({input: 'groups', output: 'extent', operation: 'extent'})
+          gpuReduce[gpuGraphOperationConfiguration]({
+            input: 'groups',
+            output: 'extent',
+            operation: 'extent'
+          })
         ]
       })
     ]);

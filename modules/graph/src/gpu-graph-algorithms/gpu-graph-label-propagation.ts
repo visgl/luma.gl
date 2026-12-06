@@ -3,9 +3,9 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuGraph.
 
-import type {Buffer} from '@luma.gl/core';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
-import type {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import type {Buffer} from '@luma.gl/core/api';
+import {DynamicBuffer} from '../api/dynamic-resources/index';
+import type {GPUData, GPUVector} from '../api/data';
 import type {GPUCommandGraph} from '../gpu-core/gpu-command-graph';
 import {addGPUGraphAlgorithmsLabelPropagationToGraphWithDispatchLimit} from './gpu-graph-label-propagation-internals';
 import type {GPUGraphAlgorithmsAdjacency, GPUGraphAlgorithmsTopology} from './gpu-graph-topology';
@@ -53,7 +53,11 @@ export class GPUGraphAlgorithmsLabelPropagation {
   /** Optional caller-owned GPU-resident final fixed-point status. */
   readonly converged?: GPUVector<'uint32'>;
 
-  /** Validates graph metadata without allocating, submitting, destroying, or reading GPU work. */
+  /**
+   * Validates graph metadata without allocating, submitting, destroying, or reading GPU work.
+   *
+   * @deprecated Use `graph.add(gpuLabelPropagation, props)` to contribute this operation.
+   */
   constructor(props: GPUGraphAlgorithmsLabelPropagationProps) {
     this.id = props.id ?? 'gpu-graph-label-propagation';
     this.topology = props.topology;

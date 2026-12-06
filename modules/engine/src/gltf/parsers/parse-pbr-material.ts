@@ -16,8 +16,8 @@ export type {
   CompressedMipLevel
 } from '../types/gltf-types';
 import {Matrix3} from '@math.gl/core/matrix';
-import type {Device, ExternalImage, SamplerProps, TextureFormat} from '@luma.gl/core';
-import {assert, log, Texture, textureFormatDecoder} from '@luma.gl/core';
+import type {Device, ExternalImage, SamplerProps, TextureFormat} from '@luma.gl/core/api';
+import {assert, log, Texture, textureFormatDecoder} from '@luma.gl/core/api';
 import {type PBRMaterialBindings} from '@luma.gl/shaders';
 import {
   getPBREnvironmentBindings,
@@ -237,6 +237,10 @@ const GLTF_ATTRIBUTE_ALIASES: Record<GLTFAttributeName, string[]> = {
 };
 
 export type ParsePBRMaterialOptions = {
+  /** @internal Scene-local reuse of textures with the same glTF source and sampler. */
+  textureCache?: Map<object, Texture>;
+  /** The renderer supplies an opaque scene-color capture for transmission. */
+  transmissionFramebuffer?: boolean;
   /** Debug PBR shader */
   pbrDebug?: boolean;
   /** Enable lights */
@@ -289,6 +293,7 @@ export function parsePBRMaterial(
     },
     parameters: {},
     glParameters: {},
+    textureCache: options.textureCache,
     generatedTextures: []
   };
 
@@ -358,6 +363,9 @@ export function parsePBRMaterial(
             hasGLTFAttribute(attributes, textureCoordinateSet === 0 ? 'TEXCOORD_0' : 'TEXCOORD_1')
         );
       }
+    }
+    if (options.transmissionFramebuffer && material.extensions?.KHR_materials_transmission) {
+      parsedMaterial.defines['USE_TRANSMISSION_FRAMEBUFFER'] = true;
     }
     parseMaterial(
       device,
@@ -538,6 +546,7 @@ function parseMaterial(
 
 function applyAlphaBlendParameters(parsedMaterial: ParsedPBRMaterial): void {
   parsedMaterial.parameters.blend = true;
+  parsedMaterial.parameters.depthWriteEnabled = false;
   parsedMaterial.parameters.blendColorOperation = 'add';
   parsedMaterial.parameters.blendColorSrcFactor = 'src-alpha';
   parsedMaterial.parameters.blendColorDstFactor = 'one-minus-src-alpha';
@@ -546,6 +555,7 @@ function applyAlphaBlendParameters(parsedMaterial: ParsedPBRMaterial): void {
   parsedMaterial.parameters.blendAlphaDstFactor = 'one-minus-src-alpha';
 
   parsedMaterial.glParameters['blend'] = true;
+  parsedMaterial.glParameters['depthMask'] = false;
   parsedMaterial.glParameters['blendEquation'] = GLEnum.FUNC_ADD;
   parsedMaterial.glParameters['blendFunc'] = [
     GLEnum.SRC_ALPHA,
@@ -693,8 +703,6 @@ function parseMaterialExtensions(
   );
   const scatter = extensions.KHR_materials_scatter;
   if (scatter && extensions.KHR_materials_transmission) {
-    // Initial thin-wall profile: volumetric transport requires separate integration.
-    assert(!extensions.KHR_materials_volume?.thicknessFactor);
     if (scatter.scatterStrengthTexture) {
       // Scatter excludes diffuse transmission, so its alpha sampler can serve strength without a new slot.
       parseDiffuseTransmissionExtension(
@@ -842,7 +850,10 @@ function parseTransmissionExtension(
     });
   }
 
-  if ((extension.transmissionFactor ?? 0) > 0 || extension.transmissionTexture) {
+  if (
+    !parsedMaterial.defines['USE_TRANSMISSION_FRAMEBUFFER'] &&
+    ((extension.transmissionFactor ?? 0) > 0 || extension.transmissionTexture)
+  ) {
     log.warn(
       'KHR_materials_transmission uses a premultiplied-alpha blending approximation and may require mesh sorting'
     )();
@@ -1249,7 +1260,13 @@ function addTexture(
     } satisfies SamplerProps
   };
 
-  const texture = createGLTFTexture(device, image, baseOptions);
+  const sourceTexture = resolvedTextureInfo.texture;
+  let texture = parsedMaterial.textureCache?.get(sourceTexture);
+  if (!texture) {
+    texture = createGLTFTexture(device, image, baseOptions);
+    parsedMaterial.textureCache?.set(sourceTexture, texture);
+    parsedMaterial.generatedTextures.push(texture);
+  }
 
   parsedMaterial.bindings[uniformName] = texture;
   if (define) parsedMaterial.defines[define] = true;
@@ -1264,7 +1281,6 @@ function addTexture(
       textureTransformSlotDefinition.uvTransformUniform
     ] = getTextureTransformMatrix(resolveTextureTransform(gltfTexture as Record<string, any>));
   }
-  parsedMaterial.generatedTextures.push(texture);
 }
 
 /** Portable glTF image/sampler settings shared by format parsing and retained-scene importers. */

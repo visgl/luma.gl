@@ -2,25 +2,15 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUCommandNode, createGPUComputeCommandNode} from './gpu-command-node';
-import {type Binding} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
-import {
-  GPUCommandGraph,
-  GraphVectorView,
-  type GraphBufferUse,
-  type GraphDataView
-} from './gpu-command-graph';
+import {type GPUCommandGraphNode} from './gpu-command-node';
+import {lowerDispatchCommand} from './gpu-declarative-command';
+import {GPUCommandGraph, GPUGraphVectorView, type GPUGraphDataView} from './gpu-command-graph';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource,
   type GPUBoundedDispatchLayout
 } from './gpu-dispatch-utils';
-import {
-  getViewBinding,
-  getViewElementOffset,
-  validatePackedUint32View
-} from './graph-data-view-utils';
+import {getViewElementOffset, validatePackedUint32View} from './graph-data-view-utils';
 import {alignGraphVectorViews} from './graph-vector-view-utils';
 
 const MASK_WORKGROUP_SIZE = 256;
@@ -29,7 +19,7 @@ const MASK_WORKGROUP_SIZE = 256;
 export type GPUMaskOperation = 'and' | 'or' | 'xor' | 'difference' | 'not';
 
 /** One packed mask or an ordered vector of packed mask chunks. */
-export type GPUMaskInput = GraphDataView<'uint32'> | GraphVectorView<'uint32'>;
+export type GPUMaskInput = GPUGraphDataView<'uint32'> | GPUGraphVectorView<'uint32'>;
 
 /** Properties for one graph-native, source-order-preserving mask composition. */
 export type GPUMaskProps = {
@@ -98,8 +88,8 @@ export class GPUMask {
    */
   getCommandNodes<Parameters>(
     graph: GPUCommandGraph<Parameters>
-  ): readonly GPUCommandNode<Parameters>[] {
-    const nodes: GPUCommandNode<Parameters>[] = [];
+  ): readonly GPUCommandGraphNode<Parameters>[] {
+    const nodes: GPUCommandGraphNode<Parameters>[] = [];
     nodes.push(
       ...getGPUMaskCommandNodesWithDispatchLimit(
         this,
@@ -117,8 +107,8 @@ export function getGPUMaskCommandNodesWithDispatchLimit<Parameters>(
   mask: GPUMask,
   graph: GPUCommandGraph<Parameters>,
   maxComputeWorkgroupsPerDimension: number
-): readonly GPUCommandNode<Parameters>[] {
-  const nodes: GPUCommandNode<Parameters>[] = [];
+): readonly GPUCommandGraphNode<Parameters>[] {
+  const nodes: GPUCommandGraphNode<Parameters>[] = [];
   const allViews = [mask.output, ...mask.inputs] as const;
   for (const chunk of allViews.flatMap(getMaskChunks)) {
     if (chunk.buffer.graph !== graph) {
@@ -152,8 +142,8 @@ export function getGPUMaskCommandNodesWithDispatchLimit<Parameters>(
 }
 
 /** Returns the original, ordered source chunks without materializing a packed vector. */
-function getMaskChunks(input: GPUMaskInput): readonly GraphDataView<'uint32'>[] {
-  return input instanceof GraphVectorView ? input.data : [input];
+function getMaskChunks(input: GPUMaskInput): readonly GPUGraphDataView<'uint32'>[] {
+  return input instanceof GPUGraphVectorView ? input.data : [input];
 }
 
 /** Adds one independently composable packed-mask compute node. */
@@ -161,13 +151,13 @@ function addMaskPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   props: {
     id: string;
-    inputs: readonly GraphDataView<'uint32'>[];
-    output: GraphDataView<'uint32'>;
+    inputs: readonly GPUGraphDataView<'uint32'>[];
+    output: GPUGraphDataView<'uint32'>;
     operation: GPUMaskOperation;
     dispatchLayout: GPUBoundedDispatchLayout;
   }
-): readonly GPUCommandNode<Parameters>[] {
-  const nodes: GPUCommandNode<Parameters>[] = [];
+): readonly GPUCommandGraphNode<Parameters>[] {
+  const nodes: GPUCommandGraphNode<Parameters>[] = [];
   const inputDeclarations = props.inputs
     .map(
       (input, inputIndex) =>
@@ -197,49 +187,21 @@ fn main(
   }
   outputMask[OUTPUT_OFFSET + index] = select(0u, 1u, ${expression});
 }`;
-  const bindings: Record<string, GraphDataView<'uint32'>> = {};
-  const resources: GraphBufferUse[] = [];
-  for (const [inputIndex, input] of props.inputs.entries()) {
-    bindings[`input${inputIndex}`] = input;
-    resources.push({buffer: input, usage: 'storage-read'});
-  }
-  bindings['outputMask'] = props.output;
-  resources.push({buffer: props.output, usage: 'storage-write'});
-
+  const {x, y, z} = props.dispatchLayout;
   nodes.push(
-    createGPUComputeCommandNode<Parameters>({
+    lowerDispatchCommand<Parameters>({
+      command: 'dispatch',
       id: props.id,
-      resources,
-      compile: ({device}) => {
-        const kernel = new Kernel(device, {
-          id: props.id,
-          source,
-          shaderLayout: {
-            bindings: Object.keys(bindings).map((name, location) => ({
-              name,
-              type: 'storage' as const,
-              group: 0,
-              location
-            }))
-          }
-        });
-        return {
-          encode: ({computePass, getBuffer}) => {
-            const resolvedBindings: Record<string, Binding> = {};
-            for (const [name, view] of Object.entries(bindings)) {
-              resolvedBindings[name] = getViewBinding(view, getBuffer);
-            }
-
-            kernel.dispatch(computePass, {
-              bindings: resolvedBindings,
-              x: props.dispatchLayout.x,
-              y: props.dispatchLayout.y,
-              z: props.dispatchLayout.z
-            });
-          },
-          destroy: () => kernel.destroy()
-        };
-      }
+      source,
+      workgroups: [x, y, z],
+      bindings: [
+        ...props.inputs.map((buffer, index) => ({
+          name: `input${index}`,
+          buffer,
+          usage: 'storage-read' as const
+        })),
+        {name: 'outputMask', buffer: props.output, usage: 'storage-write'}
+      ]
     })
   );
 

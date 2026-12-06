@@ -3,13 +3,13 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuProj.
 
-import {Buffer, type Device, type QuerySet} from '@luma.gl/core';
+import {Buffer, type Device, type QuerySet} from '@luma.gl/core/api';
 
 import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
   type GPUCommandGraphTimingReport
-} from '@luma.gl/graph/gpu-core';
+} from '../gpu-core/gpu-command-graph';
 import {GPUProjection} from './gpu-projection';
 import {
   getProjectionBenchmarkThroughput,

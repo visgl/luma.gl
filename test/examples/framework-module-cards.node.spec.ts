@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {graphDocumentsByRoute} from '../utils/graph-documentation-routes';
 import {existsSync, readFileSync} from 'node:fs';
 import path from 'node:path';
 import {describe, expect, test} from 'vitest';
@@ -54,7 +55,7 @@ const EXPECTED_FRAMEWORK_MODULES = [
     id: 'effects',
     title: 'Effects',
     packageName: '@luma.gl/engine/effects',
-    documentationPath: 'docs/api-reference/shaders/shader-passes/image-processing',
+    documentationPath: 'docs/api-reference/effects/passes/image-processing',
     capabilities: ['Bloom', 'Tone mapping', 'Shader passes'],
     descriptions: [/reusable shader effects/i, /post-processing/i]
   },
@@ -241,12 +242,15 @@ function readFrameworkModuleField(frameworkModuleDefinition: string, fieldName: 
 function resolveDocumentationSource(documentationPath: string): string | undefined {
   const documentationSourcePath = path.join(process.cwd(), documentationPath);
 
-  return [
-    `${documentationSourcePath}.md`,
-    `${documentationSourcePath}.mdx`,
-    path.join(documentationSourcePath, 'README.md'),
-    path.join(documentationSourcePath, 'README.mdx'),
-    path.join(documentationSourcePath, 'index.md'),
-    path.join(documentationSourcePath, 'index.mdx')
-  ].find(candidatePath => existsSync(candidatePath));
+  return (
+    graphDocumentsByRoute.get(documentationPath.replace(/^\/?docs\//, '')) ||
+    [
+      `${documentationSourcePath}.md`,
+      `${documentationSourcePath}.mdx`,
+      path.join(documentationSourcePath, 'README.md'),
+      path.join(documentationSourcePath, 'README.mdx'),
+      path.join(documentationSourcePath, 'index.md'),
+      path.join(documentationSourcePath, 'index.mdx')
+    ].find(candidatePath => existsSync(candidatePath))
+  );
 }

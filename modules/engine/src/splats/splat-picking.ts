@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Device, RenderPass} from '@luma.gl/core';
+import type {Device, RenderPass} from '@luma.gl/core/api';
 import {
   indexColorPicking,
   indexPicking,
@@ -14,8 +14,8 @@ import {
   type PickingMode,
   type PickingShouldPickOptions,
   type ResolvedPickingMode
-} from '@luma.gl/engine';
-import {GPUTableModel} from '@luma.gl/engine/tables';
+} from '@luma.gl/engine/api';
+import {GPUTableModel} from '@luma.gl/engine/api';
 import type {GPUSplatData} from './splat-data';
 import {SplatRenderer, type SplatDrawRun} from './splat-renderer';
 import {

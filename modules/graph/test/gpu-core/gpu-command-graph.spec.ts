@@ -1,24 +1,24 @@
 import {addGPUCommandNodes} from '../../src/gpu-core/gpu-command-node';
-import {expect, it} from 'vitest';
+import {expect, it, vi} from 'vitest';
 // luma.gl
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device, Texture} from '@luma.gl/core';
-import {Model} from '@luma.gl/engine';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
+import {Buffer, type Device, Texture} from '@luma.gl/core/api';
+import {Model} from '@luma.gl/engine/api';
+import {DynamicBuffer} from '@luma.gl/graph/api';
 import {
   createTransientView,
-  DispatchCommandBuffer,
-  DrawCommandBuffer,
-  GPUCommandGraph,
-  GPUCompaction,
-  GPUScan,
-  GPUTextSelection,
   getViewBinding,
   getViewElementOffset
-} from '@luma.gl/graph/gpu-core';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+} from '../../src/gpu-core/graph-data-view-utils';
+import {DispatchCommandBuffer} from '../../src/gpu-core/dispatch-command-buffer';
+import {DrawCommandBuffer} from '../../src/gpu-core/draw-command-buffer';
+import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
+import {GPUCompaction} from '../../src/gpu-core/gpu-compaction';
+import {GPUScan} from '../../src/gpu-core/gpu-scan';
+import {GPUTextSelection} from '../../src/gpu-core/gpu-text-selection';
+import {GPUData, GPUVector} from '@luma.gl/graph/api';
 import {getNullTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
   getBoundedDispatchLayout,
@@ -1911,3 +1911,202 @@ async function runCompaction(
   countBuffer.destroy();
   return result;
 }
+
+it('executes declarative direct and indirect dispatches on a caller-owned encoder', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUCommandGraph(device);
+  const values = device.createBuffer({
+    data: new Uint32Array([0, 0, 0]),
+    usage: Buffer.STORAGE | Buffer.COPY_SRC
+  });
+  const counts = device.createBuffer({data: new Uint32Array([0, 2, 1, 1]), usage: Buffer.INDIRECT});
+  const encoder = device.createCommandEncoder();
+  try {
+    const output = graph.importBuffer(
+      {id: 'values', byteLength: values.byteLength, usage: values.usage},
+      values
+    );
+    const indirect = graph.importBuffer(
+      {id: 'workgroups', byteLength: counts.byteLength, usage: counts.usage},
+      counts
+    );
+    const source = `
+@group(0) @binding(0) var<storage, read_write> values: array<u32>;
+@group(2) @binding(0) var<storage, read> increments: array<u32>;
+@group(2) @binding(1) var<uniform> bias: u32;
+@compute @workgroup_size(1) fn main(@builtin(global_invocation_id) id: vec3u) {
+  values[id.x] += increments[id.x] + bias;
+}`;
+    const increments = Uint32Array.of(1, 2, 3);
+    const bias = Uint32Array.of(2);
+    const bindings = [
+      {name: 'values', buffer: output, usage: 'storage-read-write'},
+      {name: 'increments', data: increments, usage: 'storage-read', group: 2},
+      {name: 'bias', data: bias, usage: 'uniform', group: 2}
+    ] as const;
+    graph.add({
+      command: 'dispatch',
+      id: 'direct',
+      source,
+      bindings,
+      workgroups: [3, 1, 1]
+    });
+    increments.fill(5);
+    bias[0] = 3;
+    graph.add({
+      command: 'dispatchIndirect',
+      id: 'indirect',
+      source,
+      bindings,
+      buffer: indirect,
+      byteOffset: 4
+    });
+    increments.fill(0);
+    bias[0] = 0;
+    const compiled = await graph.compileAsync();
+    try {
+      expect(compiled.preflight.nodes[0]).toMatchObject({
+        commandCount: 1,
+        maximumWorkgroupCount: 3
+      });
+      expect(compiled.preflight.nodes[1].resources).toMatchObject([
+        {id: 'values', usage: 'storage-read-write'},
+        {id: 'workgroups', usage: 'indirect'}
+      ]);
+      const encoding = compiled.encode(encoder, {parameters: undefined});
+      expect(encoding.stats.computePassCount).toBe(1);
+      device.submit(encoder.finish());
+      const bytes = await values.readAsync();
+      expect(Array.from(new Uint32Array(bytes.buffer, bytes.byteOffset, 3))).toEqual([11, 12, 5]);
+    } finally {
+      compiled.destroy();
+    }
+  } finally {
+    encoder.destroy();
+    values.destroy();
+    counts.destroy();
+    graph.destroy();
+  }
+});
+
+it('orders per-run uploads and dispatches on a shared encoder', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUCommandGraph<{value: number}>(device);
+  const result = device.createBuffer({
+    data: Uint32Array.of(0),
+    usage: Buffer.STORAGE | Buffer.COPY_SRC
+  });
+  const encoder = device.createCommandEncoder();
+  try {
+    const settings = graph.createTransientBuffer({
+      id: 'settings',
+      byteLength: 16,
+      usage: Buffer.COPY_DST | Buffer.UNIFORM
+    });
+    const output = graph.importBuffer(
+      {id: 'result', byteLength: result.byteLength, usage: result.usage},
+      result
+    );
+    graph.add({
+      command: 'writeBuffer',
+      id: 'upload-value',
+      destination: settings,
+      byteOffset: 4,
+      byteLength: 4,
+      getData: ({value}) => Uint32Array.of(value)
+    });
+    graph.add({
+      command: 'dispatch',
+      id: 'append-value',
+      source: `
+@group(0) @binding(0) var<uniform> settings: vec4u;
+@group(0) @binding(1) var<storage, read_write> result: array<u32>;
+@compute @workgroup_size(1) fn main() {
+  result[0] = result[0] * 10u + settings.y;
+}`,
+      workgroups: [1, 1, 1],
+      bindings: [
+        {name: 'settings', buffer: settings, usage: 'uniform'},
+        {name: 'result', buffer: output, usage: 'storage-read-write'}
+      ]
+    });
+    const compiled = graph.compile();
+    try {
+      expect(compiled.preflight.nodes[0]).toMatchObject({
+        writeByteLength: 4,
+        resources: [{id: 'settings', usage: 'copy-destination'}]
+      });
+      compiled.encode(encoder, {parameters: {value: 3}});
+      compiled.encode(encoder, {parameters: {value: 7}});
+      device.submit(encoder.finish());
+      const bytes = await result.readAsync();
+      expect(new Uint32Array(bytes.buffer, bytes.byteOffset, 1)[0]).toBe(37);
+    } finally {
+      compiled.destroy();
+    }
+  } finally {
+    encoder.destroy();
+    result.destroy();
+    graph.destroy();
+  }
+});
+
+it('releases owned dispatch inputs after a partial compile and a successful retry', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const createGraph = () => {
+    const graph = new GPUCommandGraph(device);
+    graph.add({
+      command: 'dispatch',
+      id: 'constants',
+      source: `
+        @group(0) @binding(0) var<uniform> left: i32;
+        @group(0) @binding(1) var<storage, read> right: array<f32>;
+        @compute @workgroup_size(1) fn main() { _ = f32(left) + right[0]; }
+      `,
+      bindings: [
+        {name: 'left', data: Int32Array.of(-2), usage: 'uniform'},
+        {name: 'right', data: Float32Array.of(0.5), usage: 'storage-read'}
+      ],
+      workgroups: [1, 1, 1]
+    });
+    return graph;
+  };
+  const failingGraph = createGraph();
+  const succeedingGraph = createGraph();
+  const createBuffer = device.createBuffer.bind(device);
+  const allocated: Buffer[] = [];
+  let failAllocation = true;
+  const spy = vi.spyOn(device, 'createBuffer').mockImplementation(props => {
+    if (failAllocation && 'id' in props && props.id === 'constants-right')
+      throw new Error('allocation failed');
+    const buffer = createBuffer(props);
+    if ('id' in props && props.id?.startsWith('constants-')) allocated.push(buffer);
+    return buffer;
+  });
+  try {
+    expect(() => failingGraph.compile()).toThrow('allocation failed');
+    expect(allocated.map(buffer => buffer.destroyed)).toEqual([true]);
+    failAllocation = false;
+    const compiled = succeedingGraph.compile();
+    try {
+      expect(allocated.map(buffer => buffer.destroyed)).toEqual([true, false, false]);
+      expect(allocated[1].usage & Buffer.UNIFORM).toBe(Buffer.UNIFORM);
+      expect(allocated[1].byteLength).toBe(Int32Array.BYTES_PER_ELEMENT);
+      expect(allocated[2].usage & Buffer.STORAGE).toBe(Buffer.STORAGE);
+    } finally {
+      compiled.destroy();
+    }
+    expect(allocated.every(buffer => buffer.destroyed)).toBe(true);
+  } finally {
+    spy.mockRestore();
+    failingGraph.destroy();
+    succeedingGraph.destroy();
+  }
+});

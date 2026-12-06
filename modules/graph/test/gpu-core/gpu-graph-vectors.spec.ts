@@ -2,18 +2,16 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {gpuGraphOperationConfiguration} from '../../src/gpu-core/gpu-operation-definition';
 import {expect, test} from 'vitest';
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUData} from '@luma.gl/graph/gpu-data';
-import {
-  GPUGraph,
-  GPUGraphCompiler,
-  GPUGraphVectorMADD,
-  GPUGraphDotProduct,
-  GPUGraphScalarLiteral,
-  GPUConditionalOperation
-} from '@luma.gl/graph/gpu-core';
+import {GPUData} from '@luma.gl/graph/api';
+import {GPUGraph} from '../../src/gpu-core/gpu-graph';
+import {GPUGraphCompiler} from '../../src/gpu-core/gpu-graph-compiler';
+import {gpuMultiplyAdd, gpuDotProduct} from '../../src/gpu-core/gpu-semantic-vector-operation';
+import {GPUGraphScalarLiteral} from '../../src/gpu-core/gpu-semantic-state-operation';
+import {GPUConditionalOperation} from '../../src/gpu-core/gpu-control-flow-operation';
 
 for (const enabled of [0, 1]) {
   test(`program MADD and dot respect GPU predicate ${enabled} across chunk boundaries`, async () => {
@@ -37,12 +35,12 @@ for (const enabled of [0, 1]) {
     });
     buffers.push(totalBuffer);
     const program = new GPUGraph();
-    const input = program.vector('input', 'float32', 5, {external: true});
-    const addend = program.vector('addend', 'float32', 5, {external: true});
-    const output = program.vector('output', 'float32', 5, {external: true});
-    const scale = program.scalar('scale', 'float32');
-    const total = program.scalar('total', 'float32');
-    const active = program.scalar('active', 'uint32');
+    const input = program.compiler.vector('input', 'float32', 5, {external: true});
+    const addend = program.compiler.vector('addend', 'float32', 5, {external: true});
+    const output = program.compiler.vector('output', 'float32', 5, {external: true});
+    const scale = program.compiler.scalar('scale', 'float32');
+    const total = program.compiler.scalar('total', 'float32');
+    const active = program.compiler.scalar('active', 'uint32');
     program.add([
       new GPUGraphScalarLiteral({output: active, value: enabled}),
       new GPUGraphScalarLiteral({output: total, value: 37}),
@@ -50,8 +48,8 @@ for (const enabled of [0, 1]) {
       new GPUConditionalOperation({
         predicate: {id: 'enabled', source: 'gpu', value: active},
         body: [
-          new GPUGraphVectorMADD({input, addend, output, scale}),
-          new GPUGraphDotProduct({left: input, right: addend, output: total})
+          gpuMultiplyAdd[gpuGraphOperationConfiguration]({input, addend, output, scale}),
+          gpuDotProduct[gpuGraphOperationConfiguration]({left: input, right: addend, output: total})
         ]
       })
     ]);
@@ -120,14 +118,16 @@ for (const outputAlias of ['input', 'addend', 'both'] as const) {
       const inputData = chunks(chunked ? [[1, 2], [], [3, 4, 5]] : [[1, 2, 3, 4, 5]]);
       const addendData = chunks(chunked ? [[10], [20, 30, 40, 50]] : [[10, 20, 30, 40, 50]]);
       const program = new GPUGraph();
-      const input = program.vector('input', 'float32', 5, {external: true});
+      const input = program.compiler.vector('input', 'float32', 5, {external: true});
       const addend =
-        outputAlias === 'both' ? input : program.vector('addend', 'float32', 5, {external: true});
+        outputAlias === 'both'
+          ? input
+          : program.compiler.vector('addend', 'float32', 5, {external: true});
       const output = outputAlias === 'addend' ? addend : input;
-      const scale = program.scalar('scale', 'float32');
+      const scale = program.compiler.scalar('scale', 'float32');
       program.add([
         new GPUGraphScalarLiteral({output: scale, value: 2}),
-        new GPUGraphVectorMADD({input, addend, output, scale})
+        gpuMultiplyAdd[gpuGraphOperationConfiguration]({input, addend, output, scale})
       ]);
       const compilation = new GPUGraphCompiler(device).compile(program, {
         vectors: {input: inputData, addend: addendData}

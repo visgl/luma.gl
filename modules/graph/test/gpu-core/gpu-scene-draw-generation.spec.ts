@@ -3,16 +3,15 @@ import {expect, it} from 'vitest';
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {
   CompiledGPUCommandGraph,
-  DrawCommandBuffer,
   GPUCommandGraph,
-  GPUScene,
-  GPUSceneDrawGeneration,
-  GPU_SCENE_INVALID_REFERENCE,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-core';
+  type GPUGraphDataView
+} from '../../src/gpu-core/gpu-command-graph';
+import {DrawCommandBuffer} from '../../src/gpu-core/draw-command-buffer';
+import {GPUScene, GPU_SCENE_INVALID_REFERENCE} from '../../src/gpu-core/gpu-scene';
+import {GPUSceneDrawGeneration} from '../../src/gpu-core/gpu-scene-draw-generation';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 const STORAGE_USAGE = Buffer.STORAGE | Buffer.COPY_DST | Buffer.COPY_SRC;
@@ -266,7 +265,7 @@ function makeScalar(
   device: Device,
   graph: GPUCommandGraph,
   id: string
-): {buffer: Buffer; view: GraphDataView<'uint32'>} {
+): {buffer: Buffer; view: GPUGraphDataView<'uint32'>} {
   const buffer = device.createBuffer({byteLength: 4, usage: STORAGE_USAGE});
   return {buffer, view: importUint32(graph, buffer, id, 1)};
 }
@@ -276,7 +275,7 @@ function importUint32(
   buffer: Buffer,
   id: string,
   length: number
-): GraphDataView<'uint32'> {
+): GPUGraphDataView<'uint32'> {
   const handle = graph.importBuffer(
     {id, byteLength: buffer.byteLength, usage: buffer.usage},
     buffer

@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUData} from '@luma.gl/graph/gpu-data';
+import {graphDispose} from '../utils/graph-dispose';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUData} from '../api/data';
 
 const UINT32_BYTE_LENGTH = Uint32Array.BYTES_PER_ELEMENT;
 const DISPATCH_RECORD_WORDS = 3;
@@ -113,6 +114,11 @@ export class DispatchCommandBuffer {
       rowByteLength: UINT32_BYTE_LENGTH,
       ownsBuffer: false
     });
+  }
+
+  /** Releases this object at scope exit. */
+  [graphDispose](): void {
+    this.destroy();
   }
 
   /** Releases the backing buffer only when this wrapper owns it. */

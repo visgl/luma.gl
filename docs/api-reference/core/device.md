@@ -26,15 +26,15 @@ with changes to enable a WebGL2 implementation.
 Create a new `Device`, auto creating a canvas and a new WebGL 2 context. See [`luma.createDevice()`](./luma.md#lumacreatedevice).
 
 ```typescript
-import {Device} from '@luma.gl/core';
+import {Device} from '@luma.gl/core/api';
 const device = new luma.createDevice({type: 'webgl2', ...});
 ```
 
 Attaching a `Device` to an externally created `WebGL2RenderingContext`.
 
 ```typescript
-import {Device} from '@luma.gl/core';
-import {Model} from '@luma.gl/engine';
+import {Device} from '@luma.gl/core/api';
+import {Model} from '@luma.gl/engine/api';
 
 const gl = canvas.getContext('webgl2', ...);
 const device = Device.attach(gl);
@@ -56,7 +56,7 @@ console.error(message);
 Request specific WebGPU device limits (WebGPU only):
 
 ```typescript
-import {luma} from '@luma.gl/core';
+import {luma} from '@luma.gl/core/api';
 
 // Declare the limits the application needs instead of taking every adapter limit
 const device = await luma.createDevice({
@@ -324,6 +324,22 @@ Interaction between `Device.destroy()`, `Device.lost` and `Device.isLost` is imp
 The application should not assume that destroying a device triggers a device loss,
 or that the `lost` promise is resolved before any API errors are triggered by access to the destroyed device.
 :::
+
+### Scoped cleanup
+
+For applications using JavaScript explicit resource management, `using` calls
+`destroy()` at scope exit. On a device, `await using` waits for previously
+submitted GPU work before teardown. Submit commands explicitly and keep any
+resources needed through completion alive during the wait. Disposal runs in
+reverse declaration order.
+
+Buffers, textures, and other core resources also support scoped cleanup.
+Render and compute passes call `end()` at scope exit.
+
+Runtimes without native declaration syntax require transpilation. With TypeScript
+5.2 or newer, include `ESNext.Disposable` in your compiler libraries. If the
+runtime lacks the disposal symbols, load the `Symbol.dispose` and
+`Symbol.asyncDispose` polyfills before importing luma.gl.
 
 ### createCanvasContext()
 

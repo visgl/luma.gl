@@ -7,14 +7,16 @@ import {
   createTransientView,
   doGraphDataViewsOverlap,
   getViewElementOffset,
-  GraphVectorView,
-  GPUGroupAggregation,
-  type GPUCommandGraph,
-  type GraphBufferUse,
-  type GraphDataView,
   validatePackedUint32View,
   validatePackedView
-} from '@luma.gl/graph/gpu-core';
+} from '../gpu-core/graph-data-view-utils';
+import {
+  GPUGraphVectorView,
+  type GPUCommandGraph,
+  type GPUGraphBufferUse,
+  type GPUGraphDataView
+} from '../gpu-core/gpu-command-graph';
+import {GPUGroupAggregation} from '../gpu-core/gpu-group-aggregation';
 import {
   GPU_CLUSTERING_WORKGROUP_SIZE,
   addGPUClusteringComputationPass,
@@ -44,13 +46,13 @@ export type GPUKMeansProps = {
   /** Positive number of cluster centroids and output categories. */
   clusterCount: number;
   /** Caller-owned flattened float32 centroids in cluster-major component order. */
-  centroids: GraphDataView<'float32'>;
+  centroids: GPUGraphDataView<'float32'>;
   /** Caller-owned uint32 labels; invalid rows receive `0xffffffff`. */
   labels: GPUKMeansLabels;
   /** Caller-owned number of valid rows assigned to each cluster. */
-  counts: GraphDataView<'uint32'>;
+  counts: GPUGraphDataView<'uint32'>;
   /** Optional caller-owned `[executedIterations, changedLabels, converged]` uint32 state. */
-  status?: GraphDataView<'uint32'>;
+  status?: GPUGraphDataView<'uint32'>;
   /** Maximum number of statically encoded Lloyd iterations. Defaults to ten. */
   maxIterations?: number;
   /** Deterministic cyclic search for valid rows nearest evenly spaced source positions. */
@@ -73,10 +75,10 @@ export class GPUKMeans {
   readonly id: string;
   readonly dataset: GraphEmbeddingMatrix;
   readonly clusterCount: number;
-  readonly centroids: GraphDataView<'float32'>;
+  readonly centroids: GPUGraphDataView<'float32'>;
   readonly labels: GPUKMeansLabels;
-  readonly counts: GraphDataView<'uint32'>;
-  readonly status?: GraphDataView<'uint32'>;
+  readonly counts: GPUGraphDataView<'uint32'>;
+  readonly status?: GPUGraphDataView<'uint32'>;
   readonly maxIterations: number;
   readonly seed: 'evenly-spaced';
 
@@ -145,7 +147,7 @@ export class GPUKMeans {
       ...(chunk.validity ? [chunk.validity] : []),
       ...(chunk.sourceRowIds ? [chunk.sourceRowIds] : [])
     ]);
-    const labelViews = this.labels instanceof GraphVectorView ? this.labels.data : [this.labels];
+    const labelViews = this.labels instanceof GPUGraphVectorView ? this.labels.data : [this.labels];
     const outputViews = [
       this.centroids,
       this.counts,
@@ -230,7 +232,7 @@ export class GPUKMeans {
 /** Prevents labels, centroids, counts, and status from silently sharing writable storage. */
 function validateDistinctKMeansOutputs(clustering: GPUKMeans): void {
   const labels =
-    clustering.labels instanceof GraphVectorView ? clustering.labels.data : [clustering.labels];
+    clustering.labels instanceof GPUGraphVectorView ? clustering.labels.data : [clustering.labels];
   const outputs = [
     clustering.centroids,
     clustering.counts,
@@ -264,9 +266,9 @@ function validateDistinctKMeansOutputs(clustering: GPUKMeans): void {
 function addInitializeKMeansPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   clustering: GPUKMeans,
-  status: GraphDataView<'uint32'>,
-  seedDistances: GraphDataView<'uint32'>,
-  seedRows: GraphDataView<'uint32'>
+  status: GPUGraphDataView<'uint32'>,
+  seedDistances: GPUGraphDataView<'uint32'>,
+  seedRows: GPUGraphDataView<'uint32'>
 ): void {
   const componentCount = clustering.clusterCount * clustering.dataset.dimensions;
   const elementCount = Math.max(componentCount, clustering.clusterCount, 3);
@@ -320,7 +322,7 @@ function addInitializeKMeansPass<Parameters>(
 function addClearLabelsPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   id: string,
-  labels: GraphDataView<'uint32'>
+  labels: GPUGraphDataView<'uint32'>
 ): void {
   const dispatchLayout = getGPUClusteringDispatchLayout(
     id,
@@ -353,8 +355,8 @@ function addSeedSelectionPass<Parameters>(
   clustering: GPUKMeans,
   tile: GPUClusteringMatrixTile,
   tileIndex: number,
-  seedDistances: GraphDataView<'uint32'>,
-  seedRows: GraphDataView<'uint32'>
+  seedDistances: GPUGraphDataView<'uint32'>,
+  seedRows: GPUGraphDataView<'uint32'>
 ): void {
   const dispatchLayout = getGPUClusteringDispatchLayout(
     clustering.id,
@@ -425,10 +427,10 @@ ${sourceIdsBinding}
       {buffer: seedDistances, usage: 'storage-read-write'},
       {buffer: seedRows, usage: 'storage-read-write'},
       ...(tile.validity
-        ? ([{buffer: tile.validity, usage: 'storage-read'}] as GraphBufferUse[])
+        ? ([{buffer: tile.validity, usage: 'storage-read'}] as GPUGraphBufferUse[])
         : []),
       ...(tile.sourceRowIds
-        ? ([{buffer: tile.sourceRowIds, usage: 'storage-read'}] as GraphBufferUse[])
+        ? ([{buffer: tile.sourceRowIds, usage: 'storage-read'}] as GPUGraphBufferUse[])
         : [])
     ],
     bindings: {
@@ -448,7 +450,7 @@ function addSeedCopyPass<Parameters>(
   clustering: GPUKMeans,
   tile: GPUClusteringMatrixTile,
   tileIndex: number,
-  seedRows: GraphDataView<'uint32'>
+  seedRows: GPUGraphDataView<'uint32'>
 ): void {
   const componentCount = clustering.clusterCount * clustering.dataset.dimensions;
   const dispatchLayout = getGPUClusteringDispatchLayout(
@@ -496,7 +498,7 @@ function addSeedCopyPass<Parameters>(
 function addResetChangedLabelsPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   id: string,
-  status: GraphDataView<'uint32'>
+  status: GPUGraphDataView<'uint32'>
 ): void {
   const source = /* wgsl */ `
 @group(0) @binding(0) var<storage, read_write> convergenceState: array<u32>;
@@ -522,8 +524,8 @@ function addAssignmentPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   clustering: GPUKMeans,
   tile: GPUClusteringMatrixTile,
-  labels: GraphDataView<'uint32'>,
-  status: GraphDataView<'uint32'>,
+  labels: GPUGraphDataView<'uint32'>,
+  status: GPUGraphDataView<'uint32'>,
   id: string
 ): void {
   const dispatchLayout = getGPUClusteringDispatchLayout(
@@ -601,10 +603,10 @@ ${sourceIdsBinding}
       {buffer: labels, usage: 'storage-read-write'},
       {buffer: status, usage: 'storage-read-write'},
       ...(tile.validity
-        ? ([{buffer: tile.validity, usage: 'storage-read'}] as GraphBufferUse[])
+        ? ([{buffer: tile.validity, usage: 'storage-read'}] as GPUGraphBufferUse[])
         : []),
       ...(tile.sourceRowIds
-        ? ([{buffer: tile.sourceRowIds, usage: 'storage-read'}] as GraphBufferUse[])
+        ? ([{buffer: tile.sourceRowIds, usage: 'storage-read'}] as GPUGraphBufferUse[])
         : [])
     ],
     bindings: {
@@ -623,8 +625,8 @@ ${sourceIdsBinding}
 function addClearSumsPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   id: string,
-  sums: GraphDataView<'float32'>,
-  status: GraphDataView<'uint32'>
+  sums: GPUGraphDataView<'float32'>,
+  status: GPUGraphDataView<'uint32'>
 ): void {
   const dispatchLayout = getGPUClusteringDispatchLayout(
     id,
@@ -661,9 +663,9 @@ function addAccumulateCentroidsPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   clustering: GPUKMeans,
   tile: GPUClusteringMatrixTile,
-  labels: GraphDataView<'uint32'>,
-  sums: GraphDataView<'float32'>,
-  status: GraphDataView<'uint32'>,
+  labels: GPUGraphDataView<'uint32'>,
+  sums: GPUGraphDataView<'float32'>,
+  status: GPUGraphDataView<'uint32'>,
   id: string
 ): void {
   const componentCount = clustering.clusterCount * clustering.dataset.dimensions;
@@ -723,8 +725,8 @@ function addAccumulateCentroidsPass<Parameters>(
 function addFinalizeCentroidsPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   clustering: GPUKMeans,
-  sums: GraphDataView<'float32'>,
-  status: GraphDataView<'uint32'>,
+  sums: GPUGraphDataView<'float32'>,
+  status: GPUGraphDataView<'uint32'>,
   id: string
 ): void {
   const componentCount = clustering.clusterCount * clustering.dataset.dimensions;
@@ -775,7 +777,7 @@ function addFinalizeCentroidsPass<Parameters>(
 function addFinalizeIterationPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   id: string,
-  status: GraphDataView<'uint32'>
+  status: GPUGraphDataView<'uint32'>
 ): void {
   const source = /* wgsl */ `
 @group(0) @binding(0) var<storage, read_write> convergenceState: array<u32>;

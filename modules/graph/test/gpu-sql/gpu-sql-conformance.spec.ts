@@ -7,7 +7,7 @@ import {
   makeArrowTableFromGPUAnalyticsTable,
   makeGPUAnalyticsTableFromArrowTable
 } from '@luma.gl/graph/arrow';
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {
   CompiledGPUDataFrameGlobalSort,
   CompiledGPUDataFrameGroupedAggregation,
@@ -108,16 +108,93 @@ test.each(queries)('$name', async ({sql, expectedIdentifiers, expectedValues}) =
   }
 });
 
-test('GPU integer casts saturate where Arrow SQL reports overflow', async () => {
+test('GPU SQL tracks integer CAST overflow for TRY', async () => {
   const device = await getWebGPUTestDevice();
   if (!device) return;
-  const input = makeSamples([1, 2, 3], [4294967296, -1.5, null]);
+  const input = makeSamples([1, 2, 3, 4], [4294967296, -1.5, -0.75, null]);
   const sql = 'SELECT CAST(score AS UINT32) AS result FROM samples';
 
   expect(() => queryArrowSQL(sql, new Map([['samples', input]]))).toThrow(/overflow/i);
   const output = await executeGPUQuery(device, input, sql);
   expect(output.getChild('result')?.type).toBeInstanceOf(arrow.Uint32);
-  expect(Array.from(output.getChild('result') ?? [])).toEqual([0xffffffff, 0, null]);
+  expect(Array.from(output.getChild('result') ?? [])).toEqual([null, null, 0, null]);
+  const fallbackSQL = 'SELECT TRY(CAST(score AS UINT32), 7) AS result FROM samples';
+  const reference = queryArrowSQL(fallbackSQL, new Map([['samples', input]]));
+  const fallback = await executeGPUQuery(device, input, fallbackSQL);
+  expect(Array.from(fallback.getChild('result') ?? [])).toEqual(
+    Array.from(reference.getChild('result') ?? [])
+  );
+});
+
+test.each([
+  {
+    sql: 'SELECT TRY(CAST(id AS INTEGER), -7) AS result FROM samples',
+    expected: [2147483647, -7, -7]
+  },
+  {
+    sql: 'SELECT CAST(4294967295 AS UINT32) AS result FROM samples',
+    expected: [4294967295, 4294967295, 4294967295]
+  },
+  {
+    sql: 'SELECT TRY(CAST(4294967296 AS UINT32), 7) AS result FROM samples',
+    expected: [7, 7, 7]
+  }
+])('matches exact integer bounds with $sql', async ({sql, expected}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const input = makeSamples([2147483647, 2147483648, 4294967295], [0, 0, 0]);
+  const reference = queryArrowSQL(sql, new Map([['samples', input]]));
+  const output = await executeGPUQuery(device, input, sql);
+  expect(Array.from(reference.getChild('result') ?? [])).toEqual(expected);
+  expect(Array.from(output.getChild('result') ?? [])).toEqual(expected);
+});
+
+test('replays exact integer casts of named parameters without losing error or null status', async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const input = makeSamples([1], [0]);
+  const sql =
+    'SELECT TRY(CAST(:signed AS INTEGER), -7) AS signed, TRY(CAST(:unsigned AS UINT32), 7) AS unsigned FROM samples';
+  const frame = new GPUDataFrame({
+    ...makeGPUAnalyticsTableFromArrowTable(device, input),
+    ownership: 'owned'
+  });
+  try {
+    const plan = new GPUSQLContext({samples: frame}).query(sql, {
+      parameters: {signed: 2147483647, unsigned: 4294967295}
+    });
+    const result = plan.compile(new GPUCommandGraph(device));
+    try {
+      for (const [parameters, expected] of [
+        [{signed: 2147483647, unsigned: 4294967295}, [2147483647, 4294967295]],
+        [{signed: 2147483648, unsigned: 4294967296}, [-7, 7]],
+        [{signed: -2147483648, unsigned: -0.75}, [-2147483648, 0]],
+        [{signed: null, unsigned: null}, [null, null]]
+      ] as const) {
+        const encoder = device.createCommandEncoder();
+        result.encode(encoder, parameters);
+        device.submit(encoder.finish());
+        const output = await makeArrowTableFromGPUAnalyticsTable({
+          table: result.table,
+          validity: result.validity,
+          rowIndices: result.rowIndices,
+          selectedCounts: result.selectedCounts
+        });
+        expect([output.getChild('signed')?.get(0), output.getChild('unsigned')?.get(0)]).toEqual(
+          expected
+        );
+        const reference = queryArrowSQL(sql, new Map([['samples', input]]), {parameters});
+        expect([
+          reference.getChild('signed')?.get(0),
+          reference.getChild('unsigned')?.get(0)
+        ]).toEqual(expected);
+      }
+    } finally {
+      result.destroy();
+    }
+  } finally {
+    frame.destroy();
+  }
 });
 
 /** Float32 domains and finite values shared with math.gl Arrow. */
@@ -1347,6 +1424,57 @@ function makeSamples(identifiers: number[], scores: (number | null)[]): arrow.Ta
     score: arrow.vectorFromArray(scores, new arrow.Float32())
   });
 }
+
+test.each([
+  {signed: true, reverse: false},
+  {signed: true, reverse: true},
+  {signed: false, reverse: false},
+  {signed: false, reverse: true}
+])('joins integer and Float32 domains without rounding keys ($signed, $reverse)', async ({
+  signed,
+  reverse
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const integerValues = signed
+    ? [-1, 0, 16777216, 16777217, 2147483647, -2147483648, null]
+    : [0, 16777216, 16777217, 2147483648, 4294967040, 4294967295, null];
+  const floatValues = signed
+    ? [-1, -0, 16777216, 2147483648, -2147483648, 1.5, NaN, Infinity, null]
+    : [-1, -0, 16777216, 2147483648, 4294967040, 4294967296, 1.5, NaN, null];
+  const integers = arrow.vectorFromArray(
+    integerValues,
+    signed ? new arrow.Int32() : new arrow.Uint32()
+  );
+  const floating = arrow.vectorFromArray(floatValues, new arrow.Float32());
+  const leftKey = reverse ? floating : integers;
+  const rightKey = reverse ? integers : floating;
+  const makeBatched = (key: arrow.Vector) =>
+    new arrow.Table({
+      key: key.slice(0, 3).concat(key.slice(3)),
+      marker: arrow.vectorFromArray(
+        Array.from({length: key.length}, (_, index) => index + 1),
+        new arrow.Uint32()
+      )
+    });
+  const left = makeBatched(leftKey);
+  const right = makeBatched(rightKey);
+  const sql =
+    'SELECT l.marker AS left_id, r.marker AS right_id FROM samples l LEFT JOIN payloads r ON l.key = r.key ORDER BY left_id';
+  const reference = queryArrowSQL(
+    sql,
+    new Map([
+      ['samples', left],
+      ['payloads', right]
+    ])
+  );
+  const actual = await executeGPUQuery(device, left, sql, undefined, right);
+  for (const column of ['left_id', 'right_id']) {
+    expect(Array.from(actual.getChild(column) ?? [])).toEqual(
+      Array.from(reference.getChild(column) ?? [])
+    );
+  }
+});
 
 /** Runs the GPU plan and reads back rows in the order exposed by that plan. */
 async function executeGPUQuery(

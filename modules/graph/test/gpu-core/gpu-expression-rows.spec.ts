@@ -3,11 +3,17 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, test, vi} from 'vitest';
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUGraph, GPUExpressionOperation, type GPUGraphVectorFormat} from '@luma.gl/graph';
+import {
+  GPUGraph,
+  gpuExpression,
+  type GPUGraphVectorFormat,
+  GPUData,
+  GPUVector,
+  getGPUVectorFormatInfo
+} from '@luma.gl/graph/api';
 import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
-import {GPUData, GPUVector, getGPUVectorFormatInfo} from '@luma.gl/graph/gpu-data';
 
 const arrayTypes = {float32: Float32Array, sint32: Int32Array, uint32: Uint32Array};
 function createVector(
@@ -60,27 +66,23 @@ for (const backend of ['webgl-simple', 'webgpu-simple', 'webgpu-full'] as const)
       const device = await getDevice();
       if (!device) return;
       const graph = makeGraph();
-      graph.vector('input', `float32x${width}`);
-      graph.vector('weights', 'float32');
-      graph.scalar('scale', 'float32');
-      graph.vector('output', `float32x${width}`);
-      graph.vector('integers', `sint32x${width}`);
-      graph.vector('unsigned', `uint32x${width}`);
-      graph.add(
-        new GPUExpressionOperation({
-          output: 'output',
-          expression: 'sqrt(abs(input * scale + weights))'
-        })
-      );
-      graph.add(
-        new GPUExpressionOperation({
-          output: 'integers',
-          expression: 'sint32(input)',
-          integerRounding: 'nearest'
-        })
-      );
-      graph.add(new GPUExpressionOperation({output: 'unsigned', expression: 'uint32(integers)'}));
-      const compiled = graph.compile(device);
+      graph.compiler.vector('input', `float32x${width}`);
+      graph.compiler.vector('weights', 'float32');
+      graph.compiler.scalar('scale', 'float32');
+      graph.compiler.vector('output', `float32x${width}`);
+      graph.compiler.vector('integers', `sint32x${width}`);
+      graph.compiler.vector('unsigned', `uint32x${width}`);
+      graph.add(gpuExpression, {
+        output: 'output',
+        expression: 'sqrt(abs(input * scale + weights))'
+      });
+      graph.add(gpuExpression, {
+        output: 'integers',
+        expression: 'sint32(input)',
+        integerRounding: 'nearest'
+      });
+      graph.add(gpuExpression, {output: 'unsigned', expression: 'uint32(integers)'});
+      const compiled = graph.compile<Record<string, GPUVector>>(device);
       try {
         for (const rowCount of [3, 1]) {
           const values = Array.from(
@@ -149,12 +151,12 @@ for (const backend of ['webgl-simple', 'webgpu-simple', 'webgpu-full'] as const)
     const device = await getDevice();
     if (!device) return;
     const graph = makeGraph();
-    graph.vector('input', 'uint32x3');
-    graph.vector('signed', 'sint32x3');
-    graph.vector('float', 'float32x3');
-    graph.add(new GPUExpressionOperation({output: 'signed', expression: 'sint32(input)'}));
-    graph.add(new GPUExpressionOperation({output: 'float', expression: 'float32(input)'}));
-    const compiled = graph.compile(device);
+    graph.compiler.vector('input', 'uint32x3');
+    graph.compiler.vector('signed', 'sint32x3');
+    graph.compiler.vector('float', 'float32x3');
+    graph.add(gpuExpression, {output: 'signed', expression: 'sint32(input)'});
+    graph.add(gpuExpression, {output: 'float', expression: 'float32(input)'});
+    const compiled = graph.compile<Record<string, GPUVector>>(device);
     const input = createVector(device, 'uint32x3', [[16777217, 2147483648, 4294967295]], 1);
     try {
       const results = await compiled.run({input});

@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {ShaderLayout} from '@luma.gl/core';
+import type {ShaderLayout} from '@luma.gl/core/api';
+import {SPLAT_SPHERICAL_HARMONIC_BASIS_WGSL} from './splat-spherical-harmonics';
 
 /** Byte stride of one camera-dependent Gaussian projection owned by its renderer. */
 export const GPU_SPLAT_PROJECTED_RECORD_BYTE_LENGTH = 48;
@@ -32,7 +33,7 @@ export const GPU_SPLAT_PROJECTION_SHADER_LAYOUT = {
   ]
 } satisfies ShaderLayout;
 
-/** Optional directional-radiance and semantic filtering stay below the eight-buffer minimum. */
+/** Optional directional radiance and visibility use eight storage bindings. */
 export const GPU_SPLAT_FEATURE_SHADER_LAYOUT = {
   attributes: [],
   bindings: [
@@ -44,7 +45,8 @@ export const GPU_SPLAT_FEATURE_SHADER_LAYOUT = {
     {name: 'depthKeys', type: 'storage', group: 0, location: 5},
     {name: 'drawCommands', type: 'storage', group: 0, location: 6},
     {name: 'graphUniforms', type: 'uniform', group: 0, location: 7},
-    {name: 'featureUniforms', type: 'uniform', group: 0, location: 8}
+    {name: 'featureUniforms', type: 'uniform', group: 0, location: 8},
+    {name: 'selectionMask', type: 'read-only-storage', group: 0, location: 9}
   ]
 } satisfies ShaderLayout;
 
@@ -311,7 +313,13 @@ fn main(@builtin(global_invocation_id) globalInvocationId: vec3<u32>) {
 `;
 
 /** Applies higher-order SH and semantic visibility directly to GPU-projected source records. */
-export const GPU_SPLAT_FEATURE_SHADER = /* wgsl */ `\
+export const GPU_SPLAT_FEATURE_SHADER = /* @__PURE__ */ makeSplatFeatureShader(true);
+
+/** Shared feature shader without a batch-local mask for the paged renderer's sparse rows. */
+export const GPU_SPLAT_UNMASKED_FEATURE_SHADER = /* @__PURE__ */ makeSplatFeatureShader(false);
+
+function makeSplatFeatureShader(useSelection: boolean): string {
+  return /* wgsl */ `\
 ${GPU_SPLAT_GRAPH_SHARED}
 
 struct GraphSplatFeatureUniforms {
@@ -324,7 +332,7 @@ struct GraphSplatFeatureUniforms {
   hasIncludeSelection: u32,
   includeUnlabeled: u32,
   semanticFilterActive: u32,
-  padding: u32,
+  ${useSelection ? 'selectionOffsetPlusOne' : 'padding'}: u32,
 };
 
 const INVALID_FEATURE_DEPTH_KEY: u32 = 65535u;
@@ -338,6 +346,7 @@ const INVALID_FEATURE_DEPTH_KEY: u32 = 65535u;
 @group(0) @binding(6) var<storage, read_write> drawCommands: array<atomic<u32>>;
 @group(0) @binding(7) var<uniform> graphUniforms: GraphSplatUniforms;
 @group(0) @binding(8) var<uniform> featureUniforms: GraphSplatFeatureUniforms;
+${useSelection ? '@group(0) @binding(9) var<storage, read> selectionMask: array<u32>;' : ''}
 
 fn hasSelectedSemantic(semanticId: u32, offset: u32, count: u32) -> bool {
   for (var selectionIndex = 0u; selectionIndex < count; selectionIndex++) {
@@ -370,29 +379,7 @@ fn acceptsProjectedSemantic(batchRowIndex: u32) -> bool {
   );
 }
 
-fn getGraphSphericalHarmonicBasis(basisIndex: u32, direction: vec3<f32>) -> f32 {
-  let directionXX = direction.x * direction.x;
-  let directionYY = direction.y * direction.y;
-  let directionZZ = direction.z * direction.z;
-  switch basisIndex {
-    case 0u: { return -0.4886025119029199 * direction.y; }
-    case 1u: { return 0.4886025119029199 * direction.z; }
-    case 2u: { return -0.4886025119029199 * direction.x; }
-    case 3u: { return 1.0925484305920792 * direction.x * direction.y; }
-    case 4u: { return -1.0925484305920792 * direction.y * direction.z; }
-    case 5u: { return 0.31539156525252005 * (2.0 * directionZZ - directionXX - directionYY); }
-    case 6u: { return -1.0925484305920792 * direction.x * direction.z; }
-    case 7u: { return 0.5462742152960396 * (directionXX - directionYY); }
-    case 8u: { return -0.5900435899266435 * direction.y * (3.0 * directionXX - directionYY); }
-    case 9u: { return 2.890611442640554 * direction.x * direction.y * direction.z; }
-    case 10u: { return -0.4570457994644658 * direction.y * (4.0 * directionZZ - directionXX - directionYY); }
-    case 11u: { return 0.3731763325901154 * direction.z * (2.0 * directionZZ - 3.0 * directionXX - 3.0 * directionYY); }
-    case 12u: { return -0.4570457994644658 * direction.x * (4.0 * directionZZ - directionXX - directionYY); }
-    case 13u: { return 1.445305721320277 * direction.z * (directionXX - directionYY); }
-    case 14u: { return -0.5900435899266435 * direction.x * (directionXX - 3.0 * directionYY); }
-    default: { return 0.0; }
-  }
-}
+${SPLAT_SPHERICAL_HARMONIC_BASIS_WGSL}
 
 fn evaluateGraphSphericalHarmonics(color: vec3<f32>, batchRowIndex: u32) -> vec3<f32> {
   let degree = featureUniforms.sphericalHarmonicsDegree;
@@ -424,7 +411,7 @@ fn evaluateGraphSphericalHarmonics(color: vec3<f32>, batchRowIndex: u32) -> vec3
       sphericalHarmonics[coefficientOffset + 2u]
     );
     evaluatedColor += coefficients *
-      getGraphSphericalHarmonicBasis(basisIndex, normalizedDirection);
+      getSplatSphericalHarmonicBasis(basisIndex, normalizedDirection);
   }
   return evaluatedColor;
 }
@@ -440,7 +427,15 @@ fn main(@builtin(global_invocation_id) globalInvocationId: vec3<u32>) {
   if (depthKeys[projectedRowIndex] == INVALID_FEATURE_DEPTH_KEY) {
     return;
   }
-  if (!acceptsProjectedSemantic(batchRowIndex)) {
+${
+  useSelection
+    ? `  let selectionOffset = featureUniforms.selectionOffsetPlusOne;
+  if (
+    (selectionOffset != 0u && selectionMask[selectionOffset - 1u + batchRowIndex] == 0u) ||
+    !acceptsProjectedSemantic(batchRowIndex)
+  ) {`
+    : '  if (!acceptsProjectedSemantic(batchRowIndex)) {'
+}
     projectedRecords[projectedRowIndex].color = vec4<f32>(0.0);
     depthKeys[projectedRowIndex] = INVALID_FEATURE_DEPTH_KEY;
     atomicSub(&drawCommands[1u], 1u);
@@ -456,6 +451,7 @@ fn main(@builtin(global_invocation_id) globalInvocationId: vec3<u32>) {
   }
 }
 `;
+}
 
 /** Renders globally sorted, preprojected HDR Gaussians without revisiting source batches. */
 export const GPU_SPLAT_RENDER_SHADER = /* wgsl */ `\

@@ -2,9 +2,12 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {createGPUComputeCommandNode} from '../gpu-core/gpu-command-node';
+import {setGPUComputeDispatchWorkgroups} from '../gpu-core/gpu-command-dispatch-metadata';
+import {assert, Buffer} from '@luma.gl/core/api';
 import {dggs} from '@luma.gl/shaders';
 import {Kernel} from '../execution/compute/kernel';
-import type {GPUCommandGraph, GraphDataView} from '../gpu-core/gpu-command-graph';
+import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
 import {
   createTransientView,
   getViewBinding,
@@ -15,6 +18,16 @@ import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
 } from '../gpu-core/gpu-dispatch-utils';
+import {
+  gpuCommandGraphContribution,
+  type GPUCommandGraphContribution,
+  type GPUCommandGraphContributor
+} from '../gpu-core/gpu-command-node';
+import {gpuCommand} from '../gpu-core/gpu-command-operation';
+import {
+  type GPUGraphOperation,
+  gpuGraphOperationConfiguration
+} from '../gpu-core/gpu-operation-definition';
 import {GPUScan} from '../gpu-core/gpu-scan';
 import type {DGGSCellFamily, DGGSCellWordOrder} from './gpu-dggs-cell-projection';
 
@@ -34,11 +47,11 @@ export type GPUDGGSCellBoundaryProps = {
   /** Cell index family. */
   family: DGGSCellBoundaryFamily;
   /** Packed split-uint64 keys. */
-  cells: GraphDataView<'uint32x2'>;
+  cells: GPUGraphDataView<'uint32x2'>;
   /** Fixed-size slots of closed paths, each with getDGGSCellBoundaryCapacity(family) vertices. */
-  vertices: GraphDataView<DGGSCellBoundaryFormat>;
+  vertices: GPUGraphDataView<DGGSCellBoundaryFormat>;
   /** Optional actual vertex count including closure. Zero denotes invalid or unsupported input. */
-  counts?: GraphDataView<'uint32'>;
+  counts?: GPUGraphDataView<'uint32'>;
   /** Word order in cells. Defaults to little-endian. */
   wordOrder?: DGGSCellWordOrder;
 };
@@ -69,7 +82,7 @@ export class GPUDGGSCellBoundary {
   /** Graph pass identifier. */
   readonly id: string;
 
-  /** Checks packed layouts and source-aligned output lengths. */
+  /** @deprecated Use `graph.add(gpuDGGSCellBoundary, props)` to add a concrete boundary pass. */
   constructor(private readonly props: GPUDGGSCellBoundaryProps) {
     const {family, cells, vertices, counts} = props;
     this.id = props.id ?? `gpu-${family}-cell-boundary`;
@@ -98,14 +111,152 @@ export class GPUDGGSCellBoundary {
   }
 }
 
+/** Named cell IDs and fixed-slot polygon outputs. */
+export type GPUDGGSCellBoundaryOperationProps = {
+  id?: string;
+  family: DGGSCellBoundaryFamily;
+  /** Packed split-uint64 keys. */
+  cells: string;
+  /** Produced longitude/latitude vertices in degrees. */
+  vertices: string;
+  /** Produced count of actual vertices per cell, including closure. Zero marks invalid cells. */
+  counts?: string;
+  /** Defaults to float32x2. Use float32x4 for split-position input layouts. */
+  format?: DGGSCellBoundaryFormat;
+  /** Defaults to little-endian. */
+  wordOrder?: DGGSCellWordOrder;
+};
+
+/** Concrete cell views with optional graph-allocated destinations. */
+export type GPUDGGSCellBoundaryContributionProps = Omit<
+  GPUDGGSCellBoundaryProps,
+  'id' | 'vertices' | 'counts'
+> & {
+  id: string;
+  /** Uses the supplied vertex view's format or allocates float32x2 vertices by default. */
+  format?: DGGSCellBoundaryFormat;
+  vertices?: GPUGraphDataView<DGGSCellBoundaryFormat>;
+  /** Supply a destination or pass true to allocate one count per cell. */
+  counts?: true | GPUGraphDataView<'uint32'>;
+};
+
+/** Fixed boundary slots and optional source-aligned live counts. */
+export type GPUDGGSCellBoundaryResult<
+  Format extends DGGSCellBoundaryFormat = DGGSCellBoundaryFormat
+> = {
+  readonly vertices: GPUGraphDataView<Format>;
+  readonly counts?: GPUGraphDataView<'uint32'>;
+};
+
+/** Expand cell boundaries into graph-owned vertices and optional counts. */
+export const gpuDGGSCellBoundary = {
+  type: 'dggs-cell-boundary',
+  [gpuGraphOperationConfiguration]({
+    id: operationId,
+    family,
+    cells,
+    vertices,
+    counts,
+    format = 'float32x2',
+    wordOrder
+  }: GPUDGGSCellBoundaryOperationProps) {
+    // The boundary kernel cannot alias input, vertices, and row counts.
+    const names = counts === undefined ? [cells, vertices] : [cells, vertices, counts];
+    assert(new Set(names).size === names.length);
+    const id = operationId ?? vertices + '-cell-boundary';
+    const capacity = getDGGSCellBoundaryCapacity(family);
+    return gpuCommand[gpuGraphOperationConfiguration]({
+      id,
+      ports: {cells, vertices, ...(counts === undefined ? {} : {counts})},
+      contract: {
+        values: [
+          {value: cells, access: 'read'},
+          {
+            value: vertices,
+            access: 'write',
+            shape: {
+              like: cells,
+              getChunkLength: length => length * capacity
+            }
+          },
+          ...(counts === undefined
+            ? []
+            : [{value: counts, access: 'write' as const, shape: {like: cells}}])
+        ],
+        outputs: ({getValue}) => {
+          const source = getValue(cells);
+          // Cell IDs use a low/high or high/low pair of uint32 words.
+          assert(source.type === 'vector' && source.format === 'uint32x2');
+          return {
+            [vertices]: {type: 'vector', format},
+            ...(counts === undefined
+              ? {}
+              : {[counts]: {type: 'vector' as const, format: 'uint32' as const}})
+          };
+        }
+      },
+      createNodes: ({graph, resolveVector}) => {
+        const source = resolveVector<'uint32x2'>('cells');
+        const positions = resolveVector<DGGSCellBoundaryFormat>('vertices');
+        const vertexCounts = counts === undefined ? undefined : resolveVector<'uint32'>('counts');
+        for (const [index, keys] of source.data.entries()) {
+          new GPUDGGSCellBoundary({
+            id: `${id}-${index}`,
+            family,
+            cells: keys,
+            vertices: positions.data[index],
+            counts: vertexCounts?.data[index],
+            wordOrder
+          }).addToGraph(graph);
+        }
+        return [];
+      }
+    });
+  },
+  [gpuCommandGraphContribution]<Parameters>(
+    graph: GPUCommandGraph<Parameters>,
+    {
+      vertices: destination,
+      counts,
+      format = destination?.format ?? 'float32x2',
+      ...props
+    }: GPUDGGSCellBoundaryContributionProps
+  ): GPUCommandGraphContribution<GPUDGGSCellBoundaryResult> {
+    // An explicit format must agree with borrowed storage.
+    assert(!destination || destination.format === format);
+    const vertices =
+      destination ??
+      createTransientView(
+        graph,
+        props.id + '-vertices',
+        format,
+        props.cells.length * getDGGSCellBoundaryCapacity(props.family),
+        Buffer.STORAGE | Buffer.VERTEX | Buffer.COPY_SRC
+      );
+    const vertexCounts =
+      counts === true
+        ? createTransientView(
+            graph,
+            props.id + '-counts',
+            'uint32',
+            props.cells.length,
+            Buffer.STORAGE | Buffer.COPY_SRC
+          )
+        : counts;
+    new GPUDGGSCellBoundary({...props, vertices, counts: vertexCounts}).addToGraph(graph);
+    return {result: {vertices, counts: vertexCounts}, destroy() {}};
+  }
+} as const satisfies GPUGraphOperation &
+  GPUCommandGraphContributor<void, GPUDGGSCellBoundaryContributionProps>;
+
 /** Views used by the count and compact write stages. */
 export type GPUH3CellBoundaryOffsetsProps = {
   /** Prefix for the count and scan passes. */
   id?: string;
   /** Packed resident cell IDs. */
-  cells: GraphDataView<'uint32x2'>;
+  cells: GPUGraphDataView<'uint32x2'>;
   /** Row count plus one offsets in vertex units. The last entry is the total vertex count. */
-  offsets: GraphDataView<'uint32'>;
+  offsets: GPUGraphDataView<'uint32'>;
   /** Word order in cells. Defaults to little-endian. */
   wordOrder?: DGGSCellWordOrder;
 };
@@ -113,7 +264,7 @@ export type GPUH3CellBoundaryOffsetsProps = {
 /** Compact write inputs with offsets generated from the same cell snapshot. */
 export type GPUH3CompactCellBoundaryProps = GPUH3CellBoundaryOffsetsProps & {
   /** Output with space for the terminal offset's vertex count. */
-  vertices: GraphDataView<DGGSCellBoundaryFormat>;
+  vertices: GPUGraphDataView<DGGSCellBoundaryFormat>;
 };
 
 /** Counts H3 boundary vertices and scans them into GPU-resident row offsets. */
@@ -177,8 +328,8 @@ function validateH3CompactViews({cells, offsets}: GPUH3CellBoundaryOffsetsProps)
 
 /** Internal kernel views for padded, count-only, and compact passes. */
 type BoundaryPassProps = Omit<GPUDGGSCellBoundaryProps, 'id' | 'vertices'> & {
-  vertices?: GraphDataView<DGGSCellBoundaryFormat>;
-  offsets?: GraphDataView<'uint32'>;
+  vertices?: GPUGraphDataView<DGGSCellBoundaryFormat>;
+  offsets?: GPUGraphDataView<'uint32'>;
 };
 
 /** Registers a shader pass with exactly the bindings used in that mode. */
@@ -205,7 +356,7 @@ function addBoundaryPass<Parameters>(
     graph.device.limits.maxComputeWorkgroupsPerDimension
   );
   const source = getBoundaryShaderSource(props, layout);
-  graph.addComputePass({
+  const node = createGPUComputeCommandNode<Parameters>({
     id,
     workload: {
       operation: `${family.toUpperCase()}CellBoundary`,
@@ -245,6 +396,7 @@ function addBoundaryPass<Parameters>(
       };
     }
   });
+  graph.add(setGPUComputeDispatchWorkgroups(node, [layout.x, layout.y, layout.z]));
 }
 
 /** Builds a bounded kernel over the supplied packed views. */

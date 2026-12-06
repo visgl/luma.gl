@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {GPUGraphFrame} from './gpu-graph-frame-history';
+import {graphDispose} from '../utils/graph-dispose';
 import {readGPUResourcePreview, type GPUResourcePreview} from './gpu-resource-preview';
-import {Buffer, Texture} from '@luma.gl/core';
+import {Buffer, Texture} from '@luma.gl/core/api';
 import type {
   CommandEncoder,
   ComputePass,
@@ -14,8 +16,8 @@ import type {
   RenderPass,
   TextureFormat,
   TextureView
-} from '@luma.gl/core';
-import {DynamicBuffer, DynamicTexture} from '@luma.gl/core/dynamic';
+} from '@luma.gl/core/api';
+import {DynamicBuffer, DynamicTexture} from '../api/dynamic-resources/index';
 import {
   type GPUData,
   type GPUVectorLike,
@@ -23,7 +25,7 @@ import {
   getGPUVectorFormatInfo,
   isValueListGPUVectorFormat,
   isVertexListGPUVectorFormat
-} from '@luma.gl/graph/gpu-data';
+} from '../api/data';
 import {
   compileGPUCommandGraph,
   compileGPUCommandGraphAsync,
@@ -38,14 +40,20 @@ import {
   type TextureTransientAllocation
 } from './gpu-command-graph-compiler';
 import {
-  GraphBufferHandle,
-  GraphDataView,
-  GraphExternalTextureHandle,
-  GraphTextureHandle,
-  GraphTextureView,
-  GraphVectorView
+  GPUGraphBufferHandle,
+  GPUGraphDataView,
+  GPUGraphExternalTextureHandle,
+  GPUGraphTextureHandle,
+  GPUGraphTextureView,
+  GPUGraphVectorView
 } from './gpu-command-graph-types';
-import {addGPUCommandNode, addGPUCommandNodes, type GPUNode} from './gpu-command-node';
+import {
+  addGPUCommandNode,
+  gpuCommandGraphContribution,
+  type GPUCommandGraphContribution,
+  type GPUCommandGraphContributor,
+  type GPUCommandGraphEntry
+} from './gpu-command-node';
 import type {GPUCommandGraphAutotuner} from './gpu-command-graph-autotuner';
 
 import type {
@@ -68,30 +76,30 @@ import type {
   GPUCommandGraphRenderNode,
   GPUCommandGraphStats,
   GPUCommandGraphTimingReport,
-  GraphBufferDescriptor,
-  GraphBufferUsage,
-  GraphExternalTextureBinding,
-  GraphExternalTextureDescriptor,
-  GraphFrameTextureBinding,
-  GraphImportedBuffer,
-  GraphImportedTexture,
-  GraphRenderPassAttachments,
-  GraphTextureDescriptor,
-  GraphTextureUsage,
-  GraphTextureUse,
-  GraphTextureViewProps,
+  GPUGraphBufferDescriptor,
+  GPUGraphBufferUsage,
+  GPUGraphExternalTextureBinding,
+  GPUGraphExternalTextureDescriptor,
+  GPUGraphFrameTextureBinding,
+  GPUGraphImportedBuffer,
+  GPUGraphImportedTexture,
+  GPUGraphRenderPassAttachments,
+  GPUGraphTextureAllocationDescriptor,
+  GPUGraphTextureUsage,
+  GPUGraphTextureUse,
+  GPUGraphTextureViewProps,
   NormalizedGraphTextureDescriptor
 } from './gpu-command-graph-types';
 
 const UINT32_BYTE_LENGTH = 4;
 
 export {
-  GraphBufferHandle,
-  GraphDataView,
-  GraphExternalTextureHandle,
-  GraphTextureHandle,
-  GraphTextureView,
-  GraphVectorView
+  GPUGraphBufferHandle,
+  GPUGraphDataView,
+  GPUGraphExternalTextureHandle,
+  GPUGraphTextureHandle,
+  GPUGraphTextureView,
+  GPUGraphVectorView
 } from './gpu-command-graph-types';
 export type {
   GPUCommandGraphCompileContext,
@@ -122,23 +130,23 @@ export type {
   GPUCommandGraphStats,
   GPUCommandGraphEncodingStats,
   GPUCommandGraphTimingReport,
-  GraphBufferDescriptor,
-  GraphBufferUsage,
-  GraphBufferUse,
-  GraphExternalTextureBinding,
-  GraphExternalTextureDescriptor,
-  GraphExternalTextureUse,
-  GraphFrameTextureBinding,
-  GraphImportedBuffer,
-  GraphImportedTexture,
-  GraphRenderPassAttachments,
-  GraphResourceUse,
-  GraphTextureAspect,
-  GraphTextureDescriptor,
-  GraphTextureDimension,
-  GraphTextureUsage,
-  GraphTextureUse,
-  GraphTextureViewProps
+  GPUGraphBufferDescriptor,
+  GPUGraphBufferUsage,
+  GPUGraphBufferUse,
+  GPUGraphExternalTextureBinding,
+  GPUGraphExternalTextureDescriptor,
+  GPUGraphExternalTextureUse,
+  GPUGraphFrameTextureBinding,
+  GPUGraphImportedBuffer,
+  GPUGraphImportedTexture,
+  GPUGraphRenderPassAttachments,
+  GPUGraphResourceUse,
+  GPUGraphTextureAspect,
+  GPUGraphTextureAllocationDescriptor,
+  GPUGraphTextureDimension,
+  GPUGraphTextureUsage,
+  GPUGraphTextureUse,
+  GPUGraphTextureViewProps
 } from './gpu-command-graph-types';
 
 /** Per-submission limits for a resumable command-graph execution. */
@@ -163,6 +171,8 @@ export type GPUCommandGraphExecutionPublicationPolicy = 'final' | 'progressive';
 
 /** Scheduling policy for one immutable resumable execution plan. */
 export type GPUCommandGraphExecutionOptions = {
+  /** Start a new encoding step before this scheduled node, even when budget remains. */
+  breakBeforeNode?: string;
   /** Urgency exposed to application schedulers and adaptive budget controllers. Default `normal`. */
   latencyPriority?: GPUCommandGraphExecutionLatencyPriority;
   /** Whether declared intermediate result boundaries should be surfaced. Default `final`. */
@@ -349,6 +359,12 @@ export function getGPUCommandGraphExecutionPlan(
     );
   }
   const nodes = preflight.nodes;
+  if (
+    options.breakBeforeNode !== undefined &&
+    !nodes.some(node => node.id === options.breakBeforeNode)
+  ) {
+    throw new Error(`Unknown execution boundary "${options.breakBeforeNode}"`);
+  }
   const steps: Readonly<GPUCommandGraphExecutionPlanStep>[] = [];
   let nextNodeIndex = 0;
   while (nextNodeIndex < nodes.length) {
@@ -358,7 +374,8 @@ export function getGPUCommandGraphExecutionPlan(
       const nextCost = addGPUCommandGraphExecutionCost(cost, nodes[nextNodeIndex]);
       if (
         nextNodeIndex > firstNodeIndex &&
-        exceedsGPUCommandGraphExecutionBudget(nextCost, budget)
+        (nodes[nextNodeIndex].id === options.breakBeforeNode ||
+          exceedsGPUCommandGraphExecutionBudget(nextCost, budget))
       ) {
         break;
       }
@@ -476,7 +493,7 @@ function validateGPUCommandGraphExecutionBudget(budget: GPUCommandGraphExecution
 }
 
 type CachedTextureView = {
-  logicalView: GraphTextureView;
+  logicalView: GPUGraphTextureView;
   texture: Texture;
   view: TextureView;
   frameId?: number;
@@ -660,6 +677,15 @@ export class GPUCommandGraphEncoding {
   }
 }
 
+type GPUCommandGraphContributionSource<Result extends object = object> = {
+  [gpuCommandGraphContribution](...args: never[]): GPUCommandGraphContribution<Result>;
+};
+
+type GPUCommandGraphContributionEntry = {
+  contributor: GPUCommandGraphContributionSource;
+  contribution: GPUCommandGraphContribution;
+};
+
 /**
  * Declarative WebGPU command graph with explicit resource access and ownership.
  *
@@ -675,14 +701,16 @@ export class GPUCommandGraphBuilder<Parameters = void> {
   /** Optional adapter-local equivalent-kernel selector shared by graph contributors. */
   readonly autotuner?: GPUCommandGraphAutotuner;
 
-  private readonly buffers = new Map<string, GraphBufferHandle>();
-  private readonly textures = new Map<string, GraphTextureHandle>();
-  private readonly externalTextures = new Map<string, GraphExternalTextureHandle>();
-  private readonly importedBufferHandles = new Map<Buffer, GraphBufferHandle>();
-  private readonly dynamicBufferHandles = new Map<DynamicBuffer, GraphBufferHandle>();
+  private readonly buffers = new Map<string, GPUGraphBufferHandle>();
+  private readonly textures = new Map<string, GPUGraphTextureHandle>();
+  private readonly externalTextures = new Map<string, GPUGraphExternalTextureHandle>();
+  private readonly importedBufferHandles = new Map<Buffer, GPUGraphBufferHandle>();
+  private readonly dynamicBufferHandles = new Map<DynamicBuffer, GPUGraphBufferHandle>();
   private readonly nodes: GPUCommandGraphNode<Parameters>[] = [];
   private readonly nodeIds = new Set<string>();
+  private contributions = new Map<string, GPUCommandGraphContributionEntry | undefined>();
   private compiled = false;
+  private destroyed = false;
 
   /**
    * Creates a mutable graph definition.
@@ -709,15 +737,15 @@ export class GPUCommandGraphBuilder<Parameters = void> {
    * @returns An opaque logical handle used by graph nodes and data views.
    */
   importBuffer(
-    descriptor: GraphBufferDescriptor,
-    defaultBuffer?: GraphImportedBuffer
-  ): GraphBufferHandle {
+    descriptor: GPUGraphBufferDescriptor,
+    defaultBuffer?: GPUGraphImportedBuffer
+  ): GPUGraphBufferHandle {
     this.assertMutable();
     validateGraphBufferDescriptor(descriptor, this.device);
     if (defaultBuffer) {
       validateImportedBuffer(defaultBuffer, descriptor, this.device);
     }
-    const handle = this.addBuffer(new GraphBufferHandle(this, descriptor, false, defaultBuffer));
+    const handle = this.addBuffer(new GPUGraphBufferHandle(this, descriptor, false, defaultBuffer));
     if (defaultBuffer) {
       const coreBuffer = getCoreBuffer(defaultBuffer);
       if (!this.importedBufferHandles.has(coreBuffer)) {
@@ -735,10 +763,10 @@ export class GPUCommandGraphBuilder<Parameters = void> {
    *
    * Compatible transient buffers with disjoint compiled lifetimes may share a physical allocation.
    */
-  createTransientBuffer(descriptor: GraphBufferDescriptor): GraphBufferHandle {
+  createTransientBuffer(descriptor: GPUGraphBufferDescriptor): GPUGraphBufferHandle {
     this.assertMutable();
     validateGraphBufferDescriptor(descriptor, this.device);
-    return this.addBuffer(new GraphBufferHandle(this, descriptor, true));
+    return this.addBuffer(new GPUGraphBufferHandle(this, descriptor, true));
   }
 
   /** Choose a compiler-owned resource name without treating diagnostic labels as unique. @internal */
@@ -757,15 +785,17 @@ export class GPUCommandGraphBuilder<Parameters = void> {
    * The view is non-owning. Its layout is validated against the logical buffer capacity.
    */
   createDataView<T extends GPUVectorFormat>(
-    buffer: GraphBufferHandle,
+    buffer: GPUGraphBufferHandle,
     props: {
       format: T;
       length: number;
       byteOffset?: number;
       byteStride?: number;
       rowByteLength?: number;
+      /** Borrowed CPU validity metadata, with one bit per view row. */
+      nullBitmap?: Uint8Array;
     }
-  ): GraphDataView<T> {
+  ): GPUGraphDataView<T> {
     this.assertBuffer(buffer);
     const formatInfo = getGPUVectorFormatInfo(props.format);
     const byteOffset = props.byteOffset ?? 0;
@@ -777,12 +807,13 @@ export class GPUCommandGraphBuilder<Parameters = void> {
       byteStride,
       rowByteLength
     });
-    return new GraphDataView(buffer, {
+    return new GPUGraphDataView(buffer, {
       format: props.format,
       length: props.length,
       byteOffset,
       byteStride,
-      rowByteLength
+      rowByteLength,
+      nullBitmap: props.nullBitmap
     });
   }
 
@@ -791,7 +822,7 @@ export class GPUCommandGraphBuilder<Parameters = void> {
    *
    * The graph never destroys the imported buffer.
    */
-  importGPUData<T extends GPUVectorFormat>(id: string, data: GPUData<T>): GraphDataView<T> {
+  importGPUData<T extends GPUVectorFormat>(id: string, data: GPUData<T>): GPUGraphDataView<T> {
     return this.importGPUDataView(id, data);
   }
 
@@ -804,7 +835,7 @@ export class GPUCommandGraphBuilder<Parameters = void> {
   importGPUVector<T extends GPUVectorFormat>(
     id: string,
     vector: GPUVectorLike<T>
-  ): GraphVectorView<T> {
+  ): GPUGraphVectorView<T> {
     if (vector.bufferLayout) {
       throw new Error(`GPUCommandGraph import "${id}" does not accept interleaved GPUVector data`);
     }
@@ -823,7 +854,7 @@ export class GPUCommandGraphBuilder<Parameters = void> {
       const chunkId = vector.data.length === 1 ? id : `${id}-chunk-${chunkIndex}`;
       return this.importGPUDataView(chunkId, chunk);
     });
-    return new GraphVectorView({
+    return new GPUGraphVectorView({
       id,
       name: vector.name ?? id,
       format,
@@ -846,16 +877,16 @@ export class GPUCommandGraphBuilder<Parameters = void> {
    * Replacements must exactly match format, dimension, extent, mip count, and sample count.
    */
   importTexture<Format extends TextureFormat>(
-    descriptor: GraphTextureDescriptor<Format>,
-    defaultTexture?: GraphImportedTexture
-  ): GraphTextureHandle<Format> {
+    descriptor: GPUGraphTextureAllocationDescriptor<Format>,
+    defaultTexture?: GPUGraphImportedTexture
+  ): GPUGraphTextureHandle<Format> {
     this.assertMutable();
     const normalizedDescriptor = normalizeGraphTextureDescriptor(descriptor, this.device);
     if (defaultTexture) {
       validateImportedTexture(defaultTexture, normalizedDescriptor, this.device);
     }
     return this.addTexture(
-      new GraphTextureHandle(this, normalizedDescriptor, false, defaultTexture)
+      new GPUGraphTextureHandle(this, normalizedDescriptor, false, defaultTexture)
     );
   }
 
@@ -866,12 +897,12 @@ export class GPUCommandGraphBuilder<Parameters = void> {
    * strictly increasing frame ID. The graph borrows but never acquires, presents, or destroys them.
    */
   importFrameTexture<Format extends TextureFormat>(
-    descriptor: GraphTextureDescriptor<Format>
-  ): GraphTextureHandle<Format> {
+    descriptor: GPUGraphTextureAllocationDescriptor<Format>
+  ): GPUGraphTextureHandle<Format> {
     this.assertMutable();
     const normalizedDescriptor = normalizeGraphTextureDescriptor(descriptor, this.device);
     return this.addTexture(
-      new GraphTextureHandle(this, normalizedDescriptor, false, undefined, true)
+      new GPUGraphTextureHandle(this, normalizedDescriptor, false, undefined, true)
     );
   }
 
@@ -881,10 +912,12 @@ export class GPUCommandGraphBuilder<Parameters = void> {
    * Media scheduling and acquisition remain caller-owned. The graph borrows each fresh binding
    * for one encoding and never destroys it.
    */
-  importExternalTexture(descriptor: GraphExternalTextureDescriptor): GraphExternalTextureHandle {
+  importExternalTexture(
+    descriptor: GPUGraphExternalTextureDescriptor
+  ): GPUGraphExternalTextureHandle {
     this.assertMutable();
     validateGraphExternalTextureDescriptor(descriptor, this.device);
-    return this.addExternalTexture(new GraphExternalTextureHandle(this, descriptor));
+    return this.addExternalTexture(new GPUGraphExternalTextureHandle(this, descriptor));
   }
 
   /**
@@ -893,11 +926,11 @@ export class GPUCommandGraphBuilder<Parameters = void> {
    * Descriptor-compatible textures with disjoint compiled lifetimes may share an allocation.
    */
   createTransientTexture<Format extends TextureFormat>(
-    descriptor: GraphTextureDescriptor<Format>
-  ): GraphTextureHandle<Format> {
+    descriptor: GPUGraphTextureAllocationDescriptor<Format>
+  ): GPUGraphTextureHandle<Format> {
     this.assertMutable();
     const normalizedDescriptor = normalizeGraphTextureDescriptor(descriptor, this.device);
-    return this.addTexture(new GraphTextureHandle(this, normalizedDescriptor, true));
+    return this.addTexture(new GPUGraphTextureHandle(this, normalizedDescriptor, true));
   }
 
   /**
@@ -906,26 +939,118 @@ export class GPUCommandGraphBuilder<Parameters = void> {
    * The normalized range is used for texture hazard inference and concrete view creation.
    */
   createTextureView<Format extends TextureFormat>(
-    texture: GraphTextureHandle<Format>,
-    props: GraphTextureViewProps = {}
-  ): GraphTextureView<Format> {
+    texture: GPUGraphTextureHandle<Format>,
+    props: GPUGraphTextureViewProps = {}
+  ): GPUGraphTextureView<Format> {
     this.assertTexture(texture);
     const normalizedProps = normalizeGraphTextureView(texture, props);
-    return new GraphTextureView(texture, normalizedProps);
+    return new GPUGraphTextureView(texture, normalizedProps);
   }
 
   /** Expands groups and primitives, scheduling concrete command nodes in depth-first order. */
-  add(node: GPUNode<Parameters>): void {
+  add(node: GPUCommandGraphEntry<Parameters>): this;
+  /** Adds configured work and takes ownership of its contribution. */
+  add<Options extends {id: string}>(
+    contributor: GPUCommandGraphContributor<Parameters, Options>,
+    options: Options
+  ): this;
+  add<Options extends {id: string}>(
+    ...args:
+      | [GPUCommandGraphEntry<Parameters>]
+      | [GPUCommandGraphContributor<Parameters, Options>, Options]
+  ): this {
     this.assertMutable();
+    if (args.length === 2) {
+      this.addContribution(...args);
+      return this;
+    }
+    const [node] = args;
     if ('getNodes' in node) {
       for (const child of node.getNodes()) this.add(child);
     } else if ('getCommandNodes' in node) {
-      addGPUCommandNodes(this, node.getCommandNodes(this));
-    } else if ('type' in node) {
+      for (const child of node.getCommandNodes(this)) this.add(child);
+    } else if ('command' in node || 'type' in node) {
       addGPUCommandNode(this, node);
     } else {
       for (const child of node) this.add(child);
     }
+    return this;
+  }
+
+  /**
+   * Gets a borrowed contribution result before compilation. Pass the same definition or query
+   * passed to add() to check its identity and infer the result type.
+   */
+  getContribution<Result extends object>(
+    id: string,
+    contributor?: GPUCommandGraphContributionSource<Result>
+  ): Result {
+    this.assertMutable();
+    const entry = this.contributions.get(id);
+    if (!entry) throw new Error(`Unknown GPU command graph contribution "${id}"`);
+    if (contributor && entry.contributor !== contributor) {
+      throw new Error(`GPU command graph contribution "${id}" has a different contributor`);
+    }
+    return entry.contribution.result as Result;
+  }
+
+  /** Releases contributions if the builder is abandoned before compilation. */
+  destroy(): void {
+    if (this.destroyed) return;
+    this.destroyed = true;
+    const contributions = this.contributions;
+    this.contributions = new Map();
+    destroyGraphContributions(Array.from(contributions.values(), entry => entry?.contribution));
+  }
+
+  /** Releases resources still owned by this builder at scope exit. */
+  [graphDispose](): void {
+    this.destroy();
+  }
+
+  private addContribution<Options extends {id: string}>(
+    contributor: GPUCommandGraphContributor<Parameters, Options>,
+    options: Options
+  ): void {
+    const {id} = options;
+    if (!id || this.contributions.has(id)) {
+      throw new Error(`Invalid or duplicate GPU command graph contribution ID "${id}"`);
+    }
+    const workCount = this.getDeclaredWorkCount();
+    this.contributions.set(id, undefined);
+    try {
+      const contribution = contributor[gpuCommandGraphContribution](this, options);
+      if (this.destroyed) {
+        contribution.destroy?.();
+        throw new Error('GPU command graph was destroyed while adding a contribution');
+      }
+      this.contributions.set(id, {contributor, contribution});
+    } catch (error) {
+      this.contributions.delete(id);
+      // A partial contribution can leave nodes referencing resources it already released.
+      if (workCount !== this.getDeclaredWorkCount()) this.destroy();
+      throw error;
+    }
+  }
+
+  private getDeclaredWorkCount(): number {
+    return (
+      this.nodes.length +
+      this.buffers.size +
+      this.textures.size +
+      this.externalTextures.size +
+      this.contributions.size
+    );
+  }
+
+  private beginCompilation(): GPUCommandGraphContribution[] {
+    this.assertMutable();
+    const contributions = Array.from(this.contributions.values(), entry => entry?.contribution);
+    if (!contributions.every(contribution => contribution !== undefined))
+      throw new Error('Cannot compile a command graph while adding a contribution');
+    this.compiled = true;
+    this.contributions.clear();
+    return contributions;
   }
 
   /**
@@ -956,14 +1081,14 @@ export class GPUCommandGraphBuilder<Parameters = void> {
     if (node.attachments) {
       this.validateRenderAttachments(node.id, node.attachments);
     }
-    const attachmentUses: GraphTextureUse[] = node.attachments
+    const attachmentUses: GPUGraphTextureUse[] = node.attachments
       ? [
           ...node.attachments.colorAttachments.map(texture => ({
             texture,
             usage: 'render-attachment' as const
           })),
           ...(node.attachments.resolveTargets ?? [])
-            .filter((texture): texture is GraphTextureView => texture !== null)
+            .filter((texture): texture is GPUGraphTextureView => texture !== null)
             .map(texture => ({texture, usage: 'render-attachment' as const})),
           ...(node.attachments.depthStencilAttachment
             ? [
@@ -1003,20 +1128,25 @@ export class GPUCommandGraphBuilder<Parameters = void> {
    * @returns An executable graph that owns compiled node state and transient allocations.
    */
   compile(options: GPUCommandGraphCompileOptions = {}): CompiledGPUCommandGraph<Parameters> {
-    this.assertMutable();
-    assertDeviceAvailable(this.device, 'compilation');
-    this.compiled = true;
-    return new CompiledGPUCommandGraph(
-      compileGPUCommandGraph({
-        device: this.device,
-        id: this.id,
-        buffers: this.buffers,
-        textures: this.textures,
-        externalTextures: this.externalTextures,
-        nodes: this.nodes,
-        kernelMetadata: options.kernelMetadata
-      })
-    );
+    const contributions = this.beginCompilation();
+    try {
+      assertDeviceAvailable(this.device, 'compilation');
+      return new CompiledGPUCommandGraph(
+        compileGPUCommandGraph({
+          device: this.device,
+          id: this.id,
+          buffers: this.buffers,
+          textures: this.textures,
+          externalTextures: this.externalTextures,
+          nodes: this.nodes,
+          kernelMetadata: options.kernelMetadata
+        }),
+        contributions
+      );
+    } catch (error) {
+      destroyGraphContributions(contributions);
+      throw error;
+    }
   }
 
   /**
@@ -1034,20 +1164,25 @@ export class GPUCommandGraphBuilder<Parameters = void> {
   async compileAsync(
     options: GPUCommandGraphCompileOptions = {}
   ): Promise<CompiledGPUCommandGraph<Parameters>> {
-    this.assertMutable();
-    assertDeviceAvailable(this.device, 'compilation');
-    this.compiled = true;
-    return new CompiledGPUCommandGraph(
-      await compileGPUCommandGraphAsync({
-        device: this.device,
-        id: this.id,
-        buffers: this.buffers,
-        textures: this.textures,
-        externalTextures: this.externalTextures,
-        nodes: this.nodes,
-        kernelMetadata: options.kernelMetadata
-      })
-    );
+    const contributions = this.beginCompilation();
+    try {
+      assertDeviceAvailable(this.device, 'compilation');
+      return new CompiledGPUCommandGraph(
+        await compileGPUCommandGraphAsync({
+          device: this.device,
+          id: this.id,
+          buffers: this.buffers,
+          textures: this.textures,
+          externalTextures: this.externalTextures,
+          nodes: this.nodes,
+          kernelMetadata: options.kernelMetadata
+        }),
+        contributions
+      );
+    } catch (error) {
+      destroyGraphContributions(contributions);
+      throw error;
+    }
   }
 
   private addNode(node: GPUCommandGraphNode<Parameters>): void {
@@ -1149,7 +1284,7 @@ export class GPUCommandGraphBuilder<Parameters = void> {
         if (
           this.device.type === 'webgl' &&
           resource.usage === 'sampled' &&
-          resource.texture instanceof GraphTextureView &&
+          resource.texture instanceof GPUGraphTextureView &&
           !isDefaultGraphTextureView(resource.texture)
         ) {
           throw new Error('WebGL sampled textures require a full-resource view');
@@ -1169,7 +1304,7 @@ export class GPUCommandGraphBuilder<Parameters = void> {
     this.nodes.push(node);
   }
 
-  private addBuffer(buffer: GraphBufferHandle): GraphBufferHandle {
+  private addBuffer(buffer: GPUGraphBufferHandle): GPUGraphBufferHandle {
     if (
       this.buffers.has(buffer.id) ||
       this.textures.has(buffer.id) ||
@@ -1182,8 +1317,8 @@ export class GPUCommandGraphBuilder<Parameters = void> {
   }
 
   private addTexture<Format extends TextureFormat>(
-    texture: GraphTextureHandle<Format>
-  ): GraphTextureHandle<Format> {
+    texture: GPUGraphTextureHandle<Format>
+  ): GPUGraphTextureHandle<Format> {
     if (
       this.buffers.has(texture.id) ||
       this.textures.has(texture.id) ||
@@ -1195,7 +1330,9 @@ export class GPUCommandGraphBuilder<Parameters = void> {
     return texture;
   }
 
-  private addExternalTexture(texture: GraphExternalTextureHandle): GraphExternalTextureHandle {
+  private addExternalTexture(
+    texture: GPUGraphExternalTextureHandle
+  ): GPUGraphExternalTextureHandle {
     if (
       this.buffers.has(texture.id) ||
       this.textures.has(texture.id) ||
@@ -1210,7 +1347,7 @@ export class GPUCommandGraphBuilder<Parameters = void> {
   private importGPUDataView<T extends GPUVectorFormat>(
     id: string,
     data: GPUData<T>
-  ): GraphDataView<T> {
+  ): GPUGraphDataView<T> {
     if (!data.format) {
       throw new Error(`GPUCommandGraph import "${id}" requires GPUData.format`);
     }
@@ -1239,14 +1376,15 @@ export class GPUCommandGraphBuilder<Parameters = void> {
       length: data.length,
       byteOffset: data.byteOffset,
       byteStride: data.byteStride,
-      rowByteLength: data.rowByteLength
+      rowByteLength: data.rowByteLength,
+      nullBitmap: data.nullBitmap
     });
   }
 
   private getDynamicBufferHandle(
     buffer: DynamicBuffer,
-    requirements: Pick<GraphBufferDescriptor, 'byteLength' | 'usage'>
-  ): GraphBufferHandle | undefined {
+    requirements: Pick<GPUGraphBufferDescriptor, 'byteLength' | 'usage'>
+  ): GPUGraphBufferHandle | undefined {
     const cachedHandle = this.dynamicBufferHandles.get(buffer);
     if (
       cachedHandle?.defaultBuffer === buffer &&
@@ -1269,8 +1407,8 @@ export class GPUCommandGraphBuilder<Parameters = void> {
 
   private getImportedBufferHandle(
     buffer: Buffer,
-    requirements: Pick<GraphBufferDescriptor, 'byteLength' | 'usage'>
-  ): GraphBufferHandle | undefined {
+    requirements: Pick<GPUGraphBufferDescriptor, 'byteLength' | 'usage'>
+  ): GPUGraphBufferHandle | undefined {
     const cachedHandle = this.importedBufferHandles.get(buffer);
     if (
       cachedHandle?.defaultBuffer &&
@@ -1301,31 +1439,32 @@ export class GPUCommandGraphBuilder<Parameters = void> {
     return undefined;
   }
 
-  private assertBuffer(buffer: GraphBufferHandle): void {
+  private assertBuffer(buffer: GPUGraphBufferHandle): void {
     if (buffer.graph !== this || this.buffers.get(buffer.id) !== buffer) {
       throw new Error(`Graph buffer "${buffer.id}" does not belong to ${this.id}`);
     }
   }
 
-  private assertTexture(texture: GraphTextureHandle): void {
+  private assertTexture(texture: GPUGraphTextureHandle): void {
     if (texture.graph !== this || this.textures.get(texture.id) !== texture) {
       throw new Error(`Graph texture "${texture.id}" does not belong to ${this.id}`);
     }
   }
 
-  private assertExternalTexture(texture: GraphExternalTextureHandle): void {
+  private assertExternalTexture(texture: GPUGraphExternalTextureHandle): void {
     if (texture.graph !== this || this.externalTextures.get(texture.id) !== texture) {
       throw new Error(`Graph external texture "${texture.id}" does not belong to ${this.id}`);
     }
   }
 
   private assertMutable(): void {
+    if (this.destroyed) throw new Error(`GPUCommandGraph "${this.id}" has been destroyed`);
     if (this.compiled) {
       throw new Error(`GPUCommandGraph "${this.id}" has already been compiled`);
     }
   }
 
-  private validateRenderAttachments(id: string, attachments: GraphRenderPassAttachments): void {
+  private validateRenderAttachments(id: string, attachments: GPUGraphRenderPassAttachments): void {
     if (attachments.colorAttachments.length === 0 && !attachments.depthStencilAttachment) {
       throw new Error(`GPUCommandGraph render node "${id}" requires at least one attachment`);
     }
@@ -1360,7 +1499,7 @@ export class GPUCommandGraphBuilder<Parameters = void> {
     this.validateResolveTargets(id, attachments);
   }
 
-  private validateResolveTargets(id: string, attachments: GraphRenderPassAttachments): void {
+  private validateResolveTargets(id: string, attachments: GPUGraphRenderPassAttachments): void {
     const resolveTargets = attachments.resolveTargets;
     if (!resolveTargets) {
       return;
@@ -1405,6 +1544,22 @@ export class GPUCommandGraphBuilder<Parameters = void> {
   }
 }
 
+function destroyGraphContributions(
+  contributions: Iterable<GPUCommandGraphContribution | undefined>
+): void {
+  const errors: unknown[] = [];
+  for (const contribution of Array.from(contributions).reverse()) {
+    try {
+      contribution?.destroy?.();
+    } catch (error) {
+      errors.push(error);
+    }
+  }
+  if (errors.length === 1) throw errors[0];
+  if (errors.length > 1)
+    throw new AggregateError(errors, 'Command graph contribution cleanup failed');
+}
+
 /**
  * Executable, fixed-capacity command graph.
  *
@@ -1423,22 +1578,22 @@ export class CompiledGPUCommandGraph<Parameters = void> {
   /** Adapter capabilities and limits relevant to graph execution. */
   readonly capabilities: GPUCommandGraphCapabilities;
 
-  private readonly buffers: Map<string, GraphBufferHandle>;
-  private readonly textures: Map<string, GraphTextureHandle>;
-  private readonly externalTextures: Map<string, GraphExternalTextureHandle>;
+  private readonly buffers: Map<string, GPUGraphBufferHandle>;
+  private readonly textures: Map<string, GPUGraphTextureHandle>;
+  private readonly externalTextures: Map<string, GPUGraphExternalTextureHandle>;
   private readonly compiledNodes: CompiledNode<Parameters>[];
-  private readonly activeImportedBufferHandles = new Set<GraphBufferHandle>();
-  private readonly writableImportedBufferHandles = new Set<GraphBufferHandle>();
-  private readonly activeImportedTextureHandles = new Set<GraphTextureHandle>();
-  private readonly writableImportedTextureHandles = new Set<GraphTextureHandle>();
-  private readonly transientBuffers: Map<GraphBufferHandle, Buffer>;
-  private readonly transientTextures: Map<GraphTextureHandle, Texture>;
+  private readonly activeImportedBufferHandles = new Set<GPUGraphBufferHandle>();
+  private readonly writableImportedBufferHandles = new Set<GPUGraphBufferHandle>();
+  private readonly activeImportedTextureHandles = new Set<GPUGraphTextureHandle>();
+  private readonly writableImportedTextureHandles = new Set<GPUGraphTextureHandle>();
+  private readonly transientBuffers: Map<GPUGraphBufferHandle, Buffer>;
+  private readonly transientTextures: Map<GPUGraphTextureHandle, Texture>;
   private readonly bufferTransientAllocations: BufferTransientAllocation[];
   private readonly textureTransientAllocations: TextureTransientAllocation[];
   private readonly cachedTextureViews: CachedTextureView[] = [];
   private readonly cachedFramebuffers: CachedFramebuffer[] = [];
-  private readonly lastFrameIds = new Map<GraphTextureHandle, number>();
-  private readonly lastExternalTextureFrameIds = new Map<GraphExternalTextureHandle, number>();
+  private readonly lastFrameIds = new Map<GPUGraphTextureHandle, number>();
+  private readonly lastExternalTextureFrameIds = new Map<GPUGraphExternalTextureHandle, number>();
   private readonly consumedExternalTextures = new WeakSet<ExternalTexture>();
   private destroyed = false;
 
@@ -1459,7 +1614,10 @@ export class CompiledGPUCommandGraph<Parameters = void> {
   }
 
   /** @internal */
-  constructor(props: GPUCommandGraphCompilation<Parameters>) {
+  constructor(
+    props: GPUCommandGraphCompilation<Parameters>,
+    private readonly contributions: GPUCommandGraphContribution[] = []
+  ) {
     this.device = props.device;
     this.id = props.id;
     this.buffers = props.buffers;
@@ -1513,14 +1671,29 @@ export class CompiledGPUCommandGraph<Parameters = void> {
    * resource when either handle is written. This method records only; it does not finish or submit
    * the encoder.
    *
-   * @param commandEncoder Encoder that receives all graph commands.
+   * @param target Encoder or frame that receives all graph commands.
    * @param options Per-encoding parameters and optional imported-resource replacements.
    */
   encode(
-    commandEncoder: CommandEncoder,
+    target: CommandEncoder | GPUGraphFrame,
     options: GPUCommandGraphEncodeOptions<Parameters>
   ): GPUCommandGraphEncoding {
-    return this.encodeNodeRange(commandEncoder, options, 0, this.compiledNodes.length);
+    if (!(target instanceof GPUGraphFrame)) {
+      return this.encodeNodeRange(target, options, 0, this.compiledNodes.length);
+    }
+    target.assertRecording();
+    try {
+      return this.encodeNodeRange(
+        target.commandEncoder,
+        options,
+        0,
+        this.compiledNodes.length,
+        target
+      );
+    } catch (error) {
+      target.fail();
+      throw error;
+    }
   }
 
   /**
@@ -1561,12 +1734,16 @@ export class CompiledGPUCommandGraph<Parameters = void> {
     commandEncoder: CommandEncoder,
     options: GPUCommandGraphEncodeOptions<Parameters>,
     firstNodeIndex: number,
-    nextNodeIndex: number
+    nextNodeIndex: number,
+    frame?: GPUGraphFrame
   ): GPUCommandGraphEncoding {
     if (this.destroyed) {
       throw new Error(`CompiledGPUCommandGraph "${this.id}" has been destroyed`);
     }
     assertDeviceAvailable(this.device, 'encoding');
+    if (!frame && this.compiledNodes.some(({node}) => node.requiresFrame)) {
+      throw new Error('GPUCommandGraph requires a graph frame');
+    }
     if (commandEncoder.device !== this.device) {
       throw new Error('GPUCommandGraph command encoder must belong to the graph device');
     }
@@ -1589,7 +1766,7 @@ export class CompiledGPUCommandGraph<Parameters = void> {
       this.consumedExternalTextures.add(texture);
     }
     const importedTextures = importedTextureResult.textures;
-    const getBuffer = (bufferOrView: GraphBufferHandle | GraphDataView): Buffer => {
+    const getBuffer = (bufferOrView: GPUGraphBufferHandle | GPUGraphDataView): Buffer => {
       const handle = getBufferHandle(bufferOrView);
       const buffer = handle.transient
         ? this.transientBuffers.get(handle)
@@ -1599,7 +1776,7 @@ export class CompiledGPUCommandGraph<Parameters = void> {
       }
       return buffer;
     };
-    const getTexture = (textureOrView: GraphTextureHandle | GraphTextureView): Texture => {
+    const getTexture = (textureOrView: GPUGraphTextureHandle | GPUGraphTextureView): Texture => {
       const handle = getTextureHandle(textureOrView);
       const texture = handle.transient
         ? this.transientTextures.get(handle)
@@ -1609,9 +1786,14 @@ export class CompiledGPUCommandGraph<Parameters = void> {
       }
       return texture;
     };
-    const getTextureView = (textureOrView: GraphTextureHandle | GraphTextureView): TextureView => {
+    const getTextureView = (
+      textureOrView: GPUGraphTextureHandle | GPUGraphTextureView
+    ): TextureView => {
       const texture = getTexture(textureOrView);
-      if (textureOrView instanceof GraphTextureHandle || isDefaultGraphTextureView(textureOrView)) {
+      if (
+        textureOrView instanceof GPUGraphTextureHandle ||
+        isDefaultGraphTextureView(textureOrView)
+      ) {
         return texture.view;
       }
       if (textureOrView.texture.frameScoped) {
@@ -1654,7 +1836,7 @@ export class CompiledGPUCommandGraph<Parameters = void> {
       });
       return view;
     };
-    const getExternalTexture = (handle: GraphExternalTextureHandle): ExternalTexture => {
+    const getExternalTexture = (handle: GPUGraphExternalTextureHandle): ExternalTexture => {
       const texture = externalTextureResult.textures.get(handle);
       if (!texture) {
         throw new Error(`GPUCommandGraph external texture "${handle.id}" is not bound`);
@@ -1664,6 +1846,7 @@ export class CompiledGPUCommandGraph<Parameters = void> {
 
     const sharedContext: GPUCommandGraphEncodeContext<Parameters> = {
       commandEncoder,
+      frame,
       parameters: options.parameters,
       getBuffer,
       getTexture,
@@ -1881,38 +2064,47 @@ export class CompiledGPUCommandGraph<Parameters = void> {
     );
   }
 
+  /** Releases this object at scope exit. */
+  [graphDispose](): void {
+    this.destroy();
+  }
+
   /**
-   * Releases compiled node state, cached views and framebuffers, and graph-owned transients.
+   * Releases compiled node state, cached views, transients, and owned contributions.
    *
-   * Imported resources are borrowed and are never destroyed. Repeated calls are safe.
+   * Ordinary imported resources remain caller-owned. Repeated calls are safe.
    */
   destroy(): void {
     if (this.destroyed) {
       return;
     }
-    for (const {executable} of this.compiledNodes) {
-      executable.destroy?.();
-    }
-    for (const cached of this.cachedFramebuffers) {
-      cached.framebuffer.destroy();
-    }
-    for (const cached of this.cachedTextureViews) {
-      cached.view.destroy();
-    }
-    for (const allocation of this.bufferTransientAllocations) {
-      allocation.buffer?.destroy();
-    }
-    for (const allocation of this.textureTransientAllocations) {
-      allocation.texture?.destroy();
-    }
     this.destroyed = true;
+    try {
+      for (const {executable} of this.compiledNodes) {
+        executable.destroy?.();
+      }
+      for (const cached of this.cachedFramebuffers) {
+        cached.framebuffer.destroy();
+      }
+      for (const cached of this.cachedTextureViews) {
+        cached.view.destroy();
+      }
+      for (const allocation of this.bufferTransientAllocations) {
+        allocation.buffer?.destroy();
+      }
+      for (const allocation of this.textureTransientAllocations) {
+        allocation.texture?.destroy();
+      }
+    } finally {
+      destroyGraphContributions(this.contributions.splice(0));
+    }
   }
 
   private resolveImportedBuffers(
-    overrides: Record<string, GraphImportedBuffer>
-  ): Map<GraphBufferHandle, Buffer> {
-    const resolved = new Map<GraphBufferHandle, Buffer>();
-    const activePhysicalBuffers = new Map<object, GraphBufferHandle>();
+    overrides: Record<string, GPUGraphImportedBuffer>
+  ): Map<GPUGraphBufferHandle, Buffer> {
+    const resolved = new Map<GPUGraphBufferHandle, Buffer>();
+    const activePhysicalBuffers = new Map<object, GPUGraphBufferHandle>();
     for (const [id, handle] of this.buffers) {
       if (handle.transient) {
         continue;
@@ -1956,14 +2148,14 @@ export class CompiledGPUCommandGraph<Parameters = void> {
   }
 
   private resolveImportedTextures(
-    overrides: Record<string, GraphImportedTexture>,
-    frameBindings: Record<string, GraphFrameTextureBinding>
+    overrides: Record<string, GPUGraphImportedTexture>,
+    frameBindings: Record<string, GPUGraphFrameTextureBinding>
   ): {
-    textures: Map<GraphTextureHandle, Texture>;
-    frameIds: Map<GraphTextureHandle, number>;
+    textures: Map<GPUGraphTextureHandle, Texture>;
+    frameIds: Map<GPUGraphTextureHandle, number>;
   } {
-    const resolved = new Map<GraphTextureHandle, Texture>();
-    const nextFrameIds = new Map<GraphTextureHandle, number>();
+    const resolved = new Map<GPUGraphTextureHandle, Texture>();
+    const nextFrameIds = new Map<GPUGraphTextureHandle, number>();
     for (const [id, handle] of this.textures) {
       if (handle.transient) {
         continue;
@@ -2003,7 +2195,7 @@ export class CompiledGPUCommandGraph<Parameters = void> {
         throw new Error(`GPUCommandGraph has no frame texture named "${id}"`);
       }
     }
-    const activePhysicalTextures = new Map<object, GraphTextureHandle>();
+    const activePhysicalTextures = new Map<object, GPUGraphTextureHandle>();
     for (const [handle, texture] of resolved) {
       if (!this.activeImportedTextureHandles.has(handle)) {
         continue;
@@ -2031,12 +2223,12 @@ export class CompiledGPUCommandGraph<Parameters = void> {
     return {textures: resolved, frameIds: nextFrameIds};
   }
 
-  private resolveExternalTextures(bindings: Record<string, GraphExternalTextureBinding>): {
-    textures: Map<GraphExternalTextureHandle, ExternalTexture>;
-    frameIds: Map<GraphExternalTextureHandle, number>;
+  private resolveExternalTextures(bindings: Record<string, GPUGraphExternalTextureBinding>): {
+    textures: Map<GPUGraphExternalTextureHandle, ExternalTexture>;
+    frameIds: Map<GPUGraphExternalTextureHandle, number>;
   } {
-    const textures = new Map<GraphExternalTextureHandle, ExternalTexture>();
-    const frameIds = new Map<GraphExternalTextureHandle, number>();
+    const textures = new Map<GPUGraphExternalTextureHandle, ExternalTexture>();
+    const frameIds = new Map<GPUGraphExternalTextureHandle, number>();
     for (const [id, handle] of this.externalTextures) {
       const binding = bindings[id];
       if (!binding) {
@@ -2067,8 +2259,8 @@ export class CompiledGPUCommandGraph<Parameters = void> {
 
   private getFramebuffer(
     nodeId: string,
-    attachments: GraphRenderPassAttachments,
-    getTextureView: (texture: GraphTextureView) => TextureView
+    attachments: GPUGraphRenderPassAttachments,
+    getTextureView: (texture: GPUGraphTextureView) => TextureView
   ): Framebuffer {
     const colorAttachments = attachments.colorAttachments.map(getTextureView);
     const depthStencilAttachment = attachments.depthStencilAttachment
@@ -2117,7 +2309,7 @@ export class CompiledGPUCommandGraph<Parameters = void> {
 }
 
 /** Unwraps a dynamic import to the concrete buffer used for validation and encoding. */
-function getCoreBuffer(buffer: GraphImportedBuffer): Buffer {
+function getCoreBuffer(buffer: GPUGraphImportedBuffer): Buffer {
   return buffer instanceof DynamicBuffer ? buffer.buffer : buffer;
 }
 
@@ -2130,8 +2322,8 @@ function getGPUDataEndByteOffset(data: GPUData): number {
 
 /** Returns whether one canonical handle covers a typed import's capacity and usage. */
 function doesGraphBufferHandleCoverRequirements(
-  handle: GraphBufferHandle,
-  requirements: Pick<GraphBufferDescriptor, 'byteLength' | 'usage'>
+  handle: GPUGraphBufferHandle,
+  requirements: Pick<GPUGraphBufferDescriptor, 'byteLength' | 'usage'>
 ): boolean {
   return (
     handle.byteLength >= requirements.byteLength &&
@@ -2140,7 +2332,7 @@ function doesGraphBufferHandleCoverRequirements(
 }
 
 /** Unwraps a ready dynamic import to the concrete texture used for validation and encoding. */
-function getCoreTexture(texture: GraphImportedTexture): Texture {
+function getCoreTexture(texture: GPUGraphImportedTexture): Texture {
   if (texture instanceof DynamicTexture) {
     if (!texture.isReady) {
       throw new Error(`GPUCommandGraph dynamic texture "${texture.id}" is not ready`);
@@ -2152,8 +2344,8 @@ function getCoreTexture(texture: GraphImportedTexture): Texture {
 
 /** Ensures all ephemeral image imports belong to one explicit application frame. */
 function validateEncodingFrameId(
-  frameTextures: Record<string, GraphFrameTextureBinding>,
-  externalTextures: Record<string, GraphExternalTextureBinding>
+  frameTextures: Record<string, GPUGraphFrameTextureBinding>,
+  externalTextures: Record<string, GPUGraphExternalTextureBinding>
 ): void {
   let encodingFrameId: number | undefined;
   for (const [id, binding] of [
@@ -2225,7 +2417,7 @@ function getTimestampMilliseconds(): number {
 }
 
 /** Validates graph identity, capacity, and usage fields for a logical buffer. */
-function validateGraphBufferDescriptor(descriptor: GraphBufferDescriptor, device: Device): void {
+function validateGraphBufferDescriptor(descriptor: GPUGraphBufferDescriptor, device: Device): void {
   if (!descriptor.id) {
     throw new Error('GPUCommandGraph buffer id is required');
   }
@@ -2242,7 +2434,7 @@ function validateGraphBufferDescriptor(descriptor: GraphBufferDescriptor, device
 
 /** Validates the stable metadata used to check successive external-image snapshots. */
 function validateGraphExternalTextureDescriptor(
-  descriptor: GraphExternalTextureDescriptor,
+  descriptor: GPUGraphExternalTextureDescriptor,
   device: Device
 ): void {
   if (!descriptor.id) {
@@ -2270,7 +2462,7 @@ function validateGraphExternalTextureDescriptor(
 
 /** Applies texture defaults and validates limits and dimension-specific invariants. */
 function normalizeGraphTextureDescriptor<Format extends TextureFormat>(
-  descriptor: GraphTextureDescriptor<Format>,
+  descriptor: GPUGraphTextureAllocationDescriptor<Format>,
   device: Device
 ): NormalizedGraphTextureDescriptor<Format> {
   if (!descriptor.id) {
@@ -2350,9 +2542,9 @@ function normalizeGraphTextureDescriptor<Format extends TextureFormat>(
 
 /** Applies view defaults, validates subresource bounds, and computes the selected extent. */
 function normalizeGraphTextureView<Format extends TextureFormat>(
-  texture: GraphTextureHandle<Format>,
-  props: GraphTextureViewProps
-): Required<GraphTextureViewProps> & {width: number; height: number; depth: number} {
+  texture: GPUGraphTextureHandle<Format>,
+  props: GPUGraphTextureViewProps
+): Required<GPUGraphTextureViewProps> & {width: number; height: number; depth: number} {
   const dimension = props.dimension ?? texture.dimension;
   const aspect = props.aspect ?? 'all';
   const baseMipLevel = props.baseMipLevel ?? 0;
@@ -2399,7 +2591,7 @@ function normalizeGraphTextureView<Format extends TextureFormat>(
 
 /** Validates a strided logical range against its buffer capacity. */
 function validateGraphDataView(
-  buffer: GraphBufferHandle,
+  buffer: GPUGraphBufferHandle,
   props: {length: number; byteOffset: number; byteStride: number; rowByteLength: number}
 ): void {
   for (const [name, value] of Object.entries(props)) {
@@ -2426,8 +2618,8 @@ function validateGraphDataView(
 
 /** Validates an imported buffer's device, capacity, and usage against its logical descriptor. */
 function validateImportedBuffer(
-  importedBuffer: GraphImportedBuffer,
-  descriptor: Pick<GraphBufferDescriptor, 'id' | 'byteLength' | 'usage'>,
+  importedBuffer: GPUGraphImportedBuffer,
+  descriptor: Pick<GPUGraphBufferDescriptor, 'id' | 'byteLength' | 'usage'>,
   device: Device
 ): void {
   const buffer = getCoreBuffer(importedBuffer);
@@ -2444,7 +2636,7 @@ function validateImportedBuffer(
 
 /** Validates an imported texture's exact shape and format plus required usage flags. */
 function validateImportedTexture(
-  importedTexture: GraphImportedTexture,
+  importedTexture: GPUGraphImportedTexture,
   descriptor: NormalizedGraphTextureDescriptor,
   device: Device
 ): void {
@@ -2475,7 +2667,7 @@ function validateImportedTexture(
 /** Validates one opaque, sampled-only external-image snapshot. */
 function validateImportedExternalTexture(
   texture: ExternalTexture,
-  descriptor: GraphExternalTextureHandle,
+  descriptor: GPUGraphExternalTextureHandle,
   device: Device
 ): void {
   if (texture.device !== device) {
@@ -2495,8 +2687,8 @@ function validateImportedExternalTexture(
 
 /** Checks that a logical buffer descriptor permits a node's declared access mode. */
 function validateBufferUseAgainstDescriptor(
-  buffer: GraphBufferHandle,
-  usage: GraphBufferUsage
+  buffer: GPUGraphBufferHandle,
+  usage: GPUGraphBufferUsage
 ): void {
   const requiredUsage = getRequiredBufferUsage(usage);
   if ((buffer.usage & requiredUsage) !== requiredUsage) {
@@ -2508,8 +2700,8 @@ function validateBufferUseAgainstDescriptor(
 
 /** Checks that a logical texture descriptor permits a node's declared access mode. */
 function validateTextureUseAgainstDescriptor(
-  texture: GraphTextureHandle,
-  usage: GraphTextureUsage
+  texture: GPUGraphTextureHandle,
+  usage: GPUGraphTextureUsage
 ): void {
   const requiredUsage = getRequiredTextureUsage(usage);
   if ((texture.usage & requiredUsage) !== requiredUsage) {
@@ -2521,11 +2713,11 @@ function validateTextureUseAgainstDescriptor(
 
 /** Validates view restrictions imposed by the declared texture access mode. */
 function validateTextureViewForUsage(
-  textureOrView: GraphTextureHandle | GraphTextureView,
-  usage: GraphTextureUsage
+  textureOrView: GPUGraphTextureHandle | GPUGraphTextureView,
+  usage: GPUGraphTextureUsage
 ): void {
   if (
-    textureOrView instanceof GraphTextureView &&
+    textureOrView instanceof GPUGraphTextureView &&
     usage.startsWith('storage-') &&
     textureOrView.mipLevelCount !== 1
   ) {
@@ -2534,7 +2726,7 @@ function validateTextureViewForUsage(
 }
 
 /** Maps a graph access mode to its required luma.gl buffer usage flag. */
-function getRequiredBufferUsage(usage: GraphBufferUsage): number {
+function getRequiredBufferUsage(usage: GPUGraphBufferUsage): number {
   switch (usage) {
     case 'storage-read':
     case 'storage-write':
@@ -2556,7 +2748,7 @@ function getRequiredBufferUsage(usage: GraphBufferUsage): number {
 }
 
 /** Maps a graph access mode to its required luma.gl texture usage flag. */
-function getRequiredTextureUsage(usage: GraphTextureUsage): number {
+function getRequiredTextureUsage(usage: GPUGraphTextureUsage): number {
   switch (usage) {
     case 'sampled':
       return Texture.SAMPLE;
@@ -2574,7 +2766,7 @@ function getRequiredTextureUsage(usage: GraphTextureUsage): number {
 }
 
 /** Returns whether a logical view is exactly the texture's default full-resource view. */
-function isDefaultGraphTextureView(view: GraphTextureView): boolean {
+function isDefaultGraphTextureView(view: GPUGraphTextureView): boolean {
   const texture = view.texture;
   return (
     view.dimension === texture.dimension &&
@@ -2588,6 +2780,10 @@ function isDefaultGraphTextureView(view: GraphTextureView): boolean {
 
 /** WebGPU command graph. SimpleGraph reuses its resource planner for portable render passes. */
 export class GPUCommandGraph<Parameters = void> extends GPUCommandGraphBuilder<Parameters> {
+  /**
+   * Creates an empty execution graph for a WebGPU device, with an optional ID and kernel
+   * autotuner.
+   */
   constructor(device: Device, props: {id?: string; autotuner?: GPUCommandGraphAutotuner} = {}) {
     if (device.type !== 'webgpu') {
       throw new Error('GPUCommandGraph requires a WebGPU device');

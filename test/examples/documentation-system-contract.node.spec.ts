@@ -1,3 +1,4 @@
+import {graphDocumentsByRoute} from '../utils/graph-documentation-routes';
 import {describe, expect, it} from 'vitest';
 import {existsSync, readFileSync, readdirSync, statSync} from 'node:fs';
 import {dirname, extname, join, relative} from 'node:path';
@@ -123,17 +124,41 @@ describe('documentation system contracts', () => {
   });
   const knownRoutes = new Set([
     ...[...markdownFiles, ...generatedIndexFiles].flatMap(getRouteAliases),
+    ...graphDocumentsByRoute.keys(),
     ...generatedRoutes
   ]);
 
   it('keeps every curated document reachable from the table of contents', () => {
     const allowedStandaloneRoutes = new Set([
+      // The introduction and package chooser link directly to the package map.
+      'packages',
       'developer/dev-tools/README',
       'api-reference/experimental',
       'developer/dev-tools/browser-debug',
       'developer/dev-tools/llm-friendly-test-setup',
       'developer/dev-tools/playwright'
     ]);
+    // Nested package entries are reached through links on their owning sidebar page.
+    for (const file of markdownFiles.filter(file => tocRoutes.has(getRouteForFile(file)))) {
+      const source = readFileSync(file, 'utf8');
+      for (const [, target] of source.matchAll(/\[`@luma\.gl\/[^`]+`\]\(([^)]+\.mdx?)\)/g)) {
+        allowedStandaloneRoutes.add(getRouteForFile(join(dirname(file), target)));
+      }
+    }
+    // Resource pages linked from the flat onboarding pages remain outside the sidebar.
+    for (const file of [
+      'getting-started.mdx',
+      'packages-and-backends.md',
+      'tutorials/README.mdx',
+      'developer-guide/working-with-ai.md',
+      'README.mdx'
+    ]) {
+      const source = readFileSync(join(DOCS_DIRECTORY, file), 'utf8');
+      for (const [, href] of source.matchAll(/\]\((\/docs\/[^)]+)\)/g)) {
+        const route = resolveInternalRoute(href);
+        if (route) allowedStandaloneRoutes.add(route);
+      }
+    }
     const orphaned = [...curatedRoutes].filter(
       route => !tocRoutes.has(route) && !allowedStandaloneRoutes.has(route)
     );
@@ -147,6 +172,7 @@ describe('documentation system contracts', () => {
         if (typeof item === 'string') flattened.push(item.replace(/\/README$/, ''));
         else if (item.type === 'doc') flattened.push(item.id.replace(/\/README$/, ''));
         else if (item.type === 'category') {
+          expect(item.link?.type, item.label).toBe('doc');
           if (item.link) flattened.push(item.link.id.replace(/\/README$/, ''));
           visit(item.items);
         }
@@ -188,8 +214,8 @@ describe('documentation system contracts', () => {
       'api-reference/core/README.md',
       'api-reference/engine/README.md',
       'api-reference/shaders/README.md',
-      'api-reference/graph/gpu-evaluation.md',
-      'api-reference/experimental/gpu-tables/README.mdx',
+      'api-reference/graph/gpu-simple-graph/gpu-evaluation.md',
+      'api-reference/graph/api/tables.mdx',
       'api-reference/gltf/README.md',
       'api-reference/test-utils/README.md'
     ];
@@ -299,7 +325,11 @@ describe('documentation system contracts', () => {
           ? item.documentation.routesBySourcePrefix?.[matchingPrefix]
           : item.documentation.defaultRoute;
         const tocRoute = resolveInternalRoute(route || '');
-        if (!tocRoute || !tocRoutes.has(tocRoute)) {
+        if (
+          !tocRoute ||
+          (!tocRoutes.has(tocRoute) &&
+            !tocRoutes.has(getRouteForFile(graphDocumentsByRoute.get(tocRoute) || '')))
+        ) {
           errors.push(`${item.packageName}.${symbol.name}: ${route || 'no route'}`);
         }
       }

@@ -2,21 +2,34 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type Binding} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
-import {GPUCommandGraph, type GraphBufferUse, type GraphDataView} from '@luma.gl/graph/gpu-core';
+import {assert} from '@luma.gl/core/api';
+import {getDispatchBufferBindings} from '../gpu-core/gpu-declarative-command';
+import {
+  GPUCommandGraph,
+  type GPUGraphBufferUse,
+  type GPUGraphDataView
+} from '../gpu-core/gpu-command-graph';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource,
   type GPUBoundedDispatchLayout
-} from '@luma.gl/graph/gpu-core';
+} from '../gpu-core/gpu-dispatch-utils';
 import {
   createTransientView,
-  getViewBinding,
   getViewElementOffset,
   validatePackedUint32View,
   validatePackedView
-} from '@luma.gl/graph/gpu-core';
+} from '../gpu-core/graph-data-view-utils';
+import {gpuCommand} from '../gpu-core/gpu-command-operation';
+import {
+  gpuCommandGraphContribution,
+  type GPUCommandGraphContribution,
+  type GPUCommandGraphContributor
+} from '../gpu-core/gpu-command-node';
+import {
+  type GPUGraphOperation,
+  gpuGraphOperationConfiguration
+} from '../gpu-core/gpu-operation-definition';
 import {
   GPUTraceMipmapBoundaries,
   type GPUTraceMipmapBoundaryQuery
@@ -27,14 +40,14 @@ const INVALID_SPAN_ID = 0xffffffff;
 
 /** Persistent lane/time-ordered secondary columns consumed by {@link GPUTracePixelMipmap}. */
 export type GPUTracePixelMipmapIndex = {
-  startTimes: GraphDataView<'float32'>;
-  durations: GraphDataView<'float32'>;
-  spanIds: GraphDataView<'uint32'>;
+  startTimes: GPUGraphDataView<'float32'>;
+  durations: GPUGraphDataView<'float32'>;
+  spanIds: GPUGraphDataView<'uint32'>;
   /** Optional packed lane/time-ordered row indices into the three source columns. */
-  rowOrder?: GraphDataView<'uint32'>;
-  laneOffsets: GraphDataView<'uint32'>;
+  rowOrder?: GPUGraphDataView<'uint32'>;
+  laneOffsets: GPUGraphDataView<'uint32'>;
   /** Optional segment-major range-maximum heaps built by GPUTraceRangeMaximumIndexBuilder. */
-  maximumDurationTree?: GraphDataView<'uint32'>;
+  maximumDurationTree?: GPUGraphDataView<'uint32'>;
   /** Power-of-two leaf capacity used to build maximumDurationTree. */
   maximumDurationLeafCapacity?: number;
 };
@@ -47,11 +60,13 @@ export type GPUTracePixelMipmapProps = {
   maximumPixelCount: number;
   boundariesPerTile?: number;
   /** Optional source-row bitset. Filtered rows cannot become representatives. */
-  selectionMask?: GraphDataView<'uint32'>;
+  selectionMask?: GPUGraphDataView<'uint32'>;
+  /** Optional packed uint32 flags, one per source row. Zero rejects the row. */
+  selection?: GPUGraphDataView<'uint32'>;
   /** Segment-major canonical span IDs, with `maximumPixelCount` rows per lane. */
-  output: GraphDataView<'uint32'>;
+  output: GPUGraphDataView<'uint32'>;
   /** Validation shared by boundary generation and representative selection. */
-  validationErrors: GraphDataView<'uint32'>;
+  validationErrors: GPUGraphDataView<'uint32'>;
 };
 
 /** Fixed selection capacity and dispatch information. */
@@ -83,9 +98,10 @@ export class GPUTracePixelMipmap {
   readonly id: string;
   readonly index: GPUTracePixelMipmapIndex;
   readonly query: GPUTraceMipmapBoundaryQuery;
-  readonly output: GraphDataView<'uint32'>;
-  readonly validationErrors: GraphDataView<'uint32'>;
-  readonly selectionMask?: GraphDataView<'uint32'>;
+  readonly output: GPUGraphDataView<'uint32'>;
+  readonly validationErrors: GPUGraphDataView<'uint32'>;
+  readonly selectionMask?: GPUGraphDataView<'uint32'>;
+  readonly selection?: GPUGraphDataView<'uint32'>;
   readonly boundariesPerTile?: number;
   readonly stats: Readonly<GPUTracePixelMipmapStats>;
 
@@ -96,6 +112,7 @@ export class GPUTracePixelMipmap {
     this.output = props.output;
     this.validationErrors = props.validationErrors;
     this.selectionMask = props.selectionMask;
+    this.selection = props.selection;
     this.boundariesPerTile = props.boundariesPerTile;
     this.stats = Object.freeze(validateMipmap(this.id, props));
   }
@@ -110,6 +127,7 @@ export class GPUTracePixelMipmap {
       this.index.laneOffsets,
       ...(this.index.maximumDurationTree ? [this.index.maximumDurationTree] : []),
       ...(this.selectionMask ? [this.selectionMask] : []),
+      ...(this.selection ? [this.selection] : []),
       ...Object.values(this.query),
       this.output,
       this.validationErrors
@@ -158,6 +176,166 @@ export class GPUTracePixelMipmap {
   }
 }
 
+/** Names of the packed resident trace index and viewport controls. */
+export type GPUTracePixelMipmapOperationProps = Pick<
+  GPUTracePixelMipmapProps,
+  'id' | 'maximumPixelCount' | 'boundariesPerTile'
+> & {
+  index: {
+    startTimes: string;
+    durations: string;
+    spanIds: string;
+    rowOrder?: string;
+    laneOffsets: string;
+    maximumDurationTree?: string;
+    maximumDurationLeafCapacity?: number;
+  };
+  query: {domain: string; pixelCount: string};
+  selection?: string;
+  selectionMask?: string;
+  output: string;
+  validationErrors: string;
+};
+
+/** Concrete index and viewport inputs with optional borrowed destinations. */
+export type GPUTracePixelMipmapContributionProps = Omit<
+  GPUTracePixelMipmapProps,
+  'id' | 'output' | 'validationErrors'
+> & {
+  id: string;
+  output?: GPUGraphDataView<'uint32'>;
+  validationErrors?: GPUGraphDataView<'uint32'>;
+};
+
+/** Lane-major representative span IDs, validation, and fixed execution capacity. */
+export type GPUTracePixelMipmapResult = {
+  readonly output: GPUGraphDataView<'uint32'>;
+  readonly validationErrors: GPUGraphDataView<'uint32'>;
+  readonly stats: Readonly<GPUTracePixelMipmapStats>;
+};
+
+/** Select pixel representatives from a resident trace index and optional source-row selection. */
+export const gpuTracePixelMipmap = {
+  type: 'trace-pixel-mipmap',
+  [gpuGraphOperationConfiguration]({
+    id: operationId,
+    index: {
+      startTimes,
+      durations,
+      spanIds,
+      rowOrder,
+      laneOffsets,
+      maximumDurationTree,
+      maximumDurationLeafCapacity
+    },
+    query: {domain, pixelCount},
+    selection,
+    selectionMask,
+    output,
+    validationErrors,
+    ...options
+  }: GPUTracePixelMipmapOperationProps) {
+    const id = operationId ?? output + '-trace-pixel-mipmap';
+    const floats = [startTimes, durations, domain];
+    const integers = [
+      spanIds,
+      laneOffsets,
+      pixelCount,
+      rowOrder,
+      maximumDurationTree,
+      selection,
+      selectionMask
+    ].filter((name): name is string => name !== undefined);
+    const reads = new Set([...floats, ...integers]);
+    // Output and validation flags require separate destinations.
+    assert(output !== validationErrors && !reads.has(output) && !reads.has(validationErrors));
+    return gpuCommand[gpuGraphOperationConfiguration]({
+      id,
+      ports: Object.fromEntries([...reads, output, validationErrors].map(name => [name, name])),
+      contract: {
+        values: [
+          ...Array.from(reads, value => ({value, access: 'read' as const})),
+          {
+            value: output,
+            access: 'write',
+            shape: {
+              like: laneOffsets,
+              getLength: length => (length - 1) * options.maximumPixelCount
+            }
+          },
+          {value: validationErrors, access: 'write', shape: {length: 1}}
+        ],
+        outputs: ({getValue}) => {
+          for (const [names, format] of [
+            [floats, 'float32'],
+            [integers, 'uint32']
+          ] as const) {
+            for (const name of names) {
+              const value = getValue(name);
+              // Trace indices and controls use packed scalar columns.
+              assert(value.type === 'vector' && value.format === format);
+            }
+          }
+          return {
+            [output]: {type: 'vector', format: 'uint32'},
+            [validationErrors]: {type: 'vector', format: 'uint32'}
+          };
+        }
+      },
+      createNodes: ({graph, resolveVector}) => {
+        function packed<Format extends 'float32' | 'uint32'>(
+          name: string
+        ): GPUGraphDataView<Format> {
+          const vector = resolveVector<Format>(name);
+          // One index addresses one packed row domain.
+          assert(vector.data.length === 1);
+          return vector.data[0];
+        }
+        const optional = (name?: string) =>
+          name === undefined ? undefined : packed<'uint32'>(name);
+        new GPUTracePixelMipmap({
+          ...options,
+          id,
+          index: {
+            startTimes: packed<'float32'>(startTimes),
+            durations: packed<'float32'>(durations),
+            spanIds: packed<'uint32'>(spanIds),
+            rowOrder: optional(rowOrder),
+            laneOffsets: packed<'uint32'>(laneOffsets),
+            maximumDurationTree: optional(maximumDurationTree),
+            maximumDurationLeafCapacity
+          },
+          query: {domain: packed<'float32'>(domain), pixelCount: packed<'uint32'>(pixelCount)},
+          selection: optional(selection),
+          selectionMask: optional(selectionMask),
+          output: packed<'uint32'>(output),
+          validationErrors: packed<'uint32'>(validationErrors)
+        }).addToGraph(graph);
+        return [];
+      }
+    });
+  },
+  [gpuCommandGraphContribution]<Parameters>(
+    graph: GPUCommandGraph<Parameters>,
+    props: GPUTracePixelMipmapContributionProps
+  ): GPUCommandGraphContribution<GPUTracePixelMipmapResult> {
+    const output =
+      props.output ??
+      createTransientView(
+        graph,
+        props.id + '-ids',
+        'uint32',
+        (props.index.laneOffsets.length - 1) * props.maximumPixelCount
+      );
+    const validationErrors =
+      props.validationErrors ?? createTransientView(graph, props.id + '-validation', 'uint32', 1);
+    const mipmap = new GPUTracePixelMipmap({...props, output, validationErrors});
+    mipmap.addToGraph(graph);
+    return {result: {output, validationErrors, stats: mipmap.stats}, destroy() {}};
+  }
+} as const satisfies GPUGraphOperation &
+  GPUCommandGraphContributor<void, GPUTracePixelMipmapContributionProps>;
+
 function validateMipmap(id: string, props: GPUTracePixelMipmapProps): GPUTracePixelMipmapStats {
   if (props.index.rowOrder) {
     validateScalarView(props.index.startTimes, 'float32', `${id} index startTimes`);
@@ -198,14 +376,23 @@ function validateMipmap(id: string, props: GPUTracePixelMipmapProps): GPUTracePi
   if (props.validationErrors.length !== 1) {
     throw new Error(`${id} validationErrors must contain one uint32`);
   }
+  if (props.selection && props.selectionMask) {
+    throw new Error(`${id} accepts either selection row flags or a packed selectionMask`);
+  }
+  if (props.selection) {
+    validatePackedUint32View(props.selection, `${id} selection`);
+    if (props.selection.length !== sourceSpanCount) {
+      throw new Error(`${id} selection requires one flag per source span`);
+    }
+  }
   if (props.selectionMask) {
     validatePackedUint32View(props.selectionMask, `${id} selectionMask`);
     if (props.selectionMask.length < Math.ceil(sourceSpanCount / 32)) {
       throw new Error(`${id} selectionMask must contain one bit per source span`);
     }
-    if (props.index.maximumDurationTree) {
-      throw new Error(`${id} selectionMask is not compatible with maximumDurationTree`);
-    }
+  }
+  if ((props.selection || props.selectionMask) && props.index.maximumDurationTree) {
+    throw new Error(`${id} selection requires the linear path without maximumDurationTree`);
   }
   const laneCount = props.index.laneOffsets.length - 1;
   const hasMaximumTree = Boolean(props.index.maximumDurationTree);
@@ -248,7 +435,8 @@ function validateMipmap(id: string, props: GPUTracePixelMipmapProps): GPUTracePi
     props.index.laneOffsets,
     ...(props.index.maximumDurationTree ? [props.index.maximumDurationTree] : []),
     ...Object.values(props.query),
-    ...(props.selectionMask ? [props.selectionMask] : [])
+    ...(props.selectionMask ? [props.selectionMask] : []),
+    ...(props.selection ? [props.selection] : [])
   ];
   if (
     sources.some(view => view.buffer === props.output.buffer) ||
@@ -271,8 +459,8 @@ function validateMipmap(id: string, props: GPUTracePixelMipmapProps): GPUTracePi
 function addRangeMaximumPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   mipmap: GPUTracePixelMipmap,
-  boundaries: GraphDataView<'uint32'>,
-  candidates: GraphDataView<'uint32'>
+  boundaries: GPUGraphDataView<'uint32'>,
+  candidates: GPUGraphDataView<'uint32'>
 ): void {
   const {stats} = mipmap;
   const maximumDurationTree = mipmap.index.maximumDurationTree;
@@ -415,7 +603,7 @@ fn chooseLongest(left: u32, right: u32) -> u32 {
 function addCandidateFinalizationPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   mipmap: GPUTracePixelMipmap,
-  candidates: GraphDataView<'uint32'>
+  candidates: GPUGraphDataView<'uint32'>
 ): void {
   const {stats} = mipmap;
   const dispatch = getBoundedDispatchLayout(
@@ -550,13 +738,13 @@ function addPixelComputePass<Parameters>(
     operation: string;
     source: string;
     dispatch: GPUBoundedDispatchLayout;
-    bindings: Record<string, GraphDataView>;
-    resources: GraphBufferUse[];
+    bindings: Record<string, GPUGraphDataView>;
+    resources: GPUGraphBufferUse[];
   }
 ): void {
-  graph.addComputePass({
+  graph.add({
+    command: 'dispatch',
     id: props.id,
-    resources: props.resources,
     workload: {
       operation: props.operation,
       commandCount: 1,
@@ -564,44 +752,17 @@ function addPixelComputePass<Parameters>(
       maximumInvocationCount:
         props.dispatch.x * props.dispatch.y * props.dispatch.z * PIXEL_MIPMAP_WORKGROUP_SIZE
     },
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {
-        id: props.id,
-        source: props.source,
-        shaderLayout: {
-          bindings: Object.keys(props.bindings).map((name, location) => ({
-            name,
-            type: 'storage' as const,
-            group: 0,
-            location
-          }))
-        }
-      });
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const resolvedBindings: Record<string, Binding> = {};
-          for (const [name, view] of Object.entries(props.bindings)) {
-            resolvedBindings[name] = getViewBinding(view, getBuffer);
-          }
-          const kernelBindings = resolvedBindings;
-          kernel.dispatch(computePass, {
-            bindings: kernelBindings,
-            x: props.dispatch.x,
-            y: props.dispatch.y,
-            z: props.dispatch.z
-          });
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
+    source: props.source,
+    workgroups: [props.dispatch.x, props.dispatch.y, props.dispatch.z],
+    bindings: getDispatchBufferBindings(props.bindings, props.resources)
   });
 }
 
 function addIndirectLinearRepresentativePass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   mipmap: GPUTracePixelMipmap,
-  boundaries: GraphDataView<'uint32'>,
-  candidates: GraphDataView<'uint32'>
+  boundaries: GPUGraphDataView<'uint32'>,
+  candidates: GPUGraphDataView<'uint32'>
 ): void {
   const {stats} = mipmap;
   const rowOrder = mipmap.index.rowOrder;
@@ -616,9 +777,7 @@ function addIndirectLinearRepresentativePass<Parameters>(
   );
   const startStride = mipmap.index.startTimes.byteStride / Uint32Array.BYTES_PER_ELEMENT;
   const durationStride = mipmap.index.durations.byteStride / Uint32Array.BYTES_PER_ELEMENT;
-  const selectionDeclaration = mipmap.selectionMask
-    ? '@group(0) @binding(8) var<storage, read> selectionMask: array<u32>;'
-    : '';
+  const selection = mipmap.selection ?? mipmap.selectionMask;
   const source = /* wgsl */ `
 const SPAN_COUNT: u32 = ${stats.orderedSpanCount}u;
 const SOURCE_SPAN_COUNT: u32 = ${stats.sourceSpanCount}u;
@@ -636,7 +795,6 @@ const DOMAIN_OFFSET: u32 = ${getViewElementOffset(mipmap.query.domain)}u;
 const PIXEL_COUNT_OFFSET: u32 = ${getViewElementOffset(mipmap.query.pixelCount)}u;
 const BOUNDARY_OFFSET: u32 = ${getViewElementOffset(boundaries)}u;
 const CANDIDATE_OFFSET: u32 = ${getViewElementOffset(candidates)}u;
-const SELECTION_OFFSET: u32 = ${mipmap.selectionMask ? getViewElementOffset(mipmap.selectionMask) : 0}u;
 @group(0) @binding(0) var<storage, read> startTimes: array<f32>;
 @group(0) @binding(1) var<storage, read> durations: array<f32>;
 @group(0) @binding(2) var<storage, read> rowOrder: array<u32>;
@@ -645,14 +803,14 @@ const SELECTION_OFFSET: u32 = ${mipmap.selectionMask ? getViewElementOffset(mipm
 @group(0) @binding(5) var<storage, read> pixelCounts: array<u32>;
 @group(0) @binding(6) var<storage, read> boundaries: array<u32>;
 @group(0) @binding(7) var<storage, read_write> candidates: array<u32>;
-${selectionDeclaration}
+${getSelectionDeclaration(selection)}
 
 fn considerCandidate(position: u32, pixelStart: f32, requireOverlap: bool,
   current: vec2<u32>) -> vec2<u32> {
   if (position >= SPAN_COUNT) { return current; }
   let row = rowOrder[ORDER_OFFSET + position];
   if (row >= SOURCE_SPAN_COUNT) { return current; }
-  ${mipmap.selectionMask ? 'if ((selectionMask[SELECTION_OFFSET + (row >> 5u)] & (1u << (row & 31u))) == 0u) { return current; }' : ''}
+  ${getSelectionCheck(mipmap, 'row')}
   let duration = durations[DURATION_OFFSET + row * DURATION_STRIDE];
   let startTime = startTimes[START_OFFSET + row * START_STRIDE];
   let valid = duration == duration && abs(duration) <= 3.402823466e+38 && duration >= 0.0 &&
@@ -716,7 +874,7 @@ fn considerCandidate(position: u32, pixelStart: f32, requireOverlap: bool,
       pixelCounts: mipmap.query.pixelCount,
       boundaries,
       candidates,
-      ...(mipmap.selectionMask ? {selectionMask: mipmap.selectionMask} : {})
+      ...(selection ? {selection} : {})
     },
     resources: [
       {buffer: mipmap.index.startTimes, usage: 'storage-read'},
@@ -727,9 +885,7 @@ fn considerCandidate(position: u32, pixelStart: f32, requireOverlap: bool,
       {buffer: mipmap.query.pixelCount, usage: 'storage-read'},
       {buffer: boundaries, usage: 'storage-read'},
       {buffer: candidates, usage: 'storage-write'},
-      ...(mipmap.selectionMask
-        ? [{buffer: mipmap.selectionMask, usage: 'storage-read' as const}]
-        : [])
+      ...(selection ? [{buffer: selection, usage: 'storage-read' as const}] : [])
     ]
   });
 }
@@ -737,7 +893,7 @@ fn considerCandidate(position: u32, pixelStart: f32, requireOverlap: bool,
 function addIndirectCandidateMappingPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   mipmap: GPUTracePixelMipmap,
-  candidates: GraphDataView<'uint32'>
+  candidates: GPUGraphDataView<'uint32'>
 ): void {
   const rowOrder = mipmap.index.rowOrder;
   if (!rowOrder) {
@@ -797,9 +953,10 @@ const OUTPUT_OFFSET: u32 = ${getViewElementOffset(mipmap.output)}u;
 function addRepresentativePass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   mipmap: GPUTracePixelMipmap,
-  boundaries: GraphDataView<'uint32'>
+  boundaries: GPUGraphDataView<'uint32'>
 ): void {
   const {stats} = mipmap;
+  const selection = mipmap.selection ?? mipmap.selectionMask;
   const dispatch = getBoundedDispatchLayout(
     mipmap.id,
     stats.maximumRepresentativeCount,
@@ -828,9 +985,11 @@ const OUTPUT_OFFSET: u32 = ${getViewElementOffset(mipmap.output)}u;
 @group(0) @binding(5) var<storage, read> pixelCounts: array<u32>;
 @group(0) @binding(6) var<storage, read> boundaries: array<u32>;
 @group(0) @binding(7) var<storage, read_write> representatives: array<u32>;
+${getSelectionDeclaration(selection)}
 
 fn considerCandidate(position: u32, pixelStart: f32, requireOverlap: bool, current: vec2<u32>) -> vec2<u32> {
   if (position >= SPAN_COUNT) { return current; }
+  ${getSelectionCheck(mipmap, 'position')}
   let duration = durations[DURATION_OFFSET + position];
   let startTime = startTimes[START_OFFSET + position];
   let valid = duration == duration && abs(duration) <= 3.402823466e+38 && duration >= 0.0 &&
@@ -889,9 +1048,10 @@ fn considerCandidate(position: u32, pixelStart: f32, requireOverlap: bool, curre
     domain: mipmap.query.domain,
     pixelCounts: mipmap.query.pixelCount,
     boundaries,
-    representatives: mipmap.output
+    representatives: mipmap.output,
+    ...(selection ? {selection} : {})
   };
-  const resources: GraphBufferUse[] = [
+  const resources: GPUGraphBufferUse[] = [
     {buffer: mipmap.index.startTimes, usage: 'storage-read'},
     {buffer: mipmap.index.durations, usage: 'storage-read'},
     {buffer: mipmap.index.spanIds, usage: 'storage-read'},
@@ -899,51 +1059,45 @@ fn considerCandidate(position: u32, pixelStart: f32, requireOverlap: bool, curre
     {buffer: mipmap.query.domain, usage: 'storage-read'},
     {buffer: mipmap.query.pixelCount, usage: 'storage-read'},
     {buffer: boundaries, usage: 'storage-read'},
-    {buffer: mipmap.output, usage: 'storage-write'}
+    {buffer: mipmap.output, usage: 'storage-write'},
+    ...(selection ? [{buffer: selection, usage: 'storage-read' as const}] : [])
   ];
-  graph.addComputePass({
+  graph.add({
+    command: 'dispatch',
     id: `${mipmap.id}-representatives`,
-    resources,
     workload: {
       operation: 'GPUTracePixelMipmap',
       commandCount: 1,
       maximumWorkgroupCount: dispatch.x * dispatch.y * dispatch.z,
       maximumInvocationCount: dispatch.x * dispatch.y * dispatch.z * PIXEL_MIPMAP_WORKGROUP_SIZE
     },
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {
-        id: `${mipmap.id}-representatives`,
-        source,
-        shaderLayout: {
-          bindings: Object.keys(bindings).map((name, location) => ({
-            name,
-            type: 'storage' as const,
-            group: 0,
-            location
-          }))
-        }
-      });
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const resolvedBindings: Record<string, Binding> = {};
-          for (const [name, view] of Object.entries(bindings)) {
-            resolvedBindings[name] = getViewBinding(view, getBuffer);
-          }
-          const kernelBindings = resolvedBindings;
-          kernel.dispatch(computePass, {
-            bindings: kernelBindings,
-            x: dispatch.x,
-            y: dispatch.y,
-            z: dispatch.z
-          });
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
+    source,
+    workgroups: [dispatch.x, dispatch.y, dispatch.z],
+    bindings: getDispatchBufferBindings(bindings, resources)
   });
 }
 
-function validateScalarView(view: GraphDataView, format: 'float32' | 'uint32', name: string): void {
+function getSelectionDeclaration(selection: GPUGraphDataView<'uint32'> | undefined): string {
+  return selection
+    ? `@group(0) @binding(8) var<storage, read> selection: array<u32>;
+const SELECTION_OFFSET: u32 = ${getViewElementOffset(selection)}u;`
+    : '';
+}
+
+function getSelectionCheck(mipmap: GPUTracePixelMipmap, row: string): string {
+  if (mipmap.selection)
+    return `if (selection[SELECTION_OFFSET + ${row}] == 0u) { return current; }`;
+  if (mipmap.selectionMask) {
+    return `if ((selection[SELECTION_OFFSET + (${row} >> 5u)] & (1u << (${row} & 31u))) == 0u) { return current; }`;
+  }
+  return '';
+}
+
+function validateScalarView(
+  view: GPUGraphDataView,
+  format: 'float32' | 'uint32',
+  name: string
+): void {
   if (
     view.format !== format ||
     view.rowByteLength !== Uint32Array.BYTES_PER_ELEMENT ||

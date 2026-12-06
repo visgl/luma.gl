@@ -3,14 +3,14 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
-import type {GPUTypeMap} from '@luma.gl/graph/gpu-tables';
-import {GPUBatchSort} from '@luma.gl/graph/gpu-core';
+import type {GPUTypeMap} from '../api/data';
+import {GPUBatchSort} from '../gpu-core/gpu-batch-sort';
 import {
   type GPUCommandGraph,
-  type GraphBufferUse,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-core';
-import {createTransientVectorView, getViewElementOffset} from '@luma.gl/graph/gpu-core';
+  type GPUGraphBufferUse,
+  type GPUGraphDataView
+} from '../gpu-core/gpu-command-graph';
+import {createTransientVectorView, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
 import {
   LU_ANALYTICS_WORKGROUP_SIZE,
   addGPUAnalyticsComputePass,
@@ -25,7 +25,8 @@ import type {GPUDataFrameDerivedColumn} from './gpu-data-frame-query';
 import type {GPUExpression} from './gpu-expression';
 import {
   CompiledGPUDataFrameQuery,
-  compileGPUDataFrameQuery,
+  planGPUDataFrameExtendedQuery,
+  type GPUDataFrameSortContribution,
   type CompiledGPUDataFrameQueryProps,
   type GPUDataFrameQueryExtensionContext,
   type GPUDataFrameQueryExtensionResult,
@@ -36,13 +37,13 @@ import type {GPUDataFrameNormalizedSortOptions} from './gpu-sort-query';
 const MAXIMUM_UINT32 = 0xffffffff;
 
 type GPUSortChunk = {
-  input: GraphDataView<GPUAnalyticsScalarFormat>;
-  selection: GraphDataView<'uint32'>;
-  validity?: GraphDataView<'uint32'>;
-  encodedKeys: GraphDataView<'uint32'>;
-  localIndices: GraphDataView<'uint32'>;
-  sortedKeys: GraphDataView<'uint32'>;
-  sortedIndices: GraphDataView<'uint32'>;
+  input: GPUGraphDataView<GPUAnalyticsScalarFormat>;
+  selection: GPUGraphDataView<'uint32'>;
+  validity?: GPUGraphDataView<'uint32'>;
+  encodedKeys: GPUGraphDataView<'uint32'>;
+  localIndices: GPUGraphDataView<'uint32'>;
+  sortedKeys: GPUGraphDataView<'uint32'>;
+  sortedIndices: GPUGraphDataView<'uint32'>;
 };
 
 /** Stable, source-batch-preserving numeric row ordering with optional per-batch top-K limits. */
@@ -78,26 +79,33 @@ export class CompiledGPUDataFrameSort<
   }
 }
 
-/** Adds stable numeric ordering to one reusable filter/derived graph without repacking batches. */
-export function compileGPUDataFrameSort<Source extends GPUTypeMap, Selection extends GPUTypeMap>(
+/** Plans stable numeric ordering without repacking source batches. */
+export function planGPUDataFrameSort<Source extends GPUTypeMap, Selection extends GPUTypeMap>(
   source: GPUDataFrame<Source>,
   predicates: readonly GPUExpression<boolean, string>[],
   selectedColumns: readonly (keyof Selection & string)[],
   derivedColumns: readonly GPUDataFrameDerivedColumn[],
   column: keyof Selection & string,
-  options: GPUDataFrameNormalizedSortOptions,
-  graph: GPUCommandGraph<GPUDataFrameQueryParameters>
-): CompiledGPUDataFrameSort<Selection> {
-  validateGPUAnalyticsSource(source, [column]);
-  validateGPUSortSourceOffsets(source);
-  return compileGPUDataFrameQuery<
+  options: GPUDataFrameNormalizedSortOptions
+) {
+  return planGPUDataFrameExtendedQuery<
     Source,
     Selection,
     Selection,
-    CompiledGPUDataFrameSort<Selection>
-  >(source, predicates, selectedColumns, graph, derivedColumns, {
-    prepare: context => addGPUBatchSortToGraph(context, column, options)
-  });
+    CompiledGPUDataFrameSort<Selection>,
+    Pick<GPUDataFrameSortContribution, 'ordering'>
+  >(
+    source,
+    predicates,
+    selectedColumns,
+    derivedColumns,
+    {prepare: context => addGPUBatchSortToGraph(context, column, options)},
+    ({rowIndices, selectedCounts}) => ({ordering: {rowIndices, selectedCounts}}),
+    () => {
+      validateGPUAnalyticsSource(source, [column]);
+      validateGPUSortSourceOffsets(source);
+    }
+  );
 }
 
 /** Ensures stable source-row identifiers remain exactly representable by uint32 output vectors. */
@@ -278,8 +286,8 @@ fn main(
     outputIndices[INDEX_OFFSET + index] = index;
   }
 }`;
-  const resources: GraphBufferUse[] = [{buffer: chunk.input, usage: 'storage-read'}];
-  const bindings: Record<string, GraphDataView> = {inputValues: chunk.input};
+  const resources: GPUGraphBufferUse[] = [{buffer: chunk.input, usage: 'storage-read'}];
+  const bindings: Record<string, GPUGraphDataView> = {inputValues: chunk.input};
   if (chunk.validity) {
     resources.push({buffer: chunk.validity, usage: 'storage-read'});
     bindings['validityValues'] = chunk.validity;
@@ -378,12 +386,12 @@ fn main(
     outputClasses[OUTPUT_OFFSET + index] = rank;
   }
 }`;
-  const resources: GraphBufferUse[] = [
+  const resources: GPUGraphBufferUse[] = [
     {buffer: chunk.input, usage: 'storage-read'},
     {buffer: chunk.selection, usage: 'storage-read'},
     {buffer: chunk.sortedIndices, usage: 'storage-read'}
   ];
-  const bindings: Record<string, GraphDataView> = {
+  const bindings: Record<string, GPUGraphDataView> = {
     inputValues: chunk.input,
     selectionMask: chunk.selection,
     sortedIndices: chunk.sortedIndices
@@ -408,11 +416,11 @@ function addGPUSortPublishPermutationPass(
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   id: string,
   props: {
-    sortedClasses: GraphDataView<'uint32'>;
-    sortedIndices: GraphDataView<'uint32'>;
-    selection: GraphDataView<'uint32'>;
-    outputIndices: GraphDataView<'uint32'>;
-    selectedCount: GraphDataView<'uint32'>;
+    sortedClasses: GPUGraphDataView<'uint32'>;
+    sortedIndices: GPUGraphDataView<'uint32'>;
+    selection: GPUGraphDataView<'uint32'>;
+    outputIndices: GPUGraphDataView<'uint32'>;
+    selectedCount: GPUGraphDataView<'uint32'>;
     sourceOffset: number;
     limit: number;
   }

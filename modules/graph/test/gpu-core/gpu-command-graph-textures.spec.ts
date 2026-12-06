@@ -11,17 +11,17 @@ import {
   type Device,
   type Framebuffer,
   type SamplerProps
-} from '@luma.gl/core';
-import {Model} from '@luma.gl/engine';
-import {Kernel} from '@luma.gl/graph';
+} from '@luma.gl/core/api';
+import {Model} from '@luma.gl/engine/api';
+import {Kernel} from '@luma.gl/graph/api';
 import {
   decodeGPUIndexPickInfo,
   decodeGPUIndexPickRegion,
-  GPUCommandGraph,
   GPUIndexPickingTarget,
-  GPUReadbackRing,
   INDEX_PICKING_READBACK_BYTE_LENGTH
-} from '@luma.gl/graph/gpu-core';
+} from '../../src/gpu-core/gpu-index-picking-target';
+import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
+import {GPUReadbackRing} from '../../src/gpu-core/gpu-readback-ring';
 import {getNullTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 /** Metadata-only external texture used to test graph contracts without importing browser video. */

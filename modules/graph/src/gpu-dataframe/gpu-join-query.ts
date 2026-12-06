@@ -3,14 +3,19 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
-import type {GPUTypeMap} from '@luma.gl/graph/gpu-tables';
-import type {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import type {GPUTypeMap} from '../api/data';
+import {
+  gpuCommandGraphContribution,
+  type GPUCommandGraphContribution
+} from '../gpu-core/gpu-command-node';
+import {type GPUCommandGraph} from '../gpu-core/gpu-command-graph';
 import type {GPUDataFrame, GPUDataFrameDictionary} from './gpu-data-frame';
 import type {GPUDataFrameQuery} from './gpu-data-frame-query';
 import {getGPUDataFrameAnalyticColumnFormat} from './gpu-global-aggregation-query';
 import type {GPUDataFrameColumnNamesOfFormat} from './gpu-group-by-query';
 import {
-  compileGPUDataFrameJoin,
+  planGPUDataFrameJoin,
+  type GPUDataFrameJoinContribution,
   compileGPUDataFrameLookup,
   type CompiledGPUDataFrameJoin,
   type CompiledGPUDataFrameLookup
@@ -119,15 +124,44 @@ export class GPUDataFrameJoinQuery<
   compile(
     graph: GPUCommandGraph<GPUDataFrameQueryParameters>
   ): CompiledGPUDataFrameJoin<Pick<Logical, SelectedColumns>, Right> {
-    return compileGPUDataFrameJoin<Source, Pick<Logical, SelectedColumns>, Right>(
+    return this.createPlan().compile(graph);
+  }
+
+  /** Contributes the join and optional right projections to an enclosing graph. */
+  [gpuCommandGraphContribution]<
+    const Columns extends Readonly<Record<string, keyof Right & string>> = Record<never, never>
+  >(
+    graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
+    options: {id: string} & (
+      | GPUDataFrameJoinProjectionOptions<Columns>
+      | {rightColumns?: undefined; maxJoinProjectionScratchBytes?: undefined}
+    )
+  ) {
+    type Result = Pick<Logical, SelectedColumns> & {
+      [Name in keyof Columns & string]: Right[Columns[Name]];
+    };
+    const plan = options.rightColumns
+      ? this.createPlanWithRightColumns({
+          rightColumns: options.rightColumns,
+          maxJoinProjectionScratchBytes: options.maxJoinProjectionScratchBytes
+        })
+      : this.createPlan();
+    const contribution = plan[gpuCommandGraphContribution](graph, options);
+    // Optional right aliases were validated against the right schema when forming the plan.
+    return contribution as unknown as GPUCommandGraphContribution<
+      GPUDataFrameJoinContribution<Result>
+    >;
+  }
+
+  private createPlan() {
+    return planGPUDataFrameJoin<Source, Pick<Logical, SelectedColumns>, Right>(
       this.query.source,
       this.query.predicates,
       this.query.selectedColumns,
       this.query.derivedColumns,
       this.right,
       this.options,
-      this.joinType,
-      graph
+      this.joinType
     );
   }
 
@@ -151,8 +185,18 @@ export class GPUDataFrameJoinQuery<
     Pick<Logical, SelectedColumns> & {[Name in keyof Columns & string]: Right[Columns[Name]]},
     Right
   > {
+    return this.createPlanWithRightColumns(options).compile(
+      graph
+    ) as unknown as CompiledGPUDataFrameJoin<
+      Pick<Logical, SelectedColumns> & {[Name in keyof Columns & string]: Right[Columns[Name]]},
+      Right
+    >;
+  }
+
+  private createPlanWithRightColumns<
+    Columns extends Readonly<Record<string, keyof Right & string>>
+  >(options: GPUDataFrameJoinProjectionOptions<Columns>) {
     type Selection = Pick<Logical, SelectedColumns>;
-    type Result = Selection & {[Name in keyof Columns & string]: Right[Columns[Name]]};
     if (this.joinType !== 'inner' && this.joinType !== 'left') {
       throw new Error('GPUDataFrame right projections require an inner or left join');
     }
@@ -180,7 +224,7 @@ export class GPUDataFrameJoinQuery<
       rightColumns.push({name, source});
     }
     // The graph compiler installs the validated right aliases alongside the original left fields.
-    return compileGPUDataFrameJoin<Source, Selection, Right>(
+    return planGPUDataFrameJoin<Source, Selection, Right>(
       this.query.source,
       this.query.predicates,
       this.query.selectedColumns,
@@ -188,11 +232,10 @@ export class GPUDataFrameJoinQuery<
       this.right,
       this.options,
       this.joinType,
-      graph,
       columns as (keyof Selection & string)[],
       rightColumns,
       maxJoinProjectionScratchBytes
-    ) as unknown as CompiledGPUDataFrameJoin<Result, Right>;
+    );
   }
 }
 
@@ -265,7 +308,7 @@ function normalizeGPUDataFrameJoinOptions<
   if (!query.selectedColumns.includes(options.leftOn)) {
     throw new Error(`GPUDataFrame left join key "${options.leftOn}" is not selected`);
   }
-  /** Numeric join formats must agree on both sides. */
+  /** Equality joins use the intersection of the supported packed numeric key domains. */
   const leftFormat = getGPUDataFrameAnalyticColumnFormat(query, options.leftOn);
   if (leftFormat !== 'uint32' && leftFormat !== 'float32' && leftFormat !== 'sint32') {
     throw new Error(
@@ -280,13 +323,7 @@ function normalizeGPUDataFrameJoinOptions<
   }
   const rightField = right.schema.fields.find(field => field.name === options.rightOn);
   const rightFormat = right.table.gpuColumns[options.rightOn]?.format ?? rightField?.format;
-  if (
-    rightFormat !== leftFormat &&
-    !(
-      (leftFormat === 'uint32' && rightFormat === 'sint32') ||
-      (leftFormat === 'sint32' && rightFormat === 'uint32')
-    )
-  ) {
+  if (rightFormat !== 'uint32' && rightFormat !== 'sint32' && rightFormat !== 'float32') {
     throw new Error(
       `GPUDataFrame right join key "${options.rightOn}" is incompatible with left key format ${leftFormat}`
     );

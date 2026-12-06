@@ -1,5 +1,5 @@
 ---
-title: glTF
+title: "@luma.gl/engine/gltf"
 description: Load and render standards-first glTF scenes, materials, extensions, animation, crowds, and lossless interchange.
 ---
 
@@ -13,7 +13,7 @@ import {GLTFExample} from '@site/src/examples';
   <img src="/img/standards/gltf.svg" alt="glTF" width="180" />
 </a>
 
-# Overview
+# @luma.gl/engine/gltf
 
 <GltfDocsTabs active="overview" />
 
@@ -28,7 +28,7 @@ primitives, geometry, and shader modules remain in their existing luma.gl packag
 <GLTFExample embedded showStats={false} />
 
 The glTF runtime is an optional engine subpath; it is not loaded by the engine root.
-Use `@luma.gl/engine/gltf-physics` for its physics integration.
+Use `@luma.gl/engine/gltf/physics` for its physics integration.
 
 ## Installation
 
@@ -38,6 +38,29 @@ npm install @luma.gl/engine @loaders.gl/core @loaders.gl/scene
 
 A rendering application also needs a configured `Device` from `@luma.gl/core`, backed by
 `@luma.gl/core/webgl` or `@luma.gl/core/webgpu`.
+
+## Render an asset
+
+The material examples use `GLTFSceneRenderer` to draw an asset to the device canvas.
+
+```ts
+import {load} from '@loaders.gl/core';
+import {GLTFLoader} from '@loaders.gl/scene/gltf';
+import {GLTFSceneRenderer, postProcessGLTF} from '@luma.gl/engine/gltf';
+
+const asset = await load('/models/model.glb', GLTFLoader);
+const renderer = new GLTFSceneRenderer(device, postProcessGLTF(asset));
+
+// Each frame, supply the current camera and optional lighting override.
+renderer.render({viewMatrix, projectionMatrix, camera, clearColor: [0, 0, 0, 1]});
+
+// When the view closes, release the scene and its transmission framebuffer.
+renderer.destroy();
+```
+
+Opaque and masked surfaces draw first. Transmissive surfaces sample the captured opaque scene.
+Alpha-blended surfaces draw last, from back to front, using each primitive’s bounds center.
+Intersecting transparent triangles within one primitive still depend on their mesh order.
 
 ## Load and animate an asset
 
@@ -109,6 +132,23 @@ release.
 loaders.gl also has a legacy CPU `KHR_texture_transform` preprocessing path. luma.gl retains
 shader-side per-material transforms because animated pointers and independent texture slots are
 render-time concerns; an authored transform must not be applied twice across those layers.
+
+luma.gl applies the transform that a texture info carries, and the loader decides whether the
+texture info still carries one:
+
+- Unbaked. Load with `gltf: {excludeExtensions: ['KHR_texture_transform']}`. The texture info
+  keeps its transform and the UVs stay as authored. luma.gl applies the authored matrix, and each
+  `KHR_animation_pointer` update applies the matrix of the whole current transform. A key equal to
+  the authored value renders the same as the static material.
+- Baked. This is the `GLTFLoader` default. The loader writes the transformed UVs to a new UV set,
+  points `texCoord` at it, and removes the transform from the texture info. luma.gl applies the
+  identity matrix. An animated transform starts from the identity and applies on top of the baked
+  UVs, so it matches the source only when the authored transform is the identity. Load unbaked to
+  animate any other transform.
+
+loaders.gl 5.0.4 and later bake rotations in the direction of `getTextureTransformMatrix()`.
+Earlier versions turned them the opposite way. See
+[visgl/loaders.gl#4694](https://github.com/visgl/loaders.gl/pull/4694).
 
 ## `postProcessGLTF()` and document types
 
@@ -283,7 +323,7 @@ RGBA vertex colors, normalized joint weights, animation pointers, and resource o
 
 ## Experimental physics import
 
-The optional `@luma.gl/engine/gltf-physics` entry point provides `parseGLTFPhysics(rawJSON)`
+The optional `@luma.gl/engine/gltf/physics` entry point provides `parseGLTFPhysics(rawJSON)`
 and `createGLTFPhysicsWorld(description)`. Install the optional `@luma.gl/graph` peer
 when using it. The importer implements a pinned sphere/box subset of the unratified
 rigid-body and implicit-shape drafts, with explicit per-asset capability issues.
@@ -292,11 +332,11 @@ policies and filtering. This adapter creates a bounded WebGPU simulation; render
 scenegraph synchronization and automatic animation/behavior integration are later
 increments. Ordinary scenegraph loading does not start physics.
 
-## Explore engine features
+## Explore material properties
 
-Learn each material aspect and rendering capability through its API and a live sample in the
-[engine feature guide](/docs/api-guide/engine/features). glTF core and extension mappings are
-described within each feature page; this reference retains the format-specific contracts.
+The [Engine materials reference](/docs/api-reference/engine/materials) pairs each property with a live sample and describes its glTF mapping.
 
 See [`postProcessGLTF`](/docs/api-reference/gltf/post-process-gltf) for the input/output contract,
 resolved types, resource ownership, and migration from loaders.gl.
+
+Use [glTF Physics](physics.md) from `@luma.gl/engine/gltf/physics` to load or export draft glTF physics data.

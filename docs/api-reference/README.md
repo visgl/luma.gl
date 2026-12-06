@@ -1,17 +1,17 @@
 ---
-title: API reference
+title: Package reference
 description: Find the curated and generated API references for every stable and experimental luma.gl package.
 ---
 
-# Overview
+# Package reference
 
-Explore the [packages](/docs/packages) for a visual overview of primary packages, smaller packages, and exploratory modules.
+For help choosing imports, see [Packages and backends](/docs/packages-and-backends). Explore the [packages](/docs/packages) for a visual overview of primary packages, smaller packages, and exploratory modules.
 
 luma.gl provides published, composable npm modules with stable and experimental APIs, alongside
 optional Arrow adapters and private deck.gl adapters under active development. Applications can choose the rendering,
 compute, and visualization functionality they need while checking the maturity of each package.
 
-Use the API reference when you want the class-by-class reference pages for a specific module. If you are looking for conceptual guides or an introduction to how the pieces fit together, start in the [API Guide](/docs/api-guide) and then come back here for the detailed type and method docs.
+Choose a package in the sidebar to find its guides and exports. For an import such as `@luma.gl/graph/api/diagnostics`, open **@luma.gl/graph**, then **/api**. Its page links to the diagnostics import.
 
 If you are looking for `Model`, start with [`@luma.gl/engine`][engine]. The `Model` class lives in the engine module and is one of the main entry points for rendering in luma.gl.
 
@@ -31,7 +31,7 @@ If you are looking for `Model`, start with [`@luma.gl/engine`][engine]. The `Mod
 | [`@luma.gl/graph`][graph] | Experimental (v10) | GPU execution graphs, programs, and graph-based processing through explicit subpaths. |
 | [`@luma.gl/graph/arrow`][arrow] | Optional / Experimental | Arrow vector and table conversion, upload, readback, analytics and geospatial preparation. |
 | [`@luma.gl/engine/arrow`][arrow] | Optional / Experimental | Arrow geometry, rendering, text and splat adapters. |
-| [`@luma.gl/engine/text`][text] | Experimental | `TextRenderer` facade and caller-owned GPU text data. |
+| [`@luma.gl/engine/text/2d`][text] | Experimental | `TextRenderer` facade and caller-owned GPU text data. |
 | [`@luma.gl/engine/splats`][splats] | Experimental | Gaussian splat rendering and caller-owned prepared GPU splat data. |
 | [`@luma.gl/engine/gltf`][gltf] | Optional | Standards-first glTF assets, physical materials, character animation, and lossless interchange. |
 | [`@luma.gl/core/test-utils`][test-utils] | Optional | Test devices, null backend, and resource assertions. |
@@ -46,16 +46,16 @@ Select at least one adapter from the core backend subpaths when creating a devic
 - [`@luma.gl/shaders`][shaders] for shader modules and shader assembly.
 - [`@luma.gl/slang`][slang] for experimental Slang shader authoring on WebGL 2 and WebGPU, available from v10.
 - [`@luma.gl/engine/effects`][engine/effects] for reusable image processing, bloom, and supported screen-space effects.
-- [`@luma.gl/graph/gpu-simple-graph`][graph/gpu-simple-graph] for portable GPU evaluation; `@luma.gl/graph/gpu-data` for shared GPU data primitives.
+- [`@luma.gl/graph/gpu-simple-graph`][graph/gpu-simple-graph] for portable GPU evaluation; `@luma.gl/graph/api` for shared GPU data primitives.
 - [`@luma.gl/graph`][graph] for `GPUCommandGraph`, `GPUGraph`, GPU tables, and graph-based processing.
 - [GPGPU data][gpu-data] for primitive `GPUData`/`GPUVector` APIs, and [Experimental GPU Tables][gpu-tables] for `GPURecordBatch`/`GPUTable` APIs.
-- [`@luma.gl/engine/text`][text] for `TextRenderer` and GPU text data; use [`@luma.gl/engine/arrow`][arrow] for Arrow text conversion.
+- [`@luma.gl/engine/text/2d`][text] for `TextRenderer` and GPU text data; use [`@luma.gl/engine/arrow`][arrow] for Arrow text conversion.
 - [`@luma.gl/engine/splats`][splats] for experimental Gaussian splat rendering and caller-owned prepared GPU data.
 - [Engine experimental utilities](/docs/api-reference/engine/experimental) for controls, material plugins, textures, and WebXR helpers.
-- [`@luma.gl/graph/experimental`](/docs/api-reference/experimental) for path/polygon models and flow/fluid simulations.
+- [`@luma.gl/graph/gpu-models` and `/gpu-simulation`](/docs/api-reference/experimental) for path/polygon models and flow/fluid simulations.
 - [`@luma.gl/engine/gltf`][gltf] for standards-first glTF assets, physical materials, character animation, native extensions, and source-faithful `.gltf`/`.glb` interchange.
 - [`@luma.gl/core/webgl`][webgl] and [`@luma.gl/core/webgpu`][webgpu] for backend adapters used by `@luma.gl/core`.
-- [`@luma.gl/core/webgl-constants`](/docs/api-reference/webgl/constants) when you need raw numeric WebGL enums.
+- [`@luma.gl/core/webgl-constants`](/docs/api-reference/webgl#webgl-constants) when you need raw numeric WebGL enums.
 
 [webgl]: /docs/api-reference/webgl
 [webgpu]: /docs/api-reference/webgpu
@@ -63,7 +63,7 @@ Select at least one adapter from the core backend subpaths when creating a devic
 [anari]: /docs/api-reference/anari
 [shaders]: /docs/api-reference/shaders
 [slang]: /docs/api-reference/slang
-[engine/effects]: /docs/api-guide/shaders/shader-passes
+[engine/effects]: /docs/api-guide/engine/shader-passes
 [graph/gpu-simple-graph]: /docs/api-reference/graph/gpu-evaluation
 [graph]: /docs/api-reference/graph
 [gpu-data]: /docs/api-reference/graph/gpu-data

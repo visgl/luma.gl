@@ -3,16 +3,18 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it, vi} from 'vitest';
-import type {Buffer, ShaderLayout} from '@luma.gl/core';
+import type {Buffer, ShaderLayout} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {GPUConstant, GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
 import {
+  GPUConstant,
+  GPUData,
+  GPUVector,
   getGPUInputAttributeNames,
   GPURecordBatch,
   GPUTable,
   GPUTableShaderBindings,
   type GPUInputSchema
-} from '@luma.gl/graph/gpu-tables';
+} from '@luma.gl/graph/api';
 
 const GPU_INPUT_SCHEMA = [
   {

@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {GLTFPostprocessed} from '../types/gltf-postprocessed-schema';
-import type {Device, TextureFormat} from '@luma.gl/core';
+import type {Device, TextureFormat} from '@luma.gl/core/api';
 
 export type GLTFExtensionSupportLevel = 'built-in' | 'parsed-and-wired' | 'loader-only' | 'none';
 
@@ -56,7 +56,7 @@ const GLTF_EXTENSION_SUPPORT_REGISTRY: Record<string, GLTFExtensionSupportDefini
     supportLevel: 'none',
     standardStatus: 'draft',
     comment:
-      'The optional @luma.gl/engine/gltf-physics adapter validates a pinned subset; ordinary scenegraph loading does not execute physics.'
+      'The optional @luma.gl/engine/gltf/physics adapter validates a pinned subset; ordinary scenegraph loading does not execute physics.'
   },
   KHR_implicit_shapes: {
     supportLevel: 'none',
@@ -282,7 +282,7 @@ const GLTF_EXTENSION_SUPPORT_REGISTRY: Record<string, GLTFExtensionSupportDefini
     supportLevel: 'loader-only',
     standardStatus: 'draft',
     comment:
-      'Thin-wall rendering supports transmission-gated forward/backward diffuse scattering, alpha strength textures and sRGB scatter color. Volumetric mode is rejected; strict required-extension loading does not claim full draft conformance.'
+      'Thin-wall rendering supports transmission-gated forward/backward diffuse scattering, alpha strength textures and sRGB scatter color. Volumes use the draft-permitted surface approximation with sampled thickness; strict required-extension loading does not claim full draft conformance.'
   },
   KHR_materials_volume_scatter: {
     supportLevel: 'parsed-and-wired',

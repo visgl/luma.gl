@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
-import type {GPUData} from '@luma.gl/graph/gpu-data';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {DynamicBuffer} from '../../api/dynamic-resources/index';
+import type {GPUData} from '../../api/data';
 import {
   GPUScene,
   GPU_SCENE_RECORD_BYTE_LENGTH,
   GPU_SCENE_STATE_BYTE_LENGTH,
   type GPUSceneRecord
-} from '@luma.gl/graph/gpu-core';
+} from '../../gpu-core/gpu-scene';
 import type {GPUTable} from '../table/gpu-table';
 
 const REQUIRED_BUFFER_USAGE = Buffer.STORAGE | Buffer.COPY_DST | Buffer.COPY_SRC;

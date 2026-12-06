@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {getRequiredArrowGPUVectorDataType} from '@luma.gl/graph/arrow/adapters';
 import {
-  getRequiredArrowGPUVectorDataType,
   makeGPUVectorFromArrow,
   convertArrowTemporalToGPUVectors,
   type PreparedArrowTemporalGPUVector
@@ -14,9 +14,9 @@ import {
   type Device,
   type RenderPass,
   type RenderPipelineParameters
-} from '@luma.gl/core';
-import {Model, ShaderInputs} from '@luma.gl/engine';
-import {type DynamicBuffer} from '@luma.gl/core/dynamic';
+} from '@luma.gl/core/api';
+import {Model, ShaderInputs} from '@luma.gl/engine/api';
+import {type DynamicBuffer} from '@luma.gl/graph/api';
 import {
   aBuffer,
   aBufferPlugin,
@@ -29,9 +29,12 @@ import {
   getGPUVectorBuffer,
   getGPUVectorData,
   getRequiredGPUVector,
-  type GPUVector
-} from '@luma.gl/graph/gpu-data';
-import {GPURenderable, GPURecordBatch, GPUTable, type GPUTypeMap} from '@luma.gl/graph/gpu-tables';
+  type GPUVector,
+  GPURenderable,
+  GPURecordBatch,
+  GPUTable,
+  type GPUTypeMap
+} from '@luma.gl/graph/api';
 import * as arrow from 'apache-arrow';
 import {
   CURRENT_TIME_RATE_MILLISECONDS_PER_SECOND,

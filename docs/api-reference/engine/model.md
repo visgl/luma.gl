@@ -40,7 +40,7 @@ per-vertex columns, an optional contiguous `uint16` or `uint32` index vector (`u
 CPU `Geometry` and buffer-based `GPUGeometry` inputs are accepted by `Model`.
 
 ```typescript
-import {GPUVectorGeometry, GPUVectorModel} from '@luma.gl/engine';
+import {GPUVectorGeometry, GPUVectorModel} from '@luma.gl/engine/api';
 
 const model = new GPUVectorModel(device, {
   ...shaders,
@@ -95,7 +95,7 @@ restored after batched rendering. Indices remain a single contiguous stream shar
 geometry batches.
 
 `validateGPUVectorBatchStructure(vectors)`, exported from `@luma.gl/engine` and
-`@luma.gl/graph/gpu-data`, validates row counts, chunk counts, and per-chunk row counts.
+`@luma.gl/graph/api`, validates row counts, chunk counts, and per-chunk row counts.
 It accepts a named map or array of vectors, ignores constants and undefined entries, and
 neither modifies nor repacks input storage.
 
@@ -144,8 +144,8 @@ attributes, and draw counts are restored, including when a callback throws.
 ## Usage
 
 ```typescript
-import {CubeGeometry, Model} from '@luma.gl/engine';
-import {DynamicTexture} from '@luma.gl/core/dynamic';
+import {CubeGeometry, Model} from '@luma.gl/engine/api';
+import {DynamicTexture} from '@luma.gl/graph/api';
 
 const dynamicTexture = new DynamicTexture(device, {data: loadImageBitmap(url)});
 
@@ -262,6 +262,8 @@ compatibility path.
 ### `destroy(): void`
 
 Releases cached pipeline and shader references and destroys the internal uniform store.
+
+A scope-owned model also supports [scoped cleanup](/docs/api-reference/core/device#scoped-cleanup).
 
 ### `needsRedraw(): false | string`
 

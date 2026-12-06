@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Device, Texture, TextureFormat} from '@luma.gl/core';
-import type {GraphTextureDescriptor} from './gpu-command-graph-types';
+import {graphDispose} from '../utils/graph-dispose';
+import type {Device, Texture, TextureFormat} from '@luma.gl/core/api';
+import type {GPUGraphTextureAllocationDescriptor} from './gpu-command-graph-types';
 
 /** Descriptor for two retained, descriptor-identical history textures. */
 export type GPUTextureHistoryProps<Format extends TextureFormat = TextureFormat> = Omit<
-  GraphTextureDescriptor<Format>,
+  GPUGraphTextureAllocationDescriptor<Format>,
   'id'
 > & {
   /** Prefix for the two caller-owned physical textures. */
@@ -31,7 +32,9 @@ export class GPUTextureHistory<Format extends TextureFormat = TextureFormat> {
   private readonly textures: readonly [Texture, Texture];
   private previousIndex = 0;
   private destroyed = false;
+  private pending = false;
 
+  /** Allocates the texture pair used to preserve previous and current frame contents. */
   constructor(device: Device, props: GPUTextureHistoryProps<Format>) {
     this.device = device;
     this.id = props.id ?? 'gpu-texture-history';
@@ -72,14 +75,19 @@ export class GPUTextureHistory<Format extends TextureFormat = TextureFormat> {
 
   /** Publishes a successfully encoded current frame as the next previous frame. */
   advance(): void {
-    this.assertAvailable();
+    this.assertIdle();
     this.previousIndex = 1 - this.previousIndex;
   }
 
   /** Restores the initial role order without clearing or copying either physical texture. */
   reset(): void {
-    this.assertAvailable();
+    this.assertIdle();
     this.previousIndex = 0;
+  }
+
+  /** Releases this object at scope exit. */
+  [graphDispose](): void {
+    this.destroy();
   }
 
   /** Releases both caller-owned physical textures. Repeated calls are safe. */
@@ -87,9 +95,25 @@ export class GPUTextureHistory<Format extends TextureFormat = TextureFormat> {
     if (this.destroyed) {
       return;
     }
+    this.assertIdle();
     this.destroyed = true;
     this.textures[0].destroy();
     this.textures[1].destroy();
+  }
+
+  /** @internal Reserves the role order until the owning frame is settled. */
+  reserveFrame(): (submitted: boolean) => void {
+    this.assertIdle();
+    this.pending = true;
+    return submitted => {
+      if (submitted) this.previousIndex = 1 - this.previousIndex;
+      this.pending = false;
+    };
+  }
+
+  private assertIdle(): void {
+    this.assertAvailable();
+    if (this.pending) throw new Error('GPUTextureHistory has a pending frame');
   }
 
   private assertAvailable(): void {

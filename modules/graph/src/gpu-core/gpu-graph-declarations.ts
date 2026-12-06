@@ -7,28 +7,57 @@ import {
   GPUGraphScalar,
   GPUGraphTexture,
   GPUGraphVector,
-  gpuGraph,
+  valueDescriptors,
   type GPUGraphValueDescriptor
 } from './gpu-graph-value';
-import {GPUCompositeOperation, isGPUOperation, type GPUGraphOperation} from './gpu-operation';
-import {getGPUOperationValueName, validateGPUOperationContract} from './gpu-operation-contract';
+import {
+  GPUCompositeOperation,
+  isGPUGraphOperationInstance,
+  type GPUGraphStep
+} from './gpu-operation';
+import {
+  getOperationVectorChunkLengths,
+  getGPUOperationValueName,
+  validateGPUOperationContract,
+  type GPUGraphOperationContract
+} from './gpu-operation-contract';
+
+/** Carries a parent compilation's contracts into execution stages. @internal */
+export const compiledOperationContracts = Symbol();
+
+/** Contracts belong to one compilation, including its later binding-dependent lowering. @internal */
+export class GPUGraphOperationContracts {
+  private readonly contracts = new Map<GPUGraphStep, GPUGraphOperationContract | undefined>();
+
+  get(operation: GPUGraphStep): GPUGraphOperationContract | undefined {
+    if (!this.contracts.has(operation))
+      this.contracts.set(
+        operation,
+        isGPUGraphOperationInstance(operation) ? operation.contract : undefined
+      );
+    return this.contracts.get(operation);
+  }
+}
 
 /** Resolve operation-owned logical results without modifying the authored graph. @internal */
-export function resolveGPUGraphDeclarations(source: GPUGraph): GPUGraph {
+export function resolveGPUGraphDeclarations(
+  source: GPUGraph,
+  contracts = new GPUGraphOperationContracts()
+): GPUGraph {
   const program = source.clone();
   const values = new Map(
     [...program.scalars, ...program.vectors, ...program.textures].map(value => [value.id, value])
   );
   const written = new Set<string>();
-  const visit = (operation: GPUGraphOperation, conditional = false): void => {
+  const visit = (operation: GPUGraphStep, conditional = false): void => {
     if (operation instanceof GPUCompositeOperation) {
       for (const child of operation.operations)
         visit(child, conditional || operation.type !== 'composite');
       return;
     }
-    if (!isGPUOperation(operation)) return;
+    if (!isGPUGraphOperationInstance(operation)) return;
     try {
-      const contract = operation.contract;
+      const contract = contracts.get(operation);
       if (!contract) return;
       const outputs =
         typeof contract.outputs === 'function'
@@ -39,7 +68,7 @@ export function resolveGPUGraphDeclarations(source: GPUGraph): GPUGraph {
                 if (value instanceof GPUGraphTexture)
                   return (
                     value.descriptor ??
-                    gpuGraph.texture({
+                    valueDescriptors.texture({
                       format: value.format,
                       dimension: value.dimension,
                       extent: {width: value.width!, height: value.height!, depth: value.depth},
@@ -48,8 +77,8 @@ export function resolveGPUGraphDeclarations(source: GPUGraph): GPUGraph {
                     })
                   );
                 return value instanceof GPUGraphScalar
-                  ? gpuGraph.scalar(value.format)
-                  : gpuGraph.vector(value.format, {
+                  ? valueDescriptors.scalar(value.format)
+                  : valueDescriptors.vector(value.format, {
                       length: value.length,
                       chunkLengths: value.chunkLengths
                     });
@@ -88,12 +117,20 @@ export function resolveGPUGraphDeclarations(source: GPUGraph): GPUGraph {
               'like' in shape ? values.get(getGPUOperationValueName(shape.like)) : undefined;
             const dimensions =
               'length' in shape ? shape : source instanceof GPUGraphVector ? source : undefined;
-            if (dimensions?.length !== undefined)
+            if (dimensions?.length !== undefined) {
+              const chunkLengths =
+                'like' in shape
+                  ? getOperationVectorChunkLengths(shape, dimensions)
+                  : dimensions.chunkLengths;
+              const length =
+                chunkLengths?.reduce((sum, count) => sum + count, 0) ??
+                ('like' in shape && shape.getChunkLength ? undefined : dimensions.length);
               resolvedDescriptor = {
                 ...descriptor,
-                length: dimensions.length,
-                chunkLengths: descriptor.chunkLengths ?? dimensions.chunkLengths
+                length,
+                chunkLengths: descriptor.chunkLengths ?? chunkLengths
               };
+            }
           }
           const declaration = program.addDeclaration(name, resolvedDescriptor, 'value');
           values.set(name, declaration);

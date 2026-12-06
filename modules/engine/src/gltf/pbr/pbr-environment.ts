@@ -2,18 +2,18 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Device, SamplerProps} from '@luma.gl/core';
+import {Device, SamplerProps} from '@luma.gl/core/api';
 import {
   getPBREnvironmentBindings,
   type PBRLightingEnvironment,
   type PBRLightingEnvironmentOptions
 } from '../../lighting/pbr-environment';
+import {DynamicTexture} from '@luma.gl/graph/api';
 import {
-  DynamicTexture,
   type Texture2DData,
   type TextureCubeData,
   type TextureCubeFace
-} from '@luma.gl/core/dynamic';
+} from '@luma.gl/core/_internal/texture-utils';
 
 /** Environment textures for PBR module */
 export type PBREnvironment = {
