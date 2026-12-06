@@ -27,7 +27,7 @@ than reconstructing everything when new independent data arrives.
 
 Homogeneous ensembles can share GPU scheduling and compatible packed geometry. They
 have explicit restrictions, including constraints on joints, CCD and triggers. Consult
-the [batching reference](/docs/api-reference/graph/gpu-physics#large-and-independently-batched-worlds)
+the [batching reference](/docs/packages/graph/gpu-physics#large-and-independently-batched-worlds)
 before selecting a layout.
 
 Batching independent instances does not implement collisions across streamed partitions.

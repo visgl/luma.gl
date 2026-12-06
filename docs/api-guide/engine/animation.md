@@ -212,12 +212,12 @@ const morphedAttributes = applyMorphTargets(baseAttributes, targets, [0.5, 0.25]
 
 Use `updateMorphTargetBuffers(model, geometry, targets, weights)` when the geometry is already uploaded. It rewrites the model's existing vertex buffer without rebuilding its pipeline. Keep the original CPU geometry immutable so successive animation frames always start from the same bind pose.
 
-See the [morph-target reference](/docs/api-reference/engine/animation/morph-targets) for tangent handedness, GPU buffer layout, and shared-geometry considerations.
+See the [morph-target reference](/docs/packages/engine/api/animation/morph-targets) for tangent handedness, GPU buffer layout, and shared-geometry considerations.
 
 ## Relationship to Other Animation APIs
 
-- [`AnimationMixer`](/docs/api-reference/engine/animation/animation-mixer) owns reusable keyframe playback, blending, and property bindings.
-- [`AnimationLoop`](/docs/api-reference/engine/animation-loop) schedules application frames; its timestamps must be converted from milliseconds before advancing a mixer.
-- [`Timeline`](/docs/api-reference/engine/animation/timeline) and [`KeyFrames`](/docs/api-reference/engine/animation/key-frames) remain available for existing timeline-driven applications.
+- [`AnimationMixer`](/docs/packages/engine/api/animation/animation-mixer) owns reusable keyframe playback, blending, and property bindings.
+- [`AnimationLoop`](/docs/packages/engine/api/animation-loop) schedules application frames; its timestamps must be converted from milliseconds before advancing a mixer.
+- [`Timeline`](/docs/packages/engine/api/animation/timeline) and [`KeyFrames`](/docs/packages/engine/api/animation/key-frames) remain available for existing timeline-driven applications.
 - `@luma.gl/engine/gltf` owns glTF animation decoding, node bindings, skinning, and the compatibility `GLTFAnimator`.
 - Higher-level scene renderers and ANARI adapters orchestrate these engine primitives instead of implementing independent animation or deformation systems.

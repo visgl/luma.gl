@@ -34,8 +34,8 @@ GLSL shader modules, while transparency renderers remain responsible for composi
 | Focused raster caustics | Projects bounded colored glass-lens contributions onto nearby reflective receivers. | Active switches concentrate moving red and green light onto adjacent links and servers. |
 | Fault-driven distortion | Modulates refraction and narrow internal filaments only on warm fault-tinted glass. | Congested and failed switches acquire subtle animated optical instability. |
 
-[`glassMaterial`](/docs/api-reference/engine/materials/glass-material) provides the transmissive
-surface model. [`reflectiveMaterial`](/docs/api-reference/engine/materials/reflective-material)
+[`glassMaterial`](/docs/packages/engine/materials/glass-material) provides the transmissive
+surface model. [`reflectiveMaterial`](/docs/packages/engine/materials/reflective-material)
 provides a lower-cost glossy treatment for links and other non-glass surfaces. Both depend on the
 shared `opticalLighting` shader module.
 

@@ -30,8 +30,8 @@
   --docs-table-header-background: var(--ifm-color-gray-200);
   --docs-table-border: var(--ifm-color-gray-400);
   --docs-table-divider: rgba(43, 56, 72, 0.1);
-  --docs-table-shadow: 0 20px 44px rgba(43, 56, 72, 0.12), 0 6px 18px rgba(43, 56, 72, 0.08);
   --docs-table-text: var(--ifm-color-gray-900);
+  --docs-device-value-color: #166534;
   --docs-table-link: var(--ifm-color-primary-darkest);
   --docs-table-link-hover: var(--ifm-color-primary-dark);
   --docs-adapter-backend-background: rgba(247, 250, 252, 0.92);
@@ -72,8 +72,8 @@ html[data-theme="dark"] {
   --docs-table-header-background: rgba(19, 39, 65, 0.94);
   --docs-table-border: rgba(158, 174, 192, 0.26);
   --docs-table-divider: rgba(225, 232, 240, 0.12);
-  --docs-table-shadow: 0 18px 42px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.24);
   --docs-table-text: rgba(255, 255, 255, 0.92);
+  --docs-device-value-color: #86efac;
   --docs-table-link: #66d6ff;
   --docs-table-link-hover: #8ae0ff;
   --docs-adapter-backend-background: rgba(29, 38, 49, 0.94);
@@ -1339,26 +1339,27 @@ main .container {
   max-width: 100%;
   overflow-x: auto;
   border: 1px solid var(--docs-table-border);
-  border-radius: 12px;
-  padding: 0.75rem;
-  background: var(--docs-table-shell-background);
-  box-shadow: var(--docs-table-shadow);
+  border-radius: 8px;
 }
 
+/* Override Infima's high-specificity table defaults. The wrapper owns the frame and scrolling. */
 .markdown .docs-markdown-table__table {
+  display: table !important;
   width: max-content;
   min-width: min(100%, 40rem);
-  margin: 0;
-  border-collapse: separate;
+  margin: 0 !important;
+  border-collapse: separate !important;
   border-spacing: 0;
   color: var(--docs-table-text);
-  border-radius: 8px;
   background: var(--docs-table-background);
-  overflow: hidden;
 }
 
 .markdown .docs-markdown-table__table thead {
   background: var(--docs-table-header-background);
+}
+
+.markdown .docs-markdown-table__table tr {
+  border: 0 !important;
 }
 
 .markdown .docs-markdown-table__table thead tr {
@@ -1374,8 +1375,8 @@ main .container {
 .markdown .docs-markdown-table__table th,
 .markdown .docs-markdown-table__table td {
   padding: 0.8rem 0.95rem;
-  border: 0;
-  border-bottom: 1px solid var(--docs-table-divider);
+  border: 0 !important;
+  border-bottom: 1px solid var(--docs-table-divider) !important;
   vertical-align: top;
   overflow-wrap: anywhere;
 }
@@ -1393,13 +1394,12 @@ main .container {
   text-transform: none;
 }
 
-.markdown .docs-markdown-table__table tbody tr:last-child td {
-  border-bottom: 0;
+.markdown .docs-markdown-table__table > :last-child > tr:last-child > :is(th, td) {
+  border-bottom: 0 !important;
 }
 
-.markdown .docs-markdown-table__table th + th,
-.markdown .docs-markdown-table__table td + td {
-  border-left: 1px solid var(--docs-table-divider);
+.markdown .docs-markdown-table__table :is(th, td) + :is(th, td) {
+  border-left: 1px solid var(--docs-table-divider) !important;
 }
 
 .markdown .docs-markdown-table__table td code,
@@ -1433,7 +1433,7 @@ main .container {
 .markdown
   .docs-markdown-table:has(.docs-markdown-table__table th:nth-child(3))
   .docs-markdown-table__table {
-  table-layout: fixed;
+  table-layout: var(--docs-table-layout, fixed);
   width: 100%;
   min-width: 0;
 }
@@ -1473,22 +1473,24 @@ main .container {
   font-size: 0.9rem;
 }
 
-.markdown #material-parameter-table > .docs-markdown-table {
-  padding: 0;
-  border-radius: 8px;
-  background: transparent;
-  box-shadow: none;
+.markdown .device-profile-table {
+  --docs-table-layout: auto;
+}
+
+.markdown .device-info-table .docs-markdown-table__table th:last-child,
+.markdown .device-features-table .docs-markdown-table__table th:nth-last-child(2) {
+  min-width: 9rem;
+}
+
+.markdown .device-profile-table .docs-markdown-table__table th,
+.markdown .device-profile-table .docs-markdown-table__table td:first-child code,
+.markdown .device-limits-table .docs-markdown-table__table code {
+  white-space: nowrap;
 }
 
 /* Let default values determine their column width in material parameter tables. */
 .markdown #material-parameter-table > .docs-markdown-table table {
-  display: table !important;
-  margin: 0 !important;
   table-layout: auto;
-}
-
-.markdown #material-parameter-table > .docs-markdown-table tbody tr:last-child td {
-  border-bottom: 0 !important;
 }
 
 .markdown #material-parameter-table > .docs-markdown-table :is(th, td):nth-last-child(2) {
@@ -4420,6 +4422,10 @@ html[data-theme="dark"] .markdown .luma-onboarding {
   overflow: auto;
 }
 
+html.docs-wrapper.plugin-id-default .navbar__inner .navbar-badge {
+  display: none !important;
+}
+
 .navbar-project-badge {
   display: inline-flex;
   align-items: center;
@@ -4690,17 +4696,44 @@ html.docs-wrapper .navbar-sidebar {
   }
 }
 
+/* Give headings and examples the full article area when the right column would crowd them. */
+html.docs-wrapper .theme-doc-sidebar-container + main,
+html.docs-wrapper main:has(.theme-doc-markdown) {
+  container: luma-doc-content / inline-size;
+}
+
+@container luma-doc-content (max-width: 64rem) {
+  .row > .col:has(> .theme-doc-toc-desktop) {
+    display: none;
+  }
+
+  .row:has(> .col > .theme-doc-toc-desktop) > .col:first-child {
+    min-width: 100%;
+  }
+}
+
+@media (max-width: 996px) {
+  .theme-doc-toc-mobile {
+    display: none;
+  }
+
+  .theme-doc-markdown > h1,
+  .theme-doc-markdown > header h1 {
+    font-size: 1.8rem !important;
+  }
+}
+
 body:has(.theme-doc-markdown) .menu__link {
   overflow-wrap: anywhere;
 }
 
 /* Shader module references use compact headings for sections and API signatures. */
-html[class*='docs-doc-id-api-reference/shaders/shader-modules/'] .theme-doc-markdown > h2 {
+html[class*='docs-doc-id-packages/shaders/modules/'] .theme-doc-markdown > h2 {
   font-size: 1.375rem !important;
   line-height: 1.35;
 }
 
-html[class*='docs-doc-id-api-reference/shaders/shader-modules/'] .theme-doc-markdown > h3 {
+html[class*='docs-doc-id-packages/shaders/modules/'] .theme-doc-markdown > h3 {
   font-size: 1.0625rem !important;
   line-height: 1.45;
 }
@@ -4714,7 +4747,7 @@ html[class*='docs-doc-id-api-reference/shaders/shader-modules/'] .theme-doc-mark
 body .theme-doc-sidebar-container.luma-landscape-sidebar,
 body:has(.luma-example-page) .theme-doc-sidebar-container.luma-landscape-sidebar {
   display: block;
-  flex: 0 0 clamp(11rem, 25vw, 15rem);
+  flex: 0 0 clamp(12.5rem, 28vw, 16rem);
   min-width: 0;
   border-inline-end: 1px solid var(--ifm-toc-border-color);
 }

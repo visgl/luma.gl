@@ -110,4 +110,4 @@ WebGPU graphs support caller-controlled submission through `run({scope})`; dynam
 
 Snapshots borrow evaluator objects rather than cloning their computation. Treat the evaluator dependencies as immutable after compilation. Concurrent runs over shared evaluators remain unsupported. There is no indirect execution or render command support. Scoped execution cancels all recorded work on failure.
 
-See the [SimpleGraph reference](/docs/api-reference/graph/gpu-simple-graph) for declarative upload/copy operations, borrowed output targets, inspection, and scoped execution.
+See the [SimpleGraph reference](/docs/packages/graph/gpu-simple-graph) for declarative upload/copy operations, borrowed output targets, inspection, and scoped execution.

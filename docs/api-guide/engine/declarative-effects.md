@@ -453,7 +453,7 @@ and their texture attachments.
 
 - `shadowMapCapturePass` in `@luma.gl/engine/lighting` runs with the depth
   attachment view for each directional cascade, spot light, or point cube face.
-- `deferredGBufferCapturePass` in `@luma.gl/anari` clears the scene's MRT
+- `deferredGBufferCapturePass` in `@luma.gl/anari/api` clears the scene's MRT
   and depth attachments and returns the recorded draw count.
 - `wboitCapturePasses` records opaque depth, weighted accumulation, and
   revealage in that order. Both translucent passes reuse opaque depth.
@@ -596,11 +596,11 @@ const composited = reflections.renderToTexture({
 
 ANARI exposes fullscreen definitions for deferred direct lighting, ambient
 lighting, clustered deferred lighting, weighted blended transparency, and
-A-buffer transparency. Import them from `@luma.gl/anari`.
+A-buffer transparency. Import them from `@luma.gl/anari/api`.
 
 ```ts
 import {EffectRenderer} from '@luma.gl/engine/api';
-import {clusteredDeferredLightingEffect} from '@luma.gl/anari';
+import {clusteredDeferredLightingEffect} from '@luma.gl/anari/api';
 
 const lighting = new EffectRenderer(device, {
   effects: [clusteredDeferredLightingEffect],
@@ -625,7 +625,7 @@ inputs automatically.
 ## Author an effect
 
 Start with a fullscreen shader that follows the
-[shader module binding conventions](../../api-reference/shaders/shader-conventions.md).
+[shader module binding conventions](../../packages/shaders/api/shader-conventions.md).
 Declare a pass for each draw and route each shader's inputs to the textures it
 samples. Use `as const satisfies EffectDefinition<...>` to check the definition
 while preserving its literal names and pass structure. This example adjusts

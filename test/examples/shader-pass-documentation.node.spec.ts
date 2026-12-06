@@ -18,8 +18,8 @@ type EffectDocumentation = {
   backend: 'portable' | 'webgpu' | 'mixed';
 };
 
-const DOCS_DIRECTORY = path.join(process.cwd(), 'docs/api-reference/effects/passes');
-const SHADER_PASS_DOCUMENT_PREFIX = 'api-reference/effects/passes/';
+const DOCS_DIRECTORY = path.join(process.cwd(), 'docs/packages/engine/effects/passes');
+const SHADER_PASS_DOCUMENT_PREFIX = 'packages/engine/effects/passes/';
 
 const EFFECT_DOCUMENTATION = {
   'brightness-contrast': {

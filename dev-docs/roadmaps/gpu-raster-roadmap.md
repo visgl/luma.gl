@@ -32,9 +32,9 @@ algorithms are separate, evidence-gated extensions.
 
 ### Reading this roadmap
 
-Start with [GPURaster Concepts and Execution Model](/docs/api-reference/experimental/gpu-raster/concepts)
+Start with [GPURaster Concepts and Execution Model](/docs/packages/graph/gpu-raster/concepts)
 for the user-facing vocabulary, data-flow model, operation selection, and ownership rules. The
-[GPURaster API reference](/docs/api-reference/experimental/gpu-raster) documents shipped classes and
+[GPURaster API reference](/docs/packages/graph/gpu-raster) documents shipped classes and
 their precise contracts; the [Satellite Raster Lab](/examples/showcase/raster-lab) exercises those
 contracts interactively. This roadmap distinguishes those implemented contracts from planned
 extensions, engineering prerequisites, and explicit decision gates.
@@ -272,7 +272,7 @@ therefore emits the new ESM files and declarations. An additional build system i
 The core scalar, band, CRS, metadata, and tile types below correspond to existing public
 experimental exports. `GPURasterContourOutput` illustrates a possible future aggregate shape and
 is not itself an exported API. Use the
-[GPURaster API reference](/docs/api-reference/experimental/gpu-raster) for authoritative signatures.
+[GPURaster API reference](/docs/packages/graph/gpu-raster) for authoritative signatures.
 
 ```ts
 type GPURasterScalarFormat = 'float32' | 'uint32' | 'sint32';
@@ -1391,7 +1391,7 @@ walkthroughs, published benchmark baselines, and final complete website/release 
 remain later productization work.
 
 **Work:** Add `modules/graph/src/gpu-raster/README.md` and
-`docs/api-reference/experimental/gpu-raster/` guides. Add the raster category to both experimental
+`docs/packages/experimental/gpu-raster/` guides. Add the raster category to both experimental
 sections of `docs/table-of-contents.json`, update the experimental overview, and document new
 features in `docs/whats-new.md`. Keep new features out of `docs/upgrade-guide.md`.
 
@@ -1496,9 +1496,9 @@ later tranches.
   or introduce an equivalently scoped additional verifier.
 - `package.json`: expose an explicit built-package verification command without changing
   unrelated scripts.
-- `docs/api-reference/experimental/gpu-raster/`: public runtime documentation.
+- `docs/packages/experimental/gpu-raster/`: public runtime documentation.
 - `docs/table-of-contents.json`: both experimental navigation branches.
-- `docs/api-reference/experimental/README.md` and `docs/whats-new.md`: feature discovery.
+- `docs/packages/experimental/README.md` and `docs/whats-new.md`: feature discovery.
 - `examples/showcase/raster-lab/`: synthetic satellite/NDVI, bounded tile residency, reusable
   graphs, explicit seam-safe cumulative halos and owned cores, source-nearest versus GPU-mean
   overviews, exact categorical policies, replayable full-dataset extrema/histograms/Otsu, and

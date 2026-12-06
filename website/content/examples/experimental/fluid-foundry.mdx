@@ -21,7 +21,7 @@ splash, click rapidly to accumulate a stronger surge, or drag to steer the force
 Press **R** to restore the deterministic starting state.
 
 The simulation is built on
-[`MLSMPMFluidSimulation`](/docs/api-reference/experimental/mls-mpm-fluid-simulation). Each display
+[`MLSMPMFluidSimulation`](/docs/packages/graph/gpu-simulation/mls-mpm-fluid-simulation). Each display
 frame is divided into conservative CFL-limited substeps, and every substep records grid clearing,
 particle-to-grid transfer, grid forces, and grid-to-particle advection onto the animation loop's
 caller-owned command encoder. Particle state remains double buffered in GPU storage. There is no
