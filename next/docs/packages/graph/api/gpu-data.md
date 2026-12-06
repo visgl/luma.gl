@@ -25,9 +25,7 @@ const gpuData = new GPUData({
 
   length,
 
-  byteStride: 12,
-
-  ownsBuffer: true
+  byteStride: 12
 
 });
 ```
@@ -99,6 +97,7 @@ Use `getBufferLayoutFromGPUDataStructFormat(name, format, options?)` to lower a 
 | Prop               | Type                                     | Default               | Meaning                                                                                                                       |
 | ------------------ | ---------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `buffer`           | `Buffer \| DynamicBuffer`                | Required              | GPU buffer containing this chunk's bytes.                                                                                     |
+| `bufferOwnership`  | `'adopt' \| 'borrow'`                    | `'adopt'`             | Adopt an unowned buffer or preserve its owner.                                                                                |
 | `format`           | `GPUVectorFormat \| GPUDataStructFields` | `undefined`           | A scalar/list format string or an inline record of named fixed-width field formats.                                           |
 | `layout`           | `wgsl-storage \| packed`                 | `wgsl-storage`        | Physical packing rules for an inline struct format. Invalid with a scalar/list format.                                        |
 | `length`           | `number`                                 | Required              | Number of logical rows in this chunk.                                                                                         |
@@ -110,29 +109,29 @@ Use `getBufferLayoutFromGPUDataStructFormat(name, format, options?)` to lower a 
 | `valueOffsets`     | `Int32Array`                             | `undefined`           | Chunk-local row boundaries for `vertex-list<...>` and `value-list<...>` data.                                                 |
 | `nullBitmap`       | `Uint8Array`                             | `undefined`           | Optional row-validity bitmap normalized to this chunk.                                                                        |
 | `valueByteLength`  | `number`                                 | `undefined`           | Number of uploaded value bytes referenced by this chunk.                                                                      |
-| `ownsBuffer`       | `boolean`                                | `false`               | Whether `destroy()` releases the backing buffer.                                                                              |
+| `owner`            | `Resource \| null`                       | `undefined`           | Lifetime owner of this chunk.                                                                                                 |
 | `readbackMetadata` | `unknown`                                | `undefined`           | Producer-owned metadata retained for adapter-level readback.                                                                  |
 | `dataType`         | `unknown`                                | `undefined`           | Deprecated adapter-owned logical metadata retained during migration.                                                          |
 
 ## Properties[​](#properties "Direct link to Properties")
 
-| Property           | Type                         | Meaning                                                                          |
-| ------------------ | ---------------------------- | -------------------------------------------------------------------------------- |
-| `buffer`           | `Buffer \| DynamicBuffer`    | GPU buffer containing this chunk's bytes.                                        |
-| `format`           | `GPUDataFormat \| undefined` | Canonical memory-layout descriptor when this chunk has a typed physical view.    |
-| `type`             | `unknown`                    | Deprecated adapter-owned logical metadata.                                       |
-| `dataType`         | `unknown`                    | Deprecated adapter-owned logical metadata.                                       |
-| `length`           | `number`                     | Number of logical rows in this chunk.                                            |
-| `valueLength`      | `number`                     | Number of fixed rows, or flattened variable-list/fixed-size-list element values. |
-| `stride`           | `number`                     | Number of scalar values represented by one fixed row or flattened element.       |
-| `byteOffset`       | `number`                     | Byte offset of the first logical row.                                            |
-| `byteStride`       | `number`                     | Bytes between adjacent fixed rows or flattened elements.                         |
-| `rowByteLength`    | `number`                     | Bytes occupied by one fixed row or flattened element payload.                    |
-| `valueOffsets`     | `Int32Array \| undefined`    | Chunk-local row boundaries for variable-length data.                             |
-| `nullBitmap`       | `Uint8Array \| undefined`    | Optional row-validity bitmap normalized to this chunk.                           |
-| `valueByteLength`  | `number \| undefined`        | Number of uploaded value bytes referenced by this chunk.                         |
-| `readbackMetadata` | `unknown`                    | Optional producer-owned metadata.                                                |
-| `ownsBuffer`       | `boolean`                    | Whether this data range currently owns its backing buffer.                       |
+| Property           | Type                            | Meaning                                                                          |
+| ------------------ | ------------------------------- | -------------------------------------------------------------------------------- |
+| `buffer`           | `Buffer \| DynamicBuffer`       | GPU buffer containing this chunk's bytes.                                        |
+| `format`           | `GPUDataFormat \| undefined`    | Canonical memory-layout descriptor when this chunk has a typed physical view.    |
+| `type`             | `unknown`                       | Deprecated adapter-owned logical metadata.                                       |
+| `dataType`         | `unknown`                       | Deprecated adapter-owned logical metadata.                                       |
+| `length`           | `number`                        | Number of logical rows in this chunk.                                            |
+| `valueLength`      | `number`                        | Number of fixed rows, or flattened variable-list/fixed-size-list element values. |
+| `stride`           | `number`                        | Number of scalar values represented by one fixed row or flattened element.       |
+| `byteOffset`       | `number`                        | Byte offset of the first logical row.                                            |
+| `byteStride`       | `number`                        | Bytes between adjacent fixed rows or flattened elements.                         |
+| `rowByteLength`    | `number`                        | Bytes occupied by one fixed row or flattened element payload.                    |
+| `valueOffsets`     | `Int32Array \| undefined`       | Chunk-local row boundaries for variable-length data.                             |
+| `nullBitmap`       | `Uint8Array \| undefined`       | Optional row-validity bitmap normalized to this chunk.                           |
+| `valueByteLength`  | `number \| undefined`           | Number of uploaded value bytes referenced by this chunk.                         |
+| `readbackMetadata` | `unknown`                       | Optional producer-owned metadata.                                                |
+| `owner`            | `Resource \| null \| undefined` | The resource that owns this chunk, when supplied.                                |
 
 ## Variable-Length and Segmented Data[​](#variable-length-and-segmented-data "Direct link to Variable-Length and Segmented Data")
 
@@ -223,9 +222,7 @@ const embeddings = new GPUData({
 
   format: 'fixed-size-list<float32,768>',
 
-  length: 1000,
-
-  ownsBuffer: true
+  length: 1000
 
 });
 
@@ -252,7 +249,11 @@ Returns a borrowed field view by declaration order, or `null` when the index is 
 
 ### `destroy(): void`[​](#destroy-void "Direct link to destroy-void")
 
-Destroys the backing buffer only when `ownsBuffer` is true. Borrowed buffers are left alive.
+Destroys resources owned by the chunk. The constructor adopts a backing `Buffer` or `DynamicBuffer` with an undefined owner. Buffers with an explicit owner or an owner of `null` keep their existing lifetime.
+
+### Borrowing a buffer[​](#borrowing-a-buffer "Direct link to Borrowing a buffer")
+
+Set `bufferOwnership: 'borrow'` when constructing a chunk to leave the buffer's owner intact, including when its owner is undefined. Use it for a range of existing storage whose lifetime is managed by the producer.
 
 ## Ownership[​](#ownership "Direct link to Ownership")
 

@@ -77,9 +77,9 @@ export default class TimeSeriesExample extends AnimationLoopTemplate {
         (values, index) =>
           new GPUData<'float32'>({
             buffer: this.makeBuffer(`source-${channel}-${index}`, values),
+            bufferOwnership: 'borrow',
             format: 'float32',
-            length: values.length,
-            ownsBuffer: false
+            length: values.length
           })
       );
       const values = new GPUVector<'float32'>({

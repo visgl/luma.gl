@@ -41,7 +41,7 @@ Packing mutates the table in place. It rebuilds `batches[]` and table-level `gpu
 ### Ownership Rules[​](#ownership-rules "Direct link to Ownership Rules")
 
 * GPU objects created from Arrow data own the GPU storage they allocate.
-* GPU objects wrapping caller-supplied buffers are non-owning by default unless `ownsBuffer` is requested.
+* A `GPUData` chunk adopts a caller-supplied buffer when its owner is undefined. Set `bufferOwnership: 'borrow'` to preserve the buffer's owner.
 * `GPUData` is the storage-owning layer. A chunk may own its buffer or borrow an existing one, but `GPUVector` never owns raw buffers directly.
 * `GPUVector` owns or borrows ordered `GPUData[]` chunks. Code that needs one directly bindable buffer should require exactly one chunk and bind `vector.data[0].buffer`.
 * Detach operations transfer live objects out of the table instead of destroying them.

@@ -153,11 +153,11 @@ const embeddingChunk = new GPUData({
 
   buffer: embeddingBuffer,
 
+  bufferOwnership: 'borrow',
+
   format: 'fixed-size-list<float32,768>',
 
-  length: firstBatchRowCount,
-
-  ownsBuffer: false
+  length: firstBatchRowCount
 
 });
 

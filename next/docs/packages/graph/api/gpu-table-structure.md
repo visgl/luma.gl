@@ -120,14 +120,14 @@ owns or borrows DynamicBuffer
 
 ## Core Objects[​](#core-objects "Direct link to Core Objects")
 
-| GPU object                                                                                | Role                                                       | Important state                                                                                        |
-| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| [`GPUTable`](https://luma.gl/next/docs/packages/graph/api/gpu-table.md)              | Logical table owner and mutation surface.                  | `schema`, `gpuColumns`, `gpuVectors`, `gpuConstants`, `batches[]`                                      |
-| [`GPUConstant`](https://luma.gl/next/docs/packages/graph/api/gpu-constant.md)        | One fixed-width value shared by every table row.           | `format`, `value`, `byteLength`                                                                        |
-| [`GPURecordBatch`](https://luma.gl/next/docs/packages/graph/api/gpu-record-batch.md) | One preserved GPU batch with one data chunk per column.    | `schema`, `numRows`, `bufferLayout`, `gpuData`                                                         |
-| [`GPUVector`](https://luma.gl/next/docs/packages/graph/api/gpu-vector.md)            | One logical typed column over one or more GPU data chunks. | `name`, `format`, `length`, `valueLength`, `stride`, `byteStride`, `data[]`                            |
-| [`GPUData`](https://luma.gl/next/docs/packages/graph/api/gpu-data.md)                | One GPU buffer plus typed row metadata.                    | `buffer`, `format`, `length`, `valueLength`, `byteOffset`, `byteStride`, `rowByteLength`, `ownsBuffer` |
-| [`GPUSchema`](https://luma.gl/next/docs/packages/graph/api/gpu-schema.md)            | Plain selected-column schema metadata.                     | `fields`, `metadata`                                                                                   |
+| GPU object                                                                                | Role                                                       | Important state                                                                                   |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| [`GPUTable`](https://luma.gl/next/docs/packages/graph/api/gpu-table.md)              | Logical table owner and mutation surface.                  | `schema`, `gpuColumns`, `gpuVectors`, `gpuConstants`, `batches[]`                                 |
+| [`GPUConstant`](https://luma.gl/next/docs/packages/graph/api/gpu-constant.md)        | One fixed-width value shared by every table row.           | `format`, `value`, `byteLength`                                                                   |
+| [`GPURecordBatch`](https://luma.gl/next/docs/packages/graph/api/gpu-record-batch.md) | One preserved GPU batch with one data chunk per column.    | `schema`, `numRows`, `bufferLayout`, `gpuData`                                                    |
+| [`GPUVector`](https://luma.gl/next/docs/packages/graph/api/gpu-vector.md)            | One logical typed column over one or more GPU data chunks. | `name`, `format`, `length`, `valueLength`, `stride`, `byteStride`, `data[]`                       |
+| [`GPUData`](https://luma.gl/next/docs/packages/graph/api/gpu-data.md)                | One GPU buffer plus typed row metadata.                    | `buffer`, `format`, `length`, `valueLength`, `byteOffset`, `byteStride`, `rowByteLength`, `owner` |
+| [`GPUSchema`](https://luma.gl/next/docs/packages/graph/api/gpu-schema.md)            | Plain selected-column schema metadata.                     | `fields`, `metadata`                                                                              |
 
 The table is intentionally batch-preserving. Constants live only at table level; they never become fake batch `GPUData`. When an Arrow table has multiple record batches, `makeGPUTableFromArrowTable()` creates one `GPURecordBatch` per source batch. Table-level `gpuVectors` aggregate the batch-local `gpuData` chunks so code can reason about one logical varying column, while batch-aware render and compute paths can still bind one physical batch at a time.
 
@@ -154,11 +154,11 @@ Arrow JS memory is mostly ordinary JavaScript memory. Tables, vectors, and data 
 GPU tables cannot rely on that model:
 
 * GPU buffers are explicit resources and should be released with `destroy()`.
-* `GPUData` is the storage-owning layer. It destroys its `Buffer` or `DynamicBuffer` only when `ownsBuffer` is true.
+* `GPUData` is the storage-owning layer. It destroys its `Buffer` or `DynamicBuffer` when it owns that buffer. Construction adopts an unowned buffer unless `bufferOwnership: 'borrow'` is supplied.
 * `GPUVector` owns or borrows ordered `GPUData[]` chunks. It does not own raw buffers directly.
 * `GPURecordBatch.destroy()` destroys the batch-local data chunks it retains.
 * `GPUTable.destroy()` destroys the preserved batches it still owns.
-* Borrowed external buffers are not destroyed unless ownership was explicitly requested or transferred.
+* Borrowed external buffers retain their current owner.
 * `detachVector()` and `detachBatches()` remove live GPU objects from a table and return ownership to the caller instead of destroying them.
 * `packBatches()` allocates replacement packed buffers, swaps the table to those new batches, and destroys superseded owned batch storage.
 

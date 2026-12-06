@@ -124,7 +124,7 @@ Transfers a half-open range of physical batches out of the table. Constants rema
 
 ### `destroy(): void`[​](#destroy-void "Direct link to destroy-void")
 
-Destroys retained physical batches according to `GPUData.ownsBuffer`. Constants do not own GPU resources. Destroy a separate `GPUTableShaderBindings` object independently.
+Destroys retained physical batches and the buffers their chunks own. Constants do not own GPU resources. Destroy a separate `GPUTableShaderBindings` object independently.
 
 ## Reserved Index Column[​](#reserved-index-column "Direct link to Reserved Index Column")
 
