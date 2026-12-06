@@ -627,7 +627,7 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Class: CubeGeometry](https://luma.gl/next/docs/packages/engine/generated/api/classes/CubeGeometry.md): Defined in43
 - [Class: CylinderGeometry](https://luma.gl/next/docs/packages/engine/generated/api/classes/CylinderGeometry.md): Defined in120
 - [Class: DirectionalLightModel](https://luma.gl/next/docs/packages/engine/generated/api/classes/DirectionalLightModel.md): Defined in22
-- [Class: DynamicBuffer](https://luma.gl/next/docs/packages/engine/generated/api/classes/DynamicBuffer.md): Defined in45
+- [Class: DynamicBuffer](https://luma.gl/next/docs/packages/engine/generated/api/classes/DynamicBuffer.md): Defined in43
 - [Class: DynamicTexture](https://luma.gl/next/docs/packages/engine/generated/api/classes/DynamicTexture.md): Defined in39
 - [Class: EffectRenderer<Options>](https://luma.gl/next/docs/packages/engine/generated/api/classes/EffectRenderer.md): Defined in331
 - [Class: FlatController](https://luma.gl/next/docs/packages/engine/generated/api/classes/FlatController.md): Defined in50
@@ -737,7 +737,7 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Type Alias: CubeGeometryProps](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/CubeGeometryProps.md): CubeGeometryProps = object
 - [Type Alias: CylinderGeometryProps](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/CylinderGeometryProps.md): CylinderGeometryProps = Omit\ & object
 - [Type Alias: DirectionalLightModelProps](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/DirectionalLightModelProps.md): DirectionalLightModelProps = BaseLightModelProps & object
-- [Type Alias: DynamicBufferProps](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/DynamicBufferProps.md): DynamicBufferProps = Omit\ & object
+- [Type Alias: DynamicBufferProps](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/DynamicBufferProps.md): DynamicBufferProps = Omit\ & ResourceProps & object
 - [Type Alias: DynamicBufferRange](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/DynamicBufferRange.md): DynamicBufferRange = object
 - [Type Alias: DynamicTextureProps](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/DynamicTextureProps.md): DynamicTextureProps = Omit\ & TextureDataAsyncProps & object
 - [Type Alias: EffectDefinition<TargetName>](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/EffectDefinition.md): EffectDefinition\ = object

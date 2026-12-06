@@ -1,10 +1,14 @@
 # Class: DynamicBuffer
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:45
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:43
 
 Optional convenience wrapper around an immutable core Buffer.
 
 `DynamicBuffer` keeps a stable application object while allowing the backing GPU buffer to be replaced on resize. Engine classes such as [Model](https://luma.gl/next/docs/packages/engine/generated/api/classes/Model.md) and Material resolve it to the current backing buffer at draw time and invalidate cached bindings when [generation](#generation) changes.
+
+## Extends[​](#extends "Direct link to Extends")
+
+* `Resource`
 
 ## Constructors[​](#constructors "Direct link to Constructors")
 
@@ -12,7 +16,7 @@ Optional convenience wrapper around an immutable core Buffer.
 
 > **new DynamicBuffer**(`device`, `props`): `DynamicBuffer`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:81
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:76
 
 Creates a dynamic buffer and its initial backing Buffer.
 
@@ -30,25 +34,19 @@ Creates a dynamic buffer and its initial backing Buffer.
 
 `DynamicBuffer`
 
+#### Overrides[​](#overrides "Direct link to Overrides")
+
+`Resource.constructor`
+
 ## Properties[​](#properties "Direct link to Properties")
 
 ### debugData[​](#debugdata "Direct link to debugData")
 
 > **debugData**: `ArrayBuffer`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:65
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:61
 
 Optional CPU-side mirror of recent writes and readbacks for debugging.
-
-***
-
-### destroyed[​](#destroyed "Direct link to destroyed")
-
-> **destroyed**: `boolean`
-
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:59
-
-Whether [destroy](#destroy) has been called.
 
 ***
 
@@ -56,7 +54,7 @@ Whether [destroy](#destroy) has been called.
 
 > `readonly` **device**: `Device`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:47
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:45
 
 Device that owns the backing buffer.
 
@@ -66,7 +64,7 @@ Device that owns the backing buffer.
 
 > **generation**: `number`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:61
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:57
 
 Monotonic version that increments whenever the backing buffer is replaced.
 
@@ -76,7 +74,7 @@ Monotonic version that increments whenever the backing buffer is replaced.
 
 > `readonly` **id**: `string`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:49
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:47
 
 Application-provided or generated identifier.
 
@@ -86,7 +84,7 @@ Application-provided or generated identifier.
 
 > **isReady**: `boolean`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:57
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:55
 
 Dynamic buffers are synchronously ready after construction.
 
@@ -96,7 +94,7 @@ Dynamic buffers are synchronously ready after construction.
 
 > `readonly` **props**: `Readonly`<[`DynamicBufferProps`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/DynamicBufferProps.md)>
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:55
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:53
 
 Normalized buffer props reused when the backing buffer is recreated.
 
@@ -106,7 +104,7 @@ Normalized buffer props reused when the backing buffer is recreated.
 
 > `readonly` **ready**: `Promise`<`Buffer`>
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:51
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:49
 
 Ready promise provided for compatibility with other dynamic resources.
 
@@ -116,7 +114,7 @@ Ready promise provided for compatibility with other dynamic resources.
 
 > **updateTimestamp**: `number`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:63
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:59
 
 Last update timestamp for writes, reads that populate debug data, or resize operations.
 
@@ -126,7 +124,7 @@ Last update timestamp for writes, reads that populate debug data, or resize oper
 
 > `readonly` **usage**: `number`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:53
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:51
 
 Usage flags applied to every backing buffer created by this wrapper.
 
@@ -138,7 +136,7 @@ Usage flags applied to every backing buffer created by this wrapper.
 
 > **get** **\[toStringTag]**(): `string`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:75
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:70
 
 String tag used by `Object.prototype.toString`.
 
@@ -154,7 +152,7 @@ String tag used by `Object.prototype.toString`.
 
 > **get** **buffer**(): `Buffer`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:71
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:66
 
 Current immutable core buffer backing this dynamic wrapper.
 
@@ -170,7 +168,7 @@ Current immutable core buffer backing this dynamic wrapper.
 
 > **get** **byteLength**(): `number`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:73
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:68
 
 Current byte length of the backing buffer.
 
@@ -178,19 +176,131 @@ Current byte length of the backing buffer.
 
 `number`
 
+***
+
+### destroyed[​](#destroyed "Direct link to destroyed")
+
+#### Get Signature[​](#get-signature-3 "Direct link to Get Signature")
+
+> **get** **destroyed**(): `boolean`
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:30
+
+Whether destruction has completed, including when cleanup reported an error.
+
+##### Returns[​](#returns-4 "Direct link to Returns")
+
+`boolean`
+
+#### Inherited from[​](#inherited-from "Direct link to Inherited from")
+
+`Resource.destroyed`
+
+***
+
+### ownedResources[​](#ownedresources "Direct link to ownedResources")
+
+#### Get Signature[​](#get-signature-4 "Direct link to Get Signature")
+
+> **get** **ownedResources**(): readonly `Resource`\[]
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:28
+
+A snapshot of this resource's children. Mutating the snapshot cannot change ownership.
+
+##### Returns[​](#returns-5 "Direct link to Returns")
+
+readonly `Resource`\[]
+
+#### Inherited from[​](#inherited-from-1 "Direct link to Inherited from")
+
+`Resource.ownedResources`
+
+***
+
+### owner[​](#owner "Direct link to owner")
+
+#### Get Signature[​](#get-signature-5 "Direct link to Get Signature")
+
+> **get** **owner**(): `Resource` | `null` | `undefined`
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:24
+
+The owner, null for caller-managed lifetime, or undefined when available for adoption.
+
+##### Returns[​](#returns-6 "Direct link to Returns")
+
+`Resource` | `null` | `undefined`
+
+#### Inherited from[​](#inherited-from-2 "Direct link to Inherited from")
+
+`Resource.owner`
+
 ## Methods[​](#methods "Direct link to Methods")
+
+### \[dispose]\()[​](#dispose "Direct link to \[dispose]()")
+
+> **\[dispose]**(): `void`
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:40
+
+Destroy the resource when leaving a using scope.
+
+#### Returns[​](#returns-7 "Direct link to Returns")
+
+`void`
+
+#### Inherited from[​](#inherited-from-3 "Direct link to Inherited from")
+
+`Resource.[dispose]`
+
+***
+
+### adopt()[​](#adopt "Direct link to adopt()")
+
+> **adopt**<`T`>(`child`): `T`
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:32
+
+Adopt a live child with an undefined owner. Caller-managed and already-owned children are borrowed.
+
+#### Type Parameters[​](#type-parameters "Direct link to Type Parameters")
+
+##### T[​](#t "Direct link to T")
+
+`T` *extends* `Resource`
+
+#### Parameters[​](#parameters-1 "Direct link to Parameters")
+
+##### child[​](#child "Direct link to child")
+
+`T`
+
+#### Returns[​](#returns-8 "Direct link to Returns")
+
+`T`
+
+#### Inherited from[​](#inherited-from-4 "Direct link to Inherited from")
+
+`Resource.adopt`
+
+***
 
 ### destroy()[​](#destroy "Direct link to destroy()")
 
 > **destroy**(): `void`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:145
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:42
 
-Destroys the current backing buffer and clears debug data.
+Destroy children before this resource. Subclasses implement hooks instead of overriding.
 
-#### Returns[​](#returns-4 "Direct link to Returns")
+#### Returns[​](#returns-9 "Direct link to Returns")
 
 `void`
+
+#### Inherited from[​](#inherited-from-5 "Direct link to Inherited from")
+
+`Resource.destroy`
 
 ***
 
@@ -198,11 +308,11 @@ Destroys the current backing buffer and clears debug data.
 
 > **ensureSize**(`byteLength`, `options?`): `boolean`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:132
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:127
 
 Grows the backing buffer when the requested size exceeds the current size.
 
-#### Parameters[​](#parameters-1 "Direct link to Parameters")
+#### Parameters[​](#parameters-2 "Direct link to Parameters")
 
 ##### byteLength[​](#bytelength-1 "Direct link to byteLength")
 
@@ -218,7 +328,7 @@ Minimum required byte length.
 
 Copies existing bytes when growth is required.
 
-#### Returns[​](#returns-5 "Direct link to Returns")
+#### Returns[​](#returns-10 "Direct link to Returns")
 
 `boolean`
 
@@ -230,11 +340,11 @@ Copies existing bytes when growth is required.
 
 > **getBinding**(`range?`): `Binding`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:140
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:135
 
 Returns the current backing buffer or a range binding over it.
 
-#### Parameters[​](#parameters-2 "Direct link to Parameters")
+#### Parameters[​](#parameters-3 "Direct link to Parameters")
 
 ##### range?[​](#range "Direct link to range?")
 
@@ -248,7 +358,7 @@ Optional byte range for uniform/storage buffer bindings.
 
 `number`
 
-#### Returns[​](#returns-6 "Direct link to Returns")
+#### Returns[​](#returns-11 "Direct link to Returns")
 
 `Binding`
 
@@ -258,17 +368,17 @@ Optional byte range for uniform/storage buffer bindings.
 
 > **mapAndReadAsync**<`T`>(`callback`, `byteOffset?`, `byteLength?`): `Promise`<`T`>
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:111
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:106
 
 Maps the current backing buffer for reading.
 
-#### Type Parameters[​](#type-parameters "Direct link to Type Parameters")
+#### Type Parameters[​](#type-parameters-1 "Direct link to Type Parameters")
 
-##### T[​](#t "Direct link to T")
+##### T[​](#t-1 "Direct link to T")
 
 `T`
 
-#### Parameters[​](#parameters-3 "Direct link to Parameters")
+#### Parameters[​](#parameters-4 "Direct link to Parameters")
 
 ##### callback[​](#callback "Direct link to callback")
 
@@ -288,7 +398,7 @@ Byte offset of the mapped range.
 
 Byte length of the mapped range.
 
-#### Returns[​](#returns-7 "Direct link to Returns")
+#### Returns[​](#returns-12 "Direct link to Returns")
 
 `Promise`<`T`>
 
@@ -298,11 +408,11 @@ Byte length of the mapped range.
 
 > **mapAndWriteAsync**(`callback`, `byteOffset?`, `byteLength?`): `Promise`<`void`>
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:96
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:91
 
 Maps the current backing buffer for writing and mirrors the written range when debug data is enabled.
 
-#### Parameters[​](#parameters-4 "Direct link to Parameters")
+#### Parameters[​](#parameters-5 "Direct link to Parameters")
 
 ##### callback[​](#callback-1 "Direct link to callback")
 
@@ -322,7 +432,7 @@ Byte offset of the mapped range.
 
 Byte length of the mapped range.
 
-#### Returns[​](#returns-8 "Direct link to Returns")
+#### Returns[​](#returns-13 "Direct link to Returns")
 
 `Promise`<`void`>
 
@@ -332,11 +442,11 @@ Byte length of the mapped range.
 
 > **readAsync**(`byteOffset?`, `byteLength?`): `Promise`<`Uint8Array`<`ArrayBufferLike`>>
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:103
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:98
 
 Reads bytes from the current backing buffer.
 
-#### Parameters[​](#parameters-5 "Direct link to Parameters")
+#### Parameters[​](#parameters-6 "Direct link to Parameters")
 
 ##### byteOffset?[​](#byteoffset-2 "Direct link to byteOffset?")
 
@@ -350,9 +460,39 @@ Source byte offset in the backing buffer.
 
 Number of bytes to read.
 
-#### Returns[​](#returns-9 "Direct link to Returns")
+#### Returns[​](#returns-14 "Direct link to Returns")
 
 `Promise`<`Uint8Array`<`ArrayBufferLike`>>
+
+***
+
+### releaseOwnershipOf()[​](#releaseownershipof "Direct link to releaseOwnershipOf()")
+
+> **releaseOwnershipOf**<`T`>(`child`): `T`
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:36
+
+Return a direct child to caller-managed lifetime.
+
+#### Type Parameters[​](#type-parameters-2 "Direct link to Type Parameters")
+
+##### T[​](#t-2 "Direct link to T")
+
+`T` *extends* `Resource`
+
+#### Parameters[​](#parameters-7 "Direct link to Parameters")
+
+##### child[​](#child-1 "Direct link to child")
+
+`T`
+
+#### Returns[​](#returns-15 "Direct link to Returns")
+
+`T`
+
+#### Inherited from[​](#inherited-from-6 "Direct link to Inherited from")
+
+`Resource.releaseOwnershipOf`
 
 ***
 
@@ -360,11 +500,11 @@ Number of bytes to read.
 
 > **resize**(`options`): `boolean`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:120
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:115
 
 Replaces the backing buffer with a new size.
 
-#### Parameters[​](#parameters-6 "Direct link to Parameters")
+#### Parameters[​](#parameters-8 "Direct link to Parameters")
 
 ##### options[​](#options-1 "Direct link to options")
 
@@ -386,7 +526,7 @@ Maximum number of bytes to copy when preserving data.
 
 Copies bytes from the old buffer into the new buffer.
 
-#### Returns[​](#returns-10 "Direct link to Returns")
+#### Returns[​](#returns-16 "Direct link to Returns")
 
 `boolean`
 
@@ -394,15 +534,45 @@ Copies bytes from the old buffer into the new buffer.
 
 ***
 
+### takeOwnershipOf()[​](#takeownershipof "Direct link to takeOwnershipOf()")
+
+> **takeOwnershipOf**<`T`>(`child`): `T`
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:34
+
+Move a live child into this resource's lifetime.
+
+#### Type Parameters[​](#type-parameters-3 "Direct link to Type Parameters")
+
+##### T[​](#t-3 "Direct link to T")
+
+`T` *extends* `Resource`
+
+#### Parameters[​](#parameters-9 "Direct link to Parameters")
+
+##### child[​](#child-2 "Direct link to child")
+
+`T`
+
+#### Returns[​](#returns-17 "Direct link to Returns")
+
+`T`
+
+#### Inherited from[​](#inherited-from-7 "Direct link to Inherited from")
+
+`Resource.takeOwnershipOf`
+
+***
+
 ### toJSON()[​](#tojson "Direct link to toJSON()")
 
 > **toJSON**(): `string`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:79
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:74
 
 Compact serialization for assertion diffs and structured debug logs.
 
-#### Returns[​](#returns-11 "Direct link to Returns")
+#### Returns[​](#returns-18 "Direct link to Returns")
 
 `string`
 
@@ -412,13 +582,37 @@ Compact serialization for assertion diffs and structured debug logs.
 
 > **toString**(): `string`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:77
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:72
 
 Human-readable debug string.
 
-#### Returns[​](#returns-12 "Direct link to Returns")
+#### Returns[​](#returns-19 "Direct link to Returns")
 
 `string`
+
+***
+
+### transferOwnershipTo()[​](#transferownershipto "Direct link to transferOwnershipTo()")
+
+> **transferOwnershipTo**(`owner`): `this`
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:38
+
+Transfer exclusive ownership, use null for caller management, or undefined to allow adoption.
+
+#### Parameters[​](#parameters-10 "Direct link to Parameters")
+
+##### owner[​](#owner-1 "Direct link to owner")
+
+`Resource` | `null` | `undefined`
+
+#### Returns[​](#returns-20 "Direct link to Returns")
+
+`this`
+
+#### Inherited from[​](#inherited-from-8 "Direct link to Inherited from")
+
+`Resource.transferOwnershipTo`
 
 ***
 
@@ -426,11 +620,11 @@ Human-readable debug string.
 
 > **write**(`data`, `byteOffset?`): `void`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:88
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:83
 
 Writes bytes into the current backing buffer.
 
-#### Parameters[​](#parameters-7 "Direct link to Parameters")
+#### Parameters[​](#parameters-11 "Direct link to Parameters")
 
 ##### data[​](#data "Direct link to data")
 
@@ -444,6 +638,6 @@ Bytes or typed-array view to upload.
 
 Destination byte offset in the backing buffer.
 
-#### Returns[​](#returns-13 "Direct link to Returns")
+#### Returns[​](#returns-21 "Direct link to Returns")
 
 `void`

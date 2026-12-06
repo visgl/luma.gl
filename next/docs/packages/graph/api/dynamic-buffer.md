@@ -55,14 +55,18 @@ positions.write(new Float32Array([0, 0, 0]), 0);
 ### `DynamicBufferProps`[​](#dynamicbufferprops "Direct link to dynamicbufferprops")
 
 ```
-export type DynamicBufferProps = Omit<BufferProps, 'handle' | 'onMapped'> & {
+export type DynamicBufferProps = Omit<BufferProps, 'handle' | 'onMapped'> &
 
-  debugData?: boolean | {maxByteLength?: number};
+  ResourceProps & {
 
-};
+    buffer?: Buffer;
+
+    debugData?: DynamicBufferDebugProps;
+
+  };
 ```
 
-`DynamicBufferProps` mirrors normal `BufferProps` except that it owns buffer creation and does not accept an external handle or mapped callback.
+`DynamicBufferProps` accepts buffer allocation options or an existing `Buffer` through `buffer`. The `owner` option sets the lifetime of the wrapper.
 
 ### `DynamicBufferRange`[​](#dynamicbufferrange "Direct link to dynamicbufferrange")
 
@@ -148,9 +152,13 @@ Grows the backing buffer only when `byteLength` is larger than the current size.
 
 Returns the current backing buffer, or a core buffer range binding when `offset` or `size` is supplied.
 
+### Ownership[​](#ownership "Direct link to Ownership")
+
+`DynamicBuffer` is a `Resource` and accepts an optional `owner` in its constructor props. It owns each backing buffer it allocates and adopts a supplied buffer whose owner is `undefined`. To borrow a buffer, give it a shared owner or call `buffer.transferOwnershipTo(null)` for caller-managed cleanup before wrapping it. Resizing destroys the previous buffer if the wrapper owned it. The wrapper owns the replacement.
+
 ### `destroy(): void`[​](#destroy-void "Direct link to destroy-void")
 
-Destroys the current backing buffer and clears debug data.
+Destroys any backing buffer owned by the wrapper and clears debug data.
 
 ## Remarks[​](#remarks "Direct link to Remarks")
 
