@@ -92,6 +92,16 @@ batch releases its chunks while the common owner keeps the backing buffer alive.
 Packing allocates the merged chunks separately. An unpacked chunk can continue
 to read its original slice until the common owner is destroyed.
 
+For existing batches whose shared buffer is owned by one chunk, supply a
+common owner to `detachBatches({first, last, storageOwner})` when the detached
+batches will have independent lifetimes. Likewise, use
+`packBatches({minBatchSize, storageOwner})` if an unpacked batch still uses a
+buffer owned by a chunk that packing will destroy. The table transfers only the
+affected buffers to the supplied owner. When the table detects either case
+without a suitable owner, it throws before changing batch membership. For
+sharing across tables, assign the common owner when creating the views so
+destruction does not depend on which table can see the other borrowers.
+
 The analytics Arrow adapter accepts the same storage policy for its value and
 validity buffers. The uploaded table and validity vectors keep their existing
 batch layout. For nullable data that needs larger batches, pack during Arrow

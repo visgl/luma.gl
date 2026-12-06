@@ -95,6 +95,8 @@ export type GPUTableProps<T extends GPUTypeMap = GPUTypeMap> = ResourceProps &
 export type GPUTablePackBatchesOptions = {
   /** Greedily merge adjacent batches until each emitted batch reaches this row count. */
   minBatchSize?: number;
+  /** Receives buffers owned by a retiring chunk when unpacked batches still use them. */
+  storageOwner?: Resource;
 };
 
 /** Half-open batch index range used by {@link GPUTable.detachBatches}. */
@@ -103,6 +105,8 @@ export type GPUTableDetachBatchesOptions = {
   first?: number;
   /** Batch index after the last detached batch. Defaults to `batches.length`. */
   last?: number;
+  /** Receives batch-owned buffers shared by a detached batch and another batch. */
+  storageOwner?: Resource;
 };
 
 /** GPU memory and schema metadata for one logical table. */
@@ -273,8 +277,15 @@ export class GPUTable<T extends GPUTypeMap = GPUTypeMap> extends Resource {
         }
       }
     }
+    const supersededBatches = batchGroups.filter(group => group.length > 1).flat();
+    if (supersededBatches.length === 0) return this;
+
+    const ownedBuffers = this.getBatchOwnedBuffers(supersededBatches);
+    const unpackedBatches = batchGroups.filter(group => group.length === 1).flat();
+    const sharedBuffers = findSharedBatchBuffers(unpackedBatches, ownedBuffers);
+    this.validateStorageOwner(sharedBuffers, options.storageOwner, 'packBatches');
+
     const nextBatches: GPURecordBatch[] = [];
-    const supersededBatches: GPURecordBatch[] = [];
 
     for (const batchGroup of batchGroups) {
       if (batchGroup.length === 1) {
@@ -284,13 +295,9 @@ export class GPUTable<T extends GPUTypeMap = GPUTypeMap> extends Resource {
       nextBatches.push(
         createPackedGPURecordBatch(batchGroup, this.bufferLayout, getGPUTableVaryingSchema(this))
       );
-      supersededBatches.push(...batchGroup);
     }
 
-    if (supersededBatches.length === 0) {
-      return this;
-    }
-
+    for (const buffer of sharedBuffers) options.storageOwner!.takeOwnershipOf(buffer);
     for (const batch of nextBatches) this.adopt(batch);
     this.batches.splice(0, this.batches.length, ...nextBatches);
     this.refreshFromBatches();
@@ -401,16 +408,61 @@ export class GPUTable<T extends GPUTypeMap = GPUTypeMap> extends Resource {
       throw new Error('GPUTable.detachBatches() requires a valid half-open batch range');
     }
 
-    const detachedBatches = this.batches.splice(first, last - first);
-    if (detachedBatches.length === 0) {
-      return detachedBatches;
-    }
+    if (first === last) return [];
+
+    const detachedBatches = this.batches.slice(first, last);
+    const detachedSet = new Set(detachedBatches);
+    const ownedBuffers = this.getBatchOwnedBuffers(this.batches);
+    const sharedBuffers = findSharedBatchBuffers(this.batches, ownedBuffers, detachedSet);
+    this.validateStorageOwner(sharedBuffers, options.storageOwner, 'detachBatches');
+
+    for (const buffer of sharedBuffers) options.storageOwner!.takeOwnershipOf(buffer);
+    this.batches.splice(first, last - first);
     for (const batch of detachedBatches) {
       if (batch.owner === this && !this.batches.includes(batch))
         batch.transferOwnershipTo(undefined);
     }
     this.refreshFromBatches();
     return detachedBatches;
+  }
+
+  /** Indexes backing buffers owned by chunks in table-owned batches. */
+  private getBatchOwnedBuffers(batches: readonly GPURecordBatch[]) {
+    const owners = new Map<GPUData['buffer'], GPURecordBatch>();
+    for (const batch of batches) {
+      if (batch.owner !== this) continue;
+      for (const data of Object.values(batch.gpuData)) {
+        if (data.owner === batch && data.buffer.owner === data) {
+          owners.set(data.buffer, batch);
+        }
+      }
+    }
+    return owners;
+  }
+
+  /** Validates the explicit owner before transferring any shared allocations. */
+  private validateStorageOwner(
+    sharedBuffers: ReadonlySet<GPUData['buffer']>,
+    storageOwner: Resource | undefined,
+    operation: 'detachBatches' | 'packBatches'
+  ): void {
+    if (sharedBuffers.size === 0) return;
+
+    if (!storageOwner || storageOwner.destroyed) {
+      throw new Error(`GPUTable.${operation}() requires a live storageOwner for shared buffers`);
+    }
+    const excludedOwners = new Set<Resource>([this, ...this.batches, ...sharedBuffers]);
+    for (
+      let ancestor: Resource | null | undefined = storageOwner;
+      ancestor;
+      ancestor = ancestor.owner
+    ) {
+      if (excludedOwners.has(ancestor)) {
+        throw new Error(
+          `GPUTable.${operation}() requires a storageOwner outside the table and its batches`
+        );
+      }
+    }
   }
 
   /** Check that column edits will only mutate batches owned by this table. */
@@ -512,6 +564,27 @@ function createAggregateGPUVector(
     rowByteLength: firstData.rowByteLength,
     bufferLayout
   });
+}
+
+/**
+ * Finds allocations that a different batch still reads. On detach, only allocations touching
+ * the detached range need to outlive independent batch destruction.
+ */
+function findSharedBatchBuffers(
+  batches: readonly GPURecordBatch[],
+  owners: ReadonlyMap<GPUData['buffer'], GPURecordBatch>,
+  detached?: ReadonlySet<GPURecordBatch>
+): Set<GPUData['buffer']> {
+  const sharedBuffers = new Set<GPUData['buffer']>();
+  for (const batch of batches) {
+    for (const {buffer} of Object.values(batch.gpuData)) {
+      const owner = owners.get(buffer);
+      if (owner && owner !== batch && (!detached || detached.has(batch) || detached.has(owner))) {
+        sharedBuffers.add(buffer);
+      }
+    }
+  }
+  return sharedBuffers;
 }
 
 function createGPUPackGroups(batches: GPURecordBatch[], minBatchSize?: number): GPURecordBatch[][] {
