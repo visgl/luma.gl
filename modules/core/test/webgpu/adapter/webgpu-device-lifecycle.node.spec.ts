@@ -370,7 +370,8 @@ describe('WebGPU device creation lifecycle', () => {
     await expect(
       new MockWebGPUAdapter([nativeAdapter.adapter]).create(props)
     ).rejects.toMatchObject({
-      message: 'WebGPU wrapper initialization failed',
+      message:
+        'luma.gl could not initialize the WebGPU device created by the browser. Could not read device ID',
       cause
     });
     expect(nativeDevice.device.destroy).toHaveBeenCalledTimes(1);
@@ -386,7 +387,10 @@ describe('WebGPU device creation lifecycle', () => {
 
     await expect(
       new MockWebGPUAdapter([wrapperAdapter.adapter]).create({} as DeviceProps)
-    ).rejects.toMatchObject({message: 'WebGPU wrapper initialization failed'});
+    ).rejects.toMatchObject({
+      message:
+        'luma.gl could not initialize the WebGPU device created by the browser. Command encoder construction failed'
+    });
     expect(wrapperDevice.device.destroy).toHaveBeenCalledTimes(1);
 
     const pendingCanvasLoss = makeDeferred<GPUDeviceLostInfo>();

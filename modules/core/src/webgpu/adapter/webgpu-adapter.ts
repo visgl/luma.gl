@@ -346,7 +346,13 @@ export class WebGPUAdapter extends Adapter {
         device = new WebGPUDevice(deviceProps, gpuDevice, adapter, adapterInfo);
       } catch (error) {
         gpuDevice.destroy();
-        throw new Error('WebGPU wrapper initialization failed', {cause: error});
+        const detail = error instanceof Error && error.message ? ` ${error.message}` : '';
+        throw new Error(
+          `luma.gl could not initialize the WebGPU device created by the browser.${detail}`,
+          {
+            cause: error
+          }
+        );
       }
 
       validateRequiredFeatures(device);
