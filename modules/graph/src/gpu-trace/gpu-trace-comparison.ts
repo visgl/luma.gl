@@ -26,6 +26,8 @@ import {
 } from '../gpu-core/gpu-command-node';
 
 const COMPARISON_WORKGROUP_SIZE = 256;
+// Below this size the packed atomic can cost as much as scanning the scores twice.
+const PACKED_WINNER_MINIMUM_GROUP_COUNT = 8192;
 const MAXIMUM_FLOAT32 = 3.402823e38;
 const INVALID_INDEX = 0xffffffff;
 
@@ -154,35 +156,50 @@ export class GPUTraceComparison {
     if (getComparisonViews(this.props).some(view => view.buffer.graph !== graph)) {
       throw new Error(`${this.id} views must belong to the target graph`);
     }
-    addSummaryClearPass(graph, this);
+    const winner =
+      this.stats.groupCount >= PACKED_WINNER_MINIMUM_GROUP_COUNT &&
+      graph.device.features.has('atomic-vec2u-min-max')
+        ? createTransientView(graph, `${this.id}-winner`, 'uint32x2', 1)
+        : undefined;
+    addSummaryClearPass(graph, this, winner);
     if (this.stats.groupCount === 0) return;
     addDurationComparisonPass(graph, this);
     addScorePass(graph, this);
-    addSummaryPass(graph, this);
-    addMaximumIndexPass(graph, this);
+    addSummaryPass(graph, this, winner);
+    if (winner) {
+      addWriteWinnerPass(graph, this, winner);
+    } else {
+      addMaximumIndexPass(graph, this);
+    }
   }
 }
 
 function addSummaryClearPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
-  comparison: GPUTraceComparison
+  comparison: GPUTraceComparison,
+  winner?: GPUGraphDataView<'uint32x2'>
 ): void {
   const {summary} = comparison.props.output;
   const source = /* wgsl */ `
 const SUMMARY_OFFSET: u32 = ${getViewElementOffset(summary)}u;
 @group(0) @binding(0) var<storage, read_write> summary: array<u32>;
+${winner ? '@group(0) @binding(1) var<storage, read_write> winner: vec2<u32>;' : ''}
 @compute @workgroup_size(1)
 fn main() {
   summary[SUMMARY_OFFSET] = 0u;
   summary[SUMMARY_OFFSET + 1u] = 0u;
   summary[SUMMARY_OFFSET + 2u] = ${INVALID_INDEX}u;
   summary[SUMMARY_OFFSET + 3u] = 0u;
+  ${winner ? 'winner = vec2<u32>(0u);' : ''}
 }`;
   addComparisonComputePass(graph, {
     id: `${comparison.id}-clear-summary`,
     source,
-    bindings: {summary},
-    resources: [{buffer: summary, usage: 'storage-write'}],
+    bindings: winner ? {summary, winner} : {summary},
+    resources: [
+      {buffer: summary, usage: 'storage-write'},
+      ...(winner ? [{buffer: winner, usage: 'storage-write'} as const] : [])
+    ],
     dispatch: {x: 1, y: 1, z: 1}
   });
 }
@@ -369,7 +386,8 @@ fn main(
 
 function addSummaryPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
-  comparison: GPUTraceComparison
+  comparison: GPUTraceComparison,
+  winner?: GPUGraphDataView<'uint32x2'>
 ): void {
   const {output} = comparison.props;
   const dispatch = getComparisonDispatch(
@@ -378,6 +396,7 @@ function addSummaryPass<Parameters>(
     comparison.stats.groupCount
   );
   const source = /* wgsl */ `
+${winner ? 'enable atomic_vec2u_min_max;' : ''}
 const GROUP_COUNT: u32 = ${comparison.stats.groupCount}u;
 const SCORE_OFFSET: u32 = ${getViewElementOffset(output.scores)}u;
 const MASK_OFFSET: u32 = ${getViewElementOffset(output.regressionMask)}u;
@@ -385,6 +404,7 @@ const SUMMARY_OFFSET: u32 = ${getViewElementOffset(output.summary)}u;
 @group(0) @binding(0) var<storage, read> scores: array<f32>;
 @group(0) @binding(1) var<storage, read_write> regressionMask: array<atomic<u32>>;
 @group(0) @binding(2) var<storage, read_write> summary: array<atomic<u32>>;
+${winner ? '@group(0) @binding(3) var<storage, read_write> winner: atomic<vec2<u32>>;' : ''}
 @compute @workgroup_size(${COMPARISON_WORKGROUP_SIZE})
 fn main(
   @builtin(local_invocation_index) localInvocationIndex: u32,
@@ -397,7 +417,14 @@ fn main(
   let validationFlags = encodedMask >> 16u;
   atomicStore(&regressionMask[MASK_OFFSET + index], regression);
   if (regression != 0u) { atomicAdd(&summary[SUMMARY_OFFSET], 1u); }
-  atomicMax(&summary[SUMMARY_OFFSET + 1u], bitcast<u32>(scores[SCORE_OFFSET + index]));
+  // Unsigned bits preserve the order of nonnegative scores.
+  // The high word ranks by score. Inverting the low word favors the lowest index on ties.
+  let score = bitcast<u32>(scores[SCORE_OFFSET + index]);
+  ${
+    winner
+      ? 'atomicStoreMax(&winner, vec2<u32>(~index, score));'
+      : 'atomicMax(&summary[SUMMARY_OFFSET + 1u], score);'
+  }
   if (validationFlags != 0u) { atomicOr(&summary[SUMMARY_OFFSET + 3u], validationFlags); }
 }`;
   addComparisonComputePass(graph, {
@@ -406,14 +433,44 @@ fn main(
     bindings: {
       scores: output.scores,
       regressionMask: output.regressionMask,
-      summary: output.summary
+      summary: output.summary,
+      ...(winner ? {winner} : {})
     },
     resources: [
       {buffer: output.scores, usage: 'storage-read'},
       {buffer: output.regressionMask, usage: 'storage-read-write'},
-      {buffer: output.summary, usage: 'storage-read-write'}
+      {buffer: output.summary, usage: 'storage-read-write'},
+      ...(winner ? [{buffer: winner, usage: 'storage-read-write'} as const] : [])
     ],
     dispatch
+  });
+}
+
+/** Unpack the score and tie-break index after the atomic reduction completes. */
+function addWriteWinnerPass<Parameters>(
+  graph: GPUCommandGraph<Parameters>,
+  comparison: GPUTraceComparison,
+  winner: GPUGraphDataView<'uint32x2'>
+): void {
+  const {summary} = comparison.props.output;
+  const source = /* wgsl */ `
+const SUMMARY_OFFSET: u32 = ${getViewElementOffset(summary)}u;
+@group(0) @binding(0) var<storage, read> winner: vec2<u32>;
+@group(0) @binding(1) var<storage, read_write> summary: array<u32>;
+@compute @workgroup_size(1)
+fn main() {
+  summary[SUMMARY_OFFSET + 1u] = winner.y;
+  summary[SUMMARY_OFFSET + 2u] = ~winner.x;
+}`;
+  addComparisonComputePass(graph, {
+    id: `${comparison.id}-write-winner`,
+    source,
+    bindings: {winner, summary},
+    resources: [
+      {buffer: winner, usage: 'storage-read'},
+      {buffer: summary, usage: 'storage-write'}
+    ],
+    dispatch: {x: 1, y: 1, z: 1}
   });
 }
 
