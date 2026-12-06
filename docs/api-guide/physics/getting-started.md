@@ -8,16 +8,18 @@ This guide uses **WebGPU**, an existing luma.gl `device`, and three layers:
 * **`PhysicsController`:** describes which objects move and how they collide. It prepares colliders, advances fixed steps and publishes GPU poses.
 * **`SceneRenderer`:** receives the camera, lights and target. It manages PBR models, batches compatible meshes and binds their evaluated transforms.
 
-For device setup, see [GPU initialization](https://luma.gl/docs/api-guide/gpu/gpu-initialization.md).
+For device setup, see [GPU initialization](https://luma.gl/docs/api-guide/gpu.md#create-a-device).
 
 ## 1. Describe the scene[​](#1-describe-the-scene "Direct link to 1. Describe the scene")
 
 Use `SceneMeshNode` for meshes managed by the shared PBR renderer. Nodes share ordinary engine geometry; a material describes appearance rather than a custom shader.
 
 ```
-import {CubeGeometry, GroupNode} from '@luma.gl/engine';
+import {CubeGeometry} from '@luma.gl/engine/api';
 
-import {SceneMeshNode, SceneRenderer} from '@luma.gl/anari';
+import {GroupNode} from '@luma.gl/engine/scenegraph';
+
+import {SceneMeshNode, SceneRenderer} from '@luma.gl/anari/api';
 
 import {PhysicsController} from '@luma.gl/engine/physics';
 
@@ -230,8 +232,8 @@ The renderer owns its compiled models and instance buffers. Physics owns simulat
 
 * [Scenes and glTF](https://luma.gl/docs/api-guide/physics/scenes-and-gltf.md) explains authored versus evaluated transforms, animation ownership, imports and explicit geometry rebuilds.
 * [Joints and mechanisms](https://luma.gl/docs/api-guide/physics/joints-and-mechanisms.md) connects objects into pendulums and driven mechanisms.
-* [SceneRenderer](https://luma.gl/docs/api-reference/anari/scene-renderer.md) documents spot shadows, GPU transform sources, depth passes and rendering boundaries.
-* [PhysicsController](https://luma.gl/docs/api-reference/engine/physics-controller.md) lists controller commands and lifecycle rules.
+* [SceneRenderer](https://luma.gl/docs/packages/anari/api/scene-renderer.md) documents spot shadows, GPU transform sources, depth passes and rendering boundaries.
+* [PhysicsController](https://luma.gl/docs/packages/engine/physics/physics-controller.md) lists controller commands and lifecycle rules.
 
 ## When to use the lower-level world API[​](#when-to-use-the-lower-level-world-api "Direct link to When to use the lower-level world API")
 

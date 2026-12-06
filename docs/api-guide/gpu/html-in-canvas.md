@@ -48,7 +48,7 @@ The source element must be a direct child of the opted-in canvas. When the appli
 
 ## luma.gl Feature Detection[​](#lumagl-feature-detection "Direct link to luma.gl Feature Detection")
 
-luma.gl surfaces the complete DOM-to-texture path as the `'html-in-canvas'` [`DeviceFeature`](https://luma.gl/docs/api-reference/core/device-features.md). Prefer checking the current `Device` instead of checking browser globals directly:
+luma.gl surfaces the complete DOM-to-texture path as the `'html-in-canvas'` [`DeviceFeature`](https://luma.gl/docs/packages/core/api/device-features.md). Prefer checking the current `Device` instead of checking browser globals directly:
 
 ```
 if (device.features.has('html-in-canvas')) {
@@ -73,7 +73,7 @@ That split keeps the portable GPU API focused:
 
 * `@luma.gl/core` exposes capability detection through `DeviceFeature`.
 * `@luma.gl/core/webgl` and `@luma.gl/core/webgpu` decide whether the active backend has the required DOM-to-texture copy method.
-* `@luma.gl/engine/experimental-textures` owns the `HTMLTexture` copied texture binding source while the browser API is still experimental.
+* `@luma.gl/engine/api` owns the `HTMLTexture` copied texture binding source while the browser API is still experimental.
 * engine or deck.gl-level code can build conveniences such as live HTML textures, panel faces on a cube, labels, or world-space UI once the primitive is available.
 
 ## Experimental `HTMLTexture`[​](#experimental-htmltexture "Direct link to experimental-htmltexture")
@@ -81,9 +81,9 @@ That split keeps the portable GPU API focused:
 `HTMLTexture` is an experimental copied texture binding source for the Chrome HTML-in-Canvas APIs. It copies a live DOM subtree into a GPU texture when the canvas receives a browser `paint` event. The source element must be a direct child of the same canvas that participates in the HTML-in-Canvas paint cycle.
 
 ```
-import {Model} from '@luma.gl/engine';
+import {Model} from '@luma.gl/engine/api';
 
-import {HTMLTexture} from '@luma.gl/engine/experimental-textures';
+import {HTMLTexture} from '@luma.gl/engine/api';
 
 
 
@@ -163,7 +163,7 @@ Practical constraints:
 * Use `autoUpdate` for DOM mutations and `observeResize` for source size changes. Manual callers can use `requestUpdate()` when they know the DOM needs a new paint.
 
 ```
-import type {TextureProps} from '@luma.gl/core';
+import type {TextureProps} from '@luma.gl/core/api';
 
 
 
@@ -201,4 +201,4 @@ Treat HTML-in-Canvas content like other dynamic texture data:
 * avoid unconditional uploads every frame unless the UI really changes every frame
 * keep DOM transforms aligned with drawn transforms so interaction and accessibility stay correct
 
-For normal image, canvas, or video uploads that do not need DOM layout rasterization, use [`Texture.copyExternalImage()`](https://luma.gl/docs/api-reference/core/resources/texture.md#copyexternalimage) instead.
+For normal image, canvas, or video uploads that do not need DOM layout rasterization, use [`Texture.copyExternalImage()`](https://luma.gl/docs/packages/core/api/resources/texture.md#copyexternalimage) instead.

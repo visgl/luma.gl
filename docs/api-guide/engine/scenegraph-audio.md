@@ -11,7 +11,7 @@ Use the example's playback control to resume audio from a user gesture. Related 
 ## Construct a positional emitter[​](#construct-a-positional-emitter "Direct link to Construct a positional emitter")
 
 ```
-import {AudioController, GroupNode} from '@luma.gl/engine';
+import {AudioController, GroupNode} from '@luma.gl/engine/scenegraph';
 
 
 
@@ -64,4 +64,4 @@ After animated transforms change, call `audio.update(listenerMatrix)` with the l
 
 ## Importing audio[​](#importing-audio "Direct link to Importing audio")
 
-`parseGLTFAudio()` resolves source indices, node attachments, URLs, and embedded buffer views into `AudioControllerOptions`. Runtime playback and spatial updates belong to the engine. See [glTF audio conversion](https://luma.gl/docs/api-reference/gltf/gltf-audio.md) and [audio environment conversion](https://luma.gl/docs/api-reference/gltf/gltf-audio-environment.md) for source profiles.
+`parseGLTFAudio()` resolves source indices, node attachments, URLs, and embedded buffer views into `AudioControllerOptions`. Runtime playback and spatial updates belong to the engine. See [glTF audio conversion](https://luma.gl/docs/packages/engine/gltf/gltf-audio.md) and [audio environment conversion](https://luma.gl/docs/packages/engine/gltf/gltf-audio-environment.md) for source profiles.

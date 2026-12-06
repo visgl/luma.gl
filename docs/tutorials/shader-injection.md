@@ -6,13 +6,13 @@ Injection targets identify where plugins can add shader code. This example decla
 
 <!-- -->
 
-0
+0.0
 
 <!-- -->
 
 s
 
-Scroll page · Ctrl/⌘ + scroll to interact
+Scroll to move the page
 
 It is assumed you've set up your development environment as described in [Setup](https://luma.gl/docs/tutorials.md).
 
@@ -21,13 +21,13 @@ Callable injection targets act like named functions within shader code. The base
 The complete source for this example is shown below:
 
 ```
-import {Buffer, NumberArray, UniformStore} from '@luma.gl/core';
+import {Buffer, NumberArray, UniformStore} from '@luma.gl/core/api';
 
-import {AnimationLoopTemplate, AnimationProps, Model, makeAnimationLoop} from '@luma.gl/engine';
+import {AnimationLoopTemplate, AnimationProps, Model, makeAnimationLoop} from '@luma.gl/engine/api';
 
 import {GLSLShaderAssembler} from '@luma.gl/shaders/glsl';
 
-import type {ShaderPlugin} from '@luma.gl/shaders';
+import type {ShaderPlugin} from '@luma.gl/shaders/api';
 
 import {webgl2Adapter} from '@luma.gl/core/webgl';
 

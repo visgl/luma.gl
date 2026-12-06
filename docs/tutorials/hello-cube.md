@@ -6,13 +6,13 @@
 
 <!-- -->
 
-0
+0.0
 
 <!-- -->
 
 s
 
-Scroll page · Ctrl/⌘ + scroll to interact
+Scroll to move the page
 
 ## From a draw to a scene object[​](#from-a-draw-to-a-scene-object "Direct link to From a draw to a scene object")
 

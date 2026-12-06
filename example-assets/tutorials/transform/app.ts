@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, Framebuffer, type ShaderLayout} from '@luma.gl/core';
+import {Buffer, Framebuffer, type ShaderLayout} from '@luma.gl/core/api';
 import {makeArrowFixedSizeListVector} from '@luma.gl/graph/arrow';
 import {makeGPUTableFromArrowTable} from '@luma.gl/graph/arrow';
-import {getGPUVectorBuffer, getRequiredGPUVector} from '@luma.gl/graph/gpu-data';
-import {TableTransform} from '@luma.gl/engine/tables';
+import {getGPUVectorBuffer, getRequiredGPUVector} from '@luma.gl/graph/api';
+import {TableTransform} from '@luma.gl/engine/api';
 import {
   AnimationLoopTemplate,
   AnimationProps,
@@ -14,9 +14,10 @@ import {
   ShaderInputs,
   Swap,
   makeRandomGenerator
-} from '@luma.gl/engine';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
-import {picking, type ShaderModule} from '@luma.gl/shaders';
+} from '@luma.gl/engine/api';
+import {DynamicBuffer} from '@luma.gl/graph/api';
+import {type ShaderModule} from '@luma.gl/shaders/api';
+import {picking} from '@luma.gl/shaders/modules';
 import * as arrow from 'apache-arrow';
 import {TRANSFORM_INFO_HTML} from './app-ui';
 

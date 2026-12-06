@@ -6,13 +6,13 @@
 
 <!-- -->
 
-0
+0.0
 
 <!-- -->
 
 s
 
-Scroll page · Ctrl/⌘ + scroll to interact
+Scroll to move the page
 
 ## Shared and per-instance data[​](#shared-and-per-instance-data "Direct link to Shared and per-instance data")
 

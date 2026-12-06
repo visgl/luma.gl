@@ -1,6 +1,6 @@
 # Bind Groups and Bindings
 
-[Bindings](https://luma.gl/docs/api-guide/gpu/gpu-bindings.md)[Attributes](https://luma.gl/docs/api-guide/gpu/gpu-attributes.md)[Uniforms](https://luma.gl/docs/api-guide/gpu/gpu-uniforms.md)[Textures](https://luma.gl/docs/api-guide/gpu/gpu-textures.md)[Video textures](https://luma.gl/docs/api-guide/gpu/video-textures.md)[Tabular data](https://luma.gl/docs/api-guide/gpu/tabular-data-in-wgsl.md)
+[Bindings](https://luma.gl/docs/api-guide/gpu/gpu-bindings.md)[Attributes](https://luma.gl/docs/api-guide/gpu/gpu-attributes.md)[Uniforms](https://luma.gl/docs/api-guide/gpu/gpu-uniforms.md)[Textures](https://luma.gl/docs/api-guide/gpu/gpu-textures.md)[Tabular data](https://luma.gl/docs/api-guide/gpu/tabular-data-in-wgsl.md)
 
 luma.gl uses the term **binding** for GPU resources that shaders read through named binding declarations: uniform buffers, storage buffers, textures, and samplers.
 
@@ -367,9 +367,9 @@ You can also pass the same resources as flat `bindings`; luma.gl will route them
 At the engine level, `Model` still primarily works with flat bindings. Grouping comes from shader layout and shader-module metadata rather than a separate model API.
 
 ```
-import {Model, ShaderInputs} from '@luma.gl/engine';
+import {Model, ShaderInputs} from '@luma.gl/engine/api';
 
-import {lighting, pbrMaterial} from '@luma.gl/shaders';
+import {lighting, pbrMaterial} from '@luma.gl/shaders/modules';
 
 
 
@@ -428,8 +428,8 @@ Here `Model` manages the module uniform buffers internally through `shaderInputs
 
 ## Related Pages[​](#related-pages "Direct link to Related Pages")
 
-* [Bindings Reference](https://luma.gl/docs/api-reference/core/bindings.md)
-* [ShaderLayout](https://luma.gl/docs/api-reference/core/shader-layout.md)
-* [RenderPipeline](https://luma.gl/docs/api-reference/core/resources/render-pipeline.md)
-* [ComputePipeline](https://luma.gl/docs/api-reference/core/resources/compute-pipeline.md)
-* [Shader Module Conventions](https://luma.gl/docs/api-reference/shaders/shader-conventions.md)
+* [Bindings Reference](https://luma.gl/docs/packages/core/api/bindings.md)
+* [ShaderLayout](https://luma.gl/docs/packages/core/api/shader-layout.md)
+* [RenderPipeline](https://luma.gl/docs/packages/core/api/resources/render-pipeline.md)
+* [ComputePipeline](https://luma.gl/docs/packages/core/api/resources/compute-pipeline.md)
+* [Shader Module Conventions](https://luma.gl/docs/packages/shaders/api/shader-conventions.md)

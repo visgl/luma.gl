@@ -1,6 +1,6 @@
 # Scenegraph Controllers and Deformation
 
-[Workflow](https://luma.gl/docs/api-guide/engine/scenegraph.md)[Controllers](https://luma.gl/docs/api-guide/engine/scene-controllers.md)[Physics](https://luma.gl/docs/api-guide/engine/scenegraph-physics.md)[ScenegraphNode](https://luma.gl/docs/api-reference/engine/scenegraph/scenegraph-node.md)[GroupNode](https://luma.gl/docs/api-reference/engine/scenegraph/group-node.md)[ModelNode](https://luma.gl/docs/api-reference/engine/scenegraph/model-node.md)
+[Workflow](https://luma.gl/docs/api-guide/engine/scenegraph.md)[Controllers](https://luma.gl/docs/api-guide/engine/scene-controllers.md)[Physics](https://luma.gl/docs/api-guide/engine/scenegraph-physics.md)[ScenegraphNode](https://luma.gl/docs/packages/engine/scenegraph/scenegraph-node.md)[GroupNode](https://luma.gl/docs/packages/engine/scenegraph/group-node.md)[ModelNode](https://luma.gl/docs/packages/engine/scenegraph/model-node.md)
 
 Controllers operate on resolved scene objects. They do not require glTF source arrays, node indices or JSON pointers during playback. This page describes the engine runtime; asset decoding remains the importer's responsibility.
 
@@ -11,13 +11,9 @@ Focused capability guides cover [skins](https://luma.gl/docs/api-guide/engine/sc
 An `AnimationBinding` reads and writes a numeric property. `AnimationTrack` supplies its keyframes, `AnimationClip` groups tracks, and `AnimationMixer` blends active actions. The engine provides bindings for node transforms, morph weights, visibility, material uniforms, texture transforms, and resolved camera or light properties.
 
 ```
-import {
+import {AnimationClip, AnimationMixer, AnimationTrack} from '@luma.gl/engine/api';
 
-  AnimationClip, AnimationMixer, AnimationTrack, GroupNode,
-
-  makeNodeAnimationBinding
-
-} from '@luma.gl/engine';
+import {GroupNode, makeNodeAnimationBinding} from '@luma.gl/engine/scenegraph';
 
 
 
@@ -56,7 +52,7 @@ See [Animation and deformation](https://luma.gl/docs/api-guide/engine/animation.
 
 `makeMaterialAnimationBinding()` targets resolved material instances and a uniform property, optionally one vector component. A glTF importer supplies all instances of a source material, including inactive variants, so changing variants does not expose stale animation state.
 
-`makeTextureTransformAnimationBinding()` updates an offset, rotation or scale and writes a UV-transform delta relative to the authored base transform. The importer resolves the texture slot to its shader uniform; the engine performs the transform math and runtime update. Share its transform-state map among channels addressing the same material slot so independent offset and rotation channels compose correctly.
+`makeTextureTransformAnimationBinding()` updates an offset, rotation or scale of the authored base transform and writes the UV-transform matrix of the whole result. The importer resolves the texture slot to its shader uniform; the engine performs the transform math and runtime update. Share its transform-state map among channels addressing the same material slot so independent offset and rotation channels compose correctly.
 
 `MaterialVariants` stores named variants and bindings to `ModelNode` objects. Calling `selectVariant(name)` updates both material and pipeline parameters. Unmapped primitives return to their default appearance; `resetVariant()` restores every default. Variant selection does not duplicate geometry or change spatial hierarchy.
 
@@ -105,7 +101,7 @@ Visual morphing does not rebuild physics collision shapes. Keep deforming render
 A rectangle light uses width and height directly. It does not need a source document or extension object:
 
 ```
-import {AreaLightController, GroupNode} from '@luma.gl/engine';
+import {AreaLightController, GroupNode} from '@luma.gl/engine/scenegraph';
 
 
 
@@ -147,7 +143,7 @@ The audio context must be resumed from a user gesture before realtime playback. 
 `createScenegraphsFromGLTF()` returns engine `skins` and `variants` controllers automatically. Optional features use parsers that return engine construction props:
 
 ```
-import {AreaLightController, AudioController, BillboardController} from '@luma.gl/engine';
+import {AreaLightController, AudioController, BillboardController} from '@luma.gl/engine/scenegraph';
 
 import {parseGLTFAreaLights, parseGLTFAudio, parseGLTFBillboards} from '@luma.gl/engine/gltf';
 
@@ -170,4 +166,4 @@ const audio = new AudioController(parseGLTFAudio({
 
 The parsers resolve extension names, source indices, scene attachments, and embedded buffer views. The engine controllers receive nodes, dimensions, typed graphs, and audio bytes. This keeps loading and source-format interpretation in glTF while runtime behavior belongs to engine.
 
-See the glTF integration references for [billboards](https://luma.gl/docs/api-reference/gltf/gltf-billboard.md), [area lights](https://luma.gl/docs/api-reference/gltf/gltf-area-lights.md), [audio](https://luma.gl/docs/api-reference/gltf/gltf-audio.md), and [native extensions](https://luma.gl/docs/api-reference/gltf/gltf-native-extensions.md) for supported extension profiles and limits.
+See the glTF integration references for [billboards](https://luma.gl/docs/packages/engine/gltf/gltf-billboard.md), [area lights](https://luma.gl/docs/packages/engine/gltf/gltf-area-lights.md), [audio](https://luma.gl/docs/packages/engine/gltf/gltf-audio.md), and [native extensions](https://luma.gl/docs/packages/engine/gltf/gltf-native-extensions.md) for supported extension profiles and limits.

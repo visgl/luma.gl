@@ -6,13 +6,13 @@ A textured cube uses a physically based material and luma.gl's ambient, directio
 
 <!-- -->
 
-0
+0.0
 
 <!-- -->
 
 s
 
-Scroll page · Ctrl/⌘ + scroll to interact
+Scroll to move the page
 
 The cube is a `ModelNode` in a `GroupNode`. Its material comes from a `MaterialFactory` configured with the `pbrMaterial` shader module. The example binds the logo as a base-color texture and sets metallic and roughness values to describe a moderately glossy dielectric surface.
 

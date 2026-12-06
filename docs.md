@@ -8,16 +8,16 @@ luma.gl is a TypeScript toolkit for high-performance GPU rendering and compute o
 
 Follow a topic based on what you want to build. Start with the higher-level APIs and use the package reference when you need a specific class, method, or option.
 
-| Topic                     | Start here                                                                                                                                                                                                                                               |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Getting Started           | [Install luma.gl and render your first triangle](https://luma.gl/docs/getting-started.md)                                                                                                                                                                |
-| Creating GPU Resources    | [Create a device](https://luma.gl/docs/api-guide/gpu/gpu-initialization.md), then work with [buffers](https://luma.gl/docs/api-guide/gpu/gpu-buffers.md) and [textures](https://luma.gl/docs/api-guide/gpu/gpu-textures.md)                              |
-| Computing on the GPU      | [Run GPU computations](https://luma.gl/docs/api-guide/gpu/gpgpu.md) and [schedule GPU graphs](https://luma.gl/docs/api-reference/experimental/gpu-core/concepts.md)                                                                                      |
-| Rendering                 | [Build with the engine](https://luma.gl/docs/api-guide/engine.md) or follow the [triangle tutorial](https://luma.gl/docs/tutorials/hello-triangle.md)                                                                                                    |
-| Materials and Lighting    | [Work with materials](https://luma.gl/docs/api-guide/engine/materials.md) and [physically based rendering](https://luma.gl/docs/api-guide/engine/features.md)                                                                                            |
-| Writing Shaders           | [Compose and customize shaders](https://luma.gl/docs/api-guide/shaders.md)                                                                                                                                                                               |
-| Debugging and Performance | [Debug GPU applications](https://luma.gl/docs/developer-guide/debugging.md), [inspect command graphs](https://luma.gl/docs/api-reference/experimental/gpu-core/debugging.md), and [profile execution](https://luma.gl/docs/developer-guide/profiling.md) |
-| API Reference             | [Look up packages and APIs](https://luma.gl/docs/api-reference.md)                                                                                                                                                                                       |
+| Topic                     | Start here                                                                                                                                                                                                                                                      |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Getting Started           | [Install luma.gl and render your first triangle](https://luma.gl/docs/getting-started.md)                                                                                                                                                                       |
+| Creating GPU Resources    | [Create a device](https://luma.gl/docs/api-guide/gpu.md#create-a-device), then work with [buffers](https://luma.gl/docs/api-guide/gpu/gpu-memory.md#storage-and-copies) and [textures](https://luma.gl/docs/api-guide/gpu/gpu-textures.md)                      |
+| Computing on the GPU      | [Run GPU computations](https://luma.gl/docs/api-guide/gpu/gpgpu.md) and [schedule GPU graphs](https://luma.gl/docs/packages/graph/api/concepts.md)                                                                                                              |
+| Rendering                 | [Build with the engine](https://luma.gl/docs/api-guide/engine.md) or follow the [triangle tutorial](https://luma.gl/docs/tutorials/hello-triangle.md)                                                                                                           |
+| Materials and Lighting    | [Work with materials](https://luma.gl/docs/api-guide/engine/materials.md) and [PBR material properties](https://luma.gl/docs/packages/engine/materials.md)                                                                                                      |
+| Writing Shaders           | [Compose and customize shaders](https://luma.gl/docs/api-guide/shaders.md)                                                                                                                                                                                      |
+| Debugging and Performance | [Debug GPU applications](https://luma.gl/docs/developer-guide/debugging.md), [inspect command graphs](https://luma.gl/docs/packages/graph/api/debugging.md), and [profile execution](https://luma.gl/docs/developer-guide/debugging.md#measure-time-and-memory) |
+| Package documentation     | [Choose a package](https://luma.gl/docs/packages.md), then follow its guides or open the subpath you import.                                                                                                                                                    |
 
 ## Packages[​](#packages "Direct link to Packages")
 
@@ -52,7 +52,7 @@ Shaders assembles WGSL and GLSL from reusable shader modules and application-def
 
 ## Contributors and credits[​](#contributors-and-credits "Direct link to Contributors and credits")
 
-See [Attributions and Credits](https://luma.gl/docs/credits.md) for upstream implementation credits, research citations, and example asset notices.
+See [Attribution](https://luma.gl/docs/references-and-credits.md) for upstream implementation credits, research citations, and example asset notices.
 
 ## Next steps[​](#next-steps "Direct link to Next steps")
 

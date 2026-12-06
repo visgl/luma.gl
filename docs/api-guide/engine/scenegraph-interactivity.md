@@ -15,7 +15,7 @@ The existing viewer loads published behavior-graph assets and exposes their auth
 ## Construct a graph[​](#construct-a-graph "Direct link to Construct a graph")
 
 ```
-import {Interactivity} from '@luma.gl/engine';
+import {Interactivity} from '@luma.gl/engine/api';
 
 
 
@@ -80,4 +80,4 @@ Unsupported operations are rejected during construction. The supported operation
 
 Physics queries may complete asynchronously. Call `await behavior.flushPhysics()` at an appropriate boundary before consuming their continuation results. Dispatch tick/selection input, submit physics work, and consume completed results according to the application's frame policy. The engine receives a host interface rather than depending on a particular solver.
 
-See [Physics integration](https://luma.gl/docs/api-guide/engine/scenegraph-physics.md) and [glTF native-extension conversion](https://luma.gl/docs/api-reference/gltf/gltf-native-extensions.md) for source mapping and supported profiles.
+See [Physics integration](https://luma.gl/docs/api-guide/engine/scenegraph-physics.md) and [glTF native-extension conversion](https://luma.gl/docs/packages/engine/gltf/gltf-native-extensions.md) for source mapping and supported profiles.

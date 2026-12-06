@@ -15,9 +15,9 @@ Start with [How luma.gl fits together](https://luma.gl/docs/api-guide/luma-layer
 
 ## Engine[​](#engine "Direct link to Engine")
 
-The engine API provides higher-level classes like `Model`, `AnimationLoop`, `BufferTransform`, `TextureTransform`, and `Computation`. Its [shared animation system](https://luma.gl/docs/api-guide/engine/animation.md) adds keyframe tracks, clips, weighted mixing, crossfades, and portable morph-target deformation. Scenegraphs are included, while [glTF loading, physical materials, skeletal animation, and morph animation](https://luma.gl/docs/api-reference/gltf.md) live in the format-specific `@luma.gl/engine/gltf` module.
+The engine API provides higher-level classes like `Model`, `AnimationLoop`, `BufferTransform`, `TextureTransform`, and `Computation`. Its [shared animation system](https://luma.gl/docs/api-guide/engine/animation.md) adds keyframe tracks, clips, weighted mixing, crossfades, and portable morph-target deformation. Scenegraphs are included, while [glTF loading, physical materials, skeletal animation, and morph animation](https://luma.gl/docs/packages/engine/gltf.md) live in the format-specific `@luma.gl/engine/gltf` module.
 
-The experimental [`SceneRenderer`](https://luma.gl/docs/api-reference/anari/scene-renderer.md) and [`DeferredSceneRenderer`](https://luma.gl/docs/api-reference/anari/deferred-scene-renderer.md) consume format-independent scene descriptions instead of introducing a second glTF renderer. Their [physical lighting environments](https://luma.gl/docs/api-reference/anari/pbr-environment.md) can be prepared from caller-owned equirectangular textures.
+The experimental [`SceneRenderer`](https://luma.gl/docs/packages/anari/api/scene-renderer.md) and [`DeferredSceneRenderer`](https://luma.gl/docs/packages/anari/api/deferred-scene-renderer.md) consume format-independent scene descriptions instead of introducing a second glTF renderer. Their [physical lighting environments](https://luma.gl/docs/packages/anari/api/pbr-environment.md) can be prepared from caller-owned equirectangular textures.
 
 For an experimental retained, renderer-independent scene contract, see [Declarative Scene Rendering](https://luma.gl/docs/api-guide/engine/anari-rendering.md). It introduces the experimental `@luma.gl/anari` package, scene objects, committed parameters, instancing, physically based lighting, and HDR presentation.
 
@@ -29,13 +29,13 @@ The core luma.gl API is designed to expose the capabilities of the GPU and shade
 
 Core responsibilities for any GPU library are to enable applications to perform:
 
-* [GPU initialization](https://luma.gl/docs/api-guide/gpu/gpu-initialization.md) - Open a GPU device and query its capabilities
-* [GPU memory management](https://luma.gl/docs/api-guide/gpu/gpu-memory.md) - Create, upload memory to and read from [Buffers](https://luma.gl/docs/api-guide/gpu/gpu-buffers.md), [Textures](https://luma.gl/docs/api-guide/gpu/gpu-textures.md) etc.
+* [GPU initialization](https://luma.gl/docs/api-guide/gpu.md#create-a-device) - Open a GPU device and query its capabilities
+* [GPU memory management](https://luma.gl/docs/api-guide/gpu/gpu-memory.md) - Create, upload memory to and read from [Buffers](https://luma.gl/docs/api-guide/gpu/gpu-memory.md#storage-and-copies), [Textures](https://luma.gl/docs/api-guide/gpu/gpu-textures.md) etc.
 * [GPU command encoding](https://luma.gl/docs/api-guide/gpu/gpu-commands.md) - Decide when to use immediate resource helpers versus explicit `CommandEncoder` recording.
-* [GPU resource management](https://luma.gl/docs/api-guide/gpu/gpu-resources.md) - Create `Shader`, `RenderPipeline`, `RenderPass` etc objects.
+* [GPU resource management](https://luma.gl/docs/api-guide/gpu/resource-ownership.md#create-a-resource) - Create `Shader`, `RenderPipeline`, `RenderPass` etc objects.
 * [GPU binding management](https://luma.gl/docs/api-guide/gpu/gpu-bindings.md) - Make attribute buffers, uniforms, textures, samplers available to GPU shaders.
-* [Shader execution / rendering](https://luma.gl/docs/api-guide/gpu/gpu-rendering.md) - Drawing into textures, running compute shaders.
-* [GPU parameter management](https://luma.gl/docs/api-guide/gpu/gpu-parameters.md) - Configuring blending, clipping, depth tests etc.
+* [Shader execution / rendering](https://luma.gl/docs/api-guide/gpu/gpu-commands.md#draw-to-a-canvas) - Drawing into textures, running compute shaders.
+* [GPU parameter management](https://luma.gl/docs/api-guide/gpu/gpu-commands.md#change-a-viewport-between-draws) - Configuring blending, clipping, depth tests etc.
 
 ## Shaders[​](#shaders "Direct link to Shaders")
 

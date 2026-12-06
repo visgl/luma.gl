@@ -2,25 +2,25 @@
 
 Hide a scene subtree while preserving its hierarchy and resources for later reuse.
 
-### CubeVisibility
-
-[GitHub](https://github.com/visgl/luma.gl/tree/master/examples/tutorials/hello-gltf)Info
+Scene visibility
 
 InfoSource
 
 Mobile
 
+GitHub
+
 ```
 // Loading source…
 ```
 
-0
+0.0
 
 <!-- -->
 
 s
 
-Scroll page · Ctrl/⌘ + scroll to interact
+Scroll to move the page
 
 ## API[​](#api "Direct link to API")
 
@@ -50,6 +50,6 @@ if (sourceNode) {
 
 `KHR_node_visibility` initializes recursive visibility. `KHR_animation_pointer` can animate its boolean `visible` property with `STEP` interpolation. Authored visibility animation also refreshes the existing `scenegraphs.lights` array to omit hidden punctual lights. A manual `display` update only changes scenegraph visibility; applications managing lights separately must refresh them too. Bounds stored in `sceneBounds` and `modelBounds` are load-time snapshots.
 
-See [native glTF extensions](https://luma.gl/docs/api-reference/gltf/gltf-native-extensions.md).
+See [native glTF extensions](https://luma.gl/docs/packages/engine/gltf/gltf-native-extensions.md).
 
 [All engine features](https://luma.gl/docs/api-guide/engine/features.md)

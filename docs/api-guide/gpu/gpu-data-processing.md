@@ -1,25 +1,25 @@
 # Choosing a GPU Data-Processing API
 
-[Initialization](https://luma.gl/docs/api-guide/gpu/gpu-initialization.md)[Resources](https://luma.gl/docs/api-guide/gpu/gpu-resources.md)[Data processing](https://luma.gl/docs/api-guide/gpu/gpu-data-processing.md)
+[Buffers and memory](https://luma.gl/docs/api-guide/gpu/gpu-memory.md)[Ownership](https://luma.gl/docs/api-guide/gpu/resource-ownership.md)[Layouts and bindings](https://luma.gl/docs/api-guide/gpu/gpu-memory-layouts.md)[Data processing](https://luma.gl/docs/api-guide/gpu/gpu-data-processing.md)
 
 luma.gl offers several ways to transform data on the GPU. The right starting point depends mainly on whether your application must run on WebGL, how much control it needs over command submission, and whether the computation is a single transformation or a reusable multi-pass workflow.
 
 ## Which API Should I Use?[​](#which-api-should-i-use "Direct link to Which API Should I Use?")
 
-| Start with                                                                                         | Use it when                                                                                                                                                |
-| -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`GPUGraph`](https://luma.gl/docs/api-reference/graph/getting-started.md)                          | You want named runtime inputs, operation-defined outputs, and compiler-managed intermediate storage on WebGPU, with convenient or caller-owned submission. |
-| [`GPUSimpleGraph` expressions](https://luma.gl/docs/api-reference/graph/gpu-simple-graph.md)       | You want the shared `GPUExpressionOperation` subset on WebGL and WebGPU, with new inputs on each execution.                                                |
-| [`@luma.gl/graph/gpu-simple-graph`](https://luma.gl/docs/api-reference/graph/gpu-evaluation.md)    | You want portable, composable data operations that run on CPU, WebGL, or WebGPU.                                                                           |
-| [`GPUCommandGraph`](https://luma.gl/docs/api-reference/experimental/gpu-core/gpu-command-graph.md) | You are building a WebGPU-only, multi-pass workflow and need explicit control over resources, command encoding, and temporary memory.                      |
-| [`Computation`](https://luma.gl/docs/api-reference/engine/compute/computation.md)                  | You want to write and dispatch one custom WebGPU compute shader directly.                                                                                  |
-| [`BufferTransform`](https://luma.gl/docs/api-reference/engine/compute/buffer-transform.md)         | You want to write a custom WebGL transform-feedback operation directly.                                                                                    |
+| Start with                                                                                                  | Use it when                                                                                                                                                |
+| ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`GPUGraph`](https://luma.gl/docs/packages/graph/api/getting-started.md)                                    | You want named runtime inputs, operation-defined outputs, and compiler-managed intermediate storage on WebGPU, with convenient or caller-owned submission. |
+| [`GPUSimpleGraph` expressions](https://luma.gl/docs/packages/graph/gpu-simple-graph.md)                     | You want the shared `GPUExpressionOperation` subset on WebGL and WebGPU, with new inputs on each execution.                                                |
+| [`@luma.gl/graph/gpu-simple-graph`](https://luma.gl/docs/packages/graph/gpu-simple-graph/gpu-evaluation.md) | You want portable, composable data operations that run on CPU, WebGL, or WebGPU.                                                                           |
+| [`GPUCommandGraph`](https://luma.gl/docs/packages/graph/api/gpu-command-graph.md)                           | You are building a WebGPU-only, multi-pass workflow and need explicit control over resources, command encoding, and temporary memory.                      |
+| [`Computation`](https://luma.gl/docs/packages/engine/api/compute/computation.md)                            | You want to write and dispatch one custom WebGPU compute shader directly.                                                                                  |
+| [`BufferTransform`](https://luma.gl/docs/packages/engine/api/compute/buffer-transform.md)                   | You want to write a custom WebGL transform-feedback operation directly.                                                                                    |
 
-Use reusable graph expressions when types and operations stay fixed while input data changes. Use evaluator operations for their broader lazy operation set and cached materialization. Choose the lower-level command graph when you need to author passes and resource descriptors directly. These APIs have distinct ownership and backend contracts; the [graph overview](https://luma.gl/docs/api-reference/graph.md) compares them.
+Use reusable graph expressions when types and operations stay fixed while input data changes. Use evaluator operations for their broader lazy operation set and cached materialization. Choose the lower-level command graph when you need to author passes and resource descriptors directly. These APIs have distinct ownership and backend contracts; the [graph overview](https://luma.gl/docs/packages/graph.md) compares them.
 
 ## GPUGraph[​](#gpugraph "Direct link to GPUGraph")
 
-Declare inputs with `addInput()` and state with `addState()`. Operations added through `add()` define their own results. `compile(device, {outputs})` creates a reusable program; `run({inputs, state, outputTargets})` prepares and submits one invocation. `prepare()` instead exposes outputs and lets the caller encode into a larger frame. Unselected operation-defined vectors can reuse transient storage within an invocation. See the [complete example](https://luma.gl/docs/api-reference/graph/getting-started.md) and [ownership rules](https://luma.gl/docs/api-reference/graph/gpu-graph-values.md).
+Declare inputs with `addInput()` and state with `addState()`. Operations added through `add()` define their own results. `compile(device, {outputs})` creates a reusable program; `run({inputs, state, outputTargets})` prepares and submits one invocation. `prepare()` instead exposes outputs and lets the caller encode into a larger frame. Unselected operation-defined vectors can reuse transient storage within an invocation. See the [complete example](https://luma.gl/docs/packages/graph/api/getting-started.md) and [ownership rules](https://luma.gl/docs/packages/graph/api/gpu-graph-values.md).
 
 ## GPGPU Evaluators[​](#gpgpu-evaluators "Direct link to GPGPU Evaluators")
 
@@ -76,7 +76,7 @@ Neither API is intended to replace the other. GPGPU provides a convenient portab
 The two APIs exchange caller-owned table resources without repacking them. A materialized GPGPU result is a `GPUVector`, which can be imported into a command graph:
 
 ```
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import {GPUCommandGraph} from '@luma.gl/graph/api';
 
 
 
@@ -115,9 +115,9 @@ This describes an architectural direction, not a currently available API. Applic
 
 ## Related Pages[​](#related-pages "Direct link to Related Pages")
 
-* [GPGPU overview](https://luma.gl/docs/api-reference/graph/gpu-evaluation.md)
-* [GPGPU operations](https://luma.gl/docs/api-reference/graph/operations.md)
-* [GPU evaluators](https://luma.gl/docs/api-reference/graph/gpu-data-evaluator.md)
-* [GPUCommandGraph](https://luma.gl/docs/api-reference/experimental/gpu-core/gpu-command-graph.md)
+* [GPGPU overview](https://luma.gl/docs/packages/graph/gpu-simple-graph/gpu-evaluation.md)
+* [GPGPU operations](https://luma.gl/docs/packages/graph/gpu-simple-graph/operations.md)
+* [GPU evaluators](https://luma.gl/docs/packages/graph/gpu-simple-graph/gpu-data-evaluator.md)
+* [GPUCommandGraph](https://luma.gl/docs/packages/graph/api/gpu-command-graph.md)
 * [GPU tables](https://luma.gl/docs/api-guide/gpu/gpu-tables.md)
 * [Issuing GPU commands](https://luma.gl/docs/api-guide/gpu/gpu-commands.md)

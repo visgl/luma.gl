@@ -53,7 +53,7 @@ pnpm add @luma.gl/engine @luma.gl/core
 Replace `src/main.ts` with:
 
 ```
-import {AnimationLoopTemplate, type AnimationProps, makeAnimationLoop} from '@luma.gl/engine';
+import {AnimationLoopTemplate, type AnimationProps, makeAnimationLoop} from '@luma.gl/engine/api';
 
 import {webgpuAdapter} from '@luma.gl/core/webgpu';
 
@@ -151,7 +151,7 @@ yarn add @luma.gl/core
 ```
 
 ```
-import {luma} from '@luma.gl/core';
+import {luma} from '@luma.gl/core/api';
 
 import {webgpuAdapter} from '@luma.gl/core/webgpu';
 
@@ -171,7 +171,7 @@ const device = await luma.createDevice({
 To support both backends, import both adapters from core and supply them in the adapter list:
 
 ```
-import {luma} from '@luma.gl/core';
+import {luma} from '@luma.gl/core/api';
 
 import {webgpuAdapter} from '@luma.gl/core/webgpu';
 
@@ -201,4 +201,4 @@ const device = await luma.createDevice({
 yarn add @luma.gl/core @luma.gl/engine @luma.gl/shaders
 ```
 
-Explore the [module catalog](https://luma.gl/docs/api-reference.md) to choose the packages that match your application.
+Explore the [module catalog](https://luma.gl/docs/packages.md) to choose the packages that match your application.

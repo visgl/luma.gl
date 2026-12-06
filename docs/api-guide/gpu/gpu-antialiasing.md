@@ -1,6 +1,6 @@
 # Antialiasing and Multisampling
 
-[Overview](https://luma.gl/docs/api-guide/gpu.md)[Rendering](https://luma.gl/docs/api-guide/gpu/gpu-rendering.md)[Antialiasing](https://luma.gl/docs/api-guide/gpu/gpu-antialiasing.md)[Parameters](https://luma.gl/docs/api-guide/gpu/gpu-parameters.md)[Depth buffers](https://luma.gl/docs/api-guide/gpu/depth-buffers.md)[Stencil buffers](https://luma.gl/docs/api-guide/gpu/stencil-buffers.md)[Bindings](https://luma.gl/docs/api-guide/gpu/gpu-bindings.md)
+[Overview](https://luma.gl/docs/api-guide/gpu.md)[Commands and passes](https://luma.gl/docs/api-guide/gpu/gpu-commands.md)[Antialiasing](https://luma.gl/docs/api-guide/gpu/gpu-antialiasing.md)[Depth buffers](https://luma.gl/docs/api-guide/gpu/depth-buffers.md)[Stencil buffers](https://luma.gl/docs/api-guide/gpu/stencil-buffers.md)[Bindings](https://luma.gl/docs/api-guide/gpu/gpu-bindings.md)
 
 Aliasing is not one problem with one switch. A jagged triangle edge, a shimmering checkerboard, an alpha-cutout leaf, a noisy shadow boundary, and a depth-aware postprocess halo come from different sampling problems and need different fixes.
 
@@ -50,29 +50,29 @@ The best result is often a combination: correct device-pixel resolution, mipmapp
 
 The comparison below keeps the before side as the single-sample baseline and applies the selected technique on the after side. Drag the divider to inspect the transition. It intentionally uses techniques available through the portable luma.gl API. Canvas antialiasing, offscreen MSAA, and TAA are explained in later sections.
 
-### Antialiasing Techniques
-
-[GitHub](https://github.com/visgl/luma.gl/tree/master/examples/experimental/antialiasing)Info
+Antialiasing Techniques
 
 InfoSource
 
 Mobile quality
 
+GitHub
+
 ```
 // Loading source…
 ```
 
-0
+0.0
 
 <!-- -->
 
 s
 
-Scroll page · Ctrl/⌘ + scroll to interact
+Scroll to move the page
 
 ## Resolution and Supersampling[​](#resolution-and-supersampling "Direct link to Resolution and Supersampling")
 
-Before adding an AA algorithm, make sure the drawing buffer matches the intended display resolution. A canvas rendered at CSS-pixel resolution on a high-DPI display will look soft or jagged even when other settings are correct. Use [`CanvasContext`](https://luma.gl/docs/api-reference/core/canvas-context.md) sizing controls to choose device pixels or an explicit render scale.
+Before adding an AA algorithm, make sure the drawing buffer matches the intended display resolution. A canvas rendered at CSS-pixel resolution on a high-DPI display will look soft or jagged even when other settings are correct. Use [`CanvasContext`](https://luma.gl/docs/packages/core/api/canvas-context.md) sizing controls to choose device pixels or an explicit render scale.
 
 Supersampling renders the scene into a larger texture and downsamples it with a filter. It is portable and handles geometry, shader, and texture detail together, but it scales color, depth, and fragment-shader cost with the number of rendered pixels. Use it as a quality fallback or for small targets rather than as the default for a large scene.
 
@@ -203,7 +203,7 @@ Depth is part of antialiasing in two different ways:
 * During scene rendering, depth and stencil tests determine which covered samples survive. A multisampled color attachment needs depth/stencil attachments with the same sample count to keep visibility correct at polygon boundaries.
 * After scene rendering, many effects sample a depth texture. DOF, SSAO, SSR, outlines, motion blur, and TAA generally expect an ordinary single-sample depth texture. A multisampled depth attachment cannot silently replace that input; the application needs a resolve, per-sample shader access, or a separate single-sample depth path.
 
-The current luma.gl effects use sampleable depth textures for these later passes. For example, [`EffectRenderer`](https://luma.gl/docs/api-reference/engine/passes/effect-renderer.md) accepts application-owned depth bindings for scene-aware effects, while the [Depth of Field example](https://luma.gl/examples/showcase/dof) renders a texture-backed depth attachment before sampling it.
+The current luma.gl effects use sampleable depth textures for these later passes. For example, [`EffectRenderer`](https://luma.gl/docs/packages/engine/effects/passes/effect-renderer.md) accepts application-owned depth bindings for scene-aware effects, while the [Depth of Field example](https://luma.gl/examples/showcase/dof) renders a texture-backed depth attachment before sampling it.
 
 Shadow maps are another depth image and have their own aliasing. Increasing shadow-map resolution, filtering comparisons such as PCF, stabilizing cascades, and temporal filtering can reduce shadow-edge shimmer; scene MSAA alone does not fix a low-resolution or unstable shadow map.
 
@@ -217,7 +217,7 @@ For analytic shapes such as circles, lines, and signed-distance-field text, shad
 
 FXAA is a single-frame screen-space pass. It is cheap, works after a resolved color image, and helps high-contrast jagged edges, but it can soften details and cannot recover information that was never rasterized.
 
-TAA accumulates samples over time. It is better at subpixel motion and shimmer, but it requires a jittered projection, history buffers, velocity, and depth rejection to avoid ghosting. luma.gl exports [`fxaa`](https://luma.gl/docs/api-guide/shaders/shader-passes.md) for WebGL and WebGPU shader-pass chains and `taa` for the WebGPU-oriented advanced-effects path. See the [Advanced Effects example](https://luma.gl/examples/experimental/advanced-effects) for TAA combined with depth, velocity, SSAO, SSR, and motion blur.
+TAA accumulates samples over time. It is better at subpixel motion and shimmer, but it requires a jittered projection, history buffers, velocity, and depth rejection to avoid ghosting. luma.gl exports [`fxaa`](https://luma.gl/docs/api-guide/engine/shader-passes.md) for WebGL and WebGPU shader-pass chains and `taa` for the WebGPU-oriented advanced-effects path. See the [Advanced Effects example](https://luma.gl/examples/experimental/advanced-effects) for TAA combined with depth, velocity, SSAO, SSR, and motion blur.
 
 When combining techniques, resolve MSAA before a normal texture-sampling postprocess. Apply FXAA near the end of the color chain. Apply TAA where its history, depth, and velocity represent the same jittered scene.
 
@@ -225,7 +225,7 @@ When combining techniques, resolve MSAA before a normal texture-sampling postpro
 
 Texture minification is not fixed by canvas antialiasing or MSAA. Use linear filtering for magnification, generate mipmaps for distant texture sampling, choose trilinear mipmap filtering when transitions between mip levels are visible, and raise anisotropy for oblique surfaces.
 
-See [GPU Textures](https://luma.gl/docs/api-guide/gpu/gpu-textures.md#mipmaps) and [`Sampler`](https://luma.gl/docs/api-reference/core/resources/sampler.md) for the concrete luma.gl texture and sampler settings.
+See [GPU Textures](https://luma.gl/docs/api-guide/gpu/gpu-textures.md#mipmaps) and [`Sampler`](https://luma.gl/docs/packages/core/api/resources/sampler.md) for the concrete luma.gl texture and sampler settings.
 
 ## Practical Recipes[​](#practical-recipes "Direct link to Practical Recipes")
 

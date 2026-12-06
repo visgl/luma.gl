@@ -1,6 +1,6 @@
 # Engine cookbook
 
-[Overview](https://luma.gl/docs/api-reference/engine.md)[Programming guide](https://luma.gl/docs/api-guide/engine.md)[Cookbook](https://luma.gl/docs/api-guide/engine/cookbook.md)
+[Overview](https://luma.gl/docs/packages/engine.md)[Programming guide](https://luma.gl/docs/api-guide/engine.md)[Cookbook](https://luma.gl/docs/api-guide/engine/cookbook.md)
 
 Each recipe assumes an existing `Device`. The snippets emphasize the object or update that changes; shader source and ordinary render-pass setup are omitted when they are not the point.
 
@@ -99,9 +99,37 @@ renderer.renderToScreen({sourceTexture: sceneColorTexture});
 
 Each subpass is another draw and may allocate intermediate textures. Call `renderer.destroy()` with its owner.
 
+## Draw a loading indicator in a view[​](#draw-a-loading-indicator-in-a-view "Direct link to Draw a loading indicator in a view")
+
+Create a `Spinner3DModel` on the view's device while an asset loads. Three interlocking ribbons draw in the current render pass.
+
+```
+import {Spinner3DModel} from '@luma.gl/engine/models';
+
+
+
+const spinner = new Spinner3DModel(device);
+
+
+
+// In the render loop:
+
+spinner.setTime(prefersReducedMotion ? 0 : elapsedSeconds);
+
+spinner.draw(renderPass);
+
+
+
+// When the asset appears or the view is disposed:
+
+spinner.destroy();
+```
+
+The default transform centers the spinner in clip space. Use `spinner.setViewProjectionMatrix(matrix)` to position it with the scene camera.
+
 ## Related pages[​](#related-pages "Direct link to Related pages")
 
 * [Engine programming guide](https://luma.gl/docs/api-guide/engine.md)
-* [`Model`](https://luma.gl/docs/api-reference/engine/model.md)
-* [`ShaderInputs`](https://luma.gl/docs/api-reference/engine/shader-inputs.md)
-* [`PickingManager`](https://luma.gl/docs/api-reference/engine/picking-manager.md)
+* [`Model`](https://luma.gl/docs/packages/engine/api/model.md)
+* [`ShaderInputs`](https://luma.gl/docs/packages/engine/api/shader-inputs.md)
+* [`PickingManager`](https://luma.gl/docs/packages/engine/api/picking-manager.md)

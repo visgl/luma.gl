@@ -106,7 +106,7 @@ Both techniques estimate visibility from the current depth buffer; neither trace
 
 Use one AO estimator per stack. GTAO is usually the higher-quality replacement for SSAO, not a second layer to multiply on top of it. Reset history after camera cuts, resize events, or changes that invalidate scene velocity.
 
-`gtao` retains its backward-compatible full-color composite. Select `{effect: gtao, options: {composition: 'ambient-only'}}` when the application can bind an `ambientLightingTexture` containing the isolated linear ambient contribution. The ambient-only path preserves direct lighting and emissive color instead of darkening the entire resolved image. Deferred applications can create that texture with `deferredAmbientLightingEffect` from `@luma.gl/anari`.
+`gtao` retains its backward-compatible full-color composite. Select `{effect: gtao, options: {composition: 'ambient-only'}}` when the application can bind an `ambientLightingTexture` containing the isolated linear ambient contribution. The ambient-only path preserves direct lighting and emissive color instead of darkening the entire resolved image. Deferred applications can create that texture with `deferredAmbientLightingEffect` from `@luma.gl/anari/api`.
 
 ## Indirect Lighting: Ambient Occlusion, SSGI, and SSR[​](#indirect-lighting-ambient-occlusion-ssgi-and-ssr "Direct link to Indirect Lighting: Ambient Occlusion, SSGI, and SSR")
 
@@ -189,7 +189,7 @@ For backend-specific constraints and combined ordering, see [Antialiasing and Mu
 A representative WebGPU stack is:
 
 ```
-import {EffectRenderer} from '@luma.gl/engine';
+import {EffectRenderer} from '@luma.gl/engine/api';
 
 import {
 
@@ -209,7 +209,7 @@ import {
 
 } from '@luma.gl/engine/effects';
 
-import {clusteredDeferredLightingEffect} from '@luma.gl/anari';
+import {clusteredDeferredLightingEffect} from '@luma.gl/anari/api';
 
 
 
@@ -294,4 +294,4 @@ renderer.render({
 
 The application still owns geometry, light updates, cluster encoding, shadow-map rendering, camera matrices, and presentation. `GBuffer` standardizes surface attachments, while `EffectRenderer` manages ordered color routing, intermediate targets, and temporal history.
 
-For the underlying execution model, see [Shader Passes](https://luma.gl/docs/api-guide/shaders/shader-passes.md). For complete live stacks, compare [Effects: Visualization City](https://luma.gl/examples/experimental/advanced-effects) and [Deferred Rendering: Illumination Lab](https://luma.gl/examples/experimental/deferred-rendering).
+For the underlying execution model, see [Shader Passes](https://luma.gl/docs/api-guide/engine/shader-passes.md). For complete live stacks, compare [Effects: Visualization City](https://luma.gl/examples/experimental/advanced-effects) and [Deferred Rendering: Illumination Lab](https://luma.gl/examples/experimental/deferred-rendering).

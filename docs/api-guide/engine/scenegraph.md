@@ -1,6 +1,6 @@
 # Scenegraphs
 
-[Workflow](https://luma.gl/docs/api-guide/engine/scenegraph.md)[Controllers](https://luma.gl/docs/api-guide/engine/scene-controllers.md)[Physics](https://luma.gl/docs/api-guide/engine/scenegraph-physics.md)[ScenegraphNode](https://luma.gl/docs/api-reference/engine/scenegraph/scenegraph-node.md)[GroupNode](https://luma.gl/docs/api-reference/engine/scenegraph/group-node.md)[ModelNode](https://luma.gl/docs/api-reference/engine/scenegraph/model-node.md)
+[Workflow](https://luma.gl/docs/api-guide/engine/scenegraph.md)[Controllers](https://luma.gl/docs/api-guide/engine/scene-controllers.md)[Physics](https://luma.gl/docs/api-guide/engine/scenegraph-physics.md)[ScenegraphNode](https://luma.gl/docs/packages/engine/scenegraph/scenegraph-node.md)[GroupNode](https://luma.gl/docs/packages/engine/scenegraph/group-node.md)[ModelNode](https://luma.gl/docs/packages/engine/scenegraph/model-node.md)
 
 A luma.gl scene combines a hierarchy of spatial nodes with shared rendering resources and controllers. The hierarchy places objects; controllers animate, deform, or constrain them. The same engine objects serve imported glTF assets and programmatically constructed scenes.
 
@@ -11,7 +11,7 @@ A scenegraph is not a second renderer or a physics world. `ModelNode` connects t
 ## A practical reading path[​](#a-practical-reading-path "Direct link to A practical reading path")
 
 1. **Place objects.** Start with the hierarchy, local transforms and path lookup below.
-2. **Choose a render path.** `ModelNode` holds a compiled model for an existing renderer. `SceneMeshNode` from `@luma.gl/anari` describes geometry and a PBR material for `SceneRenderer.render({scene, camera, lights})`; the renderer manages models and batching.
+2. **Choose a render path.** `ModelNode` holds a compiled model for an existing renderer. `SceneMeshNode` from `@luma.gl/anari/api` describes geometry and a PBR material for `SceneRenderer.render({scene, camera, lights})`; the renderer manages models and batching.
 3. **Add motion.** Use [animation](https://luma.gl/docs/api-guide/engine/animation.md) for authored playback or [physics](https://luma.gl/docs/api-guide/physics/getting-started.md) for simulated bodies. Give each body a clear pose owner.
 4. **Connect objects.** Use skins to deform a mesh, physical joints to constrain bodies, and interactivity to react to input. These are referenced relationships, not extra transform-tree children.
 5. **Manage revisions.** Prepare or rebuild after structural edits, and dispose controllers and render caches before their borrowed resources.
@@ -46,7 +46,7 @@ Physical joints and skinning joints are separate concepts. The former constrain 
 | Spatial hierarchy             | `ScenegraphNode`, `GroupNode`                         | Local transforms, visibility, traversal, aggregate bounds             |
 | Compiled renderable primitive | `ModelNode` referencing a `Model`                     | Keep an existing model and its render path                            |
 | Retained CPU geometry         | `GeometryNode`                                        | Share geometry between adapters and collider cooking                  |
-| Declarative PBR mesh          | `SceneMeshNode` from `@luma.gl/anari`                 | Let `SceneRenderer` compile and batch geometry/material pairs         |
+| Declarative PBR mesh          | `SceneMeshNode` from `@luma.gl/anari/api`             | Let `SceneRenderer` compile and batch geometry/material pairs         |
 | Evaluated GPU placement       | `GroupNode.transformSource`                           | Borrow current world matrices without overwriting authored transforms |
 | Surface appearance            | `Material`, textures and shader inputs                | Reusable rendering state shared across primitives                     |
 | Alternate appearance          | `MaterialVariants`                                    | Select materials and pipeline parameters without rebuilding nodes     |
@@ -69,7 +69,7 @@ See [Controllers and deformation](https://luma.gl/docs/api-guide/engine/scene-co
 `GroupNode.children` contains object references. A child's local matrix is combined with its ancestors during traversal. Nodes can also carry application metadata in `userData`; metadata does not automatically create rendering or simulation behavior.
 
 ```
-import {GroupNode} from '@luma.gl/engine';
+import {GroupNode} from '@luma.gl/engine/scenegraph';
 
 
 
@@ -143,7 +143,7 @@ For imported assets, use the returned bundle's `destroy()` method: it accounts f
 An instanced model can remain one renderable scenegraph node while providing all of its instance transforms for aggregate bounds:
 
 ```
-import {GroupNode, ModelNode} from '@luma.gl/engine';
+import {GroupNode, ModelNode} from '@luma.gl/engine/scenegraph';
 
 
 
@@ -189,3 +189,66 @@ scene.traverseDepthSorted(
 `ModelNode` calculates one bounding box enclosing every transformed instance. `GroupNode` combines those bounds with ancestor and leaf transforms, orders nodes by their camera-space bounding-box centers, and still visits the instanced model only once.
 
 This is useful when translucent objects naturally divide into a small number of semantic groups. For example, the glass showcase renders its spine switches and two network planes as three instanced models, sorts those models back to front, and refreshes the refraction source between groups. This improves layered transmission without replacing per-group order-independent transparency or requiring one draw call per switch.
+
+## Placing copies of an asset[​](#placing-copies-of-an-asset "Direct link to Placing copies of an asset")
+
+The experimental `Scenegraph` API renders repeated placements of one or more assets. For example, a parking lot can contain a hundred cars from one glTF. Each car is a `GroupNode` with its own transform and visibility. Cars from the same asset share geometry and materials within the graph. The renderer submits one instanced draw per compatible primitive in the asset.
+
+```
+import {Matrix4} from '@math.gl/core/matrix';
+
+import {Scenegraph} from '@luma.gl/engine/scenegraph';
+
+import {createScenegraphAssetFromGLTF} from '@luma.gl/engine/gltf';
+
+
+
+// gltf is the result of postProcessGLTF(). This prototype accepts one source scene.
+
+const cars = createScenegraphAssetFromGLTF(device, gltf, {capacity: 100});
+
+const parkingLot = new Scenegraph();
+
+try {
+
+  const first = parkingLot.instantiate(cars);
+
+  const second = parkingLot.instantiate(cars);
+
+  second.setMatrix(new Matrix4().translate([4, 0, 0]));
+
+
+
+  const renderPass = device.beginRenderPass();
+
+  parkingLot.draw(renderPass, {viewProjectionMatrix, cameraPosition});
+
+  renderPass.end();
+
+  device.submit();
+
+  first.destroy(); // Remove this car. The second still uses the shared batch.
+
+} finally {
+
+  parkingLot.destroy();
+
+  cars.destroy();
+
+}
+```
+
+`capacity` sets the maximum number of visible copies of this asset per graph. Set a placement's `display` to `false` to hide it and retain it for later. The prototype batches direct placements under the root and uses the authored pose. Applications supply the camera. Animated playback, imported lights and transparent draw ordering are outside this rendering path.
+
+### Who releases what?[​](#who-releases-what "Direct link to Who releases what?")
+
+| Action                         | Effect                                                                                                                                                            |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `placement.destroy()`          | Removes the placement. Destroying the last placement of an asset immediately releases that graph's batch, including its instance buffers and imported scenegraph. |
+| `graph.root.remove(placement)` | Detaches the group from traversal. The graph retains lifetime responsibility until the placement or graph is destroyed.                                           |
+| `graph.destroy()`              | Releases remaining placements, including detached ones, and graph-owned batches. The application can reuse its asset in another graph.                            |
+| `asset.destroy()`              | Ends the application-owned asset's lifetime. Destroy its placements first.                                                                                        |
+
+Submit draws before destroying the resources they reference. The prototype reuses the instance and camera buffers on each draw. Submit the previous draw before drawing the same graph with different transforms or a different camera.
+
+Each graph allocates its own batch on the first placement. Placing the asset again after its last placement was destroyed creates a fresh batch. For a viewer that directly calls `createScenegraphsFromGLTF()`, keep the returned object and call its `destroy()` when switching assets. Its cleanup includes shared materials and textures that a traversal of model nodes alone would miss.

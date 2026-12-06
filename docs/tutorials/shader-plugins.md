@@ -2,17 +2,17 @@
 
 [Modules](https://luma.gl/docs/tutorials/shader-modules.md)[Injection](https://luma.gl/docs/tutorials/shader-injection.md)[Plugins](https://luma.gl/docs/tutorials/shader-plugins.md)[Lighting](https://luma.gl/docs/tutorials/lighting.md)
 
-`ShaderPlugin` packages reusable shader behavior that can be attached to a `Model` or `Computation`. This example renders a grid of triangles from one base shader pair. One plugin adds procedural fill patterns, while `clipShaderPlugin` adds portable whole-instance and per-fragment clipping.
+`ShaderPlugin` packages reusable shader behavior that can be attached to a `Model` or `Computation`. This example renders a grid of triangles from one base shader pair. One plugin adds procedural fill patterns, while `clipPlugin` adds portable whole-instance and per-fragment clipping.
 
 <!-- -->
 
-0
+0.0
 
 <!-- -->
 
 s
 
-Scroll page · Ctrl/⌘ + scroll to interact
+Scroll to move the page
 
 It is assumed you've set up your development environment as described in [Setup](https://luma.gl/docs/tutorials.md).
 
@@ -25,10 +25,12 @@ The base shaders keep the vertex interface explicit:
 
 The fill-pattern plugin does not add inputs, so the base shader declares its application-owned attributes explicitly. Plugins that need optional per-vertex data may declare the shader-facing name and type through `vertexInputs`; the model or table still owns the matching `bufferLayout`, buffer, and update lifecycle.
 
-One injection selects the GLSL or WGSL pattern implementation for `fs:#decl`. The base fragment shader calls that implementation without knowing how the GLSL or WGSL source differs.
+The plugin installs the [`patternFillFunctions` module](https://luma.gl/docs/packages/shaders/modules/pattern-fill.md) and injects a fragment helper at `#decl`. The helper translates the example's nine presets and per-triangle dimensions into pattern coordinates, calls `patternFill_getPatternCoverage`, and multiplies the fragment alpha by its result.
 
 ```
-import type {ShaderPlugin} from '@luma.gl/shaders';
+import type {ShaderPlugin} from '@luma.gl/shaders/api';
+
+import {patternFillFunctions} from '@luma.gl/shaders/modules';
 
 
 
@@ -36,81 +38,11 @@ const fillPatternPlugin: ShaderPlugin = {
 
   name: 'fill-pattern-plugin',
 
+  module: patternFillFunctions,
+
   injections: [{stage: 'fragment', target: '#decl', glsl: GLSL_FILL_PATTERN_SOURCE, wgsl: WGSL_FILL_PATTERN_SOURCE}]
 
 };
-```
-
-The injected shader source can expose a stable callable surface while still using language-specific syntax internally:
-
-```
-const GLSL_FILL_PATTERN_SOURCE = /* glsl */ `
-
-float plugin_fillPatternStripeMask(float position, vec2 size) {
-
-  float stepLength = max(size.x + size.y, 0.0001);
-
-  float wrappedPosition = fract(position / stepLength) * stepLength;
-
-  float edgeWidth = 0.0025;
-
-  return 1.0 - smoothstep(size.x - edgeWidth, size.x + edgeWidth, wrappedPosition);
-
-}
-
-
-
-vec4 plugin_applyFillPattern(vec4 color, float fillPatternType, vec2 uv, vec2 size) {
-
-  float opacity =
-
-    fillPatternType < 0.5 ? 1.0 : plugin_fillPatternStripeMask(uv.x + uv.y, size);
-
-  return vec4(color.rgb, color.a * opacity);
-
-}
-
-`;
-
-
-
-const WGSL_FILL_PATTERN_SOURCE = /* wgsl */ `
-
-fn pluginFillPatternStripeMask(position: f32, size: vec2<f32>) -> f32 {
-
-  let stepLength = max(size.x + size.y, 0.0001);
-
-  let wrappedPosition = fract(position / stepLength) * stepLength;
-
-  let edgeWidth = 0.0025;
-
-  return 1.0 - smoothstep(size.x - edgeWidth, size.x + edgeWidth, wrappedPosition);
-
-}
-
-
-
-fn pluginApplyFillPattern(
-
-  color: vec4<f32>,
-
-  fillPatternType: f32,
-
-  uv: vec2<f32>,
-
-  size: vec2<f32>
-
-) -> vec4<f32> {
-
-  let opacity =
-
-    select(pluginFillPatternStripeMask(uv.x + uv.y, size), 1.0, fillPatternType < 0.5);
-
-  return vec4<f32>(color.rgb, color.a * opacity);
-
-}
-
-`;
 ```
 
 The model opts into the behavior through `plugins`, while the explicit attributes stay on the model:
@@ -126,7 +58,7 @@ const model = new Model(device, {
 
   shaderAssembler,
 
-  plugins: [fillPatternPlugin, clipShaderPlugin],
+  plugins: [fillPatternPlugin, clipPlugin],
 
   bufferLayout: [
 
@@ -163,7 +95,7 @@ const model = new Model(device, {
 
 ## Portable Varyings and Clipping[​](#portable-varyings-and-clipping "Direct link to Portable Varyings and Clipping")
 
-`clipShaderPlugin` declares `clipCoordinates: vec2<f32>` as a smooth plugin varying. The application supplies each triangle's center and each vertex's position to a pair of named injection targets:
+`clipPlugin` declares `clipCoordinates: vec2<f32>` as a smooth plugin varying. The application supplies each triangle's center and each vertex's position to a pair of named injection targets:
 
 * GLSL
 * WGSL

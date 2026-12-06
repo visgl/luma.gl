@@ -1,10 +1,10 @@
 # Attributes
 
-[Bindings](https://luma.gl/docs/api-guide/gpu/gpu-bindings.md)[Attributes](https://luma.gl/docs/api-guide/gpu/gpu-attributes.md)[Uniforms](https://luma.gl/docs/api-guide/gpu/gpu-uniforms.md)[Textures](https://luma.gl/docs/api-guide/gpu/gpu-textures.md)[Video textures](https://luma.gl/docs/api-guide/gpu/video-textures.md)[Tabular data](https://luma.gl/docs/api-guide/gpu/tabular-data-in-wgsl.md)
+[Bindings](https://luma.gl/docs/api-guide/gpu/gpu-bindings.md)[Attributes](https://luma.gl/docs/api-guide/gpu/gpu-attributes.md)[Uniforms](https://luma.gl/docs/api-guide/gpu/gpu-uniforms.md)[Textures](https://luma.gl/docs/api-guide/gpu/gpu-textures.md)[Tabular data](https://luma.gl/docs/api-guide/gpu/tabular-data-in-wgsl.md)
 
 info
 
-Note that while **attributes** is a structured and performant mechanism to provide columnar data to shaders that works on both WebGPU and WebGL, they are rather rigid and have a number of limitations. In WebGPU a more significantly more flexible approach is to use [storage buffers](https://luma.gl/docs/api-guide/gpu/gpu-storage-buffers.md).
+Note that while **attributes** is a structured and performant mechanism to provide columnar data to shaders that works on both WebGPU and WebGL, they are rather rigid and have a number of limitations. In WebGPU a more significantly more flexible approach is to use [storage buffers](https://luma.gl/docs/api-guide/gpu/gpu-memory-layouts.md#bind-shader-inputs).
 
 For a WGSL-focused comparison of attribute columns, interleaved rows, storage arrays, and storage structs, see [Tabular Data in WGSL](https://luma.gl/docs/api-guide/gpu/tabular-data-in-wgsl.md).
 
@@ -36,7 +36,7 @@ A `BufferLayout` describes the dynamic structure of one buffer (the actual GPU m
 
 The format of a vertex attribute indicates how data from a vertex buffer will be interpreted and exposed to the shader. Each format has a name that encodes the order of components, bits per component, and vertex data type for the component. The `VertexFormat` type is a string union of all the defined vertex formats.
 
-See the [VertexFormat reference](https://luma.gl/docs/api-reference/core/vertex-formats.md) for information about which formats are available..
+See the [VertexFormat reference](https://luma.gl/docs/packages/core/shadertypes/vertex-formats.md) for information about which formats are available..
 
 Note that [WebGPU](https://www.w3.org/TR/webgpu/#vertex-state) is more restrictive than WebGL in terms of supported data formats for vertex attributes.
 

@@ -6,13 +6,13 @@ This tutorial uses `BufferTransform` to update per-instance data on the GPU and 
 
 <!-- -->
 
-0
+0.0
 
 <!-- -->
 
 s
 
-Scroll page · Ctrl/⌘ + scroll to interact
+Scroll to move the page
 
 It is assumed you've set up your development environment as described in [Setup](https://luma.gl/docs/tutorials.md).
 
@@ -21,7 +21,7 @@ It is assumed you've set up your development environment as described in [Setup]
 The complete source for this example is shown below:
 
 ```
-import {Buffer, Framebuffer} from '@luma.gl/core';
+import {Buffer, Framebuffer} from '@luma.gl/core/api';
 
 import {
 
@@ -39,9 +39,9 @@ import {
 
   makeRandomGenerator
 
-} from '@luma.gl/engine';
+} from '@luma.gl/engine/api';
 
-import {picking} from '@luma.gl/shaders';
+import {picking} from '@luma.gl/shaders/modules';
 
 import {webgl2Adapter} from '@luma.gl/core/webgl';
 

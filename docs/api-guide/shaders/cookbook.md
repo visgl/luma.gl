@@ -1,6 +1,6 @@
 # Shaders cookbook
 
-[Overview](https://luma.gl/docs/api-reference/shaders.md)[Programming guide](https://luma.gl/docs/api-guide/shaders.md)[Cookbook](https://luma.gl/docs/api-guide/shaders/cookbook.md)
+[Overview](https://luma.gl/docs/packages/shaders.md)[Programming guide](https://luma.gl/docs/api-guide/shaders.md)[Cookbook](https://luma.gl/docs/api-guide/shaders/cookbook.md)
 
 These snippets show the smallest useful descriptor or assembly action. Add both WGSL and GLSL source when the feature must run on both backends.
 
@@ -63,7 +63,7 @@ Pass this assembler to the model through its `shaderAssembler` prop. The applica
 ## Inject source[​](#inject-source "Direct link to Inject source")
 
 ```
-import type {ShaderPlugin} from '@luma.gl/shaders';
+import type {ShaderPlugin} from '@luma.gl/shaders/api';
 
 
 
@@ -110,47 +110,9 @@ const tintPlugin: ShaderPlugin = {
 
 Attach it with `new Model(device, {...props, plugins: [tintPlugin]})`.
 
-## Author a pass[​](#author-a-pass "Direct link to Author a pass")
-
-```
-import {EffectRenderer, type EffectDefinition} from '@luma.gl/engine';
-
-import type {ShaderModule} from '@luma.gl/shaders';
-
-
-
-const vignette = {
-
-  name: 'vignette',
-
-  source: vignetteWGSL,
-
-  fs: vignetteGLSL,
-
-  uniformTypes: {amount: 'f32'}
-
-} as const satisfies ShaderModule<{amount: number}>;
-
-
-
-const effect = {
-
-  name: 'vignette',
-
-  passes: [{kind: 'sample', module: vignette}]
-
-} satisfies EffectDefinition;
-
-
-
-const renderer = new EffectRenderer(device, {effects: [effect]});
-
-renderer.render({sourceTexture, target: null});
-```
-
 ## Related pages[​](#related-pages "Direct link to Related pages")
 
 * [Shader programming guide](https://luma.gl/docs/api-guide/shaders.md)
 * [Shader assembly](https://luma.gl/docs/api-guide/shaders/shader-assembly.md)
 * [Shader injection](https://luma.gl/docs/api-guide/shaders/shader-injection.md)
-* [`ShaderModule`](https://luma.gl/docs/api-reference/shaders/shader-module.md)
+* [`ShaderModule`](https://luma.gl/docs/packages/shaders/api/shader-module.md)

@@ -40,7 +40,7 @@ If several changes happen before the flag is consumed, the first reason is retai
 5. Stop requesting frames when none of those conditions remains true.
 
 ```
-import {AnimationLoop, Model} from '@luma.gl/engine';
+import {AnimationLoop, Model} from '@luma.gl/engine/api';
 
 
 
@@ -117,7 +117,7 @@ In a request-driven application, use the same decision to call `requestAnimation
 ## Related pages[​](#related-pages "Direct link to Related pages")
 
 * [Engine programming](https://luma.gl/docs/api-guide/engine.md)
-* [`AnimationLoop`](https://luma.gl/docs/api-reference/engine/animation-loop.md)
-* [`Model`](https://luma.gl/docs/api-reference/engine/model.md)
+* [`AnimationLoop`](https://luma.gl/docs/packages/engine/api/animation-loop.md)
+* [`Model`](https://luma.gl/docs/packages/engine/api/model.md)
 * [Animation workflow](https://luma.gl/docs/api-guide/engine/animation.md)
 * [Interactivity](https://luma.gl/docs/api-guide/engine/interactivity.md)

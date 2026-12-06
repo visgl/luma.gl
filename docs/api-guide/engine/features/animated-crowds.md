@@ -2,27 +2,25 @@
 
 Render independently animated characters with shared GPU geometry and select mesh detail by projected screen size.
 
-### glTF Asset Studio
-
-Physical materials · animated characters · standards-native glTF
-
-[GitHub](https://github.com/visgl/luma.gl/tree/master/examples/gltf/asset-studio)Info
+glTF Asset StudioPhysical materials · animated characters · standards-native glTF
 
 InfoSource
 
 Mobile quality
 
+GitHub
+
 ```
 // Loading source…
 ```
 
-0
+0.0
 
 <!-- -->
 
 s
 
-Scroll page · Ctrl/⌘ + scroll to interact
+Scroll to move the page
 
 ## API[​](#api "Direct link to API")
 
@@ -74,6 +72,6 @@ console.table(crowd.lodStats.levels);
 
 Skeletal and morph animation are core glTF capabilities. `MSFT_lod` and `MSFT_screencoverage` supply authored node levels and coverage thresholds. Authored levels take precedence over generated levels. The studio starts with RobotExpressive. Choose Simple Skin LOD for authored levels, increase the actor count, and enable Auto LOD to explore them.
 
-Material-level LOD, GPU-driven selection, and progressive streaming are not implemented. See [crowd usage](https://luma.gl/docs/api-reference/gltf/gltf-crowd-usage.md) and [performance and LOD](https://luma.gl/docs/api-reference/gltf/gltf-crowd-performance.md).
+Material-level LOD, GPU-driven selection, and progressive streaming are not implemented. See [crowd usage](https://luma.gl/docs/packages/engine/gltf/gltf-crowd-usage.md) and [performance and LOD](https://luma.gl/docs/packages/engine/gltf/gltf-crowd-performance.md).
 
 [All engine features](https://luma.gl/docs/api-guide/engine/features.md)

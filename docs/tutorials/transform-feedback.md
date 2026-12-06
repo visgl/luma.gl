@@ -6,13 +6,13 @@ This tutorial demonstrates animating geometry using transform feedback via the `
 
 <!-- -->
 
-0
+0.0
 
 <!-- -->
 
 s
 
-Scroll page · Ctrl/⌘ + scroll to interact
+Scroll to move the page
 
 It is assumed you've set up your development environment as described in [Setup](https://luma.gl/docs/tutorials.md).
 
@@ -31,7 +31,7 @@ The complete source for this example is shown below:
 
 
 
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 
 import {
 
@@ -47,7 +47,7 @@ import {
 
   makeAnimationLoop
 
-} from '@luma.gl/engine';
+} from '@luma.gl/engine/api';
 
 
 

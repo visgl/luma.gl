@@ -2,34 +2,32 @@
 
 Directional, point, and spot lights provide explicit scene illumination with controllable direction, intensity, and color.
 
-The **LightsPunctualLamp** sample demonstrates this capability. Drag to orbit and scroll to zoom.
-
-### LightsPunctualLamp
-
-[GitHub](https://github.com/visgl/luma.gl/tree/master/examples/tutorials/hello-gltf)Info
+Punctual lighting
 
 InfoSource
 
 Mobile
 
+GitHub
+
 ```
 // Loading source…
 ```
 
-0
+0.0
 
 <!-- -->
 
 s
 
-Scroll page · Ctrl/⌘ + scroll to interact
+Scroll to move the page
 
 ## API[​](#api "Direct link to API")
 
 The shared `lighting` shader module accepts `LightingProps`. A compatible model receives scene lighting through `model.shaderInputs.setProps({lighting: ...})`. Directional lights use a direction vector; point and spot lights add position and attenuation controls. Lighting is scene-shared state, separate from material state.
 
 ```
-import type {LightingProps} from '@luma.gl/shaders';
+import type {LightingProps} from '@luma.gl/shaders/modules';
 
 
 
@@ -66,6 +64,6 @@ model.shaderInputs.setProps({lighting: sceneLighting});
 
 `KHR_lights_punctual` imports directional, point, and spot lights. `createScenegraphsFromGLTF()` exposes them in `scenegraphs.lights`; supported animation pointers update their properties. Environment lighting is configured separately with `loadPBREnvironment()`; `EXT_lights_image_based` is not handled automatically.
 
-See [glTF materials and textures](https://luma.gl/docs/api-reference/gltf/gltf-materials.md), [glTF animation](https://luma.gl/docs/api-reference/gltf/gltf-animation.md), and the [extension support matrix](https://luma.gl/docs/api-reference/gltf/gltf-extensions.md) for adapter details and current support limits.
+See [glTF materials and textures](https://luma.gl/docs/packages/engine/gltf/gltf-materials.md), [glTF animation](https://luma.gl/docs/packages/engine/gltf/gltf-animation.md), and the [extension support matrix](https://luma.gl/docs/packages/engine/gltf/gltf-extensions.md) for adapter details and current support limits.
 
 [All engine features](https://luma.gl/docs/api-guide/engine/features.md)
