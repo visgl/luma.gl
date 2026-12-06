@@ -102,18 +102,22 @@ construct it with `{owner: null}` or call `geometry.transferOwnershipTo(null)` b
 To share geometry, give it a common owner before constructing the borrowing models.
 
 ```typescript
+import {Resource} from '@luma.gl/core/api';
 import {makeGPUVectorGeometry, Model} from '@luma.gl/engine/api';
 import {Scenegraph} from '@luma.gl/engine/scenegraph';
 
+class ModelScope extends Resource {}
+
 const scenegraph = new Scenegraph();
+// Register the model scope first so scene teardown releases models before geometry.
+const models = new ModelScope({owner: scenegraph});
 const geometry = makeGPUVectorGeometry(device, cpuGeometry, {owner: scenegraph});
-const first = new Model(device, {...shaderProps, geometry});
-const second = new Model(device, {...shaderProps, geometry});
+const first = new Model(device, {...shaderProps, geometry}).transferOwnershipTo(models);
+const second = new Model(device, {...shaderProps, geometry}).transferOwnershipTo(models);
 
 first.destroy();
 second.draw(renderPass); // The scenegraph still owns the geometry.
-second.destroy();
-scenegraph.destroy();
+scenegraph.destroy(); // Destroys the remaining model, then the geometry.
 ```
 
 ## Transferring ownership
