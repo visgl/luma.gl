@@ -204,7 +204,6 @@ export default class BillionPointSpatialAtlasAnimationLoopTemplate extends Anima
   static props = {
     createFramebuffer: true,
     debug: true,
-    debugGPUTime: true,
     optionalFeatures: ['timestamp-query'] as const
   };
 

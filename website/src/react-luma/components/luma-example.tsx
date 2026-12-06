@@ -769,6 +769,7 @@ export const LumaExample: FC<LumaExampleProps> = (props: LumaExampleProps) => {
         {
           stats: luma.stats.get('GPU Time and Memory'),
           device: effectiveDevice,
+          profileGPU: true,
           mobileQuality: getExampleMobileQuality(
             supportDefinition,
             getExampleRuntimeEnvironment(window, navigator)

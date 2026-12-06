@@ -582,7 +582,7 @@ type TraceComputePassBinding = {
 
 export default class GPUTraceViewerAnimationLoopTemplate extends AnimationLoopTemplate {
   static info = makeExamplePanelHostHtml();
-  static props = {createFramebuffer: true, debug: true, debugGPUTime: true};
+  static props = {createFramebuffer: true, debug: true};
 
   readonly device: Device;
   readonly model: Model;

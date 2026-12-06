@@ -43,21 +43,20 @@
   </style>
 </head>
 <script type="module">
-  import {luma} from '@luma.gl/core/api';
   import {makeAnimationLoop} from '@luma.gl/engine/api';
   import {webgpuAdapter} from '@luma.gl/core/webgpu';
   import AnimationLoopTemplate from './app.ts';
 
   const forcePortableScan = new URLSearchParams(location.search).get('scan') === 'portable';
-  const device = luma.createDevice({
-    id: 'gpu-trace-viewer',
-    adapters: [webgpuAdapter],
-    createCanvasContext: true,
-    featureLevel: 'core-max',
-    debugGPUTime: true,
-    _disabledFeatures: forcePortableScan ? {subgroups: true} : undefined
+  const animationLoop = makeAnimationLoop(AnimationLoopTemplate, {
+    profileGPU: true,
+    deviceProps: {
+      id: 'gpu-trace-viewer',
+      adapters: [webgpuAdapter],
+      featureLevel: 'core-max',
+      _disabledFeatures: forcePortableScan ? {subgroups: true} : undefined
+    }
   });
-  const animationLoop = makeAnimationLoop(AnimationLoopTemplate, {device});
   animationLoop.start();
 </script>
 <body><div id="example-panel-host" data-example-panel-host></div></body>

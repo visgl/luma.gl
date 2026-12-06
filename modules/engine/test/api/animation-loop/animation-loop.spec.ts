@@ -4,10 +4,15 @@
 
 import {expect, it, vi} from 'vitest';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {luma} from '@luma.gl/core/api';
-import {webgpuAdapter, type WebGPUDevice} from '@luma.gl/core/webgpu';
+import {luma, type Framebuffer} from '@luma.gl/core/api';
+import {webgpuAdapter} from '@luma.gl/core/webgpu';
 
-import {AnimationLoop, AnimationLoopTemplate, makeAnimationLoop} from '@luma.gl/engine/api';
+import {
+  AnimationLoop,
+  AnimationLoopTemplate,
+  makeAnimationLoop,
+  type AnimationProps
+} from '@luma.gl/engine/api';
 
 it('engine#AnimationLoop constructor', async () => {
   const device = await getWebGLTestDevice();
@@ -407,94 +412,105 @@ it('engine#AnimationLoop a start/stop/start should not call initialize again', a
   }, 150);
 });
 
-it('engine#AnimationLoop GPU timing graceful fallback', async () => {
-  const device = await getWebGLTestDevice();
-
-  const animationLoop = new AnimationLoop({device});
-  await animationLoop.start();
-  await animationLoop.waitForRender();
-
-  // Stats should exist regardless of timer support
-  expect(Boolean(animationLoop.gpuTime), 'gpuTime stat exists').toBe(true);
-  expect(Boolean(animationLoop.cpuTime), 'cpuTime stat exists').toBe(true);
-
-  // Device-managed GPU timing should match feature availability
-  const hasTimerQuery = device.features.has('timestamp-query') && Boolean(device.props.debug);
-  expect(
-    device._isDebugGPUTimeEnabled(),
-    `device GPU timing enabled when feature ${hasTimerQuery ? 'available' : 'unavailable'}`
-  ).toBe(hasTimerQuery);
-  expect(
-    device.commandEncoder.getTimeProfilingQuerySet()?.props.count || 0,
-    'timestamp query set pre-allocates slots for profiling passes'
-  ).toBe(hasTimerQuery ? 256 : 0);
-
-  // Destroy should not throw
-  animationLoop.stop();
-  animationLoop.destroy();
-  expect(device._isDebugGPUTimeEnabled(), 'Query cleaned up on destroy').toBe(false);
-
-  void 0;
-});
-
-it('engine#AnimationLoop WebGPU timing path avoids backend casts', async () => {
-  const device = await getWebGPUTestDevice();
-  if (!device) {
-    void 0;
-    void 0;
-    return;
+it('engine#AnimationLoop negotiates WebGPU timestamps before device creation', async context => {
+  const adapter = await navigator.gpu?.requestAdapter();
+  if (!adapter?.features.has('timestamp-query')) {
+    return context.skip('WebGPU timestamp queries unavailable');
   }
 
-  const animationLoop = new AnimationLoop({device});
-  await animationLoop.start();
-  await animationLoop.waitForRender();
+  class ProfiledTemplate extends AnimationLoopTemplate {
+    private framebuffer: Framebuffer | undefined;
 
-  expect(Boolean(animationLoop.gpuTime), 'gpuTime stat exists').toBe(true);
-  expect(Boolean(animationLoop.cpuTime), 'cpuTime stat exists').toBe(true);
-  expect(
-    device._isDebugGPUTimeEnabled(),
-    'device GPU timing follows timestamp-query support and debug flags'
-  ).toBe(device.features.has('timestamp-query') && Boolean(device.props.debug));
+    override async onInitialize({device}: AnimationProps): Promise<void> {
+      this.framebuffer = device.createFramebuffer({
+        width: 4,
+        height: 4,
+        colorAttachments: ['rgba8unorm']
+      });
+    }
 
-  animationLoop.stop();
-  animationLoop.destroy();
-  void 0;
-});
+    override onRender({device}: AnimationProps): void {
+      device.beginRenderPass({framebuffer: this.framebuffer, clearColor: [0, 0, 0, 1]}).end();
+    }
 
-it.skip('engine#AnimationLoop debugGPUTime enables GPU timing without full debug', async () => {
-  let device: WebGPUDevice | null = null;
+    override onFinalize(): void {
+      this.framebuffer?.destroy();
+    }
+  }
+
+  const loop = makeAnimationLoop(ProfiledTemplate, {
+    profileGPU: true,
+    deviceProps: {type: 'webgpu', adapters: [webgpuAdapter], featureLevel: 'core', debug: false},
+    animationFrameProvider: {requestAnimationFrame: () => 1, cancelAnimationFrame: () => {}}
+  });
   try {
-    device = (await luma.createDevice({
-      id: 'webgpu-animation-loop-debug-gpu-time',
-      type: 'webgpu',
-      adapters: [webgpuAdapter],
-      createCanvasContext: {width: 1, height: 1},
-      debug: false,
-      debugGPUTime: true
-    })) as WebGPUDevice;
-  } catch {
-    // Handled below.
+    await loop.start();
+    expect(loop.device?.features.has('timestamp-query')).toBe(true);
+    expect(loop.device?.props.debug).toBe(false);
+    loop.gpuTime.setSampleSize(1);
+    loop.redraw();
+    await vi.waitFor(() => {
+      loop._consumeEncodedGpuTime();
+      expect(loop.gpuTime.samples).toBeGreaterThan(0);
+    }, 5000);
+  } finally {
+    loop.destroy();
+    expect(loop.device?.commandEncoder.getTimeProfilingQuerySet()).toBeNull();
+    loop.device?.destroy();
+  }
+});
+
+it('engine#AnimationLoop uses a supplied encoder profiling query set without taking ownership', async context => {
+  const device = await getWebGPUTestDevice();
+  if (!device?.features.has('timestamp-query')) {
+    return context.skip('WebGPU timestamp queries unavailable');
   }
 
-  if (!device) {
-    void 0;
-    void 0;
-    return;
+  using querySet = device.createQuerySet({type: 'timestamp', count: 2});
+  const previousEncoder = device.commandEncoder;
+  const encoder = device.createCommandEncoder({timeProfilingQuerySet: querySet});
+  device.commandEncoder = encoder;
+  const loop = new AnimationLoop({
+    device,
+    profileGPU: true,
+    onRender: () => false,
+    animationFrameProvider: {requestAnimationFrame: () => 1, cancelAnimationFrame: () => {}}
+  });
+  try {
+    await loop.start();
+    encoder._gpuTimeMs = 1;
+    loop.redraw();
+    expect(loop.gpuTime.lastTiming).toBe(1);
+    loop.destroy();
+    expect(device.commandEncoder).toBe(encoder);
+    expect(querySet.destroyed).toBe(false);
+  } finally {
+    loop.destroy();
+    device.commandEncoder = previousEncoder;
+    encoder.destroy();
   }
+});
 
-  const animationLoop = new AnimationLoop({device});
-  await animationLoop.start();
-  await animationLoop.waitForRender();
-
-  expect(
-    device._isDebugGPUTimeEnabled(),
-    'debugGPUTime enables GPU timing query setup when the feature is available'
-  ).toBe(device.features.has('timestamp-query'));
-
-  animationLoop.stop();
-  animationLoop.destroy();
-  device.destroy();
-  void 0;
+it('engine#AnimationLoop with a supplied WebGPU device renders without timestamps', async context => {
+  const device = await getWebGPUTestDevice('core');
+  if (!device || device.features.has('timestamp-query')) {
+    return context.skip('WebGPU device without timestamps unavailable');
+  }
+  const onRender = vi.fn(() => false);
+  const loop = new AnimationLoop({
+    device,
+    profileGPU: true,
+    onRender,
+    animationFrameProvider: {requestAnimationFrame: () => 1, cancelAnimationFrame: () => {}}
+  });
+  try {
+    await loop.start();
+    loop.redraw();
+    expect(onRender).toHaveBeenCalledOnce();
+    expect(device.commandEncoder.getTimeProfilingQuerySet()).toBeNull();
+  } finally {
+    loop.destroy();
+  }
 });
 
 it('engine#AnimationLoop destroys its bound canvas listeners', async () => {
