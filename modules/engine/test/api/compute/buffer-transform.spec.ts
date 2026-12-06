@@ -29,7 +29,10 @@ it('BufferTransform#constructor', async () => {
   const transform = createBufferTransform(webglDevice);
   expect(transform, 'WebGL succeeds').toBeTruthy();
   expect(transform.model.constructor).toBe(GPUVectorModel);
+  expect(transform.transformFeedback.owner).toBe(transform);
   transform.destroy();
+  expect(transform.model.destroyed).toBe(true);
+  expect(transform.transformFeedback.destroyed).toBe(true);
 });
 
 it('BufferTransform#run', async () => {

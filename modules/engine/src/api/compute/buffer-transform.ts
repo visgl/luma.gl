@@ -8,6 +8,8 @@ import {
   BufferRange,
   TransformFeedback,
   RenderPassProps,
+  Resource,
+  type ResourceProps,
   assert
 } from '@luma.gl/core/api';
 import {getPassthroughFS} from '@luma.gl/shaders';
@@ -23,28 +25,29 @@ const GL_SEPARATE_ATTRIBS = 0x8c8d;
  * Properties for creating a {@link BufferTransform}
  * @note Only works under WebGL2.
  */
-export type BufferTransformProps = Omit<GPUVectorModelProps, 'fs'> & {
-  /** Borrowed contiguous vectors mapped to vertex-buffer layout names. */
-  inputVectors?: GPUVectorModelInputs;
-  /** Borrowed contiguous vectors mapped to transform-feedback varying names. */
-  outputVectors?: GPUVectorModelInputs;
-  /** Optional fragment shader - normally not used in transforms */
-  fs?: GPUVectorModelProps['fs']; // override as optional
-  /** bufferMode when binding varyings
-   * https://developer.mozilla.org/en-US/docs/Web/API/WebGL2RenderingContext/transformFeedbackVaryings
-   */
-  feedbackBufferMode?: 'interleaved' | 'separate';
-  /** A list of named outputs corresponding to shader declarations (varyings in WebGL) */
-  outputs?: string[];
-  /** @deprecated Use `run({outputBuffers})` instead - Map of output buffers that the shaders will write results of computations to */
-  feedbackBuffers?: Record<string, Buffer | BufferRange>;
-};
+export type BufferTransformProps = Omit<GPUVectorModelProps, 'fs'> &
+  ResourceProps & {
+    /** Borrowed contiguous vectors mapped to vertex-buffer layout names. */
+    inputVectors?: GPUVectorModelInputs;
+    /** Borrowed contiguous vectors mapped to transform-feedback varying names. */
+    outputVectors?: GPUVectorModelInputs;
+    /** Optional fragment shader - normally not used in transforms */
+    fs?: GPUVectorModelProps['fs']; // override as optional
+    /** bufferMode when binding varyings
+     * https://developer.mozilla.org/en-US/docs/Web/API/WebGL2RenderingContext/transformFeedbackVaryings
+     */
+    feedbackBufferMode?: 'interleaved' | 'separate';
+    /** A list of named outputs corresponding to shader declarations (varyings in WebGL) */
+    outputs?: string[];
+    /** @deprecated Use `run({outputBuffers})` instead - Map of output buffers that the shaders will write results of computations to */
+    feedbackBuffers?: Record<string, Buffer | BufferRange>;
+  };
 
 /**
  * Manages a WebGL program (pipeline) for buffer→buffer transforms.
  * @note Only works under WebGL2.
  */
-export class BufferTransform {
+export class BufferTransform extends Resource {
   readonly device: Device;
   readonly model: GPUVectorModel;
   readonly transformFeedback: TransformFeedback;
@@ -53,6 +56,7 @@ export class BufferTransform {
 
   static defaultProps: Required<BufferTransformProps> = {
     ...GPUVectorModel.defaultProps,
+    owner: undefined!,
     inputVectors: undefined!,
     outputVectors: undefined!,
     feedbackBufferMode: 'separate',
@@ -65,40 +69,46 @@ export class BufferTransform {
   }
 
   constructor(device: Device, props: BufferTransformProps = BufferTransform.defaultProps) {
+    super();
     if (!BufferTransform.isSupported(device)) {
       throw new Error('BufferTransform not yet implemented on WebGPU');
     }
 
     this.device = device;
     this.outputBuffers = props.feedbackBuffers || {};
-    const {inputVectors, outputVectors, ...modelProps} = props;
+    const {owner, inputVectors, outputVectors, ...modelProps} = props;
 
-    this.model = new GPUVectorModel(this.device, {
-      id: props.id || 'buffer-transform-model',
-      fs: props.fs || getPassthroughFS(),
-      topology: props.topology || 'point-list',
-      varyings: props.outputs || props.varyings,
-      ...modelProps,
-      bufferMode:
-        props.bufferMode ||
-        (props.feedbackBufferMode === 'interleaved' ? GL_INTERLEAVED_ATTRIBS : GL_SEPARATE_ATTRIBS)
-    });
+    this.model = this.adopt(
+      new GPUVectorModel(this.device, {
+        id: props.id || 'buffer-transform-model',
+        fs: props.fs || getPassthroughFS(),
+        topology: props.topology || 'point-list',
+        varyings: props.outputs || props.varyings,
+        ...modelProps,
+        bufferMode:
+          props.bufferMode ||
+          (props.feedbackBufferMode === 'interleaved'
+            ? GL_INTERLEAVED_ATTRIBS
+            : GL_SEPARATE_ATTRIBS)
+      })
+    );
 
-    this.transformFeedback = this.device.createTransformFeedback({
-      layout: this.model.pipeline.shaderLayout,
-      // @ts-expect-error TODO
-      buffers: props.feedbackBuffers
-    });
+    try {
+      this.transformFeedback = this.adopt(
+        this.device.createTransformFeedback({
+          layout: this.model.pipeline.shaderLayout,
+          // @ts-expect-error TODO
+          buffers: props.feedbackBuffers
+        })
+      );
 
-    this.model.setTransformFeedback(this.transformFeedback);
-    if (inputVectors) this.model.setGPUVectors(inputVectors, {count: 'vertex'});
-    if (outputVectors) this.setOutputVectors(outputVectors);
-  }
-
-  /** Destroy owned resources. */
-  destroy(): void {
-    if (this.model) {
-      this.model.destroy();
+      this.model.setTransformFeedback(this.transformFeedback);
+      if (inputVectors) this.model.setGPUVectors(inputVectors, {count: 'vertex'});
+      if (outputVectors) this.setOutputVectors(outputVectors);
+      this._initializeOwner(owner);
+    } catch (error) {
+      this.destroy();
+      throw error;
     }
   }
 
