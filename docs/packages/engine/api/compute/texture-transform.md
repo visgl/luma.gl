@@ -19,7 +19,7 @@ const transform = new TextureTransform(device, {
   targetTexture,
   targetTextureChannels: 4,
   targetTextureVarying: 'outColor',
-  sourceTextures: {
+  bindings: {
     sourceTexture
   }
 });
@@ -39,46 +39,32 @@ For multi-chunk inputs, callers must bind and run each chunk separately. The out
 ### `TextureTransformProps`
 
 ```ts
-export type TextureTransformProps = Omit<GPUVectorModelProps, 'fs'> & {
+export type TextureTransformProps = Omit<GPUVectorModelProps, 'fs'> & ResourceProps & {
   fs?: GPUVectorModelProps['fs'];
   inputVectors?: GPUVectorModelInputs;
-  inject?: Record<string, string>;
-  framebuffer?: Framebuffer;
-  sourceBuffers?: Record<string, Buffer>;
-  sourceTextures?: Record<string, Texture>;
   targetTexture: Texture;
   targetTextureChannels: 1 | 2 | 3 | 4;
   targetTextureVarying: string;
 };
 ```
 
-`inject`, `framebuffer`, `sourceBuffers`, and `sourceTextures` are retained mainly for backward compatibility and are marked deprecated in source comments.
-
 ## Properties
 
-### `device`, `model`, `sampler`
+### `device`, `model`
 
-Owning device, internal fullscreen model, and sampler used for source textures.
-
-### `bindings`
-
-Internal binding state for the active transform setup.
+Device used for the transform and the internal model owned by the transform.
 
 ## Methods
 
 ### `constructor(device: Device, props: TextureTransformProps)`
 
-Creates the internal model and framebuffer binding state.
+Creates a model and framebuffer for the supplied target texture.
 
 ### `destroy(): void`
 
-Destroys the internal model and any owned framebuffers.
+Destroys the owned model and framebuffer. The caller manages the input and output textures.
 
-### `delete(): void`
-
-Deprecated alias for `destroy()`.
-
-### `run(options?: RenderPassProps): void`
+### `run(options?: RenderPassProps & {inputVectors?: GPUVectorModelInputs}): void`
 
 Renders one pass into the current target texture framebuffer.
 
@@ -86,7 +72,7 @@ Renders one pass into the current target texture framebuffer.
 
 Returns the current output texture.
 
-### `getFramebuffer(): Framebuffer | undefined`
+### `getFramebuffer(): Framebuffer`
 
 Returns the framebuffer currently used as the render target.
 
