@@ -65,7 +65,8 @@ information. Non-null fixed-size-list columns can still be packed explicitly.
 
 ### Ownership Rules
 
-- GPU objects created from Arrow data own the GPU storage they allocate.
+- Arrow uploads own the GPU storage they allocate by default. Analytics uploads
+  can put value and validity buffers under one caller-defined storage owner.
 - A `GPUData` chunk adopts a caller-supplied buffer when its owner is undefined.
   Set `bufferOwnership: 'borrow'` to preserve the buffer's owner.
 - `GPUData` is the storage-owning layer. A chunk may own its buffer or borrow an
@@ -73,10 +74,43 @@ information. Non-null fixed-size-list columns can still be packed explicitly.
 - `GPUVector` owns or borrows ordered `GPUData[]` chunks. Code that needs one
   directly bindable buffer should require exactly one chunk and bind
   `vector.data[0].buffer`.
-- Detach operations transfer live objects out of the table instead of destroying
-  them.
+- A table adopts batches with an undefined owner. A batch adopts chunks with an
+  undefined owner. Objects with an existing owner or a null owner are borrowed.
+  The table constructor that takes vectors transfers their owned chunks to the
+  batches it creates.
+- Detaching a table-owned batch releases it for another table to adopt. Its
+  borrowed buffers keep their original owner.
 - `destroy()` always follows the current ownership graph. It never destroys
   borrowed buffers.
+
+### Shared buffers across batches
+
+If several batches contain slices of the same allocation, put the buffer under
+a common `Resource` owner before creating the chunks. Give that owner a scope
+that outlives each table and detached batch that reads the buffer. Destroying a
+batch releases its chunks while the common owner keeps the backing buffer alive.
+Packing allocates the merged chunks separately. An unpacked chunk can continue
+to read its original slice until the common owner is destroyed.
+
+The analytics Arrow adapter accepts the same storage policy for its value and
+validity buffers. The uploaded table and validity vectors keep their existing
+batch layout. For nullable data that needs larger batches, pack during Arrow
+upload so the validity vectors and values use the same boundaries.
+
+```ts
+import {Resource} from '@luma.gl/core/api';
+import {makeGPUAnalyticsTableFromArrowTable} from '@luma.gl/graph/arrow';
+import {GPUDataFrame} from '@luma.gl/graph/gpu-dataframe';
+
+class UploadStorage extends Resource {}
+
+using storageOwner = new UploadStorage();
+const uploaded = makeGPUAnalyticsTableFromArrowTable(device, arrowTable, {storageOwner});
+using dataframe = new GPUDataFrame({...uploaded, ownership: 'owned'});
+```
+
+The dataframe cleans up its table and validity wrappers. The storage owner
+releases their buffers when its scope ends.
 
 ## GPUSchema and Formats
 

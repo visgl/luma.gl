@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core/api';
+import {Buffer, type Device, type Resource} from '@luma.gl/core/api';
 import {
   GPUData,
   GPUVector,
@@ -88,6 +88,8 @@ export type GPUAnalyticsTableFromArrowTableProps<T extends GPUTypeMap = GPUTypeM
   columns?: readonly (keyof T & string)[];
   /** Additional buffer properties; required storage and copy usage are always retained. */
   bufferProps?: GPUVectorBufferProps;
+  /** Optional owner for every uploaded value and validity buffer. The upload borrows its storage. */
+  storageOwner?: Resource;
   /**
    * Uploads adjacent source record batches into shared per-column buffers instead of one buffer
    * per source batch. `true` packs every source batch into one GPU record batch; `minBatchSize`
@@ -266,6 +268,11 @@ export function makeGPUAnalyticsTableFromArrowTable<T extends GPUTypeMap = GPUTy
       });
     }
 
+    if (options.storageOwner) {
+      for (const {buffer} of [...allocatedData, ...allocatedValidityData]) {
+        options.storageOwner.takeOwnershipOf(buffer);
+      }
+    }
     return {table: gpuTable, validity, dictionaries, nullCounts};
   } catch (error) {
     gpuTable?.destroy();

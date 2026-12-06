@@ -2,8 +2,12 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {graphDispose} from '../../utils/graph-dispose';
-import type {BufferLayout, VertexFormat} from '@luma.gl/core/api';
+import {
+  Resource,
+  type ResourceProps,
+  type BufferLayout,
+  type VertexFormat
+} from '@luma.gl/core/api';
 import type {GPUData} from '../../api/data';
 import type {GPUField, GPUSchema, GPUTypeMap} from './gpu-schema';
 import {isGPUTableIndexColumnName} from './gpu-schema';
@@ -30,7 +34,7 @@ export type GPURecordBatchSourceInfo = {
 };
 
 /** Props for constructing one immutable GPU record batch from GPU data chunks. */
-export type GPURecordBatchFromDataProps<T extends GPUTypeMap = GPUTypeMap> = {
+export type GPURecordBatchFromDataProps<T extends GPUTypeMap = GPUTypeMap> = ResourceProps & {
   /** One batch-local GPU data chunk keyed by selected column name. */
   gpuData: GPUDataMap<T> | Record<string, GPUData>;
   /** Optional precomputed batch buffer layouts. */
@@ -54,7 +58,7 @@ export type GPURecordBatchFromDataProps<T extends GPUTypeMap = GPUTypeMap> = {
 export type GPURecordBatchProps<T extends GPUTypeMap = GPUTypeMap> = GPURecordBatchFromDataProps<T>;
 
 /** Immutable GPU memory and schema metadata for one selected record batch. */
-export class GPURecordBatch<T extends GPUTypeMap = GPUTypeMap> {
+export class GPURecordBatch<T extends GPUTypeMap = GPUTypeMap> extends Resource {
   /** GPU-facing schema for the selected columns. */
   schema: GPUSchema<T>;
   /** Number of logical rows represented by the batch. */
@@ -76,6 +80,7 @@ export class GPURecordBatch<T extends GPUTypeMap = GPUTypeMap> {
   /** Creates one immutable GPU record batch from named GPU data chunks. */
   constructor({
     gpuData,
+    owner,
     bufferLayout,
     fields,
     numRows,
@@ -83,6 +88,7 @@ export class GPURecordBatch<T extends GPUTypeMap = GPUTypeMap> {
     sourceInfo,
     nullCount = 0
   }: GPURecordBatchFromDataProps<T>) {
+    super();
     this.numRows = getGPUDataCollectionRowCount(gpuData, numRows);
     this.nullCount = nullCount;
     Object.assign(this.gpuData, gpuData);
@@ -94,18 +100,8 @@ export class GPURecordBatch<T extends GPUTypeMap = GPUTypeMap> {
     };
     this.numCols = resolvedFields.length;
     this.sourceInfo = sourceInfo ? {...sourceInfo} : sourceInfo;
-  }
-
-  /** Releases this object at scope exit. */
-  [graphDispose](): void {
-    this.destroy();
-  }
-
-  /** Destroys every owned GPU data chunk retained by this batch. */
-  destroy(): void {
-    for (const data of Object.values(this.gpuData)) {
-      data.destroy();
-    }
+    this._initializeOwner(owner);
+    for (const data of Object.values(this.gpuData)) this.adopt(data);
   }
 }
 

@@ -466,11 +466,16 @@ function createSeparateGPUTable(
   return createGeometryGPUTable(vectors, bufferLayout);
 }
 
+/** Moves the privately uploaded vector chunks into a batch with the mesh layout. */
 function createGeometryGPUTable(vectors: GPUVector[], bufferLayout: BufferLayout[]): GPUTable {
   const gpuData = Object.fromEntries(
     vectors.map(vector => [vector.name, getGPUVectorData(vector)])
   );
   const batch = new GPURecordBatch({gpuData, bufferLayout});
+  for (const vector of vectors) {
+    const data = gpuData[vector.name];
+    if (data.owner === vector) batch.takeOwnershipOf(data);
+  }
   return new GPUTable({batches: [batch]});
 }
 
