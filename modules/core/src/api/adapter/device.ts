@@ -335,7 +335,11 @@ export type WebGPUDeviceFeature =
   | 'texture-formats-tier2'
   | 'clip-distances'
   | 'dual-source-blending'
-  | 'subgroups';
+  | 'subgroups'
+  | 'primitive-index'
+  | 'texture-component-swizzle'
+  | 'subgroup-size-control'
+  | 'atomic-vec2u-min-max';
 // | 'depth-clamping' // removed from the WebGPU spec...
 // | 'pipeline-statistics-query' // removed from the WebGPU spec...
 

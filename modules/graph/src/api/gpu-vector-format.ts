@@ -237,7 +237,7 @@ function getPrimitiveDataType(type: NormalizedDataType, normalized: boolean): Pr
 }
 
 function getSignedDataType(elementFormat: VertexFormat, type: NormalizedDataType): SignedDataType {
-  if (elementFormat === 'unorm10-10-10-2') {
+  if (elementFormat === 'unorm10-10-10-2' || elementFormat === 'snorm10-10-10-2') {
     return 'uint32';
   }
 

@@ -4,7 +4,7 @@
 
 import {expect, it} from 'vitest';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {GPUData, GPUVector} from '@luma.gl/graph/api';
+import {GPUConstant, GPUData, GPUVector} from '@luma.gl/graph/api';
 import {drawGPUVectorGroups} from '../../../src/api/model/gpu-vector-draw-batches';
 import {GPUVectorBindings} from '../../../src/api/model/gpu-vector-bindings';
 
@@ -95,4 +95,19 @@ it('retains full-group inference while drawing batches with different sharing', 
   geometry.destroy();
   attributes.destroy();
   for (const buffer of buffers) buffer.destroy();
+});
+
+it('unpacks signed packed constants into shader values', () => {
+  const device = new NullDevice({});
+  const bindings = new GPUVectorBindings(device, 'packed-constant');
+  const value = Uint32Array.of(0x80000000 | (511 << 20) | (256 << 10) | 512);
+  const packed = new GPUConstant({format: 'snorm10-10-10-2', value});
+
+  try {
+    expect(packed.byteLength).toBe(4);
+    bindings.setInputs({packed}, undefined, 'vertex');
+    expect(bindings.constants.packed).toEqual(Float32Array.of(-1, 256 / 511, 1, -1));
+  } finally {
+    bindings.destroy();
+  }
 });
