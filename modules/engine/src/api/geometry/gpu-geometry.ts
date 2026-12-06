@@ -81,10 +81,20 @@ export class GPUGeometry extends Resource {
         throw new Error('Index buffer must have INDEX usage');
       }
     }
-    for (const buffer of new Set(ownedBuffers)) {
-      buffer.transferOwnershipTo(this);
+    const previousOwners = new Map<Buffer, Buffer['owner']>();
+    try {
+      for (const buffer of new Set(ownedBuffers)) {
+        const previousOwner = buffer.owner;
+        buffer.transferOwnershipTo(this);
+        previousOwners.set(buffer, previousOwner);
+      }
+      if (props.owner !== undefined) this.transferOwnershipTo(props.owner);
+    } catch (error) {
+      for (const [buffer, previousOwner] of previousOwners) {
+        buffer.transferOwnershipTo(previousOwner);
+      }
+      throw error;
     }
-    if (props.owner !== undefined) this.transferOwnershipTo(props.owner);
   }
 
   /** Returns the draw vertex count. */

@@ -577,3 +577,40 @@ it('leaves borrowed buffers live when a vector geometry view is destroyed', () =
     device.destroy();
   }
 });
+
+it.each([
+  'destroyed buffer',
+  'destroyed owner',
+  'ownership cycle'
+] as const)('restores a buffer owner if geometry construction encounters a %s', failure => {
+  const device = new NullDevice({});
+  const original = new GPUGeometry({
+    topology: 'triangle-list',
+    vertexCount: 0,
+    bufferLayout: [],
+    attributes: {positions: device.createBuffer({byteLength: 12})}
+  });
+  const positions = original.attributes.positions;
+  const invalid = device.createBuffer({byteLength: 12});
+  invalid.destroy();
+
+  try {
+    expect(
+      () =>
+        new GPUGeometry({
+          topology: 'triangle-list',
+          vertexCount: 0,
+          bufferLayout: [],
+          attributes: failure === 'destroyed buffer' ? {positions, invalid} : {positions},
+          owner: failure === 'ownership cycle' ? positions : invalid
+        })
+    ).toThrow();
+    expect(positions.owner).toBe(original);
+    expect(original.ownedResources).toEqual([positions]);
+    original.destroy();
+    expect(positions.destroyed).toBe(true);
+  } finally {
+    original.destroy();
+    device.destroy();
+  }
+});
