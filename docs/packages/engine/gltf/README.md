@@ -267,6 +267,12 @@ Parsed CPU geometry retains source semantics such as `POSITION`, `NORMAL`, `TANG
 `TEXCOORD_0`, `TEXCOORD_1`, `JOINTS_0`, and `WEIGHTS_0`. Shader-facing attribute names are
 resolved only at model boundaries.
 
+A source mesh drawn from several nodes shares one model per primitive on WebGL. On WebGPU, one node
+draws those models and every other node gets its own, because a model drawn several times in one
+render pass reads the uniforms of its last draw. Each WebGPU reference gets its own mesh group and primitive model nodes. Each primitive node owns
+its model and draw resources. The models borrow immutable GPU geometry and compatible materials and
+textures from the glTF scenegraph. Morphable geometry keeps model-local storage.
+
 ## Materials, textures, and lights
 
 The canonical PBR path preserves all 21 supported core and extension texture slots, authored
