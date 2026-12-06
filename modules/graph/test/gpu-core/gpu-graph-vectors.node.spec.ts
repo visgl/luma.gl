@@ -46,8 +46,8 @@ function makeChunk(
   })
 ) {
   return new GPUData({
-    bufferOwnership: 'borrow',
     buffer,
+    bufferOwnership: 'borrow',
     format: 'float32',
     length,
     byteOffset,
@@ -117,8 +117,8 @@ test('program transients retain explicit partition lengths and binding shape is 
     new GPUGraphCompiler(device).compile(external, {vectors: {input: makeChunk(device, 5)}})
   ).toThrow(/topology/);
   const wrongFormat = new GPUData({
-    bufferOwnership: 'borrow',
     buffer: makeChunk(device, 5).buffer,
+    bufferOwnership: 'borrow',
     format: 'uint32',
     length: 5
   });
@@ -253,8 +253,8 @@ test('conjugate-gradient program lowers its in-place vector updates', () => {
     });
   const makeData = (format: 'float32' | 'uint32', length: number) =>
     new GPUData({
-      bufferOwnership: 'borrow',
       buffer: device.createBuffer({byteLength: 16, usage: Buffer.STORAGE}),
+      bufferOwnership: 'borrow',
       format,
       length
     });

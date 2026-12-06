@@ -40,7 +40,7 @@ it('measures existing H3 boundary extraction against CPU polygons plus upload', 
       dataType: new arrow.Uint64(),
       format: 'uint32x2',
       data: [
-        new GPUData({bufferOwnership: 'borrow', format: 'uint32x2', buffer: input, length: count})
+        new GPUData({format: 'uint32x2', buffer: input, bufferOwnership: 'borrow', length: count})
       ]
     });
     const correctness = convertDggsCellKeysToGPUPaths(device, vector, {encoding: 'h3'});

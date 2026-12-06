@@ -459,8 +459,8 @@ it('GPUDataFrame bounds lookup buffers independently across many tiny batches', 
         new GPURecordBatch({
           gpuData: {
             value: new GPUData({
-              bufferOwnership: 'borrow',
               buffer,
+              bufferOwnership: 'borrow',
               format: 'float32',
               length: 1,
               byteOffset: index * 4
@@ -545,8 +545,8 @@ function createFusedFixture(device: Device, layout: FusedFixtureLayout): FusedFi
       for (const batchIndex of group) {
         data.push(
           new GPUData({
-            bufferOwnership: 'borrow',
             buffer,
+            bufferOwnership: 'borrow',
             format,
             length: values[batchIndex].length,
             byteOffset: rowOffset * 4

@@ -89,8 +89,8 @@ it('GPUTableComputation binds aligned per-batch views and rejects unaligned ones
       data: rowOffsets.map(
         rowOffset =>
           new GPUData({
-            bufferOwnership: 'borrow',
             buffer,
+            bufferOwnership: 'borrow',
             format: 'sint32',
             length: 2,
             byteOffset: rowOffset * 4

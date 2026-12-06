@@ -57,7 +57,7 @@ for (const uploadFirst of [true, false]) {
         graph.compile({
           bindings: {
             vectors: {
-              input: new GPUData({bufferOwnership: 'borrow', buffer, format: 'float32', length: 2})
+              input: new GPUData({buffer, bufferOwnership: 'borrow', format: 'float32', length: 2})
             }
           }
         })

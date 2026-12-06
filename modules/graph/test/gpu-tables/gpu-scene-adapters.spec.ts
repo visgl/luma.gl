@@ -360,8 +360,8 @@ function makeSceneBatch(
   const gpuData: Record<string, GPUData> = {};
   for (const [name, [format, byteOffset]] of Object.entries(FIELD_LAYOUT)) {
     gpuData[name] = new GPUData({
-      bufferOwnership: 'borrow',
       buffer: scene.recordBuffer,
+      bufferOwnership: 'borrow',
       format,
       length,
       byteOffset: offsetOverrides[name as keyof typeof FIELD_LAYOUT] ?? byteOffset,

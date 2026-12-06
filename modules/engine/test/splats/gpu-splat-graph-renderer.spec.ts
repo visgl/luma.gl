@@ -151,15 +151,15 @@ it('consumes and refreshes a graph-produced selection in splat source row order'
     name: 'splat-selection',
     data: [
       new GPUData({
-        bufferOwnership: 'borrow',
         buffer: maskBuffer,
+        bufferOwnership: 'borrow',
         format: 'uint32',
         length: 2,
         byteOffset: 8
       }),
       new GPUData({
-        bufferOwnership: 'borrow',
         buffer: maskBuffer,
+        bufferOwnership: 'borrow',
         format: 'uint32',
         length: 3,
         byteOffset: 268
@@ -170,10 +170,10 @@ it('consumes and refreshes a graph-produced selection in splat source row order'
     type: 'data',
     name: 'categories',
     data: [
-      new GPUData({bufferOwnership: 'borrow', buffer: input, format: 'uint32', length: 2}),
+      new GPUData({buffer: input, bufferOwnership: 'borrow', format: 'uint32', length: 2}),
       new GPUData({
-        bufferOwnership: 'borrow',
         buffer: input,
+        bufferOwnership: 'borrow',
         format: 'uint32',
         length: 3,
         byteOffset: 8

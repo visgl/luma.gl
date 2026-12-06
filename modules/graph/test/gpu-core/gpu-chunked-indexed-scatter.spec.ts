@@ -57,7 +57,7 @@ it('GPUChunkedIndexedScatter routes compacted IDs into indirect-ready chunk rang
   const importView = (id: string, buffer: Buffer, length: number) =>
     graph.importGPUData(
       id,
-      new GPUData({bufferOwnership: 'borrow', buffer, format: 'uint32', length})
+      new GPUData({buffer, bufferOwnership: 'borrow', format: 'uint32', length})
     );
   const scatter = new GPUChunkedIndexedScatter({
     id: 'routes',

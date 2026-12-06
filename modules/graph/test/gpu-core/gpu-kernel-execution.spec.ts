@@ -64,11 +64,11 @@ function makeGraph(device: Device, inputBuffer: Buffer, outputBuffer: Buffer): G
   const graph = new GPUCommandGraph(device);
   const input = graph.importGPUData(
     'input',
-    new GPUData({bufferOwnership: 'borrow', buffer: inputBuffer, format: 'uint32', length: 4})
+    new GPUData({buffer: inputBuffer, bufferOwnership: 'borrow', format: 'uint32', length: 4})
   );
   const output = graph.importGPUData(
     'output',
-    new GPUData({bufferOwnership: 'borrow', buffer: outputBuffer, format: 'uint32', length: 4})
+    new GPUData({buffer: outputBuffer, bufferOwnership: 'borrow', format: 'uint32', length: 4})
   );
   graph.add(new GPUElementwise({input, output, operation: 'copy'}));
   return graph;

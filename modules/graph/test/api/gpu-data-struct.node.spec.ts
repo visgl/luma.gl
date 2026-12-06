@@ -15,8 +15,8 @@ it('GPUData applies WebGPU vertex alignment to packed struct fields', () => {
   const device = new NullDevice({});
   const buffer = device.createBuffer({byteLength: 64});
   const data = new GPUData({
-    bufferOwnership: 'borrow',
     buffer,
+    bufferOwnership: 'borrow',
     length: 1,
     format: {
       tag: 'uint8',
@@ -38,8 +38,8 @@ it('GPUData applies WebGPU vertex alignment to packed struct fields', () => {
   expect(format.byteStride, 'rounds the row stride to four bytes').toBe(20);
 
   const singleByteFormat = new GPUData({
-    bufferOwnership: 'borrow',
     buffer,
+    bufferOwnership: 'borrow',
     length: 1,
     format: {tag: 'uint8'},
     layout: 'packed'
@@ -63,14 +63,14 @@ it('GPUData applies WebGPU vertex alignment to packed struct fields', () => {
   });
 
   expect(
-    () => new GPUData({bufferOwnership: 'borrow', buffer, length: 1, format: {}, layout: 'packed'}),
+    () => new GPUData({buffer, bufferOwnership: 'borrow', length: 1, format: {}, layout: 'packed'}),
     'rejects empty structs'
   ).toThrow(/at least one field/);
   expect(
     () =>
       new GPUData({
-        bufferOwnership: 'borrow',
         buffer,
+        bufferOwnership: 'borrow',
         length: 1,
         format: {legacy: 'uint8x3-webgl'},
         layout: 'packed'
@@ -84,8 +84,8 @@ it('GPUData applies WGSL storage carrier alignment to struct fields', () => {
   const device = new NullDevice({});
   const buffer = device.createBuffer({byteLength: 32});
   const format = new GPUData({
-    bufferOwnership: 'borrow',
     buffer,
+    bufferOwnership: 'borrow',
     length: 1,
     format: {
       tag: 'uint8',
@@ -109,8 +109,8 @@ it('GPUData exposes zero-copy typed struct children', () => {
   const device = new NullDevice({});
   const buffer = device.createBuffer({byteLength: 24});
   const data: GPUData<{a: 'sint32'; b: 'float32'}, 'packed'> = new GPUData({
-    bufferOwnership: 'borrow',
     buffer,
+    bufferOwnership: 'borrow',
     format: {a: 'sint32', b: 'float32'},
     layout: 'packed',
     length: 2,
@@ -133,13 +133,13 @@ it('GPUData exposes zero-copy typed struct children', () => {
   expect(data.getChildAt(2), 'returns null for an out-of-range child index').toBe(null);
   expect(missing, 'returns null for an unknown child name').toBe(null);
 
-  const scalarData = new GPUData({bufferOwnership: 'borrow', buffer, format: 'float32', length: 1});
+  const scalarData = new GPUData({buffer, bufferOwnership: 'borrow', format: 'float32', length: 1});
   expect(scalarData.getChild('value'), 'returns null for non-struct data').toBe(null);
   expect(
     () =>
       new GPUData({
-        bufferOwnership: 'borrow',
         buffer,
+        bufferOwnership: 'borrow',
         format: {a: 'sint32', b: 'float32'},
         layout: 'packed',
         length: 1,

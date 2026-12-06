@@ -147,14 +147,14 @@ export async function runProjectionTableBenchmark(
         return new GPURecordBatch<GPUTypeMap>({
           gpuData: {
             positions: new GPUData({
-              bufferOwnership: 'borrow',
               buffer: positions,
+              bufferOwnership: 'borrow',
               format: 'uint32x4',
               length: batchRowCounts[index]
             }),
             validity: new GPUData({
-              bufferOwnership: 'borrow',
               buffer: validity,
+              bufferOwnership: 'borrow',
               format: 'uint32',
               length: batchRowCounts[index]
             })

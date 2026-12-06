@@ -18,8 +18,8 @@ it('only shares layouts when all chunks describe the same interleaved storage', 
       data: offsets.map(
         (byteOffset, index) =>
           new GPUData({
-            bufferOwnership: 'borrow',
             buffer: buffers[bufferIndexes[index]],
+            bufferOwnership: 'borrow',
             format: 'float32',
             length: 2,
             byteOffset,
@@ -55,8 +55,8 @@ it('retains full-group inference while drawing batches with different sharing', 
       data: indexes.map(
         index =>
           new GPUData({
-            bufferOwnership: 'borrow',
             buffer: buffers[index],
+            bufferOwnership: 'borrow',
             format: 'float32',
             length: 2,
             byteOffset,

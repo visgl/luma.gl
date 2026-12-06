@@ -23,8 +23,8 @@ test('logical ranges borrow whole chunks, preserve format metadata and never all
   const data = [2, 0, 3].map(
     (length, index) =>
       new GPUData({
-        bufferOwnership: 'borrow',
         buffer: buffers[index],
+        bufferOwnership: 'borrow',
         format: 'float32x2',
         length,
         byteOffset: 16,

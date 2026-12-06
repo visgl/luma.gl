@@ -461,8 +461,8 @@ function borrow<Format extends 'float32x2' | 'float32x3' | 'uint32'>(
     format: view.format,
     data: [
       new GPUData({
-        bufferOwnership: 'borrow',
         buffer,
+        bufferOwnership: 'borrow',
         format: view.format,
         length,
         byteOffset: view.byteOffset

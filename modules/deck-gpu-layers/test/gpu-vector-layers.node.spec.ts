@@ -185,8 +185,8 @@ function makeChunkedVector<FormatT extends GPUVectorFormat>(
   const data = chunkLengths.map(
     length =>
       new GPUData<FormatT>({
-        bufferOwnership: 'borrow',
         buffer: {byteLength: length * bytesPerRow, destroy} as unknown as Buffer,
+        bufferOwnership: 'borrow',
         format,
         length,
         byteStride: bytesPerRow,

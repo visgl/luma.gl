@@ -1115,8 +1115,8 @@ function createGPUGroupedResultTable<Source extends GPUTypeMap, Result extends G
       throw new Error('GPUDataFrame grouped result is missing an output vector');
     }
     gpuData[field.name] = new GPUData({
-      bufferOwnership: 'borrow',
       buffer: sourceData.buffer,
+      bufferOwnership: 'borrow',
       format: sourceData.format,
       length: sourceData.length
     });

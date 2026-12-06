@@ -60,8 +60,8 @@ for (const backend of ['webgl', 'webgpu'] as const) {
       format: 'float32x2',
       data: [
         new GPUData({
-          bufferOwnership: 'borrow',
           buffer: geometryBuffer,
+          bufferOwnership: 'borrow',
           format: 'float32x2',
           length: 4
         })
@@ -76,8 +76,8 @@ for (const backend of ['webgl', 'webgpu'] as const) {
       format: 'float32x3',
       data: [
         new GPUData({
-          bufferOwnership: 'borrow',
           buffer: instanceBuffer,
+          bufferOwnership: 'borrow',
           format: 'float32x3',
           length: 2,
           byteOffset: 4,
@@ -171,8 +171,8 @@ for (const backend of ['webgl', 'webgpu'] as const) {
       data: [4, 20].map(
         byteOffset =>
           new GPUData({
-            bufferOwnership: 'borrow',
             buffer: instanceBuffer,
+            bufferOwnership: 'borrow',
             format: 'float32x3',
             byteOffset,
             byteStride: 16,

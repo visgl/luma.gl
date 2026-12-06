@@ -442,8 +442,8 @@ export function importGPUIVFFlatIndex<Parameters>(
     graph.importGPUData(
       `${id}-${name}`,
       new GPUData({
-        bufferOwnership: 'borrow',
         buffer: view.buffer.defaultBuffer!,
+        bufferOwnership: 'borrow',
         format: view.format,
         length: view.length,
         byteOffset: view.byteOffset,

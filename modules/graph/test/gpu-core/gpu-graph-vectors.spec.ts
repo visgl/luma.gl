@@ -25,8 +25,8 @@ for (const enabled of [0, 1]) {
       });
       buffers.push(buffer);
       return new GPUData({
-        bufferOwnership: 'borrow',
         buffer,
+        bufferOwnership: 'borrow',
         format: 'float32',
         length: values.length
       });
@@ -119,8 +119,8 @@ for (const outputAlias of ['input', 'addend', 'both'] as const) {
           });
           buffers.push(buffer);
           return new GPUData({
-            bufferOwnership: 'borrow',
             buffer,
+            bufferOwnership: 'borrow',
             format: 'float32',
             length: values.length
           });

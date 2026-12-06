@@ -650,8 +650,8 @@ it('GPUTableShaderBindings rejects storage views at unaligned byte offsets', () 
     new GPURecordBatch({
       gpuData: {
         positions: new GPUData({
-          bufferOwnership: 'borrow',
           buffer,
+          bufferOwnership: 'borrow',
           format: 'float32x2',
           length,
           stride: 2,

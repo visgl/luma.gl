@@ -394,8 +394,8 @@ class GPUGraphAlgorithmsBenchmarkResources {
       });
       this.buffers.push(buffer);
       return new GPUData<Format>({
-        bufferOwnership: 'borrow',
         buffer,
+        bufferOwnership: 'borrow',
         format,
         length: values.length
       });

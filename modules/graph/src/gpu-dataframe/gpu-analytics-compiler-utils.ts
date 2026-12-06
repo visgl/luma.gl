@@ -225,8 +225,8 @@ export function createGPUAnalyticsResultTable<Source extends GPUTypeMap, Result 
       throw new Error(`GPUDataFrame analytics result is missing column "${field.name}"`);
     }
     gpuData[field.name] = new GPUData({
-      bufferOwnership: 'borrow',
       buffer: data.buffer,
+      bufferOwnership: 'borrow',
       format: data.format,
       length: data.length
     });

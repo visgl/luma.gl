@@ -831,8 +831,8 @@ function createVectorFixture(
       data: buffers.map(
         (buffer, index) =>
           new GPUData({
-            bufferOwnership: 'borrow',
             buffer,
+            bufferOwnership: 'borrow',
             format: 'uint32',
             length: chunks[index].length
           })

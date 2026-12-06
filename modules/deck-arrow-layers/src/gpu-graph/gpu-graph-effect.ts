@@ -565,8 +565,8 @@ export class GPUGraphDeckEffect implements Effect {
       });
       this.buffers.push(buffer);
       return new GPUData<'uint32'>({
-        bufferOwnership: 'borrow',
         buffer,
+        bufferOwnership: 'borrow',
         format: 'uint32',
         length: values.length
       });

@@ -973,8 +973,8 @@ async function runVectorReduction(
     data: chunks.map(
       (chunk, index) =>
         new GPUData({
-          bufferOwnership: 'borrow',
           buffer: inputBuffers[index],
+          bufferOwnership: 'borrow',
           format,
           length: chunk.length
         })
@@ -1095,8 +1095,8 @@ async function runVectorHistogram(
     data: chunks.map(
       (chunk, index) =>
         new GPUData({
-          bufferOwnership: 'borrow',
           buffer: inputBuffers[index],
+          bufferOwnership: 'borrow',
           format,
           length: chunk.length
         })
@@ -1135,8 +1135,8 @@ async function runIrregularVectorHistogram(
     data: chunks.map(
       (chunk, index) =>
         new GPUData({
-          bufferOwnership: 'borrow',
           buffer: inputBuffers[index],
+          bufferOwnership: 'borrow',
           format,
           length: chunk.length
         })
@@ -1259,8 +1259,8 @@ async function runVectorGroupAggregation(
     data: keyChunks.map(
       (chunk, chunkIndex) =>
         new GPUData({
-          bufferOwnership: 'borrow',
           buffer: keyBuffers[chunkIndex],
+          bufferOwnership: 'borrow',
           format: 'uint32',
           length: chunk.length
         })
@@ -1274,8 +1274,8 @@ async function runVectorGroupAggregation(
     data: maskChunks.map(
       (chunk, chunkIndex) =>
         new GPUData({
-          bufferOwnership: 'borrow',
           buffer: maskBuffers[chunkIndex],
+          bufferOwnership: 'borrow',
           format: 'uint32',
           length: chunk.length
         })
@@ -1320,8 +1320,8 @@ async function runVectorGroupStatistic(
     data: keyChunks.map(
       (chunk, chunkIndex) =>
         new GPUData({
-          bufferOwnership: 'borrow',
           buffer: keyBuffers[chunkIndex],
+          bufferOwnership: 'borrow',
           format: 'uint32',
           length: chunk.length
         })
@@ -1335,8 +1335,8 @@ async function runVectorGroupStatistic(
     data: valueChunks.map(
       (chunk, chunkIndex) =>
         new GPUData({
-          bufferOwnership: 'borrow',
           buffer: valueBuffers[chunkIndex],
+          bufferOwnership: 'borrow',
           format: 'float32',
           length: chunk.length
         })
@@ -1350,8 +1350,8 @@ async function runVectorGroupStatistic(
     data: maskChunks.map(
       (chunk, chunkIndex) =>
         new GPUData({
-          bufferOwnership: 'borrow',
           buffer: maskBuffers[chunkIndex],
+          bufferOwnership: 'borrow',
           format: 'uint32',
           length: chunk.length
         })
@@ -1439,8 +1439,8 @@ async function runVectorGrid(
     data: chunks.map(
       (chunk, chunkIndex) =>
         new GPUData({
-          bufferOwnership: 'borrow',
           buffer: positionBuffers[chunkIndex],
+          bufferOwnership: 'borrow',
           format: 'float32x2',
           length: chunk.length / 2
         })
@@ -1534,8 +1534,8 @@ async function runVectorGridAggregation(
     data: positionChunks.map(
       (chunk, chunkIndex) =>
         new GPUData({
-          bufferOwnership: 'borrow',
           buffer: positionBuffers[chunkIndex],
+          bufferOwnership: 'borrow',
           format: 'float32x2',
           length: chunk.length / 2
         })
@@ -1549,8 +1549,8 @@ async function runVectorGridAggregation(
     data: weightChunks.map(
       (chunk, chunkIndex) =>
         new GPUData({
-          bufferOwnership: 'borrow',
           buffer: weightBuffers[chunkIndex],
+          bufferOwnership: 'borrow',
           format: 'float32',
           length: chunk.length
         })

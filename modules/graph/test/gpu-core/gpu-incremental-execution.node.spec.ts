@@ -18,8 +18,8 @@ function createFixture() {
     value: {...device.limits, maxStorageBufferBindingSize: 1024}
   });
   const source = new GPUData({
-    bufferOwnership: 'borrow',
     buffer: device.createBuffer({byteLength: 4, usage: Buffer.STORAGE}),
+    bufferOwnership: 'borrow',
     format: 'uint32',
     length: 1
   });
@@ -177,8 +177,8 @@ test('incremental snapshots reject ambiguous changes before allocating and snaps
     mutable.revision++;
     expect(execution.update([mutable]).computedBatchIds).toEqual(['a']);
     const replacement = new GPUData({
-      bufferOwnership: 'borrow',
       buffer: source.buffer,
+      bufferOwnership: 'borrow',
       format: 'uint32',
       length: 1
     });

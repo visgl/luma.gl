@@ -353,8 +353,8 @@ describe('GPUCommandGraph physical imported-buffer ownership', () => {
       sharedBuffer
     );
     const data = new GPUData({
-      bufferOwnership: 'borrow',
       buffer: sharedBuffer,
+      bufferOwnership: 'borrow',
       format: 'uint32',
       length: 4,
       byteOffset: 16
@@ -601,7 +601,7 @@ function createGraphAliasData(
   fixture: GraphAliasFixture,
   buffer: Buffer | DynamicBuffer
 ): GPUData<'uint32'> {
-  const data = new GPUData({bufferOwnership: 'borrow', buffer, format: 'uint32', length: 4});
+  const data = new GPUData({buffer, bufferOwnership: 'borrow', format: 'uint32', length: 4});
   fixture.data.push(data);
   return data;
 }

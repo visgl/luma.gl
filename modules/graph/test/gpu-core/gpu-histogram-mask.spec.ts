@@ -398,8 +398,8 @@ function createVectorFixture<T extends ScalarFormat>(
       data: chunks.map(
         (chunk, chunkIndex) =>
           new GPUData({
-            bufferOwnership: 'borrow',
             buffer: buffers[chunkIndex],
+            bufferOwnership: 'borrow',
             format,
             length: chunk.length
           })

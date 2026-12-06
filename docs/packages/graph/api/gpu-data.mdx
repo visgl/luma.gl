@@ -115,6 +115,7 @@ order, offsets, formats, row stride, and optional `stepMode`.
 | Prop | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `buffer` | `Buffer \| DynamicBuffer` | Required | GPU buffer containing this chunk's bytes. |
+| `bufferOwnership` | `'adopt' \| 'borrow'` | `'adopt'` | Adopt an unowned buffer or preserve its owner. |
 | `format` | `GPUVectorFormat \| GPUDataStructFields` | `undefined` | A scalar/list format string or an inline record of named fixed-width field formats. |
 | `layout` | `wgsl-storage \| packed` | `wgsl-storage` | Physical packing rules for an inline struct format. Invalid with a scalar/list format. |
 | `length` | `number` | Required | Number of logical rows in this chunk. |
@@ -126,7 +127,6 @@ order, offsets, formats, row stride, and optional `stepMode`.
 | `valueOffsets` | `Int32Array` | `undefined` | Chunk-local row boundaries for `vertex-list<...>` and `value-list<...>` data. |
 | `nullBitmap` | `Uint8Array` | `undefined` | Optional row-validity bitmap normalized to this chunk. |
 | `valueByteLength` | `number` | `undefined` | Number of uploaded value bytes referenced by this chunk. |
-| `bufferOwnership` | `'adopt' \| 'borrow'` | `'adopt'` | Adopt an unowned buffer or preserve its owner. |
 | `owner` | `Resource \| null` | `undefined` | Lifetime owner of this chunk. |
 | `readbackMetadata` | `unknown` | `undefined` | Producer-owned metadata retained for adapter-level readback. |
 | `dataType` | `unknown` | `undefined` | Deprecated adapter-owned logical metadata retained during migration. |

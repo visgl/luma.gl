@@ -81,8 +81,8 @@ it('BufferTransform borrows vector ranges and infers the input vertex count', as
     format: 'float32',
     data: [
       new GPUData({
-        bufferOwnership: 'borrow',
         buffer: inputBuffer,
+        bufferOwnership: 'borrow',
         byteOffset: 4,
         length: 3,
         format: 'float32'
@@ -95,8 +95,8 @@ it('BufferTransform borrows vector ranges and infers the input vertex count', as
     format: 'float32',
     data: [
       new GPUData({
-        bufferOwnership: 'borrow',
         buffer: outputBuffer,
+        bufferOwnership: 'borrow',
         byteOffset: 4,
         length: 3,
         format: 'float32'
@@ -138,8 +138,8 @@ it('BufferTransform merges raw outputs with vector outputs and refreshes resized
     format: 'float32',
     data: [
       new GPUData({
-        bufferOwnership: 'borrow',
         buffer: dynamicOutput,
+        bufferOwnership: 'borrow',
         byteOffset: 4,
         length: 2,
         format: 'float32'

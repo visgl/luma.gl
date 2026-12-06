@@ -412,8 +412,8 @@ for (const enabled of [0, 1]) {
         ('data' in view ? view.data : [view]).map(
           chunk =>
             new GPUData({
-              bufferOwnership: 'borrow',
               buffer: fixture.storage.get(chunk.buffer)!,
+              bufferOwnership: 'borrow',
               format: chunk.format,
               length: chunk.length,
               byteOffset: chunk.byteOffset

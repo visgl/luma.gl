@@ -119,7 +119,7 @@ for (const initial of [
         usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
       });
       buffers.push(buffer);
-      return new GPUData({bufferOwnership: 'borrow', buffer, format, length: values.length});
+      return new GPUData({buffer, bufferOwnership: 'borrow', format, length: values.length});
     };
     const solver = createGPUConjugateGradientGraph({
       size: 2,
@@ -169,7 +169,7 @@ test('semantic CG reports zero curvature and preserves finite state', async () =
       usage: Buffer.STORAGE | Buffer.COPY_SRC
     });
     buffers.push(buffer);
-    return new GPUData({bufferOwnership: 'borrow', buffer, format, length: values.length});
+    return new GPUData({buffer, bufferOwnership: 'borrow', format, length: values.length});
   };
   const solver = createGPUConjugateGradientGraph({
     size: 1,

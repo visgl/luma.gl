@@ -174,8 +174,8 @@ function createFrame(
       new GPURecordBatch<BenchmarkSchema>({
         gpuData: {
           value: new GPUData({
-            bufferOwnership: 'borrow',
             buffer,
+            bufferOwnership: 'borrow',
             format: 'float32',
             length,
             byteOffset: sharedBuffer ? rowOffset * Float32Array.BYTES_PER_ELEMENT : 0

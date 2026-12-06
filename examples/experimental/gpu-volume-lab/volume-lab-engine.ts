@@ -388,7 +388,7 @@ export function compileVolumeLabRegionSelection(device: Device, buffer: Buffer, 
     batches: [
       new GPURecordBatch({
         gpuData: {
-          voxelCount: new GPUData({bufferOwnership: 'borrow', buffer, format: 'uint32', length})
+          voxelCount: new GPUData({buffer, bufferOwnership: 'borrow', format: 'uint32', length})
         }
       })
     ]

@@ -16,8 +16,8 @@ it('owns a buffer once across offset ranges and allows an explicit transfer', ()
   const first = new GPUData({owner: scope, buffer, format: 'uint32', length: 2});
   using second = new GPUData({buffer, format: 'uint32', length: 2, byteOffset: 8});
   using view = new GPUData({
-    bufferOwnership: 'borrow',
     buffer,
+    bufferOwnership: 'borrow',
     format: 'uint32',
     length: 1,
     byteOffset: 4
@@ -43,8 +43,8 @@ it('borrows caller-managed buffers and preserves adoptability for explicit views
   using adoptable = device.createBuffer({byteLength: 4});
   using callerManagedChunk = new GPUData({buffer: callerManaged, format: 'uint32', length: 1});
   using view = new GPUData({
-    bufferOwnership: 'borrow',
     buffer: adoptable,
+    bufferOwnership: 'borrow',
     format: 'uint32',
     length: 1
   });

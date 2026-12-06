@@ -570,8 +570,8 @@ function createVector<Format extends VectorFormat>(
       });
     if (!options.buffer) fixture.buffers.push(buffer as Buffer);
     return new GPUData<Format>({
-      bufferOwnership: 'borrow',
       buffer,
+      bufferOwnership: 'borrow',
       format,
       length,
       byteOffset,

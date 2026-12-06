@@ -92,7 +92,7 @@ it('TextureTransform#inputVectors', async () => {
     name: 'src',
     format: 'float32',
     data: [
-      new GPUData({bufferOwnership: 'borrow', buffer: sourceBuffer, length: 6, format: 'float32'})
+      new GPUData({buffer: sourceBuffer, bufferOwnership: 'borrow', length: 6, format: 'float32'})
     ]
   });
   const transform = new TextureTransform(webglDevice, {

@@ -59,7 +59,7 @@ for (const backend of ['webgl', 'webgpu'] as const) {
         type: 'data',
         format: 'float32x2',
         data: buffers.map(
-          buffer => new GPUData({bufferOwnership: 'borrow', buffer, format: 'float32x2', length: 3})
+          buffer => new GPUData({buffer, bufferOwnership: 'borrow', format: 'float32x2', length: 3})
         )
       });
       const model = new ModelClass(device, {
@@ -157,7 +157,7 @@ it('preserves external buffers and restores state after a batch callback error',
     type: 'data',
     format: 'float32x2',
     data: [0, 1].map(
-      () => new GPUData({bufferOwnership: 'borrow', buffer, format: 'float32x2', length: 3})
+      () => new GPUData({buffer, bufferOwnership: 'borrow', format: 'float32x2', length: 3})
     )
   });
   const model = new Model(device, {

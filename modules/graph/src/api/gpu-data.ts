@@ -38,10 +38,10 @@ type GPUDataFormatT<
 
 /** Constructor props that wrap one existing GPU data buffer. */
 type GPUDataFromBufferBaseProps = ResourceProps & {
-  /** Adopt an unowned buffer by default, or preserve its owner with 'borrow'. */
-  bufferOwnership?: 'adopt' | 'borrow';
   /** Stable dynamic GPU buffer wrapper for this data range. */
   buffer: Buffer | DynamicBuffer;
+  /** Adopt an unowned buffer by default, or preserve its owner with 'borrow'. */
+  bufferOwnership?: 'adopt' | 'borrow';
   /** Number of logical rows in the data range. */
   length: number;
   /** Number of fixed rows, fixed-list elements, or flattened variable-length values. */

@@ -358,8 +358,8 @@ it('GPUCommandGraph preserves fixed-width GPUVector chunks and borrowed ownershi
     byteOffset: 0
   });
   const secondChunk = new GPUData({
-    bufferOwnership: 'borrow',
     buffer: sharedBuffer,
+    bufferOwnership: 'borrow',
     format: 'uint32',
     length: 2,
     byteOffset: 8
@@ -1817,8 +1817,8 @@ function createUint32VectorFixture(
     data: buffers.map(
       (buffer, chunkIndex) =>
         new GPUData({
-          bufferOwnership: 'borrow',
           buffer,
+          bufferOwnership: 'borrow',
           format: 'uint32',
           length: lengths[chunkIndex]
         })

@@ -61,8 +61,8 @@ for (const [backend, getDevice] of [
       });
       buffers.push(buffer);
       return new GPUData({
-        bufferOwnership: 'borrow',
         buffer,
+        bufferOwnership: 'borrow',
         format: 'float32',
         length: values.length
       });

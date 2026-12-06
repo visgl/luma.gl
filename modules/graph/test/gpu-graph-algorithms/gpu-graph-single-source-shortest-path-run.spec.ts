@@ -599,8 +599,8 @@ function createRunFixture(
     if (typed.length > 0) buffer.write(typed);
     buffers.push(buffer);
     const data = new GPUData<Format>({
-      bufferOwnership: 'borrow',
       buffer,
+      bufferOwnership: 'borrow',
       format,
       length: typed.length
     });
@@ -697,8 +697,8 @@ function createSeedVector(
   buffer.write(Uint32Array.from(values));
   fixture.buffers.push(buffer);
   const data = new GPUData<'uint32'>({
-    bufferOwnership: 'borrow',
     buffer,
+    bufferOwnership: 'borrow',
     format: 'uint32',
     length: seeds.length,
     byteOffset: prefix.length * 4

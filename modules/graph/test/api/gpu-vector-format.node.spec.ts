@@ -211,34 +211,34 @@ it('GPUData rejects malformed fixed-size-list row layouts and out-of-range views
   const format = 'fixed-size-list<float32,3>' as const;
 
   expect(
-    () => new GPUData({bufferOwnership: 'borrow', buffer, format, length: 2, valueLength: 5}),
+    () => new GPUData({buffer, bufferOwnership: 'borrow', format, length: 2, valueLength: 5}),
     'rejects flattened counts that do not match fixed row cardinality'
   ).toThrow(/valueLength must equal its flattened row elements/);
   expect(
-    () => new GPUData({bufferOwnership: 'borrow', buffer, format, length: 1, stride: 2}),
+    () => new GPUData({buffer, bufferOwnership: 'borrow', format, length: 1, stride: 2}),
     'rejects scalar strides smaller than the fixed row cardinality'
   ).toThrow(/stride cannot truncate its row components/);
   expect(
-    () => new GPUData({bufferOwnership: 'borrow', buffer, format, length: 1, rowByteLength: 8}),
+    () => new GPUData({buffer, bufferOwnership: 'borrow', format, length: 1, rowByteLength: 8}),
     'rejects row payloads that omit fixed-list elements'
   ).toThrow(/rowByteLength cannot truncate its row payload/);
   expect(
-    () => new GPUData({bufferOwnership: 'borrow', buffer, format, length: 2, byteStride: 8}),
+    () => new GPUData({buffer, bufferOwnership: 'borrow', format, length: 2, byteStride: 8}),
     'rejects row strides that overlap adjacent fixed-list rows'
   ).toThrow(/byteStride cannot overlap its row payload/);
   expect(
-    () => new GPUData({bufferOwnership: 'borrow', buffer, format, length: 2, byteOffset: 5}),
+    () => new GPUData({buffer, bufferOwnership: 'borrow', format, length: 2, byteOffset: 5}),
     'rejects fixed-list ranges that run beyond the physical allocation'
   ).toThrow(/exceeds its backing buffer byte length/);
   expect(
-    () => new GPUData({bufferOwnership: 'borrow', buffer, format, length: 1, byteOffset: -1}),
+    () => new GPUData({buffer, bufferOwnership: 'borrow', format, length: 1, byteOffset: -1}),
     'rejects negative row byte offsets'
   ).toThrow(/safe non-negative integers/);
   expect(
     () =>
       new GPUData({
-        bufferOwnership: 'borrow',
         buffer,
+        bufferOwnership: 'borrow',
         format,
         length: 2,
         byteStride: Number.MAX_SAFE_INTEGER
@@ -246,13 +246,13 @@ it('GPUData rejects malformed fixed-size-list row layouts and out-of-range views
     'rejects final-row spans that overflow safe integer arithmetic'
   ).toThrow(/byte range must use safe integers/);
   expect(
-    () => new GPUData({bufferOwnership: 'borrow', buffer, format, length: Number.MAX_SAFE_INTEGER}),
+    () => new GPUData({buffer, bufferOwnership: 'borrow', format, length: Number.MAX_SAFE_INTEGER}),
     'rejects flattened element counts that overflow safe integer arithmetic'
   ).toThrow(/safe non-negative integers/);
 
   const paddedData = new GPUData({
-    bufferOwnership: 'borrow',
     buffer,
+    bufferOwnership: 'borrow',
     format,
     length: 2,
     byteStride: 16
@@ -737,15 +737,15 @@ it('GPUVector rejects explicitly mismatched chunk formats', () => {
   const firstBuffer = device.createBuffer({byteLength: 4});
   const secondBuffer = device.createBuffer({byteLength: 4});
   const firstData = new GPUData({
-    bufferOwnership: 'borrow',
     buffer: firstBuffer,
+    bufferOwnership: 'borrow',
     format: 'unorm8x4',
     length: 1,
     byteStride: 4
   });
   const secondData = new GPUData({
-    bufferOwnership: 'borrow',
     buffer: secondBuffer,
+    bufferOwnership: 'borrow',
     format: 'uint8x4',
     length: 1,
     byteStride: 4

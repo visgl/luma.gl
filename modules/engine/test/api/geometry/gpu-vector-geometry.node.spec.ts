@@ -33,9 +33,9 @@ function makePositions(device: NullDevice, length: number): GPUVector<'float32x2
     format: 'float32x2',
     data: [
       new GPUData({
-        bufferOwnership: 'borrow',
         format: 'float32x2',
         buffer: device.createBuffer({byteLength: length * 8}),
+        bufferOwnership: 'borrow',
         length
       })
     ]
@@ -55,9 +55,9 @@ it.each([
     format: 'unorm8x4',
     data: [
       new GPUData({
-        bufferOwnership: 'borrow',
         format: 'unorm8x4',
         buffer: device.createBuffer({byteLength: 4 * (isInstanced ? 7 : 4)}),
+        bufferOwnership: 'borrow',
         length: isInstanced ? 7 : 4
       })
     ]
@@ -105,7 +105,7 @@ it('GPUVectorGeometry binds sliced indices without taking ownership', () => {
     name: 'indices',
     format: 'uint16',
     data: [
-      new GPUData({bufferOwnership: 'borrow', buffer, format: 'uint16', byteOffset: 4, length: 6})
+      new GPUData({buffer, bufferOwnership: 'borrow', format: 'uint16', byteOffset: 4, length: 6})
     ]
   });
   const model = new GPUVectorModel(device, {
@@ -171,8 +171,8 @@ it.each([
     data: geometryRows.map(
       length =>
         new GPUData({
-          bufferOwnership: 'borrow',
           buffer: device.createBuffer({byteLength: length * 8}),
+          bufferOwnership: 'borrow',
           format: 'float32x2',
           length
         })
@@ -185,8 +185,8 @@ it.each([
     data: [2, 3].map(
       length =>
         new GPUData({
-          bufferOwnership: 'borrow',
           buffer: device.createBuffer({byteLength: length * 4}),
+          bufferOwnership: 'borrow',
           format: 'unorm8x4',
           length
         })
@@ -248,8 +248,8 @@ it.each([
     data: [2, 3].map(
       length =>
         new GPUData({
-          bufferOwnership: 'borrow',
           buffer: device.createBuffer({byteLength: length * 8}),
+          bufferOwnership: 'borrow',
           format: 'float32x2',
           length
         })
@@ -262,8 +262,8 @@ it.each([
     data: [1, 4].map(
       length =>
         new GPUData({
-          bufferOwnership: 'borrow',
           buffer: device.createBuffer({byteLength: length * 4}),
+          bufferOwnership: 'borrow',
           format: 'unorm8x4',
           length
         })
@@ -293,8 +293,8 @@ it('constructor layouts override inferred attribute step modes', () => {
     format: 'unorm8x4',
     data: [
       new GPUData({
-        bufferOwnership: 'borrow',
         buffer: device.createBuffer({byteLength: 28}),
+        bufferOwnership: 'borrow',
         format: 'unorm8x4',
         length: 7
       })
@@ -365,8 +365,8 @@ it.each([
     format: 'unorm8x4',
     data: [
       new GPUData({
-        bufferOwnership: 'borrow',
         buffer: device.createBuffer({byteLength: 28}),
+        bufferOwnership: 'borrow',
         format: 'unorm8x4',
         length: 7
       })
@@ -394,7 +394,7 @@ it('layout updates reach typed groups and removed names can be rebound as raw bu
     name: 'colors',
     type: 'data',
     format: 'unorm8x4',
-    data: [new GPUData({bufferOwnership: 'borrow', buffer, format: 'unorm8x4', length: 4})]
+    data: [new GPUData({buffer, bufferOwnership: 'borrow', format: 'unorm8x4', length: 4})]
   });
   const model = new GPUVectorModel(device, {
     ...SHADERS,
@@ -428,8 +428,8 @@ it('out-of-order shader locations do not recreate vertex arrays while drawing ba
     data: [1, 2].map(
       length =>
         new GPUData({
-          bufferOwnership: 'borrow',
           buffer: device.createBuffer({byteLength: length * 4}),
+          bufferOwnership: 'borrow',
           format: 'unorm8x4',
           length
         })
@@ -490,8 +490,8 @@ it.each([
     data: [2, 3].map(
       length =>
         new GPUData({
-          bufferOwnership: 'borrow',
           buffer: device.createBuffer({byteLength: length * 8}),
+          bufferOwnership: 'borrow',
           format: 'float32x2',
           length
         })
@@ -504,8 +504,8 @@ it.each([
     data: [2, 3].map(
       length =>
         new GPUData({
-          bufferOwnership: 'borrow',
           buffer: device.createBuffer({byteLength: length * 4}),
+          bufferOwnership: 'borrow',
           format: 'unorm8x4',
           length
         })

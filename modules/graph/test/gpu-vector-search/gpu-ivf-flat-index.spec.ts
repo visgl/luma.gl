@@ -628,8 +628,8 @@ it('GPUIVFFlatIndex reuses stable IDs while Crossfilter updates search and DataF
         fields,
         gpuData: {
           category: new GPUData({
-            bufferOwnership: 'borrow',
             buffer,
+            bufferOwnership: 'borrow',
             format: 'uint32',
             length: values.length
           })

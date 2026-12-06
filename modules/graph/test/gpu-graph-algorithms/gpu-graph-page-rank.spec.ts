@@ -526,7 +526,7 @@ function createInputVector<Format extends ScalarFormat>(
       usage: Buffer.STORAGE | Buffer.COPY_DST
     });
     buffers.push(buffer);
-    return new GPUData<Format>({bufferOwnership: 'borrow', buffer, format, length: values.length});
+    return new GPUData<Format>({buffer, bufferOwnership: 'borrow', format, length: values.length});
   });
   const vector = new GPUVector<Format>({type: 'data', name, format, data, ownsData: false});
   vectors.push(vector);

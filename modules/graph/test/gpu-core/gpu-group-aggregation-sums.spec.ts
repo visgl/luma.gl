@@ -488,7 +488,7 @@ function createGroupSumSession(device: Device, input: GroupSumInput): GroupSumSe
         });
         buffers.push(buffer);
         vectorBuffers.push(buffer);
-        return new GPUData({bufferOwnership: 'borrow', buffer, format, length: chunk.length});
+        return new GPUData({buffer, bufferOwnership: 'borrow', format, length: chunk.length});
       }),
       ownsData: false
     });

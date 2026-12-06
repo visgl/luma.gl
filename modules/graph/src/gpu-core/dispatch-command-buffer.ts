@@ -106,8 +106,8 @@ export class DispatchCommandBuffer {
   /** Returns a borrowed table view over one complete three-word dispatch record. */
   getCommandData(commandIndex: number): GPUData<'uint32'> {
     return new GPUData({
-      bufferOwnership: 'borrow',
       buffer: this.buffer,
+      bufferOwnership: 'borrow',
       format: 'uint32',
       length: DISPATCH_RECORD_WORDS,
       byteOffset: this.getCommandByteOffset(commandIndex),
