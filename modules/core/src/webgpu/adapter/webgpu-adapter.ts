@@ -127,6 +127,23 @@ export function getWebGPURequestAdapterOptions(props: DeviceProps): GPURequestAd
 }
 
 /**
+ * Returns the optional WebGPU features to request for the device props.
+ * `debug` and `debugGPUTime` collect GPU time, so they also request `timestamp-query`.
+ * `getRequiredWebGPUFeatures()` drops features that the adapter does not support.
+ * @param props Device props with `optionalFeatures`, `debug` and `debugGPUTime`.
+ * @returns The optional features to request.
+ */
+export function getWebGPUOptionalFeatures(
+  props: Pick<DeviceProps, 'optionalFeatures' | 'debug' | 'debugGPUTime'>
+): WebGPUDeviceFeature[] {
+  const optionalFeatures = [...(props.optionalFeatures ?? [])];
+  if ((props.debug || props.debugGPUTime) && !optionalFeatures.includes('timestamp-query')) {
+    optionalFeatures.push('timestamp-query');
+  }
+  return optionalFeatures;
+}
+
+/**
  * Returns adapter features required for the requested WebGPU feature level.
  * @param supportedFeatures Features exposed by the selected WebGPU adapter.
  * @param featureLevel Effective WebGPU feature level to request.
@@ -273,7 +290,7 @@ export class WebGPUAdapter extends Adapter {
     const requiredFeatures = getRequiredWebGPUFeatures(
       adapter.features,
       requestedFeatureLevel,
-      props.optionalFeatures
+      getWebGPUOptionalFeatures(props)
     );
     if (requiredFeatures.length > 0) {
       deviceDescriptor.requiredFeatures = requiredFeatures;
