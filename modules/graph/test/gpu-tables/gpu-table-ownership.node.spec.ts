@@ -7,6 +7,7 @@ import {NullDevice} from '@luma.gl/core/test-utils';
 import {GPUData, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
 import {expect, it} from 'vitest';
 
+/** Creates three batch views backed by a single allocation under the supplied owner. */
 function makeSharedBatches(storageOwner: Resource) {
   const device = new NullDevice({});
   const buffer = storageOwner.takeOwnershipOf(
@@ -74,4 +75,19 @@ it('packs shared slices and leaves the unpacked slice live', async () => {
   table.destroy();
   expect(packed.destroyed).toBe(true);
   expect(buffer.destroyed).toBe(false);
+});
+
+it('borrows an already-owned batch without editing or destroying it', () => {
+  using storageOwner = new (class extends Resource {})();
+  const {batches} = makeSharedBatches(storageOwner);
+  using ownerTable = new GPUTable({batches});
+  const firstBatch = batches[0];
+  using borrowingTable = new GPUTable({batches: [firstBatch]});
+
+  expect(() => borrowingTable.select()).toThrow();
+  expect(() => borrowingTable.detachVector('values')).toThrow();
+  borrowingTable.destroy();
+  expect(firstBatch.owner).toBe(ownerTable);
+  expect(firstBatch.gpuData.values.destroyed).toBe(false);
+  expect(ownerTable.numRows).toBe(4);
 });

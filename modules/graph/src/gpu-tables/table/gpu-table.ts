@@ -4,6 +4,7 @@
 
 import {getGPUDataBufferProps} from '../../api/gpu-data-buffer-props';
 import {
+  assert,
   Buffer,
   Resource,
   type ResourceProps,
@@ -412,10 +413,10 @@ export class GPUTable<T extends GPUTypeMap = GPUTypeMap> extends Resource {
     return detachedBatches;
   }
 
+  /** Check that column edits will only mutate batches owned by this table. */
   private assertCanEditBatchColumns(): void {
-    if (this.batches.some(batch => batch.owner !== this)) {
-      throw new Error('GPUTable cannot edit columns in borrowed record batches');
-    }
+    // Editing a borrowed batch would mutate another owner's data and schema.
+    assert(this.batches.every(batch => batch.owner === this));
   }
 
   private rebuildAggregateVectors(): void {
