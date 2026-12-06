@@ -6,7 +6,7 @@ import {expect, it} from 'vitest';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
   getEffectiveWebGPUFeatureLevel,
-  getRequiredWebGPUFeatures,
+  getWebGPUFeaturesToRequest,
   getRequiredWebGPULimits,
   getWebGPUFeatureLevel,
   getWebGPURequestAdapterOptions,
@@ -33,9 +33,9 @@ it('opts into supported shader and texture-view extensions', () => {
     'atomic-vec2u-min-max'
   ] as const;
   const available = new Set(requested) as GPUSupportedFeatures;
-  expect(getRequiredWebGPUFeatures(available, 'core', requested)).toEqual(requested);
+  expect(getWebGPUFeaturesToRequest(available, 'core', requested)).toEqual(requested);
   const subset = new Set(['texture-component-swizzle']) as GPUSupportedFeatures;
-  expect(getRequiredWebGPUFeatures(subset, 'core', requested)).toEqual([
+  expect(getWebGPUFeaturesToRequest(subset, 'core', requested)).toEqual([
     'texture-component-swizzle'
   ]);
 });
@@ -99,12 +99,12 @@ it('WebGPUAdapter feature level helpers map luma props to WebGPU requests', () =
 it('requests unaligned compressed textures only when the adapter exposes them', () => {
   const available = new Set(['texture-compression-unaligned']) as GPUSupportedFeatures;
   const unavailable = new Set<string>() as GPUSupportedFeatures;
-  expect(getRequiredWebGPUFeatures(available, 'core', ['texture-compression-unaligned'])).toEqual([
+  expect(getWebGPUFeaturesToRequest(available, 'core', ['texture-compression-unaligned'])).toEqual([
     'texture-compression-unaligned'
   ]);
-  expect(getRequiredWebGPUFeatures(unavailable, 'core', ['texture-compression-unaligned'])).toEqual(
-    []
-  );
+  expect(
+    getWebGPUFeaturesToRequest(unavailable, 'core', ['texture-compression-unaligned'])
+  ).toEqual([]);
 });
 
 it('WebGPUAdapter feature helpers keep requested profiles separate', () => {
@@ -115,11 +115,11 @@ it('WebGPUAdapter feature helpers keep requested profiles separate', () => {
   const compatibilityFeatures = new Set(['texture-compression-bc']) as GPUSupportedFeatures;
 
   expect(
-    getRequiredWebGPUFeatures(coreFeatures, 'core'),
+    getWebGPUFeaturesToRequest(coreFeatures, 'core'),
     'core does not request optional features'
   ).toEqual([]);
   expect(
-    getRequiredWebGPUFeatures(coreFeatures, 'core', [
+    getWebGPUFeaturesToRequest(coreFeatures, 'core', [
       'subgroups',
       'texture-compression-bc',
       'subgroups'
@@ -127,19 +127,19 @@ it('WebGPUAdapter feature helpers keep requested profiles separate', () => {
     'core requests supported targeted features and ignores unsupported or duplicate entries'
   ).toEqual(['texture-compression-bc']);
   expect(
-    getRequiredWebGPUFeatures(coreFeatures, 'core-max'),
+    getWebGPUFeaturesToRequest(coreFeatures, 'core-max'),
     'core-max requests all adapter features'
   ).toEqual(['core-features-and-limits', 'texture-compression-bc']);
   expect(
-    getRequiredWebGPUFeatures(coreFeatures, 'compatibility'),
+    getWebGPUFeaturesToRequest(coreFeatures, 'compatibility'),
     'compatibility does not opt into core'
   ).toEqual([]);
   expect(
-    getRequiredWebGPUFeatures(coreFeatures, 'best-available'),
+    getWebGPUFeaturesToRequest(coreFeatures, 'best-available'),
     'best available opts into core when exposed'
   ).toEqual(['core-features-and-limits']);
   expect(
-    getRequiredWebGPUFeatures(compatibilityFeatures, 'best-available'),
+    getWebGPUFeaturesToRequest(compatibilityFeatures, 'best-available'),
     'best available stays compatibility when core is unavailable'
   ).toEqual([]);
 
@@ -171,7 +171,7 @@ it('compatibility-max opts into adapter features without upgrading to core', () 
   expect(getWebGPURequestAdapterOptions({featureLevel: 'compatibility-max'})).toEqual({
     featureLevel: 'compatibility'
   });
-  expect(getRequiredWebGPUFeatures(features, 'compatibility-max')).toEqual([
+  expect(getWebGPUFeaturesToRequest(features, 'compatibility-max')).toEqual([
     'texture-compression-bc'
   ]);
   expect(

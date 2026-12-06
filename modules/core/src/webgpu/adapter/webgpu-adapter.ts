@@ -132,13 +132,13 @@ export function getWebGPURequestAdapterOptions(props: DeviceProps): GPURequestAd
 }
 
 /**
- * Returns adapter features required for the requested WebGPU feature level.
+ * Returns the supported native features to request for the selected profile and device features.
  * @param supportedFeatures Features exposed by the selected WebGPU adapter.
  * @param featureLevel Effective WebGPU feature level to request.
  * @param deviceFeatures Additional luma.gl device features requested by the caller.
  * @returns Features to forward through `GPUDeviceDescriptor.requiredFeatures`.
  */
-export function getRequiredWebGPUFeatures(
+export function getWebGPUFeaturesToRequest(
   supportedFeatures: GPUSupportedFeatures,
   featureLevel: RequestedWebGPUFeatureLevel,
   deviceFeatures: readonly DeviceFeature[] = []
@@ -277,12 +277,12 @@ export class WebGPUAdapter extends Adapter {
 
     const deviceDescriptor: GPUDeviceDescriptor = {};
 
-    const requiredFeatures = getRequiredWebGPUFeatures(adapter.features, requestedFeatureLevel, [
+    const featuresToRequest = getWebGPUFeaturesToRequest(adapter.features, requestedFeatureLevel, [
       ...(props.requiredFeatures ?? []),
       ...(props.optionalFeatures ?? [])
     ]);
-    if (requiredFeatures.length > 0) {
-      deviceDescriptor.requiredFeatures = requiredFeatures;
+    if (featuresToRequest.length > 0) {
+      deviceDescriptor.requiredFeatures = featuresToRequest;
     }
 
     // Explicit limits override adapter maximums.
