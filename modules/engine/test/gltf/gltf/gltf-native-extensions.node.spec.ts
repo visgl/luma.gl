@@ -163,6 +163,36 @@ describe('standards-native glTF extension runtime', () => {
     }
   });
 
+  test('projects only the lights in the selected scene hierarchy', () => {
+    const source = postProcessGLTF({
+      json: {
+        asset: {version: '2.0'},
+        extensions: {KHR_lights_punctual: {lights: [{type: 'point'}, {type: 'directional'}]}},
+        nodes: [
+          {children: [1], translation: [1, 0, 0]},
+          {translation: [0, 2, 0], extensions: {KHR_lights_punctual: {light: 0}}},
+          {extensions: {KHR_lights_punctual: {light: 1}}}
+        ],
+        scenes: [{nodes: [0]}, {nodes: [2]}, {nodes: []}]
+      }
+    });
+    const device = new NullDevice({});
+    const scenegraphs = createScenegraphsFromGLTF(device, source);
+    try {
+      const {punctualLights, scenes} = scenegraphs;
+      expect(scenegraphs.lights).toHaveLength(2);
+      expect(punctualLights.getSceneLights(scenes[0])).toMatchObject([
+        {type: 'point', position: [1, 2, 0]}
+      ]);
+      expect(punctualLights.getSceneLights(scenes[1])).toMatchObject([{type: 'directional'}]);
+      expect(punctualLights.getSceneLights(scenes[2])).toEqual([]);
+      scenegraphs.gltfNodeIndexToNodeMap.get(0)!.setProps({display: false});
+      expect(punctualLights.getSceneLights(scenes[0])).toEqual([]);
+    } finally {
+      destroyScenegraphs(device, scenegraphs);
+    }
+  });
+
   test('refreshes imported punctual lights after programmatic and animated transforms', () => {
     const source = postProcessGLTF({
       json: {
@@ -386,6 +416,46 @@ describe('standards-native glTF extension runtime', () => {
       pointer: '/materials/0/extensions/KHR_materials_dispersion/dispersion'
     });
     expect(parsedAnimations[0].channels[0].sampler.output.length).toBeGreaterThan(1);
+  });
+
+  test('prepares scene color transmission for a glass variant on an opaque primitive', async () => {
+    const source = await loadNativeExtensionFixture('CubeVisibility');
+    source.materials.push({
+      ...source.materials[0],
+      id: 'glass-variant',
+      extensions: {KHR_materials_transmission: {transmissionFactor: 0.8}}
+    } as GLTFPostprocessed['materials'][number]);
+    source.extensions = {
+      ...source.extensions,
+      KHR_materials_variants: {variants: [{name: 'Glass'}]}
+    } as GLTFPostprocessed['extensions'];
+    const primitive = source.meshes[1].primitives[0];
+    primitive.extensions = {
+      ...primitive.extensions,
+      KHR_materials_variants: {
+        mappings: [{material: source.materials.length - 1, variants: [0]}]
+      }
+    };
+
+    const device = new NullDevice({});
+    const scenegraphs = createScenegraphsFromGLTF(device, source, {transmissionFramebuffer: true});
+    try {
+      const target = getVisibleModelNodes(scenegraphs).find(
+        node => node.userData['gltfMaterialVariants']
+      )!;
+      const getTransmissionFactor = () =>
+        target.model.material?.shaderInputs.getUniformValues()['pbrMaterial']?.[
+          'transmissionFactor'
+        ];
+      expect(target.userData['gltfTransmissionFramebuffer']).toBe(true);
+      expect(getTransmissionFactor()).toBe(0);
+      scenegraphs.variants.selectVariant('Glass');
+      expect(getTransmissionFactor()).toBeCloseTo(0.8);
+      scenegraphs.variants.resetVariant();
+      expect(getTransmissionFactor()).toBe(0);
+    } finally {
+      destroyScenegraphs(device, scenegraphs);
+    }
   });
 
   test('switches and restores authored material variants without replacing model nodes', async () => {

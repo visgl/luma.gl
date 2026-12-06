@@ -461,6 +461,21 @@ function createNodeForGLTFPrimitive({
     parsedPPBRMaterial.uniforms.lightmapIntensity = binding.intensity;
   }
 
+  const sourceVariantMappings: {
+    material: number | GLTFPostprocessed['materials'][number];
+    variants?: number[];
+  }[] = gltfPrimitive.extensions?.['KHR_materials_variants']?.mappings || [];
+  const variantMaterials = sourceVariantMappings.map(mapping =>
+    typeof mapping.material === 'number' ? gltf.materials[mapping.material] : mapping.material
+  );
+  if (
+    options.transmissionFramebuffer &&
+    variantMaterials.some(material => material?.extensions?.KHR_materials_transmission)
+  ) {
+    // Compile framebuffer support once; the active material controls whether the renderer captures it.
+    parsedPPBRMaterial.defines['USE_TRANSMISSION_FRAMEBUFFER'] = true;
+  }
+
   const modelNode = createGLTFModel(device, {
     id,
     geometry,
@@ -496,16 +511,13 @@ function createNodeForGLTFPrimitive({
     modelNode.userData['gltfInstancing'] = instancing;
   }
 
-  const sourceVariantMappings =
-    gltfPrimitive.extensions?.['KHR_materials_variants']?.mappings || [];
   if (sourceVariantMappings.length) {
     const mappings = new Map<
       number,
       {material: Material; parameters: PrimitiveMaterialVariants['defaultParameters']}
     >();
-    for (const mapping of sourceVariantMappings) {
-      const mappedSourceMaterial =
-        typeof mapping.material === 'number' ? gltf.materials[mapping.material] : mapping.material;
+    for (const [mappingIndex, mapping] of sourceVariantMappings.entries()) {
+      const mappedSourceMaterial = variantMaterials[mappingIndex];
       const sourceMaterial = lightmapOverride
         ? {
             ...mappedSourceMaterial,
