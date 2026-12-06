@@ -115,4 +115,11 @@ export {makeNodeAnimationBinding} from './node-animation-binding';
 
 export type {NodeAnimationProperty} from './node-animation-binding';
 
-export {Scenegraph, ScenegraphAsset, ScenegraphBatch, type ScenegraphView} from './scenegraph';
+export {
+  Scenegraph,
+  ScenegraphAsset,
+  ScenegraphBatch,
+  type ScenegraphLODLevel,
+  type ScenegraphMesh,
+  type ScenegraphView
+} from './scenegraph';

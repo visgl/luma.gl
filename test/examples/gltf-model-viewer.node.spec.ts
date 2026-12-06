@@ -97,7 +97,11 @@ test('an inline glTF preview waits for a drawable primitive and reports terminal
     firstFrameStatus: 'loading',
     renderer: Object.assign(Object.create(GLTFSceneRenderer.prototype), {
       device,
-      scenegraphs: {scenes: [scene], gltf: {scenes: []}, punctualLights: {getSceneLights: () => []}}
+      scenegraphs: {
+        scenes: [scene],
+        defaultSceneIndex: 0,
+        punctualLights: {getSceneLights: () => []}
+      }
     }),
     scenegraphsFromGLTF: {scenes: [scene]},
     viewerOptions: {animate: false},
@@ -207,7 +211,11 @@ test('the inline glTF viewer captures zero-factor transmission materials and fol
     renderer: Object.assign(Object.create(GLTFSceneRenderer.prototype), {
       device,
       getTransmissionTarget: () => target,
-      scenegraphs: {scenes: [scene], gltf: {scenes: []}, punctualLights: {getSceneLights: () => []}}
+      scenegraphs: {
+        scenes: [scene],
+        defaultSceneIndex: 0,
+        punctualLights: {getSceneLights: () => []}
+      }
     }),
     scenegraphsFromGLTF: {scenes: [scene]},
     viewerOptions: {animate: false},

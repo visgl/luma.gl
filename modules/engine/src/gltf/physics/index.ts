@@ -7,6 +7,7 @@ import {
   ScenegraphPhysicsBehaviors,
   type ScenegraphPhysicsDefinition
 } from '@luma.gl/engine/physics';
+import type {Scenegraph} from '@luma.gl/engine/scenegraph';
 import type {GLTFPhysicsDescription} from './physics-types';
 export {makeGLTFPhysicsMeshResolver, type GLTFPhysicsMeshSource} from './mesh-snapshot';
 export {parseGLTFPhysics, GLTF_PHYSICS_DRAFT} from './parse-gltf-physics';
@@ -40,19 +41,16 @@ export function createGLTFPhysicsWorld(
 export function makeGLTFPhysicsBehaviors(
   world: GPURigidBodyWorld,
   description: GLTFPhysicsDescription,
-  scene: Pick<
-    import('../gltf/create-scenegraph-from-gltf').GLTFScenegraphs,
-    'scenes' | 'gltfNodeIndexToNodeMap'
-  >
+  scene: Pick<Scenegraph, 'scenes' | 'nodesByIndex'>
 ): ScenegraphPhysicsBehaviors {
   const node = (index: number) => {
-    const resolved = scene.gltfNodeIndexToNodeMap.get(index);
+    const resolved = scene.nodesByIndex.get(index);
     if (!resolved) throw new Error('Missing physics scene node');
     return resolved;
   };
   return new ScenegraphPhysicsBehaviors(world, {
     roots: scene.scenes,
-    nodes: scene.gltfNodeIndexToNodeMap,
+    nodes: scene.nodesByIndex,
     bodyNodes: new Map(
       description.bodies
         .filter(body => body.nodeIndex >= 0)

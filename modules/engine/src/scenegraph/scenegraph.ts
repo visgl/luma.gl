@@ -47,10 +47,38 @@ class Placement extends GroupNode {
   }
 }
 
-/** One runtime scene with independently movable, batched asset placements. */
+/** Renderable mesh data resolved for a runtime node. */
+export type ScenegraphMesh = {
+  /** Runtime group containing the drawable primitives. */
+  group: GroupNode;
+  /** Imported index counts by primitive, when supplied by the source. */
+  primitiveIndexCounts?: readonly (number | undefined)[];
+};
+
+/** A level-of-detail alternative resolved from an imported asset. */
+export type ScenegraphLODLevel = {
+  /** Runtime node providing this level's mesh. */
+  nodeIndex: number;
+  /** Screen coverage threshold for selecting this level. */
+  screenCoverage: number;
+};
+
+/** Runtime scene roots and independently movable, batched asset placements. */
 export class Scenegraph extends Resource {
   /** Transform parent of the scene's placements. */
   readonly root = new GroupNode();
+  /** Additional scene roots supplied by an importer or application. */
+  scenes: GroupNode[] = [];
+  /** Preferred index into scenes. */
+  defaultSceneIndex = 0;
+  /** Runtime nodes keyed by stable numeric identifiers. */
+  nodesByIndex: ReadonlyMap<number, GroupNode> = new Map();
+  /** Runtime nodes keyed by stable string identifiers. */
+  nodesById: ReadonlyMap<string, GroupNode> = new Map();
+  /** Renderable meshes keyed by the runtime nodes they belong to. */
+  meshesByNode: ReadonlyMap<GroupNode, ScenegraphMesh> = new Map();
+  /** Detail alternatives keyed by the node index of the highest-detail level. */
+  lodLevelsByNodeIndex: ReadonlyMap<number, readonly ScenegraphLODLevel[]> = new Map();
   /** Batches. */
   private readonly batches = new Map<
     ScenegraphAsset,

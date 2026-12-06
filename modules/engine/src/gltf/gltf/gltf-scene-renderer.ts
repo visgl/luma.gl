@@ -115,7 +115,7 @@ export class GLTFSceneRenderer {
     camera,
     clearColor,
     lighting: lightingOverride,
-    sceneIndex = Math.max(0, this.scenegraphs.gltf.scenes.indexOf(this.scenegraphs.gltf.scene!))
+    sceneIndex = this.scenegraphs.defaultSceneIndex
   }: {
     /** Transform from world space into camera space. */
     viewMatrix: Matrix4;
