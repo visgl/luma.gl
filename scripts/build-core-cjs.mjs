@@ -141,7 +141,7 @@ for (const [rootExports, apiExports] of [
 ]) {
   // The deprecated root forwards legacy names. New APIs belong on the canonical subpaths.
   const newScenegraphExports = ['Scenegraph', 'ScenegraphAsset', 'ScenegraphBatch', 'compareSceneDrawOrder', 'getScenegraphDepth'];
-  const apiOnlyExports = ['ComparisonSplitter', 'FlatController', 'RectangleSelectController', 'HTMLTexture', 'RGBADecoder', 'TEXTURE_FORMAT_PIXEL_DECODERS', 'TableTransform', 'GPUTableModel', 'GPUTableGeometry'];
+  const apiOnlyExports = ['makeGPUGeometry', 'ComparisonSplitter', 'FlatController', 'RectangleSelectController', 'HTMLTexture', 'RGBADecoder', 'TEXTURE_FORMAT_PIXEL_DECODERS', 'TableTransform', 'GPUTableModel', 'GPUTableGeometry'];
   const legacyNames = Object.keys(apiExports).filter(
     name => !newScenegraphExports.includes(name) && !apiOnlyExports.includes(name)
   );

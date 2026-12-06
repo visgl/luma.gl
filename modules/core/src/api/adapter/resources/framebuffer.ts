@@ -7,26 +7,28 @@ import type {
   TextureFormatDepthStencil,
   TextureFormat
 } from '../../../shadertypes/texture-types/texture-formats';
+import type {ResourceProps} from './resource';
 import type {Device} from '../device';
 import {DeviceResource, DeviceResourceProps} from './device-resource';
 import {Texture} from './texture';
 import {TextureView} from './texture-view';
 import {log} from '../../utils/log';
 
-export type FramebufferProps = DeviceResourceProps & {
-  width?: number;
-  height?: number;
-  /** Sample count for automatically allocated offscreen render storage. */
-  samples?: 1 | 4;
-  colorAttachments?: (TextureView | Texture | TextureFormatColor)[];
-  depthStencilAttachment?: (TextureView | Texture | TextureFormatDepthStencil) | null;
-};
+export type FramebufferProps = DeviceResourceProps &
+  ResourceProps & {
+    width?: number;
+    height?: number;
+    /** Sample count for automatically allocated offscreen render storage. */
+    samples?: 1 | 4;
+    colorAttachments?: (TextureView | Texture | TextureFormatColor)[];
+    depthStencilAttachment?: (TextureView | Texture | TextureFormatDepthStencil) | null;
+  };
 
 /**
  * Create new textures with correct size for all attachments.
  * @note resize() destroys existing textures (if size has changed).
  */
-export abstract class Framebuffer extends DeviceResource<FramebufferProps> {
+export abstract class Framebuffer extends DeviceResource<Omit<FramebufferProps, 'owner'>> {
   override get [Symbol.toStringTag](): string {
     return 'Framebuffer';
   }
@@ -69,36 +71,34 @@ export abstract class Framebuffer extends DeviceResource<FramebufferProps> {
    * Create a copy of this framebuffer with new attached textures, with same props but of the specified size.
    * @note Does not copy contents of the attached textures.
    */
-  clone(size?: {width: number; height: number}): Framebuffer {
-    const colorAttachments = this.colorAttachments.map(colorAttachment =>
-      colorAttachment.texture.clone(size)
-    );
-
-    // Backend-owned storage may have no texture view. Preserve the requested format so
-    // the new framebuffer can allocate its own storage.
-    const depthStencilAttachment =
-      this.props.samples === 4
-        ? this.props.depthStencilAttachment
-        : (this.depthStencilAttachment?.texture.clone(size) ??
-          (typeof this.props.depthStencilAttachment === 'string'
-            ? this.props.depthStencilAttachment
-            : null));
-
-    const framebuffer = this.device.createFramebuffer({
-      ...this.props,
-      width: this.width,
-      height: this.height,
-      ...size,
-      colorAttachments,
-      depthStencilAttachment
-    });
-    for (const texture of colorAttachments) {
-      framebuffer.attachResource(texture);
+  clone({
+    width = this.width,
+    height = this.height,
+    owner
+  }: {width?: number; height?: number} & ResourceProps = {}): Framebuffer {
+    const copies: Texture[] = [];
+    const size = {width, height};
+    try {
+      const colorAttachments = this.colorAttachments.map(view =>
+        cloneAttachment(view.texture, size, copies)
+      );
+      const depthStencilAttachment =
+        this.props.samples !== 4 && this.depthStencilAttachment
+          ? cloneAttachment(this.depthStencilAttachment.texture, size, copies)
+          : this.props.depthStencilAttachment;
+      const framebuffer = this.device.createFramebuffer({
+        ...this.props,
+        ...size,
+        owner,
+        colorAttachments,
+        depthStencilAttachment
+      });
+      for (const copy of copies) framebuffer.adopt(copy);
+      return framebuffer;
+    } catch (error) {
+      for (const texture of copies) texture.destroy();
+      throw error;
     }
-    if (depthStencilAttachment instanceof Texture) {
-      framebuffer.attachResource(depthStencilAttachment);
-    }
-    return framebuffer;
   }
 
   /**
@@ -219,7 +219,7 @@ export abstract class Framebuffer extends DeviceResource<FramebufferProps> {
   /** Implementation is expected to update any underlying binding (WebGL framebuffer attachment) */
   protected abstract updateAttachments(): void;
 
-  static override defaultProps: Required<FramebufferProps> = {
+  static override defaultProps: Required<Omit<FramebufferProps, 'owner'>> = {
     ...DeviceResource.defaultProps,
     width: 1,
     height: 1,
@@ -227,4 +227,14 @@ export abstract class Framebuffer extends DeviceResource<FramebufferProps> {
     colorAttachments: [], // ['rgba8unorm'],
     depthStencilAttachment: null // 'depth24plus-stencil8'
   };
+}
+
+function cloneAttachment(
+  texture: Texture,
+  size: {width: number; height: number},
+  copies: Texture[]
+) {
+  const clone = texture.clone(size);
+  copies.push(clone);
+  return clone;
 }

@@ -127,7 +127,7 @@ export class Material<
       ])
     ) as {[P in keyof TModuleProps]?: ShaderModule[] extends never ? never : any};
     this.shaderInputs = props.shaderInputs || new ShaderInputs<TModuleProps>(moduleMap);
-    this._uniformStore = new UniformStore(this.device, this.shaderInputs.modules);
+    this._uniformStore = new UniformStore(this.device, this.shaderInputs.modules, {owner: this});
 
     for (const [moduleName, module] of Object.entries(this.shaderInputs.modules)) {
       if (this.ownsModule(moduleName) && shaderModuleHasUniforms(module)) {
@@ -140,11 +140,6 @@ export class Material<
     if (props.bindings) {
       this._replaceOwnedBindings(props.bindings);
     }
-  }
-
-  /** Destroys managed uniform-buffer resources owned by this material. */
-  protected override onDestroy(): void {
-    this._uniformStore.destroy();
   }
 
   /** Creates a new material variant with optional structural and uniform overrides. */
