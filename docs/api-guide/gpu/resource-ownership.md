@@ -6,6 +6,12 @@ import {GpuGuideDocsTabs} from '@site/src/components/docs/gpu-guide-docs-tabs';
 
 # Resource ownership
 
+## Why destroy GPU resources?
+
+GPU memory is limited and shared between applications on the device. JavaScript garbage collection can reclaim objects once they are no longer referenced, but its timing is unpredictable. Call `destroy()` when your application finishes using a GPU resource so its memory can be reused. When a resource owns other resources, one `destroy()` call releases the entire group.
+
+## Ownership, borrowing, and adoption
+
 - **Ownership** is responsibility for destruction. A resource has at most one owner, which
   destroys it during teardown.
 - **Borrowing** is using a resource while its lifetime remains with its owner or caller.
@@ -40,10 +46,7 @@ using model = new Model(device, {
 // At scope exit, destroying model also destroys the texture and sampler.
 ```
 
-A direct `Texture` passed to `model.setBindings()` follows the same rule.
-Rebinding a slot leaves previously adopted textures owned by the model until it is
-destroyed or their ownership is explicitly transferred. Textures supplied indirectly
-through shader inputs retain their existing lifetime.
+Later calls to `model.setBindings()` borrow their inputs. Replacing a binding leaves the original inline texture owned by the model.
 
 ### Create private geometry inline
 

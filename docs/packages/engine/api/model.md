@@ -354,7 +354,7 @@ Flushes current `ShaderInputs` values into the model's internal uniform store an
 
 ### `setBindings(bindings: Record<string, Binding | DynamicBuffer | DynamicBufferRange | TextureBindingSource>): void`
 
-Direct texture bindings adopt textures whose owner is undefined. An explicit null or existing owner keeps the texture borrowed.
+The constructor adopts direct texture bindings whose owner is undefined. Later calls to `setBindings()` borrow their inputs and preserve each resource’s owner.
 
 Sets textures, samplers, uniform buffers, dynamic buffers, and texture binding sources.
 

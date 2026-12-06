@@ -13,7 +13,7 @@ A resource already owned by another scope stays there. The first adopting parent
 fresh resource therefore owns it until an explicit transfer or destruction.
 
 `Model` applies this rule to GPU geometry. `GPUGeometry` applies it to vertex and index
-buffers. Table geometry continues borrowing its table's attribute buffers. Direct model texture bindings and ordinary texture samplers also use adoption. Framebuffers borrow supplied attachments.
+buffers. Table geometry continues borrowing its table's attribute buffers. Direct model constructor texture bindings and ordinary texture samplers also use adoption. Framebuffers borrow supplied attachments.
 
 ## Sharing and transfer
 

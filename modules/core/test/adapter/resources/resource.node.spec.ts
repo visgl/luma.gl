@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it} from 'vitest';
-import {Resource, DeviceResource} from '@luma.gl/core/api';
+import {Resource, DeviceResource, UniformStore} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 
 class TestResource extends Resource {
@@ -268,4 +268,18 @@ it('publishes factory owners and creates independently adoptable texture clones'
   scope.destroy();
   expect(texture.destroyed).toBe(true);
   expect(copy.destroyed).toBe(false);
+});
+
+it('destroys the uniform store and its managed buffers with their owner', () => {
+  using device = new NullDevice({});
+  const parent = new TestResource();
+  const store = new UniformStore(device, {frame: {uniformTypes: {time: 'f32'}}}, {owner: parent});
+  const managed = store.getManagedUniformBuffer('frame');
+  using standalone = store.createUniformBuffer('frame');
+  expect(managed.owner).toBe(store);
+  expect(store.getManagedUniformBuffer('frame')).toBe(managed);
+  parent.destroy();
+  expect(store.destroyed).toBe(true);
+  expect(managed.destroyed).toBe(true);
+  expect(standalone.destroyed).toBe(false);
 });

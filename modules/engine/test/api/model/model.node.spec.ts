@@ -406,26 +406,25 @@ it('destroys an inline texture and sampler with the model while shared bindings 
   const model = new Model(device, {source: WGSL_SOURCE, bindings: {texture}});
   expect(texture.owner).toBe(model);
   expect(sampler.owner).toBe(texture);
-  const replacement = device.createTexture({width: 1, height: 1, sampler: sharedSampler});
+  using replacement = device.createTexture({width: 1, height: 1, sampler: sharedSampler});
   model.setBindings({texture: replacement, sharedTexture});
-  expect(replacement.owner).toBe(model);
+  expect(replacement.owner).toBeUndefined();
   expect(sharedSampler.owner).toBeNull();
   model.destroy();
   expect(texture.destroyed).toBe(true);
-  expect(replacement.destroyed).toBe(true);
+  expect(replacement.destroyed).toBe(false);
   expect(sampler.destroyed).toBe(true);
   expect(sharedTexture.destroyed).toBe(false);
   expect(sharedSampler.destroyed).toBe(false);
 });
 
-it('keeps previous model bindings and restores adopted textures when a binding is rejected', () => {
+it('restores adopted textures when a constructor binding is rejected', () => {
   using device = makeWebGPUDevice();
-  using previous = device.createTexture({width: 1, height: 1, owner: null});
-  using model = new Model(device, {source: WGSL_SOURCE, bindings: {texture: previous}});
   using fresh = device.createTexture({width: 1, height: 1});
   const unavailable = device.createTexture({width: 1, height: 1});
   unavailable.destroy();
-  expect(() => model.setBindings({texture: fresh, unavailable})).toThrow();
-  expect(model.bindings.texture).toBe(previous);
+  expect(
+    () => new Model(device, {source: WGSL_SOURCE, bindings: {texture: fresh, unavailable}})
+  ).toThrow();
   expect(fresh.owner).toBeUndefined();
 });

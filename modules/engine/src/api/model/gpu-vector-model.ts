@@ -634,7 +634,6 @@ export class GPUVectorModel extends Resource {
     this.vertexArray?.destroy();
     this.geometryVectorBindings.destroy();
     this.attributeVectorBindings.destroy();
-    this._uniformStore?.destroy();
     this.batchUniformBuffer?.destroy();
   }
 
@@ -1354,7 +1353,7 @@ export class GPUVectorModel extends Resource {
   /** Set the shader inputs */
   setShaderInputs(shaderInputs: ShaderInputs): void {
     this.shaderInputs = shaderInputs;
-    this._uniformStore = new UniformStore(this.device, this.shaderInputs.modules);
+    this._uniformStore = new UniformStore(this.device, this.shaderInputs.modules, {owner: this});
     // Create uniform buffer bindings for all modules that actually have uniforms
     for (const [moduleName, module] of Object.entries(this.shaderInputs.modules)) {
       if (shaderModuleHasUniforms(module) && this._usesManagedUniformBuffer(moduleName)) {

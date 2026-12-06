@@ -7,7 +7,7 @@ If you relied on geometry construction to take a buffer away from another owner,
 `buffer.transferOwnershipTo(geometry)` explicitly. Fresh buffers with an undefined owner
 are still adopted and destroyed with the geometry.
 
-A direct texture in a `Model` binding and a sampler supplied to an ordinary texture now
+A direct texture in the `Model` constructor bindings and a sampler supplied to an ordinary texture now
 follow the same adoption rule. When sharing either across independently destroyed consumers,
 give it a shared owner or set its owner to `null` before the first binding.
 

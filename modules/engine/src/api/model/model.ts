@@ -80,11 +80,6 @@ export class Model extends GPUVectorModel {
     }
   }
 
-  override setBindings(bindings: Record<string, ModelBinding>): void {
-    this.adoptTextureBindings(bindings);
-    super.setBindings(bindings);
-  }
-
   private adoptTextureBindings(bindings: Record<string, ModelBinding>): void {
     const adopted: Texture[] = [];
     try {
