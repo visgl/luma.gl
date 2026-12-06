@@ -17,7 +17,6 @@ function makeVector(device: Device) {
         new GPUData({
           format: 'float32x2',
           length: values.length / 2,
-          ownsBuffer: true,
           buffer: device.createBuffer({
             data: new Float32Array(values.length ? values : [0, 0]),
             usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
@@ -131,7 +130,6 @@ test('borrowed state reset preserves integer bits and byte offsets', async ({ski
           format: 'uint32x2',
           length: 1,
           byteOffset: 4,
-          ownsBuffer: true,
           buffer: device.createBuffer({
             data: new Uint32Array(values),
             usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST

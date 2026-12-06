@@ -16,6 +16,7 @@ it('GPUData applies WebGPU vertex alignment to packed struct fields', () => {
   const buffer = device.createBuffer({byteLength: 64});
   const data = new GPUData({
     buffer,
+    bufferOwnership: 'borrow',
     length: 1,
     format: {
       tag: 'uint8',
@@ -38,6 +39,7 @@ it('GPUData applies WebGPU vertex alignment to packed struct fields', () => {
 
   const singleByteFormat = new GPUData({
     buffer,
+    bufferOwnership: 'borrow',
     length: 1,
     format: {tag: 'uint8'},
     layout: 'packed'
@@ -61,13 +63,14 @@ it('GPUData applies WebGPU vertex alignment to packed struct fields', () => {
   });
 
   expect(
-    () => new GPUData({buffer, length: 1, format: {}, layout: 'packed'}),
+    () => new GPUData({buffer, bufferOwnership: 'borrow', length: 1, format: {}, layout: 'packed'}),
     'rejects empty structs'
   ).toThrow(/at least one field/);
   expect(
     () =>
       new GPUData({
         buffer,
+        bufferOwnership: 'borrow',
         length: 1,
         format: {legacy: 'uint8x3-webgl'},
         layout: 'packed'
@@ -82,6 +85,7 @@ it('GPUData applies WGSL storage carrier alignment to struct fields', () => {
   const buffer = device.createBuffer({byteLength: 32});
   const format = new GPUData({
     buffer,
+    bufferOwnership: 'borrow',
     length: 1,
     format: {
       tag: 'uint8',
@@ -106,6 +110,7 @@ it('GPUData exposes zero-copy typed struct children', () => {
   const buffer = device.createBuffer({byteLength: 24});
   const data: GPUData<{a: 'sint32'; b: 'float32'}, 'packed'> = new GPUData({
     buffer,
+    bufferOwnership: 'borrow',
     format: {a: 'sint32', b: 'float32'},
     layout: 'packed',
     length: 2,
@@ -128,12 +133,13 @@ it('GPUData exposes zero-copy typed struct children', () => {
   expect(data.getChildAt(2), 'returns null for an out-of-range child index').toBe(null);
   expect(missing, 'returns null for an unknown child name').toBe(null);
 
-  const scalarData = new GPUData({buffer, format: 'float32', length: 1});
+  const scalarData = new GPUData({buffer, bufferOwnership: 'borrow', format: 'float32', length: 1});
   expect(scalarData.getChild('value'), 'returns null for non-struct data').toBe(null);
   expect(
     () =>
       new GPUData({
         buffer,
+        bufferOwnership: 'borrow',
         format: {a: 'sint32', b: 'float32'},
         layout: 'packed',
         length: 1,

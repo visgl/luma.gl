@@ -62,8 +62,7 @@ export function makeGPUVectorFromCPUVector<T extends GPUVectorFormat>(
           length: chunk.length,
           valueLength: chunk.valueLength,
           valueOffsets: chunk.valueOffsets?.slice(),
-          nullBitmap: chunk.nullBitmap?.slice(),
-          ownsBuffer: true
+          nullBitmap: chunk.nullBitmap?.slice()
         })
       );
     }

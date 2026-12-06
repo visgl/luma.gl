@@ -781,7 +781,7 @@ function createGPUJoinData<Format extends 'float32' | 'uint32' | 'sint32'>(
     ...(values.byteLength > 0 ? {data: values} : {})
   });
   sourceBuffers.push(buffer);
-  return new GPUData({buffer, format, length: values.length, ownsBuffer: true});
+  return new GPUData({buffer, format, length: values.length});
 }
 
 function getGPUJoinBuffer(data: GPUData): Buffer {

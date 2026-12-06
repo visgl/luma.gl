@@ -122,7 +122,6 @@ export async function convertColors(
         byteOffset: chunk.byteOffset,
         byteStride,
         rowByteLength: byteStride,
-        ownsBuffer: true,
         nullBitmap: readbackMetadata?.nullBitmap,
         readbackMetadata
       });
@@ -247,7 +246,6 @@ export async function convertArrowColors(
             format,
             dataType: getColorArrowType(format),
             length: chunk.length,
-            ownsBuffer: true,
             nullBitmap: readbackMetadata?.nullBitmap,
             readbackMetadata
           })

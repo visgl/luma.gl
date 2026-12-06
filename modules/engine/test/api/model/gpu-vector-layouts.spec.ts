@@ -22,7 +22,15 @@ for (const backend of ['webgl', 'webgpu'] as const) {
         type: 'data',
         format: 'float32',
         data: buffers.map(
-          buffer => new GPUData({buffer, format: 'float32', length: 2, byteOffset, byteStride: 12})
+          buffer =>
+            new GPUData({
+              buffer,
+              bufferOwnership: 'borrow',
+              format: 'float32',
+              length: 2,
+              byteOffset,
+              byteStride: 12
+            })
         )
       });
     const first = vector(4);
@@ -81,7 +89,14 @@ for (const backend of ['webgl', 'webgpu'] as const) {
       format: 'float32x2',
       data: buffers.map(
         buffer =>
-          new GPUData({buffer, format: 'float32x2', length: 3, byteOffset: 4, byteStride: 12})
+          new GPUData({
+            buffer,
+            bufferOwnership: 'borrow',
+            format: 'float32x2',
+            length: 3,
+            byteOffset: 4,
+            byteStride: 12
+          })
       )
     });
     const intensity = new GPUVector({
@@ -89,7 +104,14 @@ for (const backend of ['webgl', 'webgpu'] as const) {
       format: 'float32',
       data: buffers.map(
         buffer =>
-          new GPUData({buffer, format: 'float32', length: 3, byteOffset: 12, byteStride: 12})
+          new GPUData({
+            buffer,
+            bufferOwnership: 'borrow',
+            format: 'float32',
+            length: 3,
+            byteOffset: 12,
+            byteStride: 12
+          })
       )
     });
     const model = new GPUVectorModel(device, {

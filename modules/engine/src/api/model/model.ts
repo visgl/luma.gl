@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Texture} from '@luma.gl/core/api';
+import {Texture, assert} from '@luma.gl/core/api';
 import type {Geometry} from '@math.gl/geometry/primitives';
 import type {CommandEncoder, Device, Binding, BindingsByGroup, Resource} from '@luma.gl/core/api';
 import {
@@ -50,6 +50,7 @@ export class Model extends GPUVectorModel {
   constructor(device: Device, props: ModelProps) {
     const sourceGeometry =
       props.geometry === undefined ? new.target.defaultProps.geometry : props.geometry;
+    assertLiveGeometry(sourceGeometry);
     const gpuGeometry =
       sourceGeometry && !(sourceGeometry instanceof GPUVectorGeometry)
         ? makeGPUGeometry(device, sourceGeometry)
@@ -120,6 +121,7 @@ export class Model extends GPUVectorModel {
 
   /** Adapts CPU and legacy buffer geometry into the GPU vector geometry API. */
   override setGeometry(geometry: GPUVectorGeometry | GPUGeometry | Geometry | null): void {
+    assertLiveGeometry(geometry);
     const previous = this.getOwnedGeometry(this._gpuGeometry ?? this.props.geometry);
     const gpuGeometry =
       geometry && !(geometry instanceof GPUVectorGeometry)
@@ -219,5 +221,12 @@ export class Model extends GPUVectorModel {
       super._getBindingsUpdateTimestamp(),
       this.material?.getBindingsUpdateTimestamp() || 0
     );
+  }
+}
+
+/** GPU geometry must be live before allocating or changing bound draw state. */
+function assertLiveGeometry(geometry: ModelProps['geometry']): void {
+  if (geometry instanceof GPUVectorGeometry || geometry instanceof GPUGeometry) {
+    assert(!geometry.destroyed);
   }
 }

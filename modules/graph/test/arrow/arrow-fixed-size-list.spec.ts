@@ -744,7 +744,7 @@ it('GPUVector transfers buffer ownership between same-buffer views', () => {
     ownsBuffer: false
   });
 
-  source.transferBufferOwnership(target);
+  target.data[0].takeOwnershipOf(source.data[0].buffer);
 
   expect(source.ownsBuffer, 'source no longer owns the buffer').toBe(false);
   expect(target.ownsBuffer, 'target now owns the buffer').toBe(true);
@@ -760,6 +760,7 @@ it('GPUVector addData aggregates GPU chunks without adopting their buffers', () 
   const secondBuffer = device.createBuffer({byteLength: 8}).transferOwnershipTo(null);
   const firstData = new GPUData({
     buffer: new DynamicBuffer(device, {buffer: firstBuffer}),
+    bufferOwnership: 'borrow',
     dataType: new arrow.Float32(),
     format: 'float32',
     length: 2,
@@ -767,6 +768,7 @@ it('GPUVector addData aggregates GPU chunks without adopting their buffers', () 
   });
   const secondData = new GPUData({
     buffer: new DynamicBuffer(device, {buffer: secondBuffer}),
+    bufferOwnership: 'borrow',
     dataType: new arrow.Float32(),
     format: 'float32',
     length: 2,

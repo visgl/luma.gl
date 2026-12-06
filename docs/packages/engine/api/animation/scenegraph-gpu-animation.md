@@ -92,7 +92,7 @@ texture. Set `relativeToBindPose: true` on a target if your draw path already ap
 bind transform.
 
 The caller owns `ScenegraphGPUAnimationResources`. Give the resources to a `ModelNode` in
-`managedResources` or call `resources.destroy()` when the model is finished.
+`gpuAnimation` for the node to adopt, or call `resources.destroy()` if you manage its lifetime.
 
 ## Playback behavior
 

@@ -175,10 +175,10 @@ function createFrame(
         gpuData: {
           value: new GPUData({
             buffer,
+            bufferOwnership: 'borrow',
             format: 'float32',
             length,
-            byteOffset: sharedBuffer ? rowOffset * Float32Array.BYTES_PER_ELEMENT : 0,
-            ownsBuffer: false
+            byteOffset: sharedBuffer ? rowOffset * Float32Array.BYTES_PER_ELEMENT : 0
           })
         },
         fields: [{name: 'value', format: 'float32', nullable: false}]

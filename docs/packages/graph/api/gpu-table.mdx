@@ -126,7 +126,7 @@ the original table.
 
 ### `destroy(): void`
 
-Destroys retained physical batches according to `GPUData.ownsBuffer`. Constants do not
+Destroys retained physical batches and the buffers their chunks own. Constants do not
 own GPU resources. Destroy a separate `GPUTableShaderBindings` object independently.
 
 ## Reserved Index Column

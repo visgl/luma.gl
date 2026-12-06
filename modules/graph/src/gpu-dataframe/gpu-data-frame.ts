@@ -105,7 +105,6 @@ export type GPUDataFrameProps<T extends GPUTypeMap = GPUTypeMap> = {
 type GPUDataFrameResourceLease = {
   table: Pick<GPUTable, 'destroy'>;
   validity: readonly GPUVector<'uint32'>[];
-  ownsResources: boolean;
   referenceCount: number;
 };
 
@@ -126,7 +125,7 @@ export class GPUDataFrame<T extends GPUTypeMap = GPUTypeMap> {
   /** Whether this particular dataframe directly owns its source resources. */
   readonly ownership: GPUDataFrameOwnership;
 
-  private resourceLease: GPUDataFrameResourceLease;
+  private resourceLease: GPUDataFrameResourceLease | null = null;
   private ownsProjectedTable = false;
   private destroyed = false;
 
@@ -148,18 +147,13 @@ export class GPUDataFrame<T extends GPUTypeMap = GPUTypeMap> {
     this.validity = Object.freeze({...validity});
     this.dictionaries = Object.freeze({...dictionaries});
     this.ownership = ownership;
-    const ownedValidity = new Set<GPUVector<'uint32'>>();
-    for (const vector of Object.values(this.validity)) {
-      if (vector) {
-        ownedValidity.add(vector);
+    if (ownership === 'owned') {
+      const ownedValidity = new Set<GPUVector<'uint32'>>();
+      for (const vector of Object.values(this.validity)) {
+        if (vector) ownedValidity.add(vector);
       }
+      this.resourceLease = {table, validity: Array.from(ownedValidity), referenceCount: 1};
     }
-    this.resourceLease = {
-      table,
-      validity: Array.from(ownedValidity),
-      ownsResources: ownership === 'owned',
-      referenceCount: 1
-    };
   }
 
   /** GPU-facing fields and source-adapter schema metadata in dataframe column order. */
@@ -456,6 +450,21 @@ export class GPUDataFrame<T extends GPUTypeMap = GPUTypeMap> {
   select<ColumnName extends keyof T & string>(
     columnNames: readonly ColumnName[]
   ): GPUDataFrame<Pick<T, ColumnName>> {
+    const projection = this.selectView(columnNames);
+    if (this.resourceLease) {
+      this.resourceLease.referenceCount++;
+      projection.resourceLease = this.resourceLease;
+    }
+    return projection;
+  }
+
+  /**
+   * Projects columns as a zero-copy view whose source storage lifetime stays with its owner.
+   * Keep the source table and validity buffers alive through every use of the view.
+   */
+  selectView<ColumnName extends keyof T & string>(
+    columnNames: readonly ColumnName[]
+  ): GPUDataFrame<Pick<T, ColumnName>> {
     this.assertAvailable();
     assertSelectedDataFrameColumns(this.table, columnNames);
 
@@ -469,9 +478,7 @@ export class GPUDataFrame<T extends GPUTypeMap = GPUTypeMap> {
       ownership: 'borrowed'
     });
 
-    projection.resourceLease = this.resourceLease;
     projection.ownsProjectedTable = true;
-    this.resourceLease.referenceCount++;
     return projection;
   }
 
@@ -496,10 +503,11 @@ export class GPUDataFrame<T extends GPUTypeMap = GPUTypeMap> {
       this.table.destroy();
     }
 
-    this.resourceLease.referenceCount--;
-    if (this.resourceLease.referenceCount === 0 && this.resourceLease.ownsResources) {
-      this.resourceLease.table.destroy();
-      for (const validity of this.resourceLease.validity) {
+    const lease = this.resourceLease;
+    this.resourceLease = null;
+    if (lease && --lease.referenceCount === 0) {
+      lease.table.destroy();
+      for (const validity of lease.validity) {
         validity.destroy();
       }
     }
@@ -654,6 +662,7 @@ function createProjectedDataFrameBatch<T extends GPUTypeMap, ColumnName extends 
 export function createBorrowedDataFrameData(source: GPUData): GPUData {
   return new GPUData({
     buffer: source.buffer,
+    bufferOwnership: 'borrow',
     format: source.format,
     length: source.length,
     valueLength: source.valueLength,
@@ -661,7 +670,6 @@ export function createBorrowedDataFrameData(source: GPUData): GPUData {
     byteOffset: source.byteOffset,
     byteStride: source.byteStride,
     rowByteLength: source.rowByteLength,
-    ownsBuffer: false,
     readbackMetadata: source.readbackMetadata,
     valueOffsets: source.valueOffsets,
     nullBitmap: source.nullBitmap,

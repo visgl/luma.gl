@@ -813,7 +813,7 @@ export type GLTFSkinPostprocessed = {
    */
   inverseBindMatrices?: GLTFAccessorPostprocessed;
   /**
-   * The index of the node used as a skeleton root. When undefined, joints transforms resolve to scene root.
+   * The index of the node used as a skeleton root. When omitted, winding uses the lowest common ancestor of the joints.
    */
   skeleton?: GlTfId;
   /**

@@ -440,12 +440,15 @@ export class GPUVectorModel extends Resource {
     // depth-only models whose intentional empty color target list must not fall back to the canvas
     // format before the first render pass can synchronize attachment state.
     this._colorAttachmentFormats = this.props.colorAttachmentFormats;
-    this._depthStencilAttachmentFormat = this.props.depthStencilAttachmentFormat;
 
     this.isInstanced = props.isInstanced ?? (props.instanceCount ? true : undefined);
     this.explicitBufferLayout = this.bufferLayout;
-    this.geometryVectorBindings = new GPUVectorBindings(device, `${this.id}-geometry`);
-    this.attributeVectorBindings = new GPUVectorBindings(device, `${this.id}-attributes`);
+    this.geometryVectorBindings = new GPUVectorBindings(device, `${this.id}-geometry`, {
+      owner: this
+    });
+    this.attributeVectorBindings = new GPUVectorBindings(device, `${this.id}-attributes`, {
+      owner: this
+    });
     try {
       this._initializeProps(props);
 
@@ -589,6 +592,7 @@ export class GPUVectorModel extends Resource {
 
   private async _initializePipelineAsync(props: GPUVectorModelProps): Promise<void> {
     await this._updatePipelineAsync();
+    if (this.destroyed) throw new Error('Model destroyed during pipeline initialization');
     this._initializePipelineResources(props);
   }
 
@@ -599,10 +603,12 @@ export class GPUVectorModel extends Resource {
   }
 
   private _initializePipelineResources(props: GPUVectorModelProps): void {
-    this.vertexArray = this.device.createVertexArray({
-      shaderLayout: this.pipeline.shaderLayout,
-      bufferLayout: this.pipeline.bufferLayout
-    });
+    this.vertexArray = this.adopt(
+      this.device.createVertexArray({
+        shaderLayout: this.pipeline.shaderLayout,
+        bufferLayout: this.pipeline.bufferLayout
+      })
+    );
     this._initializeAttributes();
     if (props.indexBuffer) this.setIndexBuffer(props.indexBuffer);
     if (props.indexCount !== undefined) this.setIndexCount(props.indexCount);
@@ -631,10 +637,6 @@ export class GPUVectorModel extends Resource {
         this.shaderFactory.release(this.pipeline.fs);
       }
     }
-    this.vertexArray?.destroy();
-    this.geometryVectorBindings.destroy();
-    this.attributeVectorBindings.destroy();
-    this.batchUniformBuffer?.destroy();
   }
 
   // Draw call
@@ -830,7 +832,7 @@ export class GPUVectorModel extends Resource {
                   uniforms: this.props.uniforms,
                   // WebGL shares underlying cached programs even for models that have different
                   // parameters and topology, so those compatibility overrides remain per draw.
-                  parameters: this.parameters,
+                  parameters: this._getDrawParameters(),
                   topology: this.topology
                 });
           }
@@ -1128,7 +1130,7 @@ export class GPUVectorModel extends Resource {
         ? new UniformStore(this.device, this.shaderInputs.modules)
         : undefined;
     if (batchUniformStore && this._uniformStore.uniformBuffers.size) {
-      this.batchUniformBuffer ??= new BatchUniformBuffer(this.device);
+      this.batchUniformBuffer ??= new BatchUniformBuffer(this.device, {owner: this});
       let batchByteLength = 0;
       for (const moduleName of this._uniformStore.uniformBuffers.keys()) {
         batchByteLength += this.batchUniformBuffer.getAlignedByteLength(
@@ -1284,11 +1286,13 @@ export class GPUVectorModel extends Resource {
     // vertex array needs to be updated if we update buffer layout,
     // but not if we update parameters
     const previousVertexArray = this.vertexArray;
-    this.vertexArray = this.device.createVertexArray({
-      shaderLayout: this.pipeline.shaderLayout,
-      bufferLayout: this.pipeline.bufferLayout
-    });
-    previousVertexArray.destroy();
+    this.vertexArray = this.adopt(
+      this.device.createVertexArray({
+        shaderLayout: this.pipeline.shaderLayout,
+        bufferLayout: this.pipeline.bufferLayout
+      })
+    );
+    this.destroyResourceIfOwned(previousVertexArray);
     this._dynamicAttributeBufferSources = {};
     this.applyVectorAttributes();
     if (this.indexBuffer) this.vertexArray.setIndexBuffer(this.indexBuffer);
@@ -1350,17 +1354,38 @@ export class GPUVectorModel extends Resource {
     this.setNeedsRedraw('drawOffsets');
   }
 
-  /** Set the shader inputs */
+  /** Replaces shader inputs and retires the previous managed uniform buffers. */
   setShaderInputs(shaderInputs: ShaderInputs): void {
-    this.shaderInputs = shaderInputs;
-    this._uniformStore = new UniformStore(this.device, this.shaderInputs.modules, {owner: this});
-    // Create uniform buffer bindings for all modules that actually have uniforms
-    for (const [moduleName, module] of Object.entries(this.shaderInputs.modules)) {
-      if (shaderModuleHasUniforms(module) && this._usesManagedUniformBuffer(moduleName)) {
-        const uniformBuffer = this._uniformStore.getManagedUniformBuffer(moduleName);
-        this.bindings[`${moduleName}Uniforms`] = uniformBuffer;
+    const uniformStore = new UniformStore(this.device, shaderInputs.modules, {owner: this});
+    const uniformBindings: Record<string, Buffer> = {};
+    try {
+      for (const [moduleName, module] of Object.entries(shaderInputs.modules)) {
+        if (shaderModuleHasUniforms(module) && this._usesManagedUniformBuffer(moduleName)) {
+          uniformBindings[`${moduleName}Uniforms`] =
+            uniformStore.getManagedUniformBuffer(moduleName);
+        }
+      }
+    } catch (error) {
+      uniformStore.destroy();
+      throw error;
+    }
+
+    const previousStore = this._uniformStore;
+    if (previousStore?.owner === this) {
+      const retiredBuffers = new Set(
+        Array.from(previousStore.uniformBuffers.values()).filter(
+          buffer => buffer.owner === previousStore
+        )
+      );
+      for (const [name, binding] of Object.entries(this.bindings)) {
+        const buffer = isBufferRangeBinding(binding) ? binding.buffer : binding;
+        if (buffer instanceof Buffer && retiredBuffers.has(buffer)) delete this.bindings[name];
       }
     }
+    this.shaderInputs = shaderInputs;
+    this._uniformStore = uniformStore;
+    Object.assign(this.bindings, uniformBindings);
+    if (previousStore) this.destroyResourceIfOwned(previousStore);
     this.setNeedsRedraw('shaderInputs');
   }
 
@@ -1628,6 +1653,11 @@ export class GPUVectorModel extends Resource {
     this.setNeedsRedraw(reason);
   }
 
+  /** Effective pipeline state for native pipeline creation and WebGL drawing. */
+  protected _getDrawParameters(): RenderPipelineParameters {
+    return this.parameters;
+  }
+
   /** Update pipeline if needed */
   _updatePipeline(): RenderPipeline {
     const update = this._preparePipelineUpdate();
@@ -1648,16 +1678,55 @@ export class GPUVectorModel extends Resource {
   async _updatePipelineAsync(): Promise<RenderPipeline> {
     const update = this._preparePipelineUpdate();
     if (update) {
+      let pipeline: RenderPipeline;
       try {
-        this.pipeline = await this.pipelineFactory.createRenderPipelineAsync(update.props);
+        pipeline = await this.pipelineFactory.createRenderPipelineAsync(update.props);
       } catch (error) {
         this._releasePipelineShaders(update.vertexShader, update.fragmentShader);
         this._pipelineNeedsUpdate = 'asynchronous pipeline creation failed';
         throw error;
       }
+      if (this.destroyed) {
+        this.pipelineFactory.release(pipeline);
+        this._releasePipelineShaders(update.vertexShader, update.fragmentShader);
+        throw new Error('Model destroyed during pipeline initialization');
+      }
+      this.pipeline = pipeline;
       this._finishPipelineUpdate(update);
     }
     return this.pipeline;
+  }
+
+  /** Resolves pass-dependent WebGPU depth state before creating or looking up a pipeline. */
+  private _getPipelineParameters(): RenderPipelineParameters {
+    const parameters = this._getDrawParameters();
+    const depthFormat = this._depthStencilAttachmentFormat;
+    if (depthFormat === false) {
+      // A color-only pass needs a descriptor without any depth or stencil state.
+      const {
+        clearDepth,
+        depthBias,
+        depthBiasClamp,
+        depthBiasSlopeScale,
+        depthCompare,
+        depthFormat,
+        depthWriteEnabled,
+        stencilBack,
+        stencilCompare,
+        stencilDepthFailOperation,
+        stencilFailOperation,
+        stencilFront,
+        stencilPassOperation,
+        stencilReadMask,
+        stencilWriteMask,
+        ...colorParameters
+      } = parameters;
+      return colorParameters;
+    }
+    // Resolve an explicit override here. Core also receives the concrete attachment format.
+    return depthFormat && parameters.depthFormat && depthFormat !== parameters.depthFormat
+      ? {...parameters, depthFormat}
+      : parameters;
   }
 
   private _preparePipelineUpdate(): {
@@ -1708,9 +1777,12 @@ export class GPUVectorModel extends Resource {
         bindings: undefined,
         bufferLayout: this.bufferLayout,
         colorAttachmentFormats: this._colorAttachmentFormats,
-        depthStencilAttachmentFormat: this._depthStencilAttachmentFormat,
+        depthStencilAttachmentFormat:
+          this._depthStencilAttachmentFormat === false
+            ? undefined
+            : (this._depthStencilAttachmentFormat ?? this.props.depthStencilAttachmentFormat),
         topology: this.topology,
-        parameters: this.parameters,
+        parameters: this._getPipelineParameters(),
         bindGroups: undefined,
         vs: vertexShader,
         fs: fragmentShader

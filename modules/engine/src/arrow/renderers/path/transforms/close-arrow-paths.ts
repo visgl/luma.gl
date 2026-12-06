@@ -402,7 +402,6 @@ async function closeArrowPathChunkOnGPU<Format extends GPUVectorFormat>(
     stride: chunkState.pathData.stride,
     byteStride: chunkState.pathData.byteStride,
     rowByteLength: chunkState.pathData.rowByteLength,
-    ownsBuffer: true,
     readbackMetadata: makeClosedPathReadbackMetadata(outputOffsets, outputValueByteLength),
     valueOffsets: outputOffsets,
     valueByteLength: outputValueByteLength

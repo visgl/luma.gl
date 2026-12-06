@@ -1942,8 +1942,7 @@ it('shares a trace window across time buckets, grouped durations, and an envelop
           new GPUData({
             buffer: device.createBuffer({data: ScalarArray.from(rows), usage: BUFFER_USAGE}),
             format,
-            length: rows.length / components,
-            ownsBuffer: true
+            length: rows.length / components
           })
       )
     });

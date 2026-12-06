@@ -67,13 +67,13 @@ it('Model draws without depth state into a pass that has no depth attachment on 
   const reportedErrors = vi.spyOn(device, 'reportError');
   const depthTarget = createTarget(device, 'depth24plus');
   const colorOnlyTarget = createTarget(device);
-  // Without depth writes the model is valid in both passes, so only its pipeline must change.
+  // Reuse the authored depth parameters on both depth passes around the color-only pass.
   const model = new Model(device, {
     id: 'model-color-only-pass-test',
     source: POINT_WGSL,
     topology: 'point-list',
     vertexCount: 1,
-    parameters: {depthFormat: 'depth24plus', depthWriteEnabled: false}
+    parameters: {depthFormat: 'depth24plus', depthWriteEnabled: true, depthCompare: 'always'}
   });
   try {
     const depthPass = device.beginRenderPass({
@@ -91,10 +91,20 @@ it('Model draws without depth state into a pass that has no depth attachment on 
     });
     expect(model.draw(colorOnlyPass)).toBe(true);
     colorOnlyPass.end();
-    device.submit();
-
-    // The cache key must not hand the depth pass pipeline to the color-only pass.
     expect(model.pipeline).not.toBe(depthPipeline);
+    const restoredDepthPass = device.beginRenderPass({
+      framebuffer: depthTarget.framebuffer,
+      clearColor: [0, 0, 0, 0],
+      clearDepth: 1
+    });
+    expect(model.draw(restoredDepthPass)).toBe(true);
+    restoredDepthPass.end();
+    expect(model.parameters).toMatchObject({
+      depthFormat: 'depth24plus',
+      depthWriteEnabled: true,
+      depthCompare: 'always'
+    });
+    device.submit();
     expect(await readRedChannel(depthTarget.texture)).toBe(255);
     expect(await readRedChannel(colorOnlyTarget.texture)).toBe(255);
     expect(reportedErrors.mock.calls.map(([error]) => error.message)).toEqual([]);

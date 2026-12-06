@@ -164,12 +164,12 @@ export class DrawCommandBuffer {
   getInstanceCountData(commandIndex: number): GPUData<'uint32'> {
     return new GPUData({
       buffer: this.buffer,
+      bufferOwnership: 'borrow',
       format: 'uint32',
       length: 1,
       byteOffset: this.getInstanceCountByteOffset(commandIndex),
       byteStride: UINT32_BYTE_LENGTH,
-      rowByteLength: UINT32_BYTE_LENGTH,
-      ownsBuffer: false
+      rowByteLength: UINT32_BYTE_LENGTH
     });
   }
 

@@ -139,7 +139,7 @@ function createScalableData<Format extends 'float32' | 'uint32'>(
     data: values,
     usage: Buffer.STORAGE | Buffer.VERTEX | Buffer.COPY_SRC | Buffer.COPY_DST
   });
-  return new GPUData({buffer, format, length: values.length, ownsBuffer: true});
+  return new GPUData({buffer, format, length: values.length});
 }
 
 async function readUnsigned(

@@ -16,11 +16,7 @@ import type {
   TextureFormatDepthStencil
 } from '../../../shadertypes/texture-types/texture-formats';
 import {textureFormatDecoder} from '../../../shadertypes/texture-types/texture-format-decoder';
-import {
-  hasStencilFaceState,
-  hasStencilWriteOperation,
-  resolveStencilFace
-} from '../types/stencil-state';
+import {hasStencilWriteOperation, resolveStencilFace} from '../types/stencil-state';
 import type {Shader} from './shader';
 import type {SharedRenderPipeline} from './shared-render-pipeline';
 import type {RenderPass} from './render-pass';
@@ -56,11 +52,8 @@ export type RenderPipelineProps = DeviceResourceProps & {
 
   /** Color attachments expected by this pipeline. Defaults to [device.preferredColorFormat]. Array needs not be contiguous. */
   colorAttachmentFormats?: (TextureFormatColor | null)[];
-  /**
-   * Depth attachment expected by this pipeline. Takes precedence over `parameters.depthFormat`. Defaults to device.preferredDepthFormat, if depthWriteEnables parameter is set.
-   * Set to `false` when the pipeline draws into passes without a depth/stencil attachment, which leaves it without depth/stencil state.
-   */
-  depthStencilAttachmentFormat?: TextureFormatDepthStencil | false;
+  /** Depth attachment expected by this pipeline. Defaults to device.preferredDepthFormat, if depthWriteEnables parameter is set */
+  depthStencilAttachmentFormat?: TextureFormatDepthStencil;
 
   /** Parameters that are controlled by pipeline */
   parameters?: RenderPipelineParameters;
@@ -85,17 +78,11 @@ export type RenderPipelineProps = DeviceResourceProps & {
   bindGroups?: BindingsByGroup;
 };
 
-/**
- * Resolves the explicit or inferred format used by the native render pipeline and its cache key.
- * The depth attachment format wins over `parameters.depthFormat`, which applies only until an
- * attachment format is known. Returns `false` when the parameters would add depth/stencil state
- * that a pass without a depth/stencil attachment rejects, so the native pipeline leaves it out.
- * Returns `undefined` when the pipeline needs no format.
- */
+/** Resolves the explicit or inferred format used by the native render pipeline and its cache key. */
 export function getPipelineDepthStencilFormat(
   device: Device,
   props: RenderPipelineProps
-): TextureFormatDepthStencil | false | undefined {
+): TextureFormatDepthStencil | undefined {
   const parameters = props.parameters ?? {};
   const front = resolveStencilFace(parameters, parameters.stencilFront);
   const back = resolveStencilFace(parameters, parameters.stencilBack);
@@ -104,20 +91,14 @@ export function getPipelineDepthStencilFormat(
     (back.compare !== undefined && back.compare !== 'always') ||
     hasStencilWriteOperation(front) ||
     hasStencilWriteOperation(back);
-  // The attachment the pipeline draws into decides; depthFormat is the fallback before one is known.
   const format = usesStencil
     ? (props.depthStencilAttachmentFormat ?? parameters.depthFormat ?? 'depth24plus-stencil8')
-    : (props.depthStencilAttachmentFormat ?? parameters.depthFormat);
-  if (usesStencil) {
-    const aspect = format ? textureFormatDecoder.getInfo(format).attachment : undefined;
+    : (parameters.depthFormat ?? props.depthStencilAttachmentFormat);
+  if (format && usesStencil) {
+    const aspect = textureFormatDecoder.getInfo(format).attachment;
     if (aspect !== 'stencil' && aspect !== 'depth-stencil') {
       throw new Error('Active stencil state requires a stencil attachment format.');
     }
-  }
-  // A pass without a depth attachment rejects depth state. Without depth parameters there is none
-  // to leave out, so the pipeline keys like one for an unknown attachment.
-  if (format === false) {
-    return hasDepthStencilState(parameters) ? false : undefined;
   }
   const preferredFormat = device.preferredDepthFormat;
   return (
@@ -127,24 +108,6 @@ export function getPipelineDepthStencilFormat(
         ? 'depth16unorm'
         : preferredFormat
       : undefined)
-  );
-}
-
-/**
- * Reports whether the parameters give a WebGPU pipeline depth/stencil state even without an
- * attachment format. Mirrors the parameters that add that state in the WebGPU parameter table.
- */
-function hasDepthStencilState(parameters: RenderPipelineParameters): boolean {
-  return (
-    Boolean(parameters.depthWriteEnabled) ||
-    parameters.depthCompare !== undefined ||
-    parameters.depthFormat !== undefined ||
-    parameters.depthBias !== undefined ||
-    parameters.depthBiasSlopeScale !== undefined ||
-    parameters.depthBiasClamp !== undefined ||
-    parameters.stencilReadMask !== undefined ||
-    parameters.stencilWriteMask !== undefined ||
-    hasStencilFaceState(parameters)
   );
 }
 

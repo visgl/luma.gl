@@ -84,7 +84,7 @@ export class GPUH3ProjectedPointSource implements MaterializedProjectionSource {
             byteLength: Math.max(1, length) * bytesPerRow,
             usage
           });
-          const data = new GPUData({format, length, buffer, ownsBuffer: true});
+          const data = new GPUData({format, length, buffer});
           allocated.push(data);
           return data;
         })

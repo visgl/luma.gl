@@ -909,9 +909,9 @@ export default class GPUGraphExplorerAnimationLoopTemplate extends AnimationLoop
       this.buffers.push(buffer);
       return new GPUData<'uint32'>({
         buffer,
+        bufferOwnership: 'borrow',
         format: 'uint32',
-        length: values.length,
-        ownsBuffer: false
+        length: values.length
       });
     });
     const vector = new GPUVector<'uint32'>({

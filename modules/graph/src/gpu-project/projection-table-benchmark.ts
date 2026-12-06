@@ -148,15 +148,15 @@ export async function runProjectionTableBenchmark(
           gpuData: {
             positions: new GPUData({
               buffer: positions,
+              bufferOwnership: 'borrow',
               format: 'uint32x4',
-              length: batchRowCounts[index],
-              ownsBuffer: false
+              length: batchRowCounts[index]
             }),
             validity: new GPUData({
               buffer: validity,
+              bufferOwnership: 'borrow',
               format: 'uint32',
-              length: batchRowCounts[index],
-              ownsBuffer: false
+              length: batchRowCounts[index]
             })
           },
           sourceInfo: batch.sourceInfo,

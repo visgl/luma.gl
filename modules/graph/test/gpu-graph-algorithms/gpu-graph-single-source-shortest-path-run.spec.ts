@@ -598,7 +598,12 @@ function createRunFixture(
     });
     if (typed.length > 0) buffer.write(typed);
     buffers.push(buffer);
-    const data = new GPUData<Format>({buffer, format, length: typed.length, ownsBuffer: false});
+    const data = new GPUData<Format>({
+      buffer,
+      bufferOwnership: 'borrow',
+      format,
+      length: typed.length
+    });
     const vector = new GPUVector<Format>({
       type: 'data',
       name,
@@ -693,10 +698,10 @@ function createSeedVector(
   fixture.buffers.push(buffer);
   const data = new GPUData<'uint32'>({
     buffer,
+    bufferOwnership: 'borrow',
     format: 'uint32',
     length: seeds.length,
-    byteOffset: prefix.length * 4,
-    ownsBuffer: false
+    byteOffset: prefix.length * 4
   });
   return new GPUVector<'uint32'>({
     type: 'data',

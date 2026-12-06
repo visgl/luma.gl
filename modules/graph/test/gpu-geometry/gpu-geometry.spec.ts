@@ -459,6 +459,14 @@ function borrow<Format extends 'float32x2' | 'float32x3' | 'uint32'>(
   return new GPUVector({
     type: 'data',
     format: view.format,
-    data: [new GPUData({buffer, format: view.format, length, byteOffset: view.byteOffset})]
+    data: [
+      new GPUData({
+        buffer,
+        bufferOwnership: 'borrow',
+        format: view.format,
+        length,
+        byteOffset: view.byteOffset
+      })
+    ]
   });
 }
