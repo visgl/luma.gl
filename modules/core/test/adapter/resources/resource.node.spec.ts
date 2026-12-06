@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it} from 'vitest';
-import {Resource, DeviceResource} from '@luma.gl/core/api';
+import {Resource, DeviceResource, UniformStore} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 
 class TestResource extends Resource {
@@ -216,4 +216,70 @@ it('distinguishes adoptable and explicitly caller-managed resources', () => {
   expect(scope.ownedResources).toEqual([]);
   resource.destroy();
   scope.destroy();
+});
+
+it('cleans up cloned attachments when the destination owner is unavailable', () => {
+  using device = new NullDevice({});
+  using texture = device.createTexture({width: 1, height: 1});
+  using source = device.createFramebuffer({colorAttachments: [texture]});
+  // The null backend does not populate native attachment views.
+  source.colorAttachments = [texture.view];
+  const owner = new TestResource();
+  owner.destroy();
+  const counts = device.statsManager.getStats('GPU Resource Counts').get('Resources Active');
+  const before = counts.count;
+  expect(() => source.clone({owner})).toThrow();
+  expect(counts.count).toBe(before);
+  expect(source.colorAttachments[0].texture.destroyed).toBe(false);
+});
+
+it('adopts only live resources whose owner is undefined', () => {
+  using first = new TestResource();
+  using second = new TestResource();
+  using callerManaged = new TestResource().transferOwnershipTo(null);
+  const child = new TestResource();
+  expect(first.adopt(child)).toBe(child);
+  expect(first.adopt(child)).toBe(child);
+  second.adopt(child);
+  second.adopt(callerManaged);
+  expect(child.owner).toBe(first);
+  expect(callerManaged.owner).toBeNull();
+  expect(second.ownedResources).toHaveLength(0);
+  first.releaseOwnershipOf(child);
+  second.adopt(child);
+  expect(child.owner).toBeNull();
+  child.transferOwnershipTo(undefined);
+  second.adopt(child);
+  expect(child.owner).toBe(second);
+  second.destroy();
+  expect(child.destroyed).toBe(true);
+  expect(() => first.adopt(child)).toThrow();
+});
+
+it('publishes factory owners and creates independently adoptable texture clones', () => {
+  using device = new NullDevice({});
+  using scope = new TestResource();
+  const texture = device.createTexture({width: 1, height: 1, owner: scope});
+  using copy = texture.clone();
+  using sampler = device.createSampler({owner: null});
+  expect(texture.owner).toBe(scope);
+  expect(copy.owner).toBeUndefined();
+  expect(sampler.owner).toBeNull();
+  scope.destroy();
+  expect(texture.destroyed).toBe(true);
+  expect(copy.destroyed).toBe(false);
+});
+
+it('destroys the uniform store and its managed buffers with their owner', () => {
+  using device = new NullDevice({});
+  const parent = new TestResource();
+  const store = new UniformStore(device, {frame: {uniformTypes: {time: 'f32'}}}, {owner: parent});
+  const managed = store.getManagedUniformBuffer('frame');
+  using standalone = store.createUniformBuffer('frame');
+  expect(managed.owner).toBe(store);
+  expect(store.getManagedUniformBuffer('frame')).toBe(managed);
+  parent.destroy();
+  expect(store.destroyed).toBe(true);
+  expect(managed.destroyed).toBe(true);
+  expect(standalone.destroyed).toBe(false);
 });

@@ -578,6 +578,7 @@ function createShadowMapResources(
   const spotLayers = Math.max(1, props.spotLightCapacity);
   const pointLayers = Math.max(POINT_FACE_COUNT, props.pointLightCapacity * POINT_FACE_COUNT);
   const comparisonSampler = device.createSampler({
+    owner: null,
     id: makeShadowResourceId('shadow-comparison-sampler'),
     type: 'comparison-sampler',
     compare: 'less-equal',
@@ -588,6 +589,7 @@ function createShadowMapResources(
     addressModeW: 'clamp-to-edge'
   });
   const nonFilteringSampler = device.createSampler({
+    owner: null,
     id: makeShadowResourceId('shadow-depth-sampler'),
     minFilter: 'nearest',
     magFilter: 'nearest',
@@ -663,6 +665,7 @@ function createDepthArrayTexture(
   sampler: Sampler
 ): Texture {
   return device.createTexture({
+    owner: null,
     id: makeShadowResourceId(id),
     dimension,
     format: 'depth32float',

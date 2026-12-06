@@ -6,6 +6,7 @@ import type {CompositeShaderType} from '../../shadertypes/shader-types/shader-ty
 import type {CompositeUniformValue} from '../adapter/types/uniforms';
 import type {Device} from '../adapter/device';
 import type {CommandEncoder} from '../adapter/resources/command-encoder';
+import {Resource, type ResourceProps} from '../adapter/resources/resource';
 import {Buffer} from '../adapter/resources/buffer';
 import {log} from '../utils/log';
 import {
@@ -54,7 +55,7 @@ export class UniformStore<
     string,
     Record<string, unknown>
   >
-> {
+> extends Resource {
   /** Device used to infer layout and allocate buffers. */
   readonly device: Device;
   /** Stores the uniform values for each uniform block */
@@ -69,7 +70,8 @@ export class UniformStore<
   /**
    * Creates a new {@link UniformStore} for the supplied device and block definitions.
    */
-  constructor(device: Device, blocks: UniformStoreBlocks<TPropGroups>) {
+  constructor(device: Device, blocks: UniformStoreBlocks<TPropGroups>, props: ResourceProps = {}) {
+    super();
     this.device = device;
 
     for (const [bufferName, block] of Object.entries(blocks)) {
@@ -88,13 +90,7 @@ export class UniformStore<
       uniformBlock.setUniforms(shaderBlockWriter.getFlatUniformValues(block.defaultUniforms || {}));
       this.uniformBlocks.set(uniformBufferName, uniformBlock);
     }
-  }
-
-  /** Destroy any managed uniform buffers */
-  destroy(): void {
-    for (const uniformBuffer of this.uniformBuffers.values()) {
-      uniformBuffer.destroy();
-    }
+    this._initializeOwner(props.owner);
   }
 
   /**
@@ -172,10 +168,12 @@ export class UniformStore<
   getManagedUniformBuffer(uniformBufferName: keyof TPropGroups): Buffer {
     if (!this.uniformBuffers.get(uniformBufferName)) {
       const byteLength = this.getUniformBufferByteLength(uniformBufferName);
-      const uniformBuffer = this.device.createBuffer({
-        usage: Buffer.UNIFORM | Buffer.COPY_DST,
-        byteLength
-      });
+      const uniformBuffer = this.device
+        .createBuffer({
+          usage: Buffer.UNIFORM | Buffer.COPY_DST,
+          byteLength
+        })
+        ._initializeOwner(this);
       this.uniformBuffers.set(uniformBufferName, uniformBuffer);
     }
     // this.updateUniformBuffers();

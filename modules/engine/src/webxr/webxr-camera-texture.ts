@@ -18,6 +18,7 @@ export type WebXRCameraTextureProps = Omit<
   | 'depth'
   | 'samples'
   | 'mipLevels'
+  | 'owner'
   | 'handle'
   | 'sampler'
 >;

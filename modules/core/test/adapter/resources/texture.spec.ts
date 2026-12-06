@@ -350,10 +350,9 @@ it('WebGPU Texture reuses the shared default sampler when sampler is omitted', a
   ).toBe(explicitSampler);
 
   textureWithExplicitSampler.destroy();
-  expect(
-    Boolean(explicitSampler.destroyed),
-    'webgpu explicit sampler instance is not destroyed with texture'
-  ).toBe(false);
+  expect(Boolean(explicitSampler.destroyed), 'webgpu texture destroys its adopted sampler').toBe(
+    true
+  );
 
   secondTextureWithoutSampler.destroy();
   textureWithSamplerProps.destroy();

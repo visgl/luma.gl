@@ -88,14 +88,17 @@ export type TextureDataProps =
   | {dimension: 'cube'; data: TextureCubeData | null}
   | {dimension: 'cube-array'; data: TextureCubeArrayData | null};
 
+/** Data supplied directly or loaded on demand with the texture's cancellation signal. */
+type AsyncTextureData<T> = T | Promise<T> | ((signal: AbortSignal) => T | Promise<T>) | null;
+
 /** Async data props */
 export type TextureDataAsyncProps =
-  | {dimension: '1d'; data?: Promise<Texture1DData> | Texture1DData | null}
-  | {dimension?: '2d'; data?: Promise<Texture2DDataSource> | Texture2DDataSource | null}
-  | {dimension: '3d'; data?: Promise<Texture3DData> | Texture3DData | null}
-  | {dimension: '2d-array'; data?: Promise<TextureArrayData> | TextureArrayData | null}
-  | {dimension: 'cube'; data?: Promise<TextureCubeData> | TextureCubeData | null}
-  | {dimension: 'cube-array'; data?: Promise<TextureCubeArrayData> | TextureCubeArrayData | null};
+  | {dimension: '1d'; data?: AsyncTextureData<Texture1DData>}
+  | {dimension?: '2d'; data?: AsyncTextureData<Texture2DDataSource>}
+  | {dimension: '3d'; data?: AsyncTextureData<Texture3DData>}
+  | {dimension: '2d-array'; data?: AsyncTextureData<TextureArrayData>}
+  | {dimension: 'cube'; data?: AsyncTextureData<TextureCubeData>}
+  | {dimension: 'cube-array'; data?: AsyncTextureData<TextureCubeArrayData>};
 
 /** Describes data for one sub resource (one mip level of one slice (depth or array layer)) */
 export type TextureSubresource = {

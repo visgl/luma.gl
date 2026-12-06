@@ -180,13 +180,13 @@ export class WEBGLTexture extends Texture {
     return new WEBGLTextureView(this.device, {...props, texture: this});
   }
 
-  override clone(size?: {width: number; height: number}): Texture {
+  override clone(size?: Parameters<Texture['clone']>[0]): Texture {
     // Texture.clone({width, height}) is luma.gl's resize path. A borrowed handle keeps the
     // externally provided dimensions, so a resized wrapper would lie about the sampled texture.
     if (
       this.isHandleBorrowed &&
       size &&
-      (size.width !== this.width || size.height !== this.height)
+      ((size.width ?? this.width) !== this.width || (size.height ?? this.height) !== this.height)
     ) {
       throw new Error(`Cannot resize borrowed read-only ${this}`);
     }

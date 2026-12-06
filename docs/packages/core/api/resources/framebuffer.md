@@ -34,6 +34,7 @@ device's default canvas. The canvas context owns those framebuffers.
 
 | Property | Type | Default | Description |
 | --- | --- | --- | --- |
+| `owner?` | `Resource \| null` | `undefined` | Initial owner. Set to `null` for caller-managed lifetime. |
 | `width?` | `number` | `1` | Width of attachments created from format strings. |
 | `height?` | `number` | `1` | Height of attachments created from format strings. |
 | `colorAttachments?` | `(TextureView \| Texture \| TextureFormatColor)[]` | `[]` | Color targets; format strings create owned textures. |
@@ -65,7 +66,7 @@ and views are borrowed; the caller must destroy them separately.
 
 Releases the backend framebuffer and owned attachments. Borrowed attachments remain alive.
 
-### `clone(size?: {width: number; height: number}): Framebuffer`
+### `clone(options?: {width?: number; height?: number; owner?: Resource | null}): Framebuffer`
 
 Creates a framebuffer with new attachment textures, optionally at a new size. Attachment
 contents are not copied. The new framebuffer owns its cloned attachment textures and

@@ -33,7 +33,7 @@ export type GPUGeometryProps = ResourceProps & {
 /**
  * GPU-backed geometry container.
  *
- * `GPUGeometry` owns already-created vertex and index buffers plus the `bufferLayout` metadata
+ * `GPUGeometry` adopts eligible vertex and index buffers and retains the `bufferLayout` metadata
  * needed to bind those buffers to shader attributes.
  */
 export class GPUGeometry extends Resource {
@@ -58,10 +58,10 @@ export class GPUGeometry extends Resource {
   /** GPU vertex buffers, keyed by buffer layout name. */
   readonly attributes: Record<string, Buffer>;
 
-  /** Creates GPU-backed geometry, adopting all buffers by default. */
+  /** Creates GPU-backed geometry, adopting buffers whose owner is undefined. */
   constructor(
     props: GPUGeometryProps,
-    ownedBuffers: readonly Buffer[] = [
+    adoptableBuffers: readonly Buffer[] = [
       ...Object.values(props.attributes),
       ...(props.indices ? [props.indices] : [])
     ]
@@ -81,18 +81,11 @@ export class GPUGeometry extends Resource {
         throw new Error('Index buffer must have INDEX usage');
       }
     }
-    const previousOwners = new Map<Buffer, Buffer['owner']>();
     try {
-      for (const buffer of new Set(ownedBuffers)) {
-        const previousOwner = buffer.owner;
-        buffer.transferOwnershipTo(this);
-        previousOwners.set(buffer, previousOwner);
-      }
+      for (const buffer of adoptableBuffers) this.adopt(buffer);
       if (props.owner !== undefined) this.transferOwnershipTo(props.owner);
     } catch (error) {
-      for (const [buffer, previousOwner] of previousOwners) {
-        buffer.transferOwnershipTo(previousOwner);
-      }
+      for (const buffer of this.ownedResources) buffer.transferOwnershipTo(undefined);
       throw error;
     }
   }
@@ -137,12 +130,14 @@ export function makeGPUGeometry(
 
   const sourceGeometry = makeInterleavedGeometry(geometry);
   const indices = getIndexBufferFromGeometry(device, sourceGeometry);
-  const {attributes, bufferLayout} = getAttributeBuffersFromGeometry(device, sourceGeometry);
+  let attributes: Record<string, Buffer> = {};
   try {
+    const uploaded = getAttributeBuffersFromGeometry(device, sourceGeometry);
+    attributes = uploaded.attributes;
     return new GPUGeometry({
       owner: lifetime?.owner,
       topology: sourceGeometry.topology || 'triangle-list',
-      bufferLayout,
+      bufferLayout: uploaded.bufferLayout,
       vertexCount: sourceGeometry.vertexCount,
       indices,
       attributes
@@ -172,22 +167,27 @@ export function getAttributeBuffersFromGeometry(
   geometry: Geometry & {bufferLayout?: BufferLayout[]}
 ): {attributes: Record<string, Buffer>; bufferLayout: BufferLayout[]; vertexCount: number} {
   const attributes: Record<string, Buffer> = {};
-  for (const [attributeName, attribute] of Object.entries(geometry.attributes)) {
-    const name =
-      geometry.bufferLayout?.find(bufferLayout => bufferLayout.name === attributeName)?.name ||
-      getGeometryShaderAttributeName(attributeName);
-    if (attribute) {
-      attributes[name] = device.createBuffer({
-        data: attribute.value,
-        id: `${attributeName}-buffer`
-      });
+  try {
+    for (const [attributeName, attribute] of Object.entries(geometry.attributes)) {
+      const name =
+        geometry.bufferLayout?.find(bufferLayout => bufferLayout.name === attributeName)?.name ||
+        getGeometryShaderAttributeName(attributeName);
+      if (attribute) {
+        attributes[name] = device.createBuffer({
+          data: attribute.value,
+          id: `${attributeName}-buffer`
+        });
+      }
     }
-  }
 
-  return {
-    attributes,
-    bufferLayout:
-      geometry.bufferLayout || getBufferLayoutFromGeometryAttributes(geometry.attributes),
-    vertexCount: geometry.vertexCount
-  };
+    return {
+      attributes,
+      bufferLayout:
+        geometry.bufferLayout || getBufferLayoutFromGeometryAttributes(geometry.attributes),
+      vertexCount: geometry.vertexCount
+    };
+  } catch (error) {
+    for (const buffer of Object.values(attributes)) buffer.destroy();
+    throw error;
+  }
 }
