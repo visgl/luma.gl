@@ -156,6 +156,13 @@ Projection creates independently borrowed views without calling the destructive
 `GPUTable.select()` operation. Source batches, backing buffers, and sibling projections remain
 intact.
 
+
+Use `selectView(columns)` when a caller or enclosing scope manages the GPU
+storage. The view borrows the same buffers and selected validity masks. Keep
+that storage alive until the view and any queries compiled from it are done.
+Destroying the source frame wrapper is safe while its caller-owned storage
+remains live.
+
 ## Operation families
 
 | Family | Use it for |
