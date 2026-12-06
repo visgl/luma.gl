@@ -6,6 +6,7 @@ import {type Device, type Framebuffer, type RenderPass, Texture} from '@luma.gl/
 import type {NumberArray4} from '@math.gl/core/types';
 import {Matrix4} from '@math.gl/core/matrix';
 import type {LightingProps} from '@luma.gl/shaders/modules';
+import {GLTFPrimitiveModel} from './gltf-primitive-model';
 import {ModelNode} from '../../scenegraph/model-node';
 import {getScenegraphDepth} from '../../scenegraph/group-node';
 import {compareSceneDrawOrder} from '../../scenegraph/scene-draw-order';
@@ -161,13 +162,17 @@ export class GLTFSceneRenderer {
         node.model.material?.shaderInputs.getUniformValues()['pbrMaterial']?.['transmissionFactor'];
       const transmissive = typeof factor === 'number' && factor > 0;
       const blended = Boolean(node.model.parameters.blend);
+      const sortBounds =
+        node.model instanceof GLTFPrimitiveModel ? node.model.windingBatchBounds : undefined;
       entries.push({
         node,
         modelMatrix,
         transmissive,
         transmissionCapable,
         alphaMode: blended ? 'BLEND' : 'OPAQUE',
-        depth: blended ? getScenegraphDepth(node.getBounds(), modelMatrix, viewMatrix) : 0
+        depth: blended
+          ? getScenegraphDepth(sortBounds ?? node.getBounds(), modelMatrix, viewMatrix)
+          : 0
       });
     });
     entries.sort(compareSceneDrawOrder);
