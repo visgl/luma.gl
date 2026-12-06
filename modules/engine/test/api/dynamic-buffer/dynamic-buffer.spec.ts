@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it} from 'vitest';
-import {Buffer} from '@luma.gl/core/api';
-import {getTestDevices} from '@luma.gl/core/test-utils';
+import {Buffer, Resource} from '@luma.gl/core/api';
+import {getNullTestDevice, getTestDevices} from '@luma.gl/core/test-utils';
 import {DynamicBuffer} from '../../../src/api/index';
 
 const DEVICE_TYPES = ['webgpu', 'webgl', 'null'] as const;
@@ -148,4 +148,41 @@ it('DynamicBuffer#resize preserveData keeps unaligned byte counts on WebGL and W
   }
 
   void 0;
+});
+
+it('DynamicBuffer adopts unowned storage and preserves other owners', async () => {
+  const device = await getNullTestDevice();
+  using parent = new (class extends Resource {})();
+  const adopted = device.createBuffer({byteLength: 4});
+  const dynamicBuffer = new DynamicBuffer(device, {owner: parent, buffer: adopted});
+  expect(adopted.owner).toBe(dynamicBuffer);
+  dynamicBuffer.resize({byteLength: 8});
+  const replacement = dynamicBuffer.buffer;
+  expect(adopted.destroyed).toBe(true);
+  expect(replacement.owner).toBe(dynamicBuffer);
+  parent.destroy();
+  expect(dynamicBuffer.destroyed).toBe(true);
+  expect(replacement.destroyed).toBe(true);
+
+  using sharedOwner = new (class extends Resource {})();
+  using supplied = device.createBuffer({byteLength: 4});
+  supplied.transferOwnershipTo(sharedOwner);
+  using borrower = new DynamicBuffer(device, {buffer: supplied});
+  borrower.resize({byteLength: 8});
+  borrower.destroy();
+  expect(supplied.owner).toBe(sharedOwner);
+  expect(supplied.destroyed).toBe(false);
+
+  using unowned = device.createBuffer({byteLength: 4});
+  using explicitBorrower = new DynamicBuffer(device, {buffer: unowned, ownsBuffer: false});
+  explicitBorrower.destroy();
+  expect(unowned.owner).toBeUndefined();
+  expect(unowned.destroyed).toBe(false);
+
+  using callerManaged = device.createBuffer({byteLength: 4});
+  callerManaged.transferOwnershipTo(null);
+  using callerManagedBorrower = new DynamicBuffer(device, {buffer: callerManaged});
+  callerManagedBorrower.destroy();
+  expect(callerManaged.owner).toBeNull();
+  expect(callerManaged.destroyed).toBe(false);
 });

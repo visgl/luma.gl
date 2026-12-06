@@ -134,6 +134,14 @@ Grows the backing buffer only when `byteLength` is larger than the current size.
 
 Returns the current backing buffer, or a core buffer range binding when `offset` or `size` is supplied.
 
+### Ownership
+
+`DynamicBuffer` is a `Resource` and accepts an optional `owner` in its constructor props.
+It owns each backing buffer it allocates. A supplied buffer with an undefined owner is
+adopted by default. A supplied buffer with an existing owner, a null owner, or an explicit
+`ownsBuffer: false` is borrowed. Resizing retires the previous buffer if the wrapper
+owned it, and the wrapper owns the replacement.
+
 ### `destroy(): void`
 
 Destroys the current backing buffer and clears debug data.

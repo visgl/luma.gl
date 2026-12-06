@@ -6,9 +6,10 @@ import type {
   BufferMapCallback,
   BufferProps,
   Device,
+  ResourceProps,
   Binding as CoreBinding
 } from '@luma.gl/core/api';
-import {Buffer} from '@luma.gl/core/api';
+import {assert, Buffer, Resource} from '@luma.gl/core/api';
 import {uid} from '../../gpu-simple-graph/utils/uid';
 
 /** Controls whether a {@link DynamicBuffer} keeps a CPU-side debug mirror of recent writes. */
@@ -20,14 +21,15 @@ export type DynamicBufferDebugProps =
     };
 
 /** Construction props for a {@link DynamicBuffer}. */
-export type DynamicBufferProps = Omit<BufferProps, 'handle' | 'onMapped'> & {
-  /** Enables and optionally sizes the CPU-side debug mirror. */
-  debugData?: DynamicBufferDebugProps;
-  /** Existing immutable buffer to expose through this dynamic wrapper without copying. */
-  buffer?: Buffer;
-  /** Whether this dynamic wrapper should destroy an adopted `buffer`. Defaults to `true`. */
-  ownsBuffer?: boolean;
-};
+export type DynamicBufferProps = Omit<BufferProps, 'handle' | 'onMapped'> &
+  ResourceProps & {
+    /** Enables and optionally sizes the CPU-side debug mirror. */
+    debugData?: DynamicBufferDebugProps;
+    /** Existing immutable buffer to expose through this dynamic wrapper without copying. */
+    buffer?: Buffer;
+    /** Set to false to borrow a supplied buffer even when it is available for adoption. */
+    ownsBuffer?: boolean;
+  };
 
 /** Buffer-like source accepted by dynamic buffer range helpers. */
 export type BufferBindingSource = Buffer | DynamicBuffer;
@@ -62,7 +64,7 @@ const DEFAULT_MAX_DEBUG_DATA_BYTE_LENGTH = Buffer.DEBUG_DATA_MAX_LENGTH;
  * {@link Material} resolve it to the current backing buffer at draw time and
  * invalidate cached bindings when {@link generation} changes.
  */
-export class DynamicBuffer {
+export class DynamicBuffer extends Resource {
   /** Device that owns the backing buffer. */
   readonly device: Device;
   /** Application-provided or generated identifier. */
@@ -76,8 +78,6 @@ export class DynamicBuffer {
 
   /** Dynamic buffers are synchronously ready after construction. */
   isReady = true;
-  /** Whether {@link destroy} has been called. */
-  destroyed = false;
   /** Monotonic version that increments whenever the backing buffer is replaced. */
   generation = 0;
   /** Last update timestamp for writes, reads that populate debug data, or resize operations. */
@@ -87,7 +87,6 @@ export class DynamicBuffer {
 
   private readonly _debugDataEnabled: boolean;
   private readonly _maxDebugDataByteLength: number;
-  private _ownsBuffer: boolean;
   private _buffer: Buffer;
 
   /** Current immutable core buffer backing this dynamic wrapper. */
@@ -106,7 +105,7 @@ export class DynamicBuffer {
   }
 
   /** Human-readable debug string. */
-  toString(): string {
+  override toString(): string {
     return `DynamicBuffer:"${this.id}":${this.byteLength}B`;
   }
 
@@ -117,10 +116,12 @@ export class DynamicBuffer {
 
   /** Creates a dynamic buffer and its initial backing {@link Buffer}. */
   constructor(device: Device, props: DynamicBufferProps) {
+    super();
     const {
       debugData: debugDataProps = false,
       buffer: adoptedBuffer,
       ownsBuffer = true,
+      owner,
       ...bufferProps
     } = props;
     if (adoptedBuffer && adoptedBuffer.device !== device) {
@@ -160,7 +161,6 @@ export class DynamicBuffer {
       typeof debugDataProps === 'object' && debugDataProps.maxByteLength !== undefined
         ? debugDataProps.maxByteLength
         : DEFAULT_MAX_DEBUG_DATA_BYTE_LENGTH;
-    this._ownsBuffer = ownsBuffer;
 
     this._buffer = adoptedBuffer ?? this.device.createBuffer({...bufferProps, id});
     this.ready = Promise.resolve(this._buffer);
@@ -169,6 +169,15 @@ export class DynamicBuffer {
     this._resetDebugData(this._buffer.byteLength);
     if (bufferProps.data) {
       this._writeDebugData(bufferProps.data, bufferProps.byteOffset || 0);
+    }
+
+    try {
+      if (!adoptedBuffer || ownsBuffer) this.adopt(this._buffer);
+      if (owner !== undefined) this.transferOwnershipTo(owner);
+    } catch (error) {
+      if (adoptedBuffer?.owner === this) adoptedBuffer.transferOwnershipTo(undefined);
+      this.destroy();
+      throw error;
     }
   }
 
@@ -264,6 +273,8 @@ export class DynamicBuffer {
    * @returns `true` when a new backing buffer was created.
    */
   resize(options: {byteLength: number; preserveData?: boolean; copyByteLength?: number}): boolean {
+    // A destroyed wrapper cannot allocate a replacement.
+    assert(!this.destroyed);
     const {byteLength, preserveData = false} = options;
     if (byteLength === this.byteLength) {
       return false;
@@ -287,8 +298,14 @@ export class DynamicBuffer {
       byteLength
     });
 
-    if (preserveData && copyByteLength > 0) {
-      this._copyBufferContents(previousBuffer, nextBuffer, copyByteLength);
+    try {
+      this.takeOwnershipOf(nextBuffer);
+      if (preserveData && copyByteLength > 0) {
+        this._copyBufferContents(previousBuffer, nextBuffer, copyByteLength);
+      }
+    } catch (error) {
+      nextBuffer.destroy();
+      throw error;
     }
 
     this._buffer = nextBuffer;
@@ -297,10 +314,7 @@ export class DynamicBuffer {
       this._writeDebugData(previousDebugData, 0);
     }
 
-    if (this._ownsBuffer) {
-      previousBuffer.destroy();
-    }
-    this._ownsBuffer = true;
+    if (previousBuffer.owner === this) previousBuffer.destroy();
     this.generation++;
     this._touch();
     return true;
@@ -341,15 +355,8 @@ export class DynamicBuffer {
     };
   }
 
-  /** Destroys the current backing buffer and clears debug data. */
-  destroy(): void {
-    if (!this.destroyed) {
-      if (this._ownsBuffer) {
-        this._buffer.destroy();
-      }
-      this.destroyed = true;
-      this.debugData = new ArrayBuffer(0);
-    }
+  protected override onDestroy(): void {
+    this.debugData = new ArrayBuffer(0);
   }
 
   private _copyBufferContents(
