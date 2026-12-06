@@ -2,7 +2,7 @@
 
 > **GPUVectorModelConstant** = `object`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-bindings.ts:19](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-bindings.ts#L19)
+Defined in: [modules/engine/src/api/model/gpu-vector-bindings.ts:21](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-bindings.ts#L21)
 
 One raw typed constant, structurally implemented by GPUConstant.
 
@@ -12,7 +12,7 @@ One raw typed constant, structurally implemented by GPUConstant.
 
 > `readonly` **byteLength**: `number`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-bindings.ts:23](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-bindings.ts#L23)
+Defined in: [modules/engine/src/api/model/gpu-vector-bindings.ts:25](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-bindings.ts#L25)
 
 ***
 
@@ -20,7 +20,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-bindings.ts:23](https://git
 
 > `readonly` **format**: `VertexFormat`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-bindings.ts:21](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-bindings.ts#L21)
+Defined in: [modules/engine/src/api/model/gpu-vector-bindings.ts:23](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-bindings.ts#L23)
 
 ***
 
@@ -28,7 +28,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-bindings.ts:21](https://git
 
 > `readonly` **isConstant**: `true`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-bindings.ts:20](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-bindings.ts#L20)
+Defined in: [modules/engine/src/api/model/gpu-vector-bindings.ts:22](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-bindings.ts#L22)
 
 ***
 
@@ -36,4 +36,4 @@ Defined in: [modules/engine/src/api/model/gpu-vector-bindings.ts:20](https://git
 
 > `readonly` **value**: `TypedArray`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-bindings.ts:22](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-bindings.ts#L22)
+Defined in: [modules/engine/src/api/model/gpu-vector-bindings.ts:24](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-bindings.ts#L24)

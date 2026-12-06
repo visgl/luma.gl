@@ -108,7 +108,7 @@ readonly `Resource`\[]
 
 #### Inherited from[​](#inherited-from-1 "Direct link to Inherited from")
 
-[`Model`](https://luma.gl/next/docs/packages/engine/generated/api/classes/Model.md).[`ownedResources`](https://luma.gl/next/docs/packages/engine/generated/api/classes/Model.md#ownedresources)
+`Resource.ownedResources`
 
 ***
 
@@ -128,7 +128,7 @@ The owner, null for caller-managed lifetime, or undefined when available for ado
 
 #### Inherited from[​](#inherited-from-2 "Direct link to Inherited from")
 
-[`Model`](https://luma.gl/next/docs/packages/engine/generated/api/classes/Model.md).[`owner`](https://luma.gl/next/docs/packages/engine/generated/api/classes/Model.md#owner)
+`Resource.owner`
 
 ## Methods[​](#methods "Direct link to Methods")
 
