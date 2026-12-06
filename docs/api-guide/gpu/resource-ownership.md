@@ -218,7 +218,7 @@ scenegraph.destroy(); // Destroys the remaining model, then the geometry.
 
 Texture, sampler, and framebuffer factories accept an initial `owner`. Pass a resource scope
 to group their lifetimes, or `null` to keep cleanup with the caller. Texture and framebuffer
-clones start adoptable unless given an owner. A `DynamicTexture` joins its owner when ready.
+clones start adoptable unless given an owner. A `DynamicTexture` joins its owner at construction, even while its data is loading. Destroying its owner during loading rejects `ready` and skips the GPU allocation.
 
 ## Transferring ownership
 

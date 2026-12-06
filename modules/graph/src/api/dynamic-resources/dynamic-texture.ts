@@ -47,6 +47,8 @@ import type {TextureBindingLayout, TextureBindingSource} from './texture-binding
  */
 export type DynamicTextureProps = Omit<TextureProps, 'data' | 'mipLevels' | 'width' | 'height'> &
   TextureDataAsyncProps & {
+    /** Cancels initialization while data is loading. */
+    signal?: AbortSignal;
     /** Generate mipmaps after creating textures and setting data */
     mipmaps?: boolean;
     /** nipLevels can be set to 'auto' to generate max number of mipLevels */
@@ -97,8 +99,9 @@ export class DynamicTexture extends Resource implements TextureBindingSource {
   /** Last update timestamp for texture content, readiness, or identity changes. */
   updateTimestamp: number;
 
+  private readonly loadController = new AbortController();
   private resolveReady: (t: Texture) => void = () => {};
-  private rejectReady?: (error: Error) => void;
+  private rejectReady?: (error: unknown) => void;
 
   get texture(): Texture {
     if (!this._texture) throw new Error('Texture not initialized yet');
@@ -146,20 +149,33 @@ export class DynamicTexture extends Resource implements TextureBindingSource {
     });
     this.updateTimestamp = this.device.incrementTimestamp();
 
+    this._initializeOwner(props.owner);
     this.initAsync(originalPropsWithAsyncData);
   }
 
   /** @note Fire and forget; caller can await `ready` */
   async initAsync(originalPropsWithAsyncData: DynamicTextureProps): Promise<void> {
+    const signal = originalPropsWithAsyncData.signal
+      ? AbortSignal.any([originalPropsWithAsyncData.signal, this.loadController.signal])
+      : this.loadController.signal;
+    let rejectCancellation!: (reason: unknown) => void;
+    const cancellation = new Promise<never>((_, reject) => {
+      rejectCancellation = reject;
+    });
+    const onAbort = () => rejectCancellation(signal.reason);
     try {
-      // TODO - Accept URL string for 2D: turn into ExternalImage promise
-      // const dataProps =
-      //   typeof props.data === 'string' && (props.dimension ?? '2d') === '2d'
-      //     ? ({dimension: '2d', data: loadImageBitmap(props.data)} as const)
-      //     : {};
-
-      const propsWithSyncData = await this._loadAllData(originalPropsWithAsyncData);
-      if (this.destroyed) return;
+      const {data} = originalPropsWithAsyncData;
+      // Existing promises may already be running. Observe them even if cancellation won.
+      const loading =
+        typeof data === 'function' ? (signal.aborted ? undefined : data(signal)) : data;
+      signal.addEventListener('abort', onAbort, {once: true});
+      if (signal.aborted) onAbort();
+      const resolved = await Promise.race([cancellation, awaitAllPromises(loading)]);
+      signal.throwIfAborted();
+      const propsWithSyncData = {
+        dimension: originalPropsWithAsyncData.dimension ?? '2d',
+        data: resolved ?? null
+      } as TextureDataProps;
       const subresources = propsWithSyncData.data
         ? getTextureSubresources({
             ...propsWithSyncData,
@@ -255,21 +271,23 @@ export class DynamicTexture extends Resource implements TextureBindingSource {
         this.generateMipmaps();
       }
 
-      if (originalPropsWithAsyncData.owner !== undefined)
-        this.transferOwnershipTo(originalPropsWithAsyncData.owner);
       this.isReady = true;
       this.resolveReady(this.texture);
 
       log.info(1, `${this} created`)();
     } catch (e) {
-      const err = e instanceof Error ? e : new Error(String(e));
+      const err = signal.aborted ? signal.reason : e instanceof Error ? e : new Error(String(e));
+      if (signal.aborted) void this.ready.catch(() => {});
       this.rejectReady?.(err);
       this.rejectReady = undefined;
       this.destroy();
+    } finally {
+      signal.removeEventListener('abort', onAbort);
     }
   }
 
   protected override onDestroy(): void {
+    if (!this.isReady) this.loadController.abort();
     if (!this.isReady && this.rejectReady) {
       // Disposal is expected even when nobody observes readiness.
       void this.ready.catch(() => {});
@@ -490,13 +508,6 @@ export class DynamicTexture extends Resource implements TextureBindingSource {
 
   // ------------------ helpers ------------------
 
-  /** Recursively resolve all promises in data structures */
-  private async _loadAllData(props: TextureDataAsyncProps): Promise<TextureDataProps> {
-    const syncData = await awaitAllPromises(props.data);
-    const dimension = (props.dimension ?? '2d') as TextureDataProps['dimension'];
-    return {dimension, data: syncData ?? null} as TextureDataProps;
-  }
-
   private _checkReady() {
     if (!this.isReady) {
       log.warn(`${this} Cannot perform this operation before ready`);
@@ -515,6 +526,7 @@ export class DynamicTexture extends Resource implements TextureBindingSource {
   static defaultProps: Required<DynamicTextureProps> = {
     ...Texture.defaultProps,
     owner: undefined!,
+    signal: undefined!,
     dimension: '2d',
     data: null,
     mipmaps: false
