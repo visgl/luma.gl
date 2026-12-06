@@ -198,7 +198,7 @@ export abstract class Framebuffer extends DeviceResource<Omit<FramebufferProps, 
         width,
         height
       });
-      if (colorAttachment.texture.owner === this) colorAttachment.texture.destroy();
+      this.destroyResourceIfOwned(colorAttachment.texture);
       this.colorAttachments[index] = resizedTexture.view;
       resizedTexture.transferOwnershipTo(this);
     });
@@ -208,8 +208,7 @@ export abstract class Framebuffer extends DeviceResource<Omit<FramebufferProps, 
         width,
         height
       });
-      if (this.depthStencilAttachment.texture.owner === this)
-        this.depthStencilAttachment.texture.destroy();
+      this.destroyResourceIfOwned(this.depthStencilAttachment.texture);
       this.depthStencilAttachment = resizedTexture.view;
       resizedTexture.transferOwnershipTo(this);
     }

@@ -48,6 +48,33 @@ it('Resource transfers exclusive ownership and exposes only snapshots', () => {
   child.destroy();
 });
 
+it('Resource destroys only resources it directly owns when replacing a child', () => {
+  class ReplacingResource extends TestResource {
+    destroyChild(resource: Resource): void {
+      this.destroyResourceIfOwned(resource);
+    }
+  }
+
+  using owner = new ReplacingResource();
+  using otherOwner = new TestResource();
+  using callerManaged = new TestResource().transferOwnershipTo(null);
+  using adoptable = new TestResource();
+  const owned = new TestResource().transferOwnershipTo(owner);
+  const otherOwned = new TestResource().transferOwnershipTo(otherOwner);
+
+  owner.destroyChild(callerManaged);
+  owner.destroyChild(adoptable);
+  owner.destroyChild(otherOwned);
+  owner.destroyChild(owned);
+
+  expect(owned.destroyed).toBe(true);
+  expect(owner.ownedResources).toEqual([]);
+  expect(callerManaged.destroyed).toBe(false);
+  expect(adoptable.destroyed).toBe(false);
+  expect(otherOwned.destroyed).toBe(false);
+  expect(otherOwned.owner).toBe(otherOwner);
+});
+
 it('Resource rejects cycles and dead endpoints without changing ownership', () => {
   const root = new TestResource();
   const child = new TestResource().transferOwnershipTo(root);

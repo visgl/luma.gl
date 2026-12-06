@@ -31,8 +31,9 @@ export class WebGPUFramebuffer extends Framebuffer {
 
   protected updateAttachments(): void {
     if (this.props.samples !== 4) return;
-    for (const attachment of this.multisampledColors)
-      if (attachment.texture.owner === this) attachment.texture.destroy();
+    for (const attachment of this.multisampledColors) {
+      this.destroyResourceIfOwned(attachment.texture);
+    }
     this.multisampledColors = this.colorAttachments.map(attachment => {
       const texture = this.device.createTexture({
         format: attachment.props.format ?? attachment.texture.format,
