@@ -49,8 +49,7 @@ for (const groupChunks of [false, true]) {
           new GPUData({
             format: 'uint32x2',
             buffer,
-            length: index === 0 ? 2 : 1,
-            ownsBuffer: true
+            length: index === 0 ? 2 : 1
           })
       )
     });

@@ -780,7 +780,6 @@ async function convertArrowFloat64VectorOnGPU(
       const rowByteLength = componentCount * Float32Array.BYTES_PER_ELEMENT;
       const readbackMetadata = getArrowGPUDataReadbackMetadata(sourceData);
       const commonGPUDataProps = {
-        buffer: outputBuffer,
         dataType: targetArrowType,
         format: plan.targetFormat,
         length: sourceData.length,
@@ -802,15 +801,16 @@ async function convertArrowFloat64VectorOnGPU(
       };
       outputData.push(
         new GPUData({
-          ...commonGPUDataProps,
-          ownsBuffer: true
+          buffer: outputBuffer,
+          ...commonGPUDataProps
         })
       );
       residualData.push(
         new GPUData({
+          buffer: outputBuffer,
+          bufferOwnership: 'borrow',
           ...commonGPUDataProps,
-          byteOffset: rowByteLength,
-          ownsBuffer: false
+          byteOffset: rowByteLength
         })
       );
     }
@@ -931,7 +931,6 @@ async function convertArrowNumericVectorOnGPU(
           stride: targetInfo.components * (targetInfo.listSize ?? 1),
           byteStride,
           rowByteLength: byteStride,
-          ownsBuffer: true,
           nullBitmap: sourceData.nullBitmap,
           valueOffsets: sourceData.valueOffsets,
           ...(readbackMetadata

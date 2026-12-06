@@ -107,12 +107,12 @@ export class DispatchCommandBuffer {
   getCommandData(commandIndex: number): GPUData<'uint32'> {
     return new GPUData({
       buffer: this.buffer,
+      bufferOwnership: 'borrow',
       format: 'uint32',
       length: DISPATCH_RECORD_WORDS,
       byteOffset: this.getCommandByteOffset(commandIndex),
       byteStride: UINT32_BYTE_LENGTH,
-      rowByteLength: UINT32_BYTE_LENGTH,
-      ownsBuffer: false
+      rowByteLength: UINT32_BYTE_LENGTH
     });
   }
 

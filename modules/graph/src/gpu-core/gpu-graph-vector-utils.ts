@@ -28,8 +28,7 @@ export function allocateVector(
             usage: Buffer.STORAGE | Buffer.VERTEX | Buffer.COPY_SRC | Buffer.COPY_DST
           }),
           format,
-          length,
-          ownsBuffer: true
+          length
         })
       );
     return new GPUVector({type: 'data', name, format, data, ownsData: true});

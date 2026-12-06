@@ -976,8 +976,7 @@ export function createGPUQueryOutputVector<Format extends GPUExpressionNumericFo
               buffer,
               format,
               length,
-              byteOffset,
-              ownsBuffer: data.length === firstChunkIndex
+              byteOffset
             })
           );
           byteOffset += length * packedByteStride;
@@ -1133,6 +1132,7 @@ export function createGPUQueryDerivedTable<
 function createGPUQueryBorrowedData(source: GPUData): GPUData {
   return new GPUData({
     buffer: source.buffer,
+    bufferOwnership: 'borrow',
     format: source.format,
     length: source.length,
     valueLength: source.valueLength,
@@ -1140,7 +1140,6 @@ function createGPUQueryBorrowedData(source: GPUData): GPUData {
     byteOffset: source.byteOffset,
     byteStride: source.byteStride,
     rowByteLength: source.rowByteLength,
-    ownsBuffer: false,
     readbackMetadata: source.readbackMetadata,
     valueOffsets: source.valueOffsets,
     nullBitmap: source.nullBitmap,
@@ -1800,7 +1799,7 @@ function createGPUQueryBatchTable(
         data: values
       });
       try {
-        data.push(new GPUData({buffer, format: 'uint32', length: values.length, ownsBuffer: true}));
+        data.push(new GPUData({buffer, format: 'uint32', length: values.length}));
       } catch (error) {
         buffer.destroy();
         throw error;

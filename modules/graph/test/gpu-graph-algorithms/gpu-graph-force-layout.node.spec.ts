@@ -579,13 +579,13 @@ function createVector<Format extends VectorFormat>(
     if (!options.buffer) fixture.buffers.push(buffer as Buffer);
     return new GPUData<Format>({
       buffer,
+      bufferOwnership: 'borrow',
       format,
       length,
       byteOffset,
       byteStride,
       rowByteLength,
-      stride,
-      ownsBuffer: false
+      stride
     });
   });
   const vector = new GPUVector<Format>({

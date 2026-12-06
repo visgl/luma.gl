@@ -319,9 +319,9 @@ it('GPUGridIndex preserves vector chunks and rebuilds after input updates', asyn
       (chunk, chunkIndex) =>
         new GPUData({
           buffer: buffers[chunkIndex],
+          bufferOwnership: 'borrow',
           format: 'float32x2',
-          length: chunk.length / 2,
-          ownsBuffer: false
+          length: chunk.length / 2
         })
     ),
     ownsData: false

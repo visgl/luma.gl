@@ -972,7 +972,12 @@ async function runVectorReduction(
     format,
     data: chunks.map(
       (chunk, index) =>
-        new GPUData({buffer: inputBuffers[index], format, length: chunk.length, ownsBuffer: false})
+        new GPUData({
+          buffer: inputBuffers[index],
+          bufferOwnership: 'borrow',
+          format,
+          length: chunk.length
+        })
     ),
     ownsData: false
   });
@@ -1089,7 +1094,12 @@ async function runVectorHistogram(
     format,
     data: chunks.map(
       (chunk, index) =>
-        new GPUData({buffer: inputBuffers[index], format, length: chunk.length, ownsBuffer: false})
+        new GPUData({
+          buffer: inputBuffers[index],
+          bufferOwnership: 'borrow',
+          format,
+          length: chunk.length
+        })
     ),
     ownsData: false
   });
@@ -1124,7 +1134,12 @@ async function runIrregularVectorHistogram(
     format,
     data: chunks.map(
       (chunk, index) =>
-        new GPUData({buffer: inputBuffers[index], format, length: chunk.length, ownsBuffer: false})
+        new GPUData({
+          buffer: inputBuffers[index],
+          bufferOwnership: 'borrow',
+          format,
+          length: chunk.length
+        })
     ),
     ownsData: false
   });
@@ -1245,9 +1260,9 @@ async function runVectorGroupAggregation(
       (chunk, chunkIndex) =>
         new GPUData({
           buffer: keyBuffers[chunkIndex],
+          bufferOwnership: 'borrow',
           format: 'uint32',
-          length: chunk.length,
-          ownsBuffer: false
+          length: chunk.length
         })
     ),
     ownsData: false
@@ -1260,9 +1275,9 @@ async function runVectorGroupAggregation(
       (chunk, chunkIndex) =>
         new GPUData({
           buffer: maskBuffers[chunkIndex],
+          bufferOwnership: 'borrow',
           format: 'uint32',
-          length: chunk.length,
-          ownsBuffer: false
+          length: chunk.length
         })
     ),
     ownsData: false
@@ -1306,9 +1321,9 @@ async function runVectorGroupStatistic(
       (chunk, chunkIndex) =>
         new GPUData({
           buffer: keyBuffers[chunkIndex],
+          bufferOwnership: 'borrow',
           format: 'uint32',
-          length: chunk.length,
-          ownsBuffer: false
+          length: chunk.length
         })
     ),
     ownsData: false
@@ -1321,9 +1336,9 @@ async function runVectorGroupStatistic(
       (chunk, chunkIndex) =>
         new GPUData({
           buffer: valueBuffers[chunkIndex],
+          bufferOwnership: 'borrow',
           format: 'float32',
-          length: chunk.length,
-          ownsBuffer: false
+          length: chunk.length
         })
     ),
     ownsData: false
@@ -1336,9 +1351,9 @@ async function runVectorGroupStatistic(
       (chunk, chunkIndex) =>
         new GPUData({
           buffer: maskBuffers[chunkIndex],
+          bufferOwnership: 'borrow',
           format: 'uint32',
-          length: chunk.length,
-          ownsBuffer: false
+          length: chunk.length
         })
     ),
     ownsData: false
@@ -1425,9 +1440,9 @@ async function runVectorGrid(
       (chunk, chunkIndex) =>
         new GPUData({
           buffer: positionBuffers[chunkIndex],
+          bufferOwnership: 'borrow',
           format: 'float32x2',
-          length: chunk.length / 2,
-          ownsBuffer: false
+          length: chunk.length / 2
         })
     ),
     ownsData: false
@@ -1520,9 +1535,9 @@ async function runVectorGridAggregation(
       (chunk, chunkIndex) =>
         new GPUData({
           buffer: positionBuffers[chunkIndex],
+          bufferOwnership: 'borrow',
           format: 'float32x2',
-          length: chunk.length / 2,
-          ownsBuffer: false
+          length: chunk.length / 2
         })
     ),
     ownsData: false
@@ -1535,9 +1550,9 @@ async function runVectorGridAggregation(
       (chunk, chunkIndex) =>
         new GPUData({
           buffer: weightBuffers[chunkIndex],
+          bufferOwnership: 'borrow',
           format: 'float32',
-          length: chunk.length,
-          ownsBuffer: false
+          length: chunk.length
         })
     ),
     ownsData: false

@@ -140,9 +140,9 @@ describe('GPUDataFrame non-destructive projections', () => {
 
       expect(projectedFare).not.toBe(sourceBatch.gpuData['fare']);
       expect(projectedFare.buffer).toBe(sourceBatch.gpuData['fare'].buffer);
-      expect(projectedFare.ownsBuffer).toBe(false);
+      expect(projectedFare.buffer.owner).not.toBe(projectedFare);
       expect(projectedCategory.buffer).toBe(sourceBatch.gpuData['category'].buffer);
-      expect(projectedCategory.ownsBuffer).toBe(false);
+      expect(projectedCategory.buffer.owner).not.toBe(projectedCategory);
       expect(Object.keys(sourceBatch.gpuData)).toEqual(['fare', 'category', 'longitude']);
       expect(Object.keys(emptyProjection.batches[batchIndex].gpuData)).toEqual([]);
     }
@@ -516,7 +516,7 @@ function createGPUData<Format extends 'float32' | 'uint32'>(
       : new Uint32Array(Math.max(rowCount, 1));
   const buffer = device.createBuffer({id: identifier, data: values});
   buffers.push(buffer);
-  return new GPUData({buffer, format, length: rowCount, ownsBuffer: true});
+  return new GPUData({buffer, format, length: rowCount});
 }
 
 /** Creates an explicit independently owned validity GPUVector with ordered source chunks. */
@@ -530,7 +530,7 @@ function createValidityVector(
       id: `${name}-${batchIndex}`,
       data: new Uint32Array(Math.max(rowCount, 1)).fill(1)
     });
-    return new GPUData({buffer, format: 'uint32', length: rowCount, ownsBuffer: true});
+    return new GPUData({buffer, format: 'uint32', length: rowCount});
   });
 
   return new GPUVector({type: 'data', name, format: 'uint32', data, ownsData: true});

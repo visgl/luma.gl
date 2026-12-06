@@ -380,12 +380,12 @@ function createVector<Format extends ScalarFormat>(
     if (!options.buffer) fixture.buffers.push(buffer);
     return new GPUData<Format>({
       buffer,
+      bufferOwnership: 'borrow',
       format,
       length: values.length,
       byteOffset,
       byteStride,
-      rowByteLength,
-      ownsBuffer: false
+      rowByteLength
     });
   });
   const vector = new GPUVector<Format>({

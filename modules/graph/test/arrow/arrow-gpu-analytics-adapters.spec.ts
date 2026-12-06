@@ -65,7 +65,7 @@ it('Arrow analytics ingestion preserves WebGPU batches, sliced validity, and dic
           Boolean(data.buffer.usage & Buffer.STORAGE),
           'source chunks support GPU analytics'
         ).toBe(true);
-        expect(Boolean(data.ownsBuffer), 'source chunks retain explicit GPU ownership').toBe(true);
+        expect(data.buffer.owner, 'source chunks retain explicit GPU ownership').toBe(data);
         expect(
           result.validity[columnName]?.data[batchIndex].buffer,
           'validity occupies a separate GPU-backed sidecar'

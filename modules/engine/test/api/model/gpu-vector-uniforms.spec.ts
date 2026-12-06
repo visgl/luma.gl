@@ -58,7 +58,9 @@ for (const backend of ['webgl', 'webgpu'] as const) {
       const positions = new GPUVector({
         type: 'data',
         format: 'float32x2',
-        data: buffers.map(buffer => new GPUData({buffer, format: 'float32x2', length: 3}))
+        data: buffers.map(
+          buffer => new GPUData({buffer, bufferOwnership: 'borrow', format: 'float32x2', length: 3})
+        )
       });
       const model = new ModelClass(device, {
         ...shaders,
@@ -154,7 +156,9 @@ it('preserves external buffers and restores state after a batch callback error',
   const positions = new GPUVector({
     type: 'data',
     format: 'float32x2',
-    data: [0, 1].map(() => new GPUData({buffer, format: 'float32x2', length: 3}))
+    data: [0, 1].map(
+      () => new GPUData({buffer, bufferOwnership: 'borrow', format: 'float32x2', length: 3})
+    )
   });
   const model = new Model(device, {
     ...shaders,

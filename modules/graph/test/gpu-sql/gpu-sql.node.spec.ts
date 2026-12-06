@@ -222,8 +222,7 @@ describe('GPUSQL immutable GPU dataframe planning', () => {
             usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
           }),
           format: 'float32x3',
-          length: 2,
-          ownsBuffer: true
+          length: 2
         }),
         category: createGPUSQLNodeData(device, Uint32Array.of(0, 1), 'uint32')
       },
@@ -531,7 +530,6 @@ function createGPUSQLNodeData<Format extends 'float32' | 'uint32'>(
       usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
     }),
     format,
-    length: values.length,
-    ownsBuffer: true
+    length: values.length
   });
 }

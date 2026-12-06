@@ -59,7 +59,6 @@ test('custom output declarations participate in format and shape planning', () =
         new GPUData({
           format: 'uint32x2',
           length,
-          ownsBuffer: true,
           buffer: device.createBuffer({byteLength: Math.max(1, length) * 8})
         })
     )
@@ -120,7 +119,6 @@ test('grouped bindings separate initialized inputs, state and selected targets',
       new GPUData({
         format: 'float32',
         length: 1,
-        ownsBuffer: true,
         buffer: device.createBuffer({byteLength: 4})
       })
     ]
@@ -199,7 +197,6 @@ test('custom scalar results honor selected caller-owned targets', () => {
       new GPUData({
         format: 'uint32',
         length: 1,
-        ownsBuffer: true,
         buffer: device.createBuffer({byteLength: 4})
       })
     ]
@@ -266,7 +263,6 @@ test('mixed explicit and inferred results retain terminal outputs and caller tar
         new GPUData({
           format: 'float32',
           length: 1,
-          ownsBuffer: true,
           buffer: device.createBuffer({byteLength: 4})
         })
       ]

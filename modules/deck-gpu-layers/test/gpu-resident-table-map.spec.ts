@@ -39,7 +39,6 @@ it('projects resident UTM batches and picks points and segments without a coordi
           new GPUData({
             format: 'uint32x4',
             length: 1,
-            ownsBuffer: true,
             buffer: device.createBuffer({
               data: new Uint32Array(new Float64Array(coordinates.slice(offset, offset + 2)).buffer),
               usage: Buffer.STORAGE | Buffer.COPY_DST

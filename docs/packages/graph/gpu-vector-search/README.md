@@ -247,9 +247,9 @@ import {GPUData, GPUVector, type FixedSizeList} from '@luma.gl/graph/api';
 
 const embeddingChunk = new GPUData({
   buffer: embeddingBuffer,
+  bufferOwnership: 'borrow',
   format: 'fixed-size-list<float32,768>',
-  length: firstBatchRowCount,
-  ownsBuffer: false
+  length: firstBatchRowCount
 });
 
 const embeddingColumn = new GPUVector<FixedSizeList<'float32', 768>>({

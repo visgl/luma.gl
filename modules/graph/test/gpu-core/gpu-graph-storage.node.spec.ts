@@ -24,7 +24,6 @@ function makeFixture(splitPasses = false, outputs = ['result']) {
       new GPUData({
         format: 'float32',
         length: 4,
-        ownsBuffer: true,
         buffer: device.createBuffer({
           byteLength: 16,
           usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST

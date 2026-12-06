@@ -323,8 +323,7 @@ function makeOutputGPUVector(
             usage: Buffer.STORAGE | Buffer.COPY_SRC
           }),
           format: 'uint32',
-          length,
-          ownsBuffer: true
+          length
         })
     ),
     ownsData: true

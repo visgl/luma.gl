@@ -34,8 +34,7 @@ function makeLayer() {
         new GPUData({
           format: 'uint32x4',
           length,
-          buffer: device.createBuffer({byteLength: 16, usage: Buffer.VERTEX}),
-          ownsBuffer: true
+          buffer: device.createBuffer({byteLength: 16, usage: Buffer.VERTEX})
         })
     )
   });
@@ -49,8 +48,7 @@ function makeLayer() {
         new GPUData({
           format: 'uint32',
           length,
-          buffer: device.createBuffer({byteLength: 4, usage: Buffer.VERTEX}),
-          ownsBuffer: true
+          buffer: device.createBuffer({byteLength: 4, usage: Buffer.VERTEX})
         })
     )
   });

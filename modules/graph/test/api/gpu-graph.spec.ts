@@ -114,12 +114,7 @@ function createGraphVector<Format extends 'uint32' | 'float32'>(
       usage: Buffer.STORAGE | Buffer.COPY_DST
     });
     buffers.push(buffer);
-    return new GPUData<Format>({
-      buffer,
-      format,
-      length: values.length,
-      ownsBuffer: false
-    });
+    return new GPUData<Format>({buffer, bufferOwnership: 'borrow', format, length: values.length});
   });
 
   return new GPUVector<Format>({type: 'data', name, format, data, ownsData: false});

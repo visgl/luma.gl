@@ -285,8 +285,7 @@ it('SQL projection-only plans do not bind arbitrary source columns', async () =>
           usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
         }),
         format: 'float32x3',
-        length: 2,
-        ownsBuffer: true
+        length: 2
       }),
       category: new GPUData({
         buffer: device.createBuffer({
@@ -294,8 +293,7 @@ it('SQL projection-only plans do not bind arbitrary source columns', async () =>
           usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
         }),
         format: 'uint32',
-        length: 2,
-        ownsBuffer: true
+        length: 2
       })
     },
     fields: [
@@ -931,8 +929,7 @@ it.each([
           identifier: new GPUData({
             buffer: device.createBuffer({data: Uint32Array.of(identifier), usage: Buffer.STORAGE}),
             format: 'uint32',
-            length: 1,
-            ownsBuffer: true
+            length: 1
           }),
           position: new GPUData({
             buffer: device.createBuffer({
@@ -940,8 +937,7 @@ it.each([
               usage: Buffer.STORAGE | (index === 1 && copyableSecondChunk ? Buffer.COPY_SRC : 0)
             }),
             format: 'float32x3',
-            length: 1,
-            ownsBuffer: true
+            length: 1
           })
         },
         fields: [
@@ -962,8 +958,7 @@ it.each([
             usage: Buffer.STORAGE | (index === 1 && copyableSecondChunk ? Buffer.COPY_SRC : 0)
           }),
           format: 'uint32',
-          length: 1,
-          ownsBuffer: true
+          length: 1
         })
     ),
     ownsData: true

@@ -157,8 +157,7 @@ async function convertArrowMatrixToGPUVectorOnGPU(
         length: sourceData.length,
         stride: outputInfo.physicalComponentCount,
         byteStride: outputInfo.byteStride,
-        rowByteLength: outputInfo.byteStride,
-        ownsBuffer: true
+        rowByteLength: outputInfo.byteStride
       })
     );
     transientResources.push(configBuffer);
@@ -319,8 +318,7 @@ function makeArrowMatrixGPUVector(
       valueLength: sourceData.length,
       stride: matrixInfo.physicalComponentCount,
       byteStride: matrixInfo.byteStride,
-      rowByteLength: matrixInfo.byteStride,
-      ownsBuffer: true
+      rowByteLength: matrixInfo.byteStride
     });
   });
   return new GPUVector({

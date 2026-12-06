@@ -1129,7 +1129,7 @@ function createScalarVector<Format extends GPUCrossfilterScalarFormat>(
 ): GPUGraphVectorView<Format> {
   const data = chunks.map((chunk, chunkIndex) => {
     const buffer = createInputBuffer(fixture, `${id}-chunk-${chunkIndex}`, chunk);
-    return new GPUData({buffer, format, length: chunk.length, ownsBuffer: false});
+    return new GPUData({buffer, bufferOwnership: 'borrow', format, length: chunk.length});
   });
   const vector = new GPUVector({type: 'data', name: id, format, data, ownsData: false});
   fixture.vectors.push(vector);

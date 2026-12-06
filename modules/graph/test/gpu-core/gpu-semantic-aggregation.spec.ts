@@ -35,7 +35,6 @@ for (const operation of ['count', 'sum', 'min', 'max', 'mean'] as const) {
             new GPUData({
               format,
               length: values.length,
-              ownsBuffer: true,
               buffer: device.createBuffer({
                 data: format === 'uint32' ? new Uint32Array(values) : new Float32Array(values),
                 usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
@@ -197,7 +196,6 @@ for (const enabled of [0, 1]) {
     const keys = new GPUData({
       format: 'uint32',
       length: 3,
-      ownsBuffer: true,
       buffer: device.createBuffer({
         data: new Uint32Array([0, 0, 1]),
         usage: Buffer.STORAGE | Buffer.COPY_DST | Buffer.COPY_SRC
@@ -207,7 +205,6 @@ for (const enabled of [0, 1]) {
       new GPUData({
         format: 'float32',
         length: values.length,
-        ownsBuffer: true,
         buffer: device.createBuffer({
           data: new Float32Array(values),
           usage: Buffer.STORAGE | Buffer.COPY_DST | Buffer.COPY_SRC

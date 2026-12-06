@@ -226,7 +226,6 @@ it('crossfilter shares chunked selection with voxel sampling and exact vector se
             format: 'float32x3',
             length: values.length / 3,
             byteOffset: Float32Array.BYTES_PER_ELEMENT,
-            ownsBuffer: true,
             buffer: device.createBuffer({
               data: Float32Array.of(99, ...values),
               usage: Buffer.STORAGE
@@ -453,6 +452,7 @@ it('GPUSimilaritySearch validates generic matrix shape and independent writable 
   ).toThrow(/must not overlap/);
   const malformedStride = new GPUData<FixedSizeList<'float32', 2>>({
     buffer: dataset.vector.data[0].buffer,
+    bufferOwnership: 'borrow',
     format: 'fixed-size-list<float32,2>',
     length: 1,
     byteStride: 2 * Float32Array.BYTES_PER_ELEMENT,
@@ -887,8 +887,7 @@ it('GPUSimilaritySearch searches 384-, 768-, and 1536-dimensional fixed-size GPU
       format,
       length: 2,
       byteOffset: Float32Array.BYTES_PER_ELEMENT,
-      byteStride: physicalRowStride * Float32Array.BYTES_PER_ELEMENT,
-      ownsBuffer: true
+      byteStride: physicalRowStride * Float32Array.BYTES_PER_ELEMENT
     });
     const sourceIds = new GPUData<'uint32'>({
       buffer: device.createBuffer({
@@ -897,8 +896,7 @@ it('GPUSimilaritySearch searches 384-, 768-, and 1536-dimensional fixed-size GPU
         usage: Buffer.STORAGE | Buffer.COPY_DST
       }),
       format: 'uint32',
-      length: 2,
-      ownsBuffer: true
+      length: 2
     });
     const queryData = new GPUData<FixedSizeList<'float32'>>({
       buffer: device.createBuffer({
@@ -907,8 +905,7 @@ it('GPUSimilaritySearch searches 384-, 768-, and 1536-dimensional fixed-size GPU
         usage: Buffer.STORAGE | Buffer.COPY_DST
       }),
       format,
-      length: 1,
-      ownsBuffer: true
+      length: 1
     });
     const datasetTable = new GPUTable({
       batches: [
@@ -1839,7 +1836,6 @@ it('composes named fixed-list embeddings, source filters, and downstream scores'
         new GPUData({
           format: 'uint32',
           length: data.length,
-          ownsBuffer: true,
           buffer: device.createBuffer({data, usage: Buffer.STORAGE})
         })
     )
@@ -2402,8 +2398,7 @@ function createEmbeddingVector(
       byteStride: rowStride * Float32Array.BYTES_PER_ELEMENT,
       rowByteLength: dimensions * Float32Array.BYTES_PER_ELEMENT,
       byteOffset,
-      nullBitmap: chunk.nullBitmap,
-      ownsBuffer: true
+      nullBitmap: chunk.nullBitmap
     });
     valuesData.push(valueData);
     sourceRowOffsets.push(sourceRowOffset);

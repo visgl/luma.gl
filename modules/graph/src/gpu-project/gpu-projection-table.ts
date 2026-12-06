@@ -99,8 +99,7 @@ export class GPUProjectionTable {
           usage: Buffer.STORAGE | Buffer.COPY_SRC | (props.renderable ? Buffer.VERTEX : 0)
         }),
         format,
-        length,
-        ownsBuffer: true
+        length
       });
       owned.push(data);
       return data;
