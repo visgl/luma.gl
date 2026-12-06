@@ -3,12 +3,12 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {graphDispose} from '../utils/graph-dispose';
-import type {Device, Texture, TextureFormat} from '@luma.gl/core';
-import type {GraphTextureDescriptor} from './gpu-command-graph-types';
+import type {Device, Texture, TextureFormat} from '@luma.gl/core/api';
+import type {GPUGraphTextureAllocationDescriptor} from './gpu-command-graph-types';
 
 /** Descriptor for two retained, descriptor-identical history textures. */
 export type GPUTextureHistoryProps<Format extends TextureFormat = TextureFormat> = Omit<
-  GraphTextureDescriptor<Format>,
+  GPUGraphTextureAllocationDescriptor<Format>,
   'id'
 > & {
   /** Prefix for the two caller-owned physical textures. */
@@ -34,6 +34,7 @@ export class GPUTextureHistory<Format extends TextureFormat = TextureFormat> {
   private destroyed = false;
   private pending = false;
 
+  /** Allocates the texture pair used to preserve previous and current frame contents. */
   constructor(device: Device, props: GPUTextureHistoryProps<Format>) {
     this.device = device;
     this.id = props.id ?? 'gpu-texture-history';

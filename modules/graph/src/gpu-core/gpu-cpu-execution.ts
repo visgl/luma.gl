@@ -2,14 +2,15 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {assert, type Device} from '@luma.gl/core';
-import {CPUData, CPUVector, GPUVector, getGPUVectorFormatInfo} from '@luma.gl/graph/gpu-data';
+import {gpuGraphOperationConfiguration} from './gpu-operation-definition';
+import {assert, type Device} from '@luma.gl/core/api';
+import {CPUData, CPUVector, GPUVector, getGPUVectorFormatInfo} from '../api/data';
 import {GPUGraph} from './gpu-graph';
 import {valueDescriptors} from './gpu-graph-value';
 import {GPUCPUOperation, type GPUCPUVector, type GPUCPUArray} from './gpu-cpu-operation';
 import {GPUExpressionProgram, type GPUGraphRunBindings} from './gpu-expression-plan';
-import {GPUUploadOperation} from './gpu-transfer-operation';
-import type {GPUOperationContracts} from './gpu-graph-declarations';
+import {gpuUpload} from './gpu-transfer-operation';
+import type {GPUGraphOperationContracts} from './gpu-graph-declarations';
 import type {GPUGraphExecutionBindings} from './gpu-expression-plan';
 
 /** Backend-specific GPU stage; CPU scheduling is shared by both graph executors. */
@@ -20,7 +21,7 @@ export type GPUCPUStage = {
 export type GPUCPUStageCompiler = (
   source: GPUGraph,
   outputs?: readonly string[],
-  contracts?: GPUOperationContracts
+  contracts?: GPUGraphOperationContracts
 ) => GPUCPUStage;
 
 /** Submission boundaries around CPU callbacks; each GPU stage resolves its shapes independently. */
@@ -168,13 +169,11 @@ export class GPUCPUExecution {
       if (existing instanceof GPUVector) return existing;
       const view = await ensureCPU(name);
       const graph = new GPUGraph();
-      graph.add(
-        new GPUUploadOperation({
-          output: name,
-          format: view.format,
-          data: view.chunks.map(chunk => chunk.values)
-        })
-      );
+      graph.add(gpuUpload, {
+        output: name,
+        format: view.format,
+        data: view.chunks.map(chunk => chunk.values)
+      });
       const compiled = this.compileStage(graph);
       try {
         const result = (await compiled.run({}))[name];
@@ -207,7 +206,7 @@ export class GPUCPUExecution {
             const result = outputs[name];
             assert(result);
             const arrays = 'chunks' in result ? result.chunks.map(chunk => chunk.values) : [result];
-            const upload = new GPUUploadOperation({
+            const upload = gpuUpload[gpuGraphOperationConfiguration]({
               output: name,
               format: descriptor.format,
               data: arrays

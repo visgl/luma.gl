@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Computation} from '@luma.gl/engine';
+import {Computation} from '@luma.gl/engine/api';
 import {
   getViewBinding,
   getViewElementOffset,
   type GPUCommandGraph,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-graph';
-import {type DrawCommandBufferView} from '@luma.gl/graph/execution';
+  type GPUGraphDataView,
+  type DrawCommandBufferView
+} from '@luma.gl/graph/api';
 import {
   GPU_POINT_CLOUD_OCTREE_NODE_STRIDE,
   type GPUPointCloudOctreeResult
@@ -20,7 +20,7 @@ export function addOctreeDrawLevels(
   graph: GPUCommandGraph,
   {nodes, status}: GPUPointCloudOctreeResult,
   commands: DrawCommandBufferView,
-  frontier: GraphDataView<'uint32'>
+  frontier: GPUGraphDataView<'uint32'>
 ): void {
   const bindings = {nodes, status, commands: commands.words, frontier};
   const source = /* wgsl */ `

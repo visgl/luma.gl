@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {addGPUCommandNodes} from '../../src/gpu-core/gpu-command-node';
-import {Buffer, type Device} from '@luma.gl/core';
-import {Kernel} from '@luma.gl/graph/execution';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {Kernel, GPUData, GPUVector} from '@luma.gl/graph/api';
 import {GPUAncestorProjection} from '../../src/gpu-core/gpu-ancestor-projection';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {
@@ -13,7 +13,7 @@ import {
 } from '../../src/gpu-core/gpu-graph-traversal';
 import {GPUHierarchyLayout} from '../../src/gpu-core/gpu-hierarchy-layout';
 import {GPUMask, type GPUMaskOperation} from '../../src/gpu-core/gpu-mask';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it, vi} from 'vitest';
 import {getGPUGraphTraversalCommandNodesWithDispatchLimit} from '../../src/gpu-core/gpu-graph-traversal';
@@ -832,9 +832,9 @@ function createVectorFixture(
         (buffer, index) =>
           new GPUData({
             buffer,
+            bufferOwnership: 'borrow',
             format: 'uint32',
-            length: chunks[index].length,
-            ownsBuffer: false
+            length: chunks[index].length
           })
       ),
       ownsData: false

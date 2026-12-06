@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
+import {compileDataFrameQueryForTest} from './compile-dataframe-test-query';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {
   GPUDataFrame,
@@ -12,8 +13,7 @@ import {
   parameter,
   type GPUDataFrameQueryParameters
 } from '@luma.gl/graph/gpu-dataframe';
-import {GPUConstant, GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
-import {GPURecordBatch, GPUTable} from '@luma.gl/graph/gpu-tables';
+import {GPUConstant, GPUData, GPUVector, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it} from 'vitest';
 import {vi} from 'vitest';
@@ -47,6 +47,7 @@ it('GPUDataFrame materializes chained nullable GPU columns without disturbing so
   const submitSpy = vi.spyOn(device, 'submit');
 
   const query = fixture.frame
+    .query()
     .withColumn('fareWithTip', column('fare').add(literal(5)), {format: 'float32'})
     .withColumn('doubleFare', column('fareWithTip').multiply(literal(2)), {format: 'float32'})
     .filter(column('doubleFare').greaterThan(literal(30)))
@@ -65,7 +66,7 @@ it('GPUDataFrame materializes chained nullable GPU columns without disturbing so
   const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
     id: 'gpu-dataframe-chained-derived-columns'
   });
-  const compiled = query.compile(graph);
+  const compiled = compileDataFrameQueryForTest(query, graph);
 
   try {
     expect(
@@ -85,10 +86,9 @@ it('GPUDataFrame materializes chained nullable GPU columns without disturbing so
       'selected categorical source metadata survives the derived projection'
     ).toEqual({values: ['economy', 'standard', 'premium'], ordered: false});
 
-    fixture.frame.destroy();
     expect(
       Boolean(fixture.sourceBuffers.every(buffer => !buffer.destroyed)),
-      'compiled derived queries retain the owned source lease'
+      'the explicit source owner controls storage lifetime'
     ).toBe(true);
 
     const commandEncoder = device.createCommandEncoder({id: 'gpu-dataframe-derived-first-encode'});
@@ -130,11 +130,13 @@ it('GPUDataFrame materializes chained nullable GPU columns without disturbing so
     compiled.destroy();
     expect(
       Boolean(derivedBuffers.every(buffer => buffer.destroyed)),
-      'compiled queries own and release their materialized derived value and validity buffers'
+      'the explicit source owner controls storage lifetime'
     ).toBe(true);
+    expect(fixture.sourceBuffers.every(buffer => !buffer.destroyed)).toBe(true);
+    fixture.frame.destroy();
     expect(
       Boolean(fixture.sourceBuffers.every(buffer => buffer.destroyed)),
-      'source allocations are released only after the compiled derived query is destroyed'
+      'the explicit source owner controls storage lifetime'
     ).toBe(true);
   } finally {
     compiled.destroy();
@@ -158,10 +160,13 @@ it('GPUDataFrame computes signed derived columns without requiring an explicit f
   const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
     id: 'gpu-dataframe-signed-derived-column'
   });
-  const compiled = fixture.frame
-    .withColumn('distanceOffset', column('distance').subtract(literal(2)), {format: 'sint32'})
-    .select(['distanceOffset'])
-    .compile(graph);
+  const compiled = compileDataFrameQueryForTest(
+    fixture.frame
+      .query()
+      .withColumn('distanceOffset', column('distance').subtract(literal(2)), {format: 'sint32'})
+      .select(['distanceOffset']),
+    graph
+  );
 
   try {
     const commandEncoder = device.createCommandEncoder({id: 'gpu-dataframe-signed-derived-encode'});
@@ -216,13 +221,19 @@ it('GPUDataFrame evaluates derived expressions containing immutable GPUConstant 
   const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
     id: 'gpu-dataframe-constant-derived-column'
   });
-  const compiled = frame
-    .withColumn('totalFare', column('fare').add(column('tip')), {format: 'float32'})
-    .filter(
-      and(column('totalFare').greaterThan(literal(20)), column('category').lessThan(column('tier')))
-    )
-    .select(['tip', 'totalFare'])
-    .compile(graph);
+  const compiled = compileDataFrameQueryForTest(
+    frame
+      .query()
+      .withColumn('totalFare', column('fare').add(column('tip')), {format: 'float32'})
+      .filter(
+        and(
+          column('totalFare').greaterThan(literal(20)),
+          column('category').lessThan(column('tier'))
+        )
+      )
+      .select(['tip', 'totalFare']),
+    graph
+  );
 
   try {
     const commandEncoder = device.createCommandEncoder({
@@ -273,13 +284,16 @@ it('GPUDataFrame updates derived values and null validity in one caller-owned co
   const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
     id: 'gpu-dataframe-derived-ordered-parameters'
   });
-  const compiled = fixture.frame
-    .withColumn('adjustedFare', column('fare').add(parameter('adjustment', 0)), {
-      format: 'float32'
-    })
-    .filter(column('adjustedFare').greaterThan(literal(10)))
-    .select(['adjustedFare'])
-    .compile(graph);
+  const compiled = compileDataFrameQueryForTest(
+    fixture.frame
+      .query()
+      .withColumn('adjustedFare', column('fare').add(parameter('adjustment', 0)), {
+        format: 'float32'
+      })
+      .filter(column('adjustedFare').greaterThan(literal(10)))
+      .select(['adjustedFare']),
+    graph
+  );
   const validity = compiled.validity.adjustedFare;
   if (!validity) {
     throw new Error('Expected nullable parameter-derived validity');
@@ -384,10 +398,13 @@ it('GPUDataFrame retains derived schemas for source tables without any record ba
   const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
     id: 'gpu-dataframe-schema-only-derived'
   });
-  const compiled = frame
-    .withColumn('fareWithTip', column('fare').add(literal(5)), {format: 'float32'})
-    .select(['fareWithTip'])
-    .compile(graph);
+  const compiled = compileDataFrameQueryForTest(
+    frame
+      .query()
+      .withColumn('fareWithTip', column('fare').add(literal(5)), {format: 'float32'})
+      .select(['fareWithTip']),
+    graph
+  );
 
   try {
     expect(
@@ -500,7 +517,7 @@ function createGPUDerivedData<Format extends 'float32' | 'sint32' | 'uint32'>(
     ...(values.byteLength > 0 ? {data: values} : {})
   });
   sourceBuffers.push(buffer);
-  return new GPUData({buffer, format, length: values.length, ownsBuffer: true});
+  return new GPUData({buffer, format, length: values.length});
 }
 
 function getGPUDataBuffer(data: GPUData): Buffer {

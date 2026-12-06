@@ -8,20 +8,13 @@ import type {
   SelectedOutputs,
   OutputSelection
 } from './gpu-result-selection';
-import type {Device} from '@luma.gl/core';
+import type {Device} from '@luma.gl/core/api';
 import type {GPUGraphOutputs} from './gpu-texture-plan';
 
-import type {TextureFormat} from '@luma.gl/core';
-import type {GraphTextureViewProps} from './gpu-command-graph';
+import type {TextureFormat} from '@luma.gl/core/api';
+import type {GPUGraphTextureViewProps} from './gpu-command-graph';
 
-import {
-  GPUCompositeOperation,
-  getGPUOperationTree,
-  type GPUOperationLike,
-  type GPUOperationMetadata,
-  type GPUOperationTree,
-  type GPUGraphStep
-} from './gpu-operation';
+import {getGPUOperationTree, type GPUGraphOperationTree} from './gpu-operation';
 import {
   type GPUGraphScalarDescriptor,
   type GPUGraphTextureDescriptor,
@@ -30,44 +23,17 @@ import {
   type GPUGraphValueRole,
   GPUGraphScalar,
   GPUGraphTexture,
-  GPUGraphTextureView,
+  GPUGraphTextureViewRef,
   type GPUGraphTextureProps,
   GPUGraphVector,
   type GPUGraphScalarFormat,
   type GPUGraphVectorFormat
 } from './gpu-graph-value';
 
-import {
-  BoundGraphOperation,
-  type GraphOperationDefinition,
-  type GPUGraphOperation,
-  type GPUGraphOperationBindings,
-  type GPUGraphPortOperation,
-  type GPUGraphConfiguredOperation
-} from './gpu-operation-definition';
-
-type ConfiguredArguments = [definition: GPUGraphConfiguredOperation, ...configuration: never[]];
-type AddArguments =
-  | [GPUOperationLike]
-  | [GPUGraphPortOperation, Readonly<Record<string, string>>]
-  | ConfiguredArguments;
-
-function isConfiguredOperation(args: AddArguments): args is ConfiguredArguments {
-  const [definition] = args;
-  return (
-    typeof definition === 'object' &&
-    definition !== null &&
-    'type' in definition &&
-    'bind' in definition &&
-    typeof definition.bind === 'function' &&
-    (args.length > 1 || (!('id' in definition) && !('getCommandNodes' in definition)))
-  );
-}
+import {GPUGraphScope} from './gpu-graph-scope';
 
 /** Backend-independent semantic GPU program. */
-export class GPUGraph {
-  readonly id: string;
-  private readonly programOperations: GPUGraphStep[] = [];
+export class GPUGraph extends GPUGraphScope {
   private readonly programScalars = new Map<string, GPUGraphScalar>();
   private readonly programVectors = new Map<string, GPUGraphVector>();
   private readonly programTextures = new Map<string, GPUGraphTexture>();
@@ -78,39 +44,25 @@ export class GPUGraph {
     this.programTextures,
     id => this.assertValueId(id)
   );
-  constructor(props: {id?: string} = {}) {
-    this.id = props.id ?? 'gpu-program';
+  /** Creates an empty semantic GPU program with an optional diagnostic ID. */
+  constructor(
+    props: {
+      /** Program identifier used in diagnostics. Defaults to `gpu-program`. */
+      id?: string;
+    } = {}
+  ) {
+    super(props.id ?? 'gpu-program');
   }
-  /** Add a bound step, bind a port definition, or configure a reusable operation. */
-  add<Operation extends GPUOperationLike | GraphOperationDefinition>(
-    operation: Operation,
-    ...configuration: Operation extends GPUGraphConfiguredOperation
-      ? Parameters<NoInfer<Operation>['bind']>
-      : Operation extends GPUGraphPortOperation
-        ? [bindings: GPUGraphOperationBindings<Operation>]
-        : []
-  ): this;
-  add(...args: AddArguments): this {
-    if (isConfiguredOperation(args)) {
-      const [definition, ...configuration] = args;
-      this.programOperations.push(definition.bind(...configuration));
-      return this;
-    }
-    if (args.length === 2) {
-      const [definition, bindings] = args;
-      this.programOperations.push(
-        new BoundGraphOperation(
-          definition,
-          bindings,
-          `${definition.type}-${this.programOperations.length}`
-        )
-      );
-      return this;
-    }
-    const [operation] = args;
-    this.assertOperationLike(operation);
-    this.addOperationLike(operation);
-    return this;
+  /** @deprecated Use `graph.compiler.vector(...)`. Kept for Deck alpha.3 on the 10.0 patch line. */
+  vector<T extends GPUGraphVectorFormat>(
+    id: string,
+    format: T,
+    lengthOrProps?:
+      | number
+      | {length?: number; external?: boolean; chunkLengths?: readonly number[]},
+    props?: {external?: boolean; chunkLengths?: readonly number[]}
+  ): GPUGraphVector<T> {
+    return this.compiler.vector(id, format, lengthOrProps, props);
   }
   /**
    * Declare a read-only input supplied by name at execution.
@@ -187,6 +139,10 @@ export class GPUGraph {
     this.programVectors.set(id, vector);
     return vector;
   }
+  /**
+   * Compiles a reusable program for the supplied device and optionally selects its visible results
+   * and residency.
+   */
   compile<
     Outputs extends GPUGraphOutputs = GPUGraphOutputs,
     const Selection extends OutputSelection = readonly string[] | undefined,
@@ -227,57 +183,30 @@ export class GPUGraph {
     for (const [name, value] of this.programScalars) program.programScalars.set(name, value);
     for (const [name, value] of this.programVectors) program.programVectors.set(name, value);
     for (const [name, value] of this.programTextures) program.programTextures.set(name, value);
-    program.programOperations.push(...this.programOperations);
+    program.add(this.operations);
     return program;
   }
+  /** Read-only snapshot of the program's logical texture declarations. */
   get textures(): readonly GPUGraphTexture[] {
     return Object.freeze([...this.programTextures.values()]);
   }
+  /** Read-only snapshot of the program's logical scalar declarations. */
   get scalars(): readonly GPUGraphScalar[] {
     return Object.freeze([...this.programScalars.values()]);
   }
+  /** Read-only snapshot of the program's logical vector declarations. */
   get vectors(): readonly GPUGraphVector[] {
     return Object.freeze([...this.programVectors.values()]);
   }
-  get operations(): readonly GPUGraphStep[] {
-    return Object.freeze([...this.programOperations]);
-  }
-  get operationTree(): readonly GPUOperationTree[] {
-    return Object.freeze(this.programOperations.map(getGPUOperationTree));
+  /** Semantic hierarchy of the recorded steps for validation and inspection. */
+  get operationTree(): readonly GPUGraphOperationTree[] {
+    return Object.freeze(this.operations.map(getGPUOperationTree));
   }
   private assertValueId(id: string): void {
     if (this.programScalars.has(id) || this.programVectors.has(id) || this.programTextures.has(id))
       throw new Error(`${this.id} value "${id}" already exists`);
   }
-  private addOperationLike(operation: GPUOperationLike): void {
-    if (Array.isArray(operation)) {
-      for (const child of operation) this.addOperationLike(child);
-      return;
-    }
-    this.programOperations.push(operation as GPUGraphStep);
-  }
-  private assertOperationLike(operation: GPUOperationLike): void {
-    if (Array.isArray(operation)) {
-      for (const child of operation) this.assertOperationLike(child);
-      return;
-    }
-    if (!operation || typeof operation !== 'object')
-      throw new Error(`${this.id} accepts GPU operations only`);
-  }
 }
-/** Optional diagnostics for a named group of bound steps. */
-export type GPUGraphCompositeProps = {id?: string; metadata?: GPUOperationMetadata};
-
-export const composite = {
-  type: 'composite',
-  bind<Operation extends GPUGraphStep>(
-    operations: readonly Operation[],
-    props: GPUGraphCompositeProps = {}
-  ): GPUCompositeOperation<Operation> {
-    return new GPUCompositeOperation({...props, operations});
-  }
-} as const satisfies GPUGraphOperation;
-
 /** Author explicit resource declarations for a graph compiler. */
 class GPUGraphCompilerDeclarations {
   constructor(
@@ -336,11 +265,11 @@ class GPUGraphCompilerDeclarations {
    */
   textureView<Format extends TextureFormat>(
     texture: GPUGraphTexture<Format>,
-    props: GraphTextureViewProps = {}
-  ): GPUGraphTextureView<Format> {
+    props: GPUGraphTextureViewProps = {}
+  ): GPUGraphTextureViewRef<Format> {
     if (this.programTextures.get(texture.id) !== texture) {
       throw new Error(`Undeclared program texture "${texture.id}"`);
     }
-    return new GPUGraphTextureView(texture, props);
+    return new GPUGraphTextureViewRef(texture, props);
   }
 }

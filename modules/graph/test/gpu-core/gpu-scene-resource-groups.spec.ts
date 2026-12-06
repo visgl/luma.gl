@@ -3,12 +3,12 @@ import {expect, it} from 'vitest';
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {DrawCommandBuffer} from '../../src/gpu-core/draw-command-buffer';
 import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
-  type GraphDataView
+  type GPUGraphDataView
 } from '../../src/gpu-core/gpu-command-graph';
 import {GPUScene} from '../../src/gpu-core/gpu-scene';
 import {GPUSceneDrawGeneration} from '../../src/gpu-core/gpu-scene-draw-generation';
@@ -303,7 +303,7 @@ function makeOutput(
   graph: GPUCommandGraph,
   id: string,
   length: number
-): {buffer: Buffer; view: GraphDataView<'uint32'>} {
+): {buffer: Buffer; view: GPUGraphDataView<'uint32'>} {
   const buffer = device.createBuffer({
     byteLength: length * UINT32_BYTE_LENGTH,
     usage: STORAGE_USAGE
@@ -316,7 +316,7 @@ function importView(
   buffer: Buffer,
   id: string,
   length: number
-): GraphDataView<'uint32'> {
+): GPUGraphDataView<'uint32'> {
   const handle = graph.importBuffer(
     {id, byteLength: buffer.byteLength, usage: buffer.usage},
     buffer

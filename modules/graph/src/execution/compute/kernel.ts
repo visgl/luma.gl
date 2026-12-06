@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {graphDispose} from '../../utils/graph-dispose';
-import type {Binding, ComputePipelineProps, Shader} from '@luma.gl/core';
+import type {Binding, ComputePipelineProps, Shader} from '@luma.gl/core/api';
 import {
   Buffer,
   ComputePass,
@@ -11,7 +11,7 @@ import {
   Device,
   PipelineFactory,
   ShaderFactory
-} from '@luma.gl/core';
+} from '@luma.gl/core/api';
 
 /** Properties for a lightweight immutable WebGPU compute kernel. */
 export type KernelProps = Omit<ComputePipelineProps, 'shader'> & {
@@ -85,6 +85,10 @@ export class Kernel {
   private _pipelineInitialization?: Promise<ComputePipeline>;
   private _destroyed = false;
 
+  /**
+   * Creates a compute kernel and acquires its WGSL shader and pipeline on the supplied WebGPU
+   * device.
+   */
   constructor(device: Device, props: KernelProps) {
     if (device.type !== 'webgpu') {
       throw new Error('Kernel is only supported in WebGPU');
@@ -138,6 +142,7 @@ export class Kernel {
     this.destroy();
   }
 
+  /** Releases the shader and pipeline references acquired by this kernel. Repeated calls are safe. */
   destroy(): void {
     if (this._destroyed) return;
     if (this.pipeline) this.pipelineFactory.release(this.pipeline);

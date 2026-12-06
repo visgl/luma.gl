@@ -9,18 +9,18 @@ import {
   createBoundKernelAsync
 } from '../gpu-core/utils/bound-kernel';
 
-import {Buffer, type Binding, type ShaderLayout, type BindingDeclaration} from '@luma.gl/core';
+import {Buffer, type Binding, type ShaderLayout, type BindingDeclaration} from '@luma.gl/core/api';
 
 import {
   GPUCommandGraph,
-  type GraphDataView,
-  type GraphBufferUse
+  type GPUGraphDataView,
+  type GPUGraphBufferUse
 } from '../gpu-core/gpu-command-graph';
 import type {GPUCommandGraphComputeExecutable} from '../gpu-core/gpu-command-graph-types';
-import {GPUData} from '../gpu-data/gpu-data';
+import {GPUData} from '../api/gpu-data';
 import type {GPUGraphCommandProducer} from '../gpu-core/gpu-operation';
 import {setGPUComputeDispatchWorkgroups} from '../gpu-core/gpu-command-dispatch-metadata';
-import {type GPUCommandNode, createGPUComputeCommandNode} from '../gpu-core/gpu-command-node';
+import {type GPUCommandGraphNode, createGPUComputeCommandNode} from '../gpu-core/gpu-command-node';
 import {GPUSort} from '../gpu-core/gpu-sort';
 import {GPUScan} from '../gpu-core/gpu-scan';
 import {createTransientView, getViewBinding} from '../gpu-core/graph-data-view-utils';
@@ -182,13 +182,13 @@ export function getSphereTriggerBodies(
 }
 
 type StateViews = {
-  positions: GraphDataView<'float32x4'>;
-  velocities: GraphDataView<'float32x4'>;
-  angularVelocities: GraphDataView<'float32x4'>;
+  positions: GPUGraphDataView<'float32x4'>;
+  velocities: GPUGraphDataView<'float32x4'>;
+  angularVelocities: GPUGraphDataView<'float32x4'>;
 };
 type PassBinding = {
   name: string;
-  view: GraphDataView;
+  view: GPUGraphDataView;
   access: 'read' | 'write' | 'uniform';
   location: number;
 };
@@ -480,7 +480,9 @@ export class GPUSphereWorld implements GPUGraphCommandProducer {
   }
 
   /** Build one step using this world's persistent state and graph-owned solver scratch. */
-  getCommandNodes<Parameters>(graph: GPUCommandGraph<Parameters>): GPUCommandNode<Parameters>[] {
+  getCommandNodes<Parameters>(
+    graph: GPUCommandGraph<Parameters>
+  ): GPUCommandGraphNode<Parameters>[] {
     if (this.destroyed || graph.device !== this.positions.device)
       throw new Error('Sphere world requires its live device');
     if (Math.ceil(this.count / 64) > graph.device.limits.maxComputeWorkgroupsPerDimension)
@@ -551,7 +553,7 @@ export class GPUSphereWorld implements GPUGraphCommandProducer {
     if (!this.added) this.writeSettings();
     this.added = true;
 
-    const nodes: GPUCommandNode<Parameters>[] = [];
+    const nodes: GPUCommandGraphNode<Parameters>[] = [];
     const scratchId = graph.getUniqueResourceId(this.id + '-predicted-positions');
     const stepId = scratchId === this.id + '-predicted-positions' ? this.id : scratchId;
     const importView = <Format extends 'uint32' | 'float32x4'>(
@@ -562,7 +564,7 @@ export class GPUSphereWorld implements GPUGraphCommandProducer {
     ) =>
       graph.importGPUData(
         graph.getUniqueResourceId(stepId + '-' + name),
-        new GPUData({buffer, format, length})
+        new GPUData({buffer, bufferOwnership: 'borrow', format, length})
       );
     const settings = importView('settings', this.settings, 'float32x4', 8 + 32 * 6);
     const state: StateViews = {
@@ -645,7 +647,7 @@ export class GPUSphereWorld implements GPUGraphCommandProducer {
     );
     const bind = (
       name: string,
-      view: GraphDataView,
+      view: GPUGraphDataView,
       location: number,
       access: PassBinding['access'] = 'read'
     ): PassBinding => ({name, view, location, access});
@@ -684,7 +686,7 @@ export class GPUSphereWorld implements GPUGraphCommandProducer {
             ...bindings
           ]
         : bindings;
-      const resources: GraphBufferUse[] = allBindings.map(binding => ({
+      const resources: GPUGraphBufferUse[] = allBindings.map(binding => ({
         buffer: binding.view,
         usage:
           binding.access === 'uniform'

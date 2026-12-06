@@ -2,23 +2,28 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, Texture, type Device, type RenderBundle} from '@luma.gl/core';
-import type {AnimationProps} from '@luma.gl/engine';
+import {Buffer, Texture, type Device, type RenderBundle} from '@luma.gl/core/api';
+import type {AnimationProps} from '@luma.gl/engine/api';
 import {
   AnimationLoopTemplate,
   Computation,
   CubeGeometry,
   Model,
   OrbitControls
-} from '@luma.gl/engine';
+} from '@luma.gl/engine/api';
 import {
   decodeGPUIndexPickInfo,
   GPUIndexPickingTarget,
   GPUVisibilityWorkflow,
   INDEX_PICKING_READBACK_BYTE_LENGTH
 } from '@luma.gl/graph/gpu-scene';
-import {DrawCommandBuffer, GPUReadbackRing, type GPUReadbackTicket} from '@luma.gl/graph/execution';
-import {GPUCommandGraph, type CompiledGPUCommandGraph} from '@luma.gl/graph/gpu-graph';
+import {
+  DrawCommandBuffer,
+  GPUReadbackRing,
+  type GPUReadbackTicket,
+  GPUCommandGraph,
+  type CompiledGPUCommandGraph
+} from '@luma.gl/graph/api';
 import {Matrix4} from '@math.gl/core/matrix';
 import {ColumnPanel, type Panel} from '@deck.gl-community/panels';
 import {

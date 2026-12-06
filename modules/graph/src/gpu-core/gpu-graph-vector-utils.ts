@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUData, GPUVector, getGPUVectorFormatInfo} from '@luma.gl/graph/gpu-data';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUData, GPUVector, getGPUVectorFormatInfo} from '../api/data';
 import type {GPUGraphVectorFormat} from './gpu-graph-value';
 
 /** @internal */
@@ -28,8 +28,7 @@ export function allocateVector(
             usage: Buffer.STORAGE | Buffer.VERTEX | Buffer.COPY_SRC | Buffer.COPY_DST
           }),
           format,
-          length,
-          ownsBuffer: true
+          length
         })
       );
     return new GPUVector({type: 'data', name, format, data, ownsData: true});

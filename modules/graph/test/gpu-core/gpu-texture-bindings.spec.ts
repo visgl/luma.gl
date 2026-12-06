@@ -3,15 +3,16 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, test, vi} from 'vitest';
-import {Buffer, Texture, TextureView, type Device} from '@luma.gl/core';
+import {Buffer, Texture, TextureView, type Device} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
   GPUGraph,
-  GPUCopyOperation,
-  GPUUploadOperation,
-  GPUExpressionOperation,
+  GPUCommandGraph,
+  gpuCopy,
+  gpuUpload,
+  gpuExpression,
   type GPUGraphOperationLowering
-} from '@luma.gl/graph/gpu-graph';
+} from '@luma.gl/graph/api';
 import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
 
 function makeTexture(device: Device, width: number, value?: number) {
@@ -46,7 +47,7 @@ for (const simple of [false, true]) {
       graph.addInput('source', {type: 'texture', format: 'rgba8unorm'});
       let inputName = 'source';
       for (const output of ['first', 'second', 'third', 'result']) {
-        graph.add(new GPUCopyOperation({input: inputName, output}));
+        graph.add(gpuCopy, {input: inputName, output});
         inputName = output;
       }
       const compiled = graph.compile<Record<string, Texture>>(device, {
@@ -86,16 +87,15 @@ for (const simple of [false, true]) {
     if (!device) return skip();
     const graph = simple ? new GPUSimpleGraph() : new GPUGraph();
     graph.addInput('image', {type: 'texture', format: 'rgba8unorm'});
-    graph.add([
-      new GPUCopyOperation({input: 'image', output: 'temporary'}),
-      new GPUUploadOperation({
+    graph
+      .add(gpuCopy, {input: 'image', output: 'temporary'})
+      .add(gpuUpload, {
         output: 'numbers',
         format: 'float32',
         data: new Float32Array([2, 3])
-      }),
-      new GPUExpressionOperation({output: 'scaled', expression: 'numbers * 3'}),
-      new GPUCopyOperation({input: 'temporary', output: 'result'})
-    ]);
+      })
+      .add(gpuExpression, {output: 'scaled', expression: 'numbers * 3'})
+      .add(gpuCopy, {input: 'temporary', output: 'result'});
     const compiled = graph.compile(device, {
       outputs: {
         result: {type: 'texture', format: 'rgba8unorm'},
@@ -135,7 +135,7 @@ for (const simple of [false, true]) {
     if (!device) return skip();
     const graph = simple ? new GPUSimpleGraph() : new GPUGraph();
     graph.addInput('image', {type: 'texture', format: 'rgba8unorm'});
-    graph.add(new GPUCopyOperation({input: 'image', output: 'result'}));
+    graph.add(gpuCopy, {input: 'image', output: 'result'});
     const compiled = graph.compile<{result: TextureView}>(device);
     const input = device.createTexture({
       format: 'rgba8unorm',
@@ -269,7 +269,7 @@ for (const simple of [false, true]) {
     if (!device) return skip();
     const graph = simple ? new GPUSimpleGraph() : new GPUGraph();
     graph.addInput('image', {type: 'texture', format: 'rgba8unorm', dimension: 'cube'});
-    graph.add(new GPUCopyOperation({input: 'image', output: 'result'}));
+    graph.add(gpuCopy, {input: 'image', output: 'result'});
     const compiled = graph.compile<{result: Texture}>(device);
     const input = device.createTexture({
       format: 'rgba8unorm',
@@ -328,7 +328,7 @@ for (const dimension of ['2d-array', '3d'] as const) {
     if (!device) return skip();
     const graph = new GPUGraph();
     graph.addInput('image', {type: 'texture', format: 'rgba8unorm', dimension});
-    graph.add(new GPUCopyOperation({input: 'image', output: 'result'}));
+    graph.add(gpuCopy, {input: 'image', output: 'result'});
     const compiled = graph.compile<{result: Texture}>(device);
     const input = device.createTexture({
       format: 'rgba8unorm',
@@ -364,6 +364,83 @@ for (const dimension of ['2d-array', '3d'] as const) {
     } finally {
       input.destroy();
       compiled.destroy();
+    }
+  });
+}
+
+for (const asynchronous of [false, true]) {
+  test(`fullscreen draws resolve current uniforms (async=${asynchronous})`, async ({skip}) => {
+    const device = await getWebGPUTestDevice();
+    if (!device) return skip();
+    const graph = new GPUCommandGraph(device);
+    const descriptor = {
+      id: 'target',
+      width: 1,
+      height: 1,
+      format: 'rgba8unorm' as const,
+      usage: Texture.RENDER | Texture.COPY_SRC
+    };
+    const target = device.createTexture(descriptor);
+    const colorBuffers = [
+      [1, 0, 0, 1],
+      [0, 1, 0, 1]
+    ].map(color =>
+      device.createBuffer({
+        data: new Float32Array(color),
+        usage: Buffer.UNIFORM
+      })
+    );
+    const color = graph.importBuffer(
+      {id: 'color', byteLength: 16, usage: Buffer.UNIFORM},
+      colorBuffers[0]
+    );
+    const resolved = graph.createTextureView(graph.importTexture(descriptor, target));
+    const multisampled =
+      asynchronous &&
+      graph.createTextureView(
+        graph.createTransientTexture({
+          ...descriptor,
+          id: 'multisampled',
+          usage: Texture.RENDER,
+          samples: 4
+        })
+      );
+    graph.add({
+      command: 'drawFullscreen',
+      id: 'fill',
+      inputs: {uniforms: {color: {source: color}}},
+      attachments: {
+        colorAttachments: [multisampled || resolved],
+        resolveTargets: multisampled ? [resolved] : undefined
+      },
+      fragment: {
+        entryPoint: 'fill',
+        source: `@group(0) @binding(0) var<uniform> color: vec4f;
+          @fragment fn fill(@location(0) uv: vec2f) -> @location(0) vec4f {return color;}`
+      }
+    });
+    const compiled = asynchronous ? await graph.compileAsync() : graph.compile();
+    try {
+      for (const [index, buffer] of colorBuffers.entries()) {
+        const encoder = device.createCommandEncoder();
+        try {
+          compiled.encode(encoder, {parameters: undefined, buffers: {color: buffer}});
+          device.submit(encoder.finish());
+          expect(await readPixel(target)).toEqual(
+            index === 0 ? [255, 0, 0, 255] : [0, 255, 0, 255]
+          );
+        } finally {
+          encoder.destroy();
+        }
+      }
+    } finally {
+      compiled.destroy();
+      expect(target.destroyed).toBe(false);
+      for (const buffer of colorBuffers) {
+        expect(buffer.destroyed).toBe(false);
+        buffer.destroy();
+      }
+      target.destroy();
     }
   });
 }

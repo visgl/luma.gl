@@ -4,9 +4,8 @@
 
 import {expect, test, vi} from 'vitest';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {CPUData, CPUVector, GPUVector} from '@luma.gl/graph/gpu-data';
+import {CPUData, CPUVector, GPUVector, cpuCallback, gpuExpression} from '@luma.gl/graph/api';
 import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
-import {GPUCPUOperation} from '@luma.gl/graph/gpu-graph';
 
 test('CPU chains return CPUVector without GPU allocation or readback', async () => {
   const device = new NullDevice({});
@@ -17,24 +16,22 @@ test('CPU chains return CPUVector without GPU allocation or readback', async () 
     ['source', 'first'],
     ['first', 'result']
   ]) {
-    graph.add(
-      new GPUCPUOperation({
-        id: output,
-        inputs: {value: input},
-        outputs: {[output]: {type: 'vector', format: 'float32'}},
-        execute({inputs}) {
-          const value = inputs.value;
-          if (typeof value === 'number') throw new Error('Expected vector');
-          return {
-            [output]: {
-              chunks: value.chunks.map(chunk => ({
-                values: Float32Array.from(chunk.values, item => item * 2)
-              }))
-            }
-          };
-        }
-      })
-    );
+    graph.add(cpuCallback, {
+      id: output,
+      inputs: {value: input},
+      outputs: {[output]: {type: 'vector', format: 'float32'}},
+      execute({inputs}) {
+        const value = inputs.value;
+        if (typeof value === 'number') throw new Error('Expected vector');
+        return {
+          [output]: {
+            chunks: value.chunks.map(chunk => ({
+              values: Float32Array.from(chunk.values, item => item * 2)
+            }))
+          }
+        };
+      }
+    });
   }
   const compiled = graph.compile(device, {
     outputs: {result: {type: 'vector', format: 'float32'}},
@@ -74,18 +71,16 @@ test('GPU input is read back once across CPU branches', async () => {
   const graph = new GPUSimpleGraph();
   graph.addInput('source', {type: 'vector', format: 'float32'});
   for (const output of ['a', 'b'])
-    graph.add(
-      new GPUCPUOperation({
-        id: output,
-        inputs: {source: 'source'},
-        outputs: {[output]: {type: 'vector', format: 'float32'}},
-        execute({inputs}) {
-          const value = inputs.source;
-          if (typeof value === 'number') throw new Error('Expected vector');
-          return {[output]: value.pack()};
-        }
-      })
-    );
+    graph.add(cpuCallback, {
+      id: output,
+      inputs: {source: 'source'},
+      outputs: {[output]: {type: 'vector', format: 'float32'}},
+      execute({inputs}) {
+        const value = inputs.source;
+        if (typeof value === 'number') throw new Error('Expected vector');
+        return {[output]: value.pack()};
+      }
+    });
   const compiled = graph.compile<Record<string, CPUVector>>(device, {
     outputs: ['a', 'b'],
     outputLocations: {a: 'cpu', b: 'cpu'}
@@ -102,7 +97,6 @@ test('GPU input is read back once across CPU branches', async () => {
 });
 
 test('CPU input uploads once for multiple GPU consumers', async () => {
-  const {GPUExpressionOperation} = await import('@luma.gl/graph/gpu-graph');
   const {backendRegistry} = await import('@luma.gl/graph/gpu-simple-graph');
   const backend = await import('@luma.gl/graph/gpu-simple-graph/cpu');
   await backendRegistry.add('null', backend);
@@ -110,8 +104,8 @@ test('CPU input uploads once for multiple GPU consumers', async () => {
   const create = vi.spyOn(device, 'createBuffer');
   const graph = new GPUSimpleGraph();
   graph.addInput('source', {type: 'vector', format: 'float32'});
-  graph.add(new GPUExpressionOperation({output: 'a', expression: 'source * 2'}));
-  graph.add(new GPUExpressionOperation({output: 'b', expression: 'source * 3'}));
+  graph.add(gpuExpression, {output: 'a', expression: 'source * 2'});
+  graph.add(gpuExpression, {output: 'b', expression: 'source * 3'});
   const compiled = graph.compile<Record<'a' | 'b', GPUVector>>(device, {outputs: ['a', 'b']});
   const source = new CPUVector({
     format: 'float32',
@@ -133,14 +127,12 @@ test('rejects unsupported CPU validity metadata before callbacks execute', async
   const execute = vi.fn(() => ({result: new Float32Array([1])}));
   const graph = new GPUSimpleGraph();
   graph.addInput('source', {type: 'vector', format: 'float32'});
-  graph.add(
-    new GPUCPUOperation({
-      id: 'copy',
-      inputs: {source: 'source'},
-      outputs: {result: {type: 'vector', format: 'float32'}},
-      execute
-    })
-  );
+  graph.add(cpuCallback, {
+    id: 'copy',
+    inputs: {source: 'source'},
+    outputs: {result: {type: 'vector', format: 'float32'}},
+    execute
+  });
   const compiled = graph.compile<Record<string, CPUVector>>(device, {
     outputs: ['result'],
     outputLocations: {result: 'cpu'}

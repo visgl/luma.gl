@@ -2,15 +2,18 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device, type RenderBundle} from '@luma.gl/core';
-import {AnimationLoopTemplate, Computation, Model, type AnimationProps} from '@luma.gl/engine';
-import {DrawCommandBuffer, GPUReadbackRing, type GPUReadbackTicket} from '@luma.gl/graph/execution';
+import {Buffer, type Device, type RenderBundle} from '@luma.gl/core/api';
+import {AnimationLoopTemplate, Computation, Model, type AnimationProps} from '@luma.gl/engine/api';
 import {
+  DrawCommandBuffer,
+  GPUReadbackRing,
+  type GPUReadbackTicket,
   GPUCommandGraph,
-  GPUCommandGraphInspector,
   type CompiledGPUCommandGraph,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-graph';
+  type GPUGraphDataView,
+  makeGPUSceneFromCPUScene
+} from '@luma.gl/graph/api';
+import {GPUCommandGraphInspector} from '@luma.gl/graph/api/diagnostics';
 import {
   GPUSceneDrawGeneration,
   GPUSceneResourceGroups,
@@ -18,7 +21,7 @@ import {
   GPU_SCENE_INVALID_REFERENCE,
   type GPUScene
 } from '@luma.gl/graph/gpu-scene';
-import {makeGPUSceneFromCPUScene} from '@luma.gl/graph/gpu-tables';
+
 import {
   ExamplePanelManager,
   makeExamplePanelHostHtml,
@@ -44,7 +47,7 @@ export const description =
 const STORAGE_USAGE = Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST;
 const VIEW_BYTE_LENGTH = 32;
 
-type OwnedUint32 = {buffer: Buffer; view: GraphDataView<'uint32'>};
+type OwnedUint32 = {buffer: Buffer; view: GPUGraphDataView<'uint32'>};
 
 type SceneGraphResources = {
   compiled: CompiledGPUCommandGraph<void>;

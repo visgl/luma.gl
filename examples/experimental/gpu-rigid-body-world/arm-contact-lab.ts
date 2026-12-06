@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {luma} from '@luma.gl/core';
+import {luma} from '@luma.gl/core/api';
 import {webgpuAdapter} from '@luma.gl/core/webgpu';
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-graph';
+import {GPUCommandGraph} from '@luma.gl/graph/api';
 import {GPUArticulationTree, GPURigidBodyWorld} from '@luma.gl/graph/gpu-physics';
 import {Matrix4} from '@math.gl/core/matrix';
 import {PerspectiveCamera} from 'three';

@@ -10,9 +10,14 @@ import type {
   ShaderLayout,
   TextureFormatColor,
   TextureFormatDepthStencil
-} from '@luma.gl/core';
-import {Model, PickingManager, type PickInfo, type PickingShouldPickOptions} from '@luma.gl/engine';
-import {GPUGraphFrame} from '@luma.gl/graph/gpu-graph';
+} from '@luma.gl/core/api';
+import {
+  Model,
+  PickingManager,
+  type PickInfo,
+  type PickingShouldPickOptions
+} from '@luma.gl/engine/api';
+import {GPUGraphFrame} from '@luma.gl/graph/api';
 import type {GPUSplatData} from './splat-data';
 import type {SplatPickingInfo, SplatPickingProps} from './splat-picking';
 import type {SplatMixedRenderOptions} from './splat-renderer';

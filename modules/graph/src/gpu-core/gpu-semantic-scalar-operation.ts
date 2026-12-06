@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUGraphOperation} from './gpu-operation-definition';
+import {defineGPUGraphOperationFromClass} from './gpu-operation-definition';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
-import type {GPUGraphOperationInstance, GPUOperationMetadata} from './gpu-operation';
+import type {GPUGraphOperationInstance, GPUGraphOperationMetadata} from './gpu-operation';
 import type {GPUGraphScalar} from './gpu-graph-value';
 import type {
   GPUScalarArithmeticOperation,
@@ -14,6 +14,7 @@ import type {
 
 /** Backend-independent scalar arithmetic/comparison in a GPUGraph. */
 export class GPUGraphScalarOperation implements GPUGraphOperationInstance {
+  /** Logical operand reads and result write used by graph planning. */
   get contract(): GPUGraphOperationContract {
     return {
       values: [
@@ -23,20 +24,32 @@ export class GPUGraphScalarOperation implements GPUGraphOperationInstance {
       ]
     };
   }
+  /** ID of this scalar operation occurrence. */
   readonly id: string;
+  /** Discriminator used to select the scalar arithmetic lowering. */
   readonly type = 'scalar-operation';
+  /** Arithmetic or comparison operator applied to the operands. */
   readonly operation: GPUScalarOperation;
+  /** Logical scalar read as the first operand. */
   readonly left: GPUGraphScalar;
+  /** Logical scalar read as the second operand. */
   readonly right?: GPUGraphScalar;
+  /** Logical scalar receiving the computed result. */
   readonly output: GPUGraphScalar;
-  readonly metadata: GPUOperationMetadata;
+  /** Diagnostic metadata supplied for this scalar operation. */
+  readonly metadata: GPUGraphOperationMetadata;
 
-  /** @deprecated Use `scalarArithmetic` or `scalarCompare` with graph.add() or .bind(). */
+  /** @deprecated Use `gpuScalarArithmetic` or `gpuScalarCompare` with graph.add(). */
   constructor(props: {
+    /** Optional operation occurrence ID. */
     id?: string;
+    /** Scalar arithmetic or comparison operator. */
     operation: GPUScalarOperation;
+    /** Logical scalar supplying the left operand. */
     left: GPUGraphScalar;
+    /** Logical scalar supplying the right operand. */
     right?: GPUGraphScalar;
+    /** Logical scalar receiving the computed result. */
     output: GPUGraphScalar;
   }) {
     this.id = props.id ?? `gpu-scalar-${props.operation}`;
@@ -56,7 +69,7 @@ export class GPUGraphScalarOperation implements GPUGraphOperationInstance {
   }
 }
 
-/** Configuration for {@link scalarArithmetic}. */
+/** Configuration for {@link gpuScalarArithmetic}. */
 export type GPUScalarArithmeticProps = {
   id?: string;
   operation: GPUScalarArithmeticOperation;
@@ -65,14 +78,13 @@ export type GPUScalarArithmeticProps = {
   output: GPUGraphScalar;
 };
 
-export const scalarArithmetic = {
-  type: 'scalar-operation',
-  bind(props: GPUScalarArithmeticProps): GPUGraphScalarOperation {
-    return new GPUGraphScalarOperation(props);
-  }
-} as const satisfies GPUGraphOperation;
+/** Semantic operation definition for arithmetic on logical graph scalars. */
+export const gpuScalarArithmetic = defineGPUGraphOperationFromClass(
+  'scalar-operation',
+  GPUGraphScalarOperation
+);
 
-/** Configuration for {@link scalarCompare}. */
+/** Configuration for {@link gpuScalarCompare}. */
 export type GPUScalarCompareProps = {
   id?: string;
   operation: GPUScalarComparisonOperation;
@@ -81,12 +93,11 @@ export type GPUScalarCompareProps = {
   output: GPUGraphScalar<'uint32'>;
 };
 
-export const scalarCompare = {
-  type: 'scalar-operation',
-  bind(props: GPUScalarCompareProps): GPUGraphScalarOperation {
-    return new GPUGraphScalarOperation(props);
-  }
-} as const satisfies GPUGraphOperation;
+/** Semantic operation definition for comparing logical graph scalars. */
+export const gpuScalarCompare = defineGPUGraphOperationFromClass(
+  'scalar-operation',
+  GPUGraphScalarOperation
+);
 
 function validateScalarOperation(operation: GPUGraphScalarOperation): void {
   const unary = operation.operation === 'copy' || operation.operation === 'sqrt';

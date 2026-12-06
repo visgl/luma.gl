@@ -35,8 +35,8 @@ assert.deepEqual(packageJson.exports?.['./gpu-geospatial'], {
 
 const ecmaScriptGeospatialModule = await import('@luma.gl/graph/gpu-geospatial');
 const commonJsGeospatialModule = require('@luma.gl/graph/gpu-geospatial');
-const ecmaScriptRootModule = await import('@luma.gl/graph/gpu-graph');
-const commonJsRootModule = require('@luma.gl/graph/gpu-graph');
+const ecmaScriptRootModule = await import('@luma.gl/graph/api');
+const commonJsRootModule = require('@luma.gl/graph/api');
 
 for (const exportName of runtimeExportNames) {
   assert.equal(typeof ecmaScriptGeospatialModule[exportName], 'function');
@@ -60,7 +60,7 @@ function makeRootVector(rootModule, id, format, rowByteLength) {
     byteStride: rowByteLength,
     rowByteLength
   };
-  return new rootModule.GraphVectorView({
+  return new rootModule.GPUGraphVectorView({
     id,
     name: id,
     format,
@@ -81,7 +81,7 @@ for (const [rootModule, geospatialModule] of [
   const output = makeRootVector(rootModule, 'output', 'float32x2', 8);
   assert.doesNotThrow(
     () => new geospatialModule.GPUSinusoidalProjection({positions, output}),
-    'root GraphVectorView values must interoperate with the separately bundled geospatial subpath'
+    'root GPUGraphVectorView values must interoperate with the separately bundled geospatial subpath'
   );
 }
 
@@ -108,7 +108,7 @@ try {
   type GPUPointSpatialQueryProps,
   type GPUSpatialQueryOutput
 } from '@luma.gl/graph/gpu-geospatial';
-import type {GPUGraphCommandProducer} from '@luma.gl/graph/gpu-graph';
+import type {GPUGraphCommandProducer} from '@luma.gl/graph/api';
 
 const constructors = [
   GPUHaversineDistance,
@@ -140,11 +140,11 @@ void queryOutput;
 void GPU_POINT_IN_POLYGON_CLASSIFICATION;
 
 // @ts-expect-error Geospatial algorithms stay isolated from the graph root.
-import {GPUHaversineDistance as RootGPUHaversineDistance} from '@luma.gl/graph/gpu-graph';
+import {GPUHaversineDistance as RootGPUHaversineDistance} from '@luma.gl/graph/api';
 void RootGPUHaversineDistance;
 
 // @ts-expect-error The classification constant stays isolated from the graph root.
-import {GPU_POINT_IN_POLYGON_CLASSIFICATION as RootClassification} from '@luma.gl/graph/gpu-graph';
+import {GPU_POINT_IN_POLYGON_CLASSIFICATION as RootClassification} from '@luma.gl/graph/api';
 void RootClassification;
 `
   );

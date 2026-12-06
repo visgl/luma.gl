@@ -3,13 +3,13 @@ import {expect, it} from 'vitest';
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {
   GPUCommandGraph,
-  GraphVectorView,
-  type GraphDataView
+  GPUGraphVectorView,
+  type GPUGraphDataView
 } from '../../src/gpu-core/gpu-command-graph';
-import {GPUData, GPUVector, type FixedSizeList} from '@luma.gl/graph/gpu-data';
+import {GPUData, GPUVector, type FixedSizeList, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {importGPUEmbeddingVector} from '../../src/gpu-vector-search/embedding-matrix';
 import {
@@ -23,7 +23,6 @@ import {
   type GPUDataFrameQueryContribution,
   type GPUDataFrameQueryParameters
 } from '@luma.gl/graph/gpu-dataframe';
-import {GPURecordBatch, GPUTable} from '@luma.gl/graph/gpu-tables';
 import type {GraphEmbeddingMatrix} from '../../src/gpu-vector-search/types';
 
 import {
@@ -189,7 +188,7 @@ it('GPUIVFFlatIndex builds stable lists and exactly reranks bounded approximate 
 
   const firstFilter = makeInput(graph, resources, 'filter-first', Uint32Array.from([0, 0, 1]));
   const secondFilter = makeInput(graph, resources, 'filter-second', Uint32Array.from([1, 0, 0]));
-  const filterMask = new GraphVectorView({
+  const filterMask = new GPUGraphVectorView({
     id: 'chunked-filter',
     name: 'chunked-filter',
     format: 'uint32',
@@ -627,7 +626,14 @@ it('GPUIVFFlatIndex reuses stable IDs while Crossfilter updates search and DataF
       resources.push(buffer);
       return new GPURecordBatch<{category: 'uint32'}>({
         fields,
-        gpuData: {category: new GPUData({buffer, format: 'uint32', length: values.length})}
+        gpuData: {
+          category: new GPUData({
+            buffer,
+            bufferOwnership: 'borrow',
+            format: 'uint32',
+            length: values.length
+          })
+        }
       });
     });
     using frame = new GPUDataFrame({
@@ -639,7 +645,7 @@ it('GPUIVFFlatIndex reuses stable IDs while Crossfilter updates search and DataF
     const category = searchGraph.importGPUVector('category', categoryColumn);
     searchGraph.add(gpuCrossfilterSelection, {id: 'brush', kind: 'range', input: category});
     const brush = searchGraph.getContribution<GPUCrossfilterSelectionResult>('brush');
-    searchGraph.add(frame.filter(column('category').greaterThan(literal(1))), {
+    searchGraph.add(frame.query().filter(column('category').greaterThan(literal(1))), {
       id: 'selected',
       filterMask: brush.mask
     });
@@ -729,8 +735,7 @@ it('replaces an IVF-flat index and its aligned Crossfilter contributions while t
                 usage: Buffer.STORAGE
               }),
               format: 'uint32',
-              length: categories.length,
-              ownsBuffer: true
+              length: categories.length
             })
           }
         })
@@ -790,7 +795,7 @@ it('replaces an IVF-flat index and its aligned Crossfilter contributions while t
     const category = frame.column('category');
     if (!(category instanceof GPUVector)) throw new Error('Expected a varying category');
     const input = graph.importGPUVector('category', category);
-    const mask = new GraphVectorView({
+    const mask = new GPUGraphVectorView({
       id: 'sliced-mask',
       name: 'sliced-mask',
       format: 'uint32',
@@ -814,7 +819,7 @@ it('replaces an IVF-flat index and its aligned Crossfilter contributions while t
     });
     graph.add(gpuCrossfilterSelection, {id: 'brush', kind: 'range', input, mask});
     const brush = graph.getContribution('brush', gpuCrossfilterSelection);
-    const query = frame.filter(column('category').greaterThan(literal(0)));
+    const query = frame.query().filter(column('category').greaterThan(literal(0)));
     graph.add(query, {id: 'selected', filterMask: brush.mask});
     const selected = graph.getContribution('selected', query);
     const queries = makeEmbeddingView(graph, searchBuffers, 'queries', [
@@ -1131,7 +1136,7 @@ function makeInput(
   resources: Buffer[],
   id: string,
   values: Uint32Array
-): GraphDataView<'uint32'> {
+): GPUGraphDataView<'uint32'> {
   const buffer = graph.device.createBuffer({
     id,
     data: values,
@@ -1151,7 +1156,7 @@ function makeOutput<Parameters, T extends 'uint32' | 'float32'>(
   id: string,
   format: T,
   length: number
-): {view: GraphDataView<T>; buffer: Buffer} {
+): {view: GPUGraphDataView<T>; buffer: Buffer} {
   const buffer = graph.device.createBuffer({
     id,
     byteLength: Math.max(length, 1) * Uint32Array.BYTES_PER_ELEMENT,
@@ -1167,10 +1172,10 @@ function makeOutput<Parameters, T extends 'uint32' | 'float32'>(
 
 type IVFSearchFixture = {
   views: {
-    outputIds: GraphDataView<'uint32'>;
-    outputScores: GraphDataView<'float32'>;
-    resultCounts: GraphDataView<'uint32'>;
-    candidateCounts: GraphDataView<'uint32'>;
+    outputIds: GPUGraphDataView<'uint32'>;
+    outputScores: GPUGraphDataView<'float32'>;
+    resultCounts: GPUGraphDataView<'uint32'>;
+    candidateCounts: GPUGraphDataView<'uint32'>;
   };
   outputIds: Buffer;
   outputScores: Buffer;
@@ -1222,7 +1227,7 @@ function addUint32Readback<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   resources: Buffer[],
   id: string,
-  sources: readonly GraphDataView<'uint32'>[]
+  sources: readonly GPUGraphDataView<'uint32'>[]
 ): {readback: Buffer; wordCount: number} {
   const wordCount = sources.reduce((sum, view) => sum + view.length, 0);
   const readback = graph.device.createBuffer({

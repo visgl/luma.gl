@@ -4,17 +4,20 @@
 
 import {createGPUComputeCommandNode} from '../gpu-core/gpu-command-node';
 import {setGPUComputeDispatchWorkgroups} from '../gpu-core/gpu-command-dispatch-metadata';
-import {assert, Buffer, type Binding} from '@luma.gl/core';
+import {assert, Buffer, type Binding} from '@luma.gl/core/api';
 import {Kernel} from '../execution/compute/kernel';
 import {dggs} from '@luma.gl/shaders';
-import {GPUCommandGraph, type GraphDataView} from '../gpu-core/gpu-command-graph';
+import {GPUCommandGraph, type GPUGraphDataView} from '../gpu-core/gpu-command-graph';
 import {gpuCommand} from '../gpu-core/gpu-command-operation';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
 } from '../gpu-core/gpu-command-node';
-import type {GPUGraphOperation} from '../gpu-core/gpu-operation-definition';
+import {
+  type GPUGraphOperation,
+  gpuGraphOperationConfiguration
+} from '../gpu-core/gpu-operation-definition';
 import {
   createTransientView,
   getViewBinding,
@@ -40,9 +43,9 @@ export type DGGSCellFamily = 'h3' | 'a5';
 export type GPUDGGSCellProjectionProps = {
   id?: string;
   family: 'h3' | 'a5';
-  cells: GraphDataView<'uint32x2'>;
-  output: GraphDataView<DGGSCellProjectionOutputFormat>;
-  validity?: GraphDataView<'uint32'>;
+  cells: GPUGraphDataView<'uint32x2'>;
+  output: GPUGraphDataView<DGGSCellProjectionOutputFormat>;
+  validity?: GPUGraphDataView<'uint32'>;
   projection?: DGGSCellProjectionKind;
   wordOrder?: DGGSCellWordOrder;
 };
@@ -56,9 +59,9 @@ type NormalizedDGGSCellProjectionProps = Required<
 export class GPUDGGSCellProjection {
   readonly id: string;
   readonly family: DGGSCellFamily;
-  readonly cells: GraphDataView<'uint32x2'>;
-  readonly output: GraphDataView<DGGSCellProjectionOutputFormat>;
-  readonly validity?: GraphDataView<'uint32'>;
+  readonly cells: GPUGraphDataView<'uint32x2'>;
+  readonly output: GPUGraphDataView<DGGSCellProjectionOutputFormat>;
+  readonly validity?: GPUGraphDataView<'uint32'>;
   readonly projection: DGGSCellProjectionKind;
   readonly wordOrder: DGGSCellWordOrder;
 
@@ -96,29 +99,34 @@ export type GPUDGGSCellProjectionContributionProps = Omit<
   'id' | 'output' | 'validity'
 > & {
   id: string;
-  output?: GraphDataView<DGGSCellProjectionOutputFormat>;
+  output?: GPUGraphDataView<DGGSCellProjectionOutputFormat>;
   /** Pass true to allocate validity flags or supply a destination view. */
-  validity?: true | GraphDataView<'uint32'>;
+  validity?: true | GPUGraphDataView<'uint32'>;
 };
 
 /** One projected center per cell and optional flags distinguishing invalid cells from zeros. */
 export type GPUDGGSCellProjectionResult<
   Format extends DGGSCellProjectionOutputFormat = DGGSCellProjectionOutputFormat
 > = {
-  readonly output: GraphDataView<Format>;
-  readonly validity?: GraphDataView<'uint32'>;
+  readonly output: GPUGraphDataView<Format>;
+  readonly validity?: GPUGraphDataView<'uint32'>;
 };
 
 /** Project H3 or A5 cell centers into geographic coordinates or unit vectors. */
 export const gpuDGGSCellProjection = {
   type: 'dggs-cell-projection',
-  bind({cells, output, validity, ...options}: GPUDGGSCellProjectionOperationProps) {
+  [gpuGraphOperationConfiguration]({
+    cells,
+    output,
+    validity,
+    ...options
+  }: GPUDGGSCellProjectionOperationProps) {
     const id = options.id ?? output + '-cell-projection';
     const format = getCenterFormat(options.projection);
     const outputs = validity === undefined ? [output] : [output, validity];
     // Input cells, projected centers, and validity need separate storage.
     assert(new Set([cells, ...outputs]).size === outputs.length + 1);
-    return gpuCommand.bind({
+    return gpuCommand[gpuGraphOperationConfiguration]({
       id,
       ports: {cells, output, ...(validity === undefined ? {} : {validity})},
       contract: {

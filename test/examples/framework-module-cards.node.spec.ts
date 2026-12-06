@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {graphDocumentsByRoute} from '../utils/graph-documentation-routes';
 import {existsSync, readFileSync} from 'node:fs';
 import path from 'node:path';
 import {describe, expect, test} from 'vitest';
@@ -30,7 +31,7 @@ const EXPECTED_FRAMEWORK_MODULES = [
     id: 'portability',
     title: 'Core / WebGPU / WebGL',
     packageName: '@luma.gl/core',
-    documentationPath: 'docs/api-reference/core',
+    documentationPath: 'docs/packages/core',
     capabilities: ['WebGPU', 'WebGL2', 'GPU resources'],
     descriptions: [/low-level GPU portability layer/i, /WebGPU and WebGL2/i]
   },
@@ -38,7 +39,7 @@ const EXPECTED_FRAMEWORK_MODULES = [
     id: 'engine',
     title: 'Engine',
     packageName: '@luma.gl/engine',
-    documentationPath: 'docs/api-reference/engine',
+    documentationPath: 'docs/packages/engine',
     capabilities: ['Models', 'Animation', 'Geometry'],
     descriptions: [/classic luma\.gl API/i, /models, animation loops, geometry/i]
   },
@@ -46,7 +47,7 @@ const EXPECTED_FRAMEWORK_MODULES = [
     id: 'shaders',
     title: 'Shader Tools',
     packageName: '@luma.gl/shaders',
-    documentationPath: 'docs/api-reference/shaders',
+    documentationPath: 'docs/packages/shaders',
     capabilities: ['WGSL', 'GLSL', 'Shader modules'],
     descriptions: [/portable shaders/i, /reusable module library/i]
   },
@@ -54,7 +55,7 @@ const EXPECTED_FRAMEWORK_MODULES = [
     id: 'effects',
     title: 'Effects',
     packageName: '@luma.gl/engine/effects',
-    documentationPath: 'docs/api-reference/shaders/shader-passes/image-processing',
+    documentationPath: 'docs/packages/engine/effects/passes/image-processing',
     capabilities: ['Bloom', 'Tone mapping', 'Shader passes'],
     descriptions: [/reusable shader effects/i, /post-processing/i]
   },
@@ -62,7 +63,7 @@ const EXPECTED_FRAMEWORK_MODULES = [
     id: 'anari',
     title: 'ANARI',
     packageName: '@luma.gl/anari',
-    documentationPath: 'docs/api-reference/anari',
+    documentationPath: 'docs/packages/anari',
     capabilities: ['glTF', 'OpenUSD', 'Ray tracing'],
     descriptions: [
       /retained 3D scenes/i,
@@ -74,7 +75,7 @@ const EXPECTED_FRAMEWORK_MODULES = [
     id: 'splats',
     title: 'Splats',
     packageName: '@luma.gl/engine/splats',
-    documentationPath: 'docs/api-reference/splats',
+    documentationPath: 'docs/packages/engine/splats',
     capabilities: ['Streaming', 'Gaussian splats', 'HDR'],
     descriptions: [/stream and render Gaussian splats/i, /high-dynamic-range color/i]
   },
@@ -82,7 +83,7 @@ const EXPECTED_FRAMEWORK_MODULES = [
     id: 'gpgpu',
     title: 'GPGPU',
     packageName: '@luma.gl/graph/gpu-simple-graph',
-    documentationPath: 'docs/api-reference/graph/gpu-evaluation',
+    documentationPath: 'docs/packages/graph/gpu-simple-graph/gpu-evaluation',
     capabilities: ['GPU graphs', 'Compute modules', 'Zero readback'],
     descriptions: [/compute modules and rendering/i, /GPU-native pipeline/i]
   }
@@ -241,12 +242,15 @@ function readFrameworkModuleField(frameworkModuleDefinition: string, fieldName: 
 function resolveDocumentationSource(documentationPath: string): string | undefined {
   const documentationSourcePath = path.join(process.cwd(), documentationPath);
 
-  return [
-    `${documentationSourcePath}.md`,
-    `${documentationSourcePath}.mdx`,
-    path.join(documentationSourcePath, 'README.md'),
-    path.join(documentationSourcePath, 'README.mdx'),
-    path.join(documentationSourcePath, 'index.md'),
-    path.join(documentationSourcePath, 'index.mdx')
-  ].find(candidatePath => existsSync(candidatePath));
+  return (
+    graphDocumentsByRoute.get(documentationPath.replace(/^\/?docs\//, '')) ||
+    [
+      `${documentationSourcePath}.md`,
+      `${documentationSourcePath}.mdx`,
+      path.join(documentationSourcePath, 'README.md'),
+      path.join(documentationSourcePath, 'README.mdx'),
+      path.join(documentationSourcePath, 'index.md'),
+      path.join(documentationSourcePath, 'index.mdx')
+    ].find(candidatePath => existsSync(candidatePath))
+  );
 }

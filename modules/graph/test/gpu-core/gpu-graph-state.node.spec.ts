@@ -3,10 +3,9 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, test, vi} from 'vitest';
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
-import {GPUGraph, GPUGraphCompiler, GPUCopyOperation} from '@luma.gl/graph/gpu-graph';
+import {GPUData, GPUVector, GPUGraph, GPUGraphCompiler, gpuCopy} from '@luma.gl/graph/api';
 
 function makeDevice() {
   const device = new NullDevice({});
@@ -24,7 +23,6 @@ function makeVector(device: NullDevice, lengths = [2, 0, 1]) {
         new GPUData({
           format: 'float32',
           length,
-          ownsBuffer: true,
           buffer: device.createBuffer({
             byteLength: Math.max(1, length) * 4,
             usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
@@ -37,7 +35,7 @@ function makeVector(device: NullDevice, lengths = [2, 0, 1]) {
 function makeGraph() {
   const graph = new GPUGraph();
   graph.addState('positions', {type: 'vector', format: 'float32'});
-  graph.add(new GPUCopyOperation({input: 'positions', output: 'snapshot'}));
+  graph.add(gpuCopy, {input: 'positions', output: 'snapshot'});
   return graph;
 }
 
@@ -237,13 +235,13 @@ test('copy targets require existing compatible mutable declarations', () => {
     const graph = new GPUGraph();
     graph.addInput('input', {type: 'vector', format: 'float32'});
     graph.addState('wrongFormat', {type: 'vector', format: 'uint32'});
-    graph.add(new GPUCopyOperation({input: 'input', target}));
+    graph.add(gpuCopy, {input: 'input', target});
     expect(() => graph.compile(device)).toThrow();
   }
   const graph = new GPUGraph();
   graph.addInput('source', {type: 'vector', format: 'float32'});
   graph.addInput('destination', {type: 'vector', format: 'float32'});
-  graph.add(new GPUCopyOperation({input: 'source', target: 'destination'}));
+  graph.add(gpuCopy, {input: 'source', target: 'destination'});
   expect(() => graph.compile(device)).toThrow('Cannot write graph input');
   device.destroy();
 });

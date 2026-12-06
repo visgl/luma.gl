@@ -4,12 +4,12 @@
 
 import {expect, it} from 'vitest';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {Buffer, Texture} from '@luma.gl/core';
-import {Model} from '@luma.gl/engine';
+import {Buffer, Texture} from '@luma.gl/core/api';
+import {Model} from '@luma.gl/engine/api';
 import {GPUGraph} from '../../src/gpu-core/gpu-graph';
 import {GPURenderInputs} from '../../src/gpu-core/gpu-render-inputs';
-import {type GraphDataView} from '../../src/gpu-core/gpu-command-graph';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {type GPUGraphDataView} from '../../src/gpu-core/gpu-command-graph';
+import {GPUData, GPUVector} from '@luma.gl/graph/api';
 import {
   GPUMeshNormals,
   gpuMeshFaceNormals,
@@ -453,12 +453,20 @@ it('GPU tangents mark indexed vertices shared across mirrored charts', async con
 });
 
 function borrow<Format extends 'float32x2' | 'float32x3' | 'uint32'>(
-  {buffer, view}: {buffer: Buffer; view: GraphDataView<Format>},
+  {buffer, view}: {buffer: Buffer; view: GPUGraphDataView<Format>},
   length = view.length
 ) {
   return new GPUVector({
     type: 'data',
     format: view.format,
-    data: [new GPUData({buffer, format: view.format, length, byteOffset: view.byteOffset})]
+    data: [
+      new GPUData({
+        buffer,
+        bufferOwnership: 'borrow',
+        format: view.format,
+        length,
+        byteOffset: view.byteOffset
+      })
+    ]
   });
 }

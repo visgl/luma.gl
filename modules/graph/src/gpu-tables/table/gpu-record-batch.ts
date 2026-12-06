@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {graphDispose} from '../../utils/graph-dispose';
-import type {BufferLayout, VertexFormat} from '@luma.gl/core';
-import type {GPUData} from '@luma.gl/graph/gpu-data';
+import type {BufferLayout, VertexFormat} from '@luma.gl/core/api';
+import type {GPUData} from '../../api/data';
 import type {GPUField, GPUSchema, GPUTypeMap} from './gpu-schema';
 import {isGPUTableIndexColumnName} from './gpu-schema';
 import {
@@ -12,7 +12,7 @@ import {
   isFixedSizeListGPUVectorFormat,
   isValueListGPUVectorFormat,
   isVertexListGPUVectorFormat
-} from '@luma.gl/graph/gpu-data';
+} from '../../api/data';
 
 /** Batch-local GPU data keyed by selected table column name. */
 export type GPUDataMap<T extends GPUTypeMap = GPUTypeMap> = {

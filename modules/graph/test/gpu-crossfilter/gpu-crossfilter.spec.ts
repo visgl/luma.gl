@@ -3,19 +3,19 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it} from 'vitest';
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {
   GPUCommandGraph,
-  GraphVectorView,
+  GPUGraphVectorView,
   type CompiledGPUCommandGraph,
-  type GraphDataView
+  type GPUGraphDataView
 } from '../../src/gpu-core/gpu-command-graph';
 import {
   GPUCrossfilter,
   gpuCrossfilter,
   type GPUCrossfilterResult
 } from '@luma.gl/graph/gpu-crossfilter';
-import {GPUData, GPUVector, type GPUVectorFormat} from '@luma.gl/graph/gpu-data';
+import {GPUData, GPUVector, type GPUVectorFormat} from '@luma.gl/graph/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 it('GPUCrossfilter coordinates linked views across reusable GPU-resident selections', async () => {
@@ -348,14 +348,14 @@ it('GPUCrossfilter preserves chunked source topology and ignores empty source ch
   const mapMask = filter.getDimensionMask('map');
   const valueMask = filter.getDimensionMask('value');
   expect(
-    Boolean(mapMask instanceof GraphVectorView),
+    Boolean(mapMask instanceof GPUGraphVectorView),
     'bounds selections retain their vector source kind'
   ).toBe(true);
   expect(
-    Boolean(valueMask instanceof GraphVectorView),
+    Boolean(valueMask instanceof GPUGraphVectorView),
     'range selections retain their vector source kind'
   ).toBe(true);
-  if (!(mapMask instanceof GraphVectorView) || !(valueMask instanceof GraphVectorView)) {
+  if (!(mapMask instanceof GPUGraphVectorView) || !(valueMask instanceof GPUGraphVectorView)) {
     throw new Error('Expected chunked selection masks');
   }
   expect(
@@ -370,10 +370,10 @@ it('GPUCrossfilter preserves chunked source topology and ignores empty source ch
   filter.addToGraph(graph);
   const distributionMask = filter.getViewMask('distribution');
   expect(
-    Boolean(distributionMask instanceof GraphVectorView),
+    Boolean(distributionMask instanceof GPUGraphVectorView),
     'self-excluding histogram masks retain the original vector kind'
   ).toBe(true);
-  if (distributionMask instanceof GraphVectorView) {
+  if (distributionMask instanceof GPUGraphVectorView) {
     expect(
       distributionMask.data.map(chunk => chunk.length),
       'linked distributions preserve empty source chunks'
@@ -1063,9 +1063,9 @@ function createVectorFixture<Format extends ScalarFormat>(
         (buffer, chunkIndex) =>
           new GPUData<Format>({
             buffer,
+            bufferOwnership: 'borrow',
             format,
-            length: chunks[chunkIndex].length,
-            ownsBuffer: false
+            length: chunks[chunkIndex].length
           })
       ),
       ownsData: false
@@ -1084,7 +1084,7 @@ function importView<Format extends GPUVectorFormat>(
   buffer: Buffer,
   format: Format,
   length: number
-): GraphDataView<Format> {
+): GPUGraphDataView<Format> {
   const handle = graph.importBuffer(
     {id, byteLength: buffer.byteLength, usage: buffer.usage},
     buffer

@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it, vi} from 'vitest';
-import {Buffer, Texture} from '@luma.gl/core';
+import {Buffer, Texture} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {GPURenderInputs} from '../../src/gpu-core/gpu-render-inputs';
 import {GPUCommandGraphBuilder} from '../../src/gpu-core/gpu-command-graph';
@@ -197,4 +197,33 @@ it('declares selected storage ranges so disjoint writes are accepted and overlap
     graph.addRenderPass({...node, id: 'overlap', resources: overlapping.getResourceUses()})
   ).toThrow(/overlapping/);
   device.destroy();
+});
+
+it('includes uniform reads in scheduling and resolves the physical buffer for every draw', () => {
+  const device = new NullDevice({});
+  const graph = new GPUCommandGraphBuilder(device);
+  const source = graph.importBuffer({id: 'settings', byteLength: 16, usage: Buffer.UNIFORM});
+  const inputs = new GPURenderInputs({uniforms: {settings: {source}}});
+  const physical = device.createBuffer({byteLength: 16, usage: Buffer.UNIFORM});
+  const context = {getBuffer: vi.fn(() => physical), getTextureView: vi.fn()};
+  try {
+    expect(inputs.getResourceUses()).toEqual([{buffer: source, usage: 'uniform'}]);
+    expect(
+      inputs.resolveBindings(
+        {bindings: [{name: 'settings', type: 'uniform', group: 0, location: 0}]},
+        context
+      )
+    ).toEqual({settings: physical});
+    expect(context.getBuffer).toHaveBeenCalledWith(source);
+    expect(() => inputs.resolveBindings({bindings: []}, context)).toThrow();
+    expect(
+      () =>
+        new GPURenderInputs({
+          uniforms: {settings: {source}},
+          storage: {settings: {source, access: 'read'}}
+        })
+    ).toThrow();
+  } finally {
+    physical.destroy();
+  }
 });

@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUGraphOperation} from './gpu-operation-definition';
+import {type GPUGraphOperation, gpuGraphOperationConfiguration} from './gpu-operation-definition';
 import {parse, type Expression} from '@math.gl/sql/expressions';
-import {getGPUVectorFormatInfo} from '@luma.gl/graph/gpu-data';
+import {getGPUVectorFormatInfo} from '../api/data';
 import {valueDescriptors, type GPUGraphScalarFormat} from './gpu-graph-value';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
 import type {GPUGraphOperationInstance} from './gpu-operation';
@@ -33,7 +33,7 @@ export class GPUExpressionOperation implements GPUGraphOperationInstance {
   readonly expression: string | GPUExpressionAST;
   readonly integerRounding: NonNullable<GPUExpressionProps['integerRounding']>;
 
-  /** @deprecated Use `graph.add(gpuExpression, props)` or `gpuExpression.bind(props)`. */
+  /** @deprecated Use `graph.add(gpuExpression, props)`. */
   constructor(props: GPUExpressionProps) {
     this.id = props.id ?? `${props.output}-expression`;
     this.output = props.output;
@@ -312,7 +312,12 @@ export function getGPUExpressionFormat(
 
 /** Describe a named numeric graph expression. */
 export const gpuExpression = {
+  /** Semantic discriminator for this operation in planning and diagnostics. */
   type: 'expression',
+  /**
+   * Derives vector and scalar reads, result format, and output shape from the configured
+   * expression.
+   */
   getContract(
     props: GPUExpressionProps
   ): GPUGraphOperationContract & {[parsedExpression]?: GPUExpression} {
@@ -350,10 +355,11 @@ export const gpuExpression = {
       ]
     };
   },
-  bind(props: GPUExpressionProps): GPUExpressionOperation {
+  /**
+   * Creates an expression step with the expression, output name, and optional configuration
+   * captured for later lowering.
+   */
+  [gpuGraphOperationConfiguration](props: GPUExpressionProps): GPUExpressionOperation {
     return new GPUExpressionOperation(props);
   }
 } as const satisfies GPUGraphOperation;
-
-/** @deprecated Use {@link GPUExpressionProps}. */
-export type GPUExpressionOperationProps = GPUExpressionProps;

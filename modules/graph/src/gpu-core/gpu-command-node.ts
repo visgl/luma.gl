@@ -2,25 +2,34 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {
+  lowerCopyCommand,
+  lowerDispatchCommand,
+  type GPUGraphCopyRowsNode,
+  type GPUGraphCopyTextureNode,
+  type GPUGraphDispatchNode,
+  type GPUGraphWriteBufferNode
+} from './gpu-declarative-command';
+import {lowerFullscreenDraw, type GPUGraphFullscreenDrawNode} from './gpu-fullscreen-command';
 import type {GPUCommandGraph} from './gpu-command-graph';
 import type {
   GPUCommandGraphComputeNode,
   GPUCommandGraphCopyNode,
   GPUCommandGraphNode,
-  GPUCommandGraphNodeType,
   GPUCommandGraphRenderNode
 } from './gpu-command-graph-types';
 
-/** Execution-layer node scheduled by a GPUCommandGraph. Never a semantic GPUGraphOperationInstance. */
-export type GPUCommandNode<Parameters = void> = GPUCommandGraphNode<Parameters>;
-export type GPUComputeCommandNode<Parameters = void> = GPUCommandGraphComputeNode<Parameters>;
-export type GPURenderCommandNode<Parameters = void> = GPUCommandGraphRenderNode<Parameters>;
-export type GPUCopyCommandNode<Parameters = void> = GPUCommandGraphCopyNode<Parameters>;
-export type GPUCommandNodeType = GPUCommandGraphNodeType;
+export type {
+  GPUCommandGraphNode,
+  GPUCommandGraphNodeType,
+  GPUCommandGraphComputeNode,
+  GPUCommandGraphRenderNode,
+  GPUCommandGraphCopyNode
+} from './gpu-command-graph-types';
 
 /** Execution primitive that constructs concrete command nodes without mutating a graph. */
-export interface GPUCommandNodeProducer<Parameters = void> {
-  getCommandNodes(graph: GPUCommandGraph<Parameters>): readonly GPUCommandNode<Parameters>[];
+export interface GPUCommandGraphNodeProducer<Parameters = void> {
+  getCommandNodes(graph: GPUCommandGraph<Parameters>): readonly GPUCommandGraphNode<Parameters>[];
 }
 
 /** Symbol implemented by a library to contribute configured work through command graph add(). */
@@ -41,17 +50,39 @@ export interface GPUCommandGraphContributor<Parameters, Options extends {id: str
 }
 
 /** An execution input that the command graph expands depth-first until it reaches concrete commands. */
-export type GPUGraphNode<Parameters = void> =
-  | GPUCommandNode<Parameters>
-  | {getCommandNodes(graph: GPUCommandGraph<Parameters>): readonly GPUGraphNode<Parameters>[]}
-  | {getNodes(): readonly GPUGraphNode<Parameters>[]}
-  | readonly GPUGraphNode<Parameters>[];
+export type GPUCommandGraphEntry<Parameters = void> =
+  | GPUCommandGraphNode<Parameters>
+  | GPUGraphCopyRowsNode<Parameters>
+  | GPUGraphCopyTextureNode<Parameters>
+  | GPUGraphDispatchNode<Parameters>
+  | GPUGraphWriteBufferNode<Parameters>
+  | GPUGraphFullscreenDrawNode<Parameters>
+  | {
+      getCommandNodes(
+        graph: GPUCommandGraph<Parameters>
+      ): readonly GPUCommandGraphEntry<Parameters>[];
+    }
+  | {getNodes(): readonly GPUCommandGraphEntry<Parameters>[]}
+  | readonly GPUCommandGraphEntry<Parameters>[];
 
 /** Adds one already-constructed execution node to a command graph. */
 export function addGPUCommandNode<Parameters>(
   graph: GPUCommandGraph<Parameters>,
-  node: GPUCommandNode<Parameters>
+  node:
+    | GPUCommandGraphNode<Parameters>
+    | GPUGraphCopyRowsNode<Parameters>
+    | GPUGraphCopyTextureNode<Parameters>
+    | GPUGraphDispatchNode<Parameters>
+    | GPUGraphWriteBufferNode<Parameters>
+    | GPUGraphFullscreenDrawNode<Parameters>
 ): void {
+  if ('command' in node) {
+    if (node.command === 'dispatch' || node.command === 'dispatchIndirect')
+      graph.addComputePass(lowerDispatchCommand(node));
+    else if (node.command === 'drawFullscreen') graph.addRenderPass(lowerFullscreenDraw(node));
+    else graph.addCopyPass(lowerCopyCommand(node));
+    return;
+  }
   switch (node.type) {
     case 'compute': {
       const {type: _type, ...value} = node;
@@ -71,25 +102,32 @@ export function addGPUCommandNode<Parameters>(
   }
 }
 
+/**
+ * Adds concrete nodes in order, using their declared accesses and dependencies to build the
+ * execution graph.
+ */
 export function addGPUCommandNodes<Parameters>(
   graph: GPUCommandGraph<Parameters>,
-  nodes: readonly GPUCommandNode<Parameters>[]
+  nodes: readonly GPUCommandGraphNode<Parameters>[]
 ): void {
   for (const node of nodes) addGPUCommandNode(graph, node);
 }
 
+/** Marks a compiled callback pass as a compute node. */
 export function createGPUComputeCommandNode<Parameters = void>(
-  node: Omit<GPUComputeCommandNode<Parameters>, 'type'>
-): GPUComputeCommandNode<Parameters> {
+  node: Omit<GPUCommandGraphComputeNode<Parameters>, 'type'>
+): GPUCommandGraphComputeNode<Parameters> {
   return {...node, type: 'compute'};
 }
+/** Marks a compiled callback pass as a render node. */
 export function createGPURenderCommandNode<Parameters = void>(
-  node: Omit<GPURenderCommandNode<Parameters>, 'type'>
-): GPURenderCommandNode<Parameters> {
+  node: Omit<GPUCommandGraphRenderNode<Parameters>, 'type'>
+): GPUCommandGraphRenderNode<Parameters> {
   return {...node, type: 'render'};
 }
+/** Marks a compiled callback pass as a copy or encoder-level node. */
 export function createGPUCopyCommandNode<Parameters = void>(
-  node: Omit<GPUCopyCommandNode<Parameters>, 'type'>
-): GPUCopyCommandNode<Parameters> {
+  node: Omit<GPUCommandGraphCopyNode<Parameters>, 'type'>
+): GPUCommandGraphCopyNode<Parameters> {
   return {...node, type: 'copy'};
 }

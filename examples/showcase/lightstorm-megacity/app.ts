@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device, type RenderBundle, type TextureFormatColor} from '@luma.gl/core';
+import {Buffer, type Device, type RenderBundle, type TextureFormatColor} from '@luma.gl/core/api';
 import {hdrBloom, ssr, toneMappingEffect} from '@luma.gl/engine/effects';
-import type {AnimationProps} from '@luma.gl/engine';
+import type {AnimationProps} from '@luma.gl/engine/api';
 import {
   AnimationLoopTemplate,
   Computation,
@@ -12,16 +12,15 @@ import {
   Model,
   OrbitControls,
   EffectRenderer
-} from '@luma.gl/engine';
+} from '@luma.gl/engine/api';
 import {
   decodeGPUIndexPickInfo,
   GPUIndexPickingTarget,
   GPUVisibilityWorkflow,
   INDEX_PICKING_READBACK_BYTE_LENGTH
 } from '@luma.gl/graph/gpu-scene';
-import {DrawCommandBuffer} from '@luma.gl/graph/execution';
-import {GPUCommandGraph, type CompiledGPUCommandGraph} from '@luma.gl/graph/gpu-graph';
-import {ClusteredLightGrid, GBuffer, makeDeferredPointLightBufferData} from '@luma.gl/anari';
+import {DrawCommandBuffer, GPUCommandGraph, type CompiledGPUCommandGraph} from '@luma.gl/graph/api';
+import {ClusteredLightGrid, GBuffer, makeDeferredPointLightBufferData} from '@luma.gl/anari/api';
 import {Matrix4} from '@math.gl/core/matrix';
 import {type NumberArray3} from '@math.gl/core/types';
 import {ColumnPanel, type Panel} from '@deck.gl-community/panels';

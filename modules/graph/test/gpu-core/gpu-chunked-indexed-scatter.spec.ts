@@ -4,10 +4,10 @@ import {expect, it} from 'vitest';
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {GPUChunkedIndexedScatter} from '../../src/gpu-core/gpu-chunked-indexed-scatter';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
-import {GPUData} from '@luma.gl/graph/gpu-data';
+import {GPUData} from '@luma.gl/graph/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 const INVALID_ROUTE = 0xffffffff;
@@ -55,7 +55,10 @@ it('GPUChunkedIndexedScatter routes compacted IDs into indirect-ready chunk rang
   });
   const graph = new GPUCommandGraph(device, {id: 'chunked-scatter-graph'});
   const importView = (id: string, buffer: Buffer, length: number) =>
-    graph.importGPUData(id, new GPUData({buffer, format: 'uint32', length, ownsBuffer: false}));
+    graph.importGPUData(
+      id,
+      new GPUData({buffer, bufferOwnership: 'borrow', format: 'uint32', length})
+    );
   const scatter = new GPUChunkedIndexedScatter({
     id: 'routes',
     sourceIds: importView('source-ids', sourceIdsBuffer, sourceIds.length),

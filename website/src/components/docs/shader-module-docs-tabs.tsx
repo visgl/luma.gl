@@ -32,42 +32,42 @@ const SHADER_MODULE_DOCS_TABS: Record<ShaderModuleDocsTabGroupId, ShaderModuleDo
       label: 'Precision Guide',
       href: '/docs/api-guide/shaders/gpu-floating-point-precision'
     },
-    {id: 'fp32', label: 'fp32', href: '/docs/api-reference/shaders/shader-modules/fp32'},
-    {id: 'fp64', label: 'fp64', href: '/docs/api-reference/shaders/shader-modules/fp64'},
+    {id: 'fp32', label: 'fp32', href: '/docs/packages/shaders/modules/fp32'},
+    {id: 'fp64', label: 'fp64', href: '/docs/packages/shaders/modules/fp64'},
     {
       id: 'fp64-arithmetic',
       label: 'fp64arithmetic',
-      href: '/docs/api-reference/shaders/shader-modules/fp64-arithmetic'
+      href: '/docs/packages/shaders/modules/fp64-arithmetic'
     },
     {
       id: 'fp64-example',
-      label: 'Mandelbrot & Benchmarks',
+      label: 'Mandelbrot',
       href: '/examples/experimental/fp64'
     }
   ],
   lighting: [
-    {id: 'unlit-material', label: 'unlitMaterial', href: '/docs/api-reference/shaders/shader-modules/unlit-material'},
-    {id: 'lighting', label: 'lighting', href: '/docs/api-reference/shaders/shader-modules/lighting'},
-    {id: 'dirlight', label: 'dirlight', href: '/docs/api-reference/shaders/shader-modules/dirlight'},
+    {id: 'lighting', label: 'lighting', href: '/docs/packages/shaders/modules/lighting'},
+    {id: 'dirlight', label: 'dirlight', href: '/docs/packages/shaders/modules/dirlight'},
+    {id: 'unlit-material', label: 'unlitMaterial', href: '/docs/packages/shaders/modules/unlit-material'},
     {
       id: 'lambert-material',
       label: 'lambertMaterial',
-      href: '/docs/api-reference/shaders/shader-modules/lambert-material'
+      href: '/docs/packages/shaders/modules/lambert-material'
     },
     {
       id: 'gouraud-material',
       label: 'gouraudMaterial',
-      href: '/docs/api-reference/shaders/shader-modules/gouraud-material'
+      href: '/docs/packages/shaders/modules/gouraud-material'
     },
     {
       id: 'phong-material',
       label: 'phongMaterial',
-      href: '/docs/api-reference/shaders/shader-modules/phong-material'
+      href: '/docs/packages/shaders/modules/phong-material'
     },
     {
       id: 'pbr-material',
       label: 'pbrMaterial',
-      href: '/docs/api-reference/shaders/shader-modules/pbr-material'
+      href: '/docs/packages/shaders/modules/pbr-material'
     }
   ]
 };

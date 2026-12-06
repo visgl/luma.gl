@@ -3,10 +3,15 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, test, vi} from 'vitest';
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {GPUGraph, GPUGraphCompiler, type GPUGraphOperationLowering} from '@luma.gl/graph/gpu-graph';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {
+  GPUGraph,
+  GPUGraphCompiler,
+  type GPUGraphOperationLowering,
+  GPUData,
+  GPUVector
+} from '@luma.gl/graph/api';
 
 function setup() {
   const device = new NullDevice({});
@@ -19,7 +24,6 @@ function setup() {
       new GPUData({
         format: 'float32',
         length: 2,
-        ownsBuffer: true,
         buffer: device.createBuffer({
           byteLength: 8,
           usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
@@ -146,7 +150,6 @@ for (const failure of ['createCommandEncoder', 'submit'] as const) {
         new GPUData({
           format: 'float32',
           length: 2,
-          ownsBuffer: true,
           buffer: device.createBuffer({
             byteLength: 8,
             usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST

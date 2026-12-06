@@ -2,9 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type Device} from '@luma.gl/core';
-import {GPUVector} from '@luma.gl/graph/gpu-data';
-import {GPURecordBatch, GPUTable, type GPUField} from '@luma.gl/graph/gpu-tables';
+import {type Device} from '@luma.gl/core/api';
+import {GPUVector, GPURecordBatch, GPUTable, type GPUField} from '../../api/data';
 import {iterateSource} from './arrow-conversion-stream';
 import {RecordBatch, Table} from 'apache-arrow';
 import {getArrowFieldByPath} from '@luma.gl/graph/arrow/adapters';

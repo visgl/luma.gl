@@ -2,16 +2,16 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {luma} from '@luma.gl/core';
+import {luma} from '@luma.gl/core/api';
 import {webgpuAdapter} from '@luma.gl/core/webgpu';
+import {CubeGeometry} from '@luma.gl/engine/api';
 import {
-  CubeGeometry,
   GroupNode,
   type ScenegraphNode,
   type ScenegraphTransformBinding
-} from '@luma.gl/engine';
-import {SceneMeshNode, SceneRenderer, type SceneMaterial} from '@luma.gl/anari';
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-graph';
+} from '@luma.gl/engine/scenegraph';
+import {SceneMeshNode, SceneRenderer, type SceneMaterial} from '@luma.gl/anari/api';
+import {GPUCommandGraph} from '@luma.gl/graph/api';
 import {Matrix4} from '@math.gl/core/matrix';
 import {PerspectiveCamera} from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';

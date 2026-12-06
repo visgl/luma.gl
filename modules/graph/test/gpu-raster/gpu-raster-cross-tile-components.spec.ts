@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUCommandGraph, type GraphDataView} from '../../src/gpu-core/gpu-command-graph';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUCommandGraph, type GPUGraphDataView} from '../../src/gpu-core/gpu-command-graph';
 import {
   getRasterRegionWorldCentroid,
   GPURasterCrossTileComponents,
@@ -654,7 +654,7 @@ function makeBuffer<Format extends ScalarFormat>(
 function importView<Format extends ScalarFormat>(
   graph: GPUCommandGraph,
   entry: GuardedBuffer<Format>
-): GraphDataView<Format> {
+): GPUGraphDataView<Format> {
   const handle = graph.importBuffer(
     {id: entry.buffer.id, byteLength: entry.buffer.byteLength, usage: entry.buffer.usage},
     entry.buffer

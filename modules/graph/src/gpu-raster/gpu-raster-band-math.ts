@@ -2,12 +2,11 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {setGPUComputeDispatchWorkgroups} from '../gpu-core/gpu-command-dispatch-metadata';
-import type {Binding, BindingDeclaration} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
-import type {GPUCommandGraph, GraphDataView, GraphResourceUse} from '../gpu-core/gpu-command-graph';
-import {addGPUCommandNodes, createGPUComputeCommandNode} from '../gpu-core/gpu-command-node';
-import {getViewBinding, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
+import type {RasterDispatchBinding} from './raster-dispatch';
+import {lowerDispatchCommand} from '../gpu-core/gpu-declarative-command';
+import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
+import {addGPUCommandNodes} from '../gpu-core/gpu-command-node';
+import {getViewElementOffset} from '../gpu-core/graph-data-view-utils';
 import {
   assertRasterStorageBindingFits,
   getRasterDispatchSize,
@@ -39,9 +38,9 @@ export type GPURasterBandMathProps = {
   right: GPURasterBufferBand;
   operation: GPURasterBandMathOperation;
   /** Packed float32 samples; invalid pixels receive a canonical quiet NaN. */
-  output: GraphDataView<'float32'>;
+  output: GPUGraphDataView<'float32'>;
   /** Separate caller-owned packed uint32 flags, canonicalized to zero or one. */
-  outputValidity: GraphDataView<'uint32'>;
+  outputValidity: GPUGraphDataView<'uint32'>;
   /** Rejects division and normalized-difference denominators whose magnitude is at most epsilon. */
   epsilon?: number;
   /** Optional explicit output range. Without this option, valid results are never clamped. */
@@ -61,8 +60,8 @@ export class GPURasterBandMath {
   readonly left: GPURasterBufferBand;
   readonly right: GPURasterBufferBand;
   readonly operation: GPURasterBandMathOperation;
-  readonly output: GraphDataView<'float32'>;
-  readonly outputValidity: GraphDataView<'uint32'>;
+  readonly output: GPUGraphDataView<'float32'>;
+  readonly outputValidity: GPUGraphDataView<'uint32'>;
   readonly epsilon: number;
   readonly clamp?: readonly [number, number];
 
@@ -167,71 +166,27 @@ export class GPURasterBandMath {
       this.height,
       this.id
     );
-    const resources: GraphResourceUse[] = [
-      {buffer: this.left.storage.values, usage: 'storage-read'},
-      {buffer: this.right.storage.values, usage: 'storage-read'},
-      {buffer: this.output, usage: 'storage-write'},
-      {buffer: this.outputValidity, usage: 'storage-write'}
+    const bindings: RasterDispatchBinding[] = [
+      {name: 'leftValues', buffer: this.left.storage.values, usage: 'storage-read'},
+      {name: 'rightValues', buffer: this.right.storage.values, usage: 'storage-read'},
+      {name: 'outputValues', buffer: this.output, usage: 'storage-write'},
+      {name: 'outputValidity', buffer: this.outputValidity, usage: 'storage-write'}
     ];
     if (this.left.validity) {
-      resources.push({buffer: this.left.validity, usage: 'storage-read'});
+      bindings.push({name: 'leftValidity', buffer: this.left.validity, usage: 'storage-read'});
     }
     if (this.right.validity) {
-      resources.push({buffer: this.right.validity, usage: 'storage-read'});
+      bindings.push({name: 'rightValidity', buffer: this.right.validity, usage: 'storage-read'});
     }
 
-    const node = createGPUComputeCommandNode<Parameters>({
+    const node = lowerDispatchCommand<Parameters>({
       id: this.id,
-      resources,
-      compile: ({device}) => {
-        const bindings: BindingDeclaration[] = [
-          {name: 'leftValues', type: 'read-only-storage', group: 0, location: 0},
-          {name: 'rightValues', type: 'read-only-storage', group: 0, location: 1},
-          {name: 'outputValues', type: 'storage', group: 0, location: 2},
-          {name: 'outputValidity', type: 'storage', group: 0, location: 3}
-        ];
-        if (this.left.validity) {
-          bindings.push({name: 'leftValidity', type: 'read-only-storage', group: 0, location: 4});
-        }
-        if (this.right.validity) {
-          bindings.push({
-            name: 'rightValidity',
-            type: 'read-only-storage',
-            group: 0,
-            location: this.left.validity ? 5 : 4
-          });
-        }
-        const kernel = new Kernel(device, {
-          id: this.id,
-          source: this.getShaderSource(),
-          shaderLayout: {bindings}
-        });
-        return {
-          encode: ({computePass, getBuffer}) => {
-            const resolvedBindings: Record<string, Binding> = {
-              leftValues: getViewBinding(this.left.storage.values, getBuffer),
-              rightValues: getViewBinding(this.right.storage.values, getBuffer),
-              outputValues: getViewBinding(this.output, getBuffer),
-              outputValidity: getViewBinding(this.outputValidity, getBuffer)
-            };
-            if (this.left.validity) {
-              resolvedBindings['leftValidity'] = getViewBinding(this.left.validity, getBuffer);
-            }
-            if (this.right.validity) {
-              resolvedBindings['rightValidity'] = getViewBinding(this.right.validity, getBuffer);
-            }
-            const kernelBindings = resolvedBindings;
-            kernel.dispatch(computePass, {
-              bindings: kernelBindings,
-              x: horizontalCount,
-              y: verticalCount
-            });
-          },
-          destroy: () => kernel.destroy()
-        };
-      }
+      command: 'dispatch',
+      workgroups: [horizontalCount, verticalCount, 1],
+      source: this.getShaderSource(),
+      bindings
     });
-    return [setGPUComputeDispatchWorkgroups(node, [horizontalCount, verticalCount, 1])];
+    return [node];
   }
 
   private getShaderSource(): string {

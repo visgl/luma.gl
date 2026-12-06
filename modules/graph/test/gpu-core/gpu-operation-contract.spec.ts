@@ -2,18 +2,21 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {gpuGraphOperationConfiguration} from '../../src/gpu-core/gpu-operation-definition';
 import {expect, test, vi} from 'vitest';
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
   GPUGraph,
-  GPUExpressionOperation,
+  gpuExpression,
   type GPUGraphOperationLowering,
   type GPUGraphOperationInstance,
   type GPUGraphOperationContract,
   type GPUGraphVector,
-  type GPUGraphScalar
-} from '@luma.gl/graph/gpu-graph';
+  type GPUGraphScalar,
+  GPUData,
+  GPUVector
+} from '@luma.gl/graph/api';
 import {GPUGraphScalarOperation} from '../../src/gpu-core/gpu-semantic-scalar-operation';
 import {
   GPUGraphVectorMADD,
@@ -21,7 +24,6 @@ import {
 } from '../../src/gpu-core/gpu-semantic-vector-operation';
 import {GPULoopOperation} from '../../src/gpu-core/gpu-control-flow-operation';
 import {GPUGraphScalarLiteral} from '../../src/gpu-core/gpu-semantic-state-operation';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
 
 class CustomCopy implements GPUGraphOperationInstance {
   readonly id = 'custom-copy';
@@ -65,7 +67,6 @@ function makeInput(device: Device, rows: number): GPUVector<'uint32x2'> {
         new GPUData({
           format: 'uint32x2',
           length,
-          ownsBuffer: true,
           buffer: device.createBuffer({
             data: new Uint32Array(Math.max(1, length) * 2).fill(16777217),
             usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
@@ -133,7 +134,6 @@ test('initialized execution vectors can be read before a later replacement', asy
         new GPUData({
           format: 'float32',
           length: 1,
-          ownsBuffer: true,
           buffer: device.createBuffer({
             data: new Float32Array([value]),
             usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
@@ -180,7 +180,7 @@ test('custom contracts allocate typed outputs and feed expressions alongside bui
   graph.add([
     new CustomCopy(input, copied),
     new CustomScalar(scale, computed),
-    new GPUExpressionOperation({
+    gpuExpression[gpuGraphOperationConfiguration]({
       output: 'result',
       expression: 'select(equalAll(copied, input), computed, 0)'
     })
@@ -274,7 +274,7 @@ test('existing dot-product algorithm exposes a scalar result through its contrac
   graph.compiler.scalar('result', 'float32');
   graph.add([
     new GPUGraphDotProduct({left: input, right: input, output: sum}),
-    new GPUExpressionOperation({output: 'result', expression: 'sqrt(sum)'})
+    gpuExpression[gpuGraphOperationConfiguration]({output: 'result', expression: 'sqrt(sum)'})
   ]);
   const compiled = graph.compile<Record<'sum' | 'result', GPUVector>>(device, {
     outputs: ['sum', 'result']
@@ -288,7 +288,6 @@ test('existing dot-product algorithm exposes a scalar result through its contrac
         new GPUData({
           format: 'float32',
           length: 1,
-          ownsBuffer: true,
           buffer: device.createBuffer({
             data: new Float32Array([value]),
             usage: Buffer.STORAGE | Buffer.COPY_SRC

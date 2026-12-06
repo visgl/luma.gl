@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {
   column,
@@ -16,13 +16,14 @@ import {
   type GPUDataFrameQueryParameters,
   type GPUDataFrameSortOptions
 } from '@luma.gl/graph/gpu-dataframe';
-import {GPUConstant, GPUData} from '@luma.gl/graph/gpu-data';
 import {
+  GPUConstant,
+  GPUData,
   GPURecordBatch,
   GPUTable,
   type GPUField,
   type GPURecordBatchSourceInfo
-} from '@luma.gl/graph/gpu-tables';
+} from '@luma.gl/graph/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {describe, expect, expectTypeOf, test, vi} from 'vitest';
 
@@ -48,7 +49,7 @@ describe('GPUDataFrame immutable stable scalar sorting', () => {
     const submit = vi.spyOn(fixture.device, 'submit');
     const tableSelect = vi.spyOn(fixture.table, 'select');
 
-    const sorted = source.sortBy('score');
+    const sorted = source.query().sortBy('score');
 
     expect(sorted).toBeInstanceOf(GPUDataFrameSortQuery);
     expect(sorted.query.source).toBe(source);
@@ -81,15 +82,17 @@ describe('GPUDataFrame immutable stable scalar sorting', () => {
     const fixture = createSortSourceFixture([2, 0, 3]);
     const source = new GPUDataFrame({table: fixture.table});
 
-    const largest = source.topK('score', 2);
-    const smallest = source.sortBy('score').topK(2);
-    const explicit = source.topK('signed', 0, {
+    const largest = source.query().topK('score', 2);
+    const smallest = source.query().sortBy('score').topK(2);
+    const explicit = source.query().topK('signed', 0, {
       direction: 'ascending',
       nulls: 'first',
       nans: 'first',
       algorithm: 'radix'
     });
-    const unchanged = source.sortBy('category', {direction: 'descending', algorithm: 'bitonic'});
+    const unchanged = source
+      .query()
+      .sortBy('category', {direction: 'descending', algorithm: 'bitonic'});
     const limited = unchanged.topK(0xffffffff);
 
     expect(largest.options).toEqual({
@@ -127,15 +130,17 @@ describe('GPUDataFrame immutable stable scalar sorting', () => {
       direction: 'descending',
       nulls: 'first'
     };
-    const sorted = source.sortBy('score', options);
+    const sorted = source.query().sortBy('score', options);
     options.direction = 'ascending';
     options.nulls = 'last';
 
     const projected = source
+      .query()
       .filter(column('score').greaterThan(literal(0)))
       .select(['score', 'signed'])
       .sortBy('signed');
     const derived = source
+      .query()
       .withColumn('adjustedScore', column('score').add(literal(2)))
       .select(['score', 'adjustedScore'])
       .topK('adjustedScore', 3);
@@ -157,7 +162,9 @@ describe('GPUDataFrame immutable stable scalar sorting', () => {
     for (const batchLengths of [[], [0], [2, 0, 3]] as const) {
       const fixture = createSortSourceFixture(batchLengths, {nullableScore: true});
       const source = new GPUDataFrame({table: fixture.table});
-      const filtered = source.filter(column('score').greaterThan(parameter('minimumScore', 10)));
+      const filtered = source
+        .query()
+        .filter(column('score').greaterThan(parameter('minimumScore', 10)));
       const adjusted = filtered.withColumn('adjustedScore', column('score').add(literal(2)));
       const sorted = adjusted.select(['signed', 'adjustedScore']).topK('adjustedScore', 2, {
         nulls: 'first',
@@ -182,13 +189,16 @@ describe('GPUDataFrame immutable stable scalar sorting', () => {
 
     expect(() =>
       // @ts-expect-error Sort keys must be selected 32-bit scalar GPU columns.
-      source.sortBy('coordinates')
+      source.query().sortBy('coordinates')
     ).toThrow(/scalar|column/i);
     expect(() =>
       // @ts-expect-error Sort keys must exist in the source dataframe.
-      source.sortBy('missing')
+      source.query().sortBy('missing')
     ).toThrow(/selected|column/i);
-    const selected = source.filter(column('score').greaterThan(literal(0))).select(['score']);
+    const selected = source
+      .query()
+      .filter(column('score').greaterThan(literal(0)))
+      .select(['score']);
     expect(() =>
       // @ts-expect-error Hidden source columns cannot supply sort keys.
       selected.sortBy('signed')
@@ -200,7 +210,7 @@ describe('GPUDataFrame immutable stable scalar sorting', () => {
       constants: {tier: constant}
     });
     const constantSource = new GPUDataFrame({table: constantTable});
-    expect(() => constantSource.sortBy('tier')).toThrow(/constant/i);
+    expect(() => constantSource.query().sortBy('tier')).toThrow(/constant/i);
     expect(createBuffer).not.toHaveBeenCalled();
 
     createBuffer.mockRestore();
@@ -224,8 +234,10 @@ describe('GPUDataFrame immutable stable scalar sorting', () => {
     expect(score.rowByteLength).toBe(4);
     expect(score.stride).toBe(1);
     expect(score.data.map(chunk => chunk.byteStride)).toEqual([8, 8, 8]);
-    expect(() => source.sortBy('score').compile(graph)).toThrow(/packed|stride|aligned/i);
-    expect(() => source.sortByGlobal('score').compile(graph)).toThrow(/packed|stride|aligned/i);
+    expect(() => source.query().sortBy('score').compile(graph)).toThrow(/packed|stride|aligned/i);
+    expect(() => source.query().sortByGlobal('score').compile(graph)).toThrow(
+      /packed|stride|aligned/i
+    );
     expect(createBuffer).not.toHaveBeenCalled();
     expect(addComputePass).not.toHaveBeenCalled();
 
@@ -246,16 +258,16 @@ describe('GPUDataFrame immutable stable scalar sorting', () => {
       {nans: 'ignore'},
       {algorithm: 'quicksort'}
     ]) {
-      expect(() => source.sortBy('score', invalid as GPUDataFrameSortOptions)).toThrow(
+      expect(() => source.query().sortBy('score', invalid as GPUDataFrameSortOptions)).toThrow(
         /direction|null|nan|algorithm/i
       );
     }
-    expect(() => source.sortBy('score', null as unknown as GPUDataFrameSortOptions)).toThrow(
-      /options/i
-    );
+    expect(() =>
+      source.query().sortBy('score', null as unknown as GPUDataFrameSortOptions)
+    ).toThrow(/options/i);
     for (const limit of [-1, 0.5, Number.NaN, Number.POSITIVE_INFINITY, 0x1_0000_0000]) {
-      expect(() => source.topK('score', limit)).toThrow(/limit|uint32/i);
-      expect(() => source.sortBy('score').topK(limit)).toThrow(/limit|uint32/i);
+      expect(() => source.query().topK('score', limit)).toThrow(/limit|uint32/i);
+      expect(() => source.query().sortBy('score').topK(limit)).toThrow(/limit|uint32/i);
     }
     expect(createBuffer).not.toHaveBeenCalled();
 
@@ -269,10 +281,10 @@ describe('GPUDataFrame immutable stable scalar sorting', () => {
     const source = new GPUDataFrame({table: fixture.table});
     source.destroy();
 
-    expect(() => source.sortBy('score')).toThrow(/destroyed/i);
-    expect(() => source.topK('score', 2)).toThrow(/destroyed/i);
-    expect(() => source.sortByGlobal('score')).toThrow(/destroyed/i);
-    expect(() => source.topKGlobal('score', 2)).toThrow(/destroyed/i);
+    expect(() => source.query().sortBy('score')).toThrow(/destroyed/i);
+    expect(() => source.query().topK('score', 2)).toThrow(/destroyed/i);
+    expect(() => source.query().sortByGlobal('score')).toThrow(/destroyed/i);
+    expect(() => source.query().topKGlobal('score', 2)).toThrow(/destroyed/i);
     fixture.table.destroy();
   });
 
@@ -282,9 +294,9 @@ describe('GPUDataFrame immutable stable scalar sorting', () => {
     const createBuffer = vi.spyOn(fixture.device, 'createBuffer');
     const submit = vi.spyOn(fixture.device, 'submit');
 
-    const sorted = source.sortByGlobal('score', {nulls: 'first', nans: 'first'});
-    const highest = source.topKGlobal('signed', 2);
-    const lowest = source.sortByGlobal('category').topK(3);
+    const sorted = source.query().sortByGlobal('score', {nulls: 'first', nans: 'first'});
+    const highest = source.query().topKGlobal('signed', 2);
+    const lowest = source.query().sortByGlobal('category').topK(3);
 
     expect(sorted).toBeInstanceOf(GPUDataFrameGlobalSortQuery);
     expect(sorted).toBeInstanceOf(GPUDataFrameSortQuery);
@@ -319,10 +331,12 @@ describe('GPUDataFrame immutable stable scalar sorting', () => {
     const fixture = createSortSourceFixture([2, 0, 3]);
     const source = new GPUDataFrame({table: fixture.table});
     const projected = source
+      .query()
       .filter(column('score').greaterThan(literal(0)))
       .select(['score', 'signed'])
       .sortByGlobal('signed');
     const derived = source
+      .query()
       .withColumn('adjustedScore', column('score').add(literal(2)))
       .select(['score', 'adjustedScore'])
       .topKGlobal('adjustedScore', 1);
@@ -334,8 +348,8 @@ describe('GPUDataFrame immutable stable scalar sorting', () => {
       CompiledGPUDataFrameGlobalSort<{score: 'float32'; adjustedScore: 'float32'}>
     >();
     for (const limit of [-1, 0.5, Number.NaN, 0x1_0000_0000]) {
-      expect(() => source.topKGlobal('score', limit)).toThrow(/limit|uint32/i);
-      expect(() => source.sortByGlobal('score').topK(limit)).toThrow(/limit|uint32/i);
+      expect(() => source.query().topKGlobal('score', limit)).toThrow(/limit|uint32/i);
+      expect(() => source.query().sortByGlobal('score').topK(limit)).toThrow(/limit|uint32/i);
     }
 
     source.destroy();
@@ -412,5 +426,5 @@ function makeSortSourceData<Format extends SortSourceColumns[keyof SortSourceCol
     usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
   });
   buffers.push(buffer);
-  return new GPUData({buffer, format, length, ownsBuffer: true, ...layout});
+  return new GPUData({buffer, format, length, ...layout});
 }

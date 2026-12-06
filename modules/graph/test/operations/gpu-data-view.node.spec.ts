@@ -3,11 +3,11 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, test} from 'vitest';
-import {Buffer} from '@luma.gl/core';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
+import {Buffer} from '@luma.gl/core/api';
+import {DynamicBuffer} from '@luma.gl/graph/api';
 import {add, backendRegistry, GPUDataEvaluator} from '@luma.gl/graph/gpu-simple-graph';
 import * as cpuBackend from '@luma.gl/graph/gpu-simple-graph/cpu';
-import {GPUData, GPUDataView} from '@luma.gl/graph/gpu-data';
+import {GPUData, GPUDataView} from '@luma.gl/graph/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 
 backendRegistry.add('null', cpuBackend);
@@ -46,6 +46,7 @@ test('GPUDataEvaluator preserves GPUDataView and DynamicBuffer strided layouts',
   const dataEvaluator = GPUDataEvaluator.fromGPUData(
     new GPUData({
       buffer: dynamicBuffer,
+      bufferOwnership: 'borrow',
       format: 'float32x2',
       length: 2,
       byteStride: 12,

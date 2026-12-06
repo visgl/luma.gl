@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {graphDispose} from '../utils/graph-dispose';
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUData} from '@luma.gl/graph/gpu-data';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUData} from '../api/data';
 
 const UINT32_BYTE_LENGTH = Uint32Array.BYTES_PER_ELEMENT;
 const DISPATCH_RECORD_WORDS = 3;
@@ -107,12 +107,12 @@ export class DispatchCommandBuffer {
   getCommandData(commandIndex: number): GPUData<'uint32'> {
     return new GPUData({
       buffer: this.buffer,
+      bufferOwnership: 'borrow',
       format: 'uint32',
       length: DISPATCH_RECORD_WORDS,
       byteOffset: this.getCommandByteOffset(commandIndex),
       byteStride: UINT32_BYTE_LENGTH,
-      rowByteLength: UINT32_BYTE_LENGTH,
-      ownsBuffer: false
+      rowByteLength: UINT32_BYTE_LENGTH
     });
   }
 

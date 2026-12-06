@@ -3,12 +3,12 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it} from 'vitest';
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPUGraph} from '../../src/gpu-core/gpu-graph';
 import {gpuCompact} from '../../src/gpu-core/gpu-compaction-operation';
-import {type GraphDataView} from '../../src/gpu-core/gpu-command-graph';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {type GPUGraphDataView} from '../../src/gpu-core/gpu-command-graph';
+import {GPUData, GPUVector} from '@luma.gl/graph/api';
 import {
   GPUPointCloudVoxelDownsample,
   gpuPointCloudRadiusFilter,
@@ -158,7 +158,7 @@ it('GPU radius filtering matches a CPU oracle, including duplicates and inclusiv
       view
     }: {
       buffer: Buffer;
-      view: GraphDataView<Format>;
+      view: GPUGraphDataView<Format>;
     }) =>
       new GPUVector({
         type: 'data',
@@ -166,6 +166,7 @@ it('GPU radius filtering matches a CPU oracle, including duplicates and inclusiv
         data: [
           new GPUData({
             buffer,
+            bufferOwnership: 'borrow',
             format: view.format,
             length: view.length,
             byteOffset: view.byteOffset

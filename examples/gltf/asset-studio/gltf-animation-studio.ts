@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {AnimationLoopMode} from '@luma.gl/engine';
+import type {AnimationLoopMode} from '@luma.gl/engine/api';
 import {Matrix4} from '@math.gl/core/matrix';
 import {
   type GLTFAnimatedCrowd,
@@ -223,9 +223,7 @@ export class GLTFAnimationStudio {
 
   setMorphWeight(identifier: string, value: number): void {
     const target = this.morphTargets.get(identifier);
-    const node = target
-      ? this.scenegraphs?.gltfNodeIndexToNodeMap.get(target.nodeIndex)
-      : undefined;
+    const node = target ? this.scenegraphs?.nodesByIndex.get(target.nodeIndex) : undefined;
     if (!target || !node) {
       return;
     }
@@ -357,7 +355,7 @@ export function getGLTFStudioCameraState(
     const nodeCamera: unknown = node.camera;
     return nodeCamera === cameraIndex || nodeCamera === sourceCamera;
   });
-  const cameraNode = scenegraphs.gltfNodeIndexToNodeMap.get(sourceNodeIndex);
+  const cameraNode = scenegraphs.nodesByIndex.get(sourceNodeIndex);
   if (!cameraNode) {
     return undefined;
   }

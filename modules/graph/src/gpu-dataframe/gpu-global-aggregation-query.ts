@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
-import type {GPUTypeMap} from '@luma.gl/graph/gpu-tables';
+import type {GPUTypeMap} from '../api/data';
 import {gpuCommandGraphContribution} from '../gpu-core/gpu-command-node';
 import {type GPUCommandGraph} from '../gpu-core/gpu-command-graph';
 import type {GPUDataFrameQuery} from './gpu-data-frame-query';
@@ -87,7 +87,7 @@ export class GPUDataFrameAggregationQuery<
   /** Closed GPU reduction operations in stable caller-provided output-column order. */
   readonly definitions: readonly GPUDataFrameAggregationDefinition[];
 
-  /** Validates selected 32-bit scalar inputs without acquiring a GPU source lease. @internal */
+  /** Validates selected 32-bit scalar inputs without allocating GPU resources. @internal */
   constructor(
     query: GPUDataFrameQuery<Logical, SelectedColumns, Source>,
     definitions: Definitions

@@ -2,19 +2,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Binding, Device} from '@luma.gl/core';
-import {Kernel} from '../../execution/compute/kernel';
-import {GPUCommandGraph, type GraphDataView} from '../../gpu-core/gpu-command-graph';
+import type {Device} from '@luma.gl/core/api';
+import {GPUCommandGraph, type GPUGraphDataView} from '../../gpu-core/gpu-command-graph';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource,
   type GPUBoundedDispatchLayout
 } from '../../gpu-core/gpu-dispatch-utils';
-import {
-  getViewBinding,
-  getViewElementOffset,
-  validatePackedUint32View
-} from '../../gpu-core/graph-data-view-utils';
+import {getViewElementOffset, validatePackedUint32View} from '../../gpu-core/graph-data-view-utils';
 
 /** Number of output words decoded by one WebGPU workgroup. */
 export const GPU_PARQUET_BYTE_STREAM_SPLIT_WORKGROUP_SIZE = 256;
@@ -24,9 +19,9 @@ export type GPUParquetByteStreamSplitDecoderProps = {
   /** Prefix for the generated command-graph node ID. */
   id?: string;
   /** Encoded bytes packed into uint32 words. The final word may contain padding. */
-  input: GraphDataView<'uint32'>;
+  input: GPUGraphDataView<'uint32'>;
   /** Decoded physical bytes packed into uint32 words. The final word may contain padding. */
-  output: GraphDataView<'uint32'>;
+  output: GPUGraphDataView<'uint32'>;
   /** Number of encoded physical values. */
   valueCount: number;
   /** Physical bytes per value. */
@@ -51,8 +46,8 @@ export type GPUParquetByteStreamSplitStats = {
  */
 export class GPUParquetByteStreamSplitDecoder {
   readonly id: string;
-  readonly input: GraphDataView<'uint32'>;
-  readonly output: GraphDataView<'uint32'>;
+  readonly input: GPUGraphDataView<'uint32'>;
+  readonly output: GPUGraphDataView<'uint32'>;
   readonly valueCount: number;
   readonly byteWidth: number;
   readonly stats: GPUParquetByteStreamSplitStats;
@@ -168,7 +163,8 @@ function addDecodePass<Parameters>(
   dispatchLayout: GPUBoundedDispatchLayout
 ): void {
   const source = getGPUParquetByteStreamSplitShaderSource(decoder, dispatchLayout);
-  graph.addComputePass({
+  graph.add({
+    command: 'dispatch',
     id: decoder.id,
     workload: {
       operation: 'GPUParquetByteStreamSplitDecoder',
@@ -179,38 +175,12 @@ function addDecodePass<Parameters>(
       readByteLength: decoder.stats.byteLength,
       writeByteLength: decoder.stats.byteLength
     },
-    resources: [
-      {buffer: decoder.input, usage: 'storage-read'},
-      {buffer: decoder.output, usage: 'storage-write'}
-    ],
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {
-        id: decoder.id,
-        source,
-        shaderLayout: {
-          bindings: [
-            {name: 'inputWords', type: 'read-only-storage', group: 0, location: 0},
-            {name: 'outputWords', type: 'storage', group: 0, location: 1}
-          ]
-        }
-      });
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const bindings: Record<string, Binding> = {
-            inputWords: getViewBinding(decoder.input, getBuffer),
-            outputWords: getViewBinding(decoder.output, getBuffer)
-          };
-          const kernelBindings = bindings;
-          kernel.dispatch(computePass, {
-            bindings: kernelBindings,
-            x: dispatchLayout.x,
-            y: dispatchLayout.y,
-            z: dispatchLayout.z
-          });
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
+    source,
+    workgroups: [dispatchLayout.x, dispatchLayout.y, dispatchLayout.z],
+    bindings: [
+      {name: 'inputWords', buffer: decoder.input, usage: 'storage-read'},
+      {name: 'outputWords', buffer: decoder.output, usage: 'storage-write'}
+    ]
   });
 }
 
@@ -224,7 +194,7 @@ function validateDimension(name: string, value: number, allowZero: boolean): voi
 
 function validateGraphOwnership<Parameters>(
   graph: GPUCommandGraph<Parameters>,
-  view: GraphDataView,
+  view: GPUGraphDataView,
   name: string
 ): void {
   if (view.buffer.graph !== graph) {

@@ -3,12 +3,12 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
-import type {GPUTypeMap} from '@luma.gl/graph/gpu-tables';
+import type {GPUTypeMap} from '../api/data';
 import {GPUBatchSort} from '../gpu-core/gpu-batch-sort';
 import {
   type GPUCommandGraph,
-  type GraphBufferUse,
-  type GraphDataView
+  type GPUGraphBufferUse,
+  type GPUGraphDataView
 } from '../gpu-core/gpu-command-graph';
 import {createTransientVectorView, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
 import {
@@ -17,6 +17,7 @@ import {
   getGPUAnalyticsShaderType,
   getGPUAnalyticsInvocationIndexSource,
   getGPUAnalyticsVector,
+  getGPUSortNumericKeyExpression,
   validateGPUAnalyticsSource,
   type GPUAnalyticsScalarFormat
 } from './gpu-analytics-compiler-utils';
@@ -33,17 +34,18 @@ import {
   type GPUDataFrameQueryParameters
 } from './gpu-query-compiler';
 import type {GPUDataFrameNormalizedSortOptions} from './gpu-sort-query';
+import {addGPUDataFrameTopRow, canSelectGPUTopRow} from './gpu-top-row';
 
 const MAXIMUM_UINT32 = 0xffffffff;
 
 type GPUSortChunk = {
-  input: GraphDataView<GPUAnalyticsScalarFormat>;
-  selection: GraphDataView<'uint32'>;
-  validity?: GraphDataView<'uint32'>;
-  encodedKeys: GraphDataView<'uint32'>;
-  localIndices: GraphDataView<'uint32'>;
-  sortedKeys: GraphDataView<'uint32'>;
-  sortedIndices: GraphDataView<'uint32'>;
+  input: GPUGraphDataView<GPUAnalyticsScalarFormat>;
+  selection: GPUGraphDataView<'uint32'>;
+  validity?: GPUGraphDataView<'uint32'>;
+  encodedKeys: GPUGraphDataView<'uint32'>;
+  localIndices: GPUGraphDataView<'uint32'>;
+  sortedKeys: GPUGraphDataView<'uint32'>;
+  sortedIndices: GPUGraphDataView<'uint32'>;
 };
 
 /** Stable, source-batch-preserving numeric row ordering with optional per-batch top-K limits. */
@@ -145,6 +147,16 @@ function addGPUBatchSortToGraph<Selection extends GPUTypeMap>(
   const validity = validityVector
     ? graph.importGPUVector(`${id}-source-validity`, validityVector)
     : undefined;
+
+  if (canSelectGPUTopRow(context, column, options)) {
+    addGPUDataFrameTopRow(context, id, input, options);
+    return {
+      table: context.table,
+      validity: context.validity,
+      dictionaries: context.dictionaries,
+      createCompiled: props => new CompiledGPUDataFrameSort(props, column, options)
+    };
+  }
 
   const encodedKeys = createTransientVectorView(graph, `${id}-encoded-keys`, context.selectionMask);
   const localIndices = createTransientVectorView(
@@ -286,8 +298,8 @@ fn main(
     outputIndices[INDEX_OFFSET + index] = index;
   }
 }`;
-  const resources: GraphBufferUse[] = [{buffer: chunk.input, usage: 'storage-read'}];
-  const bindings: Record<string, GraphDataView> = {inputValues: chunk.input};
+  const resources: GPUGraphBufferUse[] = [{buffer: chunk.input, usage: 'storage-read'}];
+  const bindings: Record<string, GPUGraphDataView> = {inputValues: chunk.input};
   if (chunk.validity) {
     resources.push({buffer: chunk.validity, usage: 'storage-read'});
     bindings['validityValues'] = chunk.validity;
@@ -305,18 +317,6 @@ fn main(
     bindings,
     length: chunk.input.length
   });
-}
-
-/** Maps numeric storage formats into monotonic unsigned keys without dropping any value bits. */
-function getGPUSortNumericKeyExpression(format: GPUAnalyticsScalarFormat): string {
-  switch (format) {
-    case 'uint32':
-      return 'value';
-    case 'sint32':
-      return 'bitcast<u32>(value) ^ 0x80000000u';
-    case 'float32':
-      return 'select(bitcast<u32>(value), 0u, value == 0.0) ^ select(0x80000000u, 0xffffffffu, (bitcast<u32>(value) & 0x80000000u) != 0u && value != 0.0)';
-  }
 }
 
 /** Stably ranks selected numeric, NaN, null, and rejected rows after the numeric permutation. */
@@ -386,12 +386,12 @@ fn main(
     outputClasses[OUTPUT_OFFSET + index] = rank;
   }
 }`;
-  const resources: GraphBufferUse[] = [
+  const resources: GPUGraphBufferUse[] = [
     {buffer: chunk.input, usage: 'storage-read'},
     {buffer: chunk.selection, usage: 'storage-read'},
     {buffer: chunk.sortedIndices, usage: 'storage-read'}
   ];
-  const bindings: Record<string, GraphDataView> = {
+  const bindings: Record<string, GPUGraphDataView> = {
     inputValues: chunk.input,
     selectionMask: chunk.selection,
     sortedIndices: chunk.sortedIndices
@@ -416,11 +416,11 @@ function addGPUSortPublishPermutationPass(
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   id: string,
   props: {
-    sortedClasses: GraphDataView<'uint32'>;
-    sortedIndices: GraphDataView<'uint32'>;
-    selection: GraphDataView<'uint32'>;
-    outputIndices: GraphDataView<'uint32'>;
-    selectedCount: GraphDataView<'uint32'>;
+    sortedClasses: GPUGraphDataView<'uint32'>;
+    sortedIndices: GPUGraphDataView<'uint32'>;
+    selection: GPUGraphDataView<'uint32'>;
+    outputIndices: GPUGraphDataView<'uint32'>;
+    selectedCount: GPUGraphDataView<'uint32'>;
     sourceOffset: number;
     limit: number;
   }

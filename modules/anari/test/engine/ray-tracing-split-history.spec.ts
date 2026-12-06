@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {RayTracingSceneRenderer, type RayTracingSceneRenderOptions} from '@luma.gl/anari';
+import {RayTracingSceneRenderer, type RayTracingSceneRenderOptions} from '@luma.gl/anari/api';
 import {webgpuAdapter} from '@luma.gl/core/webgpu';
-import {Geometry} from '@luma.gl/engine';
+import {Geometry} from '@luma.gl/engine/api';
 import {fromHalfFloat} from '@luma.gl/shaders';
 import {Matrix4} from '@math.gl/core/matrix';
 import {expect, it, vi} from 'vitest';

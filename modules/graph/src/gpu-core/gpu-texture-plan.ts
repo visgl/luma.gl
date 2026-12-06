@@ -2,16 +2,19 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {CPUVector} from '../gpu-data/cpu-vector';
-import {assert, Texture, TextureView, type Device, type TextureViewProps} from '@luma.gl/core';
-import type {GPUVector} from '@luma.gl/graph/gpu-data';
+import type {CPUVector} from '../api/cpu-vector';
+import {assert, Texture, TextureView, type Device, type TextureViewProps} from '@luma.gl/core/api';
+import type {GPUVector} from '../api/data';
 import type {GPUGraphTexture, GPUGraphTextureDescriptor} from './gpu-graph-value';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
 import {getGPUOperationValueName} from './gpu-operation-contract';
-import type {GraphTextureUsage, GraphTextureViewProps} from './gpu-command-graph';
+import type {GPUGraphTextureUsage, GPUGraphTextureViewProps} from './gpu-command-graph';
 
+/** Caller-supplied texture or texture view bound to a logical graph value. */
 export type GPUGraphTextureBinding = Texture | TextureView;
+/** Value returned for one selected result, according to its type and requested residency. */
 export type GPUGraphOutput = CPUVector | GPUVector | GPUGraphTextureBinding;
+/** Selected graph outputs indexed by their logical result IDs. */
 export type GPUGraphOutputs = Record<string, GPUGraphOutput>;
 
 /** Selected view geometry, without creating another view. @internal */
@@ -61,8 +64,8 @@ export function getTextureBindingInfo(binding: GPUGraphTextureBinding) {
 /** Compose a logical view relative to an execution-supplied view. @internal */
 export function getBoundTextureViewProps(
   binding: TextureView,
-  props: GraphTextureViewProps = {}
-): GraphTextureViewProps {
+  props: GPUGraphTextureViewProps = {}
+): GPUGraphTextureViewProps {
   const info = getTextureBindingInfo(binding);
   const baseMipLevel = props.baseMipLevel ?? 0;
   const baseArrayLayer = props.baseArrayLayer ?? 0;
@@ -92,7 +95,7 @@ export function getBoundTextureViewProps(
   };
 }
 
-const TEXTURE_USAGE: Record<GraphTextureUsage, number> = {
+const TEXTURE_USAGE: Record<GPUGraphTextureUsage, number> = {
   sampled: Texture.SAMPLE,
   'storage-read': Texture.STORAGE,
   'storage-write': Texture.STORAGE,

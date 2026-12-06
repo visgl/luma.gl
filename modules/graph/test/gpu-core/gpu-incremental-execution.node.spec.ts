@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer} from '@luma.gl/core';
-import {GPUData} from '@luma.gl/graph/gpu-data';
+import {Buffer} from '@luma.gl/core/api';
+import {GPUData} from '@luma.gl/graph/api';
 import {
   GPUIncrementalExecution,
   type GPUIncrementalBatch
@@ -19,6 +19,7 @@ function createFixture() {
   });
   const source = new GPUData({
     buffer: device.createBuffer({byteLength: 4, usage: Buffer.STORAGE}),
+    bufferOwnership: 'borrow',
     format: 'uint32',
     length: 1
   });
@@ -175,7 +176,12 @@ test('incremental snapshots reject ambiguous changes before allocating and snaps
     execution.update([mutable]);
     mutable.revision++;
     expect(execution.update([mutable]).computedBatchIds).toEqual(['a']);
-    const replacement = new GPUData({buffer: source.buffer, format: 'uint32', length: 1});
+    const replacement = new GPUData({
+      buffer: source.buffer,
+      bufferOwnership: 'borrow',
+      format: 'uint32',
+      length: 1
+    });
     expect(execution.update([{...mutable, data: replacement}]).computedBatchIds).toEqual(['a']);
   } finally {
     fixture.destroy();

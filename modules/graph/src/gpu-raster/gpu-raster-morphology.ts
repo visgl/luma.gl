@@ -2,14 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Binding, BindingDeclaration} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
-import type {GPUCommandGraph, GraphDataView, GraphResourceUse} from '../gpu-core/gpu-command-graph';
-import {
-  createTransientView,
-  getViewBinding,
-  getViewElementOffset
-} from '../gpu-core/graph-data-view-utils';
+import type {RasterDispatchBinding} from './raster-dispatch';
+import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
+import {createTransientView, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
 import type {GPURasterBorderMode} from './gpu-raster-neighborhood';
 import {
   assertRasterStorageBindingFits,
@@ -53,21 +48,21 @@ export type GPURasterMorphologyBaseProps = {
   /** Defaults to strict propagation. Invalid center pixels never become valid. */
   noDataPolicy?: GPURasterMorphologyNoDataPolicy;
   /** Separate caller-owned packed uint32 validity flags. */
-  outputValidity: GraphDataView<'uint32'>;
+  outputValidity: GPUGraphDataView<'uint32'>;
 };
 
 /** Canonical binary morphology accepts uint32 threshold flags without recalibration. */
 export type GPURasterBinaryMorphologyProps = GPURasterMorphologyBaseProps & {
   mode: 'binary';
   input: GPURasterBufferBand<'uint32'>;
-  output: GraphDataView<'uint32'>;
+  output: GPUGraphDataView<'uint32'>;
 };
 
 /** Grayscale morphology calibrates native scalar samples before selecting extrema. */
 export type GPURasterGrayscaleMorphologyProps = GPURasterMorphologyBaseProps & {
   mode?: 'grayscale';
   input: GPURasterBufferBand;
-  output: GraphDataView<'float32'>;
+  output: GPUGraphDataView<'float32'>;
 };
 
 /** One explicit min/max pass over a strictly discriminated binary or grayscale raster. */
@@ -107,8 +102,8 @@ export class GPURasterMorphology {
   readonly width: number;
   readonly height: number;
   readonly input: GPURasterBufferBand;
-  readonly output: GraphDataView<'float32'> | GraphDataView<'uint32'>;
-  readonly outputValidity: GraphDataView<'uint32'>;
+  readonly output: GPUGraphDataView<'float32'> | GPUGraphDataView<'uint32'>;
+  readonly outputValidity: GPUGraphDataView<'uint32'>;
   readonly mode: GPURasterMorphologyMode;
   readonly operation: GPURasterMorphologyOperation;
   readonly radius: number;
@@ -207,50 +202,20 @@ export class GPURasterMorphology {
   /** Adds one bounded 8×8 compute dispatch with workgroup-shared values and validity. */
   addToGraph<Parameters>(graph: GPUCommandGraph<Parameters>): void {
     const dispatchSize = validateMorphologyGraphResources(graph, this);
-    const resources: GraphResourceUse[] = [
-      {buffer: this.input.storage.values, usage: 'storage-read'},
-      {buffer: this.output, usage: 'storage-write'},
-      {buffer: this.outputValidity, usage: 'storage-write'}
+    const bindings: RasterDispatchBinding[] = [
+      {name: 'sourceValues', buffer: this.input.storage.values, usage: 'storage-read'},
+      {name: 'outputValues', buffer: this.output, usage: 'storage-write'},
+      {name: 'outputValidity', buffer: this.outputValidity, usage: 'storage-write'}
     ];
-    if (this.input.validity) resources.push({buffer: this.input.validity, usage: 'storage-read'});
+    if (this.input.validity)
+      bindings.push({name: 'sourceValidity', buffer: this.input.validity, usage: 'storage-read'});
 
-    graph.addComputePass({
+    graph.add({
       id: this.id,
-      resources,
-      compile: ({device}) => {
-        const bindings: BindingDeclaration[] = [
-          {name: 'sourceValues', type: 'read-only-storage', group: 0, location: 0},
-          {name: 'outputValues', type: 'storage', group: 0, location: 1},
-          {name: 'outputValidity', type: 'storage', group: 0, location: 2}
-        ];
-        if (this.input.validity) {
-          bindings.push({name: 'sourceValidity', type: 'read-only-storage', group: 0, location: 3});
-        }
-        const kernel = new Kernel(device, {
-          id: this.id,
-          source: this.getShaderSource(),
-          shaderLayout: {bindings}
-        });
-        return {
-          encode: ({computePass, getBuffer}) => {
-            const resolvedBindings: Record<string, Binding> = {
-              sourceValues: getViewBinding(this.input.storage.values, getBuffer),
-              outputValues: getViewBinding(this.output, getBuffer),
-              outputValidity: getViewBinding(this.outputValidity, getBuffer)
-            };
-            if (this.input.validity) {
-              resolvedBindings['sourceValidity'] = getViewBinding(this.input.validity, getBuffer);
-            }
-            const kernelBindings = resolvedBindings;
-            kernel.dispatch(computePass, {
-              bindings: kernelBindings,
-              x: dispatchSize[0],
-              y: dispatchSize[1]
-            });
-          },
-          destroy: () => kernel.destroy()
-        };
-      }
+      command: 'dispatch',
+      workgroups: [dispatchSize[0], dispatchSize[1], 1],
+      source: this.getShaderSource(),
+      bindings
     });
   }
 
@@ -411,8 +376,8 @@ abstract class GPURasterComposedMorphology {
   readonly width: number;
   readonly height: number;
   readonly input: GPURasterBufferBand;
-  readonly output: GraphDataView<'float32'> | GraphDataView<'uint32'>;
-  readonly outputValidity: GraphDataView<'uint32'>;
+  readonly output: GPUGraphDataView<'float32'> | GPUGraphDataView<'uint32'>;
+  readonly outputValidity: GPUGraphDataView<'uint32'>;
   readonly mode: GPURasterMorphologyMode;
   readonly radius: number;
   readonly requiredHalo: number;

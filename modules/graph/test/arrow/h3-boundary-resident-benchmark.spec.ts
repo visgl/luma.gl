@@ -4,9 +4,9 @@
 
 import {it, expect} from 'vitest';
 import {convertDggsCellKeysToGPUPaths} from '@luma.gl/graph/arrow';
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {GPUData, GPUVector} from '@luma.gl/graph/api';
 import {cellToBoundary, gridDisk, latLngToCell} from 'h3-js';
 import * as arrow from 'apache-arrow';
 
@@ -39,7 +39,9 @@ it('measures existing H3 boundary extraction against CPU polygons plus upload', 
       name: 'h3',
       dataType: new arrow.Uint64(),
       format: 'uint32x2',
-      data: [new GPUData({format: 'uint32x2', buffer: input, length: count})]
+      data: [
+        new GPUData({format: 'uint32x2', buffer: input, bufferOwnership: 'borrow', length: count})
+      ]
     });
     const correctness = convertDggsCellKeysToGPUPaths(device, vector, {encoding: 'h3'});
     const pointCount = correctness.pointCount;

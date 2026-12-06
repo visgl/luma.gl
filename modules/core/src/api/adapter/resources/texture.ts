@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {type TypedArray} from '@math.gl/core/types';
+import type {ResourceProps} from './resource';
 import {type Device} from '../device';
 import {
   type TextureFormat,
@@ -157,7 +158,7 @@ export type TextureWriteOptions = {
   byteOffset?: number;
   /** The stride, in bytes, between successive texel rows in the source data or buffer. */
   bytesPerRow?: number;
-  /** The number of rows that make up one image when writing multiple layers or slices. */
+  /** The number of texel rows (block rows for compressed formats) between layers or slices. */
   rowsPerImage?: number;
   /** Start writing into offset x (default 0) */
   x?: number;
@@ -187,38 +188,39 @@ const BASE_DIMENSIONS = {
 } as const satisfies Record<string, '1d' | '2d' | '3d'>;
 
 /** Texture properties */
-export type TextureProps = DeviceResourceProps & {
-  /** @deprecated Use DynamicTexture to create textures with data. */
-  data?: ExternalImage | TypedArray | null;
-  /** Dimension of this texture. Defaults to '2d' */
-  dimension?: '1d' | '2d' | '2d-array' | 'cube' | 'cube-array' | '3d';
-  /** The format (bit layout) of the textures pixel data */
-  format?: TextureFormat;
-  /** Width in texels */
-  width: number;
-  /** Width in texels */
-  height: number;
-  /** Number of depth layers */
-  depth?: number;
-  /** How this texture will be used. Defaults to TEXTURE | COPY_DST | RENDER_ATTACHMENT */
-  usage?: number;
-  /** How many mip levels */
-  mipLevels?: number;
-  /** Multi sampling */
-  samples?: number;
+export type TextureProps = DeviceResourceProps &
+  ResourceProps & {
+    /** @deprecated Use DynamicTexture to create textures with data. */
+    data?: ExternalImage | TypedArray | null;
+    /** Dimension of this texture. Defaults to '2d' */
+    dimension?: '1d' | '2d' | '2d-array' | 'cube' | 'cube-array' | '3d';
+    /** The format (bit layout) of the textures pixel data */
+    format?: TextureFormat;
+    /** Width in texels */
+    width: number;
+    /** Width in texels */
+    height: number;
+    /** Number of depth layers */
+    depth?: number;
+    /** How this texture will be used. Defaults to TEXTURE | COPY_DST | RENDER_ATTACHMENT */
+    usage?: number;
+    /** How many mip levels */
+    mipLevels?: number;
+    /** Multi sampling */
+    samples?: number;
 
-  /** Sampler (or SamplerProps) for the default sampler for this texture. Used if no sampler provided. Note that other samplers can still be used. */
-  sampler?: Sampler | SamplerProps;
-  /** Props for the default TextureView for this texture. Note that other views can still be created and used. */
-  view?: TextureViewProps;
-};
+    /** Sampler (or SamplerProps) for the default sampler for this texture. Used if no sampler provided. Note that other samplers can still be used. */
+    sampler?: Sampler | SamplerProps;
+    /** Props for the default TextureView for this texture. Note that other views can still be created and used. */
+    view?: TextureViewProps;
+  };
 
 /**
  * Abstract Texture interface
  * Texture Object
  * https://gpuweb.github.io/gpuweb/#gputexture
  */
-export abstract class Texture extends DeviceResource<TextureProps> {
+export abstract class Texture extends DeviceResource<Omit<TextureProps, 'owner'>> {
   /** The texture can be bound for use as a sampled texture in a shader */
   static SAMPLE = 0x04;
   /** The texture can be bound for use as a storage texture in a shader */
@@ -321,8 +323,25 @@ export abstract class Texture extends DeviceResource<TextureProps> {
    * @note Textures are immutable and cannot be resized after creation, but we can create a similar texture with the same parameters but a new size.
    * @note Does not copy contents of the texture
    */
-  clone(size?: {width: number; height: number}): Texture {
-    return this.device.createTexture({...this.props, ...size});
+  clone(size?: {width?: number; height?: number} & ResourceProps): Texture {
+    const sampler = this.sampler;
+    return this.device.createTexture({
+      ...this.props,
+      sampler: sampler?.owner === this ? sampler.props : sampler,
+      ...size
+    });
+  }
+
+  /** @internal Commit supplied sampler adoption after successful backend construction. */
+  override _initializeOwner(owner: ResourceProps['owner']): this {
+    super._initializeOwner(owner);
+    try {
+      if (this.sampler) this.adopt(this.sampler);
+      return this;
+    } catch (error) {
+      this.destroy();
+      throw error;
+    }
   }
 
   /** Set sampler props associated with this texture */
@@ -659,20 +678,17 @@ export abstract class Texture extends DeviceResource<TextureProps> {
     options.byteOffset = byteOffset;
 
     const formatInfo = this.device.getTextureFormatInfo(this.format);
-    const minimumBytesPerRow = formatInfo.bytesPerPixel * options.width;
+    const minimumBytesPerRow = getTextureBytesPerRow(formatInfo, options.width, 1);
+    const minimumRowsPerImage = Math.ceil(options.height / (formatInfo.blockHeight ?? 1));
     options.bytesPerRow =
       bytesPerRow ?? getTextureBytesPerRow(formatInfo, options.width, this.byteAlignment);
-    options.rowsPerImage = rowsPerImage ?? options.height;
+    options.rowsPerImage = rowsPerImage ?? minimumRowsPerImage;
 
     if (options.bytesPerRow < minimumBytesPerRow) {
-      throw new Error(
-        `bytesPerRow (${options.bytesPerRow}) must be at least ${minimumBytesPerRow} for ${this.format}`
-      );
+      throw new Error(`bytesPerRow must be at least ${minimumBytesPerRow}`);
     }
-    if (options.rowsPerImage < options.height) {
-      throw new Error(
-        `rowsPerImage (${options.rowsPerImage}) must be at least ${options.height} for ${this.format}`
-      );
+    if (options.rowsPerImage < minimumRowsPerImage) {
+      throw new Error(`rowsPerImage must be at least ${minimumRowsPerImage}`);
     }
 
     const {bytesPerPixel} = formatInfo;
@@ -727,7 +743,7 @@ export abstract class Texture extends DeviceResource<TextureProps> {
     return result;
   }
 
-  static override defaultProps: Required<TextureProps> = {
+  static override defaultProps: Required<Omit<TextureProps, 'owner'>> = {
     ...DeviceResource.defaultProps,
     data: null,
     dimension: '2d',

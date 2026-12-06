@@ -2,23 +2,12 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Binding, BindingDeclaration} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
-import type {
-  GPUCommandGraph,
-  GraphBufferUsage,
-  GraphDataView,
-  GraphResourceUse
-} from '../gpu-core/gpu-command-graph';
-import {
-  createTransientView,
-  getViewBinding,
-  getViewElementOffset
-} from '../gpu-core/graph-data-view-utils';
+import {addRasterDispatch, type RasterStorageBinding} from './raster-dispatch';
+import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
+import {createTransientView, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
 import {GPURasterHistogram} from './gpu-raster-histogram';
 import {GPURasterStatistics} from './gpu-raster-statistics';
 import {
-  assertRasterStorageBindingFits,
   getRasterDispatchSize,
   getRasterFloatLiteral,
   MAXIMUM_RASTER_PIXEL_COUNT,
@@ -32,15 +21,15 @@ import type {GPURasterBufferBand} from './types';
 /** Caller-owned persistent global outputs shared by separately encoded tile and replay graphs. */
 export type GPURasterGlobalAccumulator = {
   /** Two calibrated floating extrema; an empty initialized dataset remains [0, 0]. */
-  extent: GraphDataView<'float32'>;
+  extent: GPUGraphDataView<'float32'>;
   /** Saturating exact valid population; bit 1 of overflow records any lost excess. */
-  count: GraphDataView<'uint32'>;
+  count: GPUGraphDataView<'uint32'>;
   /** Calibrated global floating sum; bit 4 of overflow records a nonfinite accumulation. */
-  sum: GraphDataView<'float32'>;
+  sum: GPUGraphDataView<'float32'>;
   /** One to 256 independently saturating global bins; bit 2 records a saturated bin. */
-  histogram: GraphDataView<'uint32'>;
+  histogram: GPUGraphDataView<'uint32'>;
   /** Sticky independent overflow bits: 1 = count, 2 = histogram bin, 4 = floating sum. */
-  overflow: GraphDataView<'uint32'>;
+  overflow: GPUGraphDataView<'uint32'>;
 };
 
 /** Explicit dataset-boundary initialization; never implicitly included by a merge contributor. */
@@ -73,15 +62,9 @@ export type GPURasterGlobalPercentileProps = {
   accumulator: GPURasterGlobalAccumulator;
   /** Closed unit interval; zero and one preserve the exact observed global extrema. */
   percentile: number;
-  output: GraphDataView<'float32'>;
+  output: GPUGraphDataView<'float32'>;
   /** Optional caller-owned validity for the empty, overflowing, or malformed global domain. */
-  outputValidity?: GraphDataView<'uint32'>;
-};
-
-type GlobalBinding = {
-  name: string;
-  view: GraphDataView;
-  usage: Extract<GraphBufferUsage, 'storage-read' | 'storage-write' | 'storage-read-write'>;
+  outputValidity?: GPUGraphDataView<'uint32'>;
 };
 
 /** Initializes one caller-owned persistent dataset accumulator through an explicit graph pass. */
@@ -303,10 +286,10 @@ export class GPURasterGlobalHistogramMerge {
 
   private addCalibrationPass<Parameters>(
     graph: GPUCommandGraph<Parameters>,
-    values: GraphDataView<'float32'>,
-    validity: GraphDataView<'uint32'>
+    values: GPUGraphDataView<'float32'>,
+    validity: GPUGraphDataView<'uint32'>
   ): void {
-    const bindings: GlobalBinding[] = [
+    const bindings: RasterStorageBinding[] = [
       {name: 'sourceValues', view: this.input.storage.values, usage: 'storage-read'},
       {name: 'outputValues', view: values, usage: 'storage-write'},
       {name: 'outputValidity', view: validity, usage: 'storage-write'}
@@ -358,7 +341,7 @@ fn main(@builtin(global_invocation_id) globalId: vec3<u32>) {
 
   private addHistogramMergePass<Parameters>(
     graph: GPUCommandGraph<Parameters>,
-    tileHistogram: GraphDataView<'uint32'>
+    tileHistogram: GPUGraphDataView<'uint32'>
   ): void {
     const {histogram, overflow} = this.accumulator;
     addGlobalPass(
@@ -402,8 +385,8 @@ export class GPURasterGlobalPercentile {
   readonly id: string;
   readonly accumulator: GPURasterGlobalAccumulator;
   readonly percentile: number;
-  readonly output: GraphDataView<'float32'>;
-  readonly outputValidity?: GraphDataView<'uint32'>;
+  readonly output: GPUGraphDataView<'float32'>;
+  readonly outputValidity?: GPUGraphDataView<'uint32'>;
 
   constructor(props: GPURasterGlobalPercentileProps) {
     this.id = props.id ?? 'gpu-raster-global-percentile';
@@ -440,7 +423,7 @@ export class GPURasterGlobalPercentile {
   /** Endpoints are exact; interior estimates choose the center of their first matching bin. */
   addToGraph<Parameters>(graph: GPUCommandGraph<Parameters>): void {
     const {extent, count, histogram, overflow} = this.accumulator;
-    const bindings: GlobalBinding[] = [
+    const bindings: RasterStorageBinding[] = [
       {name: 'extentValues', view: extent, usage: 'storage-read'},
       {name: 'countValues', view: count, usage: 'storage-read'},
       {name: 'histogramValues', view: histogram, usage: 'storage-read'},
@@ -520,7 +503,7 @@ fn main(@builtin(global_invocation_id) globalId: vec3<u32>) {
 function validateAccumulator(
   accumulator: GPURasterGlobalAccumulator,
   label: string
-): GraphDataView['buffer']['graph'] {
+): GPUGraphDataView['buffer']['graph'] {
   if (!accumulator || typeof accumulator !== 'object') {
     throw new Error(`${label} requires caller-owned persistent global accumulators`);
   }
@@ -591,7 +574,7 @@ function assertAccumulatorGraph<Parameters>(
   }
 }
 
-function getAccumulatorViews(accumulator: GPURasterGlobalAccumulator): GraphDataView[] {
+function getAccumulatorViews(accumulator: GPURasterGlobalAccumulator): GPUGraphDataView[] {
   return [
     accumulator.extent,
     accumulator.count,
@@ -606,50 +589,14 @@ function addGlobalPass<Parameters>(
   id: string,
   width: number,
   height: number,
-  bindings: readonly GlobalBinding[],
+  bindings: readonly RasterStorageBinding[],
   makeShader: (locations: ReadonlyMap<string, number>) => string
 ): void {
-  if (bindings.length > graph.device.limits.maxStorageBuffersPerShaderStage) {
-    throw new Error(`${id} exceeds the device storage binding count`);
-  }
-  const resources: GraphResourceUse[] = [];
-  const declarations: BindingDeclaration[] = [];
-  const locations = new Map<string, number>();
-  for (const [index, binding] of bindings.entries()) {
-    if (binding.view.buffer.graph !== graph) {
-      throw new Error(`${id} resources must belong to the target graph`);
-    }
-    assertRasterStorageBindingFits(graph.device, binding.view, `${id} ${binding.view.buffer.id}`);
-    resources.push({buffer: binding.view, usage: binding.usage});
-    declarations.push({
-      name: binding.name,
-      type: binding.usage === 'storage-read' ? 'read-only-storage' : 'storage',
-      group: 0,
-      location: index
-    });
-    locations.set(binding.name, index);
-  }
-  const dispatch = getRasterDispatchSize(graph.device, width, height, id);
-  graph.addComputePass({
+  addRasterDispatch(
+    graph,
     id,
-    resources,
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {
-        id,
-        source: makeShader(locations),
-        shaderLayout: {bindings: declarations}
-      });
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const resolved: Record<string, Binding> = {};
-          for (const binding of bindings) {
-            resolved[binding.name] = getViewBinding(binding.view, getBuffer);
-          }
-          const kernelBindings = resolved;
-          kernel.dispatch(computePass, {bindings: kernelBindings, x: dispatch[0], y: dispatch[1]});
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
-  });
+    bindings,
+    makeShader,
+    getRasterDispatchSize(graph.device, width, height, id)
+  );
 }

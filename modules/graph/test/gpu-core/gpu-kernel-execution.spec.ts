@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {Computation} from '@luma.gl/engine';
-import {Kernel} from '@luma.gl/graph/execution';
-import {GPUData} from '@luma.gl/graph/gpu-data';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {Computation} from '@luma.gl/engine/api';
+import {Kernel, GPUData} from '@luma.gl/graph/api';
+
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {GPUElementwise} from '../../src/gpu-core/gpu-elementwise';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
@@ -64,21 +64,11 @@ function makeGraph(device: Device, inputBuffer: Buffer, outputBuffer: Buffer): G
   const graph = new GPUCommandGraph(device);
   const input = graph.importGPUData(
     'input',
-    new GPUData({
-      buffer: inputBuffer,
-      format: 'uint32',
-      length: 4,
-      ownsBuffer: false
-    })
+    new GPUData({buffer: inputBuffer, bufferOwnership: 'borrow', format: 'uint32', length: 4})
   );
   const output = graph.importGPUData(
     'output',
-    new GPUData({
-      buffer: outputBuffer,
-      format: 'uint32',
-      length: 4,
-      ownsBuffer: false
-    })
+    new GPUData({buffer: outputBuffer, bufferOwnership: 'borrow', format: 'uint32', length: 4})
   );
   graph.add(new GPUElementwise({input, output, operation: 'copy'}));
   return graph;

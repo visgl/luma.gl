@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {GPUTableComputation} from '@luma.gl/graph/gpu-tables';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {GPUTableComputation, GPUData, GPUVector} from '@luma.gl/graph/api';
 import {getWebGPUTestDevice, NullDevice} from '@luma.gl/core/test-utils';
 import {expect, test} from 'vitest';
 
@@ -52,8 +51,7 @@ test('GPUTableComputation never truncates padded rows with shorter explicit valu
     format: 'fixed-size-list<float32,3>',
     length: 2,
     byteStride: 16,
-    valueByteLength: 24,
-    ownsBuffer: true
+    valueByteLength: 24
   });
   const limited = new GPUVector({
     type: 'data',
@@ -101,7 +99,8 @@ test('GPUTableComputation rejects unaligned batch views before creating its kern
       name: 'values',
       format: 'sint32',
       data: byteOffsets.map(
-        byteOffset => new GPUData({buffer, format: 'sint32', length: 2, byteOffset})
+        byteOffset =>
+          new GPUData({buffer, bufferOwnership: 'borrow', format: 'sint32', length: 2, byteOffset})
       ),
       ownsData: false
     });
@@ -118,8 +117,8 @@ test('GPUTableComputation rejects unaligned batch views before creating its kern
     name: 'values',
     format: 'sint32',
     data: [
-      new GPUData({buffer, format: 'sint32', length: 2, byteOffset: 0}),
-      new GPUData({buffer, format: 'sint32', length: 0, byteOffset: 4})
+      new GPUData({buffer, bufferOwnership: 'borrow', format: 'sint32', length: 2, byteOffset: 0}),
+      new GPUData({buffer, bufferOwnership: 'borrow', format: 'sint32', length: 0, byteOffset: 4})
     ],
     ownsData: false
   });

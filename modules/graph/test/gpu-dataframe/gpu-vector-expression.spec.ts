@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer} from '@luma.gl/core';
+import {compileDataFrameQueryForTest} from './compile-dataframe-test-query';
+import {Buffer} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
-import {GPURecordBatch, GPUTable} from '@luma.gl/graph/gpu-tables';
+import {GPUData, GPUVector, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {
   GPUDataFrame,
@@ -46,8 +46,7 @@ for (const width of [2, 3, 4] as const) {
           }),
           format,
           length,
-          byteOffset: 4,
-          ownsBuffer: true
+          byteOffset: 4
         });
       });
       const validity = new GPUVector({
@@ -63,8 +62,7 @@ for (const width of [2, 3, 4] as const) {
                 usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
               }),
               format: 'uint32',
-              length: chunks[index].length,
-              ownsBuffer: true
+              length: chunks[index].length
             })
         )
       });
@@ -97,7 +95,10 @@ for (const width of [2, 3, 4] as const) {
         operand: expression.node
       });
       expect(() =>
-        frame.withColumn('rounded', rounded).compile(new GPUCommandGraph(device))
+        compileDataFrameQueryForTest(
+          frame.query().withColumn('rounded', rounded),
+          new GPUCommandGraph(device)
+        )
       ).toThrow(/scalar function requires/);
       const matched = new GPUExpression<readonly number[] | null>({
         kind: 'binary',
@@ -106,10 +107,14 @@ for (const width of [2, 3, 4] as const) {
         right: expression.node
       });
       const query = frame
+        .query()
         .withColumn('result', expression, {format})
         .withColumn('matched', matched)
         .select(['result', 'matched']);
-      const compiled = query.compile(new GPUCommandGraph<GPUDataFrameQueryParameters>(device));
+      const compiled = compileDataFrameQueryForTest(
+        query,
+        new GPUCommandGraph<GPUDataFrameQueryParameters>(device)
+      );
       try {
         const encoder = device.createCommandEncoder();
         compiled.encode(encoder);
@@ -165,8 +170,7 @@ test('DataFrame vector constructors propagate null parameters and saturating cas
       usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
     }),
     format: 'float32',
-    length: 4,
-    ownsBuffer: true
+    length: 4
   });
   const table = new GPUTable({
     schema,
@@ -183,10 +187,10 @@ test('DataFrame vector constructors propagate null parameters and saturating cas
     vector('float32x3', [column('value'), parameter('offset', 1), literal(3)]),
     'uint32x3'
   );
-  const compiled = frame
-    .withColumn('result', expression, {format: 'uint32x3'})
-    .select(['result'])
-    .compile(new GPUCommandGraph<GPUDataFrameQueryParameters>(device));
+  const compiled = compileDataFrameQueryForTest(
+    frame.query().withColumn('result', expression, {format: 'uint32x3'}).select(['result']),
+    new GPUCommandGraph<GPUDataFrameQueryParameters>(device)
+  );
   try {
     let encoder = device.createCommandEncoder();
     compiled.encode(encoder);
@@ -236,8 +240,7 @@ test.for([
               buffer,
               byteOffset: index * 4,
               format: 'float32',
-              length,
-              ownsBuffer: index === 0
+              length
             })
           }
         })
@@ -245,6 +248,7 @@ test.for([
   });
   const frame = new GPUDataFrame({table, ownership: 'owned'});
   const query = frame
+    .query()
     .filter(column('value').greaterThan(literal(0)))
     .withColumn('projected', parameter('projectedValue', 7), {format: 'float32'})
     .select(['projected']);
@@ -258,12 +262,11 @@ test.for([
     );
   const second = graph.getContribution<GPUDataFrameQueryContribution>('second-query');
   graph.add(
-    result.query(source => source.filter(column('projected').greaterThan(literal(10)))),
+    result.query(source => source.query().filter(column('projected').greaterThan(literal(10)))),
     {id: 'chained'}
   );
   const chained =
     graph.getContribution<GPUDataFrameQueryContribution<{projected: 'float32'}>>('chained');
-  frame.destroy();
   const readback = device.createBuffer({byteLength: 40, usage: Buffer.COPY_DST | Buffer.MAP_READ});
   try {
     const projected = result.getColumn('projected');
@@ -327,6 +330,7 @@ test.for([
   } finally {
     graph.destroy();
     readback.destroy();
+    frame.destroy();
   }
   expect(buffer.destroyed).toBe(true);
 });

@@ -3,13 +3,13 @@ import {expect, it} from 'vitest';
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {
   GPUCommandGraph,
-  GraphVectorView,
-  type GraphDataView
+  GPUGraphVectorView,
+  type GPUGraphDataView
 } from '../../src/gpu-core/gpu-command-graph';
-import {GPUData, GPUVector, type FixedSizeList} from '@luma.gl/graph/gpu-data';
+import {GPUData, GPUVector, type FixedSizeList} from '@luma.gl/graph/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {importGPUEmbeddingVector} from '../../src/gpu-vector-search/embedding-matrix';
 import {GPUKMeans} from '../../src/gpu-vector-search/gpu-k-means';
@@ -46,7 +46,7 @@ it('GPUKMeans trains deterministic centroids across padded, nullable, and empty 
   const labelChunks = dataset.chunks.map((chunk, chunkIndex) =>
     createView(graph, buffers, `labels-${chunkIndex}`, 'uint32', chunk.rowCount)
   );
-  const labels = new GraphVectorView({
+  const labels = new GPUGraphVectorView({
     id: 'labels',
     name: 'labels',
     format: 'uint32',
@@ -309,6 +309,7 @@ function createEmbeddingView(
     const byteOffset = chunk.byteOffset ?? 0;
     const valueData = new GPUData<FixedSizeList<'float32', 2>>({
       buffer: valueBuffer,
+      bufferOwnership: 'borrow',
       format: 'fixed-size-list<float32,2>',
       length: chunk.rowCount,
       byteOffset,
@@ -353,7 +354,7 @@ function createView<T extends 'uint32' | 'float32'>(
   id: string,
   format: T,
   length: number
-): GraphDataView<T> {
+): GPUGraphDataView<T> {
   const buffer = graph.device.createBuffer({
     id,
     byteLength: Math.max(length, 1) * Uint32Array.BYTES_PER_ELEMENT,

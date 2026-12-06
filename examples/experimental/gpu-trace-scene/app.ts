@@ -2,15 +2,17 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device, type RenderBundle} from '@luma.gl/core';
-import {AnimationLoopTemplate, Computation, Model, type AnimationProps} from '@luma.gl/engine';
-import {DrawCommandBuffer, GPUReadbackRing, type GPUReadbackTicket} from '@luma.gl/graph/execution';
+import {Buffer, type Device, type RenderBundle} from '@luma.gl/core/api';
+import {AnimationLoopTemplate, Computation, Model, type AnimationProps} from '@luma.gl/engine/api';
 import {
+  DrawCommandBuffer,
+  GPUReadbackRing,
+  type GPUReadbackTicket,
   GPUCommandGraph,
-  GPUCommandGraphInspector,
   type CompiledGPUCommandGraph,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-graph';
+  type GPUGraphDataView
+} from '@luma.gl/graph/api';
+import {GPUCommandGraphInspector} from '@luma.gl/graph/api/diagnostics';
 import {GPUSceneResourceGroups} from '@luma.gl/graph/gpu-scene';
 import {
   GPUTraceInteraction,
@@ -56,7 +58,7 @@ const INITIAL_TIME_WINDOW_FRACTION = 0.5;
 
 type OwnedView<Format extends 'uint32' | 'float32'> = {
   buffer: Buffer;
-  view: GraphDataView<Format>;
+  view: GPUGraphDataView<Format>;
 };
 
 type SceneTraceResources = {

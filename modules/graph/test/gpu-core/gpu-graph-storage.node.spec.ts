@@ -3,10 +3,15 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, test, vi} from 'vitest';
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {GPUGraph, GPUCommandGraph, type GPUGraphOperationLowering} from '@luma.gl/graph/gpu-graph';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {
+  GPUGraph,
+  GPUCommandGraph,
+  type GPUGraphOperationLowering,
+  GPUData,
+  GPUVector
+} from '@luma.gl/graph/api';
 
 function makeFixture(splitPasses = false, outputs = ['result']) {
   const device = new NullDevice({});
@@ -19,7 +24,6 @@ function makeFixture(splitPasses = false, outputs = ['result']) {
       new GPUData({
         format: 'float32',
         length: 4,
-        ownsBuffer: true,
         buffer: device.createBuffer({
           byteLength: 16,
           usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST

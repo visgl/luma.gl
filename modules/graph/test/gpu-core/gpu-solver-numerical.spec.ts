@@ -3,10 +3,10 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, test} from 'vitest';
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUGraph, GPUCPUOperation} from '@luma.gl/graph/gpu-graph';
-import {CPUData, CPUVector, GPUData} from '@luma.gl/graph/gpu-data';
+import {GPUGraph, cpuCallback, CPUData, CPUVector, GPUData} from '@luma.gl/graph/api';
+
 import {createGPUConjugateGradientGraph} from '../../src/gpu-core/gpu-conjugate-gradient-program';
 import {GPUGraphCompiler} from '../../src/gpu-core/gpu-graph-compiler';
 import {GPUJacobiPCG} from '../../src/gpu-core/gpu-pcg';
@@ -119,7 +119,7 @@ for (const initial of [
         usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
       });
       buffers.push(buffer);
-      return new GPUData({buffer, format, length: values.length});
+      return new GPUData({buffer, bufferOwnership: 'borrow', format, length: values.length});
     };
     const solver = createGPUConjugateGradientGraph({
       size: 2,
@@ -169,7 +169,7 @@ test('semantic CG reports zero curvature and preserves finite state', async () =
       usage: Buffer.STORAGE | Buffer.COPY_SRC
     });
     buffers.push(buffer);
-    return new GPUData({buffer, format, length: values.length});
+    return new GPUData({buffer, bufferOwnership: 'borrow', format, length: values.length});
   };
   const solver = createGPUConjugateGradientGraph({
     size: 1,
@@ -297,20 +297,18 @@ test('named Jacobi-PCG ports compose with a CPU consumer across repeated GPUGrap
       );
     }
   };
-  graph.add(
-    new GPUCPUOperation({
-      id: 'summarize',
-      inputs: {solution: 'solution'},
-      outputs: {sum: {type: 'vector', format: 'float32'}},
-      execute: ({inputs}) => {
-        const solution = inputs.solution;
-        if (typeof solution === 'number') throw new Error('Expected a solution vector');
-        const values = solution.pack();
-        expect(values[0] * 2).toBeCloseTo(values[1], 5);
-        return {sum: new Float32Array([values[0] + values[1]])};
-      }
-    })
-  );
+  graph.add(cpuCallback, {
+    id: 'summarize',
+    inputs: {solution: 'solution'},
+    outputs: {sum: {type: 'vector', format: 'float32'}},
+    execute: ({inputs}) => {
+      const solution = inputs.solution;
+      if (typeof solution === 'number') throw new Error('Expected a solution vector');
+      const values = solution.pack();
+      expect(values[0] * 2).toBeCloseTo(values[1], 5);
+      return {sum: new Float32Array([values[0] + values[1]])};
+    }
+  });
   const compiled = graph.compile<{sum: CPUVector}>(device, {
     lowerings: [lowering],
     outputs: ['sum'],

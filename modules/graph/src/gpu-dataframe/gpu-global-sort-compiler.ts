@@ -3,15 +3,14 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
-import {assert} from '@luma.gl/core';
-import {type GPUVector} from '@luma.gl/graph/gpu-data';
-import {type GPUTypeMap} from '@luma.gl/graph/gpu-tables';
+import {assert} from '@luma.gl/core/api';
+import {type GPUVector, type GPUTypeMap} from '../api/data';
 import {GPUScan} from '../gpu-core/gpu-scan';
 import {createTransientVectorView} from '../gpu-core/graph-data-view-utils';
 import {
   type GPUCommandGraph,
-  type GraphBufferUse,
-  type GraphDataView
+  type GPUGraphBufferUse,
+  type GPUGraphDataView
 } from '../gpu-core/gpu-command-graph';
 import {GPUReduction} from '../gpu-core/gpu-reduction';
 import {GPUSort} from '../gpu-core/gpu-sort';
@@ -24,6 +23,7 @@ import {
   getGPUAnalyticsInvocationIndexSource,
   getGPUAnalyticsShaderType,
   getGPUAnalyticsVector,
+  getGPUSortNumericKeyExpression,
   validateGPUAnalyticsOutputLength,
   validateGPUAnalyticsSource,
   type GPUAnalyticsScalarFormat
@@ -43,18 +43,19 @@ import {
   type GPUDataFrameQueryParameters
 } from './gpu-query-compiler';
 import {CompiledGPUDataFrameSort} from './gpu-sort-compiler';
+import {addGPUDataFrameTopRow, canSelectGPUTopRow} from './gpu-top-row';
 import type {GPUDataFrameNormalizedSortOptions} from './gpu-sort-query';
 
 const MAXIMUM_UINT32 = 0xffffffff;
 const MAXIMUM_GLOBAL_SORT_ROWS = 0x80000000;
 
 type GPUGlobalSortScratch = {
-  encodedKeys: GraphDataView<'uint32'>;
-  sourceOrdinals: GraphDataView<'uint32'>;
-  sortedKeys: GraphDataView<'uint32'>;
-  sortedOrdinals: GraphDataView<'uint32'>;
-  sourceClasses: GraphDataView<'uint32'>;
-  sourceRows: GraphDataView<'uint32'>;
+  encodedKeys: GPUGraphDataView<'uint32'>;
+  sourceOrdinals: GPUGraphDataView<'uint32'>;
+  sortedKeys: GPUGraphDataView<'uint32'>;
+  sortedOrdinals: GPUGraphDataView<'uint32'>;
+  sourceClasses: GPUGraphDataView<'uint32'>;
+  sourceRows: GPUGraphDataView<'uint32'>;
 };
 
 /** Stable cross-batch ordering with explicit GPU-owned global row identities and selected count. */
@@ -315,6 +316,18 @@ export function addGPUGlobalOrdering<Selection extends GPUTypeMap>(
   const selectedCount = graph.importGPUVector(`${prefix}-count-vector`, globalSelectedCount)
     .data[0];
 
+  if (keys.length === 1 && canSelectGPUTopRow(context, keys[0].column, options)) {
+    const input = graph.importGPUVector(
+      `${prefix}-input`,
+      getGPUAnalyticsVector(context, keys[0].column)
+    );
+    addGPUDataFrameTopRow(context, prefix, input, options, {
+      rows: globalRows,
+      count: selectedCount
+    });
+    return {globalRowIndices, globalSelectedCount};
+  }
+
   graph.add(
     new GPUReduction({
       id: `${prefix}-count-selected`,
@@ -473,9 +486,9 @@ function addGPUGlobalSortStagePass(
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   id: string,
   props: {
-    input: GraphDataView<GPUAnalyticsScalarFormat>;
-    selection: GraphDataView<'uint32'>;
-    validity?: GraphDataView<'uint32'>;
+    input: GPUGraphDataView<GPUAnalyticsScalarFormat>;
+    selection: GPUGraphDataView<'uint32'>;
+    validity?: GPUGraphDataView<'uint32'>;
     scratch: GPUGlobalSortScratch;
     globalOffset: number;
     sourceOffset: number;
@@ -493,7 +506,7 @@ function addGPUGlobalSortStagePass(
   const nullExpression = nullable ? 'validityValues[VALIDITY_OFFSET + index] == 0u' : 'false';
   const nanExpression =
     format === 'float32' ? '(bitcast<u32>(value) & 0x7fffffffu) > 0x7f800000u' : 'false';
-  const keyExpression = getGPUGlobalSortNumericKeyExpression(format);
+  const keyExpression = getGPUSortNumericKeyExpression(format);
   const nullRank = props.options.nulls === 'first' ? 0 : 2;
   const nanRank =
     props.options.nulls === 'first'
@@ -550,11 +563,11 @@ fn main(
   sourceClasses[CLASS_OFFSET + ordinal] = rank;
   ${props.initialize ? 'sourceRows[ROW_OFFSET + ordinal] = SOURCE_OFFSET + index;' : ''}
 }`;
-  const resources: GraphBufferUse[] = [
+  const resources: GPUGraphBufferUse[] = [
     {buffer: props.input, usage: 'storage-read'},
     {buffer: props.selection, usage: 'storage-read'}
   ];
-  const bindings: Record<string, GraphDataView> = {
+  const bindings: Record<string, GPUGraphDataView> = {
     inputValues: props.input,
     selectionMask: props.selection
   };
@@ -562,7 +575,7 @@ fn main(
     resources.push({buffer: props.validity, usage: 'storage-read'});
     bindings['validityValues'] = props.validity;
   }
-  const outputs: [string, GraphDataView][] = [['encodedKeys', props.scratch.encodedKeys]];
+  const outputs: [string, GPUGraphDataView][] = [['encodedKeys', props.scratch.encodedKeys]];
   if (props.initialize) outputs.push(['sourceOrdinals', props.scratch.sourceOrdinals]);
   outputs.push(['sourceClasses', props.scratch.sourceClasses]);
   if (props.initialize) outputs.push(['sourceRows', props.scratch.sourceRows]);
@@ -571,18 +584,6 @@ fn main(
     bindings[name] = view;
   }
   addGPUAnalyticsComputePass(graph, {id, source, resources, bindings, length: props.input.length});
-}
-
-/** Produces full-width monotonic unsigned keys without sacrificing signed zero or NaN semantics. */
-function getGPUGlobalSortNumericKeyExpression(format: GPUAnalyticsScalarFormat): string {
-  switch (format) {
-    case 'uint32':
-      return 'value';
-    case 'sint32':
-      return 'bitcast<u32>(value) ^ 0x80000000u';
-    case 'float32':
-      return 'select(bitcast<u32>(value), 0u, value == 0.0) ^ select(0x80000000u, 0xffffffffu, (bitcast<u32>(value) & 0x80000000u) != 0u && value != 0.0)';
-  }
 }
 
 /** Gathers keys or classes by their current source ordinal permutation. */
@@ -594,9 +595,9 @@ function addGPUGlobalSortGatherPass(
     input,
     output
   }: {
-    ordinals: GraphDataView<'uint32'>;
-    input: GraphDataView<'uint32'>;
-    output: GraphDataView<'uint32'>;
+    ordinals: GPUGraphDataView<'uint32'>;
+    input: GPUGraphDataView<'uint32'>;
+    output: GPUGraphDataView<'uint32'>;
   }
 ): void {
   const source = /* wgsl */ `
@@ -642,8 +643,8 @@ function addGPUGlobalSortPublishPass(
   id: string,
   props: {
     scratch: GPUGlobalSortScratch;
-    output: GraphDataView<'uint32'>;
-    count: GraphDataView<'uint32'>;
+    output: GPUGraphDataView<'uint32'>;
+    count: GPUGraphDataView<'uint32'>;
     offset: number;
     limit: number;
   }
@@ -720,8 +721,8 @@ function addGPUGlobalTopKSelectionPass(
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   id: string,
   props: {
-    ranks: GraphDataView<'uint32'>;
-    selection: GraphDataView<'uint32'>;
+    ranks: GPUGraphDataView<'uint32'>;
+    selection: GPUGraphDataView<'uint32'>;
     globalOffset: number;
     offset: number;
     limit: number;

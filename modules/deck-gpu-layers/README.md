@@ -89,7 +89,7 @@ axis order and signed unit scales. Map/globe viewports, model matrices, extra co
 altitude transforms are intentionally unsupported. The caller's `getSourcePosition(rowIndex)` CPU
 mirror provides exact retained-transform picking metadata without reading the input buffers back.
 
-See [GPU Project](https://luma.gl/docs/api-reference/experimental/gpu-project#inline-cartesian-rendering-and-cpu-picking)
+See [GPU Project](https://luma.gl/docs/packages/graph/gpu-project#inline-cartesian-rendering-and-cpu-picking)
 for the frame, validity, invalidation and ownership contracts. This is interoperability coverage,
 not a native projection optimization or a claim of GPU speedup.
 

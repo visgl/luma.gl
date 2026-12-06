@@ -3,10 +3,9 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, test, vi} from 'vitest';
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUGraph, GPUCopyOperation, GPUExpressionOperation} from '@luma.gl/graph/gpu-graph';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {GPUGraph, gpuCopy, gpuExpression, GPUData, GPUVector} from '@luma.gl/graph/api';
 
 function makeVector(device: Device) {
   return new GPUVector({
@@ -18,7 +17,6 @@ function makeVector(device: Device) {
         new GPUData({
           format: 'float32x2',
           length: values.length / 2,
-          ownsBuffer: true,
           buffer: device.createBuffer({
             data: new Float32Array(values.length ? values : [0, 0]),
             usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
@@ -45,11 +43,10 @@ function makeGraph() {
   const graph = new GPUGraph();
   graph.addInput('factor', {type: 'scalar', format: 'float32'});
   graph.addState('positions', {type: 'vector', format: 'float32x2'});
-  graph.add([
-    new GPUExpressionOperation({output: 'next', expression: 'positions * factor'}),
-    new GPUCopyOperation({input: 'next', target: 'positions'}),
-    new GPUCopyOperation({input: 'positions', output: 'snapshot'})
-  ]);
+  graph
+    .add(gpuExpression, {output: 'next', expression: 'positions * factor'})
+    .add(gpuCopy, {input: 'next', target: 'positions'})
+    .add(gpuCopy, {input: 'positions', output: 'snapshot'});
   return graph;
 }
 
@@ -133,7 +130,6 @@ test('borrowed state reset preserves integer bits and byte offsets', async ({ski
           format: 'uint32x2',
           length: 1,
           byteOffset: 4,
-          ownsBuffer: true,
           buffer: device.createBuffer({
             data: new Uint32Array(values),
             usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
@@ -145,7 +141,7 @@ test('borrowed state reset preserves integer bits and byte offsets', async ({ski
   const destination = makeIntegerVector([7, 0, 0, 7]);
   const graph = new GPUGraph();
   graph.addState('bits', {type: 'vector', format: 'uint32x2'});
-  graph.add(new GPUCopyOperation({input: 'bits', output: 'snapshot'}));
+  graph.add(gpuCopy, {input: 'bits', output: 'snapshot'});
   const compiled = graph.compile(device);
   const state = compiled.createState({bits: destination});
   try {

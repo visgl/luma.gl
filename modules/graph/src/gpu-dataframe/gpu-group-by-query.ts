@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
-import type {GPUTypeMap} from '@luma.gl/graph/gpu-tables';
+import type {GPUTypeMap} from '../api/data';
 import {gpuCommandGraphContribution} from '../gpu-core/gpu-command-node';
 import {type GPUCommandGraph} from '../gpu-core/gpu-command-graph';
 import type {GPUDataFrameDictionary} from './gpu-data-frame';
@@ -87,7 +87,7 @@ export class GPUDataFrameGroupByQuery<
   Key extends GPUDataFrameColumnNamesOfFormat<Logical, SelectedColumns, 'uint32'>,
   Source extends GPUTypeMap = Logical
 > {
-  /** Complete immutable source/filter/derived query retained without acquiring a resource lease. */
+  /** Complete immutable source/filter/derived query retained as CPU metadata. */
   readonly query: GPUDataFrameQuery<Logical, SelectedColumns, Source>;
   /** Existing unsigned logical column providing dense categorical row keys. */
   readonly key: Key;

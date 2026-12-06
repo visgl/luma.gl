@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type CanvasContext, type Device} from '@luma.gl/core';
-import {DrawCommandBuffer} from '@luma.gl/graph/execution';
+import {Buffer, type CanvasContext, type Device} from '@luma.gl/core/api';
 import {
+  DrawCommandBuffer,
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-graph';
+  type GPUGraphDataView
+} from '@luma.gl/graph/api';
 import {
   gpuRasterCategoricalOverview,
   GPURasterClosing,
@@ -1894,11 +1894,11 @@ export class RasterLabEngine {
     graph: GPUCommandGraph,
     bands: readonly RasterLabGlobalBand[],
     published: {
-      labels: GraphDataView<'uint32'>;
-      validity: GraphDataView<'uint32'>;
-      requiredCount: GraphDataView<'uint32'>;
-      converged: GraphDataView<'uint32'>;
-      selectedIterations: GraphDataView<'uint32'>;
+      labels: GPUGraphDataView<'uint32'>;
+      validity: GPUGraphDataView<'uint32'>;
+      requiredCount: GPUGraphDataView<'uint32'>;
+      converged: GPUGraphDataView<'uint32'>;
+      selectedIterations: GPUGraphDataView<'uint32'>;
     }
   ): void {
     const global = this.global;
@@ -2225,7 +2225,7 @@ export class RasterLabEngine {
     buffer: Buffer,
     format: Format,
     length: number
-  ): GraphDataView<Format> {
+  ): GPUGraphDataView<Format> {
     const handle = graph.importBuffer(
       {id, byteLength: buffer.byteLength, usage: buffer.usage},
       buffer
@@ -2238,7 +2238,7 @@ export class RasterLabEngine {
     id: string,
     format: Format,
     length: number
-  ): GraphDataView<Format> {
+  ): GPUGraphDataView<Format> {
     const handle = graph.createTransientBuffer({
       id,
       byteLength: length * Uint32Array.BYTES_PER_ELEMENT,

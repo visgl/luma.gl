@@ -9,7 +9,7 @@ import {
   GPUH3CellBoundaryOffsets,
   GPUH3CompactCellBoundary
 } from '@luma.gl/graph/gpu-h3';
-import {Texture, Buffer} from '@luma.gl/core';
+import {Texture, Buffer} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
   GPUDGGSCellBoundary,
@@ -18,11 +18,10 @@ import {
   gpuDGGSCellProjection,
   type GPUDGGSCellBoundaryResult
 } from '@luma.gl/graph/gpu-dggs';
-import {GPUCommandGraph, type GraphDataView} from '../../src/gpu-core/gpu-command-graph';
+import {GPUCommandGraph, type GPUGraphDataView} from '../../src/gpu-core/gpu-command-graph';
 import {GPUGraph} from '../../src/gpu-core/gpu-graph';
-import {gpuIf} from '../../src/gpu-core/gpu-control-flow-operation';
 import {gpuScalarLiteral} from '../../src/gpu-core/gpu-semantic-state-operation';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {GPUData, GPUVector} from '@luma.gl/graph/api';
 import {
   compileProjectionProgram,
   gpuProjectCoordinates,
@@ -168,7 +167,6 @@ it.for([
         new GPUData({
           format: 'uint32x2',
           length: chunk.length,
-          ownsBuffer: true,
           buffer: device.createBuffer({
             data: Uint32Array.from(
               chunk.flatMap(key => [Number(key & 0xffffffffn), Number(key >> 32n)])
@@ -201,7 +199,6 @@ it.for([
           new GPUData({
             format,
             length,
-            ownsBuffer: true,
             buffer: device!.createBuffer({
               byteLength: length * (format === 'float32x2' ? 8 : 4),
               usage: Buffer.STORAGE | Buffer.COPY_SRC
@@ -219,18 +216,16 @@ it.for([
   const enabled = graph.compiler.scalar('enabled', 'uint32');
   graph
     .add(gpuScalarLiteral, {output: enabled, value: 1})
-    .add(gpuIf, {
-      predicate: {id: 'compute-cells', source: 'gpu', value: enabled},
-      body: [
-        gpuDGGSCellBoundary.bind({family, cells: 'cells', vertices: 'vertices', counts: 'counts'}),
-        gpuDGGSCellProjection.bind({
+    .if({id: 'compute-cells', source: 'gpu', value: enabled}, scope =>
+      scope
+        .add(gpuDGGSCellBoundary, {family, cells: 'cells', vertices: 'vertices', counts: 'counts'})
+        .add(gpuDGGSCellProjection, {
           family,
           cells: 'cells',
           output: 'centers',
           validity: 'validCenters'
         })
-      ]
-    })
+    )
     .add(gpuProjectCoordinates, {input: 'vertices', output: 'projected', program})
     .add(gpuProjectCoordinates, {
       input: 'centers',
@@ -573,7 +568,7 @@ it('projects graph-owned boundary slots and reads counts to the same command sub
 /** Registers the offset and compact write stages in a single GPU graph. */
 function addCompactH3TestPasses(
   graph: GPUCommandGraph<void>,
-  cells: GraphDataView<'uint32x2'>,
+  cells: GPUGraphDataView<'uint32x2'>,
   keys: bigint[]
 ) {
   const {device} = graph;

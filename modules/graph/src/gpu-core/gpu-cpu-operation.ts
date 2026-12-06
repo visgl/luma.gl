@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUGraphOperation} from './gpu-operation-definition';
+import {type GPUGraphOperation, gpuGraphOperationConfiguration} from './gpu-operation-definition';
 import type {GPUGraphOperationInstance} from './gpu-operation';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
 import type {GPUGraphVectorDescriptor, GPUGraphVectorFormat} from './gpu-graph-value';
@@ -35,7 +35,7 @@ export class GPUCPUOperation implements GPUGraphOperationInstance {
   readonly outputs: CPUCallbackProps['outputs'];
   readonly execute: CPUCallbackProps['execute'];
 
-  /** @deprecated Use `graph.add(cpuCallback, props)` or `cpuCallback.bind(props)`. */
+  /** @deprecated Use `graph.add(cpuCallback, props)`. */
   constructor(props: CPUCallbackProps) {
     this.id = props.id;
     this.inputs = Object.freeze({...props.inputs});
@@ -62,7 +62,9 @@ export class GPUCPUOperation implements GPUGraphOperationInstance {
 
 /** Describe a host callback that participates in graph execution. */
 export const cpuCallback = {
+  /** Semantic discriminator for this operation in planning and diagnostics. */
   type: 'cpu',
+  /** Declares host callback inputs as logical reads and its declared outputs as logical writes. */
   getContract(props: CPUCallbackProps): GPUGraphOperationContract {
     return {
       outputs: props.outputs,
@@ -72,10 +74,8 @@ export const cpuCallback = {
       ]
     };
   },
-  bind(props: CPUCallbackProps): GPUCPUOperation {
+  /** Captures a host callback and its configured input and output declarations as a graph step. */
+  [gpuGraphOperationConfiguration](props: CPUCallbackProps): GPUCPUOperation {
     return new GPUCPUOperation(props);
   }
 } as const satisfies GPUGraphOperation;
-
-/** @deprecated Use {@link CPUCallbackProps}. */
-export type GPUCPUOperationProps = CPUCallbackProps;

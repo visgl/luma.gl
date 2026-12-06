@@ -3,13 +3,13 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {graphDispose} from '../utils/graph-dispose';
-import {assert, Buffer, type Device} from '@luma.gl/core';
+import {assert, Buffer, type Device} from '@luma.gl/core/api';
 import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
-  type GraphDataView
+  type GPUGraphDataView
 } from './gpu-command-graph';
-import type {GPUCommandNode} from './gpu-command-node';
+import type {GPUCommandGraphNode} from './gpu-command-node';
 import {createGPUScalar} from './gpu-scalar';
 import {gateGPUCommandNodes} from './gpu-scalar-dispatch-gate';
 
@@ -21,10 +21,10 @@ export type GPUIterationBatchProps<Parameters = void> = {
   /** Build one round. Write active=0 at convergence. State buffers must persist between batches. */
   createIteration(context: {
     graph: GPUCommandGraph<Parameters>;
-    active: GraphDataView<'uint32'>;
+    active: GPUGraphDataView<'uint32'>;
     /** Position within this reusable batch, independent of the total iteration budget. */
     index: number;
-  }): readonly GPUCommandNode<Parameters>[];
+  }): readonly GPUCommandGraphNode<Parameters>[];
 };
 
 export type GPUIterationBatchResult = {
@@ -44,6 +44,7 @@ export class GPUIterationBatch<Parameters = void> {
   private destroyed = false;
   readonly props: Readonly<GPUIterationBatchProps<Parameters>>;
 
+  /** Configures bounded GPU iteration batches and the active flag checked between submissions. */
   constructor(
     readonly device: Device,
     props: GPUIterationBatchProps<Parameters>
@@ -57,6 +58,10 @@ export class GPUIterationBatch<Parameters = void> {
     this.props = Object.freeze({...props});
   }
 
+  /**
+   * Submits iteration batches until the active flag clears or the supplied iteration budget is
+   * exhausted.
+   */
   async run(options: {
     maximumIterations: number;
     parameters: Parameters;
@@ -113,6 +118,7 @@ export class GPUIterationBatch<Parameters = void> {
     this.destroy();
   }
 
+  /** Releases the cached full-size batch graph after the current run has finished. */
   destroy(): void {
     assert(!this.running);
     if (this.destroyed) return;

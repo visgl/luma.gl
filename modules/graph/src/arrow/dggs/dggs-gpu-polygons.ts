@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {createArrowComputeKernel} from '@luma.gl/graph/arrow/adapters';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
+import {DynamicBuffer} from '../../api/dynamic-resources/index';
 import {dggs} from '@luma.gl/shaders';
 import {GPUCommandGraph} from '../../gpu-core/gpu-command-graph';
 import {
@@ -14,7 +14,7 @@ import {
   type DGGSCellBoundaryFamily,
   getDGGSCellBoundaryCapacity
 } from '../../gpu-dggs/gpu-dggs-cell-boundary';
-import {GPUData, GPUVector, type GPUVectorFormat} from '@luma.gl/graph/gpu-data';
+import {GPUData, GPUVector, type GPUVectorFormat} from '../../api/data';
 import {
   Data,
   DataType,
@@ -392,7 +392,6 @@ function makeBoundaryPathData(
     stride: components,
     byteStride: components * 4,
     rowByteLength: components * 4,
-    ownsBuffer: true,
     readbackMetadata: {
       kind: 'variable-length-attribute',
       valueOffsets,
@@ -505,8 +504,7 @@ export function convertDggsCellIdsToGPUKeys(
         length: stringData.length,
         stride: 1,
         byteStride: BigUint64Array.BYTES_PER_ELEMENT,
-        rowByteLength: BigUint64Array.BYTES_PER_ELEMENT,
-        ownsBuffer: true
+        rowByteLength: BigUint64Array.BYTES_PER_ELEMENT
       })
     );
   }

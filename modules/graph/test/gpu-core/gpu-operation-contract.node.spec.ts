@@ -2,18 +2,21 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {gpuGraphOperationConfiguration} from '../../src/gpu-core/gpu-operation-definition';
 import {expect, test, vi} from 'vitest';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {
   GPUGraph,
-  GPUExpressionOperation,
-  gpuCompact,
+  type GPUGraphOperation,
   gpuExpression,
+  gpuCompact,
   GPUGraphCompiler,
   type GPUGraphOperationLowering,
   type GPUGraphOperationInstance,
-  type GPUGraphOperationContract
-} from '@luma.gl/graph/gpu-graph';
+  type GPUGraphOperationContract,
+  GPUData,
+  GPUVector
+} from '@luma.gl/graph/api';
 import {
   GPUGraphDotProduct,
   GPUGraphVectorMADD
@@ -21,7 +24,7 @@ import {
 import {GPULoopOperation} from '../../src/gpu-core/gpu-control-flow-operation';
 import {GPUGraphScalarLiteral} from '../../src/gpu-core/gpu-semantic-state-operation';
 import {GPUGraphScalarOperation} from '../../src/gpu-core/gpu-semantic-scalar-operation';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+
 import {GPUExpressionProgram} from '../../src/gpu-core/gpu-expression-plan';
 import {validateGPUOperationContract} from '../../src/gpu-core/gpu-operation-contract';
 
@@ -89,7 +92,7 @@ test('expressions reject self references after a contract writer', () => {
   graph.compiler.vector('output', 'float32');
   graph.add([
     makeOperation({values: [{value: 'output', access: 'write', shape: {length: 1}}]}),
-    new GPUExpressionOperation({output: 'output', expression: 'output + 1'})
+    gpuExpression[gpuGraphOperationConfiguration]({output: 'output', expression: 'output + 1'})
   ]);
   expect(() => new GPUExpressionProgram(graph)).toThrow('before it is produced');
 });
@@ -153,7 +156,10 @@ test('custom producers participate in ordering and scalar output selection', () 
   graph.compiler.scalar('computed', 'float32');
   graph.compiler.scalar('output', 'float32');
   const producer = makeOperation({values: [{value: 'computed', access: 'write'}]});
-  const consumer = new GPUExpressionOperation({output: 'output', expression: 'computed * 2'});
+  const consumer = gpuExpression[gpuGraphOperationConfiguration]({
+    output: 'output',
+    expression: 'computed * 2'
+  });
   graph.add([producer, consumer]);
   const program = new GPUExpressionProgram(graph, {outputs: ['computed', 'output']});
   expect(program.expressions[0].gpuScalarInputs).toEqual(['computed']);
@@ -178,7 +184,7 @@ test('contract dependencies reject a forward read by a custom operation', () => 
   graph.compiler.vector('output', 'float32');
   graph.add([
     makeOperation({values: [{value: 'output', access: 'read'}]}),
-    new GPUExpressionOperation({output: 'output', expression: 'input * 2'})
+    gpuExpression[gpuGraphOperationConfiguration]({output: 'output', expression: 'input * 2'})
   ]);
   expect(() => new GPUExpressionProgram(graph)).toThrow(
     'custom: Reads output before it is produced'
@@ -306,7 +312,6 @@ test('read-write outputs preserve initialized storage and reject replacement tar
         new GPUData({
           format: 'uint32',
           length: 1,
-          ownsBuffer: true,
           buffer: device.createBuffer({data: new Uint32Array([7])})
         })
       ]
@@ -360,6 +365,42 @@ test('an expression definition exposes the same resource accesses as its bound s
     {value: 'scale', access: 'read'},
     {value: 'scaled', access: 'write'}
   ]);
-  expect(gpuExpression.bind(props).contract.values).toEqual(accesses);
+  expect(gpuExpression[gpuGraphOperationConfiguration](props).contract.values).toEqual(accesses);
   expect(typeof gpuExpression).toBe('object');
+});
+
+test('fixed-port definitions lower at the top level and inside composites and loops', () => {
+  const lower = vi.fn();
+  const definition = {
+    type: 'read-scalar',
+    inputs: {input: {type: 'scalar', format: 'uint32'}},
+    outputs: {},
+    lower
+  } as const satisfies GPUGraphOperation;
+  const device = new NullDevice({});
+  Object.defineProperty(device, 'type', {value: 'webgpu'});
+  try {
+    const graph = new GPUGraph();
+    graph.compiler.scalar('first', 'uint32');
+    graph.compiler.scalar('second', 'uint32');
+    const bindings = {input: 'first'};
+    const body = graph.createScope({id: 'nested'}).add(definition, bindings);
+    bindings.input = 'second';
+    graph.add(definition, bindings);
+    graph.loop({maximumIterations: 2}, body);
+    const compilation = new GPUGraphCompiler(device).compile(graph);
+    try {
+      expect(lower.mock.calls.map(([, ports]) => ports.input)).toEqual([
+        'second',
+        'first',
+        'first'
+      ]);
+      expect(new Set(lower.mock.calls.map(([, , id]) => id)).size).toBe(3);
+      expect(body.id).toBe('nested');
+    } finally {
+      compilation.graph.destroy();
+    }
+  } finally {
+    device.destroy();
+  }
 });

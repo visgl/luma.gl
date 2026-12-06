@@ -15,7 +15,7 @@ values between two endpoints; a `bounds` dimension selects rows whose `x` and
 vector views and share one source-row topology.
 
 ```ts
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-graph';
+import {GPUCommandGraph} from '@luma.gl/graph/api';
 import {GPUCrossfilter} from '@luma.gl/graph/gpu-crossfilter';
 
 const graph = new GPUCommandGraph(device);
@@ -141,6 +141,6 @@ vis.gl implementation for browser-native WebGPU; it does not copy or translate c
 code. It is not a CUDA port, compatible Python API, feature-parity claim, or NVIDIA/RAPIDS
 successor, and is neither affiliated with nor endorsed by NVIDIA.
 
-The [GPUCrossfilter API reference](/docs/api-reference/experimental/gpu-crossfilter) includes the live
+The [GPUCrossfilter API reference](/docs/packages/graph/gpu-crossfilter) includes the live
 Million-Row Crossfilter Explorer and a detailed feature comparison with cuXfilter's final
 [26.06 release](https://docs.rapids.ai/api/cuxfilter/stable/).

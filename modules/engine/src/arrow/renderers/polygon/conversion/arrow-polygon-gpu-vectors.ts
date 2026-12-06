@@ -2,9 +2,13 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUConstant, GPUVector, type VertexList} from '@luma.gl/graph/gpu-data';
-import {type GPURecordBatchSourceInfo} from '@luma.gl/graph/gpu-tables';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {
+  GPUConstant,
+  GPUVector,
+  type VertexList,
+  type GPURecordBatchSourceInfo
+} from '@luma.gl/graph/api';
 import {
   tesselateAsync,
   tessellateArrowPolygons,

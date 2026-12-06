@@ -3,13 +3,13 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuProj.
 
-import {Buffer, type Device, type DeviceInfo} from '@luma.gl/core';
+import {Buffer, type Device, type DeviceInfo} from '@luma.gl/core/api';
 import {
   GPUCommandGraph,
-  type GraphDataView,
+  type GPUGraphDataView,
   type CompiledGPUCommandGraph
 } from '../gpu-core/gpu-command-graph';
-import type {GPUVectorFormat} from '@luma.gl/graph/gpu-data';
+import type {GPUVectorFormat} from '../api/data';
 import {
   addGeospatialPass,
   getGeospatialDispatchLayout,
@@ -310,7 +310,7 @@ async function measurePath(
     format: Format,
     byteLength: number,
     data?: Uint32Array
-  ): GraphDataView<Format> => {
+  ): GPUGraphDataView<Format> => {
     const buffer = device.createBuffer({
       id,
       byteLength,

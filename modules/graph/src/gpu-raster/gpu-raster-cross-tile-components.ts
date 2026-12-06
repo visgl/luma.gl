@@ -2,19 +2,12 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Binding, BindingDeclaration} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
-import type {
-  GPUCommandGraph,
-  GraphBufferUsage,
-  GraphDataView,
-  GraphResourceUse
-} from '../gpu-core/gpu-command-graph';
+import {addRasterDispatch, type RasterStorageBinding} from './raster-dispatch';
+import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
 import {GPUScan} from '../gpu-core/gpu-scan';
 import {GPUSort} from '../gpu-core/gpu-sort';
 import {
   createTransientView,
-  getViewBinding,
   getViewElementOffset,
   validatePackedView
 } from '../gpu-core/graph-data-view-utils';
@@ -39,15 +32,15 @@ export type GPURasterCrossTile = {
   metadata: GPURasterMetadata;
   /** Owned half-open rectangle in the global metadata's current overview-level coordinates. */
   pixelBounds: GPURasterPixelBounds;
-  labels: GraphDataView<'uint32'>;
-  labelValidity: GraphDataView<'uint32'>;
-  componentCount: GraphDataView<'uint32'>;
-  converged: GraphDataView<'uint32'>;
-  overflow: GraphDataView<'uint32'>;
+  labels: GPUGraphDataView<'uint32'>;
+  labelValidity: GPUGraphDataView<'uint32'>;
+  componentCount: GPUGraphDataView<'uint32'>;
+  converged: GPUGraphDataView<'uint32'>;
+  overflow: GPUGraphDataView<'uint32'>;
   measurements: GPURasterRegionMeasurementOutputs;
   /** Caller-owned global dense labels; valid background remains distinct from missing values. */
-  outputLabels: GraphDataView<'uint32'>;
-  outputValidity: GraphDataView<'uint32'>;
+  outputLabels: GPUGraphDataView<'uint32'>;
+  outputValidity: GPUGraphDataView<'uint32'>;
 };
 
 /** Bounded tile identities, global dense status, and caller-owned merged region columns. */
@@ -57,11 +50,11 @@ export type GPURasterCrossTileComponentsProps = {
   tiles: readonly GPURasterCrossTile[];
   connectivity?: GPURasterConnectivity;
   maximumIterations?: number;
-  componentCount: GraphDataView<'uint32'>;
-  requiredComponentCount?: GraphDataView<'uint32'>;
-  converged: GraphDataView<'uint32'>;
+  componentCount: GPUGraphDataView<'uint32'>;
+  requiredComponentCount?: GPUGraphDataView<'uint32'>;
+  converged: GPUGraphDataView<'uint32'>;
   /** One on upstream, global-capacity, malformed-population, or unsigned count overflow. */
-  overflow: GraphDataView<'uint32'>;
+  overflow: GPUGraphDataView<'uint32'>;
   output: GPURasterRegionMeasurementOutputs;
   capacity?: number;
 };
@@ -85,23 +78,17 @@ type TileSeam = {
   secondCorner?: readonly [number, number];
 };
 
-type CrossTileBinding = {
-  name: string;
-  view: GraphDataView;
-  usage: Extract<GraphBufferUsage, 'storage-read' | 'storage-write' | 'storage-read-write'>;
-};
-
 type CrossTileScratch = {
-  ready: GraphDataView<'uint32'>;
-  changed: GraphDataView<'uint32'>;
-  rootPositions: GraphDataView<'uint32'>;
-  candidateIndices: GraphDataView<'uint32'>;
-  sortedPositions: GraphDataView<'uint32'>;
-  sortedCandidates: GraphDataView<'uint32'>;
-  candidateRanks: GraphDataView<'uint32'>;
-  parents: GraphDataView<'uint32'>;
-  rootFlags: GraphDataView<'uint32'>;
-  rootOffsets: GraphDataView<'uint32'>;
+  ready: GPUGraphDataView<'uint32'>;
+  changed: GPUGraphDataView<'uint32'>;
+  rootPositions: GPUGraphDataView<'uint32'>;
+  candidateIndices: GPUGraphDataView<'uint32'>;
+  sortedPositions: GPUGraphDataView<'uint32'>;
+  sortedCandidates: GPUGraphDataView<'uint32'>;
+  candidateRanks: GPUGraphDataView<'uint32'>;
+  parents: GPUGraphDataView<'uint32'>;
+  rootFlags: GPUGraphDataView<'uint32'>;
+  rootOffsets: GPUGraphDataView<'uint32'>;
 };
 
 const MAXIMUM_CROSS_TILE_ITERATIONS = 64;
@@ -125,10 +112,10 @@ export class GPURasterCrossTileComponents {
   readonly tiles: readonly GPURasterCrossTile[];
   readonly connectivity: GPURasterConnectivity;
   readonly maximumIterations: number;
-  readonly componentCount: GraphDataView<'uint32'>;
-  readonly requiredComponentCount?: GraphDataView<'uint32'>;
-  readonly converged: GraphDataView<'uint32'>;
-  readonly overflow: GraphDataView<'uint32'>;
+  readonly componentCount: GPUGraphDataView<'uint32'>;
+  readonly requiredComponentCount?: GPUGraphDataView<'uint32'>;
+  readonly converged: GPUGraphDataView<'uint32'>;
+  readonly overflow: GPUGraphDataView<'uint32'>;
   readonly output: GPURasterRegionMeasurementOutputs;
   readonly capacity: number;
   private readonly plannedTiles: readonly PlannedTile[];
@@ -387,7 +374,7 @@ export class GPURasterCrossTileComponents {
     graph: GPUCommandGraph<Parameters>,
     scratch: CrossTileScratch
   ): void {
-    const bindings: CrossTileBinding[] = [
+    const bindings: RasterStorageBinding[] = [
       {name: 'readyValues', view: scratch.ready, usage: 'storage-write'},
       {name: 'changeValues', view: scratch.changed, usage: 'storage-write'},
       {name: 'globalCounts', view: this.componentCount, usage: 'storage-write'},
@@ -403,7 +390,7 @@ export class GPURasterCrossTileComponents {
           ]
         : [])
     ];
-    addCrossTilePass(
+    addRasterDispatch(
       graph,
       `${this.id}-initialize`,
       bindings,
@@ -436,7 +423,7 @@ fn main() {
     plan: PlannedTile
   ): void {
     const {tile} = plan;
-    addCrossTilePass(
+    addRasterDispatch(
       graph,
       `${this.id}-tile-${plan.index}-initialize`,
       [
@@ -484,7 +471,7 @@ fn main(@builtin(global_invocation_id) globalId: vec3<u32>) {
   ): void {
     const {tile} = plan;
     const dispatch = getRasterDispatchSize(graph.device, plan.width, plan.height, this.id);
-    addCrossTilePass(
+    addRasterDispatch(
       graph,
       `${this.id}-tile-${plan.index}-global-representatives`,
       [
@@ -522,7 +509,7 @@ fn main(@builtin(global_invocation_id) globalId: vec3<u32>) {
     plan: PlannedTile
   ): void {
     const {tile} = plan;
-    addCrossTilePass(
+    addRasterDispatch(
       graph,
       `${this.id}-tile-${plan.index}-validate-representatives`,
       [
@@ -553,7 +540,7 @@ fn main(@builtin(global_invocation_id) globalId: vec3<u32>) {
     graph: GPUCommandGraph<Parameters>,
     scratch: CrossTileScratch
   ): void {
-    addCrossTilePass(
+    addRasterDispatch(
       graph,
       `${this.id}-initialize-global-ranks`,
       [
@@ -592,7 +579,7 @@ fn main(@builtin(global_invocation_id) globalId: vec3<u32>) {
     const first = seam.first;
     const second = seam.second;
     const id = `${this.id}-seam-${first.index}-${second.index}-${iteration}`;
-    const bindings: CrossTileBinding[] = [
+    const bindings: RasterStorageBinding[] = [
       {name: 'firstLabels', view: first.tile.labels, usage: 'storage-read'},
       {name: 'firstValidity', view: first.tile.labelValidity, usage: 'storage-read'},
       {name: 'secondLabels', view: second.tile.labels, usage: 'storage-read'},
@@ -601,7 +588,7 @@ fn main(@builtin(global_invocation_id) globalId: vec3<u32>) {
       {name: 'parentValues', view: scratch.parents, usage: 'storage-read-write'},
       {name: 'changeValues', view: scratch.changed, usage: 'storage-read-write'}
     ];
-    addCrossTilePass(
+    addRasterDispatch(
       graph,
       id,
       bindings,
@@ -615,7 +602,7 @@ fn main(@builtin(global_invocation_id) globalId: vec3<u32>) {
     scratch: CrossTileScratch,
     iteration: number
   ): void {
-    addCrossTilePass(
+    addRasterDispatch(
       graph,
       `${this.id}-compress-${iteration}`,
       [
@@ -645,7 +632,7 @@ fn main(@builtin(global_invocation_id) globalId: vec3<u32>) {
     scratch: CrossTileScratch,
     iteration: number
   ): void {
-    addCrossTilePass(
+    addRasterDispatch(
       graph,
       `${this.id}-convergence-${iteration}`,
       [
@@ -672,7 +659,7 @@ fn main() {
     graph: GPUCommandGraph<Parameters>,
     scratch: CrossTileScratch
   ): void {
-    addCrossTilePass(
+    addRasterDispatch(
       graph,
       `${this.id}-mark-global-roots`,
       [
@@ -699,7 +686,7 @@ fn main(@builtin(global_invocation_id) globalId: vec3<u32>) {
     graph: GPUCommandGraph<Parameters>,
     scratch: CrossTileScratch
   ): void {
-    const bindings: CrossTileBinding[] = [
+    const bindings: RasterStorageBinding[] = [
       {name: 'rootFlags', view: scratch.rootFlags, usage: 'storage-read'},
       {name: 'rootOffsets', view: scratch.rootOffsets, usage: 'storage-read'},
       {name: 'globalConvergence', view: this.converged, usage: 'storage-read'},
@@ -715,7 +702,7 @@ fn main(@builtin(global_invocation_id) globalId: vec3<u32>) {
           ]
         : [])
     ];
-    addCrossTilePass(
+    addRasterDispatch(
       graph,
       `${this.id}-publish-counts`,
       bindings,
@@ -749,7 +736,7 @@ fn main() {
   ): void {
     const {tile} = plan;
     const dispatch = getRasterDispatchSize(graph.device, plan.width, plan.height, this.id);
-    addCrossTilePass(
+    addRasterDispatch(
       graph,
       `${this.id}-tile-${plan.index}-publish-labels`,
       [
@@ -795,7 +782,7 @@ fn main(@builtin(global_invocation_id) globalId:vec3<u32>) {
   }
 
   private addOutputInitialization<Parameters>(graph: GPUCommandGraph<Parameters>): void {
-    const first: CrossTileBinding[] = [
+    const first: RasterStorageBinding[] = [
       {name: 'pixelCounts', view: this.output.pixelCounts, usage: 'storage-write'},
       {name: 'intensityCounts', view: this.output.intensityCounts, usage: 'storage-write'},
       {name: 'intensitySums', view: this.output.intensitySums, usage: 'storage-write'},
@@ -803,7 +790,7 @@ fn main(@builtin(global_invocation_id) globalId:vec3<u32>) {
       {name: 'rowSums', view: this.output.rowSums, usage: 'storage-write'},
       {name: 'regionAreas', view: this.output.areas, usage: 'storage-write'}
     ];
-    addCrossTilePass(
+    addRasterDispatch(
       graph,
       `${this.id}-clear-global-populations`,
       first,
@@ -816,14 +803,14 @@ fn main(@builtin(global_invocation_id) globalId:vec3<u32>){
 }`,
       [Math.ceil(this.output.pixelCounts.length / LINEAR_WORKGROUP_SIZE), 1]
     );
-    const second: CrossTileBinding[] = [
+    const second: RasterStorageBinding[] = [
       {name: 'minimumValues', view: this.output.intensityMinimums, usage: 'storage-write'},
       {name: 'maximumValues', view: this.output.intensityMaximums, usage: 'storage-write'},
       {name: 'meanValues', view: this.output.intensityMeans, usage: 'storage-write'},
       {name: 'centroidColumns', view: this.output.centroidColumns, usage: 'storage-write'},
       {name: 'centroidRows', view: this.output.centroidRows, usage: 'storage-write'}
     ];
-    addCrossTilePass(
+    addRasterDispatch(
       graph,
       `${this.id}-clear-global-statistics`,
       second,
@@ -867,7 +854,7 @@ fn main(@builtin(global_invocation_id) globalId:vec3<u32>){
         ? plan.tile.measurements.pixelCounts
         : plan.tile.measurements.intensityCounts;
     const output = kind === 'pixel' ? this.output.pixelCounts : this.output.intensityCounts;
-    addCrossTilePass(
+    addRasterDispatch(
       graph,
       `${this.id}-tile-${plan.index}-merge-${kind}-counts`,
       [
@@ -945,7 +932,7 @@ fn main(@builtin(global_invocation_id) globalId:vec3<u32>){
         : kind === 'row'
           ? ` + f32(count) * ${getRasterFloatLiteral(plan.tile.pixelBounds[1])}`
           : '';
-    addCrossTilePass(
+    addRasterDispatch(
       graph,
       `${this.id}-tile-${plan.index}-merge-${kind}`,
       [
@@ -988,7 +975,7 @@ fn main(@builtin(global_invocation_id) globalId:vec3<u32>){
   }
 
   private addIntensityFinalization<Parameters>(graph: GPUCommandGraph<Parameters>): void {
-    addCrossTilePass(
+    addRasterDispatch(
       graph,
       `${this.id}-finalize-intensity`,
       [
@@ -1029,7 +1016,7 @@ fn main(@builtin(global_invocation_id) globalId:vec3<u32>){
   private addGeometryFinalization<Parameters>(graph: GPUCommandGraph<Parameters>): void {
     const [a, b, , d, e] = this.metadata.affine;
     const area = getRasterFloatLiteral(Math.abs(a * e - b * d));
-    addCrossTilePass(
+    addRasterDispatch(
       graph,
       `${this.id}-finalize-geometry`,
       [
@@ -1067,7 +1054,7 @@ fn main(@builtin(global_invocation_id) globalId:vec3<u32>){
     );
   }
 
-  private getInputViews(): GraphDataView[] {
+  private getInputViews(): GPUGraphDataView[] {
     return this.plannedTiles.flatMap(({tile}) => [
       tile.labels,
       tile.labelValidity,
@@ -1078,7 +1065,7 @@ fn main(@builtin(global_invocation_id) globalId:vec3<u32>){
     ]);
   }
 
-  private getWritableViews(): GraphDataView[] {
+  private getWritableViews(): GPUGraphDataView[] {
     return [
       this.componentCount,
       this.converged,
@@ -1089,12 +1076,12 @@ fn main(@builtin(global_invocation_id) globalId:vec3<u32>){
     ];
   }
 
-  private getBorrowedViews(): GraphDataView[] {
+  private getBorrowedViews(): GPUGraphDataView[] {
     return [...this.getInputViews(), ...this.getWritableViews()];
   }
 }
 
-function getMeasurementViews(output: GPURasterRegionMeasurementOutputs): GraphDataView[] {
+function getMeasurementViews(output: GPURasterRegionMeasurementOutputs): GPUGraphDataView[] {
   return [
     output.pixelCounts,
     output.intensityCounts,
@@ -1286,7 +1273,7 @@ function makeTileSeams(
   return seams;
 }
 
-function followParentFunction(parents: GraphDataView<'uint32'>): string {
+function followParentFunction(parents: GPUGraphDataView<'uint32'>): string {
   return /* wgsl */ `
 fn followRoot(rank:u32)->u32{
  var root=rank;
@@ -1371,7 +1358,7 @@ fn main(@builtin(global_invocation_id) globalId:vec3<u32>){
 function declareBinding(
   locations: ReadonlyMap<string, number>,
   name: string,
-  view: GraphDataView,
+  view: GPUGraphDataView,
   access: 'read' | 'write' | 'atomic'
 ): string {
   const scalar = view.format === 'float32' ? 'f32' : 'u32';
@@ -1390,55 +1377,4 @@ function assertLinearDispatchFits<Parameters>(
   ) {
     throw new Error(`${label} exceeds bounded one-dimensional device dispatch limits`);
   }
-}
-
-function addCrossTilePass<Parameters>(
-  graph: GPUCommandGraph<Parameters>,
-  id: string,
-  bindings: readonly CrossTileBinding[],
-  makeShader: (locations: ReadonlyMap<string, number>) => string,
-  dispatch: readonly [number, number]
-): void {
-  if (bindings.length > graph.device.limits.maxStorageBuffersPerShaderStage) {
-    throw new Error(`${id} exceeds the device storage binding count`);
-  }
-  const resources: GraphResourceUse[] = [];
-  const declarations: BindingDeclaration[] = [];
-  const locations = new Map<string, number>();
-  for (const [index, binding] of bindings.entries()) {
-    if (binding.view.buffer.graph !== graph) {
-      throw new Error(`${id} resources must belong to the target graph`);
-    }
-    assertRasterStorageBindingFits(graph.device, binding.view, `${id} ${binding.view.buffer.id}`);
-    resources.push({buffer: binding.view, usage: binding.usage});
-    declarations.push({
-      name: binding.name,
-      type: binding.usage === 'storage-read' ? 'read-only-storage' : 'storage',
-      group: 0,
-      location: index
-    });
-    locations.set(binding.name, index);
-  }
-  graph.addComputePass({
-    id,
-    resources,
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {
-        id,
-        source: makeShader(locations),
-        shaderLayout: {bindings: declarations}
-      });
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const resolved: Record<string, Binding> = {};
-          for (const binding of bindings) {
-            resolved[binding.name] = getViewBinding(binding.view, getBuffer);
-          }
-          const kernelBindings = resolved;
-          kernel.dispatch(computePass, {bindings: kernelBindings, x: dispatch[0], y: dispatch[1]});
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
-  });
 }

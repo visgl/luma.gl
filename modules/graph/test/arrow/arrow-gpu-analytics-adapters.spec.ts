@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {compileDataFrameQueryForTest} from '../gpu-dataframe/compile-dataframe-test-query';
 import {makeGPUAnalyticsTableFromArrowTable} from '@luma.gl/graph/arrow';
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
-import {type GPUVector} from '@luma.gl/graph/gpu-data';
+import {type GPUVector} from '@luma.gl/graph/api';
 import {
   GPUDataFrame,
   column,
@@ -65,7 +66,7 @@ it('Arrow analytics ingestion preserves WebGPU batches, sliced validity, and dic
           Boolean(data.buffer.usage & Buffer.STORAGE),
           'source chunks support GPU analytics'
         ).toBe(true);
-        expect(Boolean(data.ownsBuffer), 'source chunks retain explicit GPU ownership').toBe(true);
+        expect(data.buffer.owner, 'source chunks retain explicit GPU ownership').toBe(data);
         expect(
           result.validity[columnName]?.data[batchIndex].buffer,
           'validity occupies a separate GPU-backed sidecar'
@@ -221,7 +222,8 @@ async function readFilterResult(
   device: Device,
   dataFrame: GPUDataFrame<{value: 'float32'}>
 ): Promise<{selected: number; outputChunks: number; rowIndices: number[]}> {
-  const compiled = dataFrame.filter(column('value').greaterThan(literal(0.5))).compile(
+  const compiled = compileDataFrameQueryForTest(
+    dataFrame.query().filter(column('value').greaterThan(literal(0.5))),
     new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
       id: 'arrow-analytics-packed-filter'
     })

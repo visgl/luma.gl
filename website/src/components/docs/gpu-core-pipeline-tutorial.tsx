@@ -90,8 +90,8 @@ graph.add(new GPUCompaction({
   count: commandViews.instanceCounts
 }));
 
-const compiled = graph.compile();
-compiled.encode(encoder, {parameters: undefined});
+const compiledGraph = graph.compile();
+compiledGraph.encode(encoder, {parameters: undefined});
 drawCommands.draw(renderPass, 0);`;
 
 export type GPUCorePipelineTutorialProps = {
@@ -288,7 +288,7 @@ export function GPUCorePipelineTutorial({
 
       {compact ? (
         <p className="gpu-core-tutorial__continue">
-          <Link to="/docs/api-reference/experimental/gpu-core/tutorial">
+          <Link to="/docs/packages/graph/api/tutorial">
             Continue with the complete tutorial and WebGPU comparison →
           </Link>
         </p>

@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, NativeFloat16ArrayConstructor, type Device} from '@luma.gl/core';
+import {Buffer, NativeFloat16ArrayConstructor, type Device} from '@luma.gl/core/api';
 import {
   getGPUDataEvaluator,
   GPUDataEvaluator,
   GPUVectorEvaluator,
   add
 } from '@luma.gl/graph/gpu-simple-graph';
-import {GPUData, GPUVector, type GPUVectorFormat} from '@luma.gl/graph/gpu-data';
+import {GPUData, GPUVector, type GPUVectorFormat} from '@luma.gl/graph/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {expect, test, vi} from 'vitest';
 
@@ -189,7 +189,6 @@ test('GPUDataEvaluator.fromGPUData accepts segmented data', async () => {
         stride: 2,
         byteStride: 8,
         rowByteLength: 8,
-        ownsBuffer: true,
         valueOffsets,
         valueByteLength: values.byteLength
       })
@@ -230,8 +229,7 @@ test('GPUVectorEvaluator preserves batch-local segmented offsets', async () => {
     byteStride: 8,
     rowByteLength: 8,
     valueOffsets: new Int32Array([0, 2, 3]),
-    valueByteLength: firstValues.byteLength,
-    ownsBuffer: true
+    valueByteLength: firstValues.byteLength
   });
   const secondData = new GPUData({
     buffer: device.createBuffer({
@@ -245,8 +243,7 @@ test('GPUVectorEvaluator preserves batch-local segmented offsets', async () => {
     byteStride: 8,
     rowByteLength: 8,
     valueOffsets: new Int32Array([0, 1, 4]),
-    valueByteLength: secondValues.byteLength,
-    ownsBuffer: true
+    valueByteLength: secondValues.byteLength
   });
   const vector = new GPUVector({
     type: 'data',

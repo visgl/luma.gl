@@ -9,21 +9,21 @@ export type GltfDocsTabId = 'overview' | 'materials' | 'animation' | 'interchang
 type NativeGltfDocsTabId = GltfDocsTabId | 'native-extensions' | 'animated-crowd';
 
 const GLTF_DOCS_TABS: GltfDocsTab[] = [
-  {id: 'overview', label: 'Overview', href: '/docs/api-reference/gltf'},
-  {id: 'materials', label: 'Material Conversion', href: '/docs/api-reference/gltf/gltf-materials'},
+  {id: 'overview', label: 'Overview', href: '/docs/packages/engine/gltf'},
+  {id: 'materials', label: 'Material Conversion', href: '/docs/packages/engine/gltf/gltf-materials'},
   {
     id: 'native-extensions',
     label: 'Native Extensions',
-    href: '/docs/api-reference/gltf/gltf-native-extensions'
+    href: '/docs/packages/engine/gltf/gltf-native-extensions'
   },
-  {id: 'animation', label: 'Animation', href: '/docs/api-reference/gltf/gltf-animation'},
+  {id: 'animation', label: 'Animation', href: '/docs/packages/engine/gltf/gltf-animation'},
   {
     id: 'animated-crowd',
     label: 'Animated Crowd',
-    href: '/docs/api-reference/gltf/gltf-animated-crowd'
+    href: '/docs/packages/engine/gltf/gltf-animated-crowd'
   },
-  {id: 'interchange', label: 'Interchange', href: '/docs/api-reference/gltf/gltf-interchange'},
-  {id: 'extensions', label: 'Extensions', href: '/docs/api-reference/gltf/gltf-extensions'}
+  {id: 'interchange', label: 'Interchange', href: '/docs/packages/engine/gltf/gltf-interchange'},
+  {id: 'extensions', label: 'Extensions', href: '/docs/packages/engine/gltf/gltf-extensions'}
 ];
 
 /** Renders page links with the same visual treatment as tabs for glTF documentation pages. */

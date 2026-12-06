@@ -3,13 +3,19 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Deck, OrthographicView} from '@deck.gl/core';
-import {Buffer, Texture, type Device} from '@luma.gl/core';
+import {Buffer, Texture, type Device} from '@luma.gl/core/api';
 import {WebGPUDevice} from '@luma.gl/core/webgpu';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {cellToLatLng, latLngToCell} from 'h3-js';
 import {GPUH3CellProjection} from '@luma.gl/graph/gpu-h3';
-import {GPUCommandGraph, type CompiledGPUCommandGraph} from '@luma.gl/graph/gpu-graph';
-import {GPUData, GPUVector, type GPUVectorFormat} from '@luma.gl/graph/gpu-data';
+import {
+  GPUCommandGraph,
+  type CompiledGPUCommandGraph,
+  GPUData,
+  GPUVector,
+  type GPUVectorFormat
+} from '@luma.gl/graph/api';
+
 import {GPUProjectionProgram, type ProjectionCoordinates} from '@luma.gl/graph/gpu-project';
 import {
   prepareCRSProjection,
@@ -216,7 +222,6 @@ function allocateVector<Format extends GPUVectorFormat>(
         new GPUData({
           format,
           length: inputValidity.length,
-          ownsBuffer: true,
           buffer: device.createBuffer({byteLength: bytesPerRow * inputValidity.length, usage})
         })
     )

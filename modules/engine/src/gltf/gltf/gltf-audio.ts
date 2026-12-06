@@ -7,72 +7,146 @@ import {
   type AudioDefinition,
   type AudioNodeBinding,
   type AudioEnvironmentDefinition
-} from '@luma.gl/engine';
+} from '@luma.gl/engine/scenegraph';
 import type {GLTFScenegraphs} from './create-scenegraph-from-gltf';
 
+/** Data describing graph source properties. */
 type GraphSourceProperties = {
+  /** When when supplied. */
   when?: number;
+  /** Duration when supplied. */
   duration?: number;
+  /** Offset when supplied. */
   offset?: number;
+  /** Loop start when supplied. */
   loopStart?: number;
+  /** Loop end when supplied. */
   loopEnd?: number;
+  /** Channel interpretation when supplied. */
   channelInterpretation?: ChannelInterpretation;
+  /** Oscillator when supplied. */
   oscillator?: {
+    /** Discriminator for the kind of entry. */
     type: OscillatorType;
+    /** Frequency when supplied. */
     frequency?: number;
+    /** Detune when supplied. */
     detune?: number;
+    /** Pulse width when supplied. */
     pulseWidth?: number;
-    periodicWave?: {real: number[]; imag: number[]};
+    /** Periodic wave when supplied. */
+    periodicWave?: {
+      /** Real. */
+      real: number[];
+      /** Imag. */
+      imag: number[];
+    };
   };
 };
 
 /** Draft KHR_audio_emitter definitions. */
 export type GLTFAudioExtension = {
-  audio: {uri?: string; bufferView?: number; mimeType?: string}[];
-  sources: {
-    audio?: number;
-    gain?: number;
-    loop?: boolean;
-    autoPlay?: boolean;
-    autoplay?: boolean;
-    playbackRate?: number;
-    extensions?: {KHR_audio_graph?: GraphSourceProperties};
+  /** Audio. */
+  audio: {
+    /** URI when supplied. */
+    uri?: string;
+    /** Buffer view containing the referenced bytes. */
+    bufferView?: number;
+    /** Media type of the encoded payload. */
+    mimeType?: string;
   }[];
-  emitters: {
-    name?: string;
-    type: 'global' | 'positional';
+  /** Sources. */
+  sources: {
+    /** Audio when supplied. */
+    audio?: number;
+    /** Gain when supplied. */
     gain?: number;
-    sources?: number[];
+    /** Whether playback repeats at the end. */
+    loop?: boolean;
+    /** Whether playback starts automatically. */
+    autoPlay?: boolean;
+    /** Whether playback starts automatically. */
+    autoplay?: boolean;
+    /** Playback rate when supplied. */
+    playbackRate?: number;
+    /** Extension payloads keyed by glTF extension name. */
     extensions?: {
-      KHR_audio_environment?: {directLevel?: number; reverbLevel?: number; environment?: number};
+      /** Khr audio graph when supplied. */
+      KHR_audio_graph?: GraphSourceProperties;
     };
+  }[];
+  /** Emitters. */
+  emitters: {
+    /** Optional author-provided name. */
+    name?: string;
+    /** Discriminator for the kind of entry. */
+    type: 'global' | 'positional';
+    /** Gain when supplied. */
+    gain?: number;
+    /** Sources when supplied. */
+    sources?: number[];
+    /** Extension payloads keyed by glTF extension name. */
+    extensions?: {
+      /** Khr audio environment when supplied. */
+      KHR_audio_environment?: {
+        /** Direct level when supplied. */
+        directLevel?: number;
+        /** Reverb level when supplied. */
+        reverbLevel?: number;
+        /** Environment when supplied. */
+        environment?: number;
+      };
+    };
+    /** Positional when supplied. */
     positional?: {
+      /** Shape type when supplied. */
       shapeType?: 'omnidirectional' | 'cone';
+      /** Cone inner angle when supplied. */
       coneInnerAngle?: number;
+      /** Cone outer angle when supplied. */
       coneOuterAngle?: number;
+      /** Cone outer gain when supplied. */
       coneOuterGain?: number;
+      /** Distance model when supplied. */
       distanceModel?: DistanceModelType;
+      /** Max distance when supplied. */
       maxDistance?: number;
+      /** Ref distance when supplied. */
       refDistance?: number;
+      /** Rolloff factor when supplied. */
       rolloffFactor?: number;
+      /** Extension payloads keyed by glTF extension name. */
       extensions?: {
-        KHR_audio_environment?: {airAbsorption?: {enabled?: boolean; cutoffAtMaxDistance?: number}};
+        /** Khr audio environment when supplied. */
+        KHR_audio_environment?: {
+          /** Air absorption when supplied. */
+          airAbsorption?: {
+            /** Whether this behavior is enabled. */
+            enabled?: boolean;
+            /** Cutoff at max distance when supplied. */
+            cutoffAtMaxDistance?: number;
+          };
+        };
       };
     };
   }[];
 };
 
+/** Options for parse glTF audio. */
 export type ParseGLTFAudioProps = {
+  /** Runtime scenegraph created from the imported asset. */
   scenegraphs: GLTFScenegraphs;
   /** Borrowed context; the application resumes and closes it. No context is created implicitly. */
   audioContext: BaseAudioContext;
   /** Absolute URL of the glTF document, used to resolve external audio. */
   baseUrl: string;
+  /** Index of the scene. */
   sceneIndex?: number;
   /** Authored camera node used for environment listener selection. */
   activeCameraNodeIndex?: number;
   /** Use the application viewer pose while retaining authored listener audio properties. */
   listenerPose?: 'authored' | 'viewer';
+  /** Fetch when supplied. */
   fetch?: typeof fetch;
 };
 

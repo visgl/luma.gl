@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUData} from '@luma.gl/graph/gpu-data';
-import type {GPUIncrementalBatch} from '@luma.gl/graph/gpu-graph';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUData, type GPUIncrementalBatch} from '@luma.gl/graph/api';
+
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
   StreamingAnalytics,
@@ -30,8 +30,7 @@ function createBatch(device: Device, id: string, values: number[], firstRow: num
             usage: Buffer.STORAGE | Buffer.COPY_DST
           }),
           format: 'uint32' as const,
-          length: chunk.length,
-          ownsBuffer: true
+          length: chunk.length
         })
     )
   });

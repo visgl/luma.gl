@@ -5,8 +5,8 @@
 import {graphDispose} from '../utils/graph-dispose';
 import {compiledOperationContracts} from './gpu-graph-declarations';
 import type {GPUGraphCompileOptions} from './gpu-result-selection';
-import {assert, type CommandEncoder, type Device} from '@luma.gl/core';
-import {CPUVector, GPUVector} from '@luma.gl/graph/gpu-data';
+import {assert, type CommandEncoder, type Device} from '@luma.gl/core/api';
+import {CPUVector, GPUVector} from '../api/data';
 import {
   getTextureBindingInfo,
   type GPUGraphTextureBinding,
@@ -53,6 +53,10 @@ export class CompiledGPUGraph<Outputs extends GPUGraphOutputs = GPUGraphOutputs>
     return !this.program.requiresCPUExecution;
   }
 
+  /**
+   * Prepares a semantic program for repeated execution with the selected results and custom
+   * lowerings.
+   */
   constructor(
     readonly device: Device,
     source: GPUGraph,
@@ -122,6 +126,10 @@ export class CompiledGPUGraph<Outputs extends GPUGraphOutputs = GPUGraphOutputs>
     );
   }
 
+  /**
+   * Resolves one invocation's inputs and state, executes the program, and returns its selected
+   * outputs.
+   */
   async run(
     supplied: GPUGraphRunBindings | GPUGraphExecutionBindings<Outputs>,
     options: GPUGraphRunOptions<Outputs> = {}
@@ -317,6 +325,10 @@ export class CompiledGPUGraph<Outputs extends GPUGraphOutputs = GPUGraphOutputs>
     this.destroy();
   }
 
+  /**
+   * Releases compilation and execution resources held by this program. Caller-provided inputs and
+   * state retain their own lifetime.
+   */
   destroy(): void {
     // CPU callbacks may still be awaiting input readback or producing output arrays.
     assert(!this.runningCPU);

@@ -2,23 +2,18 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type Binding} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
+import {getDispatchBufferBindings} from '../gpu-core/gpu-declarative-command';
 import {
   GPUCommandGraph,
-  type GraphBufferUse,
-  type GraphDataView
+  type GPUGraphBufferUse,
+  type GPUGraphDataView
 } from '../gpu-core/gpu-command-graph';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource,
   type GPUBoundedDispatchLayout
 } from '../gpu-core/gpu-dispatch-utils';
-import {
-  getViewBinding,
-  getViewElementOffset,
-  validatePackedUint32View
-} from '../gpu-core/graph-data-view-utils';
+import {getViewElementOffset, validatePackedUint32View} from '../gpu-core/graph-data-view-utils';
 
 const RANGE_MAXIMUM_WORKGROUP_SIZE = 256;
 const INVALID_INDEX = 0xffffffff;
@@ -34,19 +29,19 @@ export const GPU_TRACE_RANGE_MAXIMUM_INVALID_ROW = 4;
 export type GPUTraceRangeMaximumIndexBuilderProps = {
   id?: string;
   /** Scalar durations, directly ordered or addressed by rowOrder. */
-  durations: GraphDataView<'float32'>;
+  durations: GPUGraphDataView<'float32'>;
   /** Canonical span IDs in the same source-row order as durations. */
-  spanIds: GraphDataView<'uint32'>;
+  spanIds: GPUGraphDataView<'uint32'>;
   /** Optional packed lane/time-ordered row indices into durations and spanIds. */
-  rowOrder?: GraphDataView<'uint32'>;
+  rowOrder?: GPUGraphDataView<'uint32'>;
   /** Lane offsets with a trailing sentinel. */
-  laneOffsets: GraphDataView<'uint32'>;
+  laneOffsets: GPUGraphDataView<'uint32'>;
   /** Power-of-two leaf capacity reserved independently for every lane. */
   leafCapacity: number;
   /** Segment-major binary heaps, each containing `2 * leafCapacity` index words. */
-  output: GraphDataView<'uint32'>;
+  output: GPUGraphDataView<'uint32'>;
   /** One validation word. */
-  validationErrors: GraphDataView<'uint32'>;
+  validationErrors: GPUGraphDataView<'uint32'>;
 };
 
 /** Immutable capacity and build-pass information. */
@@ -348,7 +343,11 @@ fn chooseLongest(left: u32, right: u32) -> u32 {
   });
 }
 
-function validateScalarView(view: GraphDataView, format: 'float32' | 'uint32', name: string): void {
+function validateScalarView(
+  view: GPUGraphDataView,
+  format: 'float32' | 'uint32',
+  name: string
+): void {
   if (
     view.format !== format ||
     view.rowByteLength !== Uint32Array.BYTES_PER_ELEMENT ||
@@ -380,13 +379,13 @@ function addComputationPass<Parameters>(
     source: string;
     dispatch: GPUBoundedDispatchLayout;
     workgroupSize: number;
-    bindings: Record<string, GraphDataView>;
-    resources: GraphBufferUse[];
+    bindings: Record<string, GPUGraphDataView>;
+    resources: GPUGraphBufferUse[];
   }
 ): void {
-  graph.addComputePass({
+  graph.add({
+    command: 'dispatch',
     id: props.id,
-    resources: props.resources,
     workload: {
       operation: 'GPUTraceRangeMaximumIndexBuilder',
       commandCount: 1,
@@ -394,35 +393,8 @@ function addComputationPass<Parameters>(
       maximumInvocationCount:
         props.dispatch.x * props.dispatch.y * props.dispatch.z * props.workgroupSize
     },
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {
-        id: props.id,
-        source: props.source,
-        shaderLayout: {
-          bindings: Object.keys(props.bindings).map((name, location) => ({
-            name,
-            type: 'storage' as const,
-            group: 0,
-            location
-          }))
-        }
-      });
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const bindings: Record<string, Binding> = {};
-          for (const [name, view] of Object.entries(props.bindings)) {
-            bindings[name] = getViewBinding(view, getBuffer);
-          }
-          const kernelBindings = bindings;
-          kernel.dispatch(computePass, {
-            bindings: kernelBindings,
-            x: props.dispatch.x,
-            y: props.dispatch.y,
-            z: props.dispatch.z
-          });
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
+    source: props.source,
+    workgroups: [props.dispatch.x, props.dispatch.y, props.dispatch.z],
+    bindings: getDispatchBufferBindings(props.bindings, props.resources)
   });
 }

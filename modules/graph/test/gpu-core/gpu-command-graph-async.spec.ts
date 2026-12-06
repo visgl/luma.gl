@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {ComputePipelineProps} from '@luma.gl/core';
-import {Kernel} from '@luma.gl/graph/execution';
+import type {ComputePipelineProps} from '@luma.gl/core/api';
+import {Kernel} from '@luma.gl/graph/api';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, test} from 'vitest';

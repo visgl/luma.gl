@@ -2,10 +2,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {assert, Buffer} from '@luma.gl/core';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
-import type {GPUVector} from '@luma.gl/graph/gpu-data';
-import type {GPUCommandGraph, GraphDataView, GraphVectorView} from '../gpu-core/gpu-command-graph';
+import {assert, Buffer} from '@luma.gl/core/api';
+import {DynamicBuffer} from '../api/dynamic-resources/index';
+import type {GPUVector} from '../api/data';
+import type {
+  GPUCommandGraph,
+  GPUGraphDataView,
+  GPUGraphVectorView
+} from '../gpu-core/gpu-command-graph';
 import {createChunkNode, getChunkDispatch, validateChunkViews} from '../gpu-core/gpu-chunk-utils';
 import {
   gpuCommandGraphContribution,
@@ -18,8 +22,11 @@ import {
   validateMatchingVectorTopology,
   validatePackedView
 } from '../gpu-core/graph-data-view-utils';
-import {GPUCommandOperation} from '../gpu-core/gpu-command-operation';
-import type {GPUGraphOperation} from '../gpu-core/gpu-operation-definition';
+import {gpuCommand} from '../gpu-core/gpu-command-operation';
+import {
+  type GPUGraphOperation,
+  gpuGraphOperationConfiguration
+} from '../gpu-core/gpu-operation-definition';
 import {GPUTimeSeries, validateTimeSeriesVector} from './gpu-time-series';
 
 export type GPUTimeSeriesEnvelopeProps = {
@@ -110,13 +117,13 @@ export class GPUTimeSeriesEnvelope {
 }
 
 type EnvelopeViews = {
-  range: GraphDataView<'uint32x2'>;
-  output: GraphDataView<'float32x4'>;
-  sourceIds: GraphDataView<'uint32x4'>;
-  counts: GraphDataView<'uint32x2'>;
-  values: GraphVectorView<'float32'>;
-  validity?: GraphVectorView<'uint32'>;
-  selection?: GraphVectorView<'uint32'>;
+  range: GPUGraphDataView<'uint32x2'>;
+  output: GPUGraphDataView<'float32x4'>;
+  sourceIds: GPUGraphDataView<'uint32x4'>;
+  counts: GPUGraphDataView<'uint32x2'>;
+  values: GPUGraphVectorView<'float32'>;
+  validity?: GPUGraphVectorView<'uint32'>;
+  selection?: GPUGraphVectorView<'uint32'>;
 };
 
 function addEnvelopePasses<Parameters>(
@@ -148,7 +155,7 @@ function addEnvelopePasses<Parameters>(
   const bucket = `let bucket = workgroupId.x + ${dispatch.x}u * (workgroupId.y + ${dispatch.y}u * workgroupId.z);
   if (bucket >= ${binCount}u) { return; }`;
   const outputs = {output, sourceIds, counts};
-  const declarations = (inputs: Record<string, GraphDataView>) =>
+  const declarations = (inputs: Record<string, GPUGraphDataView>) =>
     [...Object.entries(inputs), ...Object.entries(outputs)]
       .map(
         ([name, view], binding) =>
@@ -179,7 +186,7 @@ fn main(@builtin(workgroup_id) workgroupId: vec3u) {
     const chunkStart = sourceOffset;
     sourceOffset += chunk.length;
     if (!chunk.length) continue;
-    const inputs: Record<string, GraphDataView> = {range, values: chunk};
+    const inputs: Record<string, GPUGraphDataView> = {range, values: chunk};
     if (validity) inputs['validity'] = validity.data[chunkIndex];
     if (selection) inputs['selection'] = selection.data[chunkIndex];
     graph.add(
@@ -288,7 +295,7 @@ export type GPUTimeSeriesEnvelopeContributionProps = Omit<
 /** Produce per-bin extrema, source identities, and valid/missing counts. */
 export const gpuTimeSeriesEnvelope = {
   type: 'time-series-envelope',
-  bind({
+  [gpuGraphOperationConfiguration]({
     values,
     validity,
     selection,
@@ -309,7 +316,7 @@ export const gpuTimeSeriesEnvelope = {
     const names = [...Object.values(inputs), ...Object.values(outputs)];
     assert(new Set(names).size === names.length);
     const id = output + '-time-series-envelope';
-    return new GPUCommandOperation({
+    return gpuCommand[gpuGraphOperationConfiguration]({
       id,
       ports: {...inputs, ...outputs},
       contract: {

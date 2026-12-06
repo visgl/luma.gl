@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {graphDispose} from '../utils/graph-dispose';
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUData} from '@luma.gl/graph/gpu-data';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUData} from '../api/data';
 import {GPUCommandGraph, type CompiledGPUCommandGraph} from './gpu-command-graph';
 
 /** One borrowed batch. Increment revision after changing any input bytes or batch-local parameters. */
@@ -71,6 +71,7 @@ export class GPUIncrementalExecution<Data, Partial> {
   private destroyed = false;
   private updating = false;
 
+  /** Creates a keyed incremental workload that can reuse partial results across invocations. */
   constructor(device: Device, props: GPUIncrementalExecutionProps<Data, Partial>) {
     this.device = device;
     this.id = props.id ?? 'gpu-incremental-execution';
@@ -140,7 +141,7 @@ export class GPUIncrementalExecution<Data, Partial> {
             });
             buffers.push(buffer);
             allocated.push(buffer);
-            return new GPUData({buffer, format, length});
+            return new GPUData({buffer, bufferOwnership: 'borrow', format, length});
           }
         });
         compiled.push(graph.compile());

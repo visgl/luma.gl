@@ -2,19 +2,17 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUGraph, gpuExpression} from '@luma.gl/graph/gpu-graph';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUGraph, gpuExpression, GPUData, GPUVector} from '@luma.gl/graph/api';
 
 /** Execute the getting-started computation twice on one WebGPU device. */
 export async function runAndEncode(device: Device) {
   const graph = new GPUGraph();
   graph.addInput('values', {type: 'vector', format: 'float32'});
   graph.addInput('scale', {type: 'scalar', format: 'float32'});
-  graph.add([
-    gpuExpression.bind({output: 'scaled', expression: 'values * scale'}),
-    gpuExpression.bind({output: 'result', expression: 'scaled + 1'})
-  ]);
+  graph
+    .add(gpuExpression, {output: 'scaled', expression: 'values * scale'})
+    .add(gpuExpression, {output: 'result', expression: 'scaled + 1'});
   const compiled = graph.compile(device, {outputs: {result: {type: 'vector', format: 'float32'}}});
   try {
     const values = new GPUVector({
@@ -25,7 +23,6 @@ export async function runAndEncode(device: Device) {
         new GPUData({
           format: 'float32',
           length: 3,
-          ownsBuffer: true,
           buffer: device.createBuffer({
             data: new Float32Array([1, 2, 3]),
             usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST

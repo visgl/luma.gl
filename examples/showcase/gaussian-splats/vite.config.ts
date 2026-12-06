@@ -9,12 +9,11 @@ const alias = {
   '@luma.gl/graph/arrow': `${workspaceRoot}/modules/graph/src/arrow`,
   '@luma.gl/engine/arrow': `${workspaceRoot}/modules/engine/src/arrow`,
   '@luma.gl/core': `${__dirname}/../../../modules/core/src`,
-  '@luma.gl/engine/models': `${__dirname}/../../../modules/engine/src/graph/models`,
+  '@luma.gl/engine/models': `${__dirname}/../../../modules/engine/src/models`,
   '@luma.gl/engine/physics': `${__dirname}/../../../modules/engine/src/graph/physics`,
-  '@luma.gl/engine/tables': `${__dirname}/../../../modules/engine/src/graph/tables`,
-  '@luma.gl/engine/text-fonts': `${__dirname}/../../../modules/engine/src/text/fonts`,
-  '@luma.gl/engine/text-3d': `${__dirname}/../../../modules/engine/src/text/text-3d`,
-  '@luma.gl/engine/text-experimental': `${__dirname}/../../../modules/engine/src/text/experimental.ts`,
+  '@luma.gl/engine/text/fonts': `${__dirname}/../../../modules/engine/src/text/fonts`,
+  '@luma.gl/engine/text/3d': `${__dirname}/../../../modules/engine/src/text/text-3d`,
+  '@luma.gl/engine/text/experimental': `${__dirname}/../../../modules/engine/src/text/experimental.ts`,
   '@luma.gl/engine/text': `${__dirname}/../../../modules/engine/src/text`,
   '@luma.gl/engine/effects': `${__dirname}/../../../modules/engine/src/effects`,
   '@luma.gl/engine': `${__dirname}/../../../modules/engine/src`,
@@ -30,8 +29,17 @@ const alias = {
   '@luma.gl/core/webgpu': `${__dirname}/../../../modules/core/src/webgpu`
 };
 
-export default defineConfig({
+export default defineConfig(({mode}) => ({
+  publicDir: process.env.BONSAI_PUBLIC_DIR ?? 'public',
   resolve: {alias},
+  build: {
+    rolldownOptions: {
+      input: {
+        ...(mode === 'reconstruction' ? {} : {showcase: resolve(__dirname, 'index.html')}),
+        reconstruction: resolve(__dirname, 'reconstruction/index.html')
+      }
+    }
+  },
   plugins: [
     {
       name: 'gaussian-splats-watch-workspace-source',
@@ -54,4 +62,4 @@ export default defineConfig({
     open: true,
     ...(localLoadersRoot ? {fs: {allow: [workspaceRoot, resolve(localLoadersRoot)]}} : {})
   }
-});
+}));

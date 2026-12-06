@@ -2,15 +2,18 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {assert, Buffer} from '@luma.gl/core';
-import type {GPUCommandGraph, GraphDataView} from '../gpu-core/gpu-command-graph';
+import {assert, Buffer} from '@luma.gl/core/api';
+import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
 import {gpuCommand} from '../gpu-core/gpu-command-operation';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
 } from '../gpu-core/gpu-command-node';
-import type {GPUGraphOperation} from '../gpu-core/gpu-operation-definition';
+import {
+  type GPUGraphOperation,
+  gpuGraphOperationConfiguration
+} from '../gpu-core/gpu-operation-definition';
 import {createTransientView} from '../gpu-core/graph-data-view-utils';
 import {getPackedSpatialView, getSpatialOperationNodes} from '../utils/gpu-spatial-operation';
 
@@ -19,21 +22,21 @@ export type GPUMeshTangentsProps = {
   /** Optional command node ID. */
   id?: string;
   /** One object-space position per vertex. */
-  positions: GraphDataView<'float32x3'>;
+  positions: GPUGraphDataView<'float32x3'>;
   /** One object-space normal per vertex. The operation normalizes each input normal. */
-  normals: GraphDataView<'float32x3'>;
+  normals: GPUGraphDataView<'float32x3'>;
   /** One UV pair per vertex for the tangent frame's texture coordinate set. */
-  textureCoordinates: GraphDataView<'float32x2'>;
+  textureCoordinates: GPUGraphDataView<'float32x2'>;
   /** One glTF tangent per vertex. Zero marks a zero normal or conflicting handedness. */
-  tangents: GraphDataView<'float32x4'>;
+  tangents: GPUGraphDataView<'float32x4'>;
   /** Omit for an unindexed triangle list. */
   topology?: {
     /** Packed triangle-list indices, with three vertex IDs per face. */
-    indices: GraphDataView<'uint32'>;
+    indices: GPUGraphDataView<'uint32'>;
     /** CSR vertex-to-face incidence offsets, one per vertex plus a sentinel. */
-    offsets: GraphDataView<'uint32'>;
+    offsets: GPUGraphDataView<'uint32'>;
     /** Packed incident face IDs, with each incident face listed once per vertex. */
-    faceIndices: GraphDataView<'uint32'>;
+    faceIndices: GPUGraphDataView<'uint32'>;
   };
 };
 
@@ -138,18 +141,24 @@ export type GPUMeshTangentsOperationProps = {
 /** Concrete vertex attributes and an optional caller-owned tangent destination. */
 export type GPUMeshTangentsContributionProps = Omit<GPUMeshTangentsProps, 'id' | 'tangents'> & {
   id: string;
-  tangents?: GraphDataView<'float32x4'>;
+  tangents?: GPUGraphDataView<'float32x4'>;
 };
 
 /** Packed glTF tangents, one per input vertex. */
 export type GPUMeshTangentsResult = {
-  readonly tangents: GraphDataView<'float32x4'>;
+  readonly tangents: GPUGraphDataView<'float32x4'>;
 };
 
 /** Computes mesh tangents using named values or concrete command graph views. */
 export const gpuMeshTangents = {
   type: 'mesh-tangents',
-  bind({positions, normals, textureCoordinates, output, topology}: GPUMeshTangentsOperationProps) {
+  [gpuGraphOperationConfiguration]({
+    positions,
+    normals,
+    textureCoordinates,
+    output,
+    topology
+  }: GPUMeshTangentsOperationProps) {
     const id = output + '-mesh-tangents';
     const ports = {positions, normals, textureCoordinates, output, ...topology};
     const inputs = [
@@ -167,7 +176,7 @@ export const gpuMeshTangents = {
     const reads = new Set(inputs.map(([name]) => name));
     // The tangent destination is separate from the inputs.
     assert(!reads.has(output));
-    return gpuCommand.bind({
+    return gpuCommand[gpuGraphOperationConfiguration]({
       id,
       ports,
       contract: {

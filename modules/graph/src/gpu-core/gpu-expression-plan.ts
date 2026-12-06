@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Texture, TextureView, type Device} from '@luma.gl/core';
-import {CPUVector, GPUVector} from '@luma.gl/graph/gpu-data';
+import {Texture, TextureView, type Device} from '@luma.gl/core/api';
+import {CPUVector, GPUVector} from '../api/data';
 import {GPUGraphState, type GPUGraphStateBindings} from './gpu-graph-state';
 import {allocateVector, validateVector, validateWritableTarget} from './gpu-graph-vector-utils';
 import type {GPUGraph} from './gpu-graph';
@@ -19,7 +19,7 @@ import {
 import type {GPUGraphTexture} from './gpu-graph-value';
 import {
   compiledOperationContracts,
-  GPUOperationContracts,
+  GPUGraphOperationContracts,
   resolveGPUGraphDeclarations
 } from './gpu-graph-declarations';
 import {GPUGraphVector, type GPUGraphScalar, type GPUGraphVectorFormat} from './gpu-graph-value';
@@ -49,12 +49,19 @@ import {
 
 import {selectGraphOutputs, type GPUGraphCompileOptions} from './gpu-result-selection';
 
+/**
+ * Invocation inputs indexed by logical graph ID, including scalar numbers, vectors, and texture
+ * bindings.
+ */
 export type GPUGraphRunBindings = Readonly<
   Record<string, GPUVector | CPUVector | number | GPUGraphTextureBinding>
 >;
+/** Per-run input and state bindings together with optional destinations for selected results. */
 export type GPUGraphExecutionBindings<Outputs extends GPUGraphOutputs = GPUGraphOutputs> =
   GPUGraphRunOptions<Outputs> & {
+    /** Per-run values keyed by logical input ID. External storage is borrowed for the invocation. */
     inputs?: GPUGraphRunBindings;
+    /** Mutable graph state or caller-owned state vectors, keyed by their declared state IDs. */
     state?: GPUGraphStateBindings | GPUGraphState;
   };
 type CPUResultNames<Outputs> = {
@@ -63,6 +70,10 @@ type CPUResultNames<Outputs> = {
 
 /** Caller-owned GPU storage for selected results. CPU execution allocates its own results. */
 export type GPUGraphRunOptions<Outputs extends GPUGraphOutputs = GPUGraphOutputs> = {
+  /**
+   * Caller-provided GPU storage for selected outputs, keyed by output ID. CPU readback results
+   * have no output target.
+   */
   outputTargets?: [keyof Outputs] extends [never]
     ? Readonly<Record<string, never>>
     : [CPUResultNames<Outputs>] extends [never]
@@ -88,7 +99,7 @@ export type GPUExpressionVectorShape = {
 
 /** Snapshot of declarations and checked expressions; contains no bound resources. @internal */
 export class GPUExpressionProgram {
-  readonly operationContracts: GPUOperationContracts;
+  readonly operationContracts: GPUGraphOperationContracts;
   private readonly contracts = new Map<GPUGraphStep, GPUGraphOperationContract>();
   private readonly textureLifetimes = new Map<string, {first: number; last: number}>();
   private readonly resultNames: ReadonlySet<string>;
@@ -104,7 +115,8 @@ export class GPUExpressionProgram {
   readonly textures: readonly GPUGraphTexture[];
 
   constructor(program: GPUGraph, options: GPUGraphCompileOptions = {}) {
-    this.operationContracts = options[compiledOperationContracts] ?? new GPUOperationContracts();
+    this.operationContracts =
+      options[compiledOperationContracts] ?? new GPUGraphOperationContracts();
     program = resolveGPUGraphDeclarations(program, this.operationContracts);
     this.scalars = program.scalars;
     this.vectors = program.vectors;
@@ -648,7 +660,7 @@ export class GPUExpressionProgram {
 function getPlanningContract(
   operation: GPUGraphStep,
   scalars: readonly GPUGraphScalar[],
-  contracts: GPUOperationContracts
+  contracts: GPUGraphOperationContracts
 ): GPUGraphOperationContract | undefined {
   if (
     operation instanceof GPUCompositeOperation &&

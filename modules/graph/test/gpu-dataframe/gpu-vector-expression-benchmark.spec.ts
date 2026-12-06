@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {compileDataFrameQueryForTest} from './compile-dataframe-test-query';
 import * as arrow from 'apache-arrow';
-import {Buffer} from '@luma.gl/core';
-import {getGPUVectorWGSLLayout} from '@luma.gl/graph/gpu-data';
+import {Buffer} from '@luma.gl/core/api';
+import {getGPUVectorWGSLLayout} from '@luma.gl/graph/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {makeGPUAnalyticsTableFromArrowTable} from '@luma.gl/graph/arrow';
 import {
@@ -29,12 +30,15 @@ for (const rowCount of [100_000, 1_000_000]) {
       ...makeGPUAnalyticsTableFromArrowTable(device, input),
       ownership: 'owned'
     });
-    const compiled = frame
-      .withColumn('position', vector('float32x3', [column('x'), column('y'), column('z')]), {
-        format: 'float32x3'
-      })
-      .select(['position'])
-      .compile(new GPUCommandGraph<GPUDataFrameQueryParameters>(device));
+    const compiled = compileDataFrameQueryForTest(
+      frame
+        .query()
+        .withColumn('position', vector('float32x3', [column('x'), column('y'), column('z')]), {
+          format: 'float32x3'
+        })
+        .select(['position']),
+      new GPUCommandGraph<GPUDataFrameQueryParameters>(device)
+    );
     try {
       const chunk = compiled.table.gpuVectors['position'].data[0];
       if (!(chunk.buffer instanceof Buffer)) throw new Error('Expected owned output storage');

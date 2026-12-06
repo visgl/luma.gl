@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 import {expect, test} from 'vitest';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {Geometry, GroupNode} from '@luma.gl/engine';
+import {Geometry} from '@luma.gl/engine/api';
+import {GroupNode} from '@luma.gl/engine/scenegraph';
 import {Matrix4} from '@math.gl/core/matrix';
 import {
   ANARIDevice,
@@ -10,7 +11,7 @@ import {
   makeANARIWorldFromScenegraph,
   makeScenegraphFromANARIWorld,
   ScenegraphSurfaces
-} from '@luma.gl/anari';
+} from '@luma.gl/anari/api';
 
 test('scenegraph snapshots preserve world transforms, shared geometry, materials and independent arrays', () => {
   const device = new ANARIDevice(new NullDevice({}));

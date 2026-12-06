@@ -5,13 +5,13 @@
 
 import type {GPUGraphFrame} from '../gpu-core/gpu-graph-frame-history';
 import {graphDispose} from '../utils/graph-dispose';
-import {Buffer, type Device} from '@luma.gl/core';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
-import type {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {DynamicBuffer} from '../api/dynamic-resources/index';
+import type {GPUData, GPUVector} from '../api/data';
 import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
-  type GraphDataView
+  type GPUGraphDataView
 } from '../gpu-core/gpu-command-graph';
 import {
   type GPUGraphAlgorithmsShortestPathPersistentState,
@@ -98,14 +98,15 @@ export type GPUShortestPathProps = GPUGraphAlgorithmsSingleSourceShortestPathPro
 
 /** Same-graph results. Distances are provisional while the convergence flag is zero. */
 export type GPUShortestPathResult = {
-  readonly distances: GraphDataView<'float32'>;
-  readonly predecessors: GraphDataView<'uint32'>;
-  readonly converged: GraphDataView<'uint32'>;
-  readonly invalidWeightCount: GraphDataView<'uint32'>;
+  readonly distances: GPUGraphDataView<'float32'>;
+  readonly predecessors: GPUGraphDataView<'uint32'>;
+  readonly converged: GPUGraphDataView<'uint32'>;
+  readonly invalidWeightCount: GPUGraphDataView<'uint32'>;
 };
 
 /** Initializes a shortest-path search and records a bounded batch of GPU-gated rounds. */
 export const gpuShortestPath = {
+  /** Adds weighted shortest-path work and returns the GPU-resident distances and predecessors. */
   [gpuCommandGraphContribution]<Parameters>(
     graph: GPUCommandGraph<Parameters>,
     {roundCount, ...props}: GPUShortestPathProps

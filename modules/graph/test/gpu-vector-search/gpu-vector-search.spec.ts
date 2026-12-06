@@ -1,6 +1,6 @@
 import {
   createGPUComputeCommandNode,
-  type GPUCommandNode
+  type GPUCommandGraphNode
 } from '../../src/gpu-core/gpu-command-node';
 import {expect, it, vi} from 'vitest';
 // luma.gl
@@ -8,19 +8,18 @@ import {expect, it, vi} from 'vitest';
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {makeGPUTableFromArrowTable} from '@luma.gl/graph/arrow';
-import {Buffer, type Device, type ShaderLayout} from '@luma.gl/core';
-import {Computation} from '@luma.gl/engine';
-import {GPURecordBatch, GPUTable} from '@luma.gl/graph/gpu-tables';
+import {Buffer, type Device, type ShaderLayout} from '@luma.gl/core/api';
+import {Computation} from '@luma.gl/engine/api';
+import {GPURecordBatch, GPUTable, GPUData, GPUVector, type FixedSizeList} from '@luma.gl/graph/api';
 import {getViewBinding, getViewElementOffset} from '../../src/gpu-core/graph-data-view-utils';
 import {
   GPUCommandGraph,
-  type GraphDataView,
-  type GraphVectorView
+  type GPUGraphDataView,
+  type GPUGraphVectorView
 } from '../../src/gpu-core/gpu-command-graph';
 import {GPUGraph} from '../../src/gpu-core/gpu-graph';
 import {gpuExpression} from '../../src/gpu-core/gpu-expression-operation';
 import {GPUHashIndex} from '../../src/gpu-core/gpu-hash-index';
-import {GPUData, GPUVector, type FixedSizeList} from '@luma.gl/graph/gpu-data';
 import {getWebGPUTestDevice, NullDevice} from '@luma.gl/core/test-utils';
 import * as arrow from 'apache-arrow';
 import {
@@ -227,7 +226,6 @@ it('crossfilter shares chunked selection with voxel sampling and exact vector se
             format: 'float32x3',
             length: values.length / 3,
             byteOffset: Float32Array.BYTES_PER_ELEMENT,
-            ownsBuffer: true,
             buffer: device.createBuffer({
               data: Float32Array.of(99, ...values),
               usage: Buffer.STORAGE
@@ -454,6 +452,7 @@ it('GPUSimilaritySearch validates generic matrix shape and independent writable 
   ).toThrow(/must not overlap/);
   const malformedStride = new GPUData<FixedSizeList<'float32', 2>>({
     buffer: dataset.vector.data[0].buffer,
+    bufferOwnership: 'borrow',
     format: 'fixed-size-list<float32,2>',
     length: 1,
     byteStride: 2 * Float32Array.BYTES_PER_ELEMENT,
@@ -888,8 +887,7 @@ it('GPUSimilaritySearch searches 384-, 768-, and 1536-dimensional fixed-size GPU
       format,
       length: 2,
       byteOffset: Float32Array.BYTES_PER_ELEMENT,
-      byteStride: physicalRowStride * Float32Array.BYTES_PER_ELEMENT,
-      ownsBuffer: true
+      byteStride: physicalRowStride * Float32Array.BYTES_PER_ELEMENT
     });
     const sourceIds = new GPUData<'uint32'>({
       buffer: device.createBuffer({
@@ -898,8 +896,7 @@ it('GPUSimilaritySearch searches 384-, 768-, and 1536-dimensional fixed-size GPU
         usage: Buffer.STORAGE | Buffer.COPY_DST
       }),
       format: 'uint32',
-      length: 2,
-      ownsBuffer: true
+      length: 2
     });
     const queryData = new GPUData<FixedSizeList<'float32'>>({
       buffer: device.createBuffer({
@@ -908,8 +905,7 @@ it('GPUSimilaritySearch searches 384-, 768-, and 1536-dimensional fixed-size GPU
         usage: Buffer.STORAGE | Buffer.COPY_DST
       }),
       format,
-      length: 1,
-      ownsBuffer: true
+      length: 1
     });
     const datasetTable = new GPUTable({
       batches: [
@@ -1479,7 +1475,7 @@ it('GPUSimilaritySearch preserves every allowlisted ID when bounded GPU hash ins
     const nodes = (originalGetCommandNodes<Parameters>).call(
       this,
       graph
-    ) as readonly GPUCommandNode<Parameters>[];
+    ) as readonly GPUCommandGraphNode<Parameters>[];
     const index = this;
     const identifier = `${index.id}-simulate-candidate-overflow`;
     const source = /* wgsl */ `
@@ -1840,7 +1836,6 @@ it('composes named fixed-list embeddings, source filters, and downstream scores'
         new GPUData({
           format: 'uint32',
           length: data.length,
-          ownsBuffer: true,
           buffer: device.createBuffer({data, usage: Buffer.STORAGE})
         })
     )
@@ -2403,8 +2398,7 @@ function createEmbeddingVector(
       byteStride: rowStride * Float32Array.BYTES_PER_ELEMENT,
       rowByteLength: dimensions * Float32Array.BYTES_PER_ELEMENT,
       byteOffset,
-      nullBitmap: chunk.nullBitmap,
-      ownsBuffer: true
+      nullBitmap: chunk.nullBitmap
     });
     valuesData.push(valueData);
     sourceRowOffsets.push(sourceRowOffset);
@@ -2509,7 +2503,7 @@ function createUint32View(
   identifier: string,
   length: number,
   values: Uint32Array = new Uint32Array(length)
-): GraphDataView<'uint32'> {
+): GPUGraphDataView<'uint32'> {
   const vector = createOwnedUint32Vector(graph.device, ownedVectors, identifier, values);
   return graph.importGPUData(identifier, vector.data[0]);
 }
@@ -2519,7 +2513,7 @@ function createFloat32View(
   ownedVectors: GPUVector[],
   identifier: string,
   length: number
-): GraphDataView<'float32'> {
+): GPUGraphDataView<'float32'> {
   const buffer = graph.device.createBuffer({
     id: identifier,
     byteLength: Math.max(length, 1) * Float32Array.BYTES_PER_ELEMENT,
@@ -2542,7 +2536,7 @@ function createChunkedFilterMask(
   ownedVectors: GPUVector[],
   identifier: string,
   chunks: readonly (readonly number[])[]
-): GraphVectorView<'uint32'> {
+): GPUGraphVectorView<'uint32'> {
   const data = chunks.map((chunk, chunkIndex) => {
     const vector = createOwnedUint32Vector(
       graph.device,
@@ -2565,7 +2559,7 @@ function createChunkedFilterMask(
 
 async function readUint32View(
   ownedVectors: readonly GPUVector[],
-  view: GraphDataView<'uint32'>,
+  view: GPUGraphDataView<'uint32'>,
   length: number
 ): Promise<number[]> {
   if (length === 0) return [];
@@ -2580,7 +2574,7 @@ async function readUint32View(
 
 async function readFloat32View(
   ownedVectors: readonly GPUVector[],
-  view: GraphDataView<'float32'>,
+  view: GPUGraphDataView<'float32'>,
   length: number
 ): Promise<number[]> {
   if (length === 0) return [];

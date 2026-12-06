@@ -2,9 +2,12 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {compiledOperationContracts, type GPUOperationContracts} from './gpu-graph-declarations';
-import {assert} from '@luma.gl/core';
-import type {CPUVector, GPUVector} from '../gpu-data';
+import {
+  compiledOperationContracts,
+  type GPUGraphOperationContracts
+} from './gpu-graph-declarations';
+import {assert} from '@luma.gl/core/api';
+import type {CPUVector, GPUVector} from '../api/data';
 import {
   GPUGraphScalar,
   GPUGraphTexture,
@@ -82,9 +85,13 @@ export type GPUGraphCompileOptions<
   Selection extends OutputSelection = OutputSelection,
   Locations extends Readonly<Record<string, Location>> = Readonly<Record<string, Location>>
 > = {
-  [compiledOperationContracts]?: GPUOperationContracts;
+  /** Resolved operation contracts carried between compiler phases. @internal */
+  [compiledOperationContracts]?: GPUGraphOperationContracts;
+  /** Additional backend lowerers registered for custom operation discriminators. */
   lowerings?: readonly GPUGraphOperationLowering[];
+  /** Names or checked value descriptors selecting results exposed to callers. */
   outputs?: Selection;
+  /** Requested CPU or GPU residency for selected results. Textures are GPU resident. */
   outputLocations?: Locations & {
     [Name in keyof Locations]: Selection extends GPUGraphResultSelection
       ? Name extends keyof Selection

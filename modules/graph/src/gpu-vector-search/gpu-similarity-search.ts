@@ -3,14 +3,12 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuVS.
 
-import {assert, Buffer, type Binding} from '@luma.gl/core';
-import type {FixedSizeList} from '@luma.gl/graph/gpu-data';
-import {Kernel} from '../execution/compute/kernel';
+import {assert, Buffer} from '@luma.gl/core/api';
+import type {FixedSizeList} from '../api/data';
 import {assembleComputeKernel} from '../utils/assemble-compute-kernel';
 import {
   createTransientView,
   doGraphDataViewsOverlap,
-  getViewBinding,
   getViewBindingRange,
   getViewElementOffset,
   validatePackedUint32View,
@@ -21,18 +19,20 @@ import {
   getBoundedInvocationIndexSource
 } from '../gpu-core/gpu-dispatch-utils';
 import {GPUHashIndex} from '../gpu-core/gpu-hash-index';
-import {gpuCommand, type GPUCommandOperationContext} from '../gpu-core/gpu-command-operation';
+import {gpuCommand, type GPUCommandContext} from '../gpu-core/gpu-command-operation';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
 } from '../gpu-core/gpu-command-node';
-import {type GPUGraphOperation} from '../gpu-core/gpu-operation-definition';
+import {
+  type GPUGraphOperation,
+  gpuGraphOperationConfiguration
+} from '../gpu-core/gpu-operation-definition';
 import {
   type GPUCommandGraph,
-  type GraphBufferUse,
-  type GraphDataView,
-  type GraphVectorView
+  type GPUGraphDataView,
+  type GPUGraphVectorView
 } from '../gpu-core/gpu-command-graph';
 import type {
   GPUEmbeddingFilterMask,
@@ -55,8 +55,8 @@ const SCALAR_BYTE_LENGTH = Uint32Array.BYTES_PER_ELEMENT;
 const LINEAR_CANDIDATE_ALLOWLIST_LIMIT = 16;
 
 type CandidateMembershipIndex = {
-  keys: GraphDataView<'uint32'>;
-  statistics: GraphDataView<'uint32'>;
+  keys: GPUGraphDataView<'uint32'>;
+  statistics: GPUGraphDataView<'uint32'>;
   capacity: number;
 };
 
@@ -66,25 +66,25 @@ type DatasetTile = {
   chunkRowOffset: number;
   sourceRowOffset: number;
   rowCount: number;
-  values: GraphDataView<'float32'>;
-  sourceRowIds?: GraphDataView<'uint32'>;
-  validity?: GraphDataView<'uint32'>;
-  filterMask?: GraphDataView<'uint32'>;
+  values: GPUGraphDataView<'float32'>;
+  sourceRowIds?: GPUGraphDataView<'uint32'>;
+  validity?: GPUGraphDataView<'uint32'>;
+  filterMask?: GPUGraphDataView<'uint32'>;
 };
 
 type QueryTile = {
   logicalRowOffset: number;
   rowCount: number;
-  values: GraphDataView<'float32'>;
+  values: GPUGraphDataView<'float32'>;
   rowStride: number;
   sourceRowOffset: number;
-  sourceRowIds?: GraphDataView<'uint32'>;
-  validity?: GraphDataView<'uint32'>;
-  rowMetadata: GraphDataView<'uint32'>;
-  outputIds: GraphDataView<'uint32'>;
-  outputScores: GraphDataView<'float32'>;
-  resultCounts: GraphDataView<'uint32'>;
-  candidateCounts?: GraphDataView<'uint32'>;
+  sourceRowIds?: GPUGraphDataView<'uint32'>;
+  validity?: GPUGraphDataView<'uint32'>;
+  rowMetadata: GPUGraphDataView<'uint32'>;
+  outputIds: GPUGraphDataView<'uint32'>;
+  outputScores: GPUGraphDataView<'float32'>;
+  resultCounts: GPUGraphDataView<'uint32'>;
+  candidateCounts?: GPUGraphDataView<'uint32'>;
 };
 
 /**
@@ -106,13 +106,13 @@ export class GPUSimilaritySearch {
   /** Caller-owned, chunk-preserving query embeddings. */
   readonly queries: GraphEmbeddingMatrix;
   /** Packed, query-major stable source IDs. */
-  readonly outputIds: GraphDataView<'uint32'>;
+  readonly outputIds: GPUGraphDataView<'uint32'>;
   /** Packed, query-major float32 distance or similarity scores. */
-  readonly outputScores: GraphDataView<'float32'>;
+  readonly outputScores: GPUGraphDataView<'float32'>;
   /** Number of actual top-K results for each query row. */
-  readonly resultCounts: GraphDataView<'uint32'>;
+  readonly resultCounts: GPUGraphDataView<'uint32'>;
   /** Optional total eligible candidate count before top-K truncation. */
-  readonly candidateCounts?: GraphDataView<'uint32'>;
+  readonly candidateCounts?: GPUGraphDataView<'uint32'>;
   /** Maximum result count per query. */
   readonly k: number;
   /** Score metric and corresponding ordering direction. */
@@ -120,9 +120,9 @@ export class GPUSimilaritySearch {
   /** Optional source-row-aligned LuxFilter-compatible selection flags. */
   readonly filterMask?: GPUEmbeddingFilterMask;
   /** Optional stable-ID candidate allowlist. */
-  readonly candidateIds?: GraphDataView<'uint32'>;
+  readonly candidateIds?: GPUGraphDataView<'uint32'>;
   /** Optional query-major, source-row-aligned selection flags. */
-  readonly queryFilterMask?: GraphDataView<'uint32'>;
+  readonly queryFilterMask?: GPUGraphDataView<'uint32'>;
   /** Whether candidates sharing the query's stable ID are rejected. */
   readonly excludeSelf: boolean;
   /** Optional additional per-pass candidate-row ceiling. */
@@ -298,7 +298,7 @@ export type GPUSimilaritySearchOperationProps = Omit<
 /** Contribute exact nearest-neighbor search and let the graph allocate its result views. */
 export const gpuSimilaritySearch = {
   type: 'similarity-search',
-  bind({
+  [gpuGraphOperationConfiguration]({
     dataset,
     queries,
     outputIds,
@@ -331,7 +331,7 @@ export const gpuSimilaritySearch = {
     const outputs = [outputIds, outputScores, ...counts];
     // Results write new resources and cannot alias inputs or each other.
     assert(new Set(outputs).size === outputs.length && outputs.every(name => !inputs.has(name)));
-    return gpuCommand.bind({
+    return gpuCommand[gpuGraphOperationConfiguration]({
       id,
       ports: Object.fromEntries([...inputs, ...outputs].map(name => [name, name])),
       contract: {
@@ -413,7 +413,7 @@ export const gpuSimilaritySearch = {
   GPUCommandGraphContributor<void, GPUSimilaritySearchContributionProps>;
 
 function resolveEmbedding(
-  context: GPUCommandOperationContext,
+  context: GPUCommandContext,
   {values, sourceRowIds, validity, ...options}: GPUEmbeddingBinding
 ) {
   return getGraphEmbeddingMatrix(
@@ -429,9 +429,9 @@ function resolveEmbedding(
 }
 
 function resolvePackedSearchView<Format extends 'uint32' | 'float32'>(
-  context: GPUCommandOperationContext,
+  context: GPUCommandContext,
   name: string
-): GraphDataView<Format> {
+): GPUGraphDataView<Format> {
   const vector = context.resolveVector<Format>(name);
   // The search kernels address packed, query-major results and allowlists.
   assert(vector.data.length === 1);
@@ -594,7 +594,7 @@ function validateSearchFilterMask(search: GPUSimilaritySearch, sourceSpan: numbe
 }
 
 function validateDistinctSearchOutputs(search: GPUSimilaritySearch): void {
-  const inputs: GraphDataView[] = [
+  const inputs: GPUGraphDataView[] = [
     ...search.dataset.chunks.flatMap(getEmbeddingChunkViews),
     ...search.queries.chunks.flatMap(getEmbeddingChunkViews),
     ...(search.filterMask
@@ -605,7 +605,7 @@ function validateDistinctSearchOutputs(search: GPUSimilaritySearch): void {
     ...(search.candidateIds ? [search.candidateIds] : []),
     ...(search.queryFilterMask ? [search.queryFilterMask] : [])
   ];
-  const outputs: GraphDataView[] = [
+  const outputs: GPUGraphDataView[] = [
     search.outputIds,
     search.outputScores,
     search.resultCounts,
@@ -645,7 +645,7 @@ function validateSearchGraphOwnership<Parameters>(
   }
 }
 
-function getEmbeddingChunkViews(chunk: GraphEmbeddingMatrixChunk): GraphDataView[] {
+function getEmbeddingChunkViews(chunk: GraphEmbeddingMatrixChunk): GPUGraphDataView[] {
   return [
     chunk.values,
     ...(chunk.sourceRowIds ? [chunk.sourceRowIds] : []),
@@ -805,7 +805,7 @@ function createEmbeddingTileView<Parameters>(
   rowOffset: number,
   rowCount: number,
   dimensions: number
-): GraphDataView<'float32'> {
+): GPUGraphDataView<'float32'> {
   return graph.createDataView(chunk.values.buffer, {
     format: 'float32',
     length: rowCount === 0 ? 0 : (rowCount - 1) * chunk.rowStride + dimensions,
@@ -815,10 +815,10 @@ function createEmbeddingTileView<Parameters>(
 
 function createScalarSubview<Format extends 'float32' | 'uint32', Parameters>(
   graph: GPUCommandGraph<Parameters>,
-  view: GraphDataView<Format>,
+  view: GPUGraphDataView<Format>,
   rowOffset: number,
   rowCount: number
-): GraphDataView<Format> {
+): GPUGraphDataView<Format> {
   return graph.createDataView(view.buffer, {
     format: view.format,
     length: rowCount,
@@ -830,7 +830,7 @@ function createDatasetFilterTileView<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   filterMask: GPUEmbeddingFilterMask | undefined,
   tile: DatasetTile
-): GraphDataView<'uint32'> | undefined {
+): GPUGraphDataView<'uint32'> | undefined {
   if (!filterMask) return undefined;
   if (isGraphVectorView(filterMask)) {
     return createScalarSubview(
@@ -845,11 +845,11 @@ function createDatasetFilterTileView<Parameters>(
 
 function createQueryFilterTileView<Parameters>(
   graph: GPUCommandGraph<Parameters>,
-  queryFilterMask: GraphDataView<'uint32'>,
+  queryFilterMask: GPUGraphDataView<'uint32'>,
   queryTile: QueryTile,
   datasetTile: DatasetTile,
   sourceSpan: number
-): GraphDataView<'uint32'> {
+): GPUGraphDataView<'uint32'> {
   const firstRowOffset = queryTile.logicalRowOffset * sourceSpan + datasetTile.sourceRowOffset;
   const rowCount = (queryTile.rowCount - 1) * sourceSpan + datasetTile.rowCount;
   const view = createScalarSubview(graph, queryFilterMask, firstRowOffset, rowCount);
@@ -884,8 +884,8 @@ function getSourceRowSpan(matrix: GraphEmbeddingMatrix): number {
   );
 }
 
-function isGraphVectorView(view: GPUEmbeddingFilterMask): view is GraphVectorView<'uint32'> {
-  return Array.isArray((view as GraphVectorView<'uint32'>).data);
+function isGraphVectorView(view: GPUEmbeddingFilterMask): view is GPUGraphVectorView<'uint32'> {
+  return Array.isArray((view as GPUGraphVectorView<'uint32'>).data);
 }
 
 /** Builds bounded GPU membership for substantial allowlists without O(datasetRows * ID count). */
@@ -950,7 +950,7 @@ function addInitializeQueryPass<Parameters>(
   tileIndex: number
 ): void {
   const id = `${search.id}-initialize-query-tile-${tileIndex}`;
-  const bindings: Record<string, GraphDataView> = {
+  const bindings: Record<string, GPUGraphDataView> = {
     queryValues: tile.values,
     queryMetadata: tile.rowMetadata,
     outputIds: tile.outputIds,
@@ -1018,11 +1018,11 @@ function addPrepareDatasetTilePass<Parameters>(
   search: GPUSimilaritySearch,
   tile: DatasetTile,
   tileIndex: number,
-  eligibleSourceIds: GraphDataView<'uint32'>,
+  eligibleSourceIds: GPUGraphDataView<'uint32'>,
   candidateMembership: CandidateMembershipIndex | undefined
 ): void {
   const id = `${search.id}-prepare-dataset-tile-${tileIndex}`;
-  const bindings: Record<string, GraphDataView> = {
+  const bindings: Record<string, GPUGraphDataView> = {
     datasetValues: tile.values,
     eligibleSourceIds,
     ...(tile.sourceRowIds ? {sourceRowIds: tile.sourceRowIds} : {}),
@@ -1114,13 +1114,13 @@ function addCountCandidatesPass<Parameters>(
   queryTile: QueryTile,
   datasetTileIndex: number,
   queryTileIndex: number,
-  eligibleSourceIds: GraphDataView<'uint32'>,
-  queryFilterMask: GraphDataView<'uint32'> | undefined,
+  eligibleSourceIds: GPUGraphDataView<'uint32'>,
+  queryFilterMask: GPUGraphDataView<'uint32'> | undefined,
   sourceSpan: number
 ): void {
   if (!queryTile.candidateCounts) return;
   const id = `${search.id}-count-candidates-${datasetTileIndex}-${queryTileIndex}`;
-  const bindings: Record<string, GraphDataView> = {
+  const bindings: Record<string, GPUGraphDataView> = {
     eligibleSourceIds,
     queryMetadata: queryTile.rowMetadata,
     candidateCounts: queryTile.candidateCounts,
@@ -1171,12 +1171,12 @@ function addSearchDatasetTilePass<Parameters>(
   queryTile: QueryTile,
   datasetTileIndex: number,
   queryTileIndex: number,
-  eligibleSourceIds: GraphDataView<'uint32'>,
-  queryFilterMask: GraphDataView<'uint32'> | undefined,
+  eligibleSourceIds: GPUGraphDataView<'uint32'>,
+  queryFilterMask: GPUGraphDataView<'uint32'> | undefined,
   sourceSpan: number
 ): void {
   const id = `${search.id}-search-dataset-${datasetTileIndex}-queries-${queryTileIndex}`;
-  const bindings: Record<string, GraphDataView> = {
+  const bindings: Record<string, GPUGraphDataView> = {
     queryValues: queryTile.values,
     datasetValues: datasetTile.values,
     eligibleSourceIds,
@@ -1318,59 +1318,36 @@ function addSearchComputationPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   id: string,
   source: string,
-  views: Record<string, GraphDataView>,
+  views: Record<string, GPUGraphDataView>,
   elementCount: number,
   readOnlyBindings: ReadonlySet<string>
 ): void {
-  const resources: GraphBufferUse[] = Object.entries(views).map(([name, buffer]) => ({
-    buffer,
-    usage: readOnlyBindings.has(name) ? 'storage-read' : 'storage-read-write'
-  }));
   const layout = getBoundedDispatchLayout(
     id,
     elementCount,
     SEARCH_WORKGROUP_SIZE,
     graph.device.limits.maxComputeWorkgroupsPerDimension
   );
-  graph.addComputePass({
-    id,
-    resources,
-    compile: ({device}) => {
-      const kernel = new Kernel(
-        device,
-        assembleComputeKernel(device, {
-          id,
-          source,
-          shaderLayout: {
-            bindings: Object.keys(views).map((name, location) => ({
-              name,
-              type: 'storage' as const,
-              group: 0,
-              location
-            }))
-          }
-        })
-      );
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const bindings: Record<string, Binding> = {};
-          for (const [name, view] of Object.entries(views)) {
-            if (getViewBindingRange(view).size > device.limits.maxStorageBufferBindingSize) {
-              throw new Error(`${id} storage binding exceeds maxStorageBufferBindingSize`);
-            }
-            bindings[name] = getViewBinding(view, getBuffer);
-          }
-          const kernelBindings = bindings;
-          kernel.dispatch(computePass, {
-            bindings: kernelBindings,
-            x: layout.x,
-            y: layout.y,
-            z: layout.z
-          });
-        },
-        destroy: () => kernel.destroy()
-      };
+  const bindings = Object.entries(views).map(([name, buffer]) => {
+    if (getViewBindingRange(buffer).size > graph.device.limits.maxStorageBufferBindingSize) {
+      throw new Error(`${id} storage binding exceeds maxStorageBufferBindingSize`);
     }
+    return {
+      name,
+      buffer,
+      usage: readOnlyBindings.has(name)
+        ? ('storage-read' as const)
+        : ('storage-read-write' as const)
+    };
+  });
+  const assembled = assembleComputeKernel(graph.device, {id, source});
+  graph.add({
+    command: 'dispatch',
+    id,
+    source: assembled.source,
+    entryPoint: assembled.entryPoint,
+    workgroups: [layout.x, layout.y, layout.z],
+    bindings
   });
 }
 

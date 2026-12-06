@@ -2,21 +2,19 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {
   GPUData,
   GPUVector,
   getGPUVectorFormatInfo,
-  type GPUVectorBufferProps
-} from '@luma.gl/graph/gpu-data';
-import {
+  type GPUVectorBufferProps,
   GPURecordBatch,
   GPUTable,
   isGPUTableIndexColumnName,
   type GPUField,
   type GPUTablePackBatchesOptions,
   type GPUTypeMap
-} from '@luma.gl/graph/gpu-tables';
+} from '../../api/data';
 import {
   DataType,
   Dictionary,
@@ -631,8 +629,7 @@ function makeGPUAnalyticsData(
       format,
       length: 0,
 
-      dataType: source.type,
-      ownsBuffer: true
+      dataType: source.type
     });
   } catch (error) {
     buffer.destroy();
@@ -671,7 +668,6 @@ function makePackedGPUAnalyticsData(
       byteStride: formatInfo.byteLength,
       rowByteLength: formatInfo.byteLength,
       dataType: sources[0].type,
-      ownsBuffer: true,
       ...(readbackMetadata ? {readbackMetadata} : {}),
       ...(nullBitmap ? {nullBitmap} : {})
     });
@@ -792,8 +788,7 @@ function makeGPUAnalyticsValidityData(
     return new GPUData({
       buffer,
       format: 'uint32',
-      length: validity.reduce((length, values) => length + values.length, 0),
-      ownsBuffer: true
+      length: validity.reduce((length, values) => length + values.length, 0)
     });
   } catch (error) {
     buffer.destroy();

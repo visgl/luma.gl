@@ -6,29 +6,30 @@
 import {graphDispose} from '../utils/graph-dispose';
 import {
   Buffer,
-  type Binding,
   type BufferLayout,
   type CommandEncoder,
   type Device,
   type DeviceLimits
-} from '@luma.gl/core';
+} from '@luma.gl/core/api';
 import {
   GPUData,
   GPUVector,
   getGPUVectorWGSLLayout,
   type GPUConstant,
   type GPUVectorFormat,
-  type GPUVectorWGSLFormat as GPUExpressionNumericFormat
-} from '@luma.gl/graph/gpu-data';
-import {Kernel} from '../execution/compute/kernel';
-import {GPURecordBatch, GPUTable, type GPUField, type GPUTypeMap} from '@luma.gl/graph/gpu-tables';
+  type GPUVectorWGSLFormat as GPUExpressionNumericFormat,
+  GPURecordBatch,
+  GPUTable,
+  type GPUField,
+  type GPUTypeMap
+} from '../api/data';
+import type {GPUGraphDispatchBufferBinding} from '../gpu-core/gpu-declarative-command';
 import {
   type CompiledGPUCommandGraph,
   type GPUCommandGraph,
   type GPUCommandGraphEncoding,
-  type GraphBufferUse,
-  type GraphDataView,
-  GraphVectorView
+  type GPUGraphDataView,
+  GPUGraphVectorView
 } from '../gpu-core/gpu-command-graph';
 import {
   gpuCommandGraphContribution,
@@ -42,11 +43,7 @@ import {
 } from '../gpu-core/gpu-dispatch-utils';
 import {GPUScan} from '../gpu-core/gpu-scan';
 import {GPUVisibilityWorkflow} from '../gpu-core/gpu-visibility-workflow';
-import {
-  createTransientView,
-  getViewBinding,
-  getViewElementOffset
-} from '../gpu-core/graph-data-view-utils';
+import {createTransientView, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
 import {
   GPUDataFrame,
   type GPUDataFrameDictionaries,
@@ -92,8 +89,8 @@ export function projectGPUDataFrameQueryResult<Selection extends GPUTypeMap>(
 export type GPUDataFrameQueryParameters = Readonly<Record<string, number | boolean | null>>;
 
 type GPUQuerySourceView = {
-  values: GraphVectorView;
-  validity?: GraphVectorView<'uint32'>;
+  values: GPUGraphVectorView;
+  validity?: GPUGraphVectorView<'uint32'>;
 };
 
 type GPUQueryDerivedOutput = {
@@ -103,14 +100,14 @@ type GPUQueryDerivedOutput = {
 };
 
 type GPUQueryDerivedView = {
-  values: GraphVectorView<GPUExpressionNumericFormat>;
-  validity?: GraphVectorView<'uint32'>;
+  values: GPUGraphVectorView<GPUExpressionNumericFormat>;
+  validity?: GPUGraphVectorView<'uint32'>;
 };
 
 /** One resolved values/validity pair bound by a predicate pass. */
 type GPUQueryPassViews = {
-  values: GraphDataView;
-  validity?: GraphDataView<'uint32'>;
+  values: GPUGraphDataView;
+  validity?: GPUGraphDataView<'uint32'>;
 };
 
 /**
@@ -149,7 +146,7 @@ export type GPUQueryBatchSegment = GPUQuerySingleBatchSegment | GPUQueryFusedBat
 
 /** Chunk placement fields that decide whether consecutive batches can share one binding. */
 type GPUQueryBatchInputChunk = Pick<
-  GPUData | GraphDataView,
+  GPUData | GPUGraphDataView,
   'buffer' | 'byteOffset' | 'byteStride' | 'rowByteLength'
 >;
 
@@ -187,19 +184,19 @@ export type GPUDataFrameTableContribution<T extends GPUTypeMap = GPUTypeMap> = {
   getColumn<Name extends keyof T & string>(
     name: Name
   ): {
-    values: GraphVectorView<T[Name]>;
-    validity?: GraphVectorView<'uint32'>;
+    values: GPUGraphVectorView<T[Name]>;
+    validity?: GPUGraphVectorView<'uint32'>;
   };
 };
 
 /** Selection aligned to a result's physical row layout. */
 export type GPUDataFrameContributionSelection = {
   /** One zero or one flag per physical row. */
-  readonly selectionMask: GraphVectorView<'uint32'>;
+  readonly selectionMask: GPUGraphVectorView<'uint32'>;
   /** Compacted row identifiers. Grouped selections index the result columns. */
-  readonly rowIndices: GraphVectorView<'uint32'>;
+  readonly rowIndices: GPUGraphVectorView<'uint32'>;
   /** One count per batch or one count for a grouped result. */
-  readonly selectedCounts: GraphVectorView<'uint32'>;
+  readonly selectedCounts: GPUGraphVectorView<'uint32'>;
 };
 
 /** A source-aligned query result borrowed by an enclosing command graph. */
@@ -248,9 +245,9 @@ export type GPUDataFrameQueryExtensionContext<T extends GPUTypeMap> = {
   table: GPUTable<T>;
   validity: Readonly<GPUDataFrameValidity<T>>;
   dictionaries: Readonly<GPUDataFrameDictionaries<T>>;
-  selectionMask: GraphVectorView<'uint32'>;
-  rowIndices: GraphVectorView<'uint32'>;
-  selectedCounts: GraphVectorView<'uint32'>;
+  selectionMask: GPUGraphVectorView<'uint32'>;
+  rowIndices: GPUGraphVectorView<'uint32'>;
+  selectedCounts: GPUGraphVectorView<'uint32'>;
 };
 
 /** Result resources contributed by one graph-native extension. @internal */
@@ -334,7 +331,7 @@ export class CompiledGPUDataFrameQuery<T extends GPUTypeMap = GPUTypeMap> {
     this.destroy();
   }
 
-  /** Releases owned graph/output resources and the final retained source-table leases. */
+  /** Releases owned graph/output resources and borrowed source views. */
   destroy(): void {
     if (this.destroyed) {
       return;
@@ -382,7 +379,7 @@ export function compileGPUDataFrameQuery<
   }
 }
 
-/** Adds the query to a mutable enclosing graph and returns its results with a resource lease. @internal */
+/** Adds the query to a mutable enclosing graph and returns its results with a cleanup handle. @internal */
 export function addGPUDataFrameQueryToGraph<Source extends GPUTypeMap, Row extends GPUTypeMap>(
   source: GPUDataFrame<Source>,
   predicates: readonly GPUExpression<boolean, string>[],
@@ -390,7 +387,7 @@ export function addGPUDataFrameQueryToGraph<Source extends GPUTypeMap, Row exten
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   derivedColumns: readonly GPUDataFrameDerivedColumn[],
   id: string,
-  inputSelection?: GraphDataView<'uint32'> | GraphVectorView<'uint32'>
+  inputSelection?: GPUGraphDataView<'uint32'> | GPUGraphVectorView<'uint32'>
 ): GPUCommandGraphContribution<GPUDataFrameQueryContribution<Row>> {
   const {resources, views} = prepareGPUDataFrameQuery<Source, Row>(
     source,
@@ -512,7 +509,7 @@ export function addGPUDataFrameExtendedQueryToGraph<
       id,
       resources,
       fields,
-      selection?.selectionMask ?? (fieldMask instanceof GraphVectorView ? fieldMask : undefined),
+      selection?.selectionMask ?? (fieldMask instanceof GPUGraphVectorView ? fieldMask : undefined),
       Boolean(ordering || ('ordering' in fields && fields.ordering))
     );
   } catch (error) {
@@ -526,7 +523,7 @@ function createGPUDataFrameTableContribution<Result extends GPUTypeMap, Fields e
   id: string,
   resources: GPUDataFrameQueryResources<Result>,
   views: Fields,
-  selectionMask?: GraphVectorView<'uint32'>,
+  selectionMask?: GPUGraphVectorView<'uint32'>,
   ordered = false
 ): GPUCommandGraphContribution<GPUDataFrameTableContribution<Result> & Fields> {
   const columns = new Map<string, GPUQuerySourceView>();
@@ -602,8 +599,8 @@ function createGPUDataFrameTableContribution<Result extends GPUTypeMap, Fields e
         }
         // The cache erases column formats, but each entry comes from its matching result column.
         return column as {
-          values: GraphVectorView<Result[Name]>;
-          validity?: GraphVectorView<'uint32'>;
+          values: GPUGraphVectorView<Result[Name]>;
+          validity?: GPUGraphVectorView<'uint32'>;
         };
       }
     },
@@ -628,7 +625,7 @@ function prepareGPUDataFrameQuery<
   derivedColumns: readonly GPUDataFrameDerivedColumn[],
   queryId: string,
   extension?: GPUDataFrameQueryCompilationExtension<Row, Result, Compiled>,
-  inputSelection?: GraphDataView<'uint32'> | GraphVectorView<'uint32'>
+  inputSelection?: GPUGraphDataView<'uint32'> | GPUGraphVectorView<'uint32'>
 ): {
   resources: GPUDataFrameQueryResources<Result>;
   views: Pick<
@@ -653,6 +650,7 @@ function prepareGPUDataFrameQuery<
     const sourceColumns = selectedColumns.filter(columnName =>
       retainedSource.schema.fields.some(field => field.name === columnName)
     ) as (keyof Source & string)[];
+    // The compiled query disposes this projection before releasing retainedSource.
     selectedSource = retainedSource.select(sourceColumns) as unknown as GPUDataFrame;
     const plan = makeGPUQueryExpressionShaderPlan(
       retainedSource,
@@ -664,7 +662,7 @@ function prepareGPUDataFrameQuery<
     validateGPUQueryBindingCapacity(plan, graph, true, Boolean(inputSelection));
     const batchInputs = getGPUQueryBatchInputs(retainedSource, plan);
     const selectionChunks =
-      inputSelection instanceof GraphVectorView
+      inputSelection instanceof GPUGraphVectorView
         ? inputSelection.data
         : inputSelection && [inputSelection];
     if (selectionChunks) {
@@ -979,8 +977,7 @@ export function createGPUQueryOutputVector<Format extends GPUExpressionNumericFo
               buffer,
               format,
               length,
-              byteOffset,
-              ownsBuffer: data.length === firstChunkIndex
+              byteOffset
             })
           );
           byteOffset += length * packedByteStride;
@@ -1136,6 +1133,7 @@ export function createGPUQueryDerivedTable<
 function createGPUQueryBorrowedData(source: GPUData): GPUData {
   return new GPUData({
     buffer: source.buffer,
+    bufferOwnership: 'borrow',
     format: source.format,
     length: source.length,
     valueLength: source.valueLength,
@@ -1143,7 +1141,6 @@ function createGPUQueryBorrowedData(source: GPUData): GPUData {
     byteOffset: source.byteOffset,
     byteStride: source.byteStride,
     rowByteLength: source.rowByteLength,
-    ownsBuffer: false,
     readbackMetadata: source.readbackMetadata,
     valueOffsets: source.valueOffsets,
     nullBitmap: source.nullBitmap,
@@ -1200,7 +1197,7 @@ function importGPUQueryDerivedViews(
 function addGPUQueryControlUpload(
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   queryId: string,
-  controls: GraphDataView<'uint32'>,
+  controls: GPUGraphDataView<'uint32'>,
   plan: GPUQueryExpressionShaderPlan
 ): void {
   graph.addCopyPass({
@@ -1221,7 +1218,7 @@ export function addGPUDataFrameResultPredicate<T extends GPUTypeMap>(
   queryId: string,
   source: GPUDataFrame<T>,
   predicate: GPUExpression<boolean, string>,
-  output: GraphVectorView<'uint32'>
+  output: GPUGraphVectorView<'uint32'>
 ): void {
   const plan = makeGPUQueryExpressionShaderPlan(source, [predicate], [], []);
   validateGPUQueryBindingCapacity(plan, graph);
@@ -1380,16 +1377,15 @@ function addGPUQueryPredicatePass(
     columns: readonly GPUQueryExpressionColumn[];
     getSourceViews: (name: string) => Partial<GPUQueryPassViews>;
     getDerivedViews: (name: string) => Partial<GPUQueryPassViews>;
-    controls?: GraphDataView<'uint32'>;
-    inputSelection?: GraphDataView<'uint32'>;
-    output?: GraphDataView<'uint32'>;
+    controls?: GPUGraphDataView<'uint32'>;
+    inputSelection?: GPUGraphDataView<'uint32'>;
+    output?: GPUGraphDataView<'uint32'>;
     length: number;
     plan: GPUQueryExpressionShaderPlan;
   }
 ): void {
   const declarations: string[] = [];
-  const bindings: Record<string, GraphDataView> = {};
-  const resources: GraphBufferUse[] = [];
+  const bindings: GPUGraphDispatchBufferBinding[] = [];
   let bindingIndex = 0;
 
   for (const column of props.columns) {
@@ -1413,8 +1409,7 @@ function addGPUQueryPredicatePass(
     declarations.push(
       `fn readInput${column.index}(row: u32) -> ${layout.shaderType} { return ${layout.components === 1 ? components[0] : `${layout.shaderType}(${components.join(', ')})`}; }`
     );
-    bindings[`input${column.index}`] = values;
-    resources.push({buffer: values, usage: 'storage-read'});
+    bindings.push({name: `input${column.index}`, buffer: values, usage: 'storage-read'});
 
     if (column.nullable) {
       const validity = views.validity;
@@ -1427,8 +1422,7 @@ function addGPUQueryPredicatePass(
       declarations.push(
         `@group(0) @binding(${bindingIndex++}) var<storage, read> validity${column.index}: array<u32>;`
       );
-      bindings[`validity${column.index}`] = validity;
-      resources.push({buffer: validity, usage: 'storage-read'});
+      bindings.push({name: `validity${column.index}`, buffer: validity, usage: 'storage-read'});
     }
   }
 
@@ -1437,8 +1431,7 @@ function addGPUQueryPredicatePass(
     declarations.push(
       `@group(0) @binding(${bindingIndex++}) var<storage, read> queryControls: array<u32>;`
     );
-    bindings['queryControls'] = props.controls;
-    resources.push({buffer: props.controls, usage: 'storage-read'});
+    bindings.push({name: 'queryControls', buffer: props.controls, usage: 'storage-read'});
   }
 
   const derivedWrites: string[] = [];
@@ -1454,8 +1447,7 @@ function addGPUQueryPredicatePass(
     declarations.push(
       `@group(0) @binding(${bindingIndex++}) var<storage, read_write> derived${output.index}: array<${getGPUVectorWGSLLayout(output.format).scalarType}>;`
     );
-    bindings[`derived${output.index}`] = values;
-    resources.push({buffer: values, usage: 'storage-write'});
+    bindings.push({name: `derived${output.index}`, buffer: values, usage: 'storage-write'});
     const layout = getGPUVectorWGSLLayout(output.format);
     for (let component = 0; component < layout.components; component++) {
       derivedWrites.push(
@@ -1474,8 +1466,11 @@ function addGPUQueryPredicatePass(
       declarations.push(
         `@group(0) @binding(${bindingIndex++}) var<storage, read_write> derivedValidity${output.index}: array<u32>;`
       );
-      bindings[`derivedValidity${output.index}`] = validity;
-      resources.push({buffer: validity, usage: 'storage-write'});
+      bindings.push({
+        name: `derivedValidity${output.index}`,
+        buffer: validity,
+        usage: 'storage-write'
+      });
       derivedWrites.push(
         `derivedValidity${output.index}[DERIVED_VALIDITY_${output.index}_OFFSET + index] = select(0u, 1u, ${output.valid});`
       );
@@ -1490,8 +1485,7 @@ function addGPUQueryPredicatePass(
     declarations.push(
       `@group(0) @binding(${bindingIndex++}) var<storage, read> inputSelection: array<u32>;`
     );
-    bindings['inputSelection'] = props.inputSelection;
-    resources.push({buffer: props.inputSelection, usage: 'storage-read'});
+    bindings.push({name: 'inputSelection', buffer: props.inputSelection, usage: 'storage-read'});
     selectionCondition = `inputSelection[INPUT_SELECTION_OFFSET + index] != 0u && (${selectionCondition})`;
   }
 
@@ -1500,8 +1494,7 @@ function addGPUQueryPredicatePass(
     declarations.push(
       `@group(0) @binding(${bindingIndex}) var<storage, read_write> outputMask: array<u32>;`
     );
-    bindings['outputMask'] = props.output;
-    resources.push({buffer: props.output, usage: 'storage-write'});
+    bindings.push({name: 'outputMask', buffer: props.output, usage: 'storage-write'});
   }
 
   const dispatchLayout = getBoundedDispatchLayout(
@@ -1529,39 +1522,12 @@ fn main(
   ${props.output ? `outputMask[OUTPUT_OFFSET + index] = select(0u, 1u, ${selectionCondition});` : ''}
 }`;
 
-  graph.addComputePass({
+  graph.add({
+    command: 'dispatch',
     id: props.id,
-    resources,
-    compile: ({device}) => {
-      // Kernel skips the per-instance shader assembly and ShaderInputs that Computation performs.
-      const kernel = new Kernel(device, {
-        id: props.id,
-        source,
-        shaderLayout: {
-          bindings: Object.keys(bindings).map((name, location) => ({
-            name,
-            type: 'storage' as const,
-            group: 0,
-            location
-          }))
-        }
-      });
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const resolvedBindings: Record<string, Binding> = {};
-          for (const [name, view] of Object.entries(bindings)) {
-            resolvedBindings[name] = getViewBinding(view, getBuffer);
-          }
-          kernel.dispatch(computePass, {
-            bindings: resolvedBindings,
-            x: dispatchLayout.x,
-            y: dispatchLayout.y,
-            z: dispatchLayout.z
-          });
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
+    source,
+    workgroups: [dispatchLayout.x, dispatchLayout.y, dispatchLayout.z],
+    bindings
   });
 }
 
@@ -1834,7 +1800,7 @@ function createGPUQueryBatchTable(
         data: values
       });
       try {
-        data.push(new GPUData({buffer, format: 'uint32', length: values.length, ownsBuffer: true}));
+        data.push(new GPUData({buffer, format: 'uint32', length: values.length}));
       } catch (error) {
         buffer.destroy();
         throw error;
@@ -1858,9 +1824,9 @@ function createGPUQueryBatchTable(
 /** Returns one view spanning every row of a fused segment's contiguous per-batch chunks. */
 function getGPUQuerySpanningView<Format extends GPUVectorFormat>(
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
-  chunks: readonly GraphDataView<Format>[],
+  chunks: readonly GPUGraphDataView<Format>[],
   segment: GPUQueryFusedBatchSegment
-): GraphDataView<Format> {
+): GPUGraphDataView<Format> {
   const batchIndex = chunks.findIndex(chunk => chunk.length > 0);
   const chunk = chunks[batchIndex];
   return graph.createDataView(chunk.buffer, {
@@ -1887,12 +1853,12 @@ function addGPUQueryFusedBatchPasses(
     plan: GPUQueryExpressionShaderPlan;
     sourceViews: ReadonlyMap<string, GPUQuerySourceView>;
     derivedViews: ReadonlyMap<string, GPUQueryDerivedView>;
-    controls?: GraphDataView<'uint32'>;
-    inputSelection?: readonly GraphDataView<'uint32'>[];
-    maskView: GraphVectorView<'uint32'>;
-    rowIndexView: GraphVectorView<'uint32'>;
-    countView: GraphVectorView<'uint32'>;
-    batchTableView: GraphDataView<'uint32'>;
+    controls?: GPUGraphDataView<'uint32'>;
+    inputSelection?: readonly GPUGraphDataView<'uint32'>[];
+    maskView: GPUGraphVectorView<'uint32'>;
+    rowIndexView: GPUGraphVectorView<'uint32'>;
+    countView: GPUGraphVectorView<'uint32'>;
+    batchTableView: GPUGraphDataView<'uint32'>;
   }
 ): void {
   const {segment} = props;
@@ -1901,8 +1867,8 @@ function addGPUQueryFusedBatchPasses(
   const batchTableOffsets = getGPUQueryBatchTableOffsets(batchCount);
   const id = `${props.queryId}-fused-${firstBatchIndex}`;
   const getSpanningView = <Format extends GPUVectorFormat>(
-    chunks: readonly GraphDataView<Format>[]
-  ): GraphDataView<Format> =>
+    chunks: readonly GPUGraphDataView<Format>[]
+  ): GPUGraphDataView<Format> =>
     getGPUQuerySpanningView(
       graph,
       chunks.slice(firstBatchIndex, firstBatchIndex + batchCount),
@@ -2017,7 +1983,7 @@ function addGPUQueryStoragePass(
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   props: {
     id: string;
-    views: Record<string, {view: GraphDataView; usage: 'storage-read' | 'storage-write'}>;
+    views: Record<string, {view: GPUGraphDataView; usage: 'storage-read' | 'storage-write'}>;
     dispatchLayout: {x: number; y: number; z: number};
     main: string;
   }
@@ -2039,37 +2005,11 @@ fn main(
 ) {
   ${props.main}
 }`;
-  graph.addComputePass({
+  graph.add({
+    command: 'dispatch',
     id: props.id,
-    resources: entries.map(([, {view, usage}]) => ({buffer: view, usage})),
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {
-        id: props.id,
-        source,
-        shaderLayout: {
-          bindings: entries.map(([name], location) => ({
-            name,
-            type: 'storage' as const,
-            group: 0,
-            location
-          }))
-        }
-      });
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const bindings: Record<string, Binding> = {};
-          for (const [name, {view}] of entries) {
-            bindings[name] = getViewBinding(view, getBuffer);
-          }
-          kernel.dispatch(computePass, {
-            bindings,
-            x: props.dispatchLayout.x,
-            y: props.dispatchLayout.y,
-            z: props.dispatchLayout.z
-          });
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
+    source,
+    workgroups: [props.dispatchLayout.x, props.dispatchLayout.y, props.dispatchLayout.z],
+    bindings: entries.map(([name, {view, usage}]) => ({name, buffer: view, usage}))
   });
 }

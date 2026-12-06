@@ -3,25 +3,24 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuGraph.
 
-import {Buffer, type Binding} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
+import {Buffer} from '@luma.gl/core/api';
+import {
+  getGraphAlgorithmDispatch,
+  getScalarBindingDeclarations,
+  type GraphAlgorithmBinding
+} from './gpu-graph-algorithm-dispatch';
 import type {
   GPUCommandGraph,
   GPUCommandGraphGPUIndirectCondition,
-  GraphBufferUse,
-  GraphDataView,
-  GraphVectorView
+  GPUGraphDataView,
+  GPUGraphVectorView
 } from '../gpu-core/gpu-command-graph';
 import {
   type GPUBoundedDispatchLayout,
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
 } from '../gpu-core/gpu-dispatch-utils';
-import {
-  createTransientView,
-  getViewBinding,
-  getViewElementOffset
-} from '../gpu-core/graph-data-view-utils';
+import {createTransientView, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
 import type {GPUGraphAlgorithmsSingleSourceShortestPath} from './gpu-graph-single-source-shortest-path';
 import type {GPUGraphAlgorithmsAdjacency} from './gpu-graph-topology';
 
@@ -49,13 +48,13 @@ export type GPUGraphAlgorithmsShortestPathPersistentState = {
   control: Buffer;
 };
 
-type ShortestPathDataView = GraphDataView<'uint32'> | GraphDataView<'float32'>;
+type ShortestPathDataView = GPUGraphDataView<'uint32'> | GPUGraphDataView<'float32'>;
 
 type ImportedShortestPathAdjacency = {
-  offsets: GraphDataView<'uint32'>;
-  neighbors: GraphDataView<'uint32'>;
-  edgeWeights?: GraphDataView<'float32'>;
-  overflow: GraphDataView<'uint32'>;
+  offsets: GPUGraphDataView<'uint32'>;
+  neighbors: GPUGraphDataView<'uint32'>;
+  edgeWeights?: GPUGraphDataView<'float32'>;
+  overflow: GPUGraphDataView<'uint32'>;
 };
 
 type ImportedShortestPathState = {
@@ -63,29 +62,25 @@ type ImportedShortestPathState = {
   vertexCount: number;
   edgeCount: number;
   maxIterations: number;
-  distances: GraphDataView<'float32'>;
-  predecessors: GraphDataView<'uint32'>;
-  converged: GraphDataView<'uint32'>;
-  invalidWeightCount: GraphDataView<'uint32'>;
-  control: GraphDataView<'uint32'>;
+  distances: GPUGraphDataView<'float32'>;
+  predecessors: GPUGraphDataView<'uint32'>;
+  converged: GPUGraphDataView<'uint32'>;
+  invalidWeightCount: GPUGraphDataView<'uint32'>;
+  control: GPUGraphDataView<'uint32'>;
   roundCondition: GPUCommandGraphGPUIndirectCondition;
   useIncoming: boolean;
-  seeds?: GraphDataView<'uint32'>;
-  previousDistances?: GraphDataView<'float32'>;
-  changed?: GraphDataView<'uint32'>;
-  sourceVertices?: GraphVectorView<'uint32'>;
-  targetVertices?: GraphVectorView<'uint32'>;
-  sourceWeights?: GraphVectorView<'float32'>;
+  seeds?: GPUGraphDataView<'uint32'>;
+  previousDistances?: GPUGraphDataView<'float32'>;
+  changed?: GPUGraphDataView<'uint32'>;
+  sourceVertices?: GPUGraphVectorView<'uint32'>;
+  targetVertices?: GPUGraphVectorView<'uint32'>;
+  sourceWeights?: GPUGraphVectorView<'float32'>;
   primaryAdjacency: ImportedShortestPathAdjacency;
   secondaryAdjacency?: ImportedShortestPathAdjacency;
   maxComputeWorkgroupsPerDimension: number;
 };
 
-type ShortestPathBinding = {
-  view: ShortestPathDataView;
-  usage: GraphBufferUse['usage'];
-  atomic?: boolean;
-};
+type ShortestPathBinding = GraphAlgorithmBinding<ShortestPathDataView> & {atomic?: boolean};
 
 type ShortestPathPassProps = {
   id: string;
@@ -343,7 +338,7 @@ const VERTEX_COUNT: u32 = ${state.vertexCount}u;
 const DISTANCES_OFFSET: u32 = ${getViewElementOffset(state.distances)}u;
 const PREDECESSORS_OFFSET: u32 = ${getViewElementOffset(state.predecessors)}u;
 const INVALID_WEIGHT_COUNT_OFFSET: u32 = ${getViewElementOffset(state.invalidWeightCount)}u;
-${getBindingDeclarations(bindings)}
+${getScalarBindingDeclarations(bindings)}
 
 @compute @workgroup_size(${SHORTEST_PATH_WORKGROUP_SIZE})
 fn main(
@@ -371,9 +366,9 @@ function addWeightValidationPass<Parameters>(
   commandGraph: GPUCommandGraph<Parameters>,
   props: {
     state: ImportedShortestPathState;
-    sources: GraphDataView<'uint32'>;
-    targets: GraphDataView<'uint32'>;
-    weights: GraphDataView<'float32'>;
+    sources: GPUGraphDataView<'uint32'>;
+    targets: GPUGraphDataView<'uint32'>;
+    weights: GPUGraphDataView<'float32'>;
     chunkIndex: number;
   }
 ): void {
@@ -391,7 +386,7 @@ const SOURCES_OFFSET: u32 = ${getViewElementOffset(props.sources)}u;
 const TARGETS_OFFSET: u32 = ${getViewElementOffset(props.targets)}u;
 const WEIGHTS_OFFSET: u32 = ${getViewElementOffset(props.weights)}u;
 const INVALID_WEIGHT_COUNT_OFFSET: u32 = ${getViewElementOffset(state.invalidWeightCount)}u;
-${getBindingDeclarations(bindings)}
+${getScalarBindingDeclarations(bindings)}
 
 @compute @workgroup_size(${SHORTEST_PATH_WORKGROUP_SIZE})
 fn main(
@@ -436,7 +431,7 @@ const CONVERGED_OFFSET: u32 = ${getViewElementOffset(state.converged)}u;
 const CONTROL_OFFSET: u32 = ${getViewElementOffset(state.control)}u;
 const INVALID_WEIGHT_COUNT_OFFSET: u32 = ${getViewElementOffset(state.invalidWeightCount)}u;
 ${getOverflowConstants(state)}
-${getBindingDeclarations(bindings)}
+${getScalarBindingDeclarations(bindings)}
 
 @compute @workgroup_size(1)
 fn main() {
@@ -476,7 +471,7 @@ function addSeedPass<Parameters>(
     distances: {view: state.distances, usage: 'storage-read-write', atomic: true},
     ...(state.seeds ? {seeds: {view: state.seeds, usage: 'storage-read' as const}} : {})
   };
-  const declarations = getBindingDeclarations(bindings);
+  const declarations = getScalarBindingDeclarations(bindings);
   const ownedSeedLocation = Object.keys(bindings).length;
   const source = /* wgsl */ `
 const VERTEX_COUNT: u32 = ${state.vertexCount}u;
@@ -528,7 +523,7 @@ const VERTEX_COUNT: u32 = ${state.vertexCount}u;
 const DISTANCES_OFFSET: u32 = ${getViewElementOffset(state.distances)}u;
 const PREVIOUS_DISTANCES_OFFSET: u32 = ${getViewElementOffset(previousDistances)}u;
 const CHANGED_OFFSET: u32 = ${getViewElementOffset(changed)}u;
-${getBindingDeclarations(bindings)}
+${getScalarBindingDeclarations(bindings)}
 
 @compute @workgroup_size(${SHORTEST_PATH_WORKGROUP_SIZE})
 fn main(
@@ -586,7 +581,7 @@ const PREVIOUS_DISTANCES_OFFSET: u32 = ${getViewElementOffset(previousDistances)
 const DISTANCES_OFFSET: u32 = ${getViewElementOffset(state.distances)}u;
 const CHANGED_OFFSET: u32 = ${getViewElementOffset(changed)}u;
 ${weightOffset}
-${getBindingDeclarations(bindings)}
+${getScalarBindingDeclarations(bindings)}
 
 @compute @workgroup_size(${SHORTEST_PATH_WORKGROUP_SIZE})
 fn main(
@@ -635,7 +630,7 @@ const VERTEX_COUNT: u32 = ${state.vertexCount}u;
 const PREVIOUS_DISTANCES_OFFSET: u32 = ${getViewElementOffset(previousDistances)}u;
 const DISTANCES_OFFSET: u32 = ${getViewElementOffset(state.distances)}u;
 const PREDECESSORS_OFFSET: u32 = ${getViewElementOffset(state.predecessors)}u;
-${getBindingDeclarations(bindings)}
+${getScalarBindingDeclarations(bindings)}
 
 @compute @workgroup_size(${SHORTEST_PATH_WORKGROUP_SIZE})
 fn main(
@@ -695,7 +690,7 @@ const PREVIOUS_DISTANCES_OFFSET: u32 = ${getViewElementOffset(previousDistances)
 const DISTANCES_OFFSET: u32 = ${getViewElementOffset(state.distances)}u;
 const PREDECESSORS_OFFSET: u32 = ${getViewElementOffset(state.predecessors)}u;
 ${weightOffset}
-${getBindingDeclarations(bindings)}
+${getScalarBindingDeclarations(bindings)}
 
 @compute @workgroup_size(${SHORTEST_PATH_WORKGROUP_SIZE})
 fn main(
@@ -752,7 +747,7 @@ const MAX_ITERATIONS: u32 = ${state.maxIterations}u;
 const CHANGED_OFFSET: u32 = ${getViewElementOffset(changed)}u;
 const CONVERGED_OFFSET: u32 = ${getViewElementOffset(state.converged)}u;
 const CONTROL_OFFSET: u32 = ${getViewElementOffset(state.control)}u;
-${getBindingDeclarations(bindings)}
+${getScalarBindingDeclarations(bindings)}
 
 @compute @workgroup_size(1)
 fn main() {
@@ -807,75 +802,17 @@ function getOverflowGuard(state: ImportedShortestPathState): string {
   }`;
 }
 
-/** Declares storage arrays, reinterpreting non-negative float32 distances as atomic uint32. */
-function getBindingDeclarations(bindings: Record<string, ShortestPathBinding>): string {
-  return Object.entries(bindings)
-    .map(([name, binding], location) => {
-      const access = binding.usage === 'storage-read' ? 'read' : 'read_write';
-      const element = binding.atomic
-        ? 'atomic<u32>'
-        : binding.view.format === 'float32'
-          ? 'f32'
-          : 'u32';
-      return `@group(0) @binding(${location}) var<storage, ${access}> ${name}: array<${element}>;`;
-    })
-    .join('\n');
-}
-
 /** Compiles one bounded GPU pass without submitting, reading back, or owning caller buffers. */
 function addShortestPathPass<Parameters>(
   commandGraph: GPUCommandGraph<Parameters>,
   props: ShortestPathPassProps
 ): void {
-  const names = Object.keys(props.bindings);
-  if (props.ownedSeed !== undefined) names.push('seeds');
-  commandGraph.addComputePass({
-    id: props.id,
-    resources: Object.values(props.bindings).map(({view, usage}) => ({buffer: view, usage})),
-    ...(props.condition ? {condition: props.condition} : {}),
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {
-        id: props.id,
-        source: props.source,
-        shaderLayout: {
-          bindings: names.map((name, location) => ({
-            name,
-            type: 'storage' as const,
-            group: 0,
-            location
-          }))
-        }
-      });
-      const ownedSeed =
-        props.ownedSeed === undefined
-          ? undefined
-          : device.createBuffer({
-              id: `${props.id}-source-vertex`,
-              data: Uint32Array.of(props.ownedSeed),
-              usage: Buffer.STORAGE
-            });
-
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const bindings: Record<string, Binding> = {};
-          for (const [name, binding] of Object.entries(props.bindings)) {
-            bindings[name] = getViewBinding(binding.view, getBuffer);
-          }
-          if (ownedSeed) bindings['seeds'] = ownedSeed;
-          kernel.dispatch(computePass, {
-            bindings,
-            x: props.dispatchLayout.x,
-            y: props.dispatchLayout.y,
-            z: props.dispatchLayout.z
-          });
-        },
-        destroy: () => {
-          kernel.destroy();
-          ownedSeed?.destroy();
-        }
-      };
-    }
-  });
+  const node = getGraphAlgorithmDispatch<Parameters>(props);
+  const bindings = [...node.bindings];
+  if (props.ownedSeed !== undefined) {
+    bindings.push({name: 'seeds', data: Uint32Array.of(props.ownedSeed), usage: 'storage-read'});
+  }
+  commandGraph.add({...node, condition: props.condition, bindings});
 }
 
 /** Plans one bounded vertex or source-edge dispatch using the owning adapter's limits. */

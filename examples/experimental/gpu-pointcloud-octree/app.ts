@@ -3,10 +3,15 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import '../gpu-spatial-lab.css';
-import {Buffer, type Device} from '@luma.gl/core';
-import {AnimationLoopTemplate, Model, OrbitControls, type AnimationProps} from '@luma.gl/engine';
-import {DrawCommandBuffer} from '@luma.gl/graph/execution';
-import {GPUCommandGraph, GPUCommandGraphInspector} from '@luma.gl/graph/gpu-graph';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {
+  AnimationLoopTemplate,
+  Model,
+  OrbitControls,
+  type AnimationProps
+} from '@luma.gl/engine/api';
+import {DrawCommandBuffer, GPUCommandGraph} from '@luma.gl/graph/api';
+import {GPUCommandGraphInspector} from '@luma.gl/graph/api/diagnostics';
 import {
   gpuPointCloudOctree,
   GPU_POINT_CLOUD_OCTREE_NODE_STRIDE,

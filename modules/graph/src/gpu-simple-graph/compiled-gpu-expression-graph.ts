@@ -5,7 +5,7 @@
 import {graphDispose} from '../utils/graph-dispose';
 import {compiledOperationContracts} from '../gpu-core/gpu-graph-declarations';
 import type {GPUGraphCompileOptions} from '../gpu-core/gpu-result-selection';
-import {Buffer, assert, type Device, type CommandEncoder} from '@luma.gl/core';
+import {Buffer, assert, type Device, type CommandEncoder} from '@luma.gl/core/api';
 import {
   GPUDataEvaluator,
   GPUEvaluationScope,
@@ -17,7 +17,7 @@ import {
   type ArithmeticOp,
   type ArithmeticArgument
 } from './operations/arithmetic-operation';
-import {CPUVector, GPUVector} from '@luma.gl/graph/gpu-data';
+import {CPUVector, GPUVector} from '../api/data';
 import type {GPUGraph} from '../gpu-core/gpu-graph';
 import {
   GPUExpressionOperation,

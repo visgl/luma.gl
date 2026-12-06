@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 import {expect, it, vi} from 'vitest';
-import {Buffer, Texture} from '@luma.gl/core';
-import {GPUGraph, gpuExpression} from '@luma.gl/graph/gpu-graph';
+import {Buffer, Texture} from '@luma.gl/core/api';
+import {GPUGraph, gpuExpression, GPUData, GPUVector} from '@luma.gl/graph/api';
 import {GPUGraphFrame} from '../../../src/gpu-core/gpu-graph-frame-history';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+
 import {ScientificFlowGraph, gpuAdvectParticles} from '@luma.gl/graph/gpu-simulation';
 import {getTestDevice} from '@luma.gl/core/test-utils';
 
@@ -299,7 +299,6 @@ for (const temporal of [false, true]) {
           new GPUData({
             format: 'float32x4',
             length: 1,
-            ownsBuffer: true,
             buffer: device.createBuffer({
               data: new Float32Array(row),
               usage: Buffer.STORAGE | Buffer.COPY_SRC

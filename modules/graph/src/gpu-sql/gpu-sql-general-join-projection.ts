@@ -2,10 +2,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUVector, type GPUVectorWGSLFormat} from '@luma.gl/graph/gpu-data';
+import {
+  type GPUVector,
+  type GPUVectorWGSLFormat,
+  type GPUField,
+  getGPUVectorWGSLLayout
+} from '../api/data';
 import {getViewElementOffset} from '../gpu-core/graph-data-view-utils';
-import {type GPUCommandGraph, type GraphDataView} from '../gpu-core/gpu-command-graph';
-import type {GPUField} from '@luma.gl/graph/gpu-tables';
+import {type GPUCommandGraph, type GPUGraphDataView} from '../gpu-core/gpu-command-graph';
 import {
   addGPUAnalyticsWordPass,
   createGPUAnalyticsResultTable,
@@ -27,7 +31,6 @@ import {
   createGPUQueryOutputVector,
   type GPUDataFrameQueryParameters
 } from '../gpu-dataframe/gpu-query-compiler';
-import {getGPUVectorWGSLLayout} from '@luma.gl/graph/gpu-data';
 
 /** One referenced source column and its name in the capacity-backed pair relation. */
 export type GPUSQLGeneralJoinField = {
@@ -190,8 +193,8 @@ matched[index] = select(0u, rightValidity[${getViewElementOffset(rightValidity)}
   function addField(
     {source: originalSource, column, name}: GPUSQLGeneralJoinField,
     index: number,
-    rows?: GraphDataView<'uint32'>,
-    matches?: GraphDataView<'uint32'>
+    rows?: GPUGraphDataView<'uint32'>,
+    matches?: GPUGraphDataView<'uint32'>
   ): void {
     const source = sources.get(originalSource)!;
     /** Payload format and metadata are determined by the original source schema. */

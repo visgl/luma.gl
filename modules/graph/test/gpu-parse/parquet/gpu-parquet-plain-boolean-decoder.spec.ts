@@ -3,7 +3,7 @@ import {expect, it} from 'vitest';
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {
   gpuDecodeParquetPlainBoolean,
   GPUParquetPlainBooleanDecoder,
@@ -97,7 +97,7 @@ it('filters a resident Parquet boolean column in the same submission', async ({s
     const {table} = graph.getContribution<GPUDecodeParquetPlainBooleanResult<'visible'>>('parquet');
     const frame = new GPUDataFrame({table});
     try {
-      graph.add(frame.filter(column('visible').greaterThan(literal(0))), {id: 'filtered'});
+      graph.add(frame.query().filter(column('visible').greaterThan(literal(0))), {id: 'filtered'});
     } finally {
       frame.destroy();
     }

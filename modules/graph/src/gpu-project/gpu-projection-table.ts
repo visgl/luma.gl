@@ -4,9 +4,9 @@
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuProj.
 
 import {graphDispose} from '../utils/graph-dispose';
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUData, type GPUVector} from '@luma.gl/graph/gpu-data';
-import type {GPUCommandGraph, GraphVectorView} from '../gpu-core/gpu-command-graph';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUData, type GPUVector} from '../api/data';
+import type {GPUCommandGraph, GPUGraphVectorView} from '../gpu-core/gpu-command-graph';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
@@ -99,8 +99,7 @@ export class GPUProjectionTable {
           usage: Buffer.STORAGE | Buffer.COPY_SRC | (props.renderable ? Buffer.VERTEX : 0)
         }),
         format,
-        length,
-        ownsBuffer: true
+        length
       });
       owned.push(data);
       return data;
@@ -205,9 +204,9 @@ export type GPUProjectTableResult = {
   /** Derived table preserves batch metadata, row identities, and empty batches. */
   readonly table: GPUTable<ProjectedGPUTableColumns>;
   /** Local float32 pairs or packed double-single coordinates, as selected by the projection. */
-  readonly positions: GraphVectorView<ProjectedGPUTableColumns['positions']>;
+  readonly positions: GPUGraphVectorView<ProjectedGPUTableColumns['positions']>;
   /** One uint32 flag per row. Consumers must use this flag to distinguish invalid positions. */
-  readonly validity: GraphVectorView<'uint32'>;
+  readonly validity: GPUGraphVectorView<'uint32'>;
 };
 
 /** Project a resident table into an enclosing graph that owns the derived output and parameters. */
@@ -246,7 +245,7 @@ function importProjectedColumn<
   table: GPUTable<ProjectedGPUTableColumns>,
   column: Column,
   format: Format
-): GraphVectorView<Format> {
+): GPUGraphVectorView<Format> {
   // Only GPUProjectionTable creates this table. Its vectors have the formats selected above.
   const vector = table.gpuVectors[column] as GPUVector<Format> | undefined;
   return graph.importGPUVector(id + '-' + column, vector ?? {format, data: [], length: 0});

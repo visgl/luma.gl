@@ -5,7 +5,7 @@
 // Adapted from akre54's ownership conformance tests in https://github.com/visgl/luma.gl/pull/3567.
 
 import {expect, it} from 'vitest';
-import {type Device, type Shader} from '@luma.gl/core';
+import {type Device, type Shader} from '@luma.gl/core/api';
 import {getTestDevices} from '@luma.gl/core/test-utils';
 
 const DEVICE_TYPES = ['webgl', 'webgpu'] as const;
@@ -180,7 +180,7 @@ it('ExternalTexture owns created samplers and preserves borrowed samplers', asyn
       expect(replacementSampler.destroyed).toBe(false);
       texture.setSampler(callerSampler);
       expect(replacementSampler.destroyed).toBe(true);
-      expect(callerSampler.owner).toBe(null);
+      expect(callerSampler.owner).toBeUndefined();
       texture.setSampler({});
       const ownedSampler = texture.sampler;
       texture.destroy();

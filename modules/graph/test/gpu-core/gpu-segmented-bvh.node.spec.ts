@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {addGPUCommandNodes} from '../../src/gpu-core/gpu-command-node';
-import {Buffer} from '@luma.gl/core';
-import {GPUCommandGraph, type GraphDataView} from '../../src/gpu-core/gpu-command-graph';
+import {Buffer} from '@luma.gl/core/api';
+import {GPUCommandGraph, type GPUGraphDataView} from '../../src/gpu-core/gpu-command-graph';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {describe, expect, test, vi} from 'vitest';
 import {
@@ -286,7 +286,7 @@ function createView<T extends 'float32x3' | 'uint32x2' | 'uint32'>(
   identifier: string,
   format: T,
   length: number
-): GraphDataView<T> {
+): GPUGraphDataView<T> {
   const byteStride = format === 'float32x3' ? 12 : format === 'uint32x2' ? 8 : 4;
   const buffer = graph.createTransientBuffer({
     id: identifier,

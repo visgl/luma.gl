@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {GPUGroupAggregation} from '../../src/gpu-core/gpu-group-aggregation';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {GPUData, GPUVector} from '@luma.gl/graph/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it} from 'vitest';
 import {getGPUGroupSumPlan} from '../../src/gpu-core/gpu-group-aggregation';
@@ -488,12 +488,7 @@ function createGroupSumSession(device: Device, input: GroupSumInput): GroupSumSe
         });
         buffers.push(buffer);
         vectorBuffers.push(buffer);
-        return new GPUData({
-          buffer,
-          format,
-          length: chunk.length,
-          ownsBuffer: false
-        });
+        return new GPUData({buffer, bufferOwnership: 'borrow', format, length: chunk.length});
       }),
       ownsData: false
     });

@@ -2,16 +2,17 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {assert, Buffer, type Device} from '@luma.gl/core';
+import {assert, Buffer, type Device} from '@luma.gl/core/api';
 import {
   GPUCommandGraph,
-  GraphVectorView,
+  GPUGraphVectorView,
   type CompiledGPUCommandGraph,
   type GPUCommandGraphStats,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-graph';
+  type GPUGraphDataView,
+  GPUData
+} from '@luma.gl/graph/api';
 import {gpuCrossfilter, type GPUCrossfilterResult} from '@luma.gl/graph/gpu-crossfilter';
-import {GPUData} from '@luma.gl/graph/gpu-data';
+
 import type {GPUDataFrame} from '@luma.gl/graph/gpu-dataframe';
 import {
   CROSS_FILTER_CATEGORY_NAMES,
@@ -63,9 +64,9 @@ export type CrossfilterEngineOptions = CrossfilterDatasetOptions & {
 type ScalarColumn<Format extends 'float32' | 'uint32'> = {
   buffer: Buffer;
   data: GPUData<Format>;
-  view: GraphDataView<Format>;
+  view: GPUGraphDataView<Format>;
 };
-type OutputColumn = {buffer: Buffer; view: GraphDataView<'uint32'>};
+type OutputColumn = {buffer: Buffer; view: GPUGraphDataView<'uint32'>};
 type HistogramOutputs = {selected: OutputColumn; baseline: OutputColumn};
 type SummaryOutputs = {
   histograms: Record<CrossfilterRangeDimension, HistogramOutputs>;
@@ -225,7 +226,7 @@ export class CrossfilterEngine {
       const result = this.graph.getContribution<GPUCrossfilterResult>('million-row-crossfilter');
       const categoryAggregationMask = result.getViewMask('category-dataframe-counts');
       // The showcase declares packed source columns and a view that always publishes a mask.
-      assert(categoryAggregationMask && !(categoryAggregationMask instanceof GraphVectorView));
+      assert(categoryAggregationMask && !(categoryAggregationMask instanceof GPUGraphVectorView));
       addCrossfilterDataFrameCategoryCount(
         this.graph,
         initializedDataFrame,
@@ -371,7 +372,7 @@ export class CrossfilterEngine {
         data: values,
         usage: Buffer.STORAGE | Buffer.COPY_DST
       }),
-      data = new GPUData<Format>({buffer, format, length: values.length, ownsBuffer: true});
+      data = new GPUData<Format>({buffer, format, length: values.length});
     this.ownedSourceData.push(data);
     return {buffer, data, view: this.graph.importGPUData(`crossfilter-source-${name}`, data)};
   }

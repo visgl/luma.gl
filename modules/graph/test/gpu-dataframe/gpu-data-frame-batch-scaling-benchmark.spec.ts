@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
+import {compileDataFrameQueryForTest} from './compile-dataframe-test-query';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {
   GPUDataFrame,
@@ -10,8 +11,7 @@ import {
   parameter,
   type GPUDataFrameQueryParameters
 } from '@luma.gl/graph/gpu-dataframe';
-import {GPUData} from '@luma.gl/graph/gpu-data';
-import {GPURecordBatch, GPUTable} from '@luma.gl/graph/gpu-tables';
+import {GPUData, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, test} from 'vitest';
 
@@ -52,9 +52,10 @@ test('GPUDataFrame filter cost scales with rows rather than preserved batch coun
         id: `gpu-dataframe-batch-scaling-${layout}-${batchRowCount}`
       });
       const compileStart = performance.now();
-      const compiled = frame
-        .filter(column('value').greaterThan(parameter('cut', 0)))
-        .compile(graph);
+      const compiled = compileDataFrameQueryForTest(
+        frame.query().filter(column('value').greaterThan(parameter('cut', 0))),
+        graph
+      );
       const compileMilliseconds = performance.now() - compileStart;
       const encodeSamples: number[] = [];
       const submittedSamples: number[] = [];
@@ -176,10 +177,10 @@ function createFrame(
         gpuData: {
           value: new GPUData({
             buffer,
+            bufferOwnership: 'borrow',
             format: 'float32',
             length,
-            byteOffset: sharedBuffer ? rowOffset * Float32Array.BYTES_PER_ELEMENT : 0,
-            ownsBuffer: false
+            byteOffset: sharedBuffer ? rowOffset * Float32Array.BYTES_PER_ELEMENT : 0
           })
         },
         fields: [{name: 'value', format: 'float32', nullable: false}]

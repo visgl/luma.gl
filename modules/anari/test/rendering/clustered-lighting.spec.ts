@@ -2,17 +2,17 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {resolveEffect} from '../../../engine/src/passes/effect-renderer';
+import {resolveEffect} from '../../../engine/src/api/passes/effect-renderer';
 import {expect, it} from 'vitest';
-import {Buffer, Texture} from '@luma.gl/core';
-import {EffectRenderer} from '@luma.gl/engine';
+import {Buffer, Texture} from '@luma.gl/core/api';
+import {EffectRenderer} from '@luma.gl/engine/api';
 import {
   ClusteredLightGrid,
   clusteredDeferredLightingEffect,
   makeDeferredPointLightBufferData,
   MAX_CLUSTERED_POINT_LIGHTS,
   type DeferredPointLight
-} from '@luma.gl/anari';
+} from '@luma.gl/anari/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {Matrix4, radians} from '@math.gl/core/matrix';
 

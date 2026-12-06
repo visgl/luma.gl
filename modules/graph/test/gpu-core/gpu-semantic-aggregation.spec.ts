@@ -2,13 +2,20 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {gpuGraphOperationConfiguration} from '../../src/gpu-core/gpu-operation-definition';
 import {expect, test} from 'vitest';
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {
+  GPUData,
+  GPUVector,
+  GPUGraph,
+  GPUGraphCompiler,
+  gpuGroupAggregate,
+  gpuReduce
+} from '@luma.gl/graph/api';
 import {GPUConditionalOperation} from '../../src/gpu-core/gpu-control-flow-operation';
 import {GPUGraphScalarLiteral} from '../../src/gpu-core/gpu-semantic-state-operation';
-import {GPUGraph, GPUGraphCompiler, gpuGroupAggregate, gpuReduce} from '@luma.gl/graph/gpu-graph';
 
 for (const operation of ['count', 'sum', 'min', 'max', 'mean'] as const) {
   test(`semantic grouped ${operation} composes with extent across independent chunks`, async ({
@@ -28,7 +35,6 @@ for (const operation of ['count', 'sum', 'min', 'max', 'mean'] as const) {
             new GPUData({
               format,
               length: values.length,
-              ownsBuffer: true,
               buffer: device.createBuffer({
                 data: format === 'uint32' ? new Uint32Array(values) : new Float32Array(values),
                 usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
@@ -51,14 +57,14 @@ for (const operation of ['count', 'sum', 'min', 'max', 'mean'] as const) {
     program.addInput('mask', {type: 'vector', format: 'uint32'});
     program.add(
       operation === 'count'
-        ? gpuGroupAggregate.bind({
+        ? gpuGroupAggregate[gpuGraphOperationConfiguration]({
             keys: 'keys',
             mask: 'mask',
             output: 'groups',
             groupCount: 3,
             operation
           })
-        : gpuGroupAggregate.bind({
+        : gpuGroupAggregate[gpuGraphOperationConfiguration]({
             keys: 'keys',
             values: 'weights',
             mask: 'mask',
@@ -67,7 +73,7 @@ for (const operation of ['count', 'sum', 'min', 'max', 'mean'] as const) {
             operation
           })
     );
-    program.add(gpuReduce.bind({input: 'groups', output: 'extent', operation: 'extent'}));
+    program.add(gpuReduce, {input: 'groups', output: 'extent', operation: 'extent'});
     const compiled = program.compile<Record<'groups' | 'extent', GPUVector>>(device, {
       outputs: ['groups', 'extent']
     });
@@ -136,15 +142,14 @@ test('semantic aggregation reuses borrowed destinations and resets them between 
   const program = new GPUGraph();
   program.addInput('keys', {type: 'vector', format: 'uint32'});
   program.addInput('mask', {type: 'vector', format: 'uint32'});
-  program.add([
-    gpuGroupAggregate.bind({
+  program
+    .add(gpuGroupAggregate, {
       keys: 'keys',
       output: 'counts',
       groupCount: 2,
       operation: 'count'
-    }),
-    gpuReduce.bind({input: 'counts', mask: 'mask', output: 'selected', operation: 'sum'})
-  ]);
+    })
+    .add(gpuReduce, {input: 'counts', mask: 'mask', output: 'selected', operation: 'sum'});
   const compiled = program.compile<Record<'counts' | 'selected', GPUVector>>(device, {
     outputs: ['counts', 'selected']
   });
@@ -191,7 +196,6 @@ for (const enabled of [0, 1]) {
     const keys = new GPUData({
       format: 'uint32',
       length: 3,
-      ownsBuffer: true,
       buffer: device.createBuffer({
         data: new Uint32Array([0, 0, 1]),
         usage: Buffer.STORAGE | Buffer.COPY_DST | Buffer.COPY_SRC
@@ -201,7 +205,6 @@ for (const enabled of [0, 1]) {
       new GPUData({
         format: 'float32',
         length: values.length,
-        ownsBuffer: true,
         buffer: device.createBuffer({
           data: new Float32Array(values),
           usage: Buffer.STORAGE | Buffer.COPY_DST | Buffer.COPY_SRC
@@ -221,13 +224,17 @@ for (const enabled of [0, 1]) {
       new GPUConditionalOperation({
         predicate: {id: 'enabled', source: 'gpu', value: active},
         body: [
-          gpuGroupAggregate.bind({
+          gpuGroupAggregate[gpuGraphOperationConfiguration]({
             keys: 'keys',
             values: 'values',
             output: 'groups',
             operation: 'sum'
           }),
-          gpuReduce.bind({input: 'groups', output: 'extent', operation: 'extent'})
+          gpuReduce[gpuGraphOperationConfiguration]({
+            input: 'groups',
+            output: 'extent',
+            operation: 'extent'
+          })
         ]
       })
     ]);

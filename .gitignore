@@ -49,10 +49,11 @@ lerna-debug.log
 TODO
 
 .docusaurus
-docs/api-reference/generated/
+docs/packages/*/generated/
 
 # editor files
 .idea
 
 # Vitest reports, traces, and attachments
 .vitest/
+/website/static/standalone-examples/splat-training/

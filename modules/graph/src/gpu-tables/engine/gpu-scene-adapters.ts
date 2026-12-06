@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
-import type {GPUData} from '@luma.gl/graph/gpu-data';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {DynamicBuffer} from '../../api/dynamic-resources/index';
+import type {GPUData} from '../../api/data';
 import {
   GPUScene,
   GPU_SCENE_RECORD_BYTE_LENGTH,

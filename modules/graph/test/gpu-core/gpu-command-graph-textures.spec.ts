@@ -11,9 +11,9 @@ import {
   type Device,
   type Framebuffer,
   type SamplerProps
-} from '@luma.gl/core';
-import {Model} from '@luma.gl/engine';
-import {Kernel} from '@luma.gl/graph/execution';
+} from '@luma.gl/core/api';
+import {Model} from '@luma.gl/engine/api';
+import {Kernel} from '@luma.gl/graph/api';
 import {
   decodeGPUIndexPickInfo,
   decodeGPUIndexPickRegion,

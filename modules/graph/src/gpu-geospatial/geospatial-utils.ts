@@ -3,19 +3,20 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuSpatial.
 
-import {UniformStore, type Binding, type Buffer, type Device} from '@luma.gl/core';
+import {UniformStore, type Binding, type Buffer, type Device} from '@luma.gl/core/api';
 import {assembleComputeKernel} from '../utils/assemble-compute-kernel';
+import {getDispatchBufferBindings} from '../gpu-core/gpu-declarative-command';
 import {Kernel} from '../execution/compute/kernel';
 import {getPlatformInfo} from '../execution/utils/get-platform-info';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
+import {DynamicBuffer} from '../api/dynamic-resources/index';
 import {fp64arithmetic, type ShaderModule} from '@luma.gl/shaders';
 import {WGSLShaderAssembler} from '@luma.gl/shaders/wgsl';
-import type {GPUVectorFormat} from '@luma.gl/graph/gpu-data';
+import type {GPUVectorFormat} from '../api/data';
 import {
   GPUCommandGraph,
-  type GraphVectorView,
-  type GraphBufferUse,
-  type GraphDataView
+  type GPUGraphVectorView,
+  type GPUGraphBufferUse,
+  type GPUGraphDataView
 } from '../gpu-core/gpu-command-graph';
 import {
   doGraphDataViewsOverlap,
@@ -114,7 +115,7 @@ export function getClassicFP64Defines(gpu: string): Record<string, boolean> {
   }
 }
 
-export type GPURowView<T extends GPUVectorFormat> = GraphDataView<T> | GraphVectorView<T>;
+export type GPURowView<T extends GPUVectorFormat> = GPUGraphDataView<T> | GPUGraphVectorView<T>;
 
 export type GeospatialDispatchLayout = {
   x: number;
@@ -128,13 +129,13 @@ export type GeospatialFP64Profile = 'full' | 'predicate-f32' | 'predicate-raw';
 /** Recognizes vector views structurally across independently bundled package entry points. */
 export function isGraphVectorView<T extends GPUVectorFormat>(
   rows: GPURowView<T>
-): rows is GraphVectorView<T> {
-  return Array.isArray((rows as GraphVectorView<T>).data);
+): rows is GPUGraphVectorView<T> {
+  return Array.isArray((rows as GPUGraphVectorView<T>).data);
 }
 
 export function getRowChunks<T extends GPUVectorFormat>(
   rows: GPURowView<T>
-): readonly GraphDataView<T>[] {
+): readonly GPUGraphDataView<T>[] {
   return isGraphVectorView(rows) ? rows.data : [rows];
 }
 
@@ -201,7 +202,7 @@ export function validateDisjointGeospatialViews(
   const inputChunks = inputs.flatMap(([name, view]) =>
     getRowChunks(view).map(chunk => [name, chunk] as const)
   );
-  const previousOutputChunks: (readonly [name: string, view: GraphDataView])[] = [];
+  const previousOutputChunks: (readonly [name: string, view: GPUGraphDataView])[] = [];
 
   for (const [outputName, output] of outputs) {
     const outputChunks = getRowChunks(output);
@@ -224,8 +225,8 @@ export function validateDisjointGeospatialViews(
 }
 
 function doGeospatialBindingFootprintsOverlap(
-  first: GraphDataView,
-  second: GraphDataView
+  first: GPUGraphDataView,
+  second: GPUGraphDataView
 ): boolean {
   if (doGraphDataViewsOverlap(first, second)) {
     return true;
@@ -252,7 +253,7 @@ function doGeospatialBindingFootprintsOverlap(
   return firstRange.offset < secondEnd && secondRange.offset < firstEnd;
 }
 
-function getDefaultCoreBuffer(view: GraphDataView): Buffer | undefined {
+function getDefaultCoreBuffer(view: GPUGraphDataView): Buffer | undefined {
   const defaultBuffer = view.buffer.defaultBuffer;
   return defaultBuffer instanceof DynamicBuffer ? defaultBuffer.buffer : defaultBuffer;
 }
@@ -269,7 +270,7 @@ export function assertGraphOwnership<Parameters>(
 
 export function getPositionReadSource(
   name: string,
-  view: GraphDataView<'float32x2' | 'uint32x4'>
+  view: GPUGraphDataView<'float32x2' | 'uint32x4'>
 ): {declaration: string; read: (index: string) => string; precise: boolean} {
   const offset = getViewElementOffset(view);
   if (view.format === 'float32x2') {
@@ -400,8 +401,8 @@ export function addGeospatialPass<Parameters>(
     id: string;
     operation?: string;
     source: string;
-    resources: GraphBufferUse[];
-    bindings: Record<string, GraphDataView>;
+    resources: GPUGraphBufferUse[];
+    bindings: Record<string, GPUGraphDataView>;
     dispatchLayout: GeospatialDispatchLayout;
     precise?: boolean;
     fp64Profile?: GeospatialFP64Profile;
@@ -426,6 +427,20 @@ export function addGeospatialPass<Parameters>(
     throw new Error(
       `geospatial fp64Profile '${props.fp64Profile}' requires fp64Arithmetic 'integer', not '${props.fp64Arithmetic}'`
     );
+  }
+  if (!props.precise) {
+    const assembled = assembleComputeKernel(graph.device, {id: props.id, source: props.source});
+    const {x, y, z} = props.dispatchLayout;
+    graph.add({
+      command: 'dispatch',
+      id: props.id,
+      ...(props.operation ? {workload: {operation: props.operation}} : {}),
+      source: assembled.source,
+      entryPoint: assembled.entryPoint,
+      workgroups: [x, y, z],
+      bindings: getDispatchBufferBindings(props.bindings, props.resources)
+    });
+    return;
   }
   graph.addComputePass({
     id: props.id,

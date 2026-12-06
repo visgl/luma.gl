@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {gpuGraphOperationConfiguration} from '../../src/gpu-core/gpu-operation-definition';
 import {GPUVectorScalarMADD} from '../../src/gpu-core/gpu-elementwise-scalar';
 import {createGPUScalar} from '../../src/gpu-core/gpu-scalar';
 import {alignGraphVectorViews} from '../../src/gpu-core/graph-vector-view-utils';
 import {expect, test, vi} from 'vitest';
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {GPUData, GPUVector, type GPUVectorLike} from '@luma.gl/graph/gpu-data';
+import {GPUData, GPUVector, type GPUVectorLike} from '@luma.gl/graph/api';
 import {GPUGraph} from '../../src/gpu-core/gpu-graph';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {createGPUConjugateGradientGraph} from '../../src/gpu-core/gpu-conjugate-gradient-program';
@@ -44,7 +45,14 @@ function makeChunk(
     usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
   })
 ) {
-  return new GPUData({buffer, format: 'float32', length, byteOffset, byteStride});
+  return new GPUData({
+    buffer,
+    bufferOwnership: 'borrow',
+    format: 'float32',
+    length,
+    byteOffset,
+    byteStride
+  });
 }
 
 test('program binding preserves zero-copy chunks, empty batches, shared buffers and layouts', () => {
@@ -110,6 +118,7 @@ test('program transients retain explicit partition lengths and binding shape is 
   ).toThrow(/topology/);
   const wrongFormat = new GPUData({
     buffer: makeChunk(device, 5).buffer,
+    bufferOwnership: 'borrow',
     format: 'uint32',
     length: 5
   });
@@ -129,8 +138,8 @@ test('MADD and dot product lower differing chunk boundaries, including GPU predi
   const total = program.compiler.scalar('total', 'float32');
   const active = program.compiler.scalar('active', 'uint32');
   program.add([
-    gpuScalarLiteral.bind({output: active, value: 1}),
-    gpuScalarLiteral.bind({output: scale, value: 2}),
+    gpuScalarLiteral[gpuGraphOperationConfiguration]({output: active, value: 1}),
+    gpuScalarLiteral[gpuGraphOperationConfiguration]({output: scale, value: 2}),
     new GPUConditionalOperation({
       predicate: {id: 'enabled', source: 'gpu', value: active},
       body: [
@@ -245,6 +254,7 @@ test('conjugate-gradient program lowers its in-place vector updates', () => {
   const makeData = (format: 'float32' | 'uint32', length: number) =>
     new GPUData({
       buffer: device.createBuffer({byteLength: 16, usage: Buffer.STORAGE}),
+      bufferOwnership: 'borrow',
       format,
       length
     });

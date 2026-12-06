@@ -2,14 +2,16 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Device, type BufferLayout, type ShaderLayout} from '@luma.gl/core';
-import {GPUData, type GPUVectorBufferProps, type GPUVectorFormat} from '@luma.gl/graph/gpu-data';
+import {Device, type BufferLayout, type ShaderLayout} from '@luma.gl/core/api';
 import {
+  GPUData,
+  type GPUVectorBufferProps,
+  type GPUVectorFormat,
   GPURecordBatch,
   GPUTable,
   type GPURecordBatchSourceInfo,
   type GPUField
-} from '@luma.gl/graph/gpu-tables';
+} from '../../api/data';
 import {
   Data,
   DataType,

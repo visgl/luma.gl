@@ -3,9 +3,13 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {graphDispose} from '../utils/graph-dispose';
-import type {GraphOperationDefinition} from '../gpu-core/gpu-operation-definition';
+import {
+  gpuGraphOperationConfiguration,
+  type GPUGraphConfiguredOperation,
+  type GPUGraphOperationArguments
+} from '../gpu-core/gpu-operation-definition';
 import {GPUGraph} from '../gpu-core/gpu-graph';
-import type {TextureFormat} from '@luma.gl/core';
+import type {TextureFormat} from '@luma.gl/core/api';
 import type {GPUGraphOutputs} from '../gpu-core/gpu-texture-plan';
 import {GPUGraphTexture, type GPUGraphTextureDescriptor} from '../gpu-core/gpu-graph-value';
 import {GPUExpressionOperation} from '../gpu-core/gpu-expression-operation';
@@ -24,20 +28,20 @@ import type {
   GPUGraphVector
 } from '../gpu-core/gpu-graph-value';
 import {CompiledGPUSimpleExpressionGraph} from './compiled-gpu-expression-graph';
-import {assert, type Device} from '@luma.gl/core';
+import {assert, type Device} from '@luma.gl/core/api';
 import {GPUDataEvaluator, type GPUDataEvaluatorTargetBuffer} from './operation/gpu-data-evaluator';
 import {GPUVectorEvaluator} from './operation/gpu-vector-evaluator';
 import {inspectEvaluators as getGPUDataEvaluatorInspection} from './operation/gpu-evaluator-inspection';
 import {type GPUEvaluationScope} from './operation/gpu-evaluation-scope';
-import type {GPUVector, GPUVectorFormat} from '@luma.gl/graph/gpu-data';
+import type {GPUVector, GPUVectorFormat} from '../api/data';
 
-import {GPURenderOperation} from '../gpu-core/gpu-render-operation';
+import {gpuRender, GPURenderOperation, type GPURenderProps} from '../gpu-core/gpu-render-operation';
 import {type GPUCommandGraphEncodeOptions} from '../gpu-core/gpu-command-graph';
 import {
   GPUCompositeOperation,
   getGPUOperationTree,
-  type GPUOperationLike,
-  type GPUOperationTree,
+  type GPUGraphOperationLike,
+  type GPUGraphOperationTree,
   type GPUGraphStep
 } from '../gpu-core/gpu-operation';
 import {GPUGraphScalarLiteral} from '../gpu-core/gpu-semantic-state-operation';
@@ -164,18 +168,30 @@ export class GPUSimpleGraph<Parameters = void> {
     }
   };
 
-  /** Accepts evaluator operations, semantic composites, and recursively nested arrays. */
-  add<Operation extends GPUOperationLike | GraphOperationDefinition>(
+  /** Add an evaluator operation, a semantic group, or an array of operations. */
+  add<Operation extends GPUGraphOperationLike>(
     operation: Operation &
-      GPUOperationLike &
       (true extends HasIncompatibleRenderParameters<NoInfer<Operation>, Parameters>
         ? never
         : unknown)
+  ): this;
+  /** Configure an operation directly with the evaluator graph's authoring API. */
+  add<Definition extends GPUGraphConfiguredOperation>(
+    definition: Definition,
+    ...configuration: NoInfer<Definition> extends typeof gpuRender
+      ? [props: GPURenderProps<Parameters>]
+      : GPUGraphOperationArguments<NoInfer<Definition>>
+  ): this;
+  add(
+    operation: GPUGraphOperationLike | GPUGraphConfiguredOperation,
+    ...configuration: never[]
   ): this {
+    if (gpuGraphOperationConfiguration in operation)
+      return this.addOperations(operation[gpuGraphOperationConfiguration](...configuration));
     return this.addOperations(operation);
   }
 
-  private addOperations(operation: GPUOperationLike): this {
+  private addOperations(operation: GPUGraphOperationLike): this {
     // Compilation freezes the builder, as it does for GPUCommandGraph.
     assert(!this.compiled);
     if (!this.device || operation instanceof GPUExpressionOperation) {
@@ -186,7 +202,7 @@ export class GPUSimpleGraph<Parameters = void> {
     let hasRenderOperation = this.renderOperations.length > 0;
     const pendingEvaluatorIds = new Set<string>();
     const operations: GPUGraphStep[] = [];
-    const visit = (value: GPUOperationLike): void => {
+    const visit = (value: GPUGraphOperationLike): void => {
       if (Array.isArray(value)) {
         for (const child of value) visit(child);
       } else if (value instanceof GPUCompositeOperation) {
@@ -225,7 +241,7 @@ export class GPUSimpleGraph<Parameters = void> {
         pending.push(value);
       }
     };
-    const collect = (value: GPUOperationLike): void => {
+    const collect = (value: GPUGraphOperationLike): void => {
       if (Array.isArray(value)) {
         for (const child of value) collect(child);
       } else {
@@ -267,7 +283,7 @@ export class GPUSimpleGraph<Parameters = void> {
     return this.addOperations(operation);
   }
 
-  get operationTree(): readonly GPUOperationTree[] {
+  get operationTree(): readonly GPUGraphOperationTree[] {
     return Object.freeze(
       [...this.programOperations, ...this.declarations.operations].map(getGPUOperationTree)
     );
@@ -427,7 +443,7 @@ export class CompiledGPUSimpleGraph<Parameters = void> {
   readonly outputs: Readonly<Record<string, GPUSimpleGraphEvaluator>>;
   /** Maps every selected output ID, including aliases, to its dependency inspection node. */
   readonly outputNodes: Readonly<Record<string, string>>;
-  readonly operationTree: readonly GPUOperationTree[];
+  readonly operationTree: readonly GPUGraphOperationTree[];
   private readonly executionPlan: readonly GPUSimpleGraphOperation[];
   private readonly device: Device;
   private running = false;
@@ -438,7 +454,7 @@ export class CompiledGPUSimpleGraph<Parameters = void> {
     device: Device,
     nodes: readonly GPUSimpleGraphNode[],
     roots: readonly GPUSimpleGraphOperation[],
-    operationTree: readonly GPUOperationTree[],
+    operationTree: readonly GPUGraphOperationTree[],
     private readonly ownedEvaluators: ReadonlySet<GPUSimpleGraphEvaluator> = new Set(),
     outputNodes: Readonly<Record<string, string>> = {},
     /** Shared render executor, including buffer/texture inspection and ownership. */
@@ -603,15 +619,16 @@ function getDependencies(evaluator: GPUSimpleGraphEvaluator): readonly GPUSimple
   return evaluator.source?.dependencies ?? [];
 }
 
-/** Preserve render parameter requirements without expanding the recursive GPUOperationLike type. */
-type HasIncompatibleRenderParameters<Operation, Parameters> = GPUOperationLike extends Operation
-  ? false
-  : Operation extends GPURenderOperation<infer RequiredParameters>
-    ? [Parameters] extends [RequiredParameters]
-      ? false
-      : true
-    : Operation extends GPUCompositeOperation<infer Child>
-      ? HasIncompatibleRenderParameters<Child, Parameters>
-      : Operation extends readonly (infer Child)[]
+/** Preserve render parameter requirements without expanding the recursive GPUGraphOperationLike type. */
+type HasIncompatibleRenderParameters<Operation, Parameters> =
+  GPUGraphOperationLike extends Operation
+    ? false
+    : Operation extends GPURenderOperation<infer RequiredParameters>
+      ? [Parameters] extends [RequiredParameters]
+        ? false
+        : true
+      : Operation extends GPUCompositeOperation<infer Child>
         ? HasIncompatibleRenderParameters<Child, Parameters>
-        : false;
+        : Operation extends readonly (infer Child)[]
+          ? HasIncompatibleRenderParameters<Child, Parameters>
+          : false;

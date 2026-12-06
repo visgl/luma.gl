@@ -50,7 +50,7 @@ exhaustive log of every change.
 5. Stop requesting frames when none of those conditions remains true.
 
 ```ts
-import {AnimationLoop, Model} from '@luma.gl/engine';
+import {AnimationLoop, Model} from '@luma.gl/engine/api';
 
 const model = new Model(device, modelProps);
 let applicationReason: string | false = 'initial frame';
@@ -112,7 +112,7 @@ required; it does not obligate every callback to submit a draw.
 ## Related pages
 
 - [Engine programming](/docs/api-guide/engine)
-- [`AnimationLoop`](/docs/api-reference/engine/animation-loop)
-- [`Model`](/docs/api-reference/engine/model)
+- [`AnimationLoop`](/docs/packages/engine/api/animation-loop)
+- [`Model`](/docs/packages/engine/api/model)
 - [Animation workflow](/docs/api-guide/engine/animation)
 - [Interactivity](/docs/api-guide/engine/interactivity)

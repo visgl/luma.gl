@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUGraphOperation} from './gpu-operation-definition';
-import {assert} from '@luma.gl/core';
-import {getGPUVectorFormatInfo} from '@luma.gl/graph/gpu-data';
+import {defineGPUGraphOperationFromClass} from './gpu-operation-definition';
+import {assert} from '@luma.gl/core/api';
+import {getGPUVectorFormatInfo} from '../api/data';
 import {valueDescriptors, type GPUGraphVectorFormat} from './gpu-graph-value';
 import type {GPUGraphOperationInstance} from './gpu-operation';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
@@ -30,7 +30,7 @@ export class GPUUploadOperation implements GPUGraphOperationInstance {
   private readonly chunks: readonly Uint8Array[];
   readonly chunkLengths: readonly number[];
 
-  /** @deprecated Use `graph.add(gpuUpload, props)` or `gpuUpload.bind(props)`. */
+  /** @deprecated Use `graph.add(gpuUpload, props)`. */
   constructor(props: GPUUploadProps) {
     this.id = props.id ?? `${props.output}-upload`;
     this.output = props.output;
@@ -82,7 +82,7 @@ export class GPUCopyOperation implements GPUGraphOperationInstance {
   readonly input: string;
   readonly output: string;
   readonly target?: string;
-  /** @deprecated Use `graph.add(gpuCopy, props)` or `gpuCopy.bind(props)`. */
+  /** @deprecated Use `graph.add(gpuCopy, props)`. */
   constructor(props: GPUCopyProps) {
     this.output = props.output ?? props.target!;
     this.target = props.target;
@@ -129,23 +129,7 @@ export class GPUCopyOperation implements GPUGraphOperationInstance {
 }
 
 /** Describe an upload from host rows to a named vector. */
-export const gpuUpload = {
-  type: 'vector-upload',
-  bind(props: GPUUploadProps): GPUUploadOperation {
-    return new GPUUploadOperation(props);
-  }
-} as const satisfies GPUGraphOperation;
+export const gpuUpload = defineGPUGraphOperationFromClass('vector-upload', GPUUploadOperation);
 
 /** Describe a copy into a named result or mutable state. */
-export const gpuCopy = {
-  type: 'vector-copy',
-  bind(props: GPUCopyProps): GPUCopyOperation {
-    return new GPUCopyOperation(props);
-  }
-} as const satisfies GPUGraphOperation;
-
-/** @deprecated Use {@link GPUUploadProps}. */
-export type GPUUploadOperationProps = GPUUploadProps;
-
-/** @deprecated Use {@link GPUCopyProps}. */
-export type GPUCopyOperationProps = GPUCopyProps;
+export const gpuCopy = defineGPUGraphOperationFromClass('vector-copy', GPUCopyOperation);

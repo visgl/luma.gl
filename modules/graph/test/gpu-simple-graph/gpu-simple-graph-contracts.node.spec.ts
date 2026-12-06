@@ -5,8 +5,8 @@
 import {expect, it} from 'vitest';
 import {resolve} from 'node:path';
 import typescript from 'typescript';
-import {Buffer} from '@luma.gl/core';
-import {GPUData} from '@luma.gl/graph/gpu-data';
+import {Buffer} from '@luma.gl/core/api';
+import {GPUData} from '@luma.gl/graph/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {GPUSimpleGraph, GPUSimpleGraphValue} from '@luma.gl/graph/gpu-simple-graph';
 import {GPUGraph} from '../../src/gpu-core/gpu-graph';
@@ -55,7 +55,11 @@ for (const uploadFirst of [true, false]) {
     try {
       expect(() =>
         graph.compile({
-          bindings: {vectors: {input: new GPUData({buffer, format: 'float32', length: 2})}}
+          bindings: {
+            vectors: {
+              input: new GPUData({buffer, bufferOwnership: 'borrow', format: 'float32', length: 2})
+            }
+          }
         })
       ).toThrow();
       expect(buffer.destroyed).toBe(false);

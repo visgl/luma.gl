@@ -2,9 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUData} from '@luma.gl/graph/gpu-data';
-import {GPURecordBatch, GPUTable} from '@luma.gl/graph/gpu-tables';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUData, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
 import {
   prepareCRSProjection,
   ProjectionTableTransform,
@@ -86,15 +85,13 @@ export function uploadSourceTable(device: Device, batches: ProjectionTableBatch[
             buffer: positions,
             format: 'uint32x4',
             length,
-            byteOffset: 256,
-            ownsBuffer: true
+            byteOffset: 256
           }),
           selected: new GPUData({
             buffer: validity,
             format: 'uint32',
             length,
-            byteOffset: 256,
-            ownsBuffer: true
+            byteOffset: 256
           })
         },
         sourceInfo: batch.sourceInfo,

@@ -524,7 +524,7 @@ describe('framework capabilities documentation', () => {
 
   test('keeps API-reference adapter descriptions and private module availability accurate', () => {
     const apiReferenceSource = readFileSync(
-      path.join(DOCUMENTATION_DIRECTORY, 'api-reference/README.md'),
+      path.join(DOCUMENTATION_DIRECTORY, 'packages/reference.md'),
       'utf8'
     );
     const moduleRows = apiReferenceSource
@@ -538,8 +538,8 @@ describe('framework capabilities documentation', () => {
     expect(startHereSection, 'The API reference must include a Start Here section').toBeDefined();
 
     for (const [packageName, documentationPath] of [
-      ['engine/effects', '/docs/api-guide/shaders/shader-passes'],
-      ['graph/gpu-simple-graph', '/docs/api-reference/graph/gpu-evaluation']
+      ['engine/effects', '/docs/api-guide/engine/shader-passes'],
+      ['graph/gpu-simple-graph', '/docs/packages/graph/gpu-simple-graph/gpu-evaluation']
     ]) {
       const moduleRow = moduleRows.find(row => row[0].includes(`@luma.gl/${packageName}`));
 
@@ -778,9 +778,16 @@ describe('framework capabilities documentation', () => {
     );
 
     expect(documentationTableOfContents[0]).toMatchObject({label: 'Overview'});
-    expect(JSON.stringify(documentationTableOfContents)).toContain('capabilities/gpu-data-compute');
+    expect(JSON.stringify(documentationTableOfContents)).toContain('packages-and-backends');
 
-    expect(gettingStartedSource).toContain('/docs/capabilities');
+    expect(gettingStartedSource).toContain('/docs/packages-and-backends');
+    const chooser = readFileSync(
+      path.join(DOCUMENTATION_DIRECTORY, 'packages-and-backends.md'),
+      'utf8'
+    );
+    for (const page of ['gpu-data-compute', 'rendering-visualization']) {
+      expect(chooser).toContain('/docs/capabilities/' + page);
+    }
   });
 
   test('keeps the framework overview discoverable in generated AI-readable documentation', () => {

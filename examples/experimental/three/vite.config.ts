@@ -37,15 +37,13 @@ export default defineConfig(({mode}) => ({
         new URL('../../../modules/graph/src/arrow/adapters.ts', import.meta.url)
       ),
       '@luma.gl/engine/models': fileURLToPath(
-        new URL('../../../modules/engine/src/graph/models', import.meta.url)
+        new URL('../../../modules/engine/src/models', import.meta.url)
       ),
       '@luma.gl/engine/physics': fileURLToPath(
         new URL('../../../modules/engine/src/graph/physics', import.meta.url)
       ),
-      '@luma.gl/engine/tables': fileURLToPath(
-        new URL('../../../modules/engine/src/graph/tables', import.meta.url)
-      ),
-      '@luma.gl/engine/text-fonts': fileURLToPath(
+
+      '@luma.gl/engine/text/fonts': fileURLToPath(
         new URL('../../../modules/engine/src/text/fonts', import.meta.url)
       ),
       ...Object.fromEntries(
@@ -72,7 +70,7 @@ export default defineConfig(({mode}) => ({
       '@luma.gl/core/webgpu',
       '@luma.gl/engine/effects',
       '@luma.gl/engine',
-      '@luma.gl/graph/gpu-graph',
+      '@luma.gl/graph/api',
       '@luma.gl/shaders',
       '@luma.gl/three/interop',
       'three/webgpu',

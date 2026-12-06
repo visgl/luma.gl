@@ -9,15 +9,14 @@ import {
   planGPUDataFrameQuery
 } from '../../../../examples/experimental/gpu-data-analysis/src/loaders-sql-query';
 import {parseSQLPredicate} from '@loaders.gl/sql';
-import {Buffer} from '@luma.gl/core';
-import * as graphAuthoringModule from '@luma.gl/graph/gpu-graph';
+import {Buffer} from '@luma.gl/core/api';
+import * as graphAuthoringModule from '@luma.gl/graph/api';
 import {makeArrowGPUSQLSpillContext} from '@luma.gl/graph/arrow';
 import * as luDataFrameModule from '@luma.gl/graph/gpu-dataframe';
 import {GPUDataFrame} from '@luma.gl/graph/gpu-dataframe';
 import * as sqlModule from '@luma.gl/graph/gpu-sql';
 import {GPUSQLContext, GPUSQLGeneralJoinQuery, GPUSQLQuery} from '@luma.gl/graph/gpu-sql';
-import {GPUData} from '@luma.gl/graph/gpu-data';
-import {GPURecordBatch, GPUTable} from '@luma.gl/graph/gpu-tables';
+import {GPUData, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import * as arrow from 'apache-arrow';
 import {describe, expect, test, vi} from 'vitest';
@@ -223,8 +222,7 @@ describe('GPUSQL immutable GPU dataframe planning', () => {
             usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
           }),
           format: 'float32x3',
-          length: 2,
-          ownsBuffer: true
+          length: 2
         }),
         category: createGPUSQLNodeData(device, Uint32Array.of(0, 1), 'uint32')
       },
@@ -532,7 +530,6 @@ function createGPUSQLNodeData<Format extends 'float32' | 'uint32'>(
       usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
     }),
     format,
-    length: values.length,
-    ownsBuffer: true
+    length: values.length
   });
 }

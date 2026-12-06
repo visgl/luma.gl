@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Binding} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
-import {GPUCommandGraph, type GraphBufferHandle} from './gpu-command-graph';
-import {createGPUComputeCommandNode, type GPUCommandNode} from './gpu-command-node';
+import {Buffer} from '@luma.gl/core/api';
+import {lowerDispatchCommand} from './gpu-declarative-command';
+import {GPUCommandGraph, type GPUGraphBufferHandle} from './gpu-command-graph';
+import {type GPUCommandGraphNode} from './gpu-command-node';
 import {
   getGPUComputeDispatchWorkgroups,
   setGPUComputeDispatchWorkgroups
@@ -17,7 +17,7 @@ export class GPUScalarDispatchGate {
   readonly id: string;
   readonly active: GPUScalar<'uint32'>;
   readonly workgroups: readonly [number, number, number];
-  readonly dispatchBuffer: GraphBufferHandle;
+  readonly dispatchBuffer: GPUGraphBufferHandle;
   constructor(
     graph: Pick<GPUCommandGraph<unknown>, 'createTransientBuffer'> & object,
     props: {id: string; active: GPUScalar<'uint32'>; workgroups: readonly [number, number, number]}
@@ -36,7 +36,7 @@ export class GPUScalarDispatchGate {
   getUpdateCommandNodes<Parameters>(
     graph: GPUCommandGraph<Parameters>,
     id = `${this.id}-update`
-  ): readonly GPUCommandNode<Parameters>[] {
+  ): readonly GPUCommandGraphNode<Parameters>[] {
     if (this.active.arena.graph !== (graph as unknown as GPUCommandGraph<unknown>))
       throw new Error(`${this.id} active scalar must belong to target graph`);
     const arenaBuffer = this.active.arena.buffer;
@@ -51,7 +51,8 @@ fn main() {
   dispatch[2] = ${z}u;
 }`;
     return [
-      createGPUComputeCommandNode<Parameters>({
+      lowerDispatchCommand<Parameters>({
+        command: 'dispatch',
         id,
         workload: {
           operation: 'GPUScalarDispatchGate',
@@ -61,33 +62,12 @@ fn main() {
           readByteLength: 4,
           writeByteLength: 12
         },
-        resources: [
-          {buffer: arenaBuffer, usage: 'storage-read'},
-          {buffer: this.dispatchBuffer, usage: 'storage-write'}
-        ],
-        compile: ({device}) => {
-          const kernel = new Kernel(device, {
-            id,
-            source,
-            shaderLayout: {
-              bindings: [
-                {name: 'gpuValues', type: 'read-only-storage', group: 0, location: 0},
-                {name: 'dispatch', type: 'storage', group: 0, location: 1}
-              ]
-            }
-          });
-          return {
-            encode: ({computePass, getBuffer}) => {
-              const bindings: Record<string, Binding> = {
-                gpuValues: getBuffer(arenaBuffer),
-                dispatch: getBuffer(this.dispatchBuffer)
-              };
-
-              kernel.dispatch(computePass, {bindings, x: 1, y: 1, z: 1});
-            },
-            destroy: () => kernel.destroy()
-          };
-        }
+        source,
+        workgroups: [1, 1, 1],
+        bindings: [
+          {name: 'gpuValues', buffer: arenaBuffer, usage: 'storage-read'},
+          {name: 'dispatch', buffer: this.dispatchBuffer, usage: 'storage-write'}
+        ]
       })
     ];
   }
@@ -104,9 +84,9 @@ fn main() {
 /** Adds a fresh GPU predicate command for each concrete dispatch. @internal */
 export function gateGPUCommandNodes<Parameters>(
   graph: GPUCommandGraph<Parameters>,
-  nodes: readonly GPUCommandNode<Parameters>[],
+  nodes: readonly GPUCommandGraphNode<Parameters>[],
   active: GPUScalar<'uint32'>
-): GPUCommandNode<Parameters>[] {
+): GPUCommandGraphNode<Parameters>[] {
   return nodes.flatMap(node => {
     const workgroups = getGPUComputeDispatchWorkgroups(node);
     if (node.type !== 'compute' || node.condition || !workgroups) {

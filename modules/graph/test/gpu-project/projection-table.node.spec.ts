@@ -4,10 +4,9 @@
 
 import {expect, it, vi} from 'vitest';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {Buffer} from '@luma.gl/core';
-import {GPUData} from '@luma.gl/graph/gpu-data';
+import {Buffer} from '@luma.gl/core/api';
+import {GPUData, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
-import {GPURecordBatch, GPUTable} from '@luma.gl/graph/gpu-tables';
 import {
   findProjectionPatch,
   gpuProjectTable,
@@ -150,7 +149,8 @@ it('allocates a derived GPU table without uploading, submitting, reading or owni
   );
   expect(result.table.gpuVectors.positions.format).toBe('float32x4');
   result.table.gpuVectors.positions.destroy(); // aggregate vectors borrow output chunks
-  expect(result.table.batches[0].gpuData.positions.ownsBuffer).toBe(true);
+  const firstChunk = result.table.batches[0].gpuData.positions;
+  expect(firstChunk.buffer.owner).toBe(firstChunk);
   const outputs = result.table.batches.flatMap(batch =>
     Object.values(batch.gpuData).map(data => vi.spyOn(data.buffer, 'destroy'))
   );
@@ -211,6 +211,7 @@ it.each([
   });
   const data = new GPUData({
     buffer,
+    bufferOwnership: 'borrow',
     format: mode === 'wrong-format' ? 'float32x4' : 'uint32x4',
     length: 1,
     byteStride: mode === 'interleaved' ? 32 : 16,

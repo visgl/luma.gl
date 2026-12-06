@@ -16,12 +16,11 @@ import {
   type ArrowTableGeometry,
   type ArrowMeshTable
 } from '@luma.gl/engine/arrow';
-import type {CommandEncoder, Device} from '@luma.gl/core';
-import type {AnimationProps, PickingShouldPickOptions} from '@luma.gl/engine';
-import {CubeGeometry, type PickingManager} from '@luma.gl/engine';
-import {type GPUVector} from '@luma.gl/graph/gpu-data';
-import {GPURenderable, type GPUTable} from '@luma.gl/graph/gpu-tables';
-import {type GPUTableModel} from '@luma.gl/engine/tables';
+import type {CommandEncoder, Device} from '@luma.gl/core/api';
+import type {AnimationProps, PickingShouldPickOptions} from '@luma.gl/engine/api';
+import {CubeGeometry, type PickingManager} from '@luma.gl/engine/api';
+import {type GPUVector, GPURenderable, type GPUTable} from '@luma.gl/graph/api';
+import {type GPUTableModel} from '@luma.gl/engine/api';
 import {Matrix4, radians} from '@math.gl/core/matrix';
 import * as arrow from 'apache-arrow';
 import {

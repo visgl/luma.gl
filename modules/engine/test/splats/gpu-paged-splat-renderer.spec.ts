@@ -3,12 +3,12 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it, vi} from 'vitest';
-import {Buffer, Texture, type Device} from '@luma.gl/core';
-import {Model} from '@luma.gl/engine';
+import {Buffer, Texture, type Device} from '@luma.gl/core/api';
+import {Model} from '@luma.gl/engine/api';
 import {makeGPUSplatData, type SplatSource} from '@luma.gl/engine/splats';
 import {getTestDevices, NullDevice} from '@luma.gl/core/test-utils';
 import {webgpuAdapter} from '@luma.gl/core/webgpu';
-import {GPUGraphFrame} from '@luma.gl/graph/gpu-graph';
+import {GPUGraphFrame} from '@luma.gl/graph/api';
 import {GPUPagedSplatRenderer} from '../../src/splats/gpu-paged-splat-renderer';
 import {
   GPU_PAGED_SPLAT_RENDER_SHADER,

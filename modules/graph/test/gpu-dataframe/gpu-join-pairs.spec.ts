@@ -3,11 +3,11 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {makeGPUAnalyticsTableFromArrowTable} from '@luma.gl/graph/arrow';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {GPUDataFrame, type GPUDataFrameJoinPairsContribution} from '@luma.gl/graph/gpu-dataframe';
-import type {GPUVector} from '@luma.gl/graph/gpu-data';
+import type {GPUVector} from '@luma.gl/graph/api';
 import * as arrow from 'apache-arrow';
 import {expect, test} from 'vitest';
 
@@ -90,8 +90,6 @@ test('contributes two composite joins with repeated keys and GPU-visible capacit
         }
       })
     });
-    left.destroy();
-    right.destroy();
     const compiled = graph.compile();
     try {
       const encoder = device.createCommandEncoder();
@@ -189,8 +187,6 @@ test.each([
       new GPUCommandGraph(device)
     );
     try {
-      left.destroy();
-      right.destroy();
       for (let execution = 0; execution < 2; execution++) {
         const encoder = device.createCommandEncoder();
         compiled.encode(encoder);

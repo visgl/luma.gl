@@ -3,15 +3,17 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, test, vi} from 'vitest';
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
   GPUGraph,
-  GPUExpressionOperation,
-  type GPUGraphVectorFormat
-} from '@luma.gl/graph/gpu-graph';
+  gpuExpression,
+  type GPUGraphVectorFormat,
+  GPUData,
+  GPUVector,
+  getGPUVectorFormatInfo
+} from '@luma.gl/graph/api';
 import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
-import {GPUData, GPUVector, getGPUVectorFormatInfo} from '@luma.gl/graph/gpu-data';
 
 const arrayTypes = {float32: Float32Array, sint32: Int32Array, uint32: Uint32Array};
 function makeVector(device: Device, format: GPUGraphVectorFormat, chunks: number[][]): GPUVector {
@@ -31,8 +33,7 @@ function makeVector(device: Device, format: GPUGraphVectorFormat, chunks: number
         }),
         format,
         length: values.length / components,
-        byteOffset: 4,
-        ownsBuffer: true
+        byteOffset: 4
       });
     })
   });
@@ -63,7 +64,7 @@ for (const backend of ['webgl-simple', 'webgpu-simple', 'webgpu-full'] as const)
     graph.compiler.vector('weights', 'float32');
     graph.compiler.scalar('scale', 'float32');
     graph.compiler.vector('built', 'float32x4');
-    graph.add(new GPUExpressionOperation({output: 'built', expression: 'vec4(positions, scale)'}));
+    graph.add(gpuExpression, {output: 'built', expression: 'vec4(positions, scale)'});
     const cases: {
       name: string;
       expression: string;
@@ -140,7 +141,7 @@ for (const backend of ['webgl-simple', 'webgpu-simple', 'webgpu-full'] as const)
     ];
     for (const entry of cases) {
       graph.compiler.vector(entry.name, entry.format);
-      graph.add(new GPUExpressionOperation({output: entry.name, expression: entry.expression}));
+      graph.add(gpuExpression, {output: entry.name, expression: entry.expression});
     }
     const compiled = graph.compile<Record<string, GPUVector>>(device, {
       outputs: cases.map(entry => entry.name)
@@ -210,7 +211,7 @@ for (const backend of ['webgl-simple', 'webgpu-simple', 'webgpu-full'] as const)
     graph.compiler.vector('ids', 'uint32x2');
     graph.compiler.scalar('last', 'uint32');
     graph.compiler.vector('output', 'uint32x4');
-    graph.add(new GPUExpressionOperation({output: 'output', expression: 'vec4(ids.yx, last.xx)'}));
+    graph.add(gpuExpression, {output: 'output', expression: 'vec4(ids.yx, last.xx)'});
     const compiled = graph.compile<Record<string, GPUVector>>(device);
     const ids = makeVector(device, 'uint32x2', [[16777217, 4294967295]]);
     const result = await compiled.run({ids, last: 2147483649});
@@ -230,7 +231,7 @@ for (const backend of ['webgl-simple', 'webgpu-simple', 'webgpu-full'] as const)
     const graph = makeGraph();
     graph.compiler.scalar('scale', 'float32');
     graph.compiler.scalar('output', 'float32');
-    graph.add(new GPUExpressionOperation({output: 'output', expression: 'vec3(1, scale, 3).y'}));
+    graph.add(gpuExpression, {output: 'output', expression: 'vec3(1, scale, 3).y'});
     const compiled = graph.compile<Record<string, GPUVector>>(device);
     try {
       const result = await compiled.run({scale: 5});

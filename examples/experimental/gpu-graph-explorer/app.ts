@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {TabbedPanel} from '@deck.gl-community/panels';
-import {Buffer, Texture, type Device} from '@luma.gl/core';
-import {AnimationLoopTemplate, Model, type AnimationProps} from '@luma.gl/engine';
+import {Buffer, Texture, type Device} from '@luma.gl/core/api';
+import {AnimationLoopTemplate, Model, type AnimationProps} from '@luma.gl/engine/api';
 import {
   decodeGPUIndexPickInfo,
   GPUIndexPickingTarget,
@@ -13,9 +13,12 @@ import {
 import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
-  type GraphBufferUse
-} from '@luma.gl/graph/gpu-graph';
-import {GPUReadbackRing, type GPUReadbackTicket} from '@luma.gl/graph/execution';
+  type GPUGraphBufferUse,
+  GPUReadbackRing,
+  type GPUReadbackTicket,
+  GPUData,
+  GPUVector
+} from '@luma.gl/graph/api';
 import {
   GPUGraphAlgorithmsData,
   GPUGraphAlgorithmsForceLayout,
@@ -36,7 +39,7 @@ import {
   type GPUStepForceLayoutResult,
   type GPUVertexDegreeResult
 } from '@luma.gl/graph/gpu-graph-algorithms';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+
 import {
   ExamplePanelManager,
   makeExamplePanelHostHtml,
@@ -691,7 +694,7 @@ export default class GPUGraphExplorerAnimationLoopTemplate extends AnimationLoop
     this.frameColorId = color.id;
     this.frameDepthId = depth.id;
 
-    const resources: GraphBufferUse[] = [
+    const resources: GPUGraphBufferUse[] = [
       {buffer: positions, usage: 'storage-read'},
       {buffer: importance, usage: 'storage-read'},
       {buffer: componentLabels, usage: 'storage-read'},
@@ -906,9 +909,9 @@ export default class GPUGraphExplorerAnimationLoopTemplate extends AnimationLoop
       this.buffers.push(buffer);
       return new GPUData<'uint32'>({
         buffer,
+        bufferOwnership: 'borrow',
         format: 'uint32',
-        length: values.length,
-        ownsBuffer: false
+        length: values.length
       });
     });
     const vector = new GPUVector<'uint32'>({

@@ -2,13 +2,12 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type Binding} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
+import {getDispatchBufferBindings} from '../gpu-core/gpu-declarative-command';
 import {
   GPUCommandGraph,
-  type GraphBufferUse,
-  type GraphDataView,
-  GraphVectorView
+  type GPUGraphBufferUse,
+  type GPUGraphDataView,
+  GPUGraphVectorView
 } from '../gpu-core/gpu-command-graph';
 import {
   getBoundedDispatchLayout,
@@ -17,7 +16,6 @@ import {
 import {
   createTransientView,
   doGraphDataViewsOverlap,
-  getViewBinding,
   getViewElementOffset,
   validateMatchingVectorTopology,
   validatePackedUint32View,
@@ -30,6 +28,7 @@ import {
 } from '../gpu-core/gpu-command-node';
 
 const ANOMALY_WORKGROUP_SIZE = 256;
+const PACKED_WINNER_MINIMUM_SPAN_COUNT = 8192;
 const DEFAULT_MAXIMUM_ROWS_PER_PASS = 0xffffffff;
 const MAXIMUM_FLOAT32 = 3.402823e38;
 
@@ -41,17 +40,17 @@ export const GPU_TRACE_ANOMALY_NUMERIC_OVERFLOW = 8;
 
 /** One packed canonical column or ordered chunks preserving canonical row order. */
 export type GPUTraceAnomalyColumn<T extends 'uint32' | 'float32'> =
-  | GraphDataView<T>
-  | GraphVectorView<T>;
+  | GPUGraphDataView<T>
+  | GPUGraphVectorView<T>;
 
 /** Caller-owned outputs from trace anomaly scoring. */
 export type GPUTraceAnomalyScoringOutput = {
   /** Nonnegative policy score per span; invalid rows receive zero. */
-  scores: GraphDataView<'float32'>;
+  scores: GPUGraphDataView<'float32'>;
   /** One when the score reaches the configured threshold and zero otherwise. */
-  anomalyMask: GraphDataView<'uint32'>;
+  anomalyMask: GPUGraphDataView<'uint32'>;
   /** Anomaly count, maximum-score bits, stable maximum index, and validation flags. */
-  summary: GraphDataView<'uint32'>;
+  summary: GPUGraphDataView<'uint32'>;
 };
 
 /** Properties for explicit, replaceable peer-baseline anomaly scoring. */
@@ -66,11 +65,11 @@ export type GPUTraceAnomalyScoringProps = {
   /** Optional nonzero inclusion flags in canonical row and chunk order. */
   selection?: GPUTraceAnomalyColumn<'uint32'>;
   /** Baseline duration mean per dense peer group. */
-  baselineDurationMeans: GraphDataView<'float32'>;
+  baselineDurationMeans: GPUGraphDataView<'float32'>;
   /** Baseline duration standard deviation per dense peer group. */
-  baselineDurationStandardDeviations: GraphDataView<'float32'>;
+  baselineDurationStandardDeviations: GPUGraphDataView<'float32'>;
   /** Baseline error probability in the inclusive range zero to one per dense peer group. */
-  baselineErrorRates: GraphDataView<'float32'>;
+  baselineErrorRates: GPUGraphDataView<'float32'>;
   output: GPUTraceAnomalyScoringOutput;
   /** Contribution from duration z-score. Defaults to one. */
   durationWeight?: number;
@@ -153,7 +152,12 @@ export class GPUTraceAnomalyScoring {
     if (views.some(view => view.buffer.graph !== graph)) {
       throw new Error(`${this.id} views must belong to the target graph`);
     }
-    addSummaryClearPass(graph, this);
+    const winner =
+      this.stats.spanCount >= PACKED_WINNER_MINIMUM_SPAN_COUNT &&
+      graph.device.features.has('atomic-vec2u-min-max')
+        ? createTransientView(graph, `${this.id}-winner`, 'uint32x2', 1)
+        : undefined;
+    addSummaryClearPass(graph, this, winner);
     if (this.stats.spanCount === 0) return;
 
     const groupChunks = getColumnChunks(this.props.groupIndices);
@@ -185,41 +189,49 @@ export class GPUTraceAnomalyScoring {
     // Keep the scoring stage within eight storage bindings on baseline WebGPU devices.
     const selection = this.props.selection;
     const summaryChunks = selection ? getColumnChunks(selection) : [undefined];
-    for (const addPass of [addSummaryPass, addMaximumIndexPass]) {
+    const summaryPasses = winner ? [addSummaryPass] : [addSummaryPass, addMaximumIndexPass];
+    for (const addPass of summaryPasses) {
       let chunkStart = 0;
       for (const selectionChunk of summaryChunks) {
         const chunkLength = selectionChunk?.length ?? this.stats.spanCount;
         for (let offset = 0; offset < chunkLength; ) {
           const rowCount = Math.min(maximumRowsPerPass, chunkLength - offset);
-          addPass(graph, this, chunkStart + offset, rowCount, selectionChunk, offset);
+          addPass(graph, this, chunkStart + offset, rowCount, selectionChunk, offset, winner);
           offset += rowCount;
         }
         chunkStart += chunkLength;
       }
     }
+    if (winner) addWriteWinnerPass(graph, this, winner);
   }
 }
 
 function addSummaryClearPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
-  scoring: GPUTraceAnomalyScoring
+  scoring: GPUTraceAnomalyScoring,
+  winner?: GPUGraphDataView<'uint32x2'>
 ): void {
   const {summary} = scoring.props.output;
   const source = /* wgsl */ `
 const SUMMARY_OFFSET: u32 = ${getViewElementOffset(summary)}u;
 @group(0) @binding(0) var<storage, read_write> summary: array<u32>;
+${winner ? '@group(0) @binding(1) var<storage, read_write> winner: vec2<u32>;' : ''}
 @compute @workgroup_size(1)
 fn main() {
   summary[SUMMARY_OFFSET] = 0u;
   summary[SUMMARY_OFFSET + 1u] = 0u;
   summary[SUMMARY_OFFSET + 2u] = 0xffffffffu;
   summary[SUMMARY_OFFSET + 3u] = 0u;
+  ${winner ? 'winner = vec2<u32>(0u);' : ''}
 }`;
   addAnomalyPass(graph, {
     id: `${scoring.id}-clear-summary`,
     source,
-    bindings: {summary},
-    resources: [{buffer: summary, usage: 'storage-write'}],
+    bindings: winner ? {summary, winner} : {summary},
+    resources: [
+      {buffer: summary, usage: 'storage-write'},
+      ...(winner ? [{buffer: winner, usage: 'storage-write'} as const] : [])
+    ],
     dispatch: {x: 1, y: 1, z: 1},
     invocationCount: 1
   });
@@ -228,9 +240,9 @@ fn main() {
 function addScoringPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   scoring: GPUTraceAnomalyScoring,
-  groupIndices: GraphDataView<'uint32'>,
-  durations: GraphDataView<'float32'>,
-  errorMask: GraphDataView<'uint32'>,
+  groupIndices: GPUGraphDataView<'uint32'>,
+  durations: GPUGraphDataView<'float32'>,
+  errorMask: GPUGraphDataView<'uint32'>,
   firstSpanIndex: number,
   firstChunkIndex: number,
   rowCount: number,
@@ -351,13 +363,15 @@ function addSummaryPass<Parameters>(
   scoring: GPUTraceAnomalyScoring,
   firstSpanIndex: number,
   rowCount: number,
-  selection: GraphDataView<'uint32'> | undefined,
-  selectionOffset: number
+  selection: GPUGraphDataView<'uint32'> | undefined,
+  selectionOffset: number,
+  winner?: GPUGraphDataView<'uint32x2'>
 ): void {
   const {props, stats, id} = scoring;
   const {output} = props;
   const dispatch = getAnomalyDispatch(graph, `${id}-summarize-${firstSpanIndex}`, rowCount);
   const source = /* wgsl */ `
+${winner ? 'enable atomic_vec2u_min_max;' : ''}
 const SPAN_COUNT: u32 = ${stats.spanCount}u;
 const ROW_COUNT: u32 = ${rowCount}u;
 const FIRST_SPAN_INDEX: u32 = ${firstSpanIndex}u;
@@ -368,6 +382,7 @@ const SUMMARY_OFFSET: u32 = ${getViewElementOffset(output.summary)}u;
 @group(0) @binding(1) var<storage, read_write> anomalyMask: array<atomic<u32>>;
 @group(0) @binding(2) var<storage, read_write> summary: array<atomic<u32>>;
 ${selection ? '@group(0) @binding(3) var<storage, read> selection: array<u32>;' : ''}
+${winner ? `@group(0) @binding(${selection ? 4 : 3}) var<storage, read_write> winner: atomic<vec2<u32>>;` : ''}
 @compute @workgroup_size(${ANOMALY_WORKGROUP_SIZE})
 fn main(
   @builtin(local_invocation_index) localInvocationIndex: u32,
@@ -392,7 +407,12 @@ fn main(
   if (anomalous != 0u) {
     atomicAdd(&summary[SUMMARY_OFFSET], 1u);
   }
-  atomicMax(&summary[SUMMARY_OFFSET + 1u], bitcast<u32>(scores[SCORE_OFFSET + spanIndex]));
+  let score = bitcast<u32>(scores[SCORE_OFFSET + spanIndex]);
+  ${
+    winner
+      ? 'atomicStoreMax(&winner, vec2<u32>(~spanIndex, score));'
+      : 'atomicMax(&summary[SUMMARY_OFFSET + 1u], score);'
+  }
   if (validationFlags != 0u) {
     atomicOr(&summary[SUMMARY_OFFSET + 3u], validationFlags);
   }
@@ -404,16 +424,47 @@ fn main(
       scores: output.scores,
       anomalyMask: output.anomalyMask,
       summary: output.summary,
-      ...(selection && {selection})
+      ...(selection && {selection}),
+      ...(winner && {winner})
     },
     resources: [
       {buffer: output.scores, usage: selection ? 'storage-read-write' : 'storage-read'},
       {buffer: output.anomalyMask, usage: 'storage-read-write'},
       {buffer: output.summary, usage: 'storage-read-write'},
-      ...(selection ? [{buffer: selection, usage: 'storage-read' as const}] : [])
+      ...(selection ? [{buffer: selection, usage: 'storage-read' as const}] : []),
+      ...(winner ? [{buffer: winner, usage: 'storage-read-write'} as const] : [])
     ],
     dispatch,
     invocationCount: rowCount
+  });
+}
+
+/** Unpack the score and tie-break index after the atomic reduction completes. */
+function addWriteWinnerPass<Parameters>(
+  graph: GPUCommandGraph<Parameters>,
+  scoring: GPUTraceAnomalyScoring,
+  winner: GPUGraphDataView<'uint32x2'>
+): void {
+  const {summary} = scoring.props.output;
+  const source = /* wgsl */ `
+const SUMMARY_OFFSET: u32 = ${getViewElementOffset(summary)}u;
+@group(0) @binding(0) var<storage, read> winner: vec2<u32>;
+@group(0) @binding(1) var<storage, read_write> summary: array<u32>;
+@compute @workgroup_size(1)
+fn main() {
+  summary[SUMMARY_OFFSET + 1u] = winner.y;
+  summary[SUMMARY_OFFSET + 2u] = ~winner.x;
+}`;
+  addAnomalyPass(graph, {
+    id: `${scoring.id}-write-winner`,
+    source,
+    bindings: {winner, summary},
+    resources: [
+      {buffer: winner, usage: 'storage-read'},
+      {buffer: summary, usage: 'storage-write'}
+    ],
+    dispatch: {x: 1, y: 1, z: 1},
+    invocationCount: 1
   });
 }
 
@@ -422,7 +473,7 @@ function addMaximumIndexPass<Parameters>(
   scoring: GPUTraceAnomalyScoring,
   firstSpanIndex: number,
   rowCount: number,
-  selection: GraphDataView<'uint32'> | undefined,
+  selection: GPUGraphDataView<'uint32'> | undefined,
   selectionOffset: number
 ): void {
   const {props, stats, id} = scoring;
@@ -465,7 +516,7 @@ fn main(
   });
 }
 
-function getSelectionValue(view: GraphDataView<'uint32'>, offset: number): string {
+function getSelectionValue(view: GPUGraphDataView<'uint32'>, offset: number): string {
   const stride = getScalarStride(view);
   const start = getViewElementOffset(view) + offset * stride;
   return `selection[${start}u + index * ${stride}u]`;
@@ -553,10 +604,10 @@ function validateMatchingColumns(
   second: GPUTraceAnomalyColumn<'uint32'> | GPUTraceAnomalyColumn<'float32'>,
   name: string
 ): void {
-  if (first instanceof GraphVectorView !== second instanceof GraphVectorView) {
+  if (first instanceof GPUGraphVectorView !== second instanceof GPUGraphVectorView) {
     throw new Error(`${name} must use the same view kind as groupIndices`);
   }
-  if (first instanceof GraphVectorView && second instanceof GraphVectorView) {
+  if (first instanceof GPUGraphVectorView && second instanceof GPUGraphVectorView) {
     validateMatchingVectorTopology(first, second, name);
   } else if (first.length !== second.length) {
     throw new Error(`${name} length must match groupIndices`);
@@ -611,13 +662,14 @@ function addAnomalyPass<Parameters>(
   props: {
     id: string;
     source: string;
-    bindings: Record<string, GraphDataView>;
-    resources: GraphBufferUse[];
+    bindings: Record<string, GPUGraphDataView>;
+    resources: GPUGraphBufferUse[];
     dispatch: {x: number; y: number; z: number};
     invocationCount: number;
   }
 ): void {
-  graph.addComputePass({
+  graph.add({
+    command: 'dispatch',
     id: props.id,
     workload: {
       operation: 'GPUTraceAnomalyScoring',
@@ -641,51 +693,23 @@ function addAnomalyPass<Parameters>(
         0
       )
     },
-    resources: props.resources,
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {
-        id: props.id,
-        source: props.source,
-        shaderLayout: {
-          bindings: Object.keys(props.bindings).map((name, location) => ({
-            name,
-            type: 'storage' as const,
-            group: 0,
-            location
-          }))
-        }
-      });
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const resolved: Record<string, Binding> = {};
-          for (const [name, view] of Object.entries(props.bindings)) {
-            resolved[name] = getViewBinding(view, getBuffer);
-          }
-          const kernelBindings = resolved;
-          kernel.dispatch(computePass, {
-            bindings: kernelBindings,
-            x: props.dispatch.x,
-            y: props.dispatch.y,
-            z: props.dispatch.z
-          });
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
+    source: props.source,
+    workgroups: [props.dispatch.x, props.dispatch.y, props.dispatch.z],
+    bindings: getDispatchBufferBindings(props.bindings, props.resources)
   });
 }
 
-function getGraphBufferByteLength(buffer: GraphBufferUse['buffer']): number {
+function getGraphBufferByteLength(buffer: GPUGraphBufferUse['buffer']): number {
   return 'byteLength' in buffer ? buffer.byteLength : buffer.buffer.byteLength;
 }
 
 function getColumnChunks<T extends 'uint32' | 'float32'>(
   column: GPUTraceAnomalyColumn<T>
-): readonly GraphDataView<T>[] {
-  return column instanceof GraphVectorView ? column.data : [column];
+): readonly GPUGraphDataView<T>[] {
+  return column instanceof GPUGraphVectorView ? column.data : [column];
 }
 
-function getAnomalyInputViews(props: GPUTraceAnomalyScoringProps): GraphDataView[] {
+function getAnomalyInputViews(props: GPUTraceAnomalyScoringProps): GPUGraphDataView[] {
   return [
     ...getColumnChunks(props.groupIndices),
     ...getColumnChunks(props.durations),
@@ -697,7 +721,7 @@ function getAnomalyInputViews(props: GPUTraceAnomalyScoringProps): GraphDataView
   ];
 }
 
-function getAnomalyViews(props: GPUTraceAnomalyScoringProps): GraphDataView[] {
+function getAnomalyViews(props: GPUTraceAnomalyScoringProps): GPUGraphDataView[] {
   return [
     ...getAnomalyInputViews(props),
     props.output.scores,
@@ -706,7 +730,7 @@ function getAnomalyViews(props: GPUTraceAnomalyScoringProps): GraphDataView[] {
   ];
 }
 
-function getScalarStride(view: GraphDataView): number {
+function getScalarStride(view: GPUGraphDataView): number {
   return view.byteStride / Uint32Array.BYTES_PER_ELEMENT;
 }
 

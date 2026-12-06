@@ -4,7 +4,11 @@
 
 import {GPUCompaction} from './gpu-compaction';
 import type {GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
-import {BoundGraphOperation, type GPUGraphOperation} from './gpu-operation-definition';
+import {
+  BoundGraphOperation,
+  type GPUGraphOperation,
+  gpuGraphOperationConfiguration
+} from './gpu-operation-definition';
 
 const uintVector = {type: 'vector', format: 'uint32'} as const;
 
@@ -21,13 +25,17 @@ export type GPUCompactProps = Readonly<
 
 /** Stable WebGPU compaction. Output capacity follows input and count holds the valid row count. */
 export const gpuCompact = {
+  /** Semantic discriminator for this operation in planning and diagnostics. */
   type: 'compaction',
+  /** Input vector and per-row inclusion flags for stable compaction. */
   inputs: inputPorts,
+  /** Compacted rows and the scalar count of retained rows. */
   outputs: outputPorts,
   /** Bind one compaction step for a composite, conditional, or loop. */
-  bind({id, ...bindings}: GPUCompactProps): BoundGraphOperation {
+  [gpuGraphOperationConfiguration]({id, ...bindings}: GPUCompactProps): BoundGraphOperation {
     return new BoundGraphOperation(gpuCompact, bindings, id ?? `${bindings.output}-compaction`);
   },
+  /** Resolves the declared input and output ports and adds the concrete GPU compaction work. */
   lower<Parameters>(
     context: GPUGraphOperationLoweringContext<Parameters>,
     {input, flags, output, count}: Readonly<Record<string, string>>,
@@ -45,16 +53,13 @@ export const gpuCompact = {
   }
 } as const satisfies GPUGraphOperation;
 
-/** @deprecated Use {@link GPUCompactProps}. */
-export type GPUCompactionOperationProps = GPUCompactProps;
-
 /**
  * Constructor form for a bound compaction.
- * @deprecated Use `graph.add(gpuCompact, props)` or `gpuCompact.bind(props)` for nested steps.
+ * @deprecated Use `graph.add(gpuCompact, props)`.
  */
 export class GPUCompactionOperation extends BoundGraphOperation {
-  readonly props: Readonly<GPUCompactionOperationProps>;
-  constructor(props: GPUCompactionOperationProps) {
+  readonly props: Readonly<GPUCompactProps>;
+  constructor(props: GPUCompactProps) {
     const {id, ...bindings} = props;
     super(gpuCompact, bindings, id ?? `${props.output}-compaction`);
     this.props = Object.freeze({...props});

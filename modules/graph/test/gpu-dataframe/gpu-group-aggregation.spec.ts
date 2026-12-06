@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {
   GPUDataFrame,
@@ -13,8 +13,7 @@ import {
   type GPUDataFrameQueryContribution,
   type GPUDataFrameQueryParameters
 } from '@luma.gl/graph/gpu-dataframe';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
-import {GPURecordBatch, GPUTable} from '@luma.gl/graph/gpu-tables';
+import {GPUData, GPUVector, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it} from 'vitest';
 import {vi} from 'vitest';
@@ -37,7 +36,10 @@ it('contributes dense groups and their nullable metrics to an enclosing graph', 
   const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
   const readback = device.createBuffer({byteLength: 48, usage: Buffer.COPY_DST | Buffer.MAP_READ});
   try {
-    const query = frame.groupBy('category').aggregate({totalFare: {sum: 'fare'}});
+    const query = frame
+      .query()
+      .groupBy('category')
+      .aggregate({totalFare: {sum: 'fare'}});
     expect(graph.add(query, {id: 'totals'})).toBe(graph);
     const result =
       graph.getContribution<
@@ -47,7 +49,7 @@ it('contributes dense groups and their nullable metrics to an enclosing graph', 
     expect(result.selection).toBeUndefined();
     expect(result.supportsQueryChaining).toBe(true);
     graph.add(
-      result.query(source => source.filter(column('totalFare').greaterThan(literal(30)))),
+      result.query(source => source.query().filter(column('totalFare').greaterThan(literal(30)))),
       {id: 'high-totals'}
     );
     const selected =
@@ -124,6 +126,7 @@ it('GPUDataFrame groups nullable source batches into explicit dense GPU statisti
   const submitSpy = vi.spyOn(device, 'submit');
 
   const query = fixture.frame
+    .query()
     .groupBy('category', {maxMeanScratchBytes: 4, maxReductionScratchBytes: 8})
     .aggregate({
       count: 'count',
@@ -174,10 +177,9 @@ it('GPUDataFrame groups nullable source batches into explicit dense GPU statisti
       'source selection masks preserve every original record-batch boundary'
     ).toEqual([2, 0, 3]);
 
-    fixture.frame.destroy();
     expect(
       Boolean(fixture.sourceBuffers.every(buffer => !buffer.destroyed)),
-      'compiled grouped queries retain their owned source lease'
+      'the explicit source owner controls storage lifetime'
     ).toBe(true);
 
     const commandEncoder = device.createCommandEncoder({id: 'gpu-dataframe-dense-group-encode'});
@@ -238,15 +240,17 @@ it('GPUDataFrame groups nullable source batches into explicit dense GPU statisti
     compiled.destroy();
     expect(
       Boolean(groupedBuffers.every(buffer => buffer.destroyed)),
-      'grouped results release every owned dense value buffer'
+      'the explicit source owner controls storage lifetime'
     ).toBe(true);
     expect(
       Boolean(validityBuffers.every(buffer => buffer.destroyed)),
-      'grouped results release shared statistic-validity buffers exactly once'
+      'the explicit source owner controls storage lifetime'
     ).toBe(true);
+    expect(fixture.sourceBuffers.every(buffer => !buffer.destroyed)).toBe(true);
+    fixture.frame.destroy();
     expect(
       Boolean(fixture.sourceBuffers.every(buffer => buffer.destroyed)),
-      'owned source buffers survive until the final grouped lease is destroyed'
+      'the explicit source owner controls storage lifetime'
     ).toBe(true);
   } finally {
     compiled.destroy();
@@ -271,6 +275,7 @@ it('GPUDataFrame reuses filtered grouped aggregations with encoder-ordered param
     id: 'gpu-dataframe-parameterized-group-aggregation'
   });
   const compiled = fixture.frame
+    .query()
     .filter(column('fare').greaterThan(parameter('minimumFare', 0)))
     .groupBy('category')
     .aggregate({count: 'count', totalFare: {sum: 'fare'}})
@@ -351,6 +356,7 @@ it('GPUDataFrame groups chained nullable derived values without materializing hi
     id: 'gpu-dataframe-derived-group-aggregation'
   });
   const compiled = fixture.frame
+    .query()
     .withColumn('doubleFare', column('fare').multiply(literal(2)), {format: 'float32'})
     .groupBy('category')
     .aggregate({count: 'count', totalFare: {sum: 'doubleFare'}, averageFare: {mean: 'doubleFare'}})
@@ -407,6 +413,7 @@ it('GPUDataFrame excludes nonfinite metric values without changing categorical r
     id: 'gpu-dataframe-nonfinite-group-aggregation'
   });
   const compiled = fixture.frame
+    .query()
     .groupBy('category')
     .aggregate({
       count: 'count',
@@ -491,6 +498,7 @@ it('GPUDataFrame initializes dictionary groups when source tables have no record
     id: 'gpu-dataframe-schema-only-group-aggregation'
   });
   const compiled = frame
+    .query()
     .groupBy('category')
     .aggregate({count: 'count', totalFare: {sum: 'fare'}, averageFare: {mean: 'fare'}})
     .compile(graph);
@@ -641,7 +649,7 @@ function createGPUGroupedData<Format extends 'float32' | 'sint32' | 'uint32'>(
     ...(values.byteLength > 0 ? {data: values} : {})
   });
   sourceBuffers.push(buffer);
-  return new GPUData({buffer, format, length: values.length, ownsBuffer: true});
+  return new GPUData({buffer, format, length: values.length});
 }
 
 function getGPUDataBuffer(data: GPUData): Buffer {

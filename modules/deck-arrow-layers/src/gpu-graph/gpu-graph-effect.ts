@@ -3,12 +3,14 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {Effect, EffectContext} from '@deck.gl/core';
-import {Buffer, type Device, type CommandEncoder} from '@luma.gl/core';
+import {Buffer, type Device, type CommandEncoder} from '@luma.gl/core/api';
 import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
-  type GPUCommandGraphEncoding
-} from '@luma.gl/graph/gpu-graph';
+  type GPUCommandGraphEncoding,
+  GPUData,
+  GPUVector
+} from '@luma.gl/graph/api';
 import {
   GPUGraphAlgorithmsData,
   GPUGraphAlgorithmsForceLayout,
@@ -26,7 +28,7 @@ import {
   type GPUPageRankResult,
   type GPUVertexDegreeResult
 } from '@luma.gl/graph/gpu-graph-algorithms';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+
 /** Caller-owned graph input preserving original edge partitions and vertex allocations. */
 export type GPUGraphDeckDataset = {
   /** Number of stable zero-based graph vertices. */
@@ -564,9 +566,9 @@ export class GPUGraphDeckEffect implements Effect {
       this.buffers.push(buffer);
       return new GPUData<'uint32'>({
         buffer,
+        bufferOwnership: 'borrow',
         format: 'uint32',
-        length: values.length,
-        ownsBuffer: false
+        length: values.length
       });
     });
     const vector = new GPUVector<'uint32'>({

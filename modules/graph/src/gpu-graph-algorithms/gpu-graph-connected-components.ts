@@ -3,12 +3,15 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuGraph.
 
-import type {GPUGraphOperation} from '../gpu-core/gpu-operation-definition';
-import {assert, type Buffer} from '@luma.gl/core';
-import {GPUCommandOperation} from '../gpu-core/gpu-command-operation';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
-import type {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
-import type {GPUCommandGraph, GraphDataView} from '../gpu-core/gpu-command-graph';
+import {
+  type GPUGraphOperation,
+  gpuGraphOperationConfiguration
+} from '../gpu-core/gpu-operation-definition';
+import {assert, type Buffer} from '@luma.gl/core/api';
+import {gpuCommand, type GPUCommandOperation} from '../gpu-core/gpu-command-operation';
+import {DynamicBuffer} from '../api/dynamic-resources/index';
+import type {GPUData, GPUVector} from '../api/data';
+import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
 import {
   getConnectedComponentViewNodes,
   addGPUGraphAlgorithmsConnectedComponentsToGraphWithDispatchLimit
@@ -24,17 +27,17 @@ export type GPUGraphAlgorithmsConnectedComponentsViews = {
   /** Prefix for generated command nodes. */
   id?: string;
   /** One row start per vertex plus a sentinel, indexed relative to the neighbor view. */
-  offsets: GraphDataView<'uint32'>;
+  offsets: GPUGraphDataView<'uint32'>;
   /** Neighbor vertex ID per CSR slot. The CSR can be forward-only. */
-  neighbors: GraphDataView<'uint32'>;
+  neighbors: GPUGraphDataView<'uint32'>;
   /** One label per vertex. Excluded vertices use 0xffffffff. */
-  output: GraphDataView<'uint32'>;
+  output: GPUGraphDataView<'uint32'>;
   /** One nonzero inclusion flag per vertex. Includes only edges with both endpoints enabled. */
-  vertexMask?: GraphDataView<'uint32'>;
+  vertexMask?: GPUGraphDataView<'uint32'>;
   /** One nonzero inclusion flag per adjacency slot. */
-  adjacencyMask?: GraphDataView<'uint32'>;
+  adjacencyMask?: GPUGraphDataView<'uint32'>;
   /** Optional scalar indicating the last iteration reached a fixed point. */
-  converged?: GraphDataView<'uint32'>;
+  converged?: GPUGraphDataView<'uint32'>;
   /** Bounded relaxation budget. Defaults to 32. */
   iterations?: number;
 };
@@ -72,7 +75,7 @@ export type GPUConnectedComponentsProps = {
 /** Describe bounded weak-component labeling for a WebGPU graph without allocating or submitting. */
 export const namedConnectedComponents = {
   type: 'command-operation',
-  bind({
+  [gpuGraphOperationConfiguration]({
     offsets,
     neighbors,
     output,
@@ -83,7 +86,7 @@ export const namedConnectedComponents = {
     validateIterations(iterations, id);
     // CSR offsets include a uint32 sentinel after the last vertex.
     assert(Number.isSafeInteger(vertexCount) && vertexCount >= 0 && vertexCount < 0xffffffff);
-    return new GPUCommandOperation({
+    return gpuCommand[gpuGraphOperationConfiguration]({
       id,
       ports: {offsets, neighbors, output},
       contract: {

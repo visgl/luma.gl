@@ -13,13 +13,12 @@ import {
   type DggsCellEncoding,
   type PreparedDggsCellKeyGPUVector
 } from '@luma.gl/graph/arrow';
-import {Buffer, type CommandEncoder, type Device, type RenderPass} from '@luma.gl/core';
-import {GPURenderable} from '@luma.gl/graph/gpu-tables';
-import {GPUGraph, gpuExpression} from '@luma.gl/graph/gpu-graph';
+import {Buffer, type CommandEncoder, type Device, type RenderPass} from '@luma.gl/core/api';
+import {GPURenderable, type GPUVector, GPUGraph, gpuExpression} from '@luma.gl/graph/api';
+
 import {getDGGSCellBoundaryCapacity, gpuDGGSCellBoundary} from '@luma.gl/graph/gpu-dggs';
 import {compileProjectionProgram, gpuProjectCoordinates} from '@luma.gl/graph/gpu-project';
-import type {GPUVector} from '@luma.gl/graph/gpu-data';
-import type {Model} from '@luma.gl/engine';
+import type {Model} from '@luma.gl/engine/api';
 import * as arrow from 'apache-arrow';
 import {
   createDggsPolygonPathModel,

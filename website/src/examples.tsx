@@ -15,10 +15,10 @@ import {
   type LumaExampleProps,
   useStore
 } from './react-luma';
-import type {Device} from '@luma.gl/core';
-import type {AnimationProps} from '@luma.gl/engine';
-import type {GLTFScenegraphs} from '@luma.gl/engine/gltf';
-import {getGLTFModelOptions, selectGLTFModelOption, type GLTFModelSource} from './components/gltf-model-options';
+import type {Device} from '@luma.gl/core/api';
+import type {AnimationProps} from '@luma.gl/engine/api';
+import type {WebsiteExampleProps} from './components/website-example-props';
+import {GLTFSampleViewerLink} from './components/gltf-model-example';
 
 import {makeHtmlCustomPanel} from '../../examples/example-panels';
 import type {RigidBodyScene} from '../../examples/experimental/gpu-rigid-body-world/scenes';
@@ -58,7 +58,7 @@ const loadGPUSceneGraphApp = () => import('../../examples/experimental/gpu-scene
 const loadGPUTraceSceneApp = () => import('../../examples/experimental/gpu-trace-scene/app');
 const loadGPUTraceViewerApp = () => import('../../examples/experimental/gpu-trace-viewer/app');
 const loadGPUGraphExplorerApp = () => import('../../examples/experimental/gpu-graph-explorer/app');
-const loadGPUVolumeLabApp = () => import('../../examples/experimental/lucim-volume-lab/app');
+const loadGPUVolumeLabApp = () => import('../../examples/experimental/gpu-volume-lab/app');
 const loadGPT2App = () => import('../../examples/experimental/gpt-2/app');
 const loadVideoTextureApp = () => import('../../examples/api/video-texture/app');
 const loadWebXRKaleidoscopeApp = () => import('../../examples/experimental/webxr-kaleidoscope/app');
@@ -108,7 +108,7 @@ const loadTwoCubesApp = () => import('../../examples/tutorials/hello-two-cubes/a
 const loadInstancedCubesApp = () => import('../../examples/tutorials/hello-instanced-cubes/app');
 const loadHelloInstancingApp = () => import('../../examples/tutorials/hello-instancing/app');
 const loadGLTFFeatureApp = () => import('../../examples/gltf/features/app');
-import type {GLTFFeature} from '../../examples/gltf/features/presets';
+import {GLTF_FEATURE_PRESETS, type GLTFFeature} from '../../examples/gltf/features/presets';
 import type {GLTFAudioFeature} from '../../examples/gltf/audio/presets';
 const loadGLTFAudioApp = () => import('../../examples/gltf/audio/app');
 const loadHelloGLTFApp = () => import('../../examples/tutorials/hello-gltf/app');
@@ -142,16 +142,6 @@ const loadArrowTextLayerDeckExample = () => import('../../examples/deck/arrow-te
 const loadGPUCulledTraceDeckExample = () => import('../../examples/deck/gpu-culled-trace/app');
 
 const subscribeToInactiveApplication = (_listener: () => void): (() => void) => () => {};
-
-type WebsiteExampleProps = React.PropsWithChildren<
-  ExampleDisplayProps & {
-    autoStart?: boolean;
-    panel?: boolean;
-    showHeader?: boolean;
-    showStats?: boolean;
-    templateInfoPlacement?: 'header' | 'page';
-  }
->;
 
 type DeferredExampleModuleState<Module> = {
   module: Module | null;
@@ -934,117 +924,7 @@ export const GLTFExample: React.FC<WebsiteExampleProps & {
   );
 };
 
-/** Focused viewer: pass an explicit asset URL or a curated subset of Khronos sample names. */
-export const GLTFModelExample: React.FC<
-  WebsiteExampleProps & GLTFModelSource & {
-    title?: string;
-    animate?: boolean;
-    materialVariant?: string;
-    showVariants?: boolean;
-  }
-> = ({modelUrl: sourceModelUrl, models, title = 'glTF model', animate = false, materialVariant, showVariants, ...props}) => {
-  const modelOptions = useMemo(() => getGLTFModelOptions(models, sourceModelUrl), [models, sourceModelUrl]);
-  const [selectedModelUrl, setSelectedModelUrl] = useState('');
-  const selectedModel = selectGLTFModelOption(modelOptions, selectedModelUrl);
-  const modelUrl = selectedModel?.url || '';
-  const [loadedModel, setLoadedModel] = useState<{
-    modelUrl: string;
-    scenegraphs: GLTFScenegraphs;
-  } | null>(null);
-  const [selectedVariant, setSelectedVariant] = useState(materialVariant || '');
-  const scenegraphs = loadedModel?.modelUrl === modelUrl ? loadedModel.scenegraphs : null;
-
-  useEffect(() => {
-    if (!scenegraphs) {
-      return;
-    }
-    if (materialVariant) {
-      scenegraphs.variants.selectVariant(materialVariant);
-    } else {
-      scenegraphs.variants.resetVariant();
-    }
-    setSelectedVariant(materialVariant || '');
-  }, [materialVariant, scenegraphs]);
-
-  const loadModelTemplate = useMemo(
-    () => async () => {
-      const {default: GLTFViewer} = await loadHelloGLTFApp();
-      return {
-        default: class extends GLTFViewer {
-          constructor(animationProps: AnimationProps) {
-            super(animationProps, {
-              modelUrl,
-              animate,
-              onLoad: loadedScenegraphs => setLoadedModel({modelUrl, scenegraphs: loadedScenegraphs}),
-              onUnload: unloadedScenegraphs =>
-                setLoadedModel(current =>
-                  current?.scenegraphs === unloadedScenegraphs ? null : current
-                )
-            });
-          }
-        }
-      };
-    },
-    [modelUrl, animate]
-  );
-
-  if (!selectedModel) {
-    return null;
-  }
-
-  return (
-    <>
-      {modelOptions.length > 1 ? (
-        <div className="margin-bottom--sm">
-          <label>
-            Sample model{' '}
-            <select value={modelUrl} onChange={event => setSelectedModelUrl(event.target.value)}>
-              {modelOptions.map(model => (
-                <option key={model.url} value={model.url}>{model.name}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-      ) : null}
-      {showVariants && scenegraphs && scenegraphs.variants.names.length > 0 ? (
-        <div className="margin-bottom--sm">
-          <label>
-            Material variant{' '}
-            <select
-              value={selectedVariant}
-              onChange={event => {
-                const variantName = event.target.value;
-                if (variantName) {
-                  scenegraphs.variants.selectVariant(variantName);
-                } else {
-                  scenegraphs.variants.resetVariant();
-                }
-                setSelectedVariant(variantName);
-              }}
-            >
-              <option value="">Original</option>
-              {scenegraphs.variants.names.map(variantName => (
-                <option key={variantName} value={variantName}>
-                  {variantName}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-      ) : null}
-      <LumaExample
-        key={modelUrl}
-        id="hello-gltf"
-        title={title}
-        directory="tutorials"
-        loadTemplate={loadModelTemplate}
-        config={exampleConfig}
-        canvasContextProfile="high-dynamic-range"
-        {...props}
-      />
-    </>
-  );
-};
+export {GLTFModelExample} from './components/gltf-model-example';
 
 function getGLTFReferenceDeviceSelection(): NonNullable<LumaExampleProps['devices']>[number] | null {
   if (
@@ -1080,7 +960,7 @@ export const GaussianSplatsExample: React.FC<WebsiteExampleProps> = props => {
       directory="showcase"
       devices={['webgpu', 'webgl2']}
       compatibilityFeatureLevel="compatibility-max"
-      loadTemplate={props.embedded ? loadGaussianSplatsApp : loadGaussianSplatsShowcaseApp}
+      loadTemplate={loadGaussianSplatsShowcaseApp}
       config={exampleConfig}
       canvasContextProfile="high-dynamic-range"
       showStats
@@ -1866,7 +1746,7 @@ export const VolumetricFireForgeExample: React.FC<WebsiteExampleProps> = props =
 
 export const GPUVolumeLabExample: React.FC<WebsiteExampleProps> = props => (
   <LumaExample
-    id="lucim-volume-lab"
+    id="gpu-volume-lab"
     title="GPU Volume Algorithms Volume Lab"
     subtitle="GPU-resident tri-planar volume segmentation"
     directory="experimental"
@@ -2364,120 +2244,71 @@ export const MultiCanvasExample: React.FC<WebsiteExampleProps> = props => {
   );
 };
 
-export const FP64Example: React.FC<WebsiteExampleProps> = ({
-  autoStart = false,
-  embeddedHeight,
-  ...props
-}) => {
-  const [isBenchmarkRequested, setIsBenchmarkRequested] = useState(!props.embedded || autoStart);
-  const {module, errorMessage} = useDeferredExampleModule(loadFP64Example, isBenchmarkRequested);
-  const deviceType = useStore(store => store.deviceType);
+export const FP64Example: React.FC<WebsiteExampleProps> = props => {
+  const instanceId = React.useId();
+  const headerControlsHostId = `${instanceId}-playback`;
+  const settingsHostId = `${instanceId}-fp64-settings-host`;
+  const benchmarkHostId = `${instanceId}-benchmark`;
+  const {module, errorMessage} = useDeferredExampleModule(loadFP64Example);
   const presentationDevice = useStore(store => store.presentationDevice);
   const presentationDeviceError = useStore(store => store.presentationDeviceError);
-  const previewImageUrl = useBaseUrl('/images/examples/experimental/fp64.jpg');
-
-  if (!isBenchmarkRequested) {
-    return (
-      <ExamplePage
-        embedded
-        embeddedHeight={300}
-        style={{
-          border: '1px solid rgba(148, 163, 184, 0.24)',
-          borderRadius: 12,
-          background: `linear-gradient(90deg, rgba(4, 10, 20, 0.97), rgba(4, 10, 20, 0.68)), url("${previewImageUrl}") center / cover`,
-          margin: '1.5rem 0'
-        }}
-      >
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            display: 'grid',
-            alignContent: 'center',
-            justifyItems: 'start',
-            gap: 12,
-            padding: 28,
-            color: '#f8fafc'
-          }}
-        >
-          <span
-            style={{
-              color: '#a5b4fc',
-              fontSize: 11,
-              fontWeight: 750,
-              letterSpacing: '0.12em',
-              textTransform: 'uppercase'
-            }}
-          >
-            Optional interactive GPU benchmark
-          </span>
-          <strong style={{fontSize: 22, lineHeight: 1.2}}>
-            Explore floating-point precision.
-          </strong>
-          <span style={{maxWidth: 460, color: '#cbd5e1', fontSize: 14, lineHeight: 1.6}}>
-            Compare Mandelbrot rendering and compute precision when you are ready to use your GPU.
-          </span>
-          <button
-            onClick={() => setIsBenchmarkRequested(true)}
-            style={{
-              border: 0,
-              borderRadius: 999,
-              background: '#e2e8f0',
-              color: '#0f172a',
-              cursor: 'pointer',
-              fontSize: 13,
-              fontWeight: 700,
-              padding: '10px 16px'
-            }}
-            type="button"
-          >
-            Launch precision benchmark →
-          </button>
-        </div>
-      </ExamplePage>
-    );
-  }
-
-  if (presentationDeviceError) {
-    return (
-      <ExamplePage
-        {...props}
-        embeddedHeight={embeddedHeight ?? (props.embedded ? 720 : undefined)}
-        runtimeState="unsupported"
-      >
-        <div role="alert">{presentationDeviceError}</div>
-      </ExamplePage>
-    );
-  }
-
-  if (errorMessage || !module) {
-    return (
-      <DeferredGPUExampleStatus
-        {...props}
-        title="64-bit GPU Precision"
-        description="Loading the interactive Mandelbrot and floating-point compute benchmark."
-        errorMessage={errorMessage}
-        embeddedHeight={embeddedHeight ?? (props.embedded ? 720 : undefined)}
-      />
-    );
-  }
-
-  return deviceType && presentationDevice ? (
-    <ReactExample
-      {...props}
-      component={module.default}
-      componentProps={{presentationDevice}}
-      embeddedHeight={embeddedHeight ?? (props.embedded ? 720 : undefined)}
-      showStats={false}
-      style={{overflow: 'auto', ...props.style}}
-    />
-  ) : (
+  const Renderer = module?.default;
+  const error = errorMessage || presentationDeviceError;
+  return (
     <ExamplePage
       {...props}
-      embeddedHeight={embeddedHeight ?? (props.embedded ? 720 : undefined)}
-      runtimeState="loading"
+      runtimeState={error ? 'failed' : Renderer && presentationDevice ? 'running' : 'loading'}
+      style={{overflow: 'auto', ...props.style}}
     >
-      <div>Initializing device...</div>
+      <ExampleHeader
+        id="fp64"
+        title="Mandelbrot"
+        directory="experimental"
+        infoBoxAppearance="cinematic"
+        headerControlsHostId={headerControlsHostId}
+        infoBoxExtraTabs={[
+          {id: 'settings', label: 'Settings', hostId: settingsHostId},
+          {id: 'benchmark', label: 'Benchmark', hostId: benchmarkHostId}
+        ]}
+        devices={['webgl2', 'webgpu']}
+        style={{position: 'relative', padding: '0 0 12px'}}
+      >
+        <div>
+          <div style={{marginBottom: 12}}>
+            Two fragment shaders following the same Mandelbrot zoom path. The left canvas uses float32
+            arithmetic, while the right canvas uses the <code>fp64arithmetic</code> shader module from{' '}
+            <code>@luma.gl/shaders/modules</code>.
+          </div>
+          <div style={{marginBottom: 12}}>
+            On Apple WebGPU/Metal, automatic arithmetic selection uses an integer-controlled
+            double-single implementation. That reliable path is too expensive for an iterative
+            per-pixel Mandelbrot shader, so the live FP64 pane defaults to a hybrid path on every
+            WebGPU backend: integer operations reconstruct the critical high-part residuals while
+            native <code>f32</code> accumulates lower-order terms. The benchmark still exercises the fully
+            reliable path, and its automatic mode uses classic floating-point error transforms on
+            non-Apple GPUs.
+          </div>
+          <div style={{marginBottom: 12}}>
+            The opt-in WebGPU benchmark in the Benchmark tab compares automatic selection, classic,
+            hybrid, fully integer-controlled, and native float32 arithmetic for add, multiply, divide,
+            and square-root compute workloads. It reports timing and numerical error together; the
+            results are diagnostic and do not impose performance thresholds.
+          </div>
+        </div>
+      </ExampleHeader>
+
+      {error ? (
+        <div role="alert">{error}</div>
+      ) : Renderer && presentationDevice ? (
+        <Renderer
+          presentationDevice={presentationDevice}
+          settingsHostId={settingsHostId}
+          benchmarkHostId={benchmarkHostId}
+          headerControlsHostId={headerControlsHostId}
+        />
+      ) : (
+        <p role="status">Loading Mandelbrot…</p>
+      )}
     </ExamplePage>
   );
 };
@@ -2982,7 +2813,10 @@ export const GLTFFeatureExample: React.FC<WebsiteExampleProps & {feature: GLTFFe
       constructor(animationProps: AnimationProps) { super(animationProps, feature); }
     }};
   }, [feature]);
-  return <LumaExample id={`gltf-${feature}`} directory="showcase" sourcePath="examples/gltf/features/app.ts" infoBoxAppearance="cinematic" loadTemplate={loadTemplate} config={exampleConfig} showStats={false} {...props} />;
+  return <LumaExample id={`gltf-${feature}`} directory="showcase" sourcePath="examples/gltf/features/app.ts" infoBoxAppearance="cinematic" loadTemplate={loadTemplate} config={exampleConfig} showStats={false} {...props}>
+    {props.children}
+    <GLTFSampleViewerLink modelUrl={GLTF_FEATURE_PRESETS[feature].modelUrl} />
+  </LumaExample>;
 };
 
 export const GLTFAudioExample: React.FC<WebsiteExampleProps & {feature?: GLTFAudioFeature}> = ({feature = 'emitter', ...props}) => {

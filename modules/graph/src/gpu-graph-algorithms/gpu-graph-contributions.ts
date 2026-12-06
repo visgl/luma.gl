@@ -3,14 +3,16 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuGraph.
 
-import {assert, Buffer, type Device} from '@luma.gl/core';
-import {getGPUVectorFormatInfo, GPUVector} from '@luma.gl/graph/gpu-data';
+import {assert} from '@luma.gl/core/api';
+import type {GPUVector} from '../api/data';
+import {allocateOutput} from './gpu-graph-output';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
 } from '../gpu-core/gpu-command-node';
-import {type GPUCommandGraph, type GraphDataView} from '../gpu-core/gpu-command-graph';
+import {gpuGraphOperationConfiguration} from '../gpu-core/gpu-operation-definition';
+import {type GPUCommandGraph, type GPUGraphDataView} from '../gpu-core/gpu-command-graph';
 import {
   namedVertexDegree,
   GPUGraphAlgorithmsDegree,
@@ -49,7 +51,9 @@ import {
 
 /** Borrow source edges and allocate enough CSR entries for all adjacencies by default. */
 export type GPUGraphTopologyProps = {
+  /** Optional ID prefix for topology resources and command nodes. */
   id: string;
+  /** Logical directed edge input used to construct the GPU topology. */
   graph: GPUGraphAlgorithmsTopologyProps['graph'];
   /** Maximum entries per direction. The topology reports overflow if this is exceeded. */
   capacity?: number;
@@ -59,6 +63,7 @@ export type GPUGraphTopologyProps = {
 
 /** Build shared CSR topology inside the enclosing command graph. */
 export const gpuGraphTopology = {
+  /** Adds topology construction to the supplied command graph and returns its adjacency resources. */
   [gpuCommandGraphContribution]<Parameters>(
     commandGraph: GPUCommandGraph<Parameters>,
     {
@@ -150,7 +155,10 @@ export type GPUVertexDegreeResult = Pick<GPUGraphAlgorithmsDegreeProps, 'output'
 
 /** Count degrees using named CSR values or a concrete shared topology. */
 export const gpuVertexDegree = {
-  ...namedVertexDegree,
+  type: namedVertexDegree.type,
+  /** Configures a degree calculation over named CSR values. */
+  [gpuGraphOperationConfiguration]: namedVertexDegree[gpuGraphOperationConfiguration],
+  /** Adds vertex degree computation and exposes the configured result vector. */
   [gpuCommandGraphContribution]<Parameters>(
     commandGraph: GPUCommandGraph<Parameters>,
     props: GPUVertexDegreeContributionProps
@@ -205,7 +213,10 @@ export type GPULabelPropagationResult = GPUConnectedComponentsResult;
 
 /** Label weak components using named CSR values or a concrete shared topology. */
 export const gpuConnectedComponents = {
-  ...namedConnectedComponents,
+  type: namedConnectedComponents.type,
+  /** Configures weak components over named CSR values. */
+  [gpuGraphOperationConfiguration]: namedConnectedComponents[gpuGraphOperationConfiguration],
+  /** Adds connected-components work and returns its labels and convergence result. */
   [gpuCommandGraphContribution]<Parameters>(
     commandGraph: GPUCommandGraph<Parameters>,
     props: GPUConnectedComponentsContributionProps
@@ -216,6 +227,7 @@ export const gpuConnectedComponents = {
 
 /** Label communities without rebuilding the shared CSR topology. */
 export const gpuLabelPropagation = {
+  /** Adds label propagation and returns the community labels and convergence result. */
   [gpuCommandGraphContribution]<Parameters>(
     commandGraph: GPUCommandGraph<Parameters>,
     props: GPULabelPropagationProps
@@ -271,6 +283,7 @@ export type GPUBreadthFirstSearchResult = Required<
 
 /** Publish vertex-aligned hop distance, predecessor, and reachability values. */
 export const gpuBreadthFirstSearch = {
+  /** Adds a bounded breadth-first traversal and returns its distances and predecessors. */
   [gpuCommandGraphContribution]<Parameters>(
     commandGraph: GPUCommandGraph<Parameters>,
     props: GPUBreadthFirstSearchProps
@@ -316,6 +329,7 @@ export type GPUPageRankResult = Pick<GPUGraphAlgorithmsPageRankProps, 'output' |
 
 /** Contribute PageRank without rebuilding topology or allocating destinations in application code. */
 export const gpuPageRank = {
+  /** Adds the configured PageRank iterations and returns their GPU-resident results. */
   [gpuCommandGraphContribution]<Parameters>(
     commandGraph: GPUCommandGraph<Parameters>,
     {includeResidual, ...props}: GPUPageRankProps
@@ -364,11 +378,11 @@ export type GPUStepForceLayoutProps = {
 
 /** Borrowed state views for downstream rendering or analysis, with optional spatial diagnostics. */
 export type GPUStepForceLayoutResult = {
-  readonly positions: GraphDataView<'float32x2'>;
-  readonly velocities: GraphDataView<'float32x2'>;
+  readonly positions: GPUGraphDataView<'float32x2'>;
+  readonly velocities: GPUGraphDataView<'float32x2'>;
   readonly spatial?: {
-    readonly count: GraphDataView<'uint32'>;
-    readonly overflow: GraphDataView<'uint32'>;
+    readonly count: GPUGraphDataView<'uint32'>;
+    readonly overflow: GPUGraphDataView<'uint32'>;
     /** Physical bytes allocated for the spatial index. */
     readonly byteLength: number;
   };
@@ -376,6 +390,7 @@ export type GPUStepForceLayoutResult = {
 
 /** Advance exact or spatial force layout without rebuilding CSR or submitting commands. */
 export const gpuStepForceLayout = {
+  /** Adds a force-layout step and returns the resulting position and velocity resources. */
   [gpuCommandGraphContribution]<Parameters>(
     commandGraph: GPUCommandGraph<Parameters>,
     {id, layout: configuration, spatial}: GPUStepForceLayoutProps
@@ -442,28 +457,3 @@ export const gpuStepForceLayout = {
     }
   }
 } as const satisfies GPUCommandGraphContributor<void, GPUStepForceLayoutProps>;
-
-function allocateOutput<Format extends 'uint32' | 'float32' | 'float32x2'>(
-  device: Device,
-  vectors: GPUVector[],
-  name: string,
-  format: Format,
-  length: number
-): GPUVector<Format> {
-  // Algorithm indices and capacities use uint32 addressing.
-  assert(Number.isSafeInteger(length) && length >= 0 && length <= 0xffffffff);
-  const byteLength = Math.max(length, 1) * getGPUVectorFormatInfo(format).byteLength;
-  // Each packed vector must fit one GPU allocation and storage binding.
-  assert(
-    byteLength <= device.limits.maxBufferSize &&
-      byteLength <= device.limits.maxStorageBufferBindingSize
-  );
-  const buffer = device.createBuffer({
-    id: name,
-    byteLength,
-    usage: Buffer.STORAGE | Buffer.COPY_SRC
-  });
-  const vector = new GPUVector({type: 'buffer', name, buffer, format, length, ownsBuffer: true});
-  vectors.push(vector);
-  return vector;
-}

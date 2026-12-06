@@ -2,15 +2,17 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUData, type GPUVectorLike} from '@luma.gl/graph/gpu-data';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {
+  GPUData,
+  type GPUVectorLike,
   GPUIncrementalExecution,
   createTransientView,
   type GPUCommandGraph,
   type GPUIncrementalBatch,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-graph';
+  type GPUGraphDataView
+} from '@luma.gl/graph/api';
+
 import {
   GPUElementwise,
   GPUGroupAggregation,
@@ -55,8 +57,7 @@ export class StreamingAnalytics {
           usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
         }),
         format: 'uint32',
-        length,
-        ownsBuffer: true
+        length
       });
     this.outputs = {
       sum: createOutput(1),
@@ -248,7 +249,7 @@ function mergeCounts(
     );
 }
 
-function clearCounts(graph: GPUCommandGraph, id: string, output: GraphDataView<'uint32'>): void {
+function clearCounts(graph: GPUCommandGraph, id: string, output: GPUGraphDataView<'uint32'>): void {
   graph.add(
     new GPUHistogram({id, input: importChunks(graph, `${id}-empty`, []), output, domain: [0, 1]})
   );
@@ -257,8 +258,8 @@ function clearCounts(graph: GPUCommandGraph, id: string, output: GraphDataView<'
 function copyPrefix(
   graph: GPUCommandGraph,
   id: string,
-  input: GraphDataView<'uint32'>,
-  output: GraphDataView<'uint32'>
+  input: GPUGraphDataView<'uint32'>,
+  output: GPUGraphDataView<'uint32'>
 ): void {
   const length = Math.min(input.length, output.length);
   if (!length) return;

@@ -3,18 +3,20 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {Panel} from '@deck.gl-community/panels';
-import {Buffer, type Device, type RenderBundle, Texture} from '@luma.gl/core';
+import {Buffer, type Device, type RenderBundle, Texture} from '@luma.gl/core/api';
 import {hdrBloom, toneMappingEffect} from '@luma.gl/engine/effects';
-import type {AnimationProps} from '@luma.gl/engine';
-import {AnimationLoopTemplate, Model, EffectRenderer} from '@luma.gl/engine';
+import type {AnimationProps} from '@luma.gl/engine/api';
+import {AnimationLoopTemplate, Model, EffectRenderer} from '@luma.gl/engine/api';
 import {
   type CompiledGPUCommandGraph,
   GPUCommandGraph,
   type GPUCommandGraphEncoding,
   type GPUCommandGraphTimingReport,
-  GPUCommandGraphInspector
-} from '@luma.gl/graph/gpu-graph';
-import {DrawCommandBuffer, GPUReadbackRing, type GPUReadbackTicket} from '@luma.gl/graph/execution';
+  DrawCommandBuffer,
+  GPUReadbackRing,
+  type GPUReadbackTicket
+} from '@luma.gl/graph/api';
+import {GPUCommandGraphInspector} from '@luma.gl/graph/api/diagnostics';
 import {
   decodeGPUIndexPickInfo,
   GPUIndexPickingTarget,
@@ -202,7 +204,6 @@ export default class BillionPointSpatialAtlasAnimationLoopTemplate extends Anima
   static props = {
     createFramebuffer: true,
     debug: true,
-    debugGPUTime: true,
     optionalFeatures: ['timestamp-query'] as const
   };
 

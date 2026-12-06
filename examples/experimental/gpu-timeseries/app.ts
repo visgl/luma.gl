@@ -2,14 +2,17 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {AnimationLoopTemplate, Model, type AnimationProps} from '@luma.gl/engine';
-import {GPUData, GPUVector, type GPUVectorFormat} from '@luma.gl/graph/gpu-data';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {AnimationLoopTemplate, Model, type AnimationProps} from '@luma.gl/engine/api';
 import {
+  GPUData,
+  GPUVector,
+  type GPUVectorFormat,
   GPUCommandGraph,
-  GPUCommandGraphInspector,
   type CompiledGPUCommandGraph
-} from '@luma.gl/graph/gpu-graph';
+} from '@luma.gl/graph/api';
+
+import {GPUCommandGraphInspector} from '@luma.gl/graph/api/diagnostics';
 import {gpuTimeSeriesEnvelope} from '@luma.gl/graph/gpu-timeseries';
 import {GAP_END, GAP_START, INCIDENT_SAMPLE, SAMPLE_COUNT, SERIES, makeTelemetry} from './data';
 
@@ -74,9 +77,9 @@ export default class TimeSeriesExample extends AnimationLoopTemplate {
         (values, index) =>
           new GPUData<'float32'>({
             buffer: this.makeBuffer(`source-${channel}-${index}`, values),
+            bufferOwnership: 'borrow',
             format: 'float32',
-            length: values.length,
-            ownsBuffer: false
+            length: values.length
           })
       );
       const values = new GPUVector<'float32'>({

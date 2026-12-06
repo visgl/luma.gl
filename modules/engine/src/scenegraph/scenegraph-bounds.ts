@@ -8,6 +8,7 @@ import type {NumericArray} from '@math.gl/core/types';
 /** Axis-aligned bounds in a scenegraph node's local coordinate system. */
 export type ScenegraphBounds = [[number, number, number], [number, number, number]];
 
+/** Builds empty scenegraph bounds. */
 export function makeEmptyScenegraphBounds(): ScenegraphBounds {
   return [
     [Infinity, Infinity, Infinity],
@@ -15,12 +16,13 @@ export function makeEmptyScenegraphBounds(): ScenegraphBounds {
   ];
 }
 
+/** Performs the expand scenegraph bounds operation. */
 export function expandScenegraphBounds(
   targetBounds: ScenegraphBounds,
   sourceBounds: [number[], number[]],
   transform: NumericArray
 ): void {
-  const transformMatrix = new Matrix4(transform);
+  const transformMatrix = new Matrix4().copy(transform);
 
   for (let cornerIndex = 0; cornerIndex < 8; cornerIndex++) {
     const corner = new Vector3(
@@ -43,6 +45,7 @@ export function expandScenegraphBounds(
   }
 }
 
+/** Performs the are scenegraph bounds defined operation. */
 export function areScenegraphBoundsDefined(bounds: ScenegraphBounds): boolean {
   return Number.isFinite(bounds[0][0]);
 }
