@@ -414,6 +414,8 @@ export type DeviceProps = {
   featureLevel?: WebGPUFeatureLevel;
   /** WebGPU only: additional supported device features to request without enabling the full `'core-max'` profile. Unsupported entries are ignored. */
   optionalFeatures?: readonly WebGPUDeviceFeature[];
+  /** WebGPU-only features that must be available when creating the device. Ignored by attach(). */
+  requiredFeatures?: readonly WebGPUDeviceFeature[];
   /** WebGPU only: requests an adapter that can present frames to a WebXR session. */
   xrCompatible?: boolean;
   /**

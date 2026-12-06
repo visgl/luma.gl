@@ -130,13 +130,29 @@ export function getWebGPURequestAdapterOptions(props: DeviceProps): GPURequestAd
  * Returns adapter features required for the requested WebGPU feature level.
  * @param supportedFeatures Features exposed by the selected WebGPU adapter.
  * @param featureLevel Effective WebGPU feature level to request.
+ * @param optionalFeatures Additional features to enable when supported.
+ * @param requiredFeatures Additional features that must be enabled.
  * @returns Features to forward through `GPUDeviceDescriptor.requiredFeatures`.
  */
 export function getRequiredWebGPUFeatures(
   supportedFeatures: GPUSupportedFeatures,
   featureLevel: RequestedWebGPUFeatureLevel,
-  optionalFeatures: readonly WebGPUDeviceFeature[] = []
+  optionalFeatures: readonly WebGPUDeviceFeature[] = [],
+  requiredFeatures: readonly WebGPUDeviceFeature[] = []
 ): GPUFeatureName[] {
+  const requestedFeatures = new Set(requiredFeatures as readonly GPUFeatureName[]);
+  const missingFeatures = Array.from(requestedFeatures).filter(
+    feature => !supportedFeatures.has(feature)
+  );
+  if (missingFeatures.length) {
+    throw new Error(
+      `WebGPU adapter does not support required features: ${missingFeatures.join(', ')}`
+    );
+  }
+  if (featureLevel === 'compatibility-max' && requestedFeatures.has(CORE_FEATURES_AND_LIMITS)) {
+    throw new Error('compatibility-max cannot require core-features-and-limits');
+  }
+
   if (featureLevel === 'core-max' || featureLevel === 'compatibility-max') {
     const features = Array.from(supportedFeatures) as GPUFeatureName[];
     return featureLevel === 'core-max'
@@ -144,22 +160,21 @@ export function getRequiredWebGPUFeatures(
       : features.filter(feature => feature !== CORE_FEATURES_AND_LIMITS);
   }
 
-  const requiredFeatures: GPUFeatureName[] = [];
   if (featureLevel === 'best-available' && supportedFeatures.has(CORE_FEATURES_AND_LIMITS)) {
     // Compatibility adapters expose this opt-in when they can be upgraded to
     // core. See WebGPU Fundamentals:
     // https://webgpufundamentals.org/webgpu/lessons/webgpu-compatibility-mode.html
-    requiredFeatures.push(CORE_FEATURES_AND_LIMITS);
+    requestedFeatures.add(CORE_FEATURES_AND_LIMITS);
   }
 
   for (const optionalFeature of optionalFeatures) {
     const feature = optionalFeature as GPUFeatureName;
-    if (supportedFeatures.has(feature) && !requiredFeatures.includes(feature)) {
-      requiredFeatures.push(feature);
+    if (supportedFeatures.has(feature)) {
+      requestedFeatures.add(feature);
     }
   }
 
-  return requiredFeatures;
+  return Array.from(requestedFeatures);
 }
 
 /**
@@ -273,7 +288,8 @@ export class WebGPUAdapter extends Adapter {
     const requiredFeatures = getRequiredWebGPUFeatures(
       adapter.features,
       requestedFeatureLevel,
-      props.optionalFeatures
+      props.optionalFeatures,
+      props.requiredFeatures
     );
     if (requiredFeatures.length > 0) {
       deviceDescriptor.requiredFeatures = requiredFeatures;

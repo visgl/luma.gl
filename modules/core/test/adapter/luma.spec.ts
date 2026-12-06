@@ -36,9 +36,10 @@ it('luma#createDevice', async () => {
 });
 
 it.each([
-  'best-available',
-  'webgpu'
-] as const)('luma#createDevice with %s when requestAdapter returns null', async type => {
+  ['best-available', undefined],
+  ['webgpu', undefined],
+  ['best-available', ['timestamp-query']]
+] as const)('luma#createDevice with %s and required features %j when requestAdapter returns null', async (type, requiredFeatures) => {
   const requestAdapter = vi.fn().mockResolvedValue(null);
   vi.stubGlobal('navigator', {gpu: {requestAdapter}});
   const createWebGL = vi
@@ -46,8 +47,12 @@ it.each([
     .mockImplementation(props => nullAdapter.create(props));
   const supportsWebGL = vi.spyOn(webgl2Adapter, 'isSupported').mockReturnValue(true);
   try {
-    const result = luma.createDevice({type, adapters: [webgpuAdapter, webgl2Adapter]});
-    if (type === 'best-available') {
+    const result = luma.createDevice({
+      type,
+      requiredFeatures,
+      adapters: [webgpuAdapter, webgl2Adapter]
+    });
+    if (type === 'best-available' && !requiredFeatures) {
       const device = await result;
       expect(createWebGL).toHaveBeenCalledTimes(1);
       device.destroy();

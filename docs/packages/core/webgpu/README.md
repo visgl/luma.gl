@@ -68,8 +68,8 @@ unusable for a particular algorithm when a required device limit is too small.
 
 ### Request device features during creation
 
-luma.gl WebGPU devices default to the portable `core` feature level. Request only the optional
-features an application can use when a targeted configuration is preferable:
+luma.gl WebGPU devices default to the portable `core` feature level. List the features your
+application needs and the optional ones it can use:
 
 ```ts
 import {luma} from '@luma.gl/core/api';
@@ -78,13 +78,18 @@ import {webgpuAdapter} from '@luma.gl/core/webgpu';
 const device = await luma.createDevice({
   type: 'webgpu',
   adapters: [webgpuAdapter],
-  optionalFeatures: ['subgroups', 'timestamp-query']
+  requiredFeatures: ['subgroups'],
+  optionalFeatures: ['timestamp-query']
 });
 ```
 
-`optionalFeatures` requests the named features when the selected adapter supports them. Unsupported
-entries are ignored so that device creation can succeed with a portable fallback. Always inspect
-the created device rather than assuming the request was satisfied:
+Use `requiredFeatures` for features your application needs to run. Device creation fails and names
+the missing features if the selected adapter cannot provide them. With a non-empty list,
+`luma.createDevice()` selects WebGPU for `type: 'best-available'` and propagates WebGPU creation
+failures.
+
+Use `optionalFeatures` for capabilities with a fallback. Unsupported optional entries are skipped.
+The created device exposes the features that were enabled:
 
 ```ts
 const canUseSubgroupOperations = device.features.has('subgroups');
@@ -114,8 +119,9 @@ Use `featureLevel` to choose the validation rules, features, and limits the devi
 
 Both max profiles depend on the hardware and browser. Check `device.features` and `device.limits`
 before using capabilities beyond the profile defaults. Explicit `requiredLimits` override the
-limits requested by either max profile. Use `optionalFeatures` to request individual features
-without enabling a max profile.
+limits requested by either max profile. Use `requiredFeatures` or `optionalFeatures` to request
+individual features without enabling a max profile. The `compatibility-max` profile rejects
+an explicit requirement for `core-features-and-limits`.
 
 For `best-available`, luma.gl starts with a compatibility adapter and requests
 `core-features-and-limits` when the adapter exposes it. Read `device.info.featureLevel` to see

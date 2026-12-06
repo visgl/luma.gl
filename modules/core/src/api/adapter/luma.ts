@@ -94,7 +94,12 @@ export class Luma {
     const props: Required<CreateDeviceProps> = {...Luma.defaultProps, ...props_};
 
     try {
-      const adapter = this.selectAdapter(props.type, props.adapters);
+      const requiresWebGPU = Boolean(props.requiredFeatures?.length);
+      const adapterType = requiresWebGPU && props.type === 'best-available' ? 'webgpu' : props.type;
+      if (requiresWebGPU && adapterType !== 'webgpu') {
+        throw new Error('requiredFeatures requires a WebGPU device');
+      }
+      const adapter = this.selectAdapter(adapterType, props.adapters);
       if (!adapter) {
         throw new Error(ERROR_MESSAGE);
       }
@@ -105,7 +110,7 @@ export class Luma {
       }
       return await adapter.create(props).catch(error => {
         if (
-          props.type === 'best-available' &&
+          adapterType === 'best-available' &&
           adapter.type === 'webgpu' &&
           error?.code === WEBGPU_ADAPTER_UNAVAILABLE
         ) {
