@@ -3,11 +3,13 @@
 
 import {load} from '@loaders.gl/core';
 import {GLTFLoader} from '@loaders.gl/scene/gltf';
-import {getTestDevices} from '@luma.gl/core/test-utils';
+import {Buffer, Texture} from '@luma.gl/core/api';
+import {getTestDevice, getTestDevices} from '@luma.gl/core/test-utils';
 import {Scenegraph} from '@luma.gl/engine/scenegraph';
 import {
   createScenegraphAssetFromGLTF,
   GLTFAnimatedCrowd,
+  type GLTFPostprocessed,
   postProcessGLTF
 } from '@luma.gl/engine/gltf';
 import {Model} from '@luma.gl/engine/api';
@@ -111,3 +113,134 @@ it('renders 100 then 50 placements with one shared primitive model', async () =>
     }
   }
 });
+
+/** Render target width and height in pixels. */
+const TARGET_SIZE = 160;
+/** Source node offsets along x inside the asset, in clip space. */
+const SOURCE_NODE_OFFSETS = [-0.1, 0.1];
+/** Placement offsets along x in the scene, in clip space. */
+const PLACEMENT_OFFSETS = [-0.6, 0, 0.6];
+
+/** Makes a document whose small square mesh is drawn from two translated source nodes. */
+function makeSharedMeshGLTF(): GLTFPostprocessed {
+  const halfSide = 0.04;
+  // Two counterclockwise triangles that cover the square.
+  const corners = [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, -1],
+    [1, 1],
+    [-1, 1]
+  ];
+  const mesh = {
+    id: 'square',
+    primitives: [
+      {
+        attributes: {
+          POSITION: {
+            components: 3,
+            value: new Float32Array(
+              corners.flatMap(([horizontal, vertical]) => [
+                horizontal * halfSide,
+                vertical * halfSide,
+                0
+              ])
+            ),
+            min: [-halfSide, -halfSide, 0],
+            max: [halfSide, halfSide, 0]
+          }
+        }
+      }
+    ]
+  };
+  const nodes = SOURCE_NODE_OFFSETS.map((offset, index) => ({
+    id: `node-${index}`,
+    mesh,
+    translation: [offset, 0, 0]
+  }));
+  return {
+    asset: {version: '2.0'},
+    accessors: [],
+    animations: [],
+    buffers: [],
+    bufferViews: [],
+    cameras: [],
+    images: [],
+    materials: [],
+    meshes: [mesh],
+    nodes,
+    samplers: [],
+    scenes: [{id: 'scene', nodes}],
+    skins: [],
+    textures: []
+  } as unknown as GLTFPostprocessed;
+}
+
+for (const deviceType of ['webgl', 'webgpu'] as const) {
+  it(`draws both source nodes for every placement of a shared mesh on ${deviceType}`, async context => {
+    const device = await getTestDevice(deviceType);
+    if (!device) return context.skip(`${deviceType} unavailable`);
+    const graph = new Scenegraph();
+    const asset = createScenegraphAssetFromGLTF(device, makeSharedMeshGLTF(), {
+      capacity: PLACEMENT_OFFSETS.length
+    });
+    const texture = device.createTexture({
+      width: TARGET_SIZE,
+      height: TARGET_SIZE,
+      format: 'rgba8unorm',
+      usage: Texture.RENDER | Texture.COPY_SRC
+    });
+    const depthTexture = device.createTexture({
+      width: TARGET_SIZE,
+      height: TARGET_SIZE,
+      format: 'depth24plus',
+      usage: Texture.RENDER
+    });
+    const framebuffer = device.createFramebuffer({
+      width: TARGET_SIZE,
+      height: TARGET_SIZE,
+      colorAttachments: [texture],
+      depthStencilAttachment: depthTexture
+    });
+    const layout = texture.computeMemoryLayout({width: TARGET_SIZE, height: TARGET_SIZE});
+    const readback = device.createBuffer({
+      byteLength: layout.byteLength,
+      usage: Buffer.COPY_DST | Buffer.MAP_READ
+    });
+    try {
+      for (const offset of PLACEMENT_OFFSETS) {
+        graph.instantiate(asset).setMatrix(new Matrix4().translate([offset, 0, 0]));
+      }
+      const pass = device.beginRenderPass({framebuffer, clearColor: [0, 0, 0, 0], clearDepth: 1});
+      graph.draw(pass, {viewProjectionMatrix: new Matrix4(), cameraPosition: [0, 0, 4]});
+      pass.end();
+      device.submit();
+      texture.readBuffer({width: TARGET_SIZE, height: TARGET_SIZE}, readback);
+      const pixels = await readback.readAsync(0, layout.byteLength);
+
+      // Scan the middle row and record the clip-space x center of each covered run of pixels.
+      const row = (TARGET_SIZE / 2) * layout.bytesPerRow;
+      const centers: number[] = [];
+      let runStart = -1;
+      for (let column = 0; column <= TARGET_SIZE; column++) {
+        const covered = column < TARGET_SIZE && pixels[row + column * layout.bytesPerPixel + 3] > 0;
+        if (covered && runStart < 0) runStart = column;
+        if (!covered && runStart >= 0) {
+          centers.push(Number(((runStart + column) / TARGET_SIZE - 1).toFixed(2)));
+          runStart = -1;
+        }
+      }
+      // Each placement draws the square at both source nodes. A center is a placement offset plus
+      // a node offset.
+      expect(centers, `${deviceType} square centers`).toEqual([-0.7, -0.5, -0.1, 0.1, 0.5, 0.7]);
+    } finally {
+      readback.destroy();
+      framebuffer.destroy();
+      texture.destroy();
+      depthTexture.destroy();
+      graph.destroy();
+      asset.destroy();
+    }
+  });
+}
