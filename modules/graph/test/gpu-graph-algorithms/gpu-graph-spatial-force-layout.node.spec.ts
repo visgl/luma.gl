@@ -397,10 +397,10 @@ describe('GPUGraphAlgorithmsSpatialForceLayout packed index outputs and physical
     const fixture = createSpatialFixture();
     const props = createSpatialProps(fixture, {vertexCount: 1, gridSize: [1, 1]});
     const concreteBuffer = props.layout.positions.data[0].buffer as Buffer;
+    if (concreteBuffer.owner === undefined) concreteBuffer.transferOwnershipTo(null);
     const dynamicBuffer = new DynamicBuffer(fixture.device, {
       id: 'borrowed-spatial-wrapper',
-      buffer: concreteBuffer,
-      ownsBuffer: false
+      buffer: concreteBuffer
     });
     fixture.dynamicBuffers.push(dynamicBuffer);
     const vertexIds = createVector(fixture, 'dynamic-aliased-ids', 'uint32', [new Uint32Array(1)], {
