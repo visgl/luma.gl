@@ -6,11 +6,25 @@ import {GpuGuideDocsTabs} from '@site/src/components/docs/gpu-guide-docs-tabs';
 
 # Resource ownership
 
-## Why destroy GPU resources?
+## Why destroy GPU objects?
 
-GPU memory is limited and shared between applications on the device. JavaScript garbage collection can reclaim objects once they are no longer referenced, but its timing is unpredictable. Call `destroy()` when your application finishes using a GPU resource so its memory can be reused. When a resource owns other resources, one `destroy()` call releases the entire group.
+GPU memory is limited and shared by applications on your device. JavaScript can garbage collect
+objects once they are no longer referenced, but the timing is unpredictable. luma.gl resources
+provide a `destroy()` method so your application can release GPU resources as soon as it
+finishes using them.
 
-## Ownership, borrowing, and adoption
+Managing every object individually gets tedious. A model can reference geometry, the geometry
+can reference several buffers, and a texture can reference a sampler. When these resources
+belong to the model, one call to `model.destroy()` cleans up the whole group.
+
+## Resource sharing and ownership
+
+Two models may use the same geometry buffers or material textures. Either model can finish
+using a shared texture while the other still needs it. To know when to destroy the texture,
+give it an owner whose lifetime covers both models. Both models then borrow it.
+
+luma.gl uses ownership, borrowing, and adoption to make inline creation convenient and give
+applications explicit control over shared resources.
 
 - **Ownership** is responsibility for destruction. A resource has at most one owner, which
   destroys it during teardown.
@@ -18,6 +32,10 @@ GPU memory is limited and shared between applications on the device. JavaScript 
 - **Adoption** is taking ownership of a sub-resource whose `owner` is `undefined`. Setting its
   `owner` to `null` prevents automatic adoption and leaves lifetime management with the caller.
   _Currently, only APIs that document adoption do this automatically._
+
+The `Resource` ownership model avoids reference counting. If a borrower is garbage collected
+before it explicitly releases a counted reference, the count can stay above zero even after
+the last borrower is gone. With one owner, cleanup happens when the owner calls `destroy()`.
 
 <GpuGuideDocsTabs group="lifecycle" active="resources" />
 
