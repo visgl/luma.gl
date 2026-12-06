@@ -17,7 +17,7 @@ export function makeGPUVectorGeometry(device: Device, geometry: Geometry): GPUVe
   const gpuGeometry = makeGPUGeometry(device, geometry);
   try {
     const vectorGeometry = makeGPUVectorGeometryFromGPUGeometry(gpuGeometry);
-    vectorGeometry.destroy = () => gpuGeometry.destroy();
+    gpuGeometry.transferOwnershipTo(vectorGeometry);
     return vectorGeometry;
   } catch (error) {
     gpuGeometry.destroy();
