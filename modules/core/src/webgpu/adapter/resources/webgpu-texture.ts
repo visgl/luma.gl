@@ -98,7 +98,7 @@ export class WebGPUTexture extends Texture {
       arrayLayerCount:
         this.props.view?.arrayLayerCount ?? (this.dimension !== '3d' ? this.depth : 1)
     });
-    this.attachResource(this.view);
+    this.view.transferOwnershipTo(this);
 
     // Set initial data
     // Texture base class strips out the data prop from this.props, so we need to handle it here

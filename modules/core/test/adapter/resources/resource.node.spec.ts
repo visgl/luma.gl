@@ -128,27 +128,6 @@ it('Resource continues cleanup after failures and rejects transfers during teard
   spare.destroy();
 });
 
-it('Resource attachment compatibility methods respect exclusive ownership', () => {
-  const first = new TestResource();
-  const second = new TestResource();
-  const child = new TestResource();
-  first.attachResource(child);
-  second.attachResource(child);
-  first.detachResource(child);
-  first.destroyAttachedResource(child);
-  expect(child.owner).toBe(second);
-  expect(child.destroyed).toBe(false);
-  second.detachResource(child);
-  expect(child.owner).toBe(null);
-  second.attachResource(child);
-  second.destroyAttachedResource(child);
-  expect(second.destroyed).toBe(false);
-  expect(child.destroyed).toBe(true);
-  expect(second.ownedResources).toEqual([]);
-  first.destroy();
-  second.destroy();
-});
-
 it('DeviceResource participates in device-free ownership and balances statistics', () => {
   const device = new NullDevice({});
   const counts = device.statsManager.getStats('GPU Resource Counts');

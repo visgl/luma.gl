@@ -134,7 +134,7 @@ export abstract class Framebuffer extends DeviceResource<Omit<FramebufferProps, 
     this.colorAttachments = this.props.colorAttachments.map((attachment, index) => {
       if (typeof attachment === 'string') {
         const texture = this.createColorTexture(attachment, index);
-        this.attachResource(texture);
+        texture.transferOwnershipTo(this);
         return texture.view;
       }
       if (attachment instanceof Texture) {
@@ -146,7 +146,7 @@ export abstract class Framebuffer extends DeviceResource<Omit<FramebufferProps, 
     if (attachment) {
       if (typeof attachment === 'string') {
         const texture = this.createDepthStencilTexture(attachment);
-        this.attachResource(texture);
+        texture.transferOwnershipTo(this);
         this.depthStencilAttachment = texture.view;
       } else if (attachment instanceof Texture) {
         this.depthStencilAttachment = attachment.view;
@@ -198,9 +198,9 @@ export abstract class Framebuffer extends DeviceResource<Omit<FramebufferProps, 
         width,
         height
       });
-      this.destroyAttachedResource(colorAttachment.texture);
+      if (colorAttachment.texture.owner === this) colorAttachment.texture.destroy();
       this.colorAttachments[index] = resizedTexture.view;
-      this.attachResource(resizedTexture);
+      resizedTexture.transferOwnershipTo(this);
     });
 
     if (this.depthStencilAttachment) {
@@ -208,9 +208,10 @@ export abstract class Framebuffer extends DeviceResource<Omit<FramebufferProps, 
         width,
         height
       });
-      this.destroyAttachedResource(this.depthStencilAttachment.texture);
+      if (this.depthStencilAttachment.texture.owner === this)
+        this.depthStencilAttachment.texture.destroy();
       this.depthStencilAttachment = resizedTexture.view;
-      this.attachResource(resizedTexture);
+      resizedTexture.transferOwnershipTo(this);
     }
 
     this.updateAttachments();

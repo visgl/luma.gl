@@ -88,7 +88,7 @@ export class GLTFSceneRenderer {
         colorAttachments: [color],
         depthStencilAttachment: 'depth24plus'
       });
-      this.transmissionTarget.attachResource(color);
+      color.transferOwnershipTo(this.transmissionTarget);
     }
     return this.transmissionTarget;
   }

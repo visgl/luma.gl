@@ -300,17 +300,13 @@ destroy resources when their API's GPU lifetime requirements permit it.
 
 ## Migrating attachment APIs
 
-`attachResource(child)` now transfers exclusive ownership to the receiver; it cannot register a
-child under multiple owners. Prefer `child.transferOwnershipTo(owner)`.
+Use `resource.destroy()` in place of `resource.delete()`. Transfer a child to its owner with
+`child.transferOwnershipTo(owner)`. To detach or destroy a child only when it belongs to a
+particular owner, check `child.owner === owner` first, then call
+`child.transferOwnershipTo(null)` or `child.destroy()`.
 
-`detachResource(child)` releases a child only if the receiver owns it. Prefer checking `child.owner`
-and calling `child.transferOwnershipTo(null)`. `destroyAttachedResource(child)` similarly destroys
-only a child owned by the receiver. These attachment methods remain as deprecated compatibility helpers.
-
-The bulk `destroyAttachedResources()` method has been removed. To release a group of resources
-while keeping the parent alive, put the group under its own child `ResourceScope` and destroy that
-scope. For a single resource, call its `destroy()` method directly.
-
+To release a group of resources while keeping the parent alive, put them under a child resource
+scope and destroy that scope.
 See the [Resource reference](/docs/packages/core/api/resources/resource),
 [DeviceResource reference](/docs/packages/core/api/resources/device-resource), and
 [Upgrading](/docs/upgrade-guide).
