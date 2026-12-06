@@ -267,6 +267,27 @@ Parsed CPU geometry retains source semantics such as `POSITION`, `NORMAL`, `TANG
 `TEXCOORD_0`, `TEXCOORD_1`, `JOINTS_0`, and `WEIGHTS_0`. Shader-facing attribute names are
 resolved only at model boundaries.
 
+### Mirrored triangles
+
+At draw time, a negative determinant of the node’s global transform reverses the caller’s
+`frontFace` convention. Parent reflections compose, including transforms changed by animation.
+Double-sided materials retain the corrected front-facing classification for lighting. For skinned
+primitives the orientation comes from the skin’s `skeleton` node or, when omitted, the lowest common
+ancestor of its joints. Rigid primitives on the same node still use the mesh node transform.
+Scale clips that can change winding use CPU scene animation. When a rigid model is shared by
+multiple nodes, set its `pbrProjection.modelMatrix` for each draw to supply the current orientation.
+
+Authored `EXT_mesh_gpu_instancing` rows with opposite orientations use separate instanced
+draws sharing immutable geometry. Opaque rows need at most two winding groups per primitive.
+Blended meshes and material variants keep authored order by splitting consecutive runs.
+On split batches, `modelNode.userData.gltfInstancing.sourceIndices` maps local instance
+indices back to the original glTF rows, including custom attribute rows.
+
+Application-supplied instance buffers and animated crowd actor placements have their own draw
+order and transforms. Callers mixing mirrored and ordinary placements on those paths must
+separate compatible orientations and set each batch’s baseline front face. Camera, projection,
+and application coordinate-system reflections belong in that baseline as well.
+
 ## Materials, textures, and lights
 
 The canonical PBR path preserves all 21 supported core and extension texture slots, authored

@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {GLTFNodePostprocessed, GLTFPostprocessed} from '../types/gltf-postprocessed-schema';
+import type {TypedArray} from '@math.gl/core/types';
 import {Matrix4} from '@math.gl/core/matrix';
 
 /** Accessor values authored on an `EXT_mesh_gpu_instancing` node. */
@@ -21,6 +22,8 @@ export type GLTFInstanceAttribute = {
 export type GLTFGPUInstancing = {
   /** Local instance matrices in source accessor order. */
   matrices: Matrix4[];
+  /** Source rows when a mixed-winding batch is split. */
+  sourceIndices?: readonly number[];
   /** All authored instance attributes, including application-specific `_NAME` semantics. */
   attributes: Readonly<Record<string, GLTFInstanceAttribute>>;
 };
@@ -129,4 +132,45 @@ function getAccessorComponentCount(type: string | undefined): number {
     default:
       return 1;
   }
+}
+
+/** Partitions authored instances once, retaining original rows for picking and custom attributes. */
+export function groupGLTFInstancesByWinding(
+  instancing: GLTFGPUInstancing,
+  preserveOrder: boolean
+): GLTFGPUInstancing[] {
+  const {matrices, attributes} = instancing;
+  const firstMirrored = matrices.length > 0 && matrices[0].determinant() < 0;
+  if (matrices.every(matrix => matrix.determinant() < 0 === firstMirrored)) return [instancing];
+  const groups: number[][] = [];
+  const bySign: number[][] = [[], []];
+  let previousSign = -1;
+  for (const [index, matrix] of matrices.entries()) {
+    const sign = Number(matrix.determinant() < 0);
+    if (preserveOrder) {
+      if (sign !== previousSign) groups.push([]);
+      groups[groups.length - 1].push(index);
+    } else {
+      if (!bySign[sign].length) groups.push(bySign[sign]);
+      bySign[sign].push(index);
+    }
+    previousSign = sign;
+  }
+  return groups.map(sourceIndices => ({
+    matrices: sourceIndices.map(index => matrices[index]),
+    sourceIndices,
+    attributes: Object.fromEntries(
+      Object.entries(attributes).map(([name, attribute]) => {
+        const source = attribute.value as TypedArray;
+        const values = source.slice(0, sourceIndices.length * attribute.size);
+        for (const [destination, index] of sourceIndices.entries()) {
+          values.set(
+            source.subarray(index * attribute.size, (index + 1) * attribute.size),
+            destination * attribute.size
+          );
+        }
+        return [name, {...attribute, count: sourceIndices.length, value: values}];
+      })
+    )
+  }));
 }
