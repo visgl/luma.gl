@@ -19,6 +19,11 @@ export type ResourceProps = {
 export abstract class Resource {
   private _owner: Resource | null | undefined;
   private readonly _ownedResources = new Set<Resource>();
+  /**
+   * Teardown hooks and child destruction can reenter this resource. The destroying
+   * state prevents reentrant cleanup and ownership transfers while teardown runs.
+   * The destroyed state is set when cleanup finishes, including after errors.
+   */
   private _state: 'live' | 'destroying' | 'destroyed' = 'live';
   private _destroyingOwnedResources = false;
   private _destroyRequested = false;
