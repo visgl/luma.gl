@@ -170,7 +170,7 @@ function makeColumn<T extends GPUGatherFormat>(
       usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
     });
     buffers.push(buffer);
-    return new GPUData({buffer, format, length, byteOffset: 4, ownsBuffer: false});
+    return new GPUData({buffer, bufferOwnership: 'borrow', format, length, byteOffset: 4});
   });
   const vector = graph.importGPUVector(id, {
     format,

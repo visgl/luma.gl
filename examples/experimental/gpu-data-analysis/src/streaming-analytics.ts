@@ -57,8 +57,7 @@ export class StreamingAnalytics {
           usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
         }),
         format: 'uint32',
-        length,
-        ownsBuffer: true
+        length
       });
     this.outputs = {
       sum: createOutput(1),

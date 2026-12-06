@@ -204,6 +204,7 @@ export class GPUVector<T extends GPUVectorFormat = GPUVectorFormat> implements G
         this.data.push(
           new GPUData<T>({
             buffer,
+            bufferOwnership: ownsBuffer ? 'adopt' : 'borrow',
             format,
             length,
             valueLength,
@@ -211,7 +212,6 @@ export class GPUVector<T extends GPUVectorFormat = GPUVectorFormat> implements G
             byteOffset,
             byteStride,
             rowByteLength,
-            ownsBuffer,
             dataType: props.dataType
           })
         );
@@ -249,6 +249,7 @@ export class GPUVector<T extends GPUVectorFormat = GPUVectorFormat> implements G
         this.data.push(
           new GPUData<T>({
             buffer,
+            bufferOwnership: ownsBuffer ? 'adopt' : 'borrow',
             format,
             length,
             valueLength,
@@ -256,7 +257,6 @@ export class GPUVector<T extends GPUVectorFormat = GPUVectorFormat> implements G
             byteOffset,
             byteStride,
             rowByteLength,
-            ownsBuffer,
             dataType: props.dataType
           })
         );
@@ -324,7 +324,7 @@ export class GPUVector<T extends GPUVectorFormat = GPUVectorFormat> implements G
   /** Whether destroying this vector releases any retained GPU storage. */
   get ownsBuffer(): boolean {
     return (
-      (this.ownsDataChunks && this.data.some(data => data.ownsBuffer)) ||
+      (this.ownsDataChunks && this.data.some(data => data.buffer.owner === data)) ||
       this.ownedVectors.some(vector => vector.ownsBuffer)
     );
   }
@@ -405,7 +405,9 @@ export class GPUVector<T extends GPUVectorFormat = GPUVectorFormat> implements G
     if (!sourceData || !targetData || sourceData.buffer !== targetData.buffer) {
       throw new Error('GPUVector ownership can only be transferred to the same buffer');
     }
-    sourceData.transferBufferOwnership(targetData);
+    if (sourceData.buffer.owner === sourceData) {
+      targetData.takeOwnershipOf(sourceData.buffer);
+    }
   }
 
   /** Releases this object at scope exit. */

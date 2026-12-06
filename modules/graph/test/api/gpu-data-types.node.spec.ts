@@ -11,6 +11,7 @@ test('GPUData infers inline struct field types', () => {
   const buffer = device.createBuffer({byteLength: 64});
   const data = new GPUData({
     buffer,
+    bufferOwnership: 'borrow',
     length: 2,
     format: {a: 'sint32', b: 'float32'},
     layout: 'packed'
@@ -25,7 +26,7 @@ test('GPUData infers inline struct field types', () => {
   >();
   expectTypeOf(data.format?.layout).toEqualTypeOf<'packed' | undefined>();
 
-  const scalarData = new GPUData({buffer, length: 2, format: 'float32'});
+  const scalarData = new GPUData({buffer, bufferOwnership: 'borrow', length: 2, format: 'float32'});
   expectTypeOf(scalarData.format).toEqualTypeOf<'float32' | undefined>();
 
   buffer.destroy();
@@ -36,6 +37,7 @@ test('GPUData and GPUVector preserve literal fixed-size-list formats', () => {
   const buffer = device.createBuffer({byteLength: 32});
   const data = new GPUData({
     buffer,
+    bufferOwnership: 'borrow',
     length: 2,
     format: 'fixed-size-list<float32,4>'
   });

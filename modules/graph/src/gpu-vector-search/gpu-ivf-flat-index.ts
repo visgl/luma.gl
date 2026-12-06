@@ -443,6 +443,7 @@ export function importGPUIVFFlatIndex<Parameters>(
       `${id}-${name}`,
       new GPUData({
         buffer: view.buffer.defaultBuffer!,
+        bufferOwnership: 'borrow',
         format: view.format,
         length: view.length,
         byteOffset: view.byteOffset,

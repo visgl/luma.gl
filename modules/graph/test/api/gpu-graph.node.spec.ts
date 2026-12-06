@@ -595,13 +595,13 @@ function createGraphVector<Format extends GraphScalarFormat>(
     }
     return new GPUData<Format>({
       buffer,
+      bufferOwnership: options.ownsBuffer ? 'adopt' : 'borrow',
       format,
       length: values.length,
       byteOffset,
       byteStride,
       rowByteLength,
       stride: options.stride ?? 1,
-      ownsBuffer: options.ownsBuffer ?? false,
       readbackMetadata: {columnName: name, sourceBatchIndex: chunkIndex}
     });
   });

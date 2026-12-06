@@ -257,5 +257,5 @@ function makeQueryData<Format extends QueryColumns[keyof QueryColumns]>(
     usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
   });
   buffers.push(buffer);
-  return new GPUData({buffer, format, length, ownsBuffer: true});
+  return new GPUData({buffer, format, length});
 }

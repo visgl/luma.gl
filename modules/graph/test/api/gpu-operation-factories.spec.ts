@@ -121,7 +121,6 @@ test('free sphere motion advances borrowed state twice on a caller encoder', asy
         new GPUData({
           format: 'float32x4',
           length: rows.length / 4,
-          ownsBuffer: true,
           buffer: device.createBuffer({
             data: new Float32Array(rows),
             usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
@@ -179,7 +178,7 @@ test('GPU-predicated sphere-plane collision feeds a height mask and stable ID co
       type: 'data',
       format: 'float32x4',
       ownsData: true,
-      data: [new GPUData({format: 'float32x4', length: rows.length / 4, buffer, ownsBuffer: true})]
+      data: [new GPUData({format: 'float32x4', length: rows.length / 4, buffer})]
     });
     return {buffer, vector};
   };
@@ -212,7 +211,6 @@ test('GPU-predicated sphere-plane collision feeds a height mask and stable ID co
         new GPUData({
           format: 'uint32',
           length: rows.length,
-          ownsBuffer: true,
           buffer: device.createBuffer({
             data: new Uint32Array(rows),
             usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST

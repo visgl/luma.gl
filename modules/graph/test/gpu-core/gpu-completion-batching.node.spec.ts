@@ -24,6 +24,7 @@ test('logical ranges borrow whole chunks, preserve format metadata and never all
     (length, index) =>
       new GPUData({
         buffer: buffers[index],
+        bufferOwnership: 'borrow',
         format: 'float32x2',
         length,
         byteOffset: 16,

@@ -33,7 +33,7 @@ test('iteration batches stop on the GPU, reuse bounded graphs, and exhaust exact
       builds++;
       const view = graph.importGPUData(
         'state-' + index,
-        new GPUData({buffer: state, format: 'uint32', length: 2, ownsBuffer: false})
+        new GPUData({buffer: state, bufferOwnership: 'borrow', format: 'uint32', length: 2})
       );
       return [
         setGPUComputeDispatchWorkgroups(

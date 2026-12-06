@@ -222,8 +222,7 @@ export function makeGPUDataFromArrowData<T extends DataType>(
       length: data.length,
       stride: 1,
       byteStride,
-      rowByteLength: byteStride,
-      ownsBuffer: true
+      rowByteLength: byteStride
     }) as GPUData;
   }
 
@@ -243,7 +242,6 @@ export function makeGPUDataFromArrowData<T extends DataType>(
       stride: 1,
       byteStride: 1,
       rowByteLength: 1,
-      ownsBuffer: true,
       readbackMetadata,
       valueOffsets: variableLengthMetadata?.valueOffsets,
       nullBitmap: variableLengthMetadata?.nullBitmap,
@@ -274,7 +272,6 @@ export function makeGPUDataFromArrowData<T extends DataType>(
       stride: getArrowTypeStride(arrowType),
       byteStride,
       rowByteLength: byteStride,
-      ownsBuffer: true,
       readbackMetadata,
       valueOffsets: variableLengthMetadata?.valueOffsets,
       nullBitmap: variableLengthMetadata?.nullBitmap,
@@ -297,7 +294,6 @@ export function makeGPUDataFromArrowData<T extends DataType>(
     stride: getArrowTypeStride(arrowType),
     byteStride,
     rowByteLength: byteStride,
-    ownsBuffer: true,
     readbackMetadata,
     ...(readbackMetadata?.kind === 'fixed-size-list'
       ? {
@@ -419,8 +415,7 @@ export function makeGPUVectorFromArrow<T extends DataType>(
             ),
         stride,
         byteStride,
-        rowByteLength: byteStride,
-        ownsBuffer: true
+        rowByteLength: byteStride
       }) as GPUData
     ],
     stride,

@@ -85,15 +85,13 @@ export function uploadSourceTable(device: Device, batches: ProjectionTableBatch[
             buffer: positions,
             format: 'uint32x4',
             length,
-            byteOffset: 256,
-            ownsBuffer: true
+            byteOffset: 256
           }),
           selected: new GPUData({
             buffer: validity,
             format: 'uint32',
             length,
-            byteOffset: 256,
-            ownsBuffer: true
+            byteOffset: 256
           })
         },
         sourceInfo: batch.sourceInfo,

@@ -413,6 +413,7 @@ for (const enabled of [0, 1]) {
           chunk =>
             new GPUData({
               buffer: fixture.storage.get(chunk.buffer)!,
+              bufferOwnership: 'borrow',
               format: chunk.format,
               length: chunk.length,
               byteOffset: chunk.byteOffset

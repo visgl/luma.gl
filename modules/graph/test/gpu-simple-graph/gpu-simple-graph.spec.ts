@@ -60,7 +60,12 @@ for (const [backend, getDevice] of [
         usage: Buffer.VERTEX | Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
       });
       buffers.push(buffer);
-      return new GPUData({buffer, format: 'float32', length: values.length});
+      return new GPUData({
+        buffer,
+        bufferOwnership: 'borrow',
+        format: 'float32',
+        length: values.length
+      });
     };
     const bindings = {vectors: {input: [makeChunk([1, 2]), makeChunk([3, 4])]}};
     const program = new GPUGraph();

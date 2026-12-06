@@ -299,7 +299,6 @@ for (const temporal of [false, true]) {
           new GPUData({
             format: 'float32x4',
             length: 1,
-            ownsBuffer: true,
             buffer: device.createBuffer({
               data: new Float32Array(row),
               usage: Buffer.STORAGE | Buffer.COPY_SRC

@@ -67,7 +67,6 @@ function makeInput(device: Device, rows: number): GPUVector<'uint32x2'> {
         new GPUData({
           format: 'uint32x2',
           length,
-          ownsBuffer: true,
           buffer: device.createBuffer({
             data: new Uint32Array(Math.max(1, length) * 2).fill(16777217),
             usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
@@ -135,7 +134,6 @@ test('initialized execution vectors can be read before a later replacement', asy
         new GPUData({
           format: 'float32',
           length: 1,
-          ownsBuffer: true,
           buffer: device.createBuffer({
             data: new Float32Array([value]),
             usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
@@ -290,7 +288,6 @@ test('existing dot-product algorithm exposes a scalar result through its contrac
         new GPUData({
           format: 'float32',
           length: 1,
-          ownsBuffer: true,
           buffer: device.createBuffer({
             data: new Float32Array([value]),
             usage: Buffer.STORAGE | Buffer.COPY_SRC

@@ -355,11 +355,11 @@ it('GPUCommandGraph preserves fixed-width GPUVector chunks and borrowed ownershi
     buffer: sharedBuffer,
     format: 'uint32',
     length: 2,
-    byteOffset: 0,
-    ownsBuffer: true
+    byteOffset: 0
   });
   const secondChunk = new GPUData({
     buffer: sharedBuffer,
+    bufferOwnership: 'borrow',
     format: 'uint32',
     length: 2,
     byteOffset: 8
@@ -367,8 +367,7 @@ it('GPUCommandGraph preserves fixed-width GPUVector chunks and borrowed ownershi
   const thirdChunk = new GPUData({
     buffer: trailingBuffer,
     format: 'uint32',
-    length: 2,
-    ownsBuffer: true
+    length: 2
   });
   const vector = new GPUVector({
     type: 'data',
@@ -453,8 +452,7 @@ it('GPUCommandGraph rejects interleaved and variable-length GPUVector imports', 
     format: 'value-list<uint32>',
     length: 1,
     valueLength: 2,
-    valueOffsets: new Int32Array([0, 2]),
-    ownsBuffer: true
+    valueOffsets: new Int32Array([0, 2])
   });
   const variableLength = new GPUVector({
     type: 'data',
@@ -1820,9 +1818,9 @@ function createUint32VectorFixture(
       (buffer, chunkIndex) =>
         new GPUData({
           buffer,
+          bufferOwnership: 'borrow',
           format: 'uint32',
-          length: lengths[chunkIndex],
-          ownsBuffer: false
+          length: lengths[chunkIndex]
         })
     ),
     ownsData: false

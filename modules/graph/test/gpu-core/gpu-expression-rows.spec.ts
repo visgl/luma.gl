@@ -38,8 +38,7 @@ function createVector(
         }),
         format,
         length: values.length / components,
-        byteOffset: offset * 4,
-        ownsBuffer: true
+        byteOffset: offset * 4
       });
     })
   });

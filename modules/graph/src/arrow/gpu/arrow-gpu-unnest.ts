@@ -247,8 +247,7 @@ function prepareArrowUnnestProjection(
           gpuData = new GPUData({
             buffer,
             format: field.format,
-            length: valueCount,
-            ownsBuffer: true
+            length: valueCount
           });
         } catch (error) {
           buffer.destroy();

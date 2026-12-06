@@ -312,7 +312,6 @@ test('read-write outputs preserve initialized storage and reject replacement tar
         new GPUData({
           format: 'uint32',
           length: 1,
-          ownsBuffer: true,
           buffer: device.createBuffer({data: new Uint32Array([7])})
         })
       ]

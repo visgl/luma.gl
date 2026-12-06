@@ -417,5 +417,5 @@ function makeAnalyticSourceData<Format extends AnalyticSourceColumns[keyof Analy
     usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
   });
   buffers.push(buffer);
-  return new GPUData({buffer, format, length, ownsBuffer: true, ...layout});
+  return new GPUData({buffer, format, length, ...layout});
 }

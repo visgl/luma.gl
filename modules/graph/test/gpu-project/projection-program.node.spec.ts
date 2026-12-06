@@ -107,7 +107,6 @@ describe('projection programs', () => {
             new GPUData({
               format: 'float32x2',
               length,
-              ownsBuffer: true,
               buffer: device.createBuffer({
                 byteLength: Math.max(length, 1) * 8,
                 usage: Buffer.STORAGE

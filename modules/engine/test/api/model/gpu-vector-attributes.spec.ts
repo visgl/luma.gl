@@ -58,7 +58,14 @@ for (const backend of ['webgl', 'webgpu'] as const) {
       name: 'positions',
       type: 'data',
       format: 'float32x2',
-      data: [new GPUData({buffer: geometryBuffer, format: 'float32x2', length: 4})]
+      data: [
+        new GPUData({
+          buffer: geometryBuffer,
+          bufferOwnership: 'borrow',
+          format: 'float32x2',
+          length: 4
+        })
+      ]
     });
     const instanceBuffer = device.createBuffer({
       data: new Float32Array([99, 1, 2, 3, 99, 4, 5, 6])
@@ -70,6 +77,7 @@ for (const backend of ['webgl', 'webgpu'] as const) {
       data: [
         new GPUData({
           buffer: instanceBuffer,
+          bufferOwnership: 'borrow',
           format: 'float32x3',
           length: 2,
           byteOffset: 4,
@@ -164,6 +172,7 @@ for (const backend of ['webgl', 'webgpu'] as const) {
         byteOffset =>
           new GPUData({
             buffer: instanceBuffer,
+            bufferOwnership: 'borrow',
             format: 'float32x3',
             byteOffset,
             byteStride: 16,

@@ -34,7 +34,6 @@ function makeInput<Format extends 'uint32x2' | 'uint32x4'>(
         new GPUData({
           format,
           length,
-          ownsBuffer: true,
           buffer: device.createBuffer({
             byteLength: Math.max(1, length) * bytesPerRow,
             usage: Buffer.STORAGE

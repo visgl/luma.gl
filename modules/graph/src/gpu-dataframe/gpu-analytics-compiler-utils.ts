@@ -204,7 +204,7 @@ export function createGPUAnalyticsOutputVector<Format extends GPUAnalyticsScalar
     usage: Buffer.STORAGE | Buffer.VERTEX | Buffer.COPY_SRC | Buffer.COPY_DST
   });
   try {
-    const data = new GPUData({buffer, format, length, ownsBuffer: true});
+    const data = new GPUData({buffer, format, length});
     return new GPUVector({type: 'data', name, format, data: [data], ownsData: true});
   } catch (error) {
     buffer.destroy();
@@ -226,9 +226,9 @@ export function createGPUAnalyticsResultTable<Source extends GPUTypeMap, Result 
     }
     gpuData[field.name] = new GPUData({
       buffer: data.buffer,
+      bufferOwnership: 'borrow',
       format: data.format,
-      length: data.length,
-      ownsBuffer: false
+      length: data.length
     });
   }
   const batch = new GPURecordBatch<Result>({

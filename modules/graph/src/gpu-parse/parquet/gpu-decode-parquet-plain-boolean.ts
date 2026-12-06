@@ -54,7 +54,7 @@ export const gpuDecodeParquetPlainBoolean = {
           byteLength: Math.max(1, valueCount) * Uint32Array.BYTES_PER_ELEMENT,
           usage: Buffer.STORAGE | Buffer.COPY_SRC
         });
-        const chunk = new GPUData({buffer, format: 'uint32', length: valueCount, ownsBuffer: true});
+        const chunk = new GPUData({buffer, format: 'uint32', length: valueCount});
         chunks.push(chunk);
         const output = graph.importGPUData(pageId, chunk);
         new GPUParquetPlainBooleanDecoder({

@@ -17,7 +17,6 @@ function makeInput(device: Device, chunks: number[][]): GPUVector<'float32'> {
         new GPUData({
           format: 'float32',
           length: values.length,
-          ownsBuffer: true,
           buffer: device.createBuffer({
             data: new Float32Array(values.length ? values : [0]),
             usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST

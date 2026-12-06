@@ -630,6 +630,7 @@ export class GPUDataEvaluator {
       const segmentedFormat = makeSegmentedGPUVectorFormat(this.segmentedFormat, format);
       const data = new GPUData({
         buffer: options.buffer,
+        bufferOwnership: 'borrow',
         format: segmentedFormat,
         length: valueOffsets.length - 1,
         valueLength: this.length,
@@ -638,8 +639,7 @@ export class GPUDataEvaluator {
         byteStride: this.stride,
         rowByteLength: this.ValueType.BYTES_PER_ELEMENT * this.size,
         valueOffsets,
-        valueByteLength: this.byteLength,
-        ownsBuffer: false
+        valueByteLength: this.byteLength
       });
       return new GPUVector({
         type: 'data',

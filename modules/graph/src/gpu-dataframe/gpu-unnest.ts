@@ -530,7 +530,7 @@ function importWords(
     data: words.length ? words : new Uint32Array(1)
   });
   /** Typed view of the uploaded packed word array. */
-  const data = new GPUData({buffer, format: 'uint32', length: words.length, ownsBuffer: true});
+  const data = new GPUData({buffer, format: 'uint32', length: words.length});
   resources.push(data);
   return graph.importGPUData(id, data);
 }

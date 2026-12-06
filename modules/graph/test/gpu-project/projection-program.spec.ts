@@ -358,7 +358,7 @@ it('pairs separately bound offset chunks with masks and preserves parameter upda
           usage: Buffer.STORAGE | Buffer.COPY_DST | Buffer.COPY_SRC
         });
         if (length && initialize) buffer.write(initialize(length), rowBytes);
-        return new GPUData({buffer, format, length, byteOffset: rowBytes, ownsBuffer: true});
+        return new GPUData({buffer, format, length, byteOffset: rowBytes});
       })
     });
   const input = makeVector('input', 'float32x2', 8, length =>

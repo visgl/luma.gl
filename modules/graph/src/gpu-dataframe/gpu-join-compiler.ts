@@ -1250,7 +1250,7 @@ function createGPUJoinOutputVector(
         usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST | Buffer.VERTEX
       });
       try {
-        chunks.push(new GPUData({buffer, format: 'uint32', length, ownsBuffer: true}));
+        chunks.push(new GPUData({buffer, format: 'uint32', length}));
       } catch (error) {
         buffer.destroy();
         throw error;

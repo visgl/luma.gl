@@ -222,7 +222,6 @@ function allocateVector<Format extends GPUVectorFormat>(
         new GPUData({
           format,
           length: inputValidity.length,
-          ownsBuffer: true,
           buffer: device.createBuffer({byteLength: bytesPerRow * inputValidity.length, usage})
         })
     )

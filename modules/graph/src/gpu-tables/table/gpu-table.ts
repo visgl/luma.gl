@@ -579,8 +579,7 @@ function createPackedGPURecordBatch(
       valueLength: sourceData.reduce((length, data) => length + data.valueLength, 0),
       stride: firstData.stride,
       byteStride: firstData.byteStride,
-      rowByteLength: firstData.rowByteLength,
-      ownsBuffer: true
+      rowByteLength: firstData.rowByteLength
     });
   }
 

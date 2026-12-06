@@ -167,7 +167,6 @@ it.for([
         new GPUData({
           format: 'uint32x2',
           length: chunk.length,
-          ownsBuffer: true,
           buffer: device.createBuffer({
             data: Uint32Array.from(
               chunk.flatMap(key => [Number(key & 0xffffffffn), Number(key >> 32n)])
@@ -200,7 +199,6 @@ it.for([
           new GPUData({
             format,
             length,
-            ownsBuffer: true,
             buffer: device!.createBuffer({
               byteLength: length * (format === 'float32x2' ? 8 : 4),
               usage: Buffer.STORAGE | Buffer.COPY_SRC

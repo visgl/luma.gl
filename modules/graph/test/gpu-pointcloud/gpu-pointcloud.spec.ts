@@ -166,6 +166,7 @@ it('GPU radius filtering matches a CPU oracle, including duplicates and inclusiv
         data: [
           new GPUData({
             buffer,
+            bufferOwnership: 'borrow',
             format: view.format,
             length: view.length,
             byteOffset: view.byteOffset

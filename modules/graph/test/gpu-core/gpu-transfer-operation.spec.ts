@@ -92,7 +92,6 @@ for (const backend of ['webgpu', 'webgpu-simple', 'webgl-simple']) {
             format: 'uint32',
             length: 2,
             byteOffset: 4,
-            ownsBuffer: true,
             buffer: device.createBuffer({
               data: new Uint32Array(values),
               usage: Buffer.STORAGE | Buffer.VERTEX | Buffer.COPY_SRC | Buffer.COPY_DST
@@ -227,7 +226,6 @@ test('direct compiler transfers preserve bound chunks and legacy transient usage
           new GPUData({
             format: 'uint32',
             length,
-            ownsBuffer: true,
             buffer: device.createBuffer({
               byteLength: length * 4,
               usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
@@ -284,7 +282,6 @@ for (const control of ['conditional', 'loop'])
               new GPUData({
                 format: 'uint32',
                 length: data.length,
-                ownsBuffer: true,
                 buffer: device.createBuffer({
                   data: data.length ? data : new Uint32Array(1),
                   usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST

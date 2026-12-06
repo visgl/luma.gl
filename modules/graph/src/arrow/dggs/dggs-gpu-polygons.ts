@@ -392,7 +392,6 @@ function makeBoundaryPathData(
     stride: components,
     byteStride: components * 4,
     rowByteLength: components * 4,
-    ownsBuffer: true,
     readbackMetadata: {
       kind: 'variable-length-attribute',
       valueOffsets,
@@ -505,8 +504,7 @@ export function convertDggsCellIdsToGPUKeys(
         length: stringData.length,
         stride: 1,
         byteStride: BigUint64Array.BYTES_PER_ELEMENT,
-        rowByteLength: BigUint64Array.BYTES_PER_ELEMENT,
-        ownsBuffer: true
+        rowByteLength: BigUint64Array.BYTES_PER_ELEMENT
       })
     );
   }

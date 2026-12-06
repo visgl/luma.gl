@@ -24,7 +24,6 @@ function setup() {
       new GPUData({
         format: 'float32',
         length: 2,
-        ownsBuffer: true,
         buffer: device.createBuffer({
           byteLength: 8,
           usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
@@ -151,7 +150,6 @@ for (const failure of ['createCommandEncoder', 'submit'] as const) {
         new GPUData({
           format: 'float32',
           length: 2,
-          ownsBuffer: true,
           buffer: device.createBuffer({
             byteLength: 8,
             usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST

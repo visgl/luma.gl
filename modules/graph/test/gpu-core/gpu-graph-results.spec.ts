@@ -81,8 +81,7 @@ function makeVector(device: Device, values: number[][], prefixLength = 0): GPUVe
           }),
           format: 'float32',
           length: chunk.length,
-          byteOffset: prefixLength * 4,
-          ownsBuffer: true
+          byteOffset: prefixLength * 4
         })
     )
   });

@@ -51,8 +51,7 @@ test('GPUTableComputation never truncates padded rows with shorter explicit valu
     format: 'fixed-size-list<float32,3>',
     length: 2,
     byteStride: 16,
-    valueByteLength: 24,
-    ownsBuffer: true
+    valueByteLength: 24
   });
   const limited = new GPUVector({
     type: 'data',
@@ -100,7 +99,8 @@ test('GPUTableComputation rejects unaligned batch views before creating its kern
       name: 'values',
       format: 'sint32',
       data: byteOffsets.map(
-        byteOffset => new GPUData({buffer, format: 'sint32', length: 2, byteOffset})
+        byteOffset =>
+          new GPUData({buffer, bufferOwnership: 'borrow', format: 'sint32', length: 2, byteOffset})
       ),
       ownsData: false
     });
@@ -117,8 +117,8 @@ test('GPUTableComputation rejects unaligned batch views before creating its kern
     name: 'values',
     format: 'sint32',
     data: [
-      new GPUData({buffer, format: 'sint32', length: 2, byteOffset: 0}),
-      new GPUData({buffer, format: 'sint32', length: 0, byteOffset: 4})
+      new GPUData({buffer, bufferOwnership: 'borrow', format: 'sint32', length: 2, byteOffset: 0}),
+      new GPUData({buffer, bufferOwnership: 'borrow', format: 'sint32', length: 0, byteOffset: 4})
     ],
     ownsData: false
   });

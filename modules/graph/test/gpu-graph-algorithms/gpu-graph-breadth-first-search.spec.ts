@@ -820,10 +820,10 @@ function createInputVector<Format extends ScalarFormat>(
     buffers.push(buffer);
     return new GPUData<Format>({
       buffer,
+      bufferOwnership: 'borrow',
       format,
       length: values.length,
-      byteOffset,
-      ownsBuffer: false
+      byteOffset
     });
   });
   const vector = new GPUVector<Format>({type: 'data', name, format, data, ownsData: false});

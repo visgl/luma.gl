@@ -239,8 +239,7 @@ it('Model#drawIndirect rejects draws that span multiple vector batches', async (
           new GPUData({
             buffer: device.createBuffer({byteLength: length * 8, usage: Buffer.VERTEX}),
             format: 'float32x2',
-            length,
-            ownsBuffer: true
+            length
           })
       ),
       ownsData: true

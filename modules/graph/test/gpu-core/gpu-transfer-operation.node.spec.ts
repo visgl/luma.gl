@@ -99,7 +99,6 @@ test('direct compiler inherits bound partitions through copy chains and adds tra
       new GPUData({
         format: 'uint32',
         length,
-        ownsBuffer: true,
         buffer: device.createBuffer({
           byteLength: length * 4,
           usage: Buffer.STORAGE | Buffer.COPY_SRC

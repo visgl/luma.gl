@@ -28,7 +28,7 @@ the GPU resource model: `GPUTable`, `GPURecordBatch`, `GPUVector`, and
 | [`GPUConstant`](/docs/packages/graph/api/gpu-constant) | One fixed-width value shared by every table row. | `format`, `value`, `byteLength` |
 | [`GPURecordBatch`](/docs/packages/graph/api/gpu-record-batch) | One preserved GPU batch with one data chunk per column. | `schema`, `numRows`, `bufferLayout`, `gpuData` |
 | [`GPUVector`](/docs/packages/graph/api/gpu-vector) | One logical typed column over one or more GPU data chunks. | `name`, `format`, `length`, `valueLength`, `stride`, `byteStride`, `data[]` |
-| [`GPUData`](/docs/packages/graph/api/gpu-data) | One GPU buffer plus typed row metadata. | `buffer`, `format`, `length`, `valueLength`, `byteOffset`, `byteStride`, `rowByteLength`, `ownsBuffer` |
+| [`GPUData`](/docs/packages/graph/api/gpu-data) | One GPU buffer plus typed row metadata. | `buffer`, `format`, `length`, `valueLength`, `byteOffset`, `byteStride`, `rowByteLength`, `owner` |
 | [`GPUSchema`](/docs/packages/graph/api/gpu-schema) | Plain selected-column schema metadata. | `fields`, `metadata` |
 
 The table is intentionally batch-preserving. Constants live only at table level;
@@ -70,13 +70,13 @@ GPU tables cannot rely on that model:
 
 - GPU buffers are explicit resources and should be released with `destroy()`.
 - `GPUData` is the storage-owning layer. It destroys its `Buffer` or
-  `DynamicBuffer` only when `ownsBuffer` is true.
+  `DynamicBuffer` when it owns that buffer. Construction adopts an unowned buffer unless
+  `bufferOwnership: 'borrow'` is supplied.
 - `GPUVector` owns or borrows ordered `GPUData[]` chunks. It does not own raw
   buffers directly.
 - `GPURecordBatch.destroy()` destroys the batch-local data chunks it retains.
 - `GPUTable.destroy()` destroys the preserved batches it still owns.
-- Borrowed external buffers are not destroyed unless ownership was explicitly
-  requested or transferred.
+- Borrowed external buffers retain their current owner.
 - `detachVector()` and `detachBatches()` remove live GPU objects from a table and
   return ownership to the caller instead of destroying them.
 - `packBatches()` allocates replacement packed buffers, swaps the table to those

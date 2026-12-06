@@ -369,7 +369,6 @@ async function convertArrowTemporalToGPUVectorOnGPU(
         stride: 1,
         byteStride: Float32Array.BYTES_PER_ELEMENT,
         rowByteLength: Float32Array.BYTES_PER_ELEMENT,
-        ownsBuffer: true,
         ...(temporalValueOffsets
           ? {
               valueOffsets: temporalValueOffsets,
@@ -428,7 +427,6 @@ function makeArrowTemporalSourceGPUVector(
       stride: 1,
       byteStride,
       rowByteLength: byteStride,
-      ownsBuffer: true,
       ...(DataType.isList(sourceData.type)
         ? {
             valueOffsets: getNormalizedArrowValueOffsets(sourceData as Data<List<any>>),

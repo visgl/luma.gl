@@ -35,19 +35,24 @@ it('GPUGather reorders fixed-width float32x3 rows and zeroes invalid indices', a
   const graph = new GPUCommandGraph(device, {id: 'gather-graph'});
   const sourceView = graph.importGPUData(
     'source',
-    new GPUData({buffer: sourceBuffer, format: 'float32x3', length: 4, ownsBuffer: false})
+    new GPUData({buffer: sourceBuffer, bufferOwnership: 'borrow', format: 'float32x3', length: 4})
   );
   const indexView = graph.importGPUData(
     'indices',
-    new GPUData({buffer: indexBuffer, format: 'uint32', length: indices.length, ownsBuffer: false})
+    new GPUData({
+      buffer: indexBuffer,
+      bufferOwnership: 'borrow',
+      format: 'uint32',
+      length: indices.length
+    })
   );
   const outputView = graph.importGPUData(
     'output',
     new GPUData({
       buffer: outputBuffer,
+      bufferOwnership: 'borrow',
       format: 'float32x3',
-      length: indices.length,
-      ownsBuffer: false
+      length: indices.length
     })
   );
 

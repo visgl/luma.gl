@@ -45,8 +45,7 @@ for (const width of [2, 3, 4] as const) {
           }),
           format,
           length,
-          byteOffset: 4,
-          ownsBuffer: true
+          byteOffset: 4
         });
       });
       const validity = new GPUVector({
@@ -62,8 +61,7 @@ for (const width of [2, 3, 4] as const) {
                 usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
               }),
               format: 'uint32',
-              length: chunks[index].length,
-              ownsBuffer: true
+              length: chunks[index].length
             })
         )
       });
@@ -164,8 +162,7 @@ test('DataFrame vector constructors propagate null parameters and saturating cas
       usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
     }),
     format: 'float32',
-    length: 4,
-    ownsBuffer: true
+    length: 4
   });
   const table = new GPUTable({
     schema,
@@ -235,8 +232,7 @@ test.for([
               buffer,
               byteOffset: index * 4,
               format: 'float32',
-              length,
-              ownsBuffer: index === 0
+              length
             })
           }
         })

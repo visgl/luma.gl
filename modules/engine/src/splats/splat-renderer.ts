@@ -1291,12 +1291,12 @@ function createBorrowedSplatBatch(prepared: GPUSplatData, storage: boolean): GPU
       name,
       new GPUData({
         buffer: data.buffer,
+        bufferOwnership: 'borrow',
         format: data.format,
         length: data.length,
         byteOffset: data.byteOffset,
         byteStride: data.byteStride,
-        rowByteLength: data.rowByteLength,
-        ownsBuffer: false
+        rowByteLength: data.rowByteLength
       })
     ])
   );

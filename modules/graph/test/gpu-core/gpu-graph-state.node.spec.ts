@@ -23,7 +23,6 @@ function makeVector(device: NullDevice, lengths = [2, 0, 1]) {
         new GPUData({
           format: 'float32',
           length,
-          ownsBuffer: true,
           buffer: device.createBuffer({
             byteLength: Math.max(1, length) * 4,
             usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST

@@ -67,6 +67,7 @@ export class BatchConformanceFixture {
       buffers.push(buffer);
       return new GPUData({
         buffer,
+        bufferOwnership: 'borrow',
         format,
         length,
         byteOffset: components * 4,

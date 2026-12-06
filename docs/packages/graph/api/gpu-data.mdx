@@ -34,8 +34,7 @@ const gpuData = new GPUData({
   buffer,
   format: 'float32x3',
   length,
-  byteStride: 12,
-  ownsBuffer: true
+  byteStride: 12
 });
 ```
 
@@ -116,6 +115,7 @@ order, offsets, formats, row stride, and optional `stepMode`.
 | Prop | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `buffer` | `Buffer \| DynamicBuffer` | Required | GPU buffer containing this chunk's bytes. |
+| `bufferOwnership` | `'adopt' \| 'borrow'` | `'adopt'` | Adopt an unowned buffer or preserve its owner. |
 | `format` | `GPUVectorFormat \| GPUDataStructFields` | `undefined` | A scalar/list format string or an inline record of named fixed-width field formats. |
 | `layout` | `wgsl-storage \| packed` | `wgsl-storage` | Physical packing rules for an inline struct format. Invalid with a scalar/list format. |
 | `length` | `number` | Required | Number of logical rows in this chunk. |
@@ -127,7 +127,7 @@ order, offsets, formats, row stride, and optional `stepMode`.
 | `valueOffsets` | `Int32Array` | `undefined` | Chunk-local row boundaries for `vertex-list<...>` and `value-list<...>` data. |
 | `nullBitmap` | `Uint8Array` | `undefined` | Optional row-validity bitmap normalized to this chunk. |
 | `valueByteLength` | `number` | `undefined` | Number of uploaded value bytes referenced by this chunk. |
-| `ownsBuffer` | `boolean` | `false` | Whether `destroy()` releases the backing buffer. |
+| `owner` | `Resource \| null` | `undefined` | Lifetime owner of this chunk. |
 | `readbackMetadata` | `unknown` | `undefined` | Producer-owned metadata retained for adapter-level readback. |
 | `dataType` | `unknown` | `undefined` | Deprecated adapter-owned logical metadata retained during migration. |
 
@@ -149,7 +149,7 @@ order, offsets, formats, row stride, and optional `stepMode`.
 | `nullBitmap` | `Uint8Array \| undefined` | Optional row-validity bitmap normalized to this chunk. |
 | `valueByteLength` | `number \| undefined` | Number of uploaded value bytes referenced by this chunk. |
 | `readbackMetadata` | `unknown` | Optional producer-owned metadata. |
-| `ownsBuffer` | `boolean` | Whether this data range currently owns its backing buffer. |
+| `owner` | `Resource \| null \| undefined` | The resource that owns this chunk, when supplied. |
 
 ## Variable-Length and Segmented Data
 
@@ -217,8 +217,7 @@ coordinates:
 const embeddings = new GPUData({
   buffer,
   format: 'fixed-size-list<float32,768>',
-  length: 1000,
-  ownsBuffer: true
+  length: 1000
 });
 
 embeddings.length; // 1000 logical table rows
@@ -244,8 +243,15 @@ out of range or the data is not struct-formatted.
 
 ### `destroy(): void`
 
-Destroys the backing buffer only when `ownsBuffer` is true. Borrowed buffers are
-left alive.
+Destroys resources owned by the chunk. The constructor adopts a backing `Buffer` or
+`DynamicBuffer` with an undefined owner. Buffers with an explicit owner or an owner
+of `null` keep their existing lifetime.
+
+### Borrowing a buffer
+
+Set `bufferOwnership: 'borrow'` when constructing a chunk to leave the buffer's owner intact, including when
+its owner is undefined. Use it for a range of existing storage whose lifetime is
+managed by the producer.
 
 ## Ownership
 

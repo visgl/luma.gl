@@ -118,8 +118,7 @@ function makeGPUDataSource(device: Device, values: TypedArray, format: VertexFor
   const data = new GPUData({
     buffer,
     format,
-    length: values.byteLength / getFormatByteLength(format),
-    ownsBuffer: true
+    length: values.byteLength / getFormatByteLength(format)
   });
   return {input: data, destroy: () => data.destroy()};
 }

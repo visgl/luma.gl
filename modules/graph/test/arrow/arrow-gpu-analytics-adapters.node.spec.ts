@@ -130,7 +130,7 @@ describe('makeGPUAnalyticsTableFromArrowTable source preservation', () => {
     for (const batch of result.table.batches) {
       for (const data of Object.values(batch.gpuData)) {
         expect(data).toBeInstanceOf(GPUData);
-        expect(data.ownsBuffer).toBe(true);
+        expect(data.buffer.owner).toBe(data);
         expect(data.buffer.usage & Buffer.STORAGE).not.toBe(0);
       }
     }
@@ -437,8 +437,7 @@ describe('makeGPUAnalyticsTableFromArrowTable packed batches', () => {
           value: new GPUData({
             buffer: device.createBuffer({byteLength: 8}),
             format: 'float32',
-            length: 2,
-            ownsBuffer: true
+            length: 2
           })
         },
         numRows: 2
@@ -684,7 +683,7 @@ describe('makeGPUAnalyticsTableFromArrowTable GPU validity', () => {
 
     for (const [columnName, validity] of Object.entries(result.validity)) {
       for (const [batchIndex, data] of validity!.data.entries()) {
-        expect(data.ownsBuffer).toBe(true);
+        expect(data.buffer.owner).toBe(data);
         expect(data.buffer.usage & Buffer.STORAGE).not.toBe(0);
         expect(data.buffer).not.toBe(result.table.batches[batchIndex].gpuData[columnName].buffer);
       }

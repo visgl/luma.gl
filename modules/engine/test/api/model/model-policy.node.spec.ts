@@ -172,7 +172,7 @@ it.each([
     name: 'indices',
     type: 'data',
     format: 'uint16',
-    data: [new GPUData({buffer: indices, format: 'uint16', length: 6})]
+    data: [new GPUData({buffer: indices, bufferOwnership: 'borrow', format: 'uint16', length: 6})]
   });
   const model = new Model(device, {
     vs: VERTEX_SHADER,

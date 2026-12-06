@@ -654,6 +654,7 @@ function createProjectedDataFrameBatch<T extends GPUTypeMap, ColumnName extends 
 export function createBorrowedDataFrameData(source: GPUData): GPUData {
   return new GPUData({
     buffer: source.buffer,
+    bufferOwnership: 'borrow',
     format: source.format,
     length: source.length,
     valueLength: source.valueLength,
@@ -661,7 +662,6 @@ export function createBorrowedDataFrameData(source: GPUData): GPUData {
     byteOffset: source.byteOffset,
     byteStride: source.byteStride,
     rowByteLength: source.rowByteLength,
-    ownsBuffer: false,
     readbackMetadata: source.readbackMetadata,
     valueOffsets: source.valueOffsets,
     nullBitmap: source.nullBitmap,

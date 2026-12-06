@@ -23,7 +23,6 @@ export async function runAndEncode(device: Device) {
         new GPUData({
           format: 'float32',
           length: 3,
-          ownsBuffer: true,
           buffer: device.createBuffer({
             data: new Float32Array([1, 2, 3]),
             usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST

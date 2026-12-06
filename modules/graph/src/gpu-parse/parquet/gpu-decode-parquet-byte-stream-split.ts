@@ -187,7 +187,7 @@ function allocateChunk<Format extends GPUParquetByteStreamSplitColumnFormat>(
     byteLength: Math.max(1, length) * 4,
     usage: Buffer.STORAGE | Buffer.COPY_SRC
   });
-  return new GPUData({buffer, format, length, ownsBuffer: true});
+  return new GPUData({buffer, format, length});
 }
 
 function addDecode<Parameters>(

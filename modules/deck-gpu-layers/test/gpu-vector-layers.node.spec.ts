@@ -186,11 +186,11 @@ function makeChunkedVector<FormatT extends GPUVectorFormat>(
     length =>
       new GPUData<FormatT>({
         buffer: {byteLength: length * bytesPerRow, destroy} as unknown as Buffer,
+        bufferOwnership: 'borrow',
         format,
         length,
         byteStride: bytesPerRow,
-        rowByteLength: bytesPerRow,
-        ownsBuffer: false
+        rowByteLength: bytesPerRow
       })
   );
   return new GPUVector({type: 'data', name, format, data, ownsData: false});

@@ -372,7 +372,7 @@ export class CrossfilterEngine {
         data: values,
         usage: Buffer.STORAGE | Buffer.COPY_DST
       }),
-      data = new GPUData<Format>({buffer, format, length: values.length, ownsBuffer: true});
+      data = new GPUData<Format>({buffer, format, length: values.length});
     this.ownedSourceData.push(data);
     return {buffer, data, view: this.graph.importGPUData(`crossfilter-source-${name}`, data)};
   }

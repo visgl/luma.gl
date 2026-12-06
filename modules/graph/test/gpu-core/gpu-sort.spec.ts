@@ -909,8 +909,7 @@ function makeGPUVector(
             usage: Buffer.STORAGE | (output ? Buffer.COPY_SRC : Buffer.COPY_DST)
           }),
           format: 'uint32',
-          length: chunk.length,
-          ownsBuffer: true
+          length: chunk.length
         })
     ),
     ownsData: true

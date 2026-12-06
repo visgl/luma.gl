@@ -64,7 +64,6 @@ for (const mode of ['pipeline', 'precision'] as const) {
           new GPUData({
             format: 'uint32x4',
             length: batch.positions.length / 2,
-            ownsBuffer: true,
             buffer: device.createBuffer({
               data: batch.positions.length
                 ? new Uint8Array(batch.positions.buffer)
@@ -84,7 +83,6 @@ for (const mode of ['pipeline', 'precision'] as const) {
           new GPUData({
             format: 'uint32',
             length: batch.inputValidity.length,
-            ownsBuffer: true,
             buffer: device.createBuffer({
               data: batch.inputValidity.length ? batch.inputValidity : new Uint32Array(1),
               usage: Buffer.VERTEX | Buffer.COPY_DST

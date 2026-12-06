@@ -45,7 +45,14 @@ function makeChunk(
     usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
   })
 ) {
-  return new GPUData({buffer, format: 'float32', length, byteOffset, byteStride});
+  return new GPUData({
+    buffer,
+    bufferOwnership: 'borrow',
+    format: 'float32',
+    length,
+    byteOffset,
+    byteStride
+  });
 }
 
 test('program binding preserves zero-copy chunks, empty batches, shared buffers and layouts', () => {
@@ -111,6 +118,7 @@ test('program transients retain explicit partition lengths and binding shape is 
   ).toThrow(/topology/);
   const wrongFormat = new GPUData({
     buffer: makeChunk(device, 5).buffer,
+    bufferOwnership: 'borrow',
     format: 'uint32',
     length: 5
   });
@@ -246,6 +254,7 @@ test('conjugate-gradient program lowers its in-place vector updates', () => {
   const makeData = (format: 'float32' | 'uint32', length: number) =>
     new GPUData({
       buffer: device.createBuffer({byteLength: 16, usage: Buffer.STORAGE}),
+      bufferOwnership: 'borrow',
       format,
       length
     });

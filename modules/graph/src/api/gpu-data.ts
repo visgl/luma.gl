@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {graphDispose} from '../utils/graph-dispose';
-import {Buffer} from '@luma.gl/core/api';
+import {Resource, type Buffer, type ResourceProps} from '@luma.gl/core/api';
 import {DynamicBuffer} from './dynamic-resources/index';
 import {GPUDataView} from './gpu-data-view';
 import {
@@ -38,9 +37,11 @@ type GPUDataFormatT<
   : Extract<Format, GPUVectorFormat>;
 
 /** Constructor props that wrap one existing GPU data buffer. */
-type GPUDataFromBufferBaseProps = {
+type GPUDataFromBufferBaseProps = ResourceProps & {
   /** Stable dynamic GPU buffer wrapper for this data range. */
   buffer: Buffer | DynamicBuffer;
+  /** Adopt an unowned buffer by default, or preserve its owner with 'borrow'. */
+  bufferOwnership?: 'adopt' | 'borrow';
   /** Number of logical rows in the data range. */
   length: number;
   /** Number of fixed rows, fixed-list elements, or flattened variable-length values. */
@@ -53,8 +54,6 @@ type GPUDataFromBufferBaseProps = {
   byteStride?: number;
   /** Number of bytes occupied by the fixed row or flattened element payload. */
   rowByteLength?: number;
-  /** Whether this data view should destroy the buffer. */
-  ownsBuffer?: boolean;
   /** Optional metadata owned by the producer, such as Arrow readback descriptors. */
   readbackMetadata?: GPUDataReadbackMetadata;
   /** Optional row offsets for variable-length values normalized to this data chunk. */
@@ -111,48 +110,11 @@ type GPUDataStructFromBufferProps<
   layout?: Layout;
 };
 
-/** Implements the single-buffer ownership protocol shared by all typed `GPUData` variants. */
-class GPUDataBufferOwner {
+/** Runtime implementation behind the typed GPUData constructor interface. */
+class GPUDataImpl extends Resource {
   /** GPU buffer containing this chunk's bytes. */
   readonly buffer: Buffer | DynamicBuffer;
-  private ownsDataBuffer: boolean;
 
-  /** Creates an owner or borrower for one backing buffer. */
-  constructor(buffer: Buffer | DynamicBuffer, ownsBuffer: boolean) {
-    this.buffer = buffer;
-    this.ownsDataBuffer = ownsBuffer;
-  }
-
-  /** Whether this data range is responsible for destroying its backing buffer. */
-  get ownsBuffer(): boolean {
-    return this.ownsDataBuffer;
-  }
-
-  /** Transfers backing-buffer ownership to another GPUData chunk over the same buffer. */
-  transferBufferOwnership(target: GPUDataBufferOwner): void {
-    if (target.buffer !== this.buffer) {
-      throw new Error('GPUData ownership can only be transferred to the same buffer');
-    }
-    target.ownsDataBuffer = this.ownsDataBuffer;
-    this.ownsDataBuffer = false;
-  }
-
-  /** Releases this object at scope exit. */
-  [graphDispose](): void {
-    this.destroy();
-  }
-
-  /** Releases the backing buffer when this data range owns it. */
-  destroy(): void {
-    if (this.ownsDataBuffer) {
-      this.buffer.destroy();
-      this.ownsDataBuffer = false;
-    }
-  }
-}
-
-/** Runtime implementation behind the typed GPUData constructor interface. */
-class GPUDataImpl extends GPUDataBufferOwner {
   /** Optional adapter-owned metadata; core tables do not inspect this value. */
   readonly dataType?: unknown;
   /** Canonical memory-layout descriptor for this data range. */
@@ -192,14 +154,14 @@ class GPUDataImpl extends GPUDataBufferOwner {
       byteOffset = 0,
       byteStride,
       rowByteLength,
-      ownsBuffer = false,
       readbackMetadata,
       valueOffsets,
       nullBitmap,
       valueByteLength,
       dataType
     } = props;
-    super(buffer, ownsBuffer);
+    super();
+    this.buffer = buffer;
 
     // Store only canonical metadata; inline field declarations are constructor input syntax.
     let canonicalFormat: GPUDataFormat | undefined;
@@ -288,6 +250,13 @@ class GPUDataImpl extends GPUDataBufferOwner {
     this.valueOffsets = valueOffsets;
     this.nullBitmap = nullBitmap;
     this.valueByteLength = valueByteLength;
+    this._initializeOwner(props.owner);
+    try {
+      if (props.bufferOwnership !== 'borrow') this.adopt(buffer);
+    } catch (error) {
+      this.destroy();
+      throw error;
+    }
   }
 
   /** Returns a borrowed zero-copy view of one named struct field, or null for non-struct data. */
@@ -360,18 +329,11 @@ interface GPUDataBase<Format extends GPUDataFormat = GPUDataFormat> {
   readonly nullBitmap?: Uint8Array;
   /** Optional number of uploaded value bytes referenced by this data chunk. */
   readonly valueByteLength?: number;
-  /** Whether this data range is responsible for destroying its backing buffer. */
-  readonly ownsBuffer: boolean;
 
   /** Returns a borrowed zero-copy view of one named struct field, or null for non-struct data. */
   getChild(name: string): GPUDataView | null;
   /** Returns a borrowed zero-copy view of one struct field by declaration order. */
   getChildAt(index: number): GPUDataView | null;
-  /** Transfers backing-buffer ownership to another GPUData chunk over the same buffer. */
-  transferBufferOwnership(target: GPUDataBase): void;
-  /** Releases the backing buffer when this data range owns it. */
-  destroy(): void;
-  [graphDispose](): void;
 }
 
 /**
@@ -385,7 +347,8 @@ interface GPUDataBase<Format extends GPUDataFormat = GPUDataFormat> {
 export type GPUData<
   Format extends GPUDataFormatDeclaration = GPUVectorFormat,
   Layout extends GPUDataLayout = ScalarGPUDataLayout
-> = Omit<GPUDataBase<GPUDataFormatT<Format, Layout>>, 'getChild' | 'getChildAt'> &
+> = Resource &
+  Omit<GPUDataBase<GPUDataFormatT<Format, Layout>>, 'getChild' | 'getChildAt'> &
   GPUDataChildMethods<Format, Layout>;
 
 /** Selects broad scalar child methods or field-aware struct child methods. */

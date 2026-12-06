@@ -109,7 +109,9 @@ for (const [backend, getDevice] of [
     const graph = new GPUSimpleGraph(device);
     const input = graph.addValue(
       'input',
-      GPUSimpleGraphValue.fromGPUData(new GPUData({buffer, format: 'float32', length: 2}))
+      GPUSimpleGraphValue.fromGPUData(
+        new GPUData({buffer, bufferOwnership: 'borrow', format: 'float32', length: 2})
+      )
     );
     graph.addValue('output', simpleGraphOperations.multiply(input, 3));
     const compiled = graph.compile({outputs: ['input', 'output']});

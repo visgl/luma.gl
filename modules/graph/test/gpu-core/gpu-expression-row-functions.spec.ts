@@ -33,8 +33,7 @@ function makeVector(device: Device, format: GPUGraphVectorFormat, chunks: number
         }),
         format,
         length: values.length / components,
-        byteOffset: 4,
-        ownsBuffer: true
+        byteOffset: 4
       });
     })
   });

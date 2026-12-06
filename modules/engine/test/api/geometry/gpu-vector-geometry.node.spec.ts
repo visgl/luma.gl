@@ -35,6 +35,7 @@ function makePositions(device: NullDevice, length: number): GPUVector<'float32x2
       new GPUData({
         format: 'float32x2',
         buffer: device.createBuffer({byteLength: length * 8}),
+        bufferOwnership: 'borrow',
         length
       })
     ]
@@ -56,6 +57,7 @@ it.each([
       new GPUData({
         format: 'unorm8x4',
         buffer: device.createBuffer({byteLength: 4 * (isInstanced ? 7 : 4)}),
+        bufferOwnership: 'borrow',
         length: isInstanced ? 7 : 4
       })
     ]
@@ -102,7 +104,9 @@ it('GPUVectorGeometry binds sliced indices without taking ownership', () => {
     type: 'data',
     name: 'indices',
     format: 'uint16',
-    data: [new GPUData({buffer, format: 'uint16', byteOffset: 4, length: 6})]
+    data: [
+      new GPUData({buffer, bufferOwnership: 'borrow', format: 'uint16', byteOffset: 4, length: 6})
+    ]
   });
   const model = new GPUVectorModel(device, {
     ...SHADERS,
@@ -168,6 +172,7 @@ it.each([
       length =>
         new GPUData({
           buffer: device.createBuffer({byteLength: length * 8}),
+          bufferOwnership: 'borrow',
           format: 'float32x2',
           length
         })
@@ -181,6 +186,7 @@ it.each([
       length =>
         new GPUData({
           buffer: device.createBuffer({byteLength: length * 4}),
+          bufferOwnership: 'borrow',
           format: 'unorm8x4',
           length
         })
@@ -243,6 +249,7 @@ it.each([
       length =>
         new GPUData({
           buffer: device.createBuffer({byteLength: length * 8}),
+          bufferOwnership: 'borrow',
           format: 'float32x2',
           length
         })
@@ -256,6 +263,7 @@ it.each([
       length =>
         new GPUData({
           buffer: device.createBuffer({byteLength: length * 4}),
+          bufferOwnership: 'borrow',
           format: 'unorm8x4',
           length
         })
@@ -284,7 +292,12 @@ it('constructor layouts override inferred attribute step modes', () => {
     type: 'data',
     format: 'unorm8x4',
     data: [
-      new GPUData({buffer: device.createBuffer({byteLength: 28}), format: 'unorm8x4', length: 7})
+      new GPUData({
+        buffer: device.createBuffer({byteLength: 28}),
+        bufferOwnership: 'borrow',
+        format: 'unorm8x4',
+        length: 7
+      })
     ]
   });
   const model = new GPUVectorModel(device, {
@@ -351,7 +364,12 @@ it.each([
     type: 'data',
     format: 'unorm8x4',
     data: [
-      new GPUData({buffer: device.createBuffer({byteLength: 28}), format: 'unorm8x4', length: 7})
+      new GPUData({
+        buffer: device.createBuffer({byteLength: 28}),
+        bufferOwnership: 'borrow',
+        format: 'unorm8x4',
+        length: 7
+      })
     ]
   });
   const model = new GPUVectorModel(device, {
@@ -376,7 +394,7 @@ it('layout updates reach typed groups and removed names can be rebound as raw bu
     name: 'colors',
     type: 'data',
     format: 'unorm8x4',
-    data: [new GPUData({buffer, format: 'unorm8x4', length: 4})]
+    data: [new GPUData({buffer, bufferOwnership: 'borrow', format: 'unorm8x4', length: 4})]
   });
   const model = new GPUVectorModel(device, {
     ...SHADERS,
@@ -411,6 +429,7 @@ it('out-of-order shader locations do not recreate vertex arrays while drawing ba
       length =>
         new GPUData({
           buffer: device.createBuffer({byteLength: length * 4}),
+          bufferOwnership: 'borrow',
           format: 'unorm8x4',
           length
         })
@@ -472,6 +491,7 @@ it.each([
       length =>
         new GPUData({
           buffer: device.createBuffer({byteLength: length * 8}),
+          bufferOwnership: 'borrow',
           format: 'float32x2',
           length
         })
@@ -485,6 +505,7 @@ it.each([
       length =>
         new GPUData({
           buffer: device.createBuffer({byteLength: length * 4}),
+          bufferOwnership: 'borrow',
           format: 'unorm8x4',
           length
         })

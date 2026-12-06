@@ -37,7 +37,6 @@ it.for([
         new GPUData({
           format: 'float32x2',
           length: values.length / 2,
-          ownsBuffer: true,
           buffer: device.createBuffer({data: new Float32Array(values), usage: Buffer.STORAGE})
         })
     )

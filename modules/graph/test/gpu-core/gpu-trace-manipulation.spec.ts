@@ -832,9 +832,9 @@ function createVectorFixture(
         (buffer, index) =>
           new GPUData({
             buffer,
+            bufferOwnership: 'borrow',
             format: 'uint32',
-            length: chunks[index].length,
-            ownsBuffer: false
+            length: chunks[index].length
           })
       ),
       ownsData: false

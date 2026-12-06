@@ -188,9 +188,9 @@ async function runMaskedVectorReduction(
       (chunk, chunkIndex) =>
         new GPUData({
           buffer: valueBuffers[chunkIndex],
+          bufferOwnership: 'borrow',
           format,
-          length: chunk.length,
-          ownsBuffer: false
+          length: chunk.length
         })
     ),
     ownsData: false
@@ -203,9 +203,9 @@ async function runMaskedVectorReduction(
       (chunk, chunkIndex) =>
         new GPUData({
           buffer: maskBuffers[chunkIndex],
+          bufferOwnership: 'borrow',
           format: 'uint32',
-          length: chunk.length,
-          ownsBuffer: false
+          length: chunk.length
         })
     ),
     ownsData: false
