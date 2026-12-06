@@ -68,23 +68,24 @@ supported.
 
 ## Compile, encode, and retain GPU-resident results
 
-Each query compiles into one caller-provided command graph. Encoding updates named parameters
-without recompiling and records work into an application-owned command encoder:
+Build the command graph from the query plan. Encoding updates named parameters
+without recompiling and records work into an application-owned command encoder.
 
 ```ts
-const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
-const compiledGraph = query.compile(graph);
+using graph = query.createGraph({device});
+const result = graph.getContribution('query', query);
+using compiledGraph = graph.compile();
 
-const commandEncoder = device.createCommandEncoder({id: 'gpu-dataframe-interaction'});
-compiledGraph.encode(commandEncoder, {minimumFare: 25});
+using commandEncoder = device.createCommandEncoder({id: 'gpu-dataframe-interaction'});
+compiledGraph.encode(commandEncoder, {parameters: {minimumFare: 25}});
 device.submit(commandEncoder.finish());
 
-compiledGraph.table;
-compiledGraph.validity;
-compiledGraph.dictionaries;
-compiledGraph.selectionMask;
-compiledGraph.rowIndices;
-compiledGraph.selectedCounts;
+result.table;
+result.validity;
+result.dictionaries;
+result.selectionMask;
+result.rowIndices;
+result.selectedCounts;
 ```
 
 `selectionMask` is source-aligned, `rowIndices` contains stable selected source identifiers, and

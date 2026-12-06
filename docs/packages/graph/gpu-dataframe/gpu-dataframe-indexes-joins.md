@@ -20,7 +20,7 @@ floating-point join. Numeric keys are prepared per batch. Float32 compares signe
 as equal and skips NaN keys. Int32 supports the full signed range.
 
 ```ts
-const joined = customers
+const joinQuery = customers
   .filter(column('customerId').isValid())
   .innerJoin(accounts, {
     leftOn: 'customerId',
@@ -28,32 +28,28 @@ const joined = customers
     capacity: 1024,
     indexCapacity: 4096,
     maxProbeCount: 64
-  })
-  .compile(new GPUCommandGraph<GPUDataFrameQueryParameters>(device));
+  });
+using joinGraph = joinQuery.createGraph({device});
+const joined = joinGraph.getContribution('query', joinQuery);
+using compiledJoin = joinGraph.compile();
 
 joined.rowIndices;
 joined.rightRowIndices;
 joined.rightValidity;
-joined.joinType;
+joinQuery.joinType;
 joined.requiredCounts;
 joined.selectedCounts;
 joined.overflows;
 joined.indexStatistics;
 joined.lookupStatistics;
 joined.contractViolation;
-joined.rightTable;
 
-const leftOuter = customers
-  .leftJoin(accounts, {leftOn: 'customerId', rightOn: 'accountId'})
-  .compile(new GPUCommandGraph<GPUDataFrameQueryParameters>(device));
 
-const matchedCustomers = customers
-  .semiJoin(accounts, {leftOn: 'customerId', rightOn: 'accountId'})
-  .compile(new GPUCommandGraph<GPUDataFrameQueryParameters>(device));
+const leftOuter = customers.leftJoin(accounts, {leftOn: 'customerId', rightOn: 'accountId'});
 
-const unmatchedCustomers = customers
-  .antiJoin(accounts, {leftOn: 'customerId', rightOn: 'accountId'})
-  .compile(new GPUCommandGraph<GPUDataFrameQueryParameters>(device));
+const matchedCustomers = customers.semiJoin(accounts, {leftOn: 'customerId', rightOn: 'accountId'});
+
+const unmatchedCustomers = customers.antiJoin(accounts, {leftOn: 'customerId', rightOn: 'accountId'});
 
 const lookups = customers
   .lookup(accounts, {leftOn: 'customerId', rightOn: 'accountId'})

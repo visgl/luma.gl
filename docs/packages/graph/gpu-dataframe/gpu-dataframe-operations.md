@@ -245,8 +245,7 @@ original graph. When handling results from different query shapes, check
 to visit rows in order. Materialize that order if another DataFrame query needs it.
 
 The builder owns the contribution until compilation transfers ownership to the compiled graph.
-Scope exit releases the contribution through whichever graph owns it. Use `query.compile(graph)` to own and execute the
-query as a standalone unit.
+Scope exit releases the contribution through whichever graph owns it. For a standalone filter or join, create the builder with `query.createGraph({device})` and compile it with `graph.compile()`.
 
 ### Contribute grouped results
 
@@ -380,7 +379,8 @@ implicit scalar broadcasting, vector ordering and SQL unsigned array syntax.
 ```ts
 const position = vector('float32x3', [column('x'), column('y'), column('z')]);
 const query = frame.withColumn('position', position, {format: 'float32x3'});
-const compiledGraph = query.compile(graph);
+using graph = query.createGraph({device});
+using compiledGraph = graph.compile();
 ```
 
 Use `vectorColumn('position')` to reference an existing packed vector column in
