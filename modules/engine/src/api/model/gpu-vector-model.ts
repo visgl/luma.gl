@@ -30,6 +30,7 @@ import {
   PipelineFactory,
   ShaderFactory,
   UniformStore,
+  Resource,
   assert,
   log,
   dataTypeDecoder,
@@ -213,7 +214,7 @@ export type GPUVectorModelProps = Omit<RenderPipelineProps, 'vs' | 'fs' | 'bindi
  * - Accepts textures, samplers and uniform buffers as bindings, including texture binding sources.
  * - Provides detailed debug logging and optional shader source inspection.
  */
-export class GPUVectorModel {
+export class GPUVectorModel extends Resource {
   /** Creates a model while allowing the backend to compile its render pipeline asynchronously. */
   static async createAsync<ModelType extends GPUVectorModel, Props = GPUVectorModelProps>(
     this: new (
@@ -382,7 +383,6 @@ export class GPUVectorModel {
   _pipelineNeedsUpdate: string | false = 'newly created';
   private _needsRedraw: string | false = 'initializing';
   private _drawBlockedReason: string | false = false;
-  private _destroyed = false;
   private _vertexCountSet = false;
 
   /** "Time" of last draw. Monotonically increasing timestamp */
@@ -394,11 +394,12 @@ export class GPUVectorModel {
     return 'Model';
   }
 
-  toString(): string {
+  override toString(): string {
     return `Model(${this.id})`;
   }
 
   constructor(device: Device, props: GPUVectorModelProps) {
+    super();
     this.constructorDrawOffsets = {firstVertex: props.firstVertex, firstIndex: props.firstIndex};
     const defaultProps = (this.constructor as typeof GPUVectorModel).defaultProps;
     this.constructorDrawCounts = {
@@ -620,24 +621,21 @@ export class GPUVectorModel {
     if (props.transformFeedback) this.transformFeedback = props.transformFeedback;
   }
 
-  destroy(): void {
-    if (!this._destroyed) {
-      // Release pipeline before we destroy the shaders used by the pipeline
-      if (this.pipeline) {
-        this.pipelineFactory.release(this.pipeline);
-        // Release the shaders
-        this.shaderFactory.release(this.pipeline.vs);
-        if (this.pipeline.fs && this.pipeline.fs !== this.pipeline.vs) {
-          this.shaderFactory.release(this.pipeline.fs);
-        }
+  protected override onBeforeDestroy(): void {
+    // Release pipeline before we destroy the shaders used by the pipeline
+    if (this.pipeline) {
+      this.pipelineFactory.release(this.pipeline);
+      // Release the shaders
+      this.shaderFactory.release(this.pipeline.vs);
+      if (this.pipeline.fs && this.pipeline.fs !== this.pipeline.vs) {
+        this.shaderFactory.release(this.pipeline.fs);
       }
-      this.vertexArray?.destroy();
-      this.geometryVectorBindings.destroy();
-      this.attributeVectorBindings.destroy();
-      this._uniformStore?.destroy();
-      this.batchUniformBuffer?.destroy();
-      this._destroyed = true;
     }
+    this.vertexArray?.destroy();
+    this.geometryVectorBindings.destroy();
+    this.attributeVectorBindings.destroy();
+    this._uniformStore?.destroy();
+    this.batchUniformBuffer?.destroy();
   }
 
   // Draw call

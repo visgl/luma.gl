@@ -20,6 +20,16 @@ Import splat training from `@luma.gl/engine/splats/training` and its COLMAP adap
 
 Update the luma.gl packages together and regenerate your lockfile. Most v9 applications should start with their imports.
 
+### Update resource ownership
+
+Replace `destroyAttachedResources()` with destruction of an owned child scope. Put resources
+that should be released together under that scope and call `scope.destroy()` to release them
+while the parent stays live.
+
+`Model` adopts GPU geometry with an undefined owner. For geometry shared by several models,
+set a common owner before binding it. Use `owner: null` to keep cleanup with the caller.
+See [Resource ownership](/docs/api-guide/gpu/resource-ownership).
+
 ### Update package imports
 
 | v9 package | v10 entry point |

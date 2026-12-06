@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {PrimitiveTopology, BufferLayout} from '@luma.gl/core/api';
-import {Device, Buffer} from '@luma.gl/core/api';
+import type {PrimitiveTopology, BufferLayout, ResourceProps} from '@luma.gl/core/api';
+import {Device, Buffer, Resource} from '@luma.gl/core/api';
 import type {Geometry} from '@math.gl/geometry/primitives';
 import {getBufferLayoutFromGeometryAttributes, getGeometryShaderAttributeName} from './geometry';
 import {makeInterleavedGeometry} from './geometry-utils';
 import {uid} from '../utils/uid';
 
 /** Properties used to create a {@link GPUGeometry}. */
-export type GPUGeometryProps = {
+export type GPUGeometryProps = ResourceProps & {
   /** Application-provided identifier. */
   id?: string;
 
@@ -36,7 +36,7 @@ export type GPUGeometryProps = {
  * `GPUGeometry` owns already-created vertex and index buffers plus the `bufferLayout` metadata
  * needed to bind those buffers to shader attributes.
  */
-export class GPUGeometry {
+export class GPUGeometry extends Resource {
   /** Application-provided or generated identifier. */
   readonly id: string;
 
@@ -58,8 +58,15 @@ export class GPUGeometry {
   /** GPU vertex buffers, keyed by buffer layout name. */
   readonly attributes: Record<string, Buffer>;
 
-  /** Creates GPU-backed geometry from existing buffers. */
-  constructor(props: GPUGeometryProps) {
+  /** Creates GPU-backed geometry, adopting all buffers by default. */
+  constructor(
+    props: GPUGeometryProps,
+    ownedBuffers: readonly Buffer[] = [
+      ...Object.values(props.attributes),
+      ...(props.indices ? [props.indices] : [])
+    ]
+  ) {
+    super();
     this.id = props.id || uid('geometry');
     this.topology = props.topology;
     this.indices = props.indices || null;
@@ -74,13 +81,19 @@ export class GPUGeometry {
         throw new Error('Index buffer must have INDEX usage');
       }
     }
-  }
-
-  /** Destroys the owned index and vertex buffers. */
-  destroy(): void {
-    this.indices?.destroy();
-    for (const attribute of Object.values(this.attributes)) {
-      attribute.destroy();
+    const previousOwners = new Map<Buffer, Buffer['owner']>();
+    try {
+      for (const buffer of new Set(ownedBuffers)) {
+        const previousOwner = buffer.owner;
+        buffer.transferOwnershipTo(this);
+        previousOwners.set(buffer, previousOwner);
+      }
+      if (props.owner !== undefined) this.transferOwnershipTo(props.owner);
+    } catch (error) {
+      for (const [buffer, previousOwner] of previousOwners) {
+        buffer.transferOwnershipTo(previousOwner);
+      }
+      throw error;
     }
   }
 
@@ -110,9 +123,14 @@ export class GPUGeometry {
  * Converts CPU geometry into GPU geometry.
  *
  * CPU `Geometry` input is interleaved before upload so the resulting `GPUGeometry` has one vertex
- * buffer plus an optional index buffer. Passing a `GPUGeometry` returns the original instance.
+ * buffer plus an optional index buffer. The lifetime policy applies to newly uploaded geometry.
+ * Passing a `GPUGeometry` returns the original instance with its existing owner.
  */
-export function makeGPUGeometry(device: Device, geometry: Geometry | GPUGeometry): GPUGeometry {
+export function makeGPUGeometry(
+  device: Device,
+  geometry: Geometry | GPUGeometry,
+  lifetime?: ResourceProps
+): GPUGeometry {
   if (geometry instanceof GPUGeometry) {
     return geometry;
   }
@@ -120,13 +138,20 @@ export function makeGPUGeometry(device: Device, geometry: Geometry | GPUGeometry
   const sourceGeometry = makeInterleavedGeometry(geometry);
   const indices = getIndexBufferFromGeometry(device, sourceGeometry);
   const {attributes, bufferLayout} = getAttributeBuffersFromGeometry(device, sourceGeometry);
-  return new GPUGeometry({
-    topology: sourceGeometry.topology || 'triangle-list',
-    bufferLayout,
-    vertexCount: sourceGeometry.vertexCount,
-    indices,
-    attributes
-  });
+  try {
+    return new GPUGeometry({
+      owner: lifetime?.owner,
+      topology: sourceGeometry.topology || 'triangle-list',
+      bufferLayout,
+      vertexCount: sourceGeometry.vertexCount,
+      indices,
+      attributes
+    });
+  } catch (error) {
+    indices?.destroy();
+    for (const buffer of Object.values(attributes)) buffer.destroy();
+    throw error;
+  }
 }
 
 /** Creates a GPU index buffer from CPU geometry index data, when present. */
