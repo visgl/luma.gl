@@ -1,8 +1,8 @@
 # Type Alias: TextureProps
 
-> **TextureProps** = [`DeviceResourceProps`](https://luma.gl/next/docs/packages/core/generated/type-aliases/DeviceResourceProps.md) & `object`
+> **TextureProps** = [`DeviceResourceProps`](https://luma.gl/next/docs/packages/core/generated/type-aliases/DeviceResourceProps.md) & [`ResourceProps`](https://luma.gl/next/docs/packages/core/generated/type-aliases/ResourceProps.md) & `object`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:190](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L190)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:191](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L191)
 
 Texture properties
 

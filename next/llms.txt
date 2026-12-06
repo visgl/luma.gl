@@ -317,7 +317,7 @@ Create portable GPU resources, pipelines, passes, commands, and presentation con
 - [Abstract Class: DeviceResource<Props>](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md): Defined in98
 - [Abstract Class: ExternalTexture](https://luma.gl/next/docs/packages/core/generated/classes/ExternalTexture.md): Defined in24
 - [Abstract Class: Fence](https://luma.gl/next/docs/packages/core/generated/classes/Fence.md): Defined in11
-- [Abstract Class: Framebuffer](https://luma.gl/next/docs/packages/core/generated/classes/Framebuffer.md): Defined in29
+- [Abstract Class: Framebuffer](https://luma.gl/next/docs/packages/core/generated/classes/Framebuffer.md): Defined in31
 - [Class: PipelineFactory](https://luma.gl/next/docs/packages/core/generated/classes/PipelineFactory.md): Defined in31
 - [Abstract Class: PipelineLayout](https://luma.gl/next/docs/packages/core/generated/classes/PipelineLayout.md): Defined in14
 - [Abstract Class: PresentationContext](https://luma.gl/next/docs/packages/core/generated/classes/PresentationContext.md): Defined in14
@@ -327,16 +327,16 @@ Create portable GPU resources, pipelines, passes, commands, and presentation con
 - [Abstract Class: RenderPass](https://luma.gl/next/docs/packages/core/generated/classes/RenderPass.md): Defined in115
 - [Abstract Class: RenderPipeline](https://luma.gl/next/docs/packages/core/generated/classes/RenderPipeline.md): Defined in117
 - [Abstract Class: Resource](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md): Defined in19
-- [Abstract Class: Sampler](https://luma.gl/next/docs/packages/core/generated/classes/Sampler.md): Defined in19
+- [Abstract Class: Sampler](https://luma.gl/next/docs/packages/core/generated/classes/Sampler.md): Defined in20
 - [Abstract Class: Shader](https://luma.gl/next/docs/packages/core/generated/classes/Shader.md): Defined in34
 - [Class: ShaderBlockWriter](https://luma.gl/next/docs/packages/core/generated/classes/ShaderBlockWriter.md): Defined in22
 - [Class: ShaderFactory](https://luma.gl/next/docs/packages/core/generated/classes/ShaderFactory.md): Defined in13
 - [Abstract Class: SharedRenderPipeline](https://luma.gl/next/docs/packages/core/generated/classes/SharedRenderPipeline.md): Defined in22
-- [Abstract Class: Texture](https://luma.gl/next/docs/packages/core/generated/classes/Texture.md): Defined in221
+- [Abstract Class: Texture](https://luma.gl/next/docs/packages/core/generated/classes/Texture.md): Defined in223
 - [Abstract Class: TextureView](https://luma.gl/next/docs/packages/core/generated/classes/TextureView.md): Defined in31
 - [Abstract Class: TransformFeedback](https://luma.gl/next/docs/packages/core/generated/classes/TransformFeedback.md): Defined in27
 - [Class: UniformBlock<TUniforms>](https://luma.gl/next/docs/packages/core/generated/classes/UniformBlock.md): Defined in18
-- [Class: UniformStore<TPropGroups>](https://luma.gl/next/docs/packages/core/generated/classes/UniformStore.md): Defined in52
+- [Class: UniformStore<TPropGroups>](https://luma.gl/next/docs/packages/core/generated/classes/UniformStore.md): Defined in53
 - [Abstract Class: VertexArray](https://luma.gl/next/docs/packages/core/generated/classes/VertexArray.md): Defined in28
 - [Function: assert()](https://luma.gl/next/docs/packages/core/generated/functions/assert.md): assert(condition, message?): asserts condition
 - [Function: assertDefined()](https://luma.gl/next/docs/packages/core/generated/functions/assertDefined.md): assertDefined\(value, message?): T
@@ -431,7 +431,7 @@ Create portable GPU resources, pipelines, passes, commands, and presentation con
 - [Type Alias: ExternalTextureBindingLayout](https://luma.gl/next/docs/packages/core/generated/type-aliases/ExternalTextureBindingLayout.md): ExternalTextureBindingLayout = object
 - [Type Alias: ExternalTextureProps](https://luma.gl/next/docs/packages/core/generated/type-aliases/ExternalTextureProps.md): ExternalTextureProps = DeviceResourceProps & object
 - [Type Alias: FenceProps](https://luma.gl/next/docs/packages/core/generated/type-aliases/FenceProps.md): FenceProps = DeviceResourceProps
-- [Type Alias: FramebufferProps](https://luma.gl/next/docs/packages/core/generated/type-aliases/FramebufferProps.md): FramebufferProps = DeviceResourceProps & object
+- [Type Alias: FramebufferProps](https://luma.gl/next/docs/packages/core/generated/type-aliases/FramebufferProps.md): FramebufferProps = DeviceResourceProps & ResourceProps & object
 - [Type Alias: FrontFace](https://luma.gl/next/docs/packages/core/generated/type-aliases/FrontFace.md): FrontFace = "ccw" \| "cw"
 - [Type Alias: GPUClockCorrelation](https://luma.gl/next/docs/packages/core/generated/type-aliases/GPUClockCorrelation.md): GPUClockCorrelation = object
 - [Type Alias: IndexFormat](https://luma.gl/next/docs/packages/core/generated/type-aliases/IndexFormat.md): IndexFormat = "uint16" \| "uint32"
@@ -461,7 +461,7 @@ Create portable GPU resources, pipelines, passes, commands, and presentation con
 - [Type Alias: ResourceProps](https://luma.gl/next/docs/packages/core/generated/type-aliases/ResourceProps.md): ResourceProps = object
 - [Type Alias: SamplerBindingLayout](https://luma.gl/next/docs/packages/core/generated/type-aliases/SamplerBindingLayout.md): SamplerBindingLayout = object
 - [Type Alias: SamplerParameters](https://luma.gl/next/docs/packages/core/generated/type-aliases/SamplerParameters.md): SamplerParameters = Omit\
-- [Type Alias: SamplerProps](https://luma.gl/next/docs/packages/core/generated/type-aliases/SamplerProps.md): SamplerProps = DeviceResourceProps & ShaderSamplerProps
+- [Type Alias: SamplerProps](https://luma.gl/next/docs/packages/core/generated/type-aliases/SamplerProps.md): SamplerProps = DeviceResourceProps & ResourceProps & ShaderSamplerProps
 - [Type Alias: ShaderBlockLayout](https://luma.gl/next/docs/packages/core/generated/type-aliases/ShaderBlockLayout.md): ShaderBlockLayout = object
 - [Type Alias: ShaderBlockLayoutEntry](https://luma.gl/next/docs/packages/core/generated/type-aliases/ShaderBlockLayoutEntry.md): ShaderBlockLayoutEntry = object
 - [Type Alias: ShaderBlockLayoutOptions](https://luma.gl/next/docs/packages/core/generated/type-aliases/ShaderBlockLayoutOptions.md): ShaderBlockLayoutOptions = object
@@ -484,7 +484,7 @@ Create portable GPU resources, pipelines, passes, commands, and presentation con
 - [Type Alias: TextureFormatDepthStencil](https://luma.gl/next/docs/packages/core/generated/type-aliases/TextureFormatDepthStencil.md): TextureFormatDepthStencil = "stencil8" \| "depth16unorm" \| "depth24plus" \| "depth24plus-stencil8" \| "depth32float" \| "depth32float-stencil8"
 - [Type Alias: TextureFormatInfo](https://luma.gl/next/docs/packages/core/generated/type-aliases/TextureFormatInfo.md): TextureFormatInfo = object
 - [Type Alias: TextureMemoryLayout](https://luma.gl/next/docs/packages/core/generated/type-aliases/TextureMemoryLayout.md): TextureMemoryLayout = object
-- [Type Alias: TextureProps](https://luma.gl/next/docs/packages/core/generated/type-aliases/TextureProps.md): TextureProps = DeviceResourceProps & object
+- [Type Alias: TextureProps](https://luma.gl/next/docs/packages/core/generated/type-aliases/TextureProps.md): TextureProps = DeviceResourceProps & ResourceProps & object
 - [Type Alias: TextureReadOptions](https://luma.gl/next/docs/packages/core/generated/type-aliases/TextureReadOptions.md): TextureReadOptions = object
 - [Type Alias: TextureViewProps](https://luma.gl/next/docs/packages/core/generated/type-aliases/TextureViewProps.md): TextureViewProps = DeviceResourceProps & object
 - [Type Alias: TextureWriteOptions](https://luma.gl/next/docs/packages/core/generated/type-aliases/TextureWriteOptions.md): TextureWriteOptions = object
@@ -628,7 +628,7 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Class: CylinderGeometry](https://luma.gl/next/docs/packages/engine/generated/api/classes/CylinderGeometry.md): Defined in120
 - [Class: DirectionalLightModel](https://luma.gl/next/docs/packages/engine/generated/api/classes/DirectionalLightModel.md): Defined in22
 - [Class: DynamicBuffer](https://luma.gl/next/docs/packages/engine/generated/api/classes/DynamicBuffer.md): Defined in45
-- [Class: DynamicTexture](https://luma.gl/next/docs/packages/engine/generated/api/classes/DynamicTexture.md): Defined in37
+- [Class: DynamicTexture](https://luma.gl/next/docs/packages/engine/generated/api/classes/DynamicTexture.md): Defined in39
 - [Class: EffectRenderer<Options>](https://luma.gl/next/docs/packages/engine/generated/api/classes/EffectRenderer.md): Defined in331
 - [Class: FlatController](https://luma.gl/next/docs/packages/engine/generated/api/classes/FlatController.md): Defined in50
 - [Class: Geometry](https://luma.gl/next/docs/packages/engine/generated/api/classes/Geometry.md): Defined in20
@@ -643,7 +643,7 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Class: KeyFrames<T>](https://luma.gl/next/docs/packages/engine/generated/api/classes/KeyFrames.md): Defined in9
 - [Class: LegacyPickingManager](https://luma.gl/next/docs/packages/engine/generated/api/classes/LegacyPickingManager.md): Defined in13
 - [Class: MixerAnimationClip](https://luma.gl/next/docs/packages/engine/generated/api/classes/MixerAnimationClip.md): Defined in104
-- [Class: Model](https://luma.gl/next/docs/packages/engine/generated/api/classes/Model.md): Defined in33
+- [Class: Model](https://luma.gl/next/docs/packages/engine/generated/api/classes/Model.md): Defined in34
 - [Class: OrbitControls](https://luma.gl/next/docs/packages/engine/generated/api/classes/OrbitControls.md): Defined in66
 - [Class: PickingManager](https://luma.gl/next/docs/packages/engine/generated/api/classes/PickingManager.md): Defined in105
 - [Class: PlaneGeometry](https://luma.gl/next/docs/packages/engine/generated/api/classes/PlaneGeometry.md): Defined in156
@@ -687,6 +687,7 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Function: makeEdgeGeometry()](https://luma.gl/next/docs/packages/engine/generated/api/functions/makeEdgeGeometry.md): makeEdgeGeometry(geometry, options?): Geometry
 - [Function: makeEdgeGeometryFromGeometries()](https://luma.gl/next/docs/packages/engine/generated/api/functions/makeEdgeGeometryFromGeometries.md): makeEdgeGeometryFromGeometries(geometries, options?): Geometry
 - [Function: makeGeometryWithTangents()](https://luma.gl/next/docs/packages/engine/generated/api/functions/makeGeometryWithTangents.md): makeGeometryWithTangents(geometry): Geometry
+- [Function: makeGPUGeometry()](https://luma.gl/next/docs/packages/engine/generated/api/functions/makeGPUGeometry.md): makeGPUGeometry(device, geometry, lifetime?): GPUGeometry
 - [Function: makeGPUVectorGeometry()](https://luma.gl/next/docs/packages/engine/generated/api/functions/makeGPUVectorGeometry.md): makeGPUVectorGeometry(device, geometry, lifetime?): GPUVectorGeometry
 - [Function: makeInterleavedGeometry()](https://luma.gl/next/docs/packages/engine/generated/api/functions/makeInterleavedGeometry.md): makeInterleavedGeometry(geometry, options?): Geometry
 - [Function: makeMaterialAnimationBinding()](https://luma.gl/next/docs/packages/engine/generated/api/functions/makeMaterialAnimationBinding.md): makeMaterialAnimationBinding(materials, target, id?): AnimationBinding
@@ -1612,9 +1613,9 @@ Plain-language definitions for the GPU, rendering, shader, and command-graph ter
 
 ### upgrade-guide
 
-Engine imports
+Adoption of GPU resources
 
-- [Upgrading](https://luma.gl/next/docs/upgrade-guide.md): Engine imports
+- [Upgrading](https://luma.gl/next/docs/upgrade-guide.md): Adoption of GPU resources
 
 ### whats-new
 

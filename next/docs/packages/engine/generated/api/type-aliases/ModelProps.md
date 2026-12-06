@@ -2,7 +2,7 @@
 
 > **ModelProps** = `Omit`<[`GPUVectorModelProps`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUVectorModelProps.md), `"geometry"`> & `object`
 
-Defined in: [modules/engine/src/api/model/model.ts:20](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L20)
+Defined in: [modules/engine/src/api/model/model.ts:21](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L21)
 
 Properties for the high-level rendering model.
 

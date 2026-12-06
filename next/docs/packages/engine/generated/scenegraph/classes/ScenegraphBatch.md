@@ -40,7 +40,7 @@ Creates an adoptable resource unless an explicit lifetime policy is supplied.
 
 > **get** **destroyed**(): `boolean`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:28
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:30
 
 Whether destruction has completed, including when cleanup reported an error.
 
@@ -60,7 +60,7 @@ Whether destruction has completed, including when cleanup reported an error.
 
 > **get** **ownedResources**(): readonly `Resource`\[]
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:26
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:28
 
 A snapshot of this resource's children. Mutating the snapshot cannot change ownership.
 
@@ -98,7 +98,7 @@ The owner, null for caller-managed lifetime, or undefined when available for ado
 
 > **\[dispose]**(): `void`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:32
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:40
 
 Destroy the resource when leaving a using scope.
 
@@ -112,19 +112,49 @@ Destroy the resource when leaving a using scope.
 
 ***
 
+### adopt()[​](#adopt "Direct link to adopt()")
+
+> **adopt**<`T`>(`child`): `T`
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:32
+
+Adopt a live child with an undefined owner. Caller-managed and already-owned children are borrowed.
+
+#### Type Parameters[​](#type-parameters "Direct link to Type Parameters")
+
+##### T[​](#t "Direct link to T")
+
+`T` *extends* `Resource`
+
+#### Parameters[​](#parameters-1 "Direct link to Parameters")
+
+##### child[​](#child "Direct link to child")
+
+`T`
+
+#### Returns[​](#returns-5 "Direct link to Returns")
+
+`T`
+
+#### Inherited from[​](#inherited-from-5 "Direct link to Inherited from")
+
+`Resource.adopt`
+
+***
+
 ### ~~attachResource()~~[​](#attachresource "Direct link to attachresource")
 
 > **attachResource**(`resource`): `void`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:38
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:46
 
-#### Parameters[​](#parameters-1 "Direct link to Parameters")
+#### Parameters[​](#parameters-2 "Direct link to Parameters")
 
 ##### resource[​](#resource "Direct link to resource")
 
 `Resource`
 
-#### Returns[​](#returns-5 "Direct link to Returns")
+#### Returns[​](#returns-6 "Direct link to Returns")
 
 `void`
 
@@ -132,7 +162,7 @@ Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:38
 
 Use resource.transferOwnershipTo(this).
 
-#### Inherited from[​](#inherited-from-5 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-6 "Direct link to Inherited from")
 
 `Resource.attachResource`
 
@@ -142,9 +172,9 @@ Use resource.transferOwnershipTo(this).
 
 > **delete**(): `this`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:36
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:44
 
-#### Returns[​](#returns-6 "Direct link to Returns")
+#### Returns[​](#returns-7 "Direct link to Returns")
 
 `this`
 
@@ -152,7 +182,7 @@ Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:36
 
 Use destroy().
 
-#### Inherited from[​](#inherited-from-6 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-7 "Direct link to Inherited from")
 
 `Resource.delete`
 
@@ -162,15 +192,15 @@ Use destroy().
 
 > **destroy**(): `void`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:34
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:42
 
 Destroy children before this resource. Subclasses implement hooks instead of overriding.
 
-#### Returns[​](#returns-7 "Direct link to Returns")
+#### Returns[​](#returns-8 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-7 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-8 "Direct link to Inherited from")
 
 `Resource.destroy`
 
@@ -180,15 +210,15 @@ Destroy children before this resource. Subclasses implement hooks instead of ove
 
 > **destroyAttachedResource**(`resource`): `void`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:42
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:50
 
-#### Parameters[​](#parameters-2 "Direct link to Parameters")
+#### Parameters[​](#parameters-3 "Direct link to Parameters")
 
 ##### resource[​](#resource-1 "Direct link to resource")
 
 `Resource`
 
-#### Returns[​](#returns-8 "Direct link to Returns")
+#### Returns[​](#returns-9 "Direct link to Returns")
 
 `void`
 
@@ -196,7 +226,7 @@ Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:42
 
 Check resource.owner and call resource.destroy().
 
-#### Inherited from[​](#inherited-from-8 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-9 "Direct link to Inherited from")
 
 `Resource.destroyAttachedResource`
 
@@ -206,15 +236,15 @@ Check resource.owner and call resource.destroy().
 
 > **detachResource**(`resource`): `void`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:40
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:48
 
-#### Parameters[​](#parameters-3 "Direct link to Parameters")
+#### Parameters[​](#parameters-4 "Direct link to Parameters")
 
 ##### resource[​](#resource-2 "Direct link to resource")
 
 `Resource`
 
-#### Returns[​](#returns-9 "Direct link to Returns")
+#### Returns[​](#returns-10 "Direct link to Returns")
 
 `void`
 
@@ -222,7 +252,7 @@ Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:40
 
 Use resource.transferOwnershipTo(null). Only detaches a child owned by this.
 
-#### Inherited from[​](#inherited-from-9 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-10 "Direct link to Inherited from")
 
 `Resource.detachResource`
 
@@ -236,7 +266,7 @@ Defined in: [modules/engine/src/scenegraph/scenegraph.ts:23](https://github.com/
 
 Submit compatible primitives and return the number of draws.
 
-#### Parameters[​](#parameters-4 "Direct link to Parameters")
+#### Parameters[​](#parameters-5 "Direct link to Parameters")
 
 ##### pass[​](#pass "Direct link to pass")
 
@@ -250,9 +280,69 @@ readonly `Matrix4`\[]
 
 [`ScenegraphView`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphView.md)
 
-#### Returns[​](#returns-10 "Direct link to Returns")
+#### Returns[​](#returns-11 "Direct link to Returns")
 
 `number`
+
+***
+
+### releaseOwnershipOf()[​](#releaseownershipof "Direct link to releaseOwnershipOf()")
+
+> **releaseOwnershipOf**<`T`>(`child`): `T`
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:36
+
+Return a direct child to caller-managed lifetime.
+
+#### Type Parameters[​](#type-parameters-1 "Direct link to Type Parameters")
+
+##### T[​](#t-1 "Direct link to T")
+
+`T` *extends* `Resource`
+
+#### Parameters[​](#parameters-6 "Direct link to Parameters")
+
+##### child[​](#child-1 "Direct link to child")
+
+`T`
+
+#### Returns[​](#returns-12 "Direct link to Returns")
+
+`T`
+
+#### Inherited from[​](#inherited-from-11 "Direct link to Inherited from")
+
+`Resource.releaseOwnershipOf`
+
+***
+
+### takeOwnershipOf()[​](#takeownershipof "Direct link to takeOwnershipOf()")
+
+> **takeOwnershipOf**<`T`>(`child`): `T`
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:34
+
+Move a live child into this resource's lifetime.
+
+#### Type Parameters[​](#type-parameters-2 "Direct link to Type Parameters")
+
+##### T[​](#t-2 "Direct link to T")
+
+`T` *extends* `Resource`
+
+#### Parameters[​](#parameters-7 "Direct link to Parameters")
+
+##### child[​](#child-2 "Direct link to child")
+
+`T`
+
+#### Returns[​](#returns-13 "Direct link to Returns")
+
+`T`
+
+#### Inherited from[​](#inherited-from-12 "Direct link to Inherited from")
+
+`Resource.takeOwnershipOf`
 
 ***
 
@@ -260,20 +350,20 @@ readonly `Matrix4`\[]
 
 > **transferOwnershipTo**(`owner`): `this`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:30
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:38
 
 Transfer exclusive ownership, use null for caller management, or undefined to allow adoption.
 
-#### Parameters[​](#parameters-5 "Direct link to Parameters")
+#### Parameters[​](#parameters-8 "Direct link to Parameters")
 
 ##### owner[​](#owner-1 "Direct link to owner")
 
 `Resource` | `null` | `undefined`
 
-#### Returns[​](#returns-11 "Direct link to Returns")
+#### Returns[​](#returns-14 "Direct link to Returns")
 
 `this`
 
-#### Inherited from[​](#inherited-from-10 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-13 "Direct link to Inherited from")
 
 `Resource.transferOwnershipTo`

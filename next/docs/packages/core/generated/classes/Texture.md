@@ -1,12 +1,12 @@
 # Abstract Class: Texture
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:221](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L221)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:223](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L223)
 
 Abstract Texture interface Texture Object <https://gpuweb.github.io/gpuweb/#gputexture>
 
 ## Extends[​](#extends "Direct link to Extends")
 
-* [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md)<[`TextureProps`](https://luma.gl/next/docs/packages/core/generated/type-aliases/TextureProps.md)>
+* [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md)<`Omit`<[`TextureProps`](https://luma.gl/next/docs/packages/core/generated/type-aliases/TextureProps.md), `"owner"`>>
 
 ## Constructors[​](#constructors "Direct link to Constructors")
 
@@ -14,7 +14,7 @@ Abstract Texture interface Texture Object <https://gpuweb.github.io/gpuweb/#gput
 
 > **new Texture**(`device`, `props`, `backendProps?`): `Texture`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:278](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L278)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:280](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L280)
 
 Do not use directly. Create with device.createTexture()
 
@@ -48,7 +48,7 @@ Do not use directly. Create with device.createTexture()
 
 > `readonly` **baseDimension**: `"1d"` | `"2d"` | `"3d"`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:241](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L241)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:243](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L243)
 
 base dimension of this texture
 
@@ -58,7 +58,7 @@ base dimension of this texture
 
 > `readonly` **byteAlignment**: `number`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:255](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L255)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:257](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L257)
 
 Rows are multiples of this length, padded with extra bytes if needed
 
@@ -68,7 +68,7 @@ Rows are multiples of this length, padded with extra bytes if needed
 
 > `readonly` **depth**: `number`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:249](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L249)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:251](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L251)
 
 depth of this texture
 
@@ -92,7 +92,7 @@ The device that this resource is associated with
 
 > `readonly` **dimension**: `"1d"` | `"2d"` | `"2d-array"` | `"cube"` | `"cube-array"` | `"3d"`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:239](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L239)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:241](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L241)
 
 dimension of this texture
 
@@ -102,7 +102,7 @@ dimension of this texture
 
 > `readonly` **format**: [`TextureFormat`](https://luma.gl/next/docs/packages/core/generated/type-aliases/TextureFormat.md)
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:243](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L243)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:245](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L245)
 
 format of this texture
 
@@ -126,7 +126,7 @@ The handle for the underlying resource, e.g. WebGL object or WebGPU handle
 
 > `readonly` **height**: `number`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:247](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L247)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:249](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L249)
 
 height in pixels of this texture
 
@@ -150,7 +150,7 @@ props.id, for debugging.
 
 > `readonly` **isReady**: `boolean` = `true`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:264](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L264)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:266](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L266)
 
 isReady is always true. It is provided for type compatibility with DynamicTexture.
 
@@ -160,7 +160,7 @@ isReady is always true. It is provided for type compatibility with DynamicTextur
 
 > `readonly` **mipLevels**: `number`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:251](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L251)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:253](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L253)
 
 mip levels in this texture
 
@@ -184,7 +184,7 @@ The props that this resource was created with
 
 > `readonly` **ready**: `Promise`<`Texture`>
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:262](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L262)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:264](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L264)
 
 The ready promise is always resolved. It is provided for type compatibility with DynamicTexture.
 
@@ -194,7 +194,7 @@ The ready promise is always resolved. It is provided for type compatibility with
 
 > `abstract` **sampler**: [`Sampler`](https://luma.gl/next/docs/packages/core/generated/classes/Sampler.md)
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:257](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L257)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:259](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L259)
 
 Default sampler for this texture
 
@@ -204,7 +204,7 @@ Default sampler for this texture
 
 > `readonly` **samples**: `number`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:253](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L253)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:255](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L255)
 
 sample count
 
@@ -214,7 +214,7 @@ sample count
 
 > **updateTimestamp**: `number`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:267](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L267)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:269](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L269)
 
 "Time" of last update. Monotonically increasing timestamp. TODO move to DynamicTexture?
 
@@ -238,7 +238,7 @@ User data object, reserved for the application
 
 > `abstract` **view**: [`TextureView`](https://luma.gl/next/docs/packages/core/generated/classes/TextureView.md)
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:259](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L259)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:261](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L261)
 
 Default view for this texture
 
@@ -248,7 +248,7 @@ Default view for this texture
 
 > `readonly` **width**: `number`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:245](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L245)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:247](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L247)
 
 width in pixels of this texture
 
@@ -258,7 +258,7 @@ width in pixels of this texture
 
 > `static` **COPY\_DST**: `number` = `0x02`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:231](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L231)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:233](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L233)
 
 he texture can be used as the destination of a copy or write operation
 
@@ -268,7 +268,7 @@ he texture can be used as the destination of a copy or write operation
 
 > `static` **COPY\_SRC**: `number` = `0x01`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:229](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L229)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:231](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L231)
 
 The texture can be used as the source of a copy operation
 
@@ -276,9 +276,9 @@ The texture can be used as the source of a copy operation
 
 ### defaultProps[​](#defaultprops "Direct link to defaultProps")
 
-> `static` **defaultProps**: `Required`<[`TextureProps`](https://luma.gl/next/docs/packages/core/generated/type-aliases/TextureProps.md)>
+> `static` **defaultProps**: `Required`<`Omit`<[`TextureProps`](https://luma.gl/next/docs/packages/core/generated/type-aliases/TextureProps.md), `"owner"`>>
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:727](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L727)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:746](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L746)
 
 Default properties for resource
 
@@ -292,7 +292,7 @@ Default properties for resource
 
 > `static` **RENDER**: `number` = `0x10`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:227](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L227)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:229](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L229)
 
 The texture can be used as a color or depth/stencil attachment in a render pass
 
@@ -302,7 +302,7 @@ The texture can be used as a color or depth/stencil attachment in a render pass
 
 > `static` **RENDER\_ATTACHMENT**: `number` = `0x10`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:236](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L236)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:238](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L238)
 
 #### Deprecated[​](#deprecated "Direct link to Deprecated")
 
@@ -314,7 +314,7 @@ Use Texture.RENDER
 
 > `static` **SAMPLE**: `number` = `0x04`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:223](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L223)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:225](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L225)
 
 The texture can be bound for use as a sampled texture in a shader
 
@@ -324,7 +324,7 @@ The texture can be bound for use as a sampled texture in a shader
 
 > `static` **STORAGE**: `number` = `0x08`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:225](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L225)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:227](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L227)
 
 The texture can be bound for use as a storage texture in a shader
 
@@ -334,7 +334,7 @@ The texture can be bound for use as a storage texture in a shader
 
 > `static` **TEXTURE**: `number` = `0x04`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:234](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L234)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:236](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L236)
 
 #### Deprecated[​](#deprecated-1 "Direct link to Deprecated")
 
@@ -348,7 +348,7 @@ Use Texture.SAMPLE
 
 > **get** **\[toStringTag]**(): `string`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:269](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L269)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:271](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L271)
 
 ##### Returns[​](#returns-1 "Direct link to Returns")
 
@@ -366,7 +366,7 @@ Defined in: [modules/core/src/api/adapter/resources/texture.ts:269](https://gith
 
 > **get** **destroyed**(): `boolean`
 
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:45](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L45)
+Defined in: [modules/core/src/api/adapter/resources/resource.ts:58](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L58)
 
 Whether destruction has completed, including when cleanup reported an error.
 
@@ -406,7 +406,7 @@ Whether luma.gl may only reference the opaque externally owned resource handle.
 
 > **get** **ownedResources**(): readonly [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)\[]
 
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:40](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L40)
+Defined in: [modules/core/src/api/adapter/resources/resource.ts:53](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L53)
 
 A snapshot of this resource's children. Mutating the snapshot cannot change ownership.
 
@@ -464,7 +464,7 @@ Whether luma.gl created and owns the underlying resource handle.
 
 > **\_initializeData**(`data`): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:477](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L477)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:496](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L496)
 
 Initialize texture with supplied props
 
@@ -484,7 +484,7 @@ Initialize texture with supplied props
 
 > **\_normalizeCopyElementImageOptions**(`options_`, `result?`): `Required`<[`CopyElementImageOptions`](https://luma.gl/next/docs/packages/core/generated/type-aliases/CopyElementImageOptions.md)>
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:550](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L550)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:569](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L569)
 
 #### Parameters[​](#parameters-2 "Direct link to Parameters")
 
@@ -506,7 +506,7 @@ Defined in: [modules/core/src/api/adapter/resources/texture.ts:550](https://gith
 
 > **\_normalizeCopyExternalImageOptions**(`options_`, `result?`): `Required`<[`CopyExternalImageOptions`](https://luma.gl/next/docs/packages/core/generated/type-aliases/CopyExternalImageOptions.md)>
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:528](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L528)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:547](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L547)
 
 #### Parameters[​](#parameters-3 "Direct link to Parameters")
 
@@ -528,7 +528,7 @@ Defined in: [modules/core/src/api/adapter/resources/texture.ts:528](https://gith
 
 > **\_normalizeCopyImageDataOptions**(`options_`, `result?`): `Required`<[`CopyImageDataOptions`](https://luma.gl/next/docs/packages/core/generated/type-aliases/CopyImageDataOptions.md)>
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:511](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L511)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:530](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L530)
 
 The optional result is caller-owned scratch storage; every result field is overwritten.
 
@@ -552,7 +552,7 @@ The optional result is caller-owned scratch storage; every result field is overw
 
 > **\_normalizeTextureReadOptions**(`options_`, `result?`): `Required`<[`TextureReadOptions`](https://luma.gl/next/docs/packages/core/generated/type-aliases/TextureReadOptions.md)>
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:570](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L570)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:589](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L589)
 
 #### Parameters[​](#parameters-5 "Direct link to Parameters")
 
@@ -574,7 +574,7 @@ Defined in: [modules/core/src/api/adapter/resources/texture.ts:570](https://gith
 
 > **\_normalizeTextureWriteOptions**(`options_`, `result?`): `Required`<[`TextureWriteOptions`](https://luma.gl/next/docs/packages/core/generated/type-aliases/TextureWriteOptions.md)>
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:652](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L652)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:671](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L671)
 
 #### Parameters[​](#parameters-6 "Direct link to Parameters")
 
@@ -596,7 +596,7 @@ Defined in: [modules/core/src/api/adapter/resources/texture.ts:652](https://gith
 
 > **\[dispose]**(): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:68](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L68)
+Defined in: [modules/core/src/api/adapter/resources/resource.ts:101](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L101)
 
 Destroy the resource when leaving a using scope.
 
@@ -610,19 +610,49 @@ Destroy the resource when leaving a using scope.
 
 ***
 
+### adopt()[​](#adopt "Direct link to adopt()")
+
+> **adopt**<`T`>(`child`): `T`
+
+Defined in: [modules/core/src/api/adapter/resources/resource.ts:63](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L63)
+
+Adopt a live child with an undefined owner. Caller-managed and already-owned children are borrowed.
+
+#### Type Parameters[​](#type-parameters "Direct link to Type Parameters")
+
+##### T[​](#t "Direct link to T")
+
+`T` *extends* [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
+
+#### Parameters[​](#parameters-7 "Direct link to Parameters")
+
+##### child[​](#child "Direct link to child")
+
+`T`
+
+#### Returns[​](#returns-14 "Direct link to Returns")
+
+`T`
+
+#### Inherited from[​](#inherited-from-11 "Direct link to Inherited from")
+
+[`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`adopt`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#adopt)
+
+***
+
 ### ~~attachResource()~~[​](#attachresource "Direct link to attachresource")
 
 > **attachResource**(`resource`): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:108](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L108)
+Defined in: [modules/core/src/api/adapter/resources/resource.ts:141](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L141)
 
-#### Parameters[​](#parameters-7 "Direct link to Parameters")
+#### Parameters[​](#parameters-8 "Direct link to Parameters")
 
 ##### resource[​](#resource "Direct link to resource")
 
 [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
 
-#### Returns[​](#returns-14 "Direct link to Returns")
+#### Returns[​](#returns-15 "Direct link to Returns")
 
 `void`
 
@@ -630,7 +660,7 @@ Defined in: [modules/core/src/api/adapter/resources/resource.ts:108](https://git
 
 Use resource.transferOwnershipTo(this).
 
-#### Inherited from[​](#inherited-from-11 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-12 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`attachResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#attachresource)
 
@@ -640,23 +670,17 @@ Use resource.transferOwnershipTo(this).
 
 > **clone**(`size?`): `Texture`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:324](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L324)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:326](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L326)
 
 Create a new texture with the same parameters and optionally a different size
 
-#### Parameters[​](#parameters-8 "Direct link to Parameters")
+#### Parameters[​](#parameters-9 "Direct link to Parameters")
 
 ##### size?[​](#size "Direct link to size?")
 
-###### height[​](#height-1 "Direct link to height")
+`object` & [`ResourceProps`](https://luma.gl/next/docs/packages/core/generated/type-aliases/ResourceProps.md)
 
-`number`
-
-###### width[​](#width-1 "Direct link to width")
-
-`number`
-
-#### Returns[​](#returns-15 "Direct link to Returns")
+#### Returns[​](#returns-16 "Direct link to Returns")
 
 `Texture`
 
@@ -674,11 +698,11 @@ Does not copy contents of the texture
 
 > **computeMemoryLayout**(`options_?`, `result?`): [`TextureMemoryLayout`](https://luma.gl/next/docs/packages/core/generated/type-aliases/TextureMemoryLayout.md)
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:364](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L364)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:383](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L383)
 
 The optional result is caller-owned; internal scratch never escapes this call.
 
-#### Parameters[​](#parameters-9 "Direct link to Parameters")
+#### Parameters[​](#parameters-10 "Direct link to Parameters")
 
 ##### options\_?[​](#options_-5 "Direct link to options_?")
 
@@ -688,7 +712,7 @@ The optional result is caller-owned; internal scratch never escapes this call.
 
 [`TextureMemoryLayout`](https://luma.gl/next/docs/packages/core/generated/type-aliases/TextureMemoryLayout.md)
 
-#### Returns[​](#returns-16 "Direct link to Returns")
+#### Returns[​](#returns-17 "Direct link to Returns")
 
 [`TextureMemoryLayout`](https://luma.gl/next/docs/packages/core/generated/type-aliases/TextureMemoryLayout.md)
 
@@ -698,17 +722,45 @@ The optional result is caller-owned; internal scratch never escapes this call.
 
 > `abstract` **copyElementImage**(`options`): `object`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:340](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L340)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:359](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L359)
 
 Copy live DOM element pixels into the texture when supported by the current browser backend.
 
-#### Parameters[​](#parameters-10 "Direct link to Parameters")
+#### Parameters[​](#parameters-11 "Direct link to Parameters")
 
 ##### options[​](#options "Direct link to options")
 
 [`CopyElementImageOptions`](https://luma.gl/next/docs/packages/core/generated/type-aliases/CopyElementImageOptions.md)
 
-#### Returns[​](#returns-17 "Direct link to Returns")
+#### Returns[​](#returns-18 "Direct link to Returns")
+
+`object`
+
+##### height[​](#height-1 "Direct link to height")
+
+> **height**: `number`
+
+##### width[​](#width-1 "Direct link to width")
+
+> **width**: `number`
+
+***
+
+### copyExternalImage()[​](#copyexternalimage "Direct link to copyExternalImage()")
+
+> `abstract` **copyExternalImage**(`options`): `object`
+
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:356](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L356)
+
+Copy an image (e.g an ImageBitmap) into the texture
+
+#### Parameters[​](#parameters-12 "Direct link to Parameters")
+
+##### options[​](#options-1 "Direct link to options")
+
+[`CopyExternalImageOptions`](https://luma.gl/next/docs/packages/core/generated/type-aliases/CopyExternalImageOptions.md)
+
+#### Returns[​](#returns-19 "Direct link to Returns")
 
 `object`
 
@@ -722,49 +774,21 @@ Copy live DOM element pixels into the texture when supported by the current brow
 
 ***
 
-### copyExternalImage()[​](#copyexternalimage "Direct link to copyExternalImage()")
-
-> `abstract` **copyExternalImage**(`options`): `object`
-
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:337](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L337)
-
-Copy an image (e.g an ImageBitmap) into the texture
-
-#### Parameters[​](#parameters-11 "Direct link to Parameters")
-
-##### options[​](#options-1 "Direct link to options")
-
-[`CopyExternalImageOptions`](https://luma.gl/next/docs/packages/core/generated/type-aliases/CopyExternalImageOptions.md)
-
-#### Returns[​](#returns-18 "Direct link to Returns")
-
-`object`
-
-##### height[​](#height-3 "Direct link to height")
-
-> **height**: `number`
-
-##### width[​](#width-3 "Direct link to width")
-
-> **width**: `number`
-
-***
-
 ### ~~copyImageData()~~[​](#copyimagedata "Direct link to copyimagedata")
 
 > **copyImageData**(`options`): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:351](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L351)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:370](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L370)
 
 Copy raw image data (bytes) into the texture.
 
-#### Parameters[​](#parameters-12 "Direct link to Parameters")
+#### Parameters[​](#parameters-13 "Direct link to Parameters")
 
 ##### options[​](#options-2 "Direct link to options")
 
 [`CopyImageDataOptions`](https://luma.gl/next/docs/packages/core/generated/type-aliases/CopyImageDataOptions.md)
 
-#### Returns[​](#returns-19 "Direct link to Returns")
+#### Returns[​](#returns-20 "Direct link to Returns")
 
 `void`
 
@@ -794,17 +818,17 @@ Use writeData()
 
 > `abstract` **createView**(`props`): [`TextureView`](https://luma.gl/next/docs/packages/core/generated/classes/TextureView.md)
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:334](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L334)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:353](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L353)
 
 Create a texture view for this texture
 
-#### Parameters[​](#parameters-13 "Direct link to Parameters")
+#### Parameters[​](#parameters-14 "Direct link to Parameters")
 
 ##### props[​](#props-2 "Direct link to props")
 
 [`TextureViewProps`](https://luma.gl/next/docs/packages/core/generated/type-aliases/TextureViewProps.md)
 
-#### Returns[​](#returns-20 "Direct link to Returns")
+#### Returns[​](#returns-21 "Direct link to Returns")
 
 [`TextureView`](https://luma.gl/next/docs/packages/core/generated/classes/TextureView.md)
 
@@ -814,9 +838,9 @@ Create a texture view for this texture
 
 > **delete**(): `this`
 
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:102](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L102)
+Defined in: [modules/core/src/api/adapter/resources/resource.ts:135](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L135)
 
-#### Returns[​](#returns-21 "Direct link to Returns")
+#### Returns[​](#returns-22 "Direct link to Returns")
 
 `this`
 
@@ -824,7 +848,7 @@ Defined in: [modules/core/src/api/adapter/resources/resource.ts:102](https://git
 
 Use destroy().
 
-#### Inherited from[​](#inherited-from-12 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-13 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`delete`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#delete)
 
@@ -834,15 +858,15 @@ Use destroy().
 
 > **destroy**(): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:73](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L73)
+Defined in: [modules/core/src/api/adapter/resources/resource.ts:106](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L106)
 
 Destroy children before this resource. Subclasses implement hooks instead of overriding.
 
-#### Returns[​](#returns-22 "Direct link to Returns")
+#### Returns[​](#returns-23 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-13 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-14 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`destroy`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#destroy)
 
@@ -852,15 +876,15 @@ Destroy children before this resource. Subclasses implement hooks instead of ove
 
 > **destroyAttachedResource**(`resource`): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:120](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L120)
+Defined in: [modules/core/src/api/adapter/resources/resource.ts:153](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L153)
 
-#### Parameters[​](#parameters-14 "Direct link to Parameters")
+#### Parameters[​](#parameters-15 "Direct link to Parameters")
 
 ##### resource[​](#resource-1 "Direct link to resource")
 
 [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
 
-#### Returns[​](#returns-23 "Direct link to Returns")
+#### Returns[​](#returns-24 "Direct link to Returns")
 
 `void`
 
@@ -868,7 +892,7 @@ Defined in: [modules/core/src/api/adapter/resources/resource.ts:120](https://git
 
 Check resource.owner and call resource.destroy().
 
-#### Inherited from[​](#inherited-from-14 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-15 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`destroyAttachedResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#destroyattachedresource)
 
@@ -878,15 +902,15 @@ Check resource.owner and call resource.destroy().
 
 > **detachResource**(`resource`): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:113](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L113)
+Defined in: [modules/core/src/api/adapter/resources/resource.ts:146](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L146)
 
-#### Parameters[​](#parameters-15 "Direct link to Parameters")
+#### Parameters[​](#parameters-16 "Direct link to Parameters")
 
 ##### resource[​](#resource-2 "Direct link to resource")
 
 [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
 
-#### Returns[​](#returns-24 "Direct link to Returns")
+#### Returns[​](#returns-25 "Direct link to Returns")
 
 `void`
 
@@ -894,7 +918,7 @@ Defined in: [modules/core/src/api/adapter/resources/resource.ts:113](https://git
 
 Use resource.transferOwnershipTo(null). Only detaches a child owned by this.
 
-#### Inherited from[​](#inherited-from-15 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-16 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`detachResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#detachresource)
 
@@ -904,11 +928,11 @@ Use resource.transferOwnershipTo(null). Only detaches a child owned by this.
 
 > **generateMipmapsWebGL**(): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:454](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L454)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:473](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L473)
 
 Generate mipmaps (WebGL only)
 
-#### Returns[​](#returns-25 "Direct link to Returns")
+#### Returns[​](#returns-26 "Direct link to Returns")
 
 `void`
 
@@ -922,13 +946,13 @@ Defined in: [modules/core/src/api/adapter/resources/device-resource.ts:174](http
 
 Combines a map of user props and default props, only including props from defaultProps
 
-#### Returns[​](#returns-26 "Direct link to Returns")
+#### Returns[​](#returns-27 "Direct link to Returns")
 
 `object`
 
 returns a map of overridden default props
 
-#### Inherited from[​](#inherited-from-16 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-17 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`getProps`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#getprops)
 
@@ -938,11 +962,11 @@ returns a map of overridden default props
 
 > **readBuffer**(`options?`, `buffer?`): [`Buffer`](https://luma.gl/next/docs/packages/core/generated/classes/Buffer.md)
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:397](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L397)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:416](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L416)
 
 Read the contents of a texture into a GPU Buffer.
 
-#### Parameters[​](#parameters-16 "Direct link to Parameters")
+#### Parameters[​](#parameters-17 "Direct link to Parameters")
 
 ##### options?[​](#options-3 "Direct link to options?")
 
@@ -952,7 +976,7 @@ Read the contents of a texture into a GPU Buffer.
 
 [`Buffer`](https://luma.gl/next/docs/packages/core/generated/classes/Buffer.md)
 
-#### Returns[​](#returns-27 "Direct link to Returns")
+#### Returns[​](#returns-28 "Direct link to Returns")
 
 [`Buffer`](https://luma.gl/next/docs/packages/core/generated/classes/Buffer.md)
 
@@ -988,17 +1012,17 @@ On WebGL, luma.gl emulates the same logical readback behavior.
 
 > **readDataAsync**(`options?`): `Promise`<`ArrayBuffer`>
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:409](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L409)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:428](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L428)
 
 Reads data from a texture into an ArrayBuffer.
 
-#### Parameters[​](#parameters-17 "Direct link to Parameters")
+#### Parameters[​](#parameters-18 "Direct link to Parameters")
 
 ##### options?[​](#options-4 "Direct link to options?")
 
 [`TextureReadOptions`](https://luma.gl/next/docs/packages/core/generated/type-aliases/TextureReadOptions.md)
 
-#### Returns[​](#returns-28 "Direct link to Returns")
+#### Returns[​](#returns-29 "Direct link to Returns")
 
 `Promise`<`ArrayBuffer`>
 
@@ -1022,17 +1046,17 @@ Use Texture.readBuffer() with an explicit destination buffer, or DynamicTexture.
 
 > **readDataSyncWebGL**(`options?`): `ArrayBuffer` | `ArrayBufferView`<`ArrayBufferLike`>
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:449](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L449)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:468](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L468)
 
 WebGL can read data synchronously.
 
-#### Parameters[​](#parameters-18 "Direct link to Parameters")
+#### Parameters[​](#parameters-19 "Direct link to Parameters")
 
 ##### options?[​](#options-5 "Direct link to options?")
 
 [`TextureReadOptions`](https://luma.gl/next/docs/packages/core/generated/type-aliases/TextureReadOptions.md)
 
-#### Returns[​](#returns-29 "Direct link to Returns")
+#### Returns[​](#returns-30 "Direct link to Returns")
 
 `ArrayBuffer` | `ArrayBufferView`<`ArrayBufferLike`>
 
@@ -1042,23 +1066,83 @@ While it is convenient, the performance penalty is very significant
 
 ***
 
+### releaseOwnershipOf()[​](#releaseownershipof "Direct link to releaseOwnershipOf()")
+
+> **releaseOwnershipOf**<`T`>(`child`): `T`
+
+Defined in: [modules/core/src/api/adapter/resources/resource.ts:76](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L76)
+
+Return a direct child to caller-managed lifetime.
+
+#### Type Parameters[​](#type-parameters-1 "Direct link to Type Parameters")
+
+##### T[​](#t-1 "Direct link to T")
+
+`T` *extends* [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
+
+#### Parameters[​](#parameters-20 "Direct link to Parameters")
+
+##### child[​](#child-1 "Direct link to child")
+
+`T`
+
+#### Returns[​](#returns-31 "Direct link to Returns")
+
+`T`
+
+#### Inherited from[​](#inherited-from-18 "Direct link to Inherited from")
+
+[`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`releaseOwnershipOf`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#releaseownershipof)
+
+***
+
 ### setSampler()[​](#setsampler "Direct link to setSampler()")
 
 > **setSampler**(`sampler`): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:329](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L329)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:348](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L348)
 
 Set sampler props associated with this texture
 
-#### Parameters[​](#parameters-19 "Direct link to Parameters")
+#### Parameters[​](#parameters-21 "Direct link to Parameters")
 
 ##### sampler[​](#sampler-1 "Direct link to sampler")
 
 [`SamplerProps`](https://luma.gl/next/docs/packages/core/generated/type-aliases/SamplerProps.md) | [`Sampler`](https://luma.gl/next/docs/packages/core/generated/classes/Sampler.md)
 
-#### Returns[​](#returns-30 "Direct link to Returns")
+#### Returns[​](#returns-32 "Direct link to Returns")
 
 `void`
+
+***
+
+### takeOwnershipOf()[​](#takeownershipof "Direct link to takeOwnershipOf()")
+
+> **takeOwnershipOf**<`T`>(`child`): `T`
+
+Defined in: [modules/core/src/api/adapter/resources/resource.ts:70](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L70)
+
+Move a live child into this resource's lifetime.
+
+#### Type Parameters[​](#type-parameters-2 "Direct link to Type Parameters")
+
+##### T[​](#t-2 "Direct link to T")
+
+`T` *extends* [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
+
+#### Parameters[​](#parameters-22 "Direct link to Parameters")
+
+##### child[​](#child-2 "Direct link to child")
+
+`T`
+
+#### Returns[​](#returns-33 "Direct link to Returns")
+
+`T`
+
+#### Inherited from[​](#inherited-from-19 "Direct link to Inherited from")
+
+[`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`takeOwnershipOf`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#takeownershipof)
 
 ***
 
@@ -1070,11 +1154,11 @@ Defined in: [modules/core/src/api/adapter/resources/device-resource.ts:116](http
 
 Compact serialization for assertion diffs and structured debug logs.
 
-#### Returns[​](#returns-31 "Direct link to Returns")
+#### Returns[​](#returns-34 "Direct link to Returns")
 
 `string`
 
-#### Inherited from[​](#inherited-from-17 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-20 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`toJSON`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#tojson)
 
@@ -1084,11 +1168,11 @@ Compact serialization for assertion diffs and structured debug logs.
 
 > **toString**(): `string`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:273](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L273)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:275](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L275)
 
 Returns a string representation of an object.
 
-#### Returns[​](#returns-32 "Direct link to Returns")
+#### Returns[​](#returns-35 "Direct link to Returns")
 
 `string`
 
@@ -1102,21 +1186,21 @@ Returns a string representation of an object.
 
 > **transferOwnershipTo**(`owner`): `this`
 
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:50](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L50)
+Defined in: [modules/core/src/api/adapter/resources/resource.ts:83](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L83)
 
 Transfer exclusive ownership, use null for caller management, or undefined to allow adoption.
 
-#### Parameters[​](#parameters-20 "Direct link to Parameters")
+#### Parameters[​](#parameters-23 "Direct link to Parameters")
 
 ##### owner[​](#owner-1 "Direct link to owner")
 
 [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md) | `null` | `undefined`
 
-#### Returns[​](#returns-33 "Direct link to Returns")
+#### Returns[​](#returns-36 "Direct link to Returns")
 
 `this`
 
-#### Inherited from[​](#inherited-from-18 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-21 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`transferOwnershipTo`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#transferownershipto)
 
@@ -1126,11 +1210,11 @@ Transfer exclusive ownership, use null for caller management, or undefined to al
 
 > **writeBuffer**(`buffer`, `options?`): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:423](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L423)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:442](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L442)
 
 Writes a GPU Buffer into a texture.
 
-#### Parameters[​](#parameters-21 "Direct link to Parameters")
+#### Parameters[​](#parameters-24 "Direct link to Parameters")
 
 ##### buffer[​](#buffer-1 "Direct link to buffer")
 
@@ -1144,7 +1228,7 @@ Source GPU buffer.
 
 Destination subresource, extent, and source layout options.
 
-#### Returns[​](#returns-34 "Direct link to Returns")
+#### Returns[​](#returns-37 "Direct link to Returns")
 
 `void`
 
@@ -1170,11 +1254,11 @@ On WebGL, luma.gl emulates the same destination and layout semantics.
 
 > **writeData**(`data`, `options?`): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:436](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L436)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:455](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L455)
 
 Writes an array buffer into a texture.
 
-#### Parameters[​](#parameters-22 "Direct link to Parameters")
+#### Parameters[​](#parameters-25 "Direct link to Parameters")
 
 ##### data[​](#data-1 "Direct link to data")
 
@@ -1188,7 +1272,7 @@ Source texel data.
 
 Destination subresource, extent, and source layout options.
 
-#### Returns[​](#returns-35 "Direct link to Returns")
+#### Returns[​](#returns-38 "Direct link to Returns")
 
 `void`
 

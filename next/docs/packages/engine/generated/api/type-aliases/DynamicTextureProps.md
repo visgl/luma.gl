@@ -26,6 +26,12 @@ nipLevels can be set to 'auto' to generate max number of mipLevels
 
 Generate mipmaps after creating textures and setting data
 
+### signal?[​](#signal "Direct link to signal?")
+
+> `optional` **signal?**: `AbortSignal`
+
+Cancels initialization while data is loading.
+
 ### width?[​](#width "Direct link to width?")
 
 > `optional` **width?**: `number`

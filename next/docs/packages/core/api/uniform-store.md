@@ -30,7 +30,7 @@ store.destroy();
 
 ## Block definitions[​](#block-definitions "Direct link to Block definitions")
 
-The constructor accepts `(device, blocks)`, keyed by uniform-block name.
+The constructor accepts `(device, blocks, {owner}?)`. Blocks are keyed by uniform-block name. As a `Resource`, the store can belong to a parent or be disposed with `using`. Its managed buffers are children of the store.
 
 | Field              | Type                                           | Meaning                                    |
 | ------------------ | ---------------------------------------------- | ------------------------------------------ |

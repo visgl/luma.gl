@@ -335,6 +335,8 @@ Flushes current `ShaderInputs` values into the model's internal uniform store an
 
 ### `setBindings(bindings: Record<string, Binding | DynamicBuffer | DynamicBufferRange | TextureBindingSource>): void`[​](#setbindingsbindings-recordstring-binding--dynamicbuffer--dynamicbufferrange--texturebindingsource-void "Direct link to setbindingsbindings-recordstring-binding--dynamicbuffer--dynamicbufferrange--texturebindingsource-void")
 
+The constructor adopts direct texture bindings whose owner is undefined. Later calls to `setBindings()` borrow their inputs and preserve each resource’s owner.
+
 Sets textures, samplers, uniform buffers, dynamic buffers, and texture binding sources.
 
 ### `setTransformFeedback(transformFeedback: TransformFeedback | null): void`[​](#settransformfeedbacktransformfeedback-transformfeedback--null-void "Direct link to settransformfeedbacktransformfeedback-transformfeedback--null-void")

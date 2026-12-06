@@ -2,7 +2,7 @@
 
 > **CopyElementImageOptions** = `object`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:71](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L71)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:72](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L72)
 
 Options for Texture.copyElementImage
 
@@ -12,7 +12,7 @@ Options for Texture.copyElementImage
 
 > `optional` **aspect?**: `"all"` | `"stencil-only"` | `"depth-only"`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:97](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L97)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:98](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L98)
 
 When copying into depth stencil textures (default 'all')
 
@@ -22,7 +22,7 @@ When copying into depth stencil textures (default 'all')
 
 > `optional` **colorSpace?**: `"srgb"`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:99](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L99)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:100](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L100)
 
 Specific color space of image data
 
@@ -32,7 +32,7 @@ Specific color space of image data
 
 > `optional` **depth?**: `number`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:87](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L87)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:88](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L88)
 
 Copy depth, number of layers/depth slices(default 1)
 
@@ -42,7 +42,7 @@ Copy depth, number of layers/depth slices(default 1)
 
 > **element**: `Element`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:73](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L73)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:74](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L74)
 
 DOM element rendered by the browser into the texture.
 
@@ -52,7 +52,7 @@ DOM element rendered by the browser into the texture.
 
 > `optional` **flipY?**: `boolean`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:103](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L103)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:104](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L104)
 
 Whether to flip the image vertically
 
@@ -62,7 +62,7 @@ Whether to flip the image vertically
 
 > **height**: `number`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:77](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L77)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:78](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L78)
 
 Copy area height in pixels.
 
@@ -72,7 +72,7 @@ Copy area height in pixels.
 
 > `optional` **mipLevel?**: `number`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:95](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L95)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:96](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L96)
 
 Which mip-level to copy into (default 0)
 
@@ -82,7 +82,7 @@ Which mip-level to copy into (default 0)
 
 > `optional` **premultipliedAlpha?**: `boolean`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:101](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L101)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:102](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L102)
 
 load as premultiplied alpha
 
@@ -92,7 +92,7 @@ load as premultiplied alpha
 
 > `optional` **sourceHeight?**: `number`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:85](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L85)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:86](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L86)
 
 Copy area height in source CSS pixels. Defaults to destination height.
 
@@ -102,7 +102,7 @@ Copy area height in source CSS pixels. Defaults to destination height.
 
 > `optional` **sourceWidth?**: `number`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:83](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L83)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:84](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L84)
 
 Copy area width in source CSS pixels. Defaults to destination width.
 
@@ -112,7 +112,7 @@ Copy area width in source CSS pixels. Defaults to destination width.
 
 > `optional` **sourceX?**: `number`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:79](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L79)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:80](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L80)
 
 Start copying from source offset x (default 0)
 
@@ -122,7 +122,7 @@ Start copying from source offset x (default 0)
 
 > `optional` **sourceY?**: `number`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:81](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L81)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:82](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L82)
 
 Start copying from source offset y (default 0)
 
@@ -132,7 +132,7 @@ Start copying from source offset y (default 0)
 
 > **width**: `number`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:75](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L75)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:76](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L76)
 
 Copy area width in pixels.
 
@@ -142,7 +142,7 @@ Copy area width in pixels.
 
 > `optional` **x?**: `number`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:89](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L89)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:90](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L90)
 
 Start copying into offset x (default 0)
 
@@ -152,7 +152,7 @@ Start copying into offset x (default 0)
 
 > `optional` **y?**: `number`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:91](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L91)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:92](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L92)
 
 Start copying into offset y (default 0)
 
@@ -162,6 +162,6 @@ Start copying into offset y (default 0)
 
 > `optional` **z?**: `number`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:93](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L93)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:94](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L94)
 
 Start copying into layer / depth slice z (default 0)

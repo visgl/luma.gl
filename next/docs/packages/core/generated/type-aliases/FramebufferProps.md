@@ -1,8 +1,8 @@
 # Type Alias: FramebufferProps
 
-> **FramebufferProps** = [`DeviceResourceProps`](https://luma.gl/next/docs/packages/core/generated/type-aliases/DeviceResourceProps.md) & `object`
+> **FramebufferProps** = [`DeviceResourceProps`](https://luma.gl/next/docs/packages/core/generated/type-aliases/DeviceResourceProps.md) & [`ResourceProps`](https://luma.gl/next/docs/packages/core/generated/type-aliases/ResourceProps.md) & `object`
 
-Defined in: [modules/core/src/api/adapter/resources/framebuffer.ts:16](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/framebuffer.ts#L16)
+Defined in: [modules/core/src/api/adapter/resources/framebuffer.ts:17](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/framebuffer.ts#L17)
 
 ## Type Declaration[​](#type-declaration "Direct link to Type Declaration")
 

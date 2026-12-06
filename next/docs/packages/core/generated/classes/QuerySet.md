@@ -144,7 +144,7 @@ Defined in: [modules/core/src/api/adapter/resources/query-set.ts:29](https://git
 
 > **get** **destroyed**(): `boolean`
 
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:45](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L45)
+Defined in: [modules/core/src/api/adapter/resources/resource.ts:58](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L58)
 
 Whether destruction has completed, including when cleanup reported an error.
 
@@ -184,7 +184,7 @@ Whether luma.gl may only reference the opaque externally owned resource handle.
 
 > **get** **ownedResources**(): readonly [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)\[]
 
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:40](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L40)
+Defined in: [modules/core/src/api/adapter/resources/resource.ts:53](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L53)
 
 A snapshot of this resource's children. Mutating the snapshot cannot change ownership.
 
@@ -242,7 +242,7 @@ Whether luma.gl created and owns the underlying resource handle.
 
 > **\[dispose]**(): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:68](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L68)
+Defined in: [modules/core/src/api/adapter/resources/resource.ts:101](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L101)
 
 Destroy the resource when leaving a using scope.
 
@@ -256,19 +256,49 @@ Destroy the resource when leaving a using scope.
 
 ***
 
+### adopt()[​](#adopt "Direct link to adopt()")
+
+> **adopt**<`T`>(`child`): `T`
+
+Defined in: [modules/core/src/api/adapter/resources/resource.ts:63](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L63)
+
+Adopt a live child with an undefined owner. Caller-managed and already-owned children are borrowed.
+
+#### Type Parameters[​](#type-parameters "Direct link to Type Parameters")
+
+##### T[​](#t "Direct link to T")
+
+`T` *extends* [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
+
+#### Parameters[​](#parameters-1 "Direct link to Parameters")
+
+##### child[​](#child "Direct link to child")
+
+`T`
+
+#### Returns[​](#returns-8 "Direct link to Returns")
+
+`T`
+
+#### Inherited from[​](#inherited-from-11 "Direct link to Inherited from")
+
+[`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`adopt`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#adopt)
+
+***
+
 ### ~~attachResource()~~[​](#attachresource "Direct link to attachresource")
 
 > **attachResource**(`resource`): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:108](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L108)
+Defined in: [modules/core/src/api/adapter/resources/resource.ts:141](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L141)
 
-#### Parameters[​](#parameters-1 "Direct link to Parameters")
+#### Parameters[​](#parameters-2 "Direct link to Parameters")
 
 ##### resource[​](#resource "Direct link to resource")
 
 [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
 
-#### Returns[​](#returns-8 "Direct link to Returns")
+#### Returns[​](#returns-9 "Direct link to Returns")
 
 `void`
 
@@ -276,7 +306,7 @@ Defined in: [modules/core/src/api/adapter/resources/resource.ts:108](https://git
 
 Use resource.transferOwnershipTo(this).
 
-#### Inherited from[​](#inherited-from-11 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-12 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`attachResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#attachresource)
 
@@ -286,9 +316,9 @@ Use resource.transferOwnershipTo(this).
 
 > **delete**(): `this`
 
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:102](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L102)
+Defined in: [modules/core/src/api/adapter/resources/resource.ts:135](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L135)
 
-#### Returns[​](#returns-9 "Direct link to Returns")
+#### Returns[​](#returns-10 "Direct link to Returns")
 
 `this`
 
@@ -296,7 +326,7 @@ Defined in: [modules/core/src/api/adapter/resources/resource.ts:102](https://git
 
 Use destroy().
 
-#### Inherited from[​](#inherited-from-12 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-13 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`delete`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#delete)
 
@@ -306,15 +336,15 @@ Use destroy().
 
 > **destroy**(): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:73](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L73)
+Defined in: [modules/core/src/api/adapter/resources/resource.ts:106](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L106)
 
 Destroy children before this resource. Subclasses implement hooks instead of overriding.
 
-#### Returns[​](#returns-10 "Direct link to Returns")
+#### Returns[​](#returns-11 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-13 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-14 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`destroy`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#destroy)
 
@@ -324,15 +354,15 @@ Destroy children before this resource. Subclasses implement hooks instead of ove
 
 > **destroyAttachedResource**(`resource`): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:120](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L120)
+Defined in: [modules/core/src/api/adapter/resources/resource.ts:153](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L153)
 
-#### Parameters[​](#parameters-2 "Direct link to Parameters")
+#### Parameters[​](#parameters-3 "Direct link to Parameters")
 
 ##### resource[​](#resource-1 "Direct link to resource")
 
 [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
 
-#### Returns[​](#returns-11 "Direct link to Returns")
+#### Returns[​](#returns-12 "Direct link to Returns")
 
 `void`
 
@@ -340,7 +370,7 @@ Defined in: [modules/core/src/api/adapter/resources/resource.ts:120](https://git
 
 Check resource.owner and call resource.destroy().
 
-#### Inherited from[​](#inherited-from-14 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-15 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`destroyAttachedResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#destroyattachedresource)
 
@@ -350,15 +380,15 @@ Check resource.owner and call resource.destroy().
 
 > **detachResource**(`resource`): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:113](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L113)
+Defined in: [modules/core/src/api/adapter/resources/resource.ts:146](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L146)
 
-#### Parameters[​](#parameters-3 "Direct link to Parameters")
+#### Parameters[​](#parameters-4 "Direct link to Parameters")
 
 ##### resource[​](#resource-2 "Direct link to resource")
 
 [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
 
-#### Returns[​](#returns-12 "Direct link to Returns")
+#### Returns[​](#returns-13 "Direct link to Returns")
 
 `void`
 
@@ -366,7 +396,7 @@ Defined in: [modules/core/src/api/adapter/resources/resource.ts:113](https://git
 
 Use resource.transferOwnershipTo(null). Only detaches a child owned by this.
 
-#### Inherited from[​](#inherited-from-15 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-16 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`detachResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#detachresource)
 
@@ -380,13 +410,13 @@ Defined in: [modules/core/src/api/adapter/resources/device-resource.ts:174](http
 
 Combines a map of user props and default props, only including props from defaultProps
 
-#### Returns[​](#returns-13 "Direct link to Returns")
+#### Returns[​](#returns-14 "Direct link to Returns")
 
 `object`
 
 returns a map of overridden default props
 
-#### Inherited from[​](#inherited-from-16 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-17 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`getProps`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#getprops)
 
@@ -400,13 +430,13 @@ Defined in: [modules/core/src/api/adapter/resources/query-set.ts:47](https://git
 
 Returns true if the requested result has been captured and can be read without blocking. Backends may implement this conservatively.
 
-#### Parameters[​](#parameters-4 "Direct link to Parameters")
+#### Parameters[​](#parameters-5 "Direct link to Parameters")
 
 ##### queryIndex?[​](#queryindex "Direct link to queryIndex?")
 
 `number`
 
-#### Returns[​](#returns-14 "Direct link to Returns")
+#### Returns[​](#returns-15 "Direct link to Returns")
 
 `boolean`
 
@@ -420,7 +450,7 @@ Defined in: [modules/core/src/api/adapter/resources/query-set.ts:50](https://git
 
 Reads query results as 64-bit values.
 
-#### Parameters[​](#parameters-5 "Direct link to Parameters")
+#### Parameters[​](#parameters-6 "Direct link to Parameters")
 
 ##### options?[​](#options "Direct link to options?")
 
@@ -432,7 +462,7 @@ Reads query results as 64-bit values.
 
 `number`
 
-#### Returns[​](#returns-15 "Direct link to Returns")
+#### Returns[​](#returns-16 "Direct link to Returns")
 
 `Promise`<`bigint`\[]>
 
@@ -446,7 +476,7 @@ Defined in: [modules/core/src/api/adapter/resources/query-set.ts:56](https://git
 
 Reads a timestamp duration in milliseconds between a begin and end query index. Portable duration profiling requires adjacent indices that identify one logical pair.
 
-#### Parameters[​](#parameters-6 "Direct link to Parameters")
+#### Parameters[​](#parameters-7 "Direct link to Parameters")
 
 ##### beginIndex[​](#beginindex "Direct link to beginIndex")
 
@@ -456,9 +486,69 @@ Reads a timestamp duration in milliseconds between a begin and end query index. 
 
 `number`
 
-#### Returns[​](#returns-16 "Direct link to Returns")
+#### Returns[​](#returns-17 "Direct link to Returns")
 
 `Promise`<`number`>
+
+***
+
+### releaseOwnershipOf()[​](#releaseownershipof "Direct link to releaseOwnershipOf()")
+
+> **releaseOwnershipOf**<`T`>(`child`): `T`
+
+Defined in: [modules/core/src/api/adapter/resources/resource.ts:76](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L76)
+
+Return a direct child to caller-managed lifetime.
+
+#### Type Parameters[​](#type-parameters-1 "Direct link to Type Parameters")
+
+##### T[​](#t-1 "Direct link to T")
+
+`T` *extends* [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
+
+#### Parameters[​](#parameters-8 "Direct link to Parameters")
+
+##### child[​](#child-1 "Direct link to child")
+
+`T`
+
+#### Returns[​](#returns-18 "Direct link to Returns")
+
+`T`
+
+#### Inherited from[​](#inherited-from-18 "Direct link to Inherited from")
+
+[`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`releaseOwnershipOf`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#releaseownershipof)
+
+***
+
+### takeOwnershipOf()[​](#takeownershipof "Direct link to takeOwnershipOf()")
+
+> **takeOwnershipOf**<`T`>(`child`): `T`
+
+Defined in: [modules/core/src/api/adapter/resources/resource.ts:70](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L70)
+
+Move a live child into this resource's lifetime.
+
+#### Type Parameters[​](#type-parameters-2 "Direct link to Type Parameters")
+
+##### T[​](#t-2 "Direct link to T")
+
+`T` *extends* [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
+
+#### Parameters[​](#parameters-9 "Direct link to Parameters")
+
+##### child[​](#child-2 "Direct link to child")
+
+`T`
+
+#### Returns[​](#returns-19 "Direct link to Returns")
+
+`T`
+
+#### Inherited from[​](#inherited-from-19 "Direct link to Inherited from")
+
+[`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`takeOwnershipOf`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#takeownershipof)
 
 ***
 
@@ -470,11 +560,11 @@ Defined in: [modules/core/src/api/adapter/resources/device-resource.ts:116](http
 
 Compact serialization for assertion diffs and structured debug logs.
 
-#### Returns[​](#returns-17 "Direct link to Returns")
+#### Returns[​](#returns-20 "Direct link to Returns")
 
 `string`
 
-#### Inherited from[​](#inherited-from-17 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-20 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`toJSON`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#tojson)
 
@@ -488,11 +578,11 @@ Defined in: [modules/core/src/api/adapter/resources/device-resource.ts:111](http
 
 Returns a string representation of an object.
 
-#### Returns[​](#returns-18 "Direct link to Returns")
+#### Returns[​](#returns-21 "Direct link to Returns")
 
 `string`
 
-#### Inherited from[​](#inherited-from-18 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-21 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`toString`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#tostring)
 
@@ -502,20 +592,20 @@ Returns a string representation of an object.
 
 > **transferOwnershipTo**(`owner`): `this`
 
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:50](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L50)
+Defined in: [modules/core/src/api/adapter/resources/resource.ts:83](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L83)
 
 Transfer exclusive ownership, use null for caller management, or undefined to allow adoption.
 
-#### Parameters[​](#parameters-7 "Direct link to Parameters")
+#### Parameters[​](#parameters-10 "Direct link to Parameters")
 
 ##### owner[​](#owner-1 "Direct link to owner")
 
 [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md) | `null` | `undefined`
 
-#### Returns[​](#returns-19 "Direct link to Returns")
+#### Returns[​](#returns-22 "Direct link to Returns")
 
 `this`
 
-#### Inherited from[​](#inherited-from-19 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-22 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`transferOwnershipTo`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#transferownershipto)

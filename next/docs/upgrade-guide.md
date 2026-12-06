@@ -1,5 +1,11 @@
 # Upgrading
 
+## Adoption of GPU resources[​](#adoption-of-gpu-resources "Direct link to Adoption of GPU resources")
+
+`GPUGeometry` now preserves an existing buffer owner and respects an explicit `null` owner. If you relied on geometry construction to take a buffer away from another owner, call `buffer.transferOwnershipTo(geometry)` explicitly. Fresh buffers with an undefined owner are still adopted and destroyed with the geometry.
+
+A direct texture in the `Model` constructor bindings and a sampler supplied to an ordinary texture now follow the same adoption rule. When sharing either across independently destroyed consumers, give it a shared owner or set its owner to `null` before the first binding.
+
 ## Engine imports[​](#engine-imports "Direct link to Engine imports")
 
 Import controls, HTML textures, packed-pixel decoders, and GPU table adapters from `@luma.gl/engine/api`. This replaces `/experimental-controls`, `/controls`, `/experimental-textures`, and `/tables`.

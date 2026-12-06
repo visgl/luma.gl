@@ -62,6 +62,7 @@ const sampler = device.createSampler(gl, {
 
 | Sampler Parameter | Values                                                  | Description                                                         |
 | ----------------- | ------------------------------------------------------- | ------------------------------------------------------------------- |
+| `owner?`          | `Resource \| null`                                      | Initial owner. Set to `null` for caller-managed lifetime.           |
 | `type`            | `'color-sampler'` \* \| `'comparison-sampler'`          | Specify `'comparison-sampler'` to create a depth comparison sampler |
 | `addressModeU?`   | `'clamp-to-edge'` \* \| `'repeat'` \| `'mirror-repeat'` | Texture wrapping for texture coordinate `u` (`s`)                   |
 | `addressModeV?`   | `'clamp-to-edge'` \* \| `'repeat'` \| `'mirror-repeat'` | Texture wrapping for texture coordinate `v` (`t`)                   |

@@ -37,6 +37,8 @@ const gpuGeometry = new GPUGeometry({
 ```
 export type GPUGeometryProps = {
 
+  owner?: Resource | null;
+
   id?: string;
 
   topology: 'point-list' | 'line-list' | 'line-strip' | 'triangle-list' | 'triangle-strip';
@@ -78,7 +80,7 @@ Application-owned metadata.
 
 ### `constructor(props: GPUGeometryProps)`[​](#constructorprops-gpugeometryprops "Direct link to constructorprops-gpugeometryprops")
 
-Creates a GPU-backed geometry object. Validates that `indices`, when present, has `Buffer.INDEX` usage.
+Creates a GPU-backed geometry object. It adopts each vertex or index buffer with an undefined owner. Buffers with an existing owner or an explicit null owner are borrowed. Validates that `indices`, when present, has `Buffer.INDEX` usage.
 
 ### `destroy(): void`[​](#destroy-void "Direct link to destroy-void")
 

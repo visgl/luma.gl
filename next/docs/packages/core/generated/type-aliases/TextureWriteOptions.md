@@ -2,7 +2,7 @@
 
 > **TextureWriteOptions** = `object`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:155](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L155)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:156](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L156)
 
 ## Properties[​](#properties "Direct link to Properties")
 
@@ -10,7 +10,7 @@ Defined in: [modules/core/src/api/adapter/resources/texture.ts:155](https://gith
 
 > `optional` **aspect?**: `"all"` | `"stencil-only"` | `"depth-only"`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:177](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L177)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:178](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L178)
 
 When writing into depth stencil textures (default 'all')
 
@@ -20,7 +20,7 @@ When writing into depth stencil textures (default 'all')
 
 > `optional` **byteOffset?**: `number`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:157](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L157)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:158](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L158)
 
 Offset into the source data or buffer, in bytes.
 
@@ -30,7 +30,7 @@ Offset into the source data or buffer, in bytes.
 
 > `optional` **bytesPerRow?**: `number`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:159](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L159)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:160](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L160)
 
 The stride, in bytes, between successive texel rows in the source data or buffer.
 
@@ -40,7 +40,7 @@ The stride, in bytes, between successive texel rows in the source data or buffer
 
 > `optional` **depthOrArrayLayers?**: `number`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:173](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L173)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:174](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L174)
 
 Number of array layers or depth slices to write. Defaults to 1, or the full mip depth for 3D textures.
 
@@ -50,7 +50,7 @@ Number of array layers or depth slices to write. Defaults to 1, or the full mip 
 
 > `optional` **height?**: `number`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:171](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L171)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:172](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L172)
 
 Height of the region to write. Defaults to the mip height.
 
@@ -60,7 +60,7 @@ Height of the region to write. Defaults to the mip height.
 
 > `optional` **mipLevel?**: `number`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:175](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L175)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:176](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L176)
 
 Which mip-level to write into (default 0)
 
@@ -70,7 +70,7 @@ Which mip-level to write into (default 0)
 
 > `optional` **rowsPerImage?**: `number`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:161](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L161)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:162](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L162)
 
 The number of texel rows (block rows for compressed formats) between layers or slices.
 
@@ -80,7 +80,7 @@ The number of texel rows (block rows for compressed formats) between layers or s
 
 > `optional` **width?**: `number`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:169](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L169)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:170](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L170)
 
 Width of the region to write. Defaults to the mip width.
 
@@ -90,7 +90,7 @@ Width of the region to write. Defaults to the mip width.
 
 > `optional` **x?**: `number`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:163](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L163)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:164](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L164)
 
 Start writing into offset x (default 0)
 
@@ -100,7 +100,7 @@ Start writing into offset x (default 0)
 
 > `optional` **y?**: `number`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:165](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L165)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:166](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L166)
 
 Start writing into offset y (default 0)
 
@@ -110,6 +110,6 @@ Start writing into offset y (default 0)
 
 > `optional` **z?**: `number`
 
-Defined in: [modules/core/src/api/adapter/resources/texture.ts:167](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L167)
+Defined in: [modules/core/src/api/adapter/resources/texture.ts:168](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/texture.ts#L168)
 
 Start writing into layer / depth slice z (default 0)

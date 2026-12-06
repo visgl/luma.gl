@@ -52,7 +52,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:363](https://githu
 
 > **\_gpuGeometry**: [`GPUGeometry`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUGeometry.md) | `null`
 
-Defined in: [modules/engine/src/api/model/model.ts:40](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L40)
+Defined in: [modules/engine/src/api/model/model.ts:41](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L41)
 
 #### Inherited from[​](#inherited-from-1 "Direct link to Inherited from")
 
@@ -78,7 +78,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:389](https://githu
 
 > **\_lastLogTime**: `number` = `0`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1744](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1744)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1747](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1747)
 
 Throttle draw call logging
 
@@ -92,7 +92,7 @@ Throttle draw call logging
 
 > **\_logOpen**: `boolean` = `false`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1745](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1745)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1748](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1748)
 
 #### Inherited from[​](#inherited-from-4 "Direct link to Inherited from")
 
@@ -326,7 +326,7 @@ Use instanced rendering
 
 > **material**: [`Material`](https://luma.gl/next/docs/packages/engine/generated/materials/classes/Material.md)<`Partial`<`Record`<`string`, `Record`<`string`, `unknown`>>>, `MaterialBindings`> | `null`
 
-Defined in: [modules/engine/src/api/model/model.ts:39](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L39)
+Defined in: [modules/engine/src/api/model/model.ts:40](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L40)
 
 #### Inherited from[​](#inherited-from-20 "Direct link to Inherited from")
 
@@ -522,7 +522,7 @@ GLSL vertex shader source
 
 > `static` **defaultProps**: `Required`<[`GPUVectorModelProps`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUVectorModelProps.md)> & `object`
 
-Defined in: [modules/engine/src/api/model/model.ts:34](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L34)
+Defined in: [modules/engine/src/api/model/model.ts:35](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L35)
 
 #### Type Declaration[​](#type-declaration "Direct link to Type Declaration")
 
@@ -560,7 +560,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:393](https://githu
 
 > **get** **destroyed**(): `boolean`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:28
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:30
 
 Whether destruction has completed, including when cleanup reported an error.
 
@@ -580,7 +580,7 @@ Whether destruction has completed, including when cleanup reported an error.
 
 > **get** **ownedResources**(): readonly `Resource`\[]
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:26
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:28
 
 A snapshot of this resource's children. Mutating the snapshot cannot change ownership.
 
@@ -620,7 +620,7 @@ The owner, null for caller-managed lifetime, or undefined when available for ado
 
 > **get** **sourceGeometry**(): `Geometry` | [`GPUVectorGeometry`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorGeometry.md) | [`GPUGeometry`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUGeometry.md) | `null` | `undefined`
 
-Defined in: [modules/engine/src/api/model/model.ts:45](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L45)
+Defined in: [modules/engine/src/api/model/model.ts:46](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L46)
 
 Borrowed source geometry, retained for scene adapters such as physics cooking.
 
@@ -638,7 +638,7 @@ Borrowed source geometry, retained for scene adapters such as physics cooking.
 
 > **\_areBindingsLoading**(): `string` | `false`
 
-Defined in: [modules/engine/src/api/model/model.ts:167](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L167)
+Defined in: [modules/engine/src/api/model/model.ts:189](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L189)
 
 Check that bindings are loaded. Returns id of first binding that is still loading.
 
@@ -656,7 +656,7 @@ Check that bindings are loaded. Returns id of first binding that is still loadin
 
 > **\_getAttributeDebugTable**(): `Record`<`string`, `Record`<`string`, `unknown`>>
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1796](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1796)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1799](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1799)
 
 #### Returns[​](#returns-7 "Direct link to Returns")
 
@@ -672,7 +672,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1796](https://gith
 
 > **\_getBindGroupCacheKeys**(): `Partial`<`Record`<`number`, `object`>>
 
-Defined in: [modules/engine/src/api/model/model.ts:190](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L190)
+Defined in: [modules/engine/src/api/model/model.ts:212](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L212)
 
 #### Returns[​](#returns-8 "Direct link to Returns")
 
@@ -688,7 +688,7 @@ Defined in: [modules/engine/src/api/model/model.ts:190](https://github.com/visgl
 
 > **\_getBindGroups**(`shaderLayout?`, `bindings?`): `BindingsByGroup`
 
-Defined in: [modules/engine/src/api/model/model.ts:176](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L176)
+Defined in: [modules/engine/src/api/model/model.ts:198](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L198)
 
 Groups resolved resource bindings for the current shader layout.
 
@@ -720,7 +720,7 @@ GPUVectorModel bindings already resolved for this draw preparation.
 
 > **\_getBindings**(`shaderLayout?`): `Record`<`string`, `Binding`>
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1551](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1551)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1554](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1554)
 
 Resolves ready model bindings for the current shader layout.
 
@@ -746,7 +746,7 @@ Reflected bindings used to select copied or external texture resolution.
 
 > **\_getBindingsUpdateTimestamp**(): `number`
 
-Defined in: [modules/engine/src/api/model/model.ts:195](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L195)
+Defined in: [modules/engine/src/api/model/model.ts:217](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L217)
 
 Get the timestamp of the latest updated bound GPU memory resource (buffer/texture).
 
@@ -764,7 +764,7 @@ Get the timestamp of the latest updated bound GPU memory resource (buffer/textur
 
 > **\_getBufferOrConstantValues**(`attribute`, `dataType`): `string`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1824](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1824)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1827](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1827)
 
 #### Parameters[​](#parameters-4 "Direct link to Parameters")
 
@@ -790,7 +790,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1824](https://gith
 
 > **\_logDrawCallEnd**(): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1760](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1760)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1763](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1763)
 
 #### Returns[​](#returns-13 "Direct link to Returns")
 
@@ -806,7 +806,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1760](https://gith
 
 > **\_logDrawCallStart**(): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1747](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1747)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1750](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1750)
 
 #### Returns[​](#returns-14 "Direct link to Returns")
 
@@ -822,7 +822,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1747](https://gith
 
 > **\_logFramebuffer**(`renderPass`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1781](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1781)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1784](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1784)
 
 #### Parameters[​](#parameters-5 "Direct link to Parameters")
 
@@ -844,7 +844,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1781](https://gith
 
 > **\_setPipelineNeedsUpdate**(`reason`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1622](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1622)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1625](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1625)
 
 Mark pipeline as needing update
 
@@ -868,7 +868,7 @@ Mark pipeline as needing update
 
 > **\_updatePipeline**(): `RenderPipeline`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1629](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1629)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1632](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1632)
 
 Update pipeline if needed
 
@@ -886,7 +886,7 @@ Update pipeline if needed
 
 > **\_updatePipelineAsync**(): `Promise`<`RenderPipeline`>
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1645](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1645)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1648](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1648)
 
 Creates or replaces the render pipeline through the backend's asynchronous compilation path.
 
@@ -904,7 +904,7 @@ Creates or replaces the render pipeline through the backend's asynchronous compi
 
 > **\[dispose]**(): `void`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:32
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:40
 
 Destroy the resource when leaving a using scope.
 
@@ -918,19 +918,49 @@ Destroy the resource when leaving a using scope.
 
 ***
 
+### adopt()[​](#adopt "Direct link to adopt()")
+
+> **adopt**<`T`>(`child`): `T`
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:32
+
+Adopt a live child with an undefined owner. Caller-managed and already-owned children are borrowed.
+
+#### Type Parameters[​](#type-parameters "Direct link to Type Parameters")
+
+##### T[​](#t "Direct link to T")
+
+`T` *extends* `Resource`
+
+#### Parameters[​](#parameters-7 "Direct link to Parameters")
+
+##### child[​](#child "Direct link to child")
+
+`T`
+
+#### Returns[​](#returns-20 "Direct link to Returns")
+
+`T`
+
+#### Inherited from[​](#inherited-from-53 "Direct link to Inherited from")
+
+[`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`adopt`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#adopt)
+
+***
+
 ### ~~attachResource()~~[​](#attachresource "Direct link to attachresource")
 
 > **attachResource**(`resource`): `void`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:38
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:46
 
-#### Parameters[​](#parameters-7 "Direct link to Parameters")
+#### Parameters[​](#parameters-8 "Direct link to Parameters")
 
 ##### resource[​](#resource "Direct link to resource")
 
 `Resource`
 
-#### Returns[​](#returns-20 "Direct link to Returns")
+#### Returns[​](#returns-21 "Direct link to Returns")
 
 `void`
 
@@ -938,7 +968,7 @@ Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:38
 
 Use resource.transferOwnershipTo(this).
 
-#### Inherited from[​](#inherited-from-53 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-54 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`attachResource`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#attachresource)
 
@@ -948,9 +978,9 @@ Use resource.transferOwnershipTo(this).
 
 > **delete**(): `this`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:36
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:44
 
-#### Returns[​](#returns-21 "Direct link to Returns")
+#### Returns[​](#returns-22 "Direct link to Returns")
 
 `this`
 
@@ -958,7 +988,7 @@ Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:36
 
 Use destroy().
 
-#### Inherited from[​](#inherited-from-54 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-55 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`delete`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#delete)
 
@@ -968,15 +998,15 @@ Use destroy().
 
 > **destroy**(): `void`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:34
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:42
 
 Destroy children before this resource. Subclasses implement hooks instead of overriding.
 
-#### Returns[​](#returns-22 "Direct link to Returns")
+#### Returns[​](#returns-23 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-55 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-56 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`destroy`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#destroy)
 
@@ -986,15 +1016,15 @@ Destroy children before this resource. Subclasses implement hooks instead of ove
 
 > **destroyAttachedResource**(`resource`): `void`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:42
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:50
 
-#### Parameters[​](#parameters-8 "Direct link to Parameters")
+#### Parameters[​](#parameters-9 "Direct link to Parameters")
 
 ##### resource[​](#resource-1 "Direct link to resource")
 
 `Resource`
 
-#### Returns[​](#returns-23 "Direct link to Returns")
+#### Returns[​](#returns-24 "Direct link to Returns")
 
 `void`
 
@@ -1002,7 +1032,7 @@ Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:42
 
 Check resource.owner and call resource.destroy().
 
-#### Inherited from[​](#inherited-from-56 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-57 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`destroyAttachedResource`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#destroyattachedresource)
 
@@ -1012,15 +1042,15 @@ Check resource.owner and call resource.destroy().
 
 > **detachResource**(`resource`): `void`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:40
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:48
 
-#### Parameters[​](#parameters-9 "Direct link to Parameters")
+#### Parameters[​](#parameters-10 "Direct link to Parameters")
 
 ##### resource[​](#resource-2 "Direct link to resource")
 
 `Resource`
 
-#### Returns[​](#returns-24 "Direct link to Returns")
+#### Returns[​](#returns-25 "Direct link to Returns")
 
 `void`
 
@@ -1028,7 +1058,7 @@ Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:40
 
 Use resource.transferOwnershipTo(null). Only detaches a child owned by this.
 
-#### Inherited from[​](#inherited-from-57 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-58 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`detachResource`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#detachresource)
 
@@ -1038,11 +1068,11 @@ Use resource.transferOwnershipTo(null). Only detaches a child owned by this.
 
 > **draw**(`renderPass`, `options?`): `boolean`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:684](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L684)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:683](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L683)
 
 Issue one draw call.
 
-#### Parameters[​](#parameters-10 "Direct link to Parameters")
+#### Parameters[​](#parameters-11 "Direct link to Parameters")
 
 ##### renderPass[​](#renderpass-1 "Direct link to renderPass")
 
@@ -1056,13 +1086,13 @@ render pass to draw into
 
 Optional dynamic parameters restored after drawing, including on errors.
 
-#### Returns[​](#returns-25 "Direct link to Returns")
+#### Returns[​](#returns-26 "Direct link to Returns")
 
 `boolean`
 
 `true` if the draw call was executed, `false` if resources were not ready.
 
-#### Inherited from[​](#inherited-from-58 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-59 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`draw`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#draw)
 
@@ -1072,17 +1102,17 @@ Optional dynamic parameters restored after drawing, including on errors.
 
 > **drawBatches**<`Inputs`>(`renderPass`, `__namedParameters`): `boolean`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1109](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1109)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1108](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1108)
 
 Draws each aligned physical chunk without taking ownership of input vectors. Each batch uses a separate aligned slot for managed shader-input uniforms set by `onBatch`. Slots are reused on each call: submit previous draws before changing their values or growing the allocation. Explicit buffers remain caller-managed. Vector lengths and physical chunk boundaries must match.
 
-#### Type Parameters[​](#type-parameters "Direct link to Type Parameters")
+#### Type Parameters[​](#type-parameters-1 "Direct link to Type Parameters")
 
 ##### Inputs[​](#inputs "Direct link to Inputs")
 
 `Inputs` *extends* [`GPUVectorModelInputs`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUVectorModelInputs.md) = [`GPUVectorModelInputs`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUVectorModelInputs.md)
 
-#### Parameters[​](#parameters-11 "Direct link to Parameters")
+#### Parameters[​](#parameters-12 "Direct link to Parameters")
 
 ##### renderPass[​](#renderpass-2 "Direct link to renderPass")
 
@@ -1092,11 +1122,11 @@ Draws each aligned physical chunk without taking ownership of input vectors. Eac
 
 [`GPUVectorModelDrawBatchesOptions`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUVectorModelDrawBatchesOptions.md)<`Inputs`>
 
-#### Returns[​](#returns-26 "Direct link to Returns")
+#### Returns[​](#returns-27 "Direct link to Returns")
 
 `boolean`
 
-#### Inherited from[​](#inherited-from-59 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-60 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`drawBatches`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#drawbatches)
 
@@ -1106,11 +1136,11 @@ Draws each aligned physical chunk without taking ownership of input vectors. Eac
 
 > **drawIndirect**(`renderPass`, `buffer`, `byteOffset?`): `boolean`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:713](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L713)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:712](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L712)
 
 Draws one caller-owned WebGPU indirect record in the open pass. The active index buffer selects the indexed (20-byte) or non-indexed (16-byte) layout. The record supplies all counts and offsets for this call. Subsequent direct draws use the model's own counts.
 
-#### Parameters[​](#parameters-12 "Direct link to Parameters")
+#### Parameters[​](#parameters-13 "Direct link to Parameters")
 
 ##### renderPass[​](#renderpass-3 "Direct link to renderPass")
 
@@ -1126,13 +1156,13 @@ Draws one caller-owned WebGPU indirect record in the open pass. The active index
 
 Four-byte-aligned start of the record in a buffer with INDIRECT usage.
 
-#### Returns[​](#returns-27 "Direct link to Returns")
+#### Returns[​](#returns-28 "Direct link to Returns")
 
 `boolean`
 
 Whether the draw completed using the same readiness rules as draw().
 
-#### Inherited from[​](#inherited-from-60 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-61 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`drawIndirect`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#drawindirect)
 
@@ -1142,15 +1172,15 @@ Whether the draw completed using the same readiness rules as draw().
 
 > **getBindingDebugTable**(): readonly `ShaderBindingDebugRow`\[]
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:660](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L660)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:659](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L659)
 
 Returns WGSL binding debug rows for the assembled shader. Returns an empty array for GLSL models.
 
-#### Returns[​](#returns-28 "Direct link to Returns")
+#### Returns[​](#returns-29 "Direct link to Returns")
 
 readonly `ShaderBindingDebugRow`\[]
 
-#### Inherited from[​](#inherited-from-61 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-62 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`getBindingDebugTable`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#getbindingdebugtable)
 
@@ -1160,15 +1190,15 @@ readonly `ShaderBindingDebugRow`\[]
 
 > **needsRedraw**(): `string` | `false`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:644](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L644)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:643](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L643)
 
 Query redraw status. Clears the status.
 
-#### Returns[​](#returns-29 "Direct link to Returns")
+#### Returns[​](#returns-30 "Direct link to Returns")
 
 `string` | `false`
 
-#### Inherited from[​](#inherited-from-62 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-63 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`needsRedraw`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#needsredraw)
 
@@ -1182,7 +1212,7 @@ Defined in: [modules/engine/src/api/models/billboard-texture-model.ts:151](https
 
 Updates uniforms and pipeline state before opening a render pass.
 
-#### Parameters[​](#parameters-13 "Direct link to Parameters")
+#### Parameters[​](#parameters-14 "Direct link to Parameters")
 
 ##### commandEncoder[​](#commandencoder "Direct link to commandEncoder")
 
@@ -1190,7 +1220,7 @@ Updates uniforms and pipeline state before opening a render pass.
 
 Encoder that should own any GPU uploads emitted during draw preparation.
 
-#### Returns[​](#returns-30 "Direct link to Returns")
+#### Returns[​](#returns-31 "Direct link to Returns")
 
 `void`
 
@@ -1200,15 +1230,45 @@ Encoder that should own any GPU uploads emitted during draw preparation.
 
 ***
 
+### releaseOwnershipOf()[​](#releaseownershipof "Direct link to releaseOwnershipOf()")
+
+> **releaseOwnershipOf**<`T`>(`child`): `T`
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:36
+
+Return a direct child to caller-managed lifetime.
+
+#### Type Parameters[​](#type-parameters-2 "Direct link to Type Parameters")
+
+##### T[​](#t-1 "Direct link to T")
+
+`T` *extends* `Resource`
+
+#### Parameters[​](#parameters-15 "Direct link to Parameters")
+
+##### child[​](#child-1 "Direct link to child")
+
+`T`
+
+#### Returns[​](#returns-32 "Direct link to Returns")
+
+`T`
+
+#### Inherited from[​](#inherited-from-64 "Direct link to Inherited from")
+
+[`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`releaseOwnershipOf`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#releaseownershipof)
+
+***
+
 ### setAttributes()[​](#setattributes "Direct link to setAttributes()")
 
 > **setAttributes**(`buffers`, `options?`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1432](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1432)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1435](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1435)
 
 Sets attributes (buffers)
 
-#### Parameters[​](#parameters-14 "Direct link to Parameters")
+#### Parameters[​](#parameters-16 "Direct link to Parameters")
 
 ##### buffers[​](#buffers "Direct link to buffers")
 
@@ -1226,7 +1286,7 @@ Optional byte offsets, keyed by buffer name, where each buffer's vertex data sta
 
 `boolean`
 
-#### Returns[​](#returns-31 "Direct link to Returns")
+#### Returns[​](#returns-33 "Direct link to Returns")
 
 `void`
 
@@ -1234,7 +1294,7 @@ Optional byte offsets, keyed by buffer name, where each buffer's vertex data sta
 
 Overrides any attributes previously set with the same name
 
-#### Inherited from[​](#inherited-from-63 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-65 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`setAttributes`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#setattributes)
 
@@ -1244,11 +1304,11 @@ Overrides any attributes previously set with the same name
 
 > **setAttributeVectors**(`vectors`, `bufferLayouts?`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:903](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L903)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:902](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L902)
 
 Replaces supplemental vectors; instanced models default these inputs to instance step mode.
 
-#### Parameters[​](#parameters-15 "Direct link to Parameters")
+#### Parameters[​](#parameters-17 "Direct link to Parameters")
 
 ##### vectors[​](#vectors "Direct link to vectors")
 
@@ -1258,11 +1318,11 @@ Replaces supplemental vectors; instanced models default these inputs to instance
 
 `BufferLayout`\[]
 
-#### Returns[​](#returns-32 "Direct link to Returns")
+#### Returns[​](#returns-34 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-64 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-66 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`setAttributeVectors`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#setattributevectors)
 
@@ -1272,21 +1332,21 @@ Replaces supplemental vectors; instanced models default these inputs to instance
 
 > **setBindings**(`bindings`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1391](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1391)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1390](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1390)
 
 Sets bindings (textures, samplers, uniform buffers)
 
-#### Parameters[​](#parameters-16 "Direct link to Parameters")
+#### Parameters[​](#parameters-18 "Direct link to Parameters")
 
 ##### bindings[​](#bindings-2 "Direct link to bindings")
 
 `Record`<`string`, `ModelBinding`>
 
-#### Returns[​](#returns-33 "Direct link to Returns")
+#### Returns[​](#returns-35 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-65 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-67 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`setBindings`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#setbindings)
 
@@ -1296,17 +1356,17 @@ Sets bindings (textures, samplers, uniform buffers)
 
 > **setBufferLayout**(`bufferLayout`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1237](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1237)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1236](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1236)
 
 Updates the buffer layout.
 
-#### Parameters[​](#parameters-17 "Direct link to Parameters")
+#### Parameters[​](#parameters-19 "Direct link to Parameters")
 
 ##### bufferLayout[​](#bufferlayout-1 "Direct link to bufferLayout")
 
 `BufferLayout`\[]
 
-#### Returns[​](#returns-34 "Direct link to Returns")
+#### Returns[​](#returns-36 "Direct link to Returns")
 
 `void`
 
@@ -1314,7 +1374,7 @@ Updates the buffer layout.
 
 Triggers a pipeline rebuild / pipeline cache fetch
 
-#### Inherited from[​](#inherited-from-66 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-68 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`setBufferLayout`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#setbufferlayout)
 
@@ -1324,11 +1384,11 @@ Triggers a pipeline rebuild / pipeline cache fetch
 
 > **setConstantAttributes**(`attributes`, `options?`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1518](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1518)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1521](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1521)
 
 Sets constant attributes
 
-#### Parameters[​](#parameters-18 "Direct link to Parameters")
+#### Parameters[​](#parameters-20 "Direct link to Parameters")
 
 ##### attributes[​](#attributes "Direct link to attributes")
 
@@ -1340,7 +1400,7 @@ Sets constant attributes
 
 `boolean`
 
-#### Returns[​](#returns-35 "Direct link to Returns")
+#### Returns[​](#returns-37 "Direct link to Returns")
 
 `void`
 
@@ -1348,7 +1408,7 @@ Sets constant attributes
 
 Overrides any attributes previously set with the same name Constant attributes are only supported in WebGL, not in WebGPU Any attribute that is disabled in the current vertex array object is read from the context's global constant value for that attribute location.
 
-#### Inherited from[​](#inherited-from-67 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-69 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`setConstantAttributes`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#setconstantattributes)
 
@@ -1358,11 +1418,11 @@ Overrides any attributes previously set with the same name Constant attributes a
 
 > **setDrawOffsets**(`__namedParameters`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1348](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1348)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1347](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1347)
 
 Updates the first indexed/non-indexed draw offsets.
 
-#### Parameters[​](#parameters-19 "Direct link to Parameters")
+#### Parameters[​](#parameters-21 "Direct link to Parameters")
 
 ##### \_\_namedParameters[​](#__namedparameters-1 "Direct link to __namedParameters")
 
@@ -1374,11 +1434,11 @@ Updates the first indexed/non-indexed draw offsets.
 
 `number`
 
-#### Returns[​](#returns-36 "Direct link to Returns")
+#### Returns[​](#returns-38 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-68 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-70 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`setDrawOffsets`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#setdrawoffsets)
 
@@ -1388,21 +1448,21 @@ Updates the first indexed/non-indexed draw offsets.
 
 > **setGeometry**(`geometry`): `void`
 
-Defined in: [modules/engine/src/api/model/model.ts:100](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L100)
+Defined in: [modules/engine/src/api/model/model.ts:122](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L122)
 
 Adapts CPU and legacy buffer geometry into the GPU vector geometry API.
 
-#### Parameters[​](#parameters-20 "Direct link to Parameters")
+#### Parameters[​](#parameters-22 "Direct link to Parameters")
 
 ##### geometry[​](#geometry "Direct link to geometry")
 
 `Geometry` | [`GPUVectorGeometry`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorGeometry.md) | [`GPUGeometry`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUGeometry.md) | `null`
 
-#### Returns[​](#returns-37 "Direct link to Returns")
+#### Returns[​](#returns-39 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-69 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-71 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`setGeometry`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#setgeometry)
 
@@ -1412,11 +1472,11 @@ Adapts CPU and legacy buffer geometry into the GPU vector geometry API.
 
 > **setGeometryVectors**(`vectors`, `bufferLayouts?`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:870](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L870)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:869](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L869)
 
 Replaces per-vertex mesh vectors while preserving supplemental attributes.
 
-#### Parameters[​](#parameters-21 "Direct link to Parameters")
+#### Parameters[​](#parameters-23 "Direct link to Parameters")
 
 ##### vectors[​](#vectors-1 "Direct link to vectors")
 
@@ -1426,11 +1486,11 @@ Replaces per-vertex mesh vectors while preserving supplemental attributes.
 
 `BufferLayout`\[]
 
-#### Returns[​](#returns-38 "Direct link to Returns")
+#### Returns[​](#returns-40 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-70 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-72 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`setGeometryVectors`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#setgeometryvectors)
 
@@ -1440,11 +1500,11 @@ Replaces per-vertex mesh vectors while preserving supplemental attributes.
 
 > **setGPUAttributes**(`vectors`, `bufferLayouts`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:956](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L956)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:955](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L955)
 
 Binds typed columns using caller-resolved layouts, including packed groups.
 
-#### Parameters[​](#parameters-22 "Direct link to Parameters")
+#### Parameters[​](#parameters-24 "Direct link to Parameters")
 
 ##### vectors[​](#vectors-2 "Direct link to vectors")
 
@@ -1454,11 +1514,11 @@ Binds typed columns using caller-resolved layouts, including packed groups.
 
 `BufferLayout`\[]
 
-#### Returns[​](#returns-39 "Direct link to Returns")
+#### Returns[​](#returns-41 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-71 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-73 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`setGPUAttributes`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#setgpuattributes)
 
@@ -1468,11 +1528,11 @@ Binds typed columns using caller-resolved layouts, including packed groups.
 
 > **setGPUVectors**(`vectors`, `options?`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1069](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1069)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1068](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1068)
 
 Binds contiguous borrowed vectors; use drawBatches() for multi-chunk inputs.
 
-#### Parameters[​](#parameters-23 "Direct link to Parameters")
+#### Parameters[​](#parameters-25 "Direct link to Parameters")
 
 ##### vectors[​](#vectors-3 "Direct link to vectors")
 
@@ -1484,11 +1544,11 @@ Binds contiguous borrowed vectors; use drawBatches() for multi-chunk inputs.
 
 [`GPUVectorModelCount`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUVectorModelCount.md)
 
-#### Returns[​](#returns-40 "Direct link to Returns")
+#### Returns[​](#returns-42 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-72 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-74 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`setGPUVectors`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#setgpuvectors)
 
@@ -1498,17 +1558,17 @@ Binds contiguous borrowed vectors; use drawBatches() for multi-chunk inputs.
 
 > **setIndexBuffer**(`indexBuffer`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1408](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1408)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1411](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1411)
 
 Sets the index buffer
 
-#### Parameters[​](#parameters-24 "Direct link to Parameters")
+#### Parameters[​](#parameters-26 "Direct link to Parameters")
 
 ##### indexBuffer[​](#indexbuffer-1 "Direct link to indexBuffer")
 
 `ModelBuffer` | `null`
 
-#### Returns[​](#returns-41 "Direct link to Returns")
+#### Returns[​](#returns-43 "Direct link to Returns")
 
 `void`
 
@@ -1516,7 +1576,7 @@ Sets the index buffer
 
 * how to unset it if we change geometry?
 
-#### Inherited from[​](#inherited-from-73 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-75 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`setIndexBuffer`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#setindexbuffer)
 
@@ -1526,21 +1586,21 @@ Sets the index buffer
 
 > **setIndexCount**(`indexCount`): `void`
 
-Defined in: [modules/engine/src/api/model/model.ts:139](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L139)
+Defined in: [modules/engine/src/api/model/model.ts:161](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L161)
 
 Updates the indexed draw count override.
 
-#### Parameters[​](#parameters-25 "Direct link to Parameters")
+#### Parameters[​](#parameters-27 "Direct link to Parameters")
 
 ##### indexCount[​](#indexcount-1 "Direct link to indexCount")
 
 `number` | `undefined`
 
-#### Returns[​](#returns-42 "Direct link to Returns")
+#### Returns[​](#returns-44 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-74 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-76 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`setIndexCount`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#setindexcount)
 
@@ -1550,21 +1610,21 @@ Updates the indexed draw count override.
 
 > **setIndexVector**(`vector`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:961](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L961)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:960](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L960)
 
 Replaces the borrowed contiguous uint16/uint32 index vector.
 
-#### Parameters[​](#parameters-26 "Direct link to Parameters")
+#### Parameters[​](#parameters-28 "Direct link to Parameters")
 
 ##### vector[​](#vector "Direct link to vector")
 
 [`GPUVectorModelInput`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUVectorModelInput.md) | `null`
 
-#### Returns[​](#returns-43 "Direct link to Returns")
+#### Returns[​](#returns-45 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-75 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-77 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`setIndexVector`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#setindexvector)
 
@@ -1574,17 +1634,17 @@ Replaces the borrowed contiguous uint16/uint32 index vector.
 
 > **setInstanceCount**(`instanceCount`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1321](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1321)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1320](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1320)
 
 Updates the instance count (used in draw calls)
 
-#### Parameters[​](#parameters-27 "Direct link to Parameters")
+#### Parameters[​](#parameters-29 "Direct link to Parameters")
 
 ##### instanceCount[​](#instancecount-1 "Direct link to instanceCount")
 
 `number`
 
-#### Returns[​](#returns-44 "Direct link to Returns")
+#### Returns[​](#returns-46 "Direct link to Returns")
 
 `void`
 
@@ -1592,7 +1652,7 @@ Updates the instance count (used in draw calls)
 
 Any attributes with stepMode=instance need to be at least this big
 
-#### Inherited from[​](#inherited-from-76 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-78 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`setInstanceCount`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#setinstancecount)
 
@@ -1602,19 +1662,19 @@ Any attributes with stepMode=instance need to be at least this big
 
 > **setMaterial**(`material`): `void`
 
-Defined in: [modules/engine/src/api/model/model.ts:144](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L144)
+Defined in: [modules/engine/src/api/model/model.ts:166](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L166)
 
-#### Parameters[​](#parameters-28 "Direct link to Parameters")
+#### Parameters[​](#parameters-30 "Direct link to Parameters")
 
 ##### material[​](#material-2 "Direct link to material")
 
 [`Material`](https://luma.gl/next/docs/packages/engine/generated/materials/classes/Material.md)<`Partial`<`Record`<`string`, `Record`<`string`, `unknown`>>>, `MaterialBindings`> | `null`
 
-#### Returns[​](#returns-45 "Direct link to Returns")
+#### Returns[​](#returns-47 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-77 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-79 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`setMaterial`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#setmaterial)
 
@@ -1624,21 +1684,21 @@ Defined in: [modules/engine/src/api/model/model.ts:144](https://github.com/visgl
 
 > **setNeedsRedraw**(`reason`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:655](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L655)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:654](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L654)
 
 Mark the model as needing a redraw
 
-#### Parameters[​](#parameters-29 "Direct link to Parameters")
+#### Parameters[​](#parameters-31 "Direct link to Parameters")
 
 ##### reason[​](#reason-1 "Direct link to reason")
 
 `string`
 
-#### Returns[​](#returns-46 "Direct link to Returns")
+#### Returns[​](#returns-48 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-78 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-80 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`setNeedsRedraw`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#setneedsredraw)
 
@@ -1648,17 +1708,17 @@ Mark the model as needing a redraw
 
 > **setParameters**(`parameters`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1304](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1304)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1303](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1303)
 
 Set GPU parameters.
 
-#### Parameters[​](#parameters-30 "Direct link to Parameters")
+#### Parameters[​](#parameters-32 "Direct link to Parameters")
 
-##### parameters[​](#parameters-31 "Direct link to parameters")
+##### parameters[​](#parameters-33 "Direct link to parameters")
 
 `RenderPipelineParameters`
 
-#### Returns[​](#returns-47 "Direct link to Returns")
+#### Returns[​](#returns-49 "Direct link to Returns")
 
 `void`
 
@@ -1666,7 +1726,7 @@ Set GPU parameters.
 
 Can trigger a pipeline rebuild / pipeline cache fetch on WebGPU. On WebGL, parameters are applied at each draw call, so the pipeline is kept.
 
-#### Inherited from[​](#inherited-from-79 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-81 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`setParameters`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#setparameters)
 
@@ -1680,13 +1740,13 @@ Defined in: [modules/engine/src/api/models/billboard-texture-model.ts:123](https
 
 Update the background texture
 
-#### Parameters[​](#parameters-32 "Direct link to Parameters")
+#### Parameters[​](#parameters-34 "Direct link to Parameters")
 
 ##### props[​](#props-1 "Direct link to props")
 
 `Partial`<[`BackgroundTextureModelProps`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/BackgroundTextureModelProps.md)>
 
-#### Returns[​](#returns-48 "Direct link to Returns")
+#### Returns[​](#returns-50 "Direct link to Returns")
 
 `void`
 
@@ -1696,21 +1756,21 @@ Update the background texture
 
 > **setShaderInputs**(`shaderInputs`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1355](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1355)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1354](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1354)
 
 Set the shader inputs
 
-#### Parameters[​](#parameters-33 "Direct link to Parameters")
+#### Parameters[​](#parameters-35 "Direct link to Parameters")
 
 ##### shaderInputs[​](#shaderinputs-1 "Direct link to shaderInputs")
 
 [`ShaderInputs`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ShaderInputs.md)
 
-#### Returns[​](#returns-49 "Direct link to Returns")
+#### Returns[​](#returns-51 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-80 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-82 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`setShaderInputs`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#setshaderinputs)
 
@@ -1720,17 +1780,17 @@ Set the shader inputs
 
 > **setTopology**(`topology`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1226](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1226)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1225](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1225)
 
 Updates the primitive topology ('triangle-list', 'triangle-strip' etc).
 
-#### Parameters[​](#parameters-34 "Direct link to Parameters")
+#### Parameters[​](#parameters-36 "Direct link to Parameters")
 
 ##### topology[​](#topology-1 "Direct link to topology")
 
 `PrimitiveTopology`
 
-#### Returns[​](#returns-50 "Direct link to Returns")
+#### Returns[​](#returns-52 "Direct link to Returns")
 
 `void`
 
@@ -1738,7 +1798,7 @@ Updates the primitive topology ('triangle-list', 'triangle-strip' etc).
 
 Triggers a pipeline rebuild / pipeline cache fetch on WebGPU
 
-#### Inherited from[​](#inherited-from-81 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-83 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`setTopology`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#settopology)
 
@@ -1748,21 +1808,21 @@ Triggers a pipeline rebuild / pipeline cache fetch on WebGPU
 
 > **setTransformFeedback**(`transformFeedback`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1399](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1399)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1402](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1402)
 
 Updates optional transform feedback. WebGL only.
 
-#### Parameters[​](#parameters-35 "Direct link to Parameters")
+#### Parameters[​](#parameters-37 "Direct link to Parameters")
 
 ##### transformFeedback[​](#transformfeedback-1 "Direct link to transformFeedback")
 
 `TransformFeedback` | `null`
 
-#### Returns[​](#returns-51 "Direct link to Returns")
+#### Returns[​](#returns-53 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-82 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-84 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`setTransformFeedback`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#settransformfeedback)
 
@@ -1772,17 +1832,17 @@ Updates optional transform feedback. WebGL only.
 
 > **setVertexCount**(`vertexCount`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1335](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1335)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1334](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1334)
 
 Updates the vertex count (used in draw calls)
 
-#### Parameters[​](#parameters-36 "Direct link to Parameters")
+#### Parameters[​](#parameters-38 "Direct link to Parameters")
 
 ##### vertexCount[​](#vertexcount-1 "Direct link to vertexCount")
 
 `number`
 
-#### Returns[​](#returns-52 "Direct link to Returns")
+#### Returns[​](#returns-54 "Direct link to Returns")
 
 `void`
 
@@ -1790,9 +1850,39 @@ Updates the vertex count (used in draw calls)
 
 Any attributes with stepMode=vertex need to be at least this big
 
-#### Inherited from[​](#inherited-from-83 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-85 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`setVertexCount`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#setvertexcount)
+
+***
+
+### takeOwnershipOf()[​](#takeownershipof "Direct link to takeOwnershipOf()")
+
+> **takeOwnershipOf**<`T`>(`child`): `T`
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:34
+
+Move a live child into this resource's lifetime.
+
+#### Type Parameters[​](#type-parameters-3 "Direct link to Type Parameters")
+
+##### T[​](#t-2 "Direct link to T")
+
+`T` *extends* `Resource`
+
+#### Parameters[​](#parameters-39 "Direct link to Parameters")
+
+##### child[​](#child-2 "Direct link to child")
+
+`T`
+
+#### Returns[​](#returns-55 "Direct link to Returns")
+
+`T`
+
+#### Inherited from[​](#inherited-from-86 "Direct link to Inherited from")
+
+[`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`takeOwnershipOf`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#takeownershipof)
 
 ***
 
@@ -1804,11 +1894,11 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:397](https://githu
 
 Returns a string representation of an object.
 
-#### Returns[​](#returns-53 "Direct link to Returns")
+#### Returns[​](#returns-56 "Direct link to Returns")
 
 `string`
 
-#### Inherited from[​](#inherited-from-84 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-87 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`toString`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#tostring)
 
@@ -1818,21 +1908,21 @@ Returns a string representation of an object.
 
 > **transferOwnershipTo**(`owner`): `this`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:30
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:38
 
 Transfer exclusive ownership, use null for caller management, or undefined to allow adoption.
 
-#### Parameters[​](#parameters-37 "Direct link to Parameters")
+#### Parameters[​](#parameters-40 "Direct link to Parameters")
 
 ##### owner[​](#owner-1 "Direct link to owner")
 
 `Resource` | `null` | `undefined`
 
-#### Returns[​](#returns-54 "Direct link to Returns")
+#### Returns[​](#returns-57 "Direct link to Returns")
 
 `this`
 
-#### Inherited from[​](#inherited-from-85 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-88 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`transferOwnershipTo`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#transferownershipto)
 
@@ -1844,13 +1934,13 @@ Transfer exclusive ownership, use null for caller management, or undefined to al
 
 Defined in: [modules/engine/src/api/models/billboard-texture-model.ts:156](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/models/billboard-texture-model.ts#L156)
 
-#### Parameters[​](#parameters-38 "Direct link to Parameters")
+#### Parameters[​](#parameters-41 "Direct link to Parameters")
 
 ##### texture[​](#texture "Direct link to texture")
 
 `Texture`
 
-#### Returns[​](#returns-55 "Direct link to Returns")
+#### Returns[​](#returns-58 "Direct link to Returns")
 
 `void`
 
@@ -1860,11 +1950,11 @@ Defined in: [modules/engine/src/api/models/billboard-texture-model.ts:156](https
 
 > **updateShaderInputs**(`commandEncoder?`): `void`
 
-Defined in: [modules/engine/src/api/model/model.ts:153](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L153)
+Defined in: [modules/engine/src/api/model/model.ts:175](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L175)
 
 Flushes current shader-input values into managed uniform buffers and resource bindings.
 
-#### Parameters[​](#parameters-39 "Direct link to Parameters")
+#### Parameters[​](#parameters-42 "Direct link to Parameters")
 
 ##### commandEncoder?[​](#commandencoder-1 "Direct link to commandEncoder?")
 
@@ -1872,11 +1962,11 @@ Flushes current shader-input values into managed uniform buffers and resource bi
 
 Optional encoder used to order uniform uploads with subsequent draw commands.
 
-#### Returns[​](#returns-56 "Direct link to Returns")
+#### Returns[​](#returns-59 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-86 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-89 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`updateShaderInputs`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#updateshaderinputs)
 
@@ -1890,7 +1980,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:219](https://githu
 
 Creates a model while allowing the backend to compile its render pipeline asynchronously.
 
-#### Type Parameters[​](#type-parameters-1 "Direct link to Type Parameters")
+#### Type Parameters[​](#type-parameters-4 "Direct link to Type Parameters")
 
 ##### ModelType[​](#modeltype "Direct link to ModelType")
 
@@ -1900,7 +1990,7 @@ Creates a model while allowing the backend to compile its render pipeline asynch
 
 `Props` = [`GPUVectorModelProps`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUVectorModelProps.md)
 
-#### Parameters[​](#parameters-40 "Direct link to Parameters")
+#### Parameters[​](#parameters-43 "Direct link to Parameters")
 
 ##### this[​](#this "Direct link to this")
 
@@ -1914,10 +2004,10 @@ Creates a model while allowing the backend to compile its render pipeline asynch
 
 `Props`
 
-#### Returns[​](#returns-57 "Direct link to Returns")
+#### Returns[​](#returns-60 "Direct link to Returns")
 
 `Promise`<`ModelType`>
 
-#### Inherited from[​](#inherited-from-87 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-90 "Direct link to Inherited from")
 
 [`ClipSpace`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md).[`createAsync`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md#createasync)
