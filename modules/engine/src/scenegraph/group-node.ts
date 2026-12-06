@@ -45,7 +45,7 @@ export type DepthSortedTraversalContext = {
 /** Transform node that groups, traverses, and disposes its child nodes. */
 export class GroupNode extends ScenegraphNode {
   /** Child nodes in traversal order. */
-  children: ScenegraphNode[];
+  children: ScenegraphNode[] = [];
   /** Optional evaluated GPU poses; authored matrices remain unchanged. */
   transformSource: ScenegraphTransformSource | null;
 
@@ -62,9 +62,18 @@ export class GroupNode extends ScenegraphNode {
       children.every(child => child instanceof ScenegraphNode),
       'every child must an instance of ScenegraphNode'
     );
-    super(props);
-    this.children = children;
+    super({...props, owner: undefined});
     this.transformSource = props.transformSource ?? null;
+    this._initializeOwner(props.owner);
+    try {
+      this.add(children);
+    } catch (error) {
+      for (const child of this.children) {
+        if (child.owner === this) child.transferOwnershipTo(undefined);
+      }
+      this.destroy();
+      throw error;
+    }
   }
 
   /** Returns the available bounds for this object. */
@@ -82,28 +91,25 @@ export class GroupNode extends ScenegraphNode {
     return areScenegraphBoundsDefined(result) ? result : null;
   }
 
-  /** Releases the resources managed by this object. */
-  override destroy(): void {
-    // A child can detach itself during destruction. Visit the original children.
-    for (const child of [...this.children]) child.destroy();
-    this.removeAll();
-    super.destroy();
+  protected override onDestroy(): void {
+    this.children = [];
   }
 
   // Unpacks arrays and nested arrays of children
-  /** Adds nodes to the end of the group traversal order. */
+  /** Adds nodes to traversal order and adopts nodes that lack an owner. */
   add(...children: (ScenegraphNode | ScenegraphNode[])[]): this {
+    log.assert(!this.destroyed, 'Cannot add children to a destroyed group');
     for (const child of children) {
       if (Array.isArray(child)) {
         this.add(...child);
       } else {
-        this.children.push(child);
+        this.children.push(this.adopt(child));
       }
     }
     return this;
   }
 
-  /** Removes the supplied child from this group. */
+  /** Removes the supplied child from traversal. */
   remove(child: ScenegraphNode): this {
     const children = this.children;
     const indexOf = children.indexOf(child);
@@ -113,7 +119,7 @@ export class GroupNode extends ScenegraphNode {
     return this;
   }
 
-  /** Removes the child references from this group. */
+  /** Removes every child from traversal. */
   removeAll(): this {
     this.children = [];
     return this;
@@ -151,6 +157,7 @@ export class GroupNode extends ScenegraphNode {
     }[] = [{node: this, depth: 0}];
     while (pending.length) {
       const {node, depth} = pending.pop()!;
+      if (node.destroyed) continue;
       // Structural lookup requires a tree: cycles and shared node objects are invalid.
       assert(!visited.has(node));
       visited.add(node);
@@ -183,14 +190,14 @@ export class GroupNode extends ScenegraphNode {
     ) => void,
     {worldMatrix = new Matrix4()} = {}
   ) {
-    if (!this.display) {
+    if (this.destroyed || !this.display) {
       return;
     }
 
     const modelMatrix = new Matrix4(worldMatrix).multiplyRight(this.matrix);
 
     for (const child of this.children) {
-      if (!child.display) {
+      if (child.destroyed || !child.display) {
         continue;
       }
       if (child instanceof GroupNode) {
@@ -255,10 +262,12 @@ export class GroupNode extends ScenegraphNode {
     ) => void,
     {worldMatrix = new Matrix4()} = {}
   ) {
+    if (this.destroyed) return;
     const modelMatrix = new Matrix4(worldMatrix).multiplyRight(this.matrix);
     visitor(this, {worldMatrix: modelMatrix});
 
     for (const child of this.children) {
+      if (child.destroyed) continue;
       if (child instanceof GroupNode) {
         child.preorderTraversal(visitor, {worldMatrix: modelMatrix});
       } else {

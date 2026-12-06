@@ -87,8 +87,8 @@ type ParseGLTFInternalOptions = Required<ParseGLTFOptions> & {
   textureCache: Map<object, Texture>;
   /** Geometry owner when supplied. */
   geometryOwner?: Resource;
-  /** Track cleanup when supplied. */
-  trackCleanup?: (cleanup: () => void) => void;
+  /** Lifetime owner for imported nodes. */
+  nodeOwner?: Resource;
   /** Geometry cache. */
   geometryCache: Map<object, GPUGeometry>;
   /** Generated textures. */
@@ -129,7 +129,7 @@ export function parseGLTF(
   gltf: GLTFPostprocessed,
   options: ParseGLTFOptions = {},
   geometryOwner?: Resource,
-  trackCleanup?: (cleanup: () => void) => void
+  nodeOwner?: Resource
 ): {
   /** Scene roots generated from `gltf.scenes`. */
   scenes: GroupNode[];
@@ -154,7 +154,7 @@ export function parseGLTF(
     generatedTextures,
     textureCache: new Map(),
     geometryOwner,
-    trackCleanup,
+    nodeOwner,
     geometryCache: new Map(),
     materialInstances
   };
@@ -308,6 +308,7 @@ export function parseGLTF(
       return child;
     });
     return new GroupNode({
+      owner: nodeOwner,
       id: gltfScene.name || gltfScene.id,
       children
     });
@@ -353,6 +354,7 @@ function createNodeForGLTFNode(
   options: ParseGLTFInternalOptions
 ): GroupNode {
   return new GroupNode({
+    owner: options.nodeOwner,
     id: gltfNode.name || gltfNode.id,
     children: [],
     matrix: gltfNode.matrix,
@@ -385,10 +387,12 @@ function createNodeForGLTFMesh(
         gltfPrimitives.some(primitive => primitive.material?.extensions?.['KHR_lightmap'])
     );
     return new GroupNode({
+      owner: options.nodeOwner,
       id: gltfMesh.name || gltfMesh.id,
       children: lightmapInstances.map(
         (instance, instanceIndex) =>
           new GroupNode({
+            owner: options.nodeOwner,
             matrix: instancing.matrices[instanceIndex],
             children: [
               createNodeForGLTFMesh(
@@ -425,6 +429,7 @@ function createNodeForGLTFMesh(
         ]
   );
   const mesh = new GroupNode({
+    owner: options.nodeOwner,
     id: gltfMesh.name || gltfMesh.id,
     children: primitives
   });
@@ -537,7 +542,7 @@ function createNodeForGLTFPrimitive({
     geometry,
     gpuGeometry,
     resourceOwner: options.geometryOwner,
-    trackCleanup: options.trackCleanup,
+    nodeOwner: options.nodeOwner,
     material:
       !sourceMaterial?.extensions?.KHR_lightmap && gltfPrimitive.material
         ? gltfMaterialIdToMaterialMap.get(gltfPrimitive.material.id) || null

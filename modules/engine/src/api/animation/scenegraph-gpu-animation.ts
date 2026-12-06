@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {assert, Buffer, type Device, Texture, type BufferLayout} from '@luma.gl/core/api';
+import {assert, Buffer, type Device, Resource, Texture, type BufferLayout} from '@luma.gl/core/api';
 import {Matrix4} from '@math.gl/core/matrix';
 import {GroupNode} from '../../scenegraph/group-node';
 import {type SkinBinding} from '../../scenegraph/controllers/skin-controller';
@@ -19,7 +19,7 @@ import {
 } from './scenegraph-gpu-animation-layout';
 
 /** Storage and instance attributes for one primitive using the GPU animation shader module. */
-export class ScenegraphGPUAnimationResources {
+export class ScenegraphGPUAnimationResources extends Resource {
   readonly animationFrames: Buffer | Texture;
   readonly animationFrameValues: Float32Array;
   readonly animationFrameStride: number;
@@ -36,6 +36,7 @@ export class ScenegraphGPUAnimationResources {
     capacity = 1,
     id = 'scenegraph-animation'
   ) {
+    super();
     this.animationFrameStride = getScenegraphGPUAnimationFrameStride(
       animationJointCount,
       morphTargetCount
@@ -43,31 +44,32 @@ export class ScenegraphGPUAnimationResources {
     this.animationFrameValues = new Float32Array(layout.frameCount * this.animationFrameStride * 4);
     this.animationParameters = new Float32Array(capacity * 4);
     this.animationBlend = new Float32Array(capacity * 4);
-    this.animationFrames = createScenegraphGPUAnimationStorage(
-      device,
-      `${id}-frames`,
-      this.animationFrameValues,
-      this.animationFrameStride,
-      layout.frameCount
-    );
     try {
-      this.animationParameterBuffer = device.createBuffer({
-        id: `${id}-instanceAnimationFrames`,
-        data: this.animationParameters,
-        usage: Buffer.VERTEX | Buffer.COPY_DST
-      });
-      try {
-        this.animationBlendBuffer = device.createBuffer({
+      this.animationFrames = this.adopt(
+        createScenegraphGPUAnimationStorage(
+          device,
+          `${id}-frames`,
+          this.animationFrameValues,
+          this.animationFrameStride,
+          layout.frameCount
+        )
+      );
+      this.animationParameterBuffer = this.adopt(
+        device.createBuffer({
+          id: `${id}-instanceAnimationFrames`,
+          data: this.animationParameters,
+          usage: Buffer.VERTEX | Buffer.COPY_DST
+        })
+      );
+      this.animationBlendBuffer = this.adopt(
+        device.createBuffer({
           id: `${id}-instanceAnimationBlend`,
           data: this.animationBlend,
           usage: Buffer.VERTEX | Buffer.COPY_DST
-        });
-      } catch (error) {
-        this.animationParameterBuffer.destroy();
-        throw error;
-      }
+        })
+      );
     } catch (error) {
-      this.animationFrames.destroy();
+      this.destroy();
       throw error;
     }
   }
@@ -109,12 +111,6 @@ export class ScenegraphGPUAnimationResources {
         height: this.layout.frameCount
       });
     }
-  }
-
-  destroy(): void {
-    this.animationParameterBuffer.destroy();
-    this.animationBlendBuffer.destroy();
-    this.animationFrames.destroy();
   }
 }
 
