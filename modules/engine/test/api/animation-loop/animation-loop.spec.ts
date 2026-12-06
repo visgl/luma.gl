@@ -4,7 +4,7 @@
 
 import {expect, it, vi} from 'vitest';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {luma} from '@luma.gl/core/api';
+import {luma, type Framebuffer} from '@luma.gl/core/api';
 import {webgpuAdapter} from '@luma.gl/core/webgpu';
 
 import {
@@ -421,30 +421,34 @@ it('engine#AnimationLoop negotiates WebGPU timestamps before device creation', a
 
   class ProfiledTemplate extends AnimationLoopTemplate {
     private frameCount = 0;
+    private framebuffer: Framebuffer | undefined;
+
+    override async onInitialize({device}: AnimationProps): Promise<void> {
+      this.framebuffer = device.createFramebuffer({
+        width: 4,
+        height: 4,
+        colorAttachments: ['rgba8unorm']
+      });
+    }
 
     override onRender({device}: AnimationProps): void {
       this.frameCount++;
       for (let passIndex = 0; passIndex < this.frameCount; passIndex++) {
-        device.beginRenderPass().end();
+        device.beginRenderPass({framebuffer: this.framebuffer, clearColor: [0, 0, 0, 1]}).end();
       }
     }
 
-    override onFinalize(): void {}
+    override onFinalize(): void {
+      this.framebuffer?.destroy();
+    }
   }
 
   const samples: AnimationLoopGPUTiming[] = [];
-  let reportTimings!: () => void;
-  const timings = new Promise<void>(resolve => {
-    reportTimings = resolve;
-  });
   const loop = makeAnimationLoop(ProfiledTemplate, {
     profileGPU: true,
     deviceProps: {type: 'webgpu', adapters: [webgpuAdapter], featureLevel: 'core', debug: false},
     animationFrameProvider: {requestAnimationFrame: () => 1, cancelAnimationFrame: () => {}},
-    onGPUTiming: sample => {
-      samples.push(sample);
-      if (samples.length === 2) reportTimings();
-    }
+    onGPUTiming: sample => samples.push(sample)
   });
   try {
     await loop.start();
@@ -452,7 +456,7 @@ it('engine#AnimationLoop negotiates WebGPU timestamps before device creation', a
     expect(loop.device?.props.debug).toBe(false);
     loop.redraw();
     loop.redraw();
-    await timings;
+    await vi.waitFor(() => expect(samples).toHaveLength(2), 5000);
     expect(samples.map(sample => sample.passCount).sort()).toEqual([1, 2]);
     for (const sample of samples) {
       expect(sample.gpuTimeMilliseconds).toBeGreaterThanOrEqual(0);
