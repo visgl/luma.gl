@@ -14,6 +14,8 @@ Use `scenegraph.root.remove(placement)` or `removeAll()` to detach placements fr
 
 Use `new GPUData({buffer, ...})` to adopt an unowned buffer. For existing storage that should remain borrowed, use `new GPUData({buffer, bufferOwnership: 'borrow', ...})` or set the buffer's owner explicitly before construction. This replaces the `GPUData` `ownsBuffer` option. To move a backing buffer to another chunk, use `buffer.transferOwnershipTo(chunk)`.
 
+Use `source.moveDataTo(target)` to append chunks and move any ownership the source holds. Mutating the chunk array directly can bypass ownership and row metadata updates. Use `buffer.transferOwnershipTo(targetChunk)` in place of `source.transferBufferOwnership(target)` when moving the backing allocation between two single-chunk views.
+
 ## GPU timing[​](#gpu-timing "Direct link to GPU timing")
 
 Replace the device option `debugGPUTime` with `profileGPU: true` on `AnimationLoop` or `makeAnimationLoop`. The `debug` device option continues to control validation. When `makeAnimationLoop` creates the device it requests `timestamp-query` automatically. If the application creates the WebGPU device, add `timestamp-query` to its `optionalFeatures` at creation. Custom render loops can use a timestamp `QuerySet` directly.

@@ -49,45 +49,45 @@ When the input starts as Apache Arrow, prefer [`makeGPUVectorFromArrow()`](https
 
 ## Properties[​](#properties "Direct link to Properties")
 
-| Property             | Type                           | Meaning                                                                                      |
-| -------------------- | ------------------------------ | -------------------------------------------------------------------------------------------- |
-| `name`               | `string`                       | Stable vector/table column name.                                                             |
-| `format`             | `GPUVectorFormat \| undefined` | Canonical memory-layout descriptor for uploaded bytes.                                       |
-| `type`               | `unknown`                      | Deprecated adapter-owned logical metadata.                                                   |
-| `dataType`           | `unknown`                      | Deprecated adapter-owned logical metadata.                                                   |
-| `length`             | `number`                       | Aggregate logical row count.                                                                 |
-| `valueLength`        | `number`                       | Aggregate scalar-row count, flattened variable-list count, or fixed-size-list element count. |
-| `stride`             | `number`                       | Number of scalar values represented by one fixed row or flattened element.                   |
-| `byteOffset`         | `number`                       | Compatibility metadata for the first row when this vector has one chunk.                     |
-| `byteStride`         | `number`                       | Bytes between adjacent fixed rows or flattened elements.                                     |
-| `rowByteLength`      | `number`                       | Bytes occupied by one fixed row or flattened element payload.                                |
-| `bufferLayout`       | `BufferLayout \| undefined`    | Interleaved buffer layout, when this vector describes multiple attribute views.              |
-| `data`               | `GPUData[]`                    | Ordered chunks that define the logical column. Each chunk has its own buffer.                |
-| `ownsBuffer`         | `boolean`                      | Whether destroying this vector releases retained GPU storage.                                |
-| `capacityRows`       | `number \| undefined`          | Current logical rows for appendable vectors.                                                 |
-| `appendedByteLength` | `number`                       | Adapter-reported bytes occupied by appended chunks.                                          |
+| Property             | Type                            | Meaning                                                                                      |
+| -------------------- | ------------------------------- | -------------------------------------------------------------------------------------------- |
+| `name`               | `string`                        | Stable vector/table column name.                                                             |
+| `format`             | `GPUVectorFormat \| undefined`  | Canonical memory-layout descriptor for uploaded bytes.                                       |
+| `type`               | `unknown`                       | Deprecated adapter-owned logical metadata.                                                   |
+| `dataType`           | `unknown`                       | Deprecated adapter-owned logical metadata.                                                   |
+| `length`             | `number`                        | Aggregate logical row count.                                                                 |
+| `valueLength`        | `number`                        | Aggregate scalar-row count, flattened variable-list count, or fixed-size-list element count. |
+| `stride`             | `number`                        | Number of scalar values represented by one fixed row or flattened element.                   |
+| `byteOffset`         | `number`                        | Compatibility metadata for the first row when this vector has one chunk.                     |
+| `byteStride`         | `number`                        | Bytes between adjacent fixed rows or flattened elements.                                     |
+| `rowByteLength`      | `number`                        | Bytes occupied by one fixed row or flattened element payload.                                |
+| `bufferLayout`       | `BufferLayout \| undefined`     | Interleaved buffer layout, when this vector describes multiple attribute views.              |
+| `data`               | `GPUData[]`                     | Ordered chunks that define the logical column. Each chunk has its own buffer.                |
+| `owner`              | `Resource \| null \| undefined` | Lifetime owner of this vector.                                                               |
+| `capacityRows`       | `number \| undefined`           | Current logical rows for appendable vectors.                                                 |
+| `appendedByteLength` | `number`                        | Adapter-reported bytes occupied by appended chunks.                                          |
 
 ## Methods[​](#methods "Direct link to Methods")
 
 ### `addData(data): this`[​](#adddatadata-this "Direct link to adddatadata-this")
 
-Adds an existing `GPUData` chunk to this logical vector. The chunk must have the same `format`, `byteStride`, and `rowByteLength`.
+Adds a borrowed `GPUData` chunk with matching format and layout. The chunk keeps its owner.
 
 ### `appendDataChunk(data, appendedByteLength): this`[​](#appenddatachunkdata-appendedbytelength-this "Direct link to appenddatachunkdata-appendedbytelength-this")
 
-Adds one adapter-created `GPUData` chunk to an appendable logical vector.
+Adds a chunk to an appendable vector and adopts it if its owner is undefined.
 
 ### `resetLastBatch(): this`[​](#resetlastbatch-this "Direct link to resetlastbatch-this")
 
-Clears appendable logical rows and destroys appended `GPUData` buffers.
+Clears appendable logical rows and destroys chunks still owned by the vector.
 
-### `transferBufferOwnership(target): void`[​](#transferbufferownershiptarget-void "Direct link to transferbufferownershiptarget-void")
+### `moveDataTo(target): void`[​](#movedatatotarget-void "Direct link to movedatatotarget-void")
 
-Transfers same-buffer ownership between two single-chunk vector views. This is a migration helper for adapters that create short-lived views.
+Moves the chunks to a compatible vector and empties the source vector. Owned chunks transfer to the target, and borrowed chunks keep their current owners.
 
 ### `destroy(): void`[​](#destroy-void "Direct link to destroy-void")
 
-Destroys owned `GPUData` chunks and retained detached vectors. Borrowed storage is left alive.
+Destroys each owned chunk. The vector retains its chunk metadata, and borrowed chunks keep their existing lifetime.
 
 ## Notes[​](#notes "Direct link to Notes")
 
