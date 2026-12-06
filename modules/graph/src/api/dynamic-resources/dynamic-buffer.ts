@@ -27,8 +27,6 @@ export type DynamicBufferProps = Omit<BufferProps, 'handle' | 'onMapped'> &
     debugData?: DynamicBufferDebugProps;
     /** Existing immutable buffer to expose through this dynamic wrapper without copying. */
     buffer?: Buffer;
-    /** Set to false to borrow a supplied buffer even when it is available for adoption. */
-    ownsBuffer?: boolean;
   };
 
 /** Buffer-like source accepted by dynamic buffer range helpers. */
@@ -117,13 +115,7 @@ export class DynamicBuffer extends Resource {
   /** Creates a dynamic buffer and its initial backing {@link Buffer}. */
   constructor(device: Device, props: DynamicBufferProps) {
     super();
-    const {
-      debugData: debugDataProps = false,
-      buffer: adoptedBuffer,
-      ownsBuffer = true,
-      owner,
-      ...bufferProps
-    } = props;
+    const {debugData: debugDataProps = false, buffer: adoptedBuffer, owner, ...bufferProps} = props;
     if (adoptedBuffer && adoptedBuffer.device !== device) {
       throw new Error('DynamicBuffer adopted buffers must belong to the supplied device');
     }
@@ -172,7 +164,7 @@ export class DynamicBuffer extends Resource {
     }
 
     try {
-      if (!adoptedBuffer || ownsBuffer) this.adopt(this._buffer);
+      this.adopt(this._buffer);
       if (owner !== undefined) this.transferOwnershipTo(owner);
     } catch (error) {
       if (adoptedBuffer?.owner === this) adoptedBuffer.transferOwnershipTo(undefined);

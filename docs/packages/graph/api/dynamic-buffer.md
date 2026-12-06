@@ -45,12 +45,15 @@ positions.write(new Float32Array([0, 0, 0]), 0);
 ### `DynamicBufferProps`
 
 ```ts
-export type DynamicBufferProps = Omit<BufferProps, 'handle' | 'onMapped'> & {
-  debugData?: boolean | {maxByteLength?: number};
-};
+export type DynamicBufferProps = Omit<BufferProps, 'handle' | 'onMapped'> &
+  ResourceProps & {
+    buffer?: Buffer;
+    debugData?: DynamicBufferDebugProps;
+  };
 ```
 
-`DynamicBufferProps` mirrors normal `BufferProps` except that it owns buffer creation and does not accept an external handle or mapped callback.
+`DynamicBufferProps` accepts buffer allocation options or an existing `Buffer` through `buffer`.
+The `owner` option sets the lifetime of the wrapper.
 
 ### `DynamicBufferRange`
 
@@ -137,14 +140,14 @@ Returns the current backing buffer, or a core buffer range binding when `offset`
 ### Ownership
 
 `DynamicBuffer` is a `Resource` and accepts an optional `owner` in its constructor props.
-It owns each backing buffer it allocates. A supplied buffer with an undefined owner is
-adopted by default. A supplied buffer with an existing owner, a null owner, or an explicit
-`ownsBuffer: false` is borrowed. Resizing retires the previous buffer if the wrapper
-owned it, and the wrapper owns the replacement.
+It owns each backing buffer it allocates and adopts a supplied buffer whose owner is
+`undefined`. To borrow a buffer, give it a shared owner or call
+`buffer.transferOwnershipTo(null)` for caller-managed cleanup before wrapping it. Resizing
+destroys the previous buffer if the wrapper owned it. The wrapper owns the replacement.
 
 ### `destroy(): void`
 
-Destroys the current backing buffer and clears debug data.
+Destroys any backing buffer owned by the wrapper and clears debug data.
 
 ## Remarks
 

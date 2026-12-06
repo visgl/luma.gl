@@ -165,24 +165,20 @@ it('DynamicBuffer adopts unowned storage and preserves other owners', async () =
   expect(replacement.destroyed).toBe(true);
 
   using sharedOwner = new (class extends Resource {})();
-  using supplied = device.createBuffer({byteLength: 4});
-  supplied.transferOwnershipTo(sharedOwner);
+  const supplied = sharedOwner.takeOwnershipOf(device.createBuffer({byteLength: 4}));
   using borrower = new DynamicBuffer(device, {buffer: supplied});
   borrower.resize({byteLength: 8});
   borrower.destroy();
   expect(supplied.owner).toBe(sharedOwner);
   expect(supplied.destroyed).toBe(false);
 
-  using unowned = device.createBuffer({byteLength: 4});
-  using explicitBorrower = new DynamicBuffer(device, {buffer: unowned, ownsBuffer: false});
-  explicitBorrower.destroy();
-  expect(unowned.owner).toBeUndefined();
-  expect(unowned.destroyed).toBe(false);
-
-  using callerManaged = device.createBuffer({byteLength: 4});
-  callerManaged.transferOwnershipTo(null);
+  using callerManaged = device.createBuffer({byteLength: 4}).transferOwnershipTo(null);
   using callerManagedBorrower = new DynamicBuffer(device, {buffer: callerManaged});
+  callerManagedBorrower.resize({byteLength: 8});
+  const callerManagedReplacement = callerManagedBorrower.buffer;
+  expect(callerManagedReplacement.owner).toBe(callerManagedBorrower);
   callerManagedBorrower.destroy();
+  expect(callerManagedReplacement.destroyed).toBe(true);
   expect(callerManaged.owner).toBeNull();
   expect(callerManaged.destroyed).toBe(false);
 });

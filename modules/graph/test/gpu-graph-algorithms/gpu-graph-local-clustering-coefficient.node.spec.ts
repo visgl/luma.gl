@@ -327,10 +327,10 @@ describe('GPUGraphAlgorithmsLocalClusteringCoefficient output validation', () =>
     const fixture = createClusteringFixture();
     const props = createClusteringProps(fixture);
     const concreteBuffer = props.topology.forward.offsets.data[0].buffer as Buffer;
+    if (concreteBuffer.owner === undefined) concreteBuffer.transferOwnershipTo(null);
     const dynamicBuffer = new DynamicBuffer(fixture.device, {
       id: 'borrowed-offset-wrapper',
-      buffer: concreteBuffer,
-      ownsBuffer: false
+      buffer: concreteBuffer
     });
     fixture.dynamicBuffers.push(dynamicBuffer);
     const output = createVector(
