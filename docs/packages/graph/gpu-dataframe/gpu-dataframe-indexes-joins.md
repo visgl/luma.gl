@@ -40,8 +40,6 @@ joinQuery.joinType;
 joined.requiredCounts;
 joined.selectedCounts;
 joined.overflows;
-joined.indexStatistics;
-joined.lookupStatistics;
 joined.contractViolation;
 
 
