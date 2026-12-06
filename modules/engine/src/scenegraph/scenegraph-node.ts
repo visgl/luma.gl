@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {DISPOSE_SYMBOL} from '../api/utils/disposal-symbol';
+import {Resource, type ResourceProps} from '@luma.gl/core/api';
 import {Vector3, Matrix4} from '@math.gl/core/matrix';
 import {NumericArray} from '@math.gl/core/types';
 import {uid} from '../api/utils/uid';
@@ -15,7 +15,7 @@ function assert(condition: boolean, message?: string): asserts condition {
 }
 
 /** Properties for creating a new Scenegraph */
-export type ScenegraphNodeProps = {
+export type ScenegraphNodeProps = ResourceProps & {
   /** Stable identifier for the node. A missing ID is generated. */
   id?: string;
   /** Local selection eligibility; ancestors can disable their entire subtree. */
@@ -37,7 +37,7 @@ export type ScenegraphNodeProps = {
 };
 
 /** Base node for transforms, visibility, and spatial bounds in a scenegraph. */
-export class ScenegraphNode {
+export class ScenegraphNode extends Resource {
   /** Stable identifier used to address this node. */
   readonly id: string;
   /** Matrix representing the transform. */
@@ -65,25 +65,19 @@ export class ScenegraphNode {
 
   /** Creates a scenegraph node with the supplied inputs. */
   constructor(props: ScenegraphNodeProps = {}) {
+    super();
     const {id} = props;
 
     this.id = id || uid(this.constructor.name);
 
     this._setScenegraphNodeProps(props);
+    this._initializeOwner(props.owner);
   }
 
   /** Returns the available bounds for this object. */
   getBounds(): [number[], number[]] | null {
     return null;
   }
-
-  /** Destroys the node when leaving a using scope. */
-  [DISPOSE_SYMBOL](): void {
-    this.destroy();
-  }
-
-  /** Allows subclasses to release resources they manage. */
-  destroy(): void {}
 
   /** @deprecated use .destroy() */
   delete(): void {
@@ -96,7 +90,7 @@ export class ScenegraphNode {
   }
 
   /** Returns the human-readable debug label. */
-  toString(): string {
+  override toString(): string {
     return `{type: ScenegraphNode, id: ${this.id})}`;
   }
 

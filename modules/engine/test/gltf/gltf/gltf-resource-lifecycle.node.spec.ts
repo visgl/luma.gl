@@ -12,7 +12,7 @@ import {
   GLTFScenegraph,
   type PBREnvironment
 } from '@luma.gl/engine/gltf';
-import type {Buffer, Texture} from '@luma.gl/core/api';
+import {Buffer, type Texture} from '@luma.gl/core/api';
 import {ModelNode, Scenegraph} from '@luma.gl/engine/scenegraph';
 
 import {NullDevice} from '@luma.gl/core/test-utils';
@@ -106,7 +106,10 @@ describe('glTF scenegraph resource lifecycle', () => {
 
     scenegraphs.scenes[0].preorderTraversal(node => {
       if (node instanceof ModelNode) {
-        instanceBuffers.push(...(node.managedResources as Buffer[]));
+        for (const resource of node.ownedResources) {
+          if (resource === node.model) continue;
+          instanceBuffers.push(...resource.ownedResources.filter(child => child instanceof Buffer));
+        }
         instanceModels.push(node);
       }
     });
@@ -132,7 +135,7 @@ describe('glTF scenegraph resource lifecycle', () => {
 
     expect(instanceBuffers.every(buffer => buffer.destroyed)).toBe(true);
     expect(sharedGeometry.destroyed).toBe(true);
-    expect(detachedModelNodes.every(node => node.model === null)).toBe(true);
+    expect(detachedModelNodes.every(node => node.destroyed && node.model.destroyed)).toBe(true);
     expect(getActiveResourceCount(device, 'Buffers')).toBe(initialBufferCount);
     expect(getActiveResourceCount(device, 'Textures')).toBe(initialTextureCount);
     expect(borrowedTexture.destroyed).toBe(false);

@@ -29,21 +29,18 @@ export abstract class ScenegraphBatch extends Resource {
 class Placement extends GroupNode {
   /** Creates a placement with the supplied inputs. */
   constructor(
-    /** Release. */
+    owner: Resource,
+    /** Unregisters this placement and releases its batch when empty. */
     private release: (() => void) | null
   ) {
-    super();
+    super({owner});
   }
 
   /** Releases the resources managed by this object. */
-  override destroy(): void {
+  protected override onBeforeDestroy(): void {
     const release = this.release;
     this.release = null;
-    try {
-      release?.();
-    } finally {
-      super.destroy();
-    }
+    release?.();
   }
 }
 
@@ -66,7 +63,7 @@ export type ScenegraphLODLevel = {
 /** Runtime scene roots and independently movable, batched asset placements. */
 export class Scenegraph extends Resource {
   /** Transform parent of the scene's placements. */
-  readonly root = new GroupNode();
+  readonly root = new GroupNode({owner: this});
   /** Additional scene roots supplied by an importer or application. */
   scenes: GroupNode[] = [];
   /** Preferred index into scenes. */
@@ -94,14 +91,14 @@ export class Scenegraph extends Resource {
 
   /** Place a borrowed asset under the scene root. Destroy the returned group to remove it. */
   instantiate(asset: ScenegraphAsset): GroupNode {
-    assert(!this.destroyed && !asset.destroyed);
+    assert(!this.destroyed && !this.root.destroyed && !asset.destroyed);
     let entry = this.batches.get(asset);
     if (!entry) {
       entry = {batch: asset.createBatch().transferOwnershipTo(this), count: 0};
       this.batches.set(asset, entry);
     }
     entry.count++;
-    const placement = new Placement(() => this.releasePlacement(placement));
+    const placement = new Placement(this, () => this.releasePlacement(placement));
     this.placementAssets.set(placement, asset);
     this.root.add(placement);
     return placement;
@@ -136,23 +133,12 @@ export class Scenegraph extends Resource {
     const entry = this.batches.get(asset)!;
     if (--entry.count === 0) {
       this.batches.delete(asset);
-      entry.batch.destroy();
+      this.destroyResourceIfOwned(entry.batch);
     }
   }
 
-  /** Releases scene objects that borrow resources before owned children are destroyed. */
-  protected override onBeforeDestroy(): void {
-    // A detached placement still belongs to this graph until explicitly destroyed.
-    const errors: unknown[] = [];
-    for (const placement of this.placementAssets.keys()) {
-      try {
-        placement.destroy();
-      } catch (error) {
-        errors.push(error);
-      }
-    }
-    this.root.removeAll();
+  protected override onDestroy(): void {
+    this.placementAssets.clear();
     this.batches.clear();
-    if (errors.length) throw new AggregateError(errors);
   }
 }

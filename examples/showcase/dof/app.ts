@@ -273,7 +273,8 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     });
 
     this.sceneModel.shaderInputs.setProps({lighting, pbrProjection: {camera: CAMERA}});
-    this.sceneNode = new ModelNode({model: this.sceneModel, managedResources: [material]});
+    this.sceneNode = new ModelNode({model: this.sceneModel});
+    this.sceneNode.takeOwnershipOf(material);
 
     this.sceneFramebuffer = device.createFramebuffer({
       width,

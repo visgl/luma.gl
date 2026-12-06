@@ -29,6 +29,7 @@ function makeMorphModelNode(identifier: string) {
   const modelNode = new ModelNode({
     id: identifier,
     model: {
+      owner: null,
       bufferAttributes: {geometry: packedBuffer},
       _gpuGeometry: {attributes: {geometry: packedBuffer}}
     } as any

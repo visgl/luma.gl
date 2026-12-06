@@ -245,3 +245,26 @@ it('scene draw order preserves opaque and masked submission order and sorts blen
     draws[0]
   ]);
 });
+
+it('separates traversal membership from ownership', () => {
+  using owner = new GroupNode();
+  using group = new GroupNode();
+  const borrowed = new GroupNode({owner});
+  const adopted = new GroupNode();
+  group.add(borrowed, adopted);
+
+  expect(borrowed.owner).toBe(owner);
+  expect(adopted.owner).toBe(group);
+  group.remove(borrowed).remove(adopted);
+  expect(borrowed.owner).toBe(owner);
+  expect(adopted.owner).toBe(group);
+
+  owner.takeOwnershipOf(adopted);
+  owner.add(adopted);
+  group.add(borrowed);
+  group.destroy();
+  expect(borrowed.destroyed).toBe(false);
+  owner.destroy();
+  expect(borrowed.destroyed).toBe(true);
+  expect(adopted.destroyed).toBe(true);
+});

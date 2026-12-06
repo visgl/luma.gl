@@ -65,7 +65,9 @@ export function createPBRMesh(
     }
   });
 
-  return new ModelNode({model, managedResources: [material]});
+  const node = new ModelNode({model});
+  node.takeOwnershipOf(material);
+  return node;
 }
 
 /** Draws the PBR meshes with a shared camera and world-space lights. */
