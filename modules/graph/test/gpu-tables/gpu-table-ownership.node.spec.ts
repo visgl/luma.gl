@@ -276,3 +276,37 @@ it('releases staged copies and restores ownership when a later pack group fails'
   expect(table.batches.map(batch => batch.numRows)).toEqual([2, 2, 2]);
   expect(buffer.owner).toBe(storageOwner);
 });
+
+function makeSharedColumns() {
+  const device = new NullDevice({});
+  const buffer = device.createBuffer({data: new Uint32Array([10, 20])});
+  const owner = new GPUData({buffer, length: 1, format: 'uint32'});
+  const borrower = new GPUData({buffer, byteOffset: 4, length: 1, format: 'uint32'});
+  const batch = new GPURecordBatch({gpuData: {owner, borrower}});
+  return {buffer, owner, borrower, table: new GPUTable({batches: [batch]})};
+}
+
+it('keeps a shared buffer live when selecting only its borrowing column', () => {
+  const {buffer, owner, borrower, table} = makeSharedColumns();
+  table.select('borrower');
+  expect(owner.destroyed).toBe(true);
+  expect(buffer.owner).toBe(borrower);
+  expect(buffer.destroyed).toBe(false);
+  table.destroy();
+  expect(buffer.destroyed).toBe(true);
+});
+
+it.each(['owner', 'borrower'])('detaches a shared column safely: %s', columnName => {
+  const {buffer, table} = makeSharedColumns();
+  using storageOwner = new (class extends Resource {})();
+  expect(() => table.detachVector(columnName)).toThrow();
+  expect(table.numCols).toBe(2);
+  using detached = table.detachVector(columnName, {storageOwner});
+  detached.destroy();
+  expect(buffer.owner).toBe(storageOwner);
+  expect(buffer.destroyed).toBe(false);
+  table.destroy();
+  expect(buffer.destroyed).toBe(false);
+  storageOwner.destroy();
+  expect(buffer.destroyed).toBe(true);
+});

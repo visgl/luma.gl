@@ -354,13 +354,24 @@ export class GPUTable<T extends GPUTypeMap = GPUTypeMap> extends Resource {
     const selectedColumnNames = normalizeSelectedColumnNames(this, columnNames);
     const selectedColumnSet = new Set(selectedColumnNames);
 
+    const keptChunks = new Set<GPUData>();
+    const droppedChunks = new Set<GPUData>();
     for (const batch of this.batches) {
-      const droppedData = Object.entries(batch.gpuData)
-        .filter(([name]) => !selectedColumnSet.has(name))
-        .map(([, data]) => data);
-      for (const data of droppedData) {
-        if (data.owner === batch) data.destroy();
+      for (const [name, data] of Object.entries(batch.gpuData)) {
+        if (selectedColumnSet.has(name)) keptChunks.add(data);
+        else if (data.owner === batch) droppedChunks.add(data);
       }
+    }
+    const survivingUsers = getColumnBufferUsers(keptChunks);
+    for (const data of droppedChunks) {
+      if (keptChunks.has(data) || data.buffer.owner !== data) continue;
+      const survivor = survivingUsers.get(data.buffer);
+      if (survivor) data.buffer.transferOwnershipTo(survivor);
+    }
+    for (const data of droppedChunks) {
+      if (!keptChunks.has(data)) data.destroy();
+    }
+    for (const batch of this.batches) {
       rebuildGPURecordBatchColumns(batch, selectedColumnNames);
     }
 
@@ -369,8 +380,11 @@ export class GPUTable<T extends GPUTypeMap = GPUTypeMap> extends Resource {
     return this;
   }
 
-  /** Removes one column and returns an aggregate GPU vector that owns detached batch data. */
-  detachVector(columnName: string): GPUVector {
+  /**
+   * Removes one column and returns an aggregate vector that owns detached batch data.
+   * Supply an external storage owner when detached and retained columns share table-owned buffers.
+   */
+  detachVector(columnName: string, options: {storageOwner?: Resource} = {}): GPUVector {
     this.assertCanEditBatchColumns();
     assertGPUTableColumn(this, columnName);
     const detachedData = this.batches.map(batch => batch.gpuData[columnName]);
@@ -378,6 +392,22 @@ export class GPUTable<T extends GPUTypeMap = GPUTypeMap> extends Resource {
     if (!firstData) {
       throw new Error(`GPUTable.detachVector() column "${columnName}" has no GPU data`);
     }
+    const remainingData = this.batches.flatMap(batch =>
+      Object.entries(batch.gpuData)
+        .filter(([name]) => name !== columnName)
+        .map(([, data]) => data)
+    );
+    const remainingChunks = new Set(remainingData);
+    // A single chunk cannot belong to both the table and the independently owned vector.
+    assert(!detachedData.some(data => remainingChunks.has(data)));
+    const detachedUsers = getColumnBufferUsers(detachedData);
+    const remainingUsers = getColumnBufferUsers(remainingData);
+    const ownedBuffers = this.getBatchOwnedBuffers(this.batches);
+    const sharedBuffers = new Set(
+      [...detachedUsers.keys()].filter(
+        buffer => remainingUsers.has(buffer) && ownedBuffers.has(buffer)
+      )
+    );
     const detachedVector = new GPUVector({
       type: 'data',
       name: columnName,
@@ -390,6 +420,12 @@ export class GPUTable<T extends GPUTypeMap = GPUTypeMap> extends Resource {
       bufferLayout: getColumnBufferLayout(this.bufferLayout, columnName),
       ownsData: false
     });
+    try {
+      this.transferSharedBuffers(sharedBuffers, options.storageOwner);
+    } catch (error) {
+      detachedVector.destroy();
+      throw error;
+    }
     for (const [batchIndex, data] of detachedData.entries()) {
       if (data.owner === this.batches[batchIndex]) detachedVector.takeOwnershipOf(data);
     }
@@ -581,6 +617,18 @@ function createAggregateGPUVector(
     rowByteLength: firstData.rowByteLength,
     bufferLayout
   });
+}
+
+/** Indexes both direct buffers and allocations read through dynamic buffer views. */
+function getColumnBufferUsers(chunks: Iterable<GPUData>): Map<GPUData['buffer'], GPUData> {
+  const users = new Map<GPUData['buffer'], GPUData>();
+  for (const data of chunks) {
+    const backingBuffer = getGPUDataConcreteBuffer(data);
+    users.set(data.buffer, data);
+    users.set(backingBuffer, data);
+    if (backingBuffer.owner instanceof DynamicBuffer) users.set(backingBuffer.owner, data);
+  }
+  return users;
 }
 
 /**
