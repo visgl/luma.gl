@@ -304,7 +304,7 @@ Create portable GPU resources, pipelines, passes, commands, and presentation con
 - [Shader Logs](https://luma.gl/next/docs/packages/core/api/shader-logs.md): Shader compilation and linking logs contain important information about .
 - [UniformStore](https://luma.gl/next/docs/packages/core/api/uniform-store.md): UniformStore packs typed uniform values into named blocks and optionally owns a GPU buffer
 - [@luma.gl/core generated API](https://luma.gl/next/docs/packages/core/generated.md): Classes
-- [Abstract Class: Adapter](https://luma.gl/next/docs/packages/core/generated/classes/Adapter.md): Defined in14
+- [Abstract Class: Adapter](https://luma.gl/next/docs/packages/core/generated/classes/Adapter.md): Defined in17
 - [Abstract Class: Buffer](https://luma.gl/next/docs/packages/core/generated/classes/Buffer.md): Defined in29
 - [Abstract Class: CanvasContext](https://luma.gl/next/docs/packages/core/generated/classes/CanvasContext.md): Defined in12
 - [Abstract Class: CommandBuffer](https://luma.gl/next/docs/packages/core/generated/classes/CommandBuffer.md): Defined in17
