@@ -4,8 +4,8 @@
 
 // NOTE: `@luma.gl/engine/gltf` intentionally keeps this as a local enum subset so it
 // does not need to depend on `@luma.gl/core/webgl` for a handful of stable WebGL values.
+/** WebGL enums referenced by glTF sampler and primitive definitions. */
 // eslint-disable-next-line no-shadow
-/** Numeric constants used by gl enum. */
 export enum GLEnum {
   /** glTF numeric value for points. */
   POINTS = 0x0,

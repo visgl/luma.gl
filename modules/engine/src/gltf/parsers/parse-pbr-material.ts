@@ -63,15 +63,13 @@ type GLTFTexture = {
   };
   /** Uniform name when supplied. */
   uniformName?: string;
-  // is this on all textures?
-  /** Local scale relative to the parent node. */
+  /** Normal-map multiplier. Defaults to 1. */
   scale?: number;
-  // is this on all textures?
-  /** Strength when supplied. */
+  /** Occlusion strength from 0 to 1. Defaults to 1. */
   strength?: number;
 };
 
-/** Data describing gltfpbr metallic roughness. */
+/** Metallic-roughness factors and texture references for a glTF material. */
 type GLTFPBRMetallicRoughness = {
   /** Base color texture when supplied. */
   baseColorTexture?: GLTFTexture;

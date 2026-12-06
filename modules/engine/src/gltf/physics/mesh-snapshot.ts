@@ -21,7 +21,7 @@ import {readPhysicsRotation, readPhysicsVector} from './physics-transforms';
 
 /** Raw glTF access needed to snapshot collision meshes; compatible with loader scenegraphs. */
 export type GLTFPhysicsMeshSource = {
-  /** Postprocessed glTF asset used as the source. */
+  /** Loader document containing raw glTF JSON with numeric node references. */
   gltf: {
     /** JSON. */
     json: Pick<GLTF, 'nodes'>;

@@ -157,8 +157,8 @@ class GLTFPostProcessor {
 
   // Convert indexed glTF structure into tree structure
   // cross-link index resolution, enum lookup, convenience calculations
+  /** Resolves indexed references and computes the derived values in the postprocessed asset. */
   // eslint-disable-next-line complexity, max-statements
-  /** Performs the  resolve tree operation. */
   _resolveTree(gltf: GLTFWithBuffers['json']): GLTFPostprocessed {
     // References are replaced below in dependency order.
     const json = {

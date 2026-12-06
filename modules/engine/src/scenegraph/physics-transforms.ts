@@ -36,11 +36,11 @@ export function transformPhysicsVector(
 }
 /** Resolve affine TRS; reflection stays in signed scale and shear is rejected. */
 export function decomposePhysicsTransform(matrix: Matrix4): {
-  /** Position. */
+  /** Position in the supplied matrix's coordinate space. */
   position: PhysicsVector;
-  /** Local rotation relative to the parent node. */
+  /** Rotation in the supplied matrix's coordinate space. */
   rotation: PhysicsRotation;
-  /** Local scale relative to the parent node. */
+  /** Scale in the supplied matrix's coordinate space. */
   scale: PhysicsVector;
 } {
   if (
