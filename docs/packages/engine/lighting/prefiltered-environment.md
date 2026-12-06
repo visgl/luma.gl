@@ -32,6 +32,9 @@ See the standalone [roughness/metalness grid example](https://github.com/visgl/l
 The example selects HDR output when available, or explicitly selects SDR output and displays
 a notice when floating-point rendering or filtering is unavailable.
 
+The environment owns its generated textures and borrows a supplied BRDF lookup texture.
+Pass `owner` in the creation options to tie the environment to another resource's lifetime.
+
 ## Options
 
 | Option | Default | Meaning |
