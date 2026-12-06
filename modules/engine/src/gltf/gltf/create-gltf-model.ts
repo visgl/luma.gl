@@ -10,11 +10,18 @@ import {
   Device,
   log,
   type RenderPipelineParameters,
+  type Resource,
   Sampler,
   Texture,
   TextureView
 } from '@luma.gl/core/api';
-import {Geometry, Model, type ModelProps, type MorphTargetAttributes} from '@luma.gl/engine/api';
+import {
+  Geometry,
+  type GPUGeometry,
+  Model,
+  type ModelProps,
+  type MorphTargetAttributes
+} from '@luma.gl/engine/api';
 import {Material, MaterialFactory} from '@luma.gl/engine/materials';
 import {ModelNode, type ScenegraphBounds} from '@luma.gl/engine/scenegraph';
 import {DynamicTexture} from '@luma.gl/graph/api';
@@ -494,6 +501,12 @@ export type CreateGLTFModelOptions = {
   vertexCount?: number;
   /** Geometry converted from the glTF primitive. */
   geometry: Geometry;
+  /** Scene-owned GPU upload of the source geometry. */
+  gpuGeometry?: GPUGeometry;
+  /** @internal Owns generated materials and tracks model allocations during conversion. */
+  resourceOwner?: Resource;
+  /** @internal Registers primitive cleanup before any model allocation. */
+  trackCleanup?: (cleanup: () => void) => void;
   /** Parsed PBR material state for the primitive. */
   parsedPPBRMaterial: ParsedPBRMaterial;
   /** Pre-created material aligned with the source glTF material entry, when available. */
@@ -512,40 +525,67 @@ export type CreateGLTFModelOptions = {
   morphTargets?: readonly MorphTargetAttributes[];
 };
 
+/** Options for create glTF material. */
 export type CreateGLTFMaterialOptions = {
+  /** ID when supplied. */
   id?: string;
+  /** Parsed ppbr material. */
   parsedPPBRMaterial: ParsedPBRMaterial;
+  /** Material factory when supplied. */
   materialFactory?: MaterialFactory;
+  /** @internal Owns the generated material during conversion. */
+  resourceOwner?: Resource;
 };
 
 /** Internal shared primitive configuration supplied by the glTF crowd adapter. */
 export type GLTFCrowdModelConfiguration = {
+  /** Capacity. */
   capacity: number;
+  /** Joints per instance. */
   jointsPerInstance: number;
+  /** GPU animation when supplied. */
   gpuAnimation?: GLTFCrowdGPUAnimationLayout;
 };
 
 /** Internal instance resources owned by exactly one canonical glTF primitive model. */
 export type GLTFCrowdModelResources = {
+  /** Transform buffers. */
   transformBuffers: readonly Buffer[];
+  /** Transform columns. */
   transformColumns: readonly Float32Array[];
+  /** Skin joint matrices when supplied. */
   skinJointMatrices?: Buffer | Texture;
+  /** Matrices that transform vertices for the bound joints. */
   jointMatrices?: Float32Array;
+  /** Joints per instance. */
   jointsPerInstance: number;
+  /** Number of morph target entries. */
   morphTargetCount: number;
+  /** Morph target data when supplied. */
   morphTargetData?: Buffer | Texture;
+  /** Morph weights when supplied. */
   morphWeights?: Float32Array;
+  /** Morph weight data when supplied. */
   morphWeightData?: Buffer | Texture;
+  /** Animation frames when supplied. */
   animationFrames?: Buffer | Texture;
+  /** Animation frame values when supplied. */
   animationFrameValues?: Float32Array;
+  /** Animation frame stride when supplied. */
   animationFrameStride?: number;
+  /** Number of animation joint entries. */
   animationJointCount: number;
+  /** Animation parameters when supplied. */
   animationParameters?: Float32Array;
+  /** Animation parameter buffer when supplied. */
   animationParameterBuffer?: Buffer;
+  /** Animation blend when supplied. */
   animationBlend?: Float32Array;
+  /** Animation blend buffer when supplied. */
   animationBlendBuffer?: Buffer;
 };
 
+/** Creates glTF material. */
 export function createGLTFMaterial(device: Device, options: CreateGLTFMaterialOptions): Material {
   const materialFactory =
     options.materialFactory || new MaterialFactory(device, {modules: [pbrMaterial]});
@@ -569,6 +609,7 @@ export function createGLTFMaterial(device: Device, options: CreateGLTFMaterialOp
     id: options.id,
     bindings: materialBindings
   });
+  if (options.resourceOwner) material.transferOwnershipTo(options.resourceOwner);
   material.setProps({pbrMaterial: pbrMaterialProps});
 
   return material;
@@ -597,12 +638,20 @@ export function createGLTFModel(device: Device, options: CreateGLTFModelOptions)
 
   log.info(4, 'createGLTFModel defines: ', parsedPPBRMaterial.defines)();
 
-  // Calculate managedResources
-  // TODO: Implement resource management logic that will
-  // not deallocate resources/textures/buffers that are shared
-  const managedResources: any[] = [];
-  // managedResources.push(...parsedMaterial.generatedTextures);
-  // managedResources.push(...Object.values(attributes).map((attribute) => attribute.buffer));
+  const managedResources: {
+    /** Releases the resources managed by this object. */
+    destroy(): void;
+  }[] = [];
+  let model: Model | undefined;
+  let modelNode: ModelNode | undefined;
+  options.trackCleanup?.(() => {
+    if (modelNode) {
+      modelNode.destroy();
+    } else {
+      model?.destroy();
+      for (const resource of managedResources) resource.destroy();
+    }
+  });
 
   const parameters: RenderPipelineParameters = {
     depthWriteEnabled: true,
@@ -759,7 +808,8 @@ export function createGLTFModel(device: Device, options: CreateGLTFModelOptions)
     source,
     vs,
     fs,
-    geometry,
+    geometry: options.gpuGeometry ?? geometry,
+    ...(options.gpuGeometry ? {sourceGeometry: geometry} : {}),
     topology: geometry.topology,
     vertexCount,
     modules: [
@@ -802,11 +852,12 @@ export function createGLTFModel(device: Device, options: CreateGLTFModelOptions)
     options.material ||
     createGLTFMaterial(device, {
       id: id ? `${id}-material` : undefined,
-      parsedPPBRMaterial
+      parsedPPBRMaterial,
+      resourceOwner: options.resourceOwner
     });
   modelProps.material = material;
 
-  const model = new Model(device, modelProps);
+  model = new Model(device, modelProps);
 
   const sceneShaderInputValues = {
     ...parsedPPBRMaterial.uniforms,
@@ -836,7 +887,7 @@ export function createGLTFModel(device: Device, options: CreateGLTFModelOptions)
       }
     });
   }
-  const modelNode = new ModelNode({
+  modelNode = new ModelNode({
     gpuAnimation: animationResources,
     managedResources,
     model,
@@ -875,6 +926,7 @@ export function createGLTFModel(device: Device, options: CreateGLTFModelOptions)
   return modelNode;
 }
 
+/** Checks whether a material binding represents a resource. */
 function isMaterialBindingResource(value: unknown): boolean {
   return (
     value instanceof Buffer ||
@@ -885,11 +937,18 @@ function isMaterialBindingResource(value: unknown): boolean {
   );
 }
 
+/** Returns scene shader input props. */
 function getSceneShaderInputProps(
   modules: Array<{
+    /** Name associated with this entry. */
     name: string;
+    /** Uniform types when supplied. */
     uniformTypes?: Readonly<Record<string, unknown>>;
-    bindingLayout?: ReadonlyArray<{name: string}>;
+    /** Binding layout when supplied. */
+    bindingLayout?: ReadonlyArray<{
+      /** Name associated with this entry. */
+      name: string;
+    }>;
   }>,
   material: Material,
   shaderInputValues: Record<string, unknown>

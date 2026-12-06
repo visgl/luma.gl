@@ -6,15 +6,22 @@ import type {AnimationBinding} from '../api/animation/animation-track';
 import type {GroupNode} from './group-node';
 import {setMorphWeights} from './controllers/morph-controller';
 
+/** Data describing node pose property. */
 export type NodePoseProperty = 'translation' | 'rotation' | 'scale' | 'weights';
 
+/** Data describing node animation property. */
 export type NodeAnimationProperty = NodePoseProperty | 'visibility' | 'selectable' | 'hoverable';
 
 /** Bind a property once to a node reference; playback does not resolve asset IDs. */
 export function makeNodeAnimationBinding(
   node: GroupNode,
   property: NodeAnimationProperty,
-  options: {id?: string; onVisibilityChange?: () => void} = {}
+  options: {
+    /** ID when supplied. */
+    id?: string;
+    /** On visibility change when supplied. */
+    onVisibilityChange?: () => void;
+  } = {}
 ): AnimationBinding {
   return {
     id: options.id,

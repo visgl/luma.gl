@@ -37,6 +37,30 @@ const model = new Model(device, {
 await dynamicTexture.ready;
 ```
 
+### Cancel a pending load
+
+Supply a `signal` to cancel initialization. A `data` callback receives a signal that also
+aborts when the texture or its owner is destroyed. Pass it to `fetch` to stop the request.
+
+```ts
+const controller = new AbortController();
+using texture = new DynamicTexture(device, {
+  signal: controller.signal,
+  width: 256,
+  height: 256,
+  data: async signal => {
+    const response = await fetch('/tiles/rgba8.bin', {signal});
+    if (!response.ok) throw new Error(response.statusText);
+    return new Uint8Array(await response.arrayBuffer());
+  }
+});
+// To cancel while loading, call controller.abort() and handle the rejection of texture.ready.
+await texture.ready;
+```
+
+Aborting after `ready` resolves leaves the texture usable. With a promise supplied directly
+as `data`, cancellation skips the upload. The producer controls whether its underlying I/O stops.
+
 ## Types
 
 ### `DynamicTextureProps`
@@ -45,6 +69,7 @@ await dynamicTexture.ready;
 export type DynamicTextureProps =
   Omit<TextureProps, 'data' | 'mipLevels' | 'width' | 'height'> &
   TextureDataAsyncProps & {
+    signal?: AbortSignal;
     mipmaps?: boolean;
     mipLevels?: number | 'auto';
     width?: number;

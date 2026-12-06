@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {luma, Adapter, Device} from '@luma.gl/core/api';
+import {luma, Adapter, Device, type CreateDeviceProps} from '@luma.gl/core/api';
 import {AnimationLoopTemplate} from './animation-loop-template';
 import {AnimationLoop, AnimationLoopProps} from './animation-loop';
 import type {AnimationProps} from './animation-props';
@@ -10,8 +10,12 @@ import type {AnimationProps} from './animation-props';
 /** Props accepted while constructing an animation loop from a template. */
 export type MakeAnimationLoopProps = Omit<
   AnimationLoopProps,
-  'onCreateDevice' | 'onInitialize' | 'onRedraw' | 'onFinalize'
+  'device' | 'onCreateDevice' | 'onInitialize' | 'onRedraw' | 'onFinalize'
 > & {
+  /** Use an existing device instead of creating one. */
+  device?: Device | Promise<Device>;
+  /** Options for the device created by the loop. */
+  deviceProps?: CreateDeviceProps;
   /** List of adapters to use when creating the device */
   adapters?: Adapter[];
   /** Runs after the template has encoded its frame and before the animation loop submits it. */
@@ -41,8 +45,12 @@ export function makeAnimationLoop(
     props?.device ||
     luma.createDevice({
       id: 'animation-loop',
-      adapters: props?.adapters,
-      createCanvasContext: true
+      createCanvasContext: true,
+      ...props?.deviceProps,
+      adapters: props?.adapters ?? props?.deviceProps?.adapters,
+      optionalFeatures: props?.profileGPU
+        ? Array.from(new Set([...(props.deviceProps?.optionalFeatures ?? []), 'timestamp-query']))
+        : props?.deviceProps?.optionalFeatures
     });
 
   // Create an animation loop;

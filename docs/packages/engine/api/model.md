@@ -313,7 +313,9 @@ the resolved buffer to `model.drawIndirect(renderPass, getBuffer(record), byteOf
 
 ### `setGeometry(geometry: GPUVectorGeometry | Geometry | GPUGeometry | null): void`
 
-Replaces the geometry source.
+Replaces the geometry source. `Model` adopts GPU geometry with an undefined owner and releases
+its previously owned geometry. An existing owner or explicit `null` keeps the new geometry
+borrowed. CPU geometry is uploaded into model-owned storage.
 
 ### `setTopology(topology: PrimitiveTopology): void`
 
@@ -351,6 +353,8 @@ Replaces the current `ShaderInputs` instance.
 Flushes current `ShaderInputs` values into the model's internal uniform store and bindings. On WebGPU, pass the same `CommandEncoder` that will later open the render pass when uploads must be ordered with subsequent draws.
 
 ### `setBindings(bindings: Record<string, Binding | DynamicBuffer | DynamicBufferRange | TextureBindingSource>): void`
+
+The constructor adopts direct texture bindings whose owner is undefined. Later calls to `setBindings()` borrow their inputs and preserve each resource’s owner.
 
 Sets textures, samplers, uniform buffers, dynamic buffers, and texture binding sources.
 

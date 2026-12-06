@@ -8,7 +8,12 @@ import type {GLTFPostprocessed} from '../types/gltf-postprocessed-schema';
 /** Populates shared scene metadata from glTF XMP packet references. */
 export function parseGLTFMetadata(gltf: GLTFPostprocessed): SceneMetadata {
   const metadata = new SceneMetadata();
-  const rootExtension = gltf.extensions?.['KHR_xmp_json_ld'] as {packets?: unknown[]} | undefined;
+  const rootExtension = gltf.extensions?.['KHR_xmp_json_ld'] as
+    | {
+        /** Packets when supplied. */
+        packets?: unknown[];
+      }
+    | undefined;
   const packets = rootExtension?.packets || [];
   const categories: [string, readonly unknown[]][] = [
     ['asset', [gltf.asset]],
@@ -21,8 +26,20 @@ export function parseGLTFMetadata(gltf: GLTFPostprocessed): SceneMetadata {
   ];
   for (const [category, objects] of categories) {
     objects.forEach((object, index) => {
-      const reference = (object as {extensions?: Record<string, {packet?: number}>} | undefined)
-        ?.extensions?.['KHR_xmp_json_ld'];
+      const reference = (
+        object as
+          | {
+              /** Extension payloads keyed by glTF extension name. */
+              extensions?: Record<
+                string,
+                {
+                  /** Packet when supplied. */
+                  packet?: number;
+                }
+              >;
+            }
+          | undefined
+      )?.extensions?.['KHR_xmp_json_ld'];
       if (!reference) return;
       const packetIndex = reference.packet;
       // A packet reference must point to an object in the document's packet array.

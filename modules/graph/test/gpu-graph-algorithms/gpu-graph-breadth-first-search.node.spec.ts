@@ -383,10 +383,10 @@ describe('GPUGraphAlgorithmsBreadthFirstSearch vector and control validation', (
     const fixture = createSearchFixture();
     const props = createSearchProps(fixture);
     const concreteBuffer = props.topology.forward.offsets.data[0].buffer as Buffer;
+    if (concreteBuffer.owner === undefined) concreteBuffer.transferOwnershipTo(null);
     const dynamicBuffer = new DynamicBuffer(fixture.device, {
       id: 'borrowed-offset-wrapper',
-      buffer: concreteBuffer,
-      ownsBuffer: false
+      buffer: concreteBuffer
     });
     fixture.dynamicBuffers.push(dynamicBuffer);
     const distances = createVector(

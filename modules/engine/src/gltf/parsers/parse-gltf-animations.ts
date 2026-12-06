@@ -29,7 +29,9 @@ import {
   resolveTextureTransformSlot
 } from '../pbr/texture-transform';
 
+/** Data describing unsupported animation pointer resolution. */
 type UnsupportedAnimationPointerResolution = {
+  /** Reason. */
   reason: string;
 };
 
@@ -78,9 +80,17 @@ export function parseGLTFAnimations(gltf: GLTFPostprocessed): GLTFAnimation[] {
   });
 }
 
+/** Parses animation channel. */
 function parseAnimationChannel(
   gltf: GLTFPostprocessed,
-  target: {node?: number; path: string; extensions?: Record<string, any>},
+  target: {
+    /** Node when supplied. */
+    node?: number;
+    /** Path. */
+    path: string;
+    /** Extension payloads keyed by glTF extension name. */
+    extensions?: Record<string, any>;
+  },
   sampler: GLTFAnimationSampler
 ): GLTFAnimationChannel | null {
   if (target.path === 'pointer') {
@@ -105,9 +115,13 @@ function parseAnimationChannel(
   };
 }
 
+/** Parses animation pointer channel. */
 function parseAnimationPointerChannel(
   gltf: GLTFPostprocessed,
-  target: {extensions?: Record<string, any>},
+  target: {
+    /** Extension payloads keyed by glTF extension name. */
+    extensions?: Record<string, any>;
+  },
   sampler: GLTFAnimationSampler
 ): GLTFAnimationChannel | null {
   const pointer = target.extensions?.['KHR_animation_pointer']?.pointer;
@@ -149,6 +163,7 @@ function parseAnimationPointerChannel(
   return null;
 }
 
+/** Parses camera pointer animation channel. */
 function parseCameraPointerAnimationChannel(
   gltf: GLTFPostprocessed,
   pointerSegments: string[],
@@ -189,6 +204,7 @@ function parseCameraPointerAnimationChannel(
   };
 }
 
+/** Parses light pointer animation channel. */
 function parseLightPointerAnimationChannel(
   gltf: GLTFPostprocessed,
   pointerSegments: string[],
@@ -197,8 +213,12 @@ function parseLightPointerAnimationChannel(
 ): GLTFLightAnimationChannel | null {
   const lightIndex = Number(pointerSegments[3]);
   const lightDefinitions =
-    (gltf as GLTFPostprocessed & {lights?: unknown[]}).lights ||
-    gltf.extensions?.['KHR_lights_punctual']?.['lights'];
+    (
+      gltf as GLTFPostprocessed & {
+        /** Lights when supplied. */
+        lights?: unknown[];
+      }
+    ).lights || gltf.extensions?.['KHR_lights_punctual']?.['lights'];
   const isSpotProperty = pointerSegments[4] === 'spot';
   const property = isSpotProperty ? pointerSegments[5] : pointerSegments[4];
   const component = !isSpotProperty && property === 'color' ? pointerSegments[5] : undefined;
@@ -238,6 +258,7 @@ function parseLightPointerAnimationChannel(
   };
 }
 
+/** Parses node pointer animation channel. */
 function parseNodePointerAnimationChannel(
   gltf: GLTFPostprocessed,
   pointerSegments: string[],
@@ -304,9 +325,17 @@ function parseNodePointerAnimationChannel(
   };
 }
 
+/** Returns morph target count. */
 function getMorphTargetCount(
   gltf: GLTFPostprocessed,
-  target: {node?: number; path: string; extensions?: Record<string, any>}
+  target: {
+    /** Node when supplied. */
+    node?: number;
+    /** Path. */
+    path: string;
+    /** Extension payloads keyed by glTF extension name. */
+    extensions?: Record<string, any>;
+  }
 ): number | undefined {
   let nodeIndex: number | undefined;
   if (target.path === 'weights') {
@@ -325,8 +354,17 @@ function getMorphTargetCount(
 
   const node = gltf.nodes[nodeIndex ?? 0] as
     | {
+        /** Weights when supplied. */
         weights?: readonly number[];
-        mesh?: number | {weights?: readonly number[]; primitives?: any[]};
+        /** Mesh when supplied. */
+        mesh?:
+          | number
+          | {
+              /** Weights when supplied. */
+              weights?: readonly number[];
+              /** Primitives when supplied. */
+              primitives?: any[];
+            };
       }
     | undefined;
   const mesh = typeof node?.mesh === 'number' ? gltf.meshes[node.mesh] : node?.mesh;
@@ -335,6 +373,7 @@ function getMorphTargetCount(
   );
 }
 
+/** Groups sampled morph weights by target. */
 function groupMorphTargetValues(
   values: number[][],
   keyframeCount: number,
@@ -361,6 +400,7 @@ function groupMorphTargetValues(
   return groupedValues;
 }
 
+/** Parses material pointer animation channel. */
 function parseMaterialPointerAnimationChannel(
   gltf: GLTFPostprocessed,
   pointerSegments: string[],
@@ -398,6 +438,7 @@ function parseMaterialPointerAnimationChannel(
   };
 }
 
+/** Returns node animation path. */
 function getNodeAnimationPath(path: string): GLTFAnimationPath | null {
   switch (path) {
     case 'translation':
@@ -411,16 +452,29 @@ function getNodeAnimationPath(path: string): GLTFAnimationPath | null {
   }
 }
 
+/** Resolves material animation target. */
 function resolveMaterialAnimationTarget(
   material: Record<string, any>,
   pointerSegments: string[]
 ):
-  | {type: 'material'; property: GLTFMaterialAnimationProperty; component?: number}
   | {
-      type: 'textureTransform';
-      textureSlot: import('../pbr/texture-transform').PBRTextureTransformSlot;
-      path: PBRTextureTransformPath;
+      /** Discriminator for the kind of entry. */
+      type: 'material';
+      /** Property. */
+      property: GLTFMaterialAnimationProperty;
+      /** Component when supplied. */
       component?: number;
+    }
+  | {
+      /** Discriminator for the kind of entry. */
+      type: 'textureTransform';
+      /** Texture slot. */
+      textureSlot: import('../pbr/texture-transform').PBRTextureTransformSlot;
+      /** Path. */
+      path: PBRTextureTransformPath;
+      /** Component when supplied. */
+      component?: number;
+      /** Base transform. */
       baseTransform: import('../pbr/texture-transform').PBRTextureTransform;
     }
   | UnsupportedAnimationPointerResolution {
@@ -606,15 +660,21 @@ function resolveMaterialAnimationTarget(
   }
 }
 
+/** Resolves texture transform animation target. */
 function resolveTextureTransformAnimationTarget(
   material: Record<string, any>,
   pointerSegments: string[]
 ):
   | {
+      /** Discriminator for the kind of entry. */
       type: 'textureTransform';
+      /** Texture slot. */
       textureSlot: import('../pbr/texture-transform').PBRTextureTransformSlot;
+      /** Path. */
       path: PBRTextureTransformPath;
+      /** Component when supplied. */
       component?: number;
+      /** Base transform. */
       baseTransform: import('../pbr/texture-transform').PBRTextureTransform;
     }
   | UnsupportedAnimationPointerResolution {
@@ -698,6 +758,7 @@ function resolveTextureTransformAnimationTarget(
   };
 }
 
+/** Returns nested material value. */
 function getNestedMaterialValue(
   material: Record<string, any>,
   pathSegments: string[]
@@ -713,6 +774,7 @@ function getNestedMaterialValue(
   return value;
 }
 
+/** Splits a JSON Pointer into its decoded path segments. */
 function splitJsonPointer(pointer: string): string[] {
   return pointer
     .slice(1)
@@ -720,6 +782,7 @@ function splitJsonPointer(pointer: string): string[] {
     .map(segment => segment.replace(/~1/g, '/').replace(/~0/g, '~'));
 }
 
+/** Returns unsupported material pointer reason. */
 function getUnsupportedMaterialPointerReason(pointerSegments: string[]): string {
   const extensionName = getPointerExtensionName(pointerSegments);
   if (extensionName) {
@@ -734,6 +797,7 @@ function getUnsupportedMaterialPointerReason(pointerSegments: string[]): string 
   return `no runtime target exists for material property "${pointerSegments.join('/')}"`;
 }
 
+/** Returns unsupported texture transform slot reason. */
 function getUnsupportedTextureTransformSlotReason(pointerSegments: string[]): string {
   const extensionName = getPointerExtensionName(pointerSegments);
   if (extensionName) {
@@ -748,12 +812,14 @@ function getUnsupportedTextureTransformSlotReason(pointerSegments: string[]): st
   return `texture-transform target "${pointerSegments.join('/')}" has no runtime texture-slot mapping`;
 }
 
+/** Returns pointer extension name. */
 function getPointerExtensionName(pointerSegments: string[]): string | null {
   const extensionIndex = pointerSegments.indexOf('extensions');
   const extensionName = pointerSegments[extensionIndex + 1];
   return extensionIndex >= 0 && extensionName ? extensionName : null;
 }
 
+/** Reports an animation pointer that this importer cannot bind. */
 function warnUnsupportedAnimationPointer(pointer: string, reason: string): void {
   log.warn(`KHR_animation_pointer target ${pointer} will be skipped because ${reason}`)();
 }
@@ -800,7 +866,9 @@ function accessorToJsArray2D(
 
 /** Preserve manually appended float accessors without duplicating loaders.gl postprocessing. */
 function resolveAnimationAccessor(accessor: GLTFAccessorPostprocessed): {
+  /** Value associated with this entry. */
   value: Exclude<GLTFAccessorPostprocessed['value'], BigInt64Array | BigUint64Array>;
+  /** Components. */
   components: number;
 } {
   if (accessor.value) {

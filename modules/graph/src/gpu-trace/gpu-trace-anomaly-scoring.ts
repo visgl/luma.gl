@@ -28,6 +28,7 @@ import {
 } from '../gpu-core/gpu-command-node';
 
 const ANOMALY_WORKGROUP_SIZE = 256;
+const PACKED_WINNER_MINIMUM_SPAN_COUNT = 8192;
 const DEFAULT_MAXIMUM_ROWS_PER_PASS = 0xffffffff;
 const MAXIMUM_FLOAT32 = 3.402823e38;
 
@@ -151,7 +152,12 @@ export class GPUTraceAnomalyScoring {
     if (views.some(view => view.buffer.graph !== graph)) {
       throw new Error(`${this.id} views must belong to the target graph`);
     }
-    addSummaryClearPass(graph, this);
+    const winner =
+      this.stats.spanCount >= PACKED_WINNER_MINIMUM_SPAN_COUNT &&
+      graph.device.features.has('atomic-vec2u-min-max')
+        ? createTransientView(graph, `${this.id}-winner`, 'uint32x2', 1)
+        : undefined;
+    addSummaryClearPass(graph, this, winner);
     if (this.stats.spanCount === 0) return;
 
     const groupChunks = getColumnChunks(this.props.groupIndices);
@@ -183,41 +189,49 @@ export class GPUTraceAnomalyScoring {
     // Keep the scoring stage within eight storage bindings on baseline WebGPU devices.
     const selection = this.props.selection;
     const summaryChunks = selection ? getColumnChunks(selection) : [undefined];
-    for (const addPass of [addSummaryPass, addMaximumIndexPass]) {
+    const summaryPasses = winner ? [addSummaryPass] : [addSummaryPass, addMaximumIndexPass];
+    for (const addPass of summaryPasses) {
       let chunkStart = 0;
       for (const selectionChunk of summaryChunks) {
         const chunkLength = selectionChunk?.length ?? this.stats.spanCount;
         for (let offset = 0; offset < chunkLength; ) {
           const rowCount = Math.min(maximumRowsPerPass, chunkLength - offset);
-          addPass(graph, this, chunkStart + offset, rowCount, selectionChunk, offset);
+          addPass(graph, this, chunkStart + offset, rowCount, selectionChunk, offset, winner);
           offset += rowCount;
         }
         chunkStart += chunkLength;
       }
     }
+    if (winner) addWriteWinnerPass(graph, this, winner);
   }
 }
 
 function addSummaryClearPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
-  scoring: GPUTraceAnomalyScoring
+  scoring: GPUTraceAnomalyScoring,
+  winner?: GPUGraphDataView<'uint32x2'>
 ): void {
   const {summary} = scoring.props.output;
   const source = /* wgsl */ `
 const SUMMARY_OFFSET: u32 = ${getViewElementOffset(summary)}u;
 @group(0) @binding(0) var<storage, read_write> summary: array<u32>;
+${winner ? '@group(0) @binding(1) var<storage, read_write> winner: vec2<u32>;' : ''}
 @compute @workgroup_size(1)
 fn main() {
   summary[SUMMARY_OFFSET] = 0u;
   summary[SUMMARY_OFFSET + 1u] = 0u;
   summary[SUMMARY_OFFSET + 2u] = 0xffffffffu;
   summary[SUMMARY_OFFSET + 3u] = 0u;
+  ${winner ? 'winner = vec2<u32>(0u);' : ''}
 }`;
   addAnomalyPass(graph, {
     id: `${scoring.id}-clear-summary`,
     source,
-    bindings: {summary},
-    resources: [{buffer: summary, usage: 'storage-write'}],
+    bindings: winner ? {summary, winner} : {summary},
+    resources: [
+      {buffer: summary, usage: 'storage-write'},
+      ...(winner ? [{buffer: winner, usage: 'storage-write'} as const] : [])
+    ],
     dispatch: {x: 1, y: 1, z: 1},
     invocationCount: 1
   });
@@ -350,12 +364,14 @@ function addSummaryPass<Parameters>(
   firstSpanIndex: number,
   rowCount: number,
   selection: GPUGraphDataView<'uint32'> | undefined,
-  selectionOffset: number
+  selectionOffset: number,
+  winner?: GPUGraphDataView<'uint32x2'>
 ): void {
   const {props, stats, id} = scoring;
   const {output} = props;
   const dispatch = getAnomalyDispatch(graph, `${id}-summarize-${firstSpanIndex}`, rowCount);
   const source = /* wgsl */ `
+${winner ? 'enable atomic_vec2u_min_max;' : ''}
 const SPAN_COUNT: u32 = ${stats.spanCount}u;
 const ROW_COUNT: u32 = ${rowCount}u;
 const FIRST_SPAN_INDEX: u32 = ${firstSpanIndex}u;
@@ -366,6 +382,7 @@ const SUMMARY_OFFSET: u32 = ${getViewElementOffset(output.summary)}u;
 @group(0) @binding(1) var<storage, read_write> anomalyMask: array<atomic<u32>>;
 @group(0) @binding(2) var<storage, read_write> summary: array<atomic<u32>>;
 ${selection ? '@group(0) @binding(3) var<storage, read> selection: array<u32>;' : ''}
+${winner ? `@group(0) @binding(${selection ? 4 : 3}) var<storage, read_write> winner: atomic<vec2<u32>>;` : ''}
 @compute @workgroup_size(${ANOMALY_WORKGROUP_SIZE})
 fn main(
   @builtin(local_invocation_index) localInvocationIndex: u32,
@@ -390,7 +407,12 @@ fn main(
   if (anomalous != 0u) {
     atomicAdd(&summary[SUMMARY_OFFSET], 1u);
   }
-  atomicMax(&summary[SUMMARY_OFFSET + 1u], bitcast<u32>(scores[SCORE_OFFSET + spanIndex]));
+  let score = bitcast<u32>(scores[SCORE_OFFSET + spanIndex]);
+  ${
+    winner
+      ? 'atomicStoreMax(&winner, vec2<u32>(~spanIndex, score));'
+      : 'atomicMax(&summary[SUMMARY_OFFSET + 1u], score);'
+  }
   if (validationFlags != 0u) {
     atomicOr(&summary[SUMMARY_OFFSET + 3u], validationFlags);
   }
@@ -402,16 +424,47 @@ fn main(
       scores: output.scores,
       anomalyMask: output.anomalyMask,
       summary: output.summary,
-      ...(selection && {selection})
+      ...(selection && {selection}),
+      ...(winner && {winner})
     },
     resources: [
       {buffer: output.scores, usage: selection ? 'storage-read-write' : 'storage-read'},
       {buffer: output.anomalyMask, usage: 'storage-read-write'},
       {buffer: output.summary, usage: 'storage-read-write'},
-      ...(selection ? [{buffer: selection, usage: 'storage-read' as const}] : [])
+      ...(selection ? [{buffer: selection, usage: 'storage-read' as const}] : []),
+      ...(winner ? [{buffer: winner, usage: 'storage-read-write'} as const] : [])
     ],
     dispatch,
     invocationCount: rowCount
+  });
+}
+
+/** Unpack the score and tie-break index after the atomic reduction completes. */
+function addWriteWinnerPass<Parameters>(
+  graph: GPUCommandGraph<Parameters>,
+  scoring: GPUTraceAnomalyScoring,
+  winner: GPUGraphDataView<'uint32x2'>
+): void {
+  const {summary} = scoring.props.output;
+  const source = /* wgsl */ `
+const SUMMARY_OFFSET: u32 = ${getViewElementOffset(summary)}u;
+@group(0) @binding(0) var<storage, read> winner: vec2<u32>;
+@group(0) @binding(1) var<storage, read_write> summary: array<u32>;
+@compute @workgroup_size(1)
+fn main() {
+  summary[SUMMARY_OFFSET + 1u] = winner.y;
+  summary[SUMMARY_OFFSET + 2u] = ~winner.x;
+}`;
+  addAnomalyPass(graph, {
+    id: `${scoring.id}-write-winner`,
+    source,
+    bindings: {winner, summary},
+    resources: [
+      {buffer: winner, usage: 'storage-read'},
+      {buffer: summary, usage: 'storage-write'}
+    ],
+    dispatch: {x: 1, y: 1, z: 1},
+    invocationCount: 1
   });
 }
 

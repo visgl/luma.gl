@@ -10,7 +10,14 @@ import type {
   Device,
   ShaderLayout
 } from '@luma.gl/core/api';
-import {Buffer, ExternalTexture, Texture, TextureView, UniformStore} from '@luma.gl/core/api';
+import {
+  Buffer,
+  ExternalTexture,
+  Texture,
+  TextureView,
+  UniformStore,
+  Resource
+} from '@luma.gl/core/api';
 import type {ShaderModule} from '@luma.gl/shaders';
 import {DynamicBuffer} from '@luma.gl/graph/api';
 import {
@@ -84,7 +91,7 @@ export type MaterialCloneProps<
 export class Material<
   TModuleProps extends MaterialModuleProps = MaterialModuleProps,
   TBindings extends MaterialBindings = MaterialBindings
-> {
+> extends Resource {
   /** Application-provided identifier. */
   readonly id: string;
   /** Structured metadata associated with this material. */
@@ -103,6 +110,7 @@ export class Material<
   private _dynamicResourceGenerations: Record<string, number> = {};
 
   constructor(device: Device, props: MaterialProps<TModuleProps, TBindings> = {}) {
+    super();
     this.id = props.id || uid('material');
     this.device = device;
 
@@ -119,7 +127,7 @@ export class Material<
       ])
     ) as {[P in keyof TModuleProps]?: ShaderModule[] extends never ? never : any};
     this.shaderInputs = props.shaderInputs || new ShaderInputs<TModuleProps>(moduleMap);
-    this._uniformStore = new UniformStore(this.device, this.shaderInputs.modules);
+    this._uniformStore = new UniformStore(this.device, this.shaderInputs.modules, {owner: this});
 
     for (const [moduleName, module] of Object.entries(this.shaderInputs.modules)) {
       if (this.ownsModule(moduleName) && shaderModuleHasUniforms(module)) {
@@ -132,11 +140,6 @@ export class Material<
     if (props.bindings) {
       this._replaceOwnedBindings(props.bindings);
     }
-  }
-
-  /** Destroys managed uniform-buffer resources owned by this material. */
-  destroy(): void {
-    this._uniformStore.destroy();
   }
 
   /** Creates a new material variant with optional structural and uniform overrides. */

@@ -17,32 +17,51 @@ export type {
   GPURigidBodyJointDrive as ScenegraphJointDrive
 } from '@luma.gl/graph/gpu-physics';
 
+/** Data describing scenegraph joint. */
 export type ScenegraphJoint = {
   /** Instance-local actuator identifier shared by this attachment’s drive axes. */
   id?: string;
+  /** First. */
   first: ScenegraphNode;
+  /** Second. */
   second: ScenegraphNode;
+  /** Limits when supplied. */
   limits?: readonly ScenegraphJointLimit[];
+  /** Drives when supplied. */
   drives?: readonly ScenegraphJointDrive[];
+  /** Whether collide connected applies. */
   collideConnected?: boolean;
+  /** Whether this behavior is enabled. */
   enabled?: boolean;
 };
+/** Data describing scenegraph joint attachment. */
 export type ScenegraphJointAttachment = {
   /** Null means the attachment is fixed in world space. */
   body: ScenegraphNode | null;
+  /** Position. */
   position: [number, number, number];
+  /** Orientation. */
   orientation: [number, number, number, number];
 };
+/** Data describing resolved scenegraph joint. */
 export type ResolvedScenegraphJoint = {
+  /** Joint. */
   joint: ScenegraphJoint;
+  /** First. */
   first: ScenegraphJointAttachment;
+  /** Second. */
   second: ScenegraphJointAttachment;
 };
 
 /** Resolves authored attachment nodes independently of file format and physics backend. */
 export class JointController {
-  constructor(readonly joints: readonly ScenegraphJoint[]) {}
+  /** Creates a joint controller with the supplied inputs. */
+  constructor(
+    /** Joints. */
+    readonly joints: readonly ScenegraphJoint[]
+  ) {}
 
+  /** Performs the resolve operation. */
   resolve(
     roots: readonly ScenegraphNode[],
     bodyNodes: ReadonlySet<ScenegraphNode>

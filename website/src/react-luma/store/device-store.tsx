@@ -68,7 +68,7 @@ export async function createRequestedDevice(request: DeviceRequest): Promise<Dev
       adapters: [webgl2Adapter, webgpuAdapter],
       ...deviceProps,
       type,
-      debugGPUTime: true,
+      optionalFeatures: type === 'webgpu' ? ['timestamp-query'] : undefined,
       createCanvasContext: {
         container: getCanvasContainer(),
         alphaMode: 'opaque',
@@ -116,7 +116,6 @@ export async function createPresentationDevice(type: DeviceType): Promise<Device
     const device = await luma.createDevice({
       adapters: [webgl2Adapter, webgpuAdapter],
       type: 'webgl',
-      debugGPUTime: true,
       createCanvasContext: {
         canvas: new OffscreenCanvas(1, 1),
         width: 1,
