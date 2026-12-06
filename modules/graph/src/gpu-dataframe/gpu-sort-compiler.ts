@@ -17,6 +17,7 @@ import {
   getGPUAnalyticsShaderType,
   getGPUAnalyticsInvocationIndexSource,
   getGPUAnalyticsVector,
+  getGPUSortNumericKeyExpression,
   validateGPUAnalyticsSource,
   type GPUAnalyticsScalarFormat
 } from './gpu-analytics-compiler-utils';
@@ -33,6 +34,7 @@ import {
   type GPUDataFrameQueryParameters
 } from './gpu-query-compiler';
 import type {GPUDataFrameNormalizedSortOptions} from './gpu-sort-query';
+import {addGPUDataFrameTopRow, canSelectGPUTopRow} from './gpu-top-row';
 
 const MAXIMUM_UINT32 = 0xffffffff;
 
@@ -145,6 +147,16 @@ function addGPUBatchSortToGraph<Selection extends GPUTypeMap>(
   const validity = validityVector
     ? graph.importGPUVector(`${id}-source-validity`, validityVector)
     : undefined;
+
+  if (canSelectGPUTopRow(context, column, options)) {
+    addGPUDataFrameTopRow(context, id, input, options);
+    return {
+      table: context.table,
+      validity: context.validity,
+      dictionaries: context.dictionaries,
+      createCompiled: props => new CompiledGPUDataFrameSort(props, column, options)
+    };
+  }
 
   const encodedKeys = createTransientVectorView(graph, `${id}-encoded-keys`, context.selectionMask);
   const localIndices = createTransientVectorView(
@@ -305,18 +317,6 @@ fn main(
     bindings,
     length: chunk.input.length
   });
-}
-
-/** Maps numeric storage formats into monotonic unsigned keys without dropping any value bits. */
-function getGPUSortNumericKeyExpression(format: GPUAnalyticsScalarFormat): string {
-  switch (format) {
-    case 'uint32':
-      return 'value';
-    case 'sint32':
-      return 'bitcast<u32>(value) ^ 0x80000000u';
-    case 'float32':
-      return 'select(bitcast<u32>(value), 0u, value == 0.0) ^ select(0x80000000u, 0xffffffffu, (bitcast<u32>(value) & 0x80000000u) != 0u && value != 0.0)';
-  }
 }
 
 /** Stably ranks selected numeric, NaN, null, and rejected rows after the numeric permutation. */

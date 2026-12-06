@@ -111,6 +111,10 @@ Work is linear in the canonical span count. The selection preserves source posit
 during summary reduction. Use
 `maximumRowsPerPass` and resumable execution for large global analyses.
 
+On devices that enable `atomic-vec2u-min-max`, large inputs can select the highest score
+and its stable span index in the summary pass. The selection mask still excludes spans
+from the winner and preserves their canonical indices.
+
 ## Limitations
 
 Peer construction and baseline policy are intentionally outside this contributor. Scores identify

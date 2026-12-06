@@ -36,6 +36,10 @@ nonnull values, while `nans` orders NaNs among the remaining nonnull floating-po
 and negative zero compare equally and retain stable source order; infinities are ordinary numeric
 values. Deselected rows never enter the published selected prefix.
 
+With `atomic-vec2u-min-max` enabled, `topK(column, 1)` and `topKGlobal(column, 1)`
+can select a single non-nullable numeric key without sorting all rows. The automatic
+path preserves source order on ties and honors the requested NaN placement.
+
 Sorting and top-K are performed independently within every original source batch. There is no
 implicit global cross-batch materialization. Compiled results expose the original table, sorted
 `rowIndices`, updated `selectionMask`, and one selected count per preserved batch.
