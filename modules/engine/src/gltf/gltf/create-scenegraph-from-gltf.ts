@@ -11,7 +11,9 @@ import {
   Scenegraph,
   ModelNode,
   JointController,
-  BillboardController
+  BillboardController,
+  type ScenegraphLODLevel,
+  type ScenegraphMesh
 } from '@luma.gl/engine/scenegraph';
 import {
   makeEmptyScenegraphBounds,
@@ -26,6 +28,7 @@ import {
   type PunctualLightDefinition
 } from '../../scenegraph/controllers/punctual-light-controller';
 import {GLTFAnimator} from './gltf-animator';
+import {getGLTFNodeLODs} from './gltf-lod';
 import {parseGLTFSkins} from './gltf-skin';
 import {SkinController, MaterialVariants} from '@luma.gl/engine/scenegraph';
 import {parseGLTFAnimations} from '../parsers/parse-gltf-animations';
@@ -65,6 +68,8 @@ export type GLTFScenegraphBounds = {
 export type CreateGLTFScenegraphsOptions = ParseGLTFOptions & {
   /** Opt-in baked transform, skin, and morph sampling on WebGPU and WebGL 2. */
   gpuAnimation?: GLTFGPUAnimationOptions;
+  /** Compile optional level-of-detail alternatives for runtime consumers. */
+  compileNodeLODs?: boolean;
 };
 
 /** Scenegraph bundle returned from a parsed glTF asset. */
@@ -84,8 +89,6 @@ type GLTFScenegraphData = {
     /** Message. */
     message: string;
   }[];
-  /** Scene roots produced from the glTF scenes array. */
-  scenes: GroupNode[];
   /** Materials aligned with the source glTF `materials` array. */
   materials: Material[];
   /** Runtime controller for source-authored `KHR_materials_variants` mappings. */
@@ -250,6 +253,40 @@ function populateGLTFScenegraph(
     materialInstances
   } = parseGLTF(device, gltf, parseOptions, scenegraphs, destroy => cleanup.push(destroy));
 
+  scenegraphs.scenes = scenes;
+  scenegraphs.defaultSceneIndex = Math.max(0, gltf.scenes.indexOf(gltf.scene!));
+  scenegraphs.nodesByIndex = gltfNodeIndexToNodeMap;
+  scenegraphs.nodesById = gltfNodeIdToNodeMap;
+  const meshesByNode = new Map<GroupNode, ScenegraphMesh>();
+  for (const [nodeIndex, node] of gltfNodeIndexToNodeMap) {
+    const group = node.userData['gltfMesh'];
+    if (group instanceof GroupNode) {
+      meshesByNode.set(node, {
+        group,
+        primitiveIndexCounts: gltf.nodes[nodeIndex].mesh?.primitives.map(
+          primitive => primitive.indices?.count || primitive.indices?.value?.length
+        )
+      });
+    }
+  }
+  scenegraphs.meshesByNode = meshesByNode;
+  if (options?.compileNodeLODs) {
+    const lodLevelsByNodeIndex = new Map<number, readonly ScenegraphLODLevel[]>();
+    for (const nodeIndex of gltfNodeIndexToNodeMap.keys()) {
+      const levels = getGLTFNodeLODs(gltf, nodeIndex);
+      if (levels) {
+        lodLevelsByNodeIndex.set(
+          nodeIndex,
+          levels.map(({nodeIndex: levelNodeIndex, screenCoverage}) => ({
+            nodeIndex: levelNodeIndex,
+            screenCoverage
+          }))
+        );
+      }
+    }
+    scenegraphs.lodLevelsByNodeIndex = lodLevelsByNodeIndex;
+  }
+
   const billboards = options?.billboards
     ? new BillboardController(
         parseGLTFBillboards({
@@ -338,7 +375,7 @@ function populateGLTFScenegraph(
     cameras,
     lightDefinitions,
     animations,
-    gltfNodeIdToNodeMap,
+    gltfNodeIdToNodeMap: scenegraphs.nodesById,
     materials,
     materialInstances,
     ...(layout ? {autoplay: 'first', evaluateNodeTransforms: false} : {})
@@ -387,7 +424,6 @@ function populateGLTFScenegraph(
   }
   Object.assign(scenegraphs, {
     metadata,
-    scenes,
     materials,
     billboards,
     variants,
