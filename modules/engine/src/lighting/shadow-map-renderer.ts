@@ -658,9 +658,7 @@ function createShadowMapResources(
       nonFilteringSampler,
       directionalFramebuffers,
       spotFramebuffers,
-      pointFramebuffers,
-      viewScope,
-      framebufferScope
+      pointFramebuffers
     };
   } catch (error) {
     scope.destroy();

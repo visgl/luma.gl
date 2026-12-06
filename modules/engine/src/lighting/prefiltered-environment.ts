@@ -107,7 +107,7 @@ export class PrefilteredEnvironmentGenerator {
       // Borrowed LUTs must use the same device and the documented split-sum convention.
       assert(
         options.brdfLUTTexture.device === this.device &&
-          {borrowBrdfLUTTexture: Boolean(options.brdfLUTTexture)}.destroyed &&
+          !options.brdfLUTTexture.destroyed &&
           options.brdfLUTTexture.dimension === '2d'
       );
     }
