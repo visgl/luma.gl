@@ -151,6 +151,8 @@ const fares = borrowed.select(['fare']);
 
 Projection creates independently borrowed views without calling the destructive `GPUTable.select()` operation. Source batches, backing buffers, and sibling projections remain intact.
 
+Use `selectView(columns)` when a caller or enclosing scope manages the GPU storage. The view borrows the same buffers and selected validity masks. Keep that storage alive until the view and any queries compiled from it are done. Destroying the source frame wrapper is safe while its caller-owned storage remains live.
+
 ## Operation families[​](#operation-families "Direct link to Operation families")
 
 | Family                                                                                                                | Use it for                                                            |
@@ -271,7 +273,9 @@ The graph retains both sources until it is destroyed. Right projections stay ali
 
 ## Ownership, fallback, and intentional limits[​](#ownership-fallback-and-intentional-limits "Direct link to Ownership, fallback, and intentional limits")
 
-`ownership: 'borrowed'` is the default: destroying a dataframe or its projections does not destroy the caller's original table or validity vectors. With `ownership: 'owned'`, the original table and provided validity sidecars are released only after every borrowed projection and compiled query has released its shared source lease:
+`ownership: 'borrowed'` is the default: destroying a dataframe or its projections does not destroy the caller's original table or validity vectors. With `ownership: 'owned'`, the original table and provided validity sidecars are released when the last holder of the source lease is destroyed. The original frame, projections made with `select()` from a retaining frame, and compiled queries that retain such a frame share the lease. `selectView()` leaves the lease with the source. Nested projections and queries compiled from that view borrow its storage for their entire use, so keep the storage owner alive until they are done.
+
+This example uses a retaining projection.
 
 ```
 const owner = new GPUDataFrame({...uploaded, ownership: 'owned'});
