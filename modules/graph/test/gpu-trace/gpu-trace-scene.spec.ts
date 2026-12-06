@@ -1238,6 +1238,72 @@ it('GPUTraceComparison resolves atomic winner ties and resets its winner on each
   }
 });
 
+it('GPUTraceAnomalyScoring packs a stable winner across selected span partitions', async ({
+  skip
+}) => {
+  if (!(await getWebGPUTestDevice('core'))) skip('WebGPU is unavailable');
+  const device = await webgpuAdapter.create({optionalFeatures: ['atomic-vec2u-min-max']});
+  try {
+    if (!device.features.has('atomic-vec2u-min-max')) skip('Packed atomics are unavailable');
+    const graph = new GPUCommandGraph(device);
+    const spanCount = 8193;
+    const groups = makeOutput(device, graph, 'groups', spanCount);
+    const values = Array<number>(spanCount).fill(1);
+    values[1] = values[spanCount - 1] = 8;
+    values[0] = 20;
+    const durations = makeFloatOutput(device, graph, 'durations', spanCount, values);
+    const errors = makeOutput(device, graph, 'errors', spanCount);
+    const mask = new Uint32Array(spanCount).fill(1);
+    mask[0] = 0;
+    const selection = makeOutput(device, graph, 'selection', spanCount, mask);
+    const means = makeFloatOutput(device, graph, 'means', 1, [1]);
+    const deviations = makeFloatOutput(device, graph, 'deviations', 1, [1]);
+    const rates = makeFloatOutput(device, graph, 'rates', 1, [0]);
+    const summary = makeOutput(device, graph, 'summary', 4);
+    graph.add(gpuTraceAnomalyScoring, {
+      id: 'anomaly',
+      groupIndices: groups.view,
+      durations: durations.view,
+      errorMask: errors.view,
+      selection: selection.view,
+      baselineDurationMeans: means.view,
+      baselineDurationStandardDeviations: deviations.view,
+      baselineErrorRates: rates.view,
+      maximumRowsPerPass: 4096,
+      output: {summary: summary.view}
+    });
+    const compiled = graph.compile();
+    try {
+      const run = async () => {
+        const encoder = device.createCommandEncoder();
+        const encoding = compiled.encode(encoder, {parameters: undefined});
+        expect(encoding.stats.nodes.at(-1)?.id).toBe('anomaly-write-winner');
+        device.submit(encoder.finish());
+        return await readUint32(summary.buffer);
+      };
+      expect(await run()).toEqual([2, 0x40e00000, 1, 0]);
+      selection.buffer.write(mask.fill(0));
+      expect(await run()).toEqual([0, 0, 0xffffffff, 0]);
+    } finally {
+      compiled.destroy();
+      for (const {buffer} of [
+        groups,
+        durations,
+        errors,
+        selection,
+        means,
+        deviations,
+        rates,
+        summary
+      ]) {
+        buffer.destroy();
+      }
+    }
+  } finally {
+    device.destroy();
+  }
+});
+
 it('GPUTraceAnomalyScoring matches an explicit peer-policy CPU oracle', async () => {
   const device = await getWebGPUTestDevice();
   if (!device) {
