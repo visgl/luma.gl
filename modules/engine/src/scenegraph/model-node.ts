@@ -14,8 +14,11 @@ import type {ScenegraphBounds} from './scenegraph-bounds';
 import {Model} from '../api/model/model';
 import type {ScenegraphGPUAnimationResources} from '../api/animation/scenegraph-gpu-animation';
 
+/** Options for model node. */
 export type ModelNodeProps = ScenegraphNodeProps & {
+  /** Model. */
   model: Model;
+  /** Additional resources destroyed with the node. */
   managedResources?: any[];
   /** Optional baked pose storage used by the primitive shader. */
   gpuAnimation?: ScenegraphGPUAnimationResources;
@@ -25,11 +28,17 @@ export type ModelNodeProps = ScenegraphNodeProps & {
   instanceMatrices?: readonly NumericArray[];
 };
 
+/** Leaf node that draws a model with the scenegraph transform. */
 export class ModelNode extends ScenegraphNode {
+  /** Model. */
   readonly model: Model;
+  /** GPU animation when supplied. */
   readonly gpuAnimation?: ScenegraphGPUAnimationResources;
+  /** Instance matrices. */
   readonly instanceMatrices: readonly NumericArray[] | null;
+  /** Bounds. */
   bounds: ScenegraphBounds | null = null;
+  /** Additional resources destroyed with the node. */
   managedResources: any[];
 
   // TODO - is this used? override callbacks to make sure we call them with this
@@ -37,6 +46,7 @@ export class ModelNode extends ScenegraphNode {
   // onAfterRender = null;
   // AfterRender = null;
 
+  /** Creates a model node with the supplied inputs. */
   constructor(props: ModelNodeProps) {
     super(props);
 
@@ -53,6 +63,7 @@ export class ModelNode extends ScenegraphNode {
     this.setProps(props);
   }
 
+  /** Releases the resources managed by this object. */
   override destroy(): void {
     if (this.model) {
       this.model.destroy();
@@ -63,17 +74,20 @@ export class ModelNode extends ScenegraphNode {
     this.managedResources = [];
   }
 
+  /** Returns the available bounds for this object. */
   override getBounds(): [number[], number[]] | null {
     return this.bounds;
   }
 
   // Expose model methods
+  /** Draws the prepared renderable objects into the supplied pass. */
   draw(renderPass: RenderPass) {
     // Return value indicates if something was actually drawn
     return this.model.draw(renderPass);
   }
 }
 
+/** Returns instanced scenegraph bounds. */
 function getInstancedScenegraphBounds(
   bounds: ScenegraphBounds,
   instanceMatrices: readonly NumericArray[]

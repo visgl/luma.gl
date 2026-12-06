@@ -28,9 +28,11 @@ import {getScenegraphGPUPlaybackClip} from '../../api/animation/scenegraph-gpu-a
 
 /** Construction props for a single glTF animation controller. */
 export type GLTFAnimationClipProps = {
+  /** Properties when supplied. */
   properties?: InteractivityPropertyAdapter;
   /** Animation data to evaluate. */
   animation: GLTFAnimation;
+  /** Whether evaluate node transforms applies. */
   evaluateNodeTransforms?: boolean;
   /** Mapping from glTF node ids to scenegraph nodes. */
   gltfNodeIdToNodeMap: Map<string, GroupNode>;
@@ -52,16 +54,21 @@ export type GLTFAnimationClipProps = {
 
 /** Import adapter: resolves source channels into engine tracks and playback. */
 export class GLTFAnimationClip extends MixerAnimationClip {
+  /** Animation. */
   readonly animation: GLTFAnimation;
   /** Resolved tracks for sampling against an independent scenegraph pose. */
   readonly sourceClip: AnimationClip;
+  /** GlTF node ID to node map. */
   readonly gltfNodeIdToNodeMap: Map<string, GroupNode>;
+  /** Runtime materials in source material order. */
   readonly materials: Material[];
+  /** Material texture transform state. */
   readonly materialTextureTransformState: Map<
     Material,
     Partial<Record<PBRTextureTransformSlot, PBRTextureTransform>>
   >;
 
+  /** Creates a glTF animation clip with the supplied inputs. */
   constructor(props: GLTFAnimationClipProps) {
     const state = new Map<
       Material,
@@ -86,6 +93,7 @@ export class GLTFAnimationClip extends MixerAnimationClip {
   }
 }
 
+/** Creates animation track. */
 function createAnimationTrack(
   channel: GLTFAnimationChannel,
   props: GLTFAnimationClipProps,
@@ -190,6 +198,7 @@ function createAnimationTrack(
   });
 }
 
+/** Returns target node. */
 function getTargetNode(nodes: Map<string, GroupNode>, id: string): GroupNode {
   const node = nodes.get(id);
   if (!node) throw new Error(`Cannot find animation target node ${id}`);
@@ -198,6 +207,7 @@ function getTargetNode(nodes: Map<string, GroupNode>, id: string): GroupNode {
 
 /** Construction props for {@link GLTFAnimator}. */
 export type GLTFAnimatorProps = {
+  /** Properties when supplied. */
   properties?: InteractivityPropertyAdapter;
   /** Refreshes runtime punctual lights after a node-visibility channel changes. */
   onVisibilityChange?: () => void;
@@ -257,6 +267,7 @@ export class GLTFAnimator extends ScenegraphAnimator<GLTFAnimationClip> {
   }
 }
 
+/** Returns animation interpolation. */
 function getAnimationInterpolation(interpolation: string): AnimationInterpolation {
   switch (interpolation) {
     case 'STEP':

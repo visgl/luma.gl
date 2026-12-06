@@ -42,144 +42,257 @@ import {GLEnum} from '../webgl-to-webgpu/gltf-webgl-constants';
 
 /* eslint-disable camelcase */
 
+/** Data describing glTF texture. */
 type GLTFTexture = {
+  /** ID. */
   id: string;
+  /** Index of this entry in its containing collection. */
   index?: number;
-  texture: {source: {image: any}; sampler: {parameters: any}};
+  /** Texture. */
+  texture: {
+    /** Source. */
+    source: {
+      /** Image. */
+      image: any;
+    };
+    /** Sampler. */
+    sampler: {
+      /** Parameters. */
+      parameters: any;
+    };
+  };
+  /** Uniform name when supplied. */
   uniformName?: string;
-  // is this on all textures?
+  /** Normal-map multiplier. Defaults to 1. */
   scale?: number;
-  // is this on all textures?
+  /** Occlusion strength from 0 to 1. Defaults to 1. */
   strength?: number;
 };
 
+/** Metallic-roughness factors and texture references for a glTF material. */
 type GLTFPBRMetallicRoughness = {
+  /** Base color texture when supplied. */
   baseColorTexture?: GLTFTexture;
+  /** Base color factor when supplied. */
   baseColorFactor?: [number, number, number, number];
+  /** Metallic roughness texture when supplied. */
   metallicRoughnessTexture?: GLTFTexture;
+  /** Metallic factor when supplied. */
   metallicFactor?: number;
+  /** Roughness factor when supplied. */
   roughnessFactor?: number;
 };
 
+/** Data describing gltfpbr material. */
 type GLTFPBRMaterial = {
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: GLTFMaterialExtensions;
+  /** Whether this material bypasses lighting. */
   unlit?: boolean;
+  /** PBR metallic roughness when supplied. */
   pbrMetallicRoughness?: GLTFPBRMetallicRoughness;
+  /** Normal texture when supplied. */
   normalTexture?: GLTFTexture;
+  /** Occlusion texture when supplied. */
   occlusionTexture?: GLTFTexture;
+  /** Emissive texture when supplied. */
   emissiveTexture?: GLTFTexture;
+  /** Emissive factor when supplied. */
   emissiveFactor?: [number, number, number];
+  /** Controls whether materials use opaque rendering, alpha testing, or blending. */
   alphaMode?: 'OPAQUE' | 'MASK' | 'BLEND';
+  /** Whether double sided applies. */
   doubleSided?: boolean;
+  /** Alpha threshold below which a masked fragment is discarded. */
   alphaCutoff?: number;
 };
 
+/** Data describing glTF material specular extension. */
 type GLTFMaterialSpecularExtension = {
+  /** Specular factor when supplied. */
   specularFactor?: number;
+  /** Specular texture when supplied. */
   specularTexture?: GLTFTexture;
+  /** Specular color factor when supplied. */
   specularColorFactor?: [number, number, number];
+  /** Specular color texture when supplied. */
   specularColorTexture?: GLTFTexture;
 };
 
+/** Data describing glTF material ior extension. */
 type GLTFMaterialIorExtension = {
+  /** Ior when supplied. */
   ior?: number;
 };
 
+/** Data describing glTF material transmission extension. */
 type GLTFMaterialTransmissionExtension = {
+  /** Transmission factor when supplied. */
   transmissionFactor?: number;
+  /** Transmission texture when supplied. */
   transmissionTexture?: GLTFTexture;
 };
 
+/** Data describing glTF material bump extension. */
 type GLTFMaterialBumpExtension = {
+  /** Bump factor when supplied. */
   bumpFactor?: number;
+  /** Bump texture when supplied. */
   bumpTexture?: GLTFTexture;
 };
 
+/** Data describing glTF material diffuse transmission extension. */
 type GLTFMaterialDiffuseTransmissionExtension = {
+  /** Diffuse transmission factor when supplied. */
   diffuseTransmissionFactor?: number;
+  /** Diffuse transmission texture when supplied. */
   diffuseTransmissionTexture?: GLTFTexture;
+  /** Diffuse transmission color factor when supplied. */
   diffuseTransmissionColorFactor?: [number, number, number];
+  /** Diffuse transmission color texture when supplied. */
   diffuseTransmissionColorTexture?: GLTFTexture;
 };
 
+/** Data describing glTF material volume extension. */
 type GLTFMaterialVolumeExtension = {
+  /** Thickness factor when supplied. */
   thicknessFactor?: number;
+  /** Thickness texture when supplied. */
   thicknessTexture?: GLTFTexture;
+  /** Attenuation distance when supplied. */
   attenuationDistance?: number;
+  /** Attenuation color when supplied. */
   attenuationColor?: [number, number, number];
 };
 
+/** Data describing glTF material volume scatter extension. */
 type GLTFMaterialVolumeScatterExtension = {
+  /** Multiscatter color factor when supplied. */
   multiscatterColorFactor?: [number, number, number];
   /** The active draft schema and older reference renderer use this legacy spelling. */
   multiscatterColor?: [number, number, number];
+  /** Multiscatter color texture when supplied. */
   multiscatterColorTexture?: GLTFTexture;
+  /** Scatter anisotropy when supplied. */
   scatterAnisotropy?: number;
 };
 
+/** Data describing glTF material scatter extension. */
 type GLTFMaterialScatterExtension = GLTFMaterialVolumeScatterExtension & {
+  /** Scatter strength factor when supplied. */
   scatterStrengthFactor?: number;
+  /** Scatter strength texture when supplied. */
   scatterStrengthTexture?: GLTFTexture;
 };
 
+/** Data describing glTF material dispersion extension. */
 type GLTFMaterialDispersionExtension = {
+  /** Dispersion when supplied. */
   dispersion?: number;
 };
 
+/** Data describing glTF material clearcoat extension. */
 type GLTFMaterialClearcoatExtension = {
+  /** Clearcoat factor when supplied. */
   clearcoatFactor?: number;
+  /** Clearcoat texture when supplied. */
   clearcoatTexture?: GLTFTexture;
+  /** Clearcoat roughness factor when supplied. */
   clearcoatRoughnessFactor?: number;
+  /** Clearcoat roughness texture when supplied. */
   clearcoatRoughnessTexture?: GLTFTexture;
+  /** Clearcoat normal texture when supplied. */
   clearcoatNormalTexture?: GLTFTexture;
 };
 
+/** Data describing glTF material sheen extension. */
 type GLTFMaterialSheenExtension = {
+  /** Sheen color factor when supplied. */
   sheenColorFactor?: [number, number, number];
+  /** Sheen color texture when supplied. */
   sheenColorTexture?: GLTFTexture;
+  /** Sheen roughness factor when supplied. */
   sheenRoughnessFactor?: number;
+  /** Sheen roughness texture when supplied. */
   sheenRoughnessTexture?: GLTFTexture;
 };
 
+/** Data describing glTF material iridescence extension. */
 type GLTFMaterialIridescenceExtension = {
+  /** Iridescence factor when supplied. */
   iridescenceFactor?: number;
+  /** Iridescence texture when supplied. */
   iridescenceTexture?: GLTFTexture;
+  /** Iridescence ior when supplied. */
   iridescenceIor?: number;
+  /** Iridescence thickness minimum when supplied. */
   iridescenceThicknessMinimum?: number;
+  /** Iridescence thickness maximum when supplied. */
   iridescenceThicknessMaximum?: number;
+  /** Iridescence thickness texture when supplied. */
   iridescenceThicknessTexture?: GLTFTexture;
 };
 
+/** Data describing glTF material anisotropy extension. */
 type GLTFMaterialAnisotropyExtension = {
+  /** Anisotropy strength when supplied. */
   anisotropyStrength?: number;
+  /** Anisotropy rotation when supplied. */
   anisotropyRotation?: number;
+  /** Anisotropy texture when supplied. */
   anisotropyTexture?: GLTFTexture;
 };
 
+/** Data describing glTF material emissive strength extension. */
 type GLTFMaterialEmissiveStrengthExtension = {
+  /** Emissive strength when supplied. */
   emissiveStrength?: number;
 };
 
+/** Data describing glTF material extensions. */
 type GLTFMaterialExtensions = {
-  KHR_lightmap?: {lightmapTexture: GLTFTexture; intensity?: number};
+  /** Khr lightmap when supplied. */
+  KHR_lightmap?: {
+    /** Lightmap texture. */
+    lightmapTexture: GLTFTexture;
+    /** Intensity when supplied. */
+    intensity?: number;
+  };
+  /** Khr materials unlit when supplied. */
   KHR_materials_unlit?: Record<string, never>;
+  /** Khr materials PBR specular glossiness when supplied. */
   KHR_materials_pbrSpecularGlossiness?: Record<string, unknown>;
+  /** Khr materials specular when supplied. */
   KHR_materials_specular?: GLTFMaterialSpecularExtension;
+  /** Khr materials ior when supplied. */
   KHR_materials_ior?: GLTFMaterialIorExtension;
+  /** Ext materials bump when supplied. */
   EXT_materials_bump?: GLTFMaterialBumpExtension;
+  /** Khr materials transmission when supplied. */
   KHR_materials_transmission?: GLTFMaterialTransmissionExtension;
+  /** Khr materials diffuse transmission when supplied. */
   KHR_materials_diffuse_transmission?: GLTFMaterialDiffuseTransmissionExtension;
+  /** Khr materials volume when supplied. */
   KHR_materials_volume?: GLTFMaterialVolumeExtension;
+  /** Khr materials volume scatter when supplied. */
   KHR_materials_volume_scatter?: GLTFMaterialVolumeScatterExtension;
+  /** Khr materials scatter when supplied. */
   KHR_materials_scatter?: GLTFMaterialScatterExtension;
+  /** Khr materials dispersion when supplied. */
   KHR_materials_dispersion?: GLTFMaterialDispersionExtension;
+  /** Khr materials clearcoat when supplied. */
   KHR_materials_clearcoat?: GLTFMaterialClearcoatExtension;
+  /** Khr materials sheen when supplied. */
   KHR_materials_sheen?: GLTFMaterialSheenExtension;
+  /** Khr materials iridescence when supplied. */
   KHR_materials_iridescence?: GLTFMaterialIridescenceExtension;
+  /** Khr materials anisotropy when supplied. */
   KHR_materials_anisotropy?: GLTFMaterialAnisotropyExtension;
+  /** Khr materials emissive strength when supplied. */
   KHR_materials_emissive_strength?: GLTFMaterialEmissiveStrengthExtension;
 };
 
+/** Data describing texture enabled uniform name. */
 type TextureEnabledUniformName =
   | 'baseColorMapEnabled'
   | 'normalMapEnabled'
@@ -201,18 +314,27 @@ type TextureEnabledUniformName =
   | 'diffuseTransmissionColorMapEnabled'
   | 'multiscatterColorMapEnabled';
 
+/** Options for texture feature. */
 type TextureFeatureOptions = {
+  /** Define when supplied. */
   define?: string;
+  /** Enabled uniform name when supplied. */
   enabledUniformName?: TextureEnabledUniformName;
 };
 
+/** Options for texture parse. */
 type TextureParseOptions = {
+  /** Feature options when supplied. */
   featureOptions?: TextureFeatureOptions;
+  /** GlTF when supplied. */
   gltf?: GLTFPostprocessed;
+  /** Attributes when supplied. */
   attributes?: Record<string, any>;
+  /** Texture transform slot when supplied. */
   textureTransformSlot?: PBRTextureTransformSlot;
 };
 
+/** Data describing glTF attribute name. */
 type GLTFAttributeName =
   | 'NORMAL'
   | 'TANGENT'
@@ -236,6 +358,7 @@ const GLTF_ATTRIBUTE_ALIASES: Record<GLTFAttributeName, string[]> = {
   COLOR_0: ['COLOR_0', 'colors']
 };
 
+/** Options for parse PBR material. */
 export type ParsePBRMaterialOptions = {
   /** @internal Scene-local reuse of textures with the same glTF source and sampler. */
   textureCache?: Map<object, Texture>;
@@ -383,6 +506,7 @@ export function parsePBRMaterial(
   return parsedMaterial;
 }
 
+/** Performs the warn on missing expected attributes operation. */
 function warnOnMissingExpectedAttributes(
   material: GLTFPBRMaterial,
   attributes: Record<string, any>
@@ -413,6 +537,7 @@ function warnOnMissingExpectedAttributes(
   )();
 }
 
+/** Returns UV dependent texture slots. */
 function getUvDependentTextureSlots(
   material: GLTFPBRMaterial,
   textureCoordinateSet: number
@@ -433,6 +558,7 @@ function getUvDependentTextureSlots(
   return uvDependentTextureSlots;
 }
 
+/** Reports whether glTF attribute applies. */
 function hasGLTFAttribute(
   attributes: Record<string, any>,
   attributeName: GLTFAttributeName
@@ -440,6 +566,7 @@ function hasGLTFAttribute(
   return GLTF_ATTRIBUTE_ALIASES[attributeName].some(alias => Boolean(attributes[alias]));
 }
 
+/** Returns nested texture info. */
 function getNestedTextureInfo(
   material: GLTFPBRMaterial,
   pathSegments: string[]
@@ -547,6 +674,7 @@ function parseMaterial(
   }
 }
 
+/** Applies alpha blend parameters. */
 function applyAlphaBlendParameters(parsedMaterial: ParsedPBRMaterial): void {
   parsedMaterial.parameters.blend = true;
   parsedMaterial.parameters.depthWriteEnabled = false;
@@ -568,6 +696,7 @@ function applyAlphaBlendParameters(parsedMaterial: ParsedPBRMaterial): void {
   ];
 }
 
+/** Applies transmission blend approximation. */
 function applyTransmissionBlendApproximation(parsedMaterial: ParsedPBRMaterial): void {
   parsedMaterial.parameters.blend = true;
   parsedMaterial.parameters.depthWriteEnabled = false;
@@ -637,6 +766,7 @@ function parsePbrMetallicRoughness(
   parsedMaterial.uniforms.metallicRoughnessValues = [metallicFactor, roughnessFactor];
 }
 
+/** Parses material extensions. */
 function parseMaterialExtensions(
   device: Device,
   extensions: GLTFMaterialExtensions | undefined,
@@ -760,6 +890,7 @@ function parseMaterialExtensions(
   parseEmissiveStrengthExtension(extensions.KHR_materials_emissive_strength, parsedMaterial);
 }
 
+/** Reports whether material extension shading applies. */
 function hasMaterialExtensionShading(extensions: GLTFMaterialExtensions): boolean {
   return Boolean(
     extensions.KHR_materials_specular ||
@@ -777,6 +908,7 @@ function hasMaterialExtensionShading(extensions: GLTFMaterialExtensions): boolea
   );
 }
 
+/** Parses specular extension. */
 function parseSpecularExtension(
   device: Device,
   extension: GLTFMaterialSpecularExtension | undefined,
@@ -818,6 +950,7 @@ function parseSpecularExtension(
   }
 }
 
+/** Parses ior extension. */
 function parseIorExtension(
   extension: GLTFMaterialIorExtension | undefined,
   parsedMaterial: ParsedPBRMaterial
@@ -827,6 +960,7 @@ function parseIorExtension(
   }
 }
 
+/** Parses transmission extension. */
 function parseTransmissionExtension(
   device: Device,
   extension: GLTFMaterialTransmissionExtension | undefined,
@@ -864,6 +998,7 @@ function parseTransmissionExtension(
   }
 }
 
+/** Parses bump extension. */
 function parseBumpExtension(
   device: Device,
   extension: GLTFMaterialBumpExtension | undefined,
@@ -886,6 +1021,7 @@ function parseBumpExtension(
   }
 }
 
+/** Parses diffuse transmission extension. */
 function parseDiffuseTransmissionExtension(
   device: Device,
   extension: GLTFMaterialDiffuseTransmissionExtension | undefined,
@@ -939,6 +1075,7 @@ function parseDiffuseTransmissionExtension(
   }
 }
 
+/** Parses volume extension. */
 function parseVolumeExtension(
   device: Device,
   extension: GLTFMaterialVolumeExtension | undefined,
@@ -971,6 +1108,7 @@ function parseVolumeExtension(
   }
 }
 
+/** Parses volume scatter extension. */
 function parseVolumeScatterExtension(
   device: Device,
   extension: GLTFMaterialVolumeScatterExtension | undefined,
@@ -1008,6 +1146,7 @@ function parseVolumeScatterExtension(
   }
 }
 
+/** Parses dispersion extension. */
 function parseDispersionExtension(
   extension: GLTFMaterialDispersionExtension | undefined,
   parsedMaterial: ParsedPBRMaterial
@@ -1017,6 +1156,7 @@ function parseDispersionExtension(
   }
 }
 
+/** Parses clearcoat extension. */
 function parseClearcoatExtension(
   device: Device,
   extension: GLTFMaterialClearcoatExtension | undefined,
@@ -1080,6 +1220,7 @@ function parseClearcoatExtension(
   }
 }
 
+/** Parses sheen extension. */
 function parseSheenExtension(
   device: Device,
   extension: GLTFMaterialSheenExtension | undefined,
@@ -1127,6 +1268,7 @@ function parseSheenExtension(
   }
 }
 
+/** Parses iridescence extension. */
 function parseIridescenceExtension(
   device: Device,
   extension: GLTFMaterialIridescenceExtension | undefined,
@@ -1182,6 +1324,7 @@ function parseIridescenceExtension(
   }
 }
 
+/** Parses anisotropy extension. */
 function parseAnisotropyExtension(
   device: Device,
   extension: GLTFMaterialAnisotropyExtension | undefined,
@@ -1212,6 +1355,7 @@ function parseAnisotropyExtension(
   }
 }
 
+/** Parses emissive strength extension. */
 function parseEmissiveStrengthExtension(
   extension: GLTFMaterialEmissiveStrengthExtension | undefined,
   parsedMaterial: ParsedPBRMaterial
@@ -1289,10 +1433,15 @@ function addTexture(
 
 /** Portable glTF image/sampler settings shared by format parsing and retained-scene importers. */
 export type CreateGLTFTextureOptions = {
+  /** ID. */
   id: string;
+  /** Sampler. */
   sampler: SamplerProps;
+  /** Color space when supplied. */
   colorSpace?: 'srgb' | 'linear';
+  /** Width of the resource or region. */
   width?: number;
+  /** Height of the resource or region. */
   height?: number;
 };
 
@@ -1342,6 +1491,7 @@ export function createGLTFTexture(
   return texture;
 }
 
+/** Resolves texture info. */
 function resolveTextureInfo(gltfTexture: GLTFTexture, gltf?: GLTFPostprocessed): GLTFTexture {
   if (gltfTexture.texture || gltfTexture.index === undefined || !gltf?.textures) {
     return gltfTexture;
@@ -1373,9 +1523,15 @@ function resolveTextureInfo(gltfTexture: GLTFTexture, gltf?: GLTFPostprocessed):
   };
 }
 
+/** Creates compressed texture fallback. */
 function createCompressedTextureFallback(
   device: Device,
-  baseOptions: {id: string; sampler: SamplerProps}
+  baseOptions: {
+    /** ID. */
+    id: string;
+    /** Sampler. */
+    sampler: SamplerProps;
+  }
 ): Texture {
   return device.createTexture({
     ...baseOptions,
@@ -1386,6 +1542,7 @@ function createCompressedTextureFallback(
   });
 }
 
+/** Resolves compressed texture format. */
 function resolveCompressedTextureFormat(level: CompressedMipLevel): TextureFormat | undefined {
   return level.textureFormat;
 }
@@ -1422,7 +1579,12 @@ function getMaxCompressedMipLevels(
 export function createCompressedTexture(
   device: Device,
   image: CompressedImage,
-  baseOptions: {id: string; sampler: SamplerProps}
+  baseOptions: {
+    /** ID. */
+    id: string;
+    /** Sampler. */
+    sampler: SamplerProps;
+  }
 ): Texture {
   // Normalize mip levels from all known loaders.gl formats
   let levels: CompressedMipLevel[];

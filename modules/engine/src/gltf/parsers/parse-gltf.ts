@@ -73,20 +73,33 @@ export type ParseGLTFOptions = {
   /** Leave Gaussian primitives for a caller-managed splat renderer instead of creating mesh models. */
   excludeGaussianSplatPrimitives?: boolean;
   /** Resolve supported billboard attachments into an engine controller during scene creation. */
-  billboards?: {allowLegacyYAxis?: boolean} | null;
+  billboards?: {
+    /** Whether to allow legacy y axis. */
+    allowLegacyYAxis?: boolean;
+  } | null;
   /** Reject documents whose required extensions have no complete runtime implementation. */
   strictExtensions?: boolean;
 };
 
+/** Options for parse glTF internal. */
 type ParseGLTFInternalOptions = Required<ParseGLTFOptions> & {
+  /** Texture cache. */
   textureCache: Map<object, Texture>;
+  /** Geometry owner when supplied. */
   geometryOwner?: Resource;
+  /** Track cleanup when supplied. */
   trackCleanup?: (cleanup: () => void) => void;
+  /** Geometry cache. */
   geometryCache: Map<object, GPUGeometry>;
+  /** Generated textures. */
   generatedTextures: Set<Texture>;
+  /** Material instances. */
   materialInstances: Map<number, Material[]>;
+  /** Whether validate attributes applies. */
   validateAttributes?: boolean;
+  /** Whether material resources only applies. */
   materialResourcesOnly?: boolean;
+  /** Whether validate lightmap attributes applies. */
   validateLightmapAttributes?: boolean;
 };
 
@@ -130,6 +143,7 @@ export function parseGLTF(
   gltfNodeIdToNodeMap: Map<string, GroupNode>;
   /** Textures generated while parsing source materials, primitives, and variants. */
   generatedTextures: Set<Texture>;
+  /** Material instances. */
   materialInstances: Map<number, Material[]>;
 } {
   const generatedTextures = new Set<Texture>();
@@ -315,7 +329,12 @@ function parseOwnedPBRMaterial(
   device: Device,
   material: Parameters<typeof parsePBRMaterial>[1],
   attributes: Record<string, any>,
-  options: ParseGLTFInternalOptions & {gltf: GLTFPostprocessed; validateAttributes?: boolean}
+  options: ParseGLTFInternalOptions & {
+    /** Postprocessed glTF asset used as the source. */
+    gltf: GLTFPostprocessed;
+    /** Whether validate attributes applies. */
+    validateAttributes?: boolean;
+  }
 ): ReturnType<typeof parsePBRMaterial> {
   const parsedMaterial = parsePBRMaterial(device, material, attributes, {
     ...options,
@@ -415,15 +434,25 @@ function createNodeForGLTFMesh(
 
 /** Input options for creating one renderable glTF primitive model node. */
 type CreateNodeForGLTFPrimitiveOptions = {
+  /** Device. */
   device: Device;
+  /** GlTF primitive. */
   gltfPrimitive: any;
+  /** Index of the primitive. */
   primitiveIndex: number;
+  /** GlTF mesh. */
   gltfMesh: GLTFMeshPostprocessed;
+  /** Postprocessed glTF asset used as the source. */
   gltf: GLTFPostprocessed;
+  /** GlTF material ID to material map. */
   gltfMaterialIdToMaterialMap: Map<string, Material>;
+  /** Options. */
   options: ParseGLTFInternalOptions;
+  /** Instancing when supplied. */
   instancing?: GLTFGPUInstancing;
+  /** Node lightmap when supplied. */
   nodeLightmap?: GLTFNodeLightmapExtension;
+  /** Lightmap instance when supplied. */
   lightmapInstance?: GLTFLightmapInstance;
 };
 
@@ -476,7 +505,9 @@ function createNodeForGLTFPrimitive({
   }
 
   const sourceVariantMappings: {
+    /** Material. */
     material: number | GLTFPostprocessed['materials'][number];
+    /** Variants when supplied. */
     variants?: number[];
   }[] = gltfPrimitive.extensions?.['KHR_materials_variants']?.mappings || [];
   const variantMaterials = sourceVariantMappings.map(mapping =>
@@ -542,7 +573,12 @@ function createNodeForGLTFPrimitive({
   if (sourceVariantMappings.length) {
     const mappings = new Map<
       number,
-      {material: Material; parameters: PrimitiveMaterialVariants['defaultParameters']}
+      {
+        /** Material. */
+        material: Material;
+        /** Parameters. */
+        parameters: PrimitiveMaterialVariants['defaultParameters'];
+      }
     >();
     for (const [mappingIndex, mapping] of sourceVariantMappings.entries()) {
       const mappedSourceMaterial = variantMaterials[mappingIndex];
@@ -612,7 +648,15 @@ function createNodeForGLTFPrimitive({
 
 /** Selects a GPU palette only when this primitive can index past the uniform palette. */
 function usesLargeSkinPalette(
-  ...jointSets: ({max?: readonly number[]; value?: ArrayLike<number>} | undefined)[]
+  ...jointSets: (
+    | {
+        /** Maximum component values in accessor order. */
+        max?: readonly number[];
+        /** Value associated with this entry. */
+        value?: ArrayLike<number>;
+      }
+    | undefined
+  )[]
 ): boolean {
   for (const joints of jointSets) {
     if (!joints) {
@@ -630,6 +674,7 @@ function usesLargeSkinPalette(
   return false;
 }
 
+/** Creates glTF morph target state. */
 function createGLTFMorphTargetState(
   gltfPrimitive: any,
   gltf: GLTFPostprocessed,
@@ -648,7 +693,16 @@ function createGLTFMorphTargetState(
   }
 
   const targets = gltfPrimitive.targets.map(
-    (target: Record<string, number | {value?: Float32Array}>) => {
+    (
+      target: Record<
+        string,
+        | number
+        | {
+            /** Value associated with this entry. */
+            value?: Float32Array;
+          }
+      >
+    ) => {
       const attributes: MorphTargetAttributes = {};
       for (const attributeName of ['POSITION', 'NORMAL', 'TANGENT'] as const) {
         const accessorReference = target[attributeName];
@@ -694,6 +748,7 @@ function createGeometry(
   const attributes: Record<string, GeometryAttribute> = {};
   for (const [attributeName, attribute] of Object.entries(gltfPrimitive.attributes)) {
     const {components, size, value, normalized} = attribute as GeometryAttribute & {
+      /** Components when supplied. */
       components?: number;
     };
 
@@ -717,10 +772,12 @@ function createGeometry(
   });
 }
 
+/** Returns glTF material ID. */
 function getGLTFMaterialId(gltfMaterial: GLTFMaterialPostprocessed, materialIndex: number): string {
   return gltfMaterial.name || gltfMaterial.id || `material-${materialIndex}`;
 }
 
+/** Registers material instance. */
 function registerMaterialInstance(
   instances: Map<number, Material[]>,
   sourceIndex: number,

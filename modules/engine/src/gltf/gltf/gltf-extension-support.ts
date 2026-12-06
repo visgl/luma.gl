@@ -5,8 +5,10 @@
 import type {GLTFPostprocessed} from '../types/gltf-postprocessed-schema';
 import type {Device, TextureFormat} from '@luma.gl/core/api';
 
+/** Data describing glTF extension support level. */
 export type GLTFExtensionSupportLevel = 'built-in' | 'parsed-and-wired' | 'loader-only' | 'none';
 
+/** Data describing glTF extension standard status. */
 export type GLTFExtensionStandardStatus =
   | 'ratified'
   | 'release-candidate'
@@ -16,32 +18,48 @@ export type GLTFExtensionStandardStatus =
   | 'archived'
   | 'unknown';
 
+/** Data describing glTF extension support. */
 export type GLTFExtensionSupport = {
+  /** Standard or vendor name of the glTF extension. */
   extensionName: string;
   /** Whether the source document declares this extension in `extensionsRequired`. */
   required: boolean;
+  /** Whether this feature is supported. */
   supported: boolean;
+  /** Extent to which the runtime implements the extension. */
   supportLevel: GLTFExtensionSupportLevel;
+  /** Standardization status of this extension. */
   standardStatus: GLTFExtensionStandardStatus;
+  /** Comment. */
   comment: string;
 };
 
+/** Data describing glTF registered extension support. */
 export type GLTFRegisteredExtensionSupport = Omit<GLTFExtensionSupport, 'required'>;
 
+/** Data describing glTF extension support summary. */
 export type GLTFExtensionSupportSummary = {
+  /** Total. */
   total: number;
+  /** Supported. */
   supported: number;
+  /** By support level. */
   bySupportLevel: Record<GLTFExtensionSupportLevel, number>;
+  /** By standard status. */
   byStandardStatus: Record<GLTFExtensionStandardStatus, number>;
 };
 
+/** Data describing glTF extension support definition. */
 type GLTFExtensionSupportDefinition = Omit<
   GLTFRegisteredExtensionSupport,
   'extensionName' | 'supported'
 >;
 
+/** Data describing glTF postprocessed with removed extensions. */
 type GLTFPostprocessedWithRemovedExtensions = GLTFPostprocessed & {
+  /** Extensions removed when supplied. */
   extensionsRemoved?: string[];
+  /** Lights when supplied. */
   lights?: unknown[];
 };
 
@@ -358,6 +376,7 @@ export function getGLTFExtensionSupportSummary(): GLTFExtensionSupportSummary {
   return summary;
 }
 
+/** Returns glTF extension support. */
 export function getGLTFExtensionSupport(
   gltf: GLTFPostprocessed,
   device?: Device
@@ -416,6 +435,7 @@ export function assertSupportedGLTFExtensions(gltf: GLTFPostprocessed, device?: 
   }
 }
 
+/** Returns device extension support. */
 function getDeviceExtensionSupport(
   extensionName: string,
   definition: GLTFExtensionSupportDefinition,
@@ -443,6 +463,7 @@ function getDeviceExtensionSupport(
   };
 }
 
+/** Collects compressed texture formats. */
 function collectCompressedTextureFormats(gltf: GLTFPostprocessed): Array<TextureFormat | null> {
   const formats: Array<TextureFormat | null> = [];
   for (const texture of gltf.textures || []) {
@@ -460,12 +481,14 @@ function collectCompressedTextureFormats(gltf: GLTFPostprocessed): Array<Texture
   return formats;
 }
 
+/** Returns registered glTF extension support. */
 export function getRegisteredGLTFExtensionSupport(
   extensionName: string
 ): GLTFExtensionSupportDefinition | null {
   return GLTF_EXTENSION_SUPPORT_REGISTRY[extensionName] || null;
 }
 
+/** Collects glTF extension names. */
 function collectGLTFExtensionNames(gltf: GLTFPostprocessed): Set<string> {
   const gltfWithRemovedExtensions = gltf as GLTFPostprocessedWithRemovedExtensions;
   const extensionNames = new Set<string>();
@@ -484,7 +507,10 @@ function collectGLTFExtensionNames(gltf: GLTFPostprocessed): Set<string> {
 
   if (
     (gltf.materials || []).some(material => {
-      const gltfMaterial = material as typeof material & {unlit?: boolean};
+      const gltfMaterial = material as typeof material & {
+        /** Whether this material bypasses lighting. */
+        unlit?: boolean;
+      };
       return gltfMaterial.unlit || gltfMaterial.extensions?.KHR_materials_unlit;
     })
   ) {
@@ -494,12 +520,14 @@ function collectGLTFExtensionNames(gltf: GLTFPostprocessed): Set<string> {
   return extensionNames;
 }
 
+/** Adds extension names. */
 function addExtensionNames(extensionNames: Set<string>, newExtensionNames: string[] = []): void {
   for (const extensionName of newExtensionNames) {
     extensionNames.add(extensionName);
   }
 }
 
+/** Reports whether luma.gl supports the extension at runtime. */
 function isRuntimeSupported(supportLevel: GLTFExtensionSupportLevel): boolean {
   return supportLevel === 'built-in' || supportLevel === 'parsed-and-wired';
 }

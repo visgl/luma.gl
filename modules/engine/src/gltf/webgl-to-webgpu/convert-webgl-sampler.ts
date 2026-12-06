@@ -75,6 +75,7 @@ function convertSamplerWrapMode(
   }
 }
 
+/** Converts address mode to glTF. */
 function convertAddressModeToGLTF(addressMode: SamplerProps['addressModeU']): GLTFSampler['wrapS'] {
   switch (addressMode) {
     case 'clamp-to-edge':
@@ -88,6 +89,7 @@ function convertAddressModeToGLTF(addressMode: SamplerProps['addressModeU']): GL
   }
 }
 
+/** Converts filter mode to glTF. */
 function convertFilterModeToGLTF(filter: SamplerProps['magFilter']): GLTFSampler['magFilter'] {
   switch (filter) {
     case 'nearest':
@@ -99,6 +101,7 @@ function convertFilterModeToGLTF(filter: SamplerProps['magFilter']): GLTFSampler
   }
 }
 
+/** Converts min filter to glTF. */
 function convertMinFilterToGLTF(
   minFilter: SamplerProps['minFilter'],
   mipmapFilter: SamplerProps['mipmapFilter']
@@ -129,7 +132,9 @@ function convertSamplerMagFilter(mode: number | undefined): 'nearest' | 'linear'
 
 /** Converts a glTF min filter enum into luma.gl minification and mipmap filters. */
 function convertSamplerMinFilter(mode: number | undefined): {
+  /** Sampling filter used when the texture is minified. */
   minFilter?: 'nearest' | 'linear';
+  /** Mipmap filter when supplied. */
   mipmapFilter?: 'nearest' | 'linear';
 } {
   switch (mode) {

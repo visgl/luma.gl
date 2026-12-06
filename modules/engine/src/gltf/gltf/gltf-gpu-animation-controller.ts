@@ -27,7 +27,12 @@ export function canUseGLTFSceneGPUAnimation(
     }
     if (
       node.camera ||
-      typeof (node as typeof node & {light?: number}).light === 'number' ||
+      typeof (
+        node as typeof node & {
+          /** Light when supplied. */
+          light?: number;
+        }
+      ).light === 'number' ||
       node.extensions?.['KHR_lights_punctual']
     ) {
       cpuNodeIds.add(node.id);

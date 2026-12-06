@@ -10,19 +10,29 @@ import {type NumericArray} from '@math.gl/core/types';
 
 /** Camera-facing surface orientation and overlay behavior. */
 export type BillboardOrientation = {
+  /** Whether scale with distance applies. */
   scaleWithDistance?: boolean;
+  /** View direction when supplied. */
   viewDirection?: [number, number, number];
+  /** Up when supplied. */
   up?: [number, number, number];
+  /** Rotation axis when supplied. */
   rotationAxis?: 'all' | 'y';
+  /** Whether overlay applies. */
   overlay?: boolean;
 };
 
+/** Options for billboard controller. */
 export type BillboardControllerProps = {
+  /** Scenes. */
   scenes: readonly GroupNode[];
+  /** Bindings. */
   bindings: readonly BillboardBinding[];
 };
 
+/** Data describing billboard draw entry. */
 export type BillboardDrawEntry = {
+  /** Node. */
   node: ScenegraphNode;
   /** Complete leaf transform, including its own matrix. */
   modelMatrix: Matrix4;
@@ -30,8 +40,11 @@ export type BillboardDrawEntry = {
   overlay: boolean;
 };
 
+/** Data describing billboard binding. */
 export type BillboardBinding = {
+  /** Node. */
   node: ScenegraphNode;
+  /** Definition. */
   definition: BillboardOrientation;
   /** Matrix-authored nodes need scale decomposition; TRS nodes retain signed scales. */
   matrixAuthored?: boolean;
@@ -39,10 +52,14 @@ export type BillboardBinding = {
 
 /** Camera-facing traversal over resolved scenegraph bindings. */
 export class BillboardController {
+  /** Scenes. */
   private readonly scenes: readonly GroupNode[];
+  /** Bindings. */
   private readonly bindings = new Map<ScenegraphNode, BillboardBinding>();
+  /** Camera depths. */
   private readonly cameraDepths = new Map<string, Map<ScenegraphNode, number>>();
 
+  /** Creates a billboard controller with the supplied inputs. */
   constructor(props: BillboardControllerProps) {
     this.scenes = props.scenes;
     for (const binding of props.bindings) {
@@ -60,8 +77,11 @@ export class BillboardController {
 
   /** Derive transforms after animation, without mutating source or runtime node matrices. */
   getDrawEntries(options: {
+    /** Transform from world space into camera space. */
     viewMatrix: NumericArray;
+    /** Index of the scene. */
     sceneIndex?: number;
+    /** Camera ID when supplied. */
     cameraId?: string;
   }): BillboardDrawEntry[] {
     const {sceneIndex = 0, cameraId = 'default'} = options;
@@ -78,7 +98,12 @@ export class BillboardController {
       this.cameraDepths.set(cameraId, depths);
     }
     const activeBillboards = new Set<ScenegraphNode>();
-    const entries: (BillboardDrawEntry & {distance: number; depth: number})[] = [];
+    const entries: (BillboardDrawEntry & {
+      /** Distance. */
+      distance: number;
+      /** Depth. */
+      depth: number;
+    })[] = [];
     const visit = (
       node: ScenegraphNode,
       parentMatrix: Matrix4,
@@ -174,12 +199,14 @@ export class BillboardController {
     this.cameraDepths.delete(cameraId);
   }
 
+  /** Releases the resources managed by this object. */
   destroy(): void {
     this.bindings.clear();
     this.cameraDepths.clear();
   }
 }
 
+/** Builds basis. */
 function makeBasis(forward: Vector3, up: Vector3): Matrix4 {
   forward = new Vector3(forward).normalize();
   const right = new Vector3(up).cross(forward).normalize();

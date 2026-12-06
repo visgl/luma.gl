@@ -65,6 +65,7 @@ export function planGLTFCrowdGPUAnimation(
   return planScenegraphGPUAnimation(clips, primitives, options, device);
 }
 
+/** Creates glTF crowd GPU animation layout. */
 export function createGLTFCrowdGPUAnimationLayout(
   gltf: GLTFPostprocessed,
   options: ScenegraphGPUAnimationOptions = {}

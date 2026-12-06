@@ -19,7 +19,13 @@ export function parseGLTFMaterialVariants(
 ): MaterialVariantsProps {
   const sourceVariants = gltf.extensions?.['KHR_materials_variants']?.['variants'] || [];
   const variants: MaterialVariant[] = sourceVariants.map(
-    (variant: {name?: string}, index: number) => ({
+    (
+      variant: {
+        /** Optional author-provided name. */
+        name?: string;
+      },
+      index: number
+    ) => ({
       name: variant.name || `Variant-${index}`,
       index
     })

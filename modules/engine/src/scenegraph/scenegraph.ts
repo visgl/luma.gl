@@ -7,7 +7,9 @@ import {GroupNode} from './group-node';
 
 /** Camera uniforms shared by all placements in a draw. */
 export type ScenegraphView = {
+  /** Combined camera view and projection matrix. */
   viewProjectionMatrix: Matrix4;
+  /** Camera position in world space. */
   cameraPosition: [number, number, number];
 };
 
@@ -23,11 +25,17 @@ export abstract class ScenegraphBatch extends Resource {
   abstract draw(pass: RenderPass, transforms: readonly Matrix4[], view: ScenegraphView): number;
 }
 
+/** Transform group that releases its scenegraph batch reference when destroyed. */
 class Placement extends GroupNode {
-  constructor(private release: (() => void) | null) {
+  /** Creates a placement with the supplied inputs. */
+  constructor(
+    /** Release. */
+    private release: (() => void) | null
+  ) {
     super();
   }
 
+  /** Releases the resources managed by this object. */
   override destroy(): void {
     const release = this.release;
     this.release = null;
@@ -43,7 +51,17 @@ class Placement extends GroupNode {
 export class Scenegraph extends Resource {
   /** Transform parent of the scene's placements. */
   readonly root = new GroupNode();
-  private readonly batches = new Map<ScenegraphAsset, {batch: ScenegraphBatch; count: number}>();
+  /** Batches. */
+  private readonly batches = new Map<
+    ScenegraphAsset,
+    {
+      /** Batch. */
+      batch: ScenegraphBatch;
+      /** Count. */
+      count: number;
+    }
+  >();
+  /** Placement assets. */
   private readonly placementAssets = new Map<GroupNode, ScenegraphAsset>();
 
   /** Place a borrowed asset under the scene root. Destroy the returned group to remove it. */
@@ -81,6 +99,7 @@ export class Scenegraph extends Resource {
     return draws;
   }
 
+  /** Unregisters the placement and releases the batch after its last placement is removed. */
   private releasePlacement(placement: GroupNode): void {
     const asset = this.placementAssets.get(placement);
     if (!asset) return;
@@ -93,6 +112,7 @@ export class Scenegraph extends Resource {
     }
   }
 
+  /** Releases scene objects that borrow resources before owned children are destroyed. */
   protected override onBeforeDestroy(): void {
     // A detached placement still belongs to this graph until explicitly destroyed.
     const errors: unknown[] = [];

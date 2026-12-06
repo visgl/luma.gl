@@ -20,10 +20,19 @@ const ARRAY_TYPES: Record<number, BigTypedArrayConstructor> = {
   5135: BigUint64Array
 };
 
+/** Returns accessor array type and length. */
 export function getAccessorArrayTypeAndLength(
   accessor: GLTFAccessorPostprocessed,
-  bufferView: {byteLength: number}
-): {ArrayType: BigTypedArrayConstructor; byteLength: number} {
+  bufferView: {
+    /** Length of the covered byte range. */
+    byteLength: number;
+  }
+): {
+  /** Array type. */
+  ArrayType: BigTypedArrayConstructor;
+  /** Length of the covered byte range. */
+  byteLength: number;
+} {
   const ArrayType = ARRAY_TYPES[accessor.componentType];
   // The component type must have a supported storage representation.
   assert(ArrayType);

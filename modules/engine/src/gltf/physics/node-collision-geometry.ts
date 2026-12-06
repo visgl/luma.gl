@@ -14,7 +14,12 @@ export function collectNodeCollisionGeometry(
   document: GLTFPhysicsDocument,
   rootIndex: number,
   resolveMesh: NonNullable<ParseGLTFPhysicsOptions['resolveNodeMeshGeometry']>
-): {positions: number[]; indices: number[]} {
+): {
+  /** Positions. */
+  positions: number[];
+  /** Indices. */
+  indices: number[];
+} {
   const nodes = document.nodes ?? [];
   const positions: number[] = [],
     indices: number[] = [];

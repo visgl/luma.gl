@@ -525,9 +525,13 @@ export type CreateGLTFModelOptions = {
   morphTargets?: readonly MorphTargetAttributes[];
 };
 
+/** Options for create glTF material. */
 export type CreateGLTFMaterialOptions = {
+  /** ID when supplied. */
   id?: string;
+  /** Parsed ppbr material. */
   parsedPPBRMaterial: ParsedPBRMaterial;
+  /** Material factory when supplied. */
   materialFactory?: MaterialFactory;
   /** @internal Owns the generated material during conversion. */
   resourceOwner?: Resource;
@@ -535,32 +539,53 @@ export type CreateGLTFMaterialOptions = {
 
 /** Internal shared primitive configuration supplied by the glTF crowd adapter. */
 export type GLTFCrowdModelConfiguration = {
+  /** Capacity. */
   capacity: number;
+  /** Joints per instance. */
   jointsPerInstance: number;
+  /** GPU animation when supplied. */
   gpuAnimation?: GLTFCrowdGPUAnimationLayout;
 };
 
 /** Internal instance resources owned by exactly one canonical glTF primitive model. */
 export type GLTFCrowdModelResources = {
+  /** Transform buffers. */
   transformBuffers: readonly Buffer[];
+  /** Transform columns. */
   transformColumns: readonly Float32Array[];
+  /** Skin joint matrices when supplied. */
   skinJointMatrices?: Buffer | Texture;
+  /** Matrices that transform vertices for the bound joints. */
   jointMatrices?: Float32Array;
+  /** Joints per instance. */
   jointsPerInstance: number;
+  /** Number of morph target entries. */
   morphTargetCount: number;
+  /** Morph target data when supplied. */
   morphTargetData?: Buffer | Texture;
+  /** Morph weights when supplied. */
   morphWeights?: Float32Array;
+  /** Morph weight data when supplied. */
   morphWeightData?: Buffer | Texture;
+  /** Animation frames when supplied. */
   animationFrames?: Buffer | Texture;
+  /** Animation frame values when supplied. */
   animationFrameValues?: Float32Array;
+  /** Animation frame stride when supplied. */
   animationFrameStride?: number;
+  /** Number of animation joint entries. */
   animationJointCount: number;
+  /** Animation parameters when supplied. */
   animationParameters?: Float32Array;
+  /** Animation parameter buffer when supplied. */
   animationParameterBuffer?: Buffer;
+  /** Animation blend when supplied. */
   animationBlend?: Float32Array;
+  /** Animation blend buffer when supplied. */
   animationBlendBuffer?: Buffer;
 };
 
+/** Creates glTF material. */
 export function createGLTFMaterial(device: Device, options: CreateGLTFMaterialOptions): Material {
   const materialFactory =
     options.materialFactory || new MaterialFactory(device, {modules: [pbrMaterial]});
@@ -613,7 +638,10 @@ export function createGLTFModel(device: Device, options: CreateGLTFModelOptions)
 
   log.info(4, 'createGLTFModel defines: ', parsedPPBRMaterial.defines)();
 
-  const managedResources: {destroy(): void}[] = [];
+  const managedResources: {
+    /** Releases the resources managed by this object. */
+    destroy(): void;
+  }[] = [];
   let model: Model | undefined;
   let modelNode: ModelNode | undefined;
   options.trackCleanup?.(() => {
@@ -898,6 +926,7 @@ export function createGLTFModel(device: Device, options: CreateGLTFModelOptions)
   return modelNode;
 }
 
+/** Checks whether a material binding represents a resource. */
 function isMaterialBindingResource(value: unknown): boolean {
   return (
     value instanceof Buffer ||
@@ -908,11 +937,18 @@ function isMaterialBindingResource(value: unknown): boolean {
   );
 }
 
+/** Returns scene shader input props. */
 function getSceneShaderInputProps(
   modules: Array<{
+    /** Name associated with this entry. */
     name: string;
+    /** Uniform types when supplied. */
     uniformTypes?: Readonly<Record<string, unknown>>;
-    bindingLayout?: ReadonlyArray<{name: string}>;
+    /** Binding layout when supplied. */
+    bindingLayout?: ReadonlyArray<{
+      /** Name associated with this entry. */
+      name: string;
+    }>;
   }>,
   material: Material,
   shaderInputValues: Record<string, unknown>

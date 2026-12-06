@@ -11,9 +11,13 @@ import {
 import type {GLTFPostprocessed} from '../types/gltf-postprocessed-schema';
 import {assert} from '@luma.gl/core/api';
 
+/** Options for parse glTF area lights. */
 export type ParseGLTFAreaLightsProps = {
+  /** Postprocessed glTF asset used as the source. */
   gltf: GLTFPostprocessed;
+  /** Scenes. */
   scenes: readonly GroupNode[];
+  /** GlTF node index to node map. */
   gltfNodeIndexToNodeMap: ReadonlyMap<number, GroupNode>;
 };
 
@@ -24,7 +28,15 @@ export function parseGLTFAreaLights({
   gltfNodeIndexToNodeMap
 }: ParseGLTFAreaLightsProps): AreaLightControllerProps {
   const lights = gltf.extensions?.['EXT_lights_area']?.['lights'] as
-    | (Omit<AreaLightDefinition, 'width' | 'height'> & {size?: number; rect?: {aspect?: number}})[]
+    | (Omit<AreaLightDefinition, 'width' | 'height'> & {
+        /** Size when supplied. */
+        size?: number;
+        /** Rect when supplied. */
+        rect?: {
+          /** Aspect when supplied. */
+          aspect?: number;
+        };
+      })[]
     | undefined;
   const bindings: AreaLightBinding[] = [];
   gltf.nodes.forEach((source, index) => {

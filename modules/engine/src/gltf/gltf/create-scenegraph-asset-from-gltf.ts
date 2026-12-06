@@ -11,7 +11,10 @@ import type {GLTFPostprocessed} from '../types/gltf-postprocessed-schema';
 export function createScenegraphAssetFromGLTF(
   device: Device,
   source: GLTFPostprocessed,
-  options: {capacity: number}
+  options: {
+    /** Capacity. */
+    capacity: number;
+  }
 ): ScenegraphAsset {
   assert(
     source.scenes.length === 1 && Number.isSafeInteger(options.capacity) && options.capacity > 0
@@ -25,11 +28,24 @@ export function createScenegraphAssetFromGLTF(
   });
 }
 
+/** Prepared glTF resources shared by placements of one asset. */
 class GLTFPlacementAsset extends ScenegraphAsset {
-  constructor(private data: {device: Device; source: GLTFPostprocessed; capacity: number} | null) {
+  /** Creates a glTF placement asset with the supplied inputs. */
+  constructor(
+    /** Data. */
+    private data: {
+      /** Device. */
+      device: Device;
+      /** Source. */
+      source: GLTFPostprocessed;
+      /** Capacity. */
+      capacity: number;
+    } | null
+  ) {
     super();
   }
 
+  /** Creates the rendering state shared by placements in one scenegraph. */
   createBatch(): ScenegraphBatch {
     const data = this.data;
     assert(data);
@@ -38,18 +54,26 @@ class GLTFPlacementAsset extends ScenegraphAsset {
     );
   }
 
+  /** Releases resources and references held by this object. */
   protected override onDestroy(): void {
     this.data = null;
   }
 }
 
+/** Per-scene drawing state for instances of an imported glTF asset. */
 class GLTFPlacementBatch extends ScenegraphBatch {
+  /** Actors. */
   private readonly actors: GLTFCrowdActor[] = [];
 
-  constructor(private readonly crowd: GLTFAnimatedCrowd) {
+  /** Creates a glTF placement batch with the supplied inputs. */
+  constructor(
+    /** Crowd. */
+    private readonly crowd: GLTFAnimatedCrowd
+  ) {
     super();
   }
 
+  /** Draws the prepared renderable objects into the supplied pass. */
   draw(pass: RenderPass, transforms: readonly Matrix4[], view: ScenegraphView): number {
     assert(transforms.length <= this.crowd.capacity);
     if (transforms.length > this.actors.length) {
@@ -76,6 +100,7 @@ class GLTFPlacementBatch extends ScenegraphBatch {
     return this.crowd.draw(pass);
   }
 
+  /** Releases resources and references held by this object. */
   protected override onDestroy(): void {
     this.crowd.destroy();
     this.actors.length = 0;

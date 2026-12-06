@@ -117,11 +117,17 @@ export type GLTFCameraAnimationProperty =
 
 /** Parsed glTF animation channel that updates an authored camera projection. */
 export type GLTFCameraAnimationChannel = {
+  /** Discriminator for the kind of entry. */
   type: 'camera';
+  /** Sampler. */
   sampler: GLTFAnimationSampler;
+  /** Pointer. */
   pointer: string;
+  /** Index of the target camera. */
   targetCameraIndex: number;
+  /** Projection parameters used to build the camera matrix. */
   projection: 'perspective' | 'orthographic';
+  /** Property. */
   property: GLTFCameraAnimationProperty;
 };
 
@@ -135,10 +141,15 @@ export type GLTFLightAnimationProperty =
 
 /** Parsed glTF animation channel that updates an authored punctual-light definition. */
 export type GLTFLightAnimationChannel = {
+  /** Discriminator for the kind of entry. */
   type: 'light';
+  /** Sampler. */
   sampler: GLTFAnimationSampler;
+  /** Pointer. */
   pointer: string;
+  /** Index of the target light. */
   targetLightIndex: number;
+  /** Property. */
   property: GLTFLightAnimationProperty;
   /** Individual RGB component index, when the pointer addresses one color element. */
   component?: number;
@@ -146,11 +157,15 @@ export type GLTFLightAnimationChannel = {
 
 /** Parsed glTF animation channel. */
 export type GLTFPropertyAnimationChannel = {
+  /** Discriminator for the kind of entry. */
   type: 'property';
+  /** Pointer. */
   pointer: string;
+  /** Sampler. */
   sampler: GLTFAnimationSampler;
 };
 
+/** Data describing glTF animation channel. */
 export type GLTFAnimationChannel =
   | GLTFPropertyAnimationChannel
   | GLTFNodeAnimationChannel
