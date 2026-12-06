@@ -278,6 +278,14 @@ See [glTF animation and deformation](https://luma.gl/next/docs/packages/engine/g
 
 See [GPU-animated glTF crowds](https://luma.gl/next/docs/packages/engine/gltf/gltf-animated-crowd.md) for the complete render loop, actor lifecycle, batching, backend requirements, current morph and LOD limitations, and Animation Studio controls.
 
+## Mirrored triangles[​](#mirrored-triangles "Direct link to Mirrored triangles")
+
+At draw time, a negative determinant of the node’s global transform reverses the caller’s `frontFace` convention. Parent reflections compose, including transforms changed by animation. Double-sided materials retain the corrected front-facing classification for lighting. For skinned primitives the orientation comes from the skin’s `skeleton` node or, when omitted, the lowest common ancestor of its joints. Rigid primitives on the same node still use the mesh node transform. Scale clips that can change winding use CPU scene animation. Rigid draws use the current `pbrProjection.modelMatrix` when supplied, including scene-root reflections. A shared rigid model needs that matrix for each draw.
+
+Authored `EXT_mesh_gpu_instancing` rows with opposite orientations use separate instanced draws sharing immutable geometry. Opaque rows need at most two winding groups per primitive. Blended meshes and material variants keep authored order by splitting consecutive runs. On split batches, `modelNode.userData.gltfInstancing.sourceIndices` maps local instance indices back to the original glTF rows, including custom attribute rows.
+
+Application-supplied instance buffers and animated crowd actor placements have their own draw order and transforms. Callers mixing mirrored and ordinary placements on those paths must separate compatible orientations and set each batch’s baseline front face. Include camera or projection reflections in the baseline. The rigid model matrix already accounts for reflections supplied through that matrix.
+
 ## Source-faithful asset interchange[​](#source-faithful-asset-interchange "Direct link to Source-faithful asset interchange")
 
 The shared [example exporter](https://github.com/visgl/luma.gl/blob/master/examples/gltf/gltf-exporter.ts) provides `exportGLTF()` as application code. It serializes scene descriptors as embedded JSON or binary GLB. Existing hierarchy, skins, inverse bind matrices, morph targets, animation clips, material pointers, variants, GPU instancing, cameras, punctual lights, sampler settings, and authored physical materials remain available to the output asset.

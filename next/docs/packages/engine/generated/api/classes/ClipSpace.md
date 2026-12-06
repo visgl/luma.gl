@@ -82,7 +82,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:389](https://githu
 
 > **\_lastLogTime**: `number` = `0`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1780](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1780)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1785](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1785)
 
 Throttle draw call logging
 
@@ -96,7 +96,7 @@ Throttle draw call logging
 
 > **\_logOpen**: `boolean` = `false`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1781](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1781)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1786](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1786)
 
 #### Inherited from[​](#inherited-from-4 "Direct link to Inherited from")
 
@@ -644,7 +644,7 @@ Check that bindings are loaded. Returns id of first binding that is still loadin
 
 > **\_getAttributeDebugTable**(): `Record`<`string`, `Record`<`string`, `unknown`>>
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1832](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1832)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1837](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1837)
 
 #### Returns[​](#returns-7 "Direct link to Returns")
 
@@ -752,7 +752,7 @@ Get the timestamp of the latest updated bound GPU memory resource (buffer/textur
 
 > **\_getBufferOrConstantValues**(`attribute`, `dataType`): `string`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1860](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1860)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1865](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1865)
 
 #### Parameters[​](#parameters-4 "Direct link to Parameters")
 
@@ -778,7 +778,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1860](https://gith
 
 > **\_logDrawCallEnd**(): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1796](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1796)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1801](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1801)
 
 #### Returns[​](#returns-13 "Direct link to Returns")
 
@@ -794,7 +794,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1796](https://gith
 
 > **\_logDrawCallStart**(): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1783](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1783)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1788](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1788)
 
 #### Returns[​](#returns-14 "Direct link to Returns")
 
@@ -810,7 +810,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1783](https://gith
 
 > **\_logFramebuffer**(`renderPass`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1817](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1817)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1822](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1822)
 
 #### Parameters[​](#parameters-5 "Direct link to Parameters")
 
@@ -856,7 +856,7 @@ Mark pipeline as needing update
 
 > **\_updatePipeline**(): `RenderPipeline`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1658](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1658)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1663](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1663)
 
 Update pipeline if needed
 
@@ -874,7 +874,7 @@ Update pipeline if needed
 
 > **\_updatePipelineAsync**(): `Promise`<`RenderPipeline`>
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1674](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1674)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1679](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1679)
 
 Creates or replaces the render pipeline through the backend's asynchronous compilation path.
 
