@@ -211,32 +211,6 @@ Adopt a live child with an undefined owner. Caller-managed and already-owned chi
 
 ***
 
-### ~~attachResource()~~[​](#attachresource "Direct link to attachresource")
-
-> **attachResource**(`resource`): `void`
-
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:141](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L141)
-
-#### Parameters[​](#parameters-2 "Direct link to Parameters")
-
-##### resource[​](#resource "Direct link to resource")
-
-[`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
-
-#### Returns[​](#returns-6 "Direct link to Returns")
-
-`void`
-
-#### Deprecated[​](#deprecated "Direct link to Deprecated")
-
-Use resource.transferOwnershipTo(this).
-
-#### Inherited from[​](#inherited-from-5 "Direct link to Inherited from")
-
-[`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md).[`attachResource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md#attachresource)
-
-***
-
 ### createUniformBuffer()[​](#createuniformbuffer "Direct link to createUniformBuffer()")
 
 > **createUniformBuffer**(`uniformBufferName`, `uniforms?`): [`Buffer`](https://luma.gl/next/docs/packages/core/generated/classes/Buffer.md)
@@ -245,7 +219,7 @@ Defined in: [modules/core/src/api/portable/uniform-store.ts:149](https://github.
 
 Creates an unmanaged uniform buffer initialized with the current or supplied values.
 
-#### Parameters[​](#parameters-3 "Direct link to Parameters")
+#### Parameters[​](#parameters-2 "Direct link to Parameters")
 
 ##### uniformBufferName[​](#uniformbuffername "Direct link to uniformBufferName")
 
@@ -255,29 +229,9 @@ keyof `TPropGroups`
 
 `Partial`<{ \[group in string | number | symbol]: Partial\<TPropGroups\[group]> }>
 
-#### Returns[​](#returns-7 "Direct link to Returns")
+#### Returns[​](#returns-6 "Direct link to Returns")
 
 [`Buffer`](https://luma.gl/next/docs/packages/core/generated/classes/Buffer.md)
-
-***
-
-### ~~delete()~~[​](#delete "Direct link to delete")
-
-> **delete**(): `this`
-
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:135](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L135)
-
-#### Returns[​](#returns-8 "Direct link to Returns")
-
-`this`
-
-#### Deprecated[​](#deprecated-1 "Direct link to Deprecated")
-
-Use destroy().
-
-#### Inherited from[​](#inherited-from-6 "Direct link to Inherited from")
-
-[`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md).[`delete`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md#delete)
 
 ***
 
@@ -289,65 +243,13 @@ Defined in: [modules/core/src/api/adapter/resources/resource.ts:106](https://git
 
 Destroy children before this resource. Subclasses implement hooks instead of overriding.
 
-#### Returns[​](#returns-9 "Direct link to Returns")
+#### Returns[​](#returns-7 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-7 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-5 "Direct link to Inherited from")
 
 [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md).[`destroy`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md#destroy)
-
-***
-
-### ~~destroyAttachedResource()~~[​](#destroyattachedresource "Direct link to destroyattachedresource")
-
-> **destroyAttachedResource**(`resource`): `void`
-
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:153](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L153)
-
-#### Parameters[​](#parameters-4 "Direct link to Parameters")
-
-##### resource[​](#resource-1 "Direct link to resource")
-
-[`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
-
-#### Returns[​](#returns-10 "Direct link to Returns")
-
-`void`
-
-#### Deprecated[​](#deprecated-2 "Direct link to Deprecated")
-
-Check resource.owner and call resource.destroy().
-
-#### Inherited from[​](#inherited-from-8 "Direct link to Inherited from")
-
-[`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md).[`destroyAttachedResource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md#destroyattachedresource)
-
-***
-
-### ~~detachResource()~~[​](#detachresource "Direct link to detachresource")
-
-> **detachResource**(`resource`): `void`
-
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:146](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L146)
-
-#### Parameters[​](#parameters-5 "Direct link to Parameters")
-
-##### resource[​](#resource-2 "Direct link to resource")
-
-[`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
-
-#### Returns[​](#returns-11 "Direct link to Returns")
-
-`void`
-
-#### Deprecated[​](#deprecated-3 "Direct link to Deprecated")
-
-Use resource.transferOwnershipTo(null). Only detaches a child owned by this.
-
-#### Inherited from[​](#inherited-from-9 "Direct link to Inherited from")
-
-[`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md).[`detachResource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md#detachresource)
 
 ***
 
@@ -359,13 +261,13 @@ Defined in: [modules/core/src/api/portable/uniform-store.ts:168](https://github.
 
 Returns the managed uniform buffer for the named block.
 
-#### Parameters[​](#parameters-6 "Direct link to Parameters")
+#### Parameters[​](#parameters-3 "Direct link to Parameters")
 
 ##### uniformBufferName[​](#uniformbuffername-1 "Direct link to uniformBufferName")
 
 keyof `TPropGroups`
 
-#### Returns[​](#returns-12 "Direct link to Returns")
+#### Returns[​](#returns-8 "Direct link to Returns")
 
 [`Buffer`](https://luma.gl/next/docs/packages/core/generated/classes/Buffer.md)
 
@@ -381,13 +283,13 @@ Returns the allocation size for the named uniform buffer.
 
 This may exceed the packed layout size because minimum buffer-size policy is applied at the store layer.
 
-#### Parameters[​](#parameters-7 "Direct link to Parameters")
+#### Parameters[​](#parameters-4 "Direct link to Parameters")
 
 ##### uniformBufferName[​](#uniformbuffername-2 "Direct link to uniformBufferName")
 
 keyof `TPropGroups`
 
-#### Returns[​](#returns-13 "Direct link to Returns")
+#### Returns[​](#returns-9 "Direct link to Returns")
 
 `number`
 
@@ -403,13 +305,13 @@ Returns packed binary data that can be uploaded to the named uniform buffer.
 
 The returned view length matches the packed block size and is not padded to the store's minimum allocation size.
 
-#### Parameters[​](#parameters-8 "Direct link to Parameters")
+#### Parameters[​](#parameters-5 "Direct link to Parameters")
 
 ##### uniformBufferName[​](#uniformbuffername-3 "Direct link to uniformBufferName")
 
 keyof `TPropGroups`
 
-#### Returns[​](#returns-14 "Direct link to Returns")
+#### Returns[​](#returns-10 "Direct link to Returns")
 
 `Uint8Array`
 
@@ -429,17 +331,17 @@ Return a direct child to caller-managed lifetime.
 
 `T` *extends* [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
 
-#### Parameters[​](#parameters-9 "Direct link to Parameters")
+#### Parameters[​](#parameters-6 "Direct link to Parameters")
 
 ##### child[​](#child-1 "Direct link to child")
 
 `T`
 
-#### Returns[​](#returns-15 "Direct link to Returns")
+#### Returns[​](#returns-11 "Direct link to Returns")
 
 `T`
 
-#### Inherited from[​](#inherited-from-10 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-6 "Direct link to Inherited from")
 
 [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md).[`releaseOwnershipOf`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md#releaseownershipof)
 
@@ -455,7 +357,7 @@ Set uniforms
 
 Makes all group properties partial and eagerly propagates changes to any managed GPU buffers.
 
-#### Parameters[​](#parameters-10 "Direct link to Parameters")
+#### Parameters[​](#parameters-7 "Direct link to Parameters")
 
 ##### uniforms[​](#uniforms-1 "Direct link to uniforms")
 
@@ -467,7 +369,7 @@ Makes all group properties partial and eagerly propagates changes to any managed
 
 Optional encoder used to order managed uniform uploads with later GPU work in the same submission.
 
-#### Returns[​](#returns-16 "Direct link to Returns")
+#### Returns[​](#returns-12 "Direct link to Returns")
 
 `void`
 
@@ -487,17 +389,17 @@ Move a live child into this resource's lifetime.
 
 `T` *extends* [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
 
-#### Parameters[​](#parameters-11 "Direct link to Parameters")
+#### Parameters[​](#parameters-8 "Direct link to Parameters")
 
 ##### child[​](#child-2 "Direct link to child")
 
 `T`
 
-#### Returns[​](#returns-17 "Direct link to Returns")
+#### Returns[​](#returns-13 "Direct link to Returns")
 
 `T`
 
-#### Inherited from[​](#inherited-from-11 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-7 "Direct link to Inherited from")
 
 [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md).[`takeOwnershipOf`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md#takeownershipof)
 
@@ -511,17 +413,17 @@ Defined in: [modules/core/src/api/adapter/resources/resource.ts:83](https://gith
 
 Transfer exclusive ownership, use null for caller management, or undefined to allow adoption.
 
-#### Parameters[​](#parameters-12 "Direct link to Parameters")
+#### Parameters[​](#parameters-9 "Direct link to Parameters")
 
 ##### owner[​](#owner-1 "Direct link to owner")
 
 [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md) | `null` | `undefined`
 
-#### Returns[​](#returns-18 "Direct link to Returns")
+#### Returns[​](#returns-14 "Direct link to Returns")
 
 `this`
 
-#### Inherited from[​](#inherited-from-12 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-8 "Direct link to Inherited from")
 
 [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md).[`transferOwnershipTo`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md#transferownershipto)
 
@@ -535,7 +437,7 @@ Defined in: [modules/core/src/api/portable/uniform-store.ts:210](https://github.
 
 Updates one managed uniform buffer if its corresponding block is dirty.
 
-#### Parameters[​](#parameters-13 "Direct link to Parameters")
+#### Parameters[​](#parameters-10 "Direct link to Parameters")
 
 ##### uniformBufferName[​](#uniformbuffername-4 "Direct link to uniformBufferName")
 
@@ -547,7 +449,7 @@ keyof `TPropGroups`
 
 Optional encoder used to record the upload instead of writing the buffer immediately.
 
-#### Returns[​](#returns-19 "Direct link to Returns")
+#### Returns[​](#returns-15 "Direct link to Returns")
 
 `string` | `false`
 
@@ -563,7 +465,7 @@ Defined in: [modules/core/src/api/portable/uniform-store.ts:191](https://github.
 
 Updates every managed uniform buffer whose source uniforms have changed.
 
-#### Parameters[​](#parameters-14 "Direct link to Parameters")
+#### Parameters[​](#parameters-11 "Direct link to Parameters")
 
 ##### commandEncoder?[​](#commandencoder-2 "Direct link to commandEncoder?")
 
@@ -571,7 +473,7 @@ Updates every managed uniform buffer whose source uniforms have changed.
 
 Optional encoder used to record ordered uploads for changed uniform buffers.
 
-#### Returns[​](#returns-20 "Direct link to Returns")
+#### Returns[​](#returns-16 "Direct link to Returns")
 
 `string` | `false`
 

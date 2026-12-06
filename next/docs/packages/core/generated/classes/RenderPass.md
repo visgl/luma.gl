@@ -330,32 +330,6 @@ Adopt a live child with an undefined owner. Caller-managed and already-owned chi
 
 ***
 
-### ~~attachResource()~~[​](#attachresource "Direct link to attachresource")
-
-> **attachResource**(`resource`): `void`
-
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:141](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L141)
-
-#### Parameters[​](#parameters-2 "Direct link to Parameters")
-
-##### resource[​](#resource "Direct link to resource")
-
-[`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
-
-#### Returns[​](#returns-9 "Direct link to Returns")
-
-`void`
-
-#### Deprecated[​](#deprecated "Direct link to Deprecated")
-
-Use resource.transferOwnershipTo(this).
-
-#### Inherited from[​](#inherited-from-11 "Direct link to Inherited from")
-
-[`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`attachResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#attachresource)
-
-***
-
 ### beginOcclusionQuery()[​](#beginocclusionquery "Direct link to beginOcclusionQuery()")
 
 > `abstract` **beginOcclusionQuery**(`queryIndex`): `void`
@@ -364,35 +338,15 @@ Defined in: [modules/core/src/api/adapter/resources/render-pass.ts:182](https://
 
 Being an occlusion query. Value will be stored in the occlusionQuerySet at the index. Occlusion queries cannot be nested.
 
-#### Parameters[​](#parameters-3 "Direct link to Parameters")
+#### Parameters[​](#parameters-2 "Direct link to Parameters")
 
 ##### queryIndex[​](#queryindex "Direct link to queryIndex")
 
 `number`
 
-#### Returns[​](#returns-10 "Direct link to Returns")
+#### Returns[​](#returns-9 "Direct link to Returns")
 
 `void`
-
-***
-
-### ~~delete()~~[​](#delete "Direct link to delete")
-
-> **delete**(): `this`
-
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:135](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L135)
-
-#### Returns[​](#returns-11 "Direct link to Returns")
-
-`this`
-
-#### Deprecated[​](#deprecated-1 "Direct link to Deprecated")
-
-Use destroy().
-
-#### Inherited from[​](#inherited-from-12 "Direct link to Inherited from")
-
-[`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`delete`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#delete)
 
 ***
 
@@ -404,65 +358,13 @@ Defined in: [modules/core/src/api/adapter/resources/resource.ts:106](https://git
 
 Destroy children before this resource. Subclasses implement hooks instead of overriding.
 
-#### Returns[​](#returns-12 "Direct link to Returns")
+#### Returns[​](#returns-10 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-13 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-11 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`destroy`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#destroy)
-
-***
-
-### ~~destroyAttachedResource()~~[​](#destroyattachedresource "Direct link to destroyattachedresource")
-
-> **destroyAttachedResource**(`resource`): `void`
-
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:153](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L153)
-
-#### Parameters[​](#parameters-4 "Direct link to Parameters")
-
-##### resource[​](#resource-1 "Direct link to resource")
-
-[`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
-
-#### Returns[​](#returns-13 "Direct link to Returns")
-
-`void`
-
-#### Deprecated[​](#deprecated-2 "Direct link to Deprecated")
-
-Check resource.owner and call resource.destroy().
-
-#### Inherited from[​](#inherited-from-14 "Direct link to Inherited from")
-
-[`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`destroyAttachedResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#destroyattachedresource)
-
-***
-
-### ~~detachResource()~~[​](#detachresource "Direct link to detachresource")
-
-> **detachResource**(`resource`): `void`
-
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:146](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L146)
-
-#### Parameters[​](#parameters-5 "Direct link to Parameters")
-
-##### resource[​](#resource-2 "Direct link to resource")
-
-[`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
-
-#### Returns[​](#returns-14 "Direct link to Returns")
-
-`void`
-
-#### Deprecated[​](#deprecated-3 "Direct link to Deprecated")
-
-Use resource.transferOwnershipTo(null). Only detaches a child owned by this.
-
-#### Inherited from[​](#inherited-from-15 "Direct link to Inherited from")
-
-[`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`detachResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#detachresource)
 
 ***
 
@@ -474,13 +376,13 @@ Defined in: [modules/core/src/api/adapter/resources/render-pass.ts:166](https://
 
 Issues a draw using the currently selected pipeline, bindings, and vertex array.
 
-#### Parameters[​](#parameters-6 "Direct link to Parameters")
+#### Parameters[​](#parameters-3 "Direct link to Parameters")
 
 ##### options[​](#options "Direct link to options")
 
 [`RenderPassDrawOptions`](https://luma.gl/next/docs/packages/core/generated/type-aliases/RenderPassDrawOptions.md)
 
-#### Returns[​](#returns-15 "Direct link to Returns")
+#### Returns[​](#returns-11 "Direct link to Returns")
 
 `boolean`
 
@@ -494,7 +396,7 @@ Defined in: [modules/core/src/api/adapter/resources/render-pass.ts:172](https://
 
 Issues an indexed draw using five 32-bit arguments stored in an indirect buffer.
 
-#### Parameters[​](#parameters-7 "Direct link to Parameters")
+#### Parameters[​](#parameters-4 "Direct link to Parameters")
 
 ##### indirectBuffer[​](#indirectbuffer "Direct link to indirectBuffer")
 
@@ -504,7 +406,7 @@ Issues an indexed draw using five 32-bit arguments stored in an indirect buffer.
 
 `number`
 
-#### Returns[​](#returns-16 "Direct link to Returns")
+#### Returns[​](#returns-12 "Direct link to Returns")
 
 `void`
 
@@ -518,7 +420,7 @@ Defined in: [modules/core/src/api/adapter/resources/render-pass.ts:169](https://
 
 Issues a non-indexed draw using four uint32 arguments stored in an indirect buffer.
 
-#### Parameters[​](#parameters-8 "Direct link to Parameters")
+#### Parameters[​](#parameters-5 "Direct link to Parameters")
 
 ##### indirectBuffer[​](#indirectbuffer-1 "Direct link to indirectBuffer")
 
@@ -528,7 +430,7 @@ Issues a non-indexed draw using four uint32 arguments stored in an indirect buff
 
 `number`
 
-#### Returns[​](#returns-17 "Direct link to Returns")
+#### Returns[​](#returns-13 "Direct link to Returns")
 
 `void`
 
@@ -542,7 +444,7 @@ Defined in: [modules/core/src/api/adapter/resources/render-pass.ts:137](https://
 
 Call when rendering is done in this pass.
 
-#### Returns[​](#returns-18 "Direct link to Returns")
+#### Returns[​](#returns-14 "Direct link to Returns")
 
 `void`
 
@@ -556,7 +458,7 @@ Defined in: [modules/core/src/api/adapter/resources/render-pass.ts:184](https://
 
 End an occlusion query. Stores result in the index specified in beginOcclusionQuery.
 
-#### Returns[​](#returns-19 "Direct link to Returns")
+#### Returns[​](#returns-15 "Direct link to Returns")
 
 `void`
 
@@ -570,7 +472,7 @@ Defined in: [modules/core/src/api/adapter/resources/render-pass.ts:179](https://
 
 Replays reusable draw commands recorded by one or more render bundle encoders.
 
-#### Parameters[​](#parameters-9 "Direct link to Parameters")
+#### Parameters[​](#parameters-6 "Direct link to Parameters")
 
 ##### bundles[​](#bundles "Direct link to bundles")
 
@@ -578,7 +480,7 @@ Replays reusable draw commands recorded by one or more render bundle encoders.
 
 Bundles whose attachment formats and sample count are compatible with this pass.
 
-#### Returns[​](#returns-20 "Direct link to Returns")
+#### Returns[​](#returns-16 "Direct link to Returns")
 
 `void`
 
@@ -596,7 +498,7 @@ Defined in: [modules/core/src/api/adapter/resources/render-pass.ts:148](https://
 
 Returns a detached snapshot of the current dynamic render-pass parameters.
 
-#### Returns[​](#returns-21 "Direct link to Returns")
+#### Returns[​](#returns-17 "Direct link to Returns")
 
 [`RenderPassParameters`](https://luma.gl/next/docs/packages/core/generated/type-aliases/RenderPassParameters.md)
 
@@ -610,13 +512,13 @@ Defined in: [modules/core/src/api/adapter/resources/device-resource.ts:174](http
 
 Combines a map of user props and default props, only including props from defaultProps
 
-#### Returns[​](#returns-22 "Direct link to Returns")
+#### Returns[​](#returns-18 "Direct link to Returns")
 
 `object`
 
 returns a map of overridden default props
 
-#### Inherited from[​](#inherited-from-16 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-12 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`getProps`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#getprops)
 
@@ -630,13 +532,13 @@ Defined in: [modules/core/src/api/adapter/resources/render-pass.ts:191](https://
 
 Marks a point in a stream of commands with a label
 
-#### Parameters[​](#parameters-10 "Direct link to Parameters")
+#### Parameters[​](#parameters-7 "Direct link to Parameters")
 
 ##### markerLabel[​](#markerlabel "Direct link to markerLabel")
 
 `string`
 
-#### Returns[​](#returns-23 "Direct link to Returns")
+#### Returns[​](#returns-19 "Direct link to Returns")
 
 `void`
 
@@ -650,7 +552,7 @@ Defined in: [modules/core/src/api/adapter/resources/render-pass.ts:189](https://
 
 Ends the labeled debug group most recently started by pushDebugGroup()
 
-#### Returns[​](#returns-24 "Direct link to Returns")
+#### Returns[​](#returns-20 "Direct link to Returns")
 
 `void`
 
@@ -664,13 +566,13 @@ Defined in: [modules/core/src/api/adapter/resources/render-pass.ts:187](https://
 
 Begins a labeled debug group containing subsequent commands
 
-#### Parameters[​](#parameters-11 "Direct link to Parameters")
+#### Parameters[​](#parameters-8 "Direct link to Parameters")
 
 ##### groupLabel[​](#grouplabel "Direct link to groupLabel")
 
 `string`
 
-#### Returns[​](#returns-25 "Direct link to Returns")
+#### Returns[​](#returns-21 "Direct link to Returns")
 
 `void`
 
@@ -690,17 +592,17 @@ Return a direct child to caller-managed lifetime.
 
 `T` *extends* [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
 
-#### Parameters[​](#parameters-12 "Direct link to Parameters")
+#### Parameters[​](#parameters-9 "Direct link to Parameters")
 
 ##### child[​](#child-1 "Direct link to child")
 
 `T`
 
-#### Returns[​](#returns-26 "Direct link to Returns")
+#### Returns[​](#returns-22 "Direct link to Returns")
 
 `T`
 
-#### Inherited from[​](#inherited-from-17 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-13 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`releaseOwnershipOf`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#releaseownershipof)
 
@@ -714,7 +616,7 @@ Defined in: [modules/core/src/api/adapter/resources/render-pass.ts:157](https://
 
 Replaces the complete binding set used by subsequent draw commands. A pipeline must be selected first so bindings can be resolved against its shader layout.
 
-#### Parameters[​](#parameters-13 "Direct link to Parameters")
+#### Parameters[​](#parameters-10 "Direct link to Parameters")
 
 ##### bindings[​](#bindings "Direct link to bindings")
 
@@ -724,7 +626,7 @@ Replaces the complete binding set used by subsequent draw commands. A pipeline m
 
 [`RenderPassBindingOptions`](https://luma.gl/next/docs/packages/core/generated/type-aliases/RenderPassBindingOptions.md)
 
-#### Returns[​](#returns-27 "Direct link to Returns")
+#### Returns[​](#returns-23 "Direct link to Returns")
 
 `void`
 
@@ -738,13 +640,13 @@ Defined in: [modules/core/src/api/adapter/resources/render-pass.ts:145](https://
 
 A few parameters can be changed at any time (viewport, scissorRect, blendColor, stencilReference)
 
-#### Parameters[​](#parameters-14 "Direct link to Parameters")
+#### Parameters[​](#parameters-11 "Direct link to Parameters")
 
-##### parameters[​](#parameters-15 "Direct link to parameters")
+##### parameters[​](#parameters-12 "Direct link to parameters")
 
 [`RenderPassParameters`](https://luma.gl/next/docs/packages/core/generated/type-aliases/RenderPassParameters.md)
 
-#### Returns[​](#returns-28 "Direct link to Returns")
+#### Returns[​](#returns-24 "Direct link to Returns")
 
 `void`
 
@@ -758,13 +660,13 @@ Defined in: [modules/core/src/api/adapter/resources/render-pass.ts:151](https://
 
 Selects the pipeline used by subsequent binding and draw commands.
 
-#### Parameters[​](#parameters-16 "Direct link to Parameters")
+#### Parameters[​](#parameters-13 "Direct link to Parameters")
 
 ##### pipeline[​](#pipeline "Direct link to pipeline")
 
 [`RenderPipeline`](https://luma.gl/next/docs/packages/core/generated/classes/RenderPipeline.md)
 
-#### Returns[​](#returns-29 "Direct link to Returns")
+#### Returns[​](#returns-25 "Direct link to Returns")
 
 `void`
 
@@ -778,13 +680,13 @@ Defined in: [modules/core/src/api/adapter/resources/render-pass.ts:163](https://
 
 Selects the vertex array used by subsequent draw commands.
 
-#### Parameters[​](#parameters-17 "Direct link to Parameters")
+#### Parameters[​](#parameters-14 "Direct link to Parameters")
 
 ##### vertexArray[​](#vertexarray "Direct link to vertexArray")
 
 [`VertexArray`](https://luma.gl/next/docs/packages/core/generated/classes/VertexArray.md)
 
-#### Returns[​](#returns-30 "Direct link to Returns")
+#### Returns[​](#returns-26 "Direct link to Returns")
 
 `void`
 
@@ -804,17 +706,17 @@ Move a live child into this resource's lifetime.
 
 `T` *extends* [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
 
-#### Parameters[​](#parameters-18 "Direct link to Parameters")
+#### Parameters[​](#parameters-15 "Direct link to Parameters")
 
 ##### child[​](#child-2 "Direct link to child")
 
 `T`
 
-#### Returns[​](#returns-31 "Direct link to Returns")
+#### Returns[​](#returns-27 "Direct link to Returns")
 
 `T`
 
-#### Inherited from[​](#inherited-from-18 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-14 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`takeOwnershipOf`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#takeownershipof)
 
@@ -828,11 +730,11 @@ Defined in: [modules/core/src/api/adapter/resources/device-resource.ts:116](http
 
 Compact serialization for assertion diffs and structured debug logs.
 
-#### Returns[​](#returns-32 "Direct link to Returns")
+#### Returns[​](#returns-28 "Direct link to Returns")
 
 `string`
 
-#### Inherited from[​](#inherited-from-19 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-15 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`toJSON`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#tojson)
 
@@ -846,11 +748,11 @@ Defined in: [modules/core/src/api/adapter/resources/device-resource.ts:111](http
 
 Returns a string representation of an object.
 
-#### Returns[​](#returns-33 "Direct link to Returns")
+#### Returns[​](#returns-29 "Direct link to Returns")
 
 `string`
 
-#### Inherited from[​](#inherited-from-20 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-16 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`toString`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#tostring)
 
@@ -864,16 +766,16 @@ Defined in: [modules/core/src/api/adapter/resources/resource.ts:83](https://gith
 
 Transfer exclusive ownership, use null for caller management, or undefined to allow adoption.
 
-#### Parameters[​](#parameters-19 "Direct link to Parameters")
+#### Parameters[​](#parameters-16 "Direct link to Parameters")
 
 ##### owner[​](#owner-1 "Direct link to owner")
 
 [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md) | `null` | `undefined`
 
-#### Returns[​](#returns-34 "Direct link to Returns")
+#### Returns[​](#returns-30 "Direct link to Returns")
 
 `this`
 
-#### Inherited from[​](#inherited-from-21 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-17 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`transferOwnershipTo`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#transferownershipto)

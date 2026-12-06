@@ -216,32 +216,6 @@ Adopt a live child with an undefined owner. Caller-managed and already-owned chi
 
 ***
 
-### ~~attachResource()~~[​](#attachresource "Direct link to attachresource")
-
-> **attachResource**(`resource`): `void`
-
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:46
-
-#### Parameters[​](#parameters-2 "Direct link to Parameters")
-
-##### resource[​](#resource "Direct link to resource")
-
-`Resource`
-
-#### Returns[​](#returns-6 "Direct link to Returns")
-
-`void`
-
-#### Deprecated[​](#deprecated "Direct link to Deprecated")
-
-Use resource.transferOwnershipTo(this).
-
-#### Inherited from[​](#inherited-from-5 "Direct link to Inherited from")
-
-`Resource.attachResource`
-
-***
-
 ### clone()[​](#clone "Direct link to clone()")
 
 > **clone**(`props?`): `Material`<`TModuleProps`, `TBindings`>
@@ -250,35 +224,15 @@ Defined in: [modules/engine/src/materials/material.ts:146](https://github.com/vi
 
 Creates a new material variant with optional structural and uniform overrides.
 
-#### Parameters[​](#parameters-3 "Direct link to Parameters")
+#### Parameters[​](#parameters-2 "Direct link to Parameters")
 
 ##### props?[​](#props-1 "Direct link to props?")
 
 `MaterialCloneProps`<`TModuleProps`, `TBindings`> = `{}`
 
-#### Returns[​](#returns-7 "Direct link to Returns")
+#### Returns[​](#returns-6 "Direct link to Returns")
 
 `Material`<`TModuleProps`, `TBindings`>
-
-***
-
-### ~~delete()~~[​](#delete "Direct link to delete")
-
-> **delete**(): `this`
-
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:44
-
-#### Returns[​](#returns-8 "Direct link to Returns")
-
-`this`
-
-#### Deprecated[​](#deprecated-1 "Direct link to Deprecated")
-
-Use destroy().
-
-#### Inherited from[​](#inherited-from-6 "Direct link to Inherited from")
-
-`Resource.delete`
 
 ***
 
@@ -290,65 +244,13 @@ Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:42
 
 Destroy children before this resource. Subclasses implement hooks instead of overriding.
 
-#### Returns[​](#returns-9 "Direct link to Returns")
+#### Returns[​](#returns-7 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-7 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-5 "Direct link to Inherited from")
 
 `Resource.destroy`
-
-***
-
-### ~~destroyAttachedResource()~~[​](#destroyattachedresource "Direct link to destroyattachedresource")
-
-> **destroyAttachedResource**(`resource`): `void`
-
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:50
-
-#### Parameters[​](#parameters-4 "Direct link to Parameters")
-
-##### resource[​](#resource-1 "Direct link to resource")
-
-`Resource`
-
-#### Returns[​](#returns-10 "Direct link to Returns")
-
-`void`
-
-#### Deprecated[​](#deprecated-2 "Direct link to Deprecated")
-
-Check resource.owner and call resource.destroy().
-
-#### Inherited from[​](#inherited-from-8 "Direct link to Inherited from")
-
-`Resource.destroyAttachedResource`
-
-***
-
-### ~~detachResource()~~[​](#detachresource "Direct link to detachresource")
-
-> **detachResource**(`resource`): `void`
-
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:48
-
-#### Parameters[​](#parameters-5 "Direct link to Parameters")
-
-##### resource[​](#resource-2 "Direct link to resource")
-
-`Resource`
-
-#### Returns[​](#returns-11 "Direct link to Returns")
-
-`void`
-
-#### Deprecated[​](#deprecated-3 "Direct link to Deprecated")
-
-Use resource.transferOwnershipTo(null). Only detaches a child owned by this.
-
-#### Inherited from[​](#inherited-from-9 "Direct link to Inherited from")
-
-`Resource.detachResource`
 
 ***
 
@@ -360,13 +262,13 @@ Defined in: [modules/engine/src/materials/material.ts:254](https://github.com/vi
 
 Returns the stable bind-group cache token for the requested bind group.
 
-#### Parameters[​](#parameters-6 "Direct link to Parameters")
+#### Parameters[​](#parameters-3 "Direct link to Parameters")
 
 ##### group[​](#group "Direct link to group")
 
 `number`
 
-#### Returns[​](#returns-12 "Direct link to Returns")
+#### Returns[​](#returns-8 "Direct link to Returns")
 
 `object` | `null`
 
@@ -380,7 +282,7 @@ Defined in: [modules/engine/src/materials/material.ts:215](https://github.com/vi
 
 Returns resolved bindings, including internal uniform buffers and ready texture sources.
 
-#### Parameters[​](#parameters-7 "Direct link to Parameters")
+#### Parameters[​](#parameters-4 "Direct link to Parameters")
 
 ##### shaderLayout?[​](#shaderlayout "Direct link to shaderLayout?")
 
@@ -388,7 +290,7 @@ Returns resolved bindings, including internal uniform buffers and ready texture 
 
 Reflected bindings used to select copied or external texture resolution.
 
-#### Returns[​](#returns-13 "Direct link to Returns")
+#### Returns[​](#returns-9 "Direct link to Returns")
 
 `Partial`<{ \[K in string | number | symbol]: Binding }> & `Record`<`string`, `Binding`>
 
@@ -402,7 +304,7 @@ Defined in: [modules/engine/src/materials/material.ts:249](https://github.com/vi
 
 Packages resolved material bindings into logical bind group `3`.
 
-#### Parameters[​](#parameters-8 "Direct link to Parameters")
+#### Parameters[​](#parameters-5 "Direct link to Parameters")
 
 ##### shaderLayout?[​](#shaderlayout-1 "Direct link to shaderLayout?")
 
@@ -410,7 +312,7 @@ Packages resolved material bindings into logical bind group `3`.
 
 Reflected bindings used to select copied or external texture resolution.
 
-#### Returns[​](#returns-14 "Direct link to Returns")
+#### Returns[​](#returns-10 "Direct link to Returns")
 
 `BindingsByGroup`
 
@@ -424,7 +326,7 @@ Defined in: [modules/engine/src/materials/material.ts:260](https://github.com/vi
 
 Returns the latest update timestamp across material-owned resources.
 
-#### Returns[​](#returns-15 "Direct link to Returns")
+#### Returns[​](#returns-11 "Direct link to Returns")
 
 `number`
 
@@ -438,7 +340,7 @@ Defined in: [modules/engine/src/materials/material.ts:199](https://github.com/vi
 
 Returns the material-owned resource bindings without internal uniform buffers.
 
-#### Returns[​](#returns-16 "Direct link to Returns")
+#### Returns[​](#returns-12 "Direct link to Returns")
 
 `Partial`<`TBindings`>
 
@@ -452,13 +354,13 @@ Defined in: [modules/engine/src/materials/material.ts:170](https://github.com/vi
 
 Returns `true` if this material owns the supplied binding name.
 
-#### Parameters[​](#parameters-9 "Direct link to Parameters")
+#### Parameters[​](#parameters-6 "Direct link to Parameters")
 
 ##### bindingName[​](#bindingname "Direct link to bindingName")
 
 `string`
 
-#### Returns[​](#returns-17 "Direct link to Returns")
+#### Returns[​](#returns-13 "Direct link to Returns")
 
 `boolean`
 
@@ -472,13 +374,13 @@ Defined in: [modules/engine/src/materials/material.ts:175](https://github.com/vi
 
 Returns `true` if this material owns the supplied shader module.
 
-#### Parameters[​](#parameters-10 "Direct link to Parameters")
+#### Parameters[​](#parameters-7 "Direct link to Parameters")
 
 ##### moduleName[​](#modulename "Direct link to moduleName")
 
 `string`
 
-#### Returns[​](#returns-18 "Direct link to Returns")
+#### Returns[​](#returns-14 "Direct link to Returns")
 
 `boolean`
 
@@ -498,17 +400,17 @@ Return a direct child to caller-managed lifetime.
 
 `T` *extends* `Resource`
 
-#### Parameters[​](#parameters-11 "Direct link to Parameters")
+#### Parameters[​](#parameters-8 "Direct link to Parameters")
 
 ##### child[​](#child-1 "Direct link to child")
 
 `T`
 
-#### Returns[​](#returns-19 "Direct link to Returns")
+#### Returns[​](#returns-15 "Direct link to Returns")
 
 `T`
 
-#### Inherited from[​](#inherited-from-10 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-6 "Direct link to Inherited from")
 
 `Resource.releaseOwnershipOf`
 
@@ -522,13 +424,13 @@ Defined in: [modules/engine/src/materials/material.ts:180](https://github.com/vi
 
 Updates material uniform/module props in place without changing material identity.
 
-#### Parameters[​](#parameters-12 "Direct link to Parameters")
+#### Parameters[​](#parameters-9 "Direct link to Parameters")
 
 ##### props[​](#props-2 "Direct link to props")
 
 `MaterialPropsUpdate`<`TModuleProps`>
 
-#### Returns[​](#returns-20 "Direct link to Returns")
+#### Returns[​](#returns-16 "Direct link to Returns")
 
 `void`
 
@@ -548,17 +450,17 @@ Move a live child into this resource's lifetime.
 
 `T` *extends* `Resource`
 
-#### Parameters[​](#parameters-13 "Direct link to Parameters")
+#### Parameters[​](#parameters-10 "Direct link to Parameters")
 
 ##### child[​](#child-2 "Direct link to child")
 
 `T`
 
-#### Returns[​](#returns-21 "Direct link to Returns")
+#### Returns[​](#returns-17 "Direct link to Returns")
 
 `T`
 
-#### Inherited from[​](#inherited-from-11 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-7 "Direct link to Inherited from")
 
 `Resource.takeOwnershipOf`
 
@@ -572,17 +474,17 @@ Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:38
 
 Transfer exclusive ownership, use null for caller management, or undefined to allow adoption.
 
-#### Parameters[​](#parameters-14 "Direct link to Parameters")
+#### Parameters[​](#parameters-11 "Direct link to Parameters")
 
 ##### owner[​](#owner-1 "Direct link to owner")
 
 `Resource` | `null` | `undefined`
 
-#### Returns[​](#returns-22 "Direct link to Returns")
+#### Returns[​](#returns-18 "Direct link to Returns")
 
 `this`
 
-#### Inherited from[​](#inherited-from-12 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-8 "Direct link to Inherited from")
 
 `Resource.transferOwnershipTo`
 
@@ -596,7 +498,7 @@ Defined in: [modules/engine/src/materials/material.ts:190](https://github.com/vi
 
 Updates managed uniform buffers and shader-input-owned bindings.
 
-#### Parameters[​](#parameters-15 "Direct link to Parameters")
+#### Parameters[​](#parameters-12 "Direct link to Parameters")
 
 ##### commandEncoder?[​](#commandencoder "Direct link to commandEncoder?")
 
@@ -604,6 +506,6 @@ Updates managed uniform buffers and shader-input-owned bindings.
 
 Optional encoder used to order material uniform uploads with subsequent draw commands.
 
-#### Returns[​](#returns-23 "Direct link to Returns")
+#### Returns[​](#returns-19 "Direct link to Returns")
 
 `void`

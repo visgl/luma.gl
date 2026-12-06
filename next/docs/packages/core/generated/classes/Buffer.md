@@ -50,7 +50,7 @@ Length of buffer in bytes
 
 > **debugData**: `ArrayBuffer`
 
-Defined in: [modules/core/src/api/adapter/resources/buffer.ts:125](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/buffer.ts#L125)
+Defined in: [modules/core/src/api/adapter/resources/buffer.ts:131](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/buffer.ts#L131)
 
 A partial CPU-side copy of the data in this buffer, for debugging purposes
 
@@ -176,7 +176,7 @@ Defined in: [modules/core/src/api/adapter/resources/buffer.ts:44](https://github
 
 > `static` **DEBUG\_DATA\_MAX\_LENGTH**: `number` = `32`
 
-Defined in: [modules/core/src/api/adapter/resources/buffer.ts:122](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/buffer.ts#L122)
+Defined in: [modules/core/src/api/adapter/resources/buffer.ts:128](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/buffer.ts#L128)
 
 Max amount of debug data saved. Two vec4's
 
@@ -186,7 +186,7 @@ Max amount of debug data saved. Two vec4's
 
 > `static` **defaultProps**: `Required`<[`BufferProps`](https://luma.gl/next/docs/packages/core/generated/type-aliases/BufferProps.md)>
 
-Defined in: [modules/core/src/api/adapter/resources/buffer.ts:159](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/buffer.ts#L159)
+Defined in: [modules/core/src/api/adapter/resources/buffer.ts:165](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/buffer.ts#L165)
 
 Default properties for resource
 
@@ -434,41 +434,15 @@ Adopt a live child with an undefined owner. Caller-managed and already-owned chi
 
 ***
 
-### ~~attachResource()~~[​](#attachresource "Direct link to attachresource")
-
-> **attachResource**(`resource`): `void`
-
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:141](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L141)
-
-#### Parameters[​](#parameters-2 "Direct link to Parameters")
-
-##### resource[​](#resource "Direct link to resource")
-
-[`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
-
-#### Returns[​](#returns-9 "Direct link to Returns")
-
-`void`
-
-#### Deprecated[​](#deprecated "Direct link to Deprecated")
-
-Use resource.transferOwnershipTo(this).
-
-#### Inherited from[​](#inherited-from-12 "Direct link to Inherited from")
-
-[`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`attachResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#attachresource)
-
-***
-
 ### clone()[​](#clone "Direct link to clone()")
 
 > **clone**(`props`): `Buffer`
 
-Defined in: [modules/core/src/api/adapter/resources/buffer.ts:90](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/buffer.ts#L90)
+Defined in: [modules/core/src/api/adapter/resources/buffer.ts:96](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/buffer.ts#L96)
 
 Create a copy of this Buffer with new byteLength, with same props but of the specified size.
 
-#### Parameters[​](#parameters-3 "Direct link to Parameters")
+#### Parameters[​](#parameters-2 "Direct link to Parameters")
 
 ##### props[​](#props-2 "Direct link to props")
 
@@ -476,7 +450,7 @@ Create a copy of this Buffer with new byteLength, with same props but of the spe
 
 `number`
 
-#### Returns[​](#returns-10 "Direct link to Returns")
+#### Returns[​](#returns-9 "Direct link to Returns")
 
 `Buffer`
 
@@ -490,19 +464,15 @@ Does not copy contents of the cloned Buffer.
 
 > **delete**(): `this`
 
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:135](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L135)
+Defined in: [modules/core/src/api/adapter/resources/buffer.ts:87](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/buffer.ts#L87)
 
-#### Returns[​](#returns-11 "Direct link to Returns")
+#### Returns[​](#returns-10 "Direct link to Returns")
 
 `this`
 
-#### Deprecated[​](#deprecated-1 "Direct link to Deprecated")
+#### Deprecated[​](#deprecated "Direct link to Deprecated")
 
-Use destroy().
-
-#### Inherited from[​](#inherited-from-13 "Direct link to Inherited from")
-
-[`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`delete`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#delete)
+Use destroy(). Kept for interoperability with deck.gl buffer teardown.
 
 ***
 
@@ -514,65 +484,13 @@ Defined in: [modules/core/src/api/adapter/resources/resource.ts:106](https://git
 
 Destroy children before this resource. Subclasses implement hooks instead of overriding.
 
-#### Returns[​](#returns-12 "Direct link to Returns")
+#### Returns[​](#returns-11 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-14 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-12 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`destroy`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#destroy)
-
-***
-
-### ~~destroyAttachedResource()~~[​](#destroyattachedresource "Direct link to destroyattachedresource")
-
-> **destroyAttachedResource**(`resource`): `void`
-
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:153](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L153)
-
-#### Parameters[​](#parameters-4 "Direct link to Parameters")
-
-##### resource[​](#resource-1 "Direct link to resource")
-
-[`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
-
-#### Returns[​](#returns-13 "Direct link to Returns")
-
-`void`
-
-#### Deprecated[​](#deprecated-2 "Direct link to Deprecated")
-
-Check resource.owner and call resource.destroy().
-
-#### Inherited from[​](#inherited-from-15 "Direct link to Inherited from")
-
-[`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`destroyAttachedResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#destroyattachedresource)
-
-***
-
-### ~~detachResource()~~[​](#detachresource "Direct link to detachresource")
-
-> **detachResource**(`resource`): `void`
-
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:146](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L146)
-
-#### Parameters[​](#parameters-5 "Direct link to Parameters")
-
-##### resource[​](#resource-2 "Direct link to resource")
-
-[`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
-
-#### Returns[​](#returns-14 "Direct link to Returns")
-
-`void`
-
-#### Deprecated[​](#deprecated-3 "Direct link to Deprecated")
-
-Use resource.transferOwnershipTo(null). Only detaches a child owned by this.
-
-#### Inherited from[​](#inherited-from-16 "Direct link to Inherited from")
-
-[`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`detachResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#detachresource)
 
 ***
 
@@ -584,13 +502,13 @@ Defined in: [modules/core/src/api/adapter/resources/device-resource.ts:174](http
 
 Combines a map of user props and default props, only including props from defaultProps
 
-#### Returns[​](#returns-15 "Direct link to Returns")
+#### Returns[​](#returns-12 "Direct link to Returns")
 
 `object`
 
 returns a map of overridden default props
 
-#### Inherited from[​](#inherited-from-17 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-13 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`getProps`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#getprops)
 
@@ -600,7 +518,7 @@ returns a map of overridden default props
 
 > `abstract` **mapAndReadAsync**<`T`>(`onMapped`, `byteOffset?`, `byteLength?`): `Promise`<`T`>
 
-Defined in: [modules/core/src/api/adapter/resources/buffer.ts:110](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/buffer.ts#L110)
+Defined in: [modules/core/src/api/adapter/resources/buffer.ts:116](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/buffer.ts#L116)
 
 Maps buffer data to CPU memory. Mapped memory is only accessible in the callback
 
@@ -610,7 +528,7 @@ Maps buffer data to CPU memory. Mapped memory is only accessible in the callback
 
 `T`
 
-#### Parameters[​](#parameters-6 "Direct link to Parameters")
+#### Parameters[​](#parameters-3 "Direct link to Parameters")
 
 ##### onMapped[​](#onmapped "Direct link to onMapped")
 
@@ -624,7 +542,7 @@ Maps buffer data to CPU memory. Mapped memory is only accessible in the callback
 
 `number`
 
-#### Returns[​](#returns-16 "Direct link to Returns")
+#### Returns[​](#returns-13 "Direct link to Returns")
 
 `Promise`<`T`>
 
@@ -634,9 +552,9 @@ Maps buffer data to CPU memory. Mapped memory is only accessible in the callback
 
 > `abstract` **mapAndWriteAsync**(`onMapped`, `byteOffset?`, `byteLength?`): `Promise`<`void`>
 
-Defined in: [modules/core/src/api/adapter/resources/buffer.ts:100](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/buffer.ts#L100)
+Defined in: [modules/core/src/api/adapter/resources/buffer.ts:106](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/buffer.ts#L106)
 
-#### Parameters[​](#parameters-7 "Direct link to Parameters")
+#### Parameters[​](#parameters-4 "Direct link to Parameters")
 
 ##### onMapped[​](#onmapped-1 "Direct link to onMapped")
 
@@ -650,7 +568,7 @@ Defined in: [modules/core/src/api/adapter/resources/buffer.ts:100](https://githu
 
 `number`
 
-#### Returns[​](#returns-17 "Direct link to Returns")
+#### Returns[​](#returns-14 "Direct link to Returns")
 
 `Promise`<`void`>
 
@@ -660,11 +578,11 @@ Defined in: [modules/core/src/api/adapter/resources/buffer.ts:100](https://githu
 
 > `abstract` **readAsync**(`byteOffset?`, `byteLength?`): `Promise`<`Uint8Array`<`ArrayBufferLike`>>
 
-Defined in: [modules/core/src/api/adapter/resources/buffer.ts:107](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/buffer.ts#L107)
+Defined in: [modules/core/src/api/adapter/resources/buffer.ts:113](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/buffer.ts#L113)
 
 Reads data asynchronously, returns a copy of the buffer data
 
-#### Parameters[​](#parameters-8 "Direct link to Parameters")
+#### Parameters[​](#parameters-5 "Direct link to Parameters")
 
 ##### byteOffset?[​](#byteoffset-2 "Direct link to byteOffset?")
 
@@ -674,7 +592,7 @@ Reads data asynchronously, returns a copy of the buffer data
 
 `number`
 
-#### Returns[​](#returns-18 "Direct link to Returns")
+#### Returns[​](#returns-15 "Direct link to Returns")
 
 `Promise`<`Uint8Array`<`ArrayBufferLike`>>
 
@@ -684,11 +602,11 @@ Reads data asynchronously, returns a copy of the buffer data
 
 > `abstract` **readSyncWebGL**(`byteOffset?`, `byteLength?`): `Uint8Array`
 
-Defined in: [modules/core/src/api/adapter/resources/buffer.ts:117](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/buffer.ts#L117)
+Defined in: [modules/core/src/api/adapter/resources/buffer.ts:123](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/buffer.ts#L123)
 
 Read data synchronously.
 
-#### Parameters[​](#parameters-9 "Direct link to Parameters")
+#### Parameters[​](#parameters-6 "Direct link to Parameters")
 
 ##### byteOffset?[​](#byteoffset-3 "Direct link to byteOffset?")
 
@@ -698,7 +616,7 @@ Read data synchronously.
 
 `number`
 
-#### Returns[​](#returns-19 "Direct link to Returns")
+#### Returns[​](#returns-16 "Direct link to Returns")
 
 `Uint8Array`
 
@@ -722,17 +640,17 @@ Return a direct child to caller-managed lifetime.
 
 `T` *extends* [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
 
-#### Parameters[​](#parameters-10 "Direct link to Parameters")
+#### Parameters[​](#parameters-7 "Direct link to Parameters")
 
 ##### child[​](#child-1 "Direct link to child")
 
 `T`
 
-#### Returns[​](#returns-20 "Direct link to Returns")
+#### Returns[​](#returns-17 "Direct link to Returns")
 
 `T`
 
-#### Inherited from[​](#inherited-from-18 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-14 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`releaseOwnershipOf`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#releaseownershipof)
 
@@ -752,17 +670,17 @@ Move a live child into this resource's lifetime.
 
 `T` *extends* [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
 
-#### Parameters[​](#parameters-11 "Direct link to Parameters")
+#### Parameters[​](#parameters-8 "Direct link to Parameters")
 
 ##### child[​](#child-2 "Direct link to child")
 
 `T`
 
-#### Returns[​](#returns-21 "Direct link to Returns")
+#### Returns[​](#returns-18 "Direct link to Returns")
 
 `T`
 
-#### Inherited from[​](#inherited-from-19 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-15 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`takeOwnershipOf`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#takeownershipof)
 
@@ -776,11 +694,11 @@ Defined in: [modules/core/src/api/adapter/resources/device-resource.ts:116](http
 
 Compact serialization for assertion diffs and structured debug logs.
 
-#### Returns[​](#returns-22 "Direct link to Returns")
+#### Returns[​](#returns-19 "Direct link to Returns")
 
 `string`
 
-#### Inherited from[​](#inherited-from-20 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-16 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`toJSON`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#tojson)
 
@@ -794,11 +712,11 @@ Defined in: [modules/core/src/api/adapter/resources/device-resource.ts:111](http
 
 Returns a string representation of an object.
 
-#### Returns[​](#returns-23 "Direct link to Returns")
+#### Returns[​](#returns-20 "Direct link to Returns")
 
 `string`
 
-#### Inherited from[​](#inherited-from-21 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-17 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`toString`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#tostring)
 
@@ -812,17 +730,17 @@ Defined in: [modules/core/src/api/adapter/resources/resource.ts:83](https://gith
 
 Transfer exclusive ownership, use null for caller management, or undefined to allow adoption.
 
-#### Parameters[​](#parameters-12 "Direct link to Parameters")
+#### Parameters[​](#parameters-9 "Direct link to Parameters")
 
 ##### owner[​](#owner-1 "Direct link to owner")
 
 [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md) | `null` | `undefined`
 
-#### Returns[​](#returns-24 "Direct link to Returns")
+#### Returns[​](#returns-21 "Direct link to Returns")
 
 `this`
 
-#### Inherited from[​](#inherited-from-22 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-18 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`transferOwnershipTo`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#transferownershipto)
 
@@ -832,11 +750,11 @@ Transfer exclusive ownership, use null for caller management, or undefined to al
 
 > `abstract` **write**(`data`, `byteOffset?`): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/buffer.ts:95](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/buffer.ts#L95)
+Defined in: [modules/core/src/api/adapter/resources/buffer.ts:101](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/buffer.ts#L101)
 
 Write data to buffer
 
-#### Parameters[​](#parameters-13 "Direct link to Parameters")
+#### Parameters[​](#parameters-10 "Direct link to Parameters")
 
 ##### data[​](#data "Direct link to data")
 
@@ -846,6 +764,6 @@ Write data to buffer
 
 `number`
 
-#### Returns[​](#returns-25 "Direct link to Returns")
+#### Returns[​](#returns-22 "Direct link to Returns")
 
 `void`

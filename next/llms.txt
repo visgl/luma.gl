@@ -657,7 +657,7 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Class: SphereGeometry](https://luma.gl/next/docs/packages/engine/generated/api/classes/SphereGeometry.md): Defined in71
 - [Class: SpotLightModel](https://luma.gl/next/docs/packages/engine/generated/api/classes/SpotLightModel.md): Defined in22
 - [Class: Swap<T>](https://luma.gl/next/docs/packages/engine/generated/api/classes/Swap.md): Defined in14
-- [Class: SwapBuffers](https://luma.gl/next/docs/packages/engine/generated/api/classes/SwapBuffers.md): Defined in121
+- [Class: SwapBuffers](https://luma.gl/next/docs/packages/engine/generated/api/classes/SwapBuffers.md): Defined in109
 - [Class: SwapFramebuffers](https://luma.gl/next/docs/packages/engine/generated/api/classes/SwapFramebuffers.md): Defined in43
 - [Class: TableTransform](https://luma.gl/next/docs/packages/engine/generated/api/classes/TableTransform.md): Defined in65
 - [Class: TextureTransform](https://luma.gl/next/docs/packages/engine/generated/api/classes/TextureTransform.md): Defined in47

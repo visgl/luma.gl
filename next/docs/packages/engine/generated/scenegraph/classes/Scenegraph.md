@@ -152,52 +152,6 @@ Adopt a live child with an undefined owner. Caller-managed and already-owned chi
 
 ***
 
-### ~~attachResource()~~[​](#attachresource "Direct link to attachresource")
-
-> **attachResource**(`resource`): `void`
-
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:46
-
-#### Parameters[​](#parameters-2 "Direct link to Parameters")
-
-##### resource[​](#resource "Direct link to resource")
-
-`Resource`
-
-#### Returns[​](#returns-6 "Direct link to Returns")
-
-`void`
-
-#### Deprecated[​](#deprecated "Direct link to Deprecated")
-
-Use resource.transferOwnershipTo(this).
-
-#### Inherited from[​](#inherited-from-6 "Direct link to Inherited from")
-
-`Resource.attachResource`
-
-***
-
-### ~~delete()~~[​](#delete "Direct link to delete")
-
-> **delete**(): `this`
-
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:44
-
-#### Returns[​](#returns-7 "Direct link to Returns")
-
-`this`
-
-#### Deprecated[​](#deprecated-1 "Direct link to Deprecated")
-
-Use destroy().
-
-#### Inherited from[​](#inherited-from-7 "Direct link to Inherited from")
-
-`Resource.delete`
-
-***
-
 ### destroy()[​](#destroy "Direct link to destroy()")
 
 > **destroy**(): `void`
@@ -206,65 +160,13 @@ Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:42
 
 Destroy children before this resource. Subclasses implement hooks instead of overriding.
 
-#### Returns[​](#returns-8 "Direct link to Returns")
+#### Returns[​](#returns-6 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-8 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-6 "Direct link to Inherited from")
 
 `Resource.destroy`
-
-***
-
-### ~~destroyAttachedResource()~~[​](#destroyattachedresource "Direct link to destroyattachedresource")
-
-> **destroyAttachedResource**(`resource`): `void`
-
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:50
-
-#### Parameters[​](#parameters-3 "Direct link to Parameters")
-
-##### resource[​](#resource-1 "Direct link to resource")
-
-`Resource`
-
-#### Returns[​](#returns-9 "Direct link to Returns")
-
-`void`
-
-#### Deprecated[​](#deprecated-2 "Direct link to Deprecated")
-
-Check resource.owner and call resource.destroy().
-
-#### Inherited from[​](#inherited-from-9 "Direct link to Inherited from")
-
-`Resource.destroyAttachedResource`
-
-***
-
-### ~~detachResource()~~[​](#detachresource "Direct link to detachresource")
-
-> **detachResource**(`resource`): `void`
-
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:48
-
-#### Parameters[​](#parameters-4 "Direct link to Parameters")
-
-##### resource[​](#resource-2 "Direct link to resource")
-
-`Resource`
-
-#### Returns[​](#returns-10 "Direct link to Returns")
-
-`void`
-
-#### Deprecated[​](#deprecated-3 "Direct link to Deprecated")
-
-Use resource.transferOwnershipTo(null). Only detaches a child owned by this.
-
-#### Inherited from[​](#inherited-from-10 "Direct link to Inherited from")
-
-`Resource.detachResource`
 
 ***
 
@@ -276,7 +178,7 @@ Defined in: [modules/engine/src/scenegraph/scenegraph.ts:65](https://github.com/
 
 Batch visible root placements by asset, composing the scene and placement transforms.
 
-#### Parameters[​](#parameters-5 "Direct link to Parameters")
+#### Parameters[​](#parameters-2 "Direct link to Parameters")
 
 ##### pass[​](#pass "Direct link to pass")
 
@@ -286,7 +188,7 @@ Batch visible root placements by asset, composing the scene and placement transf
 
 [`ScenegraphView`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphView.md)
 
-#### Returns[​](#returns-11 "Direct link to Returns")
+#### Returns[​](#returns-7 "Direct link to Returns")
 
 `number`
 
@@ -300,13 +202,13 @@ Defined in: [modules/engine/src/scenegraph/scenegraph.ts:50](https://github.com/
 
 Place a borrowed asset under the scene root. Destroy the returned group to remove it.
 
-#### Parameters[​](#parameters-6 "Direct link to Parameters")
+#### Parameters[​](#parameters-3 "Direct link to Parameters")
 
 ##### asset[​](#asset "Direct link to asset")
 
 [`ScenegraphAsset`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphAsset.md)
 
-#### Returns[​](#returns-12 "Direct link to Returns")
+#### Returns[​](#returns-8 "Direct link to Returns")
 
 [`GroupNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/GroupNode.md)
 
@@ -326,17 +228,17 @@ Return a direct child to caller-managed lifetime.
 
 `T` *extends* `Resource`
 
-#### Parameters[​](#parameters-7 "Direct link to Parameters")
+#### Parameters[​](#parameters-4 "Direct link to Parameters")
 
 ##### child[​](#child-1 "Direct link to child")
 
 `T`
 
-#### Returns[​](#returns-13 "Direct link to Returns")
+#### Returns[​](#returns-9 "Direct link to Returns")
 
 `T`
 
-#### Inherited from[​](#inherited-from-11 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-7 "Direct link to Inherited from")
 
 `Resource.releaseOwnershipOf`
 
@@ -356,17 +258,17 @@ Move a live child into this resource's lifetime.
 
 `T` *extends* `Resource`
 
-#### Parameters[​](#parameters-8 "Direct link to Parameters")
+#### Parameters[​](#parameters-5 "Direct link to Parameters")
 
 ##### child[​](#child-2 "Direct link to child")
 
 `T`
 
-#### Returns[​](#returns-14 "Direct link to Returns")
+#### Returns[​](#returns-10 "Direct link to Returns")
 
 `T`
 
-#### Inherited from[​](#inherited-from-12 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-8 "Direct link to Inherited from")
 
 `Resource.takeOwnershipOf`
 
@@ -380,16 +282,16 @@ Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:38
 
 Transfer exclusive ownership, use null for caller management, or undefined to allow adoption.
 
-#### Parameters[​](#parameters-9 "Direct link to Parameters")
+#### Parameters[​](#parameters-6 "Direct link to Parameters")
 
 ##### owner[​](#owner-1 "Direct link to owner")
 
 `Resource` | `null` | `undefined`
 
-#### Returns[​](#returns-15 "Direct link to Returns")
+#### Returns[​](#returns-11 "Direct link to Returns")
 
 `this`
 
-#### Inherited from[​](#inherited-from-13 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-9 "Direct link to Inherited from")
 
 `Resource.transferOwnershipTo`

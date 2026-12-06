@@ -308,52 +308,6 @@ Adopt a live child with an undefined owner. Caller-managed and already-owned chi
 
 ***
 
-### ~~attachResource()~~[​](#attachresource "Direct link to attachresource")
-
-> **attachResource**(`resource`): `void`
-
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:46
-
-#### Parameters[​](#parameters-2 "Direct link to Parameters")
-
-##### resource[​](#resource "Direct link to resource")
-
-`Resource`
-
-#### Returns[​](#returns-10 "Direct link to Returns")
-
-`void`
-
-#### Deprecated[​](#deprecated "Direct link to Deprecated")
-
-Use resource.transferOwnershipTo(this).
-
-#### Inherited from[​](#inherited-from-5 "Direct link to Inherited from")
-
-`Resource.attachResource`
-
-***
-
-### ~~delete()~~[​](#delete "Direct link to delete")
-
-> **delete**(): `this`
-
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:44
-
-#### Returns[​](#returns-11 "Direct link to Returns")
-
-`this`
-
-#### Deprecated[​](#deprecated-1 "Direct link to Deprecated")
-
-Use destroy().
-
-#### Inherited from[​](#inherited-from-6 "Direct link to Inherited from")
-
-`Resource.delete`
-
-***
-
 ### destroy()[​](#destroy "Direct link to destroy()")
 
 > **destroy**(): `void`
@@ -362,65 +316,13 @@ Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:42
 
 Destroy children before this resource. Subclasses implement hooks instead of overriding.
 
-#### Returns[​](#returns-12 "Direct link to Returns")
+#### Returns[​](#returns-10 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-7 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-5 "Direct link to Inherited from")
 
 `Resource.destroy`
-
-***
-
-### ~~destroyAttachedResource()~~[​](#destroyattachedresource "Direct link to destroyattachedresource")
-
-> **destroyAttachedResource**(`resource`): `void`
-
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:50
-
-#### Parameters[​](#parameters-3 "Direct link to Parameters")
-
-##### resource[​](#resource-1 "Direct link to resource")
-
-`Resource`
-
-#### Returns[​](#returns-13 "Direct link to Returns")
-
-`void`
-
-#### Deprecated[​](#deprecated-2 "Direct link to Deprecated")
-
-Check resource.owner and call resource.destroy().
-
-#### Inherited from[​](#inherited-from-8 "Direct link to Inherited from")
-
-`Resource.destroyAttachedResource`
-
-***
-
-### ~~detachResource()~~[​](#detachresource "Direct link to detachresource")
-
-> **detachResource**(`resource`): `void`
-
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:48
-
-#### Parameters[​](#parameters-4 "Direct link to Parameters")
-
-##### resource[​](#resource-2 "Direct link to resource")
-
-`Resource`
-
-#### Returns[​](#returns-14 "Direct link to Returns")
-
-`void`
-
-#### Deprecated[​](#deprecated-3 "Direct link to Deprecated")
-
-Use resource.transferOwnershipTo(null). Only detaches a child owned by this.
-
-#### Inherited from[​](#inherited-from-9 "Direct link to Inherited from")
-
-`Resource.detachResource`
 
 ***
 
@@ -430,7 +332,7 @@ Use resource.transferOwnershipTo(null). Only detaches a child owned by this.
 
 Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:73
 
-#### Returns[​](#returns-15 "Direct link to Returns")
+#### Returns[​](#returns-11 "Direct link to Returns")
 
 `void`
 
@@ -444,7 +346,7 @@ Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:94
 
 Convert cube face label to texture slice index. Index can be used with `setTexture2DData()`.
 
-#### Parameters[​](#parameters-5 "Direct link to Parameters")
+#### Parameters[​](#parameters-2 "Direct link to Parameters")
 
 ##### cubeIndex[​](#cubeindex "Direct link to cubeIndex")
 
@@ -454,7 +356,7 @@ Convert cube face label to texture slice index. Index can be used with `setTextu
 
 [`TextureCubeFace`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/TextureCubeFace.md)
 
-#### Returns[​](#returns-16 "Direct link to Returns")
+#### Returns[​](#returns-12 "Direct link to Returns")
 
 `number`
 
@@ -468,13 +370,13 @@ Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:92
 
 Convert cube face label to texture slice index. Index can be used with `setTexture2DData()`.
 
-#### Parameters[​](#parameters-6 "Direct link to Parameters")
+#### Parameters[​](#parameters-3 "Direct link to Parameters")
 
 ##### face[​](#face-1 "Direct link to face")
 
 [`TextureCubeFace`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/TextureCubeFace.md)
 
-#### Returns[​](#returns-17 "Direct link to Returns")
+#### Returns[​](#returns-13 "Direct link to Returns")
 
 `number`
 
@@ -486,13 +388,13 @@ Convert cube face label to texture slice index. Index can be used with `setTextu
 
 Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:71
 
-#### Parameters[​](#parameters-7 "Direct link to Parameters")
+#### Parameters[​](#parameters-4 "Direct link to Parameters")
 
 ##### originalPropsWithAsyncData[​](#originalpropswithasyncdata "Direct link to originalPropsWithAsyncData")
 
 [`DynamicTextureProps`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/DynamicTextureProps.md)
 
-#### Returns[​](#returns-18 "Direct link to Returns")
+#### Returns[​](#returns-14 "Direct link to Returns")
 
 `Promise`<`void`>
 
@@ -510,13 +412,13 @@ Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:82
 
 Reads texture contents back to CPU memory.
 
-#### Parameters[​](#parameters-8 "Direct link to Parameters")
+#### Parameters[​](#parameters-5 "Direct link to Parameters")
 
 ##### options?[​](#options "Direct link to options?")
 
 `TextureReadOptions`
 
-#### Returns[​](#returns-19 "Direct link to Returns")
+#### Returns[​](#returns-15 "Direct link to Returns")
 
 `Promise`<`ArrayBuffer`>
 
@@ -530,13 +432,13 @@ Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:80
 
 Copies texture contents into a GPU buffer and waits until the copy is complete. The caller owns the returned buffer and must destroy it when finished.
 
-#### Parameters[​](#parameters-9 "Direct link to Parameters")
+#### Parameters[​](#parameters-6 "Direct link to Parameters")
 
 ##### options?[​](#options-1 "Direct link to options?")
 
 `TextureReadOptions`
 
-#### Returns[​](#returns-20 "Direct link to Returns")
+#### Returns[​](#returns-16 "Direct link to Returns")
 
 `Promise`<`Buffer`>
 
@@ -556,17 +458,17 @@ Return a direct child to caller-managed lifetime.
 
 `T` *extends* `Resource`
 
-#### Parameters[​](#parameters-10 "Direct link to Parameters")
+#### Parameters[​](#parameters-7 "Direct link to Parameters")
 
 ##### child[​](#child-1 "Direct link to child")
 
 `T`
 
-#### Returns[​](#returns-21 "Direct link to Returns")
+#### Returns[​](#returns-17 "Direct link to Returns")
 
 `T`
 
-#### Inherited from[​](#inherited-from-10 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-6 "Direct link to Inherited from")
 
 `Resource.releaseOwnershipOf`
 
@@ -580,7 +482,7 @@ Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:87
 
 Resize by cloning the underlying immutable texture. Does not copy contents; caller may need to re-upload and/or regenerate mips.
 
-#### Parameters[​](#parameters-11 "Direct link to Parameters")
+#### Parameters[​](#parameters-8 "Direct link to Parameters")
 
 ##### size[​](#size "Direct link to size")
 
@@ -592,7 +494,7 @@ Resize by cloning the underlying immutable texture. Does not copy contents; call
 
 `number`
 
-#### Returns[​](#returns-22 "Direct link to Returns")
+#### Returns[​](#returns-18 "Direct link to Returns")
 
 `boolean`
 
@@ -606,7 +508,7 @@ Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:68
 
 Resolves this ready dynamic texture as an ordinary copied texture binding.
 
-#### Parameters[​](#parameters-12 "Direct link to Parameters")
+#### Parameters[​](#parameters-9 "Direct link to Parameters")
 
 ##### \_bindingLayout[​](#_bindinglayout "Direct link to _bindingLayout")
 
@@ -614,7 +516,7 @@ Resolves this ready dynamic texture as an ordinary copied texture binding.
 
 Reflected texture-like shader slot; DynamicTexture always resolves a copied texture.
 
-#### Returns[​](#returns-23 "Direct link to Returns")
+#### Returns[​](#returns-19 "Direct link to Returns")
 
 `Texture` | `null`
 
@@ -634,13 +536,13 @@ Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:75
 
 Set sampler or create one from props
 
-#### Parameters[​](#parameters-13 "Direct link to Parameters")
+#### Parameters[​](#parameters-10 "Direct link to Parameters")
 
 ##### sampler?[​](#sampler-1 "Direct link to sampler?")
 
 `Sampler` | `SamplerProps`
 
-#### Returns[​](#returns-24 "Direct link to Returns")
+#### Returns[​](#returns-20 "Direct link to Returns")
 
 `void`
 
@@ -652,13 +554,13 @@ Set sampler or create one from props
 
 Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:96
 
-#### Parameters[​](#parameters-14 "Direct link to Parameters")
+#### Parameters[​](#parameters-11 "Direct link to Parameters")
 
 ##### data[​](#data "Direct link to data")
 
 `TextureSliceData`
 
-#### Returns[​](#returns-25 "Direct link to Returns")
+#### Returns[​](#returns-21 "Direct link to Returns")
 
 `void`
 
@@ -674,7 +576,7 @@ experimental: Set multiple mip levels (1D)
 
 Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:98
 
-#### Parameters[​](#parameters-15 "Direct link to Parameters")
+#### Parameters[​](#parameters-12 "Direct link to Parameters")
 
 ##### lodData[​](#loddata "Direct link to lodData")
 
@@ -684,7 +586,7 @@ Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:98
 
 `number`
 
-#### Returns[​](#returns-26 "Direct link to Returns")
+#### Returns[​](#returns-22 "Direct link to Returns")
 
 `void`
 
@@ -702,13 +604,13 @@ Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:100
 
 3D: multiple depth slices, each may carry multiple mip levels
 
-#### Parameters[​](#parameters-16 "Direct link to Parameters")
+#### Parameters[​](#parameters-13 "Direct link to Parameters")
 
 ##### data[​](#data-1 "Direct link to data")
 
 [`Texture3DData`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/Texture3DData.md)
 
-#### Returns[​](#returns-27 "Direct link to Returns")
+#### Returns[​](#returns-23 "Direct link to Returns")
 
 `void`
 
@@ -722,13 +624,13 @@ Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:102
 
 2D array: multiple layers, each may carry multiple mip levels
 
-#### Parameters[​](#parameters-17 "Direct link to Parameters")
+#### Parameters[​](#parameters-14 "Direct link to Parameters")
 
 ##### data[​](#data-2 "Direct link to data")
 
 [`TextureArrayData`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/TextureArrayData.md)
 
-#### Returns[​](#returns-28 "Direct link to Returns")
+#### Returns[​](#returns-24 "Direct link to Returns")
 
 `void`
 
@@ -742,13 +644,13 @@ Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:106
 
 Cube array: multiple cubes (faces×layers), each face may carry multiple mips
 
-#### Parameters[​](#parameters-18 "Direct link to Parameters")
+#### Parameters[​](#parameters-15 "Direct link to Parameters")
 
 ##### data[​](#data-3 "Direct link to data")
 
 [`TextureCubeArrayData`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/TextureCubeArrayData.md)
 
-#### Returns[​](#returns-29 "Direct link to Returns")
+#### Returns[​](#returns-25 "Direct link to Returns")
 
 `void`
 
@@ -762,13 +664,13 @@ Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:104
 
 Cube: 6 faces, each may carry multiple mip levels
 
-#### Parameters[​](#parameters-19 "Direct link to Parameters")
+#### Parameters[​](#parameters-16 "Direct link to Parameters")
 
 ##### data[​](#data-4 "Direct link to data")
 
 [`TextureCubeData`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/TextureCubeData.md)
 
-#### Returns[​](#returns-30 "Direct link to Returns")
+#### Returns[​](#returns-26 "Direct link to Returns")
 
 `void`
 
@@ -788,17 +690,17 @@ Move a live child into this resource's lifetime.
 
 `T` *extends* `Resource`
 
-#### Parameters[​](#parameters-20 "Direct link to Parameters")
+#### Parameters[​](#parameters-17 "Direct link to Parameters")
 
 ##### child[​](#child-2 "Direct link to child")
 
 `T`
 
-#### Returns[​](#returns-31 "Direct link to Returns")
+#### Returns[​](#returns-27 "Direct link to Returns")
 
 `T`
 
-#### Inherited from[​](#inherited-from-11 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-7 "Direct link to Inherited from")
 
 `Resource.takeOwnershipOf`
 
@@ -812,7 +714,7 @@ Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:62
 
 Returns a string representation of an object.
 
-#### Returns[​](#returns-32 "Direct link to Returns")
+#### Returns[​](#returns-28 "Direct link to Returns")
 
 `string`
 
@@ -826,16 +728,16 @@ Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:38
 
 Transfer exclusive ownership, use null for caller management, or undefined to allow adoption.
 
-#### Parameters[​](#parameters-21 "Direct link to Parameters")
+#### Parameters[​](#parameters-18 "Direct link to Parameters")
 
 ##### owner[​](#owner-1 "Direct link to owner")
 
 `Resource` | `null` | `undefined`
 
-#### Returns[​](#returns-33 "Direct link to Returns")
+#### Returns[​](#returns-29 "Direct link to Returns")
 
 `this`
 
-#### Inherited from[​](#inherited-from-12 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-8 "Direct link to Inherited from")
 
 `Resource.transferOwnershipTo`

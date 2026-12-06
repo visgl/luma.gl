@@ -1,6 +1,6 @@
 # Class: SwapBuffers
 
-Defined in: [modules/engine/src/api/compute/swap.ts:121](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/swap.ts#L121)
+Defined in: [modules/engine/src/api/compute/swap.ts:109](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/swap.ts#L109)
 
 Helper for managing double-buffered GPU buffers
 
@@ -14,7 +14,7 @@ Helper for managing double-buffered GPU buffers
 
 > **new SwapBuffers**(`device`, `props`): `SwapBuffers`
 
-Defined in: [modules/engine/src/api/compute/swap.ts:122](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/swap.ts#L122)
+Defined in: [modules/engine/src/api/compute/swap.ts:110](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/swap.ts#L110)
 
 #### Parameters[​](#parameters "Direct link to Parameters")
 
@@ -98,7 +98,7 @@ Destroys the two managed resources
 
 > **resize**(`props`): `boolean`
 
-Defined in: [modules/engine/src/api/compute/swap.ts:131](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/swap.ts#L131)
+Defined in: [modules/engine/src/api/compute/swap.ts:119](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/swap.ts#L119)
 
 Resizes the Buffers.
 

@@ -53,22 +53,4 @@ Release local state after children are destroyed.
 
 Override hooks instead of `destroy()`. DeviceResource backend subclasses use `destroyHandle()`. Neither hook can veto destruction: an error is collected while remaining cleanup continues. APIs that reject destruction while work is active must retain their guarded lifecycle until an admission or deferred-release policy is designed; see the [ownership guide](https://luma.gl/next/docs/api-guide/gpu/resource-ownership.md#cleanup-cannot-veto-destruction).
 
-## Deprecated compatibility methods[​](#deprecated-compatibility-methods "Direct link to Deprecated compatibility methods")
-
-### `delete(): this`[​](#delete-this "Direct link to delete-this")
-
-Calls `destroy()`.
-
-### `attachResource(child)`[​](#attachresourcechild "Direct link to attachresourcechild")
-
-Transfers the child to this owner.
-
-### `detachResource(child)`[​](#detachresourcechild "Direct link to detachresourcechild")
-
-Releases the child only if this resource owns it.
-
-### `destroyAttachedResource(child)`[​](#destroyattachedresourcechild "Direct link to destroyattachedresourcechild")
-
-Destroys the child only if this resource owns it.
-
 See [Resource ownership](https://luma.gl/next/docs/api-guide/gpu/resource-ownership.md) for examples, borrowing, cleanup failures, native handle ownership, and GPU lifetime boundaries.

@@ -640,32 +640,6 @@ Adopt a live child with an undefined owner. Caller-managed and already-owned chi
 
 ***
 
-### ~~attachResource()~~[​](#attachresource "Direct link to attachresource")
-
-> **attachResource**(`resource`): `void`
-
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:141](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L141)
-
-#### Parameters[​](#parameters-8 "Direct link to Parameters")
-
-##### resource[​](#resource "Direct link to resource")
-
-[`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
-
-#### Returns[​](#returns-15 "Direct link to Returns")
-
-`void`
-
-#### Deprecated[​](#deprecated-2 "Direct link to Deprecated")
-
-Use resource.transferOwnershipTo(this).
-
-#### Inherited from[​](#inherited-from-12 "Direct link to Inherited from")
-
-[`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`attachResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#attachresource)
-
-***
-
 ### clone()[​](#clone "Direct link to clone()")
 
 > **clone**(`size?`): `Texture`
@@ -674,13 +648,13 @@ Defined in: [modules/core/src/api/adapter/resources/texture.ts:326](https://gith
 
 Create a new texture with the same parameters and optionally a different size
 
-#### Parameters[​](#parameters-9 "Direct link to Parameters")
+#### Parameters[​](#parameters-8 "Direct link to Parameters")
 
 ##### size?[​](#size "Direct link to size?")
 
 `object` & [`ResourceProps`](https://luma.gl/next/docs/packages/core/generated/type-aliases/ResourceProps.md)
 
-#### Returns[​](#returns-16 "Direct link to Returns")
+#### Returns[​](#returns-15 "Direct link to Returns")
 
 `Texture`
 
@@ -702,7 +676,7 @@ Defined in: [modules/core/src/api/adapter/resources/texture.ts:383](https://gith
 
 The optional result is caller-owned; internal scratch never escapes this call.
 
-#### Parameters[​](#parameters-10 "Direct link to Parameters")
+#### Parameters[​](#parameters-9 "Direct link to Parameters")
 
 ##### options\_?[​](#options_-5 "Direct link to options_?")
 
@@ -712,7 +686,7 @@ The optional result is caller-owned; internal scratch never escapes this call.
 
 [`TextureMemoryLayout`](https://luma.gl/next/docs/packages/core/generated/type-aliases/TextureMemoryLayout.md)
 
-#### Returns[​](#returns-17 "Direct link to Returns")
+#### Returns[​](#returns-16 "Direct link to Returns")
 
 [`TextureMemoryLayout`](https://luma.gl/next/docs/packages/core/generated/type-aliases/TextureMemoryLayout.md)
 
@@ -726,13 +700,13 @@ Defined in: [modules/core/src/api/adapter/resources/texture.ts:359](https://gith
 
 Copy live DOM element pixels into the texture when supported by the current browser backend.
 
-#### Parameters[​](#parameters-11 "Direct link to Parameters")
+#### Parameters[​](#parameters-10 "Direct link to Parameters")
 
 ##### options[​](#options "Direct link to options")
 
 [`CopyElementImageOptions`](https://luma.gl/next/docs/packages/core/generated/type-aliases/CopyElementImageOptions.md)
 
-#### Returns[​](#returns-18 "Direct link to Returns")
+#### Returns[​](#returns-17 "Direct link to Returns")
 
 `object`
 
@@ -754,13 +728,13 @@ Defined in: [modules/core/src/api/adapter/resources/texture.ts:356](https://gith
 
 Copy an image (e.g an ImageBitmap) into the texture
 
-#### Parameters[​](#parameters-12 "Direct link to Parameters")
+#### Parameters[​](#parameters-11 "Direct link to Parameters")
 
 ##### options[​](#options-1 "Direct link to options")
 
 [`CopyExternalImageOptions`](https://luma.gl/next/docs/packages/core/generated/type-aliases/CopyExternalImageOptions.md)
 
-#### Returns[​](#returns-19 "Direct link to Returns")
+#### Returns[​](#returns-18 "Direct link to Returns")
 
 `object`
 
@@ -782,13 +756,13 @@ Defined in: [modules/core/src/api/adapter/resources/texture.ts:370](https://gith
 
 Copy raw image data (bytes) into the texture.
 
-#### Parameters[​](#parameters-13 "Direct link to Parameters")
+#### Parameters[​](#parameters-12 "Direct link to Parameters")
 
 ##### options[​](#options-2 "Direct link to options")
 
 [`CopyImageDataOptions`](https://luma.gl/next/docs/packages/core/generated/type-aliases/CopyImageDataOptions.md)
 
-#### Returns[​](#returns-20 "Direct link to Returns")
+#### Returns[​](#returns-19 "Direct link to Returns")
 
 `void`
 
@@ -808,7 +782,7 @@ Tightly packed CPU uploads can omit `bytesPerRow` and `rowsPerImage`.
 
 If the CPU source rows are padded, pass explicit `bytesPerRow` and `rowsPerImage`.
 
-#### Deprecated[​](#deprecated-3 "Direct link to Deprecated")
+#### Deprecated[​](#deprecated-2 "Direct link to Deprecated")
 
 Use writeData()
 
@@ -822,35 +796,15 @@ Defined in: [modules/core/src/api/adapter/resources/texture.ts:353](https://gith
 
 Create a texture view for this texture
 
-#### Parameters[​](#parameters-14 "Direct link to Parameters")
+#### Parameters[​](#parameters-13 "Direct link to Parameters")
 
 ##### props[​](#props-2 "Direct link to props")
 
 [`TextureViewProps`](https://luma.gl/next/docs/packages/core/generated/type-aliases/TextureViewProps.md)
 
-#### Returns[​](#returns-21 "Direct link to Returns")
+#### Returns[​](#returns-20 "Direct link to Returns")
 
 [`TextureView`](https://luma.gl/next/docs/packages/core/generated/classes/TextureView.md)
-
-***
-
-### ~~delete()~~[​](#delete "Direct link to delete")
-
-> **delete**(): `this`
-
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:135](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L135)
-
-#### Returns[​](#returns-22 "Direct link to Returns")
-
-`this`
-
-#### Deprecated[​](#deprecated-4 "Direct link to Deprecated")
-
-Use destroy().
-
-#### Inherited from[​](#inherited-from-13 "Direct link to Inherited from")
-
-[`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`delete`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#delete)
 
 ***
 
@@ -862,65 +816,13 @@ Defined in: [modules/core/src/api/adapter/resources/resource.ts:106](https://git
 
 Destroy children before this resource. Subclasses implement hooks instead of overriding.
 
-#### Returns[​](#returns-23 "Direct link to Returns")
+#### Returns[​](#returns-21 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-14 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-12 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`destroy`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#destroy)
-
-***
-
-### ~~destroyAttachedResource()~~[​](#destroyattachedresource "Direct link to destroyattachedresource")
-
-> **destroyAttachedResource**(`resource`): `void`
-
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:153](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L153)
-
-#### Parameters[​](#parameters-15 "Direct link to Parameters")
-
-##### resource[​](#resource-1 "Direct link to resource")
-
-[`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
-
-#### Returns[​](#returns-24 "Direct link to Returns")
-
-`void`
-
-#### Deprecated[​](#deprecated-5 "Direct link to Deprecated")
-
-Check resource.owner and call resource.destroy().
-
-#### Inherited from[​](#inherited-from-15 "Direct link to Inherited from")
-
-[`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`destroyAttachedResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#destroyattachedresource)
-
-***
-
-### ~~detachResource()~~[​](#detachresource "Direct link to detachresource")
-
-> **detachResource**(`resource`): `void`
-
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:146](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L146)
-
-#### Parameters[​](#parameters-16 "Direct link to Parameters")
-
-##### resource[​](#resource-2 "Direct link to resource")
-
-[`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
-
-#### Returns[​](#returns-25 "Direct link to Returns")
-
-`void`
-
-#### Deprecated[​](#deprecated-6 "Direct link to Deprecated")
-
-Use resource.transferOwnershipTo(null). Only detaches a child owned by this.
-
-#### Inherited from[​](#inherited-from-16 "Direct link to Inherited from")
-
-[`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`detachResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#detachresource)
 
 ***
 
@@ -932,7 +834,7 @@ Defined in: [modules/core/src/api/adapter/resources/texture.ts:473](https://gith
 
 Generate mipmaps (WebGL only)
 
-#### Returns[​](#returns-26 "Direct link to Returns")
+#### Returns[​](#returns-22 "Direct link to Returns")
 
 `void`
 
@@ -946,13 +848,13 @@ Defined in: [modules/core/src/api/adapter/resources/device-resource.ts:174](http
 
 Combines a map of user props and default props, only including props from defaultProps
 
-#### Returns[​](#returns-27 "Direct link to Returns")
+#### Returns[​](#returns-23 "Direct link to Returns")
 
 `object`
 
 returns a map of overridden default props
 
-#### Inherited from[​](#inherited-from-17 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-13 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`getProps`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#getprops)
 
@@ -966,7 +868,7 @@ Defined in: [modules/core/src/api/adapter/resources/texture.ts:416](https://gith
 
 Read the contents of a texture into a GPU Buffer.
 
-#### Parameters[​](#parameters-17 "Direct link to Parameters")
+#### Parameters[​](#parameters-14 "Direct link to Parameters")
 
 ##### options?[​](#options-3 "Direct link to options?")
 
@@ -976,7 +878,7 @@ Read the contents of a texture into a GPU Buffer.
 
 [`Buffer`](https://luma.gl/next/docs/packages/core/generated/classes/Buffer.md)
 
-#### Returns[​](#returns-28 "Direct link to Returns")
+#### Returns[​](#returns-24 "Direct link to Returns")
 
 [`Buffer`](https://luma.gl/next/docs/packages/core/generated/classes/Buffer.md)
 
@@ -1016,13 +918,13 @@ Defined in: [modules/core/src/api/adapter/resources/texture.ts:428](https://gith
 
 Reads data from a texture into an ArrayBuffer.
 
-#### Parameters[​](#parameters-18 "Direct link to Parameters")
+#### Parameters[​](#parameters-15 "Direct link to Parameters")
 
 ##### options?[​](#options-4 "Direct link to options?")
 
 [`TextureReadOptions`](https://luma.gl/next/docs/packages/core/generated/type-aliases/TextureReadOptions.md)
 
-#### Returns[​](#returns-29 "Direct link to Returns")
+#### Returns[​](#returns-25 "Direct link to Returns")
 
 `Promise`<`ArrayBuffer`>
 
@@ -1036,7 +938,7 @@ The memory layout of the texture data is determined by the texture format and di
 
 The application can call Texture.computeMemoryLayout() to compute the layout.
 
-#### Deprecated[​](#deprecated-7 "Direct link to Deprecated")
+#### Deprecated[​](#deprecated-3 "Direct link to Deprecated")
 
 Use Texture.readBuffer() with an explicit destination buffer, or DynamicTexture.readAsync() for convenience readback.
 
@@ -1050,13 +952,13 @@ Defined in: [modules/core/src/api/adapter/resources/texture.ts:468](https://gith
 
 WebGL can read data synchronously.
 
-#### Parameters[​](#parameters-19 "Direct link to Parameters")
+#### Parameters[​](#parameters-16 "Direct link to Parameters")
 
 ##### options?[​](#options-5 "Direct link to options?")
 
 [`TextureReadOptions`](https://luma.gl/next/docs/packages/core/generated/type-aliases/TextureReadOptions.md)
 
-#### Returns[​](#returns-30 "Direct link to Returns")
+#### Returns[​](#returns-26 "Direct link to Returns")
 
 `ArrayBuffer` | `ArrayBufferView`<`ArrayBufferLike`>
 
@@ -1080,17 +982,17 @@ Return a direct child to caller-managed lifetime.
 
 `T` *extends* [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
 
-#### Parameters[​](#parameters-20 "Direct link to Parameters")
+#### Parameters[​](#parameters-17 "Direct link to Parameters")
 
 ##### child[​](#child-1 "Direct link to child")
 
 `T`
 
-#### Returns[​](#returns-31 "Direct link to Returns")
+#### Returns[​](#returns-27 "Direct link to Returns")
 
 `T`
 
-#### Inherited from[​](#inherited-from-18 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-14 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`releaseOwnershipOf`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#releaseownershipof)
 
@@ -1104,13 +1006,13 @@ Defined in: [modules/core/src/api/adapter/resources/texture.ts:348](https://gith
 
 Set sampler props associated with this texture
 
-#### Parameters[​](#parameters-21 "Direct link to Parameters")
+#### Parameters[​](#parameters-18 "Direct link to Parameters")
 
 ##### sampler[​](#sampler-1 "Direct link to sampler")
 
 [`SamplerProps`](https://luma.gl/next/docs/packages/core/generated/type-aliases/SamplerProps.md) | [`Sampler`](https://luma.gl/next/docs/packages/core/generated/classes/Sampler.md)
 
-#### Returns[​](#returns-32 "Direct link to Returns")
+#### Returns[​](#returns-28 "Direct link to Returns")
 
 `void`
 
@@ -1130,17 +1032,17 @@ Move a live child into this resource's lifetime.
 
 `T` *extends* [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
 
-#### Parameters[​](#parameters-22 "Direct link to Parameters")
+#### Parameters[​](#parameters-19 "Direct link to Parameters")
 
 ##### child[​](#child-2 "Direct link to child")
 
 `T`
 
-#### Returns[​](#returns-33 "Direct link to Returns")
+#### Returns[​](#returns-29 "Direct link to Returns")
 
 `T`
 
-#### Inherited from[​](#inherited-from-19 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-15 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`takeOwnershipOf`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#takeownershipof)
 
@@ -1154,11 +1056,11 @@ Defined in: [modules/core/src/api/adapter/resources/device-resource.ts:116](http
 
 Compact serialization for assertion diffs and structured debug logs.
 
-#### Returns[​](#returns-34 "Direct link to Returns")
+#### Returns[​](#returns-30 "Direct link to Returns")
 
 `string`
 
-#### Inherited from[​](#inherited-from-20 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-16 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`toJSON`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#tojson)
 
@@ -1172,7 +1074,7 @@ Defined in: [modules/core/src/api/adapter/resources/texture.ts:275](https://gith
 
 Returns a string representation of an object.
 
-#### Returns[​](#returns-35 "Direct link to Returns")
+#### Returns[​](#returns-31 "Direct link to Returns")
 
 `string`
 
@@ -1190,17 +1092,17 @@ Defined in: [modules/core/src/api/adapter/resources/resource.ts:83](https://gith
 
 Transfer exclusive ownership, use null for caller management, or undefined to allow adoption.
 
-#### Parameters[​](#parameters-23 "Direct link to Parameters")
+#### Parameters[​](#parameters-20 "Direct link to Parameters")
 
 ##### owner[​](#owner-1 "Direct link to owner")
 
 [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md) | `null` | `undefined`
 
-#### Returns[​](#returns-36 "Direct link to Returns")
+#### Returns[​](#returns-32 "Direct link to Returns")
 
 `this`
 
-#### Inherited from[​](#inherited-from-21 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-17 "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`transferOwnershipTo`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#transferownershipto)
 
@@ -1214,7 +1116,7 @@ Defined in: [modules/core/src/api/adapter/resources/texture.ts:442](https://gith
 
 Writes a GPU Buffer into a texture.
 
-#### Parameters[​](#parameters-24 "Direct link to Parameters")
+#### Parameters[​](#parameters-21 "Direct link to Parameters")
 
 ##### buffer[​](#buffer-1 "Direct link to buffer")
 
@@ -1228,7 +1130,7 @@ Source GPU buffer.
 
 Destination subresource, extent, and source layout options.
 
-#### Returns[​](#returns-37 "Direct link to Returns")
+#### Returns[​](#returns-33 "Direct link to Returns")
 
 `void`
 
@@ -1258,7 +1160,7 @@ Defined in: [modules/core/src/api/adapter/resources/texture.ts:455](https://gith
 
 Writes an array buffer into a texture.
 
-#### Parameters[​](#parameters-25 "Direct link to Parameters")
+#### Parameters[​](#parameters-22 "Direct link to Parameters")
 
 ##### data[​](#data-1 "Direct link to data")
 
@@ -1272,7 +1174,7 @@ Source texel data.
 
 Destination subresource, extent, and source layout options.
 
-#### Returns[​](#returns-38 "Direct link to Returns")
+#### Returns[​](#returns-34 "Direct link to Returns")
 
 `void`
 

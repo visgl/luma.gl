@@ -930,52 +930,6 @@ Adopt a live child with an undefined owner. Caller-managed and already-owned chi
 
 ***
 
-### ~~attachResource()~~[​](#attachresource "Direct link to attachresource")
-
-> **attachResource**(`resource`): `void`
-
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:46
-
-#### Parameters[​](#parameters-8 "Direct link to Parameters")
-
-##### resource[​](#resource "Direct link to resource")
-
-`Resource`
-
-#### Returns[​](#returns-21 "Direct link to Returns")
-
-`void`
-
-#### Deprecated[​](#deprecated "Direct link to Deprecated")
-
-Use resource.transferOwnershipTo(this).
-
-#### Inherited from[​](#inherited-from-54 "Direct link to Inherited from")
-
-`BaseLightModel.attachResource`
-
-***
-
-### ~~delete()~~[​](#delete "Direct link to delete")
-
-> **delete**(): `this`
-
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:44
-
-#### Returns[​](#returns-22 "Direct link to Returns")
-
-`this`
-
-#### Deprecated[​](#deprecated-1 "Direct link to Deprecated")
-
-Use destroy().
-
-#### Inherited from[​](#inherited-from-55 "Direct link to Inherited from")
-
-`BaseLightModel.delete`
-
-***
-
 ### destroy()[​](#destroy "Direct link to destroy()")
 
 > **destroy**(): `void`
@@ -984,65 +938,13 @@ Defined in: [modules/engine/src/api/models/light-model-utils.ts:153](https://git
 
 Destroy children before this resource. Subclasses implement hooks instead of overriding.
 
-#### Returns[​](#returns-23 "Direct link to Returns")
+#### Returns[​](#returns-21 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-56 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-54 "Direct link to Inherited from")
 
 `BaseLightModel.destroy`
-
-***
-
-### ~~destroyAttachedResource()~~[​](#destroyattachedresource "Direct link to destroyattachedresource")
-
-> **destroyAttachedResource**(`resource`): `void`
-
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:50
-
-#### Parameters[​](#parameters-9 "Direct link to Parameters")
-
-##### resource[​](#resource-1 "Direct link to resource")
-
-`Resource`
-
-#### Returns[​](#returns-24 "Direct link to Returns")
-
-`void`
-
-#### Deprecated[​](#deprecated-2 "Direct link to Deprecated")
-
-Check resource.owner and call resource.destroy().
-
-#### Inherited from[​](#inherited-from-57 "Direct link to Inherited from")
-
-`BaseLightModel.destroyAttachedResource`
-
-***
-
-### ~~detachResource()~~[​](#detachresource "Direct link to detachresource")
-
-> **detachResource**(`resource`): `void`
-
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:48
-
-#### Parameters[​](#parameters-10 "Direct link to Parameters")
-
-##### resource[​](#resource-2 "Direct link to resource")
-
-`Resource`
-
-#### Returns[​](#returns-25 "Direct link to Returns")
-
-`void`
-
-#### Deprecated[​](#deprecated-3 "Direct link to Deprecated")
-
-Use resource.transferOwnershipTo(null). Only detaches a child owned by this.
-
-#### Inherited from[​](#inherited-from-58 "Direct link to Inherited from")
-
-`BaseLightModel.detachResource`
 
 ***
 
@@ -1054,7 +956,7 @@ Defined in: [modules/engine/src/api/models/light-model-utils.ts:159](https://git
 
 Issue one draw call.
 
-#### Parameters[​](#parameters-11 "Direct link to Parameters")
+#### Parameters[​](#parameters-8 "Direct link to Parameters")
 
 ##### renderPass[​](#renderpass-1 "Direct link to renderPass")
 
@@ -1068,13 +970,13 @@ render pass to draw into
 
 Optional dynamic parameters restored after drawing, including on errors.
 
-#### Returns[​](#returns-26 "Direct link to Returns")
+#### Returns[​](#returns-22 "Direct link to Returns")
 
 `boolean`
 
 `true` if the draw call was executed, `false` if resources were not ready.
 
-#### Inherited from[​](#inherited-from-59 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-55 "Direct link to Inherited from")
 
 `BaseLightModel.draw`
 
@@ -1094,7 +996,7 @@ Draws each aligned physical chunk without taking ownership of input vectors. Eac
 
 `Inputs` *extends* [`GPUVectorModelInputs`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUVectorModelInputs.md) = [`GPUVectorModelInputs`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUVectorModelInputs.md)
 
-#### Parameters[​](#parameters-12 "Direct link to Parameters")
+#### Parameters[​](#parameters-9 "Direct link to Parameters")
 
 ##### renderPass[​](#renderpass-2 "Direct link to renderPass")
 
@@ -1104,11 +1006,11 @@ Draws each aligned physical chunk without taking ownership of input vectors. Eac
 
 [`GPUVectorModelDrawBatchesOptions`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUVectorModelDrawBatchesOptions.md)<`Inputs`>
 
-#### Returns[​](#returns-27 "Direct link to Returns")
+#### Returns[​](#returns-23 "Direct link to Returns")
 
 `boolean`
 
-#### Inherited from[​](#inherited-from-60 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-56 "Direct link to Inherited from")
 
 `BaseLightModel.drawBatches`
 
@@ -1122,7 +1024,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:712](https://githu
 
 Draws one caller-owned WebGPU indirect record in the open pass. The active index buffer selects the indexed (20-byte) or non-indexed (16-byte) layout. The record supplies all counts and offsets for this call. Subsequent direct draws use the model's own counts.
 
-#### Parameters[​](#parameters-13 "Direct link to Parameters")
+#### Parameters[​](#parameters-10 "Direct link to Parameters")
 
 ##### renderPass[​](#renderpass-3 "Direct link to renderPass")
 
@@ -1138,13 +1040,13 @@ Draws one caller-owned WebGPU indirect record in the open pass. The active index
 
 Four-byte-aligned start of the record in a buffer with INDIRECT usage.
 
-#### Returns[​](#returns-28 "Direct link to Returns")
+#### Returns[​](#returns-24 "Direct link to Returns")
 
 `boolean`
 
 Whether the draw completed using the same readiness rules as draw().
 
-#### Inherited from[​](#inherited-from-61 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-57 "Direct link to Inherited from")
 
 `BaseLightModel.drawIndirect`
 
@@ -1158,11 +1060,11 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:659](https://githu
 
 Returns WGSL binding debug rows for the assembled shader. Returns an empty array for GLSL models.
 
-#### Returns[​](#returns-29 "Direct link to Returns")
+#### Returns[​](#returns-25 "Direct link to Returns")
 
 readonly `ShaderBindingDebugRow`\[]
 
-#### Inherited from[​](#inherited-from-62 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-58 "Direct link to Inherited from")
 
 `BaseLightModel.getBindingDebugTable`
 
@@ -1176,11 +1078,11 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:643](https://githu
 
 Query redraw status. Clears the status.
 
-#### Returns[​](#returns-30 "Direct link to Returns")
+#### Returns[​](#returns-26 "Direct link to Returns")
 
 `string` | `false`
 
-#### Inherited from[​](#inherited-from-63 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-59 "Direct link to Inherited from")
 
 `BaseLightModel.needsRedraw`
 
@@ -1194,7 +1096,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:669](https://githu
 
 Updates uniforms and pipeline state before opening a render pass.
 
-#### Parameters[​](#parameters-14 "Direct link to Parameters")
+#### Parameters[​](#parameters-11 "Direct link to Parameters")
 
 ##### commandEncoder[​](#commandencoder "Direct link to commandEncoder")
 
@@ -1202,11 +1104,11 @@ Updates uniforms and pipeline state before opening a render pass.
 
 Encoder that should own any GPU uploads emitted during draw preparation.
 
-#### Returns[​](#returns-31 "Direct link to Returns")
+#### Returns[​](#returns-27 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-64 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-60 "Direct link to Inherited from")
 
 `BaseLightModel.predraw`
 
@@ -1226,17 +1128,17 @@ Return a direct child to caller-managed lifetime.
 
 `T` *extends* `Resource`
 
-#### Parameters[​](#parameters-15 "Direct link to Parameters")
+#### Parameters[​](#parameters-12 "Direct link to Parameters")
 
 ##### child[​](#child-1 "Direct link to child")
 
 `T`
 
-#### Returns[​](#returns-32 "Direct link to Returns")
+#### Returns[​](#returns-28 "Direct link to Returns")
 
 `T`
 
-#### Inherited from[​](#inherited-from-65 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-61 "Direct link to Inherited from")
 
 `BaseLightModel.releaseOwnershipOf`
 
@@ -1250,7 +1152,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1435](https://gith
 
 Sets attributes (buffers)
 
-#### Parameters[​](#parameters-16 "Direct link to Parameters")
+#### Parameters[​](#parameters-13 "Direct link to Parameters")
 
 ##### buffers[​](#buffers "Direct link to buffers")
 
@@ -1268,7 +1170,7 @@ Optional byte offsets, keyed by buffer name, where each buffer's vertex data sta
 
 `boolean`
 
-#### Returns[​](#returns-33 "Direct link to Returns")
+#### Returns[​](#returns-29 "Direct link to Returns")
 
 `void`
 
@@ -1276,7 +1178,7 @@ Optional byte offsets, keyed by buffer name, where each buffer's vertex data sta
 
 Overrides any attributes previously set with the same name
 
-#### Inherited from[​](#inherited-from-66 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-62 "Direct link to Inherited from")
 
 `BaseLightModel.setAttributes`
 
@@ -1290,7 +1192,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:902](https://githu
 
 Replaces supplemental vectors; instanced models default these inputs to instance step mode.
 
-#### Parameters[​](#parameters-17 "Direct link to Parameters")
+#### Parameters[​](#parameters-14 "Direct link to Parameters")
 
 ##### vectors[​](#vectors "Direct link to vectors")
 
@@ -1300,11 +1202,11 @@ Replaces supplemental vectors; instanced models default these inputs to instance
 
 `BufferLayout`\[]
 
-#### Returns[​](#returns-34 "Direct link to Returns")
+#### Returns[​](#returns-30 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-67 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-63 "Direct link to Inherited from")
 
 `BaseLightModel.setAttributeVectors`
 
@@ -1318,17 +1220,17 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1390](https://gith
 
 Sets bindings (textures, samplers, uniform buffers)
 
-#### Parameters[​](#parameters-18 "Direct link to Parameters")
+#### Parameters[​](#parameters-15 "Direct link to Parameters")
 
 ##### bindings[​](#bindings-2 "Direct link to bindings")
 
 `Record`<`string`, `ModelBinding`>
 
-#### Returns[​](#returns-35 "Direct link to Returns")
+#### Returns[​](#returns-31 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-68 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-64 "Direct link to Inherited from")
 
 `BaseLightModel.setBindings`
 
@@ -1342,13 +1244,13 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1236](https://gith
 
 Updates the buffer layout.
 
-#### Parameters[​](#parameters-19 "Direct link to Parameters")
+#### Parameters[​](#parameters-16 "Direct link to Parameters")
 
 ##### bufferLayout[​](#bufferlayout-1 "Direct link to bufferLayout")
 
 `BufferLayout`\[]
 
-#### Returns[​](#returns-36 "Direct link to Returns")
+#### Returns[​](#returns-32 "Direct link to Returns")
 
 `void`
 
@@ -1356,7 +1258,7 @@ Updates the buffer layout.
 
 Triggers a pipeline rebuild / pipeline cache fetch
 
-#### Inherited from[​](#inherited-from-69 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-65 "Direct link to Inherited from")
 
 `BaseLightModel.setBufferLayout`
 
@@ -1370,7 +1272,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1521](https://gith
 
 Sets constant attributes
 
-#### Parameters[​](#parameters-20 "Direct link to Parameters")
+#### Parameters[​](#parameters-17 "Direct link to Parameters")
 
 ##### attributes[​](#attributes "Direct link to attributes")
 
@@ -1382,7 +1284,7 @@ Sets constant attributes
 
 `boolean`
 
-#### Returns[​](#returns-37 "Direct link to Returns")
+#### Returns[​](#returns-33 "Direct link to Returns")
 
 `void`
 
@@ -1390,7 +1292,7 @@ Sets constant attributes
 
 Overrides any attributes previously set with the same name Constant attributes are only supported in WebGL, not in WebGPU Any attribute that is disabled in the current vertex array object is read from the context's global constant value for that attribute location.
 
-#### Inherited from[​](#inherited-from-70 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-66 "Direct link to Inherited from")
 
 `BaseLightModel.setConstantAttributes`
 
@@ -1404,7 +1306,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1347](https://gith
 
 Updates the first indexed/non-indexed draw offsets.
 
-#### Parameters[​](#parameters-21 "Direct link to Parameters")
+#### Parameters[​](#parameters-18 "Direct link to Parameters")
 
 ##### \_\_namedParameters[​](#__namedparameters-1 "Direct link to __namedParameters")
 
@@ -1416,11 +1318,11 @@ Updates the first indexed/non-indexed draw offsets.
 
 `number`
 
-#### Returns[​](#returns-38 "Direct link to Returns")
+#### Returns[​](#returns-34 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-71 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-67 "Direct link to Inherited from")
 
 `BaseLightModel.setDrawOffsets`
 
@@ -1434,17 +1336,17 @@ Defined in: [modules/engine/src/api/model/model.ts:122](https://github.com/visgl
 
 Adapts CPU and legacy buffer geometry into the GPU vector geometry API.
 
-#### Parameters[​](#parameters-22 "Direct link to Parameters")
+#### Parameters[​](#parameters-19 "Direct link to Parameters")
 
 ##### geometry[​](#geometry "Direct link to geometry")
 
 `Geometry` | [`GPUVectorGeometry`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorGeometry.md) | [`GPUGeometry`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUGeometry.md) | `null`
 
-#### Returns[​](#returns-39 "Direct link to Returns")
+#### Returns[​](#returns-35 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-72 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-68 "Direct link to Inherited from")
 
 `BaseLightModel.setGeometry`
 
@@ -1458,7 +1360,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:869](https://githu
 
 Replaces per-vertex mesh vectors while preserving supplemental attributes.
 
-#### Parameters[​](#parameters-23 "Direct link to Parameters")
+#### Parameters[​](#parameters-20 "Direct link to Parameters")
 
 ##### vectors[​](#vectors-1 "Direct link to vectors")
 
@@ -1468,11 +1370,11 @@ Replaces per-vertex mesh vectors while preserving supplemental attributes.
 
 `BufferLayout`\[]
 
-#### Returns[​](#returns-40 "Direct link to Returns")
+#### Returns[​](#returns-36 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-73 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-69 "Direct link to Inherited from")
 
 `BaseLightModel.setGeometryVectors`
 
@@ -1486,7 +1388,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:955](https://githu
 
 Binds typed columns using caller-resolved layouts, including packed groups.
 
-#### Parameters[​](#parameters-24 "Direct link to Parameters")
+#### Parameters[​](#parameters-21 "Direct link to Parameters")
 
 ##### vectors[​](#vectors-2 "Direct link to vectors")
 
@@ -1496,11 +1398,11 @@ Binds typed columns using caller-resolved layouts, including packed groups.
 
 `BufferLayout`\[]
 
-#### Returns[​](#returns-41 "Direct link to Returns")
+#### Returns[​](#returns-37 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-74 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-70 "Direct link to Inherited from")
 
 `BaseLightModel.setGPUAttributes`
 
@@ -1514,7 +1416,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1068](https://gith
 
 Binds contiguous borrowed vectors; use drawBatches() for multi-chunk inputs.
 
-#### Parameters[​](#parameters-25 "Direct link to Parameters")
+#### Parameters[​](#parameters-22 "Direct link to Parameters")
 
 ##### vectors[​](#vectors-3 "Direct link to vectors")
 
@@ -1526,11 +1428,11 @@ Binds contiguous borrowed vectors; use drawBatches() for multi-chunk inputs.
 
 [`GPUVectorModelCount`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUVectorModelCount.md)
 
-#### Returns[​](#returns-42 "Direct link to Returns")
+#### Returns[​](#returns-38 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-75 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-71 "Direct link to Inherited from")
 
 `BaseLightModel.setGPUVectors`
 
@@ -1544,13 +1446,13 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1411](https://gith
 
 Sets the index buffer
 
-#### Parameters[​](#parameters-26 "Direct link to Parameters")
+#### Parameters[​](#parameters-23 "Direct link to Parameters")
 
 ##### indexBuffer[​](#indexbuffer-1 "Direct link to indexBuffer")
 
 `ModelBuffer` | `null`
 
-#### Returns[​](#returns-43 "Direct link to Returns")
+#### Returns[​](#returns-39 "Direct link to Returns")
 
 `void`
 
@@ -1558,7 +1460,7 @@ Sets the index buffer
 
 * how to unset it if we change geometry?
 
-#### Inherited from[​](#inherited-from-76 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-72 "Direct link to Inherited from")
 
 `BaseLightModel.setIndexBuffer`
 
@@ -1572,17 +1474,17 @@ Defined in: [modules/engine/src/api/model/model.ts:161](https://github.com/visgl
 
 Updates the indexed draw count override.
 
-#### Parameters[​](#parameters-27 "Direct link to Parameters")
+#### Parameters[​](#parameters-24 "Direct link to Parameters")
 
 ##### indexCount[​](#indexcount-1 "Direct link to indexCount")
 
 `number` | `undefined`
 
-#### Returns[​](#returns-44 "Direct link to Returns")
+#### Returns[​](#returns-40 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-77 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-73 "Direct link to Inherited from")
 
 `BaseLightModel.setIndexCount`
 
@@ -1596,17 +1498,17 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:960](https://githu
 
 Replaces the borrowed contiguous uint16/uint32 index vector.
 
-#### Parameters[​](#parameters-28 "Direct link to Parameters")
+#### Parameters[​](#parameters-25 "Direct link to Parameters")
 
 ##### vector[​](#vector "Direct link to vector")
 
 [`GPUVectorModelInput`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUVectorModelInput.md) | `null`
 
-#### Returns[​](#returns-45 "Direct link to Returns")
+#### Returns[​](#returns-41 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-78 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-74 "Direct link to Inherited from")
 
 `BaseLightModel.setIndexVector`
 
@@ -1620,13 +1522,13 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1320](https://gith
 
 Updates the instance count (used in draw calls)
 
-#### Parameters[​](#parameters-29 "Direct link to Parameters")
+#### Parameters[​](#parameters-26 "Direct link to Parameters")
 
 ##### instanceCount[​](#instancecount-1 "Direct link to instanceCount")
 
 `number`
 
-#### Returns[​](#returns-46 "Direct link to Returns")
+#### Returns[​](#returns-42 "Direct link to Returns")
 
 `void`
 
@@ -1634,7 +1536,7 @@ Updates the instance count (used in draw calls)
 
 Any attributes with stepMode=instance need to be at least this big
 
-#### Inherited from[​](#inherited-from-79 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-75 "Direct link to Inherited from")
 
 `BaseLightModel.setInstanceCount`
 
@@ -1646,17 +1548,17 @@ Any attributes with stepMode=instance need to be at least this big
 
 Defined in: [modules/engine/src/api/model/model.ts:166](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L166)
 
-#### Parameters[​](#parameters-30 "Direct link to Parameters")
+#### Parameters[​](#parameters-27 "Direct link to Parameters")
 
 ##### material[​](#material-2 "Direct link to material")
 
 [`Material`](https://luma.gl/next/docs/packages/engine/generated/materials/classes/Material.md)<`Partial`<`Record`<`string`, `Record`<`string`, `unknown`>>>, `MaterialBindings`> | `null`
 
-#### Returns[​](#returns-47 "Direct link to Returns")
+#### Returns[​](#returns-43 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-80 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-76 "Direct link to Inherited from")
 
 `BaseLightModel.setMaterial`
 
@@ -1670,17 +1572,17 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:654](https://githu
 
 Mark the model as needing a redraw
 
-#### Parameters[​](#parameters-31 "Direct link to Parameters")
+#### Parameters[​](#parameters-28 "Direct link to Parameters")
 
 ##### reason[​](#reason-1 "Direct link to reason")
 
 `string`
 
-#### Returns[​](#returns-48 "Direct link to Returns")
+#### Returns[​](#returns-44 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-81 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-77 "Direct link to Inherited from")
 
 `BaseLightModel.setNeedsRedraw`
 
@@ -1694,13 +1596,13 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1303](https://gith
 
 Set GPU parameters.
 
-#### Parameters[​](#parameters-32 "Direct link to Parameters")
+#### Parameters[​](#parameters-29 "Direct link to Parameters")
 
-##### parameters[​](#parameters-33 "Direct link to parameters")
+##### parameters[​](#parameters-30 "Direct link to parameters")
 
 `RenderPipelineParameters`
 
-#### Returns[​](#returns-49 "Direct link to Returns")
+#### Returns[​](#returns-45 "Direct link to Returns")
 
 `void`
 
@@ -1708,7 +1610,7 @@ Set GPU parameters.
 
 Can trigger a pipeline rebuild / pipeline cache fetch on WebGPU. On WebGL, parameters are applied at each draw call, so the pipeline is kept.
 
-#### Inherited from[​](#inherited-from-82 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-78 "Direct link to Inherited from")
 
 `BaseLightModel.setParameters`
 
@@ -1720,17 +1622,17 @@ Can trigger a pipeline rebuild / pipeline cache fetch on WebGPU. On WebGL, param
 
 Defined in: [modules/engine/src/api/models/light-model-utils.ts:166](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/models/light-model-utils.ts#L166)
 
-#### Parameters[​](#parameters-34 "Direct link to Parameters")
+#### Parameters[​](#parameters-31 "Direct link to Parameters")
 
 ##### props[​](#props-1 "Direct link to props")
 
 `Partial`<`PropsT`>
 
-#### Returns[​](#returns-50 "Direct link to Returns")
+#### Returns[​](#returns-46 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-83 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-79 "Direct link to Inherited from")
 
 `BaseLightModel.setProps`
 
@@ -1744,17 +1646,17 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1354](https://gith
 
 Set the shader inputs
 
-#### Parameters[​](#parameters-35 "Direct link to Parameters")
+#### Parameters[​](#parameters-32 "Direct link to Parameters")
 
 ##### shaderInputs[​](#shaderinputs-1 "Direct link to shaderInputs")
 
 [`ShaderInputs`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ShaderInputs.md)
 
-#### Returns[​](#returns-51 "Direct link to Returns")
+#### Returns[​](#returns-47 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-84 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-80 "Direct link to Inherited from")
 
 `BaseLightModel.setShaderInputs`
 
@@ -1768,13 +1670,13 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1225](https://gith
 
 Updates the primitive topology ('triangle-list', 'triangle-strip' etc).
 
-#### Parameters[​](#parameters-36 "Direct link to Parameters")
+#### Parameters[​](#parameters-33 "Direct link to Parameters")
 
 ##### topology[​](#topology-1 "Direct link to topology")
 
 `PrimitiveTopology`
 
-#### Returns[​](#returns-52 "Direct link to Returns")
+#### Returns[​](#returns-48 "Direct link to Returns")
 
 `void`
 
@@ -1782,7 +1684,7 @@ Updates the primitive topology ('triangle-list', 'triangle-strip' etc).
 
 Triggers a pipeline rebuild / pipeline cache fetch on WebGPU
 
-#### Inherited from[​](#inherited-from-85 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-81 "Direct link to Inherited from")
 
 `BaseLightModel.setTopology`
 
@@ -1796,17 +1698,17 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1402](https://gith
 
 Updates optional transform feedback. WebGL only.
 
-#### Parameters[​](#parameters-37 "Direct link to Parameters")
+#### Parameters[​](#parameters-34 "Direct link to Parameters")
 
 ##### transformFeedback[​](#transformfeedback-1 "Direct link to transformFeedback")
 
 `TransformFeedback` | `null`
 
-#### Returns[​](#returns-53 "Direct link to Returns")
+#### Returns[​](#returns-49 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-86 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-82 "Direct link to Inherited from")
 
 `BaseLightModel.setTransformFeedback`
 
@@ -1820,13 +1722,13 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1334](https://gith
 
 Updates the vertex count (used in draw calls)
 
-#### Parameters[​](#parameters-38 "Direct link to Parameters")
+#### Parameters[​](#parameters-35 "Direct link to Parameters")
 
 ##### vertexCount[​](#vertexcount-1 "Direct link to vertexCount")
 
 `number`
 
-#### Returns[​](#returns-54 "Direct link to Returns")
+#### Returns[​](#returns-50 "Direct link to Returns")
 
 `void`
 
@@ -1834,7 +1736,7 @@ Updates the vertex count (used in draw calls)
 
 Any attributes with stepMode=vertex need to be at least this big
 
-#### Inherited from[​](#inherited-from-87 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-83 "Direct link to Inherited from")
 
 `BaseLightModel.setVertexCount`
 
@@ -1854,17 +1756,17 @@ Move a live child into this resource's lifetime.
 
 `T` *extends* `Resource`
 
-#### Parameters[​](#parameters-39 "Direct link to Parameters")
+#### Parameters[​](#parameters-36 "Direct link to Parameters")
 
 ##### child[​](#child-2 "Direct link to child")
 
 `T`
 
-#### Returns[​](#returns-55 "Direct link to Returns")
+#### Returns[​](#returns-51 "Direct link to Returns")
 
 `T`
 
-#### Inherited from[​](#inherited-from-88 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-84 "Direct link to Inherited from")
 
 `BaseLightModel.takeOwnershipOf`
 
@@ -1878,11 +1780,11 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:397](https://githu
 
 Returns a string representation of an object.
 
-#### Returns[​](#returns-56 "Direct link to Returns")
+#### Returns[​](#returns-52 "Direct link to Returns")
 
 `string`
 
-#### Inherited from[​](#inherited-from-89 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-85 "Direct link to Inherited from")
 
 `BaseLightModel.toString`
 
@@ -1896,17 +1798,17 @@ Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:38
 
 Transfer exclusive ownership, use null for caller management, or undefined to allow adoption.
 
-#### Parameters[​](#parameters-40 "Direct link to Parameters")
+#### Parameters[​](#parameters-37 "Direct link to Parameters")
 
 ##### owner[​](#owner-1 "Direct link to owner")
 
 `Resource` | `null` | `undefined`
 
-#### Returns[​](#returns-57 "Direct link to Returns")
+#### Returns[​](#returns-53 "Direct link to Returns")
 
 `this`
 
-#### Inherited from[​](#inherited-from-90 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-86 "Direct link to Inherited from")
 
 `BaseLightModel.transferOwnershipTo`
 
@@ -1920,7 +1822,7 @@ Defined in: [modules/engine/src/api/model/model.ts:175](https://github.com/visgl
 
 Flushes current shader-input values into managed uniform buffers and resource bindings.
 
-#### Parameters[​](#parameters-41 "Direct link to Parameters")
+#### Parameters[​](#parameters-38 "Direct link to Parameters")
 
 ##### commandEncoder?[​](#commandencoder-1 "Direct link to commandEncoder?")
 
@@ -1928,11 +1830,11 @@ Flushes current shader-input values into managed uniform buffers and resource bi
 
 Optional encoder used to order uniform uploads with subsequent draw commands.
 
-#### Returns[​](#returns-58 "Direct link to Returns")
+#### Returns[​](#returns-54 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-91 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-87 "Direct link to Inherited from")
 
 `BaseLightModel.updateShaderInputs`
 
@@ -1956,7 +1858,7 @@ Creates a model while allowing the backend to compile its render pipeline asynch
 
 `Props` = [`GPUVectorModelProps`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUVectorModelProps.md)
 
-#### Parameters[​](#parameters-42 "Direct link to Parameters")
+#### Parameters[​](#parameters-39 "Direct link to Parameters")
 
 ##### this[​](#this "Direct link to this")
 
@@ -1970,10 +1872,10 @@ Creates a model while allowing the backend to compile its render pipeline asynch
 
 `Props`
 
-#### Returns[​](#returns-59 "Direct link to Returns")
+#### Returns[​](#returns-55 "Direct link to Returns")
 
 `Promise`<`ModelType`>
 
-#### Inherited from[​](#inherited-from-92 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-88 "Direct link to Inherited from")
 
 `BaseLightModel.createAsync`
