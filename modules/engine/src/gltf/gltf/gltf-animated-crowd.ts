@@ -52,25 +52,37 @@ export type GLTFCrowdLODOptions = {
 
 /** Camera and viewport state used to classify crowd actors without a backend-specific pass. */
 export type GLTFCrowdLODView = {
+  /** Transform from world space into camera space. */
   viewMatrix: Readonly<NumericArray>;
+  /** Projection matrix. */
   projectionMatrix: Readonly<NumericArray>;
+  /** Viewport width when supplied. */
   viewportWidth?: number;
+  /** Viewport height when supplied. */
   viewportHeight?: number;
 };
 
 /** Visible actors and submitted triangles at one independently selected detail level. */
 export type GLTFCrowdLODLevelStats = {
+  /** Level. */
   level: number;
+  /** Actors. */
   actors: number;
+  /** Triangles. */
   triangles: number;
 };
 
 /** Current actor visibility, detail buckets, and actual instanced primitive work. */
 export type GLTFCrowdLODStats = {
+  /** Source. */
   source: 'authored' | 'generated' | 'none';
+  /** Visible actors. */
   visibleActors: number;
+  /** Culled actors. */
   culledActors: number;
+  /** Number of draw entries. */
   drawCount: number;
+  /** Triangles. */
   triangles: number;
   /** Actual submitted indexed vertices across every visible actor and primitive. */
   vertices: number;
@@ -80,6 +92,7 @@ export type GLTFCrowdLODStats = {
   demotedActors: number;
   /** Whether the submitted indexed work fits the active limit without hiding actors. */
   budgetSatisfied: boolean;
+  /** Levels. */
   levels: GLTFCrowdLODLevelStats[];
 };
 
@@ -98,15 +111,21 @@ export type GLTFCrowdAnimationStats = GLTFGPUAnimationStats;
 
 /** Initial placement and independent playback controls for one lightweight crowd actor. */
 export type GLTFCrowdActorOptions = {
+  /** ID when supplied. */
   id?: string;
+  /** Clip when supplied. */
   clip?: string;
   /** Initial clip-local time in seconds; takes precedence over normalized phase. */
   time?: number;
   /** Initial normalized clip phase. */
   phase?: number;
+  /** Speed when supplied. */
   speed?: number;
+  /** Loop when supplied. */
   loop?: AnimationLoopMode;
+  /** Repetitions when supplied. */
   repetitions?: number;
+  /** Whether playback is currently running. */
   playing?: boolean;
   /** Actor placement matrix, multiplied by independently animated authored node transforms. */
   transform?: Readonly<NumericArray>;
@@ -114,7 +133,9 @@ export type GLTFCrowdActorOptions = {
 
 /** Crossfade and initial playback position for a lightweight crowd actor. */
 export type GLTFCrowdClipSelectionOptions = GLTFAnimationSelectionOptions & {
+  /** Time when supplied. */
   time?: number;
+  /** Phase when supplied. */
   phase?: number;
 };
 
@@ -154,6 +175,7 @@ export type GLTFCrowdPrimitiveGroup = {
 
 /** Lightweight independent animation state targeting shared, GPU-instanced glTF primitives. */
 export class GLTFCrowdActor {
+  /** ID. */
   readonly id: string;
   /** Actor-local CPU node hierarchy; contains no render Models or mutable vertex buffers. */
   readonly root: GroupNode;
@@ -162,11 +184,17 @@ export class GLTFCrowdActor {
   /** Existing glTF skin controller producing actor-local mesh-space joint palettes. */
   readonly skins: SkinController;
 
+  /** Crowd. */
   private readonly crowd: GLTFAnimatedCrowd;
+  /** Runtime nodes keyed by source node index. */
   private readonly nodesByIndex: Map<number, GroupNode>;
+  /** Runtime nodes keyed by stable string ID. */
   private readonly nodesById: Map<string, GroupNode>;
+  /** Whether to use playing. */
   private isPlaying: boolean;
+  /** Whether to use destroyed. */
   private isDestroyed = false;
+  /** Skin matrices need update. */
   private skinMatricesNeedUpdate = true;
 
   /** @internal Actors are created and owned by {@link GLTFAnimatedCrowd}. */
@@ -223,10 +251,12 @@ export class GLTFCrowdActor {
     }
   }
 
+  /** Returns the current mixer. */
   get mixer(): AnimationMixer {
     return this.animator.mixer;
   }
 
+  /** Returns the current active clip. */
   get activeClip(): string | undefined {
     return this.animator.activeClip;
   }
@@ -236,14 +266,17 @@ export class GLTFCrowdActor {
     return this.activeClip ? this.mixer.getAction(this.activeClip)?.time || 0 : 0;
   }
 
+  /** Returns the current speed. */
   get speed(): number {
     return this.mixer.timeScale;
   }
 
+  /** Returns the current playing. */
   get playing(): boolean {
     return this.isPlaying;
   }
 
+  /** Returns the current destroyed. */
   get destroyed(): boolean {
     return this.isDestroyed;
   }
@@ -287,6 +320,7 @@ export class GLTFCrowdActor {
     return this;
   }
 
+  /** Updates phase. */
   setPhase(phase: number): this {
     const duration = this.activeClip
       ? this.mixer.getAction(this.activeClip)?.clip.duration || 0
@@ -294,11 +328,13 @@ export class GLTFCrowdActor {
     return this.seek(duration * phase);
   }
 
+  /** Updates speed. */
   setSpeed(speed: number): this {
     this.mixer.timeScale = speed;
     return this;
   }
 
+  /** Updates loop. */
   setLoop(loop: AnimationLoopMode, repetitions?: number): this {
     if (this.activeClip) {
       this.mixer.getAction(this.activeClip)?.setLoop(loop, repetitions);
@@ -306,6 +342,7 @@ export class GLTFCrowdActor {
     return this;
   }
 
+  /** Starts or resumes playback from the current position. */
   play(): this {
     this.isPlaying = true;
     for (const clip of this.animator.getAnimations()) {
@@ -316,6 +353,7 @@ export class GLTFCrowdActor {
     return this;
   }
 
+  /** Pauses playback at the current position. */
   pause(): this {
     this.isPlaying = false;
     for (const clip of this.animator.getAnimations()) {
@@ -383,37 +421,65 @@ export class GLTFCrowdActor {
  * draw calls are shared across the entire crowd.
  */
 export class GLTFAnimatedCrowd {
+  /** Device. */
   readonly device: Device;
+  /** Postprocessed glTF asset used as the source. */
   readonly gltf: GLTFPostprocessed;
+  /** Runtime scenegraph created from the imported asset. */
   readonly scenegraphs: GLTFScenegraphs;
+  /** Capacity. */
   readonly capacity: number;
+  /** Primitive groups. */
   readonly primitiveGroups: readonly GLTFCrowdPrimitiveGroup[];
+  /** Models. */
   readonly models: readonly Model[];
   /** Whether clip interpolation, rigid transforms, skin palettes, and morph weights are GPU-read. */
   readonly gpuAnimationEnabled: boolean;
 
+  /** Actors keyed by ID. */
   private readonly actorsById = new Map<string, GLTFCrowdActor>();
+  /** Actor LOD levels. */
   private readonly actorLODLevels = new Map<string, number>();
+  /** Actor LOD coverage. */
   private readonly actorLODCoverage = new Map<string, number>();
+  /** Maximum group levels. */
   private readonly maximumGroupLevels = new Map<number, number>();
+  /** LOD options when supplied. */
   private readonly lodOptions?: GLTFCrowdLODOptions;
+  /** LOD source. */
   private readonly lodSource: GLTFCrowdLODStats['source'];
+  /** LOD screen coverage. */
   private readonly lodScreenCoverage: readonly number[];
+  /** Maximum LOD level. */
   private readonly maximumLODLevel: number;
+  /** LOD vertex counts. */
   private readonly lodVertexCounts: readonly number[];
+  /** GPU animation estimated byte length. */
   private readonly gpuAnimationEstimatedByteLength: number;
+  /** GPU animation fallback reason when supplied. */
   private readonly gpuAnimationFallbackReason?: GLTFCrowdGPUAnimationFallbackReason;
+  /** GPU animation layout. */
   private readonly gpuAnimationLayout: GLTFCrowdGPUAnimationLayout | null;
+  /** GPU animation clips. */
   private readonly gpuAnimationClips: ReadonlyMap<string, GLTFCrowdGPUAnimationClip>;
+  /** Current LOD view. */
   private currentLODView: GLTFCrowdLODView | null = null;
+  /** Current vertex budget when supplied. */
   private currentVertexBudget?: number;
+  /** Whether to use LOD enabled. */
   private isLODEnabled: boolean;
+  /** LOD bias. */
   private lodBias = 1;
+  /** Current LOD stats. */
   private currentLODStats: GLTFCrowdLODStats;
+  /** Index of the next actor. */
   private nextActorIndex = 0;
+  /** Whether to use destroyed. */
   private isDestroyed = false;
+  /** Number of suspended refresh entries. */
   private suspendedRefreshCount = 0;
 
+  /** Creates a glTF animated crowd with the supplied inputs. */
   constructor(device: Device, gltf: GLTFPostprocessed, options: GLTFAnimatedCrowdOptions = {}) {
     const {capacity = 16, lod, gpuAnimation, ...parseOptions} = options;
     // Fixed capacity keeps GPU instance and joint-palette buffers stable for the crowd lifetime.
@@ -466,12 +532,13 @@ export class GLTFAnimatedCrowd {
     };
     this.scenegraphs = createScenegraphsFromGLTF(device, this.gltf, {
       ...parseOptions,
+      compileNodeLODs: Boolean(lod),
       modelOptions: {
         ...parseOptions.modelOptions,
         userData: {...parseOptions.modelOptions?.userData, gltfAnimatedCrowd: configuration}
       }
     });
-    this.primitiveGroups = createPrimitiveGroups(this.scenegraphs, Boolean(lod));
+    this.primitiveGroups = createPrimitiveGroups(this.scenegraphs);
     this.models = this.primitiveGroups.map(group => group.model);
     this.maximumLODLevel = Math.max(0, ...this.primitiveGroups.map(group => group.lodLevel));
     for (const group of this.primitiveGroups) {
@@ -510,14 +577,17 @@ export class GLTFAnimatedCrowd {
     }
   }
 
+  /** Returns the current actors. */
   get actors(): readonly GLTFCrowdActor[] {
     return [...this.actorsById.values()];
   }
 
+  /** Returns the current actor count. */
   get actorCount(): number {
     return this.actorsById.size;
   }
 
+  /** Returns the current destroyed. */
   get destroyed(): boolean {
     return this.isDestroyed;
   }
@@ -618,6 +688,7 @@ export class GLTFAnimatedCrowd {
     return actors;
   }
 
+  /** Looks up a crowd actor by identifier. */
   getActor(id: string): GLTFCrowdActor | undefined {
     return this.actorsById.get(id);
   }
@@ -840,13 +911,14 @@ export class GLTFAnimatedCrowd {
     };
   }
 
+  /** Performs the bake GPU animation frames operation. */
   private bakeGPUAnimationFrames(): void {
     if (!this.gpuAnimationLayout) {
       return;
     }
     const scenegraphs = this.scenegraphs;
     const targets = this.primitiveGroups.flatMap(group => {
-      const node = scenegraphs.gltfNodeIndexToNodeMap.get(group.nodeIndex);
+      const node = scenegraphs.nodesByIndex.get(group.nodeIndex);
       const modelNode = findCrowdModelNode(scenegraphs, group.sourceNodeIndex, group.model);
       return node && modelNode?.gpuAnimation ? [{node, resources: modelNode.gpuAnimation}] : [];
     });
@@ -859,6 +931,7 @@ export class GLTFAnimatedCrowd {
     });
   }
 
+  /** Writes GPU animation parameters. */
   private writeGPUAnimationParameters(
     actor: GLTFCrowdActor,
     resources: GLTFCrowdModelResources,
@@ -901,24 +974,31 @@ export class GLTFAnimatedCrowd {
     }
   }
 
+  /** Returns authored screen coverage. */
   private getAuthoredScreenCoverage(): readonly number[] {
-    for (let nodeIndex = 0; nodeIndex < this.gltf.nodes.length; nodeIndex++) {
-      const levels = getGLTFNodeLODs(this.gltf, nodeIndex);
-      if (levels && levels.length > 1) {
+    for (const levels of this.scenegraphs.lodLevelsByNodeIndex.values()) {
+      if (levels.length > 1) {
         return levels.map(level => level.screenCoverage);
       }
     }
     return [0];
   }
 
+  /** Returns maximum group level. */
   private getMaximumGroupLevel(nodeIndex: number): number {
     return this.maximumGroupLevels.get(nodeIndex) || 0;
   }
 
+  /** Applies vertex budget. */
   private applyVertexBudget(
     actors: readonly GLTFCrowdActor[],
     idealLevels: readonly (number | null)[]
-  ): {levels: (number | null)[]; demotedActors: number} {
+  ): {
+    /** Levels. */
+    levels: (number | null)[];
+    /** Demoted actors. */
+    demotedActors: number;
+  } {
     const levels = [...idealLevels];
     if (!this.isLODEnabled || !this.currentVertexBudget || this.maximumLODLevel === 0) {
       return {levels, demotedActors: 0};
@@ -968,6 +1048,7 @@ export class GLTFAnimatedCrowd {
     return {levels, demotedActors};
   }
 
+  /** Selects actor LOD. */
   private selectActorLOD(actor: GLTFCrowdActor): number | null {
     if (!this.isLODEnabled || !this.currentLODView || this.maximumLODLevel === 0) {
       this.actorLODLevels.set(actor.id, 0);
@@ -1095,10 +1176,8 @@ export function createGLTFAnimatedCrowd(
   return new GLTFAnimatedCrowd(device, gltf, options);
 }
 
-function createPrimitiveGroups(
-  scenegraphs: GLTFScenegraphs,
-  includeLODLevels: boolean
-): GLTFCrowdPrimitiveGroup[] {
+/** Groups runtime primitives by their imported draw requirements. */
+function createPrimitiveGroups(scenegraphs: GLTFScenegraphs): GLTFCrowdPrimitiveGroup[] {
   const groups: GLTFCrowdPrimitiveGroup[] = [];
   const reachableNodes = new Set<GroupNode>();
   for (const scene of scenegraphs.scenes) {
@@ -1109,26 +1188,19 @@ function createPrimitiveGroups(
     });
   }
 
-  for (const [nodeIndex, sourceNode] of scenegraphs.gltf.nodes.entries()) {
-    if (!sourceNode.mesh) {
+  for (const [nodeIndex, node] of scenegraphs.nodesByIndex) {
+    if (!reachableNodes.has(node) || !scenegraphs.meshesByNode.has(node)) {
       continue;
     }
-    const node = scenegraphs.gltfNodeIndexToNodeMap.get(nodeIndex);
-    if (!node || !reachableNodes.has(node)) {
-      continue;
-    }
-    const skinBinding = scenegraphs.skins.getBinding(
-      scenegraphs.gltfNodeIndexToNodeMap.get(nodeIndex)
-    );
-    const levels = includeLODLevels ? getGLTFNodeLODs(scenegraphs.gltf, nodeIndex) : null;
-    const lodNodes = levels || [{level: 0, nodeIndex, node: sourceNode, screenCoverage: 0}];
-    for (const level of lodNodes) {
-      const lodNode = scenegraphs.gltfNodeIndexToNodeMap.get(level.nodeIndex);
-      const mesh = lodNode?.userData['gltfMesh'];
-      if (!(mesh instanceof GroupNode)) {
+    const skinBinding = scenegraphs.skins.getBinding(node);
+    const levels = scenegraphs.lodLevelsByNodeIndex.get(nodeIndex) ?? [{nodeIndex}];
+    for (const [lodLevel, level] of levels.entries()) {
+      const lodNode = scenegraphs.nodesByIndex.get(level.nodeIndex);
+      const mesh = lodNode && scenegraphs.meshesByNode.get(lodNode);
+      if (!mesh) {
         continue;
       }
-      for (const [primitiveIndex, child] of mesh.children.entries()) {
+      for (const [primitiveIndex, child] of mesh.group.children.entries()) {
         if (!(child instanceof ModelNode)) {
           continue;
         }
@@ -1138,13 +1210,11 @@ function createPrimitiveGroups(
         if (!resources) {
           continue;
         }
-        const primitive = level.node.mesh?.primitives[primitiveIndex];
-        const indexCount =
-          primitive?.indices?.count || primitive?.indices?.value?.length || child.model.vertexCount;
+        const indexCount = mesh.primitiveIndexCounts?.[primitiveIndex] || child.model.vertexCount;
         groups.push({
           nodeIndex,
           sourceNodeIndex: level.nodeIndex,
-          lodLevel: level.level,
+          lodLevel,
           triangleCount: Math.floor(indexCount / 3),
           vertexCount: indexCount,
           model: child.model,
@@ -1166,20 +1236,23 @@ function createPrimitiveGroups(
   return groups;
 }
 
+/** Looks up crowd model node. */
 function findCrowdModelNode(
   scenegraphs: GLTFScenegraphs,
   nodeIndex: number,
   model: Model
 ): ModelNode | undefined {
-  const mesh = scenegraphs.gltfNodeIndexToNodeMap.get(nodeIndex)?.userData['gltfMesh'];
-  if (!(mesh instanceof GroupNode)) {
+  const node = scenegraphs.nodesByIndex.get(nodeIndex);
+  const mesh = node && scenegraphs.meshesByNode.get(node);
+  if (!mesh) {
     return undefined;
   }
-  return mesh.children.find(
+  return mesh.group.children.find(
     (node): node is ModelNode => node instanceof ModelNode && node.model === model
   );
 }
 
+/** Collects node world matrices. */
 function collectNodeWorldMatrices(root: GroupNode): Map<GroupNode, Matrix4> {
   const result = new Map<GroupNode, Matrix4>();
   root.preorderTraversal((node, {worldMatrix}) => {

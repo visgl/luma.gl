@@ -4,6 +4,7 @@
 
 import {expect, it} from 'vitest';
 import {Buffer, type Device} from '@luma.gl/core/api';
+import {webgpuAdapter} from '@luma.gl/core/webgpu';
 import {DrawCommandBuffer} from '../../src/gpu-core/draw-command-buffer';
 import {
   GPUCommandGraph,
@@ -42,7 +43,7 @@ import {
   gpuTraceTimeWindow,
   type GPUTraceTimeWindowResult
 } from '@luma.gl/graph/gpu-trace';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {GPUData, GPUVector} from '@luma.gl/graph/api';
 import {gpuTimeSeriesEnvelope} from '@luma.gl/graph/gpu-timeseries';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
@@ -1178,6 +1179,129 @@ it('GPUTraceComparison publishes aligned aggregate deltas and stable regressions
     resource.buffer.destroy();
   }
   void 0;
+});
+
+it('GPUTraceComparison resolves atomic winner ties and resets its winner on each run', async ({
+  skip
+}) => {
+  if (!(await getWebGPUTestDevice('core'))) skip('WebGPU is unavailable');
+  const device = await webgpuAdapter.create({optionalFeatures: ['atomic-vec2u-min-max']});
+  try {
+    if (!device.features.has('atomic-vec2u-min-max')) {
+      skip('The GPU does not expose atomic-vec2u-min-max');
+    }
+    const graph = new GPUCommandGraph(device, {id: 'trace-comparison-atomic-test'});
+    const groupCount = 8193;
+    const counts = makeOutput(
+      device,
+      graph,
+      'counts',
+      groupCount,
+      new Uint32Array(groupCount).fill(1)
+    );
+    const baselineValues = Array<number>(groupCount).fill(1);
+    const currentValues = baselineValues.slice();
+    currentValues[1] = currentValues[groupCount - 1] = 3;
+    const current = makeFloatOutput(device, graph, 'current', groupCount, currentValues);
+    const baseline = makeFloatOutput(device, graph, 'baseline', groupCount, baselineValues);
+    const errors = makeFloatOutput(device, graph, 'errors', groupCount);
+    const summary = makeOutput(device, graph, 'summary', 6, [111, 0, 0, 0, 0, 222]);
+    const summaryView = graph.createDataView(summary.view.buffer, {
+      format: 'uint32',
+      length: 4,
+      byteOffset: 4
+    });
+    graph.add(gpuTraceComparison, {
+      id: 'trace-comparison',
+      current: {counts: counts.view, durationMeans: current.view, errorRates: errors.view},
+      baseline: {counts: counts.view, durationMeans: baseline.view, errorRates: errors.view},
+      output: {summary: summaryView}
+    });
+    const compiled = graph.compile();
+    try {
+      const run = async () => {
+        const encoder = device.createCommandEncoder();
+        const encoding = compiled.encode(encoder, {parameters: undefined});
+        expect(encoding.stats.nodes.at(-1)?.id).toBe('trace-comparison-write-winner');
+        device.submit(encoder.finish());
+        return await readUint32(summary.buffer);
+      };
+      expect(await run()).toEqual([111, 2, 0x40000000, 1, 0, 222]);
+      current.buffer.write(Float32Array.from(baselineValues));
+      expect(await run()).toEqual([111, 0, 0, 0, 0, 222]);
+    } finally {
+      compiled.destroy();
+      for (const {buffer} of [counts, current, baseline, errors, summary]) buffer.destroy();
+    }
+  } finally {
+    device.destroy();
+  }
+});
+
+it('GPUTraceAnomalyScoring packs a stable winner across selected span partitions', async ({
+  skip
+}) => {
+  if (!(await getWebGPUTestDevice('core'))) skip('WebGPU is unavailable');
+  const device = await webgpuAdapter.create({optionalFeatures: ['atomic-vec2u-min-max']});
+  try {
+    if (!device.features.has('atomic-vec2u-min-max')) skip('Packed atomics are unavailable');
+    const graph = new GPUCommandGraph(device);
+    const spanCount = 8193;
+    const groups = makeOutput(device, graph, 'groups', spanCount);
+    const values = Array<number>(spanCount).fill(1);
+    values[1] = values[spanCount - 1] = 8;
+    values[0] = 20;
+    const durations = makeFloatOutput(device, graph, 'durations', spanCount, values);
+    const errors = makeOutput(device, graph, 'errors', spanCount);
+    const mask = new Uint32Array(spanCount).fill(1);
+    mask[0] = 0;
+    const selection = makeOutput(device, graph, 'selection', spanCount, mask);
+    const means = makeFloatOutput(device, graph, 'means', 1, [1]);
+    const deviations = makeFloatOutput(device, graph, 'deviations', 1, [1]);
+    const rates = makeFloatOutput(device, graph, 'rates', 1, [0]);
+    const summary = makeOutput(device, graph, 'summary', 4);
+    graph.add(gpuTraceAnomalyScoring, {
+      id: 'anomaly',
+      groupIndices: groups.view,
+      durations: durations.view,
+      errorMask: errors.view,
+      selection: selection.view,
+      baselineDurationMeans: means.view,
+      baselineDurationStandardDeviations: deviations.view,
+      baselineErrorRates: rates.view,
+      maximumRowsPerPass: 4096,
+      output: {summary: summary.view}
+    });
+    const compiled = graph.compile();
+    try {
+      const run = async () => {
+        const encoder = device.createCommandEncoder();
+        const encoding = compiled.encode(encoder, {parameters: undefined});
+        expect(encoding.stats.nodes.at(-1)?.id).toBe('anomaly-write-winner');
+        device.submit(encoder.finish());
+        return await readUint32(summary.buffer);
+      };
+      expect(await run()).toEqual([2, 0x40e00000, 1, 0]);
+      selection.buffer.write(mask.fill(0));
+      expect(await run()).toEqual([0, 0, 0xffffffff, 0]);
+    } finally {
+      compiled.destroy();
+      for (const {buffer} of [
+        groups,
+        durations,
+        errors,
+        selection,
+        means,
+        deviations,
+        rates,
+        summary
+      ]) {
+        buffer.destroy();
+      }
+    }
+  } finally {
+    device.destroy();
+  }
 });
 
 it('GPUTraceAnomalyScoring matches an explicit peer-policy CPU oracle', async () => {

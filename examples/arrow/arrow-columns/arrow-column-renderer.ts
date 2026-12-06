@@ -16,7 +16,7 @@ import {
   type RenderPipelineParameters
 } from '@luma.gl/core/api';
 import {Model, ShaderInputs} from '@luma.gl/engine/api';
-import {type DynamicBuffer} from '@luma.gl/core/dynamic';
+import {type DynamicBuffer} from '@luma.gl/graph/api';
 import {
   aBuffer,
   aBufferPlugin,
@@ -24,7 +24,7 @@ import {
   type WBOITShaderModuleProps,
   wboit,
   wboitPlugin
-} from '@luma.gl/anari';
+} from '@luma.gl/anari/api';
 import {
   getGPUVectorBuffer,
   getGPUVectorData,
@@ -34,7 +34,7 @@ import {
   GPURecordBatch,
   GPUTable,
   type GPUTypeMap
-} from '@luma.gl/graph/gpu-data';
+} from '@luma.gl/graph/api';
 import * as arrow from 'apache-arrow';
 import {
   CURRENT_TIME_RATE_MILLISECONDS_PER_SECOND,

@@ -4,7 +4,7 @@
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
 import {assert} from '@luma.gl/core/api';
-import {type GPUVector, type GPUTypeMap} from '@luma.gl/graph/gpu-data';
+import {type GPUVector, type GPUTypeMap} from '../api/data';
 import {GPUScan} from '../gpu-core/gpu-scan';
 import {createTransientVectorView} from '../gpu-core/graph-data-view-utils';
 import {
@@ -23,6 +23,7 @@ import {
   getGPUAnalyticsInvocationIndexSource,
   getGPUAnalyticsShaderType,
   getGPUAnalyticsVector,
+  getGPUSortNumericKeyExpression,
   validateGPUAnalyticsOutputLength,
   validateGPUAnalyticsSource,
   type GPUAnalyticsScalarFormat
@@ -42,6 +43,7 @@ import {
   type GPUDataFrameQueryParameters
 } from './gpu-query-compiler';
 import {CompiledGPUDataFrameSort} from './gpu-sort-compiler';
+import {addGPUDataFrameTopRow, canSelectGPUTopRow} from './gpu-top-row';
 import type {GPUDataFrameNormalizedSortOptions} from './gpu-sort-query';
 
 const MAXIMUM_UINT32 = 0xffffffff;
@@ -314,6 +316,18 @@ export function addGPUGlobalOrdering<Selection extends GPUTypeMap>(
   const selectedCount = graph.importGPUVector(`${prefix}-count-vector`, globalSelectedCount)
     .data[0];
 
+  if (keys.length === 1 && canSelectGPUTopRow(context, keys[0].column, options)) {
+    const input = graph.importGPUVector(
+      `${prefix}-input`,
+      getGPUAnalyticsVector(context, keys[0].column)
+    );
+    addGPUDataFrameTopRow(context, prefix, input, options, {
+      rows: globalRows,
+      count: selectedCount
+    });
+    return {globalRowIndices, globalSelectedCount};
+  }
+
   graph.add(
     new GPUReduction({
       id: `${prefix}-count-selected`,
@@ -492,7 +506,7 @@ function addGPUGlobalSortStagePass(
   const nullExpression = nullable ? 'validityValues[VALIDITY_OFFSET + index] == 0u' : 'false';
   const nanExpression =
     format === 'float32' ? '(bitcast<u32>(value) & 0x7fffffffu) > 0x7f800000u' : 'false';
-  const keyExpression = getGPUGlobalSortNumericKeyExpression(format);
+  const keyExpression = getGPUSortNumericKeyExpression(format);
   const nullRank = props.options.nulls === 'first' ? 0 : 2;
   const nanRank =
     props.options.nulls === 'first'
@@ -570,18 +584,6 @@ fn main(
     bindings[name] = view;
   }
   addGPUAnalyticsComputePass(graph, {id, source, resources, bindings, length: props.input.length});
-}
-
-/** Produces full-width monotonic unsigned keys without sacrificing signed zero or NaN semantics. */
-function getGPUGlobalSortNumericKeyExpression(format: GPUAnalyticsScalarFormat): string {
-  switch (format) {
-    case 'uint32':
-      return 'value';
-    case 'sint32':
-      return 'bitcast<u32>(value) ^ 0x80000000u';
-    case 'float32':
-      return 'select(bitcast<u32>(value), 0u, value == 0.0) ^ select(0x80000000u, 0xffffffffu, (bitcast<u32>(value) & 0x80000000u) != 0u && value != 0.0)';
-  }
 }
 
 /** Gathers keys or classes by their current source ordinal permutation. */

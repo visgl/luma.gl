@@ -44,8 +44,7 @@ export class WebGPUTexture extends Texture {
     } else if (props.sampler === undefined) {
       this.sampler = this.device.getDefaultSampler();
     } else {
-      this.sampler = new WebGPUSampler(this.device, (props.sampler as WebGPUSamplerProps) || {});
-      this.attachResource(this.sampler);
+      this.sampler = this.adopt(this.device.createSampler(props.sampler as WebGPUSamplerProps));
     }
 
     this.device.pushErrorScope('out-of-memory');
@@ -99,7 +98,7 @@ export class WebGPUTexture extends Texture {
       arrayLayerCount:
         this.props.view?.arrayLayerCount ?? (this.dimension !== '3d' ? this.depth : 1)
     });
-    this.attachResource(this.view);
+    this.view.transferOwnershipTo(this);
 
     // Set initial data
     // Texture base class strips out the data prop from this.props, so we need to handle it here
@@ -383,6 +382,7 @@ export class WebGPUTexture extends Texture {
       } = options;
 
       const gpuDevice = this.device.handle;
+      const {blockWidth = 1, blockHeight = 1} = this.device.getTextureFormatInfo(this.format);
 
       this.device.pushErrorScope('validation');
       const commandEncoder = gpuDevice.createCommandEncoder();
@@ -399,7 +399,11 @@ export class WebGPUTexture extends Texture {
           mipLevel,
           aspect
         },
-        {width, height, depthOrArrayLayers}
+        {
+          width: Math.ceil(width / blockWidth) * blockWidth,
+          height: Math.ceil(height / blockHeight) * blockHeight,
+          depthOrArrayLayers
+        }
       );
       const commandBuffer = commandEncoder.finish();
       this.device.handle.queue.submit([commandBuffer]);
@@ -425,9 +429,7 @@ export class WebGPUTexture extends Texture {
       const formatInfo = this.device.getTextureFormatInfo(this.format);
       // queue.writeTexture() defaults to tightly packed rows, unlike WebGPU buffer copy paths.
       const bytesPerRow = options_.bytesPerRow ?? getTextureBytesPerRow(formatInfo, width, 1);
-      const rowsPerImage =
-        options_.rowsPerImage ??
-        (formatInfo.compressed ? Math.ceil(height / (formatInfo.blockHeight ?? 1)) : height);
+      const {rowsPerImage} = options;
       let copyWidth = width;
       let copyHeight = height;
 

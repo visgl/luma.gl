@@ -8,12 +8,12 @@ import {
   type PBRLightingEnvironment,
   type PBRLightingEnvironmentOptions
 } from '../../lighting/pbr-environment';
+import {DynamicTexture} from '@luma.gl/graph/api';
 import {
-  DynamicTexture,
   type Texture2DData,
   type TextureCubeData,
   type TextureCubeFace
-} from '@luma.gl/core/dynamic';
+} from '@luma.gl/core/_internal/texture-utils';
 
 /** Environment textures for PBR module */
 export type PBREnvironment = {
@@ -96,6 +96,7 @@ export function loadPBREnvironment(device: Device, props: PBREnvironmentProps): 
 // TODO put somewhere common
 const FACES: TextureCubeFace[] = ['+X', '-X', '+Y', '-Y', '+Z', '-Z'];
 
+/** Resolves texture URL. */
 function resolveTextureUrl(url: string): string {
   const baseUrl = globalThis.document?.baseURI ?? globalThis.location?.href;
   return baseUrl ? new URL(url, baseUrl).toString() : url;

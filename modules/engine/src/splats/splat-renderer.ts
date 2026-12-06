@@ -13,8 +13,8 @@ import {
   type TextureView
 } from '@luma.gl/core/api';
 import {ShaderInputs} from '@luma.gl/engine/api';
-import {GPUData, GPURecordBatch, GPUTable, type GPUInputSchema} from '@luma.gl/graph/gpu-data';
-import {GPUTableModel} from '@luma.gl/engine/tables';
+import {GPUData, GPURecordBatch, GPUTable, type GPUInputSchema} from '@luma.gl/graph/api';
+import {GPUTableModel} from '@luma.gl/engine/api';
 import {depthInterval, multisampledDepthInterval} from '@luma.gl/shaders/modules';
 import {GPUSplatData} from './splat-data';
 import {projectSplatCovarianceToScreen} from './splat-covariance';

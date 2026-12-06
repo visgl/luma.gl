@@ -43,8 +43,15 @@ describe('engine-owned orbit camera controls', () => {
   });
 
   test('keeps OrbitControls in the rendering API', () => {
-    const controls = readRepositoryFile('modules/engine/src/controls/index.ts');
-    expect(controls).not.toContain('OrbitControls');
+    const controls = readRepositoryFile('modules/engine/src/api/index.ts');
+    for (const control of [
+      'OrbitControls',
+      'FlatController',
+      'RectangleSelectController',
+      'ComparisonSplitter'
+    ]) {
+      expect(controls).toContain(control);
+    }
   });
 
   test.each(ORBIT_CONTROL_EXAMPLES)('%s imports orbit controls from the engine', examplePath => {
@@ -70,9 +77,9 @@ describe('engine-owned orbit camera controls', () => {
     const interactionGuide = readRepositoryFile('docs/api-guide/engine/interactivity.md');
     const capabilities = readRepositoryFile('docs/capabilities/rendering-visualization.mdx');
 
-    expect(tableOfContents).toContain('api-reference/engine/orbit-controls');
+    expect(tableOfContents).toContain('packages/engine/api/orbit-controls');
     expect(interactionGuide).toContain("import {OrbitControls} from '@luma.gl/engine/api'");
-    expect(interactionGuide).toContain('/docs/api-reference/engine/orbit-controls');
+    expect(interactionGuide).toContain('/docs/packages/engine/api/orbit-controls');
     expect(capabilities).toContain('| Orbit camera controls | Available |');
   });
 });

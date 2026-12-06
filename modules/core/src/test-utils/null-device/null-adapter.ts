@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Adapter, DeviceProps} from '@luma.gl/core/api';
+import {validateRequiredFeatures} from '../../api/adapter/validate-required-features';
 import {NullDevice} from './null-device';
 
 export class NullAdapter extends Adapter {
@@ -28,7 +29,9 @@ export class NullAdapter extends Adapter {
   }
 
   async create(props: DeviceProps = {}): Promise<NullDevice> {
-    return new NullDevice(props);
+    const device = new NullDevice(props);
+    validateRequiredFeatures(device);
+    return device;
   }
 }
 

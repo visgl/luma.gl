@@ -56,8 +56,8 @@ try {
             '/docs',
             '/docs/tutorials/shader-injection',
             '/examples/tutorials/hello-triangle',
-            '/docs/api-reference/core/canvas-context',
-            '/docs/api-reference/anari'
+            '/docs/packages/core/api/canvas-context',
+            '/docs/packages/anari'
           ]) {
             await page.goto(`${baseUrl}${route}`, {waitUntil: 'domcontentloaded', timeout: 120000});
             await page.locator('html[data-has-hydrated="true"]').waitFor();
@@ -267,6 +267,16 @@ try {
             }
             if (route.endsWith('/hello-triangle')) {
               const trigger = example.locator('[data-luma-backend-trigger]');
+              const fullscreen = example.locator('[data-luma-example-fullscreen-toggle]');
+              const triggerBounds = await trigger.boundingBox();
+              const fullscreenBounds = await fullscreen.boundingBox();
+              assert(triggerBounds && fullscreenBounds);
+              assert.equal(triggerBounds.width, fullscreenBounds.width);
+              assert.equal(triggerBounds.height, fullscreenBounds.height);
+              const collapsedInfo = example.locator('[data-luma-info-box-collapsed="true"]');
+              const infoBounds = await collapsedInfo.boundingBox();
+              assert(infoBounds);
+              assert.equal(infoBounds.height, fullscreenBounds.height);
               await trigger.tap();
               const menu = example.getByRole('menu', {name: 'Graphics backend options'});
               const originalType = await menu
@@ -372,7 +382,7 @@ async function isServerReady() {
 
 /** Inline material previews yield touch gestures to the article until explicitly expanded. */
 async function checkEmbeddedTouchPreview(page, browserName) {
-  await page.goto(`${baseUrl}/docs/api-reference/engine/materials/specular`, {waitUntil: 'domcontentloaded'});
+  await page.goto(`${baseUrl}/docs/packages/engine/materials/specular`, {waitUntil: 'domcontentloaded'});
   const example = page.locator('[data-luma-embedded-example]').first();
   const canvas = example.locator('[data-luma-example-canvas-host] > canvas');
   await canvas.waitFor();

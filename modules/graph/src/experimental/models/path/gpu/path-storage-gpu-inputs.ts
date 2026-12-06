@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {type Binding, type Buffer} from '@luma.gl/core/api';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
+import {DynamicBuffer} from '../../../../api/dynamic-resources/index';
 import {
   getGPUVectorFormatInfo,
   isVertexListGPUVectorFormat,
@@ -12,7 +12,7 @@ import {
   type VertexList,
   type GPUInputSchema,
   validateGPUInputVectors
-} from '@luma.gl/graph/gpu-data';
+} from '../../../../api/data';
 export type GPUPathStorageInputProps = {
   /** Variable-length Float32 XY, XYZ, or XYZM path coordinates, one GPU row per path. */
   paths: GPUVector<VertexList<'float32x2' | 'float32x3' | 'float32x4'>>;

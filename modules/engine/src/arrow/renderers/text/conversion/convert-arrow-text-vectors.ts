@@ -8,8 +8,8 @@ import {
   type GPUData,
   planGeneratedBufferBatches,
   type GeneratedBufferBatch
-} from '@luma.gl/graph/gpu-data';
-import {type GPUTableModelProps} from '@luma.gl/engine/tables';
+} from '@luma.gl/graph/api';
+import {type GPUTableModelProps} from '@luma.gl/engine/api';
 import {expandArrowVector} from '@luma.gl/graph/arrow';
 import {getArrowVectorBufferSource} from '@luma.gl/graph/arrow/adapters';
 import {makeArrowFixedSizeListVector} from '@luma.gl/graph/arrow';
@@ -17,7 +17,7 @@ import {makeGPUTableFromArrowTable} from '@luma.gl/graph/arrow';
 import {makeGPUVectorFromArrow} from '@luma.gl/graph/arrow';
 import {getRequiredArrowGPUVectorDataType} from '@luma.gl/graph/arrow/adapters';
 import {isNumericArrowType, type NumericArrowType} from '@luma.gl/graph/arrow';
-import {DynamicBuffer, DynamicTexture} from '@luma.gl/core/dynamic';
+import {DynamicBuffer, DynamicTexture} from '@luma.gl/graph/api';
 import {
   Data,
   DataType,

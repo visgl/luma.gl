@@ -50,6 +50,7 @@
 - Every first-party source file with `SPDX-License-Identifier`, including tests and examples, must also declare each actual copyright holder using `SPDX-FileCopyrightText` (for example, `// SPDX-FileCopyrightText: Copyright (c) vis.gl contributors`).
 - Preserve existing license expressions and upstream attribution; do not infer MIT licensing or ownership for generated, vendored, or third-party files.
 - Never abbreviate variables, always type out the full name in camelCase (variables, functions, fields), PascalCase (types), CAPITAL_CASE (constant)
+- Define helper functions at module scope or as methods. Reserve inline callbacks for short operations at their point of use.
 - Prefer verbNoun structure for function and method names.
 - Keep shipped runtime validation minimal to protect bundle size. Prefer static typing and simple assertions over heavy validation or verbose runtime error paths.
 - When a runtime invariant needs an assertion, put the explanatory error message in a comment next to the assertion so users can break on it and read the nearby context instead of shipping a long error string.
@@ -65,10 +66,10 @@
 - Preserve custom geometry names. When writing glTF custom semantics, follow the glTF `_NAME` convention.
 
 ## GPU table API boundaries
-- `@luma.gl/graph/gpu-data` owns primitive GPU concepts: `GPUData`, `GPUDataView`, `GPUVector`, `GPUConstant`, and `GPUVectorFormat`.
-- `@luma.gl/graph/gpu-data` owns higher-level `GPURecordBatch`, `GPUTable`, `GPUSchema`, table bindings, computations, and generic planners.
+- `@luma.gl/graph/api` owns primitive GPU concepts: `GPUData`, `GPUDataView`, `GPUVector`, `GPUConstant`, and `GPUVectorFormat`.
+- `@luma.gl/graph/api` owns higher-level `GPURecordBatch`, `GPUTable`, `GPUSchema`, table bindings, computations, and generic planners.
 - `@luma.gl/engine/models` owns specialized path and polygon rendering models. GPU path expansion and input preparation remain in `@luma.gl/graph/gpu-models`.
-- `@luma.gl/engine/tables` owns TableTransform, table rendering models, and geometry adapters; `@luma.gl/engine/physics` owns scenegraph physics integration.
+- `@luma.gl/engine/api` owns TableTransform, table rendering models, and geometry adapters; `@luma.gl/engine/physics` owns scenegraph physics integration.
 - `@luma.gl/graph/gpu-simple-graph` and `@luma.gl/graph/gpu-simulation` should not depend on `apache-arrow`. Arrow conversion, upload, and readback helpers belong in `@luma.gl/graph/arrow`.
 - `GPUVector.format` is the canonical type metadata. Arrow `dataType` is adapter/readback compatibility metadata, not the primary GPU type.
 - Keep memory layout and shader value types separate. `GPUVectorFormat` describes stored bytes such as `float32x3`, `unorm8x4`, and `vertex-list<float32x3>`; `ShaderLayout` describes shader-facing values such as `vec3<f32>` and `vec4<f32>`.
@@ -101,6 +102,7 @@
 - Generic layout synthesis should reject `vertex-list<...>` unless a model or adapter explicitly handles expansion or storage consumption.
 
 ## Documentation
+- Give each public method its own heading in API reference pages so readers can link directly to it.
 - Describe current API behavior and usage in API documentation. Record changes in the release notes and migration guidance in the upgrade guide.
 - `docs/upgrade-guide.md` should focus on breaking changes and deprecations only.
 - Do not add new-feature bullets to the upgrade guide; put those in release notes such as `docs/whats-new.md`.
@@ -109,11 +111,11 @@
 - `@luma.gl/graph` owns Kernel and RenderKernel. Engine does not re-export these execution helpers; graph operations use them directly without model dependencies.
 - `@luma.gl/graph` exposes `GPUGraph` authoring, `GPUGraphCompiler`, and `GPUCommandGraph` execution infrastructure.
 - Graph-based algorithms and table processing use explicit `@luma.gl/graph/*` subpaths.
-- `@luma.gl/graph/gpu-data` owns shared storage; `@luma.gl/graph/gpu-simple-graph` owns evaluators and immediate operations.
+- `@luma.gl/graph/api` owns shared storage; `@luma.gl/graph/gpu-simple-graph` owns evaluators and immediate operations.
 
 - Package dependency direction is `engine → graph → core → shaders`. Graph must not import engine, including through public types or relative source paths.
-- Engine owns BufferTransform and TextureTransform; engine/tables owns TableTransform. SimpleGraph operations execute through RenderKernel without these adapters.
-- Engine owns GPUVectorModel, GPUVectorGeometry, and their vector binding and batching helpers. Engine also owns Computation, ShaderInputs, and their shader-module and uniform/binding helpers. Graph owns shared execution primitives. `@luma.gl/core/dynamic` owns DynamicBuffer, DynamicTexture, and their supporting resource types; core must not depend on graph or engine. Engine may provide compatibility exports but must not duplicate these implementations.
+- Engine owns BufferTransform and TextureTransform; engine/api owns TableTransform. SimpleGraph operations execute through RenderKernel without these adapters.
+- Engine owns GPUVectorModel, GPUVectorGeometry, and their vector binding and batching helpers. Engine also owns Computation, ShaderInputs, and their shader-module and uniform/binding helpers. Graph owns shared execution primitives. `@luma.gl/graph/api` owns DynamicBuffer and DynamicTexture; core must not depend on graph or engine. Engine may provide compatibility exports but must not duplicate these implementations.
 - Shared graph effect execution must use graph execution primitives, not engine rendering models. Run `yarn test-package-layering` after building to verify this boundary.
 
 - Engine's `/splats` entry owns splat data, rendering, picking, residency, and existing graph-backed

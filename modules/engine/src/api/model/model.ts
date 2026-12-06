@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {Texture} from '@luma.gl/core/api';
 import type {Geometry} from '@math.gl/geometry/primitives';
-import type {CommandEncoder, Device, Binding, BindingsByGroup} from '@luma.gl/core/api';
+import type {CommandEncoder, Device, Binding, BindingsByGroup, Resource} from '@luma.gl/core/api';
 import {
   GPUVectorModel,
   type GPUVectorModelProps,
@@ -13,14 +14,18 @@ import {
 import {GPUGeometry, makeGPUGeometry} from '../geometry/gpu-geometry';
 import {Material} from '../../materials/material';
 import {GPUVectorGeometry} from '../geometry/gpu-vector-geometry';
-import {DISPOSE_SYMBOL} from '../utils/disposal-symbol';
 import {makeGPUVectorGeometryFromGPUGeometry} from '../geometry/gpu-vector-geometry-adapter';
-import {isTextureBindingSource} from '@luma.gl/core/dynamic';
+import {isTextureBindingSource} from '@luma.gl/graph/_internal/dynamic-resources';
 
 /** Properties for the high-level rendering model. */
 export type ModelProps = Omit<GPUVectorModelProps, 'geometry'> & {
-  /** Geometry adapted into GPU attributes, buffer layouts, topology, and draw counts. */
+  /**
+   * CPU geometry is uploaded into model-owned storage. Unowned GPU geometry is adopted.
+   * GPU geometry with an existing owner or an explicit null owner is borrowed.
+   */
   geometry?: GPUVectorGeometry | GPUGeometry | Geometry | null;
+  /** Optional CPU geometry retained for consumers of an adapted GPU geometry. */
+  sourceGeometry?: Geometry;
   /** Material-owned group-3 bindings and uniforms. */
   material?: Material;
 };
@@ -49,29 +54,53 @@ export class Model extends GPUVectorModel {
       sourceGeometry && !(sourceGeometry instanceof GPUVectorGeometry)
         ? makeGPUGeometry(device, sourceGeometry)
         : null;
-    const geometry = gpuGeometry
-      ? makeGPUVectorGeometryFromGPUGeometry(gpuGeometry)
-      : sourceGeometry;
-    const modelProps = {
-      ...props,
-      geometry: geometry instanceof GPUVectorGeometry ? geometry : null
-    };
     try {
-      super(device, modelProps);
+      const geometry = gpuGeometry
+        ? makeGPUVectorGeometryFromGPUGeometry(gpuGeometry)
+        : sourceGeometry;
+      super(device, {
+        ...props,
+        geometry: geometry instanceof GPUVectorGeometry ? geometry : null
+      });
     } catch (error) {
-      gpuGeometry?.destroy();
+      if (gpuGeometry && gpuGeometry.owner === undefined) gpuGeometry.destroy();
       throw error;
     }
+    const resource =
+      gpuGeometry ?? (sourceGeometry instanceof GPUVectorGeometry ? sourceGeometry : null);
+    if (resource) this.adopt(resource);
     this._gpuGeometry = gpuGeometry;
-    this.sourceGeometryValue = sourceGeometry;
+    this.sourceGeometryValue = props.sourceGeometry ?? sourceGeometry;
     if (gpuGeometry) this.setIndexCount(this.props.indexCount);
+    try {
+      if (props.bindings) this.adoptTextureBindings(props.bindings);
+    } catch (error) {
+      super.destroy();
+      throw error;
+    }
+  }
+
+  private adoptTextureBindings(bindings: Record<string, ModelBinding>): void {
+    const adopted: Texture[] = [];
+    try {
+      for (const binding of Object.values(bindings)) {
+        if (!(binding instanceof Texture)) continue;
+        const previousOwner = binding.owner;
+        this.adopt(binding);
+        if (previousOwner === undefined) adopted.push(binding);
+      }
+    } catch (error) {
+      for (const texture of adopted) texture.transferOwnershipTo(undefined);
+      throw error;
+    }
   }
 
   protected override _initializeProps(props: GPUVectorModelProps & {material?: Material}): void {
     this.material = props.material || null;
     this._gpuGeometry = null;
     this.sourceGeometryValue = null;
-    super._initializeProps(props);
+    if (props.geometry) super.setGeometry(props.geometry);
+    super._initializeProps({...props, geometry: null});
   }
 
   protected override _initializeAttributes(): void {
@@ -80,31 +109,53 @@ export class Model extends GPUVectorModel {
     if (this._gpuGeometry) super.setIndexCount(this.indexCountOverride);
   }
 
-  /** Releases the model when leaving a using scope. */
-  [DISPOSE_SYMBOL](): void {
-    this.destroy();
-  }
-
-  override destroy(): void {
-    super.destroy();
-    this._gpuGeometry?.destroy();
-    this._gpuGeometry = null;
-    this.sourceGeometryValue = null;
+  protected override onBeforeDestroy(): void {
+    try {
+      super.onBeforeDestroy();
+    } finally {
+      this._gpuGeometry = null;
+      this.sourceGeometryValue = null;
+    }
   }
 
   /** Adapts CPU and legacy buffer geometry into the GPU vector geometry API. */
   override setGeometry(geometry: GPUVectorGeometry | GPUGeometry | Geometry | null): void {
-    this._gpuGeometry?.destroy();
-    this._gpuGeometry =
+    const previous = this.getOwnedGeometry(this._gpuGeometry ?? this.props.geometry);
+    const gpuGeometry =
       geometry && !(geometry instanceof GPUVectorGeometry)
         ? makeGPUGeometry(this.device, geometry)
         : null;
-    const vectorGeometry = this._gpuGeometry
-      ? makeGPUVectorGeometryFromGPUGeometry(this._gpuGeometry)
+    const vectorGeometry = gpuGeometry
+      ? makeGPUVectorGeometryFromGPUGeometry(gpuGeometry)
       : geometry;
-    super.setGeometry(vectorGeometry instanceof GPUVectorGeometry ? vectorGeometry : null);
+    try {
+      super.setGeometry(vectorGeometry instanceof GPUVectorGeometry ? vectorGeometry : null);
+    } catch (error) {
+      if (gpuGeometry && gpuGeometry.owner === undefined && gpuGeometry !== geometry)
+        gpuGeometry.destroy();
+      throw error;
+    }
+    const resource = gpuGeometry ?? (geometry instanceof GPUVectorGeometry ? geometry : null);
+    if (resource) this.adopt(resource);
+    this._gpuGeometry = gpuGeometry;
+    this.props.geometry = vectorGeometry instanceof GPUVectorGeometry ? vectorGeometry : null;
+    if (previous && previous !== this.getOwnedGeometry(resource)) previous.destroy();
     if (!(geometry instanceof GPUVectorGeometry)) super.setIndexCount(this.indexCountOverride);
     this.sourceGeometryValue = geometry;
+  }
+
+  /** Finds the model-owned resource that keeps the bound geometry alive. */
+  private getOwnedGeometry(
+    geometry: GPUGeometry | GPUVectorGeometry | null | undefined
+  ): Resource | undefined {
+    for (
+      let resource: Resource | null | undefined = geometry;
+      resource;
+      resource = resource.owner
+    ) {
+      if (resource.owner === this) return resource;
+    }
+    return undefined;
   }
 
   override setIndexCount(indexCount: number | undefined): void {

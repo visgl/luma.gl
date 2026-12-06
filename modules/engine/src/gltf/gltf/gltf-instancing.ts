@@ -82,6 +82,7 @@ export function getGLTFNodeInstancing(
   return {matrices, attributes};
 }
 
+/** Returns instance values. */
 function getInstanceValues(
   attribute: GLTFInstanceAttribute | undefined,
   instanceIndex: number,
@@ -116,6 +117,7 @@ function getInstanceValues(
   });
 }
 
+/** Returns accessor component count. */
 function getAccessorComponentCount(type: string | undefined): number {
   switch (type) {
     case 'VEC2':

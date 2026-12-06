@@ -116,7 +116,9 @@ describe('documentation system contracts', () => {
   const tocRoutes = collectTocRoutes(TABLE_OF_CONTENTS);
   const markdownFiles = collectMarkdownFiles(DOCS_DIRECTORY);
   const curatedRoutes = new Set(markdownFiles.map(getRouteForFile));
-  const generatedIndexFiles = collectMarkdownFiles(join(DOCS_DIRECTORY, 'api-reference/generated'));
+  const generatedIndexFiles = ['core', 'engine', 'shaders'].flatMap(packageName =>
+    collectMarkdownFiles(join(DOCS_DIRECTORY, 'packages', packageName, 'generated'))
+  );
   const generatedRoutes = PUBLIC_PACKAGE_API_INVENTORY.flatMap(item => {
     if (item.documentation.kind !== 'generated') return [];
     const route = resolveInternalRoute(item.documentation.routePrefix);
@@ -132,8 +134,14 @@ describe('documentation system contracts', () => {
     const allowedStandaloneRoutes = new Set([
       // The introduction and package chooser link directly to the package map.
       'packages',
+      'packages/reference',
       'developer/dev-tools/README',
-      'api-reference/experimental',
+      'packages/experimental',
+      // Core links to these reference pages from the /api overview.
+      'packages/core/api/sections/formats-and-factories',
+      'packages/core/api/pipeline-factory',
+      'packages/core/api/shader-factory',
+      'packages/core/api/shader-logs',
       'developer/dev-tools/browser-debug',
       'developer/dev-tools/llm-friendly-test-setup',
       'developer/dev-tools/playwright'
@@ -209,15 +217,16 @@ describe('documentation system contracts', () => {
       'capabilities.mdx',
       'tutorials/README.mdx',
       'api-guide/README.md',
-      'api-reference/README.md',
+      'packages/README.mdx',
+      'packages/reference.md',
       'developer-guide/README.md',
-      'api-reference/core/README.md',
-      'api-reference/engine/README.md',
-      'api-reference/shaders/README.md',
-      'api-reference/graph/gpu-simple-graph/gpu-evaluation.md',
-      'api-reference/graph/gpu-data/tables.mdx',
-      'api-reference/gltf/README.md',
-      'api-reference/test-utils/README.md'
+      'packages/core/README.md',
+      'packages/engine/README.md',
+      'packages/shaders/README.md',
+      'packages/graph/gpu-simple-graph/gpu-evaluation.md',
+      'packages/graph/api/tables.mdx',
+      'packages/engine/gltf/README.md',
+      'packages/core/test-utils/README.md'
     ];
     for (const relativePath of landingPages) {
       expect(readFileSync(join(DOCS_DIRECTORY, relativePath), 'utf8'), relativePath).toMatch(

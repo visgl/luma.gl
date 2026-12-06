@@ -5,8 +5,8 @@
 import {expect, it} from 'vitest';
 import {getWebGLTestDevice} from '@luma.gl/core/test-utils';
 import {BufferTransform, GPUVectorModel} from '@luma.gl/engine/api';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {DynamicBuffer} from '@luma.gl/graph/api';
+import {GPUData, GPUVector} from '@luma.gl/graph/api';
 import {Buffer, Device} from '@luma.gl/core/api';
 
 const VS = /* glsl */ `\
@@ -29,7 +29,10 @@ it('BufferTransform#constructor', async () => {
   const transform = createBufferTransform(webglDevice);
   expect(transform, 'WebGL succeeds').toBeTruthy();
   expect(transform.model.constructor).toBe(GPUVectorModel);
+  expect(transform.transformFeedback.owner).toBe(transform);
   transform.destroy();
+  expect(transform.model.destroyed).toBe(true);
+  expect(transform.transformFeedback.destroyed).toBe(true);
 });
 
 it('BufferTransform#run', async () => {

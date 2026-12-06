@@ -12,7 +12,7 @@ import {
   type BufferAttributeLayout,
   type VertexFormat
 } from '@luma.gl/core/api';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
+import {DynamicBuffer} from '../../api/dynamic-resources/index';
 import {
   GPUData,
   GPUDataView,
@@ -23,7 +23,7 @@ import {
   type GPUVectorFormat,
   type ValueList,
   type VertexList
-} from '@luma.gl/graph/gpu-data';
+} from '../../api/data';
 import type {TypedArray, TypedArrayConstructor} from '@math.gl/core/types';
 import {bufferPool} from '../utils/buffer-pool';
 import type {Operation} from './operation';

@@ -7,8 +7,8 @@ import {fileURLToPath} from 'node:url';
 import {describe, expect, test} from 'vitest';
 
 const REPOSITORY_ROOT = new URL('../..', import.meta.url);
-const BATCH_HASH_INDEX_ID = 'api-reference/graph/gpu-primitives/gpu-batch-hash-index';
-const BATCH_HASH_INDEX_DOCUMENT = 'api-reference/experimental/gpu-core/gpu-batch-hash-index';
+const BATCH_HASH_INDEX_ID = 'packages/graph/gpu-primitives/gpu-batch-hash-index';
+const BATCH_HASH_INDEX_DOCUMENT = 'packages/graph/gpu-primitives/gpu-batch-hash-index';
 
 function readRepositoryText(repositoryPath: string): string {
   return readFileSync(fileURLToPath(new URL(repositoryPath, REPOSITORY_ROOT)), 'utf8');
@@ -35,9 +35,7 @@ function countDocumentReferences(value: unknown, documentIdentifier: string): nu
 
 describe('GPU command graph feature documentation', () => {
   test('explains active physical overlap, writable aliases, and every graph command type', () => {
-    const documentation = readRepositoryText(
-      'docs/api-reference/graph/gpu-graph/gpu-command-graph.md'
-    );
+    const documentation = readRepositoryText('docs/packages/graph/api/gpu-command-graph.md');
 
     expect(documentation).toContain('Physical buffer overlap and writable aliases');
     expect(documentation).toContain('both are read-only');
@@ -76,10 +74,8 @@ describe('GPU command graph feature documentation', () => {
   test('exposes batch hash indexing through the reference navigation and graph tabs', () => {
     const tableOfContents = JSON.parse(readRepositoryText('docs/table-of-contents.json'));
     const tabs = readRepositoryText('website/src/components/docs/experimental-docs-catalog.ts');
-    const overview = readRepositoryText('docs/api-reference/graph/gpu-primitives/README.md');
-    const hashIndex = readRepositoryText(
-      'docs/api-reference/graph/gpu-primitives/gpu-hash-index.md'
-    );
+    const overview = readRepositoryText('docs/packages/graph/gpu-primitives/README.md');
+    const hashIndex = readRepositoryText('docs/packages/graph/gpu-primitives/gpu-hash-index.md');
 
     expect(countDocumentReferences(tableOfContents, BATCH_HASH_INDEX_ID)).toBe(1);
     expect(tabs).toContain("id: 'batch-hash-index'");

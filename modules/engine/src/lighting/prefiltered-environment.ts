@@ -6,6 +6,8 @@ import {
   assert,
   type Device,
   type Framebuffer,
+  Resource,
+  type ResourceProps,
   Texture,
   type TextureFormatColor,
   type TextureView
@@ -20,7 +22,7 @@ import {
 } from '@luma.gl/shaders';
 
 /** Source and quality controls for preparing a portable physically based lighting environment. */
-export type PrefilteredEnvironmentOptions = {
+export type PrefilteredEnvironmentOptions = ResourceProps & {
   /** Caller-owned linear HDR or sRGB equirectangular source texture. */
   source: Texture;
   /** Source color encoding. HDR and floating-point sources are linear by default. */
@@ -47,27 +49,30 @@ export type PrefilteredEnvironmentTextures = {
 };
 
 /** Owns generated resources independently of the generator and source texture. */
-export class PrefilteredEnvironment {
+export class PrefilteredEnvironment extends Resource {
+  /** Textures used for diffuse, specular, and BRDF lookup sampling. */
   readonly textures: PrefilteredEnvironmentTextures;
-  readonly ownsBrdfLUTTexture: boolean;
-  private destroyed = false;
 
-  constructor(textures: PrefilteredEnvironmentTextures, ownsBrdfLUTTexture = true) {
+  constructor(
+    textures: PrefilteredEnvironmentTextures,
+    {owner, borrowBrdfLUTTexture = false}: ResourceProps & {borrowBrdfLUTTexture?: boolean} = {}
+  ) {
+    super();
     this.textures = textures;
-    this.ownsBrdfLUTTexture = ownsBrdfLUTTexture;
+    try {
+      this.adopt(textures.diffuseTexture);
+      this.adopt(textures.specularTexture);
+      if (!borrowBrdfLUTTexture) this.adopt(textures.brdfLUTTexture);
+      this._initializeOwner(owner);
+    } catch (error) {
+      this.destroy();
+      throw error;
+    }
   }
 
   /** Returns the texture bindings declared by the IBL shader module. */
   getBindings() {
     return getPBREnvironmentBindings(this.textures);
-  }
-
-  destroy(): void {
-    if (this.destroyed) return;
-    this.destroyed = true;
-    this.textures.diffuseTexture.destroy();
-    this.textures.specularTexture.destroy();
-    if (this.ownsBrdfLUTTexture) this.textures.brdfLUTTexture.destroy();
   }
 }
 
@@ -208,7 +213,7 @@ export class PrefilteredEnvironmentGenerator {
           specularTexture,
           brdfLUTTexture
         },
-        !options.brdfLUTTexture
+        {owner: options.owner, borrowBrdfLUTTexture: Boolean(options.brdfLUTTexture)}
       );
     } catch (error) {
       for (const texture of allocatedTextures) texture.destroy();
@@ -311,7 +316,7 @@ export class PrefilteredEnvironmentGenerator {
   }
 }
 
-/** Prepares one caller-owned lighting environment without retaining the integration pipeline. */
+/** Prepares a lighting environment with an optional owner and releases the integration pipeline. */
 export function createPrefilteredEnvironment(
   device: Device,
   options: PrefilteredEnvironmentOptions

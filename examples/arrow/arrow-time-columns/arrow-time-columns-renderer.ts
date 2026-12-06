@@ -9,7 +9,7 @@ import {
 } from '@luma.gl/graph/arrow';
 import {type Buffer, type CommandEncoder, type Device, type RenderPass} from '@luma.gl/core/api';
 import {Model, ShaderInputs} from '@luma.gl/engine/api';
-import {type DynamicBuffer} from '@luma.gl/core/dynamic';
+import {type DynamicBuffer} from '@luma.gl/graph/api';
 import {
   getGPUVectorBuffer,
   getRequiredGPUVector,
@@ -17,8 +17,8 @@ import {
   GPURenderable,
   GPUTable,
   type GPUTypeMap
-} from '@luma.gl/graph/gpu-data';
-import {GPUTableModel} from '@luma.gl/engine/tables';
+} from '@luma.gl/graph/api';
+import {GPUTableModel} from '@luma.gl/engine/api';
 import * as arrow from 'apache-arrow';
 import {
   CURRENT_TIME_RATE_MILLISECONDS_PER_SECOND,

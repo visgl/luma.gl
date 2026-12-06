@@ -48,7 +48,7 @@ and Shaders without adopting the graph layer.
 
 ## Where to continue
 
-- [Shaders overview](/docs/api-reference/shaders)
-- [Engine overview](/docs/api-reference/engine)
-- [Core overview](/docs/api-reference/core)
-- [GPU Graph tutorial](/docs/api-reference/graph/getting-started)
+- [Shaders overview](/docs/packages/shaders)
+- [Engine overview](/docs/packages/engine)
+- [Core overview](/docs/packages/core)
+- [GPU Graph tutorial](/docs/packages/graph/api/getting-started)

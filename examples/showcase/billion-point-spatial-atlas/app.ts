@@ -15,8 +15,8 @@ import {
   DrawCommandBuffer,
   GPUReadbackRing,
   type GPUReadbackTicket
-} from '@luma.gl/graph/gpu-graph';
-import {GPUCommandGraphInspector} from '@luma.gl/graph/gpu-graph/diagnostics';
+} from '@luma.gl/graph/api';
+import {GPUCommandGraphInspector} from '@luma.gl/graph/api/diagnostics';
 import {
   decodeGPUIndexPickInfo,
   GPUIndexPickingTarget,
@@ -204,7 +204,6 @@ export default class BillionPointSpatialAtlasAnimationLoopTemplate extends Anima
   static props = {
     createFramebuffer: true,
     debug: true,
-    debugGPUTime: true,
     optionalFeatures: ['timestamp-query'] as const
   };
 

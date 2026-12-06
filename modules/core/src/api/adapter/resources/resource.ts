@@ -5,17 +5,48 @@
 import {assert} from '../../utils/assert';
 import {DISPOSE_SYMBOL} from '../../utils/disposal-symbols';
 
-/** A device-independent lifetime with exclusive ownership and deterministic cleanup. */
-export abstract class Resource {
-  private _owner: Resource | null = null;
-  private readonly _ownedResources = new Set<Resource>();
-  private _state: 'live' | 'destroying' | 'destroyed' = 'live';
-  private _destroyingOwnedResources = false;
-  private _destroyRequested = false;
+/** Initial lifetime policy for a resource. */
+export type ResourceProps = {
+  /** Omit to allow adoption, use null for caller-managed lifetime, or provide an owner. */
+  owner?: Resource | null;
+};
 
-  /** The resource responsible for destroying this resource, or null for caller-managed lifetime. */
-  get owner(): Resource | null {
+/**
+ * A device-independent lifetime with exclusive ownership and deterministic cleanup.
+ * Borrowers use a resource while its owner or caller manages destruction. APIs that
+ * support adoption can take ownership when the owner is undefined. Null opts out.
+ */
+export abstract class Resource {
+  private _owner: Resource | null | undefined;
+  private readonly _ownedResources = new Set<Resource>();
+  /**
+   * Teardown hooks and child destruction can reenter this resource. The destroying
+   * state prevents reentrant cleanup and ownership transfers while teardown runs.
+   * The destroyed state is set when cleanup finishes, including after errors.
+   */
+  private _state: 'live' | 'destroying' | 'destroyed' = 'live';
+
+  /** Creates an adoptable resource unless an explicit lifetime policy is supplied. */
+  constructor(props: ResourceProps = {}) {
+    if (props.owner !== undefined) this.transferOwnershipTo(props.owner);
+  }
+
+  /** The owner, null for caller-managed lifetime, or undefined when available for adoption. */
+  get owner(): Resource | null | undefined {
     return this._owner;
+  }
+
+  /** @internal Publish a fully constructed resource with its initial ownership policy. */
+  _initializeOwner(owner: ResourceProps['owner']): this {
+    if (owner !== undefined) {
+      try {
+        this.transferOwnershipTo(owner);
+      } catch (error) {
+        this.destroy();
+        throw error;
+      }
+    }
+    return this;
   }
 
   /** A snapshot of this resource's children. Mutating the snapshot cannot change ownership. */
@@ -28,10 +59,35 @@ export abstract class Resource {
     return this._state === 'destroyed';
   }
 
-  /** Transfer exclusive ownership, or return lifetime responsibility to the caller with null. */
-  transferOwnershipTo(owner: Resource | null): this {
+  /** Adopt a live child with an undefined owner. Caller-managed and already-owned children are borrowed. */
+  adopt<T extends Resource>(child: T): T {
+    assert(!child.destroyed);
+    if (child.owner === undefined) child.transferOwnershipTo(this);
+    return child;
+  }
+
+  /** Move a live child into this resource's lifetime. */
+  takeOwnershipOf<T extends Resource>(child: T): T {
+    child.transferOwnershipTo(this);
+    return child;
+  }
+
+  /** Return a direct child to caller-managed lifetime. */
+  releaseOwnershipOf<T extends Resource>(child: T): T {
+    assert(child.owner === this);
+    child.transferOwnershipTo(null);
+    return child;
+  }
+
+  /** Destroy a direct child if this resource still owns it. */
+  protected destroyResourceIfOwned(resource: Resource): void {
+    if (resource.owner === this) resource.destroy();
+  }
+
+  /** Transfer exclusive ownership, use null for caller management, or undefined to allow adoption. */
+  transferOwnershipTo(owner: Resource | null | undefined): this {
     // Neither endpoint, nor the previous owner, may be tearing down its ownership tree.
-    assert(this._state === 'live' && !this._destroyingOwnedResources);
+    assert(this._state === 'live');
     assert(!this._owner || this._owner.canChangeOwnership());
     assert(!owner || owner.canChangeOwnership());
     for (let ancestor = owner; ancestor; ancestor = ancestor._owner) {
@@ -56,12 +112,6 @@ export abstract class Resource {
     if (this._state !== 'live') {
       return;
     }
-    if (this._destroyingOwnedResources) {
-      // A child requested parent destruction during destroyAttachedResources(). Finish children first.
-      this._destroyRequested = true;
-      return;
-    }
-    this._destroyRequested = false;
     this._state = 'destroying';
     this._owner?._ownedResources.delete(this);
     this._owner = null;
@@ -86,50 +136,6 @@ export abstract class Resource {
     }
   }
 
-  /** @deprecated Use destroy(). */
-  delete(): this {
-    this.destroy();
-    return this;
-  }
-
-  /** @deprecated Use resource.transferOwnershipTo(this). */
-  attachResource(resource: Resource): void {
-    resource.transferOwnershipTo(this);
-  }
-
-  /** @deprecated Use resource.transferOwnershipTo(null). Only detaches a child owned by this. */
-  detachResource(resource: Resource): void {
-    if (resource._owner === this) {
-      resource.transferOwnershipTo(null);
-    }
-  }
-
-  /** @deprecated Check resource.owner and call resource.destroy(). */
-  destroyAttachedResource(resource: Resource): void {
-    if (resource._owner === this) {
-      resource.destroy();
-    }
-  }
-
-  /** @deprecated Destroy individually owned resources, or destroy the owner. */
-  destroyAttachedResources(): void {
-    if (this._state !== 'live' || this._destroyingOwnedResources) {
-      return;
-    }
-    const errors: unknown[] = [];
-    this.destroyChildren(errors);
-    if (this._destroyRequested) {
-      try {
-        this.destroy();
-      } catch (error) {
-        errors.push(error);
-      }
-    }
-    if (errors.length) {
-      throw new AggregateError(errors, 'Resource cleanup failed');
-    }
-  }
-
   /** Stop activity before children are destroyed. Errors are collected; this hook cannot veto cleanup. */
   protected onBeforeDestroy(): void {}
 
@@ -137,11 +143,10 @@ export abstract class Resource {
   protected onDestroy(): void {}
 
   private canChangeOwnership(): boolean {
-    return this._state === 'live' && !this._destroyingOwnedResources;
+    return this._state === 'live';
   }
 
   private destroyChildren(errors: unknown[]): void {
-    this._destroyingOwnedResources = true;
     try {
       // Children unregister themselves, and a hook may destroy a sibling early.
       for (const resource of this._ownedResources) {
@@ -153,7 +158,6 @@ export abstract class Resource {
       }
     } finally {
       this._ownedResources.clear();
-      this._destroyingOwnedResources = false;
     }
   }
 }

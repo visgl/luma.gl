@@ -569,7 +569,7 @@ export const LumaExample: FC<LumaExampleProps> = (props: LumaExampleProps) => {
   } | null>(null);
   const animationTemplate =
     props.template ||
-    (deferredTemplate?.loader === props.loadTemplate ? deferredTemplate.template : undefined);
+    (deferredTemplate?.loader === props.loadTemplate ? deferredTemplate?.template : undefined);
   const declaredDevices =
     props.devices ||
     (supportDefinition.requirements?.backends
@@ -769,6 +769,7 @@ export const LumaExample: FC<LumaExampleProps> = (props: LumaExampleProps) => {
         {
           stats: luma.stats.get('GPU Time and Memory'),
           device: effectiveDevice,
+          profileGPU: true,
           mobileQuality: getExampleMobileQuality(
             supportDefinition,
             getExampleRuntimeEnvironment(window, navigator)

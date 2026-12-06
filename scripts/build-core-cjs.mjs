@@ -14,6 +14,7 @@ const distributionDirectory = new URL('../modules/core/dist/', import.meta.url);
 await writeCommonJSModules(distributionDirectory);
 await writeCommonJSModules(new URL('../modules/shaders/dist/', import.meta.url));
 await writeCommonJSModules(new URL('../modules/anari/dist/', import.meta.url));
+await writeCommonJSModules(new URL('../modules/slang/dist/', import.meta.url));
 
 await writeCommonJSModules(new URL('../modules/graph/dist/', import.meta.url));
 await writeCommonJSModules(new URL('../modules/engine/dist/', import.meta.url));
@@ -56,7 +57,7 @@ process.stdout.write('Verified CommonJS device identity and dynamic imports.\n')
 // The focused graph entry point must reuse all core authoring and scheduler constructors.
 // Bundling it separately would make instanceof checks depend on the import path.
 const graphDistributionDirectory = new URL('../modules/graph/dist/', import.meta.url);
-const graphApi = require('@luma.gl/graph/gpu-graph');
+const graphApi = require('@luma.gl/graph/api');
 const gpuCoreApi = require('../modules/graph/dist/gpu-core/index.cjs');
 for (const name of Object.keys(graphApi)) {
   if (name in gpuCoreApi) assert.equal(graphApi[name], gpuCoreApi[name]);
@@ -64,7 +65,7 @@ for (const name of Object.keys(graphApi)) {
 assert.equal('GPUScan' in graphApi, false);
 for (const [entry, names] of [
   ['gpu-primitives', ['GPUScanUint64', 'GPUUint32Gather', 'GPUByteRangeGather', 'GPUHashIndex', 'GPUHashJoin']],
-  ['gpu-data', ['GPURecordBatch', 'GPUTable', 'GPUBatchHashJoin']],
+  ['api', ['GPURecordBatch', 'GPUTable', 'GPUBatchHashJoin']],
   ['gpu-parse', ['GPULZByteDecompressor', 'GPULZByteBatchDecompressor']]
 ]) {
   const commonJS = require(`@luma.gl/graph/${entry}`);
@@ -78,7 +79,7 @@ for (const name of ['GPU_LZ_BYTE_DESCRIPTOR_WORDS', 'GPU_LZ_BYTE_BATCH_JOB_WORDS
   assert.equal(typeof require('@luma.gl/graph/gpu-parse')[name], 'number');
   assert.equal((await import('@luma.gl/graph/gpu-parse'))[name], require('@luma.gl/graph/gpu-parse')[name]);
 }
-const graphEsm = await import('@luma.gl/graph/gpu-graph');
+const graphEsm = await import('@luma.gl/graph/api');
 const gpuCoreEsm = await import(new URL('gpu-core/index.js', graphDistributionDirectory));
 for (const name of ['CompiledGPUGraph', 'GPUGraphState', 'GPUGraphTextureView', 'GPUGraphTextureViewRef']) {
   assert.equal(typeof graphApi[name], 'function');
@@ -107,7 +108,16 @@ process.stdout.write('Verified expression operation exports in ESM and CommonJS.
 
 // Public renderer facades and experimental aggregates preserve constructor identity.
 const anariDistributionDirectory = new URL('../modules/anari/dist/', import.meta.url);
-const anariApi = require(fileURLToPath(new URL('index.cjs', anariDistributionDirectory)));
+const anariApi = require('@luma.gl/anari/api');
+const anariEsm = await import('@luma.gl/anari/api');
+for (const entry of [anariApi, anariEsm]) assert.equal(typeof entry.ANARIDevice, 'function');
+const slangApi = require('@luma.gl/slang/api');
+const slangEsm = await import('@luma.gl/slang/api');
+for (const entry of [slangApi, slangEsm]) assert.equal(typeof entry.transpileSlang, 'function');
+for (const specifier of ['@luma.gl/anari', '@luma.gl/slang']) {
+  assert.throws(() => require.resolve(specifier), {code: 'ERR_PACKAGE_PATH_NOT_EXPORTED'});
+  await assert.rejects(import(specifier), {code: 'ERR_PACKAGE_PATH_NOT_EXPORTED'});
+}
 for (const entryPoint of ['forward', 'deferred', 'raytrace', 'raymarch']) {
   const facade = require(fileURLToPath(new URL(`${entryPoint}.cjs`, anariDistributionDirectory)));
   for (const [name, value] of Object.entries(facade)) {
@@ -124,24 +134,25 @@ for (const name of ['models', 'simulation']) {
 
 // Dynamic resource facades preserve identity; engine owns shader-module convenience APIs.
 const engineApi = require('@luma.gl/engine/api');
+const enginePublicEsm = await import('@luma.gl/engine/api');
 for (const [rootExports, apiExports] of [
   [require('@luma.gl/engine'), {...engineApi, ...require('@luma.gl/engine/scenegraph')}],
   [await import('@luma.gl/engine'), {...await import('@luma.gl/engine/api'), ...await import('@luma.gl/engine/scenegraph')}]
 ]) {
   // The deprecated root forwards legacy names. New APIs belong on the canonical subpaths.
-  const newScenegraphExports = ['Scenegraph', 'ScenegraphAsset', 'ScenegraphBatch'];
-  const legacyNames = Object.keys(apiExports).filter(name => !newScenegraphExports.includes(name));
+  const newScenegraphExports = ['Scenegraph', 'ScenegraphAsset', 'ScenegraphBatch', 'compareSceneDrawOrder', 'getScenegraphDepth'];
+  const apiOnlyExports = ['makeGPUGeometry', 'ComparisonSplitter', 'FlatController', 'RectangleSelectController', 'HTMLTexture', 'RGBADecoder', 'TEXTURE_FORMAT_PIXEL_DECODERS', 'TableTransform', 'GPUTableModel', 'GPUTableGeometry'];
+  const legacyNames = Object.keys(apiExports).filter(
+    name => !newScenegraphExports.includes(name) && !apiOnlyExports.includes(name)
+  );
   assert.deepEqual(Object.keys(rootExports).sort(), legacyNames.sort());
   for (const name of legacyNames) {
     assert.equal(rootExports[name], apiExports[name], name);
   }
 }
-const executionApi = graphApi;
-const dataApi = require('../modules/graph/dist/gpu-data/index.cjs');
 for (const name of ['Computation', 'ShaderInputs', 'BufferTransform', 'TextureTransform', 'GPUVectorModel', 'GPUVectorGeometry', 'getGPUVectorModelBatches', 'validateGPUVectorBatchStructure']) {
   assert.equal(typeof engineApi[name], 'function');
-  assert.equal(name in executionApi, false);
-  assert.equal(name in dataApi, false);
+  assert.equal(name in graphApi, false);
 }
 assert(engineApi.Model.prototype instanceof engineApi.GPUVectorModel);
 process.stdout.write('Verified CommonJS execution primitive identity.\n');
@@ -149,21 +160,21 @@ process.stdout.write('Verified CommonJS execution primitive identity.\n');
 await import('./verify-package-layering.mjs');
 
 // Optional resource conveniences preserve identity across all compatibility exports.
-const dynamicApi = require('../modules/core/dist/dynamic/index.cjs');
-const [coreEsm, dynamicEsm, engineEsm, executionEsm] = await Promise.all([
+const [coreEsm, engineEsm, executionEsm] = await Promise.all([
   import('../modules/core/dist/index.js'),
-  import('../modules/core/dist/dynamic/index.js'),
   import('../modules/engine/dist/index.js'),
   graphEsm
 ]);
 for (const name of ['DynamicBuffer', 'DynamicTexture']) {
-  assert.equal(typeof dynamicApi[name], 'function');
-  assert.equal(dynamicApi[name], engineApi[name]);
-  assert.equal(dynamicEsm[name], engineEsm[name]);
+  assert.equal(typeof graphApi[name], 'function');
+  assert.equal(graphApi[name], engineApi[name]);
+  assert.equal(executionEsm[name], engineEsm[name]);
   assert(!(name in coreApi));
   assert(!(name in coreEsm));
 }
-process.stdout.write('Verified optional dynamic resource identity in ESM and CommonJS.\n');
+assert.throws(() => require('@luma.gl/core/dynamic'), {code: 'ERR_PACKAGE_PATH_NOT_EXPORTED'});
+await assert.rejects(import('@luma.gl/core/dynamic'), {code: 'ERR_PACKAGE_PATH_NOT_EXPORTED'});
+process.stdout.write('Verified graph dynamic resource identity in ESM and CommonJS.\n');
 
 // Shader-module conveniences remain engine-owned in both module formats.
 for (const name of ['Computation', 'ShaderInputs']) {
@@ -173,7 +184,7 @@ for (const name of ['Computation', 'ShaderInputs']) {
 
 // Kernel execution helpers are exported only by graph, in both module formats.
 for (const name of ['Kernel', 'RenderKernel']) {
-  assert.equal(typeof executionApi[name], 'function');
+  assert.equal(typeof graphApi[name], 'function');
   assert.equal(typeof executionEsm[name], 'function');
   assert(!(name in engineApi));
   assert(!(name in engineEsm));
@@ -196,7 +207,7 @@ process.stdout.write('Verified device helper CommonJS identities.\n');
 
 // glTF subpaths reuse engine scenegraph constructors in both module formats.
 const gltfApi = require('@luma.gl/engine/gltf');
-const gltfPhysicsApi = require('@luma.gl/engine/gltf-physics');
+const gltfPhysicsApi = require('@luma.gl/engine/gltf/physics');
 const gltfEsm = await import('../modules/engine/dist/gltf/index.js');
 assert.equal(typeof gltfApi.createScenegraphsFromGLTF, 'function');
 assert.equal(typeof gltfEsm.createScenegraphsFromGLTF, 'function');
@@ -224,7 +235,10 @@ for (const name of ['trainSplatScene', 'addPerspectiveSplatTiles', 'addDifferent
 // Optional text subpaths share engine constructors without widening the root API.
 const textApi = require('@luma.gl/engine/text');
 const textFontsApi = require('@luma.gl/engine/text/fonts');
-assert.equal(require('@luma.gl/engine/text-fonts'), textFontsApi);
+for (const name of ['HTMLTexture', 'RGBADecoder', 'TEXTURE_FORMAT_PIXEL_DECODERS']) {
+  assert(name in engineApi);
+  assert(name in enginePublicEsm);
+}
 const textGeometryApi = require('@luma.gl/engine/text/3d');
 const textExperimentalApi = require('@luma.gl/engine/text/experimental');
 const textEsm = await import('@luma.gl/engine/text');
@@ -232,7 +246,7 @@ const textFontsEsm = await import('@luma.gl/engine/text/fonts');
 const textGeometryEsm = await import('@luma.gl/engine/text/3d');
 const textExperimentalEsm = await import('@luma.gl/engine/text/experimental');
 assert.equal(textEsm.buildSdfFontAtlas, textFontsEsm.buildSdfFontAtlas);
-assert(textGeometryEsm.TextGeometry.prototype instanceof engineEsm.Geometry);
+assert(textGeometryEsm.Text3DGeometry.prototype instanceof engineEsm.Geometry);
 assert(textExperimentalEsm.TextStorageModel.prototype instanceof engineEsm.Model);
 const text2dApi = require('@luma.gl/engine/text/2d');
 const text2dEsm = await import('@luma.gl/engine/text/2d');
@@ -241,10 +255,10 @@ assert.equal(typeof text2dEsm.TextRenderer, 'function');
 assert(!('TextRenderer' in textApi));
 assert(!('TextRenderer' in textEsm));
 assert.equal(textApi.buildSdfFontAtlas, textFontsApi.buildSdfFontAtlas);
-assert(textGeometryApi.TextGeometry.prototype instanceof engineApi.Geometry);
+assert(textGeometryApi.Text3DGeometry.prototype instanceof engineApi.Geometry);
 assert(textExperimentalApi.TextStorageModel.prototype instanceof engineApi.Model);
 assert(!('TextRenderer' in engineApi));
-assert(!('TextGeometry' in engineApi));
+assert(!('Text3DGeometry' in engineApi));
 process.stdout.write('Verified optional text subpaths and engine constructor identity.\n');
 
 // Effects are optional definitions sharing shader-pass identity with both module formats.
@@ -321,7 +335,7 @@ process.stdout.write('Verified SimpleGraph evaluator identity and backend entrie
 
 // Verify the migration paths and prevent the old exports from returning.
 const graphExportMoves = [
-  ['gpu-graph', 'gpu-graph/diagnostics', [
+  ['api', 'api/diagnostics', [
     'inspectGPUGraphCompilation', 'GPUCommandGraphInspector', 'GPUBufferCapture',
     'GPUCommandGraphAutotuner', 'GPUCommandGraphExecutionBudgetController',
     'GPUCommandGraphSubmissionPacer'
@@ -353,6 +367,11 @@ for (const specifier of [
   '@luma.gl/graph/geospatial',
   '@luma.gl/graph/gpu-simple-graph-cpu',
   '@luma.gl/graph/gpu-project/graph',
+  '@luma.gl/engine/text-fonts',
+  '@luma.gl/engine/controls',
+  '@luma.gl/engine/tables',
+  '@luma.gl/engine/gltf-physics',
+  '@luma.gl/engine/experimental-textures',
   '@luma.gl/engine/experimental/controls',
   '@luma.gl/engine/experimental-controls',
   '@luma.gl/engine/experimental-materials',
@@ -361,8 +380,10 @@ for (const specifier of [
   assert.throws(() => require.resolve(specifier), {code: 'ERR_PACKAGE_PATH_NOT_EXPORTED'});
   await assert.rejects(import(specifier), {code: 'ERR_PACKAGE_PATH_NOT_EXPORTED'});
 }
-assert.equal('OrbitControls' in require('@luma.gl/engine/controls'), false);
-assert.equal('OrbitControls' in await import('@luma.gl/engine/controls'), false);
+for (const name of ['OrbitControls', 'ComparisonSplitter', 'FlatController', 'RectangleSelectController']) {
+  assert.equal(typeof engineApi[name], 'function');
+  assert.equal(typeof enginePublicEsm[name], 'function');
+}
 
 
 // The optional lighting entry must preserve constructor identity within each module system.
@@ -380,7 +401,7 @@ process.stdout.write('Verified optional lighting subpath identities.\n');
 for (const loadPackage of [require, name => import(name)]) {
   const materials = await loadPackage('@luma.gl/engine/materials');
   const previousEntries = await Promise.all(
-    ['@luma.gl/engine', '@luma.gl/engine/api', '@luma.gl/engine/lighting', '@luma.gl/anari'].map(loadPackage)
+    ['@luma.gl/engine', '@luma.gl/engine/api', '@luma.gl/engine/lighting', '@luma.gl/anari/api'].map(loadPackage)
   );
   for (const name of ['Material', 'MaterialFactory', 'createPBRMaterial', 'createPBRMaterialFactory', 'getPBRMaterialMapUniforms']) {
     assert.equal(typeof materials[name], 'function');

@@ -36,7 +36,7 @@ Give the agent the smallest API surface appropriate to the task:
 | --- | --- | --- |
 | Engine API | Building a rendered application, model, animation loop, geometry, picking, or common GPU transform | `@luma.gl/engine` plus one or more adapters |
 | Core GPU API | Managing devices, buffers, textures, pipelines, bindings, render passes, or compute passes directly | `@luma.gl/core`, `@luma.gl/core/webgpu`, `@luma.gl/core/webgl` |
-| GPU Graph | Composing reusable GPU computations with named inputs and outputs | `@luma.gl/graph/gpu-graph` |
+| GPU Graph | Composing reusable GPU computations with named inputs and outputs | `@luma.gl/graph/api` |
 | Shader API | Assembling reusable shader modules, hooks, plugins, or matching WGSL and GLSL implementations | `@luma.gl/shaders`, usually with Engine or Core |
 
 Most applications should start with `Model` and `AnimationLoop` from Engine, then use
@@ -71,7 +71,7 @@ Markdown sibling. For example:
 
 - [Getting Started Markdown](https://luma.gl/docs/getting-started.md)
 - [Portable Shaders Markdown](https://luma.gl/docs/api-guide/shaders/writing-portable-shaders.md)
-- [Model API Markdown](https://luma.gl/docs/api-reference/engine/model.md)
+- [Model API Markdown](https://luma.gl/docs/packages/engine/api/model.md)
 
 Ask the agent to fetch only the pages needed for the task. The Markdown is generated
 from the rendered site, so tabs, cards, and other MDX components become readable

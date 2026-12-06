@@ -1,6 +1,6 @@
 import {PreviewFrameRate} from './preview-frame-rate';
 import {RayBatchBudget} from './ray-batch-budget';
-import {GPUCommandGraphSubmissionPacer} from '@luma.gl/graph/gpu-graph/diagnostics';
+import {GPUCommandGraphSubmissionPacer} from '@luma.gl/graph/api/diagnostics';
 import {submitPacedRayFrame} from './ray-submission-pacing';
 import {
   ANARIDevice,
@@ -9,13 +9,13 @@ import {
   type ANARIRendererParameters,
   type ANARIRendererSubtype,
   type ANARIVector3
-} from '@luma.gl/anari';
+} from '@luma.gl/anari/api';
 import {
   DepthTextureCopy,
   SelectionOutline,
   getRayTracingQualityPreset,
   getRayTracingSceneCapabilities
-} from '@luma.gl/anari';
+} from '@luma.gl/anari/api';
 import {timeCaptureFrame} from './ray-capture-timing';
 import {ChartLabels} from './chart-labels';
 import {ANARISceneSchema} from '@luma.gl/anari/schemas';

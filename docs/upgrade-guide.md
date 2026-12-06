@@ -1,9 +1,36 @@
 # Upgrading
 
-## Engine controls, materials, and WebXR imports
+## Adoption of GPU resources
 
-Replace the Engine subpaths `/experimental-controls`, `/experimental-materials`, and
-`/experimental-webxr` with `/controls`, `/materials`, and `/webxr`, respectively.
+`GPUGeometry` now preserves an existing buffer owner and respects an explicit `null` owner.
+If you relied on geometry construction to take a buffer away from another owner, call
+`buffer.transferOwnershipTo(geometry)` explicitly. Fresh buffers with an undefined owner
+are still adopted and destroyed with the geometry.
+
+A direct texture in the `Model` constructor bindings and a sampler supplied to an ordinary texture now
+follow the same adoption rule. When sharing either across independently destroyed consumers,
+give it a shared owner or set its owner to `null` before the first binding.
+
+Replace `DynamicBufferProps.ownsBuffer: false` by assigning a shared owner to the backing buffer
+or calling `buffer.transferOwnershipTo(null)` for caller-managed lifetime before passing it to
+`DynamicBuffer`.
+
+## GPU timing
+
+Replace the device option `debugGPUTime` with `profileGPU: true` on `AnimationLoop` or
+`makeAnimationLoop`. The `debug` device option continues to control validation.
+When `makeAnimationLoop` creates the device it requests `timestamp-query` automatically.
+If the application creates the WebGPU device, add `timestamp-query` to its
+`optionalFeatures` at creation. Custom render loops can use a timestamp `QuerySet` directly.
+
+## Engine imports
+
+Import controls, HTML textures, packed-pixel decoders, and GPU table adapters from
+`@luma.gl/engine/api`. This replaces `/experimental-controls`, `/controls`,
+`/experimental-textures`, and `/tables`.
+
+Use `@luma.gl/engine/gltf/physics` in place of `@luma.gl/engine/gltf-physics`.
+Replace `/experimental-materials` with `/materials` and `/experimental-webxr` with `/webxr`.
 
 Import `Material`, `MaterialFactory`, the PBR material factories, and their types from
 `@luma.gl/engine/materials`. This replaces their previous imports from the Engine root,
@@ -15,6 +42,29 @@ Import splat training from `@luma.gl/engine/splats/training` and its COLMAP adap
 ## Upgrading to v10.0
 
 Update the luma.gl packages together and regenerate your lockfile. Most v9 applications should start with their imports.
+
+### Update texture transforms
+
+Call `TextureTransform.destroy()` in place of `delete()`. Supply vertex buffers through
+`attributes` and shader resources through `bindings`. The deprecated `inject` and `framebuffer`
+constructor options have been removed. Use shader modules or plugins for shader injection, and
+supply `targetTexture` to let the transform create its framebuffer.
+
+### Update resource ownership
+
+Replace resource `delete()` with `destroy()` and `attachResource(child)` with
+`child.transferOwnershipTo(owner)`. For `detachResource(child)` and `destroyAttachedResource(child)`,
+check the child’s owner before transferring it to `null` or destroying it.
+
+Replace `destroyAttachedResources()` with destruction of an owned child scope. Put resources
+that should be released together under that scope and call `scope.destroy()` to release them
+while the parent stays live.
+
+`Model` adopts GPU geometry with an undefined owner. For geometry shared by several models,
+set a common owner before binding it. Use `owner: null` to keep cleanup with the caller.
+`Buffer.delete()` is still available for existing deck.gl integrations.
+
+See [Resource ownership](/docs/api-guide/gpu/resource-ownership).
 
 ### Update package imports
 
@@ -32,14 +82,16 @@ Update the luma.gl packages together and regenerate your lockfile. Most v9 appli
 | `@luma.gl/text` | `@luma.gl/engine/text` |
 | `@luma.gl/arrow` | `@luma.gl/graph/arrow` for GPU data and `@luma.gl/engine/arrow` for rendering adapters |
 | `@luma.gl/test-utils` | `@luma.gl/core/test-utils` |
-| `@luma.gl/gpgpu` | [Graph](./api-reference/graph/README.md) for GPU operations and Engine for model integration |
+| `@luma.gl/gpgpu` | [Graph](./packages/graph/README.md) for GPU operations and Engine for model integration |
 
-Use the [package index](./packages.mdx) to find APIs formerly imported from
+Import the ANARI and Slang APIs from `@luma.gl/anari/api` and `@luma.gl/slang/api`.
+
+Use the [package index](./packages/README.mdx) to find APIs formerly imported from
 `@luma.gl/experimental`. Scene rendering moved into `@luma.gl/anari`.
 
 If you used the earlier engine text entry points, change `@luma.gl/engine/text-3d` to
-`@luma.gl/engine/text/3d`, `@luma.gl/engine/text-fonts` to `@luma.gl/engine/text/fonts`,
-and `@luma.gl/engine/text-experimental` to `@luma.gl/engine/text/experimental`. Move `TextRenderer`, `GPUTextResources`, and their GPU data and prop types from `@luma.gl/engine/text` to `@luma.gl/engine/text/2d`. Font preparation and layout stay at `@luma.gl/engine/text`. The hyphenated fonts path remains available for compatibility with deck.gl.
+`@luma.gl/engine/text/3d` and `@luma.gl/engine/text-fonts` to `@luma.gl/engine/text/fonts`.
+Rename `TextGeometry` and `TextGeometryOptions` to `Text3DGeometry` and `Text3DGeometryOptions`. Move `TextRenderer`, `GPUTextResources`, and their GPU data and prop types from `@luma.gl/engine/text` to `@luma.gl/engine/text/2d`. Font preparation and layout stay at `@luma.gl/engine/text`.
 
 ### Migrate fullscreen effects
 
@@ -51,6 +103,12 @@ Replace `ShaderPassRenderer` with `EffectRenderer` from `@luma.gl/engine`. Pass 
 - **WebGPU devices.** Request `featureLevel: 'core-max'` in place of `'max'` and update comparisons with `device.info.featureLevel`.
 - **Custom shaders.** Pass a `GLSLShaderAssembler` or `WGSLShaderAssembler` as `shaderAssembler` when sharing hooks or modules.
 - **Borrowed WebGL contexts.** Destroying an owned device requests context loss. Use `ownsHandle: false` if the context must outlive the device.
+- The PBR shaders sample the base color, normal, and metallic-roughness textures only when
+  `baseColorMapEnabled`, `normalMapEnabled`, and `metallicRoughnessMapEnabled` are set; these
+  `pbrMaterial` uniforms default to `false`. Code that defines `HAS_BASECOLORMAP`,
+  `HAS_NORMALMAP`, or `HAS_METALROUGHNESSMAP` and binds the texture itself must also set the
+  matching flag. Materials from the glTF parser, `createPBRMaterial()`, and `@luma.gl/anari`
+  already set them from their bindings.
 
 ## Upgrading to v9.4
 

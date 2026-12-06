@@ -4,9 +4,14 @@
 
 import {expect, it, vi} from 'vitest';
 import {Buffer, type ShaderLayout} from '@luma.gl/core/api';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {GPUData, GPUVector} from '@luma.gl/graph/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {GPUVectorGeometry, GPUVectorModel} from '../../../src/api/index';
+import {CubeGeometry, GPUGeometry, GPUVectorGeometry, GPUVectorModel} from '../../../src/api/index';
+import {makeGPUGeometry} from '../../../src/api/geometry/gpu-geometry';
+import {
+  makeGPUVectorGeometry,
+  makeGPUVectorGeometryFromGPUGeometry
+} from '../../../src/api/geometry/gpu-vector-geometry-adapter';
 
 const SHADER_LAYOUT: ShaderLayout = {
   attributes: [
@@ -525,4 +530,86 @@ it.each([
   renderPass.destroy();
   for (const vector of [positions, colors]) for (const chunk of vector.data) chunk.buffer.destroy();
   device.destroy();
+});
+
+it('destroys the backing geometry and its buffers once for uploaded vector geometry', () => {
+  const device = new NullDevice({});
+  const geometry = makeGPUVectorGeometry(device, new CubeGeometry({indices: true}));
+  try {
+    expect(geometry.ownedResources).toHaveLength(1);
+    const backing = geometry.ownedResources[0] as GPUGeometry;
+    expect(backing).toBeInstanceOf(GPUGeometry);
+    expect(backing.owner).toBe(geometry);
+    const destroyVertex = vi.spyOn(backing.attributes.geometry, 'destroy');
+    const destroyIndex = vi.spyOn(backing.indices!, 'destroy');
+
+    geometry.destroy();
+    geometry.destroy();
+
+    expect(backing.destroyed).toBe(true);
+    expect(backing.attributes.geometry.destroyed).toBe(true);
+    expect(backing.indices!.destroyed).toBe(true);
+    expect(destroyVertex).toHaveBeenCalledTimes(1);
+    expect(destroyIndex).toHaveBeenCalledTimes(1);
+  } finally {
+    geometry.destroy();
+    device.destroy();
+  }
+});
+
+it('leaves borrowed buffers live when a vector geometry view is destroyed', () => {
+  const device = new NullDevice({});
+  const backing = makeGPUGeometry(device, new CubeGeometry({indices: true}));
+  const firstView = makeGPUVectorGeometryFromGPUGeometry(backing);
+  const secondView = makeGPUVectorGeometryFromGPUGeometry(backing);
+  try {
+    expect(firstView.ownedResources).toEqual([]);
+    firstView.destroy();
+
+    expect(backing.destroyed).toBe(false);
+    expect(backing.attributes.geometry.destroyed).toBe(false);
+    expect(backing.indices!.destroyed).toBe(false);
+    expect(secondView.indices!.data[0].buffer).toBe(backing.indices);
+  } finally {
+    firstView.destroy();
+    secondView.destroy();
+    backing.destroy();
+    device.destroy();
+  }
+});
+
+it.each([
+  'destroyed buffer',
+  'destroyed owner'
+] as const)('restores a buffer owner if geometry construction encounters a %s', failure => {
+  const device = new NullDevice({});
+  const original = new GPUGeometry({
+    topology: 'triangle-list',
+    vertexCount: 0,
+    bufferLayout: [],
+    attributes: {positions: device.createBuffer({byteLength: 12})}
+  });
+  const positions = original.attributes.positions;
+  const invalid = device.createBuffer({byteLength: 12});
+  invalid.destroy();
+
+  try {
+    expect(
+      () =>
+        new GPUGeometry({
+          topology: 'triangle-list',
+          vertexCount: 0,
+          bufferLayout: [],
+          attributes: failure === 'destroyed buffer' ? {positions, invalid} : {positions},
+          owner: invalid
+        })
+    ).toThrow();
+    expect(positions.owner).toBe(original);
+    expect(original.ownedResources).toEqual([positions]);
+    original.destroy();
+    expect(positions.destroyed).toBe(true);
+  } finally {
+    original.destroy();
+    device.destroy();
+  }
 });

@@ -28,12 +28,14 @@ import {getScenegraphGPUPlaybackClip} from '../../api/animation/scenegraph-gpu-a
 
 /** Construction props for a single glTF animation controller. */
 export type GLTFAnimationClipProps = {
+  /** Properties when supplied. */
   properties?: InteractivityPropertyAdapter;
   /** Animation data to evaluate. */
   animation: GLTFAnimation;
+  /** Whether evaluate node transforms applies. */
   evaluateNodeTransforms?: boolean;
   /** Mapping from glTF node ids to scenegraph nodes. */
-  gltfNodeIdToNodeMap: Map<string, GroupNode>;
+  gltfNodeIdToNodeMap: ReadonlyMap<string, GroupNode>;
   /** Refreshes runtime punctual lights after a node-visibility channel changes. */
   onVisibilityChange?: () => void;
   /** Runtime camera projection definitions aligned with the source camera array. */
@@ -52,16 +54,19 @@ export type GLTFAnimationClipProps = {
 
 /** Import adapter: resolves source channels into engine tracks and playback. */
 export class GLTFAnimationClip extends MixerAnimationClip {
+  /** Animation. */
   readonly animation: GLTFAnimation;
   /** Resolved tracks for sampling against an independent scenegraph pose. */
   readonly sourceClip: AnimationClip;
-  readonly gltfNodeIdToNodeMap: Map<string, GroupNode>;
+  /** Runtime materials in source material order. */
   readonly materials: Material[];
+  /** Material texture transform state. */
   readonly materialTextureTransformState: Map<
     Material,
     Partial<Record<PBRTextureTransformSlot, PBRTextureTransform>>
   >;
 
+  /** Creates a glTF animation clip with the supplied inputs. */
   constructor(props: GLTFAnimationClipProps) {
     const state = new Map<
       Material,
@@ -80,12 +85,12 @@ export class GLTFAnimationClip extends MixerAnimationClip {
     );
     this.sourceClip = sourceClip;
     this.animation = props.animation;
-    this.gltfNodeIdToNodeMap = props.gltfNodeIdToNodeMap;
     this.materials = props.materials || [];
     this.materialTextureTransformState = state;
   }
 }
 
+/** Creates animation track. */
 function createAnimationTrack(
   channel: GLTFAnimationChannel,
   props: GLTFAnimationClipProps,
@@ -190,7 +195,8 @@ function createAnimationTrack(
   });
 }
 
-function getTargetNode(nodes: Map<string, GroupNode>, id: string): GroupNode {
+/** Resolves the runtime node for an imported animation target. */
+function getTargetNode(nodes: ReadonlyMap<string, GroupNode>, id: string): GroupNode {
   const node = nodes.get(id);
   if (!node) throw new Error(`Cannot find animation target node ${id}`);
   return node;
@@ -198,6 +204,7 @@ function getTargetNode(nodes: Map<string, GroupNode>, id: string): GroupNode {
 
 /** Construction props for {@link GLTFAnimator}. */
 export type GLTFAnimatorProps = {
+  /** Properties when supplied. */
   properties?: InteractivityPropertyAdapter;
   /** Refreshes runtime punctual lights after a node-visibility channel changes. */
   onVisibilityChange?: () => void;
@@ -210,7 +217,7 @@ export type GLTFAnimatorProps = {
   /** Parsed animations from the source glTF. */
   animations: GLTFAnimation[];
   /** Mapping from glTF node ids to scenegraph nodes. */
-  gltfNodeIdToNodeMap: Map<string, GroupNode>;
+  gltfNodeIdToNodeMap: ReadonlyMap<string, GroupNode>;
   /** Materials aligned with the source glTF materials array. */
   materials?: Material[];
   /** Primitive material instances indexed by their source material, including inactive variants. */
@@ -257,6 +264,7 @@ export class GLTFAnimator extends ScenegraphAnimator<GLTFAnimationClip> {
   }
 }
 
+/** Returns animation interpolation. */
 function getAnimationInterpolation(interpolation: string): AnimationInterpolation {
   switch (interpolation) {
     case 'STEP':

@@ -26,7 +26,8 @@ export type {
   GroupNodeProps
 } from './group-node';
 
-export {GroupNode} from './group-node';
+export {compareSceneDrawOrder, type SceneDrawOrder} from './scene-draw-order';
+export {GroupNode, getScenegraphDepth} from './group-node';
 
 export {GeometryNode, type GeometryNodeProps} from './geometry-node';
 
@@ -114,4 +115,11 @@ export {makeNodeAnimationBinding} from './node-animation-binding';
 
 export type {NodeAnimationProperty} from './node-animation-binding';
 
-export {Scenegraph, ScenegraphAsset, ScenegraphBatch, type ScenegraphView} from './scenegraph';
+export {
+  Scenegraph,
+  ScenegraphAsset,
+  ScenegraphBatch,
+  type ScenegraphLODLevel,
+  type ScenegraphMesh,
+  type ScenegraphView
+} from './scenegraph';

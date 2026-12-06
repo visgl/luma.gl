@@ -12,7 +12,7 @@ import {
   type VertexFormat
 } from '@luma.gl/core/api';
 import {validateGPUVectorBatchStructure} from '../utils/gpu-vector-batch-structure';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
+import {DynamicBuffer} from '@luma.gl/graph/api';
 import type {GPUVectorModelInput} from './gpu-vector-model-batches';
 
 /** One raw typed constant, structurally implemented by GPUConstant. */
@@ -253,6 +253,15 @@ function isConstant(
 
 function getShaderConstant(column: GPUVectorModelConstant): TypedArray {
   const information = vertexFormatDecoder.getVertexFormatInfo(column.format);
+  if (column.format === 'snorm10-10-10-2') {
+    const word = column.value[0];
+    return new Float32Array([
+      Math.max(-1, ((word << 22) >> 22) / 511),
+      Math.max(-1, ((word << 12) >> 22) / 511),
+      Math.max(-1, ((word << 2) >> 22) / 511),
+      Math.max(-1, word >> 30)
+    ]);
+  }
   if (column.format === 'unorm10-10-10-2') {
     const word = column.value[0];
     return new Float32Array([

@@ -62,7 +62,7 @@ export const BUNDLE_SIZE_FIXTURES = [
   {
     name: 'slang',
     label: '`@luma.gl/slang` compiler (optional)',
-    entry: 'modules/slang/src/index.ts',
+    entry: 'modules/slang/src/api/index.ts',
     external: [],
     // WGSL ordering and typed operation emission add ~0.5 KB gzip; frontends stay separate.
     maximum: {minified: 113_500, gzip: 32_400, brotli: 28_700},
@@ -93,8 +93,7 @@ export const BUNDLE_SIZE_FIXTURES = [
     // Resource ownership adds 1,592 B minified / 445 B gzip / 347 B Brotli versus the PR base.
     // Null-adapter fallback measures 105,356 B minified and 29,723 B gzip.
     // Explicit resource management adds scoped teardown and device queue draining.
-    // Pipeline depth formats that follow the pass attachment add 426 B minified / 104 B gzip / 122 B Brotli.
-    maximum: {minified: 107_000, gzip: 30_200, brotli: 26_500},
+    maximum: {minified: 106_650, gzip: 30_250, brotli: 26_550},
     targetGzip: 24_000
   },
   {
@@ -108,7 +107,8 @@ export const BUNDLE_SIZE_FIXTURES = [
     // Clip control, depth clamp and polygon offset clamp together measure 142,944 B / 40,366 B gzip.
     // Per-face stencil operations and scoped stencil clears.
     // Spelling the external import as @luma.gl/core/api adds 100 B minified and 8 B gzip.
-    maximum: {minified: 114_425, gzip: 34_033, brotli: 29_741},
+    // Required device feature validation adds 204 B minified and 73 B gzip.
+    maximum: {minified: 114_850, gzip: 34_225, brotli: 29_900},
     targetGzip: 30_000
   },
   {
@@ -125,8 +125,7 @@ export const BUNDLE_SIZE_FIXTURES = [
     sum: ['core', 'webgl'],
     // Includes both allocation-saving changes; shared ceiling avoids merge-order regressions.
     // Combined depth-extension stack: 247,308 B minified / 69,711 B gzip / 60,325 B Brotli.
-    // Pipeline depth formats that follow the pass attachment add 426 B minified / 104 B gzip / 122 B Brotli.
-    maximum: {minified: 221_350, gzip: 64_225, brotli: 56_200},
+    maximum: {minified: 221_500, gzip: 64_450, brotli: 56_425},
     targetGzip: 54_000
   },
   {

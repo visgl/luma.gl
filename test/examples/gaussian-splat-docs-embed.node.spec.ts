@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {describe, expect, test} from 'vitest';
 
-const SPLATS_DOCUMENTATION_PATH = path.join(process.cwd(), 'docs/api-reference/splats/README.md');
+const SPLATS_DOCUMENTATION_PATH = path.join(process.cwd(), 'docs/packages/engine/splats/README.md');
 const SPLATS_ROADMAP_PATH = path.join(
   process.cwd(),
   'dev-docs/roadmaps/gaussian-splats-roadmap.md'
@@ -128,7 +128,7 @@ describe('Gaussian splat documentation showcase', () => {
     expect(capabilities).toContain('| Unclamped WebGL harmonic radiance | Experimental | WebGL2 |');
     expect(capabilities).toMatch(/Background RAD page decoding[^\n]*automatically fall back/);
     expect(capabilities).toContain(
-      '[`@luma.gl/engine/splats` reference](/docs/api-reference/splats)'
+      '[`@luma.gl/engine/splats` reference](/docs/packages/engine/splats)'
     );
     for (const capability of [
       'Hierarchical splat refinement',

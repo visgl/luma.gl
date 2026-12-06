@@ -6,7 +6,7 @@ import {expect, it, vi} from 'vitest';
 
 import {Buffer, type Device, Texture} from '@luma.gl/core/api';
 import {Model} from '@luma.gl/engine/api';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
+import {DynamicBuffer} from '@luma.gl/graph/api';
 import {
   createTransientView,
   getViewBinding,
@@ -18,7 +18,7 @@ import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {GPUCompaction} from '../../src/gpu-core/gpu-compaction';
 import {GPUScan} from '../../src/gpu-core/gpu-scan';
 import {GPUTextSelection} from '../../src/gpu-core/gpu-text-selection';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {GPUData, GPUVector} from '@luma.gl/graph/api';
 import {getNullTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
   getBoundedDispatchLayout,

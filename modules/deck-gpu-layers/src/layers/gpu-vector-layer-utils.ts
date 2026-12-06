@@ -4,10 +4,15 @@
 
 import type {PickingInfo} from '@deck.gl/core';
 import {Buffer, type BufferLayout, type Device, type VertexFormat} from '@luma.gl/core/api';
-import type {GPUData, GPUVector, GPUVectorFormat} from '@luma.gl/graph/gpu-data';
-import {getGPUVectorFormatInfo} from '@luma.gl/graph/gpu-data';
+import {
+  type GPUData,
+  type GPUVector,
+  type GPUVectorFormat,
+  getGPUVectorFormatInfo
+} from '@luma.gl/graph/api';
+
 import {getGPUVectorModelBatches} from '@luma.gl/engine/api';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
+import {DynamicBuffer} from '@luma.gl/graph/api';
 
 /** One physical, row-aligned set of GPUVector chunks rendered as a model draw batch. */
 export type GPUVectorLayerBatch = {

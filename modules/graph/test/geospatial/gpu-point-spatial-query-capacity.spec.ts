@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type ComputePassProps, type Device} from '@luma.gl/core/api';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
+import {DynamicBuffer} from '@luma.gl/graph/api';
 import {
   type CompiledGPUCommandGraph,
   GPUCommandGraph,
@@ -211,10 +211,8 @@ it('GPUPointSpatialQuery rejects every overlapping output pair', async () => {
     'logically disjoint rows are rejected when their aligned binding ranges overlap'
   ).toThrow(/must not overlap/);
 
-  const dynamicPositionsBuffer = new DynamicBuffer(device, {
-    buffer: positionsBuffer,
-    ownsBuffer: false
-  });
+  if (positionsBuffer.owner === undefined) positionsBuffer.transferOwnershipTo(null);
+  const dynamicPositionsBuffer = new DynamicBuffer(device, {buffer: positionsBuffer});
   const zeroCapacityAliasHandle = graph.importBuffer(
     {
       id: 'zero-capacity-ids-alias',

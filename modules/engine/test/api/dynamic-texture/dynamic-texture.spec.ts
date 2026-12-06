@@ -2,9 +2,15 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {expect, it} from 'vitest';
+import {expect, it, vi} from 'vitest';
 import {getNullTestDevice, getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {Buffer, Texture, type TextureFormat} from '@luma.gl/core/api';
+import {
+  Buffer,
+  Resource,
+  Texture,
+  textureFormatDecoder,
+  type TextureFormat
+} from '@luma.gl/core/api';
 import {DynamicTexture} from '../../../src/api/index';
 
 const RENDER_MIPMAP_TEST_FORMAT = 'rgba8unorm';
@@ -19,6 +25,73 @@ function createTestLabel(
 ): string {
   return `[${method}][${format}][${dimension}] ${detail}`;
 }
+
+it('can dispose pending textures with or without a ready observer', async () => {
+  const device = await getNullTestDevice();
+  const props = {width: 1, height: 1};
+  const observed = new DynamicTexture(device, props);
+  const ignored = new DynamicTexture(device, props);
+  observed.destroy();
+  ignored.destroy();
+  await expect(observed.ready).rejects.toThrow('destroyed before ready');
+  await new Promise(resolve => setTimeout(resolve, 0));
+  expect(observed.isReady).toBe(false);
+  expect(ignored.isReady).toBe(false);
+});
+
+it('destroys a pending child texture before its data arrives', async () => {
+  const device = await getNullTestDevice();
+  const owner = new (class extends Resource {})();
+  const {promise, resolve} = Promise.withResolvers<{
+    data: Uint8Array;
+    width: number;
+    height: number;
+  }>();
+  const createTexture = vi.spyOn(device, 'createTexture');
+  try {
+    const texture = new DynamicTexture(device, {owner, data: promise});
+    expect(texture.owner).toBe(owner);
+    owner.destroy();
+    expect(texture.destroyed).toBe(true);
+    await expect(texture.ready).rejects.toThrow('destroyed before ready');
+    resolve({data: new Uint8Array(4), width: 1, height: 1});
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(createTexture).not.toHaveBeenCalled();
+  } finally {
+    createTexture.mockRestore();
+    owner.destroy();
+  }
+});
+
+it('propagates cancellation to pending texture loaders', async () => {
+  const device = await getNullTestDevice();
+  const controller = new AbortController();
+  const load = vi.fn((_signal: AbortSignal) => new Promise<Uint8Array>(() => {}));
+  const texture = new DynamicTexture(device, {signal: controller.signal, data: load});
+  controller.abort();
+  await expect(texture.ready).rejects.toBe(controller.signal.reason);
+  expect(load.mock.calls[0][0].aborted).toBe(true);
+  expect(texture.destroyed).toBe(true);
+
+  const skipped = new DynamicTexture(device, {signal: controller.signal, data: load});
+  await expect(skipped.ready).rejects.toBe(controller.signal.reason);
+  expect(load).toHaveBeenCalledTimes(1);
+
+  const owned = new DynamicTexture(device, {data: load});
+  owned.destroy();
+  expect(load.mock.calls[1][0].aborted).toBe(true);
+  await expect(owned.ready).rejects.toThrow('destroyed before ready');
+});
+
+it('keeps a ready texture alive when its loading signal aborts', async () => {
+  const device = await getNullTestDevice();
+  const controller = new AbortController();
+  using texture = new DynamicTexture(device, {width: 1, height: 1, signal: controller.signal});
+  await texture.ready;
+  controller.abort();
+  expect(texture.isReady).toBe(true);
+  expect(texture.destroyed).toBe(false);
+});
 
 it('DynamicTexture#readAsync', async () => {
   const device = await getWebGLTestDevice();
@@ -890,17 +963,27 @@ it('DynamicTexture NullDevice truncates invalid mip dimensions', async () => {
   void 0;
 });
 
-it('DynamicTexture NullDevice caps compressed mip arrays at one block', async () => {
+it('DynamicTexture NullDevice retains compressed mip levels smaller than one block', async () => {
   const device = await getNullTestDevice();
 
   const texture = new DynamicTexture(device, {
     dimension: '2d',
-    data: [makeMipLevel(16, 16, 'astc-10x10-unorm'), makeMipLevel(8, 8, 'astc-10x10-unorm')]
+    data: [20, 10, 5, 2, 1].map(size => {
+      const textureFormat = 'astc-10x10-unorm';
+      const {byteLength} = textureFormatDecoder.computeMemoryLayout({
+        format: textureFormat,
+        width: size,
+        height: size,
+        depth: 1,
+        byteAlignment: 1
+      });
+      return {data: new Uint8Array(byteLength), width: size, height: size, textureFormat};
+    })
   });
   await texture.ready;
 
   expect(texture.texture.format, 'compressed format is preserved').toBe('astc-10x10-unorm');
-  expect(texture.texture.mipLevels, 'mip levels below one block are ignored').toBe(1);
+  expect(texture.texture.mipLevels, 'small mip levels still occupy one encoded block').toBe(5);
 
   texture.destroy();
   void 0;

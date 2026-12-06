@@ -24,8 +24,8 @@ import {
 } from '@luma.gl/engine/api';
 import {ShaderModule} from '@luma.gl/shaders/api';
 import {dirlight} from '@luma.gl/shaders/modules';
-import {getGPUDataBuffersForLayout, GPURenderable, GPUTable} from '@luma.gl/graph/gpu-data';
-import {GPUTableModel} from '@luma.gl/engine/tables';
+import {getGPUDataBuffersForLayout, GPURenderable, GPUTable} from '@luma.gl/graph/api';
+import {GPUTableModel} from '@luma.gl/engine/api';
 import {Matrix4} from '@math.gl/core/matrix';
 import * as arrow from 'apache-arrow';
 

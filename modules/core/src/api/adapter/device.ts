@@ -323,6 +323,7 @@ export type WebGPUDeviceFeature =
   | 'texture-compression-etc2'
   | 'texture-compression-astc'
   | 'texture-compression-astc-sliced-3d'
+  | 'texture-compression-unaligned'
   | 'timestamp-query'
   | 'indirect-first-instance'
   | 'shader-f16'
@@ -334,7 +335,11 @@ export type WebGPUDeviceFeature =
   | 'texture-formats-tier2'
   | 'clip-distances'
   | 'dual-source-blending'
-  | 'subgroups';
+  | 'subgroups'
+  | 'primitive-index'
+  | 'texture-component-swizzle'
+  | 'subgroup-size-control'
+  | 'atomic-vec2u-min-max';
 // | 'depth-clamping' // removed from the WebGPU spec...
 // | 'pipeline-statistics-query' // removed from the WebGPU spec...
 
@@ -405,10 +410,12 @@ export type DeviceProps = {
   powerPreference?: 'default' | 'high-performance' | 'low-power';
   /** Hints that device creation should fail if no hardware GPU is available (if the system performance is "low"). */
   failIfMajorPerformanceCaveat?: boolean;
-  /** WebGPU only: selects the feature and limit profile. Defaults to `'core'`. */
+  /** WebGPU only: requests the feature and limit profile. Defaults to `'core'`. See `Device.info.featureLevel` for the effective level. */
   featureLevel?: WebGPUFeatureLevel;
-  /** WebGPU only: additional supported device features to request without enabling the full `'core-max'` profile. Unsupported entries are ignored. */
-  optionalFeatures?: readonly WebGPUDeviceFeature[];
+  /** Device features to enable when supported by the selected backend. */
+  optionalFeatures?: readonly DeviceFeature[];
+  /** Device features that must be available on the created device. Ignored by attach(). */
+  requiredFeatures?: readonly DeviceFeature[];
   /** WebGPU only: requests an adapter that can present frames to a WebXR session. */
   xrCompatible?: boolean;
   /**
@@ -448,8 +455,6 @@ export type DeviceProps = {
 
   /** Turn on implementation defined checks that slow down execution but help break where errors occur */
   debug?: boolean;
-  /** Enable GPU timestamp collection without enabling all debug validation paths. */
-  debugGPUTime?: boolean;
   /** Show shader source in browser? The default is `'error'`, meaning that logs are shown when shader compilation has errors */
   debugShaders?: 'never' | 'errors' | 'warnings' | 'always';
   /** Renders a small version of updated Framebuffers into the primary canvas context. Can be set in console luma.log.set('debug-framebuffers', true) */
@@ -597,8 +602,6 @@ export abstract class Device {
   abstract preferredDepthFormat: 'depth16' | 'depth24plus' | 'depth32float';
 
   protected _textureCaps: Partial<Record<TextureFormat, DeviceTextureFormatCapabilities>> = {};
-  /** Internal timestamp query set used when GPU timing collection is enabled for this device. */
-  protected _debugGPUTimeQuery: QuerySet | null = null;
 
   /** Shares in-progress teardown across callers and remembers completed device disposal. */
   private disposalPromise?: Promise<void>;
@@ -948,69 +951,6 @@ or create a device with the 'debug: true' prop.`;
     _label?: string
   ): unknown {
     throw new Error('_createBindGroupWebGPU() not implemented');
-  }
-
-  /**
-   * Internal helper that returns `true` when timestamp-query GPU timing should be
-   * collected for this device.
-   */
-  _supportsDebugGPUTime(): boolean {
-    return (
-      this.features.has('timestamp-query') && Boolean(this.props.debug || this.props.debugGPUTime)
-    );
-  }
-
-  /**
-   * Internal helper that enables device-managed GPU timing collection on the
-   * default command encoder. Reuses the existing query set if timing is already enabled.
-   *
-   * @param queryCount - Number of timestamp slots reserved for profiled passes.
-   * @returns The device-managed timestamp QuerySet, or `null` when timing is not supported or could not be enabled.
-   */
-  _enableDebugGPUTime(queryCount: number = 256): QuerySet | null {
-    if (!this._supportsDebugGPUTime()) {
-      return null;
-    }
-
-    if (this._debugGPUTimeQuery) {
-      return this._debugGPUTimeQuery;
-    }
-
-    try {
-      this._debugGPUTimeQuery = this.createQuerySet({type: 'timestamp', count: queryCount});
-      this.commandEncoder = this.createCommandEncoder({
-        id: this.commandEncoder.props.id,
-        timeProfilingQuerySet: this._debugGPUTimeQuery
-      });
-    } catch {
-      this._debugGPUTimeQuery = null;
-    }
-
-    return this._debugGPUTimeQuery;
-  }
-
-  /**
-   * Internal helper that disables device-managed GPU timing collection and restores
-   * the default command encoder to an unprofiled state.
-   */
-  _disableDebugGPUTime(): void {
-    if (!this._debugGPUTimeQuery) {
-      return;
-    }
-
-    if (this.commandEncoder.getTimeProfilingQuerySet() === this._debugGPUTimeQuery) {
-      this.commandEncoder = this.createCommandEncoder({
-        id: this.commandEncoder.props.id
-      });
-    }
-
-    this._debugGPUTimeQuery.destroy();
-    this._debugGPUTimeQuery = null;
-  }
-
-  /** Internal helper that returns `true` when device-managed GPU timing is currently active. */
-  _isDebugGPUTimeEnabled(): boolean {
-    return this._debugGPUTimeQuery !== null;
   }
 
   /**

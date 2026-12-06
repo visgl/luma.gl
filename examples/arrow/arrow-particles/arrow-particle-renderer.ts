@@ -12,8 +12,8 @@ import {loadArrowRecordBatches, type ArrowRecordBatchSource} from '@luma.gl/engi
 import {makeGPURecordBatchFromArrowRecordBatch} from '@luma.gl/graph/arrow';
 import {Buffer, type CommandEncoder, type Device, type RenderPass} from '@luma.gl/core/api';
 import {Model} from '@luma.gl/engine/api';
-import {TableTransform} from '@luma.gl/engine/tables';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
+import {TableTransform} from '@luma.gl/engine/api';
+import {DynamicBuffer} from '@luma.gl/graph/api';
 import {
   getGPUVectorBuffer,
   type GPUData,
@@ -22,7 +22,7 @@ import {
   GPUTableComputation,
   GPURecordBatch,
   GPUTable
-} from '@luma.gl/graph/gpu-data';
+} from '@luma.gl/graph/api';
 import * as arrow from 'apache-arrow';
 import {
   COMPUTE_SHADER_LAYOUT,

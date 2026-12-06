@@ -7,8 +7,11 @@ import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
   type GPUCommandGraphEncoding,
-  type GPUGraphDataView
-} from '@luma.gl/graph/gpu-graph';
+  type GPUGraphDataView,
+  GPUData,
+  GPURecordBatch,
+  GPUTable
+} from '@luma.gl/graph/api';
 import {
   GPUVolume,
   gpuVolumeConnectedComponents,
@@ -18,8 +21,8 @@ import {
   type GPUVolumeMorphologyResult,
   type GPUVolumeThresholdResult
 } from '@luma.gl/graph/gpu-volume';
-import {resolveBufferBindingSource} from '@luma.gl/core/dynamic';
-import {GPUData, GPURecordBatch, GPUTable} from '@luma.gl/graph/gpu-data';
+import {resolveBufferBindingSource} from '@luma.gl/graph/_internal/dynamic-resources';
+
 import {
   column,
   GPUDataFrame,

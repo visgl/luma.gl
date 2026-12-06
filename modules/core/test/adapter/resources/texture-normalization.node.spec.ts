@@ -106,3 +106,28 @@ it('normalizes legacy copy depth and resets reusable image options', async () =>
     texture.destroy();
   }
 });
+
+it('validates compressed upload dimensions in blocks', async () => {
+  const device = await getNullTestDevice();
+  const texture = device.createTexture({
+    format: 'bc1-rgba-unorm',
+    dimension: '2d-array',
+    width: 7,
+    height: 5,
+    depth: 2,
+    mipLevels: 3
+  });
+  try {
+    expect(texture._normalizeTextureWriteOptions({bytesPerRow: 16, rowsPerImage: 2})).toMatchObject(
+      {
+        bytesPerRow: 16,
+        rowsPerImage: 2
+      }
+    );
+    expect(texture._normalizeTextureWriteOptions({mipLevel: 2}).rowsPerImage).toBe(1);
+    expect(() => texture._normalizeTextureWriteOptions({bytesPerRow: 8})).toThrow('bytesPerRow');
+    expect(() => texture._normalizeTextureWriteOptions({rowsPerImage: 1})).toThrow('rowsPerImage');
+  } finally {
+    texture.destroy();
+  }
+});

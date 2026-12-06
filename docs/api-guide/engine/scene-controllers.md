@@ -58,8 +58,8 @@ property, optionally one vector component. A glTF importer supplies all instance
 a source material, including inactive variants, so changing variants does not expose
 stale animation state.
 
-`makeTextureTransformAnimationBinding()` updates an offset, rotation or scale and
-writes a UV-transform delta relative to the authored base transform. The importer
+`makeTextureTransformAnimationBinding()` updates an offset, rotation or scale of the
+authored base transform and writes the UV-transform matrix of the whole result. The importer
 resolves the texture slot to its shader uniform; the engine performs the transform
 math and runtime update. Share its transform-state map among channels addressing the
 same material slot so independent offset and rotation channels compose correctly.
@@ -183,4 +183,4 @@ const audio = new AudioController(parseGLTFAudio({
 
 The parsers resolve extension names, source indices, scene attachments, and embedded buffer views. The engine controllers receive nodes, dimensions, typed graphs, and audio bytes. This keeps loading and source-format interpretation in glTF while runtime behavior belongs to engine.
 
-See the glTF integration references for [billboards](/docs/api-reference/gltf/gltf-billboard), [area lights](/docs/api-reference/gltf/gltf-area-lights), [audio](/docs/api-reference/gltf/gltf-audio), and [native extensions](/docs/api-reference/gltf/gltf-native-extensions) for supported extension profiles and limits.
+See the glTF integration references for [billboards](/docs/packages/engine/gltf/gltf-billboard), [area lights](/docs/packages/engine/gltf/gltf-area-lights), [audio](/docs/packages/engine/gltf/gltf-audio), and [native extensions](/docs/packages/engine/gltf/gltf-native-extensions) for supported extension profiles and limits.

@@ -42,9 +42,7 @@ export default defineConfig(({mode}) => ({
       '@luma.gl/engine/physics': fileURLToPath(
         new URL('../../../modules/engine/src/graph/physics', import.meta.url)
       ),
-      '@luma.gl/engine/tables': fileURLToPath(
-        new URL('../../../modules/engine/src/graph/tables', import.meta.url)
-      ),
+
       '@luma.gl/engine/text/fonts': fileURLToPath(
         new URL('../../../modules/engine/src/text/fonts', import.meta.url)
       ),
@@ -72,7 +70,7 @@ export default defineConfig(({mode}) => ({
       '@luma.gl/core/webgpu',
       '@luma.gl/engine/effects',
       '@luma.gl/engine',
-      '@luma.gl/graph/gpu-graph',
+      '@luma.gl/graph/api',
       '@luma.gl/shaders',
       '@luma.gl/three/interop',
       'three/webgpu',

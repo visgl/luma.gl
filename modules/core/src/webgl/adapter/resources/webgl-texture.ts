@@ -15,6 +15,7 @@ import {
   type TextureReadOptions,
   type TextureWriteOptions,
   type TextureFormat,
+  assert,
   Buffer,
   getTypedArrayConstructor,
   Texture,
@@ -90,7 +91,8 @@ export class WEBGLTexture extends Texture {
   _framebufferAttachmentKey: string | null = null;
 
   constructor(device: Device, props: TextureProps) {
-    // const byteAlignment = this._getRowByteAlignment(props.format, props.width);
+    // WebGL cannot swizzle the default view. Reject it before creating a native texture.
+    assert((props.view?.swizzle ?? 'rgba') === 'rgba');
     super(device, props, {byteAlignment: 1});
 
     this.device = device as WebGLDevice;
@@ -178,13 +180,13 @@ export class WEBGLTexture extends Texture {
     return new WEBGLTextureView(this.device, {...props, texture: this});
   }
 
-  override clone(size?: {width: number; height: number}): Texture {
+  override clone(size?: Parameters<Texture['clone']>[0]): Texture {
     // Texture.clone({width, height}) is luma.gl's resize path. A borrowed handle keeps the
     // externally provided dimensions, so a resized wrapper would lie about the sampled texture.
     if (
       this.isHandleBorrowed &&
       size &&
-      (size.width !== this.width || size.height !== this.height)
+      ((size.width ?? this.width) !== this.width || (size.height ?? this.height) !== this.height)
     ) {
       throw new Error(`Cannot resize borrowed read-only ${this}`);
     }

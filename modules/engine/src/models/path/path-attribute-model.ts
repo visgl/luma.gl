@@ -10,7 +10,7 @@ import {
   type RenderPass,
   type ShaderLayout
 } from '@luma.gl/core/api';
-import {GPUTableModel, type GPUTableModelProps} from '@luma.gl/engine/tables';
+import {GPUTableModel, type GPUTableModelProps} from '@luma.gl/engine/api';
 import {
   type GPUTable,
   type GPUVector,
@@ -21,7 +21,7 @@ import {
   type GeneratedBufferBatch,
   type GPUInputSchema,
   validateGPUInputVectors
-} from '@luma.gl/graph/gpu-data';
+} from '@luma.gl/graph/api';
 
 const SEGMENT_START_POSITIONS_COLUMN = 'segmentStartPositions';
 const SEGMENT_END_POSITIONS_COLUMN = 'segmentEndPositions';

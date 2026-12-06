@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {PrimitiveTopology, BufferLayout} from '@luma.gl/core/api';
-import {Device, Buffer} from '@luma.gl/core/api';
+import type {PrimitiveTopology, BufferLayout, ResourceProps} from '@luma.gl/core/api';
+import {Device, Buffer, Resource} from '@luma.gl/core/api';
 import type {Geometry} from '@math.gl/geometry/primitives';
 import {getBufferLayoutFromGeometryAttributes, getGeometryShaderAttributeName} from './geometry';
 import {makeInterleavedGeometry} from './geometry-utils';
 import {uid} from '../utils/uid';
 
 /** Properties used to create a {@link GPUGeometry}. */
-export type GPUGeometryProps = {
+export type GPUGeometryProps = ResourceProps & {
   /** Application-provided identifier. */
   id?: string;
 
@@ -33,10 +33,10 @@ export type GPUGeometryProps = {
 /**
  * GPU-backed geometry container.
  *
- * `GPUGeometry` owns already-created vertex and index buffers plus the `bufferLayout` metadata
+ * `GPUGeometry` adopts eligible vertex and index buffers and retains the `bufferLayout` metadata
  * needed to bind those buffers to shader attributes.
  */
-export class GPUGeometry {
+export class GPUGeometry extends Resource {
   /** Application-provided or generated identifier. */
   readonly id: string;
 
@@ -58,8 +58,15 @@ export class GPUGeometry {
   /** GPU vertex buffers, keyed by buffer layout name. */
   readonly attributes: Record<string, Buffer>;
 
-  /** Creates GPU-backed geometry from existing buffers. */
-  constructor(props: GPUGeometryProps) {
+  /** Creates GPU-backed geometry, adopting buffers whose owner is undefined. */
+  constructor(
+    props: GPUGeometryProps,
+    adoptableBuffers: readonly Buffer[] = [
+      ...Object.values(props.attributes),
+      ...(props.indices ? [props.indices] : [])
+    ]
+  ) {
+    super();
     this.id = props.id || uid('geometry');
     this.topology = props.topology;
     this.indices = props.indices || null;
@@ -74,13 +81,12 @@ export class GPUGeometry {
         throw new Error('Index buffer must have INDEX usage');
       }
     }
-  }
-
-  /** Destroys the owned index and vertex buffers. */
-  destroy(): void {
-    this.indices?.destroy();
-    for (const attribute of Object.values(this.attributes)) {
-      attribute.destroy();
+    try {
+      for (const buffer of adoptableBuffers) this.adopt(buffer);
+      if (props.owner !== undefined) this.transferOwnershipTo(props.owner);
+    } catch (error) {
+      for (const buffer of this.ownedResources) buffer.transferOwnershipTo(undefined);
+      throw error;
     }
   }
 
@@ -110,23 +116,37 @@ export class GPUGeometry {
  * Converts CPU geometry into GPU geometry.
  *
  * CPU `Geometry` input is interleaved before upload so the resulting `GPUGeometry` has one vertex
- * buffer plus an optional index buffer. Passing a `GPUGeometry` returns the original instance.
+ * buffer plus an optional index buffer. The lifetime policy applies to newly uploaded geometry.
+ * Passing a `GPUGeometry` returns the original instance with its existing owner.
  */
-export function makeGPUGeometry(device: Device, geometry: Geometry | GPUGeometry): GPUGeometry {
+export function makeGPUGeometry(
+  device: Device,
+  geometry: Geometry | GPUGeometry,
+  lifetime?: ResourceProps
+): GPUGeometry {
   if (geometry instanceof GPUGeometry) {
     return geometry;
   }
 
   const sourceGeometry = makeInterleavedGeometry(geometry);
   const indices = getIndexBufferFromGeometry(device, sourceGeometry);
-  const {attributes, bufferLayout} = getAttributeBuffersFromGeometry(device, sourceGeometry);
-  return new GPUGeometry({
-    topology: sourceGeometry.topology || 'triangle-list',
-    bufferLayout,
-    vertexCount: sourceGeometry.vertexCount,
-    indices,
-    attributes
-  });
+  let attributes: Record<string, Buffer> = {};
+  try {
+    const uploaded = getAttributeBuffersFromGeometry(device, sourceGeometry);
+    attributes = uploaded.attributes;
+    return new GPUGeometry({
+      owner: lifetime?.owner,
+      topology: sourceGeometry.topology || 'triangle-list',
+      bufferLayout: uploaded.bufferLayout,
+      vertexCount: sourceGeometry.vertexCount,
+      indices,
+      attributes
+    });
+  } catch (error) {
+    indices?.destroy();
+    for (const buffer of Object.values(attributes)) buffer.destroy();
+    throw error;
+  }
 }
 
 /** Creates a GPU index buffer from CPU geometry index data, when present. */
@@ -147,22 +167,27 @@ export function getAttributeBuffersFromGeometry(
   geometry: Geometry & {bufferLayout?: BufferLayout[]}
 ): {attributes: Record<string, Buffer>; bufferLayout: BufferLayout[]; vertexCount: number} {
   const attributes: Record<string, Buffer> = {};
-  for (const [attributeName, attribute] of Object.entries(geometry.attributes)) {
-    const name =
-      geometry.bufferLayout?.find(bufferLayout => bufferLayout.name === attributeName)?.name ||
-      getGeometryShaderAttributeName(attributeName);
-    if (attribute) {
-      attributes[name] = device.createBuffer({
-        data: attribute.value,
-        id: `${attributeName}-buffer`
-      });
+  try {
+    for (const [attributeName, attribute] of Object.entries(geometry.attributes)) {
+      const name =
+        geometry.bufferLayout?.find(bufferLayout => bufferLayout.name === attributeName)?.name ||
+        getGeometryShaderAttributeName(attributeName);
+      if (attribute) {
+        attributes[name] = device.createBuffer({
+          data: attribute.value,
+          id: `${attributeName}-buffer`
+        });
+      }
     }
-  }
 
-  return {
-    attributes,
-    bufferLayout:
-      geometry.bufferLayout || getBufferLayoutFromGeometryAttributes(geometry.attributes),
-    vertexCount: geometry.vertexCount
-  };
+    return {
+      attributes,
+      bufferLayout:
+        geometry.bufferLayout || getBufferLayoutFromGeometryAttributes(geometry.attributes),
+      vertexCount: geometry.vertexCount
+    };
+  } catch (error) {
+    for (const buffer of Object.values(attributes)) buffer.destroy();
+    throw error;
+  }
 }

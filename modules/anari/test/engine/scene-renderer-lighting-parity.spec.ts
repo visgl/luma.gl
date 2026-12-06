@@ -5,14 +5,14 @@
 import {Buffer, type Device, type Framebuffer, Texture} from '@luma.gl/core/api';
 import {SphereGeometry} from '@luma.gl/engine/api';
 import {gaussianBlurEffect, gpuEffects, sepiaEffect} from '@luma.gl/engine/effects';
-import {GPUGraph, GPUGraphFrame, type CompiledGPUCommandGraph} from '@luma.gl/graph/gpu-graph';
+import {GPUGraph, GPUGraphFrame, type CompiledGPUCommandGraph} from '@luma.gl/graph/api';
 import {
   DeferredSceneRenderer,
   RayTracingSceneRenderer,
   type RayTracingSceneRenderOptions,
   SceneRenderer,
   type SceneSurface
-} from '@luma.gl/anari';
+} from '@luma.gl/anari/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {Matrix4} from '@math.gl/core/matrix';
 import {expect, it, vi} from 'vitest';

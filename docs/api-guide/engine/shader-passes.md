@@ -4,7 +4,7 @@ import {PostprocessingExample} from '@site/src/examples';
 
 A fullscreen shader pass transforms a texture. In `@luma.gl/engine`, an
 `EffectDefinition` describes the ordered passes and resources for an effect,
-and [`EffectRenderer`](/docs/api-reference/engine/passes/effect-renderer)
+and [`EffectRenderer`](/docs/packages/engine/effects/passes/effect-renderer)
 executes the chain.
 
 Choose an effect and adjust its parameters to see a shader pass update the source texture live:
@@ -71,7 +71,7 @@ The advanced-effects path has three separate responsibilities:
 3. The application presents the final texture, or passes it to another explicit workflow such as
    transparency capture and resolve.
 
-On WebGPU, experimental [`GBuffer`](/docs/api-reference/anari/g-buffer) packages the common
+On WebGPU, experimental [`GBuffer`](/docs/packages/anari/api/g-buffer) packages the common
 surface attachments without owning scene traversal or material shading. Multiple render targets
 (MRT) means one fragment shader writes several color attachments in the same render pass:
 
@@ -95,7 +95,7 @@ import {
   taa,
   toneMappingEffect
 } from '@luma.gl/engine/effects';
-import {GBuffer} from '@luma.gl/anari';
+import {GBuffer} from '@luma.gl/anari/api';
 
 const gBuffer = new GBuffer(device, {width, height});
 
@@ -134,7 +134,7 @@ effects.render({
 ```
 
 `GBuffer` is intentionally a target and binding contract, not a scene renderer. Experimental
-[`deferredLighting`](/docs/api-reference/anari/deferred-lighting) consumes two named material
+[`deferredLighting`](/docs/packages/anari/api/deferred-lighting) consumes two named material
 extras plus depth and normal-roughness, reconstructs view position, and writes a Cook-Torrance
 lighting result into the same ordered color chain:
 
@@ -162,7 +162,7 @@ isolate ambient light should request the physically accurate ambient-only mode i
 
 ```ts
 import {gtao} from '@luma.gl/engine/effects';
-import {deferredAmbientLightingEffect, deferredLightingEffect} from '@luma.gl/anari';
+import {deferredAmbientLightingEffect, deferredLightingEffect} from '@luma.gl/anari/api';
 
 const ambientRenderer = new EffectRenderer(device, {
   effects: [deferredAmbientLightingEffect]
@@ -270,7 +270,7 @@ into the `clusteredVolumetricTrace` uniforms alongside its camera, media, and li
 Provide `inverseViewProjectionMatrix` and `previousViewProjectionMatrix` to
 `clusteredVolumetricTemporal`, plus `inverseProjectionMatrix` to both the temporal and linear-depth
 history-copy stages. See
-the [`ClusteredLightGrid` usage guide](/docs/api-reference/anari/clustered-lighting) for the
+the [`ClusteredLightGrid` usage guide](/docs/packages/anari/api/clustered-lighting) for the
 buffer setup and encode sequence.
 
 SSAO, GTAO, screen-space global illumination, reflections, and clustered volumetric lighting
@@ -390,8 +390,8 @@ screen locations.
 
 ### Transparency composition
 
-Opaque geometry should populate the G-buffer first. [`WBOITRenderer`](/docs/api-reference/anari/wboit-renderer)
-and [`ABufferRenderer`](/docs/api-reference/anari/a-buffer-renderer) keep transparent geometry
+Opaque geometry should populate the G-buffer first. [`WBOITRenderer`](/docs/packages/anari/api/wboit-renderer)
+and [`ABufferRenderer`](/docs/packages/anari/api/a-buffer-renderer) keep transparent geometry
 capture separate, then expose resolve as fullscreen effect passes. Put the chosen
 resolve composite pass into the same ordered `shaderPasses` array so transparency participates in later
 effects without creating a second postprocessing system.
@@ -433,9 +433,9 @@ const outputTexture = renderer.renderToTexture({sourceTexture});
 
 For descriptor fields, see the [declarative effects guide](./declarative-effects.md).
 For execution methods and routing details, see
-[`EffectRenderer`](/docs/api-reference/engine/passes/effect-renderer).
+[`EffectRenderer`](/docs/packages/engine/effects/passes/effect-renderer).
 The current built-in effect catalog is under
-[Shader Pass Catalog](/docs/api-reference/effects/passes/image-processing).
+[Shader Pass Catalog](/docs/packages/engine/effects/passes/image-processing).
 
 ### Analytic height fog
 

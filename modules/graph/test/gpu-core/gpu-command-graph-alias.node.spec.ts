@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer} from '@luma.gl/core/api';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
+import {DynamicBuffer} from '@luma.gl/graph/api';
 import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
@@ -11,7 +11,7 @@ import {
   type GPUGraphDataView,
   type GPUGraphImportedBuffer
 } from '../../src/gpu-core/gpu-command-graph';
-import {GPUData} from '@luma.gl/graph/gpu-data';
+import {GPUData} from '@luma.gl/graph/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {describe, expect, test, vi} from 'vitest';
 
@@ -214,12 +214,11 @@ describe('GPUCommandGraph physical imported-buffer ownership', () => {
   test('compares DynamicBuffer defaults by their current core-buffer identity', () => {
     const fixture = createGraphAliasFixture('dynamic-default');
     const sharedBuffer = createGraphAliasBuffer(fixture, 'shared-dynamic-buffer');
-    const dynamicBuffer = new DynamicBuffer(fixture.device, {
-      id: 'borrowed-dynamic-buffer',
-      buffer: sharedBuffer,
-      ownsBuffer: false
-    });
-    fixture.dynamicBuffers.push(dynamicBuffer);
+    const dynamicBuffer = createGraphAliasDynamicBuffer(
+      fixture,
+      'borrowed-dynamic-buffer',
+      sharedBuffer
+    );
     const input = importGraphAliasBuffer(fixture, 'dynamic-input', dynamicBuffer);
     const output = importGraphAliasBuffer(fixture, 'core-output', sharedBuffer);
     const encodeNode = vi.fn();
@@ -589,9 +588,10 @@ function createGraphAliasDynamicBuffer(
   identifier: string,
   buffer?: Buffer
 ): DynamicBuffer {
+  if (buffer && buffer.owner === undefined) buffer.transferOwnershipTo(null);
   const dynamicBuffer = new DynamicBuffer(fixture.device, {
     id: identifier,
-    ...(buffer ? {buffer, ownsBuffer: false} : {byteLength: 16, usage: Buffer.STORAGE})
+    ...(buffer ? {buffer} : {byteLength: 16, usage: Buffer.STORAGE})
   });
   fixture.dynamicBuffers.push(dynamicBuffer);
   return dynamicBuffer;

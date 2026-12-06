@@ -3,7 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type Device} from '@luma.gl/core/api';
-import {Kernel} from '@luma.gl/graph/gpu-graph';
+import {webgpuAdapter} from '@luma.gl/core/webgpu';
+import {Kernel, GPUData, GPUVector, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
 import {getViewBinding, getViewElementOffset} from '../../src/gpu-core/graph-data-view-utils';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {
@@ -15,7 +16,7 @@ import {
   type GPUDataFrameQueryParameters,
   type GPUDataFrameSortContribution
 } from '@luma.gl/graph/gpu-dataframe';
-import {GPUData, GPUVector, GPURecordBatch, GPUTable} from '@luma.gl/graph/gpu-data';
+
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it} from 'vitest';
 import {vi} from 'vitest';
@@ -887,3 +888,85 @@ async function readGPUSortedSourceRows(
     )
   );
 }
+
+it('GPUDataFrame packs stable top-1 across discontiguous batches and preserves empty results', async ({
+  skip
+}) => {
+  if (!(await getWebGPUTestDevice('core'))) skip('WebGPU is unavailable');
+  const device = await webgpuAdapter.create({optionalFeatures: ['atomic-vec2u-min-max']});
+  try {
+    if (!device.features.has('atomic-vec2u-min-max')) skip('Packed atomics are unavailable');
+    const sourceBuffers: Buffer[] = [];
+    const offsets = [90000, 1, 1000];
+    const batches = [32769, 0, 32769].map((length, batchIndex) => {
+      const values = new Float32Array(length).fill(-3);
+      if (length) {
+        values[0] = NaN;
+        values[1] = -0;
+        values[2] = 0;
+        values[3] = Infinity;
+        values[4] = Infinity;
+      }
+      return new GPURecordBatch<{score: 'float32'}>({
+        gpuData: {score: createGPUSortData(device, sourceBuffers, values, 'float32')},
+        fields: [{name: 'score', format: 'float32', nullable: false}],
+        sourceInfo: {
+          sourceBatchIndex: batchIndex,
+          sourceRowIndexOffset: offsets[batchIndex],
+          sourceRowCount: length
+        }
+      });
+    });
+    const frame = new GPUDataFrame({table: new GPUTable({batches}), ownership: 'owned'});
+    const threshold = parameter('threshold', 1);
+    const global = frame.topKGlobal('score', 1).compile(new GPUCommandGraph(device));
+    const local = frame.topK('score', 1, {nans: 'first'}).compile(new GPUCommandGraph(device));
+    const filtered = frame
+      .filter(column('score').lessThan(threshold))
+      .topKGlobal('score', 1)
+      .compile(new GPUCommandGraph(device));
+    try {
+      const run = (
+        compiled: typeof global | typeof local,
+        parameters?: GPUDataFrameQueryParameters
+      ) => {
+        const encoder = device.createCommandEncoder();
+        const encoding = compiled.encode(encoder, parameters);
+        expect(encoding.stats.nodes.some(node => node.id.endsWith('-reduce'))).toBe(true);
+        device.submit(encoder.finish());
+      };
+      run(global);
+      expect(await readGPUSortChunks(global.globalSelectedCount)).toEqual([[1]]);
+      expect(await readGPUSortBuffer(getGPUSortBuffer(global.globalRowIndices.data[0]), 2)).toEqual(
+        [90003, 0]
+      );
+      expect(await readGPUSortedSourceRows(global.rowIndices, global.selectedCounts)).toEqual([
+        [90003],
+        [],
+        []
+      ]);
+      run(local);
+      expect(await readGPUSortedSourceRows(local.rowIndices, local.selectedCounts)).toEqual([
+        [90000],
+        [],
+        [1000]
+      ]);
+      run(filtered, {threshold: 1});
+      expect(
+        await readGPUSortBuffer(getGPUSortBuffer(filtered.globalRowIndices.data[0]), 1)
+      ).toEqual([90001]);
+      run(filtered, {threshold: -4});
+      expect(await readGPUSortChunks(filtered.globalSelectedCount)).toEqual([[0]]);
+      expect(
+        await readGPUSortBuffer(getGPUSortBuffer(filtered.globalRowIndices.data[0]), 1)
+      ).toEqual([0]);
+    } finally {
+      filtered.destroy();
+      local.destroy();
+      global.destroy();
+      frame.destroy();
+    }
+  } finally {
+    device.destroy();
+  }
+});

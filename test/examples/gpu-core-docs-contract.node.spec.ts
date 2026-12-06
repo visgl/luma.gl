@@ -27,13 +27,13 @@ const OPERATION_HEADING_ORDER = [
 describe('GPU module documentation contract', () => {
   test('keeps one representative live example near every module overview', () => {
     const overviewFiles = [
-      'docs/api-reference/graph/gpu-primitives/README.md',
-      'docs/api-reference/graph/gpu-graph-algorithms/README.md',
-      'docs/api-reference/graph/gpu-raster/README.md',
-      'docs/api-reference/graph/gpu-project/README.md',
-      'docs/api-reference/graph/gpu-dataframe/README.md',
-      'docs/api-reference/graph/gpu-crossfilter/README.md',
-      'docs/api-reference/graph/gpu-trace/README.md'
+      'docs/packages/graph/gpu-primitives/README.md',
+      'docs/packages/graph/gpu-graph-algorithms/README.md',
+      'docs/packages/graph/gpu-raster/README.md',
+      'docs/packages/graph/gpu-project/README.md',
+      'docs/packages/graph/gpu-dataframe/README.md',
+      'docs/packages/graph/gpu-crossfilter/README.md',
+      'docs/packages/graph/gpu-trace/README.md'
     ];
 
     for (const filename of overviewFiles) {
@@ -55,16 +55,16 @@ describe('GPU module documentation contract', () => {
 
   test('preserves established module overview routes', () => {
     const routes = [
-      '/docs/api-reference/experimental/gpu-core',
-      '/docs/api-reference/experimental/gpu-core/tutorial',
-      '/docs/api-reference/experimental/gpu-core/recipes',
-      '/docs/api-reference/experimental/gpu-core/concepts',
-      '/docs/api-reference/experimental/gpu-graph',
-      '/docs/api-reference/experimental/gpu-raster',
-      '/docs/api-reference/experimental/gpu-project',
-      '/docs/api-reference/experimental/gpu-dataframe',
-      '/docs/api-reference/experimental/gpu-crossfilter',
-      '/docs/api-reference/experimental/gpu-trace'
+      '/docs/packages/graph/gpu-primitives',
+      '/docs/packages/graph/api/tutorial',
+      '/docs/packages/graph/api/recipes',
+      '/docs/packages/graph/api/concepts',
+      '/docs/packages/graph/gpu-graph-algorithms',
+      '/docs/packages/graph/gpu-raster',
+      '/docs/packages/graph/gpu-project',
+      '/docs/packages/graph/gpu-dataframe',
+      '/docs/packages/graph/gpu-crossfilter',
+      '/docs/packages/graph/gpu-trace'
     ];
 
     for (const route of routes) {
@@ -74,19 +74,19 @@ describe('GPU module documentation contract', () => {
 
   test('keeps the basic GPU Core learning funnel connected', () => {
     const overview = readFileSync(
-      path.join(process.cwd(), 'docs/api-reference/graph/gpu-primitives/README.md'),
+      path.join(process.cwd(), 'docs/packages/graph/gpu-primitives/README.md'),
       'utf8'
     );
     const tutorial = readFileSync(
-      path.join(process.cwd(), 'docs/api-reference/graph/gpu-graph/tutorial.md'),
+      path.join(process.cwd(), 'docs/packages/graph/api/tutorial.md'),
       'utf8'
     );
     const recipes = readFileSync(
-      path.join(process.cwd(), 'docs/api-reference/graph/gpu-graph/recipes.md'),
+      path.join(process.cwd(), 'docs/packages/graph/api/recipes.md'),
       'utf8'
     );
     const concepts = readFileSync(
-      path.join(process.cwd(), 'docs/api-reference/graph/gpu-graph/concepts.md'),
+      path.join(process.cwd(), 'docs/packages/graph/api/concepts.md'),
       'utf8'
     );
 
@@ -103,20 +103,20 @@ describe('GPU module documentation contract', () => {
     expect(concepts).toMatch(/getCommandNodes\(\)[\s\S]*compile\(\)[\s\S]*Encoding/);
   });
 
+  const primitiveOverviewPages = new Set([
+    'execution-helpers',
+    'gpu-sparse-matrix',
+    'graph-structure-and-spatial',
+    'resources',
+    'semantic-programs'
+  ]);
+  const traceOverviewPages = new Set(['analysis', 'gpu-trace-algorithms']);
+
   test('answers practical contract questions on every operation page', () => {
     const operationPages = [...graphDocumentsByRoute].filter(
       ([route]) =>
-        route.startsWith('api-reference/experimental/gpu-core/') &&
-        ![
-          'gpu-graph', // Graph authoring overview, not an individual operation.
-          'concepts',
-          'recipes',
-          'tutorial',
-          'webgpu-foundations',
-          'execution-techniques',
-          'debugging',
-          'resources'
-        ].includes(route.split('/').at(-1)!)
+        route.startsWith('packages/graph/gpu-primitives/') &&
+        !primitiveOverviewPages.has(route.split('/').at(-1)!)
     );
     const contractSource = readFileSync(
       path.join(process.cwd(), 'website/src/components/docs/gpu-operation-contract.tsx'),
@@ -140,7 +140,11 @@ describe('GPU module documentation contract', () => {
     expect(contractSource.match(/^    mistake: /gm)).toHaveLength(catalogIdentifiers.length);
 
     for (const [route, filename] of graphDocumentsByRoute) {
-      if (!route.startsWith('api-reference/experimental/gpu-trace/')) continue;
+      if (
+        !route.startsWith('packages/graph/gpu-trace/') ||
+        traceOverviewPages.has(route.split('/').at(-1)!)
+      )
+        continue;
       const source = readFileSync(filename, 'utf8');
       const match = source.match(/<GPUOperationContract operation="([^"]+)" \/>/);
       expect(match, `${filename} must provide the shared operation contract`).not.toBeNull();
@@ -172,7 +176,7 @@ describe('GPU module documentation contract', () => {
           `${tab.href} must appear in docs/table-of-contents.json`
         ).toBe(true);
         const source = readFileSync(documentationPath!, 'utf8');
-        if (tab.href === '/docs/api-reference/graph') expect(source).toContain('# @luma.gl/graph');
+        if (tab.href === '/docs/packages/graph') expect(source).toContain('# @luma.gl/graph');
         else expect(source).toContain(`active="${tab.id}"`);
       }
     }
@@ -180,8 +184,8 @@ describe('GPU module documentation contract', () => {
 
   test('keeps operation headings in the canonical order', () => {
     for (const [route, filename] of graphDocumentsByRoute) {
-      if (!route.startsWith('api-reference/experimental/gpu-core/')) continue;
-      if (route === 'api-reference/experimental/gpu-core/gpu-graph') continue;
+      if (!route.startsWith('packages/graph/gpu-primitives/')) continue;
+      if (primitiveOverviewPages.has(route.split('/').at(-1)!)) continue;
       const source = readFileSync(filename, 'utf8');
       expect(source, `${filename} must introduce the operation`).toContain('## Overview');
 
@@ -199,7 +203,7 @@ describe('GPU module documentation contract', () => {
   });
 
   test('uses stable site imports from public documentation', () => {
-    const experimentalDirectory = path.join(DOCUMENTATION_DIRECTORY, 'api-reference/graph');
+    const experimentalDirectory = path.join(DOCUMENTATION_DIRECTORY, 'packages/graph');
     const documentationSources = readMarkdownFiles(experimentalDirectory);
 
     for (const [filename, source] of documentationSources) {
@@ -213,7 +217,7 @@ describe('GPU module documentation contract', () => {
   test('keeps internal links valid and development-status language out of public docs', () => {
     const publicDocumentation = readMarkdownFiles(DOCUMENTATION_DIRECTORY);
     const experimentalDocumentation = readMarkdownFiles(
-      path.join(DOCUMENTATION_DIRECTORY, 'api-reference/graph')
+      path.join(DOCUMENTATION_DIRECTORY, 'packages/graph')
     );
 
     for (const [filename, source] of publicDocumentation) {
@@ -237,23 +241,23 @@ describe('GPU module documentation contract', () => {
     const contracts = [
       {
         source: 'modules/graph/src/gpu-core/index.ts',
-        documentation: 'docs/api-reference/graph'
+        documentation: 'docs/packages/graph'
       },
       {
         source: 'modules/graph/src/gpu-trace/index.ts',
-        documentation: 'docs/api-reference/graph'
+        documentation: 'docs/packages/graph'
       },
       {
         source: 'modules/graph/src/gpu-dataframe/index.ts',
-        documentation: 'docs/api-reference/graph'
+        documentation: 'docs/packages/graph'
       },
       {
         source: 'modules/graph/src/gpu-graph-algorithms/index.ts',
-        documentation: 'docs/api-reference/graph'
+        documentation: 'docs/packages/graph'
       },
       {
         source: 'modules/graph/src/gpu-raster/index.ts',
-        documentation: 'docs/api-reference/graph/gpu-raster'
+        documentation: 'docs/packages/graph/gpu-raster'
       }
     ] as const;
 

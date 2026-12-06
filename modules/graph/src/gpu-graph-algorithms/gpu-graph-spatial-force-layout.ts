@@ -4,8 +4,8 @@
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuGraph.
 
 import type {Buffer} from '@luma.gl/core/api';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
-import type {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {DynamicBuffer} from '../api/dynamic-resources/index';
+import type {GPUData, GPUVector} from '../api/data';
 import type {GPUCommandGraph} from '../gpu-core/gpu-command-graph';
 import type {GPUGraphAlgorithmsForceLayout} from './gpu-graph-force-layout';
 import {addGPUGraphAlgorithmsSpatialForceLayoutToGraphWithDispatchLimit} from './gpu-graph-spatial-force-layout-internals';

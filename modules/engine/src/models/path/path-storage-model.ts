@@ -13,14 +13,14 @@ import {
   type RenderPass,
   type ShaderLayout
 } from '@luma.gl/core/api';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
+import {DynamicBuffer} from '@luma.gl/graph/api';
 import {Model, type ModelProps} from '../../api/index';
 import {
   GPUVector,
   type GPUVectorFormat,
   planGeneratedBufferBatches,
   type GPUInputSchema
-} from '@luma.gl/graph/gpu-data';
+} from '@luma.gl/graph/api';
 import {
   createGpuPathExpansionInput,
   createGpuPathGeneratedState,

@@ -31,7 +31,7 @@ SimpleGraph executes the existing `gpuScalarLiteral`, `gpuScalarArithmetic`, `gp
 operations without changing their definitions or the full graph compiler:
 
 ```typescript
-import {GPUGraph, gpuScalarLiteral, gpuMultiplyAdd} from '@luma.gl/graph/gpu-graph';
+import {GPUGraph, gpuScalarLiteral, gpuMultiplyAdd} from '@luma.gl/graph/api';
 
 const program = new GPUGraph();
 const input = program.compiler.vector('input', 'float32', inputVector.length, {external: true});
@@ -110,4 +110,4 @@ WebGPU graphs support caller-controlled submission through `run({scope})`; dynam
 
 Snapshots borrow evaluator objects rather than cloning their computation. Treat the evaluator dependencies as immutable after compilation. Concurrent runs over shared evaluators remain unsupported. There is no indirect execution or render command support. Scoped execution cancels all recorded work on failure.
 
-See the [SimpleGraph reference](/docs/api-reference/graph/gpu-simple-graph) for declarative upload/copy operations, borrowed output targets, inspection, and scoped execution.
+See the [SimpleGraph reference](/docs/packages/graph/gpu-simple-graph) for declarative upload/copy operations, borrowed output targets, inspection, and scoped execution.

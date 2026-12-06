@@ -1,7 +1,7 @@
 import {PreviewFrameRate} from './preview-frame-rate';
 import {timeCaptureFrame} from './ray-capture-timing';
 import {RayBatchBudget} from './ray-batch-budget';
-import {GPUCommandGraphSubmissionPacer} from '@luma.gl/graph/gpu-graph/diagnostics';
+import {GPUCommandGraphSubmissionPacer} from '@luma.gl/graph/api/diagnostics';
 import {submitPacedRayFrame} from './ray-submission-pacing';
 import {
   ANARIDevice,
@@ -15,7 +15,7 @@ import {
   type ANARISurface,
   type ANARIVector3,
   type ANARIWorld
-} from '@luma.gl/anari';
+} from '@luma.gl/anari/api';
 import {AnimationLoopTemplate, OrbitControls, type AnimationProps} from '@luma.gl/engine/api';
 import {Matrix4} from '@math.gl/core/matrix';
 import {createANARIJSONScene, type ANARIJSONScene} from './playground-scene';

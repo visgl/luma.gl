@@ -13,7 +13,7 @@ import {
   type ShaderLayout,
   type TypedArray
 } from '@luma.gl/core/api';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
+import {DynamicBuffer} from '../../api/dynamic-resources/index';
 import type {ShaderModule} from '@luma.gl/shaders';
 import {
   getGPUInputAttributeNames,
@@ -21,11 +21,11 @@ import {
   type GPUInputDeclaration,
   type GPUInputSchema
 } from './gpu-input-schema';
-import {GPUConstant} from '@luma.gl/graph/gpu-data';
+import {GPUConstant} from '../../api/data';
 import {assertStorageBufferOffsetAligned} from './gpu-storage-offset-alignment';
-import type {GPUData} from '@luma.gl/graph/gpu-data';
+import type {GPUData} from '../../api/data';
 import type {GPUTable} from '../table/gpu-table';
-import {getGPUVectorFormatInfo, isFixedSizeListGPUVectorFormat} from '@luma.gl/graph/gpu-data';
+import {getGPUVectorFormatInfo, isFixedSizeListGPUVectorFormat} from '../../api/data';
 
 type GPUBuffer = Buffer | DynamicBuffer;
 
@@ -497,6 +497,15 @@ fn gpuTable_getRowIndex(rowIndex : u32, rowMultiplier : u32) -> u32 {
 
 function getWebGLConstantValue(constant: GPUConstant): TypedArray {
   const formatInfo = getGPUVectorFormatInfo(constant.format);
+  if (constant.format === 'snorm10-10-10-2') {
+    const word = constant.value[0];
+    return new Float32Array([
+      Math.max(-1, ((word << 22) >> 22) / 511),
+      Math.max(-1, ((word << 12) >> 22) / 511),
+      Math.max(-1, ((word << 2) >> 22) / 511),
+      Math.max(-1, word >> 30)
+    ]);
+  }
   if (constant.format === 'unorm10-10-10-2') {
     const word = (constant.value as Uint32Array)[0];
     return new Float32Array([

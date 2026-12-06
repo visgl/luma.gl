@@ -80,7 +80,7 @@ GPU picking reuses rendering to answer “which encoded object covers this pixel
 4. Decode the identity and publish it as hover or selection state.
 5. Request a visible redraw that highlights the chosen identity.
 
-[`PickingManager`](/docs/api-reference/engine/picking-manager) supports two representations:
+[`PickingManager`](/docs/packages/engine/api/picking-manager) supports two representations:
 
 - `mode: 'color'` is the portable default.
 - `mode: 'auto'` prefers integer index picking when the device supports a renderable `rg32sint`
@@ -137,7 +137,7 @@ luma.gl does not currently provide a general CPU ray-intersection system.
 
 ## Related pages
 
-- [`OrbitControls`](/docs/api-reference/engine/orbit-controls)
-- [`PickingManager`](/docs/api-reference/engine/picking-manager)
+- [`OrbitControls`](/docs/packages/engine/api/orbit-controls)
+- [`PickingManager`](/docs/packages/engine/api/picking-manager)
 - [Redraw on demand](/docs/api-guide/engine/redraw)
-- [Shaders picking module](/docs/api-reference/shaders/shader-modules/picking)
+- [Shaders picking module](/docs/packages/shaders/modules/picking)

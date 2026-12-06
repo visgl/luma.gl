@@ -6,8 +6,8 @@
 import type {GPUGraphFrame} from '../gpu-core/gpu-graph-frame-history';
 import {graphDispose} from '../utils/graph-dispose';
 import {Buffer, type Device} from '@luma.gl/core/api';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
-import type {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {DynamicBuffer} from '../api/dynamic-resources/index';
+import type {GPUData, GPUVector} from '../api/data';
 import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,

@@ -5,7 +5,7 @@
 import {expect, it} from 'vitest';
 import {getWebGLTestDevice} from '@luma.gl/core/test-utils';
 import {TextureTransform, GPUVectorModel} from '@luma.gl/engine/api';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {GPUData, GPUVector} from '@luma.gl/graph/api';
 import {Device, Texture} from '@luma.gl/core/api';
 
 /** Creates a minimal, no-op transform. */
@@ -28,7 +28,11 @@ it('TextureTransform#constructor', async () => {
   });
   expect(transform, 'creates transform').toBeTruthy();
   expect(transform.model.constructor).toBe(GPUVectorModel);
+  const framebuffer = transform.getFramebuffer();
+  expect(framebuffer.owner).toBe(transform);
   transform.destroy();
+  expect(framebuffer.destroyed).toBe(true);
+  expect(targetTexture.destroyed).toBe(false);
   targetTexture.destroy();
 });
 
@@ -172,6 +176,8 @@ it('TextureTransform#texture', async () => {
   expect(Array.from(blend), 'computes blend').toEqual(Array.from(dstOffsetData));
 
   transform.destroy();
+  expect(inputTexture.destroyed).toBe(false);
+  expect(targetTexture.destroyed).toBe(false);
   inputTexture.destroy();
   targetTexture.destroy();
 });
