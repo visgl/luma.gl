@@ -10,6 +10,7 @@ import {
   type PointLight,
   type SpotLight
 } from '@luma.gl/shaders';
+import type {GroupNode} from '../group-node';
 import type {ScenegraphNode} from '../scenegraph-node';
 
 /** Light parameters in local space with normalized RGB color. */
@@ -41,12 +42,26 @@ export class PunctualLightController {
   /** Refreshes the stable light array after node or light properties change. */
   update(): void {
     this.lights.length = 0;
+    this.collectLights(this.lights);
+  }
+
+  /** Projects visible lights that belong to the selected scene. */
+  getSceneLights(scene: GroupNode): Light[] {
+    const lights: Light[] = [];
+    if (scene.display) this.collectLights(lights, scene);
+    return lights;
+  }
+
+  private collectLights(lights: Light[], scene?: GroupNode): void {
     for (const {path, definition} of this.bindings) {
-      if (!path.length || path.some(node => !node.display)) continue;
-      const worldMatrix = new Matrix4();
-      for (const node of path) worldMatrix.multiplyRight(node.matrix);
+      const start = scene ? path.findIndex(node => scene.children.includes(node)) : 0;
+      if (start < 0 || start >= path.length) continue;
+      const scenePath = start === 0 ? path : path.slice(start);
+      if (scenePath.some(node => !node.display)) continue;
+      const worldMatrix = scene ? new Matrix4(scene.matrix) : new Matrix4();
+      for (const node of scenePath) worldMatrix.multiplyRight(node.matrix);
       const light = makePunctualLight(definition, worldMatrix, this.useByteColors);
-      if (light) this.lights.push(light);
+      if (light) lights.push(light);
     }
   }
 }
