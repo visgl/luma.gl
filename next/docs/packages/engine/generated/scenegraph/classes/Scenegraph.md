@@ -12,7 +12,17 @@ One runtime scene with independently movable, batched asset placements.
 
 ### Constructor[​](#constructor "Direct link to Constructor")
 
-> **new Scenegraph**(): `Scenegraph`
+> **new Scenegraph**(`props?`): `Scenegraph`
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:22
+
+Creates an adoptable resource unless an explicit lifetime policy is supplied.
+
+#### Parameters[​](#parameters "Direct link to Parameters")
+
+##### props?[​](#props "Direct link to props?")
+
+`ResourceProps`
 
 #### Returns[​](#returns "Direct link to Returns")
 
@@ -40,7 +50,7 @@ Transform parent of the scene's placements.
 
 > **get** **destroyed**(): `boolean`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:14
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:28
 
 Whether destruction has completed, including when cleanup reported an error.
 
@@ -60,7 +70,7 @@ Whether destruction has completed, including when cleanup reported an error.
 
 > **get** **ownedResources**(): readonly `Resource`\[]
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:12
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:26
 
 A snapshot of this resource's children. Mutating the snapshot cannot change ownership.
 
@@ -78,15 +88,15 @@ readonly `Resource`\[]
 
 #### Get Signature[​](#get-signature-2 "Direct link to Get Signature")
 
-> **get** **owner**(): `Resource` | `null`
+> **get** **owner**(): `Resource` | `null` | `undefined`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:10
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:24
 
-The resource responsible for destroying this resource, or null for caller-managed lifetime.
+The owner, null for caller-managed lifetime, or undefined when available for adoption.
 
 ##### Returns[​](#returns-3 "Direct link to Returns")
 
-`Resource` | `null`
+`Resource` | `null` | `undefined`
 
 #### Inherited from[​](#inherited-from-3 "Direct link to Inherited from")
 
@@ -98,7 +108,7 @@ The resource responsible for destroying this resource, or null for caller-manage
 
 > **\[dispose]**(): `void`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:18
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:32
 
 Destroy the resource when leaving a using scope.
 
@@ -116,9 +126,9 @@ Destroy the resource when leaving a using scope.
 
 > **attachResource**(`resource`): `void`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:24
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:38
 
-#### Parameters[​](#parameters "Direct link to Parameters")
+#### Parameters[​](#parameters-1 "Direct link to Parameters")
 
 ##### resource[​](#resource "Direct link to resource")
 
@@ -142,7 +152,7 @@ Use resource.transferOwnershipTo(this).
 
 > **delete**(): `this`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:22
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:36
 
 #### Returns[​](#returns-6 "Direct link to Returns")
 
@@ -162,7 +172,7 @@ Use destroy().
 
 > **destroy**(): `void`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:20
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:34
 
 Destroy children before this resource. Subclasses implement hooks instead of overriding.
 
@@ -180,9 +190,9 @@ Destroy children before this resource. Subclasses implement hooks instead of ove
 
 > **destroyAttachedResource**(`resource`): `void`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:28
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:42
 
-#### Parameters[​](#parameters-1 "Direct link to Parameters")
+#### Parameters[​](#parameters-2 "Direct link to Parameters")
 
 ##### resource[​](#resource-1 "Direct link to resource")
 
@@ -202,11 +212,17 @@ Check resource.owner and call resource.destroy().
 
 ***
 
-### ~~destroyAttachedResources()~~[​](#destroyattachedresources "Direct link to destroyattachedresources")
+### ~~detachResource()~~[​](#detachresource "Direct link to detachresource")
 
-> **destroyAttachedResources**(): `void`
+> **detachResource**(`resource`): `void`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:30
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:40
+
+#### Parameters[​](#parameters-3 "Direct link to Parameters")
+
+##### resource[​](#resource-2 "Direct link to resource")
+
+`Resource`
 
 #### Returns[​](#returns-9 "Direct link to Returns")
 
@@ -214,35 +230,9 @@ Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:30
 
 #### Deprecated[​](#deprecated-3 "Direct link to Deprecated")
 
-Destroy individually owned resources, or destroy the owner.
-
-#### Inherited from[​](#inherited-from-9 "Direct link to Inherited from")
-
-`Resource.destroyAttachedResources`
-
-***
-
-### ~~detachResource()~~[​](#detachresource "Direct link to detachresource")
-
-> **detachResource**(`resource`): `void`
-
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:26
-
-#### Parameters[​](#parameters-2 "Direct link to Parameters")
-
-##### resource[​](#resource-2 "Direct link to resource")
-
-`Resource`
-
-#### Returns[​](#returns-10 "Direct link to Returns")
-
-`void`
-
-#### Deprecated[​](#deprecated-4 "Direct link to Deprecated")
-
 Use resource.transferOwnershipTo(null). Only detaches a child owned by this.
 
-#### Inherited from[​](#inherited-from-10 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-9 "Direct link to Inherited from")
 
 `Resource.detachResource`
 
@@ -256,7 +246,7 @@ Defined in: [modules/engine/src/scenegraph/scenegraph.ts:65](https://github.com/
 
 Batch visible root placements by asset, composing the scene and placement transforms.
 
-#### Parameters[​](#parameters-3 "Direct link to Parameters")
+#### Parameters[​](#parameters-4 "Direct link to Parameters")
 
 ##### pass[​](#pass "Direct link to pass")
 
@@ -266,7 +256,7 @@ Batch visible root placements by asset, composing the scene and placement transf
 
 [`ScenegraphView`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphView.md)
 
-#### Returns[​](#returns-11 "Direct link to Returns")
+#### Returns[​](#returns-10 "Direct link to Returns")
 
 `number`
 
@@ -280,13 +270,13 @@ Defined in: [modules/engine/src/scenegraph/scenegraph.ts:50](https://github.com/
 
 Place a borrowed asset under the scene root. Destroy the returned group to remove it.
 
-#### Parameters[​](#parameters-4 "Direct link to Parameters")
+#### Parameters[​](#parameters-5 "Direct link to Parameters")
 
 ##### asset[​](#asset "Direct link to asset")
 
 [`ScenegraphAsset`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphAsset.md)
 
-#### Returns[​](#returns-12 "Direct link to Returns")
+#### Returns[​](#returns-11 "Direct link to Returns")
 
 [`GroupNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/GroupNode.md)
 
@@ -296,20 +286,20 @@ Place a borrowed asset under the scene root. Destroy the returned group to remov
 
 > **transferOwnershipTo**(`owner`): `this`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:16
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:30
 
-Transfer exclusive ownership, or return lifetime responsibility to the caller with null.
+Transfer exclusive ownership, use null for caller management, or undefined to allow adoption.
 
-#### Parameters[​](#parameters-5 "Direct link to Parameters")
+#### Parameters[​](#parameters-6 "Direct link to Parameters")
 
 ##### owner[​](#owner-1 "Direct link to owner")
 
-`Resource` | `null`
+`Resource` | `null` | `undefined`
 
-#### Returns[​](#returns-13 "Direct link to Returns")
+#### Returns[​](#returns-12 "Direct link to Returns")
 
 `this`
 
-#### Inherited from[​](#inherited-from-11 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-10 "Direct link to Inherited from")
 
 `Resource.transferOwnershipTo`

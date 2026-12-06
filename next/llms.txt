@@ -172,7 +172,7 @@ Create a device, record and submit a frame, and release the resources your appli
 - [Textures and sampling](https://luma.gl/next/docs/api-guide/gpu/gpu-textures.md): Choose a texture's dimensions, format, and usage before allocating it. An image sampled by a fragment shader, an offscreen render target, and an array of data values can all use textures, but they have different format and filtering requirements. Check the texture format reference and device capabilities when selecting a format.
 - [Uniforms](https://luma.gl/next/docs/api-guide/gpu/gpu-uniforms.md): Uniforms are shader variables whose values can be set from JavaScript.
 - [HTML-in-Canvas](https://luma.gl/next/docs/api-guide/gpu/html-in-canvas.md): HTML-in-Canvas is an emerging browser API for drawing laid out DOM descendants of a
-- [Resource ownership](https://luma.gl/next/docs/api-guide/gpu/resource-ownership.md): Manage owned and borrowed resources, transfer ownership, and release device resources.
+- [Resource ownership](https://luma.gl/next/docs/api-guide/gpu/resource-ownership.md): Understand ownership, borrowing, and adoption across luma.gl resource lifetimes.
 - [Stencil buffers](https://luma.gl/next/docs/api-guide/gpu/stencil-buffers.md): A stencil attachment stores a small unsigned integer at each framebuffer sample. Draws can
 - [Tabular Data in WGSL](https://luma.gl/next/docs/api-guide/gpu/tabular-data-in-wgsl.md): Many GPU workloads start with tabular data: each logical row describes one
 
@@ -326,7 +326,7 @@ Create portable GPU resources, pipelines, passes, commands, and presentation con
 - [Abstract Class: RenderBundleEncoder](https://luma.gl/next/docs/packages/core/generated/classes/RenderBundleEncoder.md): Defined in75
 - [Abstract Class: RenderPass](https://luma.gl/next/docs/packages/core/generated/classes/RenderPass.md): Defined in115
 - [Abstract Class: RenderPipeline](https://luma.gl/next/docs/packages/core/generated/classes/RenderPipeline.md): Defined in117
-- [Abstract Class: Resource](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md): Defined in9
+- [Abstract Class: Resource](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md): Defined in19
 - [Abstract Class: Sampler](https://luma.gl/next/docs/packages/core/generated/classes/Sampler.md): Defined in19
 - [Abstract Class: Shader](https://luma.gl/next/docs/packages/core/generated/classes/Shader.md): Defined in34
 - [Class: ShaderBlockWriter](https://luma.gl/next/docs/packages/core/generated/classes/ShaderBlockWriter.md): Defined in22
@@ -458,6 +458,7 @@ Create portable GPU resources, pipelines, passes, commands, and presentation con
 - [Type Alias: RenderPassProps](https://luma.gl/next/docs/packages/core/generated/type-aliases/RenderPassProps.md): RenderPassProps = DeviceResourceProps & object
 - [Type Alias: RenderPipelineParameters](https://luma.gl/next/docs/packages/core/generated/type-aliases/RenderPipelineParameters.md): RenderPipelineParameters = RasterizationParameters & DepthStencilParameters & ColorParameters & MultisampleParameters
 - [Type Alias: RenderPipelineProps](https://luma.gl/next/docs/packages/core/generated/type-aliases/RenderPipelineProps.md): RenderPipelineProps = DeviceResourceProps & object
+- [Type Alias: ResourceProps](https://luma.gl/next/docs/packages/core/generated/type-aliases/ResourceProps.md): ResourceProps = object
 - [Type Alias: SamplerBindingLayout](https://luma.gl/next/docs/packages/core/generated/type-aliases/SamplerBindingLayout.md): SamplerBindingLayout = object
 - [Type Alias: SamplerParameters](https://luma.gl/next/docs/packages/core/generated/type-aliases/SamplerParameters.md): SamplerParameters = Omit\
 - [Type Alias: SamplerProps](https://luma.gl/next/docs/packages/core/generated/type-aliases/SamplerProps.md): SamplerProps = DeviceResourceProps & ShaderSamplerProps
@@ -634,15 +635,15 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Class: GPUGeometry](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUGeometry.md): Defined in39
 - [Class: GPUTableGeometry](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUTableGeometry.md): Defined in30
 - [Class: GPUTableModel](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUTableModel.md): Defined in86
-- [Class: GPUVectorGeometry](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorGeometry.md): Defined in19
-- [Class: GPUVectorModel](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md): Defined in216
+- [Class: GPUVectorGeometry](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorGeometry.md): Defined in27
+- [Class: GPUVectorModel](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md): Defined in217
 - [Class: HTMLTexture](https://luma.gl/next/docs/packages/engine/generated/api/classes/HTMLTexture.md): Defined in44
 - [Class: IcoSphereGeometry](https://luma.gl/next/docs/packages/engine/generated/api/classes/IcoSphereGeometry.md): Defined in99
 - [Class: Interactivity](https://luma.gl/next/docs/packages/engine/generated/api/classes/Interactivity.md): Defined in128
 - [Class: KeyFrames<T>](https://luma.gl/next/docs/packages/engine/generated/api/classes/KeyFrames.md): Defined in9
 - [Class: LegacyPickingManager](https://luma.gl/next/docs/packages/engine/generated/api/classes/LegacyPickingManager.md): Defined in13
 - [Class: MixerAnimationClip](https://luma.gl/next/docs/packages/engine/generated/api/classes/MixerAnimationClip.md): Defined in104
-- [Class: Model](https://luma.gl/next/docs/packages/engine/generated/api/classes/Model.md): Defined in29
+- [Class: Model](https://luma.gl/next/docs/packages/engine/generated/api/classes/Model.md): Defined in33
 - [Class: OrbitControls](https://luma.gl/next/docs/packages/engine/generated/api/classes/OrbitControls.md): Defined in66
 - [Class: PickingManager](https://luma.gl/next/docs/packages/engine/generated/api/classes/PickingManager.md): Defined in105
 - [Class: PlaneGeometry](https://luma.gl/next/docs/packages/engine/generated/api/classes/PlaneGeometry.md): Defined in156
@@ -686,7 +687,7 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Function: makeEdgeGeometry()](https://luma.gl/next/docs/packages/engine/generated/api/functions/makeEdgeGeometry.md): makeEdgeGeometry(geometry, options?): Geometry
 - [Function: makeEdgeGeometryFromGeometries()](https://luma.gl/next/docs/packages/engine/generated/api/functions/makeEdgeGeometryFromGeometries.md): makeEdgeGeometryFromGeometries(geometries, options?): Geometry
 - [Function: makeGeometryWithTangents()](https://luma.gl/next/docs/packages/engine/generated/api/functions/makeGeometryWithTangents.md): makeGeometryWithTangents(geometry): Geometry
-- [Function: makeGPUVectorGeometry()](https://luma.gl/next/docs/packages/engine/generated/api/functions/makeGPUVectorGeometry.md): makeGPUVectorGeometry(device, geometry): GPUVectorGeometry
+- [Function: makeGPUVectorGeometry()](https://luma.gl/next/docs/packages/engine/generated/api/functions/makeGPUVectorGeometry.md): makeGPUVectorGeometry(device, geometry, lifetime?): GPUVectorGeometry
 - [Function: makeInterleavedGeometry()](https://luma.gl/next/docs/packages/engine/generated/api/functions/makeInterleavedGeometry.md): makeInterleavedGeometry(geometry, options?): Geometry
 - [Function: makeMaterialAnimationBinding()](https://luma.gl/next/docs/packages/engine/generated/api/functions/makeMaterialAnimationBinding.md): makeMaterialAnimationBinding(materials, target, id?): AnimationBinding
 - [Function: makePropertyAnimationBinding()](https://luma.gl/next/docs/packages/engine/generated/api/functions/makePropertyAnimationBinding.md): makePropertyAnimationBinding(object, property, options?): AnimationBinding
@@ -750,13 +751,13 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Type Alias: GeometryAttribute](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GeometryAttribute.md): GeometryAttribute = object
 - [Type Alias: GeometryAttributeInput](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GeometryAttributeInput.md): GeometryAttributeInput = GeometryAttribute \| TypedArray
 - [Type Alias: GeometryProps](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GeometryProps.md): GeometryProps = MathGeometryProps & object
-- [Type Alias: GPUGeometryProps](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUGeometryProps.md): GPUGeometryProps = object
+- [Type Alias: GPUGeometryProps](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUGeometryProps.md): GPUGeometryProps = ResourceProps & object
 - [Type Alias: GPUTableGeometryProps](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUTableGeometryProps.md): GPUTableGeometryProps = object
 - [Type Alias: GPUTableModelCount](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUTableModelCount.md): GPUTableModelCount = "instance" \| "vertex" \| "none"
 - [Type Alias: GPUTableModelDrawBatchesOptions](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUTableModelDrawBatchesOptions.md): GPUTableModelDrawBatchesOptions = object
 - [Type Alias: GPUTableModelProps](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUTableModelProps.md): GPUTableModelProps = ModelProps & object
 - [Type Alias: GPUVectorBatchStructureInput](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUVectorBatchStructureInput.md): GPUVectorBatchStructureInput = \{ data number; \} \| \{ isConstant: true; \}
-- [Type Alias: GPUVectorGeometryProps](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUVectorGeometryProps.md): GPUVectorGeometryProps = object
+- [Type Alias: GPUVectorGeometryProps](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUVectorGeometryProps.md): GPUVectorGeometryProps = ResourceProps & object
 - [Type Alias: GPUVectorModelAttributes](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUVectorModelAttributes.md): GPUVectorModelAttributes = Readonly\\>
 - [Type Alias: GPUVectorModelBatch<Data>](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUVectorModelBatch.md): GPUVectorModelBatch\ = object
 - [Type Alias: GPUVectorModelConstant](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUVectorModelConstant.md): GPUVectorModelConstant = object
@@ -846,7 +847,7 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Variable: resolvePickingBackend](https://luma.gl/next/docs/packages/engine/generated/api/variables/resolvePickingBackend.md): const resolvePickingBackend: (deviceType, mode, indexPickingSupported) => ResolvedPickingMode = resolvePickingMode
 - [Variable: TEXTURE_FORMAT_PIXEL_DECODERS](https://luma.gl/next/docs/packages/engine/generated/api/variables/TEXTURE_FORMAT_PIXEL_DECODERS.md): const TEXTURE\_FORMAT\_PIXEL\_DECODERS: Record\
 - [materials](https://luma.gl/next/docs/packages/engine/generated/materials.md): Classes
-- [Class: Material<TModuleProps, TBindings>](https://luma.gl/next/docs/packages/engine/generated/materials/classes/Material.md): Defined in84
+- [Class: Material<TModuleProps, TBindings>](https://luma.gl/next/docs/packages/engine/generated/materials/classes/Material.md): Defined in91
 - [Class: MaterialFactory<TModuleProps, TBindings>](https://luma.gl/next/docs/packages/engine/generated/materials/classes/MaterialFactory.md): Defined in67
 - [Function: createPBRMaterial()](https://luma.gl/next/docs/packages/engine/generated/materials/functions/createPBRMaterial.md): createPBRMaterial(device, options?): PBRMaterial
 - [Function: createPBRMaterialFactory()](https://luma.gl/next/docs/packages/engine/generated/materials/functions/createPBRMaterialFactory.md): createPBRMaterialFactory(device): MaterialFactory\

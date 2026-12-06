@@ -29,7 +29,7 @@
 * `destroy()` – Releases GPU memory and attached resources.
 * `delete()` – Deprecated alias for `destroy()`.
 * `attachResource(resource)` / `detachResource(resource)` – Manage owned child resources that are auto-destroyed with the parent.
-* `destroyAttachedResource(resource)` / `destroyAttachedResources()` – Destroy owned resources.
+* `destroyAttachedResource(resource)` – Destroy one owned resource.
 
 DeviceResource extends [Resource](https://luma.gl/next/docs/packages/core/api/resources/resource.md). Backend subclasses override protected `destroyHandle()` instead of `destroy()` or `onDestroy()`. Ownership cleanup runs before native cleanup; memory and resource statistics are finalized even if native cleanup throws.
 

@@ -183,7 +183,12 @@ Postprocessing preserves the input JSON and resource bytes and borrows decoded i
 const scenegraphs = createScenegraphsFromGLTF(device, gltf, options);
 ```
 
-`gltf` is the object returned by calling `postProcessGLTF()` on the loaded asset. The returned `GLTFScenegraphs` bundle contains:
+* `gltf` is the object returned by calling `postProcessGLTF()` on the loaded asset.
+* Returns a `GLTFScenegraph` instance that extends `Scenegraph`.
+
+The returned scenegraph directly owns immutable GPU geometries and materials. Its models can share these geometries and materials by borrowing them. Morphable geometry keeps model-local storage. Scene teardown releases models before shared assets.
+
+The result contains:
 
 | Property                                        | Contents                                                                     |
 | ----------------------------------------------- | ---------------------------------------------------------------------------- |

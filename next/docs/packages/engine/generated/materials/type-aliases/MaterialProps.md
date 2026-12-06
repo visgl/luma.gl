@@ -2,7 +2,7 @@
 
 > **MaterialProps**<`TModuleProps`, `TBindings`> = `object`
 
-Defined in: [modules/engine/src/materials/material.ts:47](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L47)
+Defined in: [modules/engine/src/materials/material.ts:54](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L54)
 
 Construction props for one typed [Material](https://luma.gl/next/docs/packages/engine/generated/materials/classes/Material.md).
 
@@ -22,7 +22,7 @@ Construction props for one typed [Material](https://luma.gl/next/docs/packages/e
 
 > `optional` **bindings?**: `Partial`<`TBindings`>
 
-Defined in: [modules/engine/src/materials/material.ts:60](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L60)
+Defined in: [modules/engine/src/materials/material.ts:67](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L67)
 
 Initial material-owned resource bindings.
 
@@ -32,7 +32,7 @@ Initial material-owned resource bindings.
 
 > `optional` **factory?**: [`MaterialFactory`](https://luma.gl/next/docs/packages/engine/generated/materials/classes/MaterialFactory.md)<`TModuleProps`, `TBindings`>
 
-Defined in: [modules/engine/src/materials/material.ts:54](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L54)
+Defined in: [modules/engine/src/materials/material.ts:61](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L61)
 
 Factory that owns the material schema.
 
@@ -42,7 +42,7 @@ Factory that owns the material schema.
 
 > `optional` **id?**: `string`
 
-Defined in: [modules/engine/src/materials/material.ts:52](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L52)
+Defined in: [modules/engine/src/materials/material.ts:59](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L59)
 
 Optional application-provided identifier.
 
@@ -52,7 +52,7 @@ Optional application-provided identifier.
 
 > `optional` **modules?**: `ShaderModule`\[]
 
-Defined in: [modules/engine/src/materials/material.ts:58](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L58)
+Defined in: [modules/engine/src/materials/material.ts:65](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L65)
 
 Shader modules used when a factory is not supplied.
 
@@ -62,6 +62,6 @@ Shader modules used when a factory is not supplied.
 
 > `optional` **shaderInputs?**: [`ShaderInputs`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ShaderInputs.md)<`TModuleProps`>
 
-Defined in: [modules/engine/src/materials/material.ts:56](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L56)
+Defined in: [modules/engine/src/materials/material.ts:63](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L63)
 
 Optional pre-created shader inputs for the material modules.

@@ -2,19 +2,28 @@
 
 [Resource](https://luma.gl/next/docs/packages/core/api/resources/resource.md)[DeviceResource](https://luma.gl/next/docs/packages/core/api/resources/device-resource.md)[Buffer](https://luma.gl/next/docs/packages/core/api/resources/buffer.md)[CommandBuffer](https://luma.gl/next/docs/packages/core/api/resources/command-buffer.md)[QuerySet](https://luma.gl/next/docs/packages/core/api/resources/query-set.md)[Fence](https://luma.gl/next/docs/packages/core/api/resources/fence.md)[PipelineLayout](https://luma.gl/next/docs/packages/core/api/resources/pipeline-layout.md)
 
-`Resource` is the abstract device-independent base for explicit ownership and deterministic cleanup. It has no constructor arguments, device, handle, or GPU statistics. Extend it directly for application resource scopes, or extend [DeviceResource](https://luma.gl/next/docs/packages/core/api/resources/device-resource.md) for device-backed resources.
+`Resource` is the abstract device-independent base for explicit ownership and deterministic cleanup. It has no device, handle, or GPU statistics. Extend it directly for application resource scopes, or extend [DeviceResource](https://luma.gl/next/docs/packages/core/api/resources/device-resource.md) for device-backed resources.
 
 ## Members[​](#members "Direct link to Members")
 
-* `owner: Resource | null` — Read-only owner, or `null` for caller-managed lifetime.
+* `owner: Resource | null | undefined` — Exclusive owner, `null` for caller-managed lifetime, or `undefined` when available for adoption. Destruction clears the owner to `null`.
 * `ownedResources: readonly Resource[]` — A detached snapshot of direct owned children.
 * `destroyed: boolean` — Read-only; true once destruction finishes, including after cleanup errors.
 
 ## Methods[​](#methods "Direct link to Methods")
 
-### `transferOwnershipTo(owner: Resource | null): this`[​](#transferownershiptoowner-resource--null-this "Direct link to transferownershiptoowner-resource--null-this")
+### `constructor(props?: ResourceProps)`[​](#constructorprops-resourceprops "Direct link to constructorprops-resourceprops")
 
-Transfers exclusive ownership without destroying the resource. Removes it from the old owner and registers it with the new owner. Use `null` to release ownership to the caller. Rejects self-ownership, cycles, and changes involving destruction. Validation precedes mutation. Transferring to the same live owner is a no-op.
+* `owner?` specifies an owning `Resource`. The owner automatically destroys its owned resources when it is destroyed.
+
+  <!-- -->
+
+  * Omitting `owner` creates the resource without an owner and allows adoption.
+  * Set `owner` to `null` to prevent [automatic adoption](https://luma.gl/next/docs/api-guide/gpu/resource-ownership.md#automatic-adoption).
+
+### `transferOwnershipTo(owner: Resource | null | undefined): this`[​](#transferownershiptoowner-resource--null--undefined-this "Direct link to transferownershiptoowner-resource--null--undefined-this")
+
+Transfers exclusive ownership without destroying the resource. Removes it from the old owner and registers it with the new owner. Use `null` to return lifetime responsibility to the caller and opt out of adoption. Use `undefined` to make the resource available for adoption again. Rejects self-ownership, cycles, and changes involving destruction. Validation precedes mutation. Transferring to the same live owner is a no-op.
 
 ### `destroy(): void`[​](#destroy-void "Direct link to destroy-void")
 
@@ -33,6 +42,5 @@ Override hooks instead of `destroy()`. DeviceResource backend subclasses use `de
 * `attachResource(child)` — Transfers the child to this owner.
 * `detachResource(child)` — Releases the child only if this resource owns it.
 * `destroyAttachedResource(child)` — Destroys the child only if this resource owns it.
-* `destroyAttachedResources()` — Destroys current children, keeping this owner alive.
 
 See [Resource ownership](https://luma.gl/next/docs/api-guide/gpu/resource-ownership.md) for examples, borrowing, cleanup failures, native handle ownership, and GPU lifetime boundaries.

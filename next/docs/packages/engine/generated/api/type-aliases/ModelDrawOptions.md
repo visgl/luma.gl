@@ -2,7 +2,7 @@
 
 > **ModelDrawOptions** = `object`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:114](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L114)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:115](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L115)
 
 Per-draw overrides shared by Model and GPUVectorModel.
 
@@ -12,7 +12,7 @@ Per-draw overrides shared by Model and GPUVectorModel.
 
 > `optional` **parameters?**: `object`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:116](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L116)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:117](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L117)
 
 Dynamic parameters scoped to this draw, including internal vector batches.
 

@@ -1,10 +1,14 @@
 # Class: Material\<TModuleProps, TBindings>
 
-Defined in: [modules/engine/src/materials/material.ts:84](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L84)
+Defined in: [modules/engine/src/materials/material.ts:91](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L91)
 
 Material owns bind group `3` resources and uniforms for one material instance.
 
 `setProps()` mutates uniform values in place. Structural resource changes are expressed through `clone({...})`, which creates a new material identity.
+
+## Extends[​](#extends "Direct link to Extends")
+
+* `Resource`
 
 ## Type Parameters[​](#type-parameters "Direct link to Type Parameters")
 
@@ -22,7 +26,7 @@ Material owns bind group `3` resources and uniforms for one material instance.
 
 > **new Material**<`TModuleProps`, `TBindings`>(`device`, `props?`): `Material`<`TModuleProps`, `TBindings`>
 
-Defined in: [modules/engine/src/materials/material.ts:105](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L105)
+Defined in: [modules/engine/src/materials/material.ts:112](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L112)
 
 #### Parameters[​](#parameters "Direct link to Parameters")
 
@@ -38,13 +42,17 @@ Defined in: [modules/engine/src/materials/material.ts:105](https://github.com/vi
 
 `Material`<`TModuleProps`, `TBindings`>
 
+#### Overrides[​](#overrides "Direct link to Overrides")
+
+`Resource.constructor`
+
 ## Properties[​](#properties "Direct link to Properties")
 
 ### bindings[​](#bindings "Direct link to bindings")
 
 > `readonly` **bindings**: `Record`<`string`, `MaterialBinding`> = `{}`
 
-Defined in: [modules/engine/src/materials/material.ts:99](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L99)
+Defined in: [modules/engine/src/materials/material.ts:106](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L106)
 
 Internal binding store including uniform buffers and resource bindings.
 
@@ -54,7 +62,7 @@ Internal binding store including uniform buffers and resource bindings.
 
 > `readonly` **device**: `Device`
 
-Defined in: [modules/engine/src/materials/material.ts:93](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L93)
+Defined in: [modules/engine/src/materials/material.ts:100](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L100)
 
 Device that owns the material resources.
 
@@ -64,7 +72,7 @@ Device that owns the material resources.
 
 > `readonly` **factory**: [`MaterialFactory`](https://luma.gl/next/docs/packages/engine/generated/materials/classes/MaterialFactory.md)<`TModuleProps`, `TBindings`>
 
-Defined in: [modules/engine/src/materials/material.ts:95](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L95)
+Defined in: [modules/engine/src/materials/material.ts:102](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L102)
 
 Factory that defines the material schema.
 
@@ -74,7 +82,7 @@ Factory that defines the material schema.
 
 > `readonly` **id**: `string`
 
-Defined in: [modules/engine/src/materials/material.ts:89](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L89)
+Defined in: [modules/engine/src/materials/material.ts:96](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L96)
 
 Application-provided identifier.
 
@@ -84,7 +92,7 @@ Application-provided identifier.
 
 > **metadata**: `Record`<`string`, `unknown`> = `{}`
 
-Defined in: [modules/engine/src/materials/material.ts:91](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L91)
+Defined in: [modules/engine/src/materials/material.ts:98](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L98)
 
 Structured metadata associated with this material.
 
@@ -94,29 +102,153 @@ Structured metadata associated with this material.
 
 > `readonly` **shaderInputs**: [`ShaderInputs`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ShaderInputs.md)<`TModuleProps`>
 
-Defined in: [modules/engine/src/materials/material.ts:97](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L97)
+Defined in: [modules/engine/src/materials/material.ts:104](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L104)
 
 Shader inputs for the material-owned modules.
 
+## Accessors[​](#accessors "Direct link to Accessors")
+
+### destroyed[​](#destroyed "Direct link to destroyed")
+
+#### Get Signature[​](#get-signature "Direct link to Get Signature")
+
+> **get** **destroyed**(): `boolean`
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:28
+
+Whether destruction has completed, including when cleanup reported an error.
+
+##### Returns[​](#returns-1 "Direct link to Returns")
+
+`boolean`
+
+#### Inherited from[​](#inherited-from "Direct link to Inherited from")
+
+`Resource.destroyed`
+
+***
+
+### ownedResources[​](#ownedresources "Direct link to ownedResources")
+
+#### Get Signature[​](#get-signature-1 "Direct link to Get Signature")
+
+> **get** **ownedResources**(): readonly `Resource`\[]
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:26
+
+A snapshot of this resource's children. Mutating the snapshot cannot change ownership.
+
+##### Returns[​](#returns-2 "Direct link to Returns")
+
+readonly `Resource`\[]
+
+#### Inherited from[​](#inherited-from-1 "Direct link to Inherited from")
+
+`Resource.ownedResources`
+
+***
+
+### owner[​](#owner "Direct link to owner")
+
+#### Get Signature[​](#get-signature-2 "Direct link to Get Signature")
+
+> **get** **owner**(): `Resource` | `null` | `undefined`
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:24
+
+The owner, null for caller-managed lifetime, or undefined when available for adoption.
+
+##### Returns[​](#returns-3 "Direct link to Returns")
+
+`Resource` | `null` | `undefined`
+
+#### Inherited from[​](#inherited-from-2 "Direct link to Inherited from")
+
+`Resource.owner`
+
 ## Methods[​](#methods "Direct link to Methods")
+
+### \[dispose]\()[​](#dispose "Direct link to \[dispose]()")
+
+> **\[dispose]**(): `void`
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:32
+
+Destroy the resource when leaving a using scope.
+
+#### Returns[​](#returns-4 "Direct link to Returns")
+
+`void`
+
+#### Inherited from[​](#inherited-from-3 "Direct link to Inherited from")
+
+`Resource.[dispose]`
+
+***
+
+### ~~attachResource()~~[​](#attachresource "Direct link to attachresource")
+
+> **attachResource**(`resource`): `void`
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:38
+
+#### Parameters[​](#parameters-1 "Direct link to Parameters")
+
+##### resource[​](#resource "Direct link to resource")
+
+`Resource`
+
+#### Returns[​](#returns-5 "Direct link to Returns")
+
+`void`
+
+#### Deprecated[​](#deprecated "Direct link to Deprecated")
+
+Use resource.transferOwnershipTo(this).
+
+#### Inherited from[​](#inherited-from-4 "Direct link to Inherited from")
+
+`Resource.attachResource`
+
+***
 
 ### clone()[​](#clone "Direct link to clone()")
 
 > **clone**(`props?`): `Material`<`TModuleProps`, `TBindings`>
 
-Defined in: [modules/engine/src/materials/material.ts:143](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L143)
+Defined in: [modules/engine/src/materials/material.ts:151](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L151)
 
 Creates a new material variant with optional structural and uniform overrides.
 
-#### Parameters[​](#parameters-1 "Direct link to Parameters")
+#### Parameters[​](#parameters-2 "Direct link to Parameters")
 
 ##### props?[​](#props-1 "Direct link to props?")
 
 `MaterialCloneProps`<`TModuleProps`, `TBindings`> = `{}`
 
-#### Returns[​](#returns-1 "Direct link to Returns")
+#### Returns[​](#returns-6 "Direct link to Returns")
 
 `Material`<`TModuleProps`, `TBindings`>
+
+***
+
+### ~~delete()~~[​](#delete "Direct link to delete")
+
+> **delete**(): `this`
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:36
+
+#### Returns[​](#returns-7 "Direct link to Returns")
+
+`this`
+
+#### Deprecated[​](#deprecated-1 "Direct link to Deprecated")
+
+Use destroy().
+
+#### Inherited from[​](#inherited-from-5 "Direct link to Inherited from")
+
+`Resource.delete`
 
 ***
 
@@ -124,13 +256,69 @@ Creates a new material variant with optional structural and uniform overrides.
 
 > **destroy**(): `void`
 
-Defined in: [modules/engine/src/materials/material.ts:138](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L138)
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:34
 
-Destroys managed uniform-buffer resources owned by this material.
+Destroy children before this resource. Subclasses implement hooks instead of overriding.
 
-#### Returns[​](#returns-2 "Direct link to Returns")
+#### Returns[​](#returns-8 "Direct link to Returns")
 
 `void`
+
+#### Inherited from[​](#inherited-from-6 "Direct link to Inherited from")
+
+`Resource.destroy`
+
+***
+
+### ~~destroyAttachedResource()~~[​](#destroyattachedresource "Direct link to destroyattachedresource")
+
+> **destroyAttachedResource**(`resource`): `void`
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:42
+
+#### Parameters[​](#parameters-3 "Direct link to Parameters")
+
+##### resource[​](#resource-1 "Direct link to resource")
+
+`Resource`
+
+#### Returns[​](#returns-9 "Direct link to Returns")
+
+`void`
+
+#### Deprecated[​](#deprecated-2 "Direct link to Deprecated")
+
+Check resource.owner and call resource.destroy().
+
+#### Inherited from[​](#inherited-from-7 "Direct link to Inherited from")
+
+`Resource.destroyAttachedResource`
+
+***
+
+### ~~detachResource()~~[​](#detachresource "Direct link to detachresource")
+
+> **detachResource**(`resource`): `void`
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:40
+
+#### Parameters[​](#parameters-4 "Direct link to Parameters")
+
+##### resource[​](#resource-2 "Direct link to resource")
+
+`Resource`
+
+#### Returns[​](#returns-10 "Direct link to Returns")
+
+`void`
+
+#### Deprecated[​](#deprecated-3 "Direct link to Deprecated")
+
+Use resource.transferOwnershipTo(null). Only detaches a child owned by this.
+
+#### Inherited from[​](#inherited-from-8 "Direct link to Inherited from")
+
+`Resource.detachResource`
 
 ***
 
@@ -138,17 +326,17 @@ Destroys managed uniform-buffer resources owned by this material.
 
 > **getBindGroupCacheKey**(`group`): `object` | `null`
 
-Defined in: [modules/engine/src/materials/material.ts:251](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L251)
+Defined in: [modules/engine/src/materials/material.ts:259](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L259)
 
 Returns the stable bind-group cache token for the requested bind group.
 
-#### Parameters[​](#parameters-2 "Direct link to Parameters")
+#### Parameters[​](#parameters-5 "Direct link to Parameters")
 
 ##### group[​](#group "Direct link to group")
 
 `number`
 
-#### Returns[​](#returns-3 "Direct link to Returns")
+#### Returns[​](#returns-11 "Direct link to Returns")
 
 `object` | `null`
 
@@ -158,11 +346,11 @@ Returns the stable bind-group cache token for the requested bind group.
 
 > **getBindings**(`shaderLayout?`): `Partial`<{ \[K in string | number | symbol]: Binding }> & `Record`<`string`, `Binding`>
 
-Defined in: [modules/engine/src/materials/material.ts:212](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L212)
+Defined in: [modules/engine/src/materials/material.ts:220](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L220)
 
 Returns resolved bindings, including internal uniform buffers and ready texture sources.
 
-#### Parameters[​](#parameters-3 "Direct link to Parameters")
+#### Parameters[​](#parameters-6 "Direct link to Parameters")
 
 ##### shaderLayout?[​](#shaderlayout "Direct link to shaderLayout?")
 
@@ -170,7 +358,7 @@ Returns resolved bindings, including internal uniform buffers and ready texture 
 
 Reflected bindings used to select copied or external texture resolution.
 
-#### Returns[​](#returns-4 "Direct link to Returns")
+#### Returns[​](#returns-12 "Direct link to Returns")
 
 `Partial`<{ \[K in string | number | symbol]: Binding }> & `Record`<`string`, `Binding`>
 
@@ -180,11 +368,11 @@ Reflected bindings used to select copied or external texture resolution.
 
 > **getBindingsByGroup**(`shaderLayout?`): `BindingsByGroup`
 
-Defined in: [modules/engine/src/materials/material.ts:246](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L246)
+Defined in: [modules/engine/src/materials/material.ts:254](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L254)
 
 Packages resolved material bindings into logical bind group `3`.
 
-#### Parameters[​](#parameters-4 "Direct link to Parameters")
+#### Parameters[​](#parameters-7 "Direct link to Parameters")
 
 ##### shaderLayout?[​](#shaderlayout-1 "Direct link to shaderLayout?")
 
@@ -192,7 +380,7 @@ Packages resolved material bindings into logical bind group `3`.
 
 Reflected bindings used to select copied or external texture resolution.
 
-#### Returns[​](#returns-5 "Direct link to Returns")
+#### Returns[​](#returns-13 "Direct link to Returns")
 
 `BindingsByGroup`
 
@@ -202,11 +390,11 @@ Reflected bindings used to select copied or external texture resolution.
 
 > **getBindingsUpdateTimestamp**(): `number`
 
-Defined in: [modules/engine/src/materials/material.ts:257](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L257)
+Defined in: [modules/engine/src/materials/material.ts:265](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L265)
 
 Returns the latest update timestamp across material-owned resources.
 
-#### Returns[​](#returns-6 "Direct link to Returns")
+#### Returns[​](#returns-14 "Direct link to Returns")
 
 `number`
 
@@ -216,11 +404,11 @@ Returns the latest update timestamp across material-owned resources.
 
 > **getResourceBindings**(): `Partial`<`TBindings`>
 
-Defined in: [modules/engine/src/materials/material.ts:196](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L196)
+Defined in: [modules/engine/src/materials/material.ts:204](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L204)
 
 Returns the material-owned resource bindings without internal uniform buffers.
 
-#### Returns[​](#returns-7 "Direct link to Returns")
+#### Returns[​](#returns-15 "Direct link to Returns")
 
 `Partial`<`TBindings`>
 
@@ -230,17 +418,17 @@ Returns the material-owned resource bindings without internal uniform buffers.
 
 > **ownsBinding**(`bindingName`): `boolean`
 
-Defined in: [modules/engine/src/materials/material.ts:167](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L167)
+Defined in: [modules/engine/src/materials/material.ts:175](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L175)
 
 Returns `true` if this material owns the supplied binding name.
 
-#### Parameters[​](#parameters-5 "Direct link to Parameters")
+#### Parameters[​](#parameters-8 "Direct link to Parameters")
 
 ##### bindingName[​](#bindingname "Direct link to bindingName")
 
 `string`
 
-#### Returns[​](#returns-8 "Direct link to Returns")
+#### Returns[​](#returns-16 "Direct link to Returns")
 
 `boolean`
 
@@ -250,17 +438,17 @@ Returns `true` if this material owns the supplied binding name.
 
 > **ownsModule**(`moduleName`): `boolean`
 
-Defined in: [modules/engine/src/materials/material.ts:172](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L172)
+Defined in: [modules/engine/src/materials/material.ts:180](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L180)
 
 Returns `true` if this material owns the supplied shader module.
 
-#### Parameters[​](#parameters-6 "Direct link to Parameters")
+#### Parameters[​](#parameters-9 "Direct link to Parameters")
 
 ##### moduleName[​](#modulename "Direct link to moduleName")
 
 `string`
 
-#### Returns[​](#returns-9 "Direct link to Returns")
+#### Returns[​](#returns-17 "Direct link to Returns")
 
 `boolean`
 
@@ -270,19 +458,43 @@ Returns `true` if this material owns the supplied shader module.
 
 > **setProps**(`props`): `void`
 
-Defined in: [modules/engine/src/materials/material.ts:177](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L177)
+Defined in: [modules/engine/src/materials/material.ts:185](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L185)
 
 Updates material uniform/module props in place without changing material identity.
 
-#### Parameters[​](#parameters-7 "Direct link to Parameters")
+#### Parameters[​](#parameters-10 "Direct link to Parameters")
 
 ##### props[​](#props-2 "Direct link to props")
 
 `MaterialPropsUpdate`<`TModuleProps`>
 
-#### Returns[​](#returns-10 "Direct link to Returns")
+#### Returns[​](#returns-18 "Direct link to Returns")
 
 `void`
+
+***
+
+### transferOwnershipTo()[​](#transferownershipto "Direct link to transferOwnershipTo()")
+
+> **transferOwnershipTo**(`owner`): `this`
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:30
+
+Transfer exclusive ownership, use null for caller management, or undefined to allow adoption.
+
+#### Parameters[​](#parameters-11 "Direct link to Parameters")
+
+##### owner[​](#owner-1 "Direct link to owner")
+
+`Resource` | `null` | `undefined`
+
+#### Returns[​](#returns-19 "Direct link to Returns")
+
+`this`
+
+#### Inherited from[​](#inherited-from-9 "Direct link to Inherited from")
+
+`Resource.transferOwnershipTo`
 
 ***
 
@@ -290,11 +502,11 @@ Updates material uniform/module props in place without changing material identit
 
 > **updateShaderInputs**(`commandEncoder?`): `void`
 
-Defined in: [modules/engine/src/materials/material.ts:187](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L187)
+Defined in: [modules/engine/src/materials/material.ts:195](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/materials/material.ts#L195)
 
 Updates managed uniform buffers and shader-input-owned bindings.
 
-#### Parameters[​](#parameters-8 "Direct link to Parameters")
+#### Parameters[​](#parameters-12 "Direct link to Parameters")
 
 ##### commandEncoder?[​](#commandencoder "Direct link to commandEncoder?")
 
@@ -302,6 +514,6 @@ Updates managed uniform buffers and shader-input-owned bindings.
 
 Optional encoder used to order material uniform uploads with subsequent draw commands.
 
-#### Returns[​](#returns-11 "Direct link to Returns")
+#### Returns[​](#returns-20 "Direct link to Returns")
 
 `void`

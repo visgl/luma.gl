@@ -2,7 +2,7 @@
 
 > **GPUVectorModelProps** = `Omit`<`RenderPipelineProps`, `"vs"` | `"fs"` | `"bindings"`> & `object`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:128](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L128)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:129](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L129)
 
 ## Type Declaration[​](#type-declaration "Direct link to Type Declaration")
 

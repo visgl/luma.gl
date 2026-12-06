@@ -130,6 +130,7 @@
 * [RenderPassProps](https://luma.gl/next/docs/packages/core/generated/type-aliases/RenderPassProps.md)
 * [RenderPipelineParameters](https://luma.gl/next/docs/packages/core/generated/type-aliases/RenderPipelineParameters.md)
 * [RenderPipelineProps](https://luma.gl/next/docs/packages/core/generated/type-aliases/RenderPipelineProps.md)
+* [ResourceProps](https://luma.gl/next/docs/packages/core/generated/type-aliases/ResourceProps.md)
 * [SamplerBindingLayout](https://luma.gl/next/docs/packages/core/generated/type-aliases/SamplerBindingLayout.md)
 * [SamplerParameters](https://luma.gl/next/docs/packages/core/generated/type-aliases/SamplerParameters.md)
 * [SamplerProps](https://luma.gl/next/docs/packages/core/generated/type-aliases/SamplerProps.md)
