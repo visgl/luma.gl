@@ -144,8 +144,8 @@ created with attachment format strings owns the textures it creates. A texture o
 view, while a separate view returned by `createView()` is caller-managed. Views reference their
 texture; owning a view does not imply ownership of its texture.
 
-Ordinary textures adopt supplied samplers with an undefined owner. External textures borrow
-supplied sampler instances. Both own private samplers they create from properties by default.
+Ordinary texture factories adopt supplied samplers with an undefined owner. Passing an existing
+sampler to `setSampler()` later borrows it. External textures also borrow supplied sampler instances. Both own private samplers they create from properties by default.
 Replacing an owned sampler destroys it.
 
 ```typescript

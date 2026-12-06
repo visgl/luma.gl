@@ -153,10 +153,7 @@ export class WEBGLTexture extends Texture {
 
     if (!this.isHandleBorrowed) {
       // Set texture sampler parameters
-      const sampler = this.props.sampler;
-      this.sampler =
-        sampler instanceof WEBGLSampler ? sampler : this.adopt(this.device.createSampler(sampler));
-      this._setSamplerParameters(convertSamplerParametersToWebGL(this.sampler.props));
+      this.setSampler(this.props.sampler);
     }
     // @ts-ignore TODO - fix types
     this.view = new WEBGLTextureView(this.device, {...this.props, texture: this});

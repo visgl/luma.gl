@@ -50,11 +50,10 @@ export abstract class Sampler extends DeviceResource<Omit<SamplerProps, 'owner'>
 /** Replace a texture's sampler, owning only samplers created from properties. @internal */
 export function setTextureSampler(
   texture: DeviceResource & {sampler: Sampler},
-  sampler: Sampler | SamplerProps,
-  adoptSupplied = false
+  sampler: Sampler | SamplerProps
 ): void {
   const nextSampler = sampler instanceof Sampler ? sampler : texture.device.createSampler(sampler);
-  if (adoptSupplied || !(sampler instanceof Sampler)) {
+  if (!(sampler instanceof Sampler)) {
     texture.adopt(nextSampler);
   }
   if (nextSampler === texture.sampler) return;

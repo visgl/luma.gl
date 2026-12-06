@@ -72,7 +72,12 @@ export class Model extends GPUVectorModel {
     this._gpuGeometry = gpuGeometry;
     this.sourceGeometryValue = props.sourceGeometry ?? sourceGeometry;
     if (gpuGeometry) this.setIndexCount(this.props.indexCount);
-    if (props.bindings) this.adoptTextureBindings(props.bindings);
+    try {
+      if (props.bindings) this.adoptTextureBindings(props.bindings);
+    } catch (error) {
+      super.destroy();
+      throw error;
+    }
   }
 
   override setBindings(bindings: Record<string, ModelBinding>): void {
@@ -81,8 +86,17 @@ export class Model extends GPUVectorModel {
   }
 
   private adoptTextureBindings(bindings: Record<string, ModelBinding>): void {
-    for (const binding of Object.values(bindings)) {
-      if (binding instanceof Texture) this.adopt(binding);
+    const adopted: Texture[] = [];
+    try {
+      for (const binding of Object.values(bindings)) {
+        if (!(binding instanceof Texture)) continue;
+        const previousOwner = binding.owner;
+        this.adopt(binding);
+        if (previousOwner === undefined) adopted.push(binding);
+      }
+    } catch (error) {
+      for (const texture of adopted) texture.transferOwnershipTo(undefined);
+      throw error;
     }
   }
 

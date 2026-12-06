@@ -417,3 +417,15 @@ it('destroys an inline texture and sampler with the model while shared bindings 
   expect(sharedTexture.destroyed).toBe(false);
   expect(sharedSampler.destroyed).toBe(false);
 });
+
+it('keeps previous model bindings and restores adopted textures when a binding is rejected', () => {
+  using device = makeWebGPUDevice();
+  using previous = device.createTexture({width: 1, height: 1, owner: null});
+  using model = new Model(device, {source: WGSL_SOURCE, bindings: {texture: previous}});
+  using fresh = device.createTexture({width: 1, height: 1});
+  const unavailable = device.createTexture({width: 1, height: 1});
+  unavailable.destroy();
+  expect(() => model.setBindings({texture: fresh, unavailable})).toThrow();
+  expect(model.bindings.texture).toBe(previous);
+  expect(fresh.owner).toBeUndefined();
+});

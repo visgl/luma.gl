@@ -346,7 +346,7 @@ export abstract class Texture extends DeviceResource<Omit<TextureProps, 'owner'>
 
   /** Set sampler props associated with this texture */
   setSampler(sampler: Sampler | SamplerProps): void {
-    setTextureSampler(this, sampler, true);
+    setTextureSampler(this, sampler);
   }
 
   /** Create a texture view for this texture */

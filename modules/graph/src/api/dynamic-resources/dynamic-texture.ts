@@ -202,7 +202,7 @@ export class DynamicTexture extends Resource implements TextureBindingSource {
       // Create a minimal TextureProps and validate via `satisfies`
       const baseTextureProps = {
         ...this.props,
-        owner: undefined,
+        owner: this,
         ...size,
         format: resolvedFormat,
         mipLevels: 1, // temporary; updated below
@@ -276,7 +276,6 @@ export class DynamicTexture extends Resource implements TextureBindingSource {
       this.rejectReady(new Error('DynamicTexture destroyed before ready'));
     }
     if (this._texture) {
-      this._texture.destroy();
       this._texture = null;
       this._sampler = null;
       this._view = null;
@@ -299,9 +298,8 @@ export class DynamicTexture extends Resource implements TextureBindingSource {
   /** Set sampler or create one from props */
   setSampler(sampler: Sampler | SamplerProps = {}): void {
     this._checkReady();
-    const s = sampler instanceof Sampler ? sampler : this.device.createSampler(sampler);
-    this.texture.setSampler(s);
-    this._sampler = s;
+    this.texture.setSampler(sampler);
+    this._sampler = this.texture.sampler;
     this._touchGeneration();
   }
 
@@ -369,11 +367,11 @@ export class DynamicTexture extends Resource implements TextureBindingSource {
       return false;
     }
     const prev = this.texture;
-    this._texture = prev.clone(size);
+    this._texture = prev.clone({...size, owner: this});
     this._sampler = this.texture.sampler;
     this._view = this.texture.view;
 
-    prev.destroy();
+    if (prev.owner === this) prev.destroy();
     this._touchGeneration();
     log.info(`${this} resized`);
     return true;
