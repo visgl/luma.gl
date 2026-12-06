@@ -6,6 +6,8 @@ import {
   assert,
   type Device,
   type Framebuffer,
+  Resource,
+  type ResourceProps,
   Texture,
   type TextureFormatColor,
   type TextureView
@@ -47,27 +49,30 @@ export type PrefilteredEnvironmentTextures = {
 };
 
 /** Owns generated resources independently of the generator and source texture. */
-export class PrefilteredEnvironment {
+export class PrefilteredEnvironment extends Resource {
+  /** Textures used for diffuse, specular, and BRDF lookup sampling. */
   readonly textures: PrefilteredEnvironmentTextures;
-  readonly ownsBrdfLUTTexture: boolean;
-  private destroyed = false;
 
-  constructor(textures: PrefilteredEnvironmentTextures, ownsBrdfLUTTexture = true) {
+  constructor(
+    textures: PrefilteredEnvironmentTextures,
+    {owner, borrowBrdfLUTTexture = false}: ResourceProps & {borrowBrdfLUTTexture?: boolean} = {}
+  ) {
+    super();
     this.textures = textures;
-    this.ownsBrdfLUTTexture = ownsBrdfLUTTexture;
+    try {
+      this.adopt(textures.diffuseTexture);
+      this.adopt(textures.specularTexture);
+      if (!borrowBrdfLUTTexture) this.adopt(textures.brdfLUTTexture);
+      this._initializeOwner(owner);
+    } catch (error) {
+      this.destroy();
+      throw error;
+    }
   }
 
   /** Returns the texture bindings declared by the IBL shader module. */
   getBindings() {
     return getPBREnvironmentBindings(this.textures);
-  }
-
-  destroy(): void {
-    if (this.destroyed) return;
-    this.destroyed = true;
-    this.textures.diffuseTexture.destroy();
-    this.textures.specularTexture.destroy();
-    if (this.ownsBrdfLUTTexture) this.textures.brdfLUTTexture.destroy();
   }
 }
 
@@ -102,7 +107,7 @@ export class PrefilteredEnvironmentGenerator {
       // Borrowed LUTs must use the same device and the documented split-sum convention.
       assert(
         options.brdfLUTTexture.device === this.device &&
-          !options.brdfLUTTexture.destroyed &&
+          {borrowBrdfLUTTexture: Boolean(options.brdfLUTTexture)}.destroyed &&
           options.brdfLUTTexture.dimension === '2d'
       );
     }
@@ -208,7 +213,7 @@ export class PrefilteredEnvironmentGenerator {
           specularTexture,
           brdfLUTTexture
         },
-        !options.brdfLUTTexture
+        {borrowBrdfLUTTexture: Boolean(options.brdfLUTTexture)}
       );
     } catch (error) {
       for (const texture of allocatedTextures) texture.destroy();
@@ -335,7 +340,6 @@ function createEnvironmentTexture(
   }
 ): Texture {
   return device.createTexture({
-    owner: null,
     id: options.id,
     dimension: options.dimension,
     width: options.size,
