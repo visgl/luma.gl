@@ -87,8 +87,9 @@ Specifies props to use when luma creates the device.
 | `id?: string` | `null` | Optional string id, mainly intended for debugging. |
 | `createCanvasContext?: CanvasContextProps` \| `true` | [CanvasContexProps][canvas-context-props] | Create a default `CanvasContext` for the new `Device`. `true` creates a context with default props. |
 | `powerPreference?: string` | `'default'` | `'default' \| 'high-performance' \| 'low-power'` for WebGL and WebGPU. WebGPU omits the adapter hint for `default`. |
-| `featureLevel?: WebGPUFeatureLevel` | `'core'` | Selects the [WebGPU feature level](/docs/packages/core/webgpu#feature-levels). WebGL and null devices ignore this prop. |
-| `optionalFeatures?: WebGPUDeviceFeature[]` | `[]` | WebGPU device features to request in addition to the selected profile. Unsupported entries are ignored. Use this for targeted capabilities such as `'subgroups'` without enabling the full `'core-max'` profile. |
+| `featureLevel?: WebGPUFeatureLevel` | `'core'` | Requests a [WebGPU feature level](/docs/packages/core/webgpu#feature-levels). Read `device.info.featureLevel` for the effective level. WebGL and null devices ignore this prop. |
+| `requiredFeatures?: readonly DeviceFeature[]` | `[]` | Features that must be available on the created device. Creation rejects with any missing features. |
+| `optionalFeatures?: readonly DeviceFeature[]` | `[]` | Features to enable when the selected backend supports them. Unsupported entries are ignored. For GPU profiling, request `'timestamp-query'` and check `device.features.has('timestamp-query')` before using it. |
 | `requiredLimits?: Partial<Record<keyof DeviceLimits, number>>` | `undefined` | WebGPU device limits to request, using the same names as `device.limits`. The device gets exactly the requested value when it is better than the WebGPU spec default (for example above the default 8 `maxStorageBuffersPerShaderStage`), which lets a high-end development GPU enforce the limits the application targets. Values worse than the spec default are raised to the default, so this cannot make a device stricter than the spec defaults. Values the adapter cannot provide, and limit names the browser does not support, make device creation fail. Explicit values override the limits requested by `core-max` and `compatibility-max`. Ignored by `attach()`, which wraps an existing device, and by WebGL and null devices. |
 | `xrCompatible?: boolean` | `false` | Request a WebGPU adapter that can present frames to a WebXR session. Standard adapter requests remain unchanged unless this is enabled. |
 | `failIfMajorPerformanceCaveat?: boolean` | `false` | Fail device creation if only a low-performance or software GPU is available. |
@@ -206,7 +207,7 @@ Remarks:
 - Sometimes a vendor provides multiple backends (e.g. Apple ANGLE vs Apple Metal)
 - WebGPU Devices currently do not provide much information due to limitations in the WebGPU API.
 - WebGL Devices can usually provide rich information (through the `WEBGL_debug_renderer_info` extension).
-- Use `device.info.featureLevel === 'compatibility'` to detect a WebGPU compatibility-mode device.
+- Use `device.info.featureLevel === 'compatibility'` to detect a WebGPU compatibility-mode device. A request for `'compatibility'` can report `'core'` when the browser creates a device with `core-features-and-limits`.
 
 ### features
 
