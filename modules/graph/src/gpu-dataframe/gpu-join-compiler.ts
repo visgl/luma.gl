@@ -273,7 +273,9 @@ export function planGPUDataFrameJoin<
   }
 
   return {
-    compile(graph: GPUCommandGraph<GPUDataFrameQueryParameters>) {
+    compile(
+      graph: GPUCommandGraph<GPUDataFrameQueryParameters>
+    ): CompiledGPUDataFrameJoin<Selection, Right> {
       const retainedRight = retainRight(graph);
       try {
         return compileGPUDataFrameQuery(
