@@ -149,7 +149,8 @@ it('allocates a derived GPU table without uploading, submitting, reading or owni
   );
   expect(result.table.gpuVectors.positions.format).toBe('float32x4');
   result.table.gpuVectors.positions.destroy(); // aggregate vectors borrow output chunks
-  expect(result.table.batches[0].gpuData.positions.ownsBuffer).toBe(true);
+  const firstChunk = result.table.batches[0].gpuData.positions;
+  expect(firstChunk.buffer.owner).toBe(firstChunk);
   const outputs = result.table.batches.flatMap(batch =>
     Object.values(batch.gpuData).map(data => vi.spyOn(data.buffer, 'destroy'))
   );

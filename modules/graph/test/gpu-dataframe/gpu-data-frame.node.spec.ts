@@ -140,9 +140,9 @@ describe('GPUDataFrame non-destructive projections', () => {
 
       expect(projectedFare).not.toBe(sourceBatch.gpuData['fare']);
       expect(projectedFare.buffer).toBe(sourceBatch.gpuData['fare'].buffer);
-      expect(projectedFare.ownsBuffer).toBe(false);
+      expect(projectedFare.buffer.owner).not.toBe(projectedFare);
       expect(projectedCategory.buffer).toBe(sourceBatch.gpuData['category'].buffer);
-      expect(projectedCategory.ownsBuffer).toBe(false);
+      expect(projectedCategory.buffer.owner).not.toBe(projectedCategory);
       expect(Object.keys(sourceBatch.gpuData)).toEqual(['fare', 'category', 'longitude']);
       expect(Object.keys(emptyProjection.batches[batchIndex].gpuData)).toEqual([]);
     }

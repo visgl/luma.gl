@@ -255,7 +255,7 @@ it.each([
       vectors: {positions},
       onBatch: batch => {
         // Inferred batch chunks retain the full GPUData API, including ownership metadata.
-        expect(batch.data.positions.ownsBuffer).toBe(true);
+        expect(batch.data.positions.buffer.owner).toBe(batch.data.positions);
         expect(model.vertexCount).toBe(inferDrawCount === 'vertex' ? 2 : 7);
         expect(model.instanceCount).toBe(inferDrawCount === 'instance' ? 2 : 5);
         model.setBindings({temporary: previousBuffer});

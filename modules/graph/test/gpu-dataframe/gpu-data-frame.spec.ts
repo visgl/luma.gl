@@ -109,7 +109,7 @@ it('GPUDataFrame preserves GPU source batches through borrowed projections', asy
           'projected chunks retain their exact source GPU allocation'
         ).toBe(sourceBatch.gpuData[columnName].buffer);
         expect(
-          Boolean(projectedBatch.gpuData[columnName].ownsBuffer),
+          projectedBatch.gpuData[columnName].buffer.owner === projectedBatch.gpuData[columnName],
           'projected GPUData never claims ownership of borrowed storage'
         ).toBe(false);
       }
