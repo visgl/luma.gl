@@ -119,12 +119,26 @@ function getActiveBufferCount(device: NullDevice): number {
 
 describe('parseGLTF meshes drawn from several nodes', () => {
   // gltf-node-meshes-render.spec.ts checks that each node draws at its own transform on WebGPU.
-  test('releases every model of a mesh drawn from several nodes on WebGPU', () => {
+  test('borrows one GPU geometry for independent WebGPU node models', () => {
     const device = createWebGPUNullDevice();
     const initialBufferCount = getActiveBufferCount(device);
     const scenegraphs = createScenegraphsFromGLTF(device, makeSharedMeshGLTF(), {lights: false});
     try {
-      expect(getModels(scenegraphs.scenes[0])).toHaveLength(2);
+      const models = getModels(scenegraphs.scenes[0]);
+      expect(models).toHaveLength(2);
+      const [left, right] = models;
+      expect(left).not.toBe(right);
+      const geometry = left._gpuGeometry!;
+      expect(geometry.owner).toBe(scenegraphs);
+      expect(right._gpuGeometry).toBe(geometry);
+      left.destroy();
+      expect(geometry.destroyed).toBe(false);
+      const pass = device.getDefaultRenderPass();
+      try {
+        expect(right.draw(pass)).toBe(true);
+      } finally {
+        pass.destroy();
+      }
     } finally {
       scenegraphs.destroy();
     }

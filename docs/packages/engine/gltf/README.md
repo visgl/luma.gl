@@ -263,8 +263,9 @@ resolved only at model boundaries.
 
 A source mesh drawn from several nodes shares one model per primitive on WebGL. On WebGPU, one node
 draws those models and every other node gets its own, because a model drawn several times in one
-render pass reads the uniforms of its last draw. Those copies upload their primitives' buffers and
-textures again; materials stay shared.
+render pass reads the uniforms of its last draw. The per-node models borrow the scenegraph's
+immutable GPU geometry and share compatible materials and textures. Morphable geometry keeps
+model-local storage.
 
 ## Materials, textures, and lights
 
