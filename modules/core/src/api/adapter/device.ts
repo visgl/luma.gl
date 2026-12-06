@@ -410,7 +410,7 @@ export type DeviceProps = {
   powerPreference?: 'default' | 'high-performance' | 'low-power';
   /** Hints that device creation should fail if no hardware GPU is available (if the system performance is "low"). */
   failIfMajorPerformanceCaveat?: boolean;
-  /** WebGPU only: selects the feature and limit profile. Defaults to `'core'`. */
+  /** WebGPU only: requests the feature and limit profile. Defaults to `'core'`. See `Device.info.featureLevel` for the effective level. */
   featureLevel?: WebGPUFeatureLevel;
   /** Device features to enable when supported by the selected backend. */
   optionalFeatures?: readonly DeviceFeature[];

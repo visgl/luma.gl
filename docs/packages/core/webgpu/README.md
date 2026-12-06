@@ -108,7 +108,8 @@ WGSL conservative fragment depth is a language capability. Check `device.wgslLan
 
 ### Feature levels
 
-Use `featureLevel` to choose the validation rules, features, and limits the device starts with.
+Use `featureLevel` to request a profile. Read `device.info.featureLevel` for the profile of the
+created device.
 
 | Feature level | Features and limits | Intended use |
 | --- | --- | --- |
@@ -116,7 +117,7 @@ Use `featureLevel` to choose the validation rules, features, and limits the devi
 | `core-max` | Core WebGPU with all supported adapter features and limits. | Diagnostics and applications that use the capabilities available on each core adapter. |
 | `compatibility` | WebGPU compatibility defaults. | The broadest portability across supported desktop and mobile adapters, including adapters that offer only compatibility mode. |
 | `compatibility-max` | Compatibility validation with all supported adapter features and limits, excluding the feature that upgrades to core. | Applications that run in compatibility mode and can make use of extra capabilities on the selected adapter, including mobile adapters. |
-| `best-available` | Starts from a compatibility adapter and upgrades to core defaults when supported. | Applications that work with both sets of defaults and prefer core where available. |
+| `best-available` | Requests a compatibility-defaulting adapter and enables core validation and defaults when supported. | Applications that work with both sets of defaults and prefer core where available. |
 
 Both max profiles depend on the hardware and browser. Check `device.features` and `device.limits`
 before using capabilities beyond the profile defaults. Explicit `requiredLimits` override the
@@ -124,10 +125,15 @@ limits requested by either max profile. Use `requiredFeatures` or `optionalFeatu
 individual features without enabling a max profile. The `compatibility-max` profile rejects
 an explicit requirement for `core-features-and-limits`.
 
-For `best-available`, luma.gl starts with a compatibility adapter and requests
-`core-features-and-limits` when the adapter exposes it. Read `device.info.featureLevel` to see
-which profile the created device uses. The selected profile can affect shader capabilities such as
-vertex-stage storage buffers. [WGSL support](/docs/api-guide/shaders/wgsl-bindings)
+For `best-available`, luma.gl requests a compatibility-defaulting adapter and enables
+`core-features-and-limits` at device creation when the adapter exposes it. The resulting device
+reports `'core'` if that feature is enabled and `'compatibility'` otherwise.
+
+Even an explicit `'compatibility'` request can report `'core'`. A browser that cannot enforce
+Compatibility Mode treats the adapter request as `'core'`. An application can also explicitly
+request `core-features-and-limits` on a compatibility-defaulting adapter that supports it.
+Check the effective level before relying on capabilities such as vertex-stage storage buffers.
+[WebGPU adapter selection](https://www.w3.org/TR/webgpu/#adapter-selection) · [WGSL support](/docs/api-guide/shaders/wgsl-bindings)
 
 ### Discover WGSL language features dynamically
 
