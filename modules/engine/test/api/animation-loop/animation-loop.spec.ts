@@ -492,10 +492,16 @@ it('engine#AnimationLoop uses a supplied encoder profiling query set without tak
 });
 
 it('engine#AnimationLoop with a supplied WebGPU device renders without timestamps', async context => {
-  const device = await getWebGPUTestDevice('core');
-  if (!device || device.features.has('timestamp-query')) {
-    return context.skip('WebGPU device without timestamps unavailable');
+  if (!(await navigator.gpu?.requestAdapter())) {
+    return context.skip('WebGPU adapter unavailable');
   }
+  const device = await luma.createDevice({
+    type: 'webgpu',
+    adapters: [webgpuAdapter],
+    featureLevel: 'core',
+    createCanvasContext: true,
+    debug: false
+  });
   const onRender = vi.fn(() => false);
   const loop = new AnimationLoop({
     device,
@@ -504,12 +510,14 @@ it('engine#AnimationLoop with a supplied WebGPU device renders without timestamp
     animationFrameProvider: {requestAnimationFrame: () => 1, cancelAnimationFrame: () => {}}
   });
   try {
+    expect(device.features.has('timestamp-query')).toBe(false);
     await loop.start();
     loop.redraw();
     expect(onRender).toHaveBeenCalledOnce();
     expect(device.commandEncoder.getTimeProfilingQuerySet()).toBeNull();
   } finally {
     loop.destroy();
+    device.destroy();
   }
 });
 
