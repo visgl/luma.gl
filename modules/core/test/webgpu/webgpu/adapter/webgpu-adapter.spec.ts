@@ -33,9 +33,11 @@ it('opts into supported shader and texture-view extensions', () => {
     'atomic-vec2u-min-max'
   ] as const;
   const available = new Set(requested) as GPUSupportedFeatures;
-  expect(getWebGPUFeaturesToRequest(available, 'core', requested)).toEqual(requested);
+  expect(getWebGPUFeaturesToRequest(available, 'core', {optionalFeatures: requested})).toEqual(
+    requested
+  );
   const subset = new Set(['texture-component-swizzle']) as GPUSupportedFeatures;
-  expect(getWebGPUFeaturesToRequest(subset, 'core', requested)).toEqual([
+  expect(getWebGPUFeaturesToRequest(subset, 'core', {optionalFeatures: requested})).toEqual([
     'texture-component-swizzle'
   ]);
 });
@@ -99,11 +101,15 @@ it('WebGPUAdapter feature level helpers map luma props to WebGPU requests', () =
 it('requests unaligned compressed textures only when the adapter exposes them', () => {
   const available = new Set(['texture-compression-unaligned']) as GPUSupportedFeatures;
   const unavailable = new Set<string>() as GPUSupportedFeatures;
-  expect(getWebGPUFeaturesToRequest(available, 'core', ['texture-compression-unaligned'])).toEqual([
-    'texture-compression-unaligned'
-  ]);
   expect(
-    getWebGPUFeaturesToRequest(unavailable, 'core', ['texture-compression-unaligned'])
+    getWebGPUFeaturesToRequest(available, 'core', {
+      optionalFeatures: ['texture-compression-unaligned']
+    })
+  ).toEqual(['texture-compression-unaligned']);
+  expect(
+    getWebGPUFeaturesToRequest(unavailable, 'core', {
+      optionalFeatures: ['texture-compression-unaligned']
+    })
   ).toEqual([]);
 });
 
@@ -119,11 +125,10 @@ it('WebGPUAdapter feature helpers keep requested profiles separate', () => {
     'core does not request optional features'
   ).toEqual([]);
   expect(
-    getWebGPUFeaturesToRequest(coreFeatures, 'core', [
-      'subgroups',
-      'texture-compression-bc',
-      'subgroups'
-    ]),
+    getWebGPUFeaturesToRequest(coreFeatures, 'core', {
+      requiredFeatures: ['texture-compression-bc'],
+      optionalFeatures: ['subgroups', 'texture-compression-bc']
+    }),
     'core requests supported targeted features and ignores unsupported or duplicate entries'
   ).toEqual(['texture-compression-bc']);
   expect(

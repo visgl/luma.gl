@@ -135,13 +135,13 @@ export function getWebGPURequestAdapterOptions(props: DeviceProps): GPURequestAd
  * Returns the supported native features to request for the selected profile and device features.
  * @param supportedFeatures Features exposed by the selected WebGPU adapter.
  * @param featureLevel Effective WebGPU feature level to request.
- * @param deviceFeatures Additional luma.gl device features requested by the caller.
+ * @param options Required and optional luma.gl device features.
  * @returns Features to forward through `GPUDeviceDescriptor.requiredFeatures`.
  */
 export function getWebGPUFeaturesToRequest(
   supportedFeatures: GPUSupportedFeatures,
   featureLevel: RequestedWebGPUFeatureLevel,
-  deviceFeatures: readonly DeviceFeature[] = []
+  options: Pick<DeviceProps, 'requiredFeatures' | 'optionalFeatures'> = {}
 ): GPUFeatureName[] {
   if (featureLevel === 'core-max' || featureLevel === 'compatibility-max') {
     const features = Array.from(supportedFeatures) as GPUFeatureName[];
@@ -158,7 +158,10 @@ export function getWebGPUFeaturesToRequest(
     requestedFeatures.add(CORE_FEATURES_AND_LIMITS);
   }
 
-  for (const deviceFeature of deviceFeatures) {
+  for (const deviceFeature of [
+    ...(options.requiredFeatures ?? []),
+    ...(options.optionalFeatures ?? [])
+  ]) {
     const feature = (WEBGPU_NATIVE_FEATURE_ALIASES[deviceFeature] ??
       deviceFeature) as GPUFeatureName;
     if (supportedFeatures.has(feature)) {
@@ -277,10 +280,10 @@ export class WebGPUAdapter extends Adapter {
 
     const deviceDescriptor: GPUDeviceDescriptor = {};
 
-    const featuresToRequest = getWebGPUFeaturesToRequest(adapter.features, requestedFeatureLevel, [
-      ...(props.requiredFeatures ?? []),
-      ...(props.optionalFeatures ?? [])
-    ]);
+    const featuresToRequest = getWebGPUFeaturesToRequest(adapter.features, requestedFeatureLevel, {
+      requiredFeatures: props.requiredFeatures,
+      optionalFeatures: props.optionalFeatures
+    });
     if (featuresToRequest.length > 0) {
       deviceDescriptor.requiredFeatures = featuresToRequest;
     }
