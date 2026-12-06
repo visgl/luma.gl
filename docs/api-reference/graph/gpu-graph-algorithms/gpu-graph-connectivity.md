@@ -207,6 +207,9 @@ This is **single-level Louvain-style local moving**, not the complete multilevel
 Louvain algorithm, Leiden refinement, community coarsening, hierarchical aggregation, a global
 optimality guarantee, or a seventh Graphalytics workload.
 
+On large graphs, devices with `atomic-vec2u-min-max` can select the winning vertex during
+candidate evaluation. The same stable tie rule applies.
+
 ## Evaluate community quality with gpuModularity
 
 **Question: Does an existing community grouping keep more relationship weight inside its groups

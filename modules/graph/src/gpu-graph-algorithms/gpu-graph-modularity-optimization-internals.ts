@@ -22,6 +22,7 @@ import {GPUGraphAlgorithmsModularity} from './gpu-graph-modularity';
 import type {GPUGraphAlgorithmsModularityOptimization} from './gpu-graph-modularity-optimization';
 
 const OPTIMIZATION_WORKGROUP_SIZE = 256;
+const PACKED_WINNER_MINIMUM_VERTEX_COUNT = 8192;
 const INVALID_COMMUNITY = 0xffffffff;
 const INVALID_STATUS = 1;
 const CONVERGED_STATUS = 2;
@@ -32,7 +33,10 @@ type OptimizationView =
   | GPUGraphDataView<'uint32x2'>
   | GPUGraphDataView<'float32x4'>;
 
-type OptimizationBinding = GraphAlgorithmBinding<OptimizationView> & {atomic?: boolean};
+type OptimizationBinding = GraphAlgorithmBinding<OptimizationView> & {
+  atomic?: boolean;
+  packedCandidates?: boolean;
+};
 
 type ImportedOptimization = {
   id: string;
@@ -59,6 +63,7 @@ type ImportedOptimization = {
   statistics: GPUGraphDataView<'float32x4'>;
   candidates: GPUGraphDataView<'uint32x2'>;
   control: GPUGraphDataView<'uint32'>;
+  packedWinner: boolean;
   converged?: GPUGraphDataView<'uint32'>;
   maxComputeWorkgroupsPerDimension: number;
 };
@@ -72,6 +77,9 @@ export function addGPUGraphAlgorithmsModularityOptimizationToGraphWithDispatchLi
   const topology = optimization.topology;
   const vertexCount = topology.graph.vertexCount;
   const reverse = topology.graph.directed ? topology.reverse : undefined;
+  const packedWinner =
+    vertexCount >= PACKED_WINNER_MINIMUM_VERTEX_COUNT &&
+    commandGraph.device.features.has('atomic-vec2u-min-max');
   const state: ImportedOptimization = {
     id: optimization.id,
     vertexCount,
@@ -170,8 +178,9 @@ export function addGPUGraphAlgorithmsModularityOptimizationToGraphWithDispatchLi
       commandGraph,
       `${optimization.id}-candidate-moves`,
       'uint32x2',
-      vertexCount
+      vertexCount + Number(packedWinner)
     ),
+    packedWinner,
     control: createTransientView(
       commandGraph,
       `${optimization.id}-control`,
@@ -232,7 +241,7 @@ export function addGPUGraphAlgorithmsModularityOptimizationToGraphWithDispatchLi
     }
     if (iteration < optimization.iterations && vertexCount > 0) {
       addCandidatePass(commandGraph, {state, iteration});
-      addWinnerSelectionPass(commandGraph, {state, iteration});
+      if (!state.packedWinner) addWinnerSelectionPass(commandGraph, {state, iteration});
       addWinnerApplicationPass(commandGraph, {state, iteration});
     }
   }
@@ -385,8 +394,12 @@ function addIterationResetPass<Parameters>(
   commandGraph: GPUCommandGraph<Parameters>,
   props: {state: ImportedOptimization; iteration: number}
 ): void {
+  const {state, iteration} = props;
   const bindings: Record<string, OptimizationBinding> = {
-    control: {view: props.state.control, usage: 'storage-read-write', atomic: true}
+    control: {view: state.control, usage: 'storage-read-write', atomic: true},
+    ...(state.packedWinner
+      ? {candidates: {view: state.candidates, usage: 'storage-write' as const}}
+      : {})
   };
   const source = /* wgsl */ `
 ${getBindingDeclarations(bindings)}
@@ -398,10 +411,11 @@ fn main() {
   atomicStore(&control[2u], 0u);
   atomicStore(&control[3u], ${INVALID_COMMUNITY}u);
   atomicStore(&control[4u], ${INVALID_COMMUNITY}u);
+  ${state.packedWinner ? 'candidates[0] = vec2<u32>(0u);' : ''}
 }`;
   commandGraph.add(
     getGraphAlgorithmDispatch({
-      id: `${props.state.id}-iteration-${props.iteration}-reset`,
+      id: `${state.id}-iteration-${iteration}-reset`,
       source,
       bindings,
       dispatchLayout: {x: 1, y: 1, z: 1}
@@ -606,7 +620,7 @@ fn main(
   );
 }
 
-/** Scores neighboring and unused community candidates with at most eight storage bindings. */
+/** Scores neighboring and unused community candidates and optionally reduces the packed winner. */
 function addCandidatePass<Parameters>(
   commandGraph: GPUCommandGraph<Parameters>,
   props: {state: ImportedOptimization; iteration: number}
@@ -623,11 +637,16 @@ function addCandidatePass<Parameters>(
       : {}),
     communities: {view: state.output, usage: 'storage-read'},
     statistics: {view: state.statistics, usage: 'storage-read'},
-    candidates: {view: state.candidates, usage: 'storage-write'},
+    candidates: {
+      view: state.candidates,
+      usage: 'storage-write',
+      packedCandidates: state.packedWinner
+    },
     control: {view: state.control, usage: 'storage-read-write', atomic: true}
   };
   const dispatchLayout = getDispatchLayout(state, state.vertexCount);
   const source = /* wgsl */ `
+${state.packedWinner ? 'enable atomic_vec2u_min_max;' : ''}
 const VERTEX_COUNT: u32 = ${state.vertexCount}u;
 const COMMUNITY_OFFSET: u32 = ${getViewElementOffset(state.output)}u;
 const FORWARD_OFFSETS_OFFSET: u32 = ${getViewElementOffset(state.forwardOffsets)}u;
@@ -777,9 +796,13 @@ fn main(
     }
   }
 
-  candidates[index] = vec2<u32>(bestCommunity, bitcast<u32>(bestGain));
+  ${state.packedWinner ? 'candidates.rows' : 'candidates'}[index] = vec2<u32>(bestCommunity, bitcast<u32>(bestGain));
   if (bestGain > MINIMUM_GAIN) {
-    atomicMax(&control[2u], bitcast<u32>(bestGain));
+    ${
+      state.packedWinner
+        ? 'atomicStoreMax(&candidates.winner, vec2<u32>(~index, bitcast<u32>(bestGain)));'
+        : 'atomicMax(&control[2u], bitcast<u32>(bestGain));'
+    }
   }
 }`;
   commandGraph.add(
@@ -855,13 +878,13 @@ ${getBindingDeclarations(bindings)}
 @compute @workgroup_size(1)
 fn main() {
   if (atomicLoad(&control[1u]) != 0u) { return; }
-  let winner = atomicLoad(&control[3u]);
-  if (atomicLoad(&control[2u]) == 0u || winner == ${INVALID_COMMUNITY}u) {
+  let winner = ${state.packedWinner ? '~candidates[0].x' : 'atomicLoad(&control[3u])'};
+  if (winner == ${INVALID_COMMUNITY}u) {
     atomicOr(&control[1u], ${CONVERGED_STATUS}u);
     ${publishConverged}
     return;
   }
-  communities[${getViewElementOffset(state.output)}u + winner] = candidates[winner].x;
+  communities[${getViewElementOffset(state.output)}u + winner] = candidates[winner${state.packedWinner ? ' + 1u' : ''}].x;
   ${publishUnconverged}
 }`;
   commandGraph.add(
@@ -983,6 +1006,14 @@ function getBindingDeclarations(bindings: Record<string, OptimizationBinding>): 
   return Object.entries(bindings)
     .map(([name, binding], location) => {
       const access = binding.usage === 'storage-read' ? 'read' : 'read_write';
+      // Store the winner in the candidate header to stay within the existing binding limit.
+      if (binding.packedCandidates) {
+        return `struct PackedCandidates {
+  winner: atomic<vec2<u32>>,
+  rows: array<vec2<u32>>,
+}
+@group(0) @binding(${location}) var<storage, ${access}> ${name}: PackedCandidates;`;
+      }
       let element = 'u32';
       if (binding.atomic) {
         element = 'atomic<u32>';

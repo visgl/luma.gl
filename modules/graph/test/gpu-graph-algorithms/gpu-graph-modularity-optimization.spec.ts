@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type Device} from '@luma.gl/core/api';
+import {webgpuAdapter} from '@luma.gl/core/webgpu';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {
   GPUGraphAlgorithmsData,
@@ -1242,3 +1243,49 @@ function destroyExecutionFixture(fixture: OptimizationExecutionFixture): void {
   ).toBe(true);
   for (const buffer of fixture.buffers) buffer.destroy();
 }
+
+it.each([
+  false,
+  true
+])('GPU modularity optimization packs the stable winner (directed: %s)', async directed => {
+  if (!(await getWebGPUTestDevice('core'))) return;
+  const device = await webgpuAdapter.create({optionalFeatures: ['atomic-vec2u-min-max']});
+  try {
+    if (!device.features.has('atomic-vec2u-min-max')) return;
+    const scenario: OptimizationScenario = {
+      name: 'one positive move in a large graph',
+      vertexCount: 8193,
+      sourceChunks: [directed ? [0, 8192] : [0]],
+      targetChunks: [directed ? [8192, 0] : [8192]],
+      directed,
+      iterations: 2
+    };
+    const expected = {
+      labels: Array.from({length: scenario.vertexCount}, (_, index) =>
+        index === 0 ? 8192 : index
+      ),
+      score: 0,
+      initialScore: -0.5,
+      valid: true,
+      converged: true,
+      invalidEdgeCount: 0,
+      forwardCount: 2,
+      reverseCount: directed ? 2 : 0,
+      forwardOverflow: false,
+      reverseOverflow: false
+    };
+    const fixture = createExecutionFixture(device, scenario, expected);
+    try {
+      compileOptimization(fixture);
+      const encoder = device.createCommandEncoder();
+      const encoding = fixture.compiled!.encode(encoder, {parameters: undefined});
+      expect(encoding.stats.nodes.some(node => node.id.endsWith('-select-winner'))).toBe(false);
+      device.submit(encoder.finish());
+      await assertOptimization(fixture, expected, scenario);
+    } finally {
+      destroyExecutionFixture(fixture);
+    }
+  } finally {
+    device.destroy();
+  }
+});
