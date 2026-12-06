@@ -3,56 +3,59 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {describe, expect, it} from 'vitest';
-import {
-  getWebGPUFeaturesToRequest,
-  getWebGPUOptionalFeatures
-} from '../../../../src/webgpu/adapter/webgpu-adapter';
+import {getWebGPUFeaturesToRequest} from '../../../../src/webgpu/adapter/webgpu-adapter';
 
-describe('getWebGPUOptionalFeatures', () => {
-  it('returns the optional features unchanged without debug props', () => {
-    expect(getWebGPUOptionalFeatures({})).toEqual([]);
-    expect(getWebGPUOptionalFeatures({optionalFeatures: ['shader-f16']})).toEqual(['shader-f16']);
+describe('WebGPU debug feature requests', () => {
+  const supported = new Set(['timestamp-query', 'shader-f16']) as GPUSupportedFeatures;
+  const requestedFeatureLevel = 'core' as const;
+
+  it('leaves optional requests alone without debug', () => {
+    expect(getWebGPUFeaturesToRequest(supported, {requestedFeatureLevel})).toEqual([]);
+    expect(
+      getWebGPUFeaturesToRequest(supported, {
+        requestedFeatureLevel,
+        optionalFeatures: ['shader-f16']
+      })
+    ).toEqual(['shader-f16']);
   });
 
-  it('requests timestamp-query when debug is enabled', () => {
-    expect(getWebGPUOptionalFeatures({debug: true})).toEqual(['timestamp-query']);
-    expect(getWebGPUOptionalFeatures({debug: true, optionalFeatures: ['shader-f16']})).toEqual([
-      'shader-f16',
-      'timestamp-query'
-    ]);
-  });
-
-  it('does not add timestamp-query when debug is false', () => {
-    expect(getWebGPUOptionalFeatures({debug: false, optionalFeatures: ['shader-f16']})).toEqual([
-      'shader-f16'
-    ]);
-  });
-
-  it('does not add timestamp-query two times', () => {
-    expect(getWebGPUOptionalFeatures({debug: true, optionalFeatures: ['timestamp-query']})).toEqual(
-      ['timestamp-query']
-    );
-  });
-
-  it('does not change the optionalFeatures prop', () => {
+  it('adds timestamps when debug is enabled without modifying optional features', () => {
     const optionalFeatures = ['shader-f16'] as const;
-    getWebGPUOptionalFeatures({debug: true, optionalFeatures});
+    expect(
+      getWebGPUFeaturesToRequest(supported, {requestedFeatureLevel, debug: true, optionalFeatures})
+    ).toEqual(['shader-f16', 'timestamp-query']);
     expect(optionalFeatures).toEqual(['shader-f16']);
   });
 
-  it('requires timestamp-query at the core level only when the adapter supports it', () => {
-    const withTimestamps = new Set(['timestamp-query']) as unknown as GPUSupportedFeatures;
-    const withoutTimestamps = new Set<string>() as unknown as GPUSupportedFeatures;
-    const optionalFeatures = getWebGPUOptionalFeatures({debug: true});
-
+  it('does not add timestamps when debug is false', () => {
     expect(
-      getWebGPUFeaturesToRequest(withTimestamps, {requestedFeatureLevel: 'core', optionalFeatures})
+      getWebGPUFeaturesToRequest(supported, {
+        requestedFeatureLevel,
+        debug: false,
+        optionalFeatures: ['shader-f16']
+      })
+    ).toEqual(['shader-f16']);
+  });
+
+  it('requests timestamps only once when already explicitly requested', () => {
+    expect(
+      getWebGPUFeaturesToRequest(supported, {
+        requestedFeatureLevel,
+        debug: true,
+        requiredFeatures: ['timestamp-query'],
+        optionalFeatures: ['timestamp-query']
+      })
     ).toEqual(['timestamp-query']);
+  });
+
+  it('skips optional timestamps when the adapter does not support them', () => {
+    const withoutTimestamps = new Set(['shader-f16']) as GPUSupportedFeatures;
     expect(
       getWebGPUFeaturesToRequest(withoutTimestamps, {
-        requestedFeatureLevel: 'core',
-        optionalFeatures
+        requestedFeatureLevel,
+        debug: true,
+        optionalFeatures: ['shader-f16']
       })
-    ).toEqual([]);
+    ).toEqual(['shader-f16']);
   });
 });

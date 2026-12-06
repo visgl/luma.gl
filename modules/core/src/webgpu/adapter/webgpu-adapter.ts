@@ -131,23 +131,10 @@ export function getWebGPURequestAdapterOptions(props: DeviceProps): GPURequestAd
   return options;
 }
 
-/** Requests timestamp queries as an optional device capability when debug is enabled. */
-export function getWebGPUOptionalFeatures({
-  optionalFeatures = [],
-  debug
-}: {
-  optionalFeatures?: readonly DeviceFeature[];
-  debug?: boolean;
-}): readonly DeviceFeature[] {
-  return debug && !optionalFeatures.includes('timestamp-query')
-    ? [...optionalFeatures, 'timestamp-query']
-    : optionalFeatures;
-}
-
 /**
  * Returns the supported native features to request for the selected profile and device features.
  * @param supportedFeatures Features exposed by the selected WebGPU adapter.
- * @param options Requested profile and luma.gl feature lists.
+ * @param options Requested profile, luma.gl feature lists, and debug mode.
  * @returns Features to forward through `GPUDeviceDescriptor.requiredFeatures`.
  */
 export function getWebGPUFeaturesToRequest(
@@ -155,11 +142,13 @@ export function getWebGPUFeaturesToRequest(
   {
     requestedFeatureLevel,
     requiredFeatures,
-    optionalFeatures
+    optionalFeatures,
+    debug
   }: {
     requestedFeatureLevel: RequestedWebGPUFeatureLevel;
     requiredFeatures?: readonly DeviceFeature[];
     optionalFeatures?: readonly DeviceFeature[];
+    debug?: boolean;
   }
 ): GPUFeatureName[] {
   if (requestedFeatureLevel === 'core-max' || requestedFeatureLevel === 'compatibility-max') {
@@ -188,6 +177,10 @@ export function getWebGPUFeaturesToRequest(
     if (supportedFeatures.has(feature)) {
       requestedFeatures.add(feature);
     }
+  }
+
+  if (debug && supportedFeatures.has('timestamp-query')) {
+    requestedFeatures.add('timestamp-query');
   }
 
   return Array.from(requestedFeatures);
@@ -306,7 +299,8 @@ export class WebGPUAdapter extends Adapter {
     const featuresToRequest = getWebGPUFeaturesToRequest(adapter.features, {
       requestedFeatureLevel,
       requiredFeatures: props.requiredFeatures,
-      optionalFeatures: getWebGPUOptionalFeatures(props)
+      optionalFeatures: props.optionalFeatures,
+      debug: props.debug
     });
     if (featuresToRequest.length > 0) {
       deviceDescriptor.requiredFeatures = featuresToRequest;
