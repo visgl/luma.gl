@@ -79,6 +79,11 @@ export abstract class Resource {
     return child;
   }
 
+  /** Destroy a direct child if this resource still owns it. */
+  protected destroyResourceIfOwned(resource: Resource): void {
+    if (resource.owner === this) resource.destroy();
+  }
+
   /** Transfer exclusive ownership, use null for caller management, or undefined to allow adoption. */
   transferOwnershipTo(owner: Resource | null | undefined): this {
     // Neither endpoint, nor the previous owner, may be tearing down its ownership tree.
