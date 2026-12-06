@@ -9,6 +9,8 @@ import {
   GPUVector,
   type GPUData,
   GPUCommandGraph,
+  type GPUGraphDataView,
+  type GPUGraphVectorView,
   type CompiledGPUCommandGraph
 } from '@luma.gl/graph/api';
 
@@ -19,8 +21,8 @@ import {
   column,
   literal,
   type CompiledGPUDataFrameGroupedAggregation,
-  type CompiledGPUDataFrameJoin,
-  type CompiledGPUDataFrameQuery,
+  type GPUDataFrameJoinContribution,
+  type GPUDataFrameQueryContribution,
   type CompiledGPUDataFrameSort,
   type GPUDataFrameQueryParameters
 } from '@luma.gl/graph/gpu-dataframe';
@@ -95,14 +97,16 @@ type BenchmarkReference = {
 };
 
 type BenchmarkGraphs = {
-  filter: CompiledGPUDataFrameQuery<BenchmarkDerivedColumns>;
+  filter: CompiledGPUCommandGraph<GPUDataFrameQueryParameters>;
+  filterResult: GPUDataFrameQueryContribution;
   groups: CompiledGPUDataFrameGroupedAggregation<{
     category: 'uint32';
     count: 'uint32';
     totalAdjustedFare: 'float32';
   }>;
   sorting: CompiledGPUDataFrameSort<BenchmarkDerivedColumns>;
-  join: CompiledGPUDataFrameJoin<BenchmarkDerivedColumns, BenchmarkRightColumns>;
+  join: CompiledGPUCommandGraph<GPUDataFrameQueryParameters>;
+  joinResult: GPUDataFrameJoinContribution;
   index: CompiledGPUCommandGraph<GPUDataFrameQueryParameters>;
 };
 
@@ -288,7 +292,11 @@ export async function runGPUDataFrameBenchmark(
 
     const readbackStarted = performance.now();
     const bytes = {value: 0};
-    const filterCounts = await readBenchmarkScalars(graphs.filter.selectedCounts, bytes, signal);
+    const filterCounts = await readBenchmarkScalars(
+      graphs.filterResult.selectedCounts,
+      bytes,
+      signal
+    );
     const groupCounts = await readBenchmarkUint32(
       graphs.groups.table.gpuVectors.count.data[0],
       CATEGORY_LABELS.length,
@@ -308,23 +316,27 @@ export async function runGPUDataFrameBenchmark(
       bytes,
       signal
     );
-    const joinCounts = await readBenchmarkScalars(graphs.join.selectedCounts, bytes, signal);
-    const requiredCounts = await readBenchmarkScalars(graphs.join.requiredCounts, bytes, signal);
-    const overflows = await readBenchmarkScalars(graphs.join.overflows, bytes, signal);
+    const joinCounts = await readBenchmarkScalars(graphs.joinResult.selectedCounts, bytes, signal);
+    const requiredCounts = await readBenchmarkScalars(
+      graphs.joinResult.requiredCounts,
+      bytes,
+      signal
+    );
+    const overflows = await readBenchmarkScalars(graphs.joinResult.overflows, bytes, signal);
     const joinLeftRowIds = await readBenchmarkPrefixes(
-      graphs.join.rowIndices,
+      graphs.joinResult.rowIndices,
       joinCounts,
       bytes,
       signal
     );
     const joinRightRowIds = await readBenchmarkPrefixes(
-      graphs.join.rightRowIndices,
+      graphs.joinResult.rightRowIndices,
       joinCounts,
       bytes,
       signal
     );
     const contractViolation = await readBenchmarkUint32(
-      graphs.join.contractViolation.data[0],
+      graphs.joinResult.contractViolation,
       1,
       bytes,
       signal
@@ -725,12 +737,13 @@ function compileBenchmarkGraphs(
   ownedBuffers: Buffer[]
 ): BenchmarkGraphs {
   const query = left
+    .query()
     .withColumn('adjustedFare', column('fare').add(literal(DRIVER_TIP)), {format: 'float32'})
     .filter(and(column('fare').greaterThan(literal(MINIMUM_FARE)), column('category').isValid()));
 
-  const filter = query.compile(
-    new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {id: 'gpu-dataframe-benchmark-filter'})
-  );
+  using filterGraph = query.createGraph({device});
+  const filterResult = filterGraph.getContribution('query', query);
+  const filter = filterGraph.compile();
   let groups: BenchmarkGraphs['groups'] | undefined;
   let sorting: BenchmarkGraphs['sorting'] | undefined;
   let join: BenchmarkGraphs['join'] | undefined;
@@ -743,11 +756,16 @@ function compileBenchmarkGraphs(
     sorting = query
       .topK('adjustedFare', TOP_K_LIMIT)
       .compile(new GPUCommandGraph(device, {id: 'gpu-dataframe-benchmark-sorting'}));
-    join = query
-      .innerJoin(right, {leftOn: 'category', rightOn: 'category', capacity: JOIN_CAPACITY})
-      .compile(new GPUCommandGraph(device, {id: 'gpu-dataframe-benchmark-join'}));
+    const joinQuery = query.innerJoin(right, {
+      leftOn: 'category',
+      rightOn: 'category',
+      capacity: JOIN_CAPACITY
+    });
+    using joinGraph = joinQuery.createGraph({device});
+    const joinResult = joinGraph.getContribution('query', joinQuery);
+    join = joinGraph.compile();
     index = compileStandaloneBenchmarkIndex(device, right, ownedBuffers);
-    return {filter, groups, sorting, join, index};
+    return {filter, filterResult, groups, sorting, join, joinResult, index};
   } catch (error) {
     filter.destroy();
     groups?.destroy();
@@ -858,7 +876,7 @@ async function executeBenchmarkGraph(
   device: Device,
   graph:
     | CompiledGPUCommandGraph<GPUDataFrameQueryParameters>
-    | CompiledGPUDataFrameQuery<BenchmarkDerivedColumns>
+    | CompiledGPUDataFrameSort<BenchmarkDerivedColumns>
     | CompiledGPUDataFrameGroupedAggregation<{
         category: 'uint32';
         count: 'uint32';
@@ -901,7 +919,7 @@ async function waitForBenchmarkGPU(device: Device, signal: AbortSignal | undefin
 
 /** Reads one uint32 scalar per preserved GPU output batch without touching source rows. */
 async function readBenchmarkScalars(
-  vector: GPUVector<'uint32'>,
+  vector: GPUVector<'uint32'> | GPUGraphVectorView<'uint32'>,
   bytes: {value: number},
   signal: AbortSignal | undefined
 ): Promise<number[]> {
@@ -914,7 +932,7 @@ async function readBenchmarkScalars(
 
 /** Reads only the already-bounded published output prefix from each preserved source batch. */
 async function readBenchmarkPrefixes(
-  vector: GPUVector<'uint32'>,
+  vector: GPUVector<'uint32'> | GPUGraphVectorView<'uint32'>,
   counts: readonly number[],
   bytes: {value: number},
   signal: AbortSignal | undefined
@@ -928,7 +946,7 @@ async function readBenchmarkPrefixes(
 
 /** Counts and reads a caller-specified bounded unsigned output prefix. */
 async function readBenchmarkUint32(
-  data: GPUData,
+  data: GPUData | GPUGraphDataView,
   length: number,
   bytes: {value: number},
   signal: AbortSignal | undefined
@@ -939,7 +957,9 @@ async function readBenchmarkUint32(
   }
   if (length === 0) return [];
   const byteLength = length * UINT32_BYTE_LENGTH;
-  const result = await data.buffer.readAsync(data.byteOffset, byteLength);
+  const buffer = 'defaultBuffer' in data.buffer ? data.buffer.defaultBuffer : data.buffer;
+  if (!buffer) throw new Error('The luDF benchmark expected a published GPU buffer');
+  const result = await buffer.readAsync(data.byteOffset, byteLength);
   bytes.value += byteLength;
   signal?.throwIfAborted();
   return Array.from(new Uint32Array(result.buffer, result.byteOffset, length));

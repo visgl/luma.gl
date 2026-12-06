@@ -40,6 +40,7 @@ it('contributes aggregate values, validity, and dense histogram counts before co
   const readback = device.createBuffer({byteLength: 40, usage: Buffer.COPY_DST | Buffer.MAP_READ});
   try {
     const filtered = frame
+      .query()
       .filter(column('category').isValid())
       .filter(column('fare').greaterThan(parameter('minimumFare', 0)));
     expect(graph.add(filtered.aggregate({totalFare: {sum: 'fare'}}), {id: 'totals'})).toBe(graph);
@@ -52,7 +53,7 @@ it('contributes aggregate values, validity, and dense histogram counts before co
     const histogram =
       graph.getContribution<GPUDataFrameTableContribution<GPUDataFrameHistogramResult>>('bins');
     graph.add(
-      histogram.query(source => source.filter(column('count').greaterThan(literal(1)))),
+      histogram.query(source => source.query().filter(column('count').greaterThan(literal(1)))),
       {
         id: 'populated-bins'
       }
@@ -132,7 +133,7 @@ it('GPUDataFrame reduces nullable scalar GPU vectors without flattening source b
   const fixture = createGPUAnalyticsFixture(device);
   const createBufferSpy = vi.spyOn(device, 'createBuffer');
   const submitSpy = vi.spyOn(device, 'submit');
-  const query = fixture.frame.aggregate({
+  const query = fixture.frame.query().aggregate({
     rowCount: 'count',
     totalFare: {sum: 'fare'},
     minimumFare: {min: 'fare'},
@@ -305,6 +306,7 @@ it('GPUDataFrame updates filtered and derived global statistics within one comma
     id: 'gpu-dataframe-filtered-derived-reduction'
   });
   const compiled = fixture.frame
+    .query()
     .withColumn('adjustedFare', column('fare').add(literal(5)), {format: 'float32'})
     .filter(column('adjustedFare').greaterThan(parameter('minimumFare', 0)))
     .aggregate({
@@ -386,6 +388,7 @@ it('GPUDataFrame drops NaN and infinity from scalar statistics without dropping 
     id: 'gpu-dataframe-nonfinite-reduction'
   });
   const compiled = fixture.frame
+    .query()
     .aggregate({rowCount: 'count', totalFare: {sum: 'fare'}, averageFare: {mean: 'fare'}})
     .compile(graph);
 
@@ -426,7 +429,7 @@ it('GPUDataFrame builds nullable, filtered numeric histograms with literal domai
 
   const fixture = createGPUAnalyticsFixture(device);
   const createBufferSpy = vi.spyOn(device, 'createBuffer');
-  const domainQuery = fixture.frame.histogram('fare', {bins: 4, domain: [0, 80]});
+  const domainQuery = fixture.frame.query().histogram('fare', {bins: 4, domain: [0, 80]});
   expect(createBufferSpy.mock.calls.length, 'histogram planning does not allocate buffers').toBe(0);
   createBufferSpy.mockRestore();
 
@@ -438,12 +441,14 @@ it('GPUDataFrame builds nullable, filtered numeric histograms with literal domai
     id: 'gpu-dataframe-irregular-histogram'
   });
   const edgeHistogram = fixture.frame
+    .query()
     .histogram('fare', {edges: [0, 15, 25, 40, 100]})
     .compile(edgeGraph);
   const filteredGraph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
     id: 'gpu-dataframe-filtered-histogram'
   });
   const filteredHistogram = fixture.frame
+    .query()
     .filter(column('category').isValid())
     .histogram('fare', {bins: 4, domain: [0, 80]})
     .compile(filteredGraph);
@@ -521,6 +526,7 @@ it('GPUDataFrame retains explicit invalid scalar outputs and zero histograms for
     id: 'gpu-dataframe-empty-reductions'
   });
   const reductions = frame
+    .query()
     .aggregate({
       rowCount: 'count',
       totalFare: {sum: 'fare'},
@@ -532,7 +538,10 @@ it('GPUDataFrame retains explicit invalid scalar outputs and zero histograms for
   const histogramGraph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
     id: 'gpu-dataframe-empty-histogram'
   });
-  const histogram = frame.histogram('fare', {bins: 3, domain: [0, 60]}).compile(histogramGraph);
+  const histogram = frame
+    .query()
+    .histogram('fare', {bins: 3, domain: [0, 60]})
+    .compile(histogramGraph);
 
   try {
     const commandEncoder = device.createCommandEncoder({
@@ -603,16 +612,21 @@ it('GPUDataFrame bins signed, unsigned, and derived scalar values using typed GP
     id: 'gpu-dataframe-signed-histogram'
   });
   const signed = fixture.frame
+    .query()
     .histogram('distance', {bins: 5, domain: [-2, 8]})
     .compile(signedGraph);
   const unsignedGraph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
     id: 'gpu-dataframe-unsigned-histogram'
   });
-  const unsigned = fixture.frame.histogram('category', {edges: [0, 1, 2]}).compile(unsignedGraph);
+  const unsigned = fixture.frame
+    .query()
+    .histogram('category', {edges: [0, 1, 2]})
+    .compile(unsignedGraph);
   const derivedGraph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
     id: 'gpu-dataframe-derived-histogram'
   });
   const derived = fixture.frame
+    .query()
     .withColumn('adjustedFare', column('fare').add(literal(5)), {format: 'float32'})
     .histogram('adjustedFare', {bins: 4, domain: [0, 120]})
     .compile(derivedGraph);

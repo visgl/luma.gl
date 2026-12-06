@@ -17,7 +17,7 @@ the adapter-owned labels; raw `uint32` keys require an explicit `groupCount`. Th
 assumes the dataframe also contains a dictionary-backed `category` column.
 
 ```ts
-const grouped = dataframe
+const grouped = dataframe.query()
   .filter(column('fare').greaterThan(parameter('minimumFare', 10)))
   .groupBy('category')
   .aggregate({
@@ -28,7 +28,7 @@ const grouped = dataframe
     averageFare: {mean: 'fare'}
   });
 
-const explicitGroups = dataframe.groupBy('category', {groupCount: 4});
+const explicitGroups = dataframe.query().groupBy('category', {groupCount: 4});
 ```
 
 Grouping preserves the category dictionary and publishes one row for every dense group, including
@@ -45,7 +45,7 @@ the source table. `CompiledGPUDataFrameGroupedAggregation.groupCount` exposes th
 Global reductions support packed `float32`, `sint32`, and `uint32` metric columns:
 
 ```ts
-const totals = dataframe.aggregate({
+const totals = dataframe.query().aggregate({
   knownFares: {count: 'fare'},
 
   rows: 'count',
@@ -55,12 +55,12 @@ const totals = dataframe.aggregate({
   averageFare: {mean: 'fare'}
 });
 
-const equalWidth = dataframe.histogram('fare', {
+const equalWidth = dataframe.query().histogram('fare', {
   bins: 8,
   domain: [0, 80]
 });
 
-const customEdges = dataframe.histogram('fare', {
+const customEdges = dataframe.query().histogram('fare', {
   edges: [0, 10, 25, 50, 100]
 });
 ```

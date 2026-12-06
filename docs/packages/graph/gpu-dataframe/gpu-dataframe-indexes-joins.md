@@ -20,7 +20,7 @@ floating-point join. Numeric keys are prepared per batch. Float32 compares signe
 as equal and skips NaN keys. Int32 supports the full signed range.
 
 ```ts
-const joinQuery = customers
+const joinQuery = customers.query()
   .filter(column('customerId').isValid())
   .innerJoin(accounts, {
     leftOn: 'customerId',
@@ -43,13 +43,13 @@ joined.overflows;
 joined.contractViolation;
 
 
-const leftOuter = customers.leftJoin(accounts, {leftOn: 'customerId', rightOn: 'accountId'});
+const leftOuter = customers.query().leftJoin(accounts, {leftOn: 'customerId', rightOn: 'accountId'});
 
-const matchedCustomers = customers.semiJoin(accounts, {leftOn: 'customerId', rightOn: 'accountId'});
+const matchedCustomers = customers.query().semiJoin(accounts, {leftOn: 'customerId', rightOn: 'accountId'});
 
-const unmatchedCustomers = customers.antiJoin(accounts, {leftOn: 'customerId', rightOn: 'accountId'});
+const unmatchedCustomers = customers.query().antiJoin(accounts, {leftOn: 'customerId', rightOn: 'accountId'});
 
-const lookups = customers
+const lookups = customers.query()
   .lookup(accounts, {leftOn: 'customerId', rightOn: 'accountId'})
   .compile(new GPUCommandGraph<GPUDataFrameQueryParameters>(device));
 
@@ -84,7 +84,7 @@ original left batch; no implicit global row ordering or source-column materializ
 To include right payloads in an inner or left join, call `compileWithRightColumns`:
 
 ```ts
-const compiled = trips.leftJoin(accounts, {leftOn: 'accountId', rightOn: 'id'})
+const compiled = trips.query().leftJoin(accounts, {leftOn: 'accountId', rightOn: 'id'})
   .compileWithRightColumns(graph, {
     rightColumns: {accountPosition: 'position'},
     maxJoinProjectionScratchBytes: 1_048_576

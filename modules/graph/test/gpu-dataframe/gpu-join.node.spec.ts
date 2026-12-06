@@ -70,8 +70,8 @@ describe('GPUDataFrame immutable unique-right joins and bounded lookups', () => 
     const selectLeft = vi.spyOn(leftFixture.table, 'select');
     const selectRight = vi.spyOn(rightFixture.table, 'select');
 
-    const joined = left.innerJoin(right, {leftOn: 'key', rightOn: 'lookupKey'});
-    const lookup = left.lookup(right, {leftOn: 'key', rightOn: 'lookupKey'});
+    const joined = left.query().innerJoin(right, {leftOn: 'key', rightOn: 'lookupKey'});
+    const lookup = left.query().lookup(right, {leftOn: 'key', rightOn: 'lookupKey'});
 
     expect(joined).toBeInstanceOf(GPUDataFrameJoinQuery);
     expect(lookup).toBeInstanceOf(GPUDataFrameLookupQuery);
@@ -118,10 +118,12 @@ describe('GPUDataFrame immutable unique-right joins and bounded lookups', () => 
     const left = new GPUDataFrame({table: leftFixture.table});
     const right = new GPUDataFrame({table: rightFixture.table});
     const filtered = left
+      .query()
       .filter(column('amount').greaterThan(parameter('minimumAmount', 5)))
       .select(['key', 'amount']);
     const joined = filtered.innerJoin(right, {leftOn: 'key', rightOn: 'lookupKey', capacity: 2});
     const derived = left
+      .query()
       .withColumn('shiftedKey', column('key').add(literal(1)), {format: 'uint32'})
       .select(['shiftedKey', 'amount'])
       .lookup(right, {leftOn: 'shiftedKey', rightOn: 'lookupKey'});
@@ -149,11 +151,13 @@ describe('GPUDataFrame immutable unique-right joins and bounded lookups', () => 
     const left = new GPUDataFrame({table: leftFixture.table});
     const right = new GPUDataFrame({table: rightFixture.table});
     const createBuffer = vi.spyOn(leftFixture.device, 'createBuffer');
-    const filtered = left.filter(column('amount').greaterThan(parameter('minimumAmount', 5)));
+    const filtered = left
+      .query()
+      .filter(column('amount').greaterThan(parameter('minimumAmount', 5)));
 
     const plans = [
-      left.innerJoin(right, {leftOn: 'key', rightOn: 'lookupKey'}),
-      left.leftJoin(right, {leftOn: 'key', rightOn: 'lookupKey', capacity: 2}),
+      left.query().innerJoin(right, {leftOn: 'key', rightOn: 'lookupKey'}),
+      left.query().leftJoin(right, {leftOn: 'key', rightOn: 'lookupKey', capacity: 2}),
       filtered.semiJoin(right, {leftOn: 'key', rightOn: 'lookupKey'}),
       filtered.antiJoin(right, {leftOn: 'key', rightOn: 'lookupKey', capacity: 0})
     ];
@@ -189,13 +193,13 @@ describe('GPUDataFrame immutable unique-right joins and bounded lookups', () => 
       indexCapacity: 262_144
     };
 
-    const joined = left.innerJoin(right, mutableOptions);
+    const joined = left.query().innerJoin(right, mutableOptions);
     expect(joined.options.indexCapacity).toBe(262_144);
     expect(joined.options.maxProbeCount).toBe(Math.floor(0xffffffff / 70_000));
     expect(joined.options.capacity).toBe(0);
     expect(Object.isFrozen(joined.options)).toBe(true);
 
-    const explicit = left.lookup(right, {
+    const explicit = left.query().lookup(right, {
       leftOn: 'key',
       rightOn: 'lookupKey',
       indexCapacity: 131_072,
@@ -224,8 +228,8 @@ describe('GPUDataFrame immutable unique-right joins and bounded lookups', () => 
       const left = new GPUDataFrame({table: leftFixture.table});
       const right = new GPUDataFrame({table: rightFixture.table});
 
-      const joined = left.innerJoin(right, {leftOn: 'key', rightOn: 'lookupKey'});
-      const lookup = left.lookup(right, {leftOn: 'key', rightOn: 'lookupKey'});
+      const joined = left.query().innerJoin(right, {leftOn: 'key', rightOn: 'lookupKey'});
+      const lookup = left.query().lookup(right, {leftOn: 'key', rightOn: 'lookupKey'});
 
       expect(joined.query.source.batches.map(batch => batch.numRows)).toEqual(leftLengths);
       expect(joined.right.batches.map(batch => batch.numRows)).toEqual(rightLengths);
@@ -245,17 +249,20 @@ describe('GPUDataFrame immutable unique-right joins and bounded lookups', () => 
     const right = new GPUDataFrame({table: rightFixture.table});
     const createBuffer = vi.spyOn(leftFixture.device, 'createBuffer');
 
-    expect(left.innerJoin(right, {leftOn: 'amount', rightOn: 'lookupKey'})).toBeInstanceOf(
+    expect(left.query().innerJoin(right, {leftOn: 'amount', rightOn: 'lookupKey'})).toBeInstanceOf(
       GPUDataFrameJoinQuery
     );
-    expect(left.lookup(right, {leftOn: 'key', rightOn: 'signed'})).toBeInstanceOf(
+    expect(left.query().lookup(right, {leftOn: 'key', rightOn: 'signed'})).toBeInstanceOf(
       GPUDataFrameLookupQuery
     );
     expect(() =>
       // @ts-expect-error Right join keys must exist in the right schema.
-      left.innerJoin(right, {leftOn: 'key', rightOn: 'missing'})
+      left.query().innerJoin(right, {leftOn: 'key', rightOn: 'missing'})
     ).toThrow(/right|exist/i);
-    const selected = left.filter(column('amount').greaterThan(literal(0))).select(['amount']);
+    const selected = left
+      .query()
+      .filter(column('amount').greaterThan(literal(0)))
+      .select(['amount']);
     expect(() =>
       // @ts-expect-error Projected-away source keys cannot participate in joins.
       selected.innerJoin(right, {leftOn: 'key', rightOn: 'lookupKey'})
@@ -268,7 +275,7 @@ describe('GPUDataFrame immutable unique-right joins and bounded lookups', () => 
     });
     const constantLeft = new GPUDataFrame({table: constantLeftTable});
     expect(() =>
-      constantLeft.innerJoin(right, {leftOn: 'constantKey', rightOn: 'lookupKey'})
+      constantLeft.query().innerJoin(right, {leftOn: 'constantKey', rightOn: 'lookupKey'})
     ).toThrow(/constant/i);
 
     const constantRightTable = new GPUTable<RightJoinColumns & {constantKey: 'uint32'}>({
@@ -276,9 +283,9 @@ describe('GPUDataFrame immutable unique-right joins and bounded lookups', () => 
       constants: {constantKey: constant}
     });
     const constantRight = new GPUDataFrame({table: constantRightTable});
-    expect(() => left.lookup(constantRight, {leftOn: 'key', rightOn: 'constantKey'})).toThrow(
-      /constant/i
-    );
+    expect(() =>
+      left.query().lookup(constantRight, {leftOn: 'key', rightOn: 'constantKey'})
+    ).toThrow(/constant/i);
     expect(createBuffer).not.toHaveBeenCalled();
 
     createBuffer.mockRestore();
@@ -311,16 +318,16 @@ describe('GPUDataFrame immutable unique-right joins and bounded lookups', () => 
     });
     const raw = new GPUDataFrame({table: rightFixture.table});
 
-    expect(left.innerJoin(compatible, {leftOn: 'key', rightOn: 'lookupKey'})).toBeInstanceOf(
-      GPUDataFrameJoinQuery
-    );
-    expect(() => left.lookup(reordered, {leftOn: 'key', rightOn: 'lookupKey'})).toThrow(
+    expect(
+      left.query().innerJoin(compatible, {leftOn: 'key', rightOn: 'lookupKey'})
+    ).toBeInstanceOf(GPUDataFrameJoinQuery);
+    expect(() => left.query().lookup(reordered, {leftOn: 'key', rightOn: 'lookupKey'})).toThrow(
       /dictionary|dictionaries|labels/i
     );
-    expect(() => left.lookup(unordered, {leftOn: 'key', rightOn: 'lookupKey'})).toThrow(
+    expect(() => left.query().lookup(unordered, {leftOn: 'key', rightOn: 'lookupKey'})).toThrow(
       /dictionary|dictionaries|ordering/i
     );
-    expect(() => left.innerJoin(raw, {leftOn: 'key', rightOn: 'lookupKey'})).toThrow(
+    expect(() => left.query().innerJoin(raw, {leftOn: 'key', rightOn: 'lookupKey'})).toThrow(
       /dictionary|dictionaries|both/i
     );
 
@@ -342,25 +349,27 @@ describe('GPUDataFrame immutable unique-right joins and bounded lookups', () => 
 
     for (const indexCapacity of [0, -1, 3, 1.5, Number.NaN, 0x1_0000_0000]) {
       expect(() =>
-        left.innerJoin(right, {leftOn: 'key', rightOn: 'lookupKey', indexCapacity})
+        left.query().innerJoin(right, {leftOn: 'key', rightOn: 'lookupKey', indexCapacity})
       ).toThrow(/capacity|power/i);
     }
     for (const maxProbeCount of [0, -1, 1.5, Number.NaN, 9]) {
       expect(() =>
-        left.lookup(right, {leftOn: 'key', rightOn: 'lookupKey', indexCapacity: 8, maxProbeCount})
+        left
+          .query()
+          .lookup(right, {leftOn: 'key', rightOn: 'lookupKey', indexCapacity: 8, maxProbeCount})
       ).toThrow(/probe/i);
     }
     for (const capacity of [-1, 1.5, Number.NaN, 0x1_0000_0000]) {
-      expect(() => left.innerJoin(right, {leftOn: 'key', rightOn: 'lookupKey', capacity})).toThrow(
-        /capacity|uint32/i
-      );
+      expect(() =>
+        left.query().innerJoin(right, {leftOn: 'key', rightOn: 'lookupKey', capacity})
+      ).toThrow(/capacity|uint32/i);
     }
     const lookupWithCapacity = {
       leftOn: 'key',
       rightOn: 'lookupKey',
       capacity: 1
     } as GPUDataFrameLookupOptions<'key', 'lookupKey'>;
-    expect(() => left.lookup(right, lookupWithCapacity)).toThrow(/capacity/i);
+    expect(() => left.query().lookup(right, lookupWithCapacity)).toThrow(/capacity/i);
     expect(createBuffer).not.toHaveBeenCalled();
 
     createBuffer.mockRestore();
@@ -377,10 +386,12 @@ describe('GPUDataFrame immutable unique-right joins and bounded lookups', () => 
     const right = new GPUDataFrame({table: rightFixture.table});
     left.destroy();
 
-    expect(() => left.innerJoin(right, {leftOn: 'key', rightOn: 'lookupKey'})).toThrow(
+    expect(() => left.query().innerJoin(right, {leftOn: 'key', rightOn: 'lookupKey'})).toThrow(
       /destroyed/i
     );
-    expect(() => left.lookup(right, {leftOn: 'key', rightOn: 'lookupKey'})).toThrow(/destroyed/i);
+    expect(() => left.query().lookup(right, {leftOn: 'key', rightOn: 'lookupKey'})).toThrow(
+      /destroyed/i
+    );
 
     right.destroy();
     leftFixture.table.destroy();

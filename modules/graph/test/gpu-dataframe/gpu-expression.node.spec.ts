@@ -80,7 +80,7 @@ describe('luDF immutable expression construction', () => {
       ]
     });
     const source = new GPUDataFrame({table});
-    const planned = source.filter(predicate).select(['category']);
+    const planned = source.query().filter(predicate).select(['category']);
 
     mutableColumn.name = 'unknown-after-validation';
     mutableThreshold.value = 1000;
@@ -104,7 +104,7 @@ describe('luDF immutable expression construction', () => {
     expect(Object.isFrozen(predicate.node.operand.right)).toBe(true);
     expect(Object.isFrozen(mutableColumn)).toBe(false);
     expect(Object.isFrozen(mutableThreshold)).toBe(false);
-    expect(() => source.filter(predicate)).not.toThrow();
+    expect(() => source.query().filter(predicate)).not.toThrow();
 
     source.destroy();
     table.destroy();

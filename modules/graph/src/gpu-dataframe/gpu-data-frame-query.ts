@@ -47,8 +47,6 @@ import {
 } from './gpu-join-query';
 import {
   addGPUDataFrameQueryToGraph,
-  compileGPUDataFrameQuery,
-  type CompiledGPUDataFrameQuery,
   type GPUDataFrameQueryContribution,
   type GPUDataFrameQueryParameters
 } from './gpu-query-compiler';
@@ -371,19 +369,6 @@ export class GPUDataFrameQuery<
       graph.destroy();
       throw error;
     }
-  }
-
-  /** Materializes reusable GPU graph passes and compiler-owned selection/index/count outputs. */
-  compile(
-    graph: GPUCommandGraph<GPUDataFrameQueryParameters>
-  ): CompiledGPUDataFrameQuery<Pick<Logical, SelectedColumns>> {
-    return compileGPUDataFrameQuery<Source, Pick<Logical, SelectedColumns>>(
-      this.source,
-      this.predicates,
-      this.selectedColumns,
-      graph,
-      this.derivedColumns
-    );
   }
 }
 

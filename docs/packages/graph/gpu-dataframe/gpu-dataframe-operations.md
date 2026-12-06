@@ -211,7 +211,7 @@ filtered rows from selected rows, and use the column validity mask to distinguis
 
 ```ts
 using graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
-const query = frame.filter(column('fare').isValid()).select(['fare']);
+const query = frame.query().filter(column('fare').isValid()).select(['fare']);
 graph.add(query, {id: 'valid-fares'});
 const result = graph.getContribution<GPUDataFrameQueryContribution>('valid-fares');
 const fare = result.getColumn('fare');
@@ -233,7 +233,7 @@ The columns remain aligned to their original batches and the active counts stay 
 
 ```ts
 graph.add(
-  result.query(source => source.filter(column('fare').greaterThan(literal(20)))),
+  result.query(source => source.query().filter(column('fare').greaterThan(literal(20)))),
   {id: 'high-fares'}
 );
 ```
@@ -254,7 +254,7 @@ Reuse `graph.add(query, {id})` for a dense grouped DataFrame query.
 ```ts
 import type {GPUDataFrameGroupedAggregationContribution} from '@luma.gl/graph/gpu-dataframe';
 
-const query = trips.groupBy('category').aggregate({totalFare: {sum: 'fare'}});
+const query = trips.query().groupBy('category').aggregate({totalFare: {sum: 'fare'}});
 graph.add(query, {id: 'fare-by-category'});
 const groups = graph.getContribution<
   GPUDataFrameGroupedAggregationContribution<{category: 'uint32'; totalFare: 'float32'}>
@@ -272,7 +272,7 @@ ordering. The enclosing graph owns the grouped buffers through compilation and e
 ```ts
 import type {GPUDataFrameJoinContribution} from '@luma.gl/graph/gpu-dataframe';
 
-const join = trips.leftJoin(accounts, {leftOn: 'accountId', rightOn: 'id'});
+const join = trips.query().leftJoin(accounts, {leftOn: 'accountId', rightOn: 'id'});
 graph.add(join, {id: 'enriched', rightColumns: {accountScore: 'score'}});
 const results = graph.getContribution<GPUDataFrameJoinContribution>('enriched');
 const score = results.getColumn('accountScore');
@@ -301,7 +301,7 @@ with `graph.compile()`.
 import {GPUDataFrame, type GPUDataFrameQueryContribution} from '@luma.gl/graph/gpu-dataframe';
 
 using dataframe = new GPUDataFrame({...uploaded, ownership: 'owned'});
-const query = dataframe.filter(predicate);
+const query = dataframe.query().filter(predicate);
 using graph = query.createGraph({device});
 const result = graph.getContribution<GPUDataFrameQueryContribution>('query');
 using compiledGraph = graph.compile();
@@ -323,7 +323,7 @@ import {GPUDataFrame, type GPUDataFrameJoinContribution} from '@luma.gl/graph/gp
 
 using trips = new GPUDataFrame({...uploadedTrips, ownership: 'owned'});
 using accounts = new GPUDataFrame({...uploadedAccounts, ownership: 'owned'});
-const query = trips
+const query = trips.query()
   .filter(predicate)
   .innerJoin(accounts, {leftOn: 'accountId', rightOn: 'id', capacity: maxMatches});
 using graph = query.createGraph({device});
@@ -368,7 +368,7 @@ columns, arithmetic, comparisons, boolean operators, unary negation/not,
 `array_float32` of width 2–4, and `cast` to float32/int32. Other nodes fail closed.
 The bridge does not parse SQL itself or execute arbitrary callbacks.
 Pass `makeGPUPredicateFromPortableAST(parseSQLExpression('x > 0'))` to
-`frame.filter()` to require a boolean result.
+`frame.query().filter()` to require a boolean result.
 
 Vector execution uses the packed layout described below. Unsupported scope includes
 float64, normalized/packed integer formats, arbitrary lists, CASE/functions,
@@ -378,7 +378,7 @@ implicit scalar broadcasting, vector ordering and SQL unsigned array syntax.
 
 ```ts
 const position = vector('float32x3', [column('x'), column('y'), column('z')]);
-const query = frame.withColumn('position', position, {format: 'float32x3'});
+const query = frame.query().withColumn('position', position, {format: 'float32x3'});
 using graph = query.createGraph({device});
 using compiledGraph = graph.compile();
 ```

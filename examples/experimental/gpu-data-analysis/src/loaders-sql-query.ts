@@ -11,7 +11,7 @@ import {
 } from '@loaders.gl/sql';
 import type {GPUTypeMap} from '@luma.gl/graph/api';
 import {GPUDataFrame} from '@luma.gl/graph/gpu-dataframe';
-import {GPUDataFrameQuery} from '@luma.gl/graph/gpu-dataframe';
+import type {GPUDataFrameQuery} from '@luma.gl/graph/gpu-dataframe';
 import {
   GPUExpression,
   type GPUExpressionBinaryOperator,
@@ -69,16 +69,13 @@ export function planGPUDataFrameQuery<
     throw new Error('GPU dataframe loaders.gl query plan is missing its projection');
   }
 
-  const predicates = filterStep
-    ? [makeGPUExpressionFromSQLPredicate(filterStep.predicate, parameters)]
-    : [];
+  let query = frame.query();
+  if (filterStep) {
+    query = query.filter(makeGPUExpressionFromSQLPredicate(filterStep.predicate, parameters));
+  }
 
   // loaders.gl validated every runtime column name against the source schema above.
-  return new GPUDataFrameQuery<T, SelectedColumns, T>(
-    frame,
-    predicates,
-    projectStep.columns as readonly SelectedColumns[]
-  );
+  return query.select(projectStep.columns as readonly SelectedColumns[]);
 }
 
 /** Converts one portable loaders.gl SQL predicate into luma.gl's closed GPU expression tree. */

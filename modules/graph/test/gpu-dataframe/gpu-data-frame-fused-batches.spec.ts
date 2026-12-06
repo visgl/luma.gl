@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {compileDataFrameQueryForTest} from './compile-dataframe-test-query';
 import {Buffer, type Device, type DeviceLimits} from '@luma.gl/core/api';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {
@@ -58,8 +59,14 @@ it('GPUDataFrame fuses contiguous shared-buffer batches without changing per-bat
     id: 'gpu-dataframe-fused-separate'
   });
   const predicate = column('fare').greaterThan(parameter('cut', 0));
-  const sharedQuery = shared.frame.filter(predicate).compile(sharedGraph);
-  const separateQuery = separate.frame.filter(predicate).compile(separateGraph);
+  const sharedQuery = compileDataFrameQueryForTest(
+    shared.frame.query().filter(predicate),
+    sharedGraph
+  );
+  const separateQuery = compileDataFrameQueryForTest(
+    separate.frame.query().filter(predicate),
+    separateGraph
+  );
 
   try {
     expect(
@@ -148,12 +155,16 @@ it('GPUDataFrame fuses derived columns and downstream aggregation over shared ba
   const aggregateGraph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
     id: 'gpu-dataframe-fused-aggregate'
   });
-  const derived = fixture.frame
-    .withColumn('doubleFare', column('fare').multiply(literal(2)), {format: 'float32'})
-    .filter(column('doubleFare').greaterThan(literal(100)))
-    .select(['doubleFare', 'category'])
-    .compile(derivedGraph);
+  const derived = compileDataFrameQueryForTest(
+    fixture.frame
+      .query()
+      .withColumn('doubleFare', column('fare').multiply(literal(2)), {format: 'float32'})
+      .filter(column('doubleFare').greaterThan(literal(100)))
+      .select(['doubleFare', 'category']),
+    derivedGraph
+  );
   const aggregate = fixture.frame
+    .query()
     .filter(column('category').lessThan(literal(3)))
     .aggregate({rowCount: 'count', totalFare: {sum: 'fare'}})
     .compile(aggregateGraph);
@@ -233,16 +244,19 @@ it('GPUDataFrame packs vector-format derived columns at their stride across fuse
   const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
     id: 'gpu-dataframe-fused-vector-derived'
   });
-  const query = fixture.frame
-    .withColumn(
-      'farePair',
-      vector('float32x2', [column('fare'), column('fare').multiply(literal(2))]),
-      {
-        format: 'float32x2'
-      }
-    )
-    .select(['farePair', 'category'])
-    .compile(graph);
+  const query = compileDataFrameQueryForTest(
+    fixture.frame
+      .query()
+      .withColumn(
+        'farePair',
+        vector('float32x2', [column('fare'), column('fare').multiply(literal(2))]),
+        {
+          format: 'float32x2'
+        }
+      )
+      .select(['farePair', 'category']),
+    graph
+  );
 
   try {
     const commandEncoder = device.createCommandEncoder({id: 'gpu-dataframe-fused-vector-derived'});
@@ -288,6 +302,7 @@ it('GPUDataFrame per-batch top-K over fused outputs matches the per-batch path',
   const separate = createFusedFixture(device, 'separate');
   const compileTopK = (fixture: FusedFixture, id: string) =>
     fixture.frame
+      .query()
       .filter(column('category').greaterThan(literal(0)))
       .topK('fare', 4)
       .compile(new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {id}));
@@ -336,9 +351,10 @@ it('GPUDataFrame fuses each contiguous run and keeps per-batch passes where inpu
     .greaterThan(parameter('cut', 0))
     .and(column('category').notEqual(literal(2)));
   const compileFilter = (fixture: FusedFixture, id: string) =>
-    fixture.frame
-      .filter(predicate)
-      .compile(new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {id}));
+    compileDataFrameQueryForTest(
+      fixture.frame.query().filter(predicate),
+      new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {id})
+    );
   const separateQuery = compileFilter(separate, 'gpu-dataframe-fused-runs-separate');
   const mixedQuery = compileFilter(mixed, 'gpu-dataframe-fused-runs-mixed');
   const sharedValuesQuery = compileFilter(sharedValues, 'gpu-dataframe-fused-runs-shared-values');
@@ -399,13 +415,15 @@ it('GPUDataFrame splits fused runs at the device storage-binding limit', async (
   // The fixture's batches start 28 bytes past an aligned offset, so a 3200-byte binding holds
   // (3200 - 28) / 4 = 793 rows: [3, 0, 700, 5] fuse and [300, 0] stay per batch.
   const limitedQuery = withDeviceLimits(device, {maxStorageBufferBindingSize: 3200}, () =>
-    shared.frame.filter(predicate).compile(
+    compileDataFrameQueryForTest(
+      shared.frame.query().filter(predicate),
       new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
         id: 'gpu-dataframe-fused-limited'
       })
     )
   );
-  const separateQuery = separate.frame.filter(predicate).compile(
+  const separateQuery = compileDataFrameQueryForTest(
+    separate.frame.query().filter(predicate),
     new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
       id: 'gpu-dataframe-fused-limited-separate'
     })
@@ -476,7 +494,10 @@ it('GPUDataFrame bounds lookup buffers independently across many tiny batches', 
       device,
       {maxBufferSize: 1024, maxStorageBufferBindingSize: 1024},
       () =>
-        frame.filter(column('value').greaterThan(literal(0))).compile(new GPUCommandGraph(device))
+        compileDataFrameQueryForTest(
+          frame.query().filter(column('value').greaterThan(literal(0))),
+          new GPUCommandGraph(device)
+        )
     );
     try {
       const commandEncoder = device.createCommandEncoder();

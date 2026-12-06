@@ -12,7 +12,6 @@ import {
 import type {GPUCommandGraph} from '../gpu-core/gpu-command-graph';
 import type {GPUDataFrameQueryParameters} from './gpu-query-compiler';
 import type {BufferLayout} from '@luma.gl/core/api';
-import type {GPUExpressionNumericValue} from './gpu-expression';
 import {
   GPUData,
   GPUVector,
@@ -25,36 +24,7 @@ import {
   type GPURecordBatchSourceInfo,
   type GPUTypeMap
 } from '../api/data';
-import {
-  GPUDataFrameQuery,
-  type GPUDataFrameDerivedColumnFormat,
-  type GPUDataFrameDerivedColumnFormatForExpression,
-  type GPUDataFrameDerivedColumnOptions
-} from './gpu-data-frame-query';
-import type {GPUExpression} from './gpu-expression';
-import type {
-  GPUDataFrameAggregationQuery,
-  GPUDataFrameGlobalAggregationDefinitions,
-  GPUDataFrameScalarColumnNames
-} from './gpu-global-aggregation-query';
-import type {
-  GPUDataFrameColumnNamesOfFormat,
-  GPUDataFrameGroupByOptions,
-  GPUDataFrameGroupByQuery
-} from './gpu-group-by-query';
-import type {GPUDataFrameHistogramOptions, GPUDataFrameHistogramQuery} from './gpu-histogram-query';
-import type {
-  GPUDataFrameJoinKey,
-  GPUDataFrameJoinOptions,
-  GPUDataFrameJoinQuery,
-  GPUDataFrameLookupOptions,
-  GPUDataFrameLookupQuery
-} from './gpu-join-query';
-import type {
-  GPUDataFrameGlobalSortQuery,
-  GPUDataFrameSortOptions,
-  GPUDataFrameSortQuery
-} from './gpu-sort-query';
+import {GPUDataFrameQuery} from './gpu-data-frame-query';
 
 /** Whether a dataframe borrows its source resources or destroys them on disposal. */
 export type GPUDataFrameOwnership = 'borrowed' | 'owned';
@@ -181,148 +151,10 @@ export class GPUDataFrame<T extends GPUTypeMap = GPUTypeMap> {
     return column as GPUDataFrameColumn<T[Name]>;
   }
 
-  /** Plans one immutable boolean filter without allocating buffers or submitting GPU work. */
-  filter<ReferencedColumns extends keyof T & string>(
-    predicate: GPUExpression<boolean, ReferencedColumns>
-  ): GPUDataFrameQuery<T> {
+  /** Starts an immutable query plan over this dataframe's columns. */
+  query(): GPUDataFrameQuery<T> {
     this.assertAvailable();
-    return new GPUDataFrameQuery(this, [predicate], this.columnNames);
-  }
-
-  /** Plans one selected numeric derived column without allocating or submitting GPU work. */
-  withColumn<
-    Name extends string,
-    ReferencedColumns extends keyof T & string,
-    Format extends GPUDataFrameDerivedColumnFormat
-  >(
-    name: Name,
-    expression: GPUExpression<GPUExpressionNumericValue, ReferencedColumns> & {
-      readonly node: {readonly kind: 'cast'; readonly format: Format};
-    },
-    options?: GPUDataFrameDerivedColumnOptions<Format>
-  ): GPUDataFrameQuery<T & Record<Name, Format>, (keyof T & string) | Name, T>;
-  withColumn<
-    Name extends string,
-    ReferencedColumns extends keyof T & string,
-    Format extends GPUDataFrameDerivedColumnFormat = GPUDataFrameDerivedColumnFormatForExpression<
-      T,
-      ReferencedColumns
-    >
-  >(
-    name: Name,
-    expression: GPUExpression<number | null, ReferencedColumns>,
-    options?: GPUDataFrameDerivedColumnOptions<Format>
-  ): GPUDataFrameQuery<T & Record<Name, Format>, (keyof T & string) | Name, T>;
-  withColumn<Name extends string, Format extends GPUDataFrameDerivedColumnFormat>(
-    name: Name,
-    expression: GPUExpression<GPUExpressionNumericValue | boolean, string>,
-    options: GPUDataFrameDerivedColumnOptions<Format> & {format: Format}
-  ): GPUDataFrameQuery<T & Record<Name, Format>, (keyof T & string) | Name, T>;
-  withColumn<
-    Name extends string,
-    ReferencedColumns extends keyof T & string,
-    Format extends GPUDataFrameDerivedColumnFormat = GPUDataFrameDerivedColumnFormatForExpression<
-      T,
-      ReferencedColumns
-    >
-  >(
-    name: Name,
-    expression: GPUExpression<GPUExpressionNumericValue | boolean, string>,
-    options: GPUDataFrameDerivedColumnOptions<Format> = {}
-  ): GPUDataFrameQuery<T & Record<Name, Format>, (keyof T & string) | Name, T> {
-    this.assertAvailable();
-    return new GPUDataFrameQuery<T & Record<Name, Format>, (keyof T & string) | Name, T>(
-      this,
-      [],
-      [...this.columnNames, name],
-      [Object.freeze({name, expression, ...options})]
-    );
-  }
-
-  /** Plans dense unsigned grouping without allocating GPU resources. */
-  groupBy<Key extends GPUDataFrameColumnNamesOfFormat<T, keyof T & string, 'uint32'>>(
-    key: Key,
-    options: GPUDataFrameGroupByOptions = {}
-  ): GPUDataFrameGroupByQuery<T, keyof T & string, Key, T> {
-    this.assertAvailable();
-    return new GPUDataFrameQuery<T, keyof T & string, T>(this, [], this.columnNames).groupBy(
-      key,
-      options
-    );
-  }
-
-  /** Plans global numeric reductions without allocating or retaining any GPU resources. */
-  aggregate<Definitions extends GPUDataFrameGlobalAggregationDefinitions<T>>(
-    definitions: Definitions
-  ): GPUDataFrameAggregationQuery<T, keyof T & string, Definitions, T> {
-    this.assertAvailable();
-    return new GPUDataFrameQuery<T, keyof T & string, T>(this, [], this.columnNames).aggregate(
-      definitions
-    );
-  }
-
-  /** Plans fixed-domain or irregular-edge histogram binning entirely on the CPU. */
-  histogram<Column extends GPUDataFrameScalarColumnNames<T, keyof T & string>>(
-    column: Column,
-    options: GPUDataFrameHistogramOptions
-  ): GPUDataFrameHistogramQuery<T, keyof T & string, Column, T> {
-    this.assertAvailable();
-    return new GPUDataFrameQuery<T, keyof T & string, T>(this, [], this.columnNames).histogram(
-      column,
-      options
-    );
-  }
-
-  /** Plans stable scalar ordering independently within every existing source record batch. */
-  sortBy<Column extends GPUDataFrameScalarColumnNames<T, keyof T & string>>(
-    column: Column,
-    options: GPUDataFrameSortOptions = {}
-  ): GPUDataFrameSortQuery<T, keyof T & string, Column, T> {
-    this.assertAvailable();
-    return new GPUDataFrameQuery<T, keyof T & string, T>(this, [], this.columnNames).sortBy(
-      column,
-      options
-    );
-  }
-
-  /** Plans descending stable top-K selection without concatenating source record batches. */
-  topK<Column extends GPUDataFrameScalarColumnNames<T, keyof T & string>>(
-    column: Column,
-    limit: number,
-    options: GPUDataFrameSortOptions = {}
-  ): GPUDataFrameSortQuery<T, keyof T & string, Column, T> {
-    this.assertAvailable();
-    return new GPUDataFrameQuery<T, keyof T & string, T>(this, [], this.columnNames).topK(
-      column,
-      limit,
-      options
-    );
-  }
-
-  /** Plans explicit stable ordering across every source batch without copying source columns. */
-  sortByGlobal<Column extends GPUDataFrameScalarColumnNames<T, keyof T & string>>(
-    column: Column,
-    options: GPUDataFrameSortOptions = {}
-  ): GPUDataFrameGlobalSortQuery<T, keyof T & string, Column, T> {
-    this.assertAvailable();
-    return new GPUDataFrameQuery<T, keyof T & string, T>(this, [], this.columnNames).sortByGlobal(
-      column,
-      options
-    );
-  }
-
-  /** Plans one descending top-K result across all original source record batches. */
-  topKGlobal<Column extends GPUDataFrameScalarColumnNames<T, keyof T & string>>(
-    column: Column,
-    limit: number,
-    options: GPUDataFrameSortOptions = {}
-  ): GPUDataFrameGlobalSortQuery<T, keyof T & string, Column, T> {
-    this.assertAvailable();
-    return new GPUDataFrameQuery<T, keyof T & string, T>(this, [], this.columnNames).topKGlobal(
-      column,
-      limit,
-      options
-    );
+    return new GPUDataFrameQuery(this, [], this.columnNames);
   }
 
   /** Plans a bounded GPU row-pair join with repeated or composite keys. */
@@ -344,86 +176,6 @@ export class GPUDataFrame<T extends GPUTypeMap = GPUTypeMap> {
     this.assertAvailable();
     const query = new GPUDataFrameJoinPairsQuery(this, right, options);
     return graph ? query.compile(graph) : query;
-  }
-
-  /** Plans a stable unique-right numeric inner join without materializing either dataframe. */
-  innerJoin<
-    Right extends GPUTypeMap,
-    LeftKey extends GPUDataFrameJoinKey<T, keyof T & string>,
-    RightKey extends GPUDataFrameJoinKey<Right, keyof Right & string>
-  >(
-    right: GPUDataFrame<Right>,
-    options: GPUDataFrameJoinOptions<LeftKey, RightKey>
-  ): GPUDataFrameJoinQuery<T, keyof T & string, Right, LeftKey, RightKey, T> {
-    this.assertAvailable();
-    return new GPUDataFrameQuery<T, keyof T & string, T>(this, [], this.columnNames).innerJoin(
-      right,
-      options
-    );
-  }
-
-  /** Preserves selected left rows and publishes explicit validity for unmatched right partners. */
-  leftJoin<
-    Right extends GPUTypeMap,
-    LeftKey extends GPUDataFrameJoinKey<T, keyof T & string>,
-    RightKey extends GPUDataFrameJoinKey<Right, keyof Right & string>
-  >(
-    right: GPUDataFrame<Right>,
-    options: GPUDataFrameJoinOptions<LeftKey, RightKey>
-  ): GPUDataFrameJoinQuery<T, keyof T & string, Right, LeftKey, RightKey, T> {
-    this.assertAvailable();
-    return new GPUDataFrameQuery<T, keyof T & string, T>(this, [], this.columnNames).leftJoin(
-      right,
-      options
-    );
-  }
-
-  /** Preserves selected left rows that match one unique right key. */
-  semiJoin<
-    Right extends GPUTypeMap,
-    LeftKey extends GPUDataFrameJoinKey<T, keyof T & string>,
-    RightKey extends GPUDataFrameJoinKey<Right, keyof Right & string>
-  >(
-    right: GPUDataFrame<Right>,
-    options: GPUDataFrameJoinOptions<LeftKey, RightKey>
-  ): GPUDataFrameJoinQuery<T, keyof T & string, Right, LeftKey, RightKey, T> {
-    this.assertAvailable();
-    return new GPUDataFrameQuery<T, keyof T & string, T>(this, [], this.columnNames).semiJoin(
-      right,
-      options
-    );
-  }
-
-  /** Preserves selected unmatched left rows, including nullable left keys. */
-  antiJoin<
-    Right extends GPUTypeMap,
-    LeftKey extends GPUDataFrameJoinKey<T, keyof T & string>,
-    RightKey extends GPUDataFrameJoinKey<Right, keyof Right & string>
-  >(
-    right: GPUDataFrame<Right>,
-    options: GPUDataFrameJoinOptions<LeftKey, RightKey>
-  ): GPUDataFrameJoinQuery<T, keyof T & string, Right, LeftKey, RightKey, T> {
-    this.assertAvailable();
-    return new GPUDataFrameQuery<T, keyof T & string, T>(this, [], this.columnNames).antiJoin(
-      right,
-      options
-    );
-  }
-
-  /** Plans bounded, source-aligned unique-right lookups without flattening source batches. */
-  lookup<
-    Right extends GPUTypeMap,
-    LeftKey extends GPUDataFrameJoinKey<T, keyof T & string>,
-    RightKey extends GPUDataFrameJoinKey<Right, keyof Right & string>
-  >(
-    right: GPUDataFrame<Right>,
-    options: GPUDataFrameLookupOptions<LeftKey, RightKey>
-  ): GPUDataFrameLookupQuery<T, keyof T & string, Right, LeftKey, RightKey, T> {
-    this.assertAvailable();
-    return new GPUDataFrameQuery<T, keyof T & string, T>(this, [], this.columnNames).lookup(
-      right,
-      options
-    );
   }
 
   /**

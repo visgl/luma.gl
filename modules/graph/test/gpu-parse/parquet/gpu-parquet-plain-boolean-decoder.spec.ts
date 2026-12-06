@@ -97,7 +97,7 @@ it('filters a resident Parquet boolean column in the same submission', async ({s
     const {table} = graph.getContribution<GPUDecodeParquetPlainBooleanResult<'visible'>>('parquet');
     const frame = new GPUDataFrame({table});
     try {
-      graph.add(frame.filter(column('visible').greaterThan(literal(0))), {id: 'filtered'});
+      graph.add(frame.query().filter(column('visible').greaterThan(literal(0))), {id: 'filtered'});
     } finally {
       frame.destroy();
     }

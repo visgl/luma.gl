@@ -134,13 +134,6 @@ export class GPUDataFrameJoinQuery<
     }
   }
 
-  /** Adds one chunk-preserving unique-right index and bounded joins to the caller-owned graph. */
-  compile(
-    graph: GPUCommandGraph<GPUDataFrameQueryParameters>
-  ): CompiledGPUDataFrameJoin<Pick<Logical, SelectedColumns>, Right> {
-    return this.createPlan().compile(graph);
-  }
-
   /** Contributes the join and optional right projections to an enclosing graph. */
   [gpuCommandGraphContribution]<
     const Columns extends Readonly<Record<string, keyof Right & string>> = Record<never, never>
