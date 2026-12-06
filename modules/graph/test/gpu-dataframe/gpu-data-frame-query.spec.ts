@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {compileDataFrameQueryForTest} from './compile-dataframe-test-query';
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {
@@ -11,6 +12,7 @@ import {
   literal,
   not,
   parameter,
+  type GPUDataFrameQueryContribution,
   type GPUDataFrameQueryParameters
 } from '@luma.gl/graph/gpu-dataframe';
 import {GPUConstant, GPUData, GPUVector, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
@@ -48,11 +50,18 @@ it('GPUDataFrame filters nullable GPU batches while preserving stable source row
   const createBufferSpy = vi.spyOn(device, 'createBuffer');
   const submitSpy = vi.spyOn(device, 'submit');
   let compiled:
-    | ReturnType<ReturnType<GPUDataFrame<GPUDataFrameQuerySchema>['filter']>['compile']>
+    | ReturnType<
+        typeof compileDataFrameQueryForTest<
+          GPUDataFrameQuerySchema,
+          'category',
+          GPUDataFrameQuerySchema
+        >
+      >
     | undefined;
 
   try {
     const query = fixture.frame
+      .query()
       .filter(and(column('fare').greaterThan(literal(10)), column('category').isValid()))
       .select(['category']);
 
@@ -65,7 +74,7 @@ it('GPUDataFrame filters nullable GPU batches while preserving stable source row
     const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
       id: 'gpu-dataframe-nullable-batch-filter'
     });
-    compiled = query.compile(graph);
+    compiled = compileDataFrameQueryForTest(query, graph);
     expect(
       compiled.table.schema.fields.map(field => field.name),
       'projection removes hidden predicate columns from the published table'
@@ -87,10 +96,9 @@ it('GPUDataFrame filters nullable GPU batches while preserving stable source row
       'every source batch has an independent GPU-resident selection count'
     ).toEqual([1, 1, 1]);
 
-    fixture.frame.destroy();
     expect(
       Boolean(fixture.sourceBuffers.every(buffer => !buffer.destroyed)),
-      'compilation retains the owned source lease after the original dataframe is released'
+      'the explicit source owner controls storage lifetime'
     ).toBe(true);
 
     const commandEncoder = device.createCommandEncoder({id: 'gpu-dataframe-nullable-batch-filter'});
@@ -123,9 +131,11 @@ it('GPUDataFrame filters nullable GPU batches while preserving stable source row
       Boolean(outputBuffers.every(buffer => buffer.destroyed)),
       'compiled queries destroy only their owned GPU output allocations'
     ).toBe(true);
+    expect(fixture.sourceBuffers.every(buffer => !buffer.destroyed)).toBe(true);
+    fixture.frame.destroy();
     expect(
       Boolean(fixture.sourceBuffers.every(buffer => buffer.destroyed)),
-      'owned source and validity buffers are released after the final compiled lease'
+      'the explicit source owner controls storage lifetime'
     ).toBe(true);
     compiled.destroy();
   } finally {
@@ -138,28 +148,34 @@ it('GPUDataFrame filters nullable GPU batches while preserving stable source row
   void 0;
 });
 
-it('encodes a borrowed projection after both frame wrappers are released', async () => {
+it('the explicit source owner controls storage lifetime', async () => {
   const device = await getWebGPUTestDevice();
   if (!device) return;
 
   const fixture = createGPUDataFrameQueryFixture(device);
   using storageOwner = fixture.frame;
   using frame = new GPUDataFrame({table: storageOwner.table, validity: storageOwner.validity});
-  using view = frame.selectView(['fare', 'category']);
-  const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
-    id: 'gpu-dataframe-borrowed-projection'
-  });
-  const compiled = view
-    .filter(and(column('fare').greaterThan(literal(10)), column('category').isValid()))
-    .compile(graph);
+  using view = frame.select(['fare', 'category']);
+  const query = view
+    .query()
+    .filter(and(column('fare').greaterThan(literal(10)), column('category').isValid()));
+  using graph = query.createGraph({device});
+  const result = graph.getContribution<GPUDataFrameQueryContribution>('query');
+  const compiled = graph.compile();
   try {
     frame.destroy();
     view.destroy();
     const encoder = device.createCommandEncoder({id: 'encode-borrowed-projection'});
-    compiled.encode(encoder);
+    compiled.encode(encoder, {parameters: {}});
     device.submit(encoder.finish());
 
-    expect(await readGPUVectorChunks(compiled.selectionMask)).toEqual([[0, 1], [], [1, 0, 0]]);
+    const counts = await Promise.all(
+      result.selectedCounts.data.map(async view => {
+        const bytes = await view.buffer.defaultBuffer!.readAsync(view.byteOffset, 4);
+        return new DataView(bytes.buffer, bytes.byteOffset).getUint32(0, true);
+      })
+    );
+    expect(counts).toEqual([1, 0, 1]);
   } finally {
     compiled.destroy();
   }
@@ -181,20 +197,28 @@ it('GPUDataFrame expressions apply SQL-style nullable Boolean semantics and sign
   const nullableGraph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
     id: 'gpu-dataframe-nullable-boolean-semantics'
   });
-  const nullableQuery = fixture.frame
-    .filter(
-      not(and(column('fare').greaterThan(literal(20)), column('category').greaterThan(literal(0))))
-    )
-    .compile(nullableGraph);
+  const nullableQuery = compileDataFrameQueryForTest(
+    fixture.frame
+      .query()
+      .filter(
+        not(
+          and(column('fare').greaterThan(literal(20)), column('category').greaterThan(literal(0)))
+        )
+      ),
+    nullableGraph
+  );
 
   const signedGraph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
     id: 'gpu-dataframe-signed-arithmetic'
   });
-  const signedQuery = fixture.frame
-    .filter(
-      and(column('signed').add(literal(2)).greaterThan(literal(0)), column('category').isValid())
-    )
-    .compile(signedGraph);
+  const signedQuery = compileDataFrameQueryForTest(
+    fixture.frame
+      .query()
+      .filter(
+        and(column('signed').add(literal(2)).greaterThan(literal(0)), column('category').isValid())
+      ),
+    signedGraph
+  );
 
   try {
     const commandEncoder = device.createCommandEncoder({id: 'gpu-dataframe-nullable-and-signed'});
@@ -239,9 +263,10 @@ it('GPUDataFrame reuses a compiled graph with ordered parameter updates in one e
   const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
     id: 'gpu-dataframe-ordered-parameters'
   });
-  const compiled = fixture.frame
-    .filter(column('fare').greaterThan(parameter('minimumFare', 0)))
-    .compile(graph);
+  const compiled = compileDataFrameQueryForTest(
+    fixture.frame.query().filter(column('fare').greaterThan(parameter('minimumFare', 0))),
+    graph
+  );
   const countSnapshots = compiled.selectedCounts.data.map((_, batchIndex) =>
     device.createBuffer({
       id: `gpu-dataframe-first-count-${batchIndex}`,
@@ -344,29 +369,38 @@ it('GPUDataFrame lowers scalar constant columns into safe GPU expression control
   const constantOnlyGraph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
     id: 'gpu-dataframe-constant-only-filter'
   });
-  const constantOnly = frame
-    .filter(column('tier').equal(literal(7)))
-    .select(['tier'])
-    .compile(constantOnlyGraph);
+  const constantOnly = compileDataFrameQueryForTest(
+    frame
+      .query()
+      .filter(column('tier').equal(literal(7)))
+      .select(['tier']),
+    constantOnlyGraph
+  );
   const mixedFloatGraph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
     id: 'gpu-dataframe-mixed-float-constant-filter'
   });
-  const mixedFloat = frame
-    .filter(column('fare').greaterThan(column('radius')))
-    .select(['fare'])
-    .compile(mixedFloatGraph);
+  const mixedFloat = compileDataFrameQueryForTest(
+    frame
+      .query()
+      .filter(column('fare').greaterThan(column('radius')))
+      .select(['fare']),
+    mixedFloatGraph
+  );
   const mixedIntegerGraph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
     id: 'gpu-dataframe-mixed-integer-constant-filter'
   });
-  const mixedInteger = frame
-    .filter(
-      and(
-        column('signed').greaterThan(column('direction')),
-        column('category').lessThan(column('tier'))
+  const mixedInteger = compileDataFrameQueryForTest(
+    frame
+      .query()
+      .filter(
+        and(
+          column('signed').greaterThan(column('direction')),
+          column('category').lessThan(column('tier'))
+        )
       )
-    )
-    .select(['category'])
-    .compile(mixedIntegerGraph);
+      .select(['category']),
+    mixedIntegerGraph
+  );
 
   try {
     const commandEncoder = device.createCommandEncoder({
@@ -402,7 +436,11 @@ it('GPUDataFrame lowers scalar constant columns into safe GPU expression control
       id: 'gpu-dataframe-unsupported-vector-constant'
     });
     expect(
-      () => frame.filter(column('position').greaterThan(literal(0))).compile(invalidGraph),
+      () =>
+        compileDataFrameQueryForTest(
+          frame.query().filter(column('position').greaterThan(literal(0))),
+          invalidGraph
+        ),
       'non-scalar GPUConstant formats are rejected before shader generation'
     ).toThrow(/scalar|format|32-bit/i);
   } finally {
@@ -445,10 +483,13 @@ it('GPUDataFrame compiles schema-only empty queries and rejects unresolved nonem
   const emptyGraph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
     id: 'gpu-dataframe-schema-only-query'
   });
-  const emptyQuery = schemaOnlyFrame
-    .filter(column('fare').greaterThan(literal(10)))
-    .select(['category'])
-    .compile(emptyGraph);
+  const emptyQuery = compileDataFrameQueryForTest(
+    schemaOnlyFrame
+      .query()
+      .filter(column('fare').greaterThan(literal(10)))
+      .select(['category']),
+    emptyGraph
+  );
   const fixture = createGPUDataFrameQueryFixture(device);
   const unresolvedFrame = new GPUDataFrame<GPUDataFrameQuerySchema>({
     table: fixture.frame.table,
@@ -478,7 +519,10 @@ it('GPUDataFrame compiles schema-only empty queries and rejects unresolved nonem
     try {
       expect(
         () =>
-          unresolvedFrame.filter(column('fare').greaterThan(literal(10))).compile(unresolvedGraph),
+          compileDataFrameQueryForTest(
+            unresolvedFrame.query().filter(column('fare').greaterThan(literal(10))),
+            unresolvedGraph
+          ),
         'nonempty nullable columns cannot be evaluated without an explicit GPU validity sidecar'
       ).toThrow(/validity/i);
       expect(

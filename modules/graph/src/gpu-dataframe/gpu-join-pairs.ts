@@ -279,7 +279,7 @@ export function addGPUDataFrameJoinPairsToGraph<Left extends GPUTypeMap, Right e
     (options.strategy === 'indexed' ||
       (options.strategy !== 'tiled' && right.numRows > RIGHT_TILE_SIZE));
 
-  /** Lease only the key columns used by this compiled graph. */
+  /** Borrow only the key columns used by this compiled graph. */
   const retained: {destroy(): void}[] = [];
   /** Each independently allocated vector is tracked immediately for error cleanup. */
   const outputs: GPUVector<'uint32'>[] = [];

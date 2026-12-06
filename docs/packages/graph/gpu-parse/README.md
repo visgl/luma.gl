@@ -138,7 +138,7 @@ graph.add(gpuDecodeParquetPlainBoolean, {
 const {table} =
   graph.getContribution<GPUDecodeParquetPlainBooleanResult<'visible'>>('decode-visible');
 using frame = new GPUDataFrame({table});
-graph.add(frame.filter(column('visible').greaterThan(literal(0))), {id: 'visible-rows'});
+graph.add(frame.query().filter(column('visible').greaterThan(literal(0))), {id: 'visible-rows'});
 const {selectionMask} =
   graph.getContribution<GPUDataFrameQueryContribution>('visible-rows');
 ```

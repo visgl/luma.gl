@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it, vi} from 'vitest';
-import {Buffer, Resource, type Device} from '@luma.gl/core/api';
+import {Buffer, Resource, type Device, type RenderPipeline} from '@luma.gl/core/api';
 import {GPUGeometry, Model, ShaderInputs, type ModelProps} from '@luma.gl/engine/api';
 import {GLSLShaderAssembler, WGSLShaderAssembler, type ShaderAssembler} from '@luma.gl/shaders';
 import {NullDevice} from '@luma.gl/core/test-utils';
@@ -505,4 +505,39 @@ it('releases the previous model pipeline on replacement and on a same-pipeline c
   expect(pointPipeline.destroyed).toBe(false);
   model.destroy();
   expect(pointPipeline.destroyed).toBe(true);
+});
+
+it('releases a stale async pipeline without replacing the newer synchronous pipeline', async () => {
+  using device = new NullDevice({_cachePipelines: true, _destroyPipelines: true});
+  using model = new Model(device, {
+    vs: GLSL_VERTEX_SOURCE,
+    fs: GLSL_FRAGMENT_SOURCE,
+    topology: 'triangle-list'
+  });
+  const factory = model.pipelineFactory;
+  let resolvePipeline!: (pipeline: RenderPipeline) => void;
+  const delayed = new Promise<RenderPipeline>(resolve => {
+    resolvePipeline = resolve;
+  });
+  let stalePipeline: RenderPipeline | undefined;
+  const asyncCreate = vi
+    .spyOn(factory, 'createRenderPipelineAsync')
+    .mockImplementationOnce(props => {
+      stalePipeline = factory.createRenderPipeline(props);
+      return delayed;
+    });
+  try {
+    model.setTopology('point-list');
+    const pending = model._updatePipelineAsync();
+    model.setTopology('line-list');
+    const current = model._updatePipeline();
+
+    resolvePipeline(stalePipeline!);
+    expect(await pending).toBe(current);
+    expect(model.pipeline).toBe(current);
+    expect(current.destroyed).toBe(false);
+    expect(stalePipeline?.destroyed).toBe(true);
+  } finally {
+    asyncCreate.mockRestore();
+  }
 });

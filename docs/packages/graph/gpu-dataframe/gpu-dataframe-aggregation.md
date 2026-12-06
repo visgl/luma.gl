@@ -17,7 +17,7 @@ the adapter-owned labels; raw `uint32` keys require an explicit `groupCount`. Th
 assumes the dataframe also contains a dictionary-backed `category` column.
 
 ```ts
-const grouped = dataframe
+const grouped = dataframe.query()
   .filter(column('fare').greaterThan(parameter('minimumFare', 10)))
   .groupBy('category')
   .aggregate({
@@ -28,7 +28,7 @@ const grouped = dataframe
     averageFare: {mean: 'fare'}
   });
 
-const explicitGroups = dataframe.groupBy('category', {groupCount: 4});
+const explicitGroups = dataframe.query().groupBy('category', {groupCount: 4});
 ```
 
 Grouping preserves the category dictionary and publishes one row for every dense group, including
@@ -45,7 +45,7 @@ the source table. `CompiledGPUDataFrameGroupedAggregation.groupCount` exposes th
 Global reductions support packed `float32`, `sint32`, and `uint32` metric columns:
 
 ```ts
-const totals = dataframe.aggregate({
+const totals = dataframe.query().aggregate({
   knownFares: {count: 'fare'},
 
   rows: 'count',
@@ -55,12 +55,12 @@ const totals = dataframe.aggregate({
   averageFare: {mean: 'fare'}
 });
 
-const equalWidth = dataframe.histogram('fare', {
+const equalWidth = dataframe.query().histogram('fare', {
   bins: 8,
   domain: [0, 80]
 });
 
-const customEdges = dataframe.histogram('fare', {
+const customEdges = dataframe.query().histogram('fare', {
   edges: [0, 10, 25, 50, 100]
 });
 ```
@@ -97,14 +97,13 @@ const histogram =
   commandGraph.getContribution<GPUDataFrameTableContribution<GPUDataFrameHistogramResult>>(
     'fare-histogram'
   );
-commandGraph.add(histogram.query(bins => bins.filter(column('count').greaterThan(literal(0)))), {
+commandGraph.add(histogram.query(bins => bins.query().filter(column('count').greaterThan(literal(0)))), {
   id: 'nonempty-bins'
 });
 ```
 
-Add any remaining consumers before compiling the command graph. The compiled graph keeps the
-contributed inputs and outputs alive through encoding and releases them when destroyed. You can
-also compile an individual reduction or histogram with `query.compile(commandGraph)`.
+Add any remaining consumers before compiling the command graph. The compiled graph owns contributed
+outputs and borrows source inputs. Keep the input owners alive through execution and readback.
 
 ## Related pages
 
