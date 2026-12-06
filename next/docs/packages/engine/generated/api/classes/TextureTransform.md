@@ -1,6 +1,6 @@
 # ~~Class: TextureTransform~~
 
-Defined in: [modules/engine/src/api/compute/texture-transform.ts:57](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/texture-transform.ts#L57)
+Defined in: [modules/engine/src/api/compute/texture-transform.ts:40](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/texture-transform.ts#L40)
 
 Creates a pipeline for texture→texture transforms.
 
@@ -16,7 +16,7 @@ Creates a pipeline for texture→texture transforms.
 
 > **new TextureTransform**(`device`, `props`): `TextureTransform`
 
-Defined in: [modules/engine/src/api/compute/texture-transform.ts:67](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/texture-transform.ts#L67)
+Defined in: [modules/engine/src/api/compute/texture-transform.ts:46](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/texture-transform.ts#L46)
 
 #### Parameters[​](#parameters "Direct link to Parameters")
 
@@ -38,27 +38,11 @@ Defined in: [modules/engine/src/api/compute/texture-transform.ts:67](https://git
 
 ## Properties[​](#properties "Direct link to Properties")
 
-### ~~bindings~~[​](#bindings "Direct link to bindings")
-
-> **bindings**: `TextureBinding`\[] = `[]`
-
-Defined in: [modules/engine/src/api/compute/texture-transform.ts:64](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/texture-transform.ts#L64)
-
-***
-
-### ~~currentIndex~~[​](#currentindex "Direct link to currentindex")
-
-> **currentIndex**: `number` = `0`
-
-Defined in: [modules/engine/src/api/compute/texture-transform.ts:62](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/texture-transform.ts#L62)
-
-***
-
 ### ~~device~~[​](#device-1 "Direct link to device-1")
 
 > `readonly` **device**: `Device`
 
-Defined in: [modules/engine/src/api/compute/texture-transform.ts:58](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/texture-transform.ts#L58)
+Defined in: [modules/engine/src/api/compute/texture-transform.ts:41](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/texture-transform.ts#L41)
 
 ***
 
@@ -66,31 +50,7 @@ Defined in: [modules/engine/src/api/compute/texture-transform.ts:58](https://git
 
 > `readonly` **model**: [`GPUVectorModel`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md)
 
-Defined in: [modules/engine/src/api/compute/texture-transform.ts:59](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/texture-transform.ts#L59)
-
-***
-
-### ~~resources~~[​](#resources "Direct link to resources")
-
-> **resources**: `Record`<`string`, `unknown`> = `{}`
-
-Defined in: [modules/engine/src/api/compute/texture-transform.ts:65](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/texture-transform.ts#L65)
-
-***
-
-### ~~sampler~~[​](#sampler "Direct link to sampler")
-
-> `readonly` **sampler**: `Sampler`
-
-Defined in: [modules/engine/src/api/compute/texture-transform.ts:60](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/texture-transform.ts#L60)
-
-***
-
-### ~~samplerTextureMap~~[​](#samplertexturemap "Direct link to samplertexturemap")
-
-> **samplerTextureMap**: `Record`<`string`, `unknown`> | `null` = `null`
-
-Defined in: [modules/engine/src/api/compute/texture-transform.ts:63](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/texture-transform.ts#L63)
+Defined in: [modules/engine/src/api/compute/texture-transform.ts:42](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/texture-transform.ts#L42)
 
 ## Accessors[​](#accessors "Direct link to Accessors")
 
@@ -154,76 +114,6 @@ The owner, null for caller-managed lifetime, or undefined when available for ado
 
 ## Methods[​](#methods "Direct link to Methods")
 
-### ~~\_initialize()~~[​](#_initialize "Direct link to _initialize")
-
-> **\_initialize**(`props`): `void`
-
-Defined in: [modules/engine/src/api/compute/texture-transform.ts:138](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/texture-transform.ts#L138)
-
-#### Parameters[​](#parameters-1 "Direct link to Parameters")
-
-##### props[​](#props-1 "Direct link to props")
-
-[`TextureTransformProps`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/TextureTransformProps.md)
-
-#### Returns[​](#returns-4 "Direct link to Returns")
-
-`void`
-
-***
-
-### ~~\_setSourceTextureParameters()~~[​](#_setsourcetextureparameters "Direct link to _setsourcetextureparameters")
-
-> **\_setSourceTextureParameters**(): `void`
-
-Defined in: [modules/engine/src/api/compute/texture-transform.ts:178](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/texture-transform.ts#L178)
-
-#### Returns[​](#returns-5 "Direct link to Returns")
-
-`void`
-
-***
-
-### ~~\_updateBinding()~~[​](#_updatebinding "Direct link to _updatebinding")
-
-> **\_updateBinding**(`binding`, `__namedParameters`): `TextureBinding`
-
-Defined in: [modules/engine/src/api/compute/texture-transform.ts:146](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/texture-transform.ts#L146)
-
-#### Parameters[​](#parameters-2 "Direct link to Parameters")
-
-##### binding[​](#binding "Direct link to binding")
-
-`TextureBinding`
-
-##### \_\_namedParameters[​](#__namedparameters "Direct link to __namedParameters")
-
-[`TextureTransformProps`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/TextureTransformProps.md)
-
-#### Returns[​](#returns-6 "Direct link to Returns")
-
-`TextureBinding`
-
-***
-
-### ~~\_updateBindings()~~[​](#_updatebindings "Direct link to _updatebindings")
-
-> **\_updateBindings**(`props`): `void`
-
-Defined in: [modules/engine/src/api/compute/texture-transform.ts:142](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/texture-transform.ts#L142)
-
-#### Parameters[​](#parameters-3 "Direct link to Parameters")
-
-##### props[​](#props-2 "Direct link to props")
-
-[`TextureTransformProps`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/TextureTransformProps.md)
-
-#### Returns[​](#returns-7 "Direct link to Returns")
-
-`void`
-
-***
-
 ### ~~\[dispose]\()~~[​](#dispose "Direct link to dispose")
 
 > **\[dispose]**(): `void`
@@ -232,7 +122,7 @@ Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:40
 
 Destroy the resource when leaving a using scope.
 
-#### Returns[​](#returns-8 "Direct link to Returns")
+#### Returns[​](#returns-4 "Direct link to Returns")
 
 `void`
 
@@ -256,35 +146,19 @@ Adopt a live child with an undefined owner. Caller-managed and already-owned chi
 
 `T` *extends* `Resource`
 
-#### Parameters[​](#parameters-4 "Direct link to Parameters")
+#### Parameters[​](#parameters-1 "Direct link to Parameters")
 
 ##### child[​](#child "Direct link to child")
 
 `T`
 
-#### Returns[​](#returns-9 "Direct link to Returns")
+#### Returns[​](#returns-5 "Direct link to Returns")
 
 `T`
 
 #### Inherited from[​](#inherited-from-4 "Direct link to Inherited from")
 
 `Resource.adopt`
-
-***
-
-### ~~delete()~~[​](#delete "Direct link to delete")
-
-> **delete**(): `void`
-
-Defined in: [modules/engine/src/api/compute/texture-transform.ts:109](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/texture-transform.ts#L109)
-
-#### Returns[​](#returns-10 "Direct link to Returns")
-
-`void`
-
-#### Deprecated[​](#deprecated-1 "Direct link to Deprecated")
-
-Use [destroy](https://luma.gl/next/docs/packages/engine/generated/api/classes/Model.md#destroy).
 
 ***
 
@@ -296,7 +170,7 @@ Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:42
 
 Destroy children before this resource. Subclasses implement hooks instead of overriding.
 
-#### Returns[​](#returns-11 "Direct link to Returns")
+#### Returns[​](#returns-6 "Direct link to Returns")
 
 `void`
 
@@ -308,13 +182,15 @@ Destroy children before this resource. Subclasses implement hooks instead of ove
 
 ### ~~getFramebuffer()~~[​](#getframebuffer "Direct link to getframebuffer")
 
-> **getFramebuffer**(): `Framebuffer` | `undefined`
+> **getFramebuffer**(): `Framebuffer`
 
-Defined in: [modules/engine/src/api/compute/texture-transform.ts:131](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/texture-transform.ts#L131)
+Defined in: [modules/engine/src/api/compute/texture-transform.ts:112](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/texture-transform.ts#L112)
 
-#### Returns[​](#returns-12 "Direct link to Returns")
+Returns the framebuffer owned by this transform.
 
-`Framebuffer` | `undefined`
+#### Returns[​](#returns-7 "Direct link to Returns")
+
+`Framebuffer`
 
 ***
 
@@ -322,9 +198,11 @@ Defined in: [modules/engine/src/api/compute/texture-transform.ts:131](https://gi
 
 > **getTargetTexture**(): `Texture`
 
-Defined in: [modules/engine/src/api/compute/texture-transform.ts:126](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/texture-transform.ts#L126)
+Defined in: [modules/engine/src/api/compute/texture-transform.ts:107](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/texture-transform.ts#L107)
 
-#### Returns[​](#returns-13 "Direct link to Returns")
+Returns the borrowed output texture.
+
+#### Returns[​](#returns-8 "Direct link to Returns")
 
 `Texture`
 
@@ -344,13 +222,13 @@ Return a direct child to caller-managed lifetime.
 
 `T` *extends* `Resource`
 
-#### Parameters[​](#parameters-5 "Direct link to Parameters")
+#### Parameters[​](#parameters-2 "Direct link to Parameters")
 
 ##### child[​](#child-1 "Direct link to child")
 
 `T`
 
-#### Returns[​](#returns-14 "Direct link to Returns")
+#### Returns[​](#returns-9 "Direct link to Returns")
 
 `T`
 
@@ -364,15 +242,17 @@ Return a direct child to caller-managed lifetime.
 
 > **run**(`options?`): `void`
 
-Defined in: [modules/engine/src/api/compute/texture-transform.ts:113](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/texture-transform.ts#L113)
+Defined in: [modules/engine/src/api/compute/texture-transform.ts:91](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/texture-transform.ts#L91)
 
-#### Parameters[​](#parameters-6 "Direct link to Parameters")
+Renders one transform pass and submits it to the device.
+
+#### Parameters[​](#parameters-3 "Direct link to Parameters")
 
 ##### options?[​](#options "Direct link to options?")
 
 `DeviceResourceProps` & `object` & `object`
 
-#### Returns[​](#returns-15 "Direct link to Returns")
+#### Returns[​](#returns-10 "Direct link to Returns")
 
 `void`
 
@@ -392,13 +272,13 @@ Move a live child into this resource's lifetime.
 
 `T` *extends* `Resource`
 
-#### Parameters[​](#parameters-7 "Direct link to Parameters")
+#### Parameters[​](#parameters-4 "Direct link to Parameters")
 
 ##### child[​](#child-2 "Direct link to child")
 
 `T`
 
-#### Returns[​](#returns-16 "Direct link to Returns")
+#### Returns[​](#returns-11 "Direct link to Returns")
 
 `T`
 
@@ -416,13 +296,13 @@ Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:38
 
 Transfer exclusive ownership, use null for caller management, or undefined to allow adoption.
 
-#### Parameters[​](#parameters-8 "Direct link to Parameters")
+#### Parameters[​](#parameters-5 "Direct link to Parameters")
 
 ##### owner[​](#owner-1 "Direct link to owner")
 
 `Resource` | `null` | `undefined`
 
-#### Returns[​](#returns-17 "Direct link to Returns")
+#### Returns[​](#returns-12 "Direct link to Returns")
 
 `this`
 

@@ -22,6 +22,10 @@ Import splat training from `@luma.gl/engine/splats/training` and its COLMAP adap
 
 Update the luma.gl packages together and regenerate your lockfile. Most v9 applications should start with their imports.
 
+### Update texture transforms[​](#update-texture-transforms "Direct link to Update texture transforms")
+
+Call `TextureTransform.destroy()` in place of `delete()`. Supply vertex buffers through `attributes` and shader resources through `bindings`. The deprecated `inject` and `framebuffer` constructor options have been removed. Use shader modules or plugins for shader injection, and supply `targetTexture` to let the transform create its framebuffer.
+
 ### Update resource ownership[​](#update-resource-ownership "Direct link to Update resource ownership")
 
 Replace resource `delete()` with `destroy()` and `attachResource(child)` with `child.transferOwnershipTo(owner)`. For `detachResource(child)` and `destroyAttachedResource(child)`, check the child’s owner before transferring it to `null` or destroying it.

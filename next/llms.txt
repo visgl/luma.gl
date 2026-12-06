@@ -660,7 +660,7 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Class: SwapBuffers](https://luma.gl/next/docs/packages/engine/generated/api/classes/SwapBuffers.md): Defined in109
 - [Class: SwapFramebuffers](https://luma.gl/next/docs/packages/engine/generated/api/classes/SwapFramebuffers.md): Defined in43
 - [Class: TableTransform](https://luma.gl/next/docs/packages/engine/generated/api/classes/TableTransform.md): Defined in65
-- [Class: TextureTransform](https://luma.gl/next/docs/packages/engine/generated/api/classes/TextureTransform.md): Defined in57
+- [Class: TextureTransform](https://luma.gl/next/docs/packages/engine/generated/api/classes/TextureTransform.md): Defined in40
 - [Class: Timeline](https://luma.gl/next/docs/packages/engine/generated/api/classes/Timeline.md): Defined in41
 - [Class: TorusGeometry](https://luma.gl/next/docs/packages/engine/generated/api/classes/TorusGeometry.md): Defined in27
 - [Class: TruncatedConeGeometry](https://luma.gl/next/docs/packages/engine/generated/api/classes/TruncatedConeGeometry.md): Defined in106
