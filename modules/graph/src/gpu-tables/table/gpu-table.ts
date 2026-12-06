@@ -283,7 +283,7 @@ export class GPUTable<T extends GPUTypeMap = GPUTypeMap> extends Resource {
     const ownedBuffers = this.getBatchOwnedBuffers(supersededBatches);
     const unpackedBatches = batchGroups.filter(group => group.length === 1).flat();
     const sharedBuffers = findSharedBatchBuffers(unpackedBatches, ownedBuffers);
-    this.validateStorageOwner(sharedBuffers, options.storageOwner, 'packBatches');
+    this.validateStorageOwner(sharedBuffers, options.storageOwner);
 
     const nextBatches: GPURecordBatch[] = [];
 
@@ -414,7 +414,7 @@ export class GPUTable<T extends GPUTypeMap = GPUTypeMap> extends Resource {
     const detachedSet = new Set(detachedBatches);
     const ownedBuffers = this.getBatchOwnedBuffers(this.batches);
     const sharedBuffers = findSharedBatchBuffers(this.batches, ownedBuffers, detachedSet);
-    this.validateStorageOwner(sharedBuffers, options.storageOwner, 'detachBatches');
+    this.validateStorageOwner(sharedBuffers, options.storageOwner);
 
     for (const buffer of sharedBuffers) options.storageOwner!.takeOwnershipOf(buffer);
     this.batches.splice(first, last - first);
@@ -440,28 +440,23 @@ export class GPUTable<T extends GPUTypeMap = GPUTypeMap> extends Resource {
     return owners;
   }
 
-  /** Validates the explicit owner before transferring any shared allocations. */
+  /** Requires a live storage owner outside the table, its batches, and the moved buffers. */
   private validateStorageOwner(
     sharedBuffers: ReadonlySet<GPUData['buffer']>,
-    storageOwner: Resource | undefined,
-    operation: 'detachBatches' | 'packBatches'
+    storageOwner: Resource | undefined
   ): void {
     if (sharedBuffers.size === 0) return;
 
-    if (!storageOwner || storageOwner.destroyed) {
-      throw new Error(`GPUTable.${operation}() requires a live storageOwner for shared buffers`);
-    }
+    // A shared allocation needs an owner that outlives each independently destroyed batch.
+    assert(storageOwner && !storageOwner.destroyed);
     const excludedOwners = new Set<Resource>([this, ...this.batches, ...sharedBuffers]);
     for (
       let ancestor: Resource | null | undefined = storageOwner;
       ancestor;
       ancestor = ancestor.owner
     ) {
-      if (excludedOwners.has(ancestor)) {
-        throw new Error(
-          `GPUTable.${operation}() requires a storageOwner outside the table and its batches`
-        );
-      }
+      // The owner must survive table and batch destruction, and cannot be a moved buffer.
+      assert(!excludedOwners.has(ancestor));
     }
   }
 
@@ -577,10 +572,17 @@ function findSharedBatchBuffers(
 ): Set<GPUData['buffer']> {
   const sharedBuffers = new Set<GPUData['buffer']>();
   for (const batch of batches) {
-    for (const {buffer} of Object.values(batch.gpuData)) {
-      const owner = owners.get(buffer);
-      if (owner && owner !== batch && (!detached || detached.has(batch) || detached.has(owner))) {
-        sharedBuffers.add(buffer);
+    for (const data of Object.values(batch.gpuData)) {
+      const backingBuffer = getGPUDataConcreteBuffer(data);
+      // A raw slice can borrow the allocation owned by a DynamicBuffer in another batch.
+      const backingOwner = backingBuffer.owner;
+      const resources = new Set([data.buffer, backingBuffer]);
+      if (backingOwner instanceof DynamicBuffer) resources.add(backingOwner);
+      for (const resource of resources) {
+        const owner = owners.get(resource);
+        if (owner && owner !== batch && (!detached || detached.has(batch) || detached.has(owner))) {
+          sharedBuffers.add(resource);
+        }
       }
     }
   }
