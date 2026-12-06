@@ -6,6 +6,7 @@ export {getTextureTransformMatrix, getTextureTransformDeltaMatrix} from '@luma.g
 export type {PBRTextureTransform} from '@luma.gl/engine/api';
 import type {PBRTextureTransform} from '@luma.gl/engine/api';
 
+/** Data describing PBR texture transform slot. */
 export type PBRTextureTransformSlot =
   | 'baseColor'
   | 'metallicRoughness'
@@ -29,15 +30,24 @@ export type PBRTextureTransformSlot =
   | 'diffuseTransmissionColor'
   | 'multiscatterColor';
 
+/** Data describing PBR texture transform path. */
 export type PBRTextureTransformPath = 'offset' | 'rotation' | 'scale';
 
+/** Data describing PBR texture transform slot definition. */
 export type PBRTextureTransformSlotDefinition = {
+  /** Slot. */
   slot: PBRTextureTransformSlot;
+  /** Binding. */
   binding: string;
+  /** Display name. */
   displayName: string;
+  /** Path segments. */
   pathSegments: string[];
+  /** Color space. */
   colorSpace: 'srgb' | 'linear';
+  /** UV set uniform. */
   uvSetUniform: string;
+  /** UV transform uniform. */
   uvTransformUniform: string;
 };
 
@@ -169,6 +179,7 @@ const TEXTURE_TRANSFORM_SLOT_DEFINITION_MAP = new Map(
   TEXTURE_TRANSFORM_SLOT_DEFINITIONS.map(definition => [definition.slot, definition])
 );
 
+/** Creates texture transform slot definition. */
 function createTextureTransformSlotDefinition(
   slot: PBRTextureTransformSlot,
   binding: string,
@@ -194,10 +205,12 @@ function createTextureTransformSlotDefinition(
   };
 }
 
+/** Returns texture transform slot definitions. */
 export function getTextureTransformSlotDefinitions(): PBRTextureTransformSlotDefinition[] {
   return TEXTURE_TRANSFORM_SLOT_DEFINITIONS;
 }
 
+/** Returns texture transform slot definition. */
 export function getTextureTransformSlotDefinition(
   slot: PBRTextureTransformSlot
 ): PBRTextureTransformSlotDefinition {
@@ -208,6 +221,7 @@ export function getTextureTransformSlotDefinition(
   return definition;
 }
 
+/** Returns default texture transform. */
 export function getDefaultTextureTransform(): PBRTextureTransform {
   return {
     offset: [...IDENTITY_TEXTURE_TRANSFORM.offset] as [number, number],
@@ -216,6 +230,7 @@ export function getDefaultTextureTransform(): PBRTextureTransform {
   };
 }
 
+/** Resolves texture transform. */
 export function resolveTextureTransform(
   textureInfo: Record<string, any> | undefined
 ): PBRTextureTransform {
@@ -231,11 +246,13 @@ export function resolveTextureTransform(
   };
 }
 
+/** Resolves texture coordinate set. */
 export function resolveTextureCoordinateSet(textureInfo: Record<string, any> | undefined): number {
   const extensionTextureTransform = textureInfo?.['extensions']?.['KHR_texture_transform'];
   return extensionTextureTransform?.['texCoord'] ?? textureInfo?.['texCoord'] ?? 0;
 }
 
+/** Resolves texture transform slot. */
 export function resolveTextureTransformSlot(
   pointerSegments: string[]
 ): PBRTextureTransformSlotDefinition | null {

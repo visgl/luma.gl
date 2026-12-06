@@ -42,10 +42,14 @@ const lightSources = {
 export class GLTFSceneRenderer {
   /** Owned scene resources, including animation and material variant controls. */
   readonly scenegraphs: GLTFScenegraphs;
+  /** Transmission target when supplied. */
   private transmissionTarget?: Framebuffer;
+  /** Inactive transmission texture when supplied. */
   private inactiveTransmissionTexture?: Texture;
 
+  /** Creates a glTF scene renderer with the supplied inputs. */
   constructor(
+    /** Device. */
     private readonly device: Device,
     gltf: GLTFPostprocessed,
     options: CreateGLTFScenegraphsOptions = {}
@@ -88,7 +92,7 @@ export class GLTFSceneRenderer {
         colorAttachments: [color],
         depthStencilAttachment: 'depth24plus'
       });
-      this.transmissionTarget.attachResource(color);
+      color.transferOwnershipTo(this.transmissionTarget);
     }
     return this.transmissionTarget;
   }
@@ -113,12 +117,17 @@ export class GLTFSceneRenderer {
     lighting: lightingOverride,
     sceneIndex = Math.max(0, this.scenegraphs.gltf.scenes.indexOf(this.scenegraphs.gltf.scene!))
   }: {
+    /** Transform from world space into camera space. */
     viewMatrix: Matrix4;
+    /** Projection matrix. */
     projectionMatrix: Matrix4;
+    /** Camera. */
     camera: number[];
+    /** Clear color. */
     clearColor: NumberArray4;
     /** Override authored or default lighting, for example to view a baked lightmap alone. */
     lighting?: LightingProps;
+    /** Index of the scene. */
     sceneIndex?: number;
   }): 'pending' | 'ready' | Error {
     const device = this.device;
@@ -130,11 +139,17 @@ export class GLTFSceneRenderer {
     const lighting =
       lightingOverride ?? (sceneLights.length ? {lights: sceneLights} : lightSources);
     const entries: {
+      /** Node. */
       node: ModelNode;
+      /** Model matrix. */
       modelMatrix: Matrix4;
+      /** Whether this material transmits scene light. */
       transmissive: boolean;
+      /** Whether the drawable supports a transmission pass. */
       transmissionCapable: boolean;
+      /** Controls whether materials use opaque rendering, alpha testing, or blending. */
       alphaMode: 'OPAQUE' | 'BLEND';
+      /** Depth. */
       depth: number;
     }[] = [];
     scene.traverse((node, {worldMatrix}) => {

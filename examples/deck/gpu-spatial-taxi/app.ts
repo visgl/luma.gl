@@ -166,6 +166,9 @@ export function createGPUSpatialTaxiDeck(
   deck = new ArrowDeck({
     parent: container,
     ...deckDeviceProps,
+    ...(!deviceOptions.device && {
+      deviceProps: {...deckDeviceProps.deviceProps, optionalFeatures: ['timestamp-query' as const]}
+    }),
     views: new MapView({id: 'map', repeat: false}),
     viewState,
     controller: {

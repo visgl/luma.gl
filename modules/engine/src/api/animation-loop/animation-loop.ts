@@ -574,17 +574,13 @@ export class AnimationLoop {
     }
     this._lastFrameTime = now;
 
-    if (this.gpuTimingQuerySet) {
-      this._consumeEncodedGpuTime();
-    }
+    this._consumeEncodedGpuTime();
 
     this.cpuTime.timeStart();
   }
 
   _endFrameTimers() {
-    if (this.gpuTimingQuerySet) {
-      this._consumeEncodedGpuTime();
-    }
+    this._consumeEncodedGpuTime();
 
     this.cpuTime.timeEnd();
     this._updateSharedStats();
@@ -628,14 +624,15 @@ export class AnimationLoop {
   }
 
   _consumeEncodedGpuTime(): void {
-    if (!this.device) {
+    const encoder = this.device?.commandEncoder;
+    if (!this.props.profileGPU || !encoder?.getTimeProfilingQuerySet()) {
       return;
     }
 
-    const gpuTimeMs = this.device.commandEncoder._gpuTimeMs;
-    if (gpuTimeMs !== undefined) {
-      this.gpuTime.addTime(gpuTimeMs);
-      this.device.commandEncoder._gpuTimeMs = undefined;
+    const gpuTimeMilliseconds = encoder._gpuTimeMs;
+    if (gpuTimeMilliseconds !== undefined) {
+      this.gpuTime.addTime(gpuTimeMilliseconds);
+      encoder._gpuTimeMs = undefined;
     }
   }
 

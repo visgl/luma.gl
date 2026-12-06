@@ -11,12 +11,15 @@ import {
   PBRSceneUniforms
 } from '@luma.gl/shaders';
 
+/** Data describing parsed PBR material uniforms. */
 type ParsedPBRMaterialUniforms = Partial<
   PBRProjectionProps &
     PBRMaterialUniforms &
     Pick<PBRSceneUniforms, 'environmentIntensity' | 'environmentRotation' | 'environmentMipCount'>
 > & {
+  /** Whether clearcoat roughness map enabled applies. */
   clearcoatRoughnessMapEnabled?: boolean;
+  /** Whether sheen roughness map enabled applies. */
   sheenRoughnessMapEnabled?: boolean;
 };
 

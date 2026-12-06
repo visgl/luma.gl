@@ -131,31 +131,6 @@ export abstract class Resource {
     }
   }
 
-  /** @deprecated Use destroy(). */
-  delete(): this {
-    this.destroy();
-    return this;
-  }
-
-  /** @deprecated Use resource.transferOwnershipTo(this). */
-  attachResource(resource: Resource): void {
-    resource.transferOwnershipTo(this);
-  }
-
-  /** @deprecated Use resource.transferOwnershipTo(null). Only detaches a child owned by this. */
-  detachResource(resource: Resource): void {
-    if (resource._owner === this) {
-      resource.transferOwnershipTo(null);
-    }
-  }
-
-  /** @deprecated Check resource.owner and call resource.destroy(). */
-  destroyAttachedResource(resource: Resource): void {
-    if (resource._owner === this) {
-      resource.destroy();
-    }
-  }
-
   /** Stop activity before children are destroyed. Errors are collected; this hook cannot veto cleanup. */
   protected onBeforeDestroy(): void {}
 

@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {Effect, EffectContext} from '@deck.gl/core';
-import {Buffer, type Device} from '@luma.gl/core/api';
+import {Buffer, type Device, type QuerySet} from '@luma.gl/core/api';
 import {
   type CompiledGPUCommandGraph,
   GPUCommandGraph,
@@ -164,6 +164,7 @@ export class GPUSpatialGeographicPointQueryEffect implements Effect {
   private readonly viewportProjectionPaddingKilometres: number;
   private readonly viewportId?: string;
   private readonly diagnosticsEnabled: boolean;
+  private readonly timingQuerySet?: QuerySet;
   private readonly projectedPositions: Buffer;
   private readonly cellOffsets: Buffer;
   private readonly indexRowIndices: Buffer;
@@ -383,7 +384,15 @@ export class GPUSpatialGeographicPointQueryEffect implements Effect {
       this.queryGraphObservation = this.ownObservation(
         this.inspector.observeGraph(this.queryGraph)
       );
-      const commandEncoder = device.createCommandEncoder({id: `${this.id}-index-build`});
+      if (this.diagnosticsEnabled && device.features.has('timestamp-query')) {
+        this.timingQuerySet = this.ownResource(
+          device.createQuerySet({type: 'timestamp', count: 256})
+        );
+      }
+      const commandEncoder = device.createCommandEncoder({
+        id: `${this.id}-index-build`,
+        timeProfilingQuerySet: this.timingQuerySet
+      });
       const encoding = this.buildGraphObservation.encode(commandEncoder, {parameters: undefined});
       this.buildEncodingMilliseconds = encoding.stats.cpuEncodeTimeMilliseconds;
       const trace = {graphId: this.buildGraph.id, timingReport: encoding.stats};
@@ -504,9 +513,14 @@ export class GPUSpatialGeographicPointQueryEffect implements Effect {
       2 * Float32Array.BYTES_PER_ELEMENT
     );
 
-    const encoding = this.queryGraphObservation.encode(this.device.commandEncoder, {
-      parameters: undefined
-    });
+    const encoder = this.device.commandEncoder;
+    const encode = () => this.queryGraphObservation.encode(encoder, {parameters: undefined});
+    const encoding =
+      this.timingQuerySet &&
+      !encoder.getTimeProfilingQuerySet() &&
+      encoder.withTimeProfilingQuerySet
+        ? encoder.withTimeProfilingQuerySet(this.timingQuerySet, encode)
+        : encode();
     this.outputsContainQueryResults = true;
     this.queryEncodingMilliseconds = encoding.stats.cpuEncodeTimeMilliseconds;
     this.frameIndex++;

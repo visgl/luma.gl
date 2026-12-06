@@ -410,10 +410,10 @@ describe('GPUGraphAlgorithmsModularityOptimization packed GPU vectors and physic
     const fixture = createOptimizationFixture();
     const props = createOptimizationProps(fixture);
     const concreteBuffer = props.topology.forward.offsets.data[0].buffer as Buffer;
+    if (concreteBuffer.owner === undefined) concreteBuffer.transferOwnershipTo(null);
     const wrapper = new DynamicBuffer(fixture.device, {
       id: 'borrowed-optimization-offsets',
-      buffer: concreteBuffer,
-      ownsBuffer: false
+      buffer: concreteBuffer
     });
     fixture.dynamicBuffers.push(wrapper);
     const output = createVector(fixture, 'wrapped-output', 'uint32', [new Uint32Array(4)], {

@@ -39,7 +39,14 @@ export function getScatterVolumeCoefficients(
   multiscatterColor: readonly number[],
   strength: number,
   anisotropy: number
-): {extinction: number[]; scattering: number[]; absorption: number[]} {
+): {
+  /** Extinction. */
+  extinction: number[];
+  /** Scattering. */
+  scattering: number[];
+  /** Absorption. */
+  absorption: number[];
+} {
   const extinction = attenuationColor.map(color =>
     attenuationDistance === Infinity || color === 1 ? 0 : -Math.log(color) / attenuationDistance
   );

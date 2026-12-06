@@ -460,6 +460,37 @@ it('engine#AnimationLoop negotiates WebGPU timestamps before device creation', a
   }
 });
 
+it('engine#AnimationLoop uses a supplied encoder profiling query set without taking ownership', async context => {
+  const device = await getWebGPUTestDevice();
+  if (!device?.features.has('timestamp-query')) {
+    return context.skip('WebGPU timestamp queries unavailable');
+  }
+
+  using querySet = device.createQuerySet({type: 'timestamp', count: 2});
+  const previousEncoder = device.commandEncoder;
+  const encoder = device.createCommandEncoder({timeProfilingQuerySet: querySet});
+  device.commandEncoder = encoder;
+  const loop = new AnimationLoop({
+    device,
+    profileGPU: true,
+    onRender: () => false,
+    animationFrameProvider: {requestAnimationFrame: () => 1, cancelAnimationFrame: () => {}}
+  });
+  try {
+    await loop.start();
+    encoder._gpuTimeMs = 1;
+    loop.redraw();
+    expect(loop.gpuTime.lastTiming).toBe(1);
+    loop.destroy();
+    expect(device.commandEncoder).toBe(encoder);
+    expect(querySet.destroyed).toBe(false);
+  } finally {
+    loop.destroy();
+    device.commandEncoder = previousEncoder;
+    encoder.destroy();
+  }
+});
+
 it('engine#AnimationLoop with a supplied WebGPU device renders without timestamps', async context => {
   const device = await getWebGPUTestDevice('core');
   if (!device || device.features.has('timestamp-query')) {

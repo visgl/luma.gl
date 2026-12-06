@@ -11,6 +11,10 @@ A direct texture in the `Model` constructor bindings and a sampler supplied to a
 follow the same adoption rule. When sharing either across independently destroyed consumers,
 give it a shared owner or set its owner to `null` before the first binding.
 
+Replace `DynamicBufferProps.ownsBuffer: false` by assigning a shared owner to the backing buffer
+or calling `buffer.transferOwnershipTo(null)` for caller-managed lifetime before passing it to
+`DynamicBuffer`.
+
 ## GPU timing
 
 Replace the device option `debugGPUTime` with `profileGPU: true` on `AnimationLoop` or
@@ -41,12 +45,18 @@ Update the luma.gl packages together and regenerate your lockfile. Most v9 appli
 
 ### Update resource ownership
 
+Replace resource `delete()` with `destroy()` and `attachResource(child)` with
+`child.transferOwnershipTo(owner)`. For `detachResource(child)` and `destroyAttachedResource(child)`,
+check the child’s owner before transferring it to `null` or destroying it.
+
 Replace `destroyAttachedResources()` with destruction of an owned child scope. Put resources
 that should be released together under that scope and call `scope.destroy()` to release them
 while the parent stays live.
 
 `Model` adopts GPU geometry with an undefined owner. For geometry shared by several models,
 set a common owner before binding it. Use `owner: null` to keep cleanup with the caller.
+`Buffer.delete()` is still available for existing deck.gl integrations.
+
 See [Resource ownership](/docs/api-guide/gpu/resource-ownership).
 
 ### Update package imports
