@@ -143,7 +143,7 @@ luma.set('debug-webgl', true)
 
 then reload your browser tab.
 
-While usually not recommended, it is also possible to activate the developer tools directly. Import the optional registration entry, then call [`luma.createDevice`](/docs/api-reference/core/luma#lumacreatedevice) with `debugWebGL: true`:
+While usually not recommended, it is also possible to activate the developer tools directly. Import the optional registration entry, then call [`luma.createDevice`](/docs/packages/core/api/luma#lumacreatedevice) with `debugWebGL: true`:
 
 ```ts
 import {luma} from '@luma.gl/core/api';
@@ -259,7 +259,7 @@ however tracking allocations can help spot resource leaks or unnecessary work be
 
 ### Performance Profiling
 
-[QuerySet](/docs/api-reference/core/resources/query-set) can be used to capture GPU-side profiling data.
+[QuerySet](/docs/packages/core/api/resources/query-set) can be used to capture GPU-side profiling data.
 
 - Occlusion queries are available through `device.createQuerySet({type: 'occlusion', ...})`.
 - Timestamp queries require `device.features.has('timestamp-query')`.

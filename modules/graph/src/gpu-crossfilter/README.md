@@ -141,6 +141,6 @@ vis.gl implementation for browser-native WebGPU; it does not copy or translate c
 code. It is not a CUDA port, compatible Python API, feature-parity claim, or NVIDIA/RAPIDS
 successor, and is neither affiliated with nor endorsed by NVIDIA.
 
-The [GPUCrossfilter API reference](/docs/api-reference/experimental/gpu-crossfilter) includes the live
+The [GPUCrossfilter API reference](/docs/packages/graph/gpu-crossfilter) includes the live
 Million-Row Crossfilter Explorer and a detailed feature comparison with cuXfilter's final
 [26.06 release](https://docs.rapids.ai/api/cuxfilter/stable/).

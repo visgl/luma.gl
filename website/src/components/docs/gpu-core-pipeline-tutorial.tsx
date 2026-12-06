@@ -288,7 +288,7 @@ export function GPUCorePipelineTutorial({
 
       {compact ? (
         <p className="gpu-core-tutorial__continue">
-          <Link to="/docs/api-reference/experimental/gpu-core/tutorial">
+          <Link to="/docs/packages/graph/api/tutorial">
             Continue with the complete tutorial and WebGPU comparison →
           </Link>
         </p>

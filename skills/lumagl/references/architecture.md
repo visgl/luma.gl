@@ -71,4 +71,4 @@ still creates resources and executes work.
 - `https://luma.gl/docs/api-guide/gpu.md`
 - `https://luma.gl/docs/api-guide/gpu/resource-ownership.md`
 - `https://luma.gl/docs/api-guide/shaders/shader-assembly.md`
-- `https://luma.gl/docs/api-reference.md`
+- `https://luma.gl/docs/packages.md`

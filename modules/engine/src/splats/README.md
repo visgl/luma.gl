@@ -49,7 +49,7 @@ Renderers borrow source batches, preserve HDR colors, and must be destroyed befo
 
 This package is public with experimental APIs. Install it with `yarn add @luma.gl/engine`.
 
-See [luma.gl](https://luma.gl/docs/api-reference/splats) for documentation.
+See [luma.gl](https://luma.gl/docs/packages/engine/splats) for documentation.
 
 ## Preparing glTF Gaussian primitives
 

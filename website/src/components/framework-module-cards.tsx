@@ -21,7 +21,7 @@ const FRAMEWORK_MODULES: readonly FrameworkModule[] = [
     description:
       'One low-level GPU portability layer for buffers, pipelines, textures, and rendering across WebGPU and WebGL2.',
     capabilities: ['WebGPU', 'WebGL2', 'GPU resources'],
-    documentationPath: 'docs/api-reference/core'
+    documentationPath: 'docs/packages/core'
   },
   {
     id: 'engine',
@@ -31,7 +31,7 @@ const FRAMEWORK_MODULES: readonly FrameworkModule[] = [
     description:
       'The classic luma.gl API for models, animation loops, geometry, picking, and composable rendering.',
     capabilities: ['Models', 'Animation', 'Geometry'],
-    documentationPath: 'docs/api-reference/engine'
+    documentationPath: 'docs/packages/engine'
   },
   {
     id: 'shaders',
@@ -41,7 +41,7 @@ const FRAMEWORK_MODULES: readonly FrameworkModule[] = [
     description:
       'Write, assemble, and share portable shaders with a reusable module library for both WGSL and GLSL.',
     capabilities: ['WGSL', 'GLSL', 'Shader modules'],
-    documentationPath: 'docs/api-reference/shaders'
+    documentationPath: 'docs/packages/shaders'
   },
   {
     id: 'effects',
@@ -51,7 +51,7 @@ const FRAMEWORK_MODULES: readonly FrameworkModule[] = [
     description:
       'Compose reusable shader effects into complete post-processing, lighting, and image-processing pipelines.',
     capabilities: ['Bloom', 'Tone mapping', 'Shader passes'],
-    documentationPath: 'docs/api-reference/effects/passes/image-processing'
+    documentationPath: 'docs/packages/engine/effects/passes/image-processing'
   },
   {
     id: 'anari',
@@ -61,7 +61,7 @@ const FRAMEWORK_MODULES: readonly FrameworkModule[] = [
     description:
       'Build retained 3D scenes, import glTF and supported OpenUSD assets, and switch between raster rendering and progressive WebGPU ray tracing.',
     capabilities: ['glTF', 'OpenUSD', 'Ray tracing'],
-    documentationPath: 'docs/api-reference/anari'
+    documentationPath: 'docs/packages/anari'
   },
   {
     id: 'splats',
@@ -71,7 +71,7 @@ const FRAMEWORK_MODULES: readonly FrameworkModule[] = [
     description:
       'Stream and render Gaussian splats with depth ordering, high-dynamic-range color, and reusable GPU data.',
     capabilities: ['Streaming', 'Gaussian splats', 'HDR'],
-    documentationPath: 'docs/api-reference/splats'
+    documentationPath: 'docs/packages/engine/splats'
   },
   {
     id: 'gpgpu',
@@ -81,7 +81,7 @@ const FRAMEWORK_MODULES: readonly FrameworkModule[] = [
     description:
       'Connect reusable compute modules and rendering in a single GPU-native pipeline, without moving data back to the CPU.',
     capabilities: ['GPU graphs', 'Compute modules', 'Zero readback'],
-    documentationPath: 'docs/api-reference/graph/gpu-evaluation'
+    documentationPath: 'docs/packages/graph/gpu-simple-graph/gpu-evaluation'
   }
 ];
 

@@ -17,16 +17,16 @@ export const GPU_TABLES_DOCS_TAB_GROUPS: DocumentationTabGroup<GPUTablesDocsTabI
   {
     label: 'Experimental GPU tables',
     tabs: [
-      {id: 'overview', label: 'Overview', href: '/docs/api-reference/experimental/gpu-tables'},
+      {id: 'overview', label: 'Overview', href: '/docs/packages/graph/api/tables'},
       {
         id: 'structure',
         label: 'Structure',
-        href: '/docs/api-reference/experimental/gpu-tables/gpu-table-structure'
+        href: '/docs/packages/graph/api/gpu-table-structure'
       },
       {
         id: 'lifecycle',
         label: 'Lifecycle',
-        href: '/docs/api-reference/experimental/gpu-tables/gpu-table-lifecycle'
+        href: '/docs/packages/graph/api/gpu-table-lifecycle'
       }
     ]
   },
@@ -36,12 +36,12 @@ export const GPU_TABLES_DOCS_TAB_GROUPS: DocumentationTabGroup<GPUTablesDocsTabI
       {
         id: 'table',
         label: 'GPUTable',
-        href: '/docs/api-reference/experimental/gpu-tables/gpu-table'
+        href: '/docs/packages/graph/api/gpu-table'
       },
       {
         id: 'record-batch',
         label: 'GPURecordBatch',
-        href: '/docs/api-reference/experimental/gpu-tables/gpu-record-batch'
+        href: '/docs/packages/graph/api/gpu-record-batch'
       }
     ]
   },
@@ -51,22 +51,22 @@ export const GPU_TABLES_DOCS_TAB_GROUPS: DocumentationTabGroup<GPUTablesDocsTabI
       {
         id: 'schema',
         label: 'GPUSchema',
-        href: '/docs/api-reference/experimental/gpu-tables/gpu-schema'
+        href: '/docs/packages/graph/api/gpu-schema'
       },
       {
         id: 'input-schema',
         label: 'GPUInputSchema',
-        href: '/docs/api-reference/experimental/gpu-tables/gpu-input-schema'
+        href: '/docs/packages/graph/api/gpu-input-schema'
       },
       {
         id: 'shader-bindings',
         label: 'Shader bindings',
-        href: '/docs/api-reference/experimental/gpu-tables/gpu-table-shader-bindings'
+        href: '/docs/packages/graph/api/gpu-table-shader-bindings'
       },
       {
         id: 'buffer-planner',
         label: 'Buffer planner',
-        href: '/docs/api-reference/experimental/gpu-tables/gpu-table-buffer-planner'
+        href: '/docs/packages/graph/api/gpu-table-buffer-planner'
       }
     ]
   }

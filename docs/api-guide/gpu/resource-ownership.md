@@ -24,14 +24,14 @@ destroyed. A borrower can use a resource, but does not control its lifetime.
    changes.
 7. **Destroy owned resources.** Stop work that may reference them, then release them once.
 
-Create device resources through their device. Use the [Device reference](/docs/api-reference/core/device) for the creation methods and the [Buffer reference](/docs/api-reference/core/resources/buffer) for allocation options.
+Create device resources through their device. Use the [Device reference](/docs/packages/core/api/device) for the creation methods and the [Buffer reference](/docs/packages/core/api/resources/buffer) for allocation options.
 
 ## Resource and DeviceResource
 
-`Resource` is a device-independent base class for deterministic cleanup. It provides ownership,
+[`Resource`](/docs/packages/core/api/resources/resource) is a device-independent base class for deterministic cleanup. It provides ownership,
 transfer, and destruction without requiring a GPU device or allocating GPU resource statistics.
 
-`DeviceResource` extends `Resource` with a device, native handle, properties, identifiers, and GPU
+[`DeviceResource`](/docs/packages/core/api/resources/device-resource) extends `Resource` with a device, native handle, properties, identifiers, and GPU
 statistics. Buffers, textures, framebuffers, and the other device-created resources extend this
 class. Ownership of these objects follows the same rules as ownership of a device-free resource.
 
@@ -169,6 +169,6 @@ and calling `child.transferOwnershipTo(null)`. `destroyAttachedResource(child)` 
 only a child owned by the receiver. `destroyAttachedResources()` destroys current children without
 destroying the receiver. These attachment methods remain as deprecated compatibility helpers.
 
-See the [Resource reference](/docs/api-reference/core/resources/resource),
-[DeviceResource reference](/docs/api-reference/core/resources/device-resource), and
+See the [Resource reference](/docs/packages/core/api/resources/resource),
+[DeviceResource reference](/docs/packages/core/api/resources/device-resource), and
 [Upgrading](/docs/upgrade-guide).

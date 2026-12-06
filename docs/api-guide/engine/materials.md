@@ -23,10 +23,10 @@ luma.gl owns the material implementations described here. The glTF converter map
 factors, textures, and extensions onto those shared materials; retained ANARI scenes use the
 same PBR shader implementation.
 
-Explore the [material property reference](/docs/api-reference/engine/materials) for parameters, texture bindings, and inline examples.
+Explore the [material property reference](/docs/packages/engine/materials) for parameters, texture bindings, and inline examples.
 
-See [glTF material conversion](/docs/api-reference/gltf/gltf-materials) for importer contracts
-and [ANARI materials](/docs/api-reference/anari/anari-materials-and-lights) for retained parameters.
+See [glTF material conversion](/docs/packages/engine/gltf/gltf-materials) for importer contracts
+and [ANARI materials](/docs/packages/anari/api/anari-materials-and-lights) for retained parameters.
 
 ## Using PBR materials
 
@@ -54,7 +54,7 @@ Cloning copies the existing uniform values. Update the matching map-enabled unif
 clone adds or removes a map. To share a binding schema across separately created materials,
 pass the same `createPBRMaterialFactory(device)` result in their `factory` option.
 
-See the [PBR shader module reference](/docs/api-reference/shaders/shader-modules/pbr-material)
+See the [PBR shader module reference](/docs/packages/shaders/modules/pbr-material)
 for uniform types and defaults.
 
 ## What Is a Material?
@@ -95,7 +95,7 @@ The current built-in lighting materials target different tradeoffs:
 
 | Material | Surface Model | Relative Cost | Typical Use |
 | --- | --- | --- | --- |
-| [`unlitMaterial`](/docs/api-reference/shaders/shader-modules/unlit-material) | Preserves supplied RGBA without lighting | No lighting dependencies or material uniforms | Raster imagery, diagrams, UI surfaces, and baked artwork |
+| [`unlitMaterial`](/docs/packages/shaders/modules/unlit-material) | Preserves supplied RGBA without lighting | No lighting dependencies or material uniforms | Raster imagery, diagrams, UI surfaces, and baked artwork |
 | `lambertMaterial` | Diffuse-only matte shading with no specular highlights | Fastest of the lit stock materials | Clean visualizations, extruded solids, and scenes where glossy highlights would add noise |
 | `phongMaterial` | Simple specular model with per-fragment lighting | Fast | General-purpose lit surfaces when you want readable highlights without full PBR complexity |
 | `gouraudMaterial` | Simple specular model with per-vertex lighting | Faster than `phongMaterial`, but lower quality | Large or simple meshes where lower cost matters more than highlight accuracy |
@@ -131,7 +131,7 @@ variant. Its common Phong/Gouraud evaluation functions support shader migration;
 include only one material family at a time. Existing PBR and glTF unlit materials
 continue to use their own flag and texture processing.
 
-See the [`unlitMaterial` reference](/docs/api-reference/shaders/shader-modules/unlit-material)
+See the [`unlitMaterial` reference](/docs/packages/shaders/modules/unlit-material)
 for shader signatures and the resource contract.
 
 ## Materials In The Binding Model

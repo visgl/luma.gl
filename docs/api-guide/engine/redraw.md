@@ -112,7 +112,7 @@ required; it does not obligate every callback to submit a draw.
 ## Related pages
 
 - [Engine programming](/docs/api-guide/engine)
-- [`AnimationLoop`](/docs/api-reference/engine/animation-loop)
-- [`Model`](/docs/api-reference/engine/model)
+- [`AnimationLoop`](/docs/packages/engine/api/animation-loop)
+- [`Model`](/docs/packages/engine/api/model)
 - [Animation workflow](/docs/api-guide/engine/animation)
 - [Interactivity](/docs/api-guide/engine/interactivity)

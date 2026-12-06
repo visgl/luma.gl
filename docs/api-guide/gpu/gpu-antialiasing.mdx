@@ -112,7 +112,7 @@ API. Canvas antialiasing, offscreen MSAA, and TAA are explained in later section
 Before adding an AA algorithm, make sure the drawing buffer matches the intended display
 resolution. A canvas rendered at CSS-pixel resolution on a high-DPI display will look soft or
 jagged even when other settings are correct. Use
-[`CanvasContext`](/docs/api-reference/core/canvas-context) sizing controls to choose device pixels
+[`CanvasContext`](/docs/packages/core/api/canvas-context) sizing controls to choose device pixels
 or an explicit render scale.
 
 Supersampling renders the scene into a larger texture and downsamples it with a filter. It is
@@ -230,7 +230,7 @@ Depth is part of antialiasing in two different ways:
   shader access, or a separate single-sample depth path.
 
 The current luma.gl effects use sampleable depth textures for these later passes. For example,
-[`EffectRenderer`](/docs/api-reference/engine/passes/effect-renderer) accepts
+[`EffectRenderer`](/docs/packages/engine/effects/passes/effect-renderer) accepts
 application-owned depth bindings for scene-aware effects, while the
 [Depth of Field example](/examples/showcase/dof) renders a texture-backed depth attachment before
 sampling it.
@@ -274,7 +274,7 @@ magnification, generate mipmaps for distant texture sampling, choose trilinear m
 when transitions between mip levels are visible, and raise anisotropy for oblique surfaces.
 
 See [GPU Textures](/docs/api-guide/gpu/gpu-textures#mipmaps) and
-[`Sampler`](/docs/api-reference/core/resources/sampler) for the concrete luma.gl texture and
+[`Sampler`](/docs/packages/core/api/resources/sampler) for the concrete luma.gl texture and
 sampler settings.
 
 ## Practical Recipes

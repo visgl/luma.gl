@@ -30,11 +30,11 @@ describe('glTF module and showcase identity', () => {
       readFileSync(path.join(process.cwd(), 'modules/engine/package.json'), 'utf8')
     );
     const moduleDocumentation = readFileSync(
-      path.join(process.cwd(), 'docs/api-reference/gltf/README.md'),
+      path.join(process.cwd(), 'docs/packages/engine/gltf/README.md'),
       'utf8'
     );
     const interchangeDocumentation = readFileSync(
-      path.join(process.cwd(), 'docs/api-reference/gltf/gltf-interchange.md'),
+      path.join(process.cwd(), 'docs/packages/engine/gltf/gltf-interchange.md'),
       'utf8'
     );
     const tabs = readFileSync(
@@ -47,16 +47,16 @@ describe('glTF module and showcase identity', () => {
     expect(moduleDocumentation).toMatch(/standards-first asset runtime/i);
     expect(interchangeDocumentation).toContain('KHR_animation_pointer');
     expect(interchangeDocumentation).toContain('EXT_mesh_gpu_instancing');
-    expect(tabs).toContain('/docs/api-reference/gltf/gltf-interchange');
+    expect(tabs).toContain('/docs/packages/engine/gltf/gltf-interchange');
   });
 
   test('documents loading and luma-owned postprocessing without claiming unsupported extensions', () => {
     const overview = readFileSync(
-      path.join(process.cwd(), 'docs/api-reference/gltf/README.md'),
+      path.join(process.cwd(), 'docs/packages/engine/gltf/README.md'),
       'utf8'
     );
     const extensionSupport = readFileSync(
-      path.join(process.cwd(), 'docs/api-reference/gltf/gltf-extensions.mdx'),
+      path.join(process.cwd(), 'docs/packages/engine/gltf/gltf-extensions.mdx'),
       'utf8'
     );
     const packageOverview = readFileSync(

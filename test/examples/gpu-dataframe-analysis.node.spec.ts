@@ -14,8 +14,8 @@ type DocumentationEntry =
 type DocumentationCategory = Extract<DocumentationEntry, {type: 'category'}>;
 
 const REPOSITORY_DIRECTORY = process.cwd();
-const GPU_DATAFRAME_DOCUMENT_IDENTIFIER = 'api-reference/graph/gpu-dataframe/README';
-const GPU_DATAFRAME_DOCUMENT_PATH = '/docs/api-reference/experimental/gpu-dataframe';
+const GPU_DATAFRAME_DOCUMENT_IDENTIFIER = 'packages/graph/gpu-dataframe/README';
+const GPU_DATAFRAME_DOCUMENT_PATH = '/docs/packages/graph/gpu-dataframe';
 const GPU_DATAFRAME_EXAMPLE_PATH = '/examples/experimental/gpu-data-analysis';
 const GPU_DATAFRAME_DOCUMENTATION_FILES = [
   'README.md',
@@ -59,7 +59,7 @@ describe('GPU Dataframe documentation and opt-in Arrow benchmark integration', (
     expect(dataframesCategory).toMatchObject({link: {id: GPU_DATAFRAME_DOCUMENT_IDENTIFIER}});
 
     const documentation = readGPUDataFrameDocumentation();
-    const overview = readRepositoryFile('docs/api-reference/experimental/README.md');
+    const overview = readRepositoryFile('docs/packages/experimental/README.md');
     const experimentalTabs = readRepositoryFile(
       'website/src/components/docs/experimental-docs-catalog.ts'
     );
@@ -67,7 +67,7 @@ describe('GPU Dataframe documentation and opt-in Arrow benchmark integration', (
     expect(documentation).toContain('<ExperimentalDocsTabs active="gpu-dataframe" />');
     expect(overview).toContain(GPU_DATAFRAME_DOCUMENT_PATH);
     expect(experimentalTabs).toMatch(
-      /id:\s*['"]gpu-dataframe['"][^}]*href:\s*['"]\/docs\/api-reference\/experimental\/gpu-dataframe['"]/
+      /id:\s*['"]gpu-dataframe['"][^}]*href:\s*['"]\/docs\/packages\/graph\/gpu-dataframe['"]/
     );
   });
 
@@ -157,6 +157,6 @@ function readRepositoryFile(relativePath: string): string {
 
 function readGPUDataFrameDocumentation(): string {
   return GPU_DATAFRAME_DOCUMENTATION_FILES.map(fileName =>
-    readRepositoryFile(`docs/api-reference/graph/gpu-dataframe/${fileName}`)
+    readRepositoryFile(`docs/packages/graph/gpu-dataframe/${fileName}`)
   ).join('\n');
 }

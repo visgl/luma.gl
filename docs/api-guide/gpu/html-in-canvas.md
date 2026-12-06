@@ -53,7 +53,7 @@ match the pixels users see.
 ## luma.gl Feature Detection
 
 luma.gl surfaces the complete DOM-to-texture path as the
-`'html-in-canvas'` [`DeviceFeature`](/docs/api-reference/core/device-features). Prefer
+`'html-in-canvas'` [`DeviceFeature`](/docs/packages/core/api/device-features). Prefer
 checking the current `Device` instead of checking browser globals directly:
 
 ```ts
@@ -176,5 +176,5 @@ Treat HTML-in-Canvas content like other dynamic texture data:
   correct
 
 For normal image, canvas, or video uploads that do not need DOM layout rasterization, use
-[`Texture.copyExternalImage()`](/docs/api-reference/core/resources/texture#copyexternalimage)
+[`Texture.copyExternalImage()`](/docs/packages/core/api/resources/texture#copyexternalimage)
 instead.

@@ -70,7 +70,7 @@ beforeEach(() => {
 describe('GPUCrossfilter live crossfilter documentation', () => {
   test('publishes an explicitly launched explorer in the canonical experimental documentation', () => {
     const documentationContent = readFileSync(
-      new URL('../../docs/api-reference/graph/gpu-crossfilter/README.md', import.meta.url),
+      new URL('../../docs/packages/graph/gpu-crossfilter/README.md', import.meta.url),
       'utf8'
     );
     const sidebarContent = readFileSync(
@@ -89,17 +89,13 @@ describe('GPUCrossfilter live crossfilter documentation', () => {
       '<DeferredGPUCrossfilterExample embeddedHeight={900} />'
     );
     expect(documentationContent).not.toMatch(/from ['"]@site\/src\/examples['"]/);
-    expect(sidebarContent.match(/"api-reference\/graph\/gpu-crossfilter\/README"/g)).toHaveLength(
-      1
-    );
-    expect(experimentalNavigation).toContain(
-      "href: '/docs/api-reference/experimental/gpu-crossfilter'"
-    );
+    expect(sidebarContent.match(/"packages\/graph\/gpu-crossfilter\/README"/g)).toHaveLength(1);
+    expect(experimentalNavigation).toContain("href: '/docs/packages/graph/gpu-crossfilter'");
   });
 
   test('credits NVIDIA RAPIDS and compares documented cuXfilter and GPUCrossfilter capabilities', () => {
     const documentationContent = readFileSync(
-      new URL('../../docs/api-reference/graph/gpu-crossfilter/README.md', import.meta.url),
+      new URL('../../docs/packages/graph/gpu-crossfilter/README.md', import.meta.url),
       'utf8'
     );
     const packageDocumentation = readFileSync(
@@ -117,7 +113,7 @@ describe('GPUCrossfilter live crossfilter documentation', () => {
     expect(documentationContent).toContain('One WebGPU device');
     expect(packageDocumentation).toContain('## Attribution');
     expect(packageDocumentation).toContain('NVIDIA RAPIDS cuXfilter');
-    expect(packageDocumentation).toContain('/docs/api-reference/experimental/gpu-crossfilter');
+    expect(packageDocumentation).toContain('/docs/packages/graph/gpu-crossfilter');
   });
 
   test('server-renders the real showcase preview without importing or starting the GPU explorer', () => {

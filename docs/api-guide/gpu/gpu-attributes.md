@@ -46,7 +46,7 @@ will be interpreted and exposed to the shader. Each format has a name that encod
 the order of components, bits per component, and vertex data type for the component.
 The `VertexFormat` type is a string union of all the defined vertex formats.
 
-See the [VertexFormat reference](/docs/api-reference/core/vertex-formats) for information about which formats are available..
+See the [VertexFormat reference](/docs/packages/core/shadertypes/vertex-formats) for information about which formats are available..
 
 Note that [WebGPU](https://www.w3.org/TR/webgpu/#vertex-state) is more restrictive than WebGL in terms of supported data formats for vertex attributes.
 

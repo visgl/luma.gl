@@ -2,10 +2,10 @@
 
 ## Version 10.0
 
-- **Compose computations on the GPU.** Connect operations through named inputs and outputs, branch or loop on GPU values, and reuse a compiled graph with new data. [GPU Graph](./api-reference/graph/README.md) includes operations for vector and table analytics, geometry, and simulation.
+- **Compose computations on the GPU.** Connect operations through named inputs and outputs, branch or loop on GPU values, and reuse a compiled graph with new data. [GPU Graph](./packages/graph/README.md) includes operations for vector and table analytics, geometry, and simulation.
 - **Build rendering effects from passes.** Describe the textures and passes an effect needs, then apply it with an `EffectRenderer`. The [effects guide](./api-guide/engine/declarative-effects.md) shows how to compose built-in and custom effects.
-- **Share shader functionality across backends.** The [Shaders package](./api-reference/shaders/README.md) provides WGSL and GLSL assemblers, reusable modules, and plugins for application shaders.
-- **Animate glTF scenes on the GPU.** Scenegraphs can sample baked transforms, skinning, and morph animations on the GPU. See [GPU animation](./api-reference/engine/animation/scenegraph-gpu-animation.md).
+- **Share shader functionality across backends.** The [Shaders package](./packages/shaders/README.md) provides WGSL and GLSL assemblers, reusable modules, and plugins for application shaders.
+- **Animate glTF scenes on the GPU.** Scenegraphs can sample baked transforms, skinning, and morph animations on the GPU. See [GPU animation](./packages/engine/api/animation/scenegraph-gpu-animation.md).
 
 Moving from v9? See [Upgrading](./upgrade-guide.md#upgrading-to-v100).
 

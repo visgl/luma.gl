@@ -51,8 +51,8 @@ const device = await luma.createDevice({
 });
 ```
 
-Use `device.type`, [`device.features`](/docs/api-reference/core/device-features), and
-[`device.limits`](/docs/api-reference/core/device-limits) when an application needs to choose a
+Use `device.type`, [`device.features`](/docs/packages/core/api/device-features), and
+[`device.limits`](/docs/packages/core/api/device-limits) when an application needs to choose a
 backend-specific path.
 
 ## Choosing a Backend
@@ -150,8 +150,8 @@ or use another WebGL 1 capable stack.
 ## Further Reading
 
 - [GPU Initialization](/docs/api-guide/gpu#create-a-device)
-- [CanvasContext](/docs/api-reference/core/canvas-context)
-- [PresentationContext](/docs/api-reference/core/presentation-context)
+- [CanvasContext](/docs/packages/core/api/canvas-context)
+- [PresentationContext](/docs/packages/core/api/presentation-context)
 - [GPU Bindings](/docs/api-guide/gpu/gpu-bindings)
 - [Issuing GPU Commands](/docs/api-guide/gpu/gpu-commands)
 - [GPU Storage Buffers](/docs/api-guide/gpu/gpu-memory-layouts#bind-shader-inputs)

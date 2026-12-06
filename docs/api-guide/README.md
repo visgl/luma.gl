@@ -28,13 +28,13 @@ The engine API provides higher-level classes like `Model`, `AnimationLoop`, `Buf
 `TextureTransform`, and `Computation`. Its
 [shared animation system](/docs/api-guide/engine/animation) adds keyframe tracks, clips, weighted
 mixing, crossfades, and portable morph-target deformation. Scenegraphs are included, while
-[glTF loading, physical materials, skeletal animation, and morph animation](/docs/api-reference/gltf)
+[glTF loading, physical materials, skeletal animation, and morph animation](/docs/packages/engine/gltf)
 live in the format-specific `@luma.gl/engine/gltf` module.
 
-The experimental [`SceneRenderer`](/docs/api-reference/anari/scene-renderer) and
-[`DeferredSceneRenderer`](/docs/api-reference/anari/deferred-scene-renderer) consume
+The experimental [`SceneRenderer`](/docs/packages/anari/api/scene-renderer) and
+[`DeferredSceneRenderer`](/docs/packages/anari/api/deferred-scene-renderer) consume
 format-independent scene descriptions instead of introducing a second glTF renderer. Their
-[physical lighting environments](/docs/api-reference/anari/pbr-environment) can be prepared
+[physical lighting environments](/docs/packages/anari/api/pbr-environment) can be prepared
 from caller-owned equirectangular textures.
 
 For an experimental retained, renderer-independent scene contract, see

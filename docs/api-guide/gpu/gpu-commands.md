@@ -23,7 +23,7 @@ When using `AnimationLoop`, omit `device.submit()` inside `onRender`: the loop s
 after the callback returns. Ending a pass finishes encoding; it does not itself submit WebGPU work.
 See [Issuing GPU commands](/docs/api-guide/gpu/gpu-commands) for explicit command encoders.
 
-A [CanvasContext](/docs/api-reference/core/canvas-context) connects the device to an
+A [CanvasContext](/docs/packages/core/api/canvas-context) connects the device to an
 `HTMLCanvasElement` or `OffscreenCanvas`. When targeting a particular context, obtain
 its current framebuffer each frame with `canvasContext.getCurrentFramebuffer()` and pass
 it to `beginRenderPass({framebuffer})`. Do not cache a swap-chain framebuffer across frames.
@@ -31,7 +31,7 @@ See [Multiple canvases](/docs/api-guide/gpu/gpu-commands#multiple-canvases) for 
 
 ## Draw to a texture
 
-A [Framebuffer](/docs/api-reference/core/resources/framebuffer) groups color and optional
+A [Framebuffer](/docs/packages/core/api/resources/framebuffer) groups color and optional
 depth/stencil attachments. Format strings create framebuffer-owned textures:
 
 ```ts
@@ -58,7 +58,7 @@ Check format support through the device before choosing optional render-target f
 
 For a new size, use `framebuffer.clone({width, height})` and destroy the old framebuffer.
 The clone owns its new attachment textures and does not copy their contents; see
-[Framebuffer ownership](/docs/api-reference/core/resources/framebuffer#methods-and-ownership).
+[Framebuffer ownership](/docs/packages/core/api/resources/framebuffer#methods-and-ownership).
 Canvas framebuffer sizing is managed by its canvas context.
 
 ## Clear or preserve attachments
@@ -67,7 +67,7 @@ Clear values are pass properties, not framebuffer properties. The default values
 opaque black `[0, 0, 0, 1]`, depth `1`, and stencil `0`.
 Set `clearColor`, `clearDepth`, or `clearStencil` to boolean `false` to preserve that
 attachment. Use `clearColors` for separate values on multiple color attachments.
-See [RenderPassProps](/docs/api-reference/core/resources/render-pass#renderpassprops)
+See [RenderPassProps](/docs/packages/core/api/resources/render-pass#renderpassprops)
 for exact types and read-only options.
 
 ## Reusable Draw Commands

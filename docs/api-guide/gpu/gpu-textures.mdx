@@ -5,7 +5,7 @@ import {VideoTextureExample} from '@site/src/examples';
 
 <GpuGuideDocsTabs group="shader-data" active="textures" />
 
-Choose a texture's dimensions, format, and usage before allocating it. An image sampled by a fragment shader, an offscreen render target, and an array of data values can all use textures, but they have different format and filtering requirements. Check the [texture format reference](/docs/api-reference/core/texture-formats) and device capabilities when selecting a format.
+Choose a texture's dimensions, format, and usage before allocating it. An image sampled by a fragment shader, an offscreen render target, and an array of data values can all use textures, but they have different format and filtering requirements. Check the [texture format reference](/docs/packages/core/shadertypes/texture-formats) and device capabilities when selecting a format.
 
 ## Allocate and upload
 
@@ -42,7 +42,7 @@ Use the texture write method that matches your source data:
 
 - `copyExternalImage()`:
   - for browser image-like sources such as `ImageBitmap`, `ImageData`, canvases, videos, and images
-- [`VideoTexture`](/docs/api-reference/engine/video-texture):
+- [`VideoTexture`](/docs/packages/engine/api/video-texture):
   - for live `HTMLVideoElement` or `VideoFrame` bindings that should update across draws; see [Working With Video Textures](/docs/api-guide/gpu/gpu-textures#video-frames)
 - [HTML-in-Canvas](/docs/api-guide/gpu/html-in-canvas):
   - for experimental DOM subtree rasterization into Canvas, WebGL, or WebGPU texture paths
@@ -156,10 +156,10 @@ Use copied sampling when the same shader must run on WebGL 2 and WebGPU. Use an 
 
 | Need | luma.gl API | Shader binding | Notes |
 | --- | --- | --- | --- |
-| One uploaded image or one copied video frame | [`Texture`](/docs/api-reference/core/resources/texture) | GLSL `sampler2D`, WGSL `texture_2d<f32>` | Concrete GPU allocation with ordinary texture sampling. |
-| Async or replaceable copied texture data | [`DynamicTexture`](/docs/api-reference/engine/dynamic-texture) | GLSL `sampler2D`, WGSL `texture_2d<f32>` | Engine wrapper around a concrete luma `Texture`. |
-| Playing `HTMLVideoElement` or caller-owned `VideoFrame` | [`VideoTexture`](/docs/api-reference/engine/video-texture) | Depends on shader declaration | Live engine binding source that resolves per draw. |
-| Native WebGPU direct-video sampling | [`ExternalTexture`](/docs/api-reference/core/resources/external-texture) | WGSL `texture_external` | Concrete, short-lived WebGPU binding acquired from a video source. |
+| One uploaded image or one copied video frame | [`Texture`](/docs/packages/core/api/resources/texture) | GLSL `sampler2D`, WGSL `texture_2d<f32>` | Concrete GPU allocation with ordinary texture sampling. |
+| Async or replaceable copied texture data | [`DynamicTexture`](/docs/packages/engine/api/dynamic-texture) | GLSL `sampler2D`, WGSL `texture_2d<f32>` | Engine wrapper around a concrete luma `Texture`. |
+| Playing `HTMLVideoElement` or caller-owned `VideoFrame` | [`VideoTexture`](/docs/packages/engine/api/video-texture) | Depends on shader declaration | Live engine binding source that resolves per draw. |
+| Native WebGPU direct-video sampling | [`ExternalTexture`](/docs/packages/core/api/resources/external-texture) | WGSL `texture_external` | Concrete, short-lived WebGPU binding acquired from a video source. |
 
 Use an ordinary `Texture` when the shader needs normal texture features: `textureSample`, repeat
 address modes, mipmaps, render-target usage, storage usage, or one shader shape shared with
@@ -197,4 +197,4 @@ currentFrame?.close();
 Do not close the current frame immediately after `setSource()`. The frame must stay open through
 draw binding resolution; `VideoTexture` deliberately never calls `VideoFrame.close()` for you.
 
-See [VideoTexture](/docs/api-reference/engine/video-texture) for the engine binding and [ExternalTexture](/docs/api-reference/core/resources/external-texture) for native external sampling. For compressed image assets, check the device's supported formats before upload.
+See [VideoTexture](/docs/packages/engine/api/video-texture) for the engine binding and [ExternalTexture](/docs/packages/core/api/resources/external-texture) for native external sampling. For compressed image assets, check the device's supported formats before upload.

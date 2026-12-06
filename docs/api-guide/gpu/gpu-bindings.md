@@ -352,8 +352,8 @@ logical grouping internally.
 
 ## Related Pages
 
-- [Bindings Reference](/docs/api-reference/core/bindings)
-- [ShaderLayout](/docs/api-reference/core/shader-layout)
-- [RenderPipeline](/docs/api-reference/core/resources/render-pipeline)
-- [ComputePipeline](/docs/api-reference/core/resources/compute-pipeline)
-- [Shader Module Conventions](/docs/api-reference/shaders/shader-conventions)
+- [Bindings Reference](/docs/packages/core/api/bindings)
+- [ShaderLayout](/docs/packages/core/api/shader-layout)
+- [RenderPipeline](/docs/packages/core/api/resources/render-pipeline)
+- [ComputePipeline](/docs/packages/core/api/resources/compute-pipeline)
+- [Shader Module Conventions](/docs/packages/shaders/api/shader-conventions)

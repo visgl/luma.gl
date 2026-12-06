@@ -1,6 +1,6 @@
 # @luma.gl/graph/gpu-trace
 
-See [How gpu-trace scales execution traces](https://luma.gl/docs/api-reference/experimental/gpu-trace-algorithms)
+See [How gpu-trace scales execution traces](https://luma.gl/docs/packages/graph/gpu-trace/gpu-trace-algorithms)
 for the package's end-to-end data flow, algorithm choices, current cost model, and pixel-mipmap
 architecture.
 
@@ -182,5 +182,5 @@ regression score and mask. Operating on group summaries keeps comparison storage
 Comparison and per-span anomaly scoring are separate contributors that can be composed into one
 command graph and share baseline columns without coupling their policies.
 
-See the [gpu-trace API reference](https://luma.gl/docs/api-reference/experimental/gpu-trace) for
+See the [gpu-trace API reference](https://luma.gl/docs/packages/graph/gpu-trace) for
 complete usage examples and the live trace explorer.

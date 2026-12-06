@@ -147,7 +147,7 @@ durable model, update it, draw it into a pass, and destroy it when its owner is 
 ## Next steps
 
 - Start from the [Engine cookbook](/docs/api-guide/engine/cookbook).
-- Use the [Engine API overview](/docs/api-reference/engine) to find exact contracts.
+- Use the [Engine API overview](/docs/packages/engine) to find exact contracts.
 - Drop to the [Core programming guide](/docs/api-guide/gpu) for resource and command control.
-- Move to [GPU Core](/docs/api-reference/experimental/gpu-core) when the workload becomes
+- Move to [GPU Core](/docs/packages/graph/gpu-primitives) when the workload becomes
   a scheduled GPU pipeline rather than a collection of draws.

@@ -61,6 +61,7 @@ describe('getting-started onboarding', () => {
       items: [
         'packages-and-backends',
         'tutorials/README',
+        'developer-guide/debugging',
         'terminology',
         {id: 'developer-guide/working-with-ai', label: 'AI Agents'}
       ]

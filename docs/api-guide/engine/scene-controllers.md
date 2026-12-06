@@ -183,4 +183,4 @@ const audio = new AudioController(parseGLTFAudio({
 
 The parsers resolve extension names, source indices, scene attachments, and embedded buffer views. The engine controllers receive nodes, dimensions, typed graphs, and audio bytes. This keeps loading and source-format interpretation in glTF while runtime behavior belongs to engine.
 
-See the glTF integration references for [billboards](/docs/api-reference/gltf/gltf-billboard), [area lights](/docs/api-reference/gltf/gltf-area-lights), [audio](/docs/api-reference/gltf/gltf-audio), and [native extensions](/docs/api-reference/gltf/gltf-native-extensions) for supported extension profiles and limits.
+See the glTF integration references for [billboards](/docs/packages/engine/gltf/gltf-billboard), [area lights](/docs/packages/engine/gltf/gltf-area-lights), [audio](/docs/packages/engine/gltf/gltf-audio), and [native extensions](/docs/packages/engine/gltf/gltf-native-extensions) for supported extension profiles and limits.

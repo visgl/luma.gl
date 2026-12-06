@@ -163,11 +163,11 @@ accessor postprocessing, and GLB encoding; `@luma.gl/engine/gltf` interprets the
 retained scene objects. Reuse each capability at its existing layer rather than creating
 parallel implementations.
 
-See the [glTF extension support matrix](/docs/api-reference/gltf/gltf-extensions),
-[native glTF runtime behavior](/docs/api-reference/gltf/gltf-native-extensions),
-[materials and texture slots](/docs/api-reference/gltf/gltf-materials), and
-[source-faithful asset interchange](/docs/api-reference/gltf/gltf-interchange), or explore
-[independently animated glTF crowds](/docs/api-reference/gltf/gltf-animated-crowd).
+See the [glTF extension support matrix](/docs/packages/engine/gltf/gltf-extensions),
+[native glTF runtime behavior](/docs/packages/engine/gltf/gltf-native-extensions),
+[materials and texture slots](/docs/packages/engine/gltf/gltf-materials), and
+[source-faithful asset interchange](/docs/packages/engine/gltf/gltf-interchange), or explore
+[independently animated glTF crowds](/docs/packages/engine/gltf/gltf-animated-crowd).
 
 ### Declarative scenes and asset integration
 
@@ -188,8 +188,8 @@ See the [glTF extension support matrix](/docs/api-reference/gltf/gltf-extensions
 
 This is an ANARI-inspired proof of concept, not a claim of complete standards conformance.
 Explore the [ANARI Playground](/examples/anari/scenes), or read about
-[retained animation](/docs/api-reference/anari/anari-animation) and
-[switchable scene renderers](/docs/api-reference/anari/anari-rendering).
+[retained animation](/docs/packages/anari/api/anari-animation) and
+[switchable scene renderers](/docs/packages/anari/api/anari-rendering).
 
 ### GPU ray tracing and progressive rendering
 
@@ -214,7 +214,7 @@ Explore the [ANARI Playground](/examples/anari/scenes), or read about
 | Advanced light sampling and refraction | Opportunity | WebGPU | `@luma.gl/anari` | Add multiple importance sampling, environment lighting, rough refraction, and nested media. |
 | Ray-traced mesh deformation | Opportunity | WebGPU | `@luma.gl/anari` | Extend ray tracing to skeletal deformation and animated morph targets. |
 
-Read the [ANARI ray-tracing renderer](/docs/api-reference/anari/ray-tracing-renderer) and the
+Read the [ANARI ray-tracing renderer](/docs/packages/anari/raytrace/ray-tracing-renderer) and the
 [retained rendering architecture](/docs/api-guide/engine/anari-rendering).
 
 ### Gaussian splats and captured-scene rendering
@@ -251,7 +251,7 @@ available through the portable `SplatRenderer` and the WebGPU-only `GPUSplatGrap
 graph renderer preserves its high-throughput GPU depth sorting and indirect-drawing path.
 
 View captured scenes in the [Gaussian Splat Viewer](/examples/showcase/gaussian-splat-viewer) and
-review the supported contracts in the [`@luma.gl/engine/splats` reference](/docs/api-reference/splats).
+review the supported contracts in the [`@luma.gl/engine/splats` reference](/docs/packages/engine/splats).
 
 ### Simulation and immersive presentation
 

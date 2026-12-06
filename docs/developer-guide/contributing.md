@@ -269,9 +269,8 @@ fallback is not reported as HDR.
 #### Legacy snapshots
 
 `test/render/**` snapshots and `test/perf/**` benchmarks remain on the legacy
-repository-only browser harness and are excluded from Vitest. See
-[SnapshotTestRunner](/docs/api-reference/test-utils/snapshot-test-runner) for the
-legacy harness. Prefer Vitest and the current Playwright utilities for new tests.
+repository-only browser harness and are excluded from Vitest. Use the
+[current test runner](/docs/packages/core/test-utils#usage) for new tests.
 
 ### How the test infrastructure fits together
 

@@ -56,7 +56,7 @@ describe('foundation documentation contract', () => {
 
   test('uses one canonical progression on the three module overviews', () => {
     for (const moduleName of ['core', 'engine', 'shaders']) {
-      const filename = path.join(DOCUMENTATION_DIRECTORY, 'api-reference', moduleName, 'README.md');
+      const filename = path.join(DOCUMENTATION_DIRECTORY, 'packages', moduleName, 'README.md');
       const source = readFileSync(filename, 'utf8');
       let previousOffset = -1;
       for (const section of OVERVIEW_SECTION_ORDER) {
@@ -67,7 +67,7 @@ describe('foundation documentation contract', () => {
       expect(source).toContain('<DocumentationExampleCard');
       expect(source).toContain('activationLabel=');
       expect(source.indexOf('<ClientOnlyLiveExample')).toBeLessThan(source.indexOf('## API index'));
-      expect(source).toContain(`/docs/api-reference/generated/${moduleName}`);
+      expect(source).toContain(`/docs/packages/${moduleName}/generated`);
     }
   });
 
@@ -90,7 +90,7 @@ describe('foundation documentation contract', () => {
       if (moduleName === 'engine') {
         expect(configuration).toContain("'../modules/engine/src/scenegraph/index.ts'");
       }
-      expect(configuration).toContain(`out: '../docs/api-reference/generated/${moduleName}'`);
+      expect(configuration).toContain(`out: '../docs/packages/${moduleName}/generated'`);
     }
   });
 

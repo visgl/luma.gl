@@ -154,14 +154,14 @@ describe('GPGPU example catalog navigation', () => {
       )
       ?.items.find(entry => typeof entry !== 'string' && entry.label === '/gpu-crossfilter');
     expect(crossfilterCategory).toBeDefined();
-    expect(crossfilterCategory).toMatchObject({id: 'api-reference/graph/gpu-crossfilter/README'});
+    expect(crossfilterCategory).toMatchObject({id: 'packages/graph/gpu-crossfilter/README'});
 
     const documentationSource = readFileSync(
-      path.join(DOCUMENTATION_DIRECTORY, 'api-reference/graph/gpu-crossfilter/README.md'),
+      path.join(DOCUMENTATION_DIRECTORY, 'packages/graph/gpu-crossfilter/README.md'),
       'utf8'
     );
     const experimentalOverviewSource = readFileSync(
-      path.join(DOCUMENTATION_DIRECTORY, 'api-reference/experimental/README.md'),
+      path.join(DOCUMENTATION_DIRECTORY, 'packages/experimental/README.md'),
       'utf8'
     );
     const experimentalTabsSource = readFileSync(
@@ -170,11 +170,9 @@ describe('GPGPU example catalog navigation', () => {
     );
 
     expect(documentationSource).toContain('<ExperimentalDocsTabs active="gpu-crossfilter" />');
-    expect(experimentalOverviewSource).toContain(
-      '/docs/api-reference/experimental/gpu-crossfilter'
-    );
+    expect(experimentalOverviewSource).toContain('/docs/packages/graph/gpu-crossfilter');
     expect(experimentalTabsSource).toMatch(
-      /id:\s*['"]gpu-crossfilter['"][^}]*href:\s*['"]\/docs\/api-reference\/experimental\/gpu-crossfilter['"]/
+      /id:\s*['"]gpu-crossfilter['"][^}]*href:\s*['"]\/docs\/packages\/graph\/gpu-crossfilter['"]/
     );
   });
 
@@ -279,9 +277,9 @@ describe('GPGPU example catalog navigation', () => {
   test('shows one precision navigation bar across the guide, shader modules and benchmark', () => {
     const pages = [
       ['docs/api-guide/shaders/gpu-floating-point-precision.md', 'precision-guide'],
-      ['docs/api-reference/shaders/shader-modules/fp32.md', 'fp32'],
-      ['docs/api-reference/shaders/shader-modules/fp64.md', 'fp64'],
-      ['docs/api-reference/shaders/shader-modules/fp64-arithmetic.md', 'fp64-arithmetic'],
+      ['docs/packages/shaders/modules/fp32.md', 'fp32'],
+      ['docs/packages/shaders/modules/fp64.md', 'fp64'],
+      ['docs/packages/shaders/modules/fp64-arithmetic.md', 'fp64-arithmetic'],
       ['website/content/examples/experimental/fp64.mdx', 'fp64-example']
     ] as const;
 

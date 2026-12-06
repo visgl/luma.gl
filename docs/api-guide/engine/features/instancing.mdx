@@ -27,15 +27,15 @@ for (const sourceNode of gltf.nodes || []) {
 }
 ```
 
-Authored instances share render state. Independent skeletal animation uses the [animated crowd API](/docs/api-reference/gltf/gltf-animated-crowd) rather than ordinary static instancing.
+Authored instances share render state. Independent skeletal animation uses the [animated crowd API](/docs/packages/engine/gltf/gltf-animated-crowd) rather than ordinary static instancing.
 
 ## glTF support
 
-`EXT_mesh_gpu_instancing` supplies accessor-backed transforms and custom `_NAME` attributes. Each source primitive becomes one instanced model on WebGPU and WebGL. See [native glTF extensions](/docs/api-reference/gltf/gltf-native-extensions).
+`EXT_mesh_gpu_instancing` supplies accessor-backed transforms and custom `_NAME` attributes. Each source primitive becomes one instanced model on WebGPU and WebGL. See [native glTF extensions](/docs/packages/engine/gltf/gltf-native-extensions).
 
-See [glTF materials and textures](/docs/api-reference/gltf/gltf-materials),
-[glTF animation](/docs/api-reference/gltf/gltf-animation), and the
-[extension support matrix](/docs/api-reference/gltf/gltf-extensions) for adapter details
+See [glTF materials and textures](/docs/packages/engine/gltf/gltf-materials),
+[glTF animation](/docs/packages/engine/gltf/gltf-animation), and the
+[extension support matrix](/docs/packages/engine/gltf/gltf-extensions) for adapter details
 and current support limits.
 
 [All engine features](/docs/api-guide/engine/features)

@@ -11,12 +11,9 @@ import type {
 import {GL} from '@luma.gl/core/webgl-constants';
 import {WebGLDevice} from '@luma.gl/core/webgl';
 
-import {createDevice, type DeviceType, useStore} from '../store/device-store';
+import {createDevice, createRequestedDevice, type DeviceType, useStore} from '../store/device-store';
 
-export type DocumentationDeviceType = Extract<
-  DeviceType,
-  'webgpu-core-max' | 'webgpu-core' | 'webgpu-compatibility' | 'webgl'
->;
+export type DocumentationDeviceType = DeviceType | 'webgpu-compatibility-max';
 
 const BYTE_LIMITS = new Set<keyof DeviceLimits>([
   'maxUniformBufferBindingSize',
@@ -34,8 +31,8 @@ function getLimit(device: Device | undefined, feature: keyof DeviceLimits): stri
   }
 
   const limit = device.limits[feature];
-  if (!limit) {
-    return '0 ❌';
+  if (limit === 0) {
+    return '0';
   }
   if (limit === Number.MAX_SAFE_INTEGER) {
     return 'MAX_SAFE_INTEGER';
@@ -97,14 +94,14 @@ type DeviceProfileProps = {
 /** DeviceInfo field */
 export const Info = ({f, d}: {f: keyof DeviceInfo} & DeviceProfileProps) => {
   const device = useDevice(d);
-  const info = device ? (device.info[f] ?? 'N/A') : 'N/A';
-  return <code style={{color: 'darkgreen'}} >{info}</code>;
+  const info = device?.info[f] ?? 'N/A';
+  return <code style={{color: 'var(--docs-device-value-color)'}} >{info === '' ? 'N/A' : String(info)}</code>;
 }
 
 /** Device.limits field */
 export const Limit = ({f, d}: {f: keyof DeviceLimits} & DeviceProfileProps) => {
   const device = useDevice(d);
-  return <code style={{color: 'darkgreen'}} >{getLimit(device, f)}</code>;
+  return <code style={{color: 'var(--docs-device-value-color)'}} >{getLimit(device, f)}</code>;
 }
 
 export const Feature = ({f, d}: {f: string} & DeviceProfileProps) => {
@@ -147,7 +144,7 @@ export const WebGLLimit = ({f}) => {
 
   const limit = webglDevice ? webglDevice.webglLimits[GL[f]] ? String(webglDevice.webglLimits[GL[f]]) : '0 ❌' : 'N/A';
 
-  return <code style={{color: 'darkgreen'}} >{limit}</code>;
+  return <code style={{color: 'var(--docs-device-value-color)'}} >{limit}</code>;
 }
 
 /** Device.webglLimits field */
@@ -160,7 +157,7 @@ export const WebGLExtensions = ({f}) => {
   return (
     <ul>
       { extensions.map(extension => (
-        <li key={extension} style={{color: 'darkgreen'}} >
+        <li key={extension} style={{color: 'var(--docs-device-value-color)'}} >
           <a href={"https://www.khronos.org/registry/webgl/extensions/" + extension} target="_blank">
             {extension}
           </a>
@@ -181,7 +178,12 @@ function useDevice(deviceType?: DocumentationDeviceType): Device | undefined {
       return;
     }
 
-    void createDevice(deviceType)
+    const deviceRequest =
+      deviceType === 'webgpu-compatibility-max'
+        ? createRequestedDevice({type: 'webgpu', featureLevel: 'compatibility-max'})
+        : createDevice(deviceType);
+
+    void deviceRequest
       .then(device => {
         if (!isCancelled) {
           setDocumentationDevice(device);

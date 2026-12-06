@@ -69,6 +69,11 @@ Clearing to 1 starts each sample at the far end of the range. A closer fragment 
 
 Shader-defined clip planes are another capability. WebGPU exposes `clip-distances` and WebGL exposes `shader-clip-cull-distance-webgl` through `WEBGL_clip_cull_distance`. Use these when geometry must be clipped against application-defined planes.
 
+When mixing luma.gl render passes with a shared WebGL context, set the clip origin and depth
+mode through the tracked `setGLParameters` API. Direct calls on `EXT_clip_control` bypass that
+state tracking. See the [WebGL2 feature mappings](/docs/packages/core/webgl#devicefeatures) for
+the extension names.
+
 ### Check which operations are available
 
 The two `-webgl` flags below identify luma.gl capabilities named for their WebGL extensions. Both are true on WebGPU because WebGPU provides the corresponding operations in core. Use them directly in `device.features.has(...)`. WebGPU's fixed clip convention supports zero-to-one depth; it cannot switch to negative-one-to-one or change the clip origin through these flags.
@@ -82,7 +87,7 @@ The two `-webgl` flags below identify luma.gl capabilities named for their WebGL
 
 ## Depth formats and sampling
 
-WebGPU defines four core depth attachment formats. `depth16unorm` stores 16-bit fixed-point depth. `depth24plus` allows an implementation-selected representation with at least 24 bits of precision, and `depth24plus-stencil8` adds an 8-bit stencil aspect. Use `depth32float` to guarantee floating-point depth for reverse-Z. If both 32-bit float depth and stencil are needed on WebGPU, request `'depth32float-stencil8'` when creating the device and check that it was enabled. The format table shows luma.gl's per-device capabilities. [Texture formats](/docs/api-reference/core/texture-formats) · [WebGPU depth/stencil formats](https://gpuweb.github.io/gpuweb/#depth-formats)
+WebGPU defines four core depth attachment formats. `depth16unorm` stores 16-bit fixed-point depth. `depth24plus` allows an implementation-selected representation with at least 24 bits of precision, and `depth24plus-stencil8` adds an 8-bit stencil aspect. Use `depth32float` to guarantee floating-point depth for reverse-Z. If both 32-bit float depth and stencil are needed on WebGPU, request `'depth32float-stencil8'` when creating the device and check that it was enabled. The format table shows luma.gl's per-device capabilities. [Texture formats](/docs/packages/core/shadertypes/texture-formats) · [WebGPU depth/stencil formats](https://gpuweb.github.io/gpuweb/#depth-formats)
 
 For a shadow map, render depth from the light's projection. In the lighting pass, sample the depth aspect with a comparison sampler (WGSL `textureSampleCompare`, GLSL ES `sampler2DShadow`). Set the sampler comparison for the convention used to render the shadow map. For numeric depth, use a depth texture load or ordinary depth sample. A multisampled depth attachment stores separate samples. WebGPU's color resolve target does not resolve depth. Choose the sample or reduction your later pass needs. The depth representation of `depth24plus` is opaque on WebGPU, so direct depth-aspect buffer copies are unavailable. [WebGPU depth texture access](https://gpuweb.github.io/gpuweb/#depth-formats)
 
@@ -157,4 +162,4 @@ device.submit();
 | An overlay appears through the scene | Reuse the opaque pass's depth attachment and load its contents in the overlay pass. |
 | A sampled depth texture looks almost uniformly bright or dark | Perspective depth is nonlinear. Reconstruct view-space distance with the projection used to write the texture. For the infinite reverse-Z matrix above, distance is `near / depth` for positive depth. |
 
-See the [framebuffer reference](/docs/api-reference/core/resources/framebuffer), [render pass reference](/docs/api-reference/core/resources/render-pass), and [pipeline parameter reference](/docs/api-reference/core/parameters) for the full property definitions.
+See the [framebuffer reference](/docs/packages/core/api/resources/framebuffer), [render pass reference](/docs/packages/core/api/resources/render-pass), and [pipeline parameter reference](/docs/packages/core/api/parameters) for the full property definitions.
