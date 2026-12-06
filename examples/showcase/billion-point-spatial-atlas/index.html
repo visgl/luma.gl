@@ -60,7 +60,6 @@
             id: 'billion-point-spatial-atlas',
             adapters: [webgpuAdapter],
             optionalFeatures: ['timestamp-query'],
-            debugGPUTime: true,
             createCanvasContext: supportsHighDynamicRange
               ? {
                   colorFormat: 'rgba16float',
@@ -76,12 +75,11 @@
             id: 'billion-point-spatial-atlas-sdr-fallback',
             adapters: [webgpuAdapter],
             optionalFeatures: ['timestamp-query'],
-            debugGPUTime: true,
             createCanvasContext: standardCanvasContext
           });
         }
 
-        const animationLoop = makeAnimationLoop(AnimationLoopTemplate, {device});
+        const animationLoop = makeAnimationLoop(AnimationLoopTemplate, {device, profileGPU: true});
         const isVisualSmoke = new URLSearchParams(window.location.search).has('visual-smoke');
         if (isVisualSmoke) {
           const manualAnimationFrameProvider = {
