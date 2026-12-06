@@ -184,8 +184,10 @@ pass its resolved result directly to `createScenegraphsFromGLTF()`.
 const scenegraphs = createScenegraphsFromGLTF(device, gltf, options);
 ```
 
-`gltf` is the object returned by calling `postProcessGLTF()` on the loaded asset. The returned `GLTFScenegraphs`
-bundle contains:
+`gltf` is the object returned by calling `postProcessGLTF()` on the loaded asset. The returned `GLTFScenegraph` extends `Scenegraph`. It claims immutable GPU geometry before
+creating models and shares the upload between models of the same primitive. Models borrow those
+buffers. Morphable geometry keeps model-local storage, and scene teardown releases models before
+shared assets. The result contains:
 
 | Property | Contents |
 | --- | --- |

@@ -116,17 +116,22 @@ type GLTFScenegraphData = {
 
 /** A converted glTF document with authored scene roots and glTF-specific metadata. */
 export class GLTFScenegraph extends Scenegraph {
-  constructor(
-    data: GLTFScenegraphData,
-    private readonly destroyNodes: () => void
-  ) {
+  constructor(initialize: (scenegraph: GLTFScenegraph) => void) {
     super();
-    Object.assign(this, data);
+    try {
+      initialize(this);
+    } catch (error) {
+      this.destroy();
+      throw error;
+    }
   }
+
+  /** @internal Releases authored nodes before the shared assets they borrow. */
+  destroyNodes?: () => void;
 
   protected override onBeforeDestroy(): void {
     try {
-      this.destroyNodes();
+      this.destroyNodes?.();
     } finally {
       super.onBeforeDestroy();
     }
@@ -145,6 +150,17 @@ export function createScenegraphsFromGLTF(
   gltf: GLTFPostprocessed,
   options?: CreateGLTFScenegraphsOptions
 ): GLTFScenegraphs {
+  return new GLTFScenegraph(scenegraph =>
+    populateGLTFScenegraph(scenegraph, device, gltf, options)
+  );
+}
+
+function populateGLTFScenegraph(
+  scenegraphs: GLTFScenegraph,
+  device: Device,
+  gltf: GLTFPostprocessed,
+  options?: CreateGLTFScenegraphsOptions
+): void {
   const metadata = parseGLTFMetadata(gltf);
   if (options?.strictExtensions) {
     assertSupportedGLTFExtensions(gltf, device);
@@ -203,7 +219,7 @@ export function createScenegraphsFromGLTF(
     gltfNodeIndexToNodeMap,
     generatedTextures,
     materialInstances
-  } = parseGLTF(device, gltf, parseOptions);
+  } = parseGLTF(device, gltf, parseOptions, scenegraphs);
 
   const billboards = options?.billboards
     ? new BillboardController(
@@ -360,53 +376,43 @@ export function createScenegraphsFromGLTF(
       }
     });
   }
-  const scenegraphs = new GLTFScenegraph(
-    {
-      metadata,
-      scenes,
-      materials,
-      billboards,
-      variants,
-      joints,
-      jointIssues: jointDeclarations.issues,
-      cameras,
-      animator,
-      animations,
-      animationStats: {
-        mode: layout ? 'gpu' : 'cpu',
-        ...(layout ? {sampleRate: layout.sampleRate} : {}),
-        frameCount: layout?.frameCount || 0,
-        clipCount: layout?.clips.length || 0,
-        morphGroupCount: morphModels.size,
-        estimatedByteLength: animationPlan?.estimatedByteLength || 0,
-        ...(animationPlan?.fallbackReason ? {fallbackReason: animationPlan.fallbackReason} : {})
-      },
-      lights,
-      punctualLights,
-      extensionSupport,
-      sceneBounds,
-      modelBounds,
-      gltfMeshIdToNodeMap,
-      gltfNodeIdToNodeMap,
-      gltfNodeIndexToNodeMap,
-      skins,
-      gltf
+  scenegraphs.destroyNodes = destroyNodes;
+  Object.assign(scenegraphs, {
+    metadata,
+    scenes,
+    materials,
+    billboards,
+    variants,
+    joints,
+    jointIssues: jointDeclarations.issues,
+    cameras,
+    animator,
+    animations,
+    animationStats: {
+      mode: layout ? 'gpu' : 'cpu',
+      ...(layout ? {sampleRate: layout.sampleRate} : {}),
+      frameCount: layout?.frameCount || 0,
+      clipCount: layout?.clips.length || 0,
+      morphGroupCount: morphModels.size,
+      estimatedByteLength: animationPlan?.estimatedByteLength || 0,
+      ...(animationPlan?.fallbackReason ? {fallbackReason: animationPlan.fallbackReason} : {})
     },
-    destroyNodes
-  );
+    lights,
+    punctualLights,
+    extensionSupport,
+    sceneBounds,
+    modelBounds,
+    gltfMeshIdToNodeMap,
+    gltfNodeIdToNodeMap,
+    gltfNodeIndexToNodeMap,
+    skins,
+    gltf
+  } satisfies GLTFScenegraphData);
   for (const material of ownedMaterials) {
     material.transferOwnershipTo(scenegraphs);
   }
   for (const texture of generatedTextures) texture.transferOwnershipTo(scenegraphs);
-  if (layout) {
-    try {
-      bindGLTFSceneGPUAnimation(scenegraphs, layout);
-    } catch (error) {
-      scenegraphs.destroy();
-      throw error;
-    }
-  }
-  return scenegraphs;
+  if (layout) bindGLTFSceneGPUAnimation(scenegraphs, layout);
 }
 
 function getScenegraphBounds(bounds: [number[], number[]] | null): GLTFScenegraphBounds {

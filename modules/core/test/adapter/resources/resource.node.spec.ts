@@ -31,7 +31,7 @@ it('Resource transfers exclusive ownership and exposes only snapshots', () => {
   const first = new TestResource();
   const second = new TestResource();
   const child = new TestResource();
-  expect(child.owner).toBe(null);
+  expect(child.owner).toBeUndefined();
   expect(child.transferOwnershipTo(first)).toBe(child);
   child.transferOwnershipTo(first);
   expect(first.ownedResources).toEqual([child]);
@@ -54,7 +54,7 @@ it('Resource rejects cycles and dead endpoints without changing ownership', () =
   const grandchild = new TestResource().transferOwnershipTo(child);
   expect(() => root.transferOwnershipTo(root)).toThrow();
   expect(() => root.transferOwnershipTo(grandchild)).toThrow();
-  expect(root.owner).toBe(null);
+  expect(root.owner).toBeUndefined();
   expect(child.owner).toBe(root);
   const dead = new TestResource();
   dead.destroy();
@@ -240,4 +240,19 @@ it.each([
   expect([parent, child, sibling].every(resource => resource.destroyed)).toBe(true);
   expect(parent.ownedResources).toEqual([]);
   expect(() => parent.destroy()).not.toThrow();
+});
+
+it('distinguishes adoptable and explicitly caller-managed resources', () => {
+  class Scope extends Resource {}
+  const scope = new Scope();
+  const resource = new Scope({owner: null});
+  expect(scope.owner).toBeUndefined();
+  expect(resource.owner).toBeNull();
+  resource.transferOwnershipTo(scope);
+  expect(scope.ownedResources).toEqual([resource]);
+  resource.transferOwnershipTo(undefined);
+  expect(resource.owner).toBeUndefined();
+  expect(scope.ownedResources).toEqual([]);
+  resource.destroy();
+  scope.destroy();
 });

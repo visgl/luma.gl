@@ -5,16 +5,26 @@
 import {assert} from '../../utils/assert';
 import {DISPOSE_SYMBOL} from '../../utils/disposal-symbols';
 
+/** Initial lifetime policy for a resource. */
+export type ResourceProps = {
+  /** Omit to allow adoption, use null for caller-managed lifetime, or provide an owner. */
+  owner?: Resource | null;
+};
+
 /** A device-independent lifetime with exclusive ownership and deterministic cleanup. */
 export abstract class Resource {
-  private _owner: Resource | null = null;
+  private _owner: Resource | null | undefined;
   private readonly _ownedResources = new Set<Resource>();
   private _state: 'live' | 'destroying' | 'destroyed' = 'live';
   private _destroyingOwnedResources = false;
   private _destroyRequested = false;
 
-  /** The resource responsible for destroying this resource, or null for caller-managed lifetime. */
-  get owner(): Resource | null {
+  constructor(props: ResourceProps = {}) {
+    if (props.owner !== undefined) this.transferOwnershipTo(props.owner);
+  }
+
+  /** The owner, null for caller-managed lifetime, or undefined when available for adoption. */
+  get owner(): Resource | null | undefined {
     return this._owner;
   }
 
@@ -28,8 +38,8 @@ export abstract class Resource {
     return this._state === 'destroyed';
   }
 
-  /** Transfer exclusive ownership, or return lifetime responsibility to the caller with null. */
-  transferOwnershipTo(owner: Resource | null): this {
+  /** Transfer exclusive ownership, use null for caller management, or undefined to allow adoption. */
+  transferOwnershipTo(owner: Resource | null | undefined): this {
     // Neither endpoint, nor the previous owner, may be tearing down its ownership tree.
     assert(this._state === 'live' && !this._destroyingOwnedResources);
     assert(!this._owner || this._owner.canChangeOwnership());

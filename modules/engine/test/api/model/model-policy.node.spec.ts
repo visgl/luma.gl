@@ -241,8 +241,8 @@ it.each([
   const indexBuffer = backing.indices!;
   const destroyVertex = vi.spyOn(vertexBuffer, 'destroy');
   const destroyIndex = vi.spyOn(indexBuffer, 'destroy');
-  const expectedOwner = kind === 'caller-managed vector' ? null : owner;
-  geometry.transferOwnershipTo(expectedOwner);
+  const geometryOwner = kind === 'caller-managed vector' ? null : owner;
+  geometry.transferOwnershipTo(geometryOwner);
   const props = {vs: VERTEX_SHADER, fs: FRAGMENT_SHADER, shaderLayout: SHADER_LAYOUT};
   const first = new Model(device, {...props, geometry});
   const second = new Model(device, props);
@@ -250,16 +250,16 @@ it.each([
   const renderPass = device.getDefaultRenderPass();
 
   try {
-    expect(geometry.owner).toBe(expectedOwner);
+    expect(geometry.owner).toBe(geometryOwner);
     first.destroy();
     expect(vertexBuffer.destroyed).toBe(false);
     expect(indexBuffer.destroyed).toBe(false);
     expect(second.draw(renderPass)).toBe(true);
 
     second.setGeometry(null);
-    expect(geometry.owner).toBe(expectedOwner);
+    expect(geometry.owner).toBe(geometryOwner);
     expect(vertexBuffer.destroyed).toBe(false);
-    if (expectedOwner) owner.destroy();
+    if (geometryOwner) geometryOwner.destroy();
     else geometry.destroy();
     expect(destroyVertex).toHaveBeenCalledTimes(1);
     expect(destroyIndex).toHaveBeenCalledTimes(1);
@@ -268,6 +268,24 @@ it.each([
     second.destroy();
     renderPass.destroy();
     owner.destroy();
+    geometry.destroy();
+    device.destroy();
+  }
+});
+
+it.each([false, true])('Model adopts unowned vector geometry (setter: %s)', useSetter => {
+  const device = new NullDevice({});
+  const geometry = makeGPUVectorGeometry(device, new CubeGeometry({indices: true}));
+  const props = {vs: VERTEX_SHADER, fs: FRAGMENT_SHADER, shaderLayout: SHADER_LAYOUT};
+  const model = new Model(device, useSetter ? props : {...props, geometry});
+  try {
+    if (useSetter) model.setGeometry(geometry);
+    expect(geometry.owner).toBe(model);
+    if (useSetter) model.setGeometry(null);
+    else model.destroy();
+    expect(geometry.destroyed).toBe(true);
+  } finally {
+    model.destroy();
     geometry.destroy();
     device.destroy();
   }

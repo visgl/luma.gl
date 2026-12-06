@@ -17,6 +17,8 @@ import {
   type MorphTargetAttributes
 } from '@luma.gl/engine/api';
 import {Material, MaterialFactory} from '@luma.gl/engine/materials';
+import {makeGPUGeometry, type GPUGeometry} from '../../api/geometry/gpu-geometry';
+import type {Resource} from '@luma.gl/core/api';
 import {GroupNode, ModelNode} from '@luma.gl/engine/scenegraph';
 import {pbrMaterial, SKIN_MAX_JOINTS} from '@luma.gl/shaders';
 import {createGLTFMaterial, createGLTFModel} from '../gltf/create-gltf-model';
@@ -78,6 +80,8 @@ export type ParseGLTFOptions = {
 
 type ParseGLTFInternalOptions = Required<ParseGLTFOptions> & {
   textureCache: Map<object, Texture>;
+  geometryOwner?: Resource;
+  geometryCache: Map<object, GPUGeometry>;
   generatedTextures: Set<Texture>;
   materialInstances: Map<number, Material[]>;
   validateAttributes?: boolean;
@@ -109,7 +113,8 @@ const defaultOptions: Required<ParseGLTFOptions> = {
 export function parseGLTF(
   device: Device,
   gltf: GLTFPostprocessed,
-  options: ParseGLTFOptions = {}
+  options: ParseGLTFOptions = {},
+  geometryOwner?: Resource
 ): {
   /** Scene roots generated from `gltf.scenes`. */
   scenes: GroupNode[];
@@ -132,6 +137,8 @@ export function parseGLTF(
     ...options,
     generatedTextures,
     textureCache: new Map(),
+    geometryOwner,
+    geometryCache: new Map(),
     materialInstances
   };
   const materialFactory = new MaterialFactory(device, {modules: [pbrMaterial]});
@@ -477,9 +484,20 @@ function createNodeForGLTFPrimitive({
     parsedPPBRMaterial.defines['USE_TRANSMISSION_FRAMEBUFFER'] = true;
   }
 
+  // Morph targets can update the model's vertex storage. Only immutable geometry is shared.
+  let gpuGeometry: GPUGeometry | undefined;
+  if (options.geometryOwner && !morphTargetState && options.modelOptions?.geometry === undefined) {
+    gpuGeometry = options.geometryCache.get(gltfPrimitive);
+    if (!gpuGeometry) {
+      gpuGeometry = makeGPUGeometry(device, geometry).transferOwnershipTo(options.geometryOwner);
+      options.geometryCache.set(gltfPrimitive, gpuGeometry);
+    }
+  }
+
   const modelNode = createGLTFModel(device, {
     id,
     geometry,
+    gpuGeometry,
     material:
       !sourceMaterial?.extensions?.KHR_lightmap && gltfPrimitive.material
         ? gltfMaterialIdToMaterialMap.get(gltfPrimitive.material.id) || null

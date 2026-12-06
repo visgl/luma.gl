@@ -5,22 +5,29 @@ import {CoreDocsTabs} from '@site/src/components/docs/core-docs-tabs';
 <CoreDocsTabs group="resources" active="resource" />
 
 `Resource` is the abstract device-independent base for explicit ownership and deterministic
-cleanup. It has no constructor arguments, device, handle, or GPU statistics. Extend it directly
+cleanup. It has no device, handle, or GPU statistics. Extend it directly
 for application resource scopes, or extend [DeviceResource](/docs/packages/core/api/resources/device-resource)
 for device-backed resources.
 
+## Constructor
+
+`constructor(props?: ResourceProps)` accepts an optional `owner`. Omit it to allow adoption.
+Pass `{owner: null}` for caller-managed lifetime or `{owner: scope}` to register under a live owner.
+
 ## Members
 
-- `owner: Resource | null` — Read-only owner, or `null` for caller-managed lifetime.
+- `owner: Resource | null | undefined` — Exclusive owner, `null` for caller-managed lifetime, or
+  `undefined` when available for adoption. Destruction clears the owner to `null`.
 - `ownedResources: readonly Resource[]` — A detached snapshot of direct owned children.
 - `destroyed: boolean` — Read-only; true once destruction finishes, including after cleanup errors.
 
 ## Methods
 
-### `transferOwnershipTo(owner: Resource | null): this`
+### `transferOwnershipTo(owner: Resource | null | undefined): this`
 
 Transfers exclusive ownership without destroying the resource. Removes it from the old owner
-and registers it with the new owner. Use `null` to release ownership to the caller.
+and registers it with the new owner. Use `null` to release ownership to the caller and opt out of adoption. Use
+`undefined` to make the resource available for adoption again.
 Rejects self-ownership, cycles, and changes involving destruction. Validation precedes mutation.
 Transferring to the same live owner is a no-op.
 

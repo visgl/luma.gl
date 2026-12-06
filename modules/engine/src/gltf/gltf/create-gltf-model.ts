@@ -14,7 +14,13 @@ import {
   Texture,
   TextureView
 } from '@luma.gl/core/api';
-import {Geometry, Model, type ModelProps, type MorphTargetAttributes} from '@luma.gl/engine/api';
+import {
+  Geometry,
+  type GPUGeometry,
+  Model,
+  type ModelProps,
+  type MorphTargetAttributes
+} from '@luma.gl/engine/api';
 import {Material, MaterialFactory} from '@luma.gl/engine/materials';
 import {ModelNode, type ScenegraphBounds} from '@luma.gl/engine/scenegraph';
 import {DynamicTexture} from '@luma.gl/graph/api';
@@ -494,6 +500,8 @@ export type CreateGLTFModelOptions = {
   vertexCount?: number;
   /** Geometry converted from the glTF primitive. */
   geometry: Geometry;
+  /** Scene-owned GPU upload of the source geometry. */
+  gpuGeometry?: GPUGeometry;
   /** Parsed PBR material state for the primitive. */
   parsedPPBRMaterial: ParsedPBRMaterial;
   /** Pre-created material aligned with the source glTF material entry, when available. */
@@ -759,7 +767,8 @@ export function createGLTFModel(device: Device, options: CreateGLTFModelOptions)
     source,
     vs,
     fs,
-    geometry,
+    geometry: options.gpuGeometry ?? geometry,
+    ...(options.gpuGeometry ? {sourceGeometry: geometry} : {}),
     topology: geometry.topology,
     vertexCount,
     modules: [

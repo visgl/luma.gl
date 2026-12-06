@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {PrimitiveTopology, BufferLayout} from '@luma.gl/core/api';
+import type {PrimitiveTopology, BufferLayout, ResourceProps} from '@luma.gl/core/api';
 import {Device, Buffer, Resource} from '@luma.gl/core/api';
 import type {Geometry} from '@math.gl/geometry/primitives';
 import {getBufferLayoutFromGeometryAttributes, getGeometryShaderAttributeName} from './geometry';
@@ -10,7 +10,7 @@ import {makeInterleavedGeometry} from './geometry-utils';
 import {uid} from '../utils/uid';
 
 /** Properties used to create a {@link GPUGeometry}. */
-export type GPUGeometryProps = {
+export type GPUGeometryProps = ResourceProps & {
   /** Application-provided identifier. */
   id?: string;
 
@@ -84,6 +84,7 @@ export class GPUGeometry extends Resource {
     for (const buffer of new Set(ownedBuffers)) {
       buffer.transferOwnershipTo(this);
     }
+    if (props.owner !== undefined) this.transferOwnershipTo(props.owner);
   }
 
   /** Returns the draw vertex count. */

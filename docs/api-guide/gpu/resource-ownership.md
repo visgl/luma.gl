@@ -82,12 +82,39 @@ Borrowing is an ordinary JavaScript reference, not reference counting. Borrowers
 resource before its owner destroys it. Keeping a reference does not keep the underlying resource
 alive. A shared cache can own a resource while many consumers borrow it.
 
+## Automatic adoption
+
+A resource's `owner` describes both cleanup responsibility and eligibility for adoption.
+
+| Owner | Lifetime policy |
+| --- | --- |
+| `undefined` | Available for adoption by an API that documents automatic adoption. The caller is responsible until an API adopts it. |
+| `null` | The caller manages the lifetime and opts out of automatic adoption. |
+| A `Resource` | That resource owns cleanup. Other consumers borrow it. |
+
+For example, `Model` adopts either GPU geometry type when its owner is `undefined`.
+The model releases adopted geometry when replaced or destroyed. For caller-managed geometry,
+construct it with `{owner: null}` or call `geometry.transferOwnershipTo(null)` before binding it.
+To share geometry, give it a common owner before constructing the borrowing models.
+
+```typescript
+const geometry = makeGPUVectorGeometry(device, cpuGeometry).transferOwnershipTo(scenegraph);
+const first = new Model(device, {...shaderProps, geometry});
+const second = new Model(device, {...shaderProps, geometry});
+
+first.destroy();
+second.draw(renderPass); // The scenegraph still owns the geometry.
+second.destroy();
+scenegraph.destroy();
+```
+
 ## Transferring ownership
 
 ```typescript
 texture.transferOwnershipTo(firstScope);
 texture.transferOwnershipTo(secondScope); // Removes it from firstScope atomically.
-texture.transferOwnershipTo(null); // Caller resumes responsibility; nothing is destroyed.
+texture.transferOwnershipTo(null); // Caller manages it and opts out of adoption.
+texture.transferOwnershipTo(undefined); // Make it adoptable again.
 ```
 
 Transferring to the current owner is a no-op for live resources. Self-ownership and ownership cycles

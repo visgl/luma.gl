@@ -101,11 +101,13 @@ describe('glTF scenegraph resource lifecycle', () => {
       imageBasedLightingEnvironment
     });
     const instanceBuffers: Buffer[] = [];
+    const instanceModels: ModelNode[] = [];
     const detachedModelNodes: ModelNode[] = [];
 
     scenegraphs.scenes[0].preorderTraversal(node => {
       if (node instanceof ModelNode) {
         instanceBuffers.push(...(node.managedResources as Buffer[]));
+        instanceModels.push(node);
       }
     });
     for (const sourceMesh of scenegraphs.gltfMeshIdToNodeMap.values()) {
@@ -119,11 +121,17 @@ describe('glTF scenegraph resource lifecycle', () => {
     expect(instanceBuffers).toHaveLength(4);
     expect(instanceBuffers.every(buffer => !buffer.destroyed)).toBe(true);
     expect(detachedModelNodes).toHaveLength(1);
+    const sharedGeometry = detachedModelNodes[0].model._gpuGeometry!;
+    expect(sharedGeometry.owner).toBe(scenegraphs);
+    expect(instanceModels[0].model._gpuGeometry).toBe(sharedGeometry);
+    detachedModelNodes[0].destroy();
+    expect(sharedGeometry.destroyed).toBe(false);
     scenegraphs.scenes[0].display = false;
 
     scenegraphs.destroy();
 
     expect(instanceBuffers.every(buffer => buffer.destroyed)).toBe(true);
+    expect(sharedGeometry.destroyed).toBe(true);
     expect(detachedModelNodes.every(node => node.model === null)).toBe(true);
     expect(getActiveResourceCount(device, 'Buffers')).toBe(initialBufferCount);
     expect(getActiveResourceCount(device, 'Textures')).toBe(initialTextureCount);
