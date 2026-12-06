@@ -100,7 +100,14 @@ This means `table.schema.fields` may contain names absent from `table.batches[n]
 
 ### `packBatches(options?): this`[​](#packbatchesoptions-this "Direct link to packbatchesoptions-this")
 
-Explicitly merges adjacent physical batches. Constants survive unchanged and do not participate in copies. Indexed and variable-length restrictions still apply to the varying data being packed. Columns carrying null bitmaps or producer-owned readback metadata are rejected until a metadata-preserving packing contract is available; ordinary non-null fixed-size-list storage columns remain packable.
+Merges adjacent physical batches into new GPU buffers. Constants are preserved without copying. Indexed and variable-length batches and columns carrying null bitmaps or producer-owned readback metadata are rejected. Ordinary non-null fixed-size-list columns can be packed.
+
+| Option         | Type       | Meaning                                                                                                    |
+| -------------- | ---------- | ---------------------------------------------------------------------------------------------------------- |
+| `minBatchSize` | `number`   | Greedily merge adjacent batches until the group reaches this row count. Omit to pack all batches together. |
+| `storageOwner` | `Resource` | Receives chunk-owned buffers that unpacked batches still read when their owning chunks are retired.        |
+
+If an unpacked batch would lose its backing buffer, supply a live owner outside the table and its batches. Buffers with an existing external owner stay with that owner. See the packing example in the [GPU Table Lifecycle guide](https://luma.gl/next/docs/packages/graph/api/gpu-table-lifecycle.md).
 
 ### `addBatch(batch): this`[​](#addbatchbatch-this "Direct link to addbatchbatch-this")
 
@@ -112,19 +119,27 @@ Recomputes row counts and aggregate vector chunks while preserving constants.
 
 ### `select(...columnNames): this`[​](#selectcolumnnames-this "Direct link to selectcolumnnames-this")
 
-Destructively retains selected logical columns. Dropped varying `GPUData` is destroyed; dropped constants release only their CPU payload references.
+Retains selected logical columns in table-owned batches and destroys the chunks those batches own for dropped columns. Dropped constants release their CPU payload references. Tables with borrowed batches cannot edit their columns.
 
 ### `detachVector(columnName): GPUVector`[​](#detachvectorcolumnname-gpuvector "Direct link to detachvectorcolumnname-gpuvector")
 
-Detaches a varying column and transfers ownership of its batch data. Calling this for a constant throws because there is no vector storage to detach.
+Detaches a varying column and transfers batch-owned chunks to the returned vector. Calling this for a constant or on a table with borrowed batches throws.
 
 ### `detachBatches(options?): GPURecordBatch[]`[​](#detachbatchesoptions-gpurecordbatch "Direct link to detachbatchesoptions-gpurecordbatch")
 
-Transfers a half-open range of physical batches out of the table. Constants remain on the original table.
+Removes and returns a half-open range of physical batches without copying their data. A detached batch that the table owned becomes available for adoption by another table. Constants remain on the original table.
+
+| Option         | Type       | Meaning                                                                        |
+| -------------- | ---------- | ------------------------------------------------------------------------------ |
+| `first`        | `number`   | First batch index to detach. Defaults to `0`.                                  |
+| `last`         | `number`   | Batch index after the last detached batch. Defaults to `table.batches.length`. |
+| `storageOwner` | `Resource` | Receives chunk-owned buffers shared by a detached batch and another batch.     |
+
+Supply a live owner outside the table and its batches if an owning chunk and another batch would otherwise depend on one another's lifetimes after the detach. This also applies when detaching all batches and destroying them individually. See the detach example in the [GPU Table Lifecycle guide](https://luma.gl/next/docs/packages/graph/api/gpu-table-lifecycle.md).
 
 ### `destroy(): void`[​](#destroy-void "Direct link to destroy-void")
 
-Destroys retained physical batches and the buffers their chunks own. Constants do not own GPU resources. Destroy a separate `GPUTableShaderBindings` object independently.
+Destroys owned batches and follows their ownership of chunks and buffers. Constants do not own GPU resources. Destroy a separate `GPUTableShaderBindings` object independently.
 
 ## Reserved Index Column[​](#reserved-index-column "Direct link to Reserved Index Column")
 
@@ -136,5 +151,5 @@ Destroys retained physical batches and the buffers their chunks own. Constants d
 * Construction never rechunks or implicitly packs source data.
 * `bufferLayout` intentionally excludes constants because their backend layout is not known until shader binding preparation.
 * Table constants cannot differ between record batches. Use separate tables or a varying vector for batch-specific values.
-* `GPUTable` owns retained batches but not resources created by shader binding preparation.
+* `GPUTable` adopts batches with an undefined owner. A batch with an existing owner or a null owner is borrowed. Shader binding preparation manages its own resources.
 * Arrow-specific conversion and readback remain in `@luma.gl/graph/arrow`.

@@ -52,6 +52,54 @@ Packing mutates the table in place. It rebuilds `batches[]` and table-level `gpu
 
 If several batches contain slices of the same allocation, put the buffer under a common `Resource` owner before creating the chunks. Give that owner a scope that outlives each table and detached batch that reads the buffer. Destroying a batch releases its chunks while the common owner keeps the backing buffer alive. Packing allocates the merged chunks separately. An unpacked chunk can continue to read its original slice until the common owner is destroyed.
 
+#### Detach batches that share a buffer[​](#detach-batches-that-share-a-buffer "Direct link to Detach batches that share a buffer")
+
+Suppose `batches` contains at least three record batches. A chunk in the first batch owns a buffer, and a chunk in the third batch reads another slice of it. Detach the first two batches into a new table and give both tables a common storage owner.
+
+```
+import {Resource} from '@luma.gl/core/api';
+
+import {GPUTable} from '@luma.gl/graph/api';
+
+
+
+class BatchStorage extends Resource {}
+
+
+
+using storageOwner = new BatchStorage();
+
+using table = new GPUTable({batches});
+
+
+
+const detachedBatches = table.detachBatches({first: 0, last: 2, storageOwner});
+
+using detachedTable = new GPUTable({batches: detachedBatches});
+```
+
+The range includes batch 0 and ends before batch 2. The shared buffer moves from its owning chunk to `storageOwner`. Both tables can still read it after either table is destroyed. Declare the owner before the tables so it is disposed last at scope exit. Detach moves batches and ownership without copying GPU data.
+
+#### Pack some batches and keep another batch live[​](#pack-some-batches-and-keep-another-batch-live "Direct link to Pack some batches and keep another batch live")
+
+Suppose two adjacent batches of 25,000 rows share a buffer with a third batch of 50,000 rows. The first chunk owns the buffer. Packing at a 50,000-row threshold merges the first two batches and leaves the third in place.
+
+```
+using storageOwner = new BatchStorage();
+
+using table = new GPUTable({batches});
+
+
+
+table.packBatches({minBatchSize: 50_000, storageOwner});
+```
+
+The packed batch receives a new buffer. The original allocation moves to `storageOwner` because the third batch still reads it. The table destroys the superseded chunks after packing. If all users of the original allocation are packed together, the original owner can release it during normal cleanup. If a copy fails while packing, the original batches and their buffer owners are kept and the staged copies are released.
+
+Both operations require a live `storageOwner` only when they detect an affected buffer owned by a chunk in the table. Without one, they throw before changing batch membership. Buffers that already have a common owner stay with that owner. For buffers shared across separate tables, assign the common owner when creating the views so each table can safely operate on its own batches.
+
+#### Keep Arrow values and validity in one scope[​](#keep-arrow-values-and-validity-in-one-scope "Direct link to Keep Arrow values and validity in one scope")
+
 The analytics Arrow adapter accepts the same storage policy for its value and validity buffers. The uploaded table and validity vectors keep their existing batch layout. For nullable data that needs larger batches, pack during Arrow upload so the validity vectors and values use the same boundaries.
 
 ```
