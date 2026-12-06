@@ -473,6 +473,7 @@ function createNodeForGLTFPrimitive({
     variantMaterials.some(material => material?.extensions?.KHR_materials_transmission)
   ) {
     // Compile framebuffer support once; the active material controls whether the renderer captures it.
+    parsedPPBRMaterial.defines['USE_MATERIAL_EXTENSIONS'] = true;
     parsedPPBRMaterial.defines['USE_TRANSMISSION_FRAMEBUFFER'] = true;
   }
 

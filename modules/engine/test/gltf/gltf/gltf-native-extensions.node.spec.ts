@@ -420,6 +420,8 @@ describe('standards-native glTF extension runtime', () => {
 
   test('prepares scene color transmission for a glass variant on an opaque primitive', async () => {
     const source = await loadNativeExtensionFixture('CubeVisibility');
+    const opaqueMaterial = source.meshes[1].primitives[0].material;
+    expect(opaqueMaterial?.extensions).toBeUndefined();
     source.materials.push({
       ...source.materials[0],
       id: 'glass-variant',
@@ -448,6 +450,8 @@ describe('standards-native glTF extension runtime', () => {
           'transmissionFactor'
         ];
       expect(target.userData['gltfTransmissionFramebuffer']).toBe(true);
+      expect(target.model.fs).toMatch(/^#define USE_MATERIAL_EXTENSIONS\b/m);
+      expect(target.model.fs).toMatch(/^#define USE_TRANSMISSION_FRAMEBUFFER\b/m);
       expect(getTransmissionFactor()).toBe(0);
       scenegraphs.variants.selectVariant('Glass');
       expect(getTransmissionFactor()).toBeCloseTo(0.8);
