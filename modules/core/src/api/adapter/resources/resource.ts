@@ -80,7 +80,7 @@ export abstract class Resource {
   }
 
   /** Destroy a direct child if this resource still owns it. */
-  protected destroyOwnedResource(resource: Resource): void {
+  protected destroyResourceIfOwned(resource: Resource): void {
     if (resource.owner === this) resource.destroy();
   }
 

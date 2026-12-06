@@ -306,7 +306,7 @@ export class DynamicBuffer extends Resource {
       this._writeDebugData(previousDebugData, 0);
     }
 
-    this.destroyOwnedResource(previousBuffer);
+    this.destroyResourceIfOwned(previousBuffer);
     this.generation++;
     this._touch();
     return true;

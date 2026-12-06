@@ -51,7 +51,7 @@ it('Resource transfers exclusive ownership and exposes only snapshots', () => {
 it('Resource destroys only resources it directly owns when replacing a child', () => {
   class ReplacingResource extends TestResource {
     destroyChild(resource: Resource): void {
-      this.destroyOwnedResource(resource);
+      this.destroyResourceIfOwned(resource);
     }
   }
 
