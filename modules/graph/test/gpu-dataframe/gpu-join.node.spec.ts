@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import type {GPUCommandGraph} from '@luma.gl/graph/api';
+import type {GPUDataFrameQueryParameters} from '@luma.gl/graph/gpu-dataframe';
 import {Buffer} from '@luma.gl/core/api';
 import {
   column,
-  CompiledGPUDataFrameJoin,
   CompiledGPUDataFrameLookup,
   literal,
   GPUDataFrame,
@@ -132,8 +133,8 @@ describe('GPUDataFrame immutable unique-right joins and bounded lookups', () => 
     expect(joined.query.selectedColumns).toEqual(['key', 'amount']);
     expect(joined.options.capacity).toBe(2);
     expect(derived.query.derivedColumns.map(({name}) => name)).toEqual(['shiftedKey']);
-    expectTypeOf(joined.compile).returns.toEqualTypeOf<
-      CompiledGPUDataFrameJoin<{key: 'uint32'; amount: 'float32'}, RightJoinColumns>
+    expectTypeOf(joined.createGraph).returns.toEqualTypeOf<
+      GPUCommandGraph<GPUDataFrameQueryParameters>
     >();
     expectTypeOf(derived.compile).returns.toEqualTypeOf<
       CompiledGPUDataFrameLookup<{shiftedKey: 'uint32'; amount: 'float32'}, RightJoinColumns>
@@ -170,8 +171,8 @@ describe('GPUDataFrame immutable unique-right joins and bounded lookups', () => 
     expect(plans[2].query.predicates).toEqual(filtered.predicates);
     expect(plans[3].query.predicates).toEqual(filtered.predicates);
     expect(createBuffer).not.toHaveBeenCalled();
-    expectTypeOf(plans[1].compile).returns.toEqualTypeOf<
-      CompiledGPUDataFrameJoin<LeftJoinColumns, RightJoinColumns>
+    expectTypeOf(plans[1].createGraph).returns.toEqualTypeOf<
+      GPUCommandGraph<GPUDataFrameQueryParameters>
     >();
 
     createBuffer.mockRestore();
