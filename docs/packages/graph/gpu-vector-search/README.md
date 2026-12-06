@@ -600,7 +600,7 @@ const searchIndex = importGPUIVFFlatIndex(searchGraph, index);
 searchGraph.add(gpuCrossfilterSelection, {id: 'category-brush', kind: 'range', input: category});
 const {mask, setRange} = searchGraph.getContribution('category-brush', gpuCrossfilterSelection);
 
-const selectedCategories = dataframe.filter(column('category').greaterThan(literal(0)));
+const selectedCategories = dataframe.query().filter(column('category').greaterThan(literal(0)));
 searchGraph.add(selectedCategories, {id: 'selected-categories', filterMask: mask});
 const {selectedCounts, rowIndices} = searchGraph.getContribution('selected-categories', selectedCategories);
 searchGraph.add(gpuIVFFlatSearch, {
