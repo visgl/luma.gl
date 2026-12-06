@@ -218,14 +218,14 @@ The result contains:
 | `gltf` | `GLTFPostprocessed` | The original postprocessed glTF document. |
 | `destroy()` | `() => void` | Idempotently releases scene-owned models, materials, buffers, and textures. |
 
-### Options
+### Runtime mesh and LOD values
 
-`CreateGLTFScenegraphsOptions` extends `ParseGLTFOptions` with two optional properties.
-
-| Property | Type | Purpose |
-| --- | --- | --- |
-| `gpuAnimation` | `GLTFGPUAnimationOptions` | Enables baked GPU transform, skeletal, and morph playback. See [GPU pose playback](/docs/packages/engine/gltf/gltf-animation#move-pose-playback-to-the-gpu). |
-| `compileNodeLODs` | `boolean` | Resolves level-of-detail alternatives into `lodLevelsByNodeIndex` for runtime consumers. |
+| Type | Property | Field type | Contents |
+| --- | --- | --- | --- |
+| `ScenegraphMesh` | `group` | `GroupNode` | Runtime group containing the drawable primitives. |
+| `ScenegraphMesh` | `primitiveIndexCounts?` | `readonly (number \| undefined)[]` | Imported index count per primitive. |
+| `ScenegraphLODLevel` | `nodeIndex` | `number` | Index into `nodesByIndex` for this detail level. |
+| `ScenegraphLODLevel` | `screenCoverage` | `number` | Screen coverage threshold for selecting the level. |
 
 Each bounds object contains `bounds`, `center`, `size`, `radius`, and
 `recommendedOrbitDistance`.
@@ -243,30 +243,25 @@ textures. The application-owned device and borrowed image-based-lighting texture
 
 ### Options
 
-```ts
-type ParseGLTFOptions = {
-  modelOptions?: Partial<ModelProps>;
-  pbrDebug?: boolean;
-  imageBasedLightingEnvironment?: PBREnvironment | PBRLightingEnvironment;
-  lights?: boolean;
-  useTangents?: boolean;
-  useByteColors?: boolean;
-};
-```
+`CreateGLTFScenegraphsOptions` extends `ParseGLTFOptions`. All the options below are optional.
 
-- `modelOptions` supplies additional props to generated primitive models.
-- `pbrDebug` enables shader-level material debugging.
-- `imageBasedLightingEnvironment` supplies existing diffuse, specular, and BRDF lookup textures.
-  It accepts a loaded `PBREnvironment`, or a linear-light
-  [`PBRLightingEnvironment`](/docs/packages/engine/lighting/pbr-environment) such as the
-  textures of `createPrefilteredEnvironment()`. See
-  [image-based lighting](/docs/packages/engine/gltf/gltf-materials#image-based-lighting).
-- `lights` controls the generated material's punctual-light shader configuration. The returned
-  `lights` array is still parsed from the source asset.
-- `useTangents` enables existing authored `TANGENT` attributes; it does not generate missing
-  tangent data.
-- `useByteColors: false` keeps authored punctual-light colors in the linear `[0, 1]` range. The
-  default preserves luma.gl's legacy byte-style light-color convention.
+| Property | Type | Purpose |
+| --- | --- | --- |
+| `gpuAnimation` | `GLTFGPUAnimationOptions` | Enables baked GPU transform, skeletal, and morph playback. See [GPU pose playback](/docs/packages/engine/gltf/gltf-animation#move-pose-playback-to-the-gpu). |
+| `compileNodeLODs` | `boolean` | Resolves level-of-detail alternatives into `lodLevelsByNodeIndex`. |
+| `properties` | `InteractivityPropertyAdapter \| null` | Supplies resolved host properties for animation pointers. |
+| `publishedTransforms` | `Buffer \| null` | Supplies borrowed rigid GPU matrices for body transforms. |
+| `storageSkinPalettes` | `boolean` | Compiles skinned meshes for a storage palette, including small WebGPU rigs. |
+| `modelOptions` | `Partial<ModelProps>` | Supplies additional props to generated primitive models. |
+| `transmissionFramebuffer` | `boolean` | Compiles transmissive materials to sample the renderer's opaque scene color. |
+| `pbrDebug` | `boolean` | Enables shader-level material debugging. |
+| `imageBasedLightingEnvironment` | `PBREnvironment \| PBRLightingEnvironment` | Supplies existing diffuse, specular, and BRDF lookup textures. [Image-based lighting](/docs/packages/engine/gltf/gltf-materials#image-based-lighting) |
+| `lights` | `boolean` | Controls punctual lighting in generated material shaders. The returned `lights` array is still parsed from the source asset. |
+| `useTangents` | `boolean` | Enables existing authored `TANGENT` attributes. |
+| `useByteColors` | `boolean` | Defaults to the legacy byte-style color range. Set to false to retain authored linear `[0, 1]` colors. |
+| `excludeGaussianSplatPrimitives` | `boolean` | Leaves Gaussian primitives for a caller-managed splat renderer. |
+| `billboards` | `{allowLegacyYAxis?: boolean} \| null` | Resolves supported billboard attachments into an engine controller. |
+| `strictExtensions` | `boolean` | Rejects documents whose required extensions lack a complete runtime implementation. |
 
 Parsed CPU geometry retains source semantics such as `POSITION`, `NORMAL`, `TANGENT`, `COLOR_0`,
 `TEXCOORD_0`, `TEXCOORD_1`, `JOINTS_0`, and `WEIGHTS_0`. Shader-facing attribute names are
