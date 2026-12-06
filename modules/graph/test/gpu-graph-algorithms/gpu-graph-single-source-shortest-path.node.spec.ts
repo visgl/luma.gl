@@ -379,10 +379,10 @@ describe('GPUGraphAlgorithmsSingleSourceShortestPath output validation and physi
     const fixture = createShortestPathFixture();
     const props = createShortestPathProps(fixture);
     const concreteBuffer = props.topology.forward.offsets.data[0].buffer as Buffer;
+    if (concreteBuffer.owner === undefined) concreteBuffer.transferOwnershipTo(null);
     const wrapper = new DynamicBuffer(fixture.device, {
       id: 'borrowed-adjacency-wrapper',
-      buffer: concreteBuffer,
-      ownsBuffer: false
+      buffer: concreteBuffer
     });
     fixture.dynamicBuffers.push(wrapper);
     const distances = createVector(fixture, 'wrapped-distances', 'float32', [new Float32Array(4)], {

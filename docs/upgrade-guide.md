@@ -11,6 +11,10 @@ A direct texture in the `Model` constructor bindings and a sampler supplied to a
 follow the same adoption rule. When sharing either across independently destroyed consumers,
 give it a shared owner or set its owner to `null` before the first binding.
 
+Replace `DynamicBufferProps.ownsBuffer: false` by assigning a shared owner to the backing buffer
+or calling `buffer.transferOwnershipTo(null)` for caller-managed lifetime before passing it to
+`DynamicBuffer`.
+
 ## Engine imports
 
 Import controls, HTML textures, packed-pixel decoders, and GPU table adapters from

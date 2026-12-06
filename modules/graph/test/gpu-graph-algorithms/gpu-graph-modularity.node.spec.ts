@@ -375,10 +375,10 @@ describe('GPUGraphAlgorithmsModularity scalar/vector metadata and physical alias
     const fixture = createModularityFixture();
     const props = createModularityProps(fixture);
     const concreteBuffer = props.graph.sourceVertices.data[0].buffer as Buffer;
+    if (concreteBuffer.owner === undefined) concreteBuffer.transferOwnershipTo(null);
     const dynamicBuffer = new DynamicBuffer(fixture.device, {
       id: 'borrowed-source-wrapper',
-      buffer: concreteBuffer,
-      ownsBuffer: false
+      buffer: concreteBuffer
     });
     fixture.dynamicBuffers.push(dynamicBuffer);
     const output = createVector(fixture, 'wrapped-score-alias', 'float32', [new Float32Array(1)], {

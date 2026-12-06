@@ -428,10 +428,10 @@ describe('GPUGraphAlgorithmsForceLayout packed vectors and physical allocation s
     const fixture = createLayoutFixture();
     const props = createLayoutProps(fixture, {vertexCount: 1});
     const concreteBuffer = props.topology.forward.offsets.data[0].buffer as Buffer;
+    if (concreteBuffer.owner === undefined) concreteBuffer.transferOwnershipTo(null);
     const dynamicBuffer = new DynamicBuffer(fixture.device, {
       id: 'borrowed-layout-wrapper',
-      buffer: concreteBuffer,
-      ownsBuffer: false
+      buffer: concreteBuffer
     });
     fixture.dynamicBuffers.push(dynamicBuffer);
     const positions = createVector(
