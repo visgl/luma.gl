@@ -13,6 +13,8 @@ for device-backed resources.
 
 `constructor(props?: ResourceProps)` accepts an optional `owner`. Omit it to allow adoption.
 Pass `{owner: null}` for caller-managed lifetime or `{owner: scope}` to register under a live owner.
+See [automatic adoption](/docs/api-guide/gpu/resource-ownership#automatic-adoption) for the
+conditions under which a consumer adopts or borrows a resource.
 
 ## Members
 
@@ -26,8 +28,8 @@ Pass `{owner: null}` for caller-managed lifetime or `{owner: scope}` to register
 ### `transferOwnershipTo(owner: Resource | null | undefined): this`
 
 Transfers exclusive ownership without destroying the resource. Removes it from the old owner
-and registers it with the new owner. Use `null` to release ownership to the caller and opt out of adoption. Use
-`undefined` to make the resource available for adoption again.
+and registers it with the new owner. Use `null` to return lifetime responsibility to the caller
+and opt out of adoption. Use `undefined` to make the resource available for adoption again.
 Rejects self-ownership, cycles, and changes involving destruction. Validation precedes mutation.
 Transferring to the same live owner is a no-op.
 

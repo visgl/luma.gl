@@ -1,13 +1,16 @@
 ---
-description: Manage owned and borrowed resources, transfer ownership, and release device resources.
+description: Understand ownership, borrowing, and adoption across luma.gl resource lifetimes.
 ---
 
 import {GpuGuideDocsTabs} from '@site/src/components/docs/gpu-guide-docs-tabs';
 
 # Resource ownership
 
-luma.gl resources have explicit lifetimes. An owner destroys its owned resources when it is
-destroyed. A borrower can use a resource, but does not control its lifetime.
+- **Ownership** is responsibility for destruction. A resource has at most one owner, which
+  destroys it during teardown.
+- **Borrowing** is using a resource while its lifetime remains with its owner or caller.
+- **Adoption** is taking ownership of a resource whose `owner` is `undefined`. Only APIs that
+  document adoption do this automatically. An explicit `null` keeps the lifetime with the caller.
 
 <GpuGuideDocsTabs group="lifecycle" active="resources" />
 
@@ -35,8 +38,8 @@ transfer, and destruction without requiring a GPU device or allocating GPU resou
 statistics. Buffers, textures, framebuffers, and the other device-created resources extend this
 class. Ownership of these objects follows the same rules as ownership of a device-free resource.
 
-Higher-level APIs such as `Model` have their existing lifetime contracts; they do not yet extend
-this new base. An application can already use it to group device resources:
+Higher-level objects such as `Scenegraph`, `Model`, `Material`, and GPU geometry also use
+`Resource` lifetimes. Applications can group device resources under their own scope:
 
 ```typescript
 import {Resource, Buffer} from '@luma.gl/core/api';

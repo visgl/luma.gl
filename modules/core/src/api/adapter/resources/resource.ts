@@ -11,7 +11,11 @@ export type ResourceProps = {
   owner?: Resource | null;
 };
 
-/** A device-independent lifetime with exclusive ownership and deterministic cleanup. */
+/**
+ * A device-independent lifetime with exclusive ownership and deterministic cleanup.
+ * Borrowers use a resource while its owner or caller manages destruction. APIs that
+ * support adoption can take ownership when the owner is undefined. Null opts out.
+ */
 export abstract class Resource {
   private _owner: Resource | null | undefined;
   private readonly _ownedResources = new Set<Resource>();
@@ -19,6 +23,7 @@ export abstract class Resource {
   private _destroyingOwnedResources = false;
   private _destroyRequested = false;
 
+  /** Creates an adoptable resource unless an explicit lifetime policy is supplied. */
   constructor(props: ResourceProps = {}) {
     if (props.owner !== undefined) this.transferOwnershipTo(props.owner);
   }
