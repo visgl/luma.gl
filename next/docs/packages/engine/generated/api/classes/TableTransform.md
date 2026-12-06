@@ -180,7 +180,7 @@ The owner, null for caller-managed lifetime, or undefined when available for ado
 
 > **\[dispose]**(): `void`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:40
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:42
 
 Destroy the resource when leaving a using scope.
 
@@ -452,7 +452,7 @@ Move a live child into this resource's lifetime.
 
 > **transferOwnershipTo**(`owner`): `this`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:38
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:40
 
 Transfer exclusive ownership, use null for caller management, or undefined to allow adoption.
 

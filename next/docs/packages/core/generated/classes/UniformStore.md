@@ -167,7 +167,7 @@ The owner, null for caller-managed lifetime, or undefined when available for ado
 
 > **\[dispose]**(): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:101](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L101)
+Defined in: [modules/core/src/api/adapter/resources/resource.ts:106](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L106)
 
 Destroy the resource when leaving a using scope.
 
@@ -239,7 +239,7 @@ keyof `TPropGroups`
 
 > **destroy**(): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:106](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L106)
+Defined in: [modules/core/src/api/adapter/resources/resource.ts:111](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L111)
 
 Destroy children before this resource. Subclasses implement hooks instead of overriding.
 
@@ -409,7 +409,7 @@ Move a live child into this resource's lifetime.
 
 > **transferOwnershipTo**(`owner`): `this`
 
-Defined in: [modules/core/src/api/adapter/resources/resource.ts:83](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L83)
+Defined in: [modules/core/src/api/adapter/resources/resource.ts:88](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/resource.ts#L88)
 
 Transfer exclusive ownership, use null for caller management, or undefined to allow adoption.
 

@@ -892,7 +892,7 @@ Creates or replaces the render pipeline through the backend's asynchronous compi
 
 > **\[dispose]**(): `void`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:40
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:42
 
 Destroy the resource when leaving a using scope.
 
@@ -940,7 +940,7 @@ Adopt a live child with an undefined owner. Caller-managed and already-owned chi
 
 > **destroy**(): `void`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:42
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:44
 
 Destroy children before this resource. Subclasses implement hooks instead of overriding.
 
@@ -1778,7 +1778,7 @@ Returns a string representation of an object.
 
 > **transferOwnershipTo**(`owner`): `this`
 
-Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:38
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:40
 
 Transfer exclusive ownership, use null for caller management, or undefined to allow adoption.
 
