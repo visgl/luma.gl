@@ -14,62 +14,131 @@ import {
   type AudioEnvironmentZone
 } from '../../api/audio/audio-environment';
 
+/** Data describing audio source properties. */
 export type AudioSourceProperties = {
+  /** When when supplied. */
   when?: number;
+  /** Duration when supplied. */
   duration?: number;
+  /** Offset when supplied. */
   offset?: number;
+  /** Loop start when supplied. */
   loopStart?: number;
+  /** Loop end when supplied. */
   loopEnd?: number;
+  /** Channel interpretation when supplied. */
   channelInterpretation?: ChannelInterpretation;
+  /** Oscillator when supplied. */
   oscillator?: {
+    /** Discriminator for the kind of entry. */
     type: OscillatorType;
+    /** Frequency when supplied. */
     frequency?: number;
+    /** Detune when supplied. */
     detune?: number;
+    /** Pulse width when supplied. */
     pulseWidth?: number;
-    periodicWave?: {real: number[]; imag: number[]};
+    /** Periodic wave when supplied. */
+    periodicWave?: {
+      /** Real. */
+      real: number[];
+      /** Imag. */
+      imag: number[];
+    };
   };
 };
 
 /** Source-independent audio assets, scheduled sources, and spatial emitters. */
 export type AudioDefinition = {
   /** Embedded bytes are borrowed; only selected clips are copied before decode can detach them. */
-  audio: {uri?: string; data?: ArrayBuffer | ArrayBufferView; mimeType?: string}[];
+  audio: {
+    /** URI when supplied. */
+    uri?: string;
+    /** Data when supplied. */
+    data?: ArrayBuffer | ArrayBufferView;
+    /** Media type of the encoded payload. */
+    mimeType?: string;
+  }[];
+  /** Sources. */
   sources: {
+    /** Audio when supplied. */
     audio?: number;
+    /** Gain when supplied. */
     gain?: number;
+    /** Whether playback repeats at the end. */
     loop?: boolean;
+    /** Whether playback starts automatically. */
     autoPlay?: boolean;
+    /** Playback rate when supplied. */
     playbackRate?: number;
+    /** Graph when supplied. */
     graph?: AudioSourceProperties;
   }[];
+  /** Emitters. */
   emitters: {
+    /** Optional author-provided name. */
     name?: string;
+    /** Discriminator for the kind of entry. */
     type: 'global' | 'positional';
+    /** Gain when supplied. */
     gain?: number;
+    /** Sources when supplied. */
     sources?: number[];
-    environment?: {directLevel?: number; reverbLevel?: number; environment?: number};
+    /** Environment when supplied. */
+    environment?: {
+      /** Direct level when supplied. */
+      directLevel?: number;
+      /** Reverb level when supplied. */
+      reverbLevel?: number;
+      /** Environment when supplied. */
+      environment?: number;
+    };
+    /** Positional when supplied. */
     positional?: {
+      /** Shape type when supplied. */
       shapeType?: 'omnidirectional' | 'cone';
+      /** Cone inner angle when supplied. */
       coneInnerAngle?: number;
+      /** Cone outer angle when supplied. */
       coneOuterAngle?: number;
+      /** Cone outer gain when supplied. */
       coneOuterGain?: number;
+      /** Distance model when supplied. */
       distanceModel?: DistanceModelType;
+      /** Max distance when supplied. */
       maxDistance?: number;
+      /** Ref distance when supplied. */
       refDistance?: number;
+      /** Rolloff factor when supplied. */
       rolloffFactor?: number;
-      airAbsorption?: {enabled?: boolean; cutoffAtMaxDistance?: number};
+      /** Air absorption when supplied. */
+      airAbsorption?: {
+        /** Whether this behavior is enabled. */
+        enabled?: boolean;
+        /** Cutoff at max distance when supplied. */
+        cutoffAtMaxDistance?: number;
+      };
     };
   }[];
 };
 
+/** Options for audio controller. */
 export type AudioControllerOptions = {
+  /** Scene. */
   scene: GroupNode;
+  /** Definition. */
   definition: AudioDefinition;
+  /** Graphs when supplied. */
   graphs?: readonly AudioGraphDefinition[];
+  /** Nodes when supplied. */
   nodes?: readonly AudioNodeBinding[];
+  /** Indices of the referenced emitter entries. */
   emitterIndices?: readonly number[];
+  /** Environment when supplied. */
   environment?: AudioEnvironmentDefinition;
+  /** Active listener when supplied. */
   activeListener?: number;
+  /** Default environment when supplied. */
   defaultEnvironment?: number;
   /** Borrowed context; the application resumes and closes it. No context is created implicitly. */
   audioContext: BaseAudioContext;
@@ -79,64 +148,115 @@ export type AudioControllerOptions = {
   activeCameraNode?: GroupNode;
   /** Use the application viewer pose while retaining authored listener audio properties. */
   listenerPose?: 'authored' | 'viewer';
+  /** Fetch when supplied. */
   fetch?: typeof fetch;
 };
 
+/** Data describing audio node binding. */
 export type AudioNodeBinding = {
+  /** Node. */
   node: GroupNode;
+  /** Indices of the referenced emitter entries. */
   emitterIndices?: readonly number[];
+  /** Listener when supplied. */
   listener?: number;
+  /** Zone when supplied. */
   zone?: Omit<AudioEnvironmentZone, 'worldMatrix'>;
 };
+/** Data describing audio environment definition. */
 export type AudioEnvironmentDefinition = {
-  listeners?: {gain?: number; spatializationModel?: string}[];
+  /** Listeners when supplied. */
+  listeners?: {
+    /** Gain when supplied. */
+    gain?: number;
+    /** Spatialization model when supplied. */
+    spatializationModel?: string;
+  }[];
+  /** Environments when supplied. */
   environments?: {
+    /** Reverb when supplied. */
     reverb?: AudioParametricReverb & {
+      /** Discriminator for the kind of entry. */
       type?: string;
+      /** Audio when supplied. */
       audio?: number;
+      /** Mix when supplied. */
       mix?: number;
+      /** Whether normalize applies. */
       normalize?: boolean;
     };
   }[];
 };
 
+/** Data describing emitter binding. */
 type EmitterBinding = {
+  /** Index of this entry in its containing collection. */
   index: number;
+  /** Definition. */
   definition: AudioDefinition['emitters'][number];
+  /** Node when supplied. */
   node?: GroupNode;
+  /** Gain. */
   gain: GainNode;
+  /** Panner when supplied. */
   panner?: PannerNode;
+  /** Air filter when supplied. */
   airFilter?: BiquadFilterNode;
 };
 
 /** Scene-bound Web Audio playback, independent of the asset format and GPU backend. */
 export class AudioController {
+  /** Gain. */
   readonly gain: GainNode;
+  /** Definition. */
   readonly definition: AudioDefinition;
+  /** Options. */
   private readonly options: AudioControllerOptions;
+  /** Scene. */
   private readonly scene: GroupNode;
+  /** Node bindings. */
   private readonly nodeBindings = new Map<GroupNode, AudioNodeBinding>();
+  /** Listener gain. */
   private readonly listenerGain: GainNode;
+  /** Emitters. */
   private readonly emitters: EmitterBinding[] = [];
+  /** Graphs. */
   private readonly graphs = new Map<number, AudioGraph>();
+  /** Reverb buses. */
   private readonly reverbBuses = new Map<number, AudioReverbBus>();
+  /** Direct gains. */
   private readonly directGains: GainNode[] = [];
+  /** Environment sends. */
   private readonly environmentSends: {
+    /** Gain. */
     gain: GainNode;
+    /** Environment. */
     environment: number;
+    /** Forced when supplied. */
     forced?: number;
+    /** Level. */
     level: number;
   }[] = [];
+  /** Graph sources. */
   private readonly graphSources = new Set<number>();
+  /** Graph emitters. */
   private readonly graphEmitters = new Set<number>();
+  /** Playing. */
   private readonly playing = new Map<AudioScheduledSourceNode, GainNode>();
+  /** Buffers. */
   private buffers = new Map<number, AudioBuffer>();
+  /** Initialization when supplied. */
   private initialization?: Promise<void>;
+  /** Abort controller. */
   private readonly abortController = new AbortController();
+  /** Destroyed. */
   private destroyed = false;
+  /** Playback generation. */
   private playbackGeneration = 0;
+  /** Audio clock start when supplied. */
   private audioClockStart?: number;
 
+  /** Creates an audio controller with the supplied inputs. */
   constructor(options: AudioControllerOptions) {
     this.options = options;
     const {audioContext} = options;
@@ -197,7 +317,14 @@ export class AudioController {
 
   /** Restart sources. Resume the application's AudioContext from a user gesture first. */
   async play(
-    options: {autoplayOnly?: boolean; sourceIndices?: readonly number[]; restart?: boolean} = {}
+    options: {
+      /** Whether autoplay only applies. */
+      autoplayOnly?: boolean;
+      /** Indices of the referenced source entries. */
+      sourceIndices?: readonly number[];
+      /** Whether restart applies. */
+      restart?: boolean;
+    } = {}
   ): Promise<void> {
     if (options.restart !== false) this.stop();
     const generation = this.playbackGeneration;
@@ -231,6 +358,7 @@ export class AudioController {
     graph.setGain(nodeIndex, gain);
   }
 
+  /** Performs the start source operation. */
   private startSource(
     sourceIndex: number,
     startTime: number,
@@ -296,6 +424,7 @@ export class AudioController {
     }
   }
 
+  /** Performs the stop operation. */
   stop(): void {
     this.playbackGeneration++;
     for (const [source, gain] of this.playing) {
@@ -317,7 +446,14 @@ export class AudioController {
     if (this.destroyed) return;
     const environmentDefinition = this.options.environment;
     if (environmentDefinition) {
-      const bindings: {index: number; node: GroupNode; matrix: Matrix4}[] = [];
+      const bindings: {
+        /** Index of this entry in its containing collection. */
+        index: number;
+        /** Node. */
+        node: GroupNode;
+        /** Matrix representing the transform. */
+        matrix: Matrix4;
+      }[] = [];
       this.scene.preorderTraversal((runtimeNode, {worldMatrix}) => {
         const binding = this.nodeBindings.get(runtimeNode as GroupNode);
         if (binding?.listener !== undefined)
@@ -427,6 +563,7 @@ export class AudioController {
     this.buffers.clear();
   }
 
+  /** Adds emitter. */
   private addEmitter(index: number, node?: GroupNode): void {
     const definition = this.definition.emitters[index];
     // Positional emitters require a node; custom emitter shapes are not supported.
@@ -484,6 +621,7 @@ export class AudioController {
     }
   }
 
+  /** Loads buffers. */
   private async loadBuffers(): Promise<void> {
     const {audioContext, baseUrl} = this.options;
     const sourceIndices = new Set([
@@ -563,6 +701,7 @@ export class AudioController {
   }
 }
 
+/** Returns distance gain. */
 function getDistanceGain(
   positional: AudioDefinition['emitters'][number]['positional'] = {},
   distance: number

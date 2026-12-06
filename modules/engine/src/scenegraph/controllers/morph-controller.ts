@@ -13,15 +13,21 @@ import {Buffer, Texture} from '@luma.gl/core/api';
 
 /** Immutable primitive attributes and morph deltas retained by its existing model node. */
 export type MorphTargetState = {
+  /** Geometry. */
   geometry: Geometry;
+  /** Base attributes. */
   baseAttributes: MorphTargetAttributes;
+  /** Targets. */
   targets: readonly MorphTargetAttributes[];
 };
 
 /** GPU-owned morph weights for one ordinary primitive. */
 export type MorphWeightState = {
+  /** Values. */
   values: Float32Array;
+  /** Data. */
   data: Buffer | Texture;
+  /** Number of packed target entries. */
   packedTargetCount: number;
 };
 
@@ -53,6 +59,7 @@ export function setMorphWeights(node: GroupNode, weights: readonly number[]): vo
   }
 }
 
+/** Updates morph weights. */
 function updateMorphWeights(state: MorphWeightState, weights: readonly number[]): void {
   state.values.fill(0);
   state.values.set(weights.slice(0, state.values.length));

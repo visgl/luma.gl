@@ -102,6 +102,7 @@ const DEFAULT_SAMPLER_PARAMETERS = {
   [GL_SAMPLER.TEXTURE_WRAP_T]: GL_SAMPLER.REPEAT
 };
 
+/** Builds default sampler. */
 function makeDefaultSampler(): GLTFSamplerPostprocessed {
   return {
     id: 'default-sampler',
@@ -109,24 +110,33 @@ function makeDefaultSampler(): GLTFSamplerPostprocessed {
   };
 }
 
+/** Returns bytes from component type. */
 function getBytesFromComponentType(componentType: number) {
   return BYTES[componentType];
 }
 
+/** Returns size from accessor type. */
 function getSizeFromAccessorType(type: string) {
   return COMPONENTS[type];
 }
 
+/** Resolves indexed glTF JSON references against the supplied resource arrays. */
 class GLTFPostProcessor {
   /** Resolved document under construction. */
   json!: GLTFPostprocessed;
+  /** Buffers. */
   buffers: {
+    /** Array buffer. */
     arrayBuffer: ArrayBuffer;
+    /** Byte offset from the start of the containing buffer or view. */
     byteOffset: number;
+    /** Length of the covered byte range. */
     byteLength: number;
   }[] = [];
+  /** Images. */
   images: (GLTFImageData | null)[] = [];
 
+  /** Performs the post process operation. */
   postProcess(gltf: GLTFWithBuffers) {
     const {json, buffers = [], images = []} = gltf;
     assert(json);
@@ -148,6 +158,7 @@ class GLTFPostProcessor {
   // Convert indexed glTF structure into tree structure
   // cross-link index resolution, enum lookup, convenience calculations
   // eslint-disable-next-line complexity, max-statements
+  /** Performs the  resolve tree operation. */
   _resolveTree(gltf: GLTFWithBuffers['json']): GLTFPostprocessed {
     // References are replaced below in dependency order.
     const json = {
@@ -219,22 +230,27 @@ class GLTFPostProcessor {
     return json;
   }
 
+  /** Returns scene. */
   getScene(index: number): GLTFScenePostprocessed {
     return this._get(this.json.scenes, index);
   }
 
+  /** Returns node. */
   getNode(index: number): GLTFNodePostprocessed {
     return this._get(this.json.nodes, index);
   }
 
+  /** Returns skin. */
   getSkin(index: number): GLTFSkinPostprocessed {
     return this._get(this.json.skins, index);
   }
 
+  /** Returns mesh. */
   getMesh(index: number): GLTFMeshPostprocessed {
     return this._get(this.json.meshes, index);
   }
 
+  /** Returns material. */
   getMaterial(index: number): GLTFMaterialPostprocessed {
     return this._get(this.json.materials, index);
   }
@@ -255,30 +271,37 @@ class GLTFPostProcessor {
     return accessor;
   }
 
+  /** Returns camera. */
   getCamera(index: number): GLTFCameraPostprocessed {
     return this._get(this.json.cameras, index);
   }
 
+  /** Returns texture. */
   getTexture(index: number): GLTFTexturePostprocessed {
     return this._get(this.json.textures, index);
   }
 
+  /** Returns sampler. */
   getSampler(index: number): GLTFSamplerPostprocessed {
     return this._get(this.json.samplers, index);
   }
 
+  /** Returns image. */
   getImage(index: number): GLTFImagePostprocessed {
     return this._get(this.json.images, index);
   }
 
+  /** Returns buffer view. */
   getBufferView(index: number): GLTFBufferViewPostprocessed {
     return this._get(this.json.bufferViews, index);
   }
 
+  /** Returns buffer. */
   getBuffer(index: number): GLTFBufferPostprocessed {
     return this._get(this.json.buffers, index);
   }
 
+  /** Performs the  get operation. */
   _get<T>(array: T[] | undefined, index: number): T {
     // check if already resolved
     if (typeof index === 'object') {
@@ -300,6 +323,7 @@ class GLTFPostProcessor {
     };
   }
 
+  /** Performs the  resolve scene operation. */
   _resolveScene(scene: GLTFScene, index: number): GLTFScenePostprocessed {
     return {
       ...scene,
@@ -309,6 +333,7 @@ class GLTFPostProcessor {
     };
   }
 
+  /** Performs the  resolve node operation. */
   _resolveNode(gltfNode: GLTFNode, index: number): GLTFNodePostprocessed {
     // @ts-expect-error
     const node: GLTFNodePostprocessed = {
@@ -329,6 +354,7 @@ class GLTFPostProcessor {
     return node;
   }
 
+  /** Performs the  resolve node children operation. */
   _resolveNodeChildren(node: GLTFNodePostprocessed): GLTFNodePostprocessed {
     if (node.children) {
       // @ts-expect-error node.children are numbers at this stage
@@ -337,6 +363,7 @@ class GLTFPostProcessor {
     return node;
   }
 
+  /** Performs the  resolve skin operation. */
   _resolveSkin(gltfSkin: GLTFSkin, index: number): GLTFSkinPostprocessed {
     const inverseBindMatrices =
       typeof gltfSkin.inverseBindMatrices === 'number'
@@ -350,6 +377,7 @@ class GLTFPostProcessor {
     };
   }
 
+  /** Performs the  resolve mesh operation. */
   _resolveMesh(gltfMesh: GLTFMesh, index: number): GLTFMeshPostprocessed {
     const mesh: GLTFMeshPostprocessed = {
       ...gltfMesh,
@@ -380,6 +408,7 @@ class GLTFPostProcessor {
     return mesh;
   }
 
+  /** Performs the  resolve material operation. */
   _resolveMaterial(gltfMaterial: GLTFMaterial, index: number): GLTFMaterialPostprocessed {
     // @ts-expect-error
     const material: GLTFMaterialPostprocessed = {
@@ -424,8 +453,12 @@ class GLTFPostProcessor {
     return material;
   }
 
+  /** Performs the  resolve accessor operation. */
   _resolveAccessor(
-    gltfAccessor: GLTFAccessor & {value?: GLTFTypedArray},
+    gltfAccessor: GLTFAccessor & {
+      /** Value associated with this entry. */
+      value?: GLTFTypedArray;
+    },
     index: number
   ): GLTFAccessorPostprocessed {
     // Look up enums
@@ -525,6 +558,7 @@ class GLTFPostProcessor {
     return new ArrayType(arrayBuffer);
   }
 
+  /** Performs the  resolve texture operation. */
   _resolveTexture(gltfTexture: GLTFTexture, index: number): GLTFTexturePostprocessed {
     return {
       ...gltfTexture,
@@ -538,6 +572,7 @@ class GLTFPostProcessor {
     };
   }
 
+  /** Performs the  resolve sampler operation. */
   _resolveSampler(gltfSampler: GLTFSampler, index: number): GLTFSamplerPostprocessed {
     const sampler: GLTFSamplerPostprocessed = {
       // @ts-expect-error id could already be present, glTF standard does not prevent it
@@ -557,6 +592,7 @@ class GLTFPostProcessor {
     return sampler;
   }
 
+  /** Performs the  resolve image operation. */
   _resolveImage(gltfImage: GLTFImage, index: number): GLTFImagePostprocessed {
     const image: GLTFImagePostprocessed = {
       ...gltfImage,
@@ -570,6 +606,7 @@ class GLTFPostProcessor {
     return image;
   }
 
+  /** Performs the  resolve buffer view operation. */
   _resolveBufferView(gltfBufferView: GLTFBufferView, index: number): GLTFBufferViewPostprocessed {
     const bufferIndex = gltfBufferView.buffer;
     const buffer = this.buffers[bufferIndex];
@@ -598,6 +635,7 @@ class GLTFPostProcessor {
     return bufferView;
   }
 
+  /** Performs the  resolve camera operation. */
   _resolveCamera(gltfCamera: GLTFCamera, index: number): GLTFCameraPostprocessed {
     const camera: GLTFCameraPostprocessed = {
       ...gltfCamera,

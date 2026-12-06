@@ -21,11 +21,20 @@ import {readPhysicsRotation, readPhysicsVector} from './physics-transforms';
 
 /** Raw glTF access needed to snapshot collision meshes; compatible with loader scenegraphs. */
 export type GLTFPhysicsMeshSource = {
-  gltf: {json: Pick<GLTF, 'nodes'>};
+  /** Postprocessed glTF asset used as the source. */
+  gltf: {
+    /** JSON. */
+    json: Pick<GLTF, 'nodes'>;
+  };
+  /** Returns mesh. */
   getMesh(index: number): GLTFMesh;
+  /** Returns skin. */
   getSkin(index: number): GLTFSkin;
+  /** Returns accessor. */
   getAccessor(index: number): GLTFAccessor;
+  /** Returns buffer view. */
   getBufferView(index: number): GLTFBufferView;
+  /** Returns typed array for buffer view. */
   getTypedArrayForBufferView(index: number): Uint8Array;
 };
 
@@ -65,7 +74,15 @@ export function makeGLTFPhysicsMeshResolver(
     worlds.set(nodeIndex, world);
     return world;
   };
-  const cache = new Map<number, {positions: number[]; indices: number[]}>();
+  const cache = new Map<
+    number,
+    {
+      /** Positions. */
+      positions: number[];
+      /** Indices. */
+      indices: number[];
+    }
+  >();
   return (nodeIndex: number) => {
     const cached = cache.get(nodeIndex);
     if (cached) return cached;
@@ -96,7 +113,12 @@ export function makeGLTFPhysicsMeshResolver(
           ? new Float32Array(positionsSource.length)
           : new Float32Array(readAccessor(scenegraph, target['POSITION'], 'VEC3'))
       );
-      const influences: {joints: number[]; weights: number[]}[] = [];
+      const influences: {
+        /** Joints. */
+        joints: number[];
+        /** Weights. */
+        weights: number[];
+      }[] = [];
       if (jointMatrices)
         for (let setIndex = 0; primitive.attributes[`JOINTS_${setIndex}`] !== undefined; setIndex++)
           influences.push({

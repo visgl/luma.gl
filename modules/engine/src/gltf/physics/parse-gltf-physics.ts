@@ -34,27 +34,32 @@ export const GLTF_PHYSICS_DRAFT = {
   implicitShapes: 'f817a1b252dcee25fa14174a49bc219310f61ddb'
 } as const;
 
+/** Performs the record operation. */
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value))
     throw new Error('Expected an object');
   return value as Record<string, unknown>;
 }
+/** Performs the array operation. */
 function array(value: unknown): unknown[] {
   if (value === undefined) return [];
   if (!Array.isArray(value)) throw new Error('Expected an array');
   return value;
 }
+/** Performs the scalar operation. */
 function scalar(value: unknown, fallback: number, nonnegative = true): number {
   if (value === undefined) return fallback;
   if (typeof value !== 'number' || !Number.isFinite(value) || (nonnegative && value < 0))
     throw new Error('Expected a finite scalar');
   return value;
 }
+/** Performs the index operation. */
 function index(value: unknown, values: readonly unknown[]): number {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value >= values.length)
     throw new Error('Reference is out of range');
   return value;
 }
+/** Checks fields. */
 function checkFields(value: Record<string, unknown>, fields: readonly string[]): void {
   for (const key of Object.keys(value))
     if (
@@ -65,12 +70,22 @@ function checkFields(value: Record<string, unknown>, fields: readonly string[]):
     )
       throw new Error(`Unsupported draft field: ${key}`);
 }
+/** Performs the strings operation. */
 function strings(value: unknown): string[] {
   const values = array(value);
   if (!values.every(item => typeof item === 'string')) throw new Error('Expected system names');
   return values as string[];
 }
-type Filter = {systems: string[]; include?: string[]; exclude?: string[]};
+/** Data describing filter. */
+type Filter = {
+  /** Systems. */
+  systems: string[];
+  /** Include when supplied. */
+  include?: string[];
+  /** Exclude when supplied. */
+  exclude?: string[];
+};
+/** Parses filter. */
 function parseFilter(value: unknown): Filter {
   if (value === undefined) return {systems: []};
   const source = record(value);
@@ -89,12 +104,14 @@ function parseFilter(value: unknown): Filter {
         : strings(source['notCollideWithSystems'])
   };
 }
+/** Performs the allows filter operation. */
 function allowsFilter(subject: Filter, target: Filter): boolean {
   return (
     (!target.include || subject.systems.some(system => target.include!.includes(system))) &&
     !subject.systems.some(system => target.exclude?.includes(system))
   );
 }
+/** Parses material. */
 function parseMaterial(value: unknown): GPURigidBodyMaterial {
   const source = value === undefined ? {} : record(value);
   checkFields(source, [
@@ -120,6 +137,7 @@ function parseMaterial(value: unknown): GPURigidBodyMaterial {
     restitutionCombine: policy(source['restitutionCombine'])
   };
 }
+/** Parses shape. */
 function parseShape(value: unknown, scale: readonly number[]): GPURigidBodyShape {
   const source = record(value);
   if (source['type'] === 'sphere') {
@@ -255,6 +273,7 @@ export function parseGLTFPhysics(
     report('invalid-extension', '/extensions', error);
   }
   const bodyByNode = new Map<number, GLTFPhysicsBody>();
+  /** Performs the visit operation. */
   function visit(
     nodeIndex: number,
     parentWorld: Matrix4,
@@ -650,7 +669,12 @@ export function parseGLTFPhysics(
   const resolveTrigger = (
     nodeIndex: number,
     ancestors = new Set<number>()
-  ): {collider: number; filters: ReturnType<typeof parseFilter>[]}[] => {
+  ): {
+    /** Collider. */
+    collider: number;
+    /** Filters. */
+    filters: ReturnType<typeof parseFilter>[];
+  }[] => {
     if (ancestors.has(nodeIndex)) throw new Error('Cyclic compound trigger');
     const declaration = record(record(nodes[nodeIndex].extensions?.[PHYSICS] ?? {})['trigger']);
     checkFields(declaration, ['geometry', 'nodes', 'collisionFilter']);
