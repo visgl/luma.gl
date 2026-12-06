@@ -580,8 +580,7 @@ it('leaves borrowed buffers live when a vector geometry view is destroyed', () =
 
 it.each([
   'destroyed buffer',
-  'destroyed owner',
-  'ownership cycle'
+  'destroyed owner'
 ] as const)('restores a buffer owner if geometry construction encounters a %s', failure => {
   const device = new NullDevice({});
   const original = new GPUGeometry({
@@ -602,7 +601,7 @@ it.each([
           vertexCount: 0,
           bufferLayout: [],
           attributes: failure === 'destroyed buffer' ? {positions, invalid} : {positions},
-          owner: failure === 'ownership cycle' ? positions : invalid
+          owner: invalid
         })
     ).toThrow();
     expect(positions.owner).toBe(original);

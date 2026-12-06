@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {createOwnedTexture, createOwnedFramebuffer} from '../../api/adapter/create-owned-resources';
 import type {TypedArray} from '@math.gl/core/types';
 import type {
   DeviceProps,
@@ -339,18 +338,18 @@ export class WebGLDevice extends Device {
     return new WEBGLBuffer(this, newProps);
   }
 
-  createTexture(props: TextureProps): WEBGLTexture {
+  createTexture({owner, ...props}: TextureProps): WEBGLTexture {
     this._assertContext();
-    return createOwnedTexture(props, resolved => new WEBGLTexture(this, resolved));
+    return new WEBGLTexture(this, props)._initializeOwner(owner);
   }
 
   createExternalTexture(_props: ExternalTextureProps): never {
     throw new Error('ExternalTexture is not available on WebGL');
   }
 
-  createSampler(props: SamplerProps): WEBGLSampler {
+  createSampler({owner, ...props}: SamplerProps): WEBGLSampler {
     this._assertContext();
-    return new WEBGLSampler(this, props)._initializeOwner(props.owner);
+    return new WEBGLSampler(this, props)._initializeOwner(owner);
   }
 
   createShader(props: ShaderProps): WEBGLShader {
@@ -365,8 +364,8 @@ export class WebGLDevice extends Device {
     }
   }
 
-  createFramebuffer(props: FramebufferProps): WEBGLFramebuffer {
-    return createOwnedFramebuffer(props, resolved => new WEBGLFramebuffer(this, resolved));
+  createFramebuffer({owner, ...props}: FramebufferProps): WEBGLFramebuffer {
+    return new WEBGLFramebuffer(this, props)._initializeOwner(owner);
   }
 
   createVertexArray(props: VertexArrayProps): VertexArray {

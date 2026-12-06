@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {ResolvedFramebufferProps} from '../../../api/adapter/resources/framebuffer';
+import type {FramebufferProps} from '../../../api/index';
 import {Framebuffer, Texture} from '../../../api/index';
 import {WebGPUDevice} from '../webgpu-device';
 import {WebGPUTextureView} from './webgpu-texture-view';
@@ -20,7 +20,7 @@ export class WebGPUFramebuffer extends Framebuffer {
   readonly colorAttachments: WebGPUTextureView[] = [];
   readonly depthStencilAttachment: WebGPUTextureView | null = null;
 
-  constructor(device: WebGPUDevice, props: ResolvedFramebufferProps) {
+  constructor(device: WebGPUDevice, props: FramebufferProps) {
     super(device, props);
     this.device = device;
 

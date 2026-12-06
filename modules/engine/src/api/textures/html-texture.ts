@@ -16,8 +16,7 @@ type PaintableHTMLCanvasElement = HTMLCanvasElement & {
 type ElementTextureSource = Element;
 type HTMLTextureBindingLayout = Parameters<TextureBindingSource['resolveTextureBinding']>[0];
 
-export type HTMLTextureProps = Pick<TextureProps, 'format' | 'id' | 'usage'> & {
-  sampler?: Sampler | SamplerProps;
+export type HTMLTextureProps = Pick<TextureProps, 'format' | 'id' | 'sampler' | 'usage'> & {
   /** Canvas participating in the HTML-in-Canvas paint cycle. */
   canvas: HTMLCanvasElement;
   /** DOM subtree copied into this GPU texture. */

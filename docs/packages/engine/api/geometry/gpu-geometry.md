@@ -37,14 +37,10 @@ export type GPUGeometryProps = {
   topology: 'point-list' | 'line-list' | 'line-strip' | 'triangle-list' | 'triangle-strip';
   vertexCount: number;
   bufferLayout: BufferLayout[];
-  indices?: ResourceInput<Buffer> | null;
-  attributes: Record<string, ResourceInput<Buffer>>;
+  indices?: Buffer | null;
+  attributes: Record<string, Buffer>;
 };
 ```
-
-Bare input buffers retain their historical lifetime: destroying the geometry destroys them.
-Use `{borrow: buffer}` to share a buffer or `{own: buffer}` to register an unowned buffer
-as a child. Both forms apply to indices and each individual attribute.
 
 ## Properties
 
@@ -73,7 +69,7 @@ Application-owned metadata.
 
 ### `constructor(props: GPUGeometryProps)`
 
-Creates a GPU-backed geometry object. Validates that `indices`, when present, has `Buffer.INDEX` usage.
+Creates a GPU-backed geometry object. It adopts each vertex or index buffer with an undefined owner. Buffers with an existing owner or an explicit null owner are borrowed. Validates that `indices`, when present, has `Buffer.INDEX` usage.
 
 ### `destroy(): void`
 

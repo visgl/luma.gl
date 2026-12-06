@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {createOwnedTexture, createOwnedFramebuffer} from '../../api/adapter/create-owned-resources';
 import type {
   DeviceProps,
   CanvasContextProps,
@@ -108,30 +107,24 @@ export class NullDevice extends Device {
     return new NullRenderPass(this, {});
   }
 
-  createTexture(props: TextureProps): NullTexture {
-    const explicitSampler = Boolean(
-      props.sampler &&
-        ('borrow' in props.sampler ||
-          'own' in props.sampler ||
-          (props.sampler instanceof NullSampler && props.sampler._firstParentPending !== undefined))
-    );
-    return createOwnedTexture(props, resolved => new NullTexture(this, resolved, explicitSampler));
+  createTexture({owner, ...props}: TextureProps): NullTexture {
+    return new NullTexture(this, props)._initializeOwner(owner);
   }
 
   createExternalTexture(_props: ExternalTextureProps): never {
     throw new Error('ExternalTexture is not available on NullDevice');
   }
 
-  createSampler(props: SamplerProps): NullSampler {
-    return new NullSampler(this, props)._initializeOwner(props.owner);
+  createSampler({owner, ...props}: SamplerProps): NullSampler {
+    return new NullSampler(this, props)._initializeOwner(owner);
   }
 
   createShader(props: ShaderProps): NullShader {
     return new NullShader(this, props);
   }
 
-  createFramebuffer(props: FramebufferProps): NullFramebuffer {
-    return createOwnedFramebuffer(props, resolved => new NullFramebuffer(this, resolved));
+  createFramebuffer({owner, ...props}: FramebufferProps): NullFramebuffer {
+    return new NullFramebuffer(this, props)._initializeOwner(owner);
   }
 
   createVertexArray(props: VertexArrayProps): VertexArray {

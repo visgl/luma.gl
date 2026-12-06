@@ -7,38 +7,28 @@ import type {
   TextureFormatDepthStencil,
   TextureFormat
 } from '../../../shadertypes/texture-types/texture-formats';
-import type {Resource, ResourceInput} from './resource';
+import type {ResourceProps} from './resource';
 import type {Device} from '../device';
 import {DeviceResource, DeviceResourceProps} from './device-resource';
 import {Texture} from './texture';
 import {TextureView} from './texture-view';
 import {log} from '../../utils/log';
 
-export type FramebufferProps = DeviceResourceProps & {
-  /** Resource that owns the result after successful creation. */
-  owner?: Resource;
-  width?: number;
-  height?: number;
-  /** Sample count for automatically allocated offscreen render storage. */
-  samples?: 1 | 4;
-  colorAttachments?: (TextureView | ResourceInput<Texture> | TextureFormatColor)[];
-  depthStencilAttachment?: TextureView | ResourceInput<Texture> | TextureFormatDepthStencil | null;
-};
-
-/** @internal Backend inputs after resolving ownership descriptors. */
-export type ResolvedFramebufferProps = Omit<
-  FramebufferProps,
-  'owner' | 'colorAttachments' | 'depthStencilAttachment'
-> & {
-  colorAttachments?: (TextureView | Texture | TextureFormatColor)[];
-  depthStencilAttachment?: TextureView | Texture | TextureFormatDepthStencil | null;
-};
+export type FramebufferProps = DeviceResourceProps &
+  ResourceProps & {
+    width?: number;
+    height?: number;
+    /** Sample count for automatically allocated offscreen render storage. */
+    samples?: 1 | 4;
+    colorAttachments?: (TextureView | Texture | TextureFormatColor)[];
+    depthStencilAttachment?: (TextureView | Texture | TextureFormatDepthStencil) | null;
+  };
 
 /**
  * Create new textures with correct size for all attachments.
  * @note resize() destroys existing textures (if size has changed).
  */
-export abstract class Framebuffer extends DeviceResource<ResolvedFramebufferProps> {
+export abstract class Framebuffer extends DeviceResource<Omit<FramebufferProps, 'owner'>> {
   override get [Symbol.toStringTag](): string {
     return 'Framebuffer';
   }
@@ -52,7 +42,7 @@ export abstract class Framebuffer extends DeviceResource<ResolvedFramebufferProp
   /** Depth-stencil attachment, if provided */
   abstract depthStencilAttachment: TextureView | null;
 
-  constructor(device: Device, props: ResolvedFramebufferProps = {}) {
+  constructor(device: Device, props: FramebufferProps = {}) {
     super(device, props, Framebuffer.defaultProps);
     this.width = this.props.width;
     this.height = this.props.height;
@@ -85,11 +75,7 @@ export abstract class Framebuffer extends DeviceResource<ResolvedFramebufferProp
     width = this.width,
     height = this.height,
     owner
-  }: {
-    width?: number;
-    height?: number;
-    owner?: Resource;
-  } = {}): Framebuffer {
+  }: {width?: number; height?: number} & ResourceProps = {}): Framebuffer {
     const copies: Texture[] = [];
     const size = {width, height};
     try {
@@ -100,13 +86,15 @@ export abstract class Framebuffer extends DeviceResource<ResolvedFramebufferProp
         this.props.samples !== 4 && this.depthStencilAttachment
           ? cloneAttachment(this.depthStencilAttachment.texture, size, copies)
           : this.props.depthStencilAttachment;
-      return this.device.createFramebuffer({
+      const framebuffer = this.device.createFramebuffer({
         ...this.props,
         ...size,
         owner,
         colorAttachments,
         depthStencilAttachment
       });
+      for (const copy of copies) framebuffer.adopt(copy);
+      return framebuffer;
     } catch (error) {
       for (const texture of copies) texture.destroy();
       throw error;
@@ -231,7 +219,7 @@ export abstract class Framebuffer extends DeviceResource<ResolvedFramebufferProp
   /** Implementation is expected to update any underlying binding (WebGL framebuffer attachment) */
   protected abstract updateAttachments(): void;
 
-  static override defaultProps: Required<ResolvedFramebufferProps> = {
+  static override defaultProps: Required<Omit<FramebufferProps, 'owner'>> = {
     ...DeviceResource.defaultProps,
     width: 1,
     height: 1,
@@ -248,5 +236,5 @@ function cloneAttachment(
 ) {
   const clone = texture.clone(size);
   copies.push(clone);
-  return {own: clone};
+  return clone;
 }

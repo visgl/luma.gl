@@ -15,6 +15,80 @@ import {GpuGuideDocsTabs} from '@site/src/components/docs/gpu-guide-docs-tabs';
 
 <GpuGuideDocsTabs group="lifecycle" active="resources" />
 
+## Usage
+
+### Create a model and its private resources inline
+
+Supply a fresh texture in the model's bindings and a fresh sampler in the texture's
+creation props. The texture adopts the sampler, and the model adopts the texture.
+One `using` declaration manages the entire chain.
+
+```typescript
+import {Model} from '@luma.gl/engine/api';
+
+// modelProps supplies shaders that use a binding named texture.
+using model = new Model(device, {
+  ...modelProps,
+  bindings: {
+    texture: device.createTexture({
+      width: 256,
+      height: 256,
+      sampler: device.createSampler({minFilter: 'linear', magFilter: 'linear'})
+    })
+  }
+});
+// At scope exit, destroying model also destroys the texture and sampler.
+```
+
+A direct `Texture` passed to `model.setBindings()` follows the same rule.
+Rebinding a slot leaves previously adopted textures owned by the model until it is
+destroyed or their ownership is explicitly transferred. Textures supplied indirectly
+through shader inputs retain their existing lifetime.
+
+### Create private geometry inline
+
+Give a model a freshly created GPU geometry and the geometry a freshly created vertex
+buffer. Both resources start with an undefined owner. The geometry adopts the buffer,
+and the model adopts the geometry. A single `using` declaration cleans up all three.
+
+```typescript
+import {Buffer} from '@luma.gl/core/api';
+import {GPUGeometry, Model} from '@luma.gl/engine/api';
+
+// modelProps supplies shaders with a float32x2 attribute named position.
+using model = new Model(device, {
+  ...modelProps,
+  geometry: new GPUGeometry({
+    topology: 'triangle-list',
+    vertexCount: 3,
+    bufferLayout: [{name: 'position', format: 'float32x2'}],
+    attributes: {
+      position: device.createBuffer({
+        usage: Buffer.VERTEX,
+        data: new Float32Array([-1, -1, 1, -1, 0, 1])
+      })
+    }
+  })
+});
+```
+
+### Share a texture and sampler between models
+
+Set `owner: null` when a resource's lifetime belongs to the calling scope. Both
+models can bind this texture, and either model can be destroyed first. The outer
+`using` declarations release the texture and sampler after their last use.
+
+```typescript
+using sampler = device.createSampler({owner: null, minFilter: 'linear'});
+using texture = device.createTexture({owner: null, width: 256, height: 256, sampler});
+{
+  using drawModel = new Model(device, {...drawProps, bindings: {texture}});
+  using pickingModel = new Model(device, {...pickingProps, bindings: {texture}});
+  // Draw with both models.
+}
+// texture and sampler can still be used here.
+```
+
 ## Create a resource
 
 1. **Choose the contract.** Decide format, byte size, dimensions, usage, and backend
@@ -43,100 +117,36 @@ Higher-level objects such as `Scenegraph`, `Model`, `Material`, and GPU geometry
 `Resource` lifetimes. Applications can group device resources under their own scope:
 
 ```typescript
-import {Resource, Texture} from '@luma.gl/core/api';
+import {Resource, Buffer} from '@luma.gl/core/api';
 
-class RenderTargets extends Resource {}
-const targets = new RenderTargets();
-const sceneColor = device.createTexture({
-  owner: targets, width: 256, height: 256, usage: Texture.RENDER
-});
-const framebuffer = device.createFramebuffer({owner: targets, colorAttachments: [sceneColor]});
-// Call targets.destroy() after the final pass to release both resources.
+class ResourceScope extends Resource {}
+
+const scope = new ResourceScope();
+const positions = device.createBuffer({
+  byteLength: 1024,
+  usage: Buffer.VERTEX
+}).transferOwnershipTo(scope);
+const texture = device.createTexture({width: 256, height: 256})
+  .transferOwnershipTo(scope);
+
+// Use positions and texture while scope is alive.
+scope.destroy(); // Destroys positions, texture, and their owned descendants.
 ```
-
-## Choose who destroys a supplied resource
-
-Use explicit descriptors to choose a lifetime independently of the bare-input default.
-
-| Input | Who destroys the supplied resource? |
-| --- | --- |
-| `resource` | The existing API contract applies. Models adopt supplied GPU geometry with an undefined owner. GPU geometries adopt supplied vertex and index buffers. |
-| `{borrow: resource}` | Its existing owner, or the caller if it has no owner. |
-| `{own: resource}` | The recipient. Supply an unowned resource when making a new claim. |
-| `newOwner.takeOwnershipOf(resource)` | The new owner, even if the resource had a previous owner. |
-| `owner.releaseOwnershipOf(resource)` | The caller resumes responsibility for this direct child. |
-
-Use `owner` in `TextureProps` or `FramebufferProps` to assign the initial owner.
-After creation, call `newOwner.takeOwnershipOf(resource)` to move it or
-`currentOwner.releaseOwnershipOf(resource)` to return cleanup responsibility to the caller.
-Framebuffer texture
-attachments, texture samplers and pre-uploaded Model geometry, and GPU geometry vertex and index buffers accept ownership descriptors.
-Check the parameter type at other API boundaries.
-
-```typescript
-const scratch = device.createTexture({width: 256, height: 256, usage: Texture.RENDER});
-const passTarget = device.createFramebuffer({
-  colorAttachments: [sceneColor, {own: scratch}]
-});
-passTarget.destroy(); // Destroys scratch. sceneColor stays with targets.
-```
-
-### Let the first texture own a sampler
-
-```ts
-const sampler = device.createSampler({minFilter: 'linear', owner: 'first-parent'});
-const first = device.createTexture({width, height, sampler});
-const second = device.createTexture({width, height, sampler});
-second.destroy(); // The sampler still belongs to first.
-first.destroy();  // Destroys the sampler.
-```
-
-The factory returns a normal sampler. Its `owner` is initially `undefined`. The first successful
-bare attachment through `createTexture` or `setSampler` claims it. A failed attachment or an
-explicit `{borrow: sampler}` leaves the claim available. Explicitly taking ownership also
-consumes the claim. Releasing the sampler later leaves it caller-managed. Destroy an
-unattached sampler yourself, or supply an existing resource as its owner at creation.
-
-### Share GPU geometry between models
-
-Pass the same `GPUGeometry` to each model. Each model can keep its own draw state.
-Keep the geometry alive through the last draw that uses it.
-
-```typescript
-const first = new Model(device, {...modelProps, geometry: {borrow: geometry}});
-const second = new Model(device, {...modelProps, geometry: {borrow: geometry}});
-first.destroy();
-second.destroy();
-geometry.destroy(); // The caller owned this pre-uploaded geometry.
-```
-
-For a private pre-uploaded geometry, use `geometry: {own: geometry}` to have the
-model release it on replacement or destruction. When a model uploads a CPU geometry
-it owns the resulting GPU geometry.
-
-### Clone and async lifetimes
-
-A texture or framebuffer clone starts with caller-managed lifetime. Pass
-`texture.clone({owner: targets})` to assign a lifetime explicitly.
-A `DynamicTexture` with an `owner` joins that owner after successful initialization.
-Await `ready` when subsequent work needs the texture. Destroying the wrapper while
-data is pending cancels publication and rejects `ready`. A destroyed owner cannot
-receive the result.
 
 ## Owned and borrowed references
 
-A resource has at most one owner. `resource.owner` is that owner, or `undefined` or `null` when the caller is
+A resource has at most one owner. `resource.owner` is that owner, or `null` when the caller is
 responsible for destruction. `owner.ownedResources` returns a read-only snapshot of direct children.
 It is not a list of every resource the owner uses.
 
-Passing an existing resource as a binding or attachment does not itself transfer ownership.
-For example, a framebuffer borrows a texture passed through `colorAttachments`. A framebuffer
+Ownership depends on the binding. A framebuffer borrows a texture passed through `colorAttachments`. A framebuffer
 created with attachment format strings owns the textures it creates. A texture owns its default
 view, while a separate view returned by `createView()` is caller-managed. Views reference their
 texture; owning a view does not imply ownership of its texture.
 
-Ordinary and external textures own samplers created from sampler properties. Replacing such a
-sampler destroys the previous owned sampler; passing a sampler instance borrows it instead.
+Ordinary textures adopt supplied samplers with an undefined owner. External textures borrow
+supplied sampler instances. Both own private samplers they create from properties by default.
+Replacing an owned sampler destroys it.
 
 ```typescript
 const texture = device.createTexture({width: 256, height: 256});
@@ -160,7 +170,8 @@ A resource's `owner` describes both cleanup responsibility and eligibility for a
 | `null` | The caller manages the lifetime and opts out of automatic adoption. |
 | A `Resource` | That resource owns cleanup. Other consumers borrow it. |
 
-For example, `Model` adopts either GPU geometry type when its owner is `undefined`.
+Call `parent.adopt(child)` to apply this policy. `Model` adopts supplied GPU geometry, and
+`GPUGeometry` adopts supplied vertex and index buffers, when their owner is `undefined`.
 The model releases adopted geometry when replaced or destroyed. For caller-managed geometry,
 construct it with `{owner: null}` or call `geometry.transferOwnershipTo(null)` before binding it.
 To share geometry, give it a common owner before constructing the borrowing models.
@@ -183,6 +194,10 @@ first.destroy();
 second.draw(renderPass); // The scenegraph still owns the geometry.
 scenegraph.destroy(); // Destroys the remaining model, then the geometry.
 ```
+
+Texture, sampler, and framebuffer factories accept an initial `owner`. Pass a resource scope
+to group their lifetimes, or `null` to keep cleanup with the caller. Texture and framebuffer
+clones start adoptable unless given an owner. A `DynamicTexture` joins its owner when ready.
 
 ## Transferring ownership
 
@@ -265,10 +280,10 @@ destroy resources when their API's GPU lifetime requirements permit it.
 ## Migrating attachment APIs
 
 `attachResource(child)` now transfers exclusive ownership to the receiver; it cannot register a
-child under multiple owners. Prefer `owner.takeOwnershipOf(child)`.
+child under multiple owners. Prefer `child.transferOwnershipTo(owner)`.
 
 `detachResource(child)` releases a child only if the receiver owns it. Prefer checking `child.owner`
-and calling `owner.releaseOwnershipOf(child)`. `destroyAttachedResource(child)` similarly destroys
+and calling `child.transferOwnershipTo(null)`. `destroyAttachedResource(child)` similarly destroys
 only a child owned by the receiver. These attachment methods remain as deprecated compatibility helpers.
 
 The bulk `destroyAttachedResources()` method has been removed. To release a group of resources

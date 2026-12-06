@@ -25,27 +25,19 @@ for device-backed resources.
   - Omitting `owner` creates the resource without an owner and allows adoption.
   - Set `owner` to `null` to prevent [automatic adoption](/docs/api-guide/gpu/resource-ownership#automatic-adoption).
 
-### `resolveInput(input)`
+### `adopt(child)`
 
-Returns the supplied resource or options. A bare value or `{borrow: child}` keeps its existing
-ownership. With `{own: child}`, the receiver takes ownership before returning the child. The
-claim throws if the child has been destroyed or belongs to a different owner.
+Returns the same child with its type preserved. When its owner is `undefined`, the receiver
+takes ownership. An existing owner or an explicit `null` leaves cleanup with the current owner
+or caller. A second adoption of the same child is harmless. The child must be live.
 
-### `Resource.inspectInput(input, recipient?)`
+### `takeOwnershipOf(child)`
 
-Returns the unwrapped `value` and, for a valid `{own: child}`, a `claim` containing the child.
-Use this in factories that need to validate several inputs before taking ownership of any of
-them. Pass the intended recipient when an existing child of that recipient may be supplied again.
+Transfers the child to the receiver, including from another owner, and returns the child.
 
-### `takeOwnershipOf<T extends Resource>(child: T): T`
+### `releaseOwnershipOf(child)`
 
-Moves a live child from its previous owner to this resource and returns the child.
-Destroying this resource also destroys the child while it remains owned here.
-
-### `releaseOwnershipOf<T extends Resource>(child: T): T`
-
-Releases a direct child and returns it alive with its `owner` set to `null`.
-The caller takes responsibility for cleanup. Throws if this resource does not own the child.
+Releases a direct child to the caller and returns it with its owner set to `null`.
 
 ### `transferOwnershipTo(owner: Resource | null | undefined): this`
 

@@ -60,7 +60,7 @@ const sampler = device.createSampler(gl, {
 
 | Sampler Parameter | Values                                                  | Description                                                         |
 | ----------------- | ------------------------------------------------------- | ------------------------------------------------------------------- |
-| `owner?` | `Resource` or `'first-parent'` | Give an existing resource ownership, or let the first successful bare texture attachment claim this sampler. |
+| `owner?` | `Resource \| null` | Initial owner. Set to `null` for caller-managed lifetime. |
 | `type` | `'color-sampler'` \* \| `'comparison-sampler'` | Specify `'comparison-sampler'` to create a depth comparison sampler |
 | `addressModeU?` | `'clamp-to-edge'` \* \| `'repeat'` \| `'mirror-repeat'` | Texture wrapping for texture coordinate `u` (`s`) |
 | `addressModeV?` | `'clamp-to-edge'` \* \| `'repeat'` \| `'mirror-repeat'` | Texture wrapping for texture coordinate `v` (`t`) |
@@ -157,8 +157,7 @@ and the result of the comparison (`0` or `1`) is assigned to the red channel.
 
 - `device`: `Device` - holds a reference to the `Device` that created this `Sampler`.
 - `handle`: `unknown` - holds the underlying WebGL or WebGPU shader object
-- `props` holds the resolved sampler settings.
-- `owner` identifies the current resource responsible for cleanup, or is `undefined` before adoption and `null` after an explicit release.
+- `props`: `SamplerProps` - holds a copy of the `SamplerProps` used to create this `Sampler`.
 
 ## Methods
 

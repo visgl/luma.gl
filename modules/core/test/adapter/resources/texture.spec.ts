@@ -2580,19 +2580,3 @@ it.skip('WebGL2#Texture generateMipmap', async () => {
 
   void 0;
 });
-
-it('Texture claims a first-parent sampler after a successful attachment on each backend', async () => {
-  for (const device of await getTestDevices()) {
-    using sampler = device.createSampler({owner: 'first-parent'});
-    using borrower = device.createTexture({width: 1, height: 1, sampler: {borrow: sampler}});
-    expect(sampler.owner).toBeUndefined();
-    using first = device.createTexture({width: 1, height: 1, sampler});
-    borrower.setSampler(sampler);
-    expect(first.sampler).toBe(sampler);
-    expect(borrower.sampler).toBe(sampler);
-    expect(sampler.owner).toBe(first);
-    first.releaseOwnershipOf(sampler);
-    borrower.setSampler(sampler);
-    expect(sampler.owner).toBeNull();
-  }
-});

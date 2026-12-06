@@ -2,12 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {
-  PrimitiveTopology,
-  BufferLayout,
-  ResourceInput,
-  ResourceProps
-} from '@luma.gl/core/api';
+import type {PrimitiveTopology, BufferLayout, ResourceProps} from '@luma.gl/core/api';
 import {Device, Buffer, Resource} from '@luma.gl/core/api';
 import type {Geometry} from '@math.gl/geometry/primitives';
 import {getBufferLayoutFromGeometryAttributes, getGeometryShaderAttributeName} from './geometry';
@@ -29,16 +24,16 @@ export type GPUGeometryProps = ResourceProps & {
   bufferLayout: BufferLayout[];
 
   /** Optional GPU index buffer. */
-  indices?: ResourceInput<Buffer> | null;
+  indices?: Buffer | null;
 
   /** GPU vertex buffers, keyed by buffer layout name. */
-  attributes: Record<string, ResourceInput<Buffer>>;
+  attributes: Record<string, Buffer>;
 };
 
 /**
  * GPU-backed geometry container.
  *
- * `GPUGeometry` owns already-created vertex and index buffers plus the `bufferLayout` metadata
+ * `GPUGeometry` adopts eligible vertex and index buffers and retains the `bufferLayout` metadata
  * needed to bind those buffers to shader attributes.
  */
 export class GPUGeometry extends Resource {
@@ -63,21 +58,19 @@ export class GPUGeometry extends Resource {
   /** GPU vertex buffers, keyed by buffer layout name. */
   readonly attributes: Record<string, Buffer>;
 
-  /** Creates GPU-backed geometry, adopting all buffers by default. */
-  constructor(props: GPUGeometryProps, ownedBuffers?: readonly Buffer[]) {
+  /** Creates GPU-backed geometry, adopting buffers whose owner is undefined. */
+  constructor(
+    props: GPUGeometryProps,
+    adoptableBuffers: readonly Buffer[] = [
+      ...Object.values(props.attributes),
+      ...(props.indices ? [props.indices] : [])
+    ]
+  ) {
     super();
     this.id = props.id || uid('geometry');
     this.topology = props.topology;
-    const claims = new Set<Buffer>(ownedBuffers);
-    const resolveBuffer = (input: ResourceInput<Buffer>): Buffer => {
-      const {value, claim} = Resource.inspectInput(input);
-      if (claim || (input instanceof Buffer && !ownedBuffers)) claims.add(value);
-      return value;
-    };
-    this.indices = props.indices ? resolveBuffer(props.indices) : null;
-    this.attributes = Object.fromEntries(
-      Object.entries(props.attributes).map(([name, input]) => [name, resolveBuffer(input)])
-    );
+    this.indices = props.indices || null;
+    this.attributes = props.attributes;
 
     this.vertexCount = props.vertexCount;
 
@@ -88,18 +81,11 @@ export class GPUGeometry extends Resource {
         throw new Error('Index buffer must have INDEX usage');
       }
     }
-    const previousOwners = new Map<Buffer, Buffer['owner']>();
     try {
-      for (const buffer of claims) {
-        const previousOwner = buffer.owner;
-        buffer.transferOwnershipTo(this);
-        previousOwners.set(buffer, previousOwner);
-      }
+      for (const buffer of adoptableBuffers) this.adopt(buffer);
       if (props.owner !== undefined) this.transferOwnershipTo(props.owner);
     } catch (error) {
-      for (const [buffer, previousOwner] of previousOwners) {
-        buffer.transferOwnershipTo(previousOwner);
-      }
+      for (const buffer of this.ownedResources) buffer.transferOwnershipTo(undefined);
       throw error;
     }
   }
@@ -148,17 +134,14 @@ export function makeGPUGeometry(
   try {
     const uploaded = getAttributeBuffersFromGeometry(device, sourceGeometry);
     attributes = uploaded.attributes;
-    const result = new GPUGeometry({
+    return new GPUGeometry({
+      owner: lifetime?.owner,
       topology: sourceGeometry.topology || 'triangle-list',
       bufferLayout: uploaded.bufferLayout,
       vertexCount: sourceGeometry.vertexCount,
-      owner: lifetime?.owner,
-      indices: indices && {own: indices},
-      attributes: Object.fromEntries(
-        Object.entries(attributes).map(([name, buffer]) => [name, {own: buffer}])
-      )
+      indices,
+      attributes
     });
-    return result;
   } catch (error) {
     indices?.destroy();
     for (const buffer of Object.values(attributes)) buffer.destroy();

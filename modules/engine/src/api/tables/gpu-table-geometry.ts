@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type ResourceInput, type PrimitiveTopology} from '@luma.gl/core/api';
+import {Buffer, type PrimitiveTopology} from '@luma.gl/core/api';
 import {DynamicBuffer} from '@luma.gl/graph/api';
 import {GPUGeometry} from '../geometry/gpu-geometry';
 import {GPUTable} from '@luma.gl/graph/api';
@@ -14,7 +14,7 @@ export type GPUTableGeometryProps = {
   /** Determines how vertices are assembled into primitives. */
   topology: PrimitiveTopology;
   /** Optional GPU index buffer. Indexed geometry requires `vertexCount`. */
-  indices?: ResourceInput<Buffer> | null;
+  indices?: Buffer | null;
   /** Explicit draw vertex/index count. Defaults to `table.numRows` for non-indexed geometry. */
   vertexCount?: number;
   /** Whether geometry destruction also destroys the supplied table. */
@@ -42,15 +42,16 @@ export class GPUTableGeometry extends GPUGeometry {
     }
 
     const attributes = getStaticGeometryAttributes(table);
-    super({
-      topology,
-      indices,
-      vertexCount: props.vertexCount ?? table.numRows,
-      attributes: Object.fromEntries(
-        Object.entries(attributes).map(([name, buffer]) => [name, {borrow: buffer}])
-      ),
-      bufferLayout: table.bufferLayout
-    });
+    super(
+      {
+        topology,
+        indices,
+        vertexCount: props.vertexCount ?? table.numRows,
+        attributes,
+        bufferLayout: table.bufferLayout
+      },
+      indices ? [indices] : []
+    );
     this.table = table;
     this.ownsTableStorage = ownsTable;
   }

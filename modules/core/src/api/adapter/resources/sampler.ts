@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Resource, type ResourceInput} from './resource';
+import type {ResourceProps} from './resource';
 import type {Device} from '../device';
 import type {SamplerProps as ShaderSamplerProps} from '@luma.gl/shaders/types';
 import {DeviceResource, DeviceResourceProps} from './device-resource';
@@ -12,13 +12,9 @@ export type SamplerAddressMode = 'clamp-to-edge' | 'repeat' | 'mirror-repeat';
 
 /** Sampler filtering mode */
 export type SamplerFilterMode = 'nearest' | 'linear';
-export type SamplerProps = DeviceResourceProps &
-  ShaderSamplerProps & {
-    /** Assign an owner now or let the first successful bare texture attachment claim this sampler. */
-    owner?: Resource | 'first-parent';
-  };
+export type SamplerProps = DeviceResourceProps & ResourceProps & ShaderSamplerProps;
 
-export type SamplerParameters = Omit<SamplerProps, keyof DeviceResourceProps | 'owner'>;
+export type SamplerParameters = Omit<SamplerProps, keyof DeviceResourceProps | keyof ResourceProps>;
 
 /** Immutable Sampler object */
 export abstract class Sampler extends DeviceResource<Omit<SamplerProps, 'owner'>> {
@@ -54,22 +50,17 @@ export abstract class Sampler extends DeviceResource<Omit<SamplerProps, 'owner'>
 /** Replace a texture's sampler, owning only samplers created from properties. @internal */
 export function setTextureSampler(
   texture: DeviceResource & {sampler: Sampler},
-  input: ResourceInput<Sampler> | SamplerProps,
-  apply?: (sampler: Sampler) => void
+  sampler: Sampler | SamplerProps,
+  adoptSupplied = false
 ): void {
-  const {value, claim} = Resource.inspectInput<Sampler, SamplerProps>(input, texture);
-  const supplied = value instanceof Sampler;
-  const next = supplied ? value : texture.device.createSampler(value);
-  const shouldOwn = !supplied || Boolean(claim || (input === next && next._firstParentPending));
-  try {
-    if (shouldOwn) next._validateOwner(texture);
-    apply?.call(texture, next);
-    const previous = texture.sampler;
-    if (previous !== next && previous?.owner === texture) previous.destroy();
-    if (shouldOwn) texture.takeOwnershipOf(next);
-    texture.sampler = next;
-  } catch (error) {
-    if (!supplied) next.destroy();
-    throw error;
+  const nextSampler = sampler instanceof Sampler ? sampler : texture.device.createSampler(sampler);
+  if (adoptSupplied || !(sampler instanceof Sampler)) {
+    texture.adopt(nextSampler);
+  }
+  if (nextSampler === texture.sampler) return;
+  const previousSampler = texture.sampler;
+  texture.sampler = nextSampler;
+  if (previousSampler?.owner === texture) {
+    previousSampler.destroy();
   }
 }

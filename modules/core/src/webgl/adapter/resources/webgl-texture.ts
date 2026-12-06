@@ -4,10 +4,12 @@
 
 // @ts-nocheck
 
-import type {ResolvedTextureProps} from '../../../api/adapter/resources/texture';
 import {
   type Device,
+  type TextureProps,
   type TextureViewProps,
+  type Sampler,
+  type SamplerProps,
   type CopyElementImageOptions,
   type CopyExternalImageOptions,
   type TextureReadOptions,
@@ -88,7 +90,7 @@ export class WEBGLTexture extends Texture {
   /** Cache key for the currently attached readback subresource `${mipLevel}:${layer}`. */
   _framebufferAttachmentKey: string | null = null;
 
-  constructor(device: Device, props: ResolvedTextureProps) {
+  constructor(device: Device, props: TextureProps) {
     // WebGL cannot swizzle the default view. Reject it before creating a native texture.
     assert((props.view?.swizzle ?? 'rgba') === 'rgba');
     super(device, props, {byteAlignment: 1});
@@ -151,9 +153,10 @@ export class WEBGLTexture extends Texture {
 
     if (!this.isHandleBorrowed) {
       // Set texture sampler parameters
-      // The factory commits deferred ownership only after the default view is ready.
       const sampler = this.props.sampler;
-      this.setSampler(sampler instanceof WEBGLSampler ? {borrow: sampler} : sampler);
+      this.sampler =
+        sampler instanceof WEBGLSampler ? sampler : this.adopt(this.device.createSampler(sampler));
+      this._setSamplerParameters(convertSamplerParametersToWebGL(this.sampler.props));
     }
     // @ts-ignore TODO - fix types
     this.view = new WEBGLTextureView(this.device, {...this.props, texture: this});
@@ -193,13 +196,12 @@ export class WEBGLTexture extends Texture {
     return super.clone(size);
   }
 
-  override setSampler(sampler: Parameters<Texture['setSampler']>[0] = {}): void {
+  override setSampler(sampler: Sampler | SamplerProps = {}): void {
     this._assertWritable('set sampler parameters on');
     super.setSampler(sampler);
-  }
-
-  protected override applySampler(sampler: WEBGLSampler): void {
-    this._setSamplerParameters(convertSamplerParametersToWebGL(sampler.props));
+    // Apply sampler parameters to texture
+    const parameters = convertSamplerParametersToWebGL(this.sampler.props);
+    this._setSamplerParameters(parameters);
   }
 
   copyExternalImage(options_: CopyExternalImageOptions): {width: number; height: number} {

@@ -178,7 +178,7 @@ renderPass.end();
 | `shaderInputs?` | `ShaderInputs` | Pre-created shader input manager. |
 | `bindings?` | `Record<string, Binding \| DynamicBuffer \| DynamicBufferRange \| TextureBindingSource>` | Textures, samplers, uniform buffers, dynamic buffers, and texture binding sources such as `DynamicTexture` and `VideoTexture`. |
 | `parameters?` | `RenderPipelineParameters` | Pipeline parameters baked into the model's pipeline. |
-| `geometry?` | `GPUVectorGeometry \| Geometry \| ResourceInput<GPUGeometry> \| null` | Geometry source for attributes and indices. |
+| `geometry?` | `GPUVectorGeometry \| Geometry \| GPUGeometry \| null` | Geometry source for attributes and indices. |
 | `isInstanced?` | `boolean` | Optional override for instancing. |
 | `instanceCount?` | `number` | Number of instances to draw. |
 | `vertexCount?` | `number` | Number of vertices to draw. For indexed models, this is used as the index count when `indexCount` is not provided, including an explicit value of `0`. |
@@ -311,12 +311,11 @@ model's regular counts. Each indirect draw supports a single physical vector bat
 Inside a command graph render node, declare the record as an `indirect` buffer read and pass
 the resolved buffer to `model.drawIndirect(renderPass, getBuffer(record), byteOffset)`.
 
-### `setGeometry(geometry: GPUVectorGeometry | Geometry | ResourceInput<GPUGeometry> | null): void`
+### `setGeometry(geometry: GPUVectorGeometry | Geometry | GPUGeometry | null): void`
 
 Replaces the geometry source. `Model` adopts GPU geometry with an undefined owner and releases
 its previously owned geometry. An existing owner or explicit `null` keeps the new geometry
 borrowed. CPU geometry is uploaded into model-owned storage.
-Use `{borrow: geometry}` to suppress adoption or `{own: geometry}` to claim a supplied GPUGeometry.
 
 ### `setTopology(topology: PrimitiveTopology): void`
 
@@ -354,6 +353,8 @@ Replaces the current `ShaderInputs` instance.
 Flushes current `ShaderInputs` values into the model's internal uniform store and bindings. On WebGPU, pass the same `CommandEncoder` that will later open the render pass when uploads must be ordered with subsequent draws.
 
 ### `setBindings(bindings: Record<string, Binding | DynamicBuffer | DynamicBufferRange | TextureBindingSource>): void`
+
+Direct texture bindings adopt textures whose owner is undefined. An explicit null or existing owner keeps the texture borrowed.
 
 Sets textures, samplers, uniform buffers, dynamic buffers, and texture binding sources.
 

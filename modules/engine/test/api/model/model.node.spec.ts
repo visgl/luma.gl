@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it, vi} from 'vitest';
-import {Buffer, type Device} from '@luma.gl/core/api';
-import {Model, CubeGeometry, GPUGeometry, makeGPUGeometry} from '@luma.gl/engine/api';
+import {Buffer, Resource, type Device} from '@luma.gl/core/api';
+import {GPUGeometry, Model} from '@luma.gl/engine/api';
 import {GLSLShaderAssembler, WGSLShaderAssembler, type ShaderAssembler} from '@luma.gl/shaders';
 import {NullDevice} from '@luma.gl/core/test-utils';
 
@@ -345,93 +345,75 @@ function makeWebGPUDevice(): Device {
   return webgpuDevice;
 }
 
-it('shares uploaded geometry between models and requires explicit transfer from its owner', () => {
+it.each(['indices', 'attribute'] as const)('adopts only undefined-owner %s buffers', slot => {
   using device = makeWebGPUDevice();
-  const geometry = makeGPUGeometry(device, new CubeGeometry());
-  const first = new Model(device, {source: WGSL_SOURCE, geometry: {borrow: geometry}});
-  const second = new Model(device, {source: WGSL_SOURCE, geometry: {borrow: geometry}});
-  first.setGeometry({own: geometry});
-  expect(geometry.owner).toBe(first);
-  expect(() => second.setGeometry({own: geometry})).toThrow();
-  second.takeOwnershipOf(geometry);
-  first.destroy();
-  expect(geometry.destroyed).toBe(false);
-  second.destroy();
-  expect(geometry.destroyed).toBe(true);
-  expect(geometry.indices?.destroyed).toBe(true);
+  class Scope extends Resource {}
+  using existingOwner = new Scope();
+  for (const owner of [undefined, null, existingOwner]) {
+    using buffer = device.createBuffer({
+      data: new Uint16Array(6),
+      usage: Buffer.INDEX | Buffer.VERTEX
+    });
+    buffer.transferOwnershipTo(owner);
+    const geometry = new GPUGeometry({
+      topology: 'triangle-list',
+      vertexCount: 0,
+      bufferLayout: [],
+      indices: slot === 'indices' ? buffer : undefined,
+      attributes: slot === 'attribute' ? {position: buffer} : {}
+    });
+    expect(buffer.owner).toBe(owner === undefined ? geometry : owner);
+    geometry.destroy();
+    expect(buffer.destroyed).toBe(owner === undefined);
+    if (owner !== undefined) expect(buffer.owner).toBe(owner);
+  }
 });
 
-it('destroys bare GPU geometry and buffers while respecting explicit buffer descriptors', () => {
+it('restores adoptable buffers if geometry ownership fails during construction', () => {
   using device = makeWebGPUDevice();
-  const bare = device.createBuffer({byteLength: 12});
-  using borrowed = device.createBuffer({byteLength: 12});
-  const owned = device.createBuffer({byteLength: 12});
-  const geometry = new GPUGeometry({
-    topology: 'triangle-list',
-    vertexCount: 0,
-    bufferLayout: [],
-    attributes: {bare, borrowed: {borrow: borrowed}, owned: {own: owned}}
-  });
-  const uploaded = makeGPUGeometry(device, new CubeGeometry());
-  const model = new Model(device, {source: WGSL_SOURCE, geometry: uploaded});
-  model.destroy();
-  expect(uploaded.destroyed).toBe(true);
-  geometry.destroy();
-  expect(bare.destroyed).toBe(true);
-  expect(owned.destroyed).toBe(true);
-  expect(borrowed.destroyed).toBe(false);
-});
-
-it('validates all index and attribute claims before adopting any buffer', () => {
-  using device = makeWebGPUDevice();
-  using indices = device.createBuffer({data: new Uint16Array(2), usage: Buffer.INDEX});
-  using attribute = device.createBuffer({byteLength: 12});
-  const props = {topology: 'triangle-list', vertexCount: 0} as const;
-  using first = new GPUGeometry({
-    ...props,
-    bufferLayout: [],
-    attributes: {attribute: {own: attribute}}
-  });
+  class Scope extends Resource {}
+  using scope = new Scope();
+  using indexBuffer = device.createBuffer({data: new Uint16Array(2), usage: Buffer.INDEX});
+  using vertexBuffer = device.createBuffer({byteLength: 12});
+  vertexBuffer.transferOwnershipTo(scope);
   expect(
     () =>
       new GPUGeometry({
-        ...props,
-        bufferLayout: [],
-        indices: {own: indices},
-        attributes: {attribute: {own: attribute}}
+        owner: indexBuffer,
+        topology: 'point-list',
+        vertexCount: 1,
+        indices: indexBuffer,
+        attributes: {position: vertexBuffer},
+        bufferLayout: []
       })
   ).toThrow();
-  expect(indices.owner).toBeUndefined();
-  using second = new GPUGeometry({
-    ...props,
-    bufferLayout: [],
-    indices: {own: indices},
-    attributes: {attribute: {borrow: attribute}}
-  });
-  expect(second.indices).toBe(indices);
-  expect(indices.owner).toBe(second);
-  expect(attribute.owner).toBe(first);
+  expect(indexBuffer.owner).toBeUndefined();
+  expect(indexBuffer.destroyed).toBe(false);
+  expect(vertexBuffer.owner).toBe(scope);
 });
 
-it('honors an explicit transfer after a bare geometry or buffer was bound', () => {
+it('destroys an inline texture and sampler with the model while shared bindings survive', () => {
   using device = makeWebGPUDevice();
-  const uploaded = makeGPUGeometry(device, new CubeGeometry());
-  using first = new Model(device, {source: WGSL_SOURCE, geometry: uploaded});
-  using next = new Model(device, {source: WGSL_SOURCE});
-  const buffer = device.createBuffer({byteLength: 12});
-  using geometry = new GPUGeometry({
-    topology: 'triangle-list',
-    vertexCount: 0,
-    bufferLayout: [],
-    attributes: {buffer}
+  using sharedSampler = device.createSampler({owner: null});
+  using sharedTexture = device.createTexture({
+    width: 1,
+    height: 1,
+    sampler: sharedSampler,
+    owner: null
   });
-  next.takeOwnershipOf(uploaded);
-  next.takeOwnershipOf(buffer);
-  first.destroy();
-  geometry.destroy();
-  expect(uploaded.destroyed).toBe(false);
-  expect(buffer.destroyed).toBe(false);
-  next.destroy();
-  expect(uploaded.destroyed).toBe(true);
-  expect(buffer.destroyed).toBe(true);
+  const sampler = device.createSampler({});
+  const texture = device.createTexture({width: 1, height: 1, sampler});
+  const model = new Model(device, {source: WGSL_SOURCE, bindings: {texture}});
+  expect(texture.owner).toBe(model);
+  expect(sampler.owner).toBe(texture);
+  const replacement = device.createTexture({width: 1, height: 1, sampler: sharedSampler});
+  model.setBindings({texture: replacement, sharedTexture});
+  expect(replacement.owner).toBe(model);
+  expect(sharedSampler.owner).toBeNull();
+  model.destroy();
+  expect(texture.destroyed).toBe(true);
+  expect(replacement.destroyed).toBe(true);
+  expect(sampler.destroyed).toBe(true);
+  expect(sharedTexture.destroyed).toBe(false);
+  expect(sharedSampler.destroyed).toBe(false);
 });
