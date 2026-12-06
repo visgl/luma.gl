@@ -134,34 +134,38 @@ export function getWebGPURequestAdapterOptions(props: DeviceProps): GPURequestAd
 /**
  * Returns the supported native features to request for the selected profile and device features.
  * @param supportedFeatures Features exposed by the selected WebGPU adapter.
- * @param featureLevel Effective WebGPU feature level to request.
- * @param options Required and optional luma.gl device features.
+ * @param options Requested profile and luma.gl feature lists.
  * @returns Features to forward through `GPUDeviceDescriptor.requiredFeatures`.
  */
 export function getWebGPUFeaturesToRequest(
   supportedFeatures: GPUSupportedFeatures,
-  featureLevel: RequestedWebGPUFeatureLevel,
-  options: Pick<DeviceProps, 'requiredFeatures' | 'optionalFeatures'> = {}
+  {
+    requestedFeatureLevel,
+    requiredFeatures,
+    optionalFeatures
+  }: Pick<DeviceProps, 'requiredFeatures' | 'optionalFeatures'> & {
+    requestedFeatureLevel: RequestedWebGPUFeatureLevel;
+  }
 ): GPUFeatureName[] {
-  if (featureLevel === 'core-max' || featureLevel === 'compatibility-max') {
+  if (requestedFeatureLevel === 'core-max' || requestedFeatureLevel === 'compatibility-max') {
     const features = Array.from(supportedFeatures) as GPUFeatureName[];
-    return featureLevel === 'core-max'
+    return requestedFeatureLevel === 'core-max'
       ? features
       : features.filter(feature => feature !== CORE_FEATURES_AND_LIMITS);
   }
 
   const requestedFeatures = new Set<GPUFeatureName>();
-  if (featureLevel === 'best-available' && supportedFeatures.has(CORE_FEATURES_AND_LIMITS)) {
+  if (
+    requestedFeatureLevel === 'best-available' &&
+    supportedFeatures.has(CORE_FEATURES_AND_LIMITS)
+  ) {
     // Compatibility adapters expose this opt-in when they can be upgraded to
     // core. See WebGPU Fundamentals:
     // https://webgpufundamentals.org/webgpu/lessons/webgpu-compatibility-mode.html
     requestedFeatures.add(CORE_FEATURES_AND_LIMITS);
   }
 
-  for (const deviceFeature of [
-    ...(options.requiredFeatures ?? []),
-    ...(options.optionalFeatures ?? [])
-  ]) {
+  for (const deviceFeature of [...(requiredFeatures ?? []), ...(optionalFeatures ?? [])]) {
     const feature = (WEBGPU_NATIVE_FEATURE_ALIASES[deviceFeature] ??
       deviceFeature) as GPUFeatureName;
     if (supportedFeatures.has(feature)) {
@@ -280,7 +284,8 @@ export class WebGPUAdapter extends Adapter {
 
     const deviceDescriptor: GPUDeviceDescriptor = {};
 
-    const featuresToRequest = getWebGPUFeaturesToRequest(adapter.features, requestedFeatureLevel, {
+    const featuresToRequest = getWebGPUFeaturesToRequest(adapter.features, {
+      requestedFeatureLevel,
       requiredFeatures: props.requiredFeatures,
       optionalFeatures: props.optionalFeatures
     });
