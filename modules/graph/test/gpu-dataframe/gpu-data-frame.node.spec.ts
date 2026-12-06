@@ -407,6 +407,46 @@ describe('GPUDataFrame ownership and destruction', () => {
     expect(validityBuffers.every(buffer => buffer.destroyed)).toBe(true);
   });
 
+  test('an explicitly borrowed projection and its nested projections do not retain owned storage', () => {
+    const fixture = createDataFrameFixture([2, 0, 3]);
+    const validity = createValidityVector(fixture.device, 'fare-validity', [2, 0, 3]);
+    using frame = new GPUDataFrame({
+      table: fixture.table,
+      validity: {fare: validity},
+      ownership: 'owned'
+    });
+    using view = frame.selectView(['fare']);
+    using nested = view.select(['fare']);
+    const sourceBuffer = fixture.table.batches[0].gpuData['fare'].buffer;
+    const validityBuffers = validity.data.map(data => data.buffer);
+
+    expect(view.table.batches[0].gpuData['fare'].buffer).toBe(sourceBuffer);
+    expect(view.validity['fare']).toBe(validity);
+    expect(nested.numRows).toBe(frame.numRows);
+
+    frame.destroy();
+
+    expect(fixture.buffers.every(buffer => buffer.destroyed)).toBe(true);
+    expect(validityBuffers.every(buffer => buffer.destroyed)).toBe(true);
+  });
+
+  test('a borrowed projection can outlive its source frame when the caller owns the storage', () => {
+    const fixture = createDataFrameFixture([2]);
+    using frame = new GPUDataFrame({table: fixture.table});
+    using view = frame.selectView(['fare']);
+
+    frame.destroy();
+
+    const projectedFare = view.batches[0].gpuData['fare'];
+    expect(projectedFare.buffer).toBe(fixture.batches[0].gpuData['fare'].buffer);
+    expect(projectedFare.buffer.destroyed).toBe(false);
+    view.destroy();
+    expect(projectedFare.buffer.destroyed).toBe(false);
+
+    fixture.table.destroy();
+    expect(projectedFare.buffer.destroyed).toBe(true);
+  });
+
   test('does not destroy borrowed source storage or borrowed validity sidecars', () => {
     const fixture = createDataFrameFixture([1, 2]);
     const validity = createValidityVector(fixture.device, 'fare-validity', [1, 2]);

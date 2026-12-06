@@ -79,7 +79,7 @@ export function projectGPUDataFrameQueryResult<Selection extends GPUTypeMap>(
     ownership: 'borrowed'
   });
   try {
-    return working.select(columns) as GPUDataFrame<Selection>;
+    return working.selectView(columns) as GPUDataFrame<Selection>;
   } finally {
     working.destroy();
   }
@@ -650,7 +650,8 @@ function prepareGPUDataFrameQuery<
     const sourceColumns = selectedColumns.filter(columnName =>
       retainedSource.schema.fields.some(field => field.name === columnName)
     ) as (keyof Source & string)[];
-    selectedSource = retainedSource.select(sourceColumns) as unknown as GPUDataFrame;
+    // The compiled query disposes this projection before releasing retainedSource.
+    selectedSource = retainedSource.selectView(sourceColumns) as unknown as GPUDataFrame;
     const plan = makeGPUQueryExpressionShaderPlan(
       retainedSource,
       predicates,

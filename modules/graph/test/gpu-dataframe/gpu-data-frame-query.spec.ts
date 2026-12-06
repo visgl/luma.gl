@@ -138,6 +138,36 @@ it('GPUDataFrame filters nullable GPU batches while preserving stable source row
   void 0;
 });
 
+it('encodes a borrowed projection after both frame wrappers are released', async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+
+  const fixture = createGPUDataFrameQueryFixture(device);
+  using storageOwner = fixture.frame;
+  using frame = new GPUDataFrame({table: storageOwner.table, validity: storageOwner.validity});
+  using view = frame.selectView(['fare', 'category']);
+  const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
+    id: 'gpu-dataframe-borrowed-projection'
+  });
+  const compiled = view
+    .filter(and(column('fare').greaterThan(literal(10)), column('category').isValid()))
+    .compile(graph);
+  try {
+    frame.destroy();
+    view.destroy();
+    const encoder = device.createCommandEncoder({id: 'encode-borrowed-projection'});
+    compiled.encode(encoder);
+    device.submit(encoder.finish());
+
+    expect(await readGPUVectorChunks(compiled.selectionMask)).toEqual([[0, 1], [], [1, 0, 0]]);
+  } finally {
+    compiled.destroy();
+  }
+  expect(fixture.sourceBuffers.every(buffer => !buffer.destroyed)).toBe(true);
+  storageOwner.destroy();
+  expect(fixture.sourceBuffers.every(buffer => buffer.destroyed)).toBe(true);
+});
+
 it('GPUDataFrame expressions apply SQL-style nullable Boolean semantics and signed arithmetic', async () => {
   const device = await getWebGPUTestDevice();
   if (!device) {
