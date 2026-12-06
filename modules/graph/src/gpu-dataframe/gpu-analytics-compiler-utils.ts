@@ -376,3 +376,15 @@ export function getGPUDataFrameCountWord(
     byteOffset: counts.byteOffset + word * Uint32Array.BYTES_PER_ELEMENT
   });
 }
+
+/** Maps numeric storage formats into monotonic unsigned keys without dropping any value bits. */
+export function getGPUSortNumericKeyExpression(format: GPUAnalyticsScalarFormat): string {
+  switch (format) {
+    case 'uint32':
+      return 'value';
+    case 'sint32':
+      return 'bitcast<u32>(value) ^ 0x80000000u';
+    case 'float32':
+      return 'select(bitcast<u32>(value), 0u, value == 0.0) ^ select(0x80000000u, 0xffffffffu, (bitcast<u32>(value) & 0x80000000u) != 0u && value != 0.0)';
+  }
+}
