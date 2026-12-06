@@ -15,6 +15,13 @@ Replace `DynamicBufferProps.ownsBuffer: false` by assigning a shared owner to th
 or calling `buffer.transferOwnershipTo(null)` for caller-managed lifetime before passing it to
 `DynamicBuffer`.
 
+`ModelNode` adopts an unowned model and GPU animation resource. Replace the
+`managedResources` option with `node.takeOwnershipOf(resource)` for each private allocation.
+Give shared resources a common owner before passing them to a node.
+
+Use `scenegraph.root.remove(placement)` or `removeAll()` to detach placements from the draw tree.
+The scenegraph still owns detached placements. Call `placement.destroy()` to release one early.
+
 ## GPU timing
 
 Replace the device option `debugGPUTime` with `profileGPU: true` on `AnimationLoop` or

@@ -75,16 +75,21 @@ it('renders 100 then 50 placements with one shared primitive model', async () =>
       for (const placement of placements.slice(50)) placement.destroy();
       placements[99].destroy();
       expect(originalBuffers.every(buffer => buffer.destroyed)).toBe(true);
-      expect(graph.ownedResources).toHaveLength(0);
-      graph.instantiate(asset);
-      graph.instantiate(asset);
-      graph.root.destroy();
-      expect(graph.ownedResources).toHaveLength(0);
+      expect(graph.ownedResources).toEqual([graph.root]);
+      const detached = [graph.instantiate(asset), graph.instantiate(asset)];
+      graph.root.removeAll();
+      expect(detached.every(placement => placement.owner === graph && !placement.destroyed)).toBe(
+        true
+      );
+      for (const placement of detached) placement.destroy();
+      expect(graph.ownedResources).toEqual([graph.root]);
       const replacement = graph.instantiate(asset);
       render();
       expect(draw.mock.contexts[2].instanceCount).toBe(1);
       graph.root.remove(replacement);
+      expect(replacement.owner).toBe(graph);
       graph.destroy();
+      expect(replacement.destroyed).toBe(true);
       graph.destroy();
       expect(transformBuffers()).toHaveLength(12);
       expect(transformBuffers().every(buffer => buffer.destroyed)).toBe(true);

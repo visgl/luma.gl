@@ -18,8 +18,6 @@ import type {ScenegraphGPUAnimationResources} from '../api/animation/scenegraph-
 export type ModelNodeProps = ScenegraphNodeProps & {
   /** Model. */
   model: Model;
-  /** Additional resources destroyed with the node. */
-  managedResources?: any[];
   /** Optional baked pose storage used by the primitive shader. */
   gpuAnimation?: ScenegraphGPUAnimationResources;
   /** Bounds of one model instance before instance and node transforms. */
@@ -38,8 +36,6 @@ export class ModelNode extends ScenegraphNode {
   readonly instanceMatrices: readonly NumericArray[] | null;
   /** Bounds. */
   bounds: ScenegraphBounds | null = null;
-  /** Additional resources destroyed with the node. */
-  managedResources: any[];
 
   // TODO - is this used? override callbacks to make sure we call them with this
   // onBeforeRender = null;
@@ -48,12 +44,11 @@ export class ModelNode extends ScenegraphNode {
 
   /** Creates a model node with the supplied inputs. */
   constructor(props: ModelNodeProps) {
-    super(props);
+    super({...props, owner: undefined});
 
     // Create new Model or used supplied Model
     this.model = props.model;
     this.gpuAnimation = props.gpuAnimation;
-    this.managedResources = props.managedResources || [];
     this.instanceMatrices = props.instanceMatrices || null;
     this.bounds = props.bounds
       ? this.instanceMatrices
@@ -61,17 +56,14 @@ export class ModelNode extends ScenegraphNode {
         : props.bounds
       : null;
     this.setProps(props);
-  }
-
-  /** Releases the resources managed by this object. */
-  override destroy(): void {
-    if (this.model) {
-      this.model.destroy();
-      // @ts-expect-error
-      this.model = null;
+    this._initializeOwner(props.owner);
+    try {
+      this.adopt(this.model);
+      if (this.gpuAnimation) this.adopt(this.gpuAnimation);
+    } catch (error) {
+      this.destroy();
+      throw error;
     }
-    this.managedResources.forEach(resource => resource.destroy());
-    this.managedResources = [];
   }
 
   /** Returns the available bounds for this object. */
@@ -83,7 +75,7 @@ export class ModelNode extends ScenegraphNode {
   /** Draws the prepared renderable objects into the supplied pass. */
   draw(renderPass: RenderPass) {
     // Return value indicates if something was actually drawn
-    return this.model.draw(renderPass);
+    return !this.destroyed && this.model.draw(renderPass);
   }
 }
 
