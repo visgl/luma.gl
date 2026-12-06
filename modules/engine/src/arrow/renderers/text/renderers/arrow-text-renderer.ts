@@ -1203,10 +1203,7 @@ function appendArrowTextInputBatch(
     if (!targetVector || !sourceVector) {
       continue;
     }
-    for (const data of [...sourceVector.data]) {
-      targetVector.addData(data);
-    }
-    sourceVector.data.splice(0, sourceVector.data.length);
+    sourceVector.moveDataTo(targetVector);
   }
   appendArrowTextInputSourceMetadata(target, source);
   return target;

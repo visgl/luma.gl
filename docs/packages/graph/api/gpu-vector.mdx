@@ -64,7 +64,7 @@ When the input starts as Apache Arrow, prefer
 | `rowByteLength` | `number` | Bytes occupied by one fixed row or flattened element payload. |
 | `bufferLayout` | `BufferLayout \| undefined` | Interleaved buffer layout, when this vector describes multiple attribute views. |
 | `data` | `GPUData[]` | Ordered chunks that define the logical column. Each chunk has its own buffer. |
-| `ownsBuffer` | `boolean` | Whether destroying this vector releases retained GPU storage. |
+| `owner` | `Resource \| null \| undefined` | Lifetime owner of this vector. |
 | `capacityRows` | `number \| undefined` | Current logical rows for appendable vectors. |
 | `appendedByteLength` | `number` | Adapter-reported bytes occupied by appended chunks. |
 
@@ -72,26 +72,24 @@ When the input starts as Apache Arrow, prefer
 
 ### `addData(data): this`
 
-Adds an existing `GPUData` chunk to this logical vector. The chunk must have the
-same `format`, `byteStride`, and `rowByteLength`.
+Adds a borrowed `GPUData` chunk with matching format and layout. The chunk keeps its owner.
 
 ### `appendDataChunk(data, appendedByteLength): this`
 
-Adds one adapter-created `GPUData` chunk to an appendable logical vector.
+Adds a chunk to an appendable vector and adopts it if its owner is undefined.
 
 ### `resetLastBatch(): this`
 
-Clears appendable logical rows and destroys appended `GPUData` buffers.
+Clears appendable logical rows and destroys chunks still owned by the vector.
 
-### `transferBufferOwnership(target): void`
+### `moveDataTo(target): void`
 
-Transfers same-buffer ownership between two single-chunk vector views. This is a
-migration helper for adapters that create short-lived views.
+Moves the chunks to a compatible vector and empties the source vector. Owned chunks
+transfer to the target, and borrowed chunks keep their current owners.
 
 ### `destroy(): void`
 
-Destroys owned `GPUData` chunks and retained detached vectors. Borrowed storage
-is left alive.
+Destroys each owned chunk and clears this vector. Borrowed chunks keep their existing lifetime.
 
 ## Notes
 
