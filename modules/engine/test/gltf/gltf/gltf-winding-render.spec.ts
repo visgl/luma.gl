@@ -7,7 +7,8 @@ import {Buffer, type Device, Texture} from '@luma.gl/core/api';
 import {ModelNode} from '@luma.gl/engine/scenegraph';
 import {Matrix4} from '@math.gl/core/matrix';
 import {getTestDevice} from '@luma.gl/core/test-utils';
-import {expect, test} from 'vitest';
+import {expect, test, vi} from 'vitest';
+import {GLTFSceneRenderer} from '../../../src/gltf/gltf/gltf-scene-renderer';
 import {createScenegraphsFromGLTF} from '../../../src/gltf/gltf/create-scenegraph-from-gltf';
 
 const WIDTH = 64;
@@ -299,3 +300,52 @@ for (const deviceType of ['webgl', 'webgpu'] as const) {
     expect(getAlpha(RIGHT_COLUMN), `${deviceType} draws the rigid square`).toBeGreaterThan(0);
   });
 }
+
+test('keeps blended winding runs in source order while sorting other primitives by depth', async context => {
+  const device = await getTestDevice('webgl');
+  if (!device) return context.skip();
+  const mesh = {id: 'square', primitives: [makeSquarePrimitive()]};
+  const asset = makeGLTF(
+    [mesh],
+    [
+      {
+        id: 'instances',
+        mesh,
+        extensions: {
+          EXT_mesh_gpu_instancing: {
+            attributes: {
+              TRANSLATION: {components: 3, count: 2, value: new Float32Array([0, 0, -1, 0, 0, -5])},
+              SCALE: {components: 3, count: 2, value: new Float32Array([1, 1, 1, -1, 1, 1])}
+            }
+          }
+        }
+      },
+      {id: 'farther-primitive', mesh, translation: [0, 0, -4]}
+    ]
+  );
+  const renderer = new GLTFSceneRenderer(device, asset, {
+    modelOptions: {parameters: {blend: true}}
+  });
+  const order: number[] = [];
+  try {
+    renderer.scenegraphs.scenes[0].traverse((node, {worldMatrix}) => {
+      if (!(node instanceof ModelNode)) return;
+      const depth = node.instanceMatrices?.[0][14] ?? worldMatrix[14];
+      vi.spyOn(node.model, 'draw').mockImplementation(() => {
+        order.push(depth);
+        return true;
+      });
+    });
+    renderer.render({
+      viewMatrix: new Matrix4(),
+      projectionMatrix: new Matrix4(),
+      camera: [0, 0, 0],
+      clearColor: [0, 0, 0, 0],
+      lighting: {lights: []}
+    });
+    expect(order).toEqual([-4, -1, -5]);
+  } finally {
+    vi.restoreAllMocks();
+    renderer.destroy();
+  }
+});

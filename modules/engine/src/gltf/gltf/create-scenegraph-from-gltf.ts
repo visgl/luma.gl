@@ -4,7 +4,7 @@
 
 import {parseGLTFMetadata} from '../parsers/parse-gltf-metadata';
 import {parseGLTFJointDeclarations} from '../parsers/parse-gltf-joints';
-import {Device} from '@luma.gl/core/api';
+import {Device, Resource} from '@luma.gl/core/api';
 import {Material} from '@luma.gl/engine/materials';
 import {
   GroupNode,
@@ -128,11 +128,14 @@ type GLTFScenegraphData = {
 
 /** A converted glTF document with authored scene roots and glTF-specific metadata. */
 export class GLTFScenegraph extends Scenegraph {
+  /** Owns authored nodes, including templates outside the draw tree. */
+  private readonly nodeOwner = new (class extends Resource {})({owner: this});
+
   /** Creates a glTF scenegraph with the supplied inputs. */
-  constructor(initialize: (scenegraph: GLTFScenegraph) => void) {
+  constructor(initialize: (scenegraph: GLTFScenegraph, nodeOwner: Resource) => void) {
     super();
     try {
-      initialize(this);
+      initialize(this, this.nodeOwner);
     } catch (error) {
       try {
         this.destroy();
@@ -143,15 +146,16 @@ export class GLTFScenegraph extends Scenegraph {
     }
   }
 
-  /** @internal Releases authored nodes before the shared assets they borrow. */
-  destroyNodes?: () => void;
-
-  /** Releases scene objects that borrow resources before owned children are destroyed. */
   protected override onBeforeDestroy(): void {
     try {
-      this.destroyNodes?.();
+      this.skins?.destroy();
     } finally {
-      super.onBeforeDestroy();
+      try {
+        this.billboards?.destroy();
+      } finally {
+        // Models may still borrow geometry and materials from the scene.
+        this.destroyResourceIfOwned(this.nodeOwner);
+      }
     }
   }
 }
@@ -169,14 +173,15 @@ export function createScenegraphsFromGLTF(
   gltf: GLTFPostprocessed,
   options?: CreateGLTFScenegraphsOptions
 ): GLTFScenegraphs {
-  return new GLTFScenegraph(scenegraph =>
-    populateGLTFScenegraph(scenegraph, device, gltf, options)
+  return new GLTFScenegraph((scenegraph, nodeOwner) =>
+    populateGLTFScenegraph(scenegraph, nodeOwner, device, gltf, options)
   );
 }
 
 /** Builds runtime nodes, renderable resources, and metadata from the resolved asset. */
 function populateGLTFScenegraph(
   scenegraphs: GLTFScenegraph,
+  nodeOwner: Resource,
   device: Device,
   gltf: GLTFPostprocessed,
   options?: CreateGLTFScenegraphsOptions
@@ -231,19 +236,6 @@ function populateGLTFScenegraph(
       }
     : options;
 
-  const cleanup: (() => void)[] = [];
-  scenegraphs.destroyNodes = () => {
-    const errors: unknown[] = [];
-    for (const destroy of cleanup.reverse()) {
-      try {
-        destroy();
-      } catch (error) {
-        errors.push(error);
-      }
-    }
-    cleanup.length = 0;
-    if (errors.length) throw new AggregateError(errors, 'glTF scene node cleanup failed');
-  };
   const {
     scenes,
     materials,
@@ -251,7 +243,7 @@ function populateGLTFScenegraph(
     gltfNodeIdToNodeMap,
     gltfNodeIndexToNodeMap,
     materialInstances
-  } = parseGLTF(device, gltf, parseOptions, scenegraphs, destroy => cleanup.push(destroy));
+  } = parseGLTF(device, gltf, parseOptions, scenegraphs, nodeOwner);
 
   scenegraphs.scenes = scenes;
   scenegraphs.defaultSceneIndex = Math.max(0, gltf.scenes.indexOf(gltf.scene!));
@@ -297,7 +289,7 @@ function populateGLTFScenegraph(
         })
       )
     : null;
-  if (billboards) cleanup.push(() => billboards.destroy());
+  scenegraphs.billboards = billboards;
   scenes.forEach((scene, index) => {
     const packet = metadata.get('scene', index);
     if (packet) scene.metadata['xmp'] = packet;
@@ -383,7 +375,7 @@ function populateGLTFScenegraph(
   const variants = new MaterialVariants(parseGLTFMaterialVariants(gltf, scenes));
   const extensionSupport = getGLTFExtensionSupport(gltf, device);
   const skins = new SkinController(parseGLTFSkins({device, gltf, scenes, gltfNodeIndexToNodeMap}));
-  cleanup.push(() => skins.destroy());
+  scenegraphs.skins = skins;
   // Accessor bounds are in bind space. Bound the initial pose conservatively:
   // each weighted vertex lies inside the union's AABB for normalized skin weights.
   for (const binding of skins.bindings) {
@@ -406,13 +398,6 @@ function populateGLTFScenegraph(
     skins.update();
     if (lightBindings.length) refreshLights();
   });
-
-  const groups = new Set<GroupNode>([
-    ...scenes,
-    ...gltfMeshIdToNodeMap.values(),
-    ...gltfNodeIdToNodeMap.values()
-  ]);
-  for (const group of groups) cleanup.unshift(() => group.destroy());
 
   const morphModels = new Set<ModelNode>();
   for (const scene of scenes) {

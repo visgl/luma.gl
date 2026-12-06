@@ -150,6 +150,8 @@ test('physics cooking rejects detached, empty, cyclic and unsupported geometry a
   expect(() =>
     makePhysicsControllerScene(scene, new Map([[new ScenegraphNode(), {}]]), {})
   ).toThrow('outside');
+  // Intentionally form a cycle in traversal without forming an ownership cycle.
+  scene.transferOwnershipTo(null);
   scene.add(scene);
   expect(() => makePhysicsControllerScene(scene, new Map([[node, {}]]), {})).toThrow();
 });

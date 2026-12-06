@@ -10,7 +10,7 @@ import {
   Device,
   log,
   type RenderPipelineParameters,
-  type Resource,
+  Resource,
   Sampler,
   Texture,
   TextureView
@@ -18,7 +18,6 @@ import {
 import {
   Geometry,
   type GPUGeometry,
-  Model,
   type ModelProps,
   type MorphTargetAttributes
 } from '@luma.gl/engine/api';
@@ -504,10 +503,10 @@ export type CreateGLTFModelOptions = {
   geometry: Geometry;
   /** Scene-owned GPU upload of the source geometry. */
   gpuGeometry?: GPUGeometry;
-  /** @internal Owns generated materials and tracks model allocations during conversion. */
+  /** @internal Owns materials used by scene animation and variant controllers. */
   resourceOwner?: Resource;
-  /** @internal Registers primitive cleanup before any model allocation. */
-  trackCleanup?: (cleanup: () => void) => void;
+  /** @internal Owns the completed primitive node. */
+  nodeOwner?: Resource;
   /** Parsed PBR material state for the primitive. */
   parsedPPBRMaterial: ParsedPBRMaterial;
   /** Pre-created material aligned with the source glTF material entry, when available. */
@@ -616,8 +615,26 @@ export function createGLTFMaterial(device: Device, options: CreateGLTFMaterialOp
   return material;
 }
 
-/** Creates a luma.gl Model from GLTF data*/
+/** Holds the private GPU allocations for a single imported primitive. */
+class GLTFPrimitiveResources extends Resource {}
+
+/** Creates a renderable primitive and transfers its private allocations to the model node. */
 export function createGLTFModel(device: Device, options: CreateGLTFModelOptions): ModelNode {
+  const resources = new GLTFPrimitiveResources();
+  try {
+    return createGLTFModelWithResources(device, options, resources);
+  } catch (error) {
+    resources.destroy();
+    throw error;
+  }
+}
+
+/** Registers allocations with the construction scope before publishing the node. */
+function createGLTFModelWithResources(
+  device: Device,
+  options: CreateGLTFModelOptions,
+  resources: Resource
+): ModelNode {
   const {
     id,
     geometry,
@@ -638,21 +655,6 @@ export function createGLTFModel(device: Device, options: CreateGLTFModelOptions)
   }
 
   log.info(4, 'createGLTFModel defines: ', parsedPPBRMaterial.defines)();
-
-  const managedResources: {
-    /** Releases the resources managed by this object. */
-    destroy(): void;
-  }[] = [];
-  let model: Model | undefined;
-  let modelNode: ModelNode | undefined;
-  options.trackCleanup?.(() => {
-    if (modelNode) {
-      modelNode.destroy();
-    } else {
-      model?.destroy();
-      for (const resource of managedResources) resource.destroy();
-    }
-  });
 
   const parameters: RenderPipelineParameters = {
     depthWriteEnabled: true,
@@ -686,7 +688,7 @@ export function createGLTFModel(device: Device, options: CreateGLTFModelOptions)
       });
       instanceAttributes[attributeName] = buffer;
       instanceBufferLayout.push({name: attributeName, format: 'float32x4', stepMode: 'instance'});
-      managedResources.push(buffer);
+      resources.adopt(buffer);
       transformBuffers.push(buffer);
       transformColumns.push(values);
     }
@@ -716,7 +718,7 @@ export function createGLTFModel(device: Device, options: CreateGLTFModelOptions)
             usage: Texture.SAMPLE | Texture.COPY_DST,
             sampler: {minFilter: 'nearest', magFilter: 'nearest', mipmapFilter: 'nearest'}
           });
-    managedResources.push(skinJointMatrices);
+    resources.adopt(skinJointMatrices);
   }
 
   const morphTargetCount = morphTargets.length;
@@ -752,7 +754,7 @@ export function createGLTFModel(device: Device, options: CreateGLTFModelOptions)
       morphVertexCount,
       morphTargetCount * 3
     );
-    managedResources.push(morphTargetData);
+    resources.adopt(morphTargetData);
 
     if (!hasGPUAnimation) {
       const packedTargetCount = Math.ceil(morphTargetCount / 4);
@@ -765,7 +767,7 @@ export function createGLTFModel(device: Device, options: CreateGLTFModelOptions)
         packedTargetCount,
         morphInstanceCount
       );
-      managedResources.push(morphWeightData);
+      resources.adopt(morphWeightData);
     }
   }
 
@@ -790,7 +792,7 @@ export function createGLTFModel(device: Device, options: CreateGLTFModelOptions)
   if (animationResources) {
     Object.assign(instanceAttributes, animationResources.attributes);
     instanceBufferLayout.push(...animationResources.bufferLayout);
-    managedResources.push(animationResources);
+    resources.adopt(animationResources);
   }
 
   let source = SHADER;
@@ -858,7 +860,7 @@ export function createGLTFModel(device: Device, options: CreateGLTFModelOptions)
     });
   modelProps.material = material;
 
-  model = new GLTFPrimitiveModel(device, modelProps);
+  const model = resources.adopt(new GLTFPrimitiveModel(device, modelProps));
 
   const sceneShaderInputValues = {
     ...parsedPPBRMaterial.uniforms,
@@ -888,9 +890,9 @@ export function createGLTFModel(device: Device, options: CreateGLTFModelOptions)
       }
     });
   }
-  modelNode = new ModelNode({
+  const modelNode = new ModelNode({
+    owner: options.nodeOwner,
     gpuAnimation: animationResources,
-    managedResources,
     model,
     bounds: options.bounds,
     instanceMatrices
@@ -924,6 +926,8 @@ export function createGLTFModel(device: Device, options: CreateGLTFModelOptions)
       animationBlendBuffer: animationResources?.animationBlendBuffer
     } satisfies GLTFCrowdModelResources;
   }
+  modelNode.takeOwnershipOf(model);
+  modelNode.takeOwnershipOf(resources);
   return modelNode;
 }
 

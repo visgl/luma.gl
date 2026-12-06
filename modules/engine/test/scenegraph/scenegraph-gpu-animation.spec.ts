@@ -58,7 +58,6 @@ test('a programmatic scenegraph renders baked poses without evaluating live pose
   root.add(
     new ModelNode({
       gpuAnimation: resources,
-      managedResources: [resources],
       model: new Model(device, {
         source: /* wgsl */ `
         @vertex fn vertexMain(

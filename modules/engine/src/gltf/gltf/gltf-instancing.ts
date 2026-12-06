@@ -134,7 +134,11 @@ function getAccessorComponentCount(type: string | undefined): number {
   }
 }
 
-/** Partitions authored instances once, retaining original rows for picking and custom attributes. */
+/**
+ * Split authored rows because fixed-function winding is constant across an instanced draw.
+ * Opaque draws can group by sign. Blended draws preserve row order by splitting at sign changes.
+ * Each group keeps its source row indices and the matching custom attribute values.
+ */
 export function groupGLTFInstancesByWinding(
   instancing: GLTFGPUInstancing,
   preserveOrder: boolean
