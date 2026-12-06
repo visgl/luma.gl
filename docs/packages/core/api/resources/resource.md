@@ -69,23 +69,5 @@ APIs that reject destruction while work is active must retain their guarded life
 admission or deferred-release policy is designed; see the
 [ownership guide](/docs/api-guide/gpu/resource-ownership#cleanup-cannot-veto-destruction).
 
-## Deprecated compatibility methods
-
-### `delete(): this`
-
-Calls `destroy()`.
-
-### `attachResource(child)`
-
-Transfers the child to this owner.
-
-### `detachResource(child)`
-
-Releases the child only if this resource owns it.
-
-### `destroyAttachedResource(child)`
-
-Destroys the child only if this resource owns it.
-
 See [Resource ownership](/docs/api-guide/gpu/resource-ownership) for examples, borrowing,
 cleanup failures, native handle ownership, and GPU lifetime boundaries.
