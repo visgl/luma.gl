@@ -10,6 +10,7 @@ import {
   Device,
   log,
   type RenderPipelineParameters,
+  type Resource,
   Sampler,
   Texture,
   TextureView
@@ -502,6 +503,10 @@ export type CreateGLTFModelOptions = {
   geometry: Geometry;
   /** Scene-owned GPU upload of the source geometry. */
   gpuGeometry?: GPUGeometry;
+  /** @internal Owns generated materials and tracks model allocations during conversion. */
+  resourceOwner?: Resource;
+  /** @internal Registers primitive cleanup before any model allocation. */
+  trackCleanup?: (cleanup: () => void) => void;
   /** Parsed PBR material state for the primitive. */
   parsedPPBRMaterial: ParsedPBRMaterial;
   /** Pre-created material aligned with the source glTF material entry, when available. */
@@ -524,6 +529,8 @@ export type CreateGLTFMaterialOptions = {
   id?: string;
   parsedPPBRMaterial: ParsedPBRMaterial;
   materialFactory?: MaterialFactory;
+  /** @internal Owns the generated material during conversion. */
+  resourceOwner?: Resource;
 };
 
 /** Internal shared primitive configuration supplied by the glTF crowd adapter. */
@@ -577,6 +584,7 @@ export function createGLTFMaterial(device: Device, options: CreateGLTFMaterialOp
     id: options.id,
     bindings: materialBindings
   });
+  if (options.resourceOwner) material.transferOwnershipTo(options.resourceOwner);
   material.setProps({pbrMaterial: pbrMaterialProps});
 
   return material;
@@ -605,12 +613,17 @@ export function createGLTFModel(device: Device, options: CreateGLTFModelOptions)
 
   log.info(4, 'createGLTFModel defines: ', parsedPPBRMaterial.defines)();
 
-  // Calculate managedResources
-  // TODO: Implement resource management logic that will
-  // not deallocate resources/textures/buffers that are shared
-  const managedResources: any[] = [];
-  // managedResources.push(...parsedMaterial.generatedTextures);
-  // managedResources.push(...Object.values(attributes).map((attribute) => attribute.buffer));
+  const managedResources: {destroy(): void}[] = [];
+  let model: Model | undefined;
+  let modelNode: ModelNode | undefined;
+  options.trackCleanup?.(() => {
+    if (modelNode) {
+      modelNode.destroy();
+    } else {
+      model?.destroy();
+      for (const resource of managedResources) resource.destroy();
+    }
+  });
 
   const parameters: RenderPipelineParameters = {
     depthWriteEnabled: true,
@@ -811,11 +824,12 @@ export function createGLTFModel(device: Device, options: CreateGLTFModelOptions)
     options.material ||
     createGLTFMaterial(device, {
       id: id ? `${id}-material` : undefined,
-      parsedPPBRMaterial
+      parsedPPBRMaterial,
+      resourceOwner: options.resourceOwner
     });
   modelProps.material = material;
 
-  const model = new Model(device, modelProps);
+  model = new Model(device, modelProps);
 
   const sceneShaderInputValues = {
     ...parsedPPBRMaterial.uniforms,
@@ -845,7 +859,7 @@ export function createGLTFModel(device: Device, options: CreateGLTFModelOptions)
       }
     });
   }
-  const modelNode = new ModelNode({
+  modelNode = new ModelNode({
     gpuAnimation: animationResources,
     managedResources,
     model,

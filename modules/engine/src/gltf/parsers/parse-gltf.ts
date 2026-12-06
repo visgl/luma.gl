@@ -81,6 +81,7 @@ export type ParseGLTFOptions = {
 type ParseGLTFInternalOptions = Required<ParseGLTFOptions> & {
   textureCache: Map<object, Texture>;
   geometryOwner?: Resource;
+  trackCleanup?: (cleanup: () => void) => void;
   geometryCache: Map<object, GPUGeometry>;
   generatedTextures: Set<Texture>;
   materialInstances: Map<number, Material[]>;
@@ -114,7 +115,8 @@ export function parseGLTF(
   device: Device,
   gltf: GLTFPostprocessed,
   options: ParseGLTFOptions = {},
-  geometryOwner?: Resource
+  geometryOwner?: Resource,
+  trackCleanup?: (cleanup: () => void) => void
 ): {
   /** Scene roots generated from `gltf.scenes`. */
   scenes: GroupNode[];
@@ -138,6 +140,7 @@ export function parseGLTF(
     generatedTextures,
     textureCache: new Map(),
     geometryOwner,
+    trackCleanup,
     geometryCache: new Map(),
     materialInstances
   };
@@ -158,7 +161,8 @@ export function parseGLTF(
           materialResourcesOnly: true
         }
       ),
-      materialFactory
+      materialFactory,
+      resourceOwner: geometryOwner
     })
   );
   const gltfMaterialIdToMaterialMap = new Map<string, Material>();
@@ -313,7 +317,10 @@ function parseOwnedPBRMaterial(
   attributes: Record<string, any>,
   options: ParseGLTFInternalOptions & {gltf: GLTFPostprocessed; validateAttributes?: boolean}
 ): ReturnType<typeof parsePBRMaterial> {
-  const parsedMaterial = parsePBRMaterial(device, material, attributes, options);
+  const parsedMaterial = parsePBRMaterial(device, material, attributes, {
+    ...options,
+    textureOwner: options.geometryOwner
+  });
   for (const texture of parsedMaterial.generatedTextures) {
     options.generatedTextures.add(texture);
   }
@@ -498,6 +505,8 @@ function createNodeForGLTFPrimitive({
     id,
     geometry,
     gpuGeometry,
+    resourceOwner: options.geometryOwner,
+    trackCleanup: options.trackCleanup,
     material:
       !sourceMaterial?.extensions?.KHR_lightmap && gltfPrimitive.material
         ? gltfMaterialIdToMaterialMap.get(gltfPrimitive.material.id) || null
@@ -562,7 +571,10 @@ function createNodeForGLTFPrimitive({
           variantMaterial.uniforms.lightmapUVTransform = binding.transform;
           variantMaterial.uniforms.lightmapIntensity = binding.intensity;
         }
-        material = createGLTFMaterial(device, {parsedPPBRMaterial: variantMaterial});
+        material = createGLTFMaterial(device, {
+          parsedPPBRMaterial: variantMaterial,
+          resourceOwner: options.geometryOwner
+        });
       }
       registerMaterialInstance(
         options.materialInstances,

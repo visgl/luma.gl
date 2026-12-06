@@ -121,7 +121,11 @@ export class GLTFScenegraph extends Scenegraph {
     try {
       initialize(this);
     } catch (error) {
-      this.destroy();
+      try {
+        this.destroy();
+      } catch (cleanupError) {
+        throw new AggregateError([error, cleanupError], 'glTF conversion and cleanup failed');
+      }
       throw error;
     }
   }
@@ -211,15 +215,27 @@ function populateGLTFScenegraph(
       }
     : options;
 
+  const cleanup: (() => void)[] = [];
+  scenegraphs.destroyNodes = () => {
+    const errors: unknown[] = [];
+    for (const destroy of cleanup.reverse()) {
+      try {
+        destroy();
+      } catch (error) {
+        errors.push(error);
+      }
+    }
+    cleanup.length = 0;
+    if (errors.length) throw new AggregateError(errors, 'glTF scene node cleanup failed');
+  };
   const {
     scenes,
     materials,
     gltfMeshIdToNodeMap,
     gltfNodeIdToNodeMap,
     gltfNodeIndexToNodeMap,
-    generatedTextures,
     materialInstances
-  } = parseGLTF(device, gltf, parseOptions, scenegraphs);
+  } = parseGLTF(device, gltf, parseOptions, scenegraphs, destroy => cleanup.push(destroy));
 
   const billboards = options?.billboards
     ? new BillboardController(
@@ -231,6 +247,7 @@ function populateGLTFScenegraph(
         })
       )
     : null;
+  if (billboards) cleanup.push(() => billboards.destroy());
   scenes.forEach((scene, index) => {
     const packet = metadata.get('scene', index);
     if (packet) scene.metadata['xmp'] = packet;
@@ -311,6 +328,7 @@ function populateGLTFScenegraph(
   const variants = new MaterialVariants(parseGLTFMaterialVariants(gltf, scenes));
   const extensionSupport = getGLTFExtensionSupport(gltf, device);
   const skins = new SkinController(parseGLTFSkins({device, gltf, scenes, gltfNodeIndexToNodeMap}));
+  cleanup.push(() => skins.destroy());
   // Accessor bounds are in bind space. Bound the initial pose conservatively:
   // each weighted vertex lies inside the union's AABB for normalized skin weights.
   for (const binding of skins.bindings) {
@@ -339,34 +357,7 @@ function populateGLTFScenegraph(
     ...gltfMeshIdToNodeMap.values(),
     ...gltfNodeIdToNodeMap.values()
   ]);
-  const modelNodes = new Set<ModelNode>();
-  const ownedMaterials = new Set([...materials, ...Array.from(materialInstances.values()).flat()]);
-  for (const group of groups) {
-    group.preorderTraversal(node => {
-      if (node instanceof ModelNode) {
-        modelNodes.add(node);
-        const variants = node.userData['gltfMaterialVariants'] as
-          | import('@luma.gl/engine/scenegraph').PrimitiveMaterialVariants
-          | undefined;
-        if (variants?.defaultMaterial) ownedMaterials.add(variants.defaultMaterial);
-        for (const mapping of variants?.mappings.values() || []) {
-          ownedMaterials.add(mapping.material);
-        }
-        if (node.model.material) ownedMaterials.add(node.model.material);
-      }
-    });
-  }
-  const destroyNodes = (): void => {
-    const errors: unknown[] = [];
-    for (const resource of [skins, billboards, ...modelNodes, ...groups]) {
-      try {
-        resource?.destroy();
-      } catch (error) {
-        errors.push(error);
-      }
-    }
-    if (errors.length) throw new AggregateError(errors, 'glTF scene node cleanup failed');
-  };
+  for (const group of groups) cleanup.unshift(() => group.destroy());
 
   const morphModels = new Set<ModelNode>();
   for (const scene of scenes) {
@@ -376,7 +367,6 @@ function populateGLTFScenegraph(
       }
     });
   }
-  scenegraphs.destroyNodes = destroyNodes;
   Object.assign(scenegraphs, {
     metadata,
     scenes,
@@ -408,10 +398,6 @@ function populateGLTFScenegraph(
     skins,
     gltf
   } satisfies GLTFScenegraphData);
-  for (const material of ownedMaterials) {
-    material.transferOwnershipTo(scenegraphs);
-  }
-  for (const texture of generatedTextures) texture.transferOwnershipTo(scenegraphs);
   if (layout) bindGLTFSceneGPUAnimation(scenegraphs, layout);
 }
 

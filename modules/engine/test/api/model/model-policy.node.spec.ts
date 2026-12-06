@@ -291,3 +291,29 @@ it.each([false, true])('Model adopts unowned vector geometry (setter: %s)', useS
     device.destroy();
   }
 });
+
+it('keeps the backing buffers alive when rebinding an adopted geometry child', () => {
+  const device = new NullDevice({});
+  const geometry = makeGPUVectorGeometry(device, new CubeGeometry({indices: true}));
+  const backing = geometry.ownedResources[0] as GPUGeometry;
+  const model = new Model(device, {
+    vs: VERTEX_SHADER,
+    fs: FRAGMENT_SHADER,
+    shaderLayout: SHADER_LAYOUT,
+    geometry
+  });
+  const pass = device.getDefaultRenderPass();
+  try {
+    model.setGeometry(backing);
+    expect(geometry.owner).toBe(model);
+    expect(backing.indices!.destroyed).toBe(false);
+    expect(model.draw(pass)).toBe(true);
+    model.setGeometry(null);
+    expect(geometry.destroyed).toBe(true);
+    expect(backing.indices!.destroyed).toBe(true);
+  } finally {
+    model.destroy();
+    pass.destroy();
+    device.destroy();
+  }
+});

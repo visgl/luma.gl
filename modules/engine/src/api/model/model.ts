@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {Geometry} from '@math.gl/geometry/primitives';
-import type {CommandEncoder, Device, Binding, BindingsByGroup} from '@luma.gl/core/api';
+import type {CommandEncoder, Device, Binding, BindingsByGroup, Resource} from '@luma.gl/core/api';
 import {
   GPUVectorModel,
   type GPUVectorModelProps,
@@ -98,9 +98,7 @@ export class Model extends GPUVectorModel {
 
   /** Adapts CPU and legacy buffer geometry into the GPU vector geometry API. */
   override setGeometry(geometry: GPUVectorGeometry | GPUGeometry | Geometry | null): void {
-    const previous =
-      this._gpuGeometry ??
-      (this.props.geometry instanceof GPUVectorGeometry ? this.props.geometry : null);
+    const previous = this.getOwnedGeometry(this._gpuGeometry ?? this.props.geometry);
     const gpuGeometry =
       geometry && !(geometry instanceof GPUVectorGeometry)
         ? makeGPUGeometry(this.device, geometry)
@@ -119,9 +117,23 @@ export class Model extends GPUVectorModel {
     if (resource && resource.owner === undefined) resource.transferOwnershipTo(this);
     this._gpuGeometry = gpuGeometry;
     this.props.geometry = vectorGeometry instanceof GPUVectorGeometry ? vectorGeometry : null;
-    if (previous !== resource && previous?.owner === this) previous.destroy();
+    if (previous && previous !== this.getOwnedGeometry(resource)) previous.destroy();
     if (!(geometry instanceof GPUVectorGeometry)) super.setIndexCount(this.indexCountOverride);
     this.sourceGeometryValue = geometry;
+  }
+
+  /** Finds the model-owned resource that keeps the bound geometry alive. */
+  private getOwnedGeometry(
+    geometry: GPUGeometry | GPUVectorGeometry | null | undefined
+  ): Resource | undefined {
+    for (
+      let resource: Resource | null | undefined = geometry;
+      resource;
+      resource = resource.owner
+    ) {
+      if (resource.owner === this) return resource;
+    }
+    return undefined;
   }
 
   override setIndexCount(indexCount: number | undefined): void {

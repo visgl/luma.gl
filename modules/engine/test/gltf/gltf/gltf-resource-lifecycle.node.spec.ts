@@ -140,4 +140,28 @@ describe('glTF scenegraph resource lifecycle', () => {
     borrowedTexture.destroy();
     device.destroy();
   });
+
+  test('releases resources when conversion fails after uploading geometry and textures', async () => {
+    const source = await loadLifecycleFixture('CubeVisibility');
+    const image = {
+      compressed: true,
+      mipmaps: true,
+      data: [{data: new Uint8Array(16), width: 4, height: 4, textureFormat: 'bc7-rgba-unorm'}]
+    };
+    source.materials[0].pbrMetallicRoughness = {
+      ...source.materials[0].pbrMetallicRoughness,
+      baseColorTexture: makeSourceTexture(image)
+    };
+    source.nodes[0].children = [{id: 'missing-child'} as GLTFPostprocessed['nodes'][number]];
+    const device = new NullDevice({});
+    try {
+      const buffers = getActiveResourceCount(device, 'Buffers');
+      const textures = getActiveResourceCount(device, 'Textures');
+      expect(() => createScenegraphsFromGLTF(device, source)).toThrow(/Cannot find child/);
+      expect(getActiveResourceCount(device, 'Buffers')).toBe(buffers);
+      expect(getActiveResourceCount(device, 'Textures')).toBe(textures);
+    } finally {
+      device.destroy();
+    }
+  });
 });
