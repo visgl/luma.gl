@@ -77,5 +77,10 @@ All weights, the duration floor, and the threshold are explicit policy inputs.
 | `summary[2]` | Lowest group index attaining the maximum score |
 | `summary[3]` | Invalid-current, invalid-baseline, and overflow flags |
 
+For 8,192 or more groups, comparison uses a packed atomic to select the maximum score and
+break ties in one scan when the device enables `atomic-vec2u-min-max`. Smaller comparisons and
+devices without the feature use the two-scan reduction. The summary layout and tie-breaking
+rules are the same on both paths.
+
 Compose this contributor with `GPUTraceAnomalyScoring` when a workflow needs both compact group
 comparison and per-span outlier scores. Both can share baseline views in one `GPUCommandGraph`.
