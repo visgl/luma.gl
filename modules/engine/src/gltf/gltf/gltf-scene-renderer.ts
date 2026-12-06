@@ -124,9 +124,11 @@ export class GLTFSceneRenderer {
     const device = this.device;
     const scene = this.scenegraphs.scenes[sceneIndex];
     if (!scene) return new Error('The glTF asset contains no scene to render.');
+    const sceneLights = lightingOverride
+      ? []
+      : this.scenegraphs.punctualLights.getSceneLights(scene);
     const lighting =
-      lightingOverride ??
-      (this.scenegraphs.lights.length ? {lights: this.scenegraphs.lights} : lightSources);
+      lightingOverride ?? (sceneLights.length ? {lights: sceneLights} : lightSources);
     const entries: {
       node: ModelNode;
       modelMatrix: Matrix4;
