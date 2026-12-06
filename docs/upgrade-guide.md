@@ -28,6 +28,12 @@ owner explicitly before construction. This replaces the `GPUData` `ownsBuffer`
 option. To move a backing buffer to another chunk, use
 `buffer.transferOwnershipTo(chunk)`.
 
+Use `source.moveDataTo(target)` to append chunks and move any ownership the
+source holds. Mutating the chunk array directly can bypass ownership and row
+metadata updates. Use `buffer.transferOwnershipTo(targetChunk)` in place of
+`source.transferBufferOwnership(target)` when moving the backing allocation
+between two single-chunk views.
+
 ## GPU timing
 
 Replace the device option `debugGPUTime` with `profileGPU: true` on `AnimationLoop` or

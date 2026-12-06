@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {graphDispose} from '../utils/graph-dispose';
 import {
+  Resource,
+  assert,
+  type ResourceProps,
   type Buffer,
   type Device,
   type BufferAttributeLayout,
@@ -130,11 +132,13 @@ export type GPUVectorFromAppendableProps<T extends GPUVectorFormat = GPUVectorFo
 };
 
 /** Discriminated constructor props for {@link GPUVector}. */
-export type GPUVectorCreateProps<T extends GPUVectorFormat = GPUVectorFormat> =
-  | GPUVectorFromBufferProps<T>
-  | GPUVectorFromInterleavedProps<T>
-  | GPUVectorFromDataProps<T>
-  | GPUVectorFromAppendableProps<T>;
+export type GPUVectorCreateProps<T extends GPUVectorFormat = GPUVectorFormat> = ResourceProps &
+  (
+    | GPUVectorFromBufferProps<T>
+    | GPUVectorFromInterleavedProps<T>
+    | GPUVectorFromDataProps<T>
+    | GPUVectorFromAppendableProps<T>
+  );
 
 /**
  * GPU memory and format metadata for one vector-valued table column.
@@ -142,7 +146,10 @@ export type GPUVectorCreateProps<T extends GPUVectorFormat = GPUVectorFormat> =
  * Format-specific modules upload bytes and use these vectors to expose shared
  * lifecycle, chunking, batching, and ownership semantics.
  */
-export class GPUVector<T extends GPUVectorFormat = GPUVectorFormat> implements GPUVectorLike<T> {
+export class GPUVector<T extends GPUVectorFormat = GPUVectorFormat>
+  extends Resource
+  implements GPUVectorLike<T>
+{
   /** Stable vector name. */
   readonly name: string;
   /** Optional adapter-owned metadata; core tables do not inspect this value. */
@@ -155,8 +162,6 @@ export class GPUVector<T extends GPUVectorFormat = GPUVectorFormat> implements G
   valueLength: number;
   /** Number of scalar values represented by one fixed row or flattened element. */
   readonly stride: number;
-  /** Byte offset of the first logical row when this vector has a single GPUData chunk. */
-  readonly byteOffset: number;
   /** Bytes between adjacent fixed rows or flattened elements in {@link buffer}. */
   readonly byteStride: number;
   /** Bytes occupied by one fixed row or flattened element payload. */
@@ -170,15 +175,19 @@ export class GPUVector<T extends GPUVectorFormat = GPUVectorFormat> implements G
   /** Buffer props retained by appendable vectors for future GPUData chunks. */
   readonly bufferProps?: GPUVectorDynamicBufferProps;
   private isAppendable = false;
-  private ownsDataChunks = true;
-  private readonly ownedVectors: GPUVector[] = [];
   private appendableByteLength = 0;
 
   get chunks() {
     return getGPUVectorChunks(this.data);
   }
 
+  /** Byte offset of the first logical row when this vector has a single GPUData chunk. */
+  get byteOffset(): number {
+    return this.data.length === 1 ? this.data[0].byteOffset : 0;
+  }
+
   constructor(props: GPUVectorCreateProps<T>) {
+    super();
     switch (props.type) {
       case 'buffer': {
         const {
@@ -198,7 +207,6 @@ export class GPUVector<T extends GPUVectorFormat = GPUVectorFormat> implements G
         this.length = length;
         this.valueLength = valueLength;
         this.stride = stride;
-        this.byteOffset = byteOffset;
         this.byteStride = byteStride;
         this.rowByteLength = rowByteLength;
         this.data.push(
@@ -215,7 +223,7 @@ export class GPUVector<T extends GPUVectorFormat = GPUVectorFormat> implements G
             dataType: props.dataType
           })
         );
-        return;
+        break;
       }
 
       case 'interleaved': {
@@ -242,7 +250,6 @@ export class GPUVector<T extends GPUVectorFormat = GPUVectorFormat> implements G
         this.length = length;
         this.valueLength = valueLength;
         this.stride = stride;
-        this.byteOffset = byteOffset;
         this.byteStride = byteStride;
         this.rowByteLength = rowByteLength;
         this.bufferLayout = {name, byteStride, attributes};
@@ -260,7 +267,7 @@ export class GPUVector<T extends GPUVectorFormat = GPUVectorFormat> implements G
             dataType: props.dataType
           })
         );
-        return;
+        break;
       }
 
       case 'data': {
@@ -277,8 +284,7 @@ export class GPUVector<T extends GPUVectorFormat = GPUVectorFormat> implements G
           ),
           byteStride = data[0]?.byteStride ?? formatInfo?.byteLength,
           rowByteLength = data[0]?.rowByteLength ?? formatInfo?.byteLength,
-          bufferLayout,
-          ownsData = false
+          bufferLayout
         } = props;
         if (byteStride === undefined || rowByteLength === undefined) {
           throw new Error('GPUVector requires format or explicit byte layout metadata');
@@ -292,13 +298,11 @@ export class GPUVector<T extends GPUVectorFormat = GPUVectorFormat> implements G
         this.length = data.reduce((totalLength, chunk) => totalLength + chunk.length, 0);
         this.valueLength = valueLength;
         this.stride = stride;
-        this.byteOffset = data.length === 1 ? data[0].byteOffset : 0;
         this.byteStride = byteStride;
         this.rowByteLength = rowByteLength;
         this.bufferLayout = bufferLayout;
-        this.ownsDataChunks = ownsData;
         this.data.push(...data);
-        return;
+        break;
       }
 
       case 'appendable': {
@@ -310,23 +314,36 @@ export class GPUVector<T extends GPUVectorFormat = GPUVectorFormat> implements G
         this.length = 0;
         this.valueLength = valueLength;
         this.stride = stride;
-        this.byteOffset = 0;
         this.byteStride = byteStride;
         this.rowByteLength = rowByteLength;
         this.device = device;
         this.bufferProps = bufferProps;
         this.isAppendable = true;
-        return;
+        break;
       }
+    }
+    try {
+      this.transferOwnershipTo(props.owner);
+      if (props.type !== 'data' || props.ownsData) {
+        for (const chunk of this.data) this.adopt(chunk);
+      }
+    } catch (error) {
+      for (const chunk of this.data) {
+        if (props.type !== 'data') {
+          if (chunk.buffer.owner === chunk) chunk.buffer.transferOwnershipTo(undefined);
+          chunk.destroy();
+        } else if (chunk.owner === this) {
+          chunk.transferOwnershipTo(undefined);
+        }
+      }
+      this.destroy();
+      throw error;
     }
   }
 
-  /** Whether destroying this vector releases any retained GPU storage. */
+  /** Whether a chunk owned by this vector owns its backing buffer. */
   get ownsBuffer(): boolean {
-    return (
-      (this.ownsDataChunks && this.data.some(data => data.buffer.owner === data)) ||
-      this.ownedVectors.some(vector => vector.ownsBuffer)
-    );
+    return this.data.some(chunk => chunk.owner === this && chunk.buffer.owner === chunk);
   }
 
   /** Number of rows available in retained GPUData chunks. */
@@ -339,25 +356,13 @@ export class GPUVector<T extends GPUVectorFormat = GPUVectorFormat> implements G
     return this.appendableByteLength;
   }
 
-  /** Adds one already-materialized GPU data chunk to this logical vector. */
+  /** Adds a borrowed chunk to traversal while preserving its existing owner. */
   addData(data: GPUData<T>): this {
-    if (this.format && data.format !== this.format) {
-      throw new Error('GPUVector.addData() requires matching formats');
-    }
-    if (data.byteStride !== this.byteStride) {
-      throw new Error('GPUVector.addData() requires matching byteStride');
-    }
-    if (data.rowByteLength !== this.rowByteLength) {
-      throw new Error('GPUVector.addData() requires matching rowByteLength');
-    }
-
-    this.data.push(data);
-    this.length += data.length;
-    this.valueLength += data.valueLength;
-    return this;
+    this.validateData(data);
+    return this.pushData(data);
   }
 
-  /** Adds one adapter-created GPUData chunk to an appendable logical vector. */
+  /** Appends and adopts an unowned chunk. Existing owners continue to manage their chunks. */
   appendDataChunk(
     data: GPUData<T>,
     appendedByteLength = this.appendableByteLength + data.buffer.byteLength
@@ -365,66 +370,74 @@ export class GPUVector<T extends GPUVectorFormat = GPUVectorFormat> implements G
     if (!this.isAppendable) {
       throw new Error('GPUVector.appendDataChunk() requires appendable vector storage');
     }
-    if (this.format && data.format !== this.format) {
-      throw new Error('GPUVector.appendDataChunk() requires matching formats');
-    }
-    if (data.byteStride !== this.byteStride || data.rowByteLength !== this.rowByteLength) {
-      throw new Error('GPUVector.appendDataChunk() requires matching byte layout metadata');
-    }
-    this.data.push(data);
-    this.length += data.length;
-    this.valueLength += data.valueLength;
+    this.validateData(data);
+    this.pushData(this.adopt(data));
     this.appendableByteLength = appendedByteLength;
     return this;
   }
 
-  /** Clears appendable logical rows and releases appended GPUData buffers. */
+  /** Moves chunks and their ownership to a compatible vector. Borrowed chunks remain borrowed. */
+  moveDataTo(target: GPUVector<T>): void {
+    assert(!this.destroyed && !target.destroyed && this !== target);
+    for (const chunk of this.data) target.validateData(chunk);
+    for (let ancestor: Resource | null | undefined = target; ancestor; ancestor = ancestor.owner) {
+      // Moving an ancestor of the destination would create an ownership cycle.
+      assert(!this.data.some(chunk => chunk.owner === this && chunk === ancestor));
+    }
+    for (const chunk of this.data) {
+      if (chunk.owner === this) target.takeOwnershipOf(chunk);
+      target.pushData(chunk);
+    }
+    if (target.isAppendable) {
+      target.appendableByteLength += this.isAppendable
+        ? this.appendableByteLength
+        : this.data.reduce((total, chunk) => total + chunk.buffer.byteLength, 0);
+    }
+    this.clearData();
+  }
+
+  /** Clears appendable logical rows and releases the chunks still owned by this vector. */
   resetLastBatch(): this {
+    assert(!this.destroyed);
     if (!this.isAppendable) {
       throw new Error('GPUVector.resetLastBatch() requires appendable vector storage');
     }
-    for (const data of this.data.splice(0)) {
-      data.destroy();
+    const chunks = this.data.slice();
+    this.clearData();
+    const errors: unknown[] = [];
+    for (const chunk of chunks) {
+      try {
+        this.destroyResourceIfOwned(chunk);
+      } catch (error) {
+        errors.push(error);
+      }
     }
+    if (errors.length) throw new AggregateError(errors, 'GPUVector batch cleanup failed');
+    return this;
+  }
+
+  private validateData(data: GPUData<T>): void {
+    assert(!this.destroyed && !data.destroyed);
+    if (this.format && data.format !== this.format) {
+      throw new Error('GPUVector requires matching formats');
+    }
+    if (data.byteStride !== this.byteStride || data.rowByteLength !== this.rowByteLength) {
+      throw new Error('GPUVector requires matching byte layout metadata');
+    }
+  }
+
+  private pushData(data: GPUData<T>): this {
+    this.data.push(data);
+    this.length += data.length;
+    this.valueLength += data.valueLength;
+    return this;
+  }
+
+  private clearData(): void {
+    this.data.length = 0;
     this.length = 0;
     this.valueLength = 0;
     this.appendableByteLength = 0;
-    return this;
-  }
-
-  /** @internal Retains detached batch-local vector ownership under this aggregate vector. */
-  retainOwnedVectors(vectors: GPUVector[]): this {
-    this.ownedVectors.push(...vectors);
-    return this;
-  }
-
-  /** Transfers same-buffer ownership to another vector view. */
-  transferBufferOwnership(target: GPUVector): void {
-    const sourceData = this.data[0];
-    const targetData = target.data[0];
-    if (!sourceData || !targetData || sourceData.buffer !== targetData.buffer) {
-      throw new Error('GPUVector ownership can only be transferred to the same buffer');
-    }
-    if (sourceData.buffer.owner === sourceData) {
-      targetData.takeOwnershipOf(sourceData.buffer);
-    }
-  }
-
-  /** Releases this object at scope exit. */
-  [graphDispose](): void {
-    this.destroy();
-  }
-
-  /** Releases owned GPU data and detached ownership handles. */
-  destroy(): void {
-    if (this.ownsDataChunks) {
-      for (const data of this.data) {
-        data.destroy();
-      }
-    }
-    for (const vector of this.ownedVectors.splice(0)) {
-      vector.destroy();
-    }
   }
 }
 
