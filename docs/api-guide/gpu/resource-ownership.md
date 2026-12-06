@@ -39,8 +39,8 @@ transfer, and destruction without requiring a GPU device or allocating GPU resou
 statistics. Buffers, textures, framebuffers, and the other device-created resources extend this
 class. Ownership of these objects follows the same rules as ownership of a device-free resource.
 
-A `Device` creates GPU resources. Use a `Resource` as the owner when several objects
-share a lifetime. For example, group a render target and its framebuffer under one scope:
+Higher-level objects such as `Scenegraph`, `Model`, `Material`, and GPU geometry also use
+`Resource` lifetimes. Applications can group device resources under their own scope:
 
 ```typescript
 import {Resource, Texture} from '@luma.gl/core/api';
@@ -60,7 +60,7 @@ Use explicit descriptors to choose a lifetime independently of the bare-input de
 
 | Input | Who destroys the supplied resource? |
 | --- | --- |
-| `resource` | The existing API contract applies. Models destroy supplied GPU geometry, and GPU geometries destroy supplied vertex and index buffers. |
+| `resource` | The existing API contract applies. Models adopt supplied GPU geometry with an undefined owner. GPU geometries adopt supplied vertex and index buffers. |
 | `{borrow: resource}` | Its existing owner, or the caller if it has no owner. |
 | `{own: resource}` | The recipient. Supply an unowned resource when making a new claim. |
 | `newOwner.takeOwnershipOf(resource)` | The new owner, even if the resource had a previous owner. |
@@ -91,7 +91,7 @@ second.destroy(); // The sampler still belongs to first.
 first.destroy();  // Destroys the sampler.
 ```
 
-The factory returns a normal sampler. Its `owner` is initially `null`. The first successful
+The factory returns a normal sampler. Its `owner` is initially `undefined`. The first successful
 bare attachment through `createTexture` or `setSampler` claims it. A failed attachment or an
 explicit `{borrow: sampler}` leaves the claim available. Explicitly taking ownership also
 consumes the claim. Releasing the sampler later leaves it caller-managed. Destroy an
@@ -125,7 +125,7 @@ receive the result.
 
 ## Owned and borrowed references
 
-A resource has at most one owner. `resource.owner` is that owner, or `null` when the caller is
+A resource has at most one owner. `resource.owner` is that owner, or `undefined` or `null` when the caller is
 responsible for destruction. `owner.ownedResources` returns a read-only snapshot of direct children.
 It is not a list of every resource the owner uses.
 
@@ -269,8 +269,7 @@ child under multiple owners. Prefer `owner.takeOwnershipOf(child)`.
 
 `detachResource(child)` releases a child only if the receiver owns it. Prefer checking `child.owner`
 and calling `owner.releaseOwnershipOf(child)`. `destroyAttachedResource(child)` similarly destroys
-only a child owned by the receiver. `destroyAttachedResources()` destroys current children without
-destroying the receiver. These attachment methods remain as deprecated compatibility helpers.
+only a child owned by the receiver. These attachment methods remain as deprecated compatibility helpers.
 
 The bulk `destroyAttachedResources()` method has been removed. To release a group of resources
 while keeping the parent alive, put the group under its own child `ResourceScope` and destroy that

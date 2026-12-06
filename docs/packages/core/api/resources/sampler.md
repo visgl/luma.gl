@@ -158,7 +158,7 @@ and the result of the comparison (`0` or `1`) is assigned to the red channel.
 - `device`: `Device` - holds a reference to the `Device` that created this `Sampler`.
 - `handle`: `unknown` - holds the underlying WebGL or WebGPU shader object
 - `props` holds the resolved sampler settings.
-- `owner` identifies the current resource responsible for cleanup, or is `null` while the sampler is caller-managed.
+- `owner` identifies the current resource responsible for cleanup, or is `undefined` before adoption and `null` after an explicit release.
 
 ## Methods
 

@@ -313,7 +313,10 @@ the resolved buffer to `model.drawIndirect(renderPass, getBuffer(record), byteOf
 
 ### `setGeometry(geometry: GPUVectorGeometry | Geometry | ResourceInput<GPUGeometry> | null): void`
 
-Replaces the geometry source. A bare pre-uploaded geometry retains its historical lifetime: the model destroys it on replacement or teardown. Pass `{borrow: geometry}` for shared storage, or `{own: geometry}` to explicitly claim it.
+Replaces the geometry source. `Model` adopts GPU geometry with an undefined owner and releases
+its previously owned geometry. An existing owner or explicit `null` keeps the new geometry
+borrowed. CPU geometry is uploaded into model-owned storage.
+Use `{borrow: geometry}` to suppress adoption or `{own: geometry}` to claim a supplied GPUGeometry.
 
 ### `setTopology(topology: PrimitiveTopology): void`
 

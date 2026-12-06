@@ -32,7 +32,7 @@ const gpuGeometry = new GPUGeometry({
 
 ```ts
 export type GPUGeometryProps = {
-  owner?: Resource;
+  owner?: Resource | null;
   id?: string;
   topology: 'point-list' | 'line-list' | 'line-strip' | 'triangle-list' | 'triangle-strip';
   vertexCount: number;

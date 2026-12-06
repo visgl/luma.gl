@@ -10,7 +10,7 @@ import type {
   TextureReadOptions
 } from '@luma.gl/core/api';
 
-import {Buffer, Texture, Resource, Sampler, log} from '../../api/index';
+import {Buffer, Texture, Resource, Sampler, log} from '@luma.gl/core/api';
 
 import {uid} from '../../gpu-simple-graph/utils/uid';
 import {

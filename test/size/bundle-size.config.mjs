@@ -109,8 +109,8 @@ export const BUNDLE_SIZE_FIXTURES = [
     // Clip control, depth clamp and polygon offset clamp together measure 142,944 B / 40,366 B gzip.
     // Per-face stencil operations and scoped stencil clears.
     // Spelling the external import as @luma.gl/core/api adds 100 B minified and 8 B gzip.
-    // Backend factory inputs use portable ownership validation and add 730 B minified / 278 B gzip.
-    maximum: {minified: 115_325, gzip: 34_450, brotli: 30_075},
+    // Rebased ownership factories and WebGL view validation measure 115,420 B / 34,472 B gzip.
+    maximum: {minified: 115_450, gzip: 34_500, brotli: 30_125},
     targetGzip: 30_000
   },
   {

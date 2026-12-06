@@ -401,7 +401,7 @@ it('validates all index and attribute claims before adopting any buffer', () => 
         attributes: {attribute: {own: attribute}}
       })
   ).toThrow();
-  expect(indices.owner).toBeNull();
+  expect(indices.owner).toBeUndefined();
   using second = new GPUGeometry({
     ...props,
     bufferLayout: [],

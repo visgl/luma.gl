@@ -311,3 +311,23 @@ export {createAreaLightLTCTextures} from '../lighting/ltc-textures';
 
 export {makeGPUVectorGeometry} from './geometry/gpu-vector-geometry-adapter';
 export {makeGPUGeometry} from './geometry/gpu-geometry';
+
+export {type TextureFormatPacked, RGBADecoder} from './textures/rgba-decoder';
+export {TEXTURE_FORMAT_PIXEL_DECODERS} from './textures/packed-pixels';
+export type {HTMLTextureProps} from './textures/html-texture';
+export {HTMLTexture} from './textures/html-texture';
+
+export {GPUTableGeometry, type GPUTableGeometryProps} from './tables/gpu-table-geometry';
+export {
+  GPUTableModel,
+  type GPUTableModelCount,
+  type GPUTableModelDrawBatchesOptions,
+  type GPUTableModelProps
+} from './tables/gpu-table-model';
+
+export {
+  TableTransform,
+  type TableTransformBatchOptions,
+  type TableTransformOutputCopyMap,
+  type TableTransformProps
+} from './tables/gpu-table-transform';

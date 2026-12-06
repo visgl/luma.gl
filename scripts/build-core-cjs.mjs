@@ -140,8 +140,11 @@ for (const [rootExports, apiExports] of [
   [await import('@luma.gl/engine'), {...await import('@luma.gl/engine/api'), ...await import('@luma.gl/engine/scenegraph')}]
 ]) {
   // The deprecated root forwards legacy names. New APIs belong on the canonical subpaths.
-  const subpathOnlyExports = ['makeGPUGeometry', 'Scenegraph', 'ScenegraphAsset', 'ScenegraphBatch', 'compareSceneDrawOrder', 'getScenegraphDepth'];
-  const legacyNames = Object.keys(apiExports).filter(name => !subpathOnlyExports.includes(name));
+  const newScenegraphExports = ['Scenegraph', 'ScenegraphAsset', 'ScenegraphBatch', 'compareSceneDrawOrder', 'getScenegraphDepth'];
+  const apiOnlyExports = ['makeGPUGeometry', 'ComparisonSplitter', 'FlatController', 'RectangleSelectController', 'HTMLTexture', 'RGBADecoder', 'TEXTURE_FORMAT_PIXEL_DECODERS', 'TableTransform', 'GPUTableModel', 'GPUTableGeometry'];
+  const legacyNames = Object.keys(apiExports).filter(
+    name => !newScenegraphExports.includes(name) && !apiOnlyExports.includes(name)
+  );
   assert.deepEqual(Object.keys(rootExports).sort(), legacyNames.sort());
   for (const name of legacyNames) {
     assert.equal(rootExports[name], apiExports[name], name);

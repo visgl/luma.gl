@@ -227,7 +227,7 @@ it('keeps framebuffer claims atomic and requires explicit reparenting', () => {
     device.createFramebuffer({colorAttachments: [{own: scratch}, {own: shared}]})
   ).toThrow();
   expect(shared.owner).toBe(asset);
-  expect(scratch.owner).toBeNull();
+  expect(scratch.owner).toBeUndefined();
   const framebuffer = device.createFramebuffer({
     colorAttachments: [{borrow: shared}, {own: scratch}]
   });
@@ -246,11 +246,11 @@ it('borrows samplers, claims on same-handle assignment, and clones without inher
   using asset = new TestResource();
   const sampler = device.createSampler({});
   const texture = device.createTexture({width: 1, height: 1, owner: asset, sampler});
-  expect(sampler.owner).toBeNull();
+  expect(sampler.owner).toBeUndefined();
   texture.setSampler({own: sampler});
   expect(sampler.owner).toBe(texture);
   using clone = texture.clone();
-  expect(clone.owner).toBeNull();
+  expect(clone.owner).toBeUndefined();
   texture.destroy();
   expect(sampler.destroyed).toBe(true);
 });
@@ -275,7 +275,7 @@ it('resolves borrowed inputs and validates ownership before committing a claim',
   using other = new TestResource();
   const child = new TestResource();
   expect(Resource.inspectInput({own: child})).toEqual({value: child, claim: child});
-  expect(child.owner).toBeNull();
+  expect(child.owner).toBeUndefined();
   expect(owner.resolveInput({own: child})).toBe(child);
   expect(owner.resolveInput({own: child})).toBe(child);
   expect(other.resolveInput({borrow: child})).toBe(child);
@@ -296,7 +296,7 @@ it('preserves legacy null sampler inputs while honoring explicit borrows', () =>
   expect(texture.sampler).toBe(original);
   texture.setSampler({borrow: sampler});
   expect(texture.sampler).toBe(sampler);
-  expect(sampler.owner).toBeNull();
+  expect(sampler.owner).toBeUndefined();
 });
 
 it.each([
@@ -307,7 +307,7 @@ it.each([
   using sampler = device.createSampler({owner: 'first-parent', minFilter: 'linear'});
   using observer = device.createTexture({width: 1, height: 1, sampler: {borrow: sampler}});
   expect(observer.sampler).toBe(sampler);
-  expect(sampler.owner).toBeNull();
+  expect(sampler.owner).toBeUndefined();
 
   // Attaching would form a cycle: the proposed texture is already owned by the sampler.
   expect(() => device.createTexture({width: 1, height: 1, owner: sampler, sampler})).toThrow();
@@ -317,7 +317,7 @@ it.each([
   expect(rejected.sampler).toBe(previous);
   expect(previous.destroyed).toBe(false);
   expect(sampler.destroyed).toBe(false);
-  expect(sampler.owner).toBeNull();
+  expect(sampler.owner).toBeUndefined();
 
   using first = device.createTexture({
     width: 1,

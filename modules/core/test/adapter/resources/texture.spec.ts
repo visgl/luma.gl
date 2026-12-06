@@ -2585,7 +2585,7 @@ it('Texture claims a first-parent sampler after a successful attachment on each 
   for (const device of await getTestDevices()) {
     using sampler = device.createSampler({owner: 'first-parent'});
     using borrower = device.createTexture({width: 1, height: 1, sampler: {borrow: sampler}});
-    expect(sampler.owner).toBeNull();
+    expect(sampler.owner).toBeUndefined();
     using first = device.createTexture({width: 1, height: 1, sampler});
     borrower.setSampler(sampler);
     expect(first.sampler).toBe(sampler);

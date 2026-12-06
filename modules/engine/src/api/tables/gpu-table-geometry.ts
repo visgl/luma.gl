@@ -3,9 +3,9 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type ResourceInput, type PrimitiveTopology} from '@luma.gl/core/api';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
-import {GPUGeometry} from '../../api/index';
-import {GPUTable} from '@luma.gl/graph/gpu-data';
+import {DynamicBuffer} from '@luma.gl/graph/api';
+import {GPUGeometry} from '../geometry/gpu-geometry';
+import {GPUTable} from '@luma.gl/graph/api';
 
 /** Props for exposing one packed GPU table as GPU geometry. */
 export type GPUTableGeometryProps = {
@@ -30,7 +30,7 @@ export type GPUTableGeometryProps = {
 export class GPUTableGeometry extends GPUGeometry {
   /** Backing table whose GPU buffers are exposed as geometry vertex buffers. */
   readonly table: GPUTable;
-  private ownsTableStorage: boolean;
+  private readonly ownsTableStorage: boolean;
 
   constructor(props: GPUTableGeometryProps) {
     const {table, topology, indices = null, ownsTable = false} = props;
@@ -55,13 +55,9 @@ export class GPUTableGeometry extends GPUGeometry {
     this.ownsTableStorage = ownsTable;
   }
 
-  /** Destroys owned indices and optionally the borrowed table storage. */
+  /** Releases the table only when the caller transferred its storage lifetime. */
   protected override onDestroy(): void {
-    super.onDestroy();
-    if (this.ownsTableStorage) {
-      this.table.destroy();
-      this.ownsTableStorage = false;
-    }
+    if (this.ownsTableStorage) this.table.destroy();
   }
 }
 

@@ -4,7 +4,6 @@
 
 import type {NumberArray4, NumberArray6, TypedArray} from '@math.gl/core/types';
 import {
-  Resource,
   type RenderPipelineProps,
   type RenderPipelineParameters,
   type BufferLayout,
@@ -623,15 +622,13 @@ export class GPUVectorModel extends Resource {
   }
 
   protected override onBeforeDestroy(): void {
-    if (!this._destroyed) {
-      // Release pipeline before we destroy the shaders used by the pipeline
-      if (this.pipeline) {
-        this.pipelineFactory.release(this.pipeline);
-        // Release the shaders
-        this.shaderFactory.release(this.pipeline.vs);
-        if (this.pipeline.fs && this.pipeline.fs !== this.pipeline.vs) {
-          this.shaderFactory.release(this.pipeline.fs);
-        }
+    // Release pipeline before we destroy the shaders used by the pipeline
+    if (this.pipeline) {
+      this.pipelineFactory.release(this.pipeline);
+      // Release the shaders
+      this.shaderFactory.release(this.pipeline.vs);
+      if (this.pipeline.fs && this.pipeline.fs !== this.pipeline.vs) {
+        this.shaderFactory.release(this.pipeline.fs);
       }
     }
     this.vertexArray?.destroy();

@@ -18,6 +18,13 @@ for device-backed resources.
 
 ## Methods
 
+### `constructor(props?: ResourceProps)`
+
+- `owner?` specifies an owning `Resource`. The owner automatically destroys its owned resources
+  when it is destroyed.
+  - Omitting `owner` creates the resource without an owner and allows adoption.
+  - Set `owner` to `null` to prevent [automatic adoption](/docs/api-guide/gpu/resource-ownership#automatic-adoption).
+
 ### `resolveInput(input)`
 
 Returns the supplied resource or options. A bare value or `{borrow: child}` keeps its existing
@@ -40,7 +47,7 @@ Destroying this resource also destroys the child while it remains owned here.
 Releases a direct child and returns it alive with its `owner` set to `null`.
 The caller takes responsibility for cleanup. Throws if this resource does not own the child.
 
-### `transferOwnershipTo(owner: Resource | null): this`
+### `transferOwnershipTo(owner: Resource | null | undefined): this`
 
 Transfers exclusive ownership without destroying the resource. Removes it from the old owner
 and registers it with the new owner. Use `null` to return lifetime responsibility to the caller
@@ -87,10 +94,6 @@ Releases the child only if this resource owns it.
 ### `destroyAttachedResource(child)`
 
 Destroys the child only if this resource owns it.
-
-### `destroyAttachedResources()`
-
-Destroys current children, keeping this owner alive.
 
 See [Resource ownership](/docs/api-guide/gpu/resource-ownership) for examples, borrowing,
 cleanup failures, native handle ownership, and GPU lifetime boundaries.

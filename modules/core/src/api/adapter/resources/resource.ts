@@ -5,25 +5,17 @@
 import {assert} from '../../utils/assert';
 import {DISPOSE_SYMBOL} from '../../utils/disposal-symbols';
 
+/** Initial lifetime policy for a resource. */
+export type ResourceProps = {
+  /** Omit to allow adoption, use null for caller-managed lifetime, or provide an owner. */
+  owner?: Resource | null;
+};
+
 /** Explicit descriptors select ownership independently of the receiving API’s bare-input default. */
 export type ResourceInput<T extends Resource> =
   | T
   | {readonly borrow: T; readonly own?: never}
   | {readonly own: T; readonly borrow?: never};
-
-/** A device-independent lifetime with exclusive ownership and deterministic cleanup. */
-export abstract class Resource {
-  /** @internal Undefined for ordinary resources, true until the first claim, then false. */
-  private firstParentPending?: boolean;
-  /** @internal Whether this resource was created with a deferred ownership claim. */
-  get _firstParentPending(): boolean | undefined {
-    return this.firstParentPending;
-  }
-  private _owner: Resource | null = null;
-  private readonly _ownedResources = new Set<Resource>();
-  private _state: 'live' | 'destroying' | 'destroyed' = 'live';
-  private _destroyingOwnedResources = false;
-  private _destroyRequested = false;
 
 /**
  * A device-independent lifetime with exclusive ownership and deterministic cleanup.
@@ -31,6 +23,12 @@ export abstract class Resource {
  * support adoption can take ownership when the owner is undefined. Null opts out.
  */
 export abstract class Resource {
+  private firstParentPending?: boolean;
+  /** @internal Whether the first successful attachment should claim this resource. */
+  get _firstParentPending(): boolean | undefined {
+    return this.firstParentPending;
+  }
+
   private _owner: Resource | null | undefined;
   private readonly _ownedResources = new Set<Resource>();
   /**
@@ -112,7 +110,7 @@ export abstract class Resource {
   }
 
   /** Transfer exclusive ownership, or return lifetime responsibility to the caller with null. */
-  transferOwnershipTo(owner: Resource | null): this {
+  transferOwnershipTo(owner: Resource | null | undefined): this {
     this._validateOwner(owner);
     if (owner !== this._owner) {
       this._owner?._ownedResources.delete(this);
@@ -124,7 +122,7 @@ export abstract class Resource {
   }
 
   /** @internal Validate a proposed ownership change before changing a binding. */
-  _validateOwner(owner: Resource | null): void {
+  _validateOwner(owner: Resource | null | undefined): void {
     // Neither endpoint, nor the previous owner, may be tearing down its ownership tree.
     assert(this._state === 'live');
     assert(!this._owner || this._owner.canChangeOwnership());
