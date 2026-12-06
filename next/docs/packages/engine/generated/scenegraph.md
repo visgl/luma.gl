@@ -63,6 +63,8 @@
 * [ScenegraphJointAttachment](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphJointAttachment.md)
 * [ScenegraphJointDrive](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphJointDrive.md)
 * [ScenegraphJointLimit](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphJointLimit.md)
+* [ScenegraphLODLevel](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphLODLevel.md)
+* [ScenegraphMesh](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphMesh.md)
 * [ScenegraphTransformBinding](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphTransformBinding.md)
 * [ScenegraphTransformFrame](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphTransformFrame.md)
 * [ScenegraphView](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphView.md)

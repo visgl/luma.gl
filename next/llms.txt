@@ -901,7 +901,7 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Class: MaterialVariants](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/MaterialVariants.md): Defined in49
 - [Class: ModelNode](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ModelNode.md): Defined in32
 - [Class: PunctualLightController](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/PunctualLightController.md): Defined in44
-- [Class: Scenegraph](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/Scenegraph.md): Defined in51
+- [Class: Scenegraph](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/Scenegraph.md): Defined in67
 - [Abstract Class: ScenegraphAsset](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphAsset.md): Defined in17
 - [Abstract Class: ScenegraphBatch](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphBatch.md): Defined in23
 - [Class: ScenegraphInteractionManager](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphInteractionManager.md): Defined in55
@@ -958,6 +958,8 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Type Alias: ScenegraphJointAttachment](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphJointAttachment.md): ScenegraphJointAttachment = object
 - [Type Alias: ScenegraphJointDrive](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphJointDrive.md): ScenegraphJointDrive = object
 - [Type Alias: ScenegraphJointLimit](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphJointLimit.md): ScenegraphJointLimit = object
+- [Type Alias: ScenegraphLODLevel](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphLODLevel.md): ScenegraphLODLevel = object
+- [Type Alias: ScenegraphMesh](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphMesh.md): ScenegraphMesh = object
 - [Type Alias: ScenegraphTransformBinding](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphTransformBinding.md): ScenegraphTransformBinding = object
 - [Type Alias: ScenegraphTransformFrame](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphTransformFrame.md): ScenegraphTransformFrame = object
 - [Type Alias: ScenegraphView](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphView.md): ScenegraphView = object
