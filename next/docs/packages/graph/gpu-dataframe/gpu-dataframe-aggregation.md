@@ -7,7 +7,7 @@
 Group keys must use `uint32` GPU storage. Dictionary-backed keys infer their dense group count from the adapter-owned labels; raw `uint32` keys require an explicit `groupCount`. The following example assumes the dataframe also contains a dictionary-backed `category` column.
 
 ```
-const grouped = dataframe
+const grouped = dataframe.query()
 
   .filter(column('fare').greaterThan(parameter('minimumFare', 10)))
 
@@ -29,7 +29,7 @@ const grouped = dataframe
 
 
 
-const explicitGroups = dataframe.groupBy('category', {groupCount: 4});
+const explicitGroups = dataframe.query().groupBy('category', {groupCount: 4});
 ```
 
 Grouping preserves the category dictionary and publishes one row for every dense group, including empty groups. Nullable keys are excluded. Count results are `uint32`; summed, minimum, maximum, and mean values currently require `float32` input. Null, NaN, and infinite metric values do not contribute. Empty numeric groups have an explicit invalid output mask; their sum payload is zero and minimum, maximum, and mean payloads are NaN.
@@ -41,7 +41,7 @@ Cross-batch grouping accumulates contributions from every original source batch 
 Global reductions support packed `float32`, `sint32`, and `uint32` metric columns:
 
 ```
-const totals = dataframe.aggregate({
+const totals = dataframe.query().aggregate({
 
   knownFares: {count: 'fare'},
 
@@ -61,7 +61,7 @@ const totals = dataframe.aggregate({
 
 
 
-const equalWidth = dataframe.histogram('fare', {
+const equalWidth = dataframe.query().histogram('fare', {
 
   bins: 8,
 
@@ -71,7 +71,7 @@ const equalWidth = dataframe.histogram('fare', {
 
 
 
-const customEdges = dataframe.histogram('fare', {
+const customEdges = dataframe.query().histogram('fare', {
 
   edges: [0, 10, 25, 50, 100]
 
@@ -115,14 +115,14 @@ const histogram =
 
   );
 
-commandGraph.add(histogram.query(bins => bins.filter(column('count').greaterThan(literal(0)))), {
+commandGraph.add(histogram.query(bins => bins.query().filter(column('count').greaterThan(literal(0)))), {
 
   id: 'nonempty-bins'
 
 });
 ```
 
-Add any remaining consumers before compiling the command graph. The compiled graph keeps the contributed inputs and outputs alive through encoding and releases them when destroyed. You can also compile an individual reduction or histogram with `query.compile(commandGraph)`.
+Add any remaining consumers before compiling the command graph. The compiled graph owns contributed outputs and borrows source inputs. Keep the input owners alive through execution and readback.
 
 ## Related pages[​](#related-pages "Direct link to Related pages")
 

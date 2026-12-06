@@ -7,7 +7,7 @@
 Constructing a dataframe, selecting columns, and creating query plans never allocates GPU outputs, encodes commands, or submits work. Expressions are immutable typed trees; column names and scalar parameters never become unchecked WGSL identifiers or source strings.
 
 ```
-const query = dataframe
+const query = dataframe.query()
 
   .filter(
 
@@ -44,7 +44,7 @@ A filter accepts only a valid `true` predicate. A nonempty nullable source field
 `withColumn` appends a new logical column, preserves existing query immutability, and propagates the expression's null validity into a separate GPU-backed sidecar when needed:
 
 ```
-const adjusted = dataframe
+const adjusted = dataframe.query()
 
   .withColumn('adjustedFare', column('fare').multiply(literal(1.2)), {
 
@@ -61,36 +61,52 @@ const adjusted = dataframe
 
 Later derived expressions may reference earlier derived columns; hidden dependencies remain available even when the final projection excludes them. Formats are inferred from compatible source operands, and an explicit format must match the inferred scalar format. Replacing an existing column, implicit casts, arbitrary string values, and mixed scalar arithmetic are not supported.
 
-## Compile, encode, and retain GPU-resident results[​](#compile-encode-and-retain-gpu-resident-results "Direct link to Compile, encode, and retain GPU-resident results")
+## Build a query plan[​](#build-a-query-plan "Direct link to Build a query plan")
 
-Each query compiles into one caller-provided command graph. Encoding updates named parameters without recompiling and records work into an application-owned command encoder:
+Start with `dataframe.query()`. Its fluent methods return new plans, so you can reuse a common filter and derive several queries from it.
 
 ```
-const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
+const validTrips = dataframe.query().filter(column('fare').isValid());
 
-const compiledGraph = query.compile(graph);
+const fares = validTrips.select(['fare']);
+
+const categories = validTrips.select(['category']);
+```
+
+An output projection leaves earlier predicates and derived expressions available to the planner. It controls what the query publishes. Use `dataframe.select()` instead when you need an immediate borrowed view for another GPU consumer.
+
+## Compile, encode, and retain GPU-resident results[​](#compile-encode-and-retain-gpu-resident-results "Direct link to Compile, encode, and retain GPU-resident results")
+
+Build the command graph from the query plan. Encoding updates named parameters without recompiling and records work into an application-owned command encoder.
+
+```
+using graph = query.createGraph({device});
+
+const result = graph.getContribution('query', query);
+
+using compiledGraph = graph.compile();
 
 
 
-const commandEncoder = device.createCommandEncoder({id: 'gpu-dataframe-interaction'});
+using commandEncoder = device.createCommandEncoder({id: 'gpu-dataframe-interaction'});
 
-compiledGraph.encode(commandEncoder, {minimumFare: 25});
+compiledGraph.encode(commandEncoder, {parameters: {minimumFare: 25}});
 
 device.submit(commandEncoder.finish());
 
 
 
-compiledGraph.table;
+result.table;
 
-compiledGraph.validity;
+result.validity;
 
-compiledGraph.dictionaries;
+result.dictionaries;
 
-compiledGraph.selectionMask;
+result.selectionMask;
 
-compiledGraph.rowIndices;
+result.rowIndices;
 
-compiledGraph.selectedCounts;
+result.selectedCounts;
 ```
 
 `selectionMask` is source-aligned, `rowIndices` contains stable selected source identifiers, and `selectedCounts` contains one GPU count per original batch. Derived values, reductions, category groups, histograms, and joined row identifiers are also exposed as GPU-backed tables or vectors. No GPU Dataframe method submits the command encoder or performs implicit CPU readback.
@@ -116,7 +132,7 @@ const fare = column('fare');
 
 const fareBucket = caseWhen(fare.greaterThan(literal(10)), literal(1), literal(0));
 
-const query = frame.withColumn('fareBucket', fareBucket);
+const query = frame.query().withColumn('fareBucket', fareBucket);
 ```
 
 ### Scalar numeric functions[​](#scalar-numeric-functions "Direct link to Scalar numeric functions")

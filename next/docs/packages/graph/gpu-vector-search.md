@@ -581,7 +581,7 @@ const {mask, setRange} = searchGraph.getContribution('category-brush', gpuCrossf
 
 
 
-const selectedCategories = dataframe.filter(column('category').greaterThan(literal(0)));
+const selectedCategories = dataframe.query().filter(column('category').greaterThan(literal(0)));
 
 searchGraph.add(selectedCategories, {id: 'selected-categories', filterMask: mask});
 

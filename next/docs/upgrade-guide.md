@@ -16,6 +16,10 @@ Use `new GPUData({buffer, ...})` to adopt an unowned buffer. For existing storag
 
 Use `source.moveDataTo(target)` to append chunks and move any ownership the source holds. Mutating the chunk array directly can bypass ownership and row metadata updates. Use `buffer.transferOwnershipTo(targetChunk)` in place of `source.transferBufferOwnership(target)` when moving the backing allocation between two single-chunk views.
 
+Dataframe projections and compiled queries now borrow source storage. Keep the source owner alive through execution and readback. Destroying an owned `GPUDataFrame` releases its source table and validity vectors immediately.
+
+Start dataframe operations with `dataframe.query()`. For filter and join plans, replace `query.compile(graph)` with `query.createGraph({device})` followed by `graph.compile()`. Get output views from the builder's `query` contribution before compiling. Use `graph.add(query, {id})` to contribute to a larger graph.
+
 ## GPU timing[​](#gpu-timing "Direct link to GPU timing")
 
 Replace the device option `debugGPUTime` with `profileGPU: true` on `AnimationLoop` or `makeAnimationLoop`. The `debug` device option continues to control validation. When `makeAnimationLoop` creates the device it requests `timestamp-query` automatically. If the application creates the WebGPU device, add `timestamp-query` to its `optionalFeatures` at creation. Custom render loops can use a timestamp `QuerySet` directly.

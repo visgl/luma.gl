@@ -7,7 +7,7 @@
 Numeric ordering is stable for `uint32`, `sint32`, and `float32` keys. Sorting returns GPU-resident stable source-row identifiers rather than rewriting the source table:
 
 ```
-const sorted = dataframe.sortBy('fare', {
+const sorted = dataframe.query().sortBy('fare', {
 
   direction: 'ascending',
 
@@ -21,7 +21,7 @@ const sorted = dataframe.sortBy('fare', {
 
 
 
-const highestPerBatch = dataframe.topK('fare', 10, {
+const highestPerBatch = dataframe.query().topK('fare', 10, {
 
   direction: 'descending',
 
@@ -31,7 +31,7 @@ const highestPerBatch = dataframe.topK('fare', 10, {
 
 
 
-const lowestPerBatch = dataframe.sortBy('fare').topK(10);
+const lowestPerBatch = dataframe.query().sortBy('fare').topK(10);
 ```
 
 `sortBy` defaults to ascending order; direct `topK` defaults to descending order; calling `topK` on an existing sorted plan preserves its established ordering. `nulls` places nulls outside all nonnull values, while `nans` orders NaNs among the remaining nonnull floating-point values. Positive and negative zero compare equally and retain stable source order; infinities are ordinary numeric values. Deselected rows never enter the published selected prefix.
@@ -45,7 +45,7 @@ Sorting and top-K are performed independently within every original source batch
 Use `sortByGlobal` or `topKGlobal` when ordering must span every source batch. These operations explicitly stage numeric sort keys and source identities into GPU scratch; they never concatenate, copy, or reorder the original dataframe columns:
 
 ```
-const globallySorted = dataframe.sortByGlobal('fare', {
+const globallySorted = dataframe.query().sortByGlobal('fare', {
 
   direction: 'ascending',
 
@@ -57,9 +57,9 @@ const globallySorted = dataframe.sortByGlobal('fare', {
 
 
 
-const highestOverall = dataframe.topKGlobal('fare', 10);
+const highestOverall = dataframe.query().topKGlobal('fare', 10);
 
-const lowestOverall = dataframe.sortByGlobal('fare').topK(10);
+const lowestOverall = dataframe.query().sortByGlobal('fare').topK(10);
 
 
 
@@ -101,7 +101,7 @@ import type {
 
 const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
 
-graph.add(dataframe.topKGlobal('fare', 10), {id: 'highest-fares'});
+graph.add(dataframe.query().topKGlobal('fare', 10), {id: 'highest-fares'});
 
 const {ordering} = graph.getContribution<GPUDataFrameSortContribution>('highest-fares');
 
