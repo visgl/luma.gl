@@ -2,7 +2,7 @@
 
 > **DepthSortedTraversalOptions** = `object`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:23](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L23)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:26](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L26)
 
 Camera-relative ordering options for a flattened scenegraph traversal.
 
@@ -12,7 +12,9 @@ Camera-relative ordering options for a flattened scenegraph traversal.
 
 > `optional` **order?**: `"back-to-front"` | `"front-to-back"`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:26](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L26)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:32](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L32)
+
+Order when supplied.
 
 ***
 
@@ -20,7 +22,9 @@ Defined in: [modules/engine/src/scenegraph/group-node.ts:26](https://github.com/
 
 > **viewMatrix**: `NumericArray`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:24](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L24)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:28](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L28)
+
+Transform from world space into camera space.
 
 ***
 
@@ -28,4 +32,6 @@ Defined in: [modules/engine/src/scenegraph/group-node.ts:24](https://github.com/
 
 > `optional` **worldMatrix?**: `NumericArray`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:25](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L25)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:30](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L30)
+
+Transform from local node coordinates into world space.

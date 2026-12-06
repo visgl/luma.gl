@@ -1,6 +1,6 @@
 # Class: SkinController
 
-Defined in: [modules/engine/src/scenegraph/controllers/skin-controller.ts:33](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/skin-controller.ts#L33)
+Defined in: [modules/engine/src/scenegraph/controllers/skin-controller.ts:36](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/skin-controller.ts#L36)
 
 Updates resolved joint palettes independently of their source asset format.
 
@@ -10,7 +10,9 @@ Updates resolved joint palettes independently of their source asset format.
 
 > **new SkinController**(`props`): `SkinController`
 
-Defined in: [modules/engine/src/scenegraph/controllers/skin-controller.ts:41](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/skin-controller.ts#L41)
+Defined in: [modules/engine/src/scenegraph/controllers/skin-controller.ts:47](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/skin-controller.ts#L47)
+
+Creates a skin controller with the supplied inputs.
 
 #### Parameters[​](#parameters "Direct link to Parameters")
 
@@ -28,7 +30,9 @@ Defined in: [modules/engine/src/scenegraph/controllers/skin-controller.ts:41](ht
 
 > `readonly` **bindings**: readonly [`SkinBinding`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/SkinBinding.md)\[]
 
-Defined in: [modules/engine/src/scenegraph/controllers/skin-controller.ts:34](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/skin-controller.ts#L34)
+Defined in: [modules/engine/src/scenegraph/controllers/skin-controller.ts:38](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/skin-controller.ts#L38)
+
+Bindings.
 
 ## Methods[​](#methods "Direct link to Methods")
 
@@ -36,7 +40,7 @@ Defined in: [modules/engine/src/scenegraph/controllers/skin-controller.ts:34](ht
 
 > **claimGPUPalette**(`binding`): () => `void`
 
-Defined in: [modules/engine/src/scenegraph/controllers/skin-controller.ts:92](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/skin-controller.ts#L92)
+Defined in: [modules/engine/src/scenegraph/controllers/skin-controller.ts:98](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/skin-controller.ts#L98)
 
 Borrow a WebGPU storage palette and suspend CPU writes until the lease is released.
 
@@ -56,7 +60,7 @@ Borrow a WebGPU storage palette and suspend CPU writes until the lease is releas
 
 > **destroy**(): `void`
 
-Defined in: [modules/engine/src/scenegraph/controllers/skin-controller.ts:112](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/skin-controller.ts#L112)
+Defined in: [modules/engine/src/scenegraph/controllers/skin-controller.ts:118](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/skin-controller.ts#L118)
 
 Releases GPU palette transports owned by this controller.
 
@@ -70,7 +74,7 @@ Releases GPU palette transports owned by this controller.
 
 > **getBinding**(`node`): [`SkinBinding`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/SkinBinding.md) | `undefined`
 
-Defined in: [modules/engine/src/scenegraph/controllers/skin-controller.ts:107](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/skin-controller.ts#L107)
+Defined in: [modules/engine/src/scenegraph/controllers/skin-controller.ts:113](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/skin-controller.ts#L113)
 
 Finds the palette driven by a scenegraph node.
 
@@ -90,7 +94,7 @@ Finds the palette driven by a scenegraph node.
 
 > **update**(): `void`
 
-Defined in: [modules/engine/src/scenegraph/controllers/skin-controller.ts:48](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/skin-controller.ts#L48)
+Defined in: [modules/engine/src/scenegraph/controllers/skin-controller.ts:54](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/skin-controller.ts#L54)
 
 Re-evaluates every source skin after its animated node transforms have changed.
 

@@ -2,7 +2,7 @@
 
 > **ScenegraphTransformFrame** = `object`
 
-Defined in: [modules/engine/src/scenegraph/transform-source.ts:18](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/transform-source.ts#L18)
+Defined in: [modules/engine/src/scenegraph/transform-source.ts:20](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/transform-source.ts#L20)
 
 An accepted GPU publication. Buffers are borrowed, never owned by a renderer.
 
@@ -12,7 +12,9 @@ An accepted GPU publication. Buffers are borrowed, never owned by a renderer.
 
 > **bindings**: `ReadonlyMap`<[`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md), [`ScenegraphTransformBinding`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphTransformBinding.md)>
 
-Defined in: [modules/engine/src/scenegraph/transform-source.ts:24](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/transform-source.ts#L24)
+Defined in: [modules/engine/src/scenegraph/transform-source.ts:28](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/transform-source.ts#L28)
+
+Bindings.
 
 ***
 
@@ -20,7 +22,7 @@ Defined in: [modules/engine/src/scenegraph/transform-source.ts:24](https://githu
 
 > **matrices**: `Buffer`
 
-Defined in: [modules/engine/src/scenegraph/transform-source.ts:20](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/transform-source.ts#L20)
+Defined in: [modules/engine/src/scenegraph/transform-source.ts:22](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/transform-source.ts#L22)
 
 Column-major float32 mat4 array, with STORAGE usage.
 
@@ -30,7 +32,9 @@ Column-major float32 mat4 array, with STORAGE usage.
 
 > **matrixCount**: `number`
 
-Defined in: [modules/engine/src/scenegraph/transform-source.ts:21](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/transform-source.ts#L21)
+Defined in: [modules/engine/src/scenegraph/transform-source.ts:24](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/transform-source.ts#L24)
+
+Number of matrix entries.
 
 ***
 
@@ -38,6 +42,6 @@ Defined in: [modules/engine/src/scenegraph/transform-source.ts:21](https://githu
 
 > **revision**: `number`
 
-Defined in: [modules/engine/src/scenegraph/transform-source.ts:23](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/transform-source.ts#L23)
+Defined in: [modules/engine/src/scenegraph/transform-source.ts:26](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/transform-source.ts#L26)
 
 Changes when the producer replaces its buffers or index mapping.

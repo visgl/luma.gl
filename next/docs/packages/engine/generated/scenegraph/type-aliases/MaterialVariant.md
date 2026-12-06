@@ -2,7 +2,7 @@
 
 > **MaterialVariant** = `object`
 
-Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:16](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/material-variants.ts#L16)
+Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:23](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/material-variants.ts#L23)
 
 A named material appearance.
 
@@ -12,7 +12,7 @@ A named material appearance.
 
 > **index**: `number`
 
-Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:20](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/material-variants.ts#L20)
+Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:27](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/material-variants.ts#L27)
 
 Stable index used by primitive mappings.
 
@@ -22,6 +22,6 @@ Stable index used by primitive mappings.
 
 > **name**: `string`
 
-Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:18](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/material-variants.ts#L18)
+Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:25](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/material-variants.ts#L25)
 
 Application-visible variant name.

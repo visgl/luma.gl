@@ -2,7 +2,7 @@
 
 > **PunctualLightBinding** = `object`
 
-Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller.ts:26](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/punctual-light-controller.ts#L26)
+Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller.ts:36](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/punctual-light-controller.ts#L36)
 
 A light and its root-to-light scenegraph path.
 
@@ -12,7 +12,9 @@ A light and its root-to-light scenegraph path.
 
 > **definition**: [`PunctualLightDefinition`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/PunctualLightDefinition.md)
 
-Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller.ts:28](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/punctual-light-controller.ts#L28)
+Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller.ts:40](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/punctual-light-controller.ts#L40)
+
+Definition.
 
 ***
 
@@ -20,4 +22,6 @@ Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller
 
 > **path**: readonly [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md)\[]
 
-Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller.ts:27](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/punctual-light-controller.ts#L27)
+Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller.ts:38](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/punctual-light-controller.ts#L38)
+
+Path.

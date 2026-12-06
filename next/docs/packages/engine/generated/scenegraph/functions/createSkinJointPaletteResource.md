@@ -2,7 +2,9 @@
 
 > **createSkinJointPaletteResource**(`device`, `id`, `jointMatrices`): `Buffer` | `Texture`
 
-Defined in: [modules/engine/src/scenegraph/controllers/skin-controller.ts:119](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/skin-controller.ts#L119)
+Defined in: [modules/engine/src/scenegraph/controllers/skin-controller.ts:126](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/skin-controller.ts#L126)
+
+Creates skin joint palette resource.
 
 ## Parameters[​](#parameters "Direct link to Parameters")
 

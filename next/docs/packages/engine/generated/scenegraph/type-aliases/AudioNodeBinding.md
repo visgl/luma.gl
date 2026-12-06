@@ -2,7 +2,9 @@
 
 > **AudioNodeBinding** = `object`
 
-Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:85](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L85)
+Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:156](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L156)
+
+Data describing audio node binding.
 
 ## Properties[​](#properties "Direct link to Properties")
 
@@ -10,7 +12,9 @@ Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:85](h
 
 > `optional` **emitterIndices?**: readonly `number`\[]
 
-Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:87](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L87)
+Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:160](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L160)
+
+Indices of the referenced emitter entries.
 
 ***
 
@@ -18,7 +22,9 @@ Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:87](h
 
 > `optional` **listener?**: `number`
 
-Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:88](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L88)
+Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:162](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L162)
+
+Listener when supplied.
 
 ***
 
@@ -26,7 +32,9 @@ Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:88](h
 
 > **node**: [`GroupNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/GroupNode.md)
 
-Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:86](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L86)
+Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:158](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L158)
+
+Node.
 
 ***
 
@@ -34,4 +42,6 @@ Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:86](h
 
 > `optional` **zone?**: `Omit`<[`AudioEnvironmentZone`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/AudioEnvironmentZone.md), `"worldMatrix"`>
 
-Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:89](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L89)
+Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:164](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L164)
+
+Zone when supplied.

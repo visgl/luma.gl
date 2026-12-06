@@ -1,6 +1,8 @@
 # Class: GroupNode
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:36](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L36)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:46](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L46)
+
+Transform node that groups, traverses, and disposes its child nodes.
 
 ## Extends[​](#extends "Direct link to Extends")
 
@@ -12,7 +14,9 @@ Defined in: [modules/engine/src/scenegraph/group-node.ts:36](https://github.com/
 
 > **new GroupNode**(`children`): `GroupNode`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:41](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L41)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:53](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L53)
+
+Creates a group node with the supplied inputs.
 
 #### Parameters[​](#parameters "Direct link to Parameters")
 
@@ -32,7 +36,9 @@ Defined in: [modules/engine/src/scenegraph/group-node.ts:41](https://github.com/
 
 > **new GroupNode**(`props?`): `GroupNode`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:42](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L42)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:55](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L55)
+
+Creates a group node with the supplied inputs.
 
 #### Parameters[​](#parameters-1 "Direct link to Parameters")
 
@@ -54,7 +60,9 @@ Defined in: [modules/engine/src/scenegraph/group-node.ts:42](https://github.com/
 
 > **children**: [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md)\[]
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:37](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L37)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:48](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L48)
+
+Child nodes in traversal order.
 
 ***
 
@@ -62,7 +70,9 @@ Defined in: [modules/engine/src/scenegraph/group-node.ts:37](https://github.com/
 
 > **display**: `boolean` = `true`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:36](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L36)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:47](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L47)
+
+Whether this node participates in drawing.
 
 #### Inherited from[​](#inherited-from "Direct link to Inherited from")
 
@@ -74,7 +84,7 @@ Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:36](https://github
 
 > **hoverable**: `boolean` = `true`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:40](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L40)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:51](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L51)
 
 Local hover eligibility, independent of visibility.
 
@@ -88,7 +98,9 @@ Local hover eligibility, independent of visibility.
 
 > `readonly` **id**: `string`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:33](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L33)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:42](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L42)
+
+Stable identifier used to address this node.
 
 #### Inherited from[​](#inherited-from-2 "Direct link to Inherited from")
 
@@ -100,7 +112,9 @@ Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:33](https://github
 
 > **matrix**: `Matrix4`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:34](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L34)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:44](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L44)
+
+Matrix representing the transform.
 
 #### Inherited from[​](#inherited-from-3 "Direct link to Inherited from")
 
@@ -112,7 +126,7 @@ Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:34](https://github
 
 > **metadata**: `Record`<`string`, `unknown`> = `{}`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:45](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L45)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:59](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L59)
 
 Structured metadata associated with this scene node.
 
@@ -126,7 +140,9 @@ Structured metadata associated with this scene node.
 
 > **position**: `Vector3`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:41](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L41)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:53](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L53)
+
+Current local translation relative to the parent.
 
 #### Inherited from[​](#inherited-from-5 "Direct link to Inherited from")
 
@@ -138,7 +154,9 @@ Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:41](https://github
 
 > **props**: `ScenegraphNodeProps` = `{}`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:48](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L48)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:64](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L64)
+
+Properties supplied when configuring this node.
 
 #### Inherited from[​](#inherited-from-6 "Direct link to Inherited from")
 
@@ -150,7 +168,9 @@ Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:48](https://github
 
 > **rotation**: `Vector3`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:42](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L42)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:55](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L55)
+
+Local rotation relative to the parent node.
 
 #### Inherited from[​](#inherited-from-7 "Direct link to Inherited from")
 
@@ -162,7 +182,9 @@ Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:42](https://github
 
 > **scale**: `Vector3`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:43](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L43)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:57](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L57)
+
+Local scale relative to the parent node.
 
 #### Inherited from[​](#inherited-from-8 "Direct link to Inherited from")
 
@@ -174,7 +196,7 @@ Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:43](https://github
 
 > **selectable**: `boolean` = `true`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:38](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L38)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:49](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L49)
 
 Local selection eligibility, independent of visibility.
 
@@ -188,7 +210,7 @@ Local selection eligibility, independent of visibility.
 
 > **transformSource**: [`ScenegraphTransformSource`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/interfaces/ScenegraphTransformSource.md) | `null`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:39](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L39)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:50](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L50)
 
 Optional evaluated GPU poses; authored matrices remain unchanged.
 
@@ -198,7 +220,9 @@ Optional evaluated GPU poses; authored matrices remain unchanged.
 
 > **userData**: `Record`<`string`, `unknown`> = `{}`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:46](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L46)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:61](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L61)
+
+Application-defined data attached to this node.
 
 #### Inherited from[​](#inherited-from-10 "Direct link to Inherited from")
 
@@ -210,7 +234,9 @@ Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:46](https://github
 
 > **\_setScenegraphNodeProps**(`props`): `void`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:212](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L212)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:263](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L263)
+
+Performs the set scenegraph node props operation.
 
 #### Parameters[​](#parameters-2 "Direct link to Parameters")
 
@@ -232,7 +258,7 @@ Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:212](https://githu
 
 > **\[dispose]**(): `void`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:63](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L63)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:81](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L81)
 
 Destroys the node when leaving a using scope.
 
@@ -250,7 +276,9 @@ Destroys the node when leaving a using scope.
 
 > **add**(...`children`): `this`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:78](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L78)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:95](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L95)
+
+Adds nodes to the end of the group traversal order.
 
 #### Parameters[​](#parameters-3 "Direct link to Parameters")
 
@@ -268,7 +296,7 @@ Defined in: [modules/engine/src/scenegraph/group-node.ts:78](https://github.com/
 
 > **delete**(): `void`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:70](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L70)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:89](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L89)
 
 #### Returns[​](#returns-5 "Direct link to Returns")
 
@@ -288,7 +316,9 @@ use .destroy()
 
 > **destroy**(): `void`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:70](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L70)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:86](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L86)
+
+Releases the resources managed by this object.
 
 #### Returns[​](#returns-6 "Direct link to Returns")
 
@@ -304,7 +334,7 @@ Defined in: [modules/engine/src/scenegraph/group-node.ts:70](https://github.com/
 
 > **findNode**(`path`): [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md) | `undefined`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:104](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L104)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:123](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L123)
 
 Resolve one exact ID or path. Missing nodes return undefined; ambiguous paths throw.
 
@@ -324,7 +354,7 @@ Resolve one exact ID or path. Missing nodes return undefined; ambiguous paths th
 
 > **findNodes**(`path`): [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md)\[]
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:113](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L113)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:132](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L132)
 
 Find structural matches in preorder, including hidden nodes and the search root.
 
@@ -344,7 +374,9 @@ Find structural matches in preorder, including hidden nodes and the search root.
 
 > **getBounds**(): [`ScenegraphBounds`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphBounds.md) | `null`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:56](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L56)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:71](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L71)
+
+Returns the available bounds for this object.
 
 #### Returns[​](#returns-9 "Direct link to Returns")
 
@@ -360,7 +392,9 @@ Defined in: [modules/engine/src/scenegraph/group-node.ts:56](https://github.com/
 
 > **getCoordinateUniforms**(`viewMatrix`, `modelMatrix?`): `object`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:160](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L160)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:204](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L204)
+
+Returns coordinate uniforms.
 
 #### Parameters[​](#parameters-6 "Direct link to Parameters")
 
@@ -374,31 +408,41 @@ Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:160](https://githu
 
 #### Returns[​](#returns-10 "Direct link to Returns")
 
-`object`
-
 ##### modelMatrix[​](#modelmatrix-1 "Direct link to modelMatrix")
 
 > **modelMatrix**: `any`
+
+Model matrix.
 
 ##### objectMatrix[​](#objectmatrix "Direct link to objectMatrix")
 
 > **objectMatrix**: `any`
 
+Object matrix.
+
 ##### viewMatrix[​](#viewmatrix-1 "Direct link to viewMatrix")
 
 > **viewMatrix**: `any`
+
+Transform from world space into camera space.
 
 ##### worldInverseMatrix[​](#worldinversematrix "Direct link to worldInverseMatrix")
 
 > **worldInverseMatrix**: `any`
 
+World inverse matrix.
+
 ##### worldInverseTransposeMatrix[​](#worldinversetransposematrix "Direct link to worldInverseTransposeMatrix")
 
 > **worldInverseTransposeMatrix**: `any`
 
+World inverse transpose matrix.
+
 ##### worldMatrix[​](#worldmatrix "Direct link to worldMatrix")
 
 > **worldMatrix**: `any`
+
+Transform from local node coordinates into world space.
 
 #### Inherited from[​](#inherited-from-14 "Direct link to Inherited from")
 
@@ -410,7 +454,9 @@ Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:160](https://githu
 
 > **preorderTraversal**(`visitor`, `__namedParameters?`): `void`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:209](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L209)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:248](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L248)
+
+Visits each parent before its children with the accumulated world matrix.
 
 #### Parameters[​](#parameters-7 "Direct link to Parameters")
 
@@ -434,7 +480,9 @@ Defined in: [modules/engine/src/scenegraph/group-node.ts:209](https://github.com
 
 > **remove**(`child`): `this`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:89](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L89)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:107](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L107)
+
+Removes the supplied child from this group.
 
 #### Parameters[​](#parameters-8 "Direct link to Parameters")
 
@@ -452,7 +500,9 @@ Defined in: [modules/engine/src/scenegraph/group-node.ts:89](https://github.com/
 
 > **removeAll**(): `this`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:98](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L98)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:117](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L117)
+
+Removes the child references from this group.
 
 #### Returns[​](#returns-13 "Direct link to Returns")
 
@@ -464,7 +514,9 @@ Defined in: [modules/engine/src/scenegraph/group-node.ts:98](https://github.com/
 
 > **setMatrix**(`matrix`, `copyMatrix?`): `void`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:100](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L100)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:125](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L125)
+
+Updates the local matrix used during scene traversal.
 
 #### Parameters[​](#parameters-9 "Direct link to Parameters")
 
@@ -490,7 +542,9 @@ Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:100](https://githu
 
 > **setMatrixComponents**(`components`): `this`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:108](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L108)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:134](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L134)
+
+Sets the supplied transform components and optionally recomposes the matrix.
 
 #### Parameters[​](#parameters-10 "Direct link to Parameters")
 
@@ -500,17 +554,25 @@ Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:108](https://githu
 
 `any`
 
+Local translation as a three-component vector.
+
 ###### rotation?[​](#rotation-1 "Direct link to rotation?")
 
 `any`
+
+Local rotation relative to the parent node.
 
 ###### scale?[​](#scale-1 "Direct link to scale?")
 
 `any`
 
+Local scale relative to the parent node.
+
 ###### update?[​](#update "Direct link to update?")
 
 `boolean`
+
+Whether to recompose the local matrix after applying component changes.
 
 #### Returns[​](#returns-15 "Direct link to Returns")
 
@@ -526,7 +588,9 @@ Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:108](https://githu
 
 > **setPosition**(`position`): `this`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:82](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L82)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:104](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L104)
+
+Sets the local translation. Call updateMatrix() to apply it.
 
 #### Parameters[​](#parameters-11 "Direct link to Parameters")
 
@@ -548,7 +612,9 @@ Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:82](https://github
 
 > **setProps**(`props`): `this`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:73](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L73)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:93](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L93)
+
+Updates props.
 
 #### Parameters[​](#parameters-12 "Direct link to Parameters")
 
@@ -570,7 +636,9 @@ Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:73](https://github
 
 > **setRotation**(`rotation`): `this`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:88](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L88)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:111](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L111)
+
+Sets the local Euler angles or quaternion. Call updateMatrix() to apply it.
 
 #### Parameters[​](#parameters-13 "Direct link to Parameters")
 
@@ -592,7 +660,9 @@ Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:88](https://github
 
 > **setScale**(`scale`): `this`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:94](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L94)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:118](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L118)
+
+Sets the local scale factors. Call updateMatrix() to apply them.
 
 #### Parameters[​](#parameters-14 "Direct link to Parameters")
 
@@ -614,7 +684,9 @@ Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:94](https://github
 
 > **toString**(): `string`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:78](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L78)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:99](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L99)
+
+Returns the human-readable debug label.
 
 #### Returns[​](#returns-20 "Direct link to Returns")
 
@@ -630,7 +702,9 @@ Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:78](https://github
 
 > **traverse**(`visitor`, `__namedParameters?`): `void`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:151](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L151)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:176](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L176)
+
+Visits the node hierarchy with the accumulated world matrix.
 
 #### Parameters[​](#parameters-15 "Direct link to Parameters")
 
@@ -654,7 +728,7 @@ Defined in: [modules/engine/src/scenegraph/group-node.ts:151](https://github.com
 
 > **traverseDepthSorted**(`visitor`, `__namedParameters`): `void`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:174](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L174)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:205](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L205)
 
 Visits leaf nodes ordered by the camera-space centers of their aggregate bounds.
 
@@ -678,7 +752,9 @@ Visits leaf nodes ordered by the camera-space centers of their aggregate bounds.
 
 > **update**(`__namedParameters?`): `this`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:144](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L144)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:176](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L176)
+
+Performs the update operation.
 
 #### Parameters[​](#parameters-17 "Direct link to Parameters")
 
@@ -688,13 +764,19 @@ Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:144](https://githu
 
 `any`
 
+Local translation as a three-component vector.
+
 ###### rotation?[​](#rotation-3 "Direct link to rotation?")
 
 `any`
 
+Local rotation relative to the parent node.
+
 ###### scale?[​](#scale-3 "Direct link to scale?")
 
 `any`
+
+Local scale relative to the parent node.
 
 #### Returns[​](#returns-23 "Direct link to Returns")
 
@@ -710,7 +792,9 @@ Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:144](https://githu
 
 > **updateMatrix**(): `this`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:130](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L130)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:161](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L161)
+
+Updates the local matrix used during scene traversal.
 
 #### Returns[​](#returns-24 "Direct link to Returns")
 

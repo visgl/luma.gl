@@ -2,7 +2,7 @@
 
 > **PrimitiveMaterialVariants** = `object`
 
-Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:24](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/material-variants.ts#L24)
+Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:31](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/material-variants.ts#L31)
 
 Material and pipeline state captured for one source primitive.
 
@@ -12,7 +12,9 @@ Material and pipeline state captured for one source primitive.
 
 > **defaultMaterial**: [`Material`](https://luma.gl/next/docs/packages/engine/generated/materials/classes/Material.md) | `null`
 
-Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:25](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/material-variants.ts#L25)
+Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:33](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/material-variants.ts#L33)
+
+Default material.
 
 ***
 
@@ -20,7 +22,9 @@ Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:25](
 
 > **defaultParameters**: `RenderPipelineParameters`
 
-Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:26](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/material-variants.ts#L26)
+Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:35](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/material-variants.ts#L35)
+
+Default parameters.
 
 ***
 
@@ -28,4 +32,6 @@ Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:26](
 
 > **mappings**: `ReadonlyMap`<`number`, { `material`: [`Material`](https://luma.gl/next/docs/packages/engine/generated/materials/classes/Material.md); `parameters`: `RenderPipelineParameters`; }>
 
-Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:27](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/material-variants.ts#L27)
+Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:37](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/material-variants.ts#L37)
+
+Mappings.

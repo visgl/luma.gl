@@ -1,6 +1,6 @@
 # Class: AreaLightController
 
-Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:31](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L31)
+Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:44](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L44)
 
 Resolves visible area-light instances from the current scenegraph transforms.
 
@@ -10,7 +10,9 @@ Resolves visible area-light instances from the current scenegraph transforms.
 
 > **new AreaLightController**(`__namedParameters`): `AreaLightController`
 
-Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:36](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L36)
+Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:53](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L53)
+
+Creates an area light controller with the supplied inputs.
 
 #### Parameters[​](#parameters "Direct link to Parameters")
 
@@ -28,7 +30,9 @@ Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:
 
 > **destroy**(): `void`
 
-Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:109](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L109)
+Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:127](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L127)
+
+Releases the resources managed by this object.
 
 #### Returns[​](#returns-1 "Direct link to Returns")
 
@@ -40,7 +44,7 @@ Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:
 
 > **getLights**(`sceneIndex?`): `AreaLight`\[]
 
-Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:56](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L56)
+Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:73](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L73)
 
 Recompute after animation. Scale controls size uniformly and does not change emitting rotation.
 

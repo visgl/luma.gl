@@ -12,7 +12,9 @@ Camera uniforms shared by all placements in a draw.
 
 > **cameraPosition**: \[`number`, `number`, `number`]
 
-Defined in: [modules/engine/src/scenegraph/scenegraph.ts:11](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L11)
+Defined in: [modules/engine/src/scenegraph/scenegraph.ts:13](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L13)
+
+Camera position in world space.
 
 ***
 
@@ -20,4 +22,6 @@ Defined in: [modules/engine/src/scenegraph/scenegraph.ts:11](https://github.com/
 
 > **viewProjectionMatrix**: `Matrix4`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph.ts:10](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L10)
+Defined in: [modules/engine/src/scenegraph/scenegraph.ts:11](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L11)
+
+Combined camera view and projection matrix.

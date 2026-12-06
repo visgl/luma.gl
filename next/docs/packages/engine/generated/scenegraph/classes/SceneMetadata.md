@@ -20,7 +20,7 @@ A collection of source metadata associated with indexed scene resources.
 
 > **get**(`category`, `index?`): `Readonly`<`Record`<`string`, `unknown`>> | `undefined`
 
-Defined in: [modules/engine/src/scenegraph/scene-metadata.ts:20](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scene-metadata.ts#L20)
+Defined in: [modules/engine/src/scenegraph/scene-metadata.ts:21](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scene-metadata.ts#L21)
 
 Returns metadata for a resource, or undefined when none was supplied.
 
@@ -44,7 +44,7 @@ Returns metadata for a resource, or undefined when none was supplied.
 
 > **set**(`category`, `index`, `metadata`): `void`
 
-Defined in: [modules/engine/src/scenegraph/scene-metadata.ts:10](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scene-metadata.ts#L10)
+Defined in: [modules/engine/src/scenegraph/scene-metadata.ts:11](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scene-metadata.ts#L11)
 
 Associates metadata with a resource category and its source index.
 

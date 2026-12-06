@@ -2,7 +2,9 @@
 
 > **AreaLightBinding** = `object`
 
-Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:18](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L18)
+Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:25](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L25)
+
+Data describing area light binding.
 
 ## Properties[​](#properties "Direct link to Properties")
 
@@ -10,7 +12,9 @@ Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:
 
 > **definition**: [`AreaLightDefinition`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/AreaLightDefinition.md)
 
-Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:20](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L20)
+Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:29](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L29)
+
+Definition.
 
 ***
 
@@ -18,7 +22,9 @@ Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:
 
 > `optional` **matrixAuthored?**: `boolean`
 
-Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:21](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L21)
+Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:31](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L31)
+
+Whether matrix authored applies.
 
 ***
 
@@ -26,4 +32,6 @@ Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:
 
 > **node**: [`GroupNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/GroupNode.md)
 
-Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:19](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L19)
+Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:27](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L27)
+
+Node.

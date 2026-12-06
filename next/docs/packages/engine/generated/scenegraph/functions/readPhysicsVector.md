@@ -2,7 +2,9 @@
 
 > **readPhysicsVector**(`value`, `fallback`): [`PhysicsVector`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/PhysicsVector.md)
 
-Defined in: [modules/engine/src/scenegraph/physics-transforms.ts:10](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/physics-transforms.ts#L10)
+Defined in: [modules/engine/src/scenegraph/physics-transforms.ts:13](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/physics-transforms.ts#L13)
+
+Reads physics vector.
 
 ## Parameters[​](#parameters "Direct link to Parameters")
 

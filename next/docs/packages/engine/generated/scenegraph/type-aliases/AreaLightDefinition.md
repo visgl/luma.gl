@@ -2,7 +2,9 @@
 
 > **AreaLightDefinition** = `object`
 
-Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:10](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L10)
+Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:11](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L11)
+
+Data describing area light definition.
 
 ## Properties[​](#properties "Direct link to Properties")
 
@@ -10,7 +12,9 @@ Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:
 
 > `optional` **color?**: \[`number`, `number`, `number`]
 
-Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:12](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L12)
+Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:15](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L15)
+
+Color when supplied.
 
 ***
 
@@ -18,7 +22,9 @@ Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:
 
 > `optional` **height?**: `number`
 
-Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:15](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L15)
+Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:21](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L21)
+
+Height of the resource or region.
 
 ***
 
@@ -26,7 +32,9 @@ Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:
 
 > `optional` **intensity?**: `number`
 
-Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:13](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L13)
+Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:17](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L17)
+
+Intensity when supplied.
 
 ***
 
@@ -34,7 +42,9 @@ Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:
 
 > **type**: `"rect"` | `"disk"`
 
-Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:11](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L11)
+Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:13](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L13)
+
+Discriminator for the kind of entry.
 
 ***
 
@@ -42,4 +52,6 @@ Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:
 
 > `optional` **width?**: `number`
 
-Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:14](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L14)
+Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:19](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L19)
+
+Width of the resource or region.

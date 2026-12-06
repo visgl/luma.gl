@@ -1,6 +1,6 @@
 # Abstract Class: ScenegraphBatch
 
-Defined in: [modules/engine/src/scenegraph/scenegraph.ts:21](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L21)
+Defined in: [modules/engine/src/scenegraph/scenegraph.ts:23](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L23)
 
 Per-graph rendering state for all visible placements of one asset.
 
@@ -164,7 +164,7 @@ Destroy children before this resource. Subclasses implement hooks instead of ove
 
 > `abstract` **draw**(`pass`, `transforms`, `view`): `number`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph.ts:23](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L23)
+Defined in: [modules/engine/src/scenegraph/scenegraph.ts:25](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L25)
 
 Submit compatible primitives and return the number of draws.
 

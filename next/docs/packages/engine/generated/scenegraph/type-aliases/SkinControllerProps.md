@@ -2,7 +2,9 @@
 
 > **SkinControllerProps** = `object`
 
-Defined in: [modules/engine/src/scenegraph/controllers/skin-controller.ts:27](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/skin-controller.ts#L27)
+Defined in: [modules/engine/src/scenegraph/controllers/skin-controller.ts:28](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/skin-controller.ts#L28)
+
+Options for skin controller.
 
 ## Properties[​](#properties "Direct link to Properties")
 
@@ -10,7 +12,9 @@ Defined in: [modules/engine/src/scenegraph/controllers/skin-controller.ts:27](ht
 
 > **bindings**: readonly [`SkinBinding`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/SkinBinding.md)\[]
 
-Defined in: [modules/engine/src/scenegraph/controllers/skin-controller.ts:29](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/skin-controller.ts#L29)
+Defined in: [modules/engine/src/scenegraph/controllers/skin-controller.ts:32](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/skin-controller.ts#L32)
+
+Bindings.
 
 ***
 
@@ -18,4 +22,6 @@ Defined in: [modules/engine/src/scenegraph/controllers/skin-controller.ts:29](ht
 
 > **scenes**: readonly [`GroupNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/GroupNode.md)\[]
 
-Defined in: [modules/engine/src/scenegraph/controllers/skin-controller.ts:28](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/skin-controller.ts#L28)
+Defined in: [modules/engine/src/scenegraph/controllers/skin-controller.ts:30](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/skin-controller.ts#L30)
+
+Scenes.

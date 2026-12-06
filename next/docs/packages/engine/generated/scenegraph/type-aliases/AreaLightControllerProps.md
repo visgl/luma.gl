@@ -2,7 +2,9 @@
 
 > **AreaLightControllerProps** = `object`
 
-Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:23](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L23)
+Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:34](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L34)
+
+Options for area light controller.
 
 ## Properties[​](#properties "Direct link to Properties")
 
@@ -10,7 +12,9 @@ Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:
 
 > **bindings**: readonly [`AreaLightBinding`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/AreaLightBinding.md)\[]
 
-Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:25](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L25)
+Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:38](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L38)
+
+Bindings.
 
 ***
 
@@ -18,7 +22,7 @@ Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:
 
 > `optional` **matrixNodes?**: readonly [`GroupNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/GroupNode.md)\[]
 
-Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:27](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L27)
+Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:40](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L40)
 
 Nodes using explicit matrices rather than separately authored TRS components.
 
@@ -28,4 +32,6 @@ Nodes using explicit matrices rather than separately authored TRS components.
 
 > **scenes**: readonly [`GroupNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/GroupNode.md)\[]
 
-Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:24](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L24)
+Defined in: [modules/engine/src/scenegraph/controllers/area-light-controller.ts:36](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/area-light-controller.ts#L36)
+
+Scenes.

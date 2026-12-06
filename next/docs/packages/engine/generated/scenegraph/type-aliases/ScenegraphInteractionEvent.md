@@ -12,7 +12,7 @@ One bubbled host interaction event.
 
 > **controllerIndex**: `number`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-interaction.ts:48](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-interaction.ts#L48)
+Defined in: [modules/engine/src/scenegraph/scenegraph-interaction.ts:49](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-interaction.ts#L49)
 
 Identifies the pointer or controller.
 
@@ -22,7 +22,7 @@ Identifies the pointer or controller.
 
 > **currentTarget**: [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md)
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-interaction.ts:46](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-interaction.ts#L46)
+Defined in: [modules/engine/src/scenegraph/scenegraph-interaction.ts:47](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-interaction.ts#L47)
 
 Node receiving this step of the event's upward propagation.
 
@@ -32,7 +32,7 @@ Node receiving this step of the event's upward propagation.
 
 > **hit**: [`ScenegraphInteractionHit`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphInteractionHit.md)
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-interaction.ts:50](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-interaction.ts#L50)
+Defined in: [modules/engine/src/scenegraph/scenegraph-interaction.ts:51](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-interaction.ts#L51)
 
 The original host hit associated with this event.
 
@@ -42,7 +42,7 @@ The original host hit associated with this event.
 
 > **target**: [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md)
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-interaction.ts:44](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-interaction.ts#L44)
+Defined in: [modules/engine/src/scenegraph/scenegraph-interaction.ts:45](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-interaction.ts#L45)
 
 Target object where the interaction began or ended.
 
@@ -52,4 +52,6 @@ Target object where the interaction began or ended.
 
 > **type**: `"select"` | `"hover-in"` | `"hover-out"`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-interaction.ts:42](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-interaction.ts#L42)
+Defined in: [modules/engine/src/scenegraph/scenegraph-interaction.ts:43](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-interaction.ts#L43)
+
+Discriminator for the kind of entry.

@@ -1,6 +1,6 @@
 # Class: PunctualLightController
 
-Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller.ts:32](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/punctual-light-controller.ts#L32)
+Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller.ts:44](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/punctual-light-controller.ts#L44)
 
 Projects bound lights using live node transforms and inherited visibility.
 
@@ -10,7 +10,9 @@ Projects bound lights using live node transforms and inherited visibility.
 
 > **new PunctualLightController**(`bindings`, `useByteColors?`): `PunctualLightController`
 
-Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller.ts:35](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/punctual-light-controller.ts#L35)
+Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller.ts:49](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/punctual-light-controller.ts#L49)
+
+Creates a punctual light controller with the supplied inputs.
 
 #### Parameters[​](#parameters "Direct link to Parameters")
 
@@ -18,9 +20,13 @@ Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller
 
 readonly [`PunctualLightBinding`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/PunctualLightBinding.md)\[]
 
+Bindings.
+
 ##### useByteColors?[​](#usebytecolors "Direct link to useByteColors?")
 
 `boolean` = `true`
+
+Whether to use byte colors.
 
 #### Returns[​](#returns "Direct link to Returns")
 
@@ -32,7 +38,9 @@ readonly [`PunctualLightBinding`](https://luma.gl/next/docs/packages/engine/gene
 
 > `readonly` **lights**: `Light`\[] = `[]`
 
-Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller.ts:33](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/punctual-light-controller.ts#L33)
+Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller.ts:46](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/punctual-light-controller.ts#L46)
+
+Lights.
 
 ## Methods[​](#methods "Direct link to Methods")
 
@@ -40,7 +48,7 @@ Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller
 
 > **getSceneLights**(`scene`): `Light`\[]
 
-Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller.ts:49](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/punctual-light-controller.ts#L49)
+Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller.ts:65](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/punctual-light-controller.ts#L65)
 
 Projects visible lights that belong to the selected scene.
 
@@ -60,7 +68,7 @@ Projects visible lights that belong to the selected scene.
 
 > **update**(): `void`
 
-Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller.ts:43](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/punctual-light-controller.ts#L43)
+Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller.ts:59](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/punctual-light-controller.ts#L59)
 
 Refreshes the stable light array after node or light properties change.
 

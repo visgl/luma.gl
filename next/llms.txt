@@ -892,22 +892,22 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Variable: reflectiveMaterial](https://luma.gl/next/docs/packages/engine/generated/materials/variables/reflectiveMaterial.md): const reflectiveMaterial: object
 - [Variable: reflectiveMaterialPlugin](https://luma.gl/next/docs/packages/engine/generated/materials/variables/reflectiveMaterialPlugin.md): const reflectiveMaterialPlugin: object
 - [scenegraph](https://luma.gl/next/docs/packages/engine/generated/scenegraph.md): Classes
-- [Class: AreaLightController](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/AreaLightController.md): Defined in31
-- [Class: AudioController](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/AudioController.md): Defined in113
-- [Class: BillboardController](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/BillboardController.md): Defined in41
-- [Class: GeometryNode](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/GeometryNode.md): Defined in12
-- [Class: GroupNode](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/GroupNode.md): Defined in36
-- [Class: JointController](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/JointController.md): Defined in43
-- [Class: MaterialVariants](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/MaterialVariants.md): Defined in31
-- [Class: ModelNode](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ModelNode.md): Defined in28
-- [Class: PunctualLightController](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/PunctualLightController.md): Defined in32
-- [Class: Scenegraph](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/Scenegraph.md): Defined in43
-- [Abstract Class: ScenegraphAsset](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphAsset.md): Defined in15
-- [Abstract Class: ScenegraphBatch](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphBatch.md): Defined in21
-- [Class: ScenegraphInteractionManager](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphInteractionManager.md): Defined in54
-- [Class: ScenegraphNode](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md): Defined in32
+- [Class: AreaLightController](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/AreaLightController.md): Defined in44
+- [Class: AudioController](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/AudioController.md): Defined in208
+- [Class: BillboardController](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/BillboardController.md): Defined in54
+- [Class: GeometryNode](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/GeometryNode.md): Defined in16
+- [Class: GroupNode](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/GroupNode.md): Defined in46
+- [Class: JointController](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/JointController.md): Defined in57
+- [Class: MaterialVariants](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/MaterialVariants.md): Defined in49
+- [Class: ModelNode](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ModelNode.md): Defined in32
+- [Class: PunctualLightController](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/PunctualLightController.md): Defined in44
+- [Class: Scenegraph](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/Scenegraph.md): Defined in51
+- [Abstract Class: ScenegraphAsset](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphAsset.md): Defined in17
+- [Abstract Class: ScenegraphBatch](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphBatch.md): Defined in23
+- [Class: ScenegraphInteractionManager](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphInteractionManager.md): Defined in55
+- [Class: ScenegraphNode](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md): Defined in40
 - [Class: SceneMetadata](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/SceneMetadata.md): Defined in6
-- [Class: SkinController](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/SkinController.md): Defined in33
+- [Class: SkinController](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/SkinController.md): Defined in36
 - [Function: compareSceneDrawOrder()](https://luma.gl/next/docs/packages/engine/generated/scenegraph/functions/compareSceneDrawOrder.md): compareSceneDrawOrder(firstSurface, secondSurface): number
 - [Function: createSkinJointPaletteResource()](https://luma.gl/next/docs/packages/engine/generated/scenegraph/functions/createSkinJointPaletteResource.md): createSkinJointPaletteResource(device, id, jointMatrices): Buffer \| Texture
 - [Function: decomposePhysicsTransform()](https://luma.gl/next/docs/packages/engine/generated/scenegraph/functions/decomposePhysicsTransform.md): decomposePhysicsTransform(matrix): object
@@ -919,7 +919,7 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Function: readPhysicsVector()](https://luma.gl/next/docs/packages/engine/generated/scenegraph/functions/readPhysicsVector.md): readPhysicsVector(value, fallback): PhysicsVector
 - [Function: setMorphWeights()](https://luma.gl/next/docs/packages/engine/generated/scenegraph/functions/setMorphWeights.md): setMorphWeights(node, weights): void
 - [Function: transformPhysicsVector()](https://luma.gl/next/docs/packages/engine/generated/scenegraph/functions/transformPhysicsVector.md): transformPhysicsVector(matrix, vector, point?): PhysicsVector
-- [Interface: ScenegraphTransformSource](https://luma.gl/next/docs/packages/engine/generated/scenegraph/interfaces/ScenegraphTransformSource.md): Defined in28
+- [Interface: ScenegraphTransformSource](https://luma.gl/next/docs/packages/engine/generated/scenegraph/interfaces/ScenegraphTransformSource.md): Defined in32
 - [Type Alias: AreaLightBinding](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/AreaLightBinding.md): AreaLightBinding = object
 - [Type Alias: AreaLightControllerProps](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/AreaLightControllerProps.md): AreaLightControllerProps = object
 - [Type Alias: AreaLightDefinition](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/AreaLightDefinition.md): AreaLightDefinition = object

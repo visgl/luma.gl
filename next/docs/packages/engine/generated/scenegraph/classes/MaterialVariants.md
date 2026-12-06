@@ -1,6 +1,6 @@
 # Class: MaterialVariants
 
-Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:31](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/material-variants.ts#L31)
+Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:49](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/material-variants.ts#L49)
 
 Selects authored source material variants without rebuilding scenegraph topology.
 
@@ -10,7 +10,9 @@ Selects authored source material variants without rebuilding scenegraph topology
 
 > **new MaterialVariants**(`props`): `MaterialVariants`
 
-Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:41](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/material-variants.ts#L41)
+Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:61](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/material-variants.ts#L61)
+
+Creates a material variants with the supplied inputs.
 
 #### Parameters[​](#parameters "Direct link to Parameters")
 
@@ -28,7 +30,7 @@ Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:41](
 
 > **activeVariant**: `string` | `null` = `null`
 
-Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:37](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/material-variants.ts#L37)
+Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:55](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/material-variants.ts#L55)
 
 Currently selected variant, or `null` when source defaults are active.
 
@@ -38,7 +40,7 @@ Currently selected variant, or `null` when source defaults are active.
 
 > `readonly` **names**: readonly `string`\[]
 
-Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:35](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/material-variants.ts#L35)
+Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:53](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/material-variants.ts#L53)
 
 Application-visible source variant names.
 
@@ -48,7 +50,7 @@ Application-visible source variant names.
 
 > `readonly` **variants**: readonly [`MaterialVariant`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/MaterialVariant.md)\[]
 
-Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:33](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/material-variants.ts#L33)
+Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:51](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/material-variants.ts#L51)
 
 Source variants in their authored order.
 
@@ -58,7 +60,7 @@ Source variants in their authored order.
 
 > **resetVariant**(): `void`
 
-Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:63](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/material-variants.ts#L63)
+Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:83](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/material-variants.ts#L83)
 
 Restores every primitive's authored default material and pipeline parameters.
 
@@ -72,7 +74,7 @@ Restores every primitive's authored default material and pipeline parameters.
 
 > **selectVariant**(`variantName`): `void`
 
-Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:48](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/material-variants.ts#L48)
+Defined in: [modules/engine/src/scenegraph/controllers/material-variants.ts:68](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/material-variants.ts#L68)
 
 Applies one named variant atomically and restores unmapped primitives to source defaults.
 

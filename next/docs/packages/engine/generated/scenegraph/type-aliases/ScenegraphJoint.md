@@ -2,7 +2,9 @@
 
 > **ScenegraphJoint** = `object`
 
-Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:20](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L20)
+Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:21](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L21)
+
+Data describing scenegraph joint.
 
 ## Properties[​](#properties "Direct link to Properties")
 
@@ -10,7 +12,9 @@ Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:20](h
 
 > `optional` **collideConnected?**: `boolean`
 
-Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:27](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L27)
+Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:33](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L33)
+
+Whether collide connected applies.
 
 ***
 
@@ -18,7 +22,9 @@ Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:27](h
 
 > `optional` **drives?**: readonly [`ScenegraphJointDrive`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphJointDrive.md)\[]
 
-Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:26](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L26)
+Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:31](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L31)
+
+Drives when supplied.
 
 ***
 
@@ -26,7 +32,9 @@ Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:26](h
 
 > `optional` **enabled?**: `boolean`
 
-Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:28](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L28)
+Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:35](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L35)
+
+Whether this behavior is enabled.
 
 ***
 
@@ -34,7 +42,9 @@ Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:28](h
 
 > **first**: [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md)
 
-Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:23](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L23)
+Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:25](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L25)
+
+First.
 
 ***
 
@@ -42,7 +52,7 @@ Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:23](h
 
 > `optional` **id?**: `string`
 
-Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:22](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L22)
+Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:23](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L23)
 
 Instance-local actuator identifier shared by this attachment’s drive axes.
 
@@ -52,7 +62,9 @@ Instance-local actuator identifier shared by this attachment’s drive axes.
 
 > `optional` **limits?**: readonly [`ScenegraphJointLimit`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphJointLimit.md)\[]
 
-Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:25](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L25)
+Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:29](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L29)
+
+Limits when supplied.
 
 ***
 
@@ -60,4 +72,6 @@ Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:25](h
 
 > **second**: [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md)
 
-Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:24](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L24)
+Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:27](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L27)
+
+Second.

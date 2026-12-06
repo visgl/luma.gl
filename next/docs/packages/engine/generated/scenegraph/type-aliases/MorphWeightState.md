@@ -2,7 +2,7 @@
 
 > **MorphWeightState** = `object`
 
-Defined in: [modules/engine/src/scenegraph/controllers/morph-controller.ts:22](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/morph-controller.ts#L22)
+Defined in: [modules/engine/src/scenegraph/controllers/morph-controller.ts:25](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/morph-controller.ts#L25)
 
 GPU-owned morph weights for one ordinary primitive.
 
@@ -12,7 +12,9 @@ GPU-owned morph weights for one ordinary primitive.
 
 > **data**: `Buffer` | `Texture`
 
-Defined in: [modules/engine/src/scenegraph/controllers/morph-controller.ts:24](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/morph-controller.ts#L24)
+Defined in: [modules/engine/src/scenegraph/controllers/morph-controller.ts:29](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/morph-controller.ts#L29)
+
+Data.
 
 ***
 
@@ -20,7 +22,9 @@ Defined in: [modules/engine/src/scenegraph/controllers/morph-controller.ts:24](h
 
 > **packedTargetCount**: `number`
 
-Defined in: [modules/engine/src/scenegraph/controllers/morph-controller.ts:25](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/morph-controller.ts#L25)
+Defined in: [modules/engine/src/scenegraph/controllers/morph-controller.ts:31](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/morph-controller.ts#L31)
+
+Number of packed target entries.
 
 ***
 
@@ -28,4 +32,6 @@ Defined in: [modules/engine/src/scenegraph/controllers/morph-controller.ts:25](h
 
 > **values**: `Float32Array`
 
-Defined in: [modules/engine/src/scenegraph/controllers/morph-controller.ts:23](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/morph-controller.ts#L23)
+Defined in: [modules/engine/src/scenegraph/controllers/morph-controller.ts:27](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/morph-controller.ts#L27)
+
+Values.

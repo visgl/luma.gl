@@ -1,6 +1,6 @@
 # Class: ScenegraphInteractionManager
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-interaction.ts:54](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-interaction.ts#L54)
+Defined in: [modules/engine/src/scenegraph/scenegraph-interaction.ts:55](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-interaction.ts#L55)
 
 Caller-owned hit testing with per-controller hover tracking and subtree event propagation.
 
@@ -10,7 +10,7 @@ Caller-owned hit testing with per-controller hover tracking and subtree event pr
 
 > **new ScenegraphInteractionManager**(`onEvent`): `ScenegraphInteractionManager`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-interaction.ts:60](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-interaction.ts#L60)
+Defined in: [modules/engine/src/scenegraph/scenegraph-interaction.ts:64](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-interaction.ts#L64)
 
 Creates a controller that reports bubbled selection and hover events.
 
@@ -30,7 +30,7 @@ Creates a controller that reports bubbled selection and hover events.
 
 > **clearHover**(`controllerIndex?`): `void`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-interaction.ts:114](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-interaction.ts#L114)
+Defined in: [modules/engine/src/scenegraph/scenegraph-interaction.ts:118](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-interaction.ts#L118)
 
 Emits exits for one controller and drops its tracked hover path.
 
@@ -50,7 +50,7 @@ Emits exits for one controller and drops its tracked hover path.
 
 > **select**<`Hit`>(`hits`, `controllerIndex?`): `Hit` | `undefined`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-interaction.ts:65](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-interaction.ts#L65)
+Defined in: [modules/engine/src/scenegraph/scenegraph-interaction.ts:69](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-interaction.ts#L69)
 
 Selects the first eligible nearest-first hit and bubbles from target to root.
 
@@ -80,7 +80,7 @@ readonly `Hit`\[]
 
 > **updateHover**<`Hit`>(`hits`, `controllerIndex?`): `Hit` | `undefined`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-interaction.ts:76](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-interaction.ts#L76)
+Defined in: [modules/engine/src/scenegraph/scenegraph-interaction.ts:80](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-interaction.ts#L80)
 
 Updates hover from current hits; call after pointer, camera, object, or flag changes.
 

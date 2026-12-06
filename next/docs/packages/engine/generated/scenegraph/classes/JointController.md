@@ -1,6 +1,6 @@
 # Class: JointController
 
-Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:43](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L43)
+Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:57](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L57)
 
 Resolves authored attachment nodes independently of file format and physics backend.
 
@@ -10,13 +10,17 @@ Resolves authored attachment nodes independently of file format and physics back
 
 > **new JointController**(`joints`): `JointController`
 
-Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:44](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L44)
+Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:59](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L59)
+
+Creates a joint controller with the supplied inputs.
 
 #### Parameters[​](#parameters "Direct link to Parameters")
 
 ##### joints[​](#joints "Direct link to joints")
 
 readonly [`ScenegraphJoint`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphJoint.md)\[]
+
+Joints.
 
 #### Returns[​](#returns "Direct link to Returns")
 
@@ -28,7 +32,9 @@ readonly [`ScenegraphJoint`](https://luma.gl/next/docs/packages/engine/generated
 
 > `readonly` **joints**: readonly [`ScenegraphJoint`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphJoint.md)\[]
 
-Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:44](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L44)
+Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:61](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L61)
+
+Joints.
 
 ## Methods[​](#methods "Direct link to Methods")
 
@@ -36,7 +42,9 @@ Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:44](h
 
 > **resolve**(`roots`, `bodyNodes`): [`ResolvedScenegraphJoint`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ResolvedScenegraphJoint.md)\[]
 
-Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:46](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L46)
+Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:65](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L65)
+
+Performs the resolve operation.
 
 #### Parameters[​](#parameters-1 "Direct link to Parameters")
 

@@ -1,6 +1,6 @@
 # Class: Scenegraph
 
-Defined in: [modules/engine/src/scenegraph/scenegraph.ts:43](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L43)
+Defined in: [modules/engine/src/scenegraph/scenegraph.ts:51](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L51)
 
 One runtime scene with independently movable, batched asset placements.
 
@@ -38,7 +38,7 @@ Creates an adoptable resource unless an explicit lifetime policy is supplied.
 
 > `readonly` **root**: [`GroupNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/GroupNode.md)
 
-Defined in: [modules/engine/src/scenegraph/scenegraph.ts:45](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L45)
+Defined in: [modules/engine/src/scenegraph/scenegraph.ts:53](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L53)
 
 Transform parent of the scene's placements.
 
@@ -174,7 +174,7 @@ Destroy children before this resource. Subclasses implement hooks instead of ove
 
 > **draw**(`pass`, `view`): `number`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph.ts:65](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L65)
+Defined in: [modules/engine/src/scenegraph/scenegraph.ts:83](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L83)
 
 Batch visible root placements by asset, composing the scene and placement transforms.
 
@@ -198,7 +198,7 @@ Batch visible root placements by asset, composing the scene and placement transf
 
 > **instantiate**(`asset`): [`GroupNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/GroupNode.md)
 
-Defined in: [modules/engine/src/scenegraph/scenegraph.ts:50](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L50)
+Defined in: [modules/engine/src/scenegraph/scenegraph.ts:68](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L68)
 
 Place a borrowed asset under the scene root. Destroy the returned group to remove it.
 

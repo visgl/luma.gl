@@ -12,7 +12,9 @@ Immutable primitive attributes and morph deltas retained by its existing model n
 
 > **baseAttributes**: [`MorphTargetAttributes`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/MorphTargetAttributes.md)
 
-Defined in: [modules/engine/src/scenegraph/controllers/morph-controller.ts:17](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/morph-controller.ts#L17)
+Defined in: [modules/engine/src/scenegraph/controllers/morph-controller.ts:19](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/morph-controller.ts#L19)
+
+Base attributes.
 
 ***
 
@@ -20,7 +22,9 @@ Defined in: [modules/engine/src/scenegraph/controllers/morph-controller.ts:17](h
 
 > **geometry**: [`Geometry`](https://luma.gl/next/docs/packages/engine/generated/api/classes/Geometry.md)
 
-Defined in: [modules/engine/src/scenegraph/controllers/morph-controller.ts:16](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/morph-controller.ts#L16)
+Defined in: [modules/engine/src/scenegraph/controllers/morph-controller.ts:17](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/morph-controller.ts#L17)
+
+Geometry.
 
 ***
 
@@ -28,4 +32,6 @@ Defined in: [modules/engine/src/scenegraph/controllers/morph-controller.ts:16](h
 
 > **targets**: readonly [`MorphTargetAttributes`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/MorphTargetAttributes.md)\[]
 
-Defined in: [modules/engine/src/scenegraph/controllers/morph-controller.ts:18](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/morph-controller.ts#L18)
+Defined in: [modules/engine/src/scenegraph/controllers/morph-controller.ts:21](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/morph-controller.ts#L21)
+
+Targets.

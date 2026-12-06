@@ -1,6 +1,6 @@
 # Abstract Class: ScenegraphAsset
 
-Defined in: [modules/engine/src/scenegraph/scenegraph.ts:15](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L15)
+Defined in: [modules/engine/src/scenegraph/scenegraph.ts:17](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L17)
 
 Prepared source for repeated placements. Instances borrow the source from its owner.
 
@@ -146,7 +146,7 @@ Adopt a live child with an undefined owner. Caller-managed and already-owned chi
 
 > `abstract` **createBatch**(): [`ScenegraphBatch`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphBatch.md)
 
-Defined in: [modules/engine/src/scenegraph/scenegraph.ts:17](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L17)
+Defined in: [modules/engine/src/scenegraph/scenegraph.ts:19](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L19)
 
 Create the rendering state shared by placements in one scenegraph.
 

@@ -2,7 +2,9 @@
 
 > **readPhysicsRotation**(`value`): [`PhysicsRotation`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/PhysicsRotation.md)
 
-Defined in: [modules/engine/src/scenegraph/physics-transforms.ts:16](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/physics-transforms.ts#L16)
+Defined in: [modules/engine/src/scenegraph/physics-transforms.ts:20](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/physics-transforms.ts#L20)
+
+Reads physics rotation.
 
 ## Parameters[​](#parameters "Direct link to Parameters")
 

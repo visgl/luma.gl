@@ -2,7 +2,7 @@
 
 > **makeNodeAnimationBinding**(`node`, `property`, `options?`): [`AnimationBinding`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/AnimationBinding.md)
 
-Defined in: [modules/engine/src/scenegraph/node-animation-binding.ts:14](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/node-animation-binding.ts#L14)
+Defined in: [modules/engine/src/scenegraph/node-animation-binding.ts:16](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/node-animation-binding.ts#L16)
 
 Bind a property once to a node reference; playback does not resolve asset IDs.
 
@@ -22,9 +22,13 @@ Bind a property once to a node reference; playback does not resolve asset IDs.
 
 `string`
 
+ID when supplied.
+
 #### onVisibilityChange?[​](#onvisibilitychange "Direct link to onVisibilityChange?")
 
 () => `void`
+
+On visibility change when supplied.
 
 ## Returns[​](#returns "Direct link to Returns")
 

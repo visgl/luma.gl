@@ -2,7 +2,9 @@
 
 > **ResolvedScenegraphJoint** = `object`
 
-Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:36](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L36)
+Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:47](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L47)
+
+Data describing resolved scenegraph joint.
 
 ## Properties[​](#properties "Direct link to Properties")
 
@@ -10,7 +12,9 @@ Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:36](h
 
 > **first**: [`ScenegraphJointAttachment`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphJointAttachment.md)
 
-Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:38](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L38)
+Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:51](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L51)
+
+First.
 
 ***
 
@@ -18,7 +22,9 @@ Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:38](h
 
 > **joint**: [`ScenegraphJoint`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphJoint.md)
 
-Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:37](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L37)
+Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:49](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L49)
+
+Joint.
 
 ***
 
@@ -26,4 +32,6 @@ Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:37](h
 
 > **second**: [`ScenegraphJointAttachment`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphJointAttachment.md)
 
-Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:39](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L39)
+Defined in: [modules/engine/src/scenegraph/controllers/joint-controller.ts:53](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/joint-controller.ts#L53)
+
+Second.

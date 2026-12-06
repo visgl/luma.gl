@@ -2,7 +2,9 @@
 
 > **ModelNodeProps** = `ScenegraphNodeProps` & `object`
 
-Defined in: [modules/engine/src/scenegraph/model-node.ts:17](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/model-node.ts#L17)
+Defined in: [modules/engine/src/scenegraph/model-node.ts:18](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/model-node.ts#L18)
+
+Options for model node.
 
 ## Type Declaration[​](#type-declaration "Direct link to Type Declaration")
 
@@ -28,6 +30,10 @@ Optional per-instance transforms used to calculate aggregate local bounds.
 
 > `optional` **managedResources?**: `any`\[]
 
+Additional resources destroyed with the node.
+
 ### model[​](#model "Direct link to model")
 
 > **model**: [`Model`](https://luma.gl/next/docs/packages/engine/generated/api/classes/Model.md)
+
+Model.

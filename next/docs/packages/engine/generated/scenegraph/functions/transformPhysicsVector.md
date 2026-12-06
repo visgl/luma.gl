@@ -2,7 +2,9 @@
 
 > **transformPhysicsVector**(`matrix`, `vector`, `point?`): [`PhysicsVector`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/PhysicsVector.md)
 
-Defined in: [modules/engine/src/scenegraph/physics-transforms.ts:24](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/physics-transforms.ts#L24)
+Defined in: [modules/engine/src/scenegraph/physics-transforms.ts:29](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/physics-transforms.ts#L29)
+
+Performs the transform physics vector operation.
 
 ## Parameters[​](#parameters "Direct link to Parameters")
 

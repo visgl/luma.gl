@@ -2,7 +2,7 @@
 
 > **DepthSortedTraversalContext** = `object`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:30](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L30)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:36](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L36)
 
 Model transform, local aggregate bounds, and positive camera depth for one visited node.
 
@@ -12,7 +12,9 @@ Model transform, local aggregate bounds, and positive camera depth for one visit
 
 > **bounds**: \[`number`\[], `number`\[]] | `null`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:32](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L32)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:40](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L40)
+
+Bounds.
 
 ***
 
@@ -20,7 +22,9 @@ Defined in: [modules/engine/src/scenegraph/group-node.ts:32](https://github.com/
 
 > **depth**: `number`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:33](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L33)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:42](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L42)
+
+Depth.
 
 ***
 
@@ -28,4 +32,6 @@ Defined in: [modules/engine/src/scenegraph/group-node.ts:33](https://github.com/
 
 > **worldMatrix**: `Matrix4`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:31](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L31)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:38](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L38)
+
+Transform from local node coordinates into world space.

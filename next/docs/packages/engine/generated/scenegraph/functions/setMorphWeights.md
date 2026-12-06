@@ -2,7 +2,7 @@
 
 > **setMorphWeights**(`node`, `weights`): `void`
 
-Defined in: [modules/engine/src/scenegraph/controllers/morph-controller.ts:29](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/morph-controller.ts#L29)
+Defined in: [modules/engine/src/scenegraph/controllers/morph-controller.ts:35](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/morph-controller.ts#L35)
 
 Updates existing vertex buffers so morph animation works on both WebGL and WebGPU.
 

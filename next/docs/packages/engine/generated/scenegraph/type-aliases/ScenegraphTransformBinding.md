@@ -12,7 +12,9 @@ One visual node relative to a producer-owned world matrix.
 
 > **localMatrix**: `Readonly`<`NumericArray`>
 
-Defined in: [modules/engine/src/scenegraph/transform-source.ts:12](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/transform-source.ts#L12)
+Defined in: [modules/engine/src/scenegraph/transform-source.ts:14](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/transform-source.ts#L14)
+
+Local matrix.
 
 ***
 
@@ -20,7 +22,9 @@ Defined in: [modules/engine/src/scenegraph/transform-source.ts:12](https://githu
 
 > **matrixIndex**: `number`
 
-Defined in: [modules/engine/src/scenegraph/transform-source.ts:11](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/transform-source.ts#L11)
+Defined in: [modules/engine/src/scenegraph/transform-source.ts:12](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/transform-source.ts#L12)
+
+Index of the matrix.
 
 ***
 
@@ -28,6 +32,6 @@ Defined in: [modules/engine/src/scenegraph/transform-source.ts:11](https://githu
 
 > `optional` **visible?**: `boolean`
 
-Defined in: [modules/engine/src/scenegraph/transform-source.ts:14](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/transform-source.ts#L14)
+Defined in: [modules/engine/src/scenegraph/transform-source.ts:16](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/transform-source.ts#L16)
 
 Optional producer visibility mask; authored display is evaluated live by traversal.

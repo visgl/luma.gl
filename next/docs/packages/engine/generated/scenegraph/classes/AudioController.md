@@ -1,6 +1,6 @@
 # Class: AudioController
 
-Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:113](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L113)
+Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:208](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L208)
 
 Scene-bound Web Audio playback, independent of the asset format and GPU backend.
 
@@ -10,7 +10,9 @@ Scene-bound Web Audio playback, independent of the asset format and GPU backend.
 
 > **new AudioController**(`options`): `AudioController`
 
-Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:140](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L140)
+Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:260](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L260)
+
+Creates an audio controller with the supplied inputs.
 
 #### Parameters[​](#parameters "Direct link to Parameters")
 
@@ -28,7 +30,9 @@ Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:140](
 
 > `readonly` **definition**: [`AudioDefinition`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/AudioDefinition.md)
 
-Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:115](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L115)
+Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:212](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L212)
+
+Definition.
 
 ***
 
@@ -36,7 +40,9 @@ Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:115](
 
 > `readonly` **gain**: `GainNode`
 
-Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:114](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L114)
+Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:210](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L210)
+
+Gain.
 
 ## Methods[​](#methods "Direct link to Methods")
 
@@ -44,7 +50,7 @@ Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:114](
 
 > **destroy**(): `void`
 
-Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:412](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L412)
+Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:548](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L548)
 
 Disconnect owned nodes and cancel pending loads; never closes the borrowed context.
 
@@ -58,7 +64,7 @@ Disconnect owned nodes and cancel pending loads; never closes the borrowed conte
 
 > **initialize**(): `Promise`<`void`>
 
-Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:189](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L189)
+Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:309](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L309)
 
 Fetch and decode once. Safe to call repeatedly; does not start playback.
 
@@ -72,7 +78,7 @@ Fetch and decode once. Safe to call repeatedly; does not start playback.
 
 > **play**(`options?`): `Promise`<`void`>
 
-Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:199](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L199)
+Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:319](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L319)
 
 Restart sources. Resume the application's AudioContext from a user gesture first.
 
@@ -84,13 +90,19 @@ Restart sources. Resume the application's AudioContext from a user gesture first
 
 `boolean`
 
+Whether autoplay only applies.
+
 ###### restart?[​](#restart "Direct link to restart?")
 
 `boolean`
 
+Whether restart applies.
+
 ###### sourceIndices?[​](#sourceindices "Direct link to sourceIndices?")
 
 readonly `number`\[]
+
+Indices of the referenced source entries.
 
 #### Returns[​](#returns-3 "Direct link to Returns")
 
@@ -102,7 +114,7 @@ readonly `number`\[]
 
 > **setGraphGain**(`graphIndex`, `nodeIndex`, `gain`): `void`
 
-Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:227](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L227)
+Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:354](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L354)
 
 Change a graph gain using its authored interpolation and duration.
 
@@ -130,7 +142,9 @@ Change a graph gain using its authored interpolation and duration.
 
 > **stop**(): `void`
 
-Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:299](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L299)
+Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:428](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L428)
+
+Performs the stop operation.
 
 #### Returns[​](#returns-5 "Direct link to Returns")
 
@@ -142,7 +156,7 @@ Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:299](
 
 > **update**(`listenerMatrix`): `void`
 
-Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:316](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L316)
+Defined in: [modules/engine/src/scenegraph/controllers/audio-controller.ts:445](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/audio-controller.ts#L445)
 
 Call after animation updates, with the camera's inverse view matrix. Distances are in meters.
 
