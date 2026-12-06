@@ -16,8 +16,7 @@ declare global {
 
 const STARTUP_MESSAGE = 'set luma.log.level=1 (or higher) to trace rendering';
 
-const ERROR_MESSAGE =
-  'No matching device found. Ensure `@luma.gl/core/webgl` and/or `@luma.gl/core/webgpu` modules are imported.';
+const ERROR_MESSAGE = 'No matching device. Import a luma.gl adapter.';
 
 /** Properties for creating a new device */
 export type CreateDeviceProps = {
@@ -94,13 +93,9 @@ export class Luma {
     const props: Required<CreateDeviceProps> = {...Luma.defaultProps, ...props_};
 
     try {
-      const requiresWebGPU = Boolean(props.requiredFeatures?.length);
-      const adapterType = requiresWebGPU && props.type === 'best-available' ? 'webgpu' : props.type;
-      if (requiresWebGPU && adapterType !== 'webgpu') {
-        throw new Error('requiredFeatures requires a WebGPU device');
-      }
-      const adapter = this.selectAdapter(adapterType, props.adapters);
-      if (!adapter) {
+      const adapter = this.selectAdapter(props.type, props.adapters);
+      const requiresWebGPU = props.requiredFeatures?.length;
+      if (!adapter || (requiresWebGPU && adapter.type !== 'webgpu')) {
         throw new Error(ERROR_MESSAGE);
       }
 
@@ -110,7 +105,8 @@ export class Luma {
       }
       return await adapter.create(props).catch(error => {
         if (
-          adapterType === 'best-available' &&
+          !requiresWebGPU &&
+          props.type === 'best-available' &&
           adapter.type === 'webgpu' &&
           error?.code === WEBGPU_ADAPTER_UNAVAILABLE
         ) {

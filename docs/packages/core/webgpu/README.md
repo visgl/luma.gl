@@ -85,8 +85,7 @@ const device = await luma.createDevice({
 
 Use `requiredFeatures` for features your application needs to run. Device creation fails and names
 the missing features if the selected adapter cannot provide them. With a non-empty list,
-`luma.createDevice()` selects WebGPU for `type: 'best-available'` and propagates WebGPU creation
-failures.
+`luma.createDevice()` requires a WebGPU backend and propagates WebGPU creation failures.
 
 Use `optionalFeatures` for capabilities with a fallback. Unsupported optional entries are skipped.
 The created device exposes the features that were enabled:
