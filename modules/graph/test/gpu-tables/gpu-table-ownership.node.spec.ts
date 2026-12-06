@@ -178,3 +178,35 @@ it.each([
   storageOwner.destroy();
   expect(buffer.destroyed).toBe(true);
 });
+
+it('leaves batch ownership alone when no shared buffer touches the detached range', () => {
+  const {buffer, batches} = makeSharedBatches();
+  const isolatedBuffer = buffer.device.createBuffer({
+    data: new Uint32Array([50]),
+    usage: Buffer.COPY_SRC | Buffer.COPY_DST
+  });
+  const isolatedChunk = new GPUData({buffer: isolatedBuffer, format: 'uint32', length: 1});
+  using isolatedBatch = new GPURecordBatch({gpuData: {values: isolatedChunk}});
+  using table = new GPUTable({batches: [...batches, isolatedBatch]});
+
+  expect(table.detachBatches({first: batches.length})).toEqual([isolatedBatch]);
+  expect(buffer.owner).toBe(batches[0].gpuData.values);
+  expect(isolatedBuffer.owner).toBe(isolatedChunk);
+  isolatedBatch.destroy();
+  expect(isolatedBuffer.destroyed).toBe(true);
+  expect(buffer.destroyed).toBe(false);
+});
+
+it('preserves caller-managed backing storage across a split', () => {
+  const {buffer, batches} = makeSharedBatches();
+  using callerBuffer = buffer.transferOwnershipTo(null);
+  using unusedStorageOwner = new (class extends Resource {})();
+  using table = new GPUTable({batches});
+  const [detached] = table.detachBatches({last: 1, storageOwner: unusedStorageOwner});
+
+  detached.destroy();
+  table.destroy();
+  expect(callerBuffer.owner).toBe(null);
+  expect(callerBuffer.destroyed).toBe(false);
+  expect(unusedStorageOwner.ownedResources).toEqual([]);
+});
