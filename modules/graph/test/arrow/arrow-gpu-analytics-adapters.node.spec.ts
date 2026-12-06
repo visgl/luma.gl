@@ -10,7 +10,7 @@ import {
   readArrowGPUDataAsync
 } from '@luma.gl/graph/arrow';
 import {resolveArrowPickInfo} from '@luma.gl/engine/arrow';
-import {Buffer, type BufferProps} from '@luma.gl/core/api';
+import {Buffer, Resource, type BufferProps} from '@luma.gl/core/api';
 import {GPUData, GPUVector, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
 import {GPUDataFrame} from '@luma.gl/graph/gpu-dataframe';
 import {NullDevice} from '@luma.gl/core/test-utils';
@@ -90,6 +90,28 @@ describe('makeArrowTableFromGPUAnalyticsTable explicit materialization', () => {
 });
 
 describe('makeGPUAnalyticsTableFromArrowTable source preservation', () => {
+  test('shares an explicit storage owner across value and validity uploads', async () => {
+    using storageOwner = new (class extends Resource {})();
+    const device = new NullDevice({id: 'arrow-analytics-storage-owner'});
+    const source = createAnalyticsTable();
+    const uploaded = makeGPUAnalyticsTableFromArrowTable(device, source, {storageOwner});
+    const valueChunk = uploaded.table.batches[0].gpuData.fare;
+    const validityChunk = uploaded.validity.fare!.data[0];
+
+    expect(valueChunk.buffer.owner).toBe(storageOwner);
+    expect(validityChunk.buffer.owner).toBe(storageOwner);
+    expect(
+      Array.from((await makeArrowTableFromGPUAnalyticsTable(uploaded)).getChild('fare')!)
+    ).toEqual(Array.from(source.getChild('fare')!));
+
+    destroyAnalyticsResult(uploaded);
+    expect(valueChunk.buffer.destroyed).toBe(false);
+    expect(validityChunk.buffer.destroyed).toBe(false);
+    storageOwner.destroy();
+    expect(valueChunk.buffer.destroyed).toBe(true);
+    expect(validityChunk.buffer.destroyed).toBe(true);
+  });
+
   test('uploads analytics columns without shader metadata while preserving source batches', async () => {
     const device = new NullDevice({id: 'arrow-analytics-source'});
     const source = createAnalyticsTable();

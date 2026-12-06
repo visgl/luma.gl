@@ -178,6 +178,11 @@ export async function convertArrowTableToGPUTable(
       });
     });
     const gpuTable = new GPUTable({batches: gpuBatches});
+    for (const batch of gpuBatches) {
+      for (const [name, data] of Object.entries(batch.gpuData)) {
+        if (data.owner === vectors[name]) batch.takeOwnershipOf(data);
+      }
+    }
     let destroyed = false;
     return {
       table: gpuTable,

@@ -2,9 +2,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {graphDispose} from '../../utils/graph-dispose';
 import {getGPUDataBufferProps} from '../../api/gpu-data-buffer-props';
-import {Buffer, type BufferLayout, type VertexFormat} from '@luma.gl/core/api';
+import {
+  Buffer,
+  Resource,
+  type ResourceProps,
+  type BufferLayout,
+  type VertexFormat
+} from '@luma.gl/core/api';
 import {DynamicBuffer} from '../../api/dynamic-resources/index';
 import type {GPUField, GPUSchema, GPUTypeMap} from './gpu-schema';
 import {GPUConstant} from '../../api/data';
@@ -77,11 +82,13 @@ export type GPUTableFromSchemaProps<T extends GPUTypeMap = GPUTypeMap> = {
 };
 
 /** Generic GPU table construction props. */
-export type GPUTableProps<T extends GPUTypeMap = GPUTypeMap> =
-  | GPUTableFromColumnsProps<T>
-  | GPUTableFromVectorsProps<T>
-  | GPUTableFromBatchesProps<T>
-  | GPUTableFromSchemaProps<T>;
+export type GPUTableProps<T extends GPUTypeMap = GPUTypeMap> = ResourceProps &
+  (
+    | GPUTableFromColumnsProps<T>
+    | GPUTableFromVectorsProps<T>
+    | GPUTableFromBatchesProps<T>
+    | GPUTableFromSchemaProps<T>
+  );
 
 /** Options for replacing preserved GPU batches with larger packed batches. */
 export type GPUTablePackBatchesOptions = {
@@ -98,7 +105,7 @@ export type GPUTableDetachBatchesOptions = {
 };
 
 /** GPU memory and schema metadata for one logical table. */
-export class GPUTable<T extends GPUTypeMap = GPUTypeMap> {
+export class GPUTable<T extends GPUTypeMap = GPUTypeMap> extends Resource {
   /** GPU-facing schema for the selected columns. */
   schema: GPUSchema<T>;
   /** Number of logical rows in the table. */
@@ -121,6 +128,7 @@ export class GPUTable<T extends GPUTypeMap = GPUTypeMap> {
 
   /** Creates one logical GPU table from a schema, batches, or batch-aligned vectors. */
   constructor(props: GPUTableProps<T>) {
+    super();
     if ('batches' in props) {
       const firstBatch = props.batches[0];
       if (!firstBatch) {
@@ -154,6 +162,8 @@ export class GPUTable<T extends GPUTypeMap = GPUTypeMap> {
       this.numRows = props.batches.reduce((numRows, batch) => numRows + batch.numRows, 0);
       this.nullCount = props.batches.reduce((nullCount, batch) => nullCount + batch.nullCount, 0);
       this.rebuildAggregateVectors();
+      this._initializeOwner(props.owner);
+      for (const batch of this.batches) this.adopt(batch);
       return;
     }
 
@@ -163,6 +173,7 @@ export class GPUTable<T extends GPUTypeMap = GPUTypeMap> {
       this.numRows = 0;
       this.nullCount = 0;
       this.bufferLayout.push(...(props.bufferLayout ?? []));
+      this._initializeOwner(props.owner);
       return;
     }
 
@@ -209,6 +220,13 @@ export class GPUTable<T extends GPUTypeMap = GPUTypeMap> {
       );
     }
     this.rebuildAggregateVectors();
+    this._initializeOwner(props.owner);
+    for (const batch of this.batches) {
+      this.adopt(batch);
+      for (const [name, data] of Object.entries(batch.gpuData)) {
+        if (data.owner === gpuVectors[name]) batch.takeOwnershipOf(data);
+      }
+    }
   }
 
   /** Replaces preserved GPU batches with fewer packed batches. */
@@ -272,10 +290,11 @@ export class GPUTable<T extends GPUTypeMap = GPUTypeMap> {
       return this;
     }
 
+    for (const batch of nextBatches) this.adopt(batch);
     this.batches.splice(0, this.batches.length, ...nextBatches);
     this.refreshFromBatches();
     for (const batch of supersededBatches) {
-      batch.destroy();
+      this.destroyResourceIfOwned(batch);
     }
     return this;
   }
@@ -293,11 +312,11 @@ export class GPUTable<T extends GPUTypeMap = GPUTypeMap> {
       } else if (!deepEqualBufferLayouts(this.bufferLayout, batch.bufferLayout)) {
         throw new Error('GPUTable.addBatch() requires matching buffer layouts');
       }
-      this.batches.push(batch);
+      this.batches.push(this.adopt(batch));
       return this.refreshFromBatches();
     }
     assertCompatibleGPURecordBatch(this, batch);
-    this.batches.push(batch);
+    this.batches.push(this.adopt(batch));
     return this.refreshFromBatches();
   }
 
@@ -313,6 +332,7 @@ export class GPUTable<T extends GPUTypeMap = GPUTypeMap> {
 
   /** Keeps only the requested columns and destroys the dropped batch-local data. */
   select(...columnNames: string[]): this {
+    this.assertCanEditBatchColumns();
     const selectedColumnNames = normalizeSelectedColumnNames(this, columnNames);
     const selectedColumnSet = new Set(selectedColumnNames);
 
@@ -321,7 +341,7 @@ export class GPUTable<T extends GPUTypeMap = GPUTypeMap> {
         .filter(([name]) => !selectedColumnSet.has(name))
         .map(([, data]) => data);
       for (const data of droppedData) {
-        data.destroy();
+        if (data.owner === batch) data.destroy();
       }
       rebuildGPURecordBatchColumns(batch, selectedColumnNames);
     }
@@ -333,6 +353,7 @@ export class GPUTable<T extends GPUTypeMap = GPUTypeMap> {
 
   /** Removes one column and returns an aggregate GPU vector that owns detached batch data. */
   detachVector(columnName: string): GPUVector {
+    this.assertCanEditBatchColumns();
     assertGPUTableColumn(this, columnName);
     const detachedData = this.batches.map(batch => batch.gpuData[columnName]);
     const firstData = detachedData[0];
@@ -349,8 +370,11 @@ export class GPUTable<T extends GPUTypeMap = GPUTypeMap> {
       byteStride: firstData.byteStride,
       rowByteLength: firstData.rowByteLength,
       bufferLayout: getColumnBufferLayout(this.bufferLayout, columnName),
-      ownsData: true
+      ownsData: false
     });
+    for (const [batchIndex, data] of detachedData.entries()) {
+      if (data.owner === this.batches[batchIndex]) detachedVector.takeOwnershipOf(data);
+    }
     const remainingColumnNames = this.schema.fields
       .map(field => field.name)
       .filter(name => name !== columnName);
@@ -380,19 +404,17 @@ export class GPUTable<T extends GPUTypeMap = GPUTypeMap> {
     if (detachedBatches.length === 0) {
       return detachedBatches;
     }
+    for (const batch of detachedBatches) {
+      if (batch.owner === this && !this.batches.includes(batch))
+        batch.transferOwnershipTo(undefined);
+    }
     this.refreshFromBatches();
     return detachedBatches;
   }
 
-  /** Releases this object at scope exit. */
-  [graphDispose](): void {
-    this.destroy();
-  }
-
-  /** Destroys retained GPU batches and follows their vector-level ownership graphs. */
-  destroy(): void {
-    for (const batch of this.batches) {
-      batch.destroy();
+  private assertCanEditBatchColumns(): void {
+    if (this.batches.some(batch => batch.owner !== this)) {
+      throw new Error('GPUTable cannot edit columns in borrowed record batches');
     }
   }
 
