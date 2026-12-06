@@ -4,7 +4,7 @@
 
 import {expect, it, vi} from 'vitest';
 import {Buffer, Resource, type Device} from '@luma.gl/core/api';
-import {GPUGeometry, Model, ShaderInputs} from '@luma.gl/engine/api';
+import {GPUGeometry, Model, ShaderInputs, type ModelProps} from '@luma.gl/engine/api';
 import {GLSLShaderAssembler, WGSLShaderAssembler, type ShaderAssembler} from '@luma.gl/shaders';
 import {NullDevice} from '@luma.gl/core/test-utils';
 
@@ -439,7 +439,11 @@ it('releases the old uniform store when shader inputs change', () => {
   const oldStore = model._uniformStore;
   const oldBuffer = oldStore.getManagedUniformBuffer('old');
   using external = device.createBuffer({byteLength: 4, usage: Buffer.UNIFORM});
-  model.setBindings({customUniforms: external});
+  model.setBindings({
+    customUniforms: external,
+    oldAlias: oldBuffer,
+    oldRange: {buffer: oldBuffer, offset: 0, size: 4}
+  });
 
   const nextInputs = new ShaderInputs({next: makeModule('next')});
   const createBuffer = vi.spyOn(device, 'createBuffer').mockImplementationOnce(() => {
@@ -458,9 +462,26 @@ it('releases the old uniform store when shader inputs change', () => {
   expect(oldStore.destroyed).toBe(true);
   expect(oldBuffer.destroyed).toBe(true);
   expect(model.bindings['oldUniforms']).toBeUndefined();
+  expect(model.bindings['oldAlias']).toBeUndefined();
+  expect(model.bindings['oldRange']).toBeUndefined();
   expect(model.bindings['customUniforms']).toBe(external);
   expect(model.bindings['nextUniforms']).toBe(model._uniformStore.getManagedUniformBuffer('next'));
   model.destroy();
   expect(vertexArray.destroyed).toBe(true);
   expect(external.destroyed).toBe(false);
+});
+
+it('skips vertex array allocation when a model is destroyed during async compilation', async () => {
+  using device = makeWebGPUDevice();
+  const createVertexArray = vi.spyOn(device, 'createVertexArray');
+  class DisposedModel extends Model {
+    constructor(modelDevice: Device, props: ModelProps) {
+      super(modelDevice, props);
+      this.destroy();
+    }
+  }
+  await expect(DisposedModel.createAsync(device, {source: WGSL_SOURCE})).rejects.toThrow(
+    'Model destroyed during pipeline initialization'
+  );
+  expect(createVertexArray).not.toHaveBeenCalled();
 });

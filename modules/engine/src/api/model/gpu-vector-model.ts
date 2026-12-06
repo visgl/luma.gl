@@ -593,6 +593,7 @@ export class GPUVectorModel extends Resource {
 
   private async _initializePipelineAsync(props: GPUVectorModelProps): Promise<void> {
     await this._updatePipelineAsync();
+    if (this.destroyed) throw new Error('Model destroyed during pipeline initialization');
     this._initializePipelineResources(props);
   }
 
@@ -1371,10 +1372,15 @@ export class GPUVectorModel extends Resource {
     }
 
     const previousStore = this._uniformStore;
-    if (previousStore) {
-      for (const [moduleName, buffer] of previousStore.uniformBuffers) {
-        const bindingName = `${String(moduleName)}Uniforms`;
-        if (this.bindings[bindingName] === buffer) delete this.bindings[bindingName];
+    if (previousStore?.owner === this) {
+      const retiredBuffers = new Set(
+        Array.from(previousStore.uniformBuffers.values()).filter(
+          buffer => buffer.owner === previousStore
+        )
+      );
+      for (const [name, binding] of Object.entries(this.bindings)) {
+        const buffer = isBufferRangeBinding(binding) ? binding.buffer : binding;
+        if (buffer instanceof Buffer && retiredBuffers.has(buffer)) delete this.bindings[name];
       }
     }
     this.shaderInputs = shaderInputs;
@@ -1668,13 +1674,20 @@ export class GPUVectorModel extends Resource {
   async _updatePipelineAsync(): Promise<RenderPipeline> {
     const update = this._preparePipelineUpdate();
     if (update) {
+      let pipeline: RenderPipeline;
       try {
-        this.pipeline = await this.pipelineFactory.createRenderPipelineAsync(update.props);
+        pipeline = await this.pipelineFactory.createRenderPipelineAsync(update.props);
       } catch (error) {
         this._releasePipelineShaders(update.vertexShader, update.fragmentShader);
         this._pipelineNeedsUpdate = 'asynchronous pipeline creation failed';
         throw error;
       }
+      if (this.destroyed) {
+        this.pipelineFactory.release(pipeline);
+        this._releasePipelineShaders(update.vertexShader, update.fragmentShader);
+        throw new Error('Model destroyed during pipeline initialization');
+      }
+      this.pipeline = pipeline;
       this._finishPipelineUpdate(update);
     }
     return this.pipeline;
