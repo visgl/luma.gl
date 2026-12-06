@@ -3,17 +3,20 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it, vi} from 'vitest';
-import {Buffer, assert, type ShaderLayout} from '@luma.gl/core/api';
+import {Buffer, Resource, assert, type ShaderLayout} from '@luma.gl/core/api';
 import {GPUData, GPUVector} from '@luma.gl/graph/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {
   Geometry,
+  CubeGeometry,
+  makeGPUVectorGeometry,
   GPUGeometry,
   GPUVectorGeometry,
   GPUVectorModel,
   Model,
   ShaderInputs
 } from '../../../src/api/index';
+import {makeGPUGeometry} from '../../../src/api/geometry/gpu-geometry';
 import {MaterialFactory} from '@luma.gl/engine/materials';
 import type {ShaderModule} from '@luma.gl/shaders';
 
@@ -220,4 +223,52 @@ it('Model accepts indexed legacy attributes with unequal spare capacity', () => 
   expect(model.indexCount).toBeUndefined();
   model.destroy();
   device.destroy();
+});
+
+it.each([
+  'legacy',
+  'vector',
+  'caller-managed vector'
+] as const)('Model keeps shared %s geometry usable after destroying another model', kind => {
+  const device = new NullDevice({});
+  const owner = new (class extends Resource {})();
+  const source = new CubeGeometry({indices: true});
+  const geometry =
+    kind === 'legacy' ? makeGPUGeometry(device, source) : makeGPUVectorGeometry(device, source);
+  const backing =
+    geometry instanceof GPUGeometry ? geometry : (geometry.ownedResources[0] as GPUGeometry);
+  const vertexBuffer = backing.attributes.geometry;
+  const indexBuffer = backing.indices!;
+  const destroyVertex = vi.spyOn(vertexBuffer, 'destroy');
+  const destroyIndex = vi.spyOn(indexBuffer, 'destroy');
+  const expectedOwner = kind === 'caller-managed vector' ? null : owner;
+  geometry.transferOwnershipTo(expectedOwner);
+  const props = {vs: VERTEX_SHADER, fs: FRAGMENT_SHADER, shaderLayout: SHADER_LAYOUT};
+  const first = new Model(device, {...props, geometry});
+  const second = new Model(device, props);
+  second.setGeometry(geometry);
+  const renderPass = device.getDefaultRenderPass();
+
+  try {
+    expect(geometry.owner).toBe(expectedOwner);
+    first.destroy();
+    expect(vertexBuffer.destroyed).toBe(false);
+    expect(indexBuffer.destroyed).toBe(false);
+    expect(second.draw(renderPass)).toBe(true);
+
+    second.setGeometry(null);
+    expect(geometry.owner).toBe(expectedOwner);
+    expect(vertexBuffer.destroyed).toBe(false);
+    if (expectedOwner) owner.destroy();
+    else geometry.destroy();
+    expect(destroyVertex).toHaveBeenCalledTimes(1);
+    expect(destroyIndex).toHaveBeenCalledTimes(1);
+  } finally {
+    first.destroy();
+    second.destroy();
+    renderPass.destroy();
+    owner.destroy();
+    geometry.destroy();
+    device.destroy();
+  }
 });

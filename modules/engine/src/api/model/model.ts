@@ -19,8 +19,8 @@ import {isTextureBindingSource} from '@luma.gl/graph/_internal/dynamic-resources
 /** Properties for the high-level rendering model. */
 export type ModelProps = Omit<GPUVectorModelProps, 'geometry'> & {
   /**
-   * CPU geometry is uploaded into model-owned storage. Passing GPUGeometry transfers ownership
-   * to the model. Passing GPUVectorGeometry borrows its storage.
+   * CPU geometry is uploaded into model-owned storage. Unowned GPUGeometry is adopted.
+   * GPUGeometry with an existing owner and all GPUVectorGeometry inputs are borrowed.
    */
   geometry?: GPUVectorGeometry | GPUGeometry | Geometry | null;
   /** Material-owned group-3 bindings and uniforms. */
@@ -51,20 +51,20 @@ export class Model extends GPUVectorModel {
       sourceGeometry && !(sourceGeometry instanceof GPUVectorGeometry)
         ? makeGPUGeometry(device, sourceGeometry)
         : null;
-    const geometry = gpuGeometry
-      ? makeGPUVectorGeometryFromGPUGeometry(gpuGeometry)
-      : sourceGeometry;
-    const modelProps = {
-      ...props,
-      geometry: geometry instanceof GPUVectorGeometry ? geometry : null
-    };
     try {
-      super(device, modelProps);
+      const geometry = gpuGeometry
+        ? makeGPUVectorGeometryFromGPUGeometry(gpuGeometry)
+        : sourceGeometry;
+      super(device, {
+        ...props,
+        geometry: geometry instanceof GPUVectorGeometry ? geometry : null
+      });
     } catch (error) {
-      gpuGeometry?.destroy();
+      if (gpuGeometry && !gpuGeometry.owner) gpuGeometry.destroy();
       throw error;
     }
-    this._gpuGeometry = gpuGeometry?.transferOwnershipTo(this) ?? null;
+    if (gpuGeometry && !gpuGeometry.owner) gpuGeometry.transferOwnershipTo(this);
+    this._gpuGeometry = gpuGeometry;
     this.sourceGeometryValue = sourceGeometry;
     if (gpuGeometry) this.setIndexCount(this.props.indexCount);
   }
@@ -94,15 +94,22 @@ export class Model extends GPUVectorModel {
   /** Adapts CPU and legacy buffer geometry into the GPU vector geometry API. */
   override setGeometry(geometry: GPUVectorGeometry | GPUGeometry | Geometry | null): void {
     const previous = this._gpuGeometry;
-    this._gpuGeometry =
+    const gpuGeometry =
       geometry && !(geometry instanceof GPUVectorGeometry)
-        ? makeGPUGeometry(this.device, geometry).transferOwnershipTo(this)
+        ? makeGPUGeometry(this.device, geometry)
         : null;
-    if (previous !== this._gpuGeometry && previous?.owner === this) previous.destroy();
-    const vectorGeometry = this._gpuGeometry
-      ? makeGPUVectorGeometryFromGPUGeometry(this._gpuGeometry)
+    const vectorGeometry = gpuGeometry
+      ? makeGPUVectorGeometryFromGPUGeometry(gpuGeometry)
       : geometry;
-    super.setGeometry(vectorGeometry instanceof GPUVectorGeometry ? vectorGeometry : null);
+    try {
+      super.setGeometry(vectorGeometry instanceof GPUVectorGeometry ? vectorGeometry : null);
+    } catch (error) {
+      if (gpuGeometry && !gpuGeometry.owner && gpuGeometry !== geometry) gpuGeometry.destroy();
+      throw error;
+    }
+    if (gpuGeometry && !gpuGeometry.owner) gpuGeometry.transferOwnershipTo(this);
+    this._gpuGeometry = gpuGeometry;
+    if (previous !== gpuGeometry && previous?.owner === this) previous.destroy();
     if (!(geometry instanceof GPUVectorGeometry)) super.setIndexCount(this.indexCountOverride);
     this.sourceGeometryValue = geometry;
   }
