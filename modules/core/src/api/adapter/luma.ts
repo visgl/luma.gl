@@ -109,7 +109,8 @@ export class Luma {
           adapter.type === 'webgpu' &&
           (error?.code === WEBGPU_ADAPTER_UNAVAILABLE ||
             // WebGL cannot honor explicitly requested WebGPU limits.
-            (error?.code === WEBGPU_STARTUP_LOSS && !Object.keys(props.requiredLimits ?? {}).length))
+            (error?.code === WEBGPU_STARTUP_LOSS &&
+              !Object.keys(props.requiredLimits ?? {}).length))
         ) {
           const webgl = this.selectAdapter('webgl', props.adapters);
           if (webgl?.isSupported()) {

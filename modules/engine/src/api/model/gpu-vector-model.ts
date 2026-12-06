@@ -381,6 +381,8 @@ export class GPUVectorModel extends Resource {
   private _depthStencilAttachmentFormat: TextureFormatDepthStencil | false | undefined;
 
   _pipelineNeedsUpdate: string | false = 'newly created';
+  private _pipelineRequest = 0;
+  private _installedPipelineRequest = 0;
   private _needsRedraw: string | false = 'initializing';
   private _drawBlockedReason: string | false = false;
   private _vertexCountSet = false;
@@ -631,11 +633,7 @@ export class GPUVectorModel extends Resource {
     // Release pipeline before we destroy the shaders used by the pipeline
     if (this.pipeline) {
       this.pipelineFactory.release(this.pipeline);
-      // Release the shaders
-      this.shaderFactory.release(this.pipeline.vs);
-      if (this.pipeline.fs && this.pipeline.fs !== this.pipeline.vs) {
-        this.shaderFactory.release(this.pipeline.fs);
-      }
+      this._releasePipelineShaders(this.pipeline.vs, this.pipeline.fs ?? null);
     }
   }
 
@@ -1662,14 +1660,15 @@ export class GPUVectorModel extends Resource {
   _updatePipeline(): RenderPipeline {
     const update = this._preparePipelineUpdate();
     if (update) {
+      let pipeline: RenderPipeline;
       try {
-        this.pipeline = this.pipelineFactory.createRenderPipeline(update.props);
+        pipeline = this.pipelineFactory.createRenderPipeline(update.props);
       } catch (error) {
         this._releasePipelineShaders(update.vertexShader, update.fragmentShader);
         this._pipelineNeedsUpdate = 'pipeline creation failed';
         throw error;
       }
-      this._finishPipelineUpdate(update);
+      this._finishPipelineUpdate(pipeline, update.request);
     }
     return this.pipeline;
   }
@@ -1683,6 +1682,8 @@ export class GPUVectorModel extends Resource {
         pipeline = await this.pipelineFactory.createRenderPipelineAsync(update.props);
       } catch (error) {
         this._releasePipelineShaders(update.vertexShader, update.fragmentShader);
+        if (!this.destroyed && update.request < this._installedPipelineRequest)
+          return this.pipeline;
         this._pipelineNeedsUpdate = 'asynchronous pipeline creation failed';
         throw error;
       }
@@ -1691,8 +1692,13 @@ export class GPUVectorModel extends Resource {
         this._releasePipelineShaders(update.vertexShader, update.fragmentShader);
         throw new Error('Model destroyed during pipeline initialization');
       }
-      this.pipeline = pipeline;
-      this._finishPipelineUpdate(update);
+      // A newer build already installed its pipeline. This result owns only its own refs.
+      if (update.request < this._installedPipelineRequest) {
+        this.pipelineFactory.release(pipeline);
+        this._releasePipelineShaders(update.vertexShader, update.fragmentShader);
+        return this.pipeline;
+      }
+      this._finishPipelineUpdate(pipeline, update.request);
     }
     return this.pipeline;
   }
@@ -1730,15 +1736,13 @@ export class GPUVectorModel extends Resource {
   }
 
   private _preparePipelineUpdate(): {
+    request: number;
     props: RenderPipelineProps;
     vertexShader: Shader;
     fragmentShader: Shader | null;
-    previousVertexShader: Shader | null;
-    previousFragmentShader: Shader | null;
   } | null {
     if (!this._pipelineNeedsUpdate) return null;
-    const previousVertexShader = this.pipeline?.vs ?? null;
-    const previousFragmentShader = this.pipeline?.fs ?? null;
+    const request = ++this._pipelineRequest;
     if (this.pipeline) {
       log.log(
         1,
@@ -1772,6 +1776,7 @@ export class GPUVectorModel extends Resource {
       throw error;
     }
     return {
+      request,
       props: {
         ...this.props,
         bindings: undefined,
@@ -1788,21 +1793,20 @@ export class GPUVectorModel extends Resource {
         fs: fragmentShader
       },
       vertexShader,
-      fragmentShader,
-      previousVertexShader,
-      previousFragmentShader
+      fragmentShader
     };
   }
 
-  private _finishPipelineUpdate(update: {
-    previousVertexShader: Shader | null;
-    previousFragmentShader: Shader | null;
-  }): void {
-    this._attributeInfos = getAttributeInfosFromLayouts(
-      this.pipeline.shaderLayout,
-      this.bufferLayout
-    );
-    this._releasePipelineShaders(update.previousVertexShader, update.previousFragmentShader);
+  private _finishPipelineUpdate(pipeline: RenderPipeline, request: number): void {
+    const previousPipeline = this.pipeline;
+    this.pipeline = pipeline;
+    this._installedPipelineRequest = request;
+    // Every factory lookup acquires a reference, including when both pipelines are the same object.
+    if (previousPipeline) {
+      this.pipelineFactory.release(previousPipeline);
+      this._releasePipelineShaders(previousPipeline.vs, previousPipeline.fs ?? null);
+    }
+    this._attributeInfos = getAttributeInfosFromLayouts(pipeline.shaderLayout, this.bufferLayout);
   }
 
   private _releasePipelineShaders(
