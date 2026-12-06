@@ -193,32 +193,39 @@ Scene teardown releases models before shared assets.
 
 The result contains:
 
-| Property | Contents |
-| --- | --- |
-| `scenes` | One `@luma.gl/engine` `GroupNode` root per source scene. |
-| `defaultSceneIndex` | Index of the default scene in `scenes`. |
-| `nodesById`, `nodesByIndex` | Runtime node lookup by stable import ID or index. |
-| `meshesByNode` | Runtime mesh groups and their imported primitive index counts. |
-| `lodLevelsByNodeIndex` | Runtime detail alternatives when `compileNodeLODs` is enabled. |
-| `materials` | Shared engine materials in source glTF material order. |
-| `variants` | Source-aware runtime controller for authored material variants. |
-| `cameras` | Runtime camera projections updated by supported animation pointers. |
-| `animator` | A `GLTFAnimator` backed by the shared engine animation mixer. |
-| `animations` | Decoded source clips, including supported animation-pointer channels. |
-| `animationStats` | CPU/GPU playback mode, baked storage estimate, and optional fallback reason. |
-| `skins` | Automatically updated source skin bindings and reusable joint palettes. |
-| `lights` | World-space directional, point, and spot lights from `KHR_lights_punctual`. |
-| `extensionSupport` | A map describing support for extensions reported by the asset. |
-| `sceneBounds` | World-space bounds and camera-framing recommendations for each scene. |
-| `modelBounds` | Combined world-space bounds for the complete asset. |
-| `gltfNodeIdToNodeMap`, `gltfNodeIndexToNodeMap` | Compatibility names for the runtime node lookup tables. |
-| `gltfMeshIdToNodeMap` | Source-mesh lookup table. |
-| `gltf` | The original postprocessed glTF document. |
-| `destroy()` | Idempotently releases scene-owned models, materials, buffers, and textures. |
+| Property | Type | Contents |
+| --- | --- | --- |
+| `scenes` | `GroupNode[]` | One `@luma.gl/engine` `GroupNode` root per source scene. |
+| `defaultSceneIndex` | `number` | Index of the default scene in `scenes`. |
+| `nodesById` | `ReadonlyMap<string, GroupNode>` | Runtime node lookup by stable import ID. |
+| `nodesByIndex` | `ReadonlyMap<number, GroupNode>` | Runtime node lookup by import index. |
+| `meshesByNode` | `ReadonlyMap<GroupNode, ScenegraphMesh>` | Runtime mesh groups and their imported primitive index counts. |
+| `lodLevelsByNodeIndex` | `ReadonlyMap<number, readonly ScenegraphLODLevel[]>` | Runtime detail alternatives when `compileNodeLODs` is enabled. |
+| `materials` | `Material[]` | Shared engine materials in source glTF material order. |
+| `variants` | `MaterialVariants` | Source-aware runtime controller for authored material variants. |
+| `cameras` | `GLTFPostprocessed['cameras']` | Runtime camera projections updated by supported animation pointers. |
+| `animator` | `GLTFAnimator` | A `GLTFAnimator` backed by the shared engine animation mixer. |
+| `animations` | `GLTFAnimation[]` | Decoded source clips, including supported animation-pointer channels. |
+| `animationStats` | `GLTFGPUAnimationStats` | CPU/GPU playback mode, baked storage estimate, and optional fallback reason. |
+| `skins` | `SkinController` | Automatically updated source skin bindings and reusable joint palettes. |
+| `lights` | `Light[]` | World-space directional, point, and spot lights from `KHR_lights_punctual`. |
+| `extensionSupport` | `Map<string, GLTFExtensionSupport>` | A map describing support for extensions reported by the asset. |
+| `sceneBounds` | `GLTFScenegraphBounds[]` | World-space bounds and camera-framing recommendations for each scene. |
+| `modelBounds` | `GLTFScenegraphBounds` | Combined world-space bounds for the complete asset. |
+| `gltfNodeIdToNodeMap` | `Map<string, GroupNode>` | Compatibility name for `nodesById`. |
+| `gltfNodeIndexToNodeMap` | `Map<number, GroupNode>` | Compatibility name for `nodesByIndex`. |
+| `gltfMeshIdToNodeMap` | `Map<string, GroupNode>` | Source-mesh lookup table. |
+| `gltf` | `GLTFPostprocessed` | The original postprocessed glTF document. |
+| `destroy()` | `() => void` | Idempotently releases scene-owned models, materials, buffers, and textures. |
 
-`CreateGLTFScenegraphsOptions.gpuAnimation` enables optional baked GPU transform, skeletal,
-and morph playback on both backends. See [GPU pose playback](/docs/packages/engine/gltf/gltf-animation#move-pose-playback-to-the-gpu)
-for CPU/GPU responsibilities, clip controls, and fallback boundaries.
+### Options
+
+`CreateGLTFScenegraphsOptions` extends `ParseGLTFOptions` with two optional properties.
+
+| Property | Type | Purpose |
+| --- | --- | --- |
+| `gpuAnimation` | `GLTFGPUAnimationOptions` | Enables baked GPU transform, skeletal, and morph playback. See [GPU pose playback](/docs/packages/engine/gltf/gltf-animation#move-pose-playback-to-the-gpu). |
+| `compileNodeLODs` | `boolean` | Resolves level-of-detail alternatives into `lodLevelsByNodeIndex` for runtime consumers. |
 
 Each bounds object contains `bounds`, `center`, `size`, `radius`, and
 `recommendedOrbitDistance`.
