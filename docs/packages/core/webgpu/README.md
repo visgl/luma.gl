@@ -88,8 +88,9 @@ the adapter enables the native features it can request. This includes native equ
 aliases. Required features are then checked against the created device, including features it
 provides by default. A missing requirement causes creation to fail and names the missing features.
 
-Feature lists leave adapter selection to the usual device creation rules. Use `optionalFeatures`
-for capabilities with a fallback and inspect the created device to see what is available:
+Feature lists leave adapter selection to the usual device creation rules. For GPU profiling, put
+`'timestamp-query'` in `optionalFeatures` so rendering can continue without timings on devices
+that lack it. Inspect the created device to see what is available:
 
 ```ts
 const canUseSubgroupOperations = device.features.has('subgroups');

@@ -143,11 +143,15 @@ export function getWebGPUFeaturesToRequest(
     requestedFeatureLevel,
     requiredFeatures,
     optionalFeatures
-  }: Pick<DeviceProps, 'requiredFeatures' | 'optionalFeatures'> & {
+  }: {
     requestedFeatureLevel: RequestedWebGPUFeatureLevel;
+    requiredFeatures?: readonly DeviceFeature[];
+    optionalFeatures?: readonly DeviceFeature[];
   }
 ): GPUFeatureName[] {
   if (requestedFeatureLevel === 'core-max' || requestedFeatureLevel === 'compatibility-max') {
+    // Requesting the core feature would switch a compatibility-defaulting adapter to core
+    // device validation. Exclude it from the compatibility-max profile.
     const features = Array.from(supportedFeatures) as GPUFeatureName[];
     return requestedFeatureLevel === 'core-max'
       ? features
@@ -159,9 +163,9 @@ export function getWebGPUFeaturesToRequest(
     requestedFeatureLevel === 'best-available' &&
     supportedFeatures.has(CORE_FEATURES_AND_LIMITS)
   ) {
-    // Compatibility adapters expose this opt-in when they can be upgraded to
-    // core. See WebGPU Fundamentals:
-    // https://webgpufundamentals.org/webgpu/lessons/webgpu-compatibility-mode.html
+    // best-available requests a compatibility-defaulting adapter. If it advertises this feature,
+    // enabling it in requestDevice() selects core validation and core default limits.
+    // https://www.w3.org/TR/webgpu/#adapter-selection
     requestedFeatures.add(CORE_FEATURES_AND_LIMITS);
   }
 
@@ -186,6 +190,8 @@ export function getEffectiveWebGPUFeatureLevel(
   requestedFeatureLevel: RequestedWebGPUFeatureLevel,
   deviceFeatures: GPUSupportedFeatures
 ): EffectiveWebGPUFeatureLevel {
+  // Inspect the device's enabled features. Browsers without compatibility mode can also
+  // return a core-defaulting adapter in response to a compatibility request.
   if (
     (requestedFeatureLevel === 'compatibility' ||
       requestedFeatureLevel === 'compatibility-max' ||
