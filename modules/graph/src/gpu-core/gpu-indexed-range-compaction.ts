@@ -2,20 +2,18 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUCommandNode, createGPUComputeCommandNode} from './gpu-command-node';
-import {type Binding, type Buffer, type Device} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
+import {lowerDispatchCommand} from './gpu-declarative-command';
+import type {GPUCommandGraphNode} from './gpu-command-node';
 import {
   GPUCommandGraph,
-  type GraphBufferHandle,
-  type GraphDataView,
-  GraphVectorView
+  type GPUGraphBufferHandle,
+  type GPUGraphDataView,
+  GPUGraphVectorView
 } from './gpu-command-graph';
 import {GPUScan} from './gpu-scan';
 import {getGPUShaderSubgroupStrategy} from './gpu-subgroup-utils';
 import {
   createTransientView,
-  getViewBinding,
   getViewElementOffset,
   validateMatchingVectorTopology,
   validatePackedUint32View
@@ -42,33 +40,33 @@ export type GPUIndexedRangeCompactionProps = {
   /** Prefix for generated resources and graph nodes. */
   id?: string;
   /** Source-aligned zero/nonzero selection flags. */
-  flags: GraphDataView<'uint32'>;
+  flags: GPUGraphDataView<'uint32'>;
   /** Packed source-range records. */
-  ranges: GraphDataView<'uint32'>;
+  ranges: GPUGraphDataView<'uint32'>;
   /** Number of range records. */
   rangeCount: number;
   /** Packed range-record layout. */
   rangeLayout: GPUIndexedRangeLayout;
   /** Stable compacted IDs of active range records. */
-  activeRangeIds: GraphDataView<'uint32'>;
+  activeRangeIds: GPUGraphDataView<'uint32'>;
   /** Indirect dispatch whose X dimension is one and Y dimension is the active range count. */
-  activeRangeDispatch: GraphBufferHandle;
+  activeRangeDispatch: GPUGraphBufferHandle;
   /** Maximum number of source rows in one range. Must not exceed 256. */
   maximumRangeLength: number;
   /** Destination for stable compacted source indices. */
-  output: GraphDataView<'uint32'>;
+  output: GPUGraphDataView<'uint32'>;
   /** Destination whose first row receives the total selected count. */
-  count: GraphDataView<'uint32'>;
+  count: GPUGraphDataView<'uint32'>;
 };
 
 /** Graph-owned intermediate views exposed to downstream range-aware consumers. */
 export type GPUIndexedRangeCompactionResult = {
   /** Source-aligned offsets within each active range. Only selected active rows are defined. */
-  localOffsets: GraphDataView<'uint32'>;
+  localOffsets: GPUGraphDataView<'uint32'>;
   /** Selected row count for every range; inactive ranges contain zero. */
-  rangeCounts: GraphDataView<'uint32'>;
+  rangeCounts: GPUGraphDataView<'uint32'>;
   /** Exclusive selected-row offset for every range in canonical range order. */
-  rangeOffsets: GraphDataView<'uint32'>;
+  rangeOffsets: GPUGraphDataView<'uint32'>;
 };
 
 /** Properties for partition-preserving candidate-driven source-index compaction. */
@@ -76,11 +74,11 @@ export type GPUPartitionedIndexedRangeCompactionProps = {
   /** Prefix for generated resources and graph nodes. */
   id?: string;
   /** Source-aligned flags split at complete range boundaries. */
-  flags: GraphVectorView<'uint32'>;
+  flags: GPUGraphVectorView<'uint32'>;
   /** Flag representation. Defaults to one uint32 per source row. */
   flagEncoding?: GPUIndexedRangeFlagEncoding;
   /** Packed source-range records shared by every partition. */
-  ranges: GraphDataView<'uint32'>;
+  ranges: GPUGraphDataView<'uint32'>;
   /** Number of range records. */
   rangeCount: number;
   /** Packed range-record layout. */
@@ -88,25 +86,25 @@ export type GPUPartitionedIndexedRangeCompactionProps = {
   /** Exclusive ordered range ends, one for each flags chunk. */
   partitionRangeEnds: readonly number[];
   /** Stable compacted IDs of active range records. */
-  activeRangeIds: GraphDataView<'uint32'>;
+  activeRangeIds: GPUGraphDataView<'uint32'>;
   /** Indirect dispatch whose X dimension is one and Y dimension is the active range count. */
-  activeRangeDispatch: GraphBufferHandle;
+  activeRangeDispatch: GPUGraphBufferHandle;
   /** Maximum number of source rows in one range. Must not exceed 256. */
   maximumRangeLength: number;
   /** Partitioned output with the same capacity and chunk topology as flags. */
-  output: GraphVectorView<'uint32'>;
+  output: GPUGraphVectorView<'uint32'>;
   /** Destination whose first row receives the total selected count. */
-  count: GraphDataView<'uint32'>;
+  count: GPUGraphDataView<'uint32'>;
 };
 
 /** GPU-generated partition metadata exposed to range-aware downstream consumers. */
 export type GPUPartitionedIndexedRangeCompactionResult = {
   /** Selected row count for every canonical range. */
-  rangeCounts: GraphDataView<'uint32'>;
+  rangeCounts: GPUGraphDataView<'uint32'>;
   /** Partition-local exclusive selected-row offset for every canonical range. */
-  rangeOffsets: GraphDataView<'uint32'>;
+  rangeOffsets: GPUGraphDataView<'uint32'>;
   /** Total selected row count for every output partition. */
-  partitionCounts: GraphDataView<'uint32'>;
+  partitionCounts: GPUGraphDataView<'uint32'>;
 };
 
 /**
@@ -118,15 +116,15 @@ export type GPUPartitionedIndexedRangeCompactionResult = {
  */
 export class GPUIndexedRangeCompaction {
   readonly id: string;
-  readonly flags: GraphDataView<'uint32'>;
-  readonly ranges: GraphDataView<'uint32'>;
+  readonly flags: GPUGraphDataView<'uint32'>;
+  readonly ranges: GPUGraphDataView<'uint32'>;
   readonly rangeCount: number;
   readonly rangeLayout: GPUIndexedRangeLayout;
-  readonly activeRangeIds: GraphDataView<'uint32'>;
-  readonly activeRangeDispatch: GraphBufferHandle;
+  readonly activeRangeIds: GPUGraphDataView<'uint32'>;
+  readonly activeRangeDispatch: GPUGraphBufferHandle;
   readonly maximumRangeLength: number;
-  readonly output: GraphDataView<'uint32'>;
-  readonly count: GraphDataView<'uint32'>;
+  readonly output: GPUGraphDataView<'uint32'>;
+  readonly count: GPUGraphDataView<'uint32'>;
 
   constructor(props: GPUIndexedRangeCompactionProps) {
     this.id = props.id ?? 'gpu-indexed-range-compaction';
@@ -177,8 +175,8 @@ export class GPUIndexedRangeCompaction {
   /** Adds range clearing, local scans, canonical range scan, scatter, and count publication. */
   getCommands<Parameters>(
     graph: GPUCommandGraph<Parameters>
-  ): GPUIndexedRangeCompactionResult & {nodes: readonly GPUCommandNode<Parameters>[]} {
-    const nodes: GPUCommandNode<Parameters>[] = [];
+  ): GPUIndexedRangeCompactionResult & {nodes: readonly GPUCommandGraphNode<Parameters>[]} {
+    const nodes: GPUCommandGraphNode<Parameters>[] = [];
     for (const view of [this.flags, this.ranges, this.activeRangeIds, this.output, this.count]) {
       if (view.buffer.graph !== graph) {
         throw new Error(`${this.id} views must belong to the target graph`);
@@ -194,13 +192,13 @@ export class GPUIndexedRangeCompaction {
       'uint32',
       this.flags.length
     );
-    const rangeCounts: GraphDataView<'uint32'> = createTransientView(
+    const rangeCounts: GPUGraphDataView<'uint32'> = createTransientView(
       graph,
       `${this.id}-range-counts`,
       'uint32',
       this.rangeCount
     );
-    const rangeOffsets: GraphDataView<'uint32'> = createTransientView(
+    const rangeOffsets: GPUGraphDataView<'uint32'> = createTransientView(
       graph,
       `${this.id}-range-offsets`,
       'uint32',
@@ -222,7 +220,7 @@ export class GPUIndexedRangeCompaction {
   }
   getCommandNodes<Parameters>(
     graph: GPUCommandGraph<Parameters>
-  ): readonly GPUCommandNode<Parameters>[] {
+  ): readonly GPUCommandGraphNode<Parameters>[] {
     return this.getCommands(graph).nodes;
   }
 }
@@ -238,17 +236,17 @@ export class GPUIndexedRangeCompaction {
  */
 export class GPUPartitionedIndexedRangeCompaction {
   readonly id: string;
-  readonly flags: GraphVectorView<'uint32'>;
+  readonly flags: GPUGraphVectorView<'uint32'>;
   readonly flagEncoding: GPUIndexedRangeFlagEncoding;
-  readonly ranges: GraphDataView<'uint32'>;
+  readonly ranges: GPUGraphDataView<'uint32'>;
   readonly rangeCount: number;
   readonly rangeLayout: GPUIndexedRangeLayout;
   readonly partitionRangeEnds: readonly number[];
-  readonly activeRangeIds: GraphDataView<'uint32'>;
-  readonly activeRangeDispatch: GraphBufferHandle;
+  readonly activeRangeIds: GPUGraphDataView<'uint32'>;
+  readonly activeRangeDispatch: GPUGraphBufferHandle;
   readonly maximumRangeLength: number;
-  readonly output: GraphVectorView<'uint32'>;
-  readonly count: GraphDataView<'uint32'>;
+  readonly output: GPUGraphVectorView<'uint32'>;
+  readonly count: GPUGraphDataView<'uint32'>;
 
   constructor(props: GPUPartitionedIndexedRangeCompactionProps) {
     this.id = props.id ?? 'gpu-partitioned-indexed-range-compaction';
@@ -290,8 +288,10 @@ export class GPUPartitionedIndexedRangeCompaction {
   /** Adds partitioned range counts, bounded range scans, scratchless scatter, and count publication. */
   getCommands<Parameters>(
     graph: GPUCommandGraph<Parameters>
-  ): GPUPartitionedIndexedRangeCompactionResult & {nodes: readonly GPUCommandNode<Parameters>[]} {
-    const nodes: GPUCommandNode<Parameters>[] = [];
+  ): GPUPartitionedIndexedRangeCompactionResult & {
+    nodes: readonly GPUCommandGraphNode<Parameters>[];
+  } {
+    const nodes: GPUCommandGraphNode<Parameters>[] = [];
     for (const view of [
       ...this.flags.data,
       this.ranges,
@@ -307,19 +307,19 @@ export class GPUPartitionedIndexedRangeCompaction {
       throw new Error(`${this.id} activeRangeDispatch must belong to the target graph`);
     }
 
-    const rangeCounts: GraphDataView<'uint32'> = createTransientView(
+    const rangeCounts: GPUGraphDataView<'uint32'> = createTransientView(
       graph,
       `${this.id}-range-counts`,
       'uint32',
       this.rangeCount
     );
-    const rangeOffsets: GraphDataView<'uint32'> = createTransientView(
+    const rangeOffsets: GPUGraphDataView<'uint32'> = createTransientView(
       graph,
       `${this.id}-range-offsets`,
       'uint32',
       this.rangeCount
     );
-    const partitionCounts: GraphDataView<'uint32'> = createTransientView(
+    const partitionCounts: GPUGraphDataView<'uint32'> = createTransientView(
       graph,
       `${this.id}-partition-counts`,
       'uint32',
@@ -383,15 +383,15 @@ export class GPUPartitionedIndexedRangeCompaction {
   }
   getCommandNodes<Parameters>(
     graph: GPUCommandGraph<Parameters>
-  ): readonly GPUCommandNode<Parameters>[] {
+  ): readonly GPUCommandGraphNode<Parameters>[] {
     return this.getCommands(graph).nodes;
   }
 }
 
 function validateBitsetVectorTopology(
   id: string,
-  flags: GraphVectorView<'uint32'>,
-  output: GraphVectorView<'uint32'>
+  flags: GPUGraphVectorView<'uint32'>,
+  output: GPUGraphVectorView<'uint32'>
 ): void {
   if (flags.data.length !== output.data.length) {
     throw new Error(`${id} bitset flags must contain one chunk per output chunk`);
@@ -408,10 +408,10 @@ function validateBitsetVectorTopology(
 function validatePartitionedVector(
   id: string,
   name: string,
-  vector: GraphVectorView<'uint32'>
+  vector: GPUGraphVectorView<'uint32'>
 ): void {
-  if (!(vector instanceof GraphVectorView) || vector.format !== 'uint32') {
-    throw new Error(`${id} ${name} must be a uint32 GraphVectorView`);
+  if (!(vector instanceof GPUGraphVectorView) || vector.format !== 'uint32') {
+    throw new Error(`${id} ${name} must be a uint32 GPUGraphVectorView`);
   }
   if (vector.data.length < 1 || vector.data.some(chunk => chunk.length < 1)) {
     throw new Error(`${id} ${name} must contain non-empty chunks`);
@@ -492,11 +492,11 @@ function addPartitionRangeCountPass<Parameters>(
     sourceEnd: number;
     rangeStart: number;
     rangeEnd: number;
-    flags: GraphDataView<'uint32'>;
-    rangeCounts: GraphDataView<'uint32'>;
+    flags: GPUGraphDataView<'uint32'>;
+    rangeCounts: GPUGraphDataView<'uint32'>;
   }
-): readonly GPUCommandNode<Parameters>[] {
-  const nodes: GPUCommandNode<Parameters>[] = [];
+): readonly GPUCommandGraphNode<Parameters>[] {
+  const nodes: GPUCommandGraphNode<Parameters>[] = [];
   const {rangeLayout} = compaction;
   const useSubgroups =
     getGPUShaderSubgroupStrategy(graph.device, {requiresSubgroupId: true}) === 'subgroups';
@@ -543,22 +543,17 @@ ${getPartitionSelectionScanShader(compaction.flagEncoding, useSubgroups)}
   }
 }`;
   nodes.push(
-    ...addIndirectPass(graph, {
+    lowerDispatchCommand<Parameters>({
+      command: 'dispatchIndirect',
       id: `${compaction.id}-partition-${props.partitionIndex}-range-count`,
       source,
-      views: {
-        flags: props.flags,
-        ranges: compaction.ranges,
-        activeRangeIds: compaction.activeRangeIds,
-        rangeCounts: props.rangeCounts
-      },
-      resources: [
-        {buffer: props.flags, usage: 'storage-read'},
-        {buffer: compaction.ranges, usage: 'storage-read'},
-        {buffer: compaction.activeRangeIds, usage: 'storage-read'},
-        {buffer: props.rangeCounts, usage: 'storage-write'}
+      bindings: [
+        {name: 'flags', buffer: props.flags, usage: 'storage-read'},
+        {name: 'ranges', buffer: compaction.ranges, usage: 'storage-read'},
+        {name: 'activeRangeIds', buffer: compaction.activeRangeIds, usage: 'storage-read'},
+        {name: 'rangeCounts', buffer: props.rangeCounts, usage: 'storage-write'}
       ],
-      dispatchBuffer: compaction.activeRangeDispatch
+      buffer: compaction.activeRangeDispatch
     })
   );
 
@@ -574,12 +569,12 @@ function addPartitionScatterPass<Parameters>(
     sourceEnd: number;
     rangeStart: number;
     rangeEnd: number;
-    flags: GraphDataView<'uint32'>;
-    rangeOffsets: GraphDataView<'uint32'>;
-    output: GraphDataView<'uint32'>;
+    flags: GPUGraphDataView<'uint32'>;
+    rangeOffsets: GPUGraphDataView<'uint32'>;
+    output: GPUGraphDataView<'uint32'>;
   }
-): readonly GPUCommandNode<Parameters>[] {
-  const nodes: GPUCommandNode<Parameters>[] = [];
+): readonly GPUCommandGraphNode<Parameters>[] {
+  const nodes: GPUCommandGraphNode<Parameters>[] = [];
   const {rangeLayout} = compaction;
   const useSubgroups =
     getGPUShaderSubgroupStrategy(graph.device, {requiresSubgroupId: true}) === 'subgroups';
@@ -628,24 +623,18 @@ ${getPartitionSelectionScanShader(compaction.flagEncoding, useSubgroups)}
   }
 }`;
   nodes.push(
-    ...addIndirectPass(graph, {
+    lowerDispatchCommand<Parameters>({
+      command: 'dispatchIndirect',
       id: `${compaction.id}-partition-${props.partitionIndex}-scatter`,
       source,
-      views: {
-        flags: props.flags,
-        ranges: compaction.ranges,
-        activeRangeIds: compaction.activeRangeIds,
-        rangeOffsets: props.rangeOffsets,
-        outputIds: props.output
-      },
-      resources: [
-        {buffer: props.flags, usage: 'storage-read'},
-        {buffer: compaction.ranges, usage: 'storage-read'},
-        {buffer: compaction.activeRangeIds, usage: 'storage-read'},
-        {buffer: props.rangeOffsets, usage: 'storage-read'},
-        {buffer: props.output, usage: 'storage-write'}
+      bindings: [
+        {name: 'flags', buffer: props.flags, usage: 'storage-read'},
+        {name: 'ranges', buffer: compaction.ranges, usage: 'storage-read'},
+        {name: 'activeRangeIds', buffer: compaction.activeRangeIds, usage: 'storage-read'},
+        {name: 'rangeOffsets', buffer: props.rangeOffsets, usage: 'storage-read'},
+        {name: 'outputIds', buffer: props.output, usage: 'storage-write'}
       ],
-      dispatchBuffer: compaction.activeRangeDispatch
+      buffer: compaction.activeRangeDispatch
     })
   );
 
@@ -722,11 +711,11 @@ function getFlagSelectionExpression(
 function addPartitionCountPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   compaction: GPUPartitionedIndexedRangeCompaction,
-  rangeCounts: GraphDataView<'uint32'>,
-  rangeOffsets: GraphDataView<'uint32'>,
-  partitionCounts: GraphDataView<'uint32'>
-): readonly GPUCommandNode<Parameters>[] {
-  const nodes: GPUCommandNode<Parameters>[] = [];
+  rangeCounts: GPUGraphDataView<'uint32'>,
+  rangeOffsets: GPUGraphDataView<'uint32'>,
+  partitionCounts: GPUGraphDataView<'uint32'>
+): readonly GPUCommandGraphNode<Parameters>[] {
+  const nodes: GPUCommandGraphNode<Parameters>[] = [];
   const rangeEnds = compaction.partitionRangeEnds.map(rangeEnd => `${rangeEnd}u`).join(', ');
   const source = /* wgsl */ `
 const PARTITION_COUNT: u32 = ${compaction.partitionRangeEnds.length}u;
@@ -753,17 +742,17 @@ fn main() {
   outputCount[COUNT_OFFSET] = totalCount;
 }`;
   nodes.push(
-    ...addDirectPass(graph, {
+    lowerDispatchCommand<Parameters>({
+      command: 'dispatch',
       id: `${compaction.id}-publish-counts`,
       source,
-      views: {rangeCounts, rangeOffsets, partitionCounts, outputCount: compaction.count},
-      resources: [
-        {buffer: rangeCounts, usage: 'storage-read'},
-        {buffer: rangeOffsets, usage: 'storage-read'},
-        {buffer: partitionCounts, usage: 'storage-write'},
-        {buffer: compaction.count, usage: 'storage-write'}
+      bindings: [
+        {name: 'rangeCounts', buffer: rangeCounts, usage: 'storage-read'},
+        {name: 'rangeOffsets', buffer: rangeOffsets, usage: 'storage-read'},
+        {name: 'partitionCounts', buffer: partitionCounts, usage: 'storage-write'},
+        {name: 'outputCount', buffer: compaction.count, usage: 'storage-write'}
       ],
-      dispatchCount: 1
+      workgroups: [1, 1, 1]
     })
   );
 
@@ -787,9 +776,9 @@ function validateRangeLayout(id: string, layout: GPUIndexedRangeLayout): void {
 function addClearRangeCountsPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   id: string,
-  rangeCounts: GraphDataView<'uint32'>
-): readonly GPUCommandNode<Parameters>[] {
-  const nodes: GPUCommandNode<Parameters>[] = [];
+  rangeCounts: GPUGraphDataView<'uint32'>
+): readonly GPUCommandGraphNode<Parameters>[] {
+  const nodes: GPUCommandGraphNode<Parameters>[] = [];
   const passId = `${id}-clear-range-counts`;
   const source = /* wgsl */ `
 const RANGE_COUNT: u32 = ${rangeCounts.length}u;
@@ -802,12 +791,12 @@ fn main(@builtin(global_invocation_id) globalId: vec3<u32>) {
   }
 }`;
   nodes.push(
-    ...addDirectPass(graph, {
+    lowerDispatchCommand<Parameters>({
+      command: 'dispatch',
       id: passId,
       source,
-      views: {rangeCounts},
-      resources: [{buffer: rangeCounts, usage: 'storage-write'}],
-      dispatchCount: Math.ceil(rangeCounts.length / RANGE_COMPACTION_WORKGROUP_SIZE)
+      bindings: [{name: 'rangeCounts', buffer: rangeCounts, usage: 'storage-write'}],
+      workgroups: [Math.ceil(rangeCounts.length / RANGE_COMPACTION_WORKGROUP_SIZE), 1, 1]
     })
   );
 
@@ -817,10 +806,10 @@ fn main(@builtin(global_invocation_id) globalId: vec3<u32>) {
 function addLocalScanPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   compaction: GPUIndexedRangeCompaction,
-  localOffsets: GraphDataView<'uint32'>,
-  rangeCounts: GraphDataView<'uint32'>
-): readonly GPUCommandNode<Parameters>[] {
-  const nodes: GPUCommandNode<Parameters>[] = [];
+  localOffsets: GPUGraphDataView<'uint32'>,
+  rangeCounts: GPUGraphDataView<'uint32'>
+): readonly GPUCommandGraphNode<Parameters>[] {
+  const nodes: GPUCommandGraphNode<Parameters>[] = [];
   const {rangeLayout} = compaction;
   const passId = `${compaction.id}-local-scan`;
   const useSubgroups =
@@ -868,24 +857,18 @@ ${getRangeSelectionScanShader(useSubgroups)}
   }
 }`;
   nodes.push(
-    ...addIndirectPass(graph, {
+    lowerDispatchCommand<Parameters>({
+      command: 'dispatchIndirect',
       id: passId,
       source,
-      views: {
-        flags: compaction.flags,
-        ranges: compaction.ranges,
-        activeRangeIds: compaction.activeRangeIds,
-        localOffsets,
-        rangeCounts
-      },
-      resources: [
-        {buffer: compaction.flags, usage: 'storage-read'},
-        {buffer: compaction.ranges, usage: 'storage-read'},
-        {buffer: compaction.activeRangeIds, usage: 'storage-read'},
-        {buffer: localOffsets, usage: 'storage-write'},
-        {buffer: rangeCounts, usage: 'storage-write'}
+      bindings: [
+        {name: 'flags', buffer: compaction.flags, usage: 'storage-read'},
+        {name: 'ranges', buffer: compaction.ranges, usage: 'storage-read'},
+        {name: 'activeRangeIds', buffer: compaction.activeRangeIds, usage: 'storage-read'},
+        {name: 'localOffsets', buffer: localOffsets, usage: 'storage-write'},
+        {name: 'rangeCounts', buffer: rangeCounts, usage: 'storage-write'}
       ],
-      dispatchBuffer: compaction.activeRangeDispatch
+      buffer: compaction.activeRangeDispatch
     })
   );
 
@@ -947,10 +930,10 @@ function getRangeSelectionScanShader(useSubgroups: boolean): string {
 function addScatterPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   compaction: GPUIndexedRangeCompaction,
-  localOffsets: GraphDataView<'uint32'>,
-  rangeOffsets: GraphDataView<'uint32'>
-): readonly GPUCommandNode<Parameters>[] {
-  const nodes: GPUCommandNode<Parameters>[] = [];
+  localOffsets: GPUGraphDataView<'uint32'>,
+  rangeOffsets: GPUGraphDataView<'uint32'>
+): readonly GPUCommandGraphNode<Parameters>[] {
+  const nodes: GPUCommandGraphNode<Parameters>[] = [];
   const {rangeLayout} = compaction;
   const passId = `${compaction.id}-scatter`;
   const source = /* wgsl */ `
@@ -995,26 +978,19 @@ fn main(
   }
 }`;
   nodes.push(
-    ...addIndirectPass(graph, {
+    lowerDispatchCommand<Parameters>({
+      command: 'dispatchIndirect',
       id: passId,
       source,
-      views: {
-        flags: compaction.flags,
-        ranges: compaction.ranges,
-        activeRangeIds: compaction.activeRangeIds,
-        localOffsets,
-        rangeOffsets,
-        outputIds: compaction.output
-      },
-      resources: [
-        {buffer: compaction.flags, usage: 'storage-read'},
-        {buffer: compaction.ranges, usage: 'storage-read'},
-        {buffer: compaction.activeRangeIds, usage: 'storage-read'},
-        {buffer: localOffsets, usage: 'storage-read'},
-        {buffer: rangeOffsets, usage: 'storage-read'},
-        {buffer: compaction.output, usage: 'storage-write'}
+      bindings: [
+        {name: 'flags', buffer: compaction.flags, usage: 'storage-read'},
+        {name: 'ranges', buffer: compaction.ranges, usage: 'storage-read'},
+        {name: 'activeRangeIds', buffer: compaction.activeRangeIds, usage: 'storage-read'},
+        {name: 'localOffsets', buffer: localOffsets, usage: 'storage-read'},
+        {name: 'rangeOffsets', buffer: rangeOffsets, usage: 'storage-read'},
+        {name: 'outputIds', buffer: compaction.output, usage: 'storage-write'}
       ],
-      dispatchBuffer: compaction.activeRangeDispatch
+      buffer: compaction.activeRangeDispatch
     })
   );
 
@@ -1024,11 +1000,11 @@ fn main(
 function addCountPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   id: string,
-  rangeCounts: GraphDataView<'uint32'>,
-  rangeOffsets: GraphDataView<'uint32'>,
-  count: GraphDataView<'uint32'>
-): readonly GPUCommandNode<Parameters>[] {
-  const nodes: GPUCommandNode<Parameters>[] = [];
+  rangeCounts: GPUGraphDataView<'uint32'>,
+  rangeOffsets: GPUGraphDataView<'uint32'>,
+  count: GPUGraphDataView<'uint32'>
+): readonly GPUCommandGraphNode<Parameters>[] {
+  const nodes: GPUCommandGraphNode<Parameters>[] = [];
   const passId = `${id}-publish-count`;
   const source = /* wgsl */ `
 const LAST_RANGE_INDEX: u32 = ${rangeCounts.length - 1}u;
@@ -1044,120 +1020,18 @@ fn main() {
     rangeCounts[RANGE_COUNTS_OFFSET + LAST_RANGE_INDEX];
 }`;
   nodes.push(
-    ...addDirectPass(graph, {
+    lowerDispatchCommand<Parameters>({
+      command: 'dispatch',
       id: passId,
       source,
-      views: {rangeCounts, rangeOffsets, outputCount: count},
-      resources: [
-        {buffer: rangeCounts, usage: 'storage-read'},
-        {buffer: rangeOffsets, usage: 'storage-read'},
-        {buffer: count, usage: 'storage-write'}
+      bindings: [
+        {name: 'rangeCounts', buffer: rangeCounts, usage: 'storage-read'},
+        {name: 'rangeOffsets', buffer: rangeOffsets, usage: 'storage-read'},
+        {name: 'outputCount', buffer: count, usage: 'storage-write'}
       ],
-      dispatchCount: 1
+      workgroups: [1, 1, 1]
     })
   );
 
   return nodes;
-}
-
-type RangePassResource = {
-  buffer: GraphDataView;
-  usage: 'storage-read' | 'storage-write';
-};
-
-function addDirectPass<Parameters>(
-  graph: GPUCommandGraph<Parameters>,
-  props: {
-    id: string;
-    source: string;
-    views: Record<string, GraphDataView>;
-    resources: RangePassResource[];
-    dispatchCount: number;
-  }
-): readonly GPUCommandNode<Parameters>[] {
-  const nodes: GPUCommandNode<Parameters>[] = [];
-  nodes.push(
-    createGPUComputeCommandNode<Parameters>({
-      id: props.id,
-      resources: props.resources,
-      compile: ({device}) => {
-        const kernel = makeKernel(device, props.id, props.source, props.views);
-        return {
-          encode: ({computePass, getBuffer}) => {
-            kernel.dispatch(computePass, {
-              bindings: resolveBindings(props.views, getBuffer),
-              x: props.dispatchCount
-            });
-          },
-          destroy: () => kernel.destroy()
-        };
-      }
-    })
-  );
-
-  return nodes;
-}
-
-function addIndirectPass<Parameters>(
-  graph: GPUCommandGraph<Parameters>,
-  props: {
-    id: string;
-    source: string;
-    views: Record<string, GraphDataView>;
-    resources: RangePassResource[];
-    dispatchBuffer: GraphBufferHandle;
-  }
-): readonly GPUCommandNode<Parameters>[] {
-  const nodes: GPUCommandNode<Parameters>[] = [];
-  nodes.push(
-    createGPUComputeCommandNode<Parameters>({
-      id: props.id,
-      resources: [...props.resources, {buffer: props.dispatchBuffer, usage: 'indirect' as const}],
-      compile: ({device}) => {
-        const kernel = makeKernel(device, props.id, props.source, props.views);
-        return {
-          encode: ({computePass, getBuffer}) => {
-            kernel.dispatchIndirect(computePass, {
-              bindings: resolveBindings(props.views, getBuffer),
-              indirectBuffer: getBuffer(props.dispatchBuffer)
-            });
-          },
-          destroy: () => kernel.destroy()
-        };
-      }
-    })
-  );
-
-  return nodes;
-}
-
-function makeKernel(
-  device: Device,
-  id: string,
-  source: string,
-  views: Record<string, GraphDataView>
-): Kernel {
-  return new Kernel(device, {
-    id,
-    source,
-    shaderLayout: {
-      bindings: Object.keys(views).map((name, location) => ({
-        name,
-        type: 'storage' as const,
-        group: 0,
-        location
-      }))
-    }
-  });
-}
-
-function resolveBindings(
-  views: Record<string, GraphDataView>,
-  getBuffer: (handle: GraphBufferHandle | GraphDataView) => Buffer
-): Record<string, Binding> {
-  const bindings: Record<string, Binding> = {};
-  for (const [name, view] of Object.entries(views)) {
-    bindings[name] = getViewBinding(view, getBuffer);
-  }
-  return bindings;
 }

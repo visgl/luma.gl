@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {assert, type Device, type Texture} from '@luma.gl/core';
+import {assert, type Device, type Texture} from '@luma.gl/core/api';
 import {
   contactShadowTrace,
   contactShadowBilateralBlur,
@@ -13,7 +13,7 @@ import {
   EffectRenderer,
   type ConfigurableEffectDefinition,
   type EffectDefinition
-} from '../passes/effect-renderer';
+} from '../api/passes/effect-renderer';
 import {SHADOW_QUALITY_SETTINGS} from './shadow-quality';
 
 export type ContactShadowPassProps = {quality?: 'low' | 'balanced' | 'cinematic'};
@@ -53,22 +53,22 @@ function configureContactShadowVisibility(
     },
     passes: [
       {
-        kind: 'fullscreen',
-        shaderPass: contactShadowTrace,
+        kind: 'sample',
+        module: contactShadowTrace,
         inputs: {sourceTexture: 'original'},
         output: 'contactShadowRaw',
         uniforms: {stepCount: settings.contactStepCount}
       },
       {
-        kind: 'fullscreen',
-        shaderPass: contactShadowBilateralBlur,
+        kind: 'sample',
+        module: contactShadowBilateralBlur,
         inputs: {sourceTexture: 'contactShadowRaw'},
         output: 'contactShadowScratch',
         uniforms: {direction: [1, 0]}
       },
       {
-        kind: 'fullscreen',
-        shaderPass: contactShadowBilateralBlur,
+        kind: 'sample',
+        module: contactShadowBilateralBlur,
         inputs: {sourceTexture: 'contactShadowScratch'},
         output: 'previous',
         uniforms: {direction: [0, 1]}

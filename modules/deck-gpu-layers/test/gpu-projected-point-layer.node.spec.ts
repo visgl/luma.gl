@@ -9,8 +9,8 @@ import {
   type PickingInfo
 } from '@deck.gl/core';
 import {GPUProjectedPointLayer} from '@deck.gl-community/gpu-layers';
-import {Buffer, type RenderPass} from '@luma.gl/core';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {Buffer, type RenderPass} from '@luma.gl/core/api';
+import {GPUData, GPUVector} from '@luma.gl/graph/api';
 import {ProjectionRenderTransform} from '@luma.gl/graph/gpu-project-crs';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {expect, it, vi} from 'vitest';
@@ -34,8 +34,7 @@ function makeLayer() {
         new GPUData({
           format: 'uint32x4',
           length,
-          buffer: device.createBuffer({byteLength: 16, usage: Buffer.VERTEX}),
-          ownsBuffer: true
+          buffer: device.createBuffer({byteLength: 16, usage: Buffer.VERTEX})
         })
     )
   });
@@ -49,8 +48,7 @@ function makeLayer() {
         new GPUData({
           format: 'uint32',
           length,
-          buffer: device.createBuffer({byteLength: 4, usage: Buffer.VERTEX}),
-          ownsBuffer: true
+          buffer: device.createBuffer({byteLength: 4, usage: Buffer.VERTEX})
         })
     )
   });

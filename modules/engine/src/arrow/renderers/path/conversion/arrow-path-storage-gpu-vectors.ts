@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type Device} from '@luma.gl/core';
-import type {VertexList} from '@luma.gl/graph/gpu-data';
+import {type Device} from '@luma.gl/core/api';
+import type {VertexList} from '@luma.gl/graph/api';
 import {Bool, DataType, FixedSizeList, Float32, Float64, List, Uint8, Vector} from 'apache-arrow';
 import {closeArrowPaths} from '../transforms/close-arrow-paths';
 import {
@@ -18,14 +18,14 @@ import type {
 } from './arrow-path-gpu-vectors';
 import {convertArrowPathFloat64ToGPUVector} from '../transforms/gpu-path-float64-deltas';
 import {makeGPUVectorFromArrow} from '@luma.gl/graph/arrow';
-import {isVariableLengthAttributeArrowType} from '@luma.gl/graph/_internal/arrow';
+import {isVariableLengthAttributeArrowType} from '@luma.gl/graph/arrow/adapters';
 import type {PathStorageInputProps} from '@luma.gl/engine/models';
 import {convertArrowTemporalToGPUVector} from '@luma.gl/graph/arrow';
 export {
   resolvePathStorageInputs,
   type PathStorageBatchInputs,
   type PathStorageInputs
-} from '@luma.gl/graph/experimental-models';
+} from '@luma.gl/graph/gpu-models';
 
 type ArrowPathCoordinateType = List<FixedSizeList<Float32>>;
 type ArrowPathFloat64CoordinateType = List<FixedSizeList<Float64>>;

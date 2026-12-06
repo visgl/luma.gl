@@ -6,7 +6,7 @@
 import {
   getGPUVectorWGSLLayout,
   type GPUVectorWGSLFormat as GPUExpressionNumericFormat
-} from '@luma.gl/graph/gpu-data';
+} from '../api/data';
 
 /** Numeric values, including fixed-width vectors. */
 export type GPUExpressionNumericValue = number | readonly number[] | null;
@@ -92,7 +92,13 @@ export type GPUExpressionNode =
       format: GPUExpressionNumericFormat;
       components: readonly GPUExpressionNode[];
     }>
-  | Readonly<{kind: 'cast'; format: GPUExpressionNumericFormat; operand: GPUExpressionNode}>
+  | Readonly<{
+      kind: 'cast';
+      format: GPUExpressionNumericFormat;
+      operand: GPUExpressionNode;
+      /** Tracks out-of-range SQL conversions for TRY and null propagation. */
+      checked?: true;
+    }>
   | Readonly<{
       kind: 'conditional';
       condition: GPUExpressionNode;
@@ -110,6 +116,8 @@ export type GPUExpressionNode =
   | Readonly<{
       kind: 'binary';
       operator: GPUExpressionBinaryOperator;
+      /** Enables SQL range checks on ordinary scalar arithmetic. */
+      checkedArithmetic?: true;
       left: GPUExpressionNode;
       right: GPUExpressionNode;
     }>;
@@ -400,6 +408,7 @@ function cloneFrozenGPUExpressionNode(node: GPUExpressionNode): GPUExpressionNod
       return Object.freeze({
         kind: 'cast',
         format: node.format,
+        ...(node.checked ? {checked: true as const} : {}),
         operand: cloneFrozenGPUExpressionNode(node.operand)
       });
     case 'conditional':
@@ -425,6 +434,7 @@ function cloneFrozenGPUExpressionNode(node: GPUExpressionNode): GPUExpressionNod
       return Object.freeze({
         kind: 'binary',
         operator: node.operator,
+        ...(node.checkedArithmetic ? {checkedArithmetic: true as const} : {}),
         left: cloneFrozenGPUExpressionNode(node.left),
         right: cloneFrozenGPUExpressionNode(node.right)
       });

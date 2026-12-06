@@ -1,7 +1,8 @@
 // luma.gl
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
-import {assert, Texture, type Device} from '@luma.gl/core';
+import {graphDispose} from '../../utils/graph-dispose';
+import {assert, Texture, type Device} from '@luma.gl/core/api';
 
 /** Global regular grid: south-to-north rows, -180 to +180 degree columns including the duplicate seam. */
 export type SphericalVectorFieldInput = {
@@ -64,6 +65,11 @@ export class SphericalFlowField {
   }
 
   /** Release the owned field texture. */
+  /** Releases this object at scope exit. */
+  [graphDispose](): void {
+    this.destroy();
+  }
+
   destroy(): void {
     this.texture.destroy();
   }

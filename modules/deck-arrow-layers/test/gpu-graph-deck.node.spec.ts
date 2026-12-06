@@ -11,7 +11,7 @@ import {
   GPUGraphEdgeLayer,
   GPUGraphNodeLayer
 } from '@deck.gl-community/arrow-layers';
-import * as experimentalModule from '@luma.gl/graph/experimental-simulation';
+import * as experimentalModule from '@luma.gl/graph/gpu-simulation';
 import * as gpuGraphModule from '@luma.gl/graph/gpu-graph-algorithms';
 import {describe, expect, test} from 'vitest';
 
@@ -66,7 +66,7 @@ describe('optional GPU Graph deck.gl integration package isolation', () => {
     ) as {private?: boolean; version?: string; dependencies?: Record<string, string>};
 
     expect(packageJson.private).toBe(true);
-    expect(packageJson.dependencies?.['@deck.gl/core']).toBe('10.0.0-alpha.2');
+    expect(packageJson.dependencies?.['@deck.gl/core']).toBe('10.0.0-alpha.3');
     expect(packageJson.dependencies?.['@luma.gl/graph']).toBe(packageJson.version);
     expect(packageJson.dependencies?.['@luma.gl/tables']).toBeUndefined();
   });
@@ -137,8 +137,8 @@ describe('GPU Graph native deck.gl resident layers', () => {
       new URL('../src/gpu-graph/gpu-graph-effect.ts', import.meta.url),
       'utf8'
     );
-    expect(effectSource).toContain('GPUGraphAlgorithmsDegree');
-    expect(effectSource).toContain('GPUGraphAlgorithmsLabelPropagation');
+    expect(effectSource).toContain('analysis.add(gpuVertexDegree,');
+    expect(effectSource).toContain('communityGraph.add(gpuLabelPropagation,');
     expect(effectSource).toContain('GPUGraphAlgorithmsSpatialForceLayout');
     expect(effectSource).toContain('addSampledLayoutToGraph');
     expect(effectSource).toContain('this.renderedVertexCount = dataset.vertexCount');
@@ -289,9 +289,9 @@ describe('optional GPU Graph deck.gl gallery and API guide', () => {
       'utf8'
     );
     const apiGuide = [
-      '../../../docs/api-reference/experimental/gpu-graph.md',
-      '../../../docs/api-reference/experimental/gpu-graph-operations.md',
-      '../../../docs/api-reference/experimental/gpu-graph-layouts.md'
+      '../../../docs/packages/graph/gpu-graph-algorithms/README.md',
+      '../../../docs/packages/graph/gpu-graph-algorithms/gpu-graph-operations.md',
+      '../../../docs/packages/graph/gpu-graph-algorithms/gpu-graph-layouts.md'
     ]
       .map(filename => readFileSync(new URL(filename, import.meta.url), 'utf8'))
       .join('\n');
@@ -373,7 +373,7 @@ describe('optional GPU Graph deck.gl gallery and API guide', () => {
     expect(examplePage).toContain('`O(V² + E)`');
     expect(examplePage).toContain('`O(E + 4V)`');
     expect(examplePage).toContain('flat-grid spatial approximation');
-    expect(examplePage).toContain('/docs/api-reference/experimental/gpu-graph');
+    expect(examplePage).toContain('/docs/packages/graph/gpu-graph-algorithms');
     expect(examplePage).toContain('/examples/experimental/gpu-graph-explorer');
   });
 
@@ -383,9 +383,9 @@ describe('optional GPU Graph deck.gl gallery and API guide', () => {
       'utf8'
     );
     const apiGuide = [
-      '../../../docs/api-reference/experimental/gpu-graph.md',
-      '../../../docs/api-reference/experimental/gpu-graph-operations.md',
-      '../../../docs/api-reference/experimental/gpu-graph-layouts.md'
+      '../../../docs/packages/graph/gpu-graph-algorithms/README.md',
+      '../../../docs/packages/graph/gpu-graph-algorithms/gpu-graph-operations.md',
+      '../../../docs/packages/graph/gpu-graph-algorithms/gpu-graph-layouts.md'
     ]
       .map(filename => readFileSync(new URL(filename, import.meta.url), 'utf8'))
       .join('\n');

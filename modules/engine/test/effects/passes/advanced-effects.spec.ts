@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {resolveEffect, resolveEffectOptions} from '../../../src/passes/effect-renderer';
+import {resolveEffect, resolveEffectOptions} from '../../../src/api/passes/effect-renderer';
 import {expect, it} from 'vitest';
-import {Buffer, Texture} from '@luma.gl/core';
-import {EffectRenderer, ShaderPassRenderer} from '@luma.gl/engine';
+import {Buffer, Texture} from '@luma.gl/core/api';
+import {EffectRenderer} from '@luma.gl/engine/api';
+import {FullscreenEffectExecutor} from '../../../src/api/passes/fullscreen-effect-executor';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
   multiscaleBloomEffect,
@@ -28,9 +29,8 @@ import {
   ssr,
   taa as taaDefinition,
   volumetricFog,
-  depthAwareBlurCompositeShaderPass,
   depthAwareBlurEffect,
-  dofCompositeShaderPass,
+  depthOfField,
   gtaoAmbientComposite,
   gtaoEvaluate,
   gtaoTemporal,
@@ -190,7 +190,9 @@ it('advanced effects expose composable pipeline shapes', () => {
   ).toBe('mat4x4<f32>');
   expect(
     Boolean(
-      clusteredVolumetricTemporal.source.includes('cameraPreviousCoord(texCoord, currentDepth)')
+      /cameraPreviousCoord\(\s*currentUnjitteredCoord, currentDepth\s*\)/.test(
+        clusteredVolumetricTemporal.source
+      )
     ),
     'empty-space volume history follows explicit camera reprojection'
   ).toBe(true);
@@ -402,7 +404,7 @@ it('advanced effects expose composable pipeline shapes', () => {
     'original'
   );
 
-  expect(depthAwareBlurCompositeShaderPass.steps.length, 'depth blur is separable').toBe(2);
+  expect(depthAwareBlurEffect.passes.length, 'depth blur is separable').toBe(2);
   expect(resolveEffect(motionBlur).steps.length, 'motion blur is one stage').toBe(1);
   const reflections = resolveEffect(resolveEffectOptions(ssr, {resolutionScale: 0.5}));
   expect(reflections.steps.length, 'SSR traces, stabilizes, denoises twice, and composites').toBe(
@@ -495,7 +497,7 @@ it('ambient-only GTAO preserves non-ambient scene lighting on WebGPU', async () 
     height,
     colorAttachments: [sourceTexture, ambientLightingTexture, ambientOcclusionTexture]
   });
-  const renderer = new ShaderPassRenderer(device, {
+  const renderer = new FullscreenEffectExecutor(device, {
     shaderPasses: [gtaoAmbientComposite],
     colorFormat: 'rgba8unorm',
     flipY: false
@@ -615,7 +617,7 @@ it('clustered volumetric lighting preserves tile continuity and opaque sky masks
     data: clusterIndexData,
     usage: Buffer.STORAGE | Buffer.COPY_DST
   });
-  const renderer = new ShaderPassRenderer(device, {
+  const renderer = new FullscreenEffectExecutor(device, {
     shaderPasses: [clusteredVolumetricTrace],
     colorFormat: 'rgba8unorm',
     flipY: false
@@ -819,11 +821,11 @@ it('advanced effects compose in order with existing effects', async () => {
     resolveEffect(resolveEffectOptions(clusteredVolumetricLighting)),
     resolveEffect(resolveEffectOptions(hdrAutoExposure)),
     resolveEffect(multiscaleBloomEffect),
-    dofCompositeShaderPass,
+    resolveEffect(depthOfField),
     resolveEffect(taaDefinition),
     resolveEffect(motionBlur)
   ];
-  const renderer = new ShaderPassRenderer(device, {
+  const renderer = new FullscreenEffectExecutor(device, {
     shaderPasses: mixedEffectStack,
     flipY: false
   });

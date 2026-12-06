@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import * as arrow from 'apache-arrow';
-import {Buffer} from '@luma.gl/core';
-import {getGPUVectorWGSLLayout} from '@luma.gl/graph/gpu-data';
+import {Buffer} from '@luma.gl/core/api';
+import {getGPUVectorWGSLLayout} from '@luma.gl/graph/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {makeGPUAnalyticsTableFromArrowTable} from '@luma.gl/graph/arrow';
 import {
@@ -13,7 +13,7 @@ import {
   vector,
   type GPUDataFrameQueryParameters
 } from '@luma.gl/graph/gpu-dataframe';
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {expect, test} from 'vitest';
 
 for (const rowCount of [100_000, 1_000_000]) {

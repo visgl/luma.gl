@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUData, GPUVector, getGPUVectorFormatInfo} from '@luma.gl/graph/gpu-data';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUData, GPUVector, getGPUVectorFormatInfo} from '../api/data';
 import type {GPUGraphVectorFormat} from './gpu-graph-value';
 
 /** @internal */
@@ -28,8 +28,7 @@ export function allocateVector(
             usage: Buffer.STORAGE | Buffer.VERTEX | Buffer.COPY_SRC | Buffer.COPY_DST
           }),
           format,
-          length,
-          ownsBuffer: true
+          length
         })
       );
     return new GPUVector({type: 'data', name, format, data, ownsData: true});
@@ -55,17 +54,19 @@ export function validateVector(
       chunks.some((count, index) => count !== vector.data[index].length))
   )
     throw new Error(`Incompatible chunks for ${vector.name}`);
-  const rowByteLength = getGPUVectorFormatInfo(vector.format).byteLength;
+  const {byteLength: rowByteLength, fixedSizeList} = getGPUVectorFormatInfo(vector.format);
   for (const chunk of vector.data) {
     if (
       getDataBuffer(chunk).destroyed ||
       chunk.buffer.device !== device ||
-      chunk.byteStride !== rowByteLength ||
+      (fixedSizeList
+        ? chunk.byteStride < rowByteLength || chunk.byteStride % 4 !== 0
+        : chunk.byteStride !== rowByteLength) ||
       chunk.byteOffset % 4 !== 0 ||
       chunk.rowByteLength !== rowByteLength
     )
       throw new Error(
-        `Expression vector ${vector.name} must contain packed 32-bit numeric chunks on the execution device`
+        `Graph vector ${vector.name} has incompatible chunk storage on the execution device`
       );
   }
 }

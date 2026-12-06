@@ -2,21 +2,19 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {
   GPUData,
   GPUVector,
   getGPUVectorFormatInfo,
-  type GPUVectorBufferProps
-} from '@luma.gl/graph/gpu-data';
-import {
+  type GPUVectorBufferProps,
   GPURecordBatch,
   GPUTable,
   isGPUTableIndexColumnName,
   type GPUField,
   type GPUTablePackBatchesOptions,
   type GPUTypeMap
-} from '@luma.gl/graph/gpu-tables';
+} from '../../api/data';
 import {
   DataType,
   Dictionary,
@@ -31,6 +29,7 @@ import {
   type Uint32,
   type Utf8
 } from 'apache-arrow';
+import {GPU_SQL_EMPTY_TEXT_CODEBOOK} from '../../gpu-sql/gpu-sql-text-key-metadata';
 import {
   getArrowDataBufferSource,
   getArrowFixedSizeListRowValidity,
@@ -405,6 +404,23 @@ function prepareGPUAnalyticsColumns(
       nullCounts: []
     };
 
+    /** An empty encoded table still participates in shared text-key joins and unions. */
+    const encodedLabels = !table.batches.length && field.metadata.get(GPU_SQL_EMPTY_TEXT_CODEBOOK);
+    if (
+      encodedLabels &&
+      DataType.isDictionary(field.type) &&
+      DataType.isUtf8(field.type.dictionary)
+    ) {
+      /** The normalized adapter records codebooks for schema-only tables in field metadata. */
+      const values: unknown = JSON.parse(encodedLabels);
+      if (!Array.isArray(values) || values.some(value => typeof value !== 'string'))
+        throw new Error('Invalid empty GPU SQL text codebook');
+      column.dictionary = Object.freeze({
+        values: Object.freeze(values),
+        ordered: field.type.isOrdered
+      });
+    }
+
     for (const [batchIndex, batch] of table.batches.entries()) {
       const vector = batch.getChild(columnName);
       const data = vector?.data[0];
@@ -613,8 +629,7 @@ function makeGPUAnalyticsData(
       format,
       length: 0,
 
-      dataType: source.type,
-      ownsBuffer: true
+      dataType: source.type
     });
   } catch (error) {
     buffer.destroy();
@@ -653,7 +668,6 @@ function makePackedGPUAnalyticsData(
       byteStride: formatInfo.byteLength,
       rowByteLength: formatInfo.byteLength,
       dataType: sources[0].type,
-      ownsBuffer: true,
       ...(readbackMetadata ? {readbackMetadata} : {}),
       ...(nullBitmap ? {nullBitmap} : {})
     });
@@ -774,8 +788,7 @@ function makeGPUAnalyticsValidityData(
     return new GPUData({
       buffer,
       format: 'uint32',
-      length: validity.reduce((length, values) => length + values.length, 0),
-      ownsBuffer: true
+      length: validity.reduce((length, values) => length + values.length, 0)
     });
   } catch (error) {
     buffer.destroy();

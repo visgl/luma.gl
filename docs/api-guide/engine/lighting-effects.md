@@ -143,16 +143,16 @@ visibility passes intentionally contain no stale history.
 
 ## API references
 
-- [PBR materials](../../api-reference/engine/lighting/pbr-material.md) and [models](../../api-reference/engine/lighting/pbr-model.md).
-- [Prefiltered environments](../../api-reference/engine/lighting/prefiltered-environment.md).
-- [Camera surface prepass](../../api-reference/engine/lighting/pbr-surface-pass.md).
-- [PBR shadow receiving](../../api-reference/engine/lighting/pbr-shadows.md) and [contact shadows](../../api-reference/engine/lighting/contact-shadows.md).
-- [Ambient visibility](../../api-reference/engine/lighting/ambient-occlusion.md).
-- [SSAO composite](../../api-reference/shaders/shader-passes/ssao.mdx) and [GTAO composite](../../api-reference/shaders/shader-passes/gtao.mdx).
+- [PBR materials](../../packages/engine/materials/pbr-material.mdx) and [models](../../packages/engine/lighting/pbr-model.md).
+- [Prefiltered environments](../../packages/engine/lighting/prefiltered-environment.md).
+- [Camera surface prepass](../../packages/engine/lighting/pbr-surface-pass.md).
+- [PBR shadow receiving](../../packages/engine/lighting/pbr-shadows.md) and [contact shadows](../../packages/engine/lighting/contact-shadows.md).
+- [Ambient visibility](../../packages/engine/lighting/ambient-occlusion.md).
+- [SSAO composite](../../packages/engine/effects/passes/ssao.mdx) and [GTAO composite](../../packages/engine/effects/passes/gtao.mdx).
 
 ## Baked diffuse lighting
 
-Use [LightmapBaker](../../api-reference/engine/lighting/lightmap-baker.md) for static,
+Use [LightmapBaker](../../packages/engine/lighting/lightmap-baker.md) for static,
 UV-unwrapped surfaces. Record sampled lighting and shadow maps in texture space, accumulate
 irradiance, then bind the result to PBR materials. Reset after bake inputs change.
 Baked light can include direct illumination: disable corresponding live contributions to
@@ -161,7 +161,7 @@ avoid counting them twice. Baking does not replace dynamic-object lighting or sc
 The [Lightmap Baking example](/examples/api/lightmap-baking) combines shadowed
 punctual lights and directional samples from `sampleLightmapEnvironment`. On
 WebGPU it also traces two diffuse bounces for indirect color bleed. The
-[lightmaps guide](./features/lightmaps.mdx) walks through baking a glTF scene
+[lightmaps guide](../../packages/engine/materials/lightmaps.mdx) walks through baking a glTF scene
 and reloading its HDR result.
 
 Use `readLightmapData` and `encodeLightmapData` for explicit HDR export; reload with

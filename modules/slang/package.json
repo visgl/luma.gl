@@ -1,6 +1,6 @@
 {
   "name": "@luma.gl/slang",
-  "version": "10.0.0-rc.2",
+  "version": "10.0.0",
   "description": "Experimental TypeScript Slang to GLSL and WGSL transpiler for luma.gl",
   "type": "module",
   "license": "MIT",
@@ -15,14 +15,11 @@
     "shader",
     "transpiler"
   ],
-  "types": "dist/index.d.ts",
-  "main": "dist/index.cjs",
-  "module": "dist/index.js",
   "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+    "./api": {
+      "types": "./dist/api/index.d.ts",
+      "import": "./dist/api/index.js",
+      "require": "./dist/api/index.cjs"
     },
     "./luma": {
       "types": "./dist/luma.d.ts",

@@ -2,11 +2,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
-import {GPURecordBatch, GPUTable} from '@luma.gl/graph/gpu-tables';
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import {GPUData, GPUVector, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
+import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {
   GPUDataFrame,
   GPUExpression,
@@ -15,6 +14,7 @@ import {
   literal,
   cast,
   parameter,
+  type GPUDataFrameQueryContribution,
   type GPUDataFrameQueryParameters
 } from '@luma.gl/graph/gpu-dataframe';
 import {expect, test} from 'vitest';
@@ -45,8 +45,7 @@ for (const width of [2, 3, 4] as const) {
           }),
           format,
           length,
-          byteOffset: 4,
-          ownsBuffer: true
+          byteOffset: 4
         });
       });
       const validity = new GPUVector({
@@ -62,8 +61,7 @@ for (const width of [2, 3, 4] as const) {
                 usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
               }),
               format: 'uint32',
-              length: chunks[index].length,
-              ownsBuffer: true
+              length: chunks[index].length
             })
         )
       });
@@ -164,8 +162,7 @@ test('DataFrame vector constructors propagate null parameters and saturating cas
       usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
     }),
     format: 'float32',
-    length: 4,
-    ownsBuffer: true
+    length: 4
   });
   const table = new GPUTable({
     schema,
@@ -212,3 +209,119 @@ async function readValidity(vector: GPUVector) {
   const bytes = await (vector.data[0].buffer as Buffer).readAsync(0, 16);
   return new Uint32Array(bytes.buffer, bytes.byteOffset, 4);
 }
+
+test.for([
+  'single',
+  'fused'
+] as const)('DataFrame chains contributed queries over $0 batches', async (layout, {skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+
+  const fields = [{name: 'value' as const, format: 'float32' as const}];
+  const buffer = device.createBuffer({data: new Float32Array([-2, 3]), usage: Buffer.STORAGE});
+  const chunkLengths = layout === 'fused' ? [1, 1] : [2];
+  const table = new GPUTable({
+    schema: {fields, metadata: new Map()},
+    batches: chunkLengths.map(
+      (length, index) =>
+        new GPURecordBatch({
+          fields,
+          numRows: length,
+          gpuData: {
+            value: new GPUData({
+              buffer,
+              byteOffset: index * 4,
+              format: 'float32',
+              length
+            })
+          }
+        })
+    )
+  });
+  const frame = new GPUDataFrame({table, ownership: 'owned'});
+  const query = frame
+    .filter(column('value').greaterThan(literal(0)))
+    .withColumn('projected', parameter('projectedValue', 7), {format: 'float32'})
+    .select(['projected']);
+  const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
+  expect(graph.add(query, {id: 'filter-and-project'}).add(query, {id: 'second-query'})).toBe(graph);
+  expect(() => graph.add(query, {id: 'second-query'})).toThrow(/duplicate/);
+  expect(() => graph.getContribution('unknown')).toThrow(/Unknown/);
+  const result =
+    graph.getContribution<GPUDataFrameQueryContribution<{projected: 'float32'}>>(
+      'filter-and-project'
+    );
+  const second = graph.getContribution<GPUDataFrameQueryContribution>('second-query');
+  graph.add(
+    result.query(source => source.filter(column('projected').greaterThan(literal(10)))),
+    {id: 'chained'}
+  );
+  const chained =
+    graph.getContribution<GPUDataFrameQueryContribution<{projected: 'float32'}>>('chained');
+  frame.destroy();
+  const readback = device.createBuffer({byteLength: 40, usage: Buffer.COPY_DST | Buffer.MAP_READ});
+  try {
+    const projected = result.getColumn('projected');
+    const secondProjection = second.getColumn('projected');
+    expect(projected.values.data.map(chunk => chunk.length)).toEqual(chunkLengths);
+    expect(buffer.destroyed).toBe(false);
+    const views = [
+      result.selectionMask,
+      projected.values,
+      projected.validity!,
+      secondProjection.values,
+      chained.selectionMask
+    ].flatMap(vector => vector.data);
+    const destination = graph.importBuffer(
+      {id: 'readback', byteLength: readback.byteLength, usage: readback.usage},
+      readback
+    );
+    graph.addCopyPass({
+      id: 'consume-query-results',
+      resources: [
+        ...views.map(view => ({buffer: view, usage: 'copy-source' as const})),
+        {buffer: destination, usage: 'copy-destination'}
+      ],
+      compile: () => ({
+        encode: ({commandEncoder, getBuffer}) => {
+          let destinationOffset = 0;
+          for (const view of views) {
+            const size = view.length * 4;
+            commandEncoder.copyBufferToBuffer({
+              sourceBuffer: getBuffer(view),
+              sourceOffset: view.byteOffset,
+              destinationBuffer: readback,
+              destinationOffset,
+              size
+            });
+            destinationOffset += size;
+          }
+        }
+      })
+    });
+    const compiled = graph.compile();
+    expect(compiled.stats.nodeOrder.some(id => id === 'chained-fused-0-predicate')).toBe(
+      layout === 'fused'
+    );
+    graph.destroy();
+    expect(buffer.destroyed).toBe(false);
+    const encoder = device.createCommandEncoder();
+    try {
+      compiled.encode(encoder, {parameters: {projectedValue: 11}});
+      device.submit(encoder.finish());
+      const bytes = await readback.readAsync();
+      expect(Array.from(new Uint32Array(bytes.buffer, bytes.byteOffset, 2))).toEqual([0, 1]);
+      expect(Array.from(new Float32Array(bytes.buffer, bytes.byteOffset + 12, 1))).toEqual([11]);
+      expect(Array.from(new Uint32Array(bytes.buffer, bytes.byteOffset + 20, 1))).toEqual([1]);
+      expect(Array.from(new Float32Array(bytes.buffer, bytes.byteOffset + 28, 1))).toEqual([11]);
+      expect(Array.from(new Uint32Array(bytes.buffer, bytes.byteOffset + 32, 2))).toEqual([0, 1]);
+    } finally {
+      encoder.destroy();
+      compiled.destroy();
+    }
+  } finally {
+    graph.destroy();
+    readback.destroy();
+  }
+  expect(buffer.destroyed).toBe(true);
+});

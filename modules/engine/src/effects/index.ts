@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+export type {SceneEffectAttachments} from './scene-effect-attachments';
+
 // POST PROCESSING / SHADER PASS MODULES
 
 // glfx image adjustment shader modules
@@ -62,7 +64,7 @@ export type {
 export {bloom} from './passes/postprocessing/image-blur-filters/bloom';
 export type {
   BloomLensEffectsOptions,
-  BloomCompositeShaderPassOptions
+  BloomEffectOptions
 } from './passes/postprocessing/image-blur-filters/bloom-composite-shader-pass';
 export {
   bloomLow,
@@ -77,8 +79,7 @@ export {
   dof,
   bokehDof,
   bokehDofEffect,
-  depthOfField,
-  dofCompositeShaderPass
+  depthOfField
 } from './passes/screen-space/dof';
 export type {
   TriangleBlurProps,
@@ -138,7 +139,7 @@ export type {WarpProps, WarpUniforms} from './passes/postprocessing/image-warp-f
 export {warp as _warp} from './passes/postprocessing/image-warp-filters/warp';
 
 // Screen-space effects
-export type {ClusteredVolumetricLightingCompositeShaderPassOptions} from './passes/screen-space/clustered-volumetric-lighting';
+export type {ClusteredVolumetricLightingEffectOptions} from './passes/screen-space/clustered-volumetric-lighting';
 export {
   clusteredVolumetricComposite,
   clusteredVolumetricDepthHistoryCopy,
@@ -154,10 +155,9 @@ export {
 export type {DepthAwareBlurProps} from './passes/screen-space/depth-aware-blur';
 export {
   depthAwareBlur,
-  depthAwareBlurCompositeShaderPass,
   depthAwareBlurEffect
 } from './passes/screen-space/depth-aware-blur';
-export type {HDRAutoExposureCompositeShaderPassOptions} from './passes/screen-space/hdr-auto-exposure';
+export type {HDRAutoExposureEffectOptions} from './passes/screen-space/hdr-auto-exposure';
 export {
   hdrAutoExposureAdapt,
   hdrAutoExposureApply,
@@ -165,7 +165,7 @@ export {
   hdrLuminanceReduce
 } from './passes/screen-space/hdr-auto-exposure';
 export {motionBlur} from './passes/screen-space/motion-blur';
-export type {GTAOCompositeShaderPassOptions} from './passes/screen-space/gtao';
+export type {GTAOEffectOptions} from './passes/screen-space/gtao';
 export {
   gtaoAmbientComposite,
   gtaoComposite,
@@ -173,9 +173,9 @@ export {
   gtaoEvaluate,
   gtaoTemporal
 } from './passes/screen-space/gtao';
-export type {OutlineCompositeShaderPassOptions} from './passes/screen-space/outlines';
+export type {OutlineEffectOptions} from './passes/screen-space/outlines';
 
-export type {SSGICompositeShaderPassOptions} from './passes/screen-space/screen-space-global-illumination';
+export type {SSGIEffectOptions} from './passes/screen-space/screen-space-global-illumination';
 export {
   ssgiComposite,
   ssgiDepthHistoryCopy,
@@ -184,7 +184,7 @@ export {
   ssgiTrace
 } from './passes/screen-space/screen-space-global-illumination';
 export type {
-  SSRCompositeShaderPassOptions,
+  SSREffectOptions,
   SSRQuality
 } from './passes/screen-space/screen-space-reflections';
 export {
@@ -195,8 +195,17 @@ export {
   ssrTemporal,
   ssrTrace
 } from './passes/screen-space/screen-space-reflections';
-export type {SSAOCompositeShaderPassOptions} from './passes/screen-space/ssao';
+export type {SSAOEffectOptions} from './passes/screen-space/ssao';
 export {ssao, ssaoEffect} from './passes/screen-space/ssao';
+
+export {
+  hybridReflectionsEffect,
+  subsurfaceDiffusionEffect,
+  temporalDenoiseEffect,
+  type SubsurfaceDiffusionOptions,
+  type TemporalDenoiseOptions
+} from './passes/screen-space/material-transport-effects';
+
 export {taa} from './passes/screen-space/temporal-antialiasing';
 
 export {
@@ -207,7 +216,7 @@ export {
 export type {SSRCameraTemporalUniforms} from './passes/screen-space/ssr-camera-temporal';
 export {heightFog, heightFogPass} from './passes/screen-space/height-fog';
 export type {HeightFogPassProps, HeightFogPassUniforms} from './passes/screen-space/height-fog';
-export type {VolumetricFogCompositeShaderPassOptions} from './passes/screen-space/volumetric-fog';
+export type {VolumetricFogEffectOptions} from './passes/screen-space/volumetric-fog';
 export {
   selectionOutline,
   selectionOutlineEffect,
@@ -257,16 +266,89 @@ export {
   GPUEffectOperation,
   appendEffects,
   createEffectRenderOperation,
-  effectOperationLowering
+  effectOperationLowering,
+  gpuEffects
 } from './graph/gpu-effect-operation';
 export type {
   EffectRenderOperationProps,
   GPUEffectEntries,
-  GPUEffectOperationProps
+  GPUEffectOperationProps,
+  GPUGraphEffectsResult
 } from './graph/gpu-effect-operation';
 
-export {addGraphTAA} from './graph/gpu-effect-operation';
-export type {GraphTAAProps} from './graph/gpu-effect-operation';
+export {GPUCommandEffectOperation, addGraphTAA} from './graph/gpu-effect-operation';
+export type {GraphEffectsProps, GraphTAAProps} from './graph/gpu-effect-operation';
 export {importTemporalGraphHistory} from './graph/temporal-graph-history';
 export type {TemporalGraphHistory} from './graph/temporal-graph-history';
 export type {TemporalFrame} from './passes/screen-space/temporal-frame';
+
+export {
+  lutColorGradingEffect,
+  type LutColorGradingProps
+} from './passes/postprocessing/image-adjust-filters/lut-color-grading';
+export {
+  packColorLut,
+  type PackColorLutOptions,
+  type PackedColorLut
+} from './passes/postprocessing/image-adjust-filters/pack-color-lut';
+export {
+  sharpenEffect,
+  type SharpenProps
+} from './passes/postprocessing/image-adjust-filters/sharpen';
+export {
+  outputDitheringEffect,
+  type OutputDitheringProps
+} from './passes/postprocessing/image-adjust-filters/output-dithering';
+
+export {
+  chromaticAberrationEffect,
+  type ChromaticAberrationProps
+} from './passes/postprocessing/image-adjust-filters/chromatic-aberration';
+
+export {highPassEffect, type HighPassProps} from './passes/postprocessing/detail/high-pass';
+export {
+  localContrastEffect,
+  type LocalContrastProps
+} from './passes/postprocessing/detail/local-contrast';
+
+export {smaaEffect, type SMAAProps} from './passes/postprocessing/smaa';
+export {levelsEffect, type LevelsProps} from './passes/postprocessing/image-adjust-filters/levels';
+
+export {
+  posterizeEffect,
+  type PosterizeProps
+} from './passes/postprocessing/image-adjust-filters/posterize';
+export {
+  thresholdEffect,
+  type ThresholdProps
+} from './passes/postprocessing/image-adjust-filters/threshold';
+export {
+  displacementMapEffect,
+  type DisplacementMapProps
+} from './passes/postprocessing/image-warp-filters/displacement-map';
+
+export {bevelEffect, type BevelProps} from './passes/postprocessing/layer-styles/bevel';
+export {
+  dropShadowEffect,
+  type DropShadowProps
+} from './passes/postprocessing/layer-styles/drop-shadow';
+
+export {lensFlareEffect, type LensFlareProps} from './passes/postprocessing/optical/lens-flare';
+export {
+  lightShaftsEffect,
+  type LightShaftsProps
+} from './passes/postprocessing/optical/light-shafts';
+export {
+  selectiveGlowEffect,
+  type SelectiveGlowProps
+} from './passes/postprocessing/optical/selective-glow';
+
+export {curvesEffect, type CurvesProps} from './passes/postprocessing/grading/curves';
+export {
+  liftGammaGainEffect,
+  type LiftGammaGainProps
+} from './passes/postprocessing/grading/lift-gamma-gain';
+export {
+  shadowsHighlightsEffect,
+  type ShadowsHighlightsProps
+} from './passes/postprocessing/grading/shadows-highlights';

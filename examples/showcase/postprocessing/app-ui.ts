@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {EFFECT_CATEGORY_ORDER, EFFECT_DETAILS, EFFECT_SHADER_PASSES} from './effect-catalog';
+import {OPTICAL_PREVIEW_LIGHT_POSITION} from './optical-preview';
 import type {EffectState} from './app';
 
 export const DEFAULT_LOOK_NAME: LookName = 'Neon Bloom';
@@ -28,6 +29,20 @@ export const FOCUSED_EFFECT_PREVIEW_VALUES: Record<string, EffectState> = {
   brightnessContrast: {brightness: 0.08, contrast: 0.28},
   hueSaturation: {hue: -0.08, saturation: 0.32},
   sepia: {amount: 0.7},
+  levels: {inputBlack: [0.07, 0.05, 0.03], inputWhite: [0.82, 0.93, 1], gamma: [1.25, 1.08, 0.94]},
+  threshold: {threshold: 0.35},
+  posterize: {levels: 4},
+  displacementMap: {scale: [40, 32]},
+  dropShadow: {offset: [16, 13], opacity: 0.75},
+  bevel: {radius: 6, strength: 0.65, angle: -0.7},
+  lensFlare: {ghostIntensity: 0.9, haloIntensity: 0.5, starburstIntensity: 0.35},
+  lightShafts: {
+    lightPosition: [...OPTICAL_PREVIEW_LIGHT_POSITION],
+    decay: 0.96,
+    color: [1, 0.72, 0.48]
+  },
+  liftGammaGain: {lift: [0.04, 0, 0.02], gamma: [1.2, 0.95, 1.1], gain: [1.05, 0.9, 1]},
+  shadowsHighlights: {shadows: 0.22, highlights: 0.25, shadowWidth: 0.6, highlightWidth: 0.5},
   toneMapping: {exposure: 1.8, maximumLuminance: 1},
   vibrance: {amount: 0.45},
   bloom: {radius: 9, threshold: 0.48, intensity: 1.85},
@@ -389,7 +404,7 @@ export function makeAboutHtml(): string {
     <div style="padding:14px 15px;color:#cbd5e1;font:12px/1.55 Inter,ui-sans-serif,system-ui,sans-serif">
       <p style="margin:0 0 10px;color:#f8fafc;font-size:15px;font-weight:750">A live test chart, not a fixed photograph.</p>
       <p style="margin:0 0 10px">The first fullscreen pass generates a moving scene with fine lines, broad gradients, saturated edges, highlights, and low-contrast shadow detail. Those signals make blur, bloom, color, edge, print, and warp behavior legible at a glance.</p>
-      <p style="margin:0 0 10px"><b style="color:#7dd3fc">Editable pipelines:</b> each Look starts with ordinary <code>ShaderPass</code> modules. Effects Stack exposes the complete portable image-effect library, and Controls adjusts the same typed properties an application can drive directly. Sample-heavy stacks use a controlled processing resolution to stay fluid on high-DPI displays.</p>
+      <p style="margin:0 0 10px"><b style="color:#7dd3fc">Editable pipelines:</b> each Look starts with fullscreen shader modules. Effects Stack exposes the complete portable image-effect library, and Controls adjusts the same typed properties an application can drive directly. Sample-heavy stacks use a controlled processing resolution to stay fluid on high-DPI displays.</p>
       <p style="margin:0"><b style="color:#7dd3fc">Portable by design:</b> the procedural source and every selected effect provide both WGSL and GLSL, so the visual language stays consistent across WebGPU and WebGL.</p>
     </div>`;
 }

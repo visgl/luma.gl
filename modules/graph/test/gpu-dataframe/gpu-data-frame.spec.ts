@@ -2,10 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {GPUDataFrame} from '@luma.gl/graph/gpu-dataframe';
-import {GPUData} from '@luma.gl/graph/gpu-data';
-import {GPURecordBatch, GPUTable} from '@luma.gl/graph/gpu-tables';
+import {GPUData, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it} from 'vitest';
 import {vi} from 'vitest';
@@ -110,7 +109,7 @@ it('GPUDataFrame preserves GPU source batches through borrowed projections', asy
           'projected chunks retain their exact source GPU allocation'
         ).toBe(sourceBatch.gpuData[columnName].buffer);
         expect(
-          Boolean(projectedBatch.gpuData[columnName].ownsBuffer),
+          projectedBatch.gpuData[columnName].buffer.owner === projectedBatch.gpuData[columnName],
           'projected GPUData never claims ownership of borrowed storage'
         ).toBe(false);
       }
@@ -293,7 +292,6 @@ function createOwnedGPUData(
   return new GPUData({
     buffer,
     format: values instanceof Float32Array ? 'float32' : 'uint32',
-    length: values.length,
-    ownsBuffer: true
+    length: values.length
   });
 }

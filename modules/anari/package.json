@@ -1,6 +1,6 @@
 {
   "name": "@luma.gl/anari",
-  "version": "10.0.0-rc.2",
+  "version": "10.0.0",
   "description": "ANARI-inspired declarative rendering for luma.gl",
   "type": "module",
   "license": "MIT",
@@ -11,14 +11,11 @@
   "publishConfig": {
     "access": "public"
   },
-  "types": "dist/index.d.ts",
-  "main": "dist/index.cjs",
-  "module": "dist/index.js",
   "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+    "./api": {
+      "types": "./dist/api/index.d.ts",
+      "import": "./dist/api/index.js",
+      "require": "./dist/api/index.cjs"
     },
     "./forward": {
       "types": "./dist/forward.d.ts",
@@ -59,14 +56,14 @@
   ],
   "sideEffects": false,
   "peerDependencies": {
-    "@luma.gl/core": "~10.0.0-rc.2",
-    "@luma.gl/engine": "~10.0.0-rc.2",
-    "@luma.gl/shaders": "~10.0.0-rc.2"
+    "@luma.gl/core": "~10.0.0",
+    "@luma.gl/engine": "~10.0.0",
+    "@luma.gl/shaders": "~10.0.0"
   },
   "dependencies": {
-    "@luma.gl/graph": "10.0.0-rc.2",
-    "@math.gl/core": "^5.0.5",
-    "@math.gl/geometry": "^5.0.5",
+    "@luma.gl/graph": "10.0.0",
+    "@math.gl/core": "^5.0.6",
+    "@math.gl/geometry": "^5.0.6",
     "zod": "^4.4.3"
   }
 }

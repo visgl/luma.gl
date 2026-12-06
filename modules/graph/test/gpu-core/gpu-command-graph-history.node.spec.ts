@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Texture, type Device} from '@luma.gl/core';
-import {GPUCommandGraph, GPUTextureHistory, type GraphTextureHandle} from '@luma.gl/graph/gpu-core';
+import {Texture, type Device} from '@luma.gl/core/api';
+import {GPUCommandGraph, type GPUGraphTextureHandle} from '../../src/gpu-core/gpu-command-graph';
+import {GPUTextureHistory} from '../../src/gpu-core/gpu-texture-history';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {describe, expect, test, vi} from 'vitest';
 
@@ -418,7 +419,7 @@ function importHistoryTexture(
   graph: GPUCommandGraph,
   identifier: string,
   texture: Texture
-): GraphTextureHandle<'rgba8unorm'> {
+): GPUGraphTextureHandle<'rgba8unorm'> {
   return graph.importTexture(
     {
       id: identifier,

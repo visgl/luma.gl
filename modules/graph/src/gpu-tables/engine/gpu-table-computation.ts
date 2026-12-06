@@ -2,14 +2,11 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type Binding, type ComputePass, Device} from '@luma.gl/core';
+import {graphDispose} from '../../utils/graph-dispose';
+import {type Binding, type ComputePass, Device} from '@luma.gl/core/api';
 import {Kernel, type KernelProps} from '../../execution/compute/kernel';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
-import {
-  isFixedSizeListGPUVectorFormat,
-  type GPUData,
-  type GPUVector
-} from '@luma.gl/graph/gpu-data';
+import {DynamicBuffer} from '../../api/dynamic-resources/index';
+import {isFixedSizeListGPUVectorFormat, type GPUData, type GPUVector} from '../../api/data';
 import {assertStorageBufferOffsetAligned} from './gpu-storage-offset-alignment';
 
 /** Metadata supplied to one GPU table computation batch dispatch. */
@@ -37,6 +34,11 @@ export type GPUTableComputationProps = Omit<KernelProps, 'source'> & {source?: s
 export class GPUTableComputation {
   readonly kernel: Kernel;
   readonly bindings: Record<string, Binding>;
+
+  /** Releases this object at scope exit. */
+  [graphDispose](): void {
+    this.destroy();
+  }
 
   destroy(): void {
     this.kernel.destroy();

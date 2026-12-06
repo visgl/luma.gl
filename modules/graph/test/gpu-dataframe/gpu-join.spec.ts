@@ -2,16 +2,16 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {
   GPUDataFrame,
   column,
   parameter,
+  type GPUDataFrameJoinContribution,
   type GPUDataFrameQueryParameters
 } from '@luma.gl/graph/gpu-dataframe';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
-import {GPURecordBatch, GPUTable} from '@luma.gl/graph/gpu-tables';
+import {GPUData, GPUVector, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it} from 'vitest';
 import {vi} from 'vitest';
@@ -33,6 +33,76 @@ type GPUJoinFixtureOptions = {
   invalidRight?: boolean;
   noRightBatches?: boolean;
 };
+
+it('contributed joins preserve both source leases and publish unique-right violations', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const fixture = createGPUJoinFixture(device, {duplicateRight: true});
+  const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
+  const readback = device.createBuffer({byteLength: 8, usage: Buffer.COPY_DST | Buffer.MAP_READ});
+  const {left, right, leftBuffers, rightBuffers} = fixture;
+  try {
+    const query = left.leftJoin(right, {leftOn: 'key', rightOn: 'lookupKey'});
+    graph.add(query, {id: 'enriched', rightColumns: {matchedWeight: 'weight'}});
+    const result =
+      graph.getContribution<
+        GPUDataFrameJoinContribution<GPUJoinLeftSchema & {matchedWeight: 'float32'}>
+      >('enriched');
+    expect(result.getColumn('matchedWeight').validity).toBeDefined();
+    const sources = [result.contractViolation, result.selectedCounts.data[0]];
+    const destination = graph.importBuffer(
+      {
+        id: 'readback',
+        byteLength: readback.byteLength,
+        usage: readback.usage
+      },
+      readback
+    );
+    graph.addCopyPass({
+      id: 'consume-join-diagnostics',
+      resources: [
+        ...sources.map(buffer => ({buffer, usage: 'copy-source' as const})),
+        {buffer: destination, usage: 'copy-destination'}
+      ],
+      compile: () => ({
+        encode: ({commandEncoder, getBuffer}) => {
+          for (const [index, source] of sources.entries()) {
+            commandEncoder.copyBufferToBuffer({
+              sourceBuffer: getBuffer(source),
+              sourceOffset: source.byteOffset,
+              destinationBuffer: getBuffer(destination),
+              destinationOffset: index * 4,
+              size: 4
+            });
+          }
+        }
+      })
+    });
+    left.destroy();
+    right.destroy();
+    expect([...leftBuffers, ...rightBuffers].every(buffer => !buffer.destroyed)).toBe(true);
+
+    const compiled = graph.compile();
+    try {
+      const encoder = device.createCommandEncoder();
+      compiled.encode(encoder, {parameters: {}});
+      device.submit(encoder.finish());
+      const bytes = await readback.readAsync();
+      expect(Array.from(new Uint32Array(bytes.buffer, bytes.byteOffset, 2))).toEqual([1, 0]);
+    } finally {
+      compiled.destroy();
+    }
+    expect([...leftBuffers, ...rightBuffers].every(buffer => buffer.destroyed)).toBe(true);
+  } finally {
+    graph.destroy();
+    readback.destroy();
+    left.destroy();
+    right.destroy();
+    for (const buffer of [...leftBuffers, ...rightBuffers]) buffer.destroy();
+  }
+});
 
 it('GPUDataFrame inner joins preserve mismatched nullable batches, stable row identities, and both source leases', async () => {
   const device = await getWebGPUTestDevice();
@@ -522,6 +592,48 @@ it('GPUDataFrame joins and lookups preserve empty left chunks against a schema-o
   void 0;
 });
 
+it('looks up the signed sentinel key and counts it without losing source offsets', async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const makeFrame = (values: Int32Array, sourceRowIndexOffset: number) => {
+    const batch = new GPURecordBatch<{key: 'sint32'}>({
+      gpuData: {key: createGPUJoinData(device, [], values, 'sint32')},
+      sourceInfo: {sourceBatchIndex: 0, sourceRowIndexOffset, sourceRowCount: values.length}
+    });
+    return new GPUDataFrame({
+      table: new GPUTable({batches: [batch]}),
+      ownership: 'owned'
+    });
+  };
+  const left = makeFrame(Int32Array.of(-1, -9, -1), 0);
+  const right = makeFrame(Int32Array.of(4, -1), 100);
+  try {
+    const compiled = left.lookup(right, {leftOn: 'key', rightOn: 'key'}).compile(
+      new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
+        id: 'signed-source-aligned-lookup'
+      })
+    );
+    try {
+      const encoder = device.createCommandEncoder();
+      compiled.encode(encoder);
+      device.submit(encoder.finish());
+      expect(await readGPUJoinChunks(compiled.rightRowIndices)).toEqual([
+        [101, MISSING_JOIN_ROW, 101]
+      ]);
+      expect(await readGPUJoinChunks(compiled.matchMask)).toEqual([[1, 0, 1]]);
+      expect((await readGPUJoinChunks(compiled.lookupStatistics))[0].slice(0, 2)).toEqual([2, 1]);
+      expect((await readGPUJoinChunks(compiled.indexStatistics))[0].slice(0, 4)).toEqual([
+        2, 0, 0, 0
+      ]);
+    } finally {
+      compiled.destroy();
+    }
+  } finally {
+    left.destroy();
+    right.destroy();
+  }
+});
+
 function createGPUJoinFixture(device: Device, options: GPUJoinFixtureOptions = {}): GPUJoinFixture {
   const leftBuffers: Buffer[] = [];
   const rightBuffers: Buffer[] = [];
@@ -657,10 +769,10 @@ function createGPUJoinFixture(device: Device, options: GPUJoinFixtureOptions = {
   };
 }
 
-function createGPUJoinData<Format extends 'float32' | 'uint32'>(
+function createGPUJoinData<Format extends 'float32' | 'uint32' | 'sint32'>(
   device: Device,
   sourceBuffers: Buffer[],
-  values: Float32Array | Uint32Array,
+  values: Float32Array | Uint32Array | Int32Array,
   format: Format
 ): GPUData<Format> {
   const buffer = device.createBuffer({
@@ -669,7 +781,7 @@ function createGPUJoinData<Format extends 'float32' | 'uint32'>(
     ...(values.byteLength > 0 ? {data: values} : {})
   });
   sourceBuffers.push(buffer);
-  return new GPUData({buffer, format, length: values.length, ownsBuffer: true});
+  return new GPUData({buffer, format, length: values.length});
 }
 
 function getGPUJoinBuffer(data: GPUData): Buffer {

@@ -2,16 +2,6 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-export type {
-  CreatePBRMaterialOptions,
-  PBRMaterial,
-  PBRMaterialResources
-} from './engine/pbr-material';
-export {
-  createPBRMaterial,
-  createPBRMaterialFactory,
-  getPBRMaterialMapUniforms
-} from './engine/pbr-material';
 export type {CreatePBRModelOptions} from './engine/pbr-model';
 export {createPBRModel, getPBRGeometryDefines, getPBRTextureDefines} from './engine/pbr-model';
 export type {
@@ -61,7 +51,7 @@ export type {
 export {aBuffer, aBufferPlugin} from './oit/a-buffer';
 export type {
   ABufferResolveProps,
-  ABufferResolveCompositeShaderPassOptions
+  ABufferResolveEffectOptions
 } from './oit/a-buffer-resolve-composite-shader-pass';
 export {aBufferResolveEffect} from './oit/a-buffer-resolve-composite-shader-pass';
 export type {
@@ -108,7 +98,7 @@ export type {ContactShadowProps} from './shadows/contact-shadow';
 export type {
   GBufferExtraColorAttachment,
   GBufferProps,
-  GBufferShaderPassBindings
+  GBufferBindings
 } from './rendering/g-buffer';
 export {GBuffer} from './rendering/g-buffer';
 export type {DeferredAmbientLightingProps} from './rendering/deferred-ambient-lighting';
@@ -128,7 +118,7 @@ export type {
   ClusteredLightGridBindings,
   ClusteredLightGridEncodeOptions,
   ClusteredLightGridProps,
-  ClusteredLightGridShaderPassUniforms
+  ClusteredLightGridUniforms
 } from './rendering/clustered-lighting';
 export {
   ClusteredLightGrid,

@@ -1,6 +1,6 @@
 # @luma.gl/graph/gpu-trace
 
-See [How gpu-trace scales execution traces](https://luma.gl/docs/api-reference/experimental/gpu-trace-algorithms)
+See [How gpu-trace scales execution traces](https://luma.gl/docs/packages/graph/gpu-trace/gpu-trace-algorithms)
 for the package's end-to-end data flow, algorithm choices, current cost model, and pixel-mipmap
 architecture.
 
@@ -11,7 +11,7 @@ and trace-aware picking. It builds on the generic experimental command graph and
 without adding spans, processes, threads, or dependency links to their public APIs.
 
 ```ts
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import {GPUCommandGraph} from '@luma.gl/graph/api';
 import {
   GPUTraceAggregation,
   GPUTraceAnalyticsOutputLayout,
@@ -48,9 +48,8 @@ filters, linked-span focus, visible-ancestor projection, stable compaction, and 
 draws. Its control buffers remain caller-owned, so applications can change policies and encode the
 same compiled graph without rebuilding CPU span lists or submitting work implicitly.
 
-Generic hierarchy layout, graph traversal, visibility, scene storage, and renderer resource groups
-remain available from `@luma.gl/graph/gpu-core`. Graph authoring and command scheduling are
-available from `@luma.gl/graph`.
+Use `/gpu-primitives` for hierarchy layout, `/api` for traversal and scheduling,
+and `/gpu-scene` for visibility, scene storage, and renderer resource groups.
 
 ### Trace picking preserves canonical identity
 
@@ -183,5 +182,5 @@ regression score and mask. Operating on group summaries keeps comparison storage
 Comparison and per-span anomaly scoring are separate contributors that can be composed into one
 command graph and share baseline columns without coupling their policies.
 
-See the [gpu-trace API reference](https://luma.gl/docs/api-reference/experimental/gpu-trace) for
+See the [gpu-trace API reference](https://luma.gl/docs/packages/graph/gpu-trace) for
 complete usage examples and the live trace explorer.

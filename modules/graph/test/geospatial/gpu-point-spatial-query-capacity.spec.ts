@@ -2,18 +2,18 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type ComputePassProps, type Device} from '@luma.gl/core';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
+import {Buffer, type ComputePassProps, type Device} from '@luma.gl/core/api';
+import {DynamicBuffer} from '@luma.gl/graph/api';
 import {
   type CompiledGPUCommandGraph,
-  DrawCommandBuffer,
   GPUCommandGraph,
-  GPUGridIndex,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-core';
+  type GPUGraphDataView
+} from '../../src/gpu-core/gpu-command-graph';
+import {DrawCommandBuffer} from '../../src/gpu-core/draw-command-buffer';
+import {GPUGridIndex} from '../../src/gpu-core/gpu-grid-index';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it} from 'vitest';
-import {GPUPointSpatialQuery, type GPUSpatialQueryOutput} from '../../src/geospatial';
+import {GPUPointSpatialQuery, type GPUSpatialQueryOutput} from '../../src/gpu-geospatial';
 
 const STORAGE_BINDING_ALIGNMENT = 256;
 
@@ -211,10 +211,8 @@ it('GPUPointSpatialQuery rejects every overlapping output pair', async () => {
     'logically disjoint rows are rejected when their aligned binding ranges overlap'
   ).toThrow(/must not overlap/);
 
-  const dynamicPositionsBuffer = new DynamicBuffer(device, {
-    buffer: positionsBuffer,
-    ownsBuffer: false
-  });
+  if (positionsBuffer.owner === undefined) positionsBuffer.transferOwnershipTo(null);
+  const dynamicPositionsBuffer = new DynamicBuffer(device, {buffer: positionsBuffer});
   const zeroCapacityAliasHandle = graph.importBuffer(
     {
       id: 'zero-capacity-ids-alias',
@@ -709,7 +707,7 @@ function importView<T extends 'float32x2' | 'float32' | 'uint32'>(
   buffer: Buffer,
   format: T,
   length: number
-): GraphDataView<T> {
+): GPUGraphDataView<T> {
   const handle = graph.importBuffer(
     {id, byteLength: buffer.byteLength, usage: buffer.usage},
     buffer

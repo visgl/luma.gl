@@ -3,24 +3,24 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expectTypeOf, test} from 'vitest';
-import type {GraphDataView} from '@luma.gl/graph/gpu-core';
+import type {GPUGraphDataView} from '../../src/gpu-core/gpu-command-graph';
 import type {
   GPUHaversineDistanceProps,
   GPUPairwisePointDistanceProps,
   GPUPairwisePointInPolygonProps,
   GPUPairwisePointLinestringNearestProps,
   GPUPairwisePointSegmentDistanceProps
-} from '../../src/geospatial';
+} from '../../src/gpu-geospatial';
 
 /** Compile-time coverage for the input/output format correlations of precise planar kernels. */
 export function checkGeospatialDistanceTypes(
-  float32Positions: GraphDataView<'float32x2'>,
-  float64Positions: GraphDataView<'uint32x4'>,
-  float32Distances: GraphDataView<'float32'>,
-  preciseDistances: GraphDataView<'float32x2'>,
-  precisePositions: GraphDataView<'float32x4'>,
-  offsets: GraphDataView<'uint32'>,
-  classifications: GraphDataView<'uint32'>
+  float32Positions: GPUGraphDataView<'float32x2'>,
+  float64Positions: GPUGraphDataView<'uint32x4'>,
+  float32Distances: GPUGraphDataView<'float32'>,
+  preciseDistances: GPUGraphDataView<'float32x2'>,
+  precisePositions: GPUGraphDataView<'float32x4'>,
+  offsets: GPUGraphDataView<'uint32'>,
+  classifications: GPUGraphDataView<'uint32'>
 ): void {
   ({
     left: float32Positions,

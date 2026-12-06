@@ -4,13 +4,13 @@
 
 import {expect, test, vi} from 'vitest';
 import {NullDevice} from '@luma.gl/core/test-utils';
+import {GPUElementwise} from '../../src/gpu-core/gpu-elementwise';
 import {
-  GPUElementwise,
   GPUFiniteDifference2D,
-  GPUFiniteDifference3D,
-  getGPUFiniteDifference2DSupport,
-  GraphVectorView
-} from '@luma.gl/graph/gpu-core';
+  getGPUFiniteDifference2DSupport
+} from '../../src/gpu-core/gpu-finite-difference-2d';
+import {GPUFiniteDifference3D} from '../../src/gpu-core/gpu-finite-difference-3d';
+import {GPUGraphVectorView} from '../../src/gpu-core/gpu-command-graph';
 import {BatchConformanceFixture} from './batch-conformance-utils';
 
 test('elementwise aligns four independently partitioned operands without allocation', () => {
@@ -50,8 +50,8 @@ test('numeric batching rejects aliases, bad layouts, and foreign empty chunks be
     const output = fixture.column('output', 'float32', Array(64).fill(1), [32, 32, 0]);
     const strided = fixture.column('strided', 'float32', Array(64).fill(1), [32, 32], {stride: 2});
     if (!('data' in input) || !('data' in output)) throw new Error('Expected vector');
-    const overlap = new GraphVectorView({...output, data: [output.data[0], output.data[0]]});
-    const foreignEmpty = new GraphVectorView({
+    const overlap = new GPUGraphVectorView({...output, data: [output.data[0], output.data[0]]});
+    const foreignEmpty = new GPUGraphVectorView({
       ...input,
       data: [foreign.output('empty', 'float32', 0), ...input.data]
     });

@@ -53,11 +53,11 @@ describe('GPU Core pipeline tutorial', () => {
 
   test('places the compact lab on the overview and the full comparison on the tutorial route', () => {
     const overviewSource = readFileSync(
-      path.join(process.cwd(), 'docs/api-reference/experimental/gpu-core/README.md'),
+      path.join(process.cwd(), 'docs/packages/graph/gpu-primitives/README.md'),
       'utf8'
     );
     const tutorialSource = readFileSync(
-      path.join(process.cwd(), 'docs/api-reference/experimental/gpu-core/tutorial.md'),
+      path.join(process.cwd(), 'docs/packages/graph/api/tutorial.md'),
       'utf8'
     );
     const componentSource = readFileSync(
@@ -82,7 +82,11 @@ describe('GPU Core pipeline tutorial', () => {
     expect(tutorialSource).toMatch(/\*\*Graph compilation\*\*[\s\S]*\*\*shader compilation\*\*/);
     expect(tutorialSource).toMatch(/\*\*batch or chunk\*\*[\s\S]*\*\*execution slice\*\*/);
     expect(componentSource).toMatch(/Manual WebGPU and GPU Core/);
-    expect(componentSource).toMatch(/mask, exclusive scan,[\s\S]*stable scatter/);
+    const flags = [...GPU_CORE_TUTORIAL_DEFAULT_FLAGS];
+    flags[2] = 0;
+    const afterDiscard = evaluateGPUCoreTutorial(GPU_CORE_TUTORIAL_VALUES, flags);
+    expect(afterDiscard.compactedValues).toEqual([8, 9, 4]);
+    expect(afterDiscard.instanceCount).toBe(3);
     expect(componentSource).toContain("['Composed'");
     expect(componentSource).toMatch(/\['Declared',[\s\S]*getCommandNodes\(\) expands compaction/);
     expect(componentSource).toContain('drawIndirect');
@@ -123,19 +127,19 @@ describe('GPU Core pipeline tutorial', () => {
 
   test('connects the compiler anatomy, execution lab, glossary, and trace walkthrough', () => {
     const concepts = readFileSync(
-      path.join(process.cwd(), 'docs/api-reference/experimental/gpu-core/concepts.md'),
+      path.join(process.cwd(), 'docs/packages/graph/api/concepts.md'),
       'utf8'
     );
     const recipes = readFileSync(
-      path.join(process.cwd(), 'docs/api-reference/experimental/gpu-core/recipes.md'),
+      path.join(process.cwd(), 'docs/packages/graph/api/recipes.md'),
       'utf8'
     );
     const tutorial = readFileSync(
-      path.join(process.cwd(), 'docs/api-reference/experimental/gpu-core/tutorial.md'),
+      path.join(process.cwd(), 'docs/packages/graph/api/tutorial.md'),
       'utf8'
     );
     const trace = readFileSync(
-      path.join(process.cwd(), 'docs/api-reference/experimental/gpu-trace.md'),
+      path.join(process.cwd(), 'docs/packages/graph/gpu-trace/README.md'),
       'utf8'
     );
 

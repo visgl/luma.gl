@@ -2,18 +2,20 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {
   type CompiledGPUCommandGraph,
   GPUCommandGraph,
+  type GPUGraphDataView
+} from '../../src/gpu-core/gpu-command-graph';
+import {
   GPUGridIndex,
   type GPUGridIndexBounds,
-  type GPUGridIndexSize,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-core';
+  type GPUGridIndexSize
+} from '../../src/gpu-core/gpu-grid-index';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it} from 'vitest';
-import {GPUPointSpatialQuery, type GPUPointSpatialQueryKind} from '../../src/geospatial';
+import {GPUPointSpatialQuery, type GPUPointSpatialQueryKind} from '../../src/gpu-geospatial';
 
 it('GPUPointSpatialQuery scans bounds and radius predicates in 2D and 3D', async () => {
   const device = await getWebGPUTestDevice();
@@ -691,7 +693,7 @@ function importView<T extends 'float32x2' | 'float32x3' | 'float32' | 'uint32'>(
   buffer: Buffer,
   format: T,
   length: number
-): GraphDataView<T> {
+): GPUGraphDataView<T> {
   const handle = graph.importBuffer(
     {id, byteLength: buffer.byteLength, usage: buffer.usage},
     buffer

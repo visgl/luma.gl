@@ -3,17 +3,18 @@
 GPU execution graphs and graph-based processing for luma.gl.
 
 ```typescript
-import {GPUGraph, GPUGraphCompiler, GPUCommandGraph} from '@luma.gl/graph';
-import {GPUScan} from '@luma.gl/graph/gpu-core';
+import {GPUGraph, GPUGraphCompiler, GPUCommandGraph} from '@luma.gl/graph/api';
+import {GPUScan} from '@luma.gl/graph/gpu-primitives';
 import {GPUDataFrame} from '@luma.gl/graph/gpu-dataframe';
 ```
 
-The root exposes execution graph scheduling, compilation, encoding, inspection, and autotuning. Domain APIs use explicit subpaths:
+Import GPU data, vectors, tables, graph operations, and kernels from `/api`. Inspect compiled graphs with `/api/diagnostics`. Domain APIs have their own entry points.
 
-- `gpu-core`
+- `gpu-primitives`
 - `gpu-graph-algorithms`
 - `gpu-parse`
 - `gpu-vector-search`
+- `gpu-sfm`
 - `gpu-dggs`
 - `gpu-h3`
 - `gpu-a5`
@@ -21,19 +22,19 @@ The root exposes execution graph scheduling, compilation, encoding, inspection, 
 - `gpu-geometry`
 - `gpu-pointcloud`
 - `gpu-timeseries`
-- `gpu-tables`
 - `gpu-dataframe`
 - `gpu-sql`
 - `gpu-crossfilter`
 - `gpu-trace`
 - `gpu-project`
 - `gpu-raster`
-- `geospatial`
+- `gpu-geospatial`
 - `gpu-simulation`
 - `gpu-effects`
-- `lucim`
+- `gpu-models`
+- `gpu-volume`
 
-GPU data primitives live in `@luma.gl/graph/gpu-data`. Evaluators and immediate expression operations live alongside GPUSimpleGraph in `@luma.gl/graph/gpu-simple-graph`. Graph algorithms use the separate `gpu-graph-algorithms` subpath.
+GPU data primitives, record batches, and tables live in `@luma.gl/graph/api`. Evaluators and immediate expression operations live alongside GPUSimpleGraph in `@luma.gl/graph/gpu-simple-graph`. Graph algorithms use the separate `gpu-graph-algorithms` subpath.
 
 `GPUGraph` describes application operations and logical values. `GPUGraphCompiler`
 lowers those operations to a `GPUCommandGraph`, which schedules concrete GPU passes
@@ -48,7 +49,7 @@ and GPUSimpleGraph use the shared graph execution/resource primitives. GPUGraph 
 WebGPU-focused; this layering does not add WebGL algorithm fallbacks.
 
 Engine-specific integration is available through `@luma.gl/engine/physics` (scenegraph
-physics), `@luma.gl/engine/tables` (table models and geometry), and
+physics), `@luma.gl/engine/api` (table models and geometry), and
 `@luma.gl/engine/models` (specialized path/polygon rendering). GPU data processing remains
 in graph. Shared effect lowering must use graph execution primitives instead of importing engine
 models or renderers.
@@ -59,5 +60,5 @@ dependencies. It also runs as part of the package build.
 ## Optional Arrow adapters
 
 `@luma.gl/graph/arrow` provides table conversion, analytics, GeoArrow and DGGS preparation.
-Install the optional `apache-arrow` peer to use this entry. Generic package roots do not load Arrow.
-See the [Arrow adapter reference](../../docs/api-reference/arrow/README.mdx) for ownership, streaming and package boundaries.
+Install the optional `apache-arrow` peer to use this entry. Graph authoring and execution can be used without Arrow.
+See the [Arrow adapter reference](../../docs/packages/graph/arrow/README.mdx) for ownership, streaming and package boundaries.

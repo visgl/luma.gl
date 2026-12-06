@@ -2,26 +2,22 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Binding, Device} from '@luma.gl/core';
-import {Kernel} from '../../execution/compute/kernel';
+import type {Device} from '@luma.gl/core/api';
+import {GPUCommandGraph, type GPUGraphDataView} from '../../gpu-core/gpu-command-graph';
 import {
-  GPUCommandGraph,
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource,
-  getViewBinding,
-  getViewElementOffset,
-  validatePackedUint32View,
-  type GPUBoundedDispatchLayout,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-core';
+  type GPUBoundedDispatchLayout
+} from '../../gpu-core/gpu-dispatch-utils';
+import {getViewElementOffset, validatePackedUint32View} from '../../gpu-core/graph-data-view-utils';
 
 export const GPU_PARQUET_DICTIONARY_WORKGROUP_SIZE = 256;
 
 export type GPUParquetDictionaryDecoderProps = {
   id?: string;
-  dictionary: GraphDataView<'uint32'>;
-  indices: GraphDataView<'uint32'>;
-  output: GraphDataView<'uint32'>;
+  dictionary: GPUGraphDataView<'uint32'>;
+  indices: GPUGraphDataView<'uint32'>;
+  output: GPUGraphDataView<'uint32'>;
   valueCount: number;
   dictionaryValueCount: number;
   byteWidth: number;
@@ -40,9 +36,9 @@ export type GPUParquetDictionaryDecoderStats = {
 /** Expands decoded indices into arbitrary fixed-width physical dictionary bytes. */
 export class GPUParquetDictionaryDecoder {
   readonly id: string;
-  readonly dictionary: GraphDataView<'uint32'>;
-  readonly indices: GraphDataView<'uint32'>;
-  readonly output: GraphDataView<'uint32'>;
+  readonly dictionary: GPUGraphDataView<'uint32'>;
+  readonly indices: GPUGraphDataView<'uint32'>;
+  readonly output: GPUGraphDataView<'uint32'>;
   readonly stats: GPUParquetDictionaryDecoderStats;
 
   constructor(props: GPUParquetDictionaryDecoderProps) {
@@ -177,7 +173,8 @@ function addDecodePass<Parameters>(
   dispatchLayout: GPUBoundedDispatchLayout
 ): void {
   const source = getGPUParquetDictionaryShaderSource(decoder, dispatchLayout);
-  graph.addComputePass({
+  graph.add({
+    command: 'dispatch',
     id: decoder.id,
     workload: {
       operation: 'GPUParquetDictionaryDecoder',
@@ -189,41 +186,13 @@ function addDecodePass<Parameters>(
         decoder.stats.valueCount * Uint32Array.BYTES_PER_ELEMENT,
       writeByteLength: decoder.stats.outputByteLength
     },
-    resources: [
-      {buffer: decoder.dictionary, usage: 'storage-read'},
-      {buffer: decoder.indices, usage: 'storage-read'},
-      {buffer: decoder.output, usage: 'storage-write'}
-    ],
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {
-        id: decoder.id,
-        source,
-        shaderLayout: {
-          bindings: [
-            {name: 'dictionaryWords', type: 'read-only-storage', group: 0, location: 0},
-            {name: 'dictionaryIndices', type: 'read-only-storage', group: 0, location: 1},
-            {name: 'outputWords', type: 'storage', group: 0, location: 2}
-          ]
-        }
-      });
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const bindings: Record<string, Binding> = {
-            dictionaryWords: getViewBinding(decoder.dictionary, getBuffer),
-            dictionaryIndices: getViewBinding(decoder.indices, getBuffer),
-            outputWords: getViewBinding(decoder.output, getBuffer)
-          };
-          const kernelBindings = bindings;
-          kernel.dispatch(computePass, {
-            bindings: kernelBindings,
-            x: dispatchLayout.x,
-            y: dispatchLayout.y,
-            z: dispatchLayout.z
-          });
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
+    source,
+    workgroups: [dispatchLayout.x, dispatchLayout.y, dispatchLayout.z],
+    bindings: [
+      {name: 'dictionaryWords', buffer: decoder.dictionary, usage: 'storage-read'},
+      {name: 'dictionaryIndices', buffer: decoder.indices, usage: 'storage-read'},
+      {name: 'outputWords', buffer: decoder.output, usage: 'storage-write'}
+    ]
   });
 }
 
@@ -237,7 +206,7 @@ function validateDimension(name: string, value: number, allowZero: boolean): voi
 
 function validateOwnership<Parameters>(
   graph: GPUCommandGraph<Parameters>,
-  view: GraphDataView,
+  view: GPUGraphDataView,
   name: string
 ): void {
   if (view.buffer.graph !== graph) {

@@ -68,11 +68,12 @@ const binaryOperators: Readonly<Record<string, GPUExpressionBinaryOperator>> = {
 /** Lowers one validated portable node and rejects unsupported operations. */
 export function lowerPortableExpression(
   expression: Expression,
-  resolveLeaf?: (expression: Expression) => GPUExpressionNode | undefined
+  resolveLeaf?: (expression: Expression) => GPUExpressionNode | undefined,
+  checkedSQL = false
 ): GPUExpressionNode {
   const resolved = resolveLeaf?.(expression);
   if (resolved) return resolved;
-  const convert = (child: Expression) => lowerPortableExpression(child, resolveLeaf);
+  const convert = (child: Expression) => lowerPortableExpression(child, resolveLeaf, checkedSQL);
   // math.gl's public parser type includes nonportable nodes; validation above narrows at runtime.
   const node = expression as any;
   switch (node.type) {
@@ -98,7 +99,16 @@ export function lowerPortableExpression(
     case 'LogicalExpression': {
       const operator = binaryOperators[node.operator];
       if (operator)
-        return {kind: 'binary', operator, left: convert(node.left), right: convert(node.right)};
+        return {
+          kind: 'binary',
+          operator,
+          ...(checkedSQL &&
+          (operator === 'add' || operator === 'subtract' || operator === 'multiply')
+            ? {checkedArithmetic: true as const}
+            : {}),
+          left: convert(node.left),
+          right: convert(node.right)
+        };
       break;
     }
     case 'ConditionalExpression':
@@ -190,10 +200,10 @@ export function lowerPortableExpression(
       if (name === 'cast' && node.arguments.length === 2 && node.arguments[1].type === 'Literal') {
         const target = node.arguments[1].value;
         if (target === 'float32' || target === 'int32' || target === 'uint32')
-          return makeGPUCastNode(
-            convert(node.arguments[0]),
-            target === 'int32' ? 'sint32' : target
-          );
+          return {
+            ...makeGPUCastNode(convert(node.arguments[0]), target === 'int32' ? 'sint32' : target),
+            ...(checkedSQL ? {checked: true as const} : {})
+          };
       }
       break;
     }

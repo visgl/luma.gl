@@ -2,14 +2,12 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUCommandNode, createGPUComputeCommandNode} from './gpu-command-node';
-import type {Binding} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
-import {GPUCommandGraph, GraphVectorView, type GraphDataView} from './gpu-command-graph';
+import {type GPUCommandGraphNode} from './gpu-command-node';
+import {lowerDispatchCommand} from './gpu-declarative-command';
+import {GPUCommandGraph, GPUGraphVectorView, type GPUGraphDataView} from './gpu-command-graph';
 import {getBoundedDispatchLayout} from './gpu-dispatch-utils';
 import {GPUScan, type GPUScanInput} from './gpu-scan';
 import {
-  getViewBinding,
   getViewElementOffset,
   getGraphDataPrefix,
   validatePackedUint32View
@@ -26,7 +24,7 @@ export type GPUFlagOffsetsProps = {
   /** Exclusive dense index for every flag. */
   offsets: GPUScanInput;
   /** Single uint32 receiving the number of set flags. */
-  count: GraphDataView<'uint32'>;
+  count: GPUGraphDataView<'uint32'>;
 };
 
 /**
@@ -49,8 +47,8 @@ export class GPUFlagOffsets {
   /** Adds one exclusive scan and one scalar publication pass to a command graph. */
   getCommandNodes<Parameters>(
     graph: GPUCommandGraph<Parameters>
-  ): readonly GPUCommandNode<Parameters>[] {
-    const nodes: GPUCommandNode<Parameters>[] = [];
+  ): readonly GPUCommandGraphNode<Parameters>[] {
+    const nodes: GPUCommandGraphNode<Parameters>[] = [];
     const {flags, count} = this.props;
     for (const view of [...getChunks(flags), ...getChunks(this.props.offsets), count]) {
       if (view.buffer.graph !== graph) {
@@ -77,8 +75,8 @@ export class GPUFlagOffsets {
 function addCountPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   props: Readonly<GPUFlagOffsetsProps>
-): readonly GPUCommandNode<Parameters>[] {
-  const nodes: GPUCommandNode<Parameters>[] = [];
+): readonly GPUCommandGraphNode<Parameters>[] {
+  const nodes: GPUCommandGraphNode<Parameters>[] = [];
   const hasValues = props.flags.length > 0;
   const flagChunk = hasValues ? getLastNonEmptyChunk(props.flags) : undefined;
   const offsetChunk = hasValues ? getLastNonEmptyChunk(props.offsets) : undefined;
@@ -117,7 +115,8 @@ fn main(@builtin(local_invocation_index) localInvocationIndex: u32) {
       ]
     : [{name: 'count', view: props.count, usage: 'storage-write' as const}];
   nodes.push(
-    createGPUComputeCommandNode<Parameters>({
+    lowerDispatchCommand<Parameters>({
+      command: 'dispatch',
       id: `${props.id}-count`,
       workload: {
         operation: 'GPUFlagOffsetsCount',
@@ -127,37 +126,9 @@ fn main(@builtin(local_invocation_index) localInvocationIndex: u32) {
         readByteLength: hasValues ? 8 : 0,
         writeByteLength: 4
       },
-      resources: resources.map(resource => ({buffer: resource.view, usage: resource.usage})),
-      compile: ({device}) => {
-        const kernel = new Kernel(device, {
-          id: `${props.id}-count`,
-          source,
-          shaderLayout: {
-            bindings: resources.map((resource, location) => ({
-              name: resource.name,
-              type: resource.usage === 'storage-read' ? 'read-only-storage' : 'storage',
-              group: 0,
-              location
-            }))
-          }
-        });
-        return {
-          encode: ({computePass, getBuffer}) => {
-            const bindings: Record<string, Binding> = {};
-            for (const resource of resources) {
-              bindings[resource.name] = getViewBinding(resource.view, getBuffer);
-            }
-
-            kernel.dispatch(computePass, {
-              bindings,
-              x: dispatchLayout.x,
-              y: dispatchLayout.y,
-              z: dispatchLayout.z
-            });
-          },
-          destroy: () => kernel.destroy()
-        };
-      }
+      source,
+      workgroups: [dispatchLayout.x, dispatchLayout.y, dispatchLayout.z],
+      bindings: resources.map(({name, view, usage}) => ({name, buffer: view, usage}))
     })
   );
 
@@ -180,11 +151,11 @@ function validateConfiguration(props: Readonly<GPUFlagOffsetsProps>): void {
   }
 }
 
-function getChunks(input: GPUScanInput): readonly GraphDataView<'uint32'>[] {
-  return input instanceof GraphVectorView ? input.data : [input];
+function getChunks(input: GPUScanInput): readonly GPUGraphDataView<'uint32'>[] {
+  return input instanceof GPUGraphVectorView ? input.data : [input];
 }
 
-function getLastNonEmptyChunk(input: GPUScanInput): GraphDataView<'uint32'> {
+function getLastNonEmptyChunk(input: GPUScanInput): GPUGraphDataView<'uint32'> {
   const chunks = getChunks(input);
   for (let chunkIndex = chunks.length - 1; chunkIndex >= 0; chunkIndex--) {
     if (chunks[chunkIndex].length > 0) {

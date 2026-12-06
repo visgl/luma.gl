@@ -146,7 +146,7 @@ that invalidate scene velocity.
 `ambientLightingTexture` containing the isolated linear ambient contribution. The ambient-only
 path preserves direct lighting and emissive color instead of darkening the entire resolved image.
 Deferred applications can create that texture with
-`deferredAmbientLightingEffect` from `@luma.gl/anari`.
+`deferredAmbientLightingEffect` from `@luma.gl/anari/api`.
 
 ## Indirect Lighting: Ambient Occlusion, SSGI, and SSR
 
@@ -233,8 +233,8 @@ for composable material modules and their current quality limits.
 | Multiscale bloom | `bloomCompositeShaderPass` | Highlights should spread across several image scales with softer falloff. | A duplicate bloom layer; normally choose this **instead of** `bloom`. |
 | Gaussian blur | `gaussianBlur` | A smooth, general-purpose image blur is needed. | Depth-aware filtering or camera lens simulation. |
 | Triangle blur | `triangleBlur` | A simpler separable smoothing kernel is sufficient. | A Gaussian distribution or edge-preserving bilateral blur. |
-| Edge-preserving blur | `depthAwareBlurCompositeShaderPass` | Depth discontinuities must stay sharp while denoising. | Lens depth of field; this pass filters by depth similarity. |
-| Lens depth of field | `dofCompositeShaderPass` | Blur should vary with focus distance and scene depth. | The low-level `dof` pass, which represents one separable blur axis. |
+| Edge-preserving blur | `depthAwareBlurEffect` | Depth discontinuities must stay sharp while denoising. | Lens depth of field; this pass filters by depth similarity. |
+| Lens depth of field | `depthOfField` | Blur should vary with focus distance and scene depth. | The low-level `dof` pass, which represents one separable blur axis. |
 | Motion blur | `motionBlur` | Real screen-space velocity should produce motion streaks. | `zoomBlur`, which intentionally applies a stylized radial effect. |
 
 For bloom and depth of field, the pipeline owns the appropriate intermediate targets and ordering.
@@ -260,7 +260,7 @@ For backend-specific constraints and combined ordering, see
 A representative WebGPU stack is:
 
 ```ts
-import {EffectRenderer} from '@luma.gl/engine';
+import {EffectRenderer} from '@luma.gl/engine/api';
 import {
   hdrBloom,
   gtao,
@@ -270,7 +270,7 @@ import {
   taa,
   toneMappingEffect
 } from '@luma.gl/engine/effects';
-import {clusteredDeferredLightingEffect} from '@luma.gl/anari';
+import {clusteredDeferredLightingEffect} from '@luma.gl/anari/api';
 
 const renderer = new EffectRenderer(device, {
   effects: [
@@ -290,16 +290,16 @@ renderer.render({
   target: null,
   sourceTexture: gBuffer.colorTexture,
   bindings: {
-    ...gBuffer.getShaderPassBindings(),
+    ...gBuffer.getBindings(),
     baseColorMetallicTexture: gBuffer.getExtraColorTexture('baseColorMetallic'),
     emissiveOcclusionTexture: gBuffer.getExtraColorTexture('emissiveOcclusion'),
     pointLights,
-    ...clusteredLightGrid.getShaderPassBindings()
+    ...clusteredLightGrid.getBindings()
   },
   uniforms: {
     clusteredDeferredLighting: {
       inverseProjectionMatrix,
-      ...clusteredLightGrid.getShaderPassUniforms(nearPlane, farPlane)
+      ...clusteredLightGrid.getUniformsForDepthRange(nearPlane, farPlane)
     },
     gtaoEvaluate: {projectionMatrix, inverseProjectionMatrix},
     gtaoTemporal: {inverseProjectionMatrix},
@@ -317,7 +317,7 @@ The application still owns geometry, light updates, cluster encoding, shadow-map
 camera matrices, and presentation. `GBuffer` standardizes surface attachments, while
 `EffectRenderer` manages ordered color routing, intermediate targets, and temporal history.
 
-For the underlying execution model, see [Shader Passes](/docs/api-guide/shaders/shader-passes).
+For the underlying execution model, see [Shader Passes](/docs/api-guide/engine/shader-passes).
 For complete live stacks, compare
 [Effects: Visualization City](/examples/experimental/advanced-effects) and
 [Deferred Rendering: Illumination Lab](/examples/experimental/deferred-rendering).

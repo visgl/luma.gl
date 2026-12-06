@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {GPUCompositeOperation} from '../../src/gpu-core/gpu-operation';
 import {describe, expect, it, vi} from 'vitest';
 import {
   GPUDataEvaluator,
@@ -11,15 +12,12 @@ import {
   sqrt
 } from '@luma.gl/graph/gpu-simple-graph';
 import {GPUSimpleGraph, GPUSimpleGraphOperation} from '@luma.gl/graph/gpu-simple-graph';
-import {
-  GPURenderOperation,
-  GPUGraph,
-  GPUGraphScalarLiteral,
-  GPUGraphScalarOperation,
-  GPUGraphVectorMADD,
-  GPULoopOperation,
-  composite
-} from '@luma.gl/graph/gpu-core';
+import {GPURenderOperation} from '../../src/gpu-core/gpu-render-operation';
+import {GPUGraph} from '../../src/gpu-core/gpu-graph';
+import {GPUGraphScalarLiteral} from '../../src/gpu-core/gpu-semantic-state-operation';
+import {GPUGraphScalarOperation} from '../../src/gpu-core/gpu-semantic-scalar-operation';
+import {GPUGraphVectorMADD} from '../../src/gpu-core/gpu-semantic-vector-operation';
+import {GPULoopOperation} from '../../src/gpu-core/gpu-control-flow-operation';
 import {NullDevice} from '@luma.gl/core/test-utils';
 
 describe('GPUSimpleGraph prototype', () => {
@@ -168,13 +166,21 @@ describe('GPUSimpleGraph semantic composition', () => {
     const output = multiply(source, 4);
     const inputOperation = new GPUSimpleGraphOperation({id: 'input', evaluator: source});
     const outputOperation = new GPUSimpleGraphOperation({id: 'output', evaluator: output});
-    const group = composite([inputOperation, composite([outputOperation], {id: 'inner'})], {
-      id: 'outer'
+    const group = new GPUCompositeOperation({
+      operations: [
+        inputOperation,
+        new GPUCompositeOperation({operations: [outputOperation], ...{id: 'inner'}})
+      ],
+      ...{
+        id: 'outer',
+        metadata: {workload: {steps: 2}}
+      }
     });
     const program = new GPUGraph().add([group]);
     const graph = new GPUSimpleGraph(device);
     expect(graph.add([[group]])).toBe(graph);
     expect(graph.operationTree).toEqual(program.operationTree);
+    expect(graph.operationTree[0].metadata).toEqual({workload: {steps: 2}});
     expect(graph.operationTree[0].children?.[1].children?.[0]).toMatchObject({
       id: 'output',
       type: 'simple-graph-evaluator',
@@ -200,7 +206,11 @@ describe('GPUSimpleGraph semantic composition', () => {
     const operation = new GPUSimpleGraphOperation({id: 'value', evaluator: source});
     const graph = new GPUSimpleGraph(device);
     expect(() => graph.add([operation, operation])).toThrow();
-    expect(() => graph.add(composite([operation, {id: 'unsupported', type: 'custom'}]))).toThrow();
+    expect(() =>
+      graph.add(
+        new GPUCompositeOperation({operations: [operation, {id: 'unsupported', type: 'custom'}]})
+      )
+    ).toThrow();
     expect(graph.operationTree).toEqual([]);
     graph.add(operation);
     expect((await graph.compile().run()).value.length).toBe(1);
@@ -222,7 +232,7 @@ describe('SimpleGraph semantic subset', () => {
   it('executes existing scalar literals and owns only adapter-created evaluators', async () => {
     const device = new NullDevice({});
     const program = new GPUGraph();
-    const scale = program.scalar('scale', 'float32');
+    const scale = program.compiler.scalar('scale', 'float32');
     program.add(new GPUGraphScalarLiteral({output: scale, value: 2}));
     const borrowed = GPUDataEvaluator.fromConstant(5);
     const destroyBorrowed = vi.spyOn(borrowed, 'destroy');
@@ -244,7 +254,7 @@ describe('SimpleGraph semantic subset', () => {
     const device = new NullDevice({});
     const program = new GPUGraph();
     const literal = new GPUGraphScalarLiteral({
-      output: program.scalar('scale', 'float32'),
+      output: program.compiler.scalar('scale', 'float32'),
       value: 2
     });
     const graph = new GPUSimpleGraph(device);
@@ -259,9 +269,9 @@ describe('SimpleGraph semantic subset', () => {
   it('rejects missing bindings, unsupported formats, and repeated writes', () => {
     const device = new NullDevice({});
     const program = new GPUGraph();
-    const scale = program.scalar('scale', 'float32');
-    const input = program.vector('input', 'float32', 3, {external: true});
-    const output = program.vector('output', 'float32', 3);
+    const scale = program.compiler.scalar('scale', 'float32');
+    const input = program.compiler.vector('input', 'float32', 3, {external: true});
+    const output = program.compiler.vector('output', 'float32', 3);
     const literal = new GPUGraphScalarLiteral({output: scale, value: 2});
     const operation = new GPUGraphVectorMADD({input, addend: input, output, scale});
     expect(() => new GPUSimpleGraph(device).add([literal, operation]).compile()).toThrow();
@@ -274,7 +284,7 @@ describe('SimpleGraph semantic subset', () => {
       new GPUSimpleGraph(device)
         .add(
           new GPUGraphScalarLiteral({
-            output: program.scalar('integer', 'uint32'),
+            output: program.compiler.scalar('integer', 'uint32'),
             value: 2
           })
         )
@@ -358,8 +368,8 @@ it('keeps WebGL byte-triplet formats in pre-execution inspection', () => {
 it('lowers chained existing scalar arithmetic and rejects unsupported scalar operations', async () => {
   const device = new NullDevice({});
   const program = new GPUGraph();
-  const first = program.scalar('first', 'float32');
-  const second = program.scalar('second', 'float32');
+  const first = program.compiler.scalar('first', 'float32');
+  const second = program.compiler.scalar('second', 'float32');
   program.add([
     new GPUGraphScalarLiteral({output: first, value: 9}),
     new GPUGraphScalarLiteral({output: second, value: 3})
@@ -367,7 +377,7 @@ it('lowers chained existing scalar arithmetic and rejects unsupported scalar ope
   let previous = first;
   const expected = [9, 3, 6, 3, 9, 3];
   for (const operation of ['copy', 'sqrt', 'add', 'subtract', 'multiply', 'divide'] as const) {
-    const output = program.scalar(operation, 'float32');
+    const output = program.compiler.scalar(operation, 'float32');
     program.add(
       new GPUGraphScalarOperation({
         operation,
@@ -395,7 +405,7 @@ it('lowers chained existing scalar arithmetic and rejects unsupported scalar ope
       operation: 'min',
       left: first,
       right: second,
-      output: program.scalar('minimum', 'float32')
+      output: program.compiler.scalar('minimum', 'float32')
     })
   );
   expect(() => new GPUSimpleGraph(device).add(program.operations).compile()).toThrow();
@@ -405,10 +415,10 @@ it('lowers chained existing scalar arithmetic and rejects unsupported scalar ope
 it('preserves float32 rounding between semantic scalar operations', async () => {
   const device = new NullDevice({});
   const program = new GPUGraph();
-  const large = program.scalar('large', 'float32');
-  const one = program.scalar('one', 'float32');
-  const sum = program.scalar('sum', 'float32');
-  const difference = program.scalar('difference', 'float32');
+  const large = program.compiler.scalar('large', 'float32');
+  const one = program.compiler.scalar('one', 'float32');
+  const sum = program.compiler.scalar('sum', 'float32');
+  const difference = program.compiler.scalar('difference', 'float32');
   program.add([
     new GPUGraphScalarLiteral({output: large, value: 16777216}),
     new GPUGraphScalarLiteral({output: one, value: 1}),

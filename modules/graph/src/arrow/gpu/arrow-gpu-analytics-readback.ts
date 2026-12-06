@@ -2,9 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer} from '@luma.gl/core';
-import {type GPUData, type GPUVector} from '@luma.gl/graph/gpu-data';
-import type {GPUTable, GPUTypeMap} from '@luma.gl/graph/gpu-tables';
+import {Buffer} from '@luma.gl/core/api';
+import {type GPUData, type GPUVector, type GPUTable, type GPUTypeMap} from '../../api/data';
 import {
   Dictionary,
   Field,

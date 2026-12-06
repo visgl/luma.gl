@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type EffectDefinition} from '../../../passes/effect-renderer';
-import type {Texture} from '@luma.gl/core';
-import type {ShaderPass} from '@luma.gl/shaders';
+import {type EffectDefinition} from '../../../api/passes/effect-renderer';
+import type {Texture} from '@luma.gl/core/api';
+import type {FullscreenEffectModule} from '../../../api/passes/fullscreen-effect-module';
 
 type MotionBlurUniforms = {strength: number; sampleCount: number};
 type MotionBlurBindings = {depthTexture?: Texture; velocityTexture?: Texture};
@@ -52,7 +52,7 @@ fn motionBlur_sampleColor(
     sampleCount: {value: 10, min: 2, max: 16}
   },
   passes: [{sampler: true}]
-} as const satisfies ShaderPass;
+} as const satisfies FullscreenEffectModule;
 
 /** Velocity-based motion blur using the scene's depth and velocity textures. */
 export const motionBlur = {

@@ -2,14 +2,15 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type ConfigurableEffectDefinition} from '../../../passes/effect-renderer';
-import type {Buffer, Texture} from '@luma.gl/core';
-import type {ShaderPass} from '@luma.gl/shaders';
+import {type ConfigurableEffectDefinition} from '../../../api/passes/effect-renderer';
+import type {Buffer, Texture} from '@luma.gl/core/api';
+import type {FullscreenEffectModule} from '../../../api/passes/fullscreen-effect-module';
 import type {NumberArray3, NumberArray16} from '@math.gl/core/types';
 import {depthAwareBlur} from './depth-aware-blur';
+import {temporalMotionReprojectionWGSL, type TemporalFrameJitter} from './temporal-frame';
 
 /** Construction options for clustered participating-media integration. */
-export type ClusteredVolumetricLightingCompositeShaderPassOptions = {
+export type ClusteredVolumetricLightingEffectOptions = {
   /** Fractional integration, history, and denoising resolution. Defaults to full resolution. */
   resolutionScale?: number;
 };
@@ -47,9 +48,11 @@ type ClusteredVolumetricTraceUniforms = {
   clusterFarPlane: number;
 };
 
-type ClusteredVolumetricTemporalUniforms = {
+type ClusteredVolumetricTemporalUniforms = TemporalFrameJitter & {
   inverseProjectionMatrix: Readonly<NumberArray16>;
+  /** Inverse of the current unjittered view-projection matrix. */
   inverseViewProjectionMatrix: Readonly<NumberArray16>;
+  /** Previous unjittered view-projection matrix. */
   previousViewProjectionMatrix: Readonly<NumberArray16>;
   historyWeight: number;
   depthThreshold: number;
@@ -488,7 +491,7 @@ fn clusteredVolumetricTrace_sampleColor(
     clusterFarPlane: {value: 100, private: true}
   },
   passes: [{sampler: true}]
-} as const satisfies ShaderPass<
+} as const satisfies FullscreenEffectModule<
   Partial<ClusteredVolumetricTraceUniforms> & ClusteredVolumetricTraceBindings,
   ClusteredVolumetricTraceUniforms,
   ClusteredVolumetricTraceBindings
@@ -498,12 +501,15 @@ fn clusteredVolumetricTrace_sampleColor(
 export const clusteredVolumetricTemporal = {
   name: 'clusteredVolumetricTemporal',
   source: /* wgsl */ `\
+${temporalMotionReprojectionWGSL}
 struct ClusteredVolumetricTemporalUniforms {
   inverseProjectionMatrix: mat4x4f,
   inverseViewProjectionMatrix: mat4x4f,
   previousViewProjectionMatrix: mat4x4f,
   historyWeight: f32,
   depthThreshold: f32,
+  currentJitter: vec2f,
+  previousJitter: vec2f,
 };
 
 @group(0) @binding(auto) var<uniform> clusteredVolumetricTemporal:
@@ -539,12 +545,18 @@ fn clusteredVolumetricTemporal_sampleColor(
   texCoord: vec2f
 ) -> vec4f {
   let current = textureSampleLevel(sourceTexture, sourceTextureSampler, texCoord, 0);
+  if (clusteredVolumetricTemporal.historyWeight <= 0.0) { return current; }
   let currentDepth = textureSampleLevel(depthTexture, depthTextureSampler, texCoord, 0);
   let velocity = textureSampleLevel(velocityTexture, velocityTextureSampler, texCoord, 0).xy;
-  let cameraReprojection = clusteredVolumetricTemporal_cameraPreviousCoord(texCoord, currentDepth);
+  let currentUnjitteredCoord = texCoord - clusteredVolumetricTemporal.currentJitter;
+  let cameraReprojection = clusteredVolumetricTemporal_cameraPreviousCoord(
+    currentUnjitteredCoord, currentDepth
+  );
   let velocityIsFinite = all(velocity == velocity) && all(abs(velocity) <= vec2f(1.0));
   let useObjectVelocity = currentDepth < 0.99999 && velocityIsFinite;
-  let previousCoord = select(cameraReprojection.xy, texCoord - velocity, useObjectVelocity);
+  let previousMotionCoord = temporal_reprojectMotion(currentUnjitteredCoord, velocity);
+  let previousUnjitteredCoord = select(cameraReprojection.xy, previousMotionCoord, useObjectVelocity);
+  let previousCoord = previousUnjitteredCoord + clusteredVolumetricTemporal.previousJitter;
   let validCoordinate = all(previousCoord >= vec2f(0.0)) &&
     all(previousCoord <= vec2f(1.0)) &&
     (useObjectVelocity || cameraReprojection.z > 0.5);
@@ -612,17 +624,21 @@ fn clusteredVolumetricTemporal_sampleColor(
     inverseViewProjectionMatrix: 'mat4x4<f32>',
     previousViewProjectionMatrix: 'mat4x4<f32>',
     historyWeight: 'f32',
-    depthThreshold: 'f32'
+    depthThreshold: 'f32',
+    currentJitter: 'vec2<f32>',
+    previousJitter: 'vec2<f32>'
   },
   propTypes: {
     inverseProjectionMatrix: {value: IDENTITY_MATRIX, private: true},
     inverseViewProjectionMatrix: {value: IDENTITY_MATRIX, private: true},
     previousViewProjectionMatrix: {value: IDENTITY_MATRIX, private: true},
+    currentJitter: {value: [0, 0], private: true},
+    previousJitter: {value: [0, 0], private: true},
     historyWeight: {value: 0.88, min: 0, max: 0.97},
     depthThreshold: {value: 0.035, min: 0.0001, softMax: 0.2}
   },
   passes: [{sampler: true}]
-} as const satisfies ShaderPass<
+} as const satisfies FullscreenEffectModule<
   Partial<ClusteredVolumetricTemporalUniforms> & ClusteredVolumetricTemporalBindings,
   ClusteredVolumetricTemporalUniforms,
   ClusteredVolumetricTemporalBindings
@@ -659,7 +675,7 @@ fn clusteredVolumetricDepthHistoryCopy_sampleColor(
   uniformTypes: {inverseProjectionMatrix: 'mat4x4<f32>'},
   propTypes: {inverseProjectionMatrix: {value: IDENTITY_MATRIX, private: true}},
   passes: [{sampler: true}]
-} as const satisfies ShaderPass<
+} as const satisfies FullscreenEffectModule<
   Partial<ClusteredVolumetricDepthHistoryCopyUniforms>,
   ClusteredVolumetricDepthHistoryCopyUniforms
 >;
@@ -705,13 +721,13 @@ fn clusteredVolumetricComposite_sampleColor(
     debugMode: {value: 0, min: 0, max: 2, private: true}
   },
   passes: [{sampler: true}]
-} as const satisfies ShaderPass<
+} as const satisfies FullscreenEffectModule<
   Partial<ClusteredVolumetricCompositeUniforms>,
   ClusteredVolumetricCompositeUniforms
 >;
 
 /** Use full-resolution evaluation and history textures by default. */
-const clusteredVolumetricLightingOptionDefaults: Required<ClusteredVolumetricLightingCompositeShaderPassOptions> =
+const clusteredVolumetricLightingOptionDefaults: Required<ClusteredVolumetricLightingEffectOptions> =
   {
     resolutionScale: 1
   };
@@ -795,7 +811,7 @@ export const clusteredVolumetricLighting = {
     }
   ]
 } as const satisfies ConfigurableEffectDefinition<
-  ClusteredVolumetricLightingCompositeShaderPassOptions,
+  ClusteredVolumetricLightingEffectOptions,
   | 'clusteredVolumeRaw'
   | 'clusteredVolumeHistory'
   | 'clusteredVolumeDepthHistory'

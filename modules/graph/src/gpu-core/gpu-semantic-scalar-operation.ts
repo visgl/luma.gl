@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUOperationContract} from './gpu-operation-contract';
-import type {GPUOperation, GPUOperationMetadata} from './gpu-operation';
+import {defineGPUGraphOperationFromClass} from './gpu-operation-definition';
+import type {GPUGraphOperationContract} from './gpu-operation-contract';
+import type {GPUGraphOperationInstance, GPUGraphOperationMetadata} from './gpu-operation';
 import type {GPUGraphScalar} from './gpu-graph-value';
 import type {
   GPUScalarArithmeticOperation,
@@ -12,8 +13,9 @@ import type {
 } from './gpu-scalar-operation';
 
 /** Backend-independent scalar arithmetic/comparison in a GPUGraph. */
-export class GPUGraphScalarOperation implements GPUOperation {
-  get contract(): GPUOperationContract {
+export class GPUGraphScalarOperation implements GPUGraphOperationInstance {
+  /** Logical operand reads and result write used by graph planning. */
+  get contract(): GPUGraphOperationContract {
     return {
       values: [
         {value: this.left, access: 'read'},
@@ -22,19 +24,32 @@ export class GPUGraphScalarOperation implements GPUOperation {
       ]
     };
   }
+  /** ID of this scalar operation occurrence. */
   readonly id: string;
+  /** Discriminator used to select the scalar arithmetic lowering. */
   readonly type = 'scalar-operation';
+  /** Arithmetic or comparison operator applied to the operands. */
   readonly operation: GPUScalarOperation;
+  /** Logical scalar read as the first operand. */
   readonly left: GPUGraphScalar;
+  /** Logical scalar read as the second operand. */
   readonly right?: GPUGraphScalar;
+  /** Logical scalar receiving the computed result. */
   readonly output: GPUGraphScalar;
-  readonly metadata: GPUOperationMetadata;
+  /** Diagnostic metadata supplied for this scalar operation. */
+  readonly metadata: GPUGraphOperationMetadata;
 
+  /** @deprecated Use `gpuScalarArithmetic` or `gpuScalarCompare` with graph.add(). */
   constructor(props: {
+    /** Optional operation occurrence ID. */
     id?: string;
+    /** Scalar arithmetic or comparison operator. */
     operation: GPUScalarOperation;
+    /** Logical scalar supplying the left operand. */
     left: GPUGraphScalar;
+    /** Logical scalar supplying the right operand. */
     right?: GPUGraphScalar;
+    /** Logical scalar receiving the computed result. */
     output: GPUGraphScalar;
   }) {
     this.id = props.id ?? `gpu-scalar-${props.operation}`;
@@ -54,25 +69,35 @@ export class GPUGraphScalarOperation implements GPUOperation {
   }
 }
 
-export function scalarArithmetic(props: {
+/** Configuration for {@link gpuScalarArithmetic}. */
+export type GPUScalarArithmeticProps = {
   id?: string;
   operation: GPUScalarArithmeticOperation;
   left: GPUGraphScalar;
   right?: GPUGraphScalar;
   output: GPUGraphScalar;
-}): GPUGraphScalarOperation {
-  return new GPUGraphScalarOperation(props);
-}
+};
 
-export function scalarCompare(props: {
+/** Semantic operation definition for arithmetic on logical graph scalars. */
+export const gpuScalarArithmetic = defineGPUGraphOperationFromClass(
+  'scalar-operation',
+  GPUGraphScalarOperation
+);
+
+/** Configuration for {@link gpuScalarCompare}. */
+export type GPUScalarCompareProps = {
   id?: string;
   operation: GPUScalarComparisonOperation;
   left: GPUGraphScalar;
   right: GPUGraphScalar;
   output: GPUGraphScalar<'uint32'>;
-}): GPUGraphScalarOperation {
-  return new GPUGraphScalarOperation(props);
-}
+};
+
+/** Semantic operation definition for comparing logical graph scalars. */
+export const gpuScalarCompare = defineGPUGraphOperationFromClass(
+  'scalar-operation',
+  GPUGraphScalarOperation
+);
 
 function validateScalarOperation(operation: GPUGraphScalarOperation): void {
   const unary = operation.operation === 'copy' || operation.operation === 'sqrt';

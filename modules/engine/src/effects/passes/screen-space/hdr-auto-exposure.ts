@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type ConfigurableEffectDefinition} from '../../../passes/effect-renderer';
-import type {Texture} from '@luma.gl/core';
-import type {ShaderPass} from '@luma.gl/shaders';
+import {type ConfigurableEffectDefinition} from '../../../api/passes/effect-renderer';
+import type {Texture} from '@luma.gl/core/api';
+import type {FullscreenEffectModule} from '../../../api/passes/fullscreen-effect-module';
 
 /** Construction options for GPU-resident HDR luminance metering and adaptation. */
-export type HDRAutoExposureCompositeShaderPassOptions = {
+export type HDRAutoExposureEffectOptions = {
   /**
    * Initial luminance-metering resolution. Defaults to one quarter of the drawing buffer.
    * Values below 0.25 are clamped to 0.25 so the fixed 4x4 extraction footprint covers the
@@ -74,7 +74,7 @@ fn hdrLuminanceExtract_sampleColor(
   return vec4f(weightedLogLuminance, totalWeight, 0.0, 1.0);
 }`,
   passes: [{sampler: true}]
-} as const satisfies ShaderPass;
+} as const satisfies FullscreenEffectModule;
 
 /** Reduces one luminance pyramid level while preserving geometric-mean metering. */
 export const hdrLuminanceReduce = {
@@ -100,7 +100,7 @@ fn hdrLuminanceReduce_sampleColor(
   return vec4f(meterState / 16.0, 0.0, 1.0);
 }`,
   passes: [{sampler: true}]
-} as const satisfies ShaderPass;
+} as const satisfies FullscreenEffectModule;
 
 /** Adapts exposure over time entirely on the GPU without luminance readback. */
 export const hdrAutoExposureAdapt = {
@@ -194,7 +194,7 @@ fn hdrAutoExposureAdapt_sampleColor(
     enabled: {value: 1, min: 0, max: 1}
   },
   passes: [{sampler: true}]
-} as const satisfies ShaderPass<
+} as const satisfies FullscreenEffectModule<
   Partial<HDRAutoExposureAdaptUniforms> & HDRAutoExposureAdaptBindings,
   HDRAutoExposureAdaptUniforms,
   HDRAutoExposureAdaptBindings
@@ -251,14 +251,14 @@ fn hdrAutoExposureApply_sampleColor(
     enabled: {value: 1, min: 0, max: 1}
   },
   passes: [{sampler: true}]
-} as const satisfies ShaderPass<
+} as const satisfies FullscreenEffectModule<
   Partial<HDRAutoExposureApplyUniforms> & HDRAutoExposureApplyBindings,
   HDRAutoExposureApplyUniforms,
   HDRAutoExposureApplyBindings
 >;
 
 /** Builds a logarithmic luminance pyramid, persistent adaptation, and HDR exposure resolve. */
-const hdrExposureOptionDefaults: Required<HDRAutoExposureCompositeShaderPassOptions> = {
+const hdrExposureOptionDefaults: Required<HDRAutoExposureEffectOptions> = {
   meteringScale: 0.25,
   initialExposure: 1
 };
@@ -363,7 +363,7 @@ export const hdrAutoExposure = {
     }
   ]
 } as const satisfies ConfigurableEffectDefinition<
-  HDRAutoExposureCompositeShaderPassOptions,
+  HDRAutoExposureEffectOptions,
   | 'hdrLuminanceQuarter'
   | 'hdrLuminanceSixteenth'
   | 'hdrLuminanceSixtyFourth'

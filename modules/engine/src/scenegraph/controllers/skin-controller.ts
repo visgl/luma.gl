@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device, Texture} from '@luma.gl/core';
+import {Buffer, type Device, Texture} from '@luma.gl/core/api';
 import {Matrix4} from '@math.gl/core/matrix';
 import {GroupNode} from '../group-node';
 import type {ModelNode} from '../model-node';
-import {updateSkinJointMatrices} from '../../animation/skin';
+import {updateSkinJointMatrices} from '../../api/animation/skin';
 
 /** Resolved mesh, joint nodes, and owned GPU palette storage. */
 export type SkinBinding = {
@@ -24,20 +24,26 @@ export type SkinBinding = {
   models: readonly ModelNode[];
 };
 
+/** Options for skin controller. */
 export type SkinControllerProps = {
+  /** Scenes. */
   scenes: readonly GroupNode[];
+  /** Bindings. */
   bindings: readonly SkinBinding[];
 };
 
 /** Updates resolved joint palettes independently of their source asset format. */
 export class SkinController {
+  /** Bindings. */
   readonly bindings: readonly SkinBinding[];
 
   /** Palettes owned by a GPU producer for the duration of their binding. */
   private readonly gpuDriven = new Set<SkinBinding>();
 
+  /** Scenes. */
   private readonly scenes: readonly GroupNode[];
 
+  /** Creates a skin controller with the supplied inputs. */
   constructor(props: SkinControllerProps) {
     this.scenes = props.scenes;
     this.bindings = props.bindings;
@@ -116,6 +122,7 @@ export class SkinController {
   }
 }
 
+/** Creates skin joint palette resource. */
 export function createSkinJointPaletteResource(
   device: Device,
   id: string,

@@ -5,7 +5,7 @@ import {GpuGuideDocsTabs} from '@site/src/components/docs/gpu-guide-docs-tabs';
 <GpuGuideDocsTabs group="shader-data" active="attributes" />
 
 :::info
-Note that while **attributes** is a structured and performant mechanism to provide columnar data to shaders that works on both WebGPU and WebGL, they are rather rigid and have a number of limitations. In WebGPU a more significantly more flexible approach is to use [storage buffers](./gpu-storage-buffers).
+Note that while **attributes** is a structured and performant mechanism to provide columnar data to shaders that works on both WebGPU and WebGL, they are rather rigid and have a number of limitations. In WebGPU a more significantly more flexible approach is to use [storage buffers](gpu-memory-layouts.md#bind-shader-inputs).
 :::
 
 For a WGSL-focused comparison of attribute columns, interleaved rows, storage
@@ -46,7 +46,7 @@ will be interpreted and exposed to the shader. Each format has a name that encod
 the order of components, bits per component, and vertex data type for the component.
 The `VertexFormat` type is a string union of all the defined vertex formats.
 
-See the [VertexFormat reference](/docs/api-reference/core/vertex-formats) for information about which formats are available..
+See the [VertexFormat reference](/docs/packages/core/shadertypes/vertex-formats) for information about which formats are available..
 
 Note that [WebGPU](https://www.w3.org/TR/webgpu/#vertex-state) is more restrictive than WebGL in terms of supported data formats for vertex attributes.
 

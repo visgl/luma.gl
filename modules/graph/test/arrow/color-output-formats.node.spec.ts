@@ -5,7 +5,7 @@
 import {expect, test, vi} from 'vitest';
 import * as arrow from 'apache-arrow';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {CPUData, CPUVector, convertCPUColors} from '@luma.gl/graph/gpu-data';
+import {CPUData, CPUVector, convertCPUColors} from '@luma.gl/graph/api';
 import {fromHalfFloat} from '@luma.gl/shaders';
 import {
   convertArrowColors,
@@ -18,7 +18,7 @@ import {
   getArrowFixedSizeListValues
 } from '@luma.gl/graph/arrow';
 import {GPUDataEvaluator, convertColorData, backendRegistry} from '@luma.gl/graph/gpu-simple-graph';
-import * as cpuBackend from '@luma.gl/graph/gpu-simple-graph-cpu';
+import * as cpuBackend from '@luma.gl/graph/gpu-simple-graph/cpu';
 
 backendRegistry.add('null', cpuBackend);
 

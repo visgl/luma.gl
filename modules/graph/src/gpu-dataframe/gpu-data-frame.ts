@@ -3,10 +3,20 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
-import type {BufferLayout} from '@luma.gl/core';
-import type {GPUExpressionNumericValue} from './gpu-expression';
-import {GPUData, GPUVector, type GPUVectorFormat} from '@luma.gl/graph/gpu-data';
+import {graphDispose} from '../utils/graph-dispose';
 import {
+  GPUDataFrameJoinPairsQuery,
+  type CompiledGPUDataFrameJoinPairs,
+  type GPUDataFrameJoinPairsOptions
+} from './gpu-join-pairs';
+import type {GPUCommandGraph} from '../gpu-core/gpu-command-graph';
+import type {GPUDataFrameQueryParameters} from './gpu-query-compiler';
+import type {BufferLayout} from '@luma.gl/core/api';
+import type {GPUExpressionNumericValue} from './gpu-expression';
+import {
+  GPUData,
+  GPUVector,
+  type GPUVectorFormat,
   GPURecordBatch,
   GPUTable,
   type GPUColumn,
@@ -14,7 +24,7 @@ import {
   type GPUSchema,
   type GPURecordBatchSourceInfo,
   type GPUTypeMap
-} from '@luma.gl/graph/gpu-tables';
+} from '../api/data';
 import {
   GPUDataFrameQuery,
   type GPUDataFrameDerivedColumnFormat,
@@ -34,6 +44,7 @@ import type {
 } from './gpu-group-by-query';
 import type {GPUDataFrameHistogramOptions, GPUDataFrameHistogramQuery} from './gpu-histogram-query';
 import type {
+  GPUDataFrameJoinKey,
   GPUDataFrameJoinOptions,
   GPUDataFrameJoinQuery,
   GPUDataFrameLookupOptions,
@@ -94,7 +105,6 @@ export type GPUDataFrameProps<T extends GPUTypeMap = GPUTypeMap> = {
 type GPUDataFrameResourceLease = {
   table: Pick<GPUTable, 'destroy'>;
   validity: readonly GPUVector<'uint32'>[];
-  ownsResources: boolean;
   referenceCount: number;
 };
 
@@ -115,7 +125,7 @@ export class GPUDataFrame<T extends GPUTypeMap = GPUTypeMap> {
   /** Whether this particular dataframe directly owns its source resources. */
   readonly ownership: GPUDataFrameOwnership;
 
-  private resourceLease: GPUDataFrameResourceLease;
+  private resourceLease: GPUDataFrameResourceLease | null = null;
   private ownsProjectedTable = false;
   private destroyed = false;
 
@@ -137,18 +147,13 @@ export class GPUDataFrame<T extends GPUTypeMap = GPUTypeMap> {
     this.validity = Object.freeze({...validity});
     this.dictionaries = Object.freeze({...dictionaries});
     this.ownership = ownership;
-    const ownedValidity = new Set<GPUVector<'uint32'>>();
-    for (const vector of Object.values(this.validity)) {
-      if (vector) {
-        ownedValidity.add(vector);
+    if (ownership === 'owned') {
+      const ownedValidity = new Set<GPUVector<'uint32'>>();
+      for (const vector of Object.values(this.validity)) {
+        if (vector) ownedValidity.add(vector);
       }
+      this.resourceLease = {table, validity: Array.from(ownedValidity), referenceCount: 1};
     }
-    this.resourceLease = {
-      table,
-      validity: Array.from(ownedValidity),
-      ownsResources: ownership === 'owned',
-      referenceCount: 1
-    };
   }
 
   /** GPU-facing fields and source-adapter schema metadata in dataframe column order. */
@@ -335,11 +340,32 @@ export class GPUDataFrame<T extends GPUTypeMap = GPUTypeMap> {
     );
   }
 
-  /** Plans a stable unique-right unsigned inner join without materializing either dataframe. */
+  /** Plans a bounded GPU row-pair join with repeated or composite keys. */
+  joinPairs<Right extends GPUTypeMap>(
+    right: GPUDataFrame<Right>,
+    options: GPUDataFrameJoinPairsOptions<keyof T & string, keyof Right & string>
+  ): GPUDataFrameJoinPairsQuery<T, Right>;
+  /** Compiles the join immediately when the caller supplies a command graph. */
+  joinPairs<Right extends GPUTypeMap>(
+    right: GPUDataFrame<Right>,
+    options: GPUDataFrameJoinPairsOptions<keyof T & string, keyof Right & string>,
+    graph: GPUCommandGraph<GPUDataFrameQueryParameters>
+  ): CompiledGPUDataFrameJoinPairs;
+  joinPairs<Right extends GPUTypeMap>(
+    right: GPUDataFrame<Right>,
+    options: GPUDataFrameJoinPairsOptions<keyof T & string, keyof Right & string>,
+    graph?: GPUCommandGraph<GPUDataFrameQueryParameters>
+  ): GPUDataFrameJoinPairsQuery<T, Right> | CompiledGPUDataFrameJoinPairs {
+    this.assertAvailable();
+    const query = new GPUDataFrameJoinPairsQuery(this, right, options);
+    return graph ? query.compile(graph) : query;
+  }
+
+  /** Plans a stable unique-right numeric inner join without materializing either dataframe. */
   innerJoin<
     Right extends GPUTypeMap,
-    LeftKey extends GPUDataFrameColumnNamesOfFormat<T, keyof T & string, 'uint32'>,
-    RightKey extends GPUDataFrameColumnNamesOfFormat<Right, keyof Right & string, 'uint32'>
+    LeftKey extends GPUDataFrameJoinKey<T, keyof T & string>,
+    RightKey extends GPUDataFrameJoinKey<Right, keyof Right & string>
   >(
     right: GPUDataFrame<Right>,
     options: GPUDataFrameJoinOptions<LeftKey, RightKey>
@@ -354,8 +380,8 @@ export class GPUDataFrame<T extends GPUTypeMap = GPUTypeMap> {
   /** Preserves selected left rows and publishes explicit validity for unmatched right partners. */
   leftJoin<
     Right extends GPUTypeMap,
-    LeftKey extends GPUDataFrameColumnNamesOfFormat<T, keyof T & string, 'uint32'>,
-    RightKey extends GPUDataFrameColumnNamesOfFormat<Right, keyof Right & string, 'uint32'>
+    LeftKey extends GPUDataFrameJoinKey<T, keyof T & string>,
+    RightKey extends GPUDataFrameJoinKey<Right, keyof Right & string>
   >(
     right: GPUDataFrame<Right>,
     options: GPUDataFrameJoinOptions<LeftKey, RightKey>
@@ -370,8 +396,8 @@ export class GPUDataFrame<T extends GPUTypeMap = GPUTypeMap> {
   /** Preserves selected left rows that match one unique right key. */
   semiJoin<
     Right extends GPUTypeMap,
-    LeftKey extends GPUDataFrameColumnNamesOfFormat<T, keyof T & string, 'uint32'>,
-    RightKey extends GPUDataFrameColumnNamesOfFormat<Right, keyof Right & string, 'uint32'>
+    LeftKey extends GPUDataFrameJoinKey<T, keyof T & string>,
+    RightKey extends GPUDataFrameJoinKey<Right, keyof Right & string>
   >(
     right: GPUDataFrame<Right>,
     options: GPUDataFrameJoinOptions<LeftKey, RightKey>
@@ -386,8 +412,8 @@ export class GPUDataFrame<T extends GPUTypeMap = GPUTypeMap> {
   /** Preserves selected unmatched left rows, including nullable left keys. */
   antiJoin<
     Right extends GPUTypeMap,
-    LeftKey extends GPUDataFrameColumnNamesOfFormat<T, keyof T & string, 'uint32'>,
-    RightKey extends GPUDataFrameColumnNamesOfFormat<Right, keyof Right & string, 'uint32'>
+    LeftKey extends GPUDataFrameJoinKey<T, keyof T & string>,
+    RightKey extends GPUDataFrameJoinKey<Right, keyof Right & string>
   >(
     right: GPUDataFrame<Right>,
     options: GPUDataFrameJoinOptions<LeftKey, RightKey>
@@ -402,8 +428,8 @@ export class GPUDataFrame<T extends GPUTypeMap = GPUTypeMap> {
   /** Plans bounded, source-aligned unique-right lookups without flattening source batches. */
   lookup<
     Right extends GPUTypeMap,
-    LeftKey extends GPUDataFrameColumnNamesOfFormat<T, keyof T & string, 'uint32'>,
-    RightKey extends GPUDataFrameColumnNamesOfFormat<Right, keyof Right & string, 'uint32'>
+    LeftKey extends GPUDataFrameJoinKey<T, keyof T & string>,
+    RightKey extends GPUDataFrameJoinKey<Right, keyof Right & string>
   >(
     right: GPUDataFrame<Right>,
     options: GPUDataFrameLookupOptions<LeftKey, RightKey>
@@ -424,6 +450,21 @@ export class GPUDataFrame<T extends GPUTypeMap = GPUTypeMap> {
   select<ColumnName extends keyof T & string>(
     columnNames: readonly ColumnName[]
   ): GPUDataFrame<Pick<T, ColumnName>> {
+    const projection = this.selectView(columnNames);
+    if (this.resourceLease) {
+      this.resourceLease.referenceCount++;
+      projection.resourceLease = this.resourceLease;
+    }
+    return projection;
+  }
+
+  /**
+   * Projects columns as a zero-copy view whose source storage lifetime stays with its owner.
+   * Keep the source table and validity buffers alive through every use of the view.
+   */
+  selectView<ColumnName extends keyof T & string>(
+    columnNames: readonly ColumnName[]
+  ): GPUDataFrame<Pick<T, ColumnName>> {
     this.assertAvailable();
     assertSelectedDataFrameColumns(this.table, columnNames);
 
@@ -437,10 +478,13 @@ export class GPUDataFrame<T extends GPUTypeMap = GPUTypeMap> {
       ownership: 'borrowed'
     });
 
-    projection.resourceLease = this.resourceLease;
     projection.ownsProjectedTable = true;
-    this.resourceLease.referenceCount++;
     return projection;
+  }
+
+  /** Releases this object at scope exit. */
+  [graphDispose](): void {
+    this.destroy();
   }
 
   /**
@@ -459,10 +503,11 @@ export class GPUDataFrame<T extends GPUTypeMap = GPUTypeMap> {
       this.table.destroy();
     }
 
-    this.resourceLease.referenceCount--;
-    if (this.resourceLease.referenceCount === 0 && this.resourceLease.ownsResources) {
-      this.resourceLease.table.destroy();
-      for (const validity of this.resourceLease.validity) {
+    const lease = this.resourceLease;
+    this.resourceLease = null;
+    if (lease && --lease.referenceCount === 0) {
+      lease.table.destroy();
+      for (const validity of lease.validity) {
         validity.destroy();
       }
     }
@@ -614,9 +659,10 @@ function createProjectedDataFrameBatch<T extends GPUTypeMap, ColumnName extends 
 }
 
 /** Copies one chunk's complete logical layout while borrowing its existing physical GPU buffer. */
-function createBorrowedDataFrameData(source: GPUData): GPUData {
+export function createBorrowedDataFrameData(source: GPUData): GPUData {
   return new GPUData({
     buffer: source.buffer,
+    bufferOwnership: 'borrow',
     format: source.format,
     length: source.length,
     valueLength: source.valueLength,
@@ -624,7 +670,6 @@ function createBorrowedDataFrameData(source: GPUData): GPUData {
     byteOffset: source.byteOffset,
     byteStride: source.byteStride,
     rowByteLength: source.rowByteLength,
-    ownsBuffer: false,
     readbackMetadata: source.readbackMetadata,
     valueOffsets: source.valueOffsets,
     nullBitmap: source.nullBitmap,

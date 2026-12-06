@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {resolveEffect} from '../../../engine/src/passes/effect-renderer';
+import {resolveEffect} from '../../../engine/src/api/passes/effect-renderer';
 import {expect, it} from 'vitest';
 import {
   Buffer,
@@ -10,8 +10,8 @@ import {
   type Framebuffer,
   Texture,
   type TextureFormatColor
-} from '@luma.gl/core';
-import {Model, ShaderInputs} from '@luma.gl/engine';
+} from '@luma.gl/core/api';
+import {Model, ShaderInputs} from '@luma.gl/engine/api';
 import {
   WBOITRenderer,
   wboitResolveEffect,
@@ -19,7 +19,7 @@ import {
   wboit,
   wboitPlugin,
   wboitResolve
-} from '@luma.gl/anari';
+} from '@luma.gl/anari/api';
 import {getTestDevice, getTestDevices} from '@luma.gl/core/test-utils';
 
 it('wboit module exposes portable capture helpers', () => {
@@ -35,10 +35,10 @@ it('wboit module exposes portable capture helpers', () => {
   void 0;
 });
 
-it('WBOIT resolve is packaged as a CompositeShaderPass', () => {
+it('WBOIT resolve is packaged as a FullscreenEffectPlan', () => {
   const pipeline = resolveEffect(wboitResolveEffect);
   expect(pipeline.steps.length, 'resolve pipeline has one fullscreen step').toBe(1);
-  expect(pipeline.steps[0].shaderPass, 'pipeline uses the exported resolve pass').toBe(
+  expect(wboitResolveEffect.passes[0].module, 'pipeline uses the exported resolve pass').toBe(
     wboitResolve
   );
   expect(pipeline.steps[0].inputs, 'resolve composites over the previous color').toEqual({

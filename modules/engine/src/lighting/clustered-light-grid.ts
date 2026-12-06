@@ -3,9 +3,9 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {encodeComputePipeline, type ComputePipelineDefinition} from '@luma.gl/graph/gpu-effects';
-import type {CommandEncoder, Device} from '@luma.gl/core';
-import {assert, Buffer} from '@luma.gl/core';
-import {Computation} from '../compute/computation';
+import type {CommandEncoder, Device} from '@luma.gl/core/api';
+import {assert, Buffer} from '@luma.gl/core/api';
+import {Computation} from '../api/compute/computation';
 import type {Matrix4Like} from '@math.gl/core/matrix';
 
 /** Byte layout of each point-light record. The grid ignores the consumer payload. */
@@ -15,9 +15,6 @@ export const CLUSTERED_POINT_LIGHT_LAYOUT = Object.freeze({
   radiusByteOffset: 12,
   payloadByteOffset: 16
 });
-
-/** Compatibility name for the renderer-independent uniform snapshot. */
-export type ClusteredLightGridShaderPassUniforms = ClusteredLightGridUniforms;
 
 export const MAX_CLUSTERED_POINT_LIGHTS = 512;
 export const DEFAULT_CLUSTER_DIMENSIONS = [16, 9, 24] as const;
@@ -287,20 +284,15 @@ export class ClusteredLightGrid {
     };
   }
 
-  /** Compatibility accessor for shader-pass consumers. */
-  getShaderPassBindings(): ClusteredLightGridBindings {
-    return this.getBindings();
-  }
-
   /** Returns a snapshot matching the latest encode. Encode before requesting uniforms. */
   getUniforms(): ClusteredLightGridUniforms {
     // A grid must be encoded before its camera/depth metadata can be consumed.
     assert(!this.destroyed && this.depthRange);
-    return this.getShaderPassUniforms(this.depthRange[0], this.depthRange[1]);
+    return this.getUniformsForDepthRange(this.depthRange[0], this.depthRange[1]);
   }
 
   /** Returns the scalar uniforms available to lighting consumers. */
-  getShaderPassUniforms(nearPlane: number, farPlane: number): ClusteredLightGridUniforms {
+  getUniformsForDepthRange(nearPlane: number, farPlane: number): ClusteredLightGridUniforms {
     assert(!this.destroyed);
     validateDepthRange(nearPlane, farPlane);
     return {

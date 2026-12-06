@@ -3,19 +3,19 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuGraph.
 
-import {type Binding} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
-import type {GPUCommandGraph, GraphBufferUse, GraphDataView} from '../gpu-core/gpu-command-graph';
+import type {GPUCommandGraphComputeNode} from '../gpu-core/gpu-command-node';
+import {
+  getGraphAlgorithmComputeNode,
+  getScalarBindingDeclarations,
+  type GraphAlgorithmBinding
+} from './gpu-graph-algorithm-dispatch';
+import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
 import {
   type GPUBoundedDispatchLayout,
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
 } from '../gpu-core/gpu-dispatch-utils';
-import {
-  getViewBinding,
-  getViewElementOffset,
-  validatePackedUint32View
-} from '../gpu-core/graph-data-view-utils';
+import {getViewElementOffset, validatePackedUint32View} from '../gpu-core/graph-data-view-utils';
 import type {
   GPUGraphAlgorithmsConnectedComponents,
   GPUGraphAlgorithmsConnectedComponentsViews
@@ -27,27 +27,18 @@ const INVALID_COMPONENT = 0xffffffff;
 type ImportedConnectedComponents = {
   id: string;
   vertexCount: number;
-  offsets: GraphDataView<'uint32'>;
-  neighbors: GraphDataView<'uint32'>;
-  overflow?: GraphDataView<'uint32'>;
-  vertexMask?: GraphDataView<'uint32'>;
-  adjacencyMask?: GraphDataView<'uint32'>;
-  output: GraphDataView<'uint32'>;
-  converged?: GraphDataView<'uint32'>;
+  offsets: GPUGraphDataView<'uint32'>;
+  neighbors: GPUGraphDataView<'uint32'>;
+  overflow?: GPUGraphDataView<'uint32'>;
+  vertexMask?: GPUGraphDataView<'uint32'>;
+  adjacencyMask?: GPUGraphDataView<'uint32'>;
+  output: GPUGraphDataView<'uint32'>;
+  converged?: GPUGraphDataView<'uint32'>;
   maxComputeWorkgroupsPerDimension: number;
 };
 
-type ConnectedComponentsBinding = {
-  view: GraphDataView<'uint32'>;
-  usage: GraphBufferUse['usage'];
+type ConnectedComponentsBinding = GraphAlgorithmBinding<GPUGraphDataView<'uint32'>> & {
   atomic?: boolean;
-};
-
-type ConnectedComponentsPassProps = {
-  id: string;
-  source: string;
-  bindings: Record<string, ConnectedComponentsBinding>;
-  dispatchLayout: GPUBoundedDispatchLayout;
 };
 
 /** Adds bounded GPU weak-component hooking using an explicit dispatch limit. @internal */
@@ -87,12 +78,11 @@ export function addGPUGraphAlgorithmsConnectedComponentsToGraphWithDispatchLimit
     maxComputeWorkgroupsPerDimension
   };
 
-  addConnectedComponentPasses(commandGraph, state, components.iterations);
+  commandGraph.add(getConnectedComponentNodes<Parameters>(state, components.iterations));
 }
 
 /** Validates and lowers borrowed logical CSR views. @internal */
-export function addConnectedComponentViews<Parameters>(
-  graph: GPUCommandGraph<Parameters>,
+export function getConnectedComponentViewNodes<Parameters>(
   {
     id = 'gpu-graph-connected-components',
     offsets,
@@ -104,7 +94,7 @@ export function addConnectedComponentViews<Parameters>(
   }: GPUGraphAlgorithmsConnectedComponentsViews,
   iterations: number,
   maxComputeWorkgroupsPerDimension: number
-): void {
+): GPUCommandGraphComputeNode<Parameters>[] {
   for (const [name, view, length] of [
     ['offsets', offsets, output.length + 1],
     ['neighbors', neighbors, neighbors.length],
@@ -118,8 +108,7 @@ export function addConnectedComponentViews<Parameters>(
       if (view.length !== length) throw new Error(`${name} must contain ${length} rows`);
     }
   }
-  addConnectedComponentPasses(
-    graph,
+  return getConnectedComponentNodes<Parameters>(
     {
       id,
       vertexCount: output.length,
@@ -135,24 +124,22 @@ export function addConnectedComponentViews<Parameters>(
   );
 }
 
-function addConnectedComponentPasses<Parameters>(
-  commandGraph: GPUCommandGraph<Parameters>,
+function getConnectedComponentNodes<Parameters>(
   state: ImportedConnectedComponents,
   iterations: number
-): void {
-  if (state.vertexCount === 0 && !state.converged) return;
-  addInitializationPass(commandGraph, state);
-  if (state.vertexCount === 0 || state.neighbors.length === 0) {
-    return;
-  }
-
-  for (let iteration = 0; iteration < iterations; iteration++) {
-    if (state.converged) {
-      addConvergenceResetPass(commandGraph, {state, iteration});
+): GPUCommandGraphComputeNode<Parameters>[] {
+  if (state.vertexCount === 0 && !state.converged) return [];
+  const nodes = [getInitializationPass<Parameters>(state)];
+  if (state.vertexCount && state.neighbors.length) {
+    for (let iteration = 0; iteration < iterations; iteration++) {
+      if (state.converged) nodes.push(getConvergenceResetPass<Parameters>({state, iteration}));
+      nodes.push(
+        getHookingPass<Parameters>({state, iteration}),
+        getPointerJumpPass<Parameters>({state, iteration})
+      );
     }
-    addHookingPass(commandGraph, {state, iteration});
-    addPointerJumpPass(commandGraph, {state, iteration});
   }
+  return nodes;
 }
 
 /** CSR views can detect truncated adjacency directly from the final offset. */
@@ -165,10 +152,9 @@ function getOverflowExpression(state: ImportedConnectedComponents): string {
 }
 
 /** Initializes identity labels, fails closed on overflow, and marks empty graphs converged. */
-function addInitializationPass<Parameters>(
-  commandGraph: GPUCommandGraph<Parameters>,
+function getInitializationPass<Parameters>(
   state: ImportedConnectedComponents
-): void {
+): GPUCommandGraphComputeNode<Parameters> {
   const bindings: Record<string, ConnectedComponentsBinding> = {
     ...(state.vertexCount
       ? {output: {view: state.output, usage: 'storage-write', atomic: true}}
@@ -207,7 +193,7 @@ function addInitializationPass<Parameters>(
 const VERTEX_COUNT: u32 = ${state.vertexCount}u;
 const OUTPUT_OFFSET: u32 = ${getViewElementOffset(state.output)}u;
 ${convergenceOffset}
-${getBindingDeclarations(bindings)}
+${getScalarBindingDeclarations(bindings)}
 
 @compute @workgroup_size(${CONNECTED_COMPONENTS_WORKGROUP_SIZE})
 fn main(
@@ -220,7 +206,7 @@ fn main(
   ${convergenceInitialization}
 }`;
 
-  addConnectedComponentsPass(commandGraph, {
+  return getGraphAlgorithmComputeNode<Parameters>({
     id: `${state.id}-initialize`,
     source,
     bindings,
@@ -229,10 +215,10 @@ fn main(
 }
 
 /** Resets the caller-owned convergence scalar in a dedicated globally synchronized pass. */
-function addConvergenceResetPass<Parameters>(
-  commandGraph: GPUCommandGraph<Parameters>,
-  props: {state: ImportedConnectedComponents; iteration: number}
-): void {
+function getConvergenceResetPass<Parameters>(props: {
+  state: ImportedConnectedComponents;
+  iteration: number;
+}): GPUCommandGraphComputeNode<Parameters> {
   const {state} = props;
   const converged = state.converged!;
   const bindings: Record<string, ConnectedComponentsBinding> = {
@@ -245,7 +231,7 @@ function addConvergenceResetPass<Parameters>(
   );
   const source = /* wgsl */ `
 const CONVERGED_OFFSET: u32 = ${getViewElementOffset(converged)}u;
-${getBindingDeclarations(bindings)}
+${getScalarBindingDeclarations(bindings)}
 
 @compute @workgroup_size(${CONNECTED_COMPONENTS_WORKGROUP_SIZE})
 fn main(
@@ -257,7 +243,7 @@ fn main(
   atomicStore(&converged[CONVERGED_OFFSET], select(1u, 0u, (${getOverflowExpression(state)})));
 }`;
 
-  addConnectedComponentsPass(commandGraph, {
+  return getGraphAlgorithmComputeNode<Parameters>({
     id: `${state.id}-iteration-${props.iteration}-reset`,
     source,
     bindings,
@@ -266,10 +252,10 @@ fn main(
 }
 
 /** Hooks both endpoints of every forward edge into one order-independent weak component. */
-function addHookingPass<Parameters>(
-  commandGraph: GPUCommandGraph<Parameters>,
-  props: {state: ImportedConnectedComponents; iteration: number}
-): void {
+function getHookingPass<Parameters>(props: {
+  state: ImportedConnectedComponents;
+  iteration: number;
+}): GPUCommandGraphComputeNode<Parameters> {
   const {state} = props;
   const bindings: Record<string, ConnectedComponentsBinding> = {
     offsets: {view: state.offsets, usage: 'storage-read'},
@@ -303,7 +289,7 @@ const OFFSETS_OFFSET: u32 = ${getViewElementOffset(state.offsets)}u;
 const NEIGHBORS_OFFSET: u32 = ${getViewElementOffset(state.neighbors)}u;
 const OUTPUT_OFFSET: u32 = ${getViewElementOffset(state.output)}u;
 ${convergenceOffset}
-${getBindingDeclarations(bindings)}
+${getScalarBindingDeclarations(bindings)}
 
 @compute @workgroup_size(${CONNECTED_COMPONENTS_WORKGROUP_SIZE})
 fn main(
@@ -329,7 +315,7 @@ fn main(
   }
 }`;
 
-  addConnectedComponentsPass(commandGraph, {
+  return getGraphAlgorithmComputeNode<Parameters>({
     id: `${state.id}-iteration-${props.iteration}-hook`,
     source,
     bindings,
@@ -338,10 +324,10 @@ fn main(
 }
 
 /** Shortcuts the monotone parent forest in a pass synchronized after all edge hooks. */
-function addPointerJumpPass<Parameters>(
-  commandGraph: GPUCommandGraph<Parameters>,
-  props: {state: ImportedConnectedComponents; iteration: number}
-): void {
+function getPointerJumpPass<Parameters>(props: {
+  state: ImportedConnectedComponents;
+  iteration: number;
+}): GPUCommandGraphComputeNode<Parameters> {
   const {state} = props;
   const bindings: Record<string, ConnectedComponentsBinding> = {
     output: {view: state.output, usage: 'storage-read-write', atomic: true},
@@ -366,7 +352,7 @@ function addPointerJumpPass<Parameters>(
 const VERTEX_COUNT: u32 = ${state.vertexCount}u;
 const OUTPUT_OFFSET: u32 = ${getViewElementOffset(state.output)}u;
 ${convergenceOffset}
-${getBindingDeclarations(bindings)}
+${getScalarBindingDeclarations(bindings)}
 
 @compute @workgroup_size(${CONNECTED_COMPONENTS_WORKGROUP_SIZE})
 fn main(
@@ -383,64 +369,11 @@ fn main(
   ${markChanged}
 }`;
 
-  addConnectedComponentsPass(commandGraph, {
+  return getGraphAlgorithmComputeNode<Parameters>({
     id: `${state.id}-iteration-${props.iteration}-jump`,
     source,
     bindings,
     dispatchLayout
-  });
-}
-
-/** Declares every storage binding in its exact generated shader-layout order. */
-function getBindingDeclarations(bindings: Record<string, ConnectedComponentsBinding>): string {
-  return Object.entries(bindings)
-    .map(([name, binding], location) => {
-      const access = binding.usage === 'storage-read' ? 'read' : 'read_write';
-      const element = binding.atomic ? 'atomic<u32>' : 'u32';
-      return `@group(0) @binding(${location}) var<storage, ${access}> ${name}: array<${element}>;`;
-    })
-    .join('\n');
-}
-
-/** Compiles one bounded storage-buffer pass without hidden GPU allocation or submission. */
-function addConnectedComponentsPass<Parameters>(
-  commandGraph: GPUCommandGraph<Parameters>,
-  props: ConnectedComponentsPassProps
-): void {
-  commandGraph.addComputePass({
-    id: props.id,
-    resources: Object.values(props.bindings).map(({view, usage}) => ({buffer: view, usage})),
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {
-        id: props.id,
-        source: props.source,
-        shaderLayout: {
-          bindings: Object.entries(props.bindings).map(([name, binding], location) => ({
-            name,
-            type: binding.usage === 'storage-read' ? 'read-only-storage' : 'storage',
-            group: 0,
-            location
-          }))
-        }
-      });
-
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const bindings: Record<string, Binding> = {};
-          for (const [name, binding] of Object.entries(props.bindings)) {
-            bindings[name] = getViewBinding(binding.view, getBuffer);
-          }
-          const kernelBindings = bindings;
-          kernel.dispatch(computePass, {
-            bindings: kernelBindings,
-            x: props.dispatchLayout.x,
-            y: props.dispatchLayout.y,
-            z: props.dispatchLayout.z
-          });
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
   });
 }
 

@@ -3,19 +3,15 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuGraph.
 
-import type {ShaderLayout} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
-import type {GPUCommandGraph, GraphDataView} from '../gpu-core/gpu-command-graph';
+import {lowerDispatchCommand} from '../gpu-core/gpu-declarative-command';
+import type {GPUCommandGraphComputeNode} from '../gpu-core/gpu-command-node';
+import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
 import {
   type GPUBoundedDispatchLayout,
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
 } from '../gpu-core/gpu-dispatch-utils';
-import {
-  getViewBinding,
-  getViewElementOffset,
-  validatePackedUint32View
-} from '../gpu-core/graph-data-view-utils';
+import {getViewElementOffset, validatePackedUint32View} from '../gpu-core/graph-data-view-utils';
 import type {GPUGraphAlgorithmsDegree, GPUGraphAlgorithmsDegreeViews} from './gpu-graph-degree';
 
 const GRAPH_DEGREE_WORKGROUP_SIZE = 256;
@@ -42,6 +38,14 @@ export function addGPUGraphAlgorithmsDegreeToGraphWithDispatchLimit<Parameters>(
 /** Shared lowering for imported topology and caller-supplied CSR views. @internal */
 export function addDegreeViews<Parameters>(
   commandGraph: GPUCommandGraph<Parameters>,
+  views: GPUGraphAlgorithmsDegreeViews,
+  maxComputeWorkgroupsPerDimension: number
+): void {
+  commandGraph.add(getDegreeNodes<Parameters>(views, maxComputeWorkgroupsPerDimension));
+}
+
+/** Builds the same exact degree pass for named and physical views. @internal */
+export function getDegreeNodes<Parameters>(
   {
     id = 'gpu-graph-degree',
     offsets,
@@ -51,7 +55,7 @@ export function addDegreeViews<Parameters>(
     neighbors
   }: GPUGraphAlgorithmsDegreeViews,
   maxComputeWorkgroupsPerDimension: number
-): void {
+): GPUCommandGraphComputeNode<Parameters>[] {
   validatePackedUint32View(offsets, 'CSR offsets');
   validatePackedUint32View(output, 'Degree output');
   const vertexCount = output.length;
@@ -77,14 +81,14 @@ export function addDegreeViews<Parameters>(
     validatePackedUint32View(view, name);
   }
   if (vertexCount === 0) {
-    return;
+    return [];
   }
   const slotCount = adjacencyMask?.length ?? neighbors?.length;
   const inputs = [
     {name: 'output', view: output},
     ...(slotCount === 0 ? [] : [{name: 'offsets', view: offsets}, ...maskInputs])
   ].map(({name, view}, location) => ({name, view, location, writable: name === 'output'}));
-  const read = (name: string, view: GraphDataView<'uint32'>, index: string) =>
+  const read = (name: string, view: GPUGraphDataView<'uint32'>, index: string) =>
     `${name}[${getViewElementOffset(view)}u + ${index}]`;
   const rowStart = read('offsets', offsets, 'index');
   const rowEnd = read('offsets', offsets, 'index + 1u');
@@ -142,35 +146,19 @@ fn main(
   ${count}
 }`;
 
-  const bindings: ShaderLayout['bindings'] = inputs.map(({name, location, writable}) => ({
-    name,
-    group: 0,
-    location,
-    type: writable ? 'storage' : 'read-only-storage'
-  }));
-  commandGraph.addComputePass({
-    id,
-    resources: inputs.map(({view, writable}) => ({
-      buffer: view,
-      usage: writable ? 'storage-write' : 'storage-read'
-    })),
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {id, source, shaderLayout: {bindings}});
-      return {
-        encode: ({computePass, getBuffer}) => {
-          kernel.dispatch(computePass, {
-            bindings: Object.fromEntries(
-              inputs.map(({name, view}) => [name, getViewBinding(view, getBuffer)])
-            ),
-            x: dispatchLayout.x,
-            y: dispatchLayout.y,
-            z: dispatchLayout.z
-          });
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
-  });
+  return [
+    lowerDispatchCommand<Parameters>({
+      command: 'dispatch',
+      id,
+      source,
+      bindings: inputs.map(({name, view, writable}) => ({
+        name,
+        buffer: view,
+        usage: writable ? 'storage-write' : 'storage-read'
+      })),
+      workgroups: [dispatchLayout.x, dispatchLayout.y, dispatchLayout.z]
+    })
+  ];
 }
 
 /** Plans a bounded three-dimensional dispatch for exact vertex degree extraction. @internal */

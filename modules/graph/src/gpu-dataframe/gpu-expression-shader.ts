@@ -5,10 +5,10 @@
 
 import {
   getGPUVectorWGSLLayout,
-  type GPUVectorWGSLFormat as GPUExpressionNumericFormat
-} from '@luma.gl/graph/gpu-data';
+  type GPUVectorWGSLFormat as GPUExpressionNumericFormat,
+  type GPUTypeMap
+} from '../api/data';
 import {getGPUExpressionCastWGSL, GPU_EXPRESSION_CAST_WGSL} from '../gpu-core/gpu-expression-cast';
-import type {GPUTypeMap} from '@luma.gl/graph/gpu-tables';
 import type {GPUDataFrame} from './gpu-data-frame';
 import type {GPUDataFrameDerivedColumn} from './gpu-data-frame-query';
 import {isGPUScalarFunction, type GPUExpressionUnaryOperator} from './gpu-expression';
@@ -37,7 +37,8 @@ export type GPUQueryExpressionColumn = {
 /** One fixed-size literal or caller-controlled parameter stored outside shader source. @internal */
 export type GPUQueryExpressionControl = {
   name?: string;
-  convertInteger?: boolean;
+  /** Selects native saturation or SQL checked conversion for integer controls. */
+  convertInteger?: 'saturate' | 'checked';
   value: GPUExpressionValue;
   format: GPUQueryScalarFormat | 'boolean';
   index: number;
@@ -51,6 +52,10 @@ export type GPUQueryExpressionOutput = {
   value: string;
   valid: string;
   index: number;
+  /** Original field for an identity projection, which preserves dictionary semantics. */
+  sourceName?: string;
+  /** Explicit source metadata for an identity projection. */
+  metadata?: ReadonlyMap<string, string>;
 };
 
 /** Closed WGSL statements and metadata required by a graph-native dataframe predicate. @internal */
@@ -97,6 +102,13 @@ export function makeGPUQueryExpressionShaderPlan<T extends GPUTypeMap>(
     if (expression.format === 'boolean') {
       throw new Error('GPUDataFrame derived columns require numeric expressions');
     }
+    /** A direct alias carries metadata from the actual source schema. */
+    const node = derived.expression.node;
+    /** Computed projections never borrow a source field's logical type. */
+    const original =
+      node.kind === 'column'
+        ? source.schema.fields.find(field => field.name === node.name)
+        : undefined;
     return [
       {
         name,
@@ -104,7 +116,8 @@ export function makeGPUQueryExpressionShaderPlan<T extends GPUTypeMap>(
         nullable: expression.nullable,
         value: expression.value,
         valid: expression.valid,
-        index: 0
+        index: 0,
+        ...(original && {sourceName: original.name, metadata: original.metadata})
       }
     ];
   });
@@ -169,7 +182,14 @@ export function encodeGPUQueryExpressionControls(
     } else {
       const minimum = control.format === 'sint32' ? MINIMUM_SINT32 : 0;
       const maximum = control.format === 'sint32' ? MAXIMUM_SINT32 : MAXIMUM_UINT32;
-      if (control.convertInteger) value = Math.min(maximum, Math.max(minimum, Math.trunc(value)));
+      if (control.convertInteger) value = Math.trunc(value);
+      if (control.convertInteger === 'saturate')
+        value = Math.min(maximum, Math.max(minimum, value));
+      if (control.convertInteger === 'checked' && (value < minimum || value > maximum)) {
+        // Status 2 distinguishes a conversion error from status 0 for a genuine null.
+        words[validityIndex] = 2;
+        continue;
+      }
       if (!Number.isInteger(value) || value < minimum || value > maximum) {
         throw new Error('GPUDataFrame numeric parameters must fit their integer column');
       }
@@ -268,7 +288,7 @@ class GPUQueryExpressionShaderPlanner<T extends GPUTypeMap> {
       case 'unary':
         return this.emitUnary(node.operator, node.operand, expected);
       case 'binary':
-        return this.emitBinary(node.operator, node.left, node.right, expected);
+        return this.emitBinary(node, expected);
       default:
         throw new Error('GPUDataFrame expression contains an unsupported operation');
     }
@@ -331,6 +351,21 @@ class GPUQueryExpressionShaderPlanner<T extends GPUTypeMap> {
     if (format !== 'float32' && format !== 'sint32' && format !== 'uint32') {
       throw new Error('GPUDataFrame casts require scalar 32-bit formats');
     }
+    /** Encode direct integer operands in their target type before Float32 precision can be lost. */
+    const direct = node.operand;
+    if (
+      node.checked &&
+      format !== 'float32' &&
+      (direct.kind === 'literal' || direct.kind === 'parameter') &&
+      (direct.value === null || typeof direct.value === 'number')
+    ) {
+      return this.emitControl(
+        direct.value,
+        direct.kind === 'parameter' ? direct.name : undefined,
+        format,
+        'checked'
+      );
+    }
     const operand = this.emit(node.operand, this.inferFormat(node.operand) ?? 'float32');
     if (
       operand.format !== 'float32' &&
@@ -339,19 +374,45 @@ class GPUQueryExpressionShaderPlanner<T extends GPUTypeMap> {
     ) {
       throw new Error('GPUDataFrame scalar casts require scalar numeric expressions');
     }
-    const floatToInteger = operand.format === 'float32' && format !== 'float32';
-    const valid = floatToInteger
-      ? `(${operand.valid} && (bitcast<u32>(${operand.value}) & 0x7fffffffu) < 0x7f800000u)`
-      : operand.valid;
-    const input = floatToInteger ? `select(0.0, ${operand.value}, ${valid})` : operand.value;
+    /** Original shader value before any saturation or validity substitution. */
+    const {value} = operand;
+    /** Float input needs a finiteness check and possibly integer range validation. */
+    const fromFloat = operand.format === 'float32';
+    /** Float-to-integer conversion needs the scalar saturation helper. */
+    const floatToInteger = fromFloat && format !== 'float32';
+    /** WGSL saturates narrowing conversions, while SQL tracks them as row errors. */
+    const finite = `((bitcast<u32>(${value}) & 0x7fffffffu) < 0x7f800000u)`;
+    /** Domain condition retained separately for TRY error tracking. */
+    let domain = floatToInteger ? finite : undefined;
+    if (node.checked) {
+      if (fromFloat) {
+        domain = finite;
+        if (format === 'uint32') {
+          domain += ` && (${value} > -1.0 && ${value} < 4294967296.0)`;
+        } else if (format === 'sint32') {
+          domain += ` && (${value} >= -2147483648.0 && ${value} < 2147483648.0)`;
+        }
+      } else if (operand.format === 'sint32' && format === 'uint32') {
+        domain = `(${value} >= 0i)`;
+      } else if (operand.format === 'uint32' && format === 'sint32') {
+        domain = `(${value} <= 2147483647u)`;
+      }
+    }
+    /** Null values and domain failures both clear the output validity. */
+    const valid = domain ? `(${operand.valid} && (${domain}))` : operand.valid;
+    /** Avoid converting non-finite float values in the shader. */
+    const input = floatToInteger ? `select(0.0, ${value}, ${valid})` : value;
     if (floatToInteger && !this.helpers.includes(GPU_EXPRESSION_CAST_WGSL))
       this.helpers.push(GPU_EXPRESSION_CAST_WGSL);
     return this.addValue(
       format,
       getGPUExpressionCastWGSL(input, operand.format, format, 'truncate'),
       valid,
-      operand.nullable || floatToInteger,
-      operand.error
+      operand.nullable || Boolean(domain),
+      combineCheckedErrors(
+        operand.error,
+        node.checked && domain ? `(${operand.valid} && !(${domain}))` : undefined
+      )
     );
   }
 
@@ -370,7 +431,7 @@ class GPUQueryExpressionShaderPlanner<T extends GPUTypeMap> {
         node.value,
         node.kind === 'parameter' ? node.name : undefined,
         target,
-        true
+        'saturate'
       );
     }
     return this.convertValue(this.emit(node, this.inferFormat(node) ?? 'float32'), target);
@@ -419,7 +480,7 @@ class GPUQueryExpressionShaderPlanner<T extends GPUTypeMap> {
     value: GPUExpressionValue,
     name: string | undefined,
     expected?: GPUQueryValueFormat,
-    convertInteger = false
+    convertInteger?: GPUQueryExpressionControl['convertInteger']
   ): GPUQueryExpressionShaderValue {
     const inferred = typeof value === 'boolean' ? 'boolean' : (expected ?? 'float32');
     if (inferred !== 'boolean' && getGPUVectorWGSLLayout(inferred).components !== 1)
@@ -436,7 +497,9 @@ class GPUQueryExpressionShaderPlanner<T extends GPUTypeMap> {
     };
     this.controls.push(control);
     const valueWord = `queryControls[CONTROL_OFFSET + ${control.index * 2}u]`;
-    const validity = `queryControls[CONTROL_OFFSET + ${control.index * 2 + 1}u] != 0u`;
+    /** Null, value, and conversion error are encoded as 0, 1, and 2 respectively. */
+    const status = `queryControls[CONTROL_OFFSET + ${control.index * 2 + 1}u]`;
+    const validity = `${status} == 1u`;
     const decoded =
       inferred === 'float32'
         ? `bitcast<f32>(${valueWord})`
@@ -445,7 +508,13 @@ class GPUQueryExpressionShaderPlanner<T extends GPUTypeMap> {
           : inferred === 'boolean'
             ? `${valueWord} != 0u`
             : valueWord;
-    return this.addValue(inferred, decoded, validity, value === null || name !== undefined);
+    return this.addValue(
+      inferred,
+      decoded,
+      validity,
+      value === null || name !== undefined || convertInteger === 'checked',
+      convertInteger === 'checked' ? `${status} == 2u` : undefined
+    );
   }
 
   private emitUnary(
@@ -581,11 +650,11 @@ class GPUQueryExpressionShaderPlanner<T extends GPUTypeMap> {
   }
 
   private emitBinary(
-    operator: GPUExpressionBinaryOperator,
-    leftNode: GPUExpressionNode,
-    rightNode: GPUExpressionNode,
+    node: Extract<GPUExpressionNode, {kind: 'binary'}>,
     expected?: GPUQueryValueFormat
   ): GPUQueryExpressionShaderValue {
+    /** Carries SQL-specific range semantics through to the scalar shader. */
+    const {operator, left: leftNode, right: rightNode, checkedArithmetic} = node;
     if (operator === 'and' || operator === 'or') {
       const left = this.emit(leftNode, 'boolean');
       const right = this.emit(rightNode, 'boolean');
@@ -647,32 +716,43 @@ class GPUQueryExpressionShaderPlanner<T extends GPUTypeMap> {
       );
     }
     if (
-      operator === 'divide' &&
+      (operator === 'divide' ||
+        (checkedArithmetic &&
+          (operator === 'add' || operator === 'subtract' || operator === 'multiply'))) &&
       (format === 'float32' || format === 'sint32' || format === 'uint32')
     ) {
-      /** Signed and unsigned zero, or either sign of Float32 zero. */
-      const zero =
-        format === 'float32'
-          ? `((bitcast<u32>(${right.value}) & 0x7fffffffu) == 0u)`
-          : `(${right.value} == ${format === 'sint32' ? '0i' : '0u'})`;
-      /** Int32's minimum value divided by -1 has no representable result. */
-      const invalid =
-        format === 'sint32'
-          ? `(${zero} || (${left.value} == bitcast<i32>(0x80000000u) && ${right.value} == -1i))`
-          : zero;
-      /** Avoid evaluating undefined integer division even when the result will be null. */
-      const unit = format === 'float32' ? '1.0' : format === 'sint32' ? '1i' : '1u';
+      /** Avoid evaluating division by zero or the unrepresentable Int32 quotient. */
+      let divisor = right.value;
+      /** Domain failure for the original operands. */
+      let invalid = 'false';
+      if (operator === 'divide') {
+        /** Detects zero in the input format, including negative Float32 zero. */
+        const zero =
+          format === 'float32'
+            ? `((bitcast<u32>(${right.value}) & 0x7fffffffu) == 0u)`
+            : `(${right.value} == ${format === 'sint32' ? '0i' : '0u'})`;
+        invalid =
+          format === 'sint32'
+            ? `(${zero} || (${left.value} == bitcast<i32>(0x80000000u) && ${right.value} == -1i))`
+            : zero;
+        /** Safe replacement divisor for rows that cannot produce a quotient. */
+        const unit = format === 'float32' ? '1.0' : format === 'sint32' ? '1i' : '1u';
+        divisor = `select(${right.value}, ${unit}, ${invalid} || !${right.valid})`;
+      }
+      /** Typed arithmetic result before the validity and error checks. */
       const result = this.addValue(
         format,
-        `(${left.value} / select(${right.value}, ${unit}, ${invalid} || !${right.valid}))`,
+        `(${left.value} ${getGPUQueryBinaryOperator(operator)} ${divisor})`,
         'true'
       ).value;
-      /** Match Arrow's checked overflow for finite Float32 operands. */
+      /** A nonfinite result is an overflow only when both Float32 operands were finite. */
       const overflow =
         format === 'float32'
           ? `((bitcast<u32>(${left.value}) & 0x7fffffffu) < 0x7f800000u && (bitcast<u32>(${right.value}) & 0x7fffffffu) < 0x7f800000u && (bitcast<u32>(${result}) & 0x7fffffffu) >= 0x7f800000u)`
-          : 'false';
+          : getGPUIntegerArithmeticOverflow(operator, format, left.value, right.value, result);
+      /** SQL nulls remain null even when the other operand would cause an error. */
       const validOperands = `(${left.valid} && ${right.valid})`;
+      /** Combines domain and representable-range failures. */
       const failed = `(${invalid} || ${overflow})`;
       return this.addValue(
         format,
@@ -1008,6 +1088,39 @@ fn gpuDataFrameFloatMod(dividendBits: u32, divisor: u32) -> f32 {
 /** Converts a closed scalar format to the corresponding native WGSL scalar type. @internal */
 export function getGPUQueryShaderType(format: GPUQueryValueFormat): string {
   return format === 'boolean' ? 'bool' : getGPUVectorWGSLLayout(format).shaderType;
+}
+
+/** Checks 32-bit integer arithmetic without requiring 64-bit storage or WGSL integers. */
+function getGPUIntegerArithmeticOverflow(
+  operator: 'add' | 'subtract' | 'multiply' | 'divide',
+  format: 'sint32' | 'uint32',
+  left: string,
+  right: string,
+  result: string
+): string {
+  if (operator === 'divide') return 'false';
+  if (format === 'uint32') {
+    if (operator === 'add') return `(${result} < ${left})`;
+    if (operator === 'subtract') return `(${left} < ${right})`;
+    return `(${left} > 0xffffffffu / max(1u, ${right}))`;
+  }
+  if (operator === 'add') {
+    return `((${right} > 0i && ${result} < ${left}) || (${right} < 0i && ${result} > ${left}))`;
+  }
+  if (operator === 'subtract') {
+    return `((${right} > 0i && ${result} > ${left}) || (${right} < 0i && ${result} < ${left}))`;
+  }
+  /** Unsigned magnitudes can represent abs(Int32 minimum) exactly. */
+  const leftBits = `bitcast<u32>(${left})`;
+  /** Reinterprets the right operand without a saturating conversion. */
+  const rightBits = `bitcast<u32>(${right})`;
+  /** Computes the left magnitude in Uint32, including the Int32 minimum. */
+  const leftMagnitude = `select(${leftBits}, 0u - ${leftBits}, ${left} < 0i)`;
+  /** Computes the right magnitude in Uint32 for the safe division bound. */
+  const rightMagnitude = `select(${rightBits}, 0u - ${rightBits}, ${right} < 0i)`;
+  /** A negative product may have magnitude 2^31, one more than a positive product. */
+  const maximum = `select(0x7fffffffu, 0x80000000u, (${left} < 0i) != (${right} < 0i))`;
+  return `(${right} != 0i && ${leftMagnitude} > ${maximum} / max(1u, ${rightMagnitude}))`;
 }
 
 /** Maps only known discriminants to WGSL operators without accepting application shader text. */

@@ -18,8 +18,8 @@ type EffectDocumentation = {
   backend: 'portable' | 'webgpu' | 'mixed';
 };
 
-const DOCS_DIRECTORY = path.join(process.cwd(), 'docs/api-reference/shaders/shader-passes');
-const SHADER_PASS_DOCUMENT_PREFIX = 'api-reference/shaders/shader-passes/';
+const DOCS_DIRECTORY = path.join(process.cwd(), 'docs/packages/engine/effects/passes');
+const SHADER_PASS_DOCUMENT_PREFIX = 'packages/engine/effects/passes/';
 
 const EFFECT_DOCUMENTATION = {
   'brightness-contrast': {
@@ -89,7 +89,7 @@ const EFFECT_DOCUMENTATION = {
     backend: 'webgpu'
   },
   persistence: {
-    exportName: 'persistenceEffect',
+    exportName: 'persistence',
     exampleName: 'PersistenceExample',
     backend: 'portable'
   },
@@ -217,7 +217,7 @@ describe('shader-pass reference documentation', () => {
     const tableOfContents = JSON.parse(
       readFileSync(path.join(process.cwd(), 'docs/table-of-contents.json'), 'utf8')
     ) as SidebarEntry[];
-    const shaderPassCatalog = findCategory(tableOfContents, 'Shader Pass Catalog');
+    const shaderPassCatalog = findCategory(tableOfContents, '/effects');
 
     expect(shaderPassCatalog).toBeDefined();
     if (!shaderPassCatalog) {

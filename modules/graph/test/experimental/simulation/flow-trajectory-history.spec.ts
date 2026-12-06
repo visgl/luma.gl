@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 import {expect, it, vi} from 'vitest';
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {getTestDevice} from '@luma.gl/core/test-utils';
-import {FlowTrajectoryHistory} from '@luma.gl/graph/experimental-simulation';
+import {FlowTrajectoryHistory} from '@luma.gl/graph/gpu-simulation';
 
 it('trajectory history retains chronological GPU frames across overwrite and reset', async context => {
   const device = await getTestDevice('webgpu');

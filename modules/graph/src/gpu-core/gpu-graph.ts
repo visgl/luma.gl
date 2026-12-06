@@ -3,21 +3,18 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {CompiledGPUGraph} from './compiled-gpu-graph';
-import type {GPUGraphCompileOptions} from './gpu-expression-plan';
-import type {Device} from '@luma.gl/core';
-import type {GPUVector} from '@luma.gl/graph/gpu-data';
+import type {
+  GPUGraphCompileOptions,
+  SelectedOutputs,
+  OutputSelection
+} from './gpu-result-selection';
+import type {Device} from '@luma.gl/core/api';
 import type {GPUGraphOutputs} from './gpu-texture-plan';
 
-import type {TextureFormat} from '@luma.gl/core';
-import type {GraphTextureViewProps} from './gpu-command-graph';
+import type {TextureFormat} from '@luma.gl/core/api';
+import type {GPUGraphTextureViewProps} from './gpu-command-graph';
 
-import {
-  GPUCompositeOperation,
-  getGPUOperationTree,
-  type GPUOperationLike,
-  type GPUOperationTree,
-  type GPUGraphOperation
-} from './gpu-operation';
+import {getGPUOperationTree, type GPUGraphOperationTree} from './gpu-operation';
 import {
   type GPUGraphScalarDescriptor,
   type GPUGraphTextureDescriptor,
@@ -26,36 +23,67 @@ import {
   type GPUGraphValueRole,
   GPUGraphScalar,
   GPUGraphTexture,
-  GPUGraphTextureView,
+  GPUGraphTextureViewRef,
   type GPUGraphTextureProps,
   GPUGraphVector,
   type GPUGraphScalarFormat,
   type GPUGraphVectorFormat
 } from './gpu-graph-value';
 
+import {GPUGraphScope} from './gpu-graph-scope';
+
 /** Backend-independent semantic GPU program. */
-export class GPUGraph {
-  readonly id: string;
-  private readonly programOperations: GPUGraphOperation[] = [];
+export class GPUGraph extends GPUGraphScope {
   private readonly programScalars = new Map<string, GPUGraphScalar>();
   private readonly programVectors = new Map<string, GPUGraphVector>();
   private readonly programTextures = new Map<string, GPUGraphTexture>();
-  constructor(props: {id?: string} = {}) {
-    this.id = props.id ?? 'gpu-program';
+  /** Explicit named storage and subresource declarations for compiler authors. */
+  readonly compiler = new GPUGraphCompilerDeclarations(
+    this.programScalars,
+    this.programVectors,
+    this.programTextures,
+    id => this.assertValueId(id)
+  );
+  /** Creates an empty semantic GPU program with an optional diagnostic ID. */
+  constructor(
+    props: {
+      /** Program identifier used in diagnostics. Defaults to `gpu-program`. */
+      id?: string;
+    } = {}
+  ) {
+    super(props.id ?? 'gpu-program');
   }
-  add(operation: GPUOperationLike): this {
-    this.assertOperationLike(operation);
-    this.addOperationLike(operation);
-    return this;
+  /** @deprecated Use `graph.compiler.vector(...)`. Kept for Deck alpha.3 on the 10.0 patch line. */
+  vector<T extends GPUGraphVectorFormat>(
+    id: string,
+    format: T,
+    lengthOrProps?:
+      | number
+      | {length?: number; external?: boolean; chunkLengths?: readonly number[]},
+    props?: {external?: boolean; chunkLengths?: readonly number[]}
+  ): GPUGraphVector<T> {
+    return this.compiler.vector(id, format, lengthOrProps, props);
   }
+  /**
+   * Declare a read-only input supplied by name at execution.
+   * @group Application declarations
+   */
   addInput<T extends GPUGraphScalarFormat>(
     id: string,
     descriptor: GPUGraphScalarDescriptor<T>
   ): GPUGraphScalar<T>;
+  /**
+   * Declare a read-only input supplied by name at execution.
+   * @group Application declarations
+   */
   addInput<T extends GPUGraphVectorFormat>(
     id: string,
     descriptor: GPUGraphVectorDescriptor<T>
   ): GPUGraphVector<T>;
+  /**
+   * Declare a read-only input supplied by name at execution.
+   * @group Application declarations
+   */
   addInput<Format extends TextureFormat>(
     id: string,
     descriptor: GPUGraphTextureDescriptor<Format>
@@ -66,7 +94,10 @@ export class GPUGraph {
   ): GPUGraphScalar | GPUGraphVector | GPUGraphTexture {
     return this.addDeclaration(id, descriptor, 'input');
   }
-  /** State is initialized, borrowed vector storage supplied for every invocation. */
+  /**
+   * Declare mutable vector storage initialized by the caller and bound at execution.
+   * @group Application declarations
+   */
   addState<T extends GPUGraphVectorFormat>(
     id: string,
     descriptor: GPUGraphVectorDescriptor<T>
@@ -108,52 +139,20 @@ export class GPUGraph {
     this.programVectors.set(id, vector);
     return vector;
   }
-  scalar<T extends GPUGraphScalarFormat>(id: string, format: T): GPUGraphScalar<T> {
-    this.assertValueId(id);
-    const scalar = new GPUGraphScalar(id, format);
-    this.programScalars.set(id, scalar);
-    return scalar;
-  }
-  vector<T extends GPUGraphVectorFormat>(
-    id: string,
-    format: T,
-    lengthOrProps?:
-      | number
-      | {length?: number; external?: boolean; chunkLengths?: readonly number[]},
-    props: {external?: boolean; chunkLengths?: readonly number[]} = {}
-  ): GPUGraphVector<T> {
-    this.assertValueId(id);
-    const declaration =
-      typeof lengthOrProps === 'number'
-        ? {length: lengthOrProps, ...props}
-        : (lengthOrProps ?? props);
-    const vector = new GPUGraphVector({id, format, ...declaration});
-    this.programVectors.set(id, vector);
-    return vector;
-  }
-  texture<Format extends TextureFormat>(
-    id: string,
-    props: GPUGraphTextureProps<Format>
-  ): GPUGraphTexture<Format> {
-    this.assertValueId(id);
-    const texture = new GPUGraphTexture({...props, id});
-    this.programTextures.set(id, texture);
-    return texture;
-  }
-  textureView<Format extends TextureFormat>(
-    texture: GPUGraphTexture<Format>,
-    props: GraphTextureViewProps = {}
-  ): GPUGraphTextureView<Format> {
-    if (this.programTextures.get(texture.id) !== texture) {
-      throw new Error(`Undeclared program texture "${texture.id}"`);
-    }
-    return new GPUGraphTextureView(texture, props);
-  }
-  compile<Outputs extends GPUGraphOutputs = Record<string, GPUVector>>(
+  /**
+   * Compiles a reusable program for the supplied device and optionally selects its visible results
+   * and residency.
+   */
+  compile<
+    Outputs extends GPUGraphOutputs = GPUGraphOutputs,
+    const Selection extends OutputSelection = readonly string[] | undefined,
+    const Locations extends Readonly<Record<string, 'cpu' | 'gpu'>> = {}
+  >(
     device: Device,
-    options: GPUGraphCompileOptions = {}
-  ): CompiledGPUGraph<Outputs> {
-    return new CompiledGPUGraph<Outputs>(device, this, options);
+    options?: GPUGraphCompileOptions<Selection, Locations>
+  ): CompiledGPUGraph<SelectedOutputs<Outputs, Selection, Locations>>;
+  compile(device: Device, options: GPUGraphCompileOptions = {}): CompiledGPUGraph<GPUGraphOutputs> {
+    return new CompiledGPUGraph<GPUGraphOutputs>(device, this, options);
   }
   /** @internal */
   constrainResult(vector: GPUGraphVector, descriptor: GPUGraphVectorDescriptor): GPUGraphVector {
@@ -184,47 +183,93 @@ export class GPUGraph {
     for (const [name, value] of this.programScalars) program.programScalars.set(name, value);
     for (const [name, value] of this.programVectors) program.programVectors.set(name, value);
     for (const [name, value] of this.programTextures) program.programTextures.set(name, value);
-    program.programOperations.push(...this.programOperations);
+    program.add(this.operations);
     return program;
   }
+  /** Read-only snapshot of the program's logical texture declarations. */
   get textures(): readonly GPUGraphTexture[] {
     return Object.freeze([...this.programTextures.values()]);
   }
+  /** Read-only snapshot of the program's logical scalar declarations. */
   get scalars(): readonly GPUGraphScalar[] {
     return Object.freeze([...this.programScalars.values()]);
   }
+  /** Read-only snapshot of the program's logical vector declarations. */
   get vectors(): readonly GPUGraphVector[] {
     return Object.freeze([...this.programVectors.values()]);
   }
-  get operations(): readonly GPUGraphOperation[] {
-    return Object.freeze([...this.programOperations]);
-  }
-  get operationTree(): readonly GPUOperationTree[] {
-    return Object.freeze(this.programOperations.map(getGPUOperationTree));
+  /** Semantic hierarchy of the recorded steps for validation and inspection. */
+  get operationTree(): readonly GPUGraphOperationTree[] {
+    return Object.freeze(this.operations.map(getGPUOperationTree));
   }
   private assertValueId(id: string): void {
     if (this.programScalars.has(id) || this.programVectors.has(id) || this.programTextures.has(id))
       throw new Error(`${this.id} value "${id}" already exists`);
   }
-  private addOperationLike(operation: GPUOperationLike): void {
-    if (Array.isArray(operation)) {
-      for (const child of operation) this.addOperationLike(child);
-      return;
-    }
-    this.programOperations.push(operation as GPUGraphOperation);
-  }
-  private assertOperationLike(operation: GPUOperationLike): void {
-    if (Array.isArray(operation)) {
-      for (const child of operation) this.assertOperationLike(child);
-      return;
-    }
-    if (!operation || typeof operation !== 'object')
-      throw new Error(`${this.id} accepts GPU operations only`);
-  }
 }
-export function composite<Operation extends GPUGraphOperation>(
-  operations: readonly Operation[],
-  props: {id?: string} = {}
-): GPUCompositeOperation<Operation> {
-  return new GPUCompositeOperation({id: props.id, operations});
+/** Author explicit resource declarations for a graph compiler. */
+class GPUGraphCompilerDeclarations {
+  constructor(
+    private readonly programScalars: Map<string, GPUGraphScalar>,
+    private readonly programVectors: Map<string, GPUGraphVector>,
+    private readonly programTextures: Map<string, GPUGraphTexture>,
+    private readonly assertValueId: (id: string) => void
+  ) {}
+  /**
+   * Declare a named scalar for an explicitly authored compiler program.
+   * @group Compiler declarations
+   */
+  scalar<T extends GPUGraphScalarFormat>(id: string, format: T): GPUGraphScalar<T> {
+    this.assertValueId(id);
+    const scalar = new GPUGraphScalar(id, format);
+    this.programScalars.set(id, scalar);
+    return scalar;
+  }
+  /**
+   * Declare a named vector with compiler storage and partition constraints.
+   * @group Compiler declarations
+   */
+  vector<T extends GPUGraphVectorFormat>(
+    id: string,
+    format: T,
+    lengthOrProps?:
+      | number
+      | {length?: number; external?: boolean; chunkLengths?: readonly number[]},
+    props: {external?: boolean; chunkLengths?: readonly number[]} = {}
+  ): GPUGraphVector<T> {
+    this.assertValueId(id);
+    const declaration =
+      typeof lengthOrProps === 'number'
+        ? {length: lengthOrProps, ...props}
+        : (lengthOrProps ?? props);
+    const vector = new GPUGraphVector({id, format, ...declaration});
+    this.programVectors.set(id, vector);
+    return vector;
+  }
+  /**
+   * Declare a named texture with an explicit compiler resource description.
+   * @group Compiler declarations
+   */
+  texture<Format extends TextureFormat>(
+    id: string,
+    props: GPUGraphTextureProps<Format>
+  ): GPUGraphTexture<Format> {
+    this.assertValueId(id);
+    const texture = new GPUGraphTexture({...props, id});
+    this.programTextures.set(id, texture);
+    return texture;
+  }
+  /**
+   * Select a subresource of a texture declared on this compiler program.
+   * @group Compiler declarations
+   */
+  textureView<Format extends TextureFormat>(
+    texture: GPUGraphTexture<Format>,
+    props: GPUGraphTextureViewProps = {}
+  ): GPUGraphTextureViewRef<Format> {
+    if (this.programTextures.get(texture.id) !== texture) {
+      throw new Error(`Undeclared program texture "${texture.id}"`);
+    }
+    return new GPUGraphTextureViewRef(texture, props);
+  }
 }

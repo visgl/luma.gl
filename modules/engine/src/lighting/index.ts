@@ -13,12 +13,6 @@ export type {
 } from './prefiltered-environment';
 export {createAreaLightLTCTextures} from './ltc-textures';
 
-export {
-  createPBRMaterial,
-  createPBRMaterialFactory,
-  getPBRMaterialMapUniforms
-} from './pbr-material';
-export type {CreatePBRMaterialOptions, PBRMaterial, PBRMaterialResources} from './pbr-material';
 export {getPBREnvironmentBindings, getPBREnvironmentUniforms} from './pbr-environment';
 export type {PBRLightingEnvironment, PBRLightingEnvironmentOptions} from './pbr-environment';
 
@@ -62,7 +56,7 @@ export type {
   PBRSurfaceRenderView
 } from './pbr-surface-pass';
 
-export type {ContactShadowCompositeShaderPassOptions} from './contact-shadow-composite';
+export type {ContactShadowEffectOptions} from './contact-shadow-composite';
 export {contactShadows} from './contact-shadow-composite';
 
 export {ContactShadowPass, contactShadowVisibilityEffect} from './contact-shadow-pass';
@@ -80,8 +74,7 @@ export type {
   ClusteredLightGridProps,
   ClusteredLightGridEncodeOptions,
   ClusteredLightGridBindings,
-  ClusteredLightGridUniforms,
-  ClusteredLightGridShaderPassUniforms
+  ClusteredLightGridUniforms
 } from './clustered-light-grid';
 export {AmbientOcclusionPass, ambientOcclusionVisibilityEffect} from './ambient-occlusion-pass';
 export type {

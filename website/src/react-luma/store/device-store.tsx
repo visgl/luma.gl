@@ -1,6 +1,6 @@
 import {create} from 'zustand';
 
-import {luma, Device, type DeviceProps} from '@luma.gl/core';
+import {luma, Device, type DeviceProps} from '@luma.gl/core/api';
 import {webgl2Adapter} from '@luma.gl/core/webgl';
 import {webgpuAdapter} from '@luma.gl/core/webgpu';
 import {
@@ -15,17 +15,18 @@ const FALLBACK_DEVICE_TYPE_ORDER: DeviceType[] = ['webgpu-core', 'webgpu-compati
 
 export type DeviceType = 'webgl' | 'webgpu-core' | 'webgpu-core-max' | 'webgpu-compatibility';
 export type CanvasContextProfile = 'default' | 'high-dynamic-range';
-export type DeviceRequestOptions = {
-  xrCompatible?: boolean;
-};
+export type CompatibilityFeatureLevel = 'compatibility' | 'compatibility-max';
+type WebGPUFeatureLevel = 'core' | 'core-max' | CompatibilityFeatureLevel;
+type DeviceRequest = (
+  | {type: 'webgl'}
+  | {type: 'webgpu'; featureLevel: WebGPUFeatureLevel; xrCompatible?: boolean}
+) & {canvasContextProfile?: CanvasContextProfile};
 type DeviceCacheKey =
-  | `${DeviceType}:${CanvasContextProfile}`
-  | `${DeviceType}:${CanvasContextProfile}:xr-compatible`;
+  `${'webgl' | WebGPUFeatureLevel}:${CanvasContextProfile}${'' | ':xr-compatible'}`;
 
 const WEBGPU_FEATURE_LEVELS = {
   'webgpu-core': 'core',
-  'webgpu-core-max': 'core-max',
-  'webgpu-compatibility': 'compatibility'
+  'webgpu-core-max': 'core-max'
 } as const satisfies Partial<Record<DeviceType, NonNullable<DeviceProps['featureLevel']>>>;
 
 export type Store = {
@@ -52,22 +53,22 @@ export function getCanvasContainer() {
   return cachedContainer;
 }
 
-export async function createDevice(
-  type: DeviceType,
-  canvasContextProfile: CanvasContextProfile = 'default',
-  options: DeviceRequestOptions = {}
-): Promise<Device> {
+export function createDevice(tab: DeviceType): Promise<Device> {
+  return createRequestedDevice(getDeviceRequest(tab));
+}
+
+export async function createRequestedDevice(request: DeviceRequest): Promise<Device> {
+  const {type, canvasContextProfile = 'default', ...deviceProps} = request;
   const resolvedCanvasContextProfile = resolveCanvasContextProfile(type, canvasContextProfile);
-  const xrCompatible = options.xrCompatible === true && isWebGPUDeviceType(type);
-  const cacheKey: DeviceCacheKey = xrCompatible
-    ? `${type}:${resolvedCanvasContextProfile}:xr-compatible`
-    : `${type}:${resolvedCanvasContextProfile}`;
+  const featureLevel = request.type === 'webgpu' ? request.featureLevel : 'webgl';
+  const xrCompatible = request.type === 'webgpu' && request.xrCompatible;
+  const cacheKey: DeviceCacheKey = `${featureLevel}:${resolvedCanvasContextProfile}${xrCompatible ? ':xr-compatible' : ''}`;
   cachedDevice[cacheKey] ||= (async () => {
     const device = await luma.createDevice({
       adapters: [webgl2Adapter, webgpuAdapter],
-      ...getDeviceRequestProps(type),
-      ...(xrCompatible ? {xrCompatible: true} : {}),
-      debugGPUTime: true,
+      ...deviceProps,
+      type,
+      optionalFeatures: type === 'webgpu' ? ['timestamp-query'] : undefined,
       createCanvasContext: {
         container: getCanvasContainer(),
         alphaMode: 'opaque',
@@ -84,7 +85,7 @@ export async function createDevice(
       }
     });
 
-    validateCreatedDeviceType(type, device);
+    validateCreatedDevice(request, device);
     return device;
   })().catch(error => {
     delete cachedDevice[cacheKey];
@@ -96,14 +97,14 @@ export async function createDevice(
   } catch (error) {
     if (resolvedCanvasContextProfile === 'high-dynamic-range') {
       logError(`Failed to create ${type} HDR canvas; falling back to standard presentation`, error);
-      return await createDevice(type, 'default', options);
+      return await createRequestedDevice({...request, canvasContextProfile: 'default'});
     }
     throw error;
   }
 }
 
 export async function createPresentationDevice(type: DeviceType): Promise<Device> {
-  if (isWebGPUDeviceType(type)) {
+  if (type !== 'webgl') {
     return await createDevice(type);
   }
 
@@ -114,8 +115,7 @@ export async function createPresentationDevice(type: DeviceType): Promise<Device
   cachedPresentationDevice[type] ||= (async () => {
     const device = await luma.createDevice({
       adapters: [webgl2Adapter, webgpuAdapter],
-      ...getDeviceRequestProps(type),
-      debugGPUTime: true,
+      type: 'webgl',
       createCanvasContext: {
         canvas: new OffscreenCanvas(1, 1),
         width: 1,
@@ -126,7 +126,6 @@ export async function createPresentationDevice(type: DeviceType): Promise<Device
       }
     });
 
-    validateCreatedDeviceType(type, device);
     return device;
   })().catch(error => {
     delete cachedPresentationDevice[type];
@@ -251,26 +250,22 @@ if (typeof window !== 'undefined') {
   void initializeDeviceType();
 }
 
-function getDeviceRequestProps(type: DeviceType): {
-  type: 'webgl' | 'webgpu';
-  featureLevel?: NonNullable<DeviceProps['featureLevel']>;
-} {
-  if (type === 'webgl') {
+export function getDeviceRequest(
+  tab: DeviceType,
+  compatibilityFeatureLevel: CompatibilityFeatureLevel = 'compatibility'
+): DeviceRequest {
+  if (tab === 'webgl') {
     return {type: 'webgl'};
   }
 
   return {
     type: 'webgpu',
-    featureLevel: WEBGPU_FEATURE_LEVELS[type]
+    featureLevel: tab === 'webgpu-compatibility' ? compatibilityFeatureLevel : WEBGPU_FEATURE_LEVELS[tab]
   };
 }
 
-function isWebGPUDeviceType(type: DeviceType): boolean {
-  return type.startsWith('webgpu-');
-}
-
 function resolveCanvasContextProfile(
-  type: DeviceType,
+  type: DeviceRequest['type'],
   canvasContextProfile: CanvasContextProfile
 ): CanvasContextProfile {
   const captureRequestsHighDynamicRange = isHighDynamicRangeCaptureRequested();
@@ -279,7 +274,7 @@ function resolveCanvasContextProfile(
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(dynamic-range: high)').matches;
   return canvasContextProfile === 'high-dynamic-range' &&
-    isWebGPUDeviceType(type) &&
+    type === 'webgpu' &&
     (supportsHighDynamicRange || captureRequestsHighDynamicRange)
     ? 'high-dynamic-range'
     : 'default';
@@ -292,9 +287,11 @@ function isHighDynamicRangeCaptureRequested(): boolean {
   );
 }
 
-function validateCreatedDeviceType(type: DeviceType, device: Device): void {
-  const featureLevel = WEBGPU_FEATURE_LEVELS[type];
-  if (featureLevel && device.info.featureLevel !== featureLevel) {
+function validateCreatedDevice(request: DeviceRequest, device: Device): void {
+  if (request.type === 'webgl') return;
+  const {featureLevel} = request;
+  const expectedLevel = featureLevel === 'compatibility-max' ? 'compatibility' : featureLevel;
+  if (device.info.featureLevel !== expectedLevel) {
     throw new Error(`Requested ${featureLevel} WebGPU device, received ${device.info.featureLevel}`);
   }
 }

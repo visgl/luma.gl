@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Device} from '@luma.gl/core';
-import type {GPUVector} from '@luma.gl/graph/gpu-data';
+import type {Device} from '@luma.gl/core/api';
+import type {GPUVector} from '@luma.gl/graph/api';
 import {DataType} from 'apache-arrow';
 import {
   supportsGpuUtf8TextExpansion,
   type TextStorageModelProps,
   type TextStorageState
-} from '@luma.gl/engine/text-experimental';
+} from '@luma.gl/engine/text/experimental';
 import {
   createArrowTextStorageState,
   createTextStorageStateFromGPUVectors,

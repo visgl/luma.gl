@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Binding, BindingDeclaration} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
-import type {GPUCommandGraph, GraphDataView, GraphResourceUse} from '@luma.gl/graph/gpu-core';
-import {getViewBinding, getViewElementOffset} from '@luma.gl/graph/gpu-core';
+import type {RasterDispatchBinding} from './raster-dispatch';
+import {lowerDispatchCommand} from '../gpu-core/gpu-declarative-command';
+import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
+import {getViewElementOffset} from '../gpu-core/graph-data-view-utils';
 import {
   assertRasterStorageBindingFits,
   getRasterDispatchSize,
@@ -18,6 +18,7 @@ import {
   validateRasterScalarView,
   validateRasterValidityView
 } from './raster-utils';
+import {addGPUCommandNodes} from '../gpu-core/gpu-command-node';
 import type {GPURasterBufferBand} from './types';
 
 /** Explicit treatment of samples outside the current raster grid. */
@@ -37,9 +38,9 @@ export type GPURasterNeighborhoodProps = {
   /** Native-format nodata and validity are resolved before calibration. */
   input: GPURasterBufferBand;
   /** Separate caller-owned packed float32 output samples. */
-  output: GraphDataView<'float32'>;
+  output: GPUGraphDataView<'float32'>;
   /** Separate caller-owned packed uint32 validity flags. */
-  outputValidity: GraphDataView<'uint32'>;
+  outputValidity: GPUGraphDataView<'uint32'>;
   /** Every axis is bounded to eight pixels; tuple radii permit separable passes. */
   radius: GPURasterNeighborhoodRadius;
   /** Row-major coefficients, with exactly `(2 * radiusX + 1) * (2 * radiusY + 1)` entries. */
@@ -68,8 +69,8 @@ export class GPURasterNeighborhood {
   readonly width: number;
   readonly height: number;
   readonly input: GPURasterBufferBand;
-  readonly output: GraphDataView<'float32'>;
-  readonly outputValidity: GraphDataView<'uint32'>;
+  readonly output: GPUGraphDataView<'float32'>;
+  readonly outputValidity: GPUGraphDataView<'uint32'>;
   readonly radius: GPURasterNeighborhoodRadius;
   readonly horizontalRadius: number;
   readonly verticalRadius: number;
@@ -185,6 +186,11 @@ export class GPURasterNeighborhood {
 
   /** Adds one 8×8 bounded stencil dispatch with workgroup-local source and validity tiles. */
   addToGraph<Parameters>(graph: GPUCommandGraph<Parameters>): void {
+    addGPUCommandNodes(graph, this.getCommandNodes(graph));
+  }
+
+  /** Builds the bounded stencil dispatch for an enclosing command producer. */
+  getCommandNodes<Parameters>(graph: GPUCommandGraph<Parameters>) {
     const views = [
       this.input.storage.values,
       this.output,
@@ -208,51 +214,22 @@ export class GPURasterNeighborhood {
       throw new Error(`${this.id} neighborhood exceeds the device storage binding count`);
     }
 
-    const resources: GraphResourceUse[] = [
-      {buffer: this.input.storage.values, usage: 'storage-read'},
-      {buffer: this.output, usage: 'storage-write'},
-      {buffer: this.outputValidity, usage: 'storage-write'}
+    const bindings: RasterDispatchBinding[] = [
+      {name: 'sourceValues', buffer: this.input.storage.values, usage: 'storage-read'},
+      {name: 'outputValues', buffer: this.output, usage: 'storage-write'},
+      {name: 'outputValidity', buffer: this.outputValidity, usage: 'storage-write'}
     ];
-    if (this.input.validity) resources.push({buffer: this.input.validity, usage: 'storage-read'});
+    if (this.input.validity)
+      bindings.push({name: 'sourceValidity', buffer: this.input.validity, usage: 'storage-read'});
 
-    graph.addComputePass({
+    const node = lowerDispatchCommand<Parameters>({
       id: this.id,
-      resources,
-      compile: ({device}) => {
-        const bindings: BindingDeclaration[] = [
-          {name: 'sourceValues', type: 'read-only-storage', group: 0, location: 0},
-          {name: 'outputValues', type: 'storage', group: 0, location: 1},
-          {name: 'outputValidity', type: 'storage', group: 0, location: 2}
-        ];
-        if (this.input.validity) {
-          bindings.push({name: 'sourceValidity', type: 'read-only-storage', group: 0, location: 3});
-        }
-        const kernel = new Kernel(device, {
-          id: this.id,
-          source: this.getShaderSource(),
-          shaderLayout: {bindings}
-        });
-        return {
-          encode: ({computePass, getBuffer}) => {
-            const resolvedBindings: Record<string, Binding> = {
-              sourceValues: getViewBinding(this.input.storage.values, getBuffer),
-              outputValues: getViewBinding(this.output, getBuffer),
-              outputValidity: getViewBinding(this.outputValidity, getBuffer)
-            };
-            if (this.input.validity) {
-              resolvedBindings['sourceValidity'] = getViewBinding(this.input.validity, getBuffer);
-            }
-            const kernelBindings = resolvedBindings;
-            kernel.dispatch(computePass, {
-              bindings: kernelBindings,
-              x: dispatchSize[0],
-              y: dispatchSize[1]
-            });
-          },
-          destroy: () => kernel.destroy()
-        };
-      }
+      command: 'dispatch',
+      workgroups: [dispatchSize[0], dispatchSize[1], 1],
+      source: this.getShaderSource(),
+      bindings
     });
+    return [node];
   }
 
   private getShaderSource(): string {

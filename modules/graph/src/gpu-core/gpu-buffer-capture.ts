@@ -2,22 +2,23 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {assert} from '@luma.gl/core';
-import type {GPUVectorFormat} from '@luma.gl/graph/gpu-data';
-import type {GPUCommandGraph, GraphDataView} from './gpu-command-graph';
-import {createGPUCopyCommandNode, type GPUCommandNode} from './gpu-command-node';
+import {assert} from '@luma.gl/core/api';
+import type {GPUVectorFormat} from '../api/data';
+import type {GPUCommandGraph, GPUGraphDataView} from './gpu-command-graph';
+import {createGPUCopyCommandNode, type GPUCommandGraphNode} from './gpu-command-node';
 
 export type GPUBufferCaptureProps<Format extends GPUVectorFormat = GPUVectorFormat> = {
   id: string;
-  source: GraphDataView<Format>;
+  source: GPUGraphDataView<Format>;
   /** Caller-owned snapshot storage, with the same row format and length. */
-  output: GraphDataView<Format>;
+  output: GPUGraphDataView<Format>;
 };
 
 /** Explicit GPU snapshot at this point in graph order. Each encode replaces the snapshot. */
 export class GPUBufferCapture<Format extends GPUVectorFormat = GPUVectorFormat> {
   readonly props: GPUBufferCaptureProps<Format>;
 
+  /** Prepares a snapshot copy between equal-format data views backed by distinct buffers. */
   constructor(props: GPUBufferCaptureProps<Format>) {
     const {source, output} = props;
     // Capture preserves logical rows and requires independent storage.
@@ -36,9 +37,13 @@ export class GPUBufferCapture<Format extends GPUVectorFormat = GPUVectorFormat> 
     this.props = Object.freeze({...props});
   }
 
+  /**
+   * Creates the copy node that captures the source rows into caller-owned storage at this point in
+   * graph order.
+   */
   getCommandNodes<Parameters>(
     graph: GPUCommandGraph<Parameters>
-  ): readonly GPUCommandNode<Parameters>[] {
+  ): readonly GPUCommandGraphNode<Parameters>[] {
     const {id, source, output} = this.props;
     assert(source.buffer.graph === graph && output.buffer.graph === graph);
     if (!source.length) return [];

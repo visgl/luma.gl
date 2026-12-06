@@ -1,6 +1,7 @@
 // luma.gl
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
+import {graphDispose} from '../../utils/graph-dispose';
 import {inspectEvaluators, type GPUEvaluatorInspection} from './gpu-evaluator-inspection';
 import {
   Device,
@@ -10,8 +11,8 @@ import {
   getTypedArrayFromDataType,
   type BufferAttributeLayout,
   type VertexFormat
-} from '@luma.gl/core';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
+} from '@luma.gl/core/api';
+import {DynamicBuffer} from '../../api/dynamic-resources/index';
 import {
   GPUData,
   GPUDataView,
@@ -22,7 +23,7 @@ import {
   type GPUVectorFormat,
   type ValueList,
   type VertexList
-} from '@luma.gl/graph/gpu-data';
+} from '../../api/data';
 import type {TypedArray, TypedArrayConstructor} from '@math.gl/core/types';
 import {bufferPool} from '../utils/buffer-pool';
 import type {Operation} from './operation';
@@ -629,6 +630,7 @@ export class GPUDataEvaluator {
       const segmentedFormat = makeSegmentedGPUVectorFormat(this.segmentedFormat, format);
       const data = new GPUData({
         buffer: options.buffer,
+        bufferOwnership: 'borrow',
         format: segmentedFormat,
         length: valueOffsets.length - 1,
         valueLength: this.length,
@@ -637,8 +639,7 @@ export class GPUDataEvaluator {
         byteStride: this.stride,
         rowByteLength: this.ValueType.BYTES_PER_ELEMENT * this.size,
         valueOffsets,
-        valueByteLength: this.byteLength,
-        ownsBuffer: false
+        valueByteLength: this.byteLength
       });
       return new GPUVector({
         type: 'data',
@@ -806,6 +807,11 @@ export class GPUDataEvaluator {
       }
       this._gpuVector = undefined;
     }
+  }
+
+  /** Releases this object at scope exit. */
+  [graphDispose](): void {
+    this.destroy();
   }
 
   /** Releases cached GPU storage owned by this evaluator and prevents future evaluation. */

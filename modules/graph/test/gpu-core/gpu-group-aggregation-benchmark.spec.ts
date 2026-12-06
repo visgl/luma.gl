@@ -2,13 +2,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {
-  GPUCommandGraph,
-  GPUGroupAggregation,
-  GraphVectorView,
-  summarizeGPUWorkgroupScanBenchmarkSamples as summarizeSamples
-} from '@luma.gl/graph/gpu-core';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUCommandGraph, GPUGraphVectorView} from '../../src/gpu-core/gpu-command-graph';
+import {GPUGroupAggregation} from '../../src/gpu-core/gpu-group-aggregation';
+import {summarizeGPUWorkgroupScanBenchmarkSamples as summarizeSamples} from '../../src/gpu-core/gpu-workgroup-scan-benchmark';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, test} from 'vitest';
 
@@ -166,7 +163,7 @@ async function measureGroupAggregation(
       buffer
     );
     if (chunkCount === 1) return graph.createDataView(graphBuffer, {format, length: rowCount});
-    return new GraphVectorView({
+    return new GPUGraphVectorView({
       id,
       name: id,
       format,

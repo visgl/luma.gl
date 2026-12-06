@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {ConfigurableEffectDefinition} from '../../../passes/effect-renderer';
-import type {ShaderPass} from '@luma.gl/shaders';
+import type {ConfigurableEffectDefinition} from '../../../api/passes/effect-renderer';
+import type {FullscreenEffectModule} from '../../../api/passes/fullscreen-effect-module';
 
 export type SelectionOutlineProps = {
   color?: [number, number, number, number];
@@ -66,7 +66,7 @@ vec4 selectionOutline_sampleColor(sampler2D sourceTexture, vec2 sourceSize, vec2
   uniformTypes: {color: 'vec4<f32>', thickness: 'f32'},
   defaultUniforms: {color: [0.12, 1, 0.7, 0.9], thickness: 2},
   passes: [{sampler: true}]
-} as const satisfies ShaderPass<SelectionOutlineProps, SelectionOutlineUniforms>;
+} as const satisfies FullscreenEffectModule<SelectionOutlineProps, SelectionOutlineUniforms>;
 
 /** Selection mask outline with optional color and thickness defaults. */
 export const selectionOutlineEffect = {

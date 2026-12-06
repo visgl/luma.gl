@@ -4,17 +4,19 @@
 
 import {readFileSync} from 'node:fs';
 
-import type {Buffer} from '@luma.gl/core';
-import * as graphRootModule from '@luma.gl/graph';
+import type {Buffer} from '@luma.gl/core/api';
+import * as graphAuthoringModule from '@luma.gl/graph/api';
 import * as gpuDataFrameModule from '@luma.gl/graph/gpu-dataframe';
 import {GPUDataFrame} from '@luma.gl/graph/gpu-dataframe';
-import {GPUConstant, GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
 import {
+  GPUConstant,
+  GPUData,
+  GPUVector,
   GPURecordBatch,
   GPUTable,
   type GPUField,
   type GPURecordBatchSourceInfo
-} from '@luma.gl/graph/gpu-tables';
+} from '@luma.gl/graph/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {describe, expect, test, vi} from 'vitest';
 
@@ -46,7 +48,7 @@ describe('@luma.gl/graph/gpu-dataframe package boundary', () => {
   test('keeps dataframe runtime exports out of the graph root entry point', () => {
     expect(gpuDataFrameModule.GPUDataFrame).toBe(GPUDataFrame);
     expect(typeof gpuDataFrameModule.GPUDataFrame).toBe('function');
-    expect('GPUDataFrame' in graphRootModule).toBe(false);
+    expect('GPUDataFrame' in graphAuthoringModule).toBe(false);
   });
 });
 
@@ -138,9 +140,9 @@ describe('GPUDataFrame non-destructive projections', () => {
 
       expect(projectedFare).not.toBe(sourceBatch.gpuData['fare']);
       expect(projectedFare.buffer).toBe(sourceBatch.gpuData['fare'].buffer);
-      expect(projectedFare.ownsBuffer).toBe(false);
+      expect(projectedFare.buffer.owner).not.toBe(projectedFare);
       expect(projectedCategory.buffer).toBe(sourceBatch.gpuData['category'].buffer);
-      expect(projectedCategory.ownsBuffer).toBe(false);
+      expect(projectedCategory.buffer.owner).not.toBe(projectedCategory);
       expect(Object.keys(sourceBatch.gpuData)).toEqual(['fare', 'category', 'longitude']);
       expect(Object.keys(emptyProjection.batches[batchIndex].gpuData)).toEqual([]);
     }
@@ -405,6 +407,46 @@ describe('GPUDataFrame ownership and destruction', () => {
     expect(validityBuffers.every(buffer => buffer.destroyed)).toBe(true);
   });
 
+  test('an explicitly borrowed projection and its nested projections do not retain owned storage', () => {
+    const fixture = createDataFrameFixture([2, 0, 3]);
+    const validity = createValidityVector(fixture.device, 'fare-validity', [2, 0, 3]);
+    using frame = new GPUDataFrame({
+      table: fixture.table,
+      validity: {fare: validity},
+      ownership: 'owned'
+    });
+    using view = frame.selectView(['fare']);
+    using nested = view.select(['fare']);
+    const sourceBuffer = fixture.table.batches[0].gpuData['fare'].buffer;
+    const validityBuffers = validity.data.map(data => data.buffer);
+
+    expect(view.table.batches[0].gpuData['fare'].buffer).toBe(sourceBuffer);
+    expect(view.validity['fare']).toBe(validity);
+    expect(nested.numRows).toBe(frame.numRows);
+
+    frame.destroy();
+
+    expect(fixture.buffers.every(buffer => buffer.destroyed)).toBe(true);
+    expect(validityBuffers.every(buffer => buffer.destroyed)).toBe(true);
+  });
+
+  test('a borrowed projection can outlive its source frame when the caller owns the storage', () => {
+    const fixture = createDataFrameFixture([2]);
+    using frame = new GPUDataFrame({table: fixture.table});
+    using view = frame.selectView(['fare']);
+
+    frame.destroy();
+
+    const projectedFare = view.batches[0].gpuData['fare'];
+    expect(projectedFare.buffer).toBe(fixture.batches[0].gpuData['fare'].buffer);
+    expect(projectedFare.buffer.destroyed).toBe(false);
+    view.destroy();
+    expect(projectedFare.buffer.destroyed).toBe(false);
+
+    fixture.table.destroy();
+    expect(projectedFare.buffer.destroyed).toBe(true);
+  });
+
   test('does not destroy borrowed source storage or borrowed validity sidecars', () => {
     const fixture = createDataFrameFixture([1, 2]);
     const validity = createValidityVector(fixture.device, 'fare-validity', [1, 2]);
@@ -514,7 +556,7 @@ function createGPUData<Format extends 'float32' | 'uint32'>(
       : new Uint32Array(Math.max(rowCount, 1));
   const buffer = device.createBuffer({id: identifier, data: values});
   buffers.push(buffer);
-  return new GPUData({buffer, format, length: rowCount, ownsBuffer: true});
+  return new GPUData({buffer, format, length: rowCount});
 }
 
 /** Creates an explicit independently owned validity GPUVector with ordered source chunks. */
@@ -528,7 +570,7 @@ function createValidityVector(
       id: `${name}-${batchIndex}`,
       data: new Uint32Array(Math.max(rowCount, 1)).fill(1)
     });
-    return new GPUData({buffer, format: 'uint32', length: rowCount, ownsBuffer: true});
+    return new GPUData({buffer, format: 'uint32', length: rowCount});
   });
 
   return new GPUVector({type: 'data', name, format: 'uint32', data, ownsData: true});

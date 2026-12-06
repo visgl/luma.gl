@@ -1,13 +1,13 @@
 import React, {CSSProperties, FC, useEffect, useRef, useState} from 'react'; // eslint-disable-line
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
-import {Device, luma, type DeviceLimits} from '@luma.gl/core';
+import {Device, luma, type DeviceLimits} from '@luma.gl/core/api';
 import {
   AnimationLoopTemplate,
   makeAnimationLoop,
   setPathPrefix,
   type AnimationProps,
   type TemplateAnimationLoop
-} from '@luma.gl/engine';
+} from '@luma.gl/engine/api';
 import {DeviceTabs, type DeviceTabSelection} from './device-tabs';
 import {ExampleStats} from './example-stats';
 import {InfoBox, type ExampleInfoProps, type InfoBoxAppearance} from './info-box';
@@ -38,13 +38,15 @@ import {
 } from '../../../../examples/example-support';
 import {getExampleSupportDefinition} from '../../../../examples/example-support-registry';
 import {useExampleSupportDefinition} from '../example-support-context';
-// import {VRDisplay} from '@luma.gl/graph/experimental-simulation';
+// import {VRDisplay} from '@luma.gl/graph/gpu-simulation';
 import {
-  createDevice,
+  createRequestedDevice,
   createPresentationDevice,
   getCanvasContainer,
+  getDeviceRequest,
   getPreferredAvailableDeviceType,
   type CanvasContextProfile,
+  type CompatibilityFeatureLevel,
   type DeviceType,
   useStore
 } from '../store/device-store';
@@ -84,12 +86,20 @@ export type ExampleDisplayProps = {
   mobileProfile?: ExampleMobileQualityProfile;
   mobileUnsupportedReason?: string;
   runtimeState?: ExampleRuntimeState;
+  loadingVisualDrawn?: boolean;
   style?: CSSProperties;
 };
 
 export type ExampleRuntimeState = 'loading' | 'running' | 'unsupported' | 'failed';
 
-export type LumaExampleTemplate = new (animationProps: AnimationProps) => AnimationLoopTemplate;
+type WebsiteAnimationLoopTemplate = AnimationLoopTemplate & {
+  /** Embedded examples can keep the first-frame indicator active while their content loads. */
+  readonly firstFrameStatus?: 'loading' | 'ready' | Error;
+  /** A submitted in-canvas loading visual can take over from the CSS overlay. */
+  readonly loadingVisualDrawn?: boolean;
+};
+
+export type LumaExampleTemplate = new (animationProps: AnimationProps) => WebsiteAnimationLoopTemplate;
 export type LumaExampleTemplateModule = {default: LumaExampleTemplate};
 export type LumaExampleTemplateLoader = () => Promise<LumaExampleTemplateModule>;
 
@@ -109,7 +119,7 @@ export type LumaExampleProps = React.PropsWithChildren<
     sourcePath?: string;
     stackBlitz?: boolean;
     infoBoxAppearance?: InfoBoxAppearance;
-    infoBoxExtraTabs?: {id: string; label: string}[];
+    infoBoxExtraTabs?: {id: string; label: string; hostId?: string}[];
     container?: string;
     panel?: boolean;
     showHeader?: boolean;
@@ -120,6 +130,7 @@ export type LumaExampleProps = React.PropsWithChildren<
     >;
     canvasContextProfile?: CanvasContextProfile;
     xrCompatible?: boolean;
+    compatibilityFeatureLevel?: CompatibilityFeatureLevel;
     templateInfoPlacement?: 'header' | 'page';
     headerControls?: React.ReactNode;
   }
@@ -192,8 +203,9 @@ export type ExampleStageProps = React.PropsWithChildren<{
 
 type ExampleHeaderProps = React.PropsWithChildren<
   ExampleInfoProps & {
+    headerControlsHostId?: string;
     infoBoxAppearance?: InfoBoxAppearance;
-    infoBoxExtraTabs?: {id: string; label: string}[];
+    infoBoxExtraTabs?: {id: string; label: string; hostId?: string}[];
     devices?: DeviceTabSelection[];
     style?: CSSProperties;
   }
@@ -385,7 +397,7 @@ export const ExamplePage: FC<ExamplePageProps> = (props: ExamplePageProps) => {
         props.className || (props.embedded ? 'docs-embedded-example' : 'luma-example-page')
       }
       onWheelCapture={
-        props.embedded
+        props.embedded && !isImmersive
           ? event => {
               if (!event.ctrlKey && !event.metaKey) {
                 event.stopPropagation();
@@ -405,7 +417,7 @@ export const ExamplePage: FC<ExamplePageProps> = (props: ExamplePageProps) => {
         props.children
       )}
       {runtimeState === 'loading' && !isNavigationPending ? (
-        <ExampleLoadingIndicator embedded={props.embedded} />
+        <ExampleLoadingIndicator embedded={props.embedded} visualDrawn={props.loadingVisualDrawn} />
       ) : null}
       {(
         <button
@@ -437,9 +449,9 @@ export const ExamplePage: FC<ExamplePageProps> = (props: ExamplePageProps) => {
           </svg>
         </button>
       )}
-      {props.embedded ? (
+      {props.embedded && !isImmersive ? (
         <div className="docs-embedded-example-interaction-hint" aria-hidden="true">
-          Scroll page · Ctrl/⌘ + scroll to interact
+          Scroll to move the page
         </div>
       ) : null}
       {runtimeEnvironment.handheld ? (
@@ -476,6 +488,7 @@ export const ExampleHeader: FC<ExampleHeaderProps> = (props: ExampleHeaderProps)
         sourcePath={props.sourcePath}
         stackBlitz={props.stackBlitz}
         appearance={props.infoBoxAppearance}
+        headerControlsHostId={props.headerControlsHostId}
         extraTabs={props.infoBoxExtraTabs}
         style={{pointerEvents: 'auto'}}
       >
@@ -548,6 +561,7 @@ export const LumaExample: FC<LumaExampleProps> = (props: LumaExampleProps) => {
     null
   );
   const [templateLoadErrorMessage, setTemplateLoadErrorMessage] = useState<string | null>(null);
+  const [loadingVisualDrawn, setLoadingVisualDrawn] = useState(false);
   const [hasRendered, setHasRendered] = useState(false);
   const [deferredTemplate, setDeferredTemplate] = useState<{
     loader: LumaExampleTemplateLoader;
@@ -555,7 +569,7 @@ export const LumaExample: FC<LumaExampleProps> = (props: LumaExampleProps) => {
   } | null>(null);
   const animationTemplate =
     props.template ||
-    (deferredTemplate?.loader === props.loadTemplate ? deferredTemplate.template : undefined);
+    (deferredTemplate?.loader === props.loadTemplate ? deferredTemplate?.template : undefined);
   const declaredDevices =
     props.devices ||
     (supportDefinition.requirements?.backends
@@ -594,35 +608,19 @@ export const LumaExample: FC<LumaExampleProps> = (props: LumaExampleProps) => {
     let isCancelled = false;
     const requestedDeviceTypes = getRequestedDeviceTypes(declaredDevices);
 
-    const createExampleDevice = async (
-      exampleDeviceType: DeviceType,
-      sharedDevice?: Device
-    ): Promise<Device> => {
-      const requiresXRCompatibleDevice =
-        props.xrCompatible === true && exampleDeviceType.startsWith('webgpu-');
-      const usesCustomCanvasContext =
-        props.canvasContextProfile !== undefined && props.canvasContextProfile !== 'default';
-
-      if (!requiresXRCompatibleDevice && !usesCustomCanvasContext && sharedDevice) {
-        return sharedDevice;
-      }
-
-      try {
-        return await createDevice(exampleDeviceType, props.canvasContextProfile, {
-          xrCompatible: requiresXRCompatibleDevice
-        });
-      } catch (error) {
-        if (!requiresXRCompatibleDevice) {
-          throw error;
+    const createExampleDevice = async (tab: DeviceType): Promise<Device> => {
+      const request = {
+        ...getDeviceRequest(tab, props.compatibilityFeatureLevel),
+        canvasContextProfile: props.canvasContextProfile
+      };
+      if (request.type === 'webgpu' && props.xrCompatible === true) {
+        try {
+          return await createRequestedDevice({...request, xrCompatible: true});
+        } catch (error) {
+          logError('XR-compatible WebGPU unavailable; continuing with desktop preview', error);
         }
-
-        logError('XR-compatible WebGPU unavailable; continuing with desktop preview', error);
-        if (!usesCustomCanvasContext && sharedDevice) {
-          return sharedDevice;
-        }
-
-        return await createDevice(exampleDeviceType, props.canvasContextProfile);
       }
+      return await createRequestedDevice(request);
     };
 
     const selectEffectiveDevice = async () => {
@@ -638,7 +636,7 @@ export const LumaExample: FC<LumaExampleProps> = (props: LumaExampleProps) => {
       }
 
       if (!requestedDeviceTypes || requestedDeviceTypes.includes(deviceType)) {
-        const exampleDevice = await createExampleDevice(deviceType, device);
+        const exampleDevice = await createExampleDevice(deviceType);
         assertExampleDeviceLimits(exampleDevice, props.requiredDeviceLimits);
         if (!isCancelled) {
           setEffectiveDeviceType(deviceType);
@@ -681,6 +679,7 @@ export const LumaExample: FC<LumaExampleProps> = (props: LumaExampleProps) => {
     device,
     props.canvasContextProfile,
     props.xrCompatible,
+    props.compatibilityFeatureLevel,
     props.requiredDeviceLimits?.maxColorAttachments,
     props.requiredDeviceLimits?.maxColorAttachmentBytesPerSample,
     requestedDeviceTypesKey,
@@ -711,6 +710,7 @@ export const LumaExample: FC<LumaExampleProps> = (props: LumaExampleProps) => {
         : null;
     setStartupErrorMessage(null);
     setHasRendered(false);
+    setLoadingVisualDrawn(false);
 
     const updateMobileDrawingBufferResolution = () => {
       const mobilePixelRatio = getMobileExamplePixelRatio({
@@ -769,14 +769,21 @@ export const LumaExample: FC<LumaExampleProps> = (props: LumaExampleProps) => {
         {
           stats: luma.stats.get('GPU Time and Memory'),
           device: effectiveDevice,
+          profileGPU: true,
           mobileQuality: getExampleMobileQuality(
             supportDefinition,
             getExampleRuntimeEnvironment(window, navigator)
           ),
           autoResizeViewport: true,
           autoResizeDrawingBuffer: true,
-          onAfterRender: animationProps => {
-            if (!isCancelled) {
+          onAfterRender: (animationProps, template: WebsiteAnimationLoopTemplate | null) => {
+            if (!isCancelled && props.embedded && template?.loadingVisualDrawn !== undefined) {
+              setLoadingVisualDrawn(template.loadingVisualDrawn);
+            }
+            if (!isCancelled && props.embedded && template?.firstFrameStatus instanceof Error) {
+              throw template.firstFrameStatus;
+            }
+            if (!isCancelled && (!props.embedded || template?.firstFrameStatus !== 'loading')) {
               setHasRendered(true);
             }
             return captureController?.onAfterRender(animationProps);
@@ -872,6 +879,7 @@ export const LumaExample: FC<LumaExampleProps> = (props: LumaExampleProps) => {
     props.directory,
     props.id,
     props.canvasContextProfile,
+    props.embedded,
     websiteBaseUrl,
     requestedDeviceTypesKey
   ]);
@@ -899,6 +907,7 @@ export const LumaExample: FC<LumaExampleProps> = (props: LumaExampleProps) => {
       mobileProfile={supportDefinition.mobileProfile}
       mobileUnsupportedReason={supportDefinition.unsupportedReason}
       runtimeState={runtimeState}
+      loadingVisualDrawn={loadingVisualDrawn}
       style={{
         overflow: 'hidden',
         ...props.style
@@ -949,6 +958,7 @@ export const LumaExample: FC<LumaExampleProps> = (props: LumaExampleProps) => {
         ) : null}
         <div
           key={effectiveDeviceType || deviceType}
+          data-luma-example-canvas-host=""
           ref={canvasContainerRef}
           style={{
             ...EXAMPLE_CANVAS_STYLE,
@@ -1127,23 +1137,24 @@ function ExampleStatusMessage({
   );
 }
 
-export function ExampleLoadingIndicator({embedded}: {embedded?: boolean}): React.JSX.Element {
+export function ExampleLoadingIndicator({embedded, visualDrawn}: {embedded?: boolean; visualDrawn?: boolean}): React.JSX.Element {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   useEffect(() => {
     const start = performance.now();
-    const timer = window.setInterval(() => setElapsedSeconds(Math.floor((performance.now() - start) / 1000)), 250);
+    const timer = window.setInterval(() => setElapsedSeconds((performance.now() - start) / 1000), 100);
     return () => window.clearInterval(timer);
   }, []);
   return (
     <div
       className={`luma-example-loading${embedded ? ' luma-example-loading--embedded' : ''}`}
       data-luma-example-status="loading"
+      data-loading-visual-drawn={visualDrawn || undefined}
       role="status"
-      aria-label="Loading example"
+      aria-label={visualDrawn ? 'Loading model' : 'Loading example'}
       aria-live="off"
     >
-      <span className="luma-example-loading-spinner" aria-hidden="true" />
-      <span>{elapsedSeconds}s</span>
+      {!visualDrawn && <span className="luma-example-loading-spinner" aria-hidden="true" />}
+      <span>{elapsedSeconds.toFixed(1)}s</span>
     </div>
   );
 }

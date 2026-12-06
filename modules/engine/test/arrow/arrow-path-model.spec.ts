@@ -17,8 +17,8 @@ import {
   makeGPUVectorFromArrow,
   readArrowGPUVectorAsync
 } from '@luma.gl/graph/arrow';
-import type {Device, RenderPass, ShaderLayout} from '@luma.gl/core';
-import {type GPUVector, type GPUVectorFormat} from '@luma.gl/graph/gpu-data';
+import type {Device, RenderPass, ShaderLayout} from '@luma.gl/core/api';
+import {type GPUVector, type GPUVectorFormat} from '@luma.gl/graph/api';
 import {
   PathAttributeModel,
   PathStorageModel,

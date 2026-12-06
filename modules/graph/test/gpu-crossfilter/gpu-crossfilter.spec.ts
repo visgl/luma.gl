@@ -3,15 +3,19 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it} from 'vitest';
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {
   GPUCommandGraph,
-  GraphVectorView,
+  GPUGraphVectorView,
   type CompiledGPUCommandGraph,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-core';
-import {GPUCrossfilter} from '@luma.gl/graph/gpu-crossfilter';
-import {GPUData, GPUVector, type GPUVectorFormat} from '@luma.gl/graph/gpu-data';
+  type GPUGraphDataView
+} from '../../src/gpu-core/gpu-command-graph';
+import {
+  GPUCrossfilter,
+  gpuCrossfilter,
+  type GPUCrossfilterResult
+} from '@luma.gl/graph/gpu-crossfilter';
+import {GPUData, GPUVector, type GPUVectorFormat} from '@luma.gl/graph/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 it('GPUCrossfilter coordinates linked views across reusable GPU-resident selections', async () => {
@@ -75,7 +79,7 @@ it('GPUCrossfilter coordinates linked views across reusable GPU-resident selecti
   );
   const visibleCount = importView(graph, 'visible-count', visibleCountBuffer, 'uint32', 1);
 
-  const filter = new GPUCrossfilter(graph, {
+  graph.add(gpuCrossfilter, {
     id: 'linked-dashboard',
     dimensions: [
       {id: 'map', kind: 'bounds', x: longitude, y: latitude},
@@ -101,27 +105,25 @@ it('GPUCrossfilter coordinates linked views across reusable GPU-resident selecti
       },
       {id: 'categories', kind: 'group', keys: category, output: groups},
       {id: 'scatterplot', kind: 'visibility', output: visibleSourceIds, count: visibleCount},
-      {id: 'render-mask', kind: 'mask', output: renderMask}
+      {id: 'render-mask', kind: 'mask', output: renderMask},
+      {id: 'distribution-mask', kind: 'mask', dimension: 'value', includeOwnSelection: false}
     ],
     outputMask: globalMask
   });
 
-  expect(filter.mask, 'the caller-owned global mask remains the public selection').toBe(globalMask);
-  expect(
-    () => filter.getViewMask('distribution'),
-    'view masks are unavailable before graph nodes are registered'
-  ).toThrow(/after addToGraph/);
-
-  filter.addToGraph(graph);
-  expect(filter.getViewMask('render-mask'), 'mask views expose their exact output').toBe(
+  const result = graph.getContribution<GPUCrossfilterResult>('linked-dashboard');
+  const {controller: filter} = result;
+  expect(result.mask, 'the caller-owned global mask remains the public selection').toBe(globalMask);
+  expect(result.getViewMask('distribution-mask')).toBe(result.getViewMask('distribution'));
+  expect(result.getViewMask('render-mask'), 'mask views expose their exact output').toBe(
     renderMask
   );
   expect(
-    filter.getViewMask('selected-distribution'),
+    result.getViewMask('selected-distribution'),
     'includeOwnSelection uses the complete composed selection'
   ).toBe(globalMask);
   expect(
-    filter.getViewMask('distribution'),
+    result.getViewMask('distribution'),
     'linked histograms exclude their own range from their effective mask'
   ).not.toBe(globalMask);
 
@@ -243,7 +245,9 @@ it('GPUCrossfilter coordinates linked views across reusable GPU-resident selecti
     );
   } finally {
     compiled.destroy();
-    filter.destroy();
+    expect(() => filter.clearAll()).toThrow(/destroyed/);
+    expect(globalMaskBuffer.destroyed).toBe(false);
+    graph.destroy();
     for (const buffer of buffers) buffer.destroy();
   }
 
@@ -344,14 +348,14 @@ it('GPUCrossfilter preserves chunked source topology and ignores empty source ch
   const mapMask = filter.getDimensionMask('map');
   const valueMask = filter.getDimensionMask('value');
   expect(
-    Boolean(mapMask instanceof GraphVectorView),
+    Boolean(mapMask instanceof GPUGraphVectorView),
     'bounds selections retain their vector source kind'
   ).toBe(true);
   expect(
-    Boolean(valueMask instanceof GraphVectorView),
+    Boolean(valueMask instanceof GPUGraphVectorView),
     'range selections retain their vector source kind'
   ).toBe(true);
-  if (!(mapMask instanceof GraphVectorView) || !(valueMask instanceof GraphVectorView)) {
+  if (!(mapMask instanceof GPUGraphVectorView) || !(valueMask instanceof GPUGraphVectorView)) {
     throw new Error('Expected chunked selection masks');
   }
   expect(
@@ -366,10 +370,10 @@ it('GPUCrossfilter preserves chunked source topology and ignores empty source ch
   filter.addToGraph(graph);
   const distributionMask = filter.getViewMask('distribution');
   expect(
-    Boolean(distributionMask instanceof GraphVectorView),
+    Boolean(distributionMask instanceof GPUGraphVectorView),
     'self-excluding histogram masks retain the original vector kind'
   ).toBe(true);
-  if (distributionMask instanceof GraphVectorView) {
+  if (distributionMask instanceof GPUGraphVectorView) {
     expect(
       distributionMask.data.map(chunk => chunk.length),
       'linked distributions preserve empty source chunks'
@@ -1059,9 +1063,9 @@ function createVectorFixture<Format extends ScalarFormat>(
         (buffer, chunkIndex) =>
           new GPUData<Format>({
             buffer,
+            bufferOwnership: 'borrow',
             format,
-            length: chunks[chunkIndex].length,
-            ownsBuffer: false
+            length: chunks[chunkIndex].length
           })
       ),
       ownsData: false
@@ -1080,7 +1084,7 @@ function importView<Format extends GPUVectorFormat>(
   buffer: Buffer,
   format: Format,
   length: number
-): GraphDataView<Format> {
+): GPUGraphDataView<Format> {
   const handle = graph.importBuffer(
     {id, byteLength: buffer.byteLength, usage: buffer.usage},
     buffer

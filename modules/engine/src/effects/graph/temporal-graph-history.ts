@@ -2,15 +2,22 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {assert, type Texture, type TextureFormat} from '@luma.gl/core';
-import type {GPUCommandGraph, GPUTextureHistory, GraphTextureView} from '@luma.gl/graph/gpu-core';
+import {assert, type Texture, type TextureFormat} from '@luma.gl/core/api';
+import type {
+  GPUCommandGraph,
+  GPUTextureHistory,
+  GPUGraphTextureView,
+  GPUGraphFrameHistoryTexture
+} from '@luma.gl/graph/api';
 
 /** Stable graph views for the previous and current roles of a borrowed history pair. */
 export type TemporalGraphHistory<Format extends TextureFormat = TextureFormat> = {
   /** Sampled before the effect writes the current frame. */
-  previous: GraphTextureView<Format>;
+  previous: GPUGraphTextureView<Format>;
   /** Written during this frame and available to later graph passes. */
-  current: GraphTextureView<Format>;
+  current: GPUGraphTextureView<Format>;
+  /** Role bindings for submission-scoped history. */
+  readonly historyTexture?: GPUGraphFrameHistoryTexture;
   /** Current physical bindings to pass to the compiled graph on each encoding. */
   getBindings(): Record<string, Texture>;
 };
@@ -23,7 +30,7 @@ export function importTemporalGraphHistory<Frame, Format extends TextureFormat>(
   graph: GPUCommandGraph<Frame>,
   id: string,
   history: GPUTextureHistory<Format>
-): TemporalGraphHistory<Format> {
+): TemporalGraphHistory<Format> & {readonly historyTexture: GPUGraphFrameHistoryTexture} {
   assert(graph.device === history.device);
   const previousId = id + '/previous';
   const currentId = id + '/current';
@@ -41,6 +48,7 @@ export function importTemporalGraphHistory<Frame, Format extends TextureFormat>(
   return {
     previous: graph.createTextureView(graph.importTexture({...descriptor, id: previousId})),
     current: graph.createTextureView(graph.importTexture({...descriptor, id: currentId})),
+    historyTexture: {history, previous: previousId, current: currentId},
     getBindings: () => history.getBindings(previousId, currentId)
   };
 }

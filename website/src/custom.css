@@ -30,8 +30,8 @@
   --docs-table-header-background: var(--ifm-color-gray-200);
   --docs-table-border: var(--ifm-color-gray-400);
   --docs-table-divider: rgba(43, 56, 72, 0.1);
-  --docs-table-shadow: 0 20px 44px rgba(43, 56, 72, 0.12), 0 6px 18px rgba(43, 56, 72, 0.08);
   --docs-table-text: var(--ifm-color-gray-900);
+  --docs-device-value-color: #166534;
   --docs-table-link: var(--ifm-color-primary-darkest);
   --docs-table-link-hover: var(--ifm-color-primary-dark);
   --docs-adapter-backend-background: rgba(247, 250, 252, 0.92);
@@ -72,8 +72,8 @@ html[data-theme="dark"] {
   --docs-table-header-background: rgba(19, 39, 65, 0.94);
   --docs-table-border: rgba(158, 174, 192, 0.26);
   --docs-table-divider: rgba(225, 232, 240, 0.12);
-  --docs-table-shadow: 0 18px 42px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.24);
   --docs-table-text: rgba(255, 255, 255, 0.92);
+  --docs-device-value-color: #86efac;
   --docs-table-link: #66d6ff;
   --docs-table-link-hover: #8ae0ff;
   --docs-adapter-backend-background: rgba(29, 38, 49, 0.94);
@@ -546,7 +546,7 @@ main .container {
 
 .markdown .gpu-core-anatomy__lifetimes {
   margin: 1rem 0;
-  min-width: 660px;
+  max-width: 100%;
   overflow-x: auto;
 }
 
@@ -559,15 +559,23 @@ main .container {
   margin: 0.28rem 0;
 }
 
-.markdown .gpu-core-anatomy__lifetime-axis > small,
 .markdown .gpu-core-anatomy__lifetime-track {
   display: grid;
   grid-template-columns: repeat(7, minmax(65px, 1fr));
 }
 
 .markdown .gpu-core-anatomy__lifetime-axis {
-  grid-template-columns: 110px repeat(7, minmax(65px, 1fr));
+  grid-template-columns: 110px minmax(520px, 1fr);
   text-align: center;
+}
+
+.markdown .gpu-core-anatomy__step-numbers {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(65px, 1fr));
+}
+
+.markdown .gpu-core-anatomy__lifetime > strong small {
+  display: block;
 }
 
 .markdown .gpu-core-anatomy__lifetime > strong {
@@ -1331,26 +1339,27 @@ main .container {
   max-width: 100%;
   overflow-x: auto;
   border: 1px solid var(--docs-table-border);
-  border-radius: 12px;
-  padding: 0.75rem;
-  background: var(--docs-table-shell-background);
-  box-shadow: var(--docs-table-shadow);
+  border-radius: 8px;
 }
 
+/* Override Infima's high-specificity table defaults. The wrapper owns the frame and scrolling. */
 .markdown .docs-markdown-table__table {
+  display: table !important;
   width: max-content;
   min-width: min(100%, 40rem);
-  margin: 0;
-  border-collapse: separate;
+  margin: 0 !important;
+  border-collapse: separate !important;
   border-spacing: 0;
   color: var(--docs-table-text);
-  border-radius: 8px;
   background: var(--docs-table-background);
-  overflow: hidden;
 }
 
 .markdown .docs-markdown-table__table thead {
   background: var(--docs-table-header-background);
+}
+
+.markdown .docs-markdown-table__table tr {
+  border: 0 !important;
 }
 
 .markdown .docs-markdown-table__table thead tr {
@@ -1366,8 +1375,8 @@ main .container {
 .markdown .docs-markdown-table__table th,
 .markdown .docs-markdown-table__table td {
   padding: 0.8rem 0.95rem;
-  border: 0;
-  border-bottom: 1px solid var(--docs-table-divider);
+  border: 0 !important;
+  border-bottom: 1px solid var(--docs-table-divider) !important;
   vertical-align: top;
   overflow-wrap: anywhere;
 }
@@ -1385,13 +1394,12 @@ main .container {
   text-transform: none;
 }
 
-.markdown .docs-markdown-table__table tbody tr:last-child td {
-  border-bottom: 0;
+.markdown .docs-markdown-table__table > :last-child > tr:last-child > :is(th, td) {
+  border-bottom: 0 !important;
 }
 
-.markdown .docs-markdown-table__table th + th,
-.markdown .docs-markdown-table__table td + td {
-  border-left: 1px solid var(--docs-table-divider);
+.markdown .docs-markdown-table__table :is(th, td) + :is(th, td) {
+  border-left: 1px solid var(--docs-table-divider) !important;
 }
 
 .markdown .docs-markdown-table__table td code,
@@ -1425,7 +1433,7 @@ main .container {
 .markdown
   .docs-markdown-table:has(.docs-markdown-table__table th:nth-child(3))
   .docs-markdown-table__table {
-  table-layout: fixed;
+  table-layout: var(--docs-table-layout, fixed);
   width: 100%;
   min-width: 0;
 }
@@ -1452,6 +1460,42 @@ main .container {
   )
   th:nth-child(2) {
   width: 34%;
+}
+
+.markdown .material-example {
+  margin: 1.5rem 0;
+}
+
+.markdown .material-example figcaption {
+  margin-top: 0.5rem;
+  text-align: center;
+  font-style: italic;
+  font-size: 0.9rem;
+}
+
+.markdown .device-profile-table {
+  --docs-table-layout: auto;
+}
+
+.markdown .device-info-table .docs-markdown-table__table th:last-child,
+.markdown .device-features-table .docs-markdown-table__table th:nth-last-child(2) {
+  min-width: 9rem;
+}
+
+.markdown .device-profile-table .docs-markdown-table__table th,
+.markdown .device-profile-table .docs-markdown-table__table td:first-child code,
+.markdown .device-limits-table .docs-markdown-table__table code {
+  white-space: nowrap;
+}
+
+/* Let default values determine their column width in material parameter tables. */
+.markdown #material-parameter-table > .docs-markdown-table table {
+  table-layout: auto;
+}
+
+.markdown #material-parameter-table > .docs-markdown-table :is(th, td):nth-last-child(2) {
+  width: 1%;
+  white-space: nowrap;
 }
 
 html[data-theme="dark"] .markdown .docs-markdown-table__table td code,
@@ -2640,6 +2684,21 @@ html[data-theme="dark"] .markdown .docs-arrow-structure__detail {
   font-size: 0.86rem;
 }
 
+/* Caption the canvas spinner while keeping the view visible. */
+.luma-example-loading[data-loading-visual-drawn] {
+  inset: calc(66.5% + 0.35rem) 0 auto;
+  padding: 0;
+  color: #303744;
+  background: transparent;
+  pointer-events: none;
+}
+
+.luma-example-loading[data-loading-visual-drawn] > span {
+  color: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 .luma-example-loading-spinner {
   width: 2rem;
   height: 2rem;
@@ -2904,8 +2963,8 @@ html[data-theme="dark"] .docusaurus-highlight-code-line {
   right: 8px;
   z-index: 25;
   display: grid;
-  width: 44px;
-  height: 44px;
+  width: var(--luma-control-size, 44px);
+  height: var(--luma-control-size, 44px);
   place-items: center;
   border: 1px solid rgba(148, 163, 184, 0.24);
   border-radius: 7px;
@@ -2934,10 +2993,14 @@ body:has(.docs-embedded-example[data-luma-example-immersive="true"]) {
 [data-luma-example-stats-widget][data-luma-example-stats-collapsed="true"] {
   border-radius: 5px !important;
   box-shadow: none !important;
-  padding: 4px 7px !important;
+  padding: 0 !important;
 }
 
 [data-luma-example-stats-widget][data-luma-example-stats-collapsed="true"] > [role="button"] {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 7px;
   font-size: 10px !important;
   letter-spacing: 0 !important;
   white-space: nowrap;
@@ -2961,6 +3024,7 @@ body:has(.docs-embedded-example[data-luma-example-immersive="true"]) {
 }
 
 .markdown .docs-embedded-example-interaction-hint {
+  display: none;
   background: color-mix(in srgb, var(--ifm-background-color) 84%, transparent);
   border: 1px solid var(--ifm-color-emphasis-300);
   border-radius: 999px;
@@ -2983,9 +3047,22 @@ body:has(.docs-embedded-example[data-luma-example-immersive="true"]) {
   z-index: 30;
 }
 
-.markdown .docs-embedded-example:hover .docs-embedded-example-interaction-hint {
-  opacity: 0.92;
-  transform: translate(-50%, 0);
+@media (hover: hover) and (pointer: fine) {
+  .markdown .docs-embedded-example .docs-embedded-example-interaction-hint {
+    display: block;
+  }
+
+  .markdown .docs-embedded-example:hover .docs-embedded-example-interaction-hint {
+    opacity: 0.92;
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  /* Let the page receive the swipe even when the orbit canvas sets touch-action: none. */
+  [data-luma-embedded-example][data-luma-example-immersive='false'] [data-luma-example-canvas-host] > canvas {
+    pointer-events: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3094,8 +3171,8 @@ body:has(.docs-embedded-example[data-luma-example-immersive="true"]) {
     right: calc(8px + env(safe-area-inset-right, 0px));
     z-index: 25;
     display: grid;
-    width: 44px;
-    height: 44px;
+    width: var(--luma-control-size, 44px);
+    height: var(--luma-control-size, 44px);
     place-items: center;
     border: 1px solid rgba(148, 163, 184, 0.24);
     border-radius: 7px;
@@ -3112,45 +3189,53 @@ body:has(.docs-embedded-example[data-luma-example-immersive="true"]) {
     color: #334155;
   }
 
-  .luma-example-page [data-info-box-appearance] {
+  [data-luma-example-page] [data-luma-info-box-collapsed="true"] {
     flex: 1 1 auto;
     width: auto !important;
     min-width: 0 !important;
   }
 
-  .luma-example-page [data-luma-info-box-collapsed="true"] {
-    padding: 6px 8px !important;
+  [data-luma-example-page] [data-luma-info-box-collapsed="true"] {
+    padding: 0 8px !important;
     border-radius: 7px !important;
+  }
+
+  [data-luma-example-page] [data-luma-info-box-collapsed="true"] [data-luma-example-info-toggle] {
+    min-height: calc(var(--luma-control-size, 44px) - 2px) !important;
+  }
+
+  /* Keep the expanded fixed panel positioned against the viewport. */
+  .luma-example-page [data-luma-example-header]:has([data-luma-info-box-collapsed="false"]) {
+    container-type: normal;
   }
 
   .luma-example-page [data-luma-info-box-collapsed="false"] {
     position: fixed !important;
     top: calc(8px + env(safe-area-inset-top, 0px)) !important;
-    right: calc(8px + env(safe-area-inset-right, 0px)) !important;
+    right: auto !important;
     left: calc(8px + env(safe-area-inset-left, 0px)) !important;
     z-index: 30 !important;
-    width: auto !important;
-    max-width: none !important;
+    width: min(340px, calc(100dvw - 2 * var(--luma-control-size, 44px) - 28px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))) !important;
     max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px)) !important;
     overflow-y: auto !important;
     overscroll-behavior: contain;
     padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
-  .luma-example-page [data-luma-example-info-header] {
+  [data-luma-example-page] [data-luma-example-info-header] {
     gap: 5px !important;
   }
 
-  .luma-example-page [data-luma-example-title] {
+  [data-luma-example-page] [data-luma-example-title] {
     overflow: hidden;
-    font-size: 12px !important;
+    font-size: 16px !important;
     line-height: 24px !important;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .luma-example-page [data-luma-info-box-collapsed="true"] [data-luma-example-subtitle] {
-    display: none;
+  [data-luma-example-page] [data-luma-info-box-collapsed="true"] [data-luma-example-subtitle] {
+    display: none !important;
   }
 
   .luma-example-page [data-luma-example-chrome-actions] {
@@ -3162,18 +3247,8 @@ body:has(.docs-embedded-example[data-luma-example-immersive="true"]) {
     padding: 0 5px !important;
   }
 
-  .luma-example-page [data-luma-example-source-label] {
-    display: none;
-  }
-
-  .luma-example-page [data-luma-example-info-toggle] {
-    min-width: 44px !important;
-    height: 44px !important;
-    padding: 0 6px !important;
-    font-size: 10px !important;
-  }
-
-  .luma-example-page [data-luma-device-selector] {
+  [data-luma-example-page] [data-luma-device-selector] {
+    margin-inline-start: auto;
     flex: 0 0 auto !important;
     overflow: visible !important;
   }
@@ -4347,6 +4422,10 @@ html[data-theme="dark"] .markdown .luma-onboarding {
   overflow: auto;
 }
 
+html.docs-wrapper.plugin-id-default .navbar__inner .navbar-badge {
+  display: none !important;
+}
+
 .navbar-project-badge {
   display: inline-flex;
   align-items: center;
@@ -4354,6 +4433,7 @@ html[data-theme="dark"] .markdown .luma-onboarding {
 }
 
 .navbar-project-badge img {
+  min-width: 76px;
   display: block;
   height: 20px;
   width: auto;
@@ -4381,24 +4461,17 @@ html[data-theme="dark"] .markdown .luma-onboarding {
   display: block;
 }
 
-/* Keep theme selection visible in the compact toolbar. */
+/* Keep both project links in the toolbar when navigation moves into the drawer. */
 @media (max-width: 996px) {
-  .navbar__inner [class*='colorModeToggle'] {
-    display: flex;
-  }
-}
-
-/* Tablet widths can accommodate the project badges alongside the mobile menu. */
-@media (min-width: 768px) and (max-width: 996px) {
-  .navbar__inner .navbar-badge {
-    display: flex;
+  .navbar__inner .navbar__item.navbar-badge {
+    display: flex !important;
     align-items: center;
   }
 }
 
-@media (min-width: 768px) and (max-width: 996px) {
+@media (max-width: 996px) {
   .navbar__inner [class*='navbarSearchContainer'] {
-    position: static;
+    position: static !important;
     padding-left: var(--ifm-navbar-item-padding-horizontal);
   }
 
@@ -4408,6 +4481,8 @@ html[data-theme="dark"] .markdown .luma-onboarding {
 }
 
 .navbar__inner .navbar__items--right [class*='colorModeToggle'] {
+  display: flex !important;
+  flex-shrink: 0;
   order: 1;
   margin-left: var(--ifm-navbar-item-padding-horizontal);
 }
@@ -4437,8 +4512,50 @@ html[data-theme="dark"] .markdown .luma-onboarding {
   text-align: center;
 }
 
+[data-luma-example-page] [data-luma-example-header] {
+  container-type: inline-size;
+}
+
 .docs-embedded-example [data-luma-example-header] {
   padding-right: 64px !important;
+}
+
+@container (max-width: 720px) {
+  .docs-embedded-example [data-luma-info-box-collapsed="true"] {
+    flex: 1 1 auto;
+    width: auto !important;
+    min-width: 0 !important;
+  }
+
+  .docs-embedded-example [data-luma-info-box-collapsed="true"] {
+    padding: 0 8px !important;
+    border-radius: 7px !important;
+  }
+
+  .docs-embedded-example [data-luma-info-box-collapsed="true"] [data-luma-example-info-toggle] {
+    min-height: calc(var(--luma-control-size, 44px) - 2px) !important;
+  }
+
+  .docs-embedded-example [data-luma-example-info-header] {
+    gap: 5px !important;
+  }
+
+  .docs-embedded-example [data-luma-example-title] {
+    overflow: hidden;
+    font-size: 16px !important;
+    line-height: 24px !important;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .docs-embedded-example [data-luma-info-box-collapsed="true"] [data-luma-example-subtitle] {
+    display: none !important;
+  }
+
+  .docs-embedded-example [data-luma-device-selector] {
+    flex: 0 0 auto !important;
+    overflow: visible !important;
+  }
 }
 
 [data-luma-device-selector] {
@@ -4450,104 +4567,32 @@ html[data-theme="dark"] .markdown .luma-onboarding {
   display: none;
 }
 
-[data-luma-backend-dropdown] {
-  position: relative;
-  color: var(--luma-example-text, #e2e8f0);
-}
+@media (max-width: 600px) {
+  .navbar__inner .aa-DetachedSearchButtonPlaceholder {
+    display: none;
+  }
+  .navbar__inner .aa-DetachedSearchButton {
+    min-width: 0;
+    width: 36px;
+  }
+  .navbar__inner .navbar-badge {
+    padding: 0 !important;
+  }
 
-[data-luma-backend-trigger],
-[data-luma-backend-option] {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 650;
-  cursor: pointer;
-}
+  .navbar__inner .navbar-project-badge img {
+    display: none;
+  }
 
-[data-luma-backend-trigger] {
-  min-height: 44px;
-  border: 1px solid var(--luma-example-border, rgba(148, 163, 184, 0.24));
-  border-radius: 9px;
-  padding: 6px 11px;
-  background: var(--luma-example-surface, rgba(8, 15, 27, 0.94));
-  color: var(--luma-example-accent, #7dd3fc);
-  box-shadow: var(--luma-example-shadow, 0 8px 22px rgba(0, 0, 0, 0.2));
-}
+  .navbar__inner .navbar-project-icon {
+    display: block;
+  }
 
-[data-luma-backend-indicator] {
-  width: 7px;
-  height: 7px;
-  flex: 0 0 7px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-[data-luma-backend-badge] {
-  color: var(--luma-example-text, #e2e8f0);
-  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
-  border-radius: 4px;
-  padding: 2px 4px;
-  font-size: 9px;
-  letter-spacing: 0.04em;
-  line-height: 1;
-}
-
-[data-luma-backend-caret] {
-  width: 6px;
-  height: 6px;
-  margin-left: 3px;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: translateY(-2px) rotate(45deg);
-}
-
-[data-luma-backend-options] {
-  position: absolute;
-  top: calc(100% + 5px);
-  left: 0;
-  z-index: 30;
-  min-width: 100%;
-  border: 1px solid var(--luma-example-border, rgba(148, 163, 184, 0.24));
-  border-radius: 9px;
-  padding: 4px;
-  background: var(--luma-example-surface, #080f1b);
-  box-shadow: var(--luma-example-shadow, 0 8px 22px rgba(0, 0, 0, 0.3));
-}
-
-[data-luma-backend-option] {
-  width: 100%;
-  min-height: 38px;
-  border: 0;
-  border-radius: 6px;
-  padding: 6px 9px;
-  background: transparent;
-  color: var(--luma-example-text-muted, #94a3b8);
-  text-align: left;
-  white-space: nowrap;
-}
-
-[data-luma-backend-option]:hover:not(:disabled),
-[data-luma-backend-option][aria-checked='true'] {
-  background: var(--luma-example-surface-raised, rgba(30, 41, 59, 0.72));
-  color: var(--luma-example-accent, #7dd3fc);
-}
-
-[data-luma-backend-option]:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-[data-luma-backend-unavailable] {
-  margin-left: auto;
-  font-size: 10px;
-}
-
-[data-luma-backend-trigger]:focus-visible,
-[data-luma-backend-option]:focus-visible {
-  outline: 2px solid var(--luma-example-accent, #38bdf8);
-  outline-offset: 2px;
+  .navbar__inner .navbar-project-badge {
+    justify-content: center;
+    width: 32px;
+    min-height: 44px;
+    color: var(--ifm-navbar-link-color);
+  }
 }
 
 /* Phone layouts include landscape: reserve space for navigation and keep controls tappable. */
@@ -4559,10 +4604,6 @@ html[data-theme="dark"] .markdown .luma-onboarding {
     min-width: 44px;
     min-height: 44px;
     margin-right: 0.5rem;
-  }
-
-  .navbar__inner .navbar-badge {
-    display: none;
   }
 
   .navbar__inner [class*='colorModeToggle'] button {
@@ -4624,4 +4665,102 @@ body:has([data-luma-example-page][data-luma-example-immersive='true']) .theme-ba
   main .container {
     min-height: calc(100dvh - var(--ifm-navbar-height));
   }
+}
+
+/* Size documentation navigation to its expanded labels, including their indentation. */
+html.docs-wrapper .navbar-sidebar {
+  --ifm-navbar-sidebar-width: min(90vw, clamp(16.5rem, var(--luma-doc-menu-width, 18rem), 20rem));
+}
+
+@media (min-width: 997px) {
+  /* Docusaurus waits for the width transition before showing its expand button. */
+  @supports (interpolate-size: allow-keywords) {
+    .theme-doc-sidebar-container {
+      interpolate-size: allow-keywords;
+      flex-shrink: 0;
+    }
+
+    .theme-doc-sidebar-container:has(.menu):not([class*='docSidebarContainerHidden']) {
+      width: max-content;
+      min-width: 16.5rem;
+      max-width: 20rem;
+      --doc-sidebar-width: auto;
+    }
+
+    .theme-doc-sidebar-container + main {
+      flex: 1 1 0;
+      min-width: 0;
+      /* Override the theme stylesheet’s fixed-width calculation after cascade-layer compilation. */
+      max-width: none !important;
+    }
+  }
+}
+
+/* Give headings and examples the full article area when the right column would crowd them. */
+html.docs-wrapper .theme-doc-sidebar-container + main,
+html.docs-wrapper main:has(.theme-doc-markdown) {
+  container: luma-doc-content / inline-size;
+}
+
+@container luma-doc-content (max-width: 64rem) {
+  .row > .col:has(> .theme-doc-toc-desktop) {
+    display: none;
+  }
+
+  .row:has(> .col > .theme-doc-toc-desktop) > .col:first-child {
+    min-width: 100%;
+  }
+}
+
+@media (max-width: 996px) {
+  .theme-doc-toc-mobile {
+    display: none;
+  }
+
+  .theme-doc-markdown > h1,
+  .theme-doc-markdown > header h1 {
+    font-size: 1.8rem !important;
+  }
+}
+
+body:has(.theme-doc-markdown) .menu__link {
+  overflow-wrap: anywhere;
+}
+
+/* Shader module references use compact headings for sections and API signatures. */
+html[class*='docs-doc-id-packages/shaders/modules/'] .theme-doc-markdown > h2 {
+  font-size: 1.375rem !important;
+  line-height: 1.35;
+}
+
+html[class*='docs-doc-id-packages/shaders/modules/'] .theme-doc-markdown > h3 {
+  font-size: 1.0625rem !important;
+  line-height: 1.45;
+}
+
+/* Use the active settings panel theme in standalone and embedded Mandelbrot examples. */
+[id$='fp64-settings-host'] [data-setting-row-for] > label {
+  color: var(--menu-text, var(--ifm-font-color-base)) !important;
+}
+
+/* Keep the section tree beside the article or example in compact touch landscapes. */
+body .theme-doc-sidebar-container.luma-landscape-sidebar,
+body:has(.luma-example-page) .theme-doc-sidebar-container.luma-landscape-sidebar {
+  display: block;
+  flex: 0 0 clamp(12.5rem, 28vw, 16rem);
+  min-width: 0;
+  border-inline-end: 1px solid var(--ifm-toc-border-color);
+}
+
+.luma-landscape-sidebar > .menu {
+  position: sticky;
+  top: var(--ifm-navbar-height);
+  max-height: calc(100dvh - var(--ifm-navbar-height));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.theme-doc-sidebar-container.luma-landscape-sidebar + main {
+  flex: 1 1 0;
+  min-width: 0;
 }

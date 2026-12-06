@@ -10,12 +10,12 @@ import {
   type RenderPipelineParameters,
   Texture,
   type TextureFormatColor
-} from '@luma.gl/core';
+} from '@luma.gl/core/api';
 import {
   EffectRenderer,
   encodeSceneCapturePass,
   type SceneCapturePassDefinition
-} from '@luma.gl/engine';
+} from '@luma.gl/engine/api';
 import {type WBOITPass, type WBOITShaderModuleProps} from './wboit';
 import {wboitResolveEffect, type WBOITResolveBindings} from './wboit-resolve-composite-shader-pass';
 
@@ -129,7 +129,7 @@ function prepareWBOITCapture(
 }
 
 /**
- * Captures approximate weighted-blended transparency and resolves it through a CompositeShaderPass.
+ * Captures approximate weighted-blended transparency and resolves it through a FullscreenEffectPlan.
  *
  * The renderer supports WebGPU and WebGL2 devices with blendable `rgba16float` render targets.
  * It does not submit the device command encoder.

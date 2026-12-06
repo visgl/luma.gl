@@ -2,46 +2,48 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {assert, type TextureFormat} from '@luma.gl/core';
+import {type GPUGraphOperation, gpuGraphOperationConfiguration} from './gpu-operation-definition';
+import {assert, type TextureFormat} from '@luma.gl/core/api';
 import type {
   GPUCommandGraph,
-  GraphVectorView,
-  GraphTextureHandle,
-  GraphTextureView
+  GPUGraphVectorView,
+  GPUGraphTextureHandle,
+  GPUGraphTextureView
 } from './gpu-command-graph';
 import type {GPUGraphVectorFormat} from './gpu-graph-value';
 import type {GPUScalar} from './gpu-scalar';
-import type {GPUOperation} from './gpu-operation';
-import type {GPUOperationContract} from './gpu-operation-contract';
-import type {GPUOperationLoweringContext} from './gpu-graph-lowering';
-import type {GPUNode} from './gpu-command-node';
+import type {GPUGraphOperationInstance} from './gpu-operation';
+import type {GPUGraphOperationContract} from './gpu-operation-contract';
+import type {GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
+import type {GPUCommandGraphEntry} from './gpu-command-node';
 
-export type GPUCommandOperationContext<Parameters = void> = {
+export type GPUCommandContext<Parameters = void> = {
   graph: GPUCommandGraph<Parameters>;
   resolveScalar<T extends 'float32' | 'uint32' | 'sint32'>(port: string): GPUScalar<T>;
-  resolveVector<T extends GPUGraphVectorFormat>(port: string): GraphVectorView<T>;
-  resolveTexture<Format extends TextureFormat>(port: string): GraphTextureHandle<Format>;
-  resolveTextureView<Format extends TextureFormat>(port: string): GraphTextureView<Format>;
+  resolveVector<T extends GPUGraphVectorFormat>(port: string): GPUGraphVectorView<T>;
+  resolveTexture<Format extends TextureFormat>(port: string): GPUGraphTextureHandle<Format>;
+  resolveTextureView<Format extends TextureFormat>(port: string): GPUGraphTextureView<Format>;
 };
 
-export type GPUCommandOperationProps<Parameters = void> = {
+export type GPUCommandProps<Parameters = void> = {
   id: string;
   /** Port names map to logical graph value names declared by the contract. */
   ports: Readonly<Record<string, string>>;
-  contract: GPUOperationContract;
+  contract: GPUGraphOperationContract;
   /** Called for each lowering with this execution's resolved resources. */
-  createNodes(context: GPUCommandOperationContext<Parameters>): GPUNode<Parameters>;
+  createNodes(context: GPUCommandContext<Parameters>): GPUCommandGraphEntry<Parameters>;
 };
 
 /** Adapts command-node producers to the logical value contracts of GPUGraph. */
-export class GPUCommandOperation<Parameters = void> implements GPUOperation {
+export class GPUCommandOperation<Parameters = void> implements GPUGraphOperationInstance {
   readonly type = 'command-operation';
   readonly id: string;
   readonly ports: Readonly<Record<string, string>>;
-  readonly contract: GPUOperationContract;
-  readonly createNodes: GPUCommandOperationProps<Parameters>['createNodes'];
+  readonly contract: GPUGraphOperationContract;
+  readonly createNodes: GPUCommandProps<Parameters>['createNodes'];
 
-  constructor(props: GPUCommandOperationProps<Parameters>) {
+  /** @deprecated Use `graph.add(gpuCommand, props)`. */
+  constructor(props: GPUCommandProps<Parameters>) {
     this.id = props.id;
     this.ports = Object.freeze({...props.ports});
     this.contract = props.contract;
@@ -54,7 +56,7 @@ export class GPUCommandOperation<Parameters = void> implements GPUOperation {
   }
 
   /** @internal Called by the compiler with logical names resolved through this operation's ports. */
-  lower(context: GPUOperationLoweringContext<Parameters>): void {
+  lower(context: GPUGraphOperationLoweringContext<Parameters>): void {
     const getValue = (port: string): string => {
       // Prototype names are valid only when explicitly declared as ports.
       assert(Object.hasOwn(this.ports, port));
@@ -71,3 +73,18 @@ export class GPUCommandOperation<Parameters = void> implements GPUOperation {
     );
   }
 }
+
+/** Describe work lowered to command nodes for each invocation. */
+export const gpuCommand = {
+  /** Semantic discriminator for this operation in planning and diagnostics. */
+  type: 'command-operation',
+  /**
+   * Creates a reusable semantic step that invokes the supplied command lowering with resolved
+   * graph resources.
+   */
+  [gpuGraphOperationConfiguration]<Parameters = void>(
+    props: GPUCommandProps<Parameters>
+  ): GPUCommandOperation<Parameters> {
+    return new GPUCommandOperation<Parameters>(props);
+  }
+} as const satisfies GPUGraphOperation;

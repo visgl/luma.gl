@@ -6,10 +6,18 @@
 import type {GPUExpressionNumericValue} from './gpu-expression';
 import {
   getGPUVectorWGSLLayout,
-  type GPUVectorWGSLFormat as GPUExpressionNumericFormat
-} from '@luma.gl/graph/gpu-data';
-import type {GPUTypeMap} from '@luma.gl/graph/gpu-tables';
-import type {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+  type GPUVectorWGSLFormat as GPUExpressionNumericFormat,
+  type GPUTypeMap
+} from '../api/data';
+import {
+  gpuCommandGraphContribution,
+  type GPUCommandGraphContribution
+} from '../gpu-core/gpu-command-node';
+import {
+  type GPUCommandGraph,
+  type GPUGraphDataView,
+  type GPUGraphVectorView
+} from '../gpu-core/gpu-command-graph';
 import type {GPUDataFrame} from './gpu-data-frame';
 import {
   getGPUExpressionColumnNames,
@@ -32,12 +40,15 @@ import {GPUDataFrameHistogramQuery, type GPUDataFrameHistogramOptions} from './g
 import {
   GPUDataFrameJoinQuery,
   GPUDataFrameLookupQuery,
+  type GPUDataFrameJoinKey,
   type GPUDataFrameJoinOptions,
   type GPUDataFrameLookupOptions
 } from './gpu-join-query';
 import {
+  addGPUDataFrameQueryToGraph,
   compileGPUDataFrameQuery,
   type CompiledGPUDataFrameQuery,
+  type GPUDataFrameQueryContribution,
   type GPUDataFrameQueryParameters
 } from './gpu-query-compiler';
 import {
@@ -269,8 +280,8 @@ export class GPUDataFrameQuery<
   /** Plans a stable, unique-right inner join without allocating, repacking, or retaining rows. */
   innerJoin<
     Right extends GPUTypeMap,
-    LeftKey extends GPUDataFrameColumnNamesOfFormat<Logical, SelectedColumns, 'uint32'>,
-    RightKey extends GPUDataFrameColumnNamesOfFormat<Right, keyof Right & string, 'uint32'>
+    LeftKey extends GPUDataFrameJoinKey<Logical, SelectedColumns>,
+    RightKey extends GPUDataFrameJoinKey<Right, keyof Right & string>
   >(
     right: GPUDataFrame<Right>,
     options: GPUDataFrameJoinOptions<LeftKey, RightKey>
@@ -281,8 +292,8 @@ export class GPUDataFrameQuery<
   /** Preserves every selected left row and explicitly marks missing right-side partners. */
   leftJoin<
     Right extends GPUTypeMap,
-    LeftKey extends GPUDataFrameColumnNamesOfFormat<Logical, SelectedColumns, 'uint32'>,
-    RightKey extends GPUDataFrameColumnNamesOfFormat<Right, keyof Right & string, 'uint32'>
+    LeftKey extends GPUDataFrameJoinKey<Logical, SelectedColumns>,
+    RightKey extends GPUDataFrameJoinKey<Right, keyof Right & string>
   >(
     right: GPUDataFrame<Right>,
     options: GPUDataFrameJoinOptions<LeftKey, RightKey>
@@ -293,8 +304,8 @@ export class GPUDataFrameQuery<
   /** Preserves only selected left rows whose key exists in the unique-right index. */
   semiJoin<
     Right extends GPUTypeMap,
-    LeftKey extends GPUDataFrameColumnNamesOfFormat<Logical, SelectedColumns, 'uint32'>,
-    RightKey extends GPUDataFrameColumnNamesOfFormat<Right, keyof Right & string, 'uint32'>
+    LeftKey extends GPUDataFrameJoinKey<Logical, SelectedColumns>,
+    RightKey extends GPUDataFrameJoinKey<Right, keyof Right & string>
   >(
     right: GPUDataFrame<Right>,
     options: GPUDataFrameJoinOptions<LeftKey, RightKey>
@@ -305,8 +316,8 @@ export class GPUDataFrameQuery<
   /** Preserves selected unmatched left rows, including rows with nullable left keys. */
   antiJoin<
     Right extends GPUTypeMap,
-    LeftKey extends GPUDataFrameColumnNamesOfFormat<Logical, SelectedColumns, 'uint32'>,
-    RightKey extends GPUDataFrameColumnNamesOfFormat<Right, keyof Right & string, 'uint32'>
+    LeftKey extends GPUDataFrameJoinKey<Logical, SelectedColumns>,
+    RightKey extends GPUDataFrameJoinKey<Right, keyof Right & string>
   >(
     right: GPUDataFrame<Right>,
     options: GPUDataFrameJoinOptions<LeftKey, RightKey>
@@ -317,13 +328,36 @@ export class GPUDataFrameQuery<
   /** Plans a bounded, source-aligned unique-right lookup while preserving both batch topologies. */
   lookup<
     Right extends GPUTypeMap,
-    LeftKey extends GPUDataFrameColumnNamesOfFormat<Logical, SelectedColumns, 'uint32'>,
-    RightKey extends GPUDataFrameColumnNamesOfFormat<Right, keyof Right & string, 'uint32'>
+    LeftKey extends GPUDataFrameJoinKey<Logical, SelectedColumns>,
+    RightKey extends GPUDataFrameJoinKey<Right, keyof Right & string>
   >(
     right: GPUDataFrame<Right>,
     options: GPUDataFrameLookupOptions<LeftKey, RightKey>
   ): GPUDataFrameLookupQuery<Logical, SelectedColumns, Right, LeftKey, RightKey, Source> {
     return new GPUDataFrameLookupQuery(this, right, options);
+  }
+
+  /**
+   * Adds this query to a caller-owned command graph under a unique ID and leaves it open for
+   * downstream operations. The enclosing graph owns the contribution. A source-aligned filter
+   * mask is combined with this query's predicates.
+   */
+  [gpuCommandGraphContribution](
+    graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
+    {
+      id,
+      filterMask
+    }: {id: string; filterMask?: GPUGraphDataView<'uint32'> | GPUGraphVectorView<'uint32'>}
+  ): GPUCommandGraphContribution<GPUDataFrameQueryContribution<Pick<Logical, SelectedColumns>>> {
+    return addGPUDataFrameQueryToGraph<Source, Pick<Logical, SelectedColumns>>(
+      this.source,
+      this.predicates,
+      this.selectedColumns,
+      graph,
+      this.derivedColumns,
+      id,
+      filterMask
+    );
   }
 
   /** Materializes reusable GPU graph passes and compiler-owned selection/index/count outputs. */

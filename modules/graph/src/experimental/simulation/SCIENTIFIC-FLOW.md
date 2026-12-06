@@ -6,16 +6,41 @@ integration → ping-pong storage buffers. Renderers consume the buffers directl
 There is no particle readback or runtime dependency on loaders.gl.
 
 ```ts
-const flow = new ScientificFlowGraph(device, {
-  input: vectorField,
-  particleCount: 262144,
-  lifetime: 45,
-  integrator: 'rk4' // default; 'rk2' selects midpoint integration
+import {gpuAdvectParticles} from '@luma.gl/graph/gpu-simulation';
+
+graph.addInput('particles', {type: 'vector', format: 'float32x4'});
+graph.addInput('wind', {type: 'texture', format: 'rgba32float'});
+graph.addInput('seconds', {type: 'scalar', format: 'float32'});
+graph.add(gpuAdvectParticles, {
+  particles: 'particles', velocityField: 'wind', deltaTime: 'seconds', output: 'advected'
 });
-const state = flow.step(1 / 60); // Buffer: normalized x, y, age, generation
-// Bind state and flow.previous as read-only storage buffers when rendering.
-flow.destroy();
+graph.add(gpuExpression, {output: 'positions', expression: 'advected.xy'});
 ```
+
+Each output row contains normalized x, y, age and generation. Bind a packed
+`float32x4` vector with 16-byte-aligned rows and a scientific field texture.
+The output inherits the input partition. The default field is a collocated
+Cartesian unit square. Pass the uploaded field's bounds, coordinates, layout
+and periodicLongitude when they differ. RK4 is the default; RK2 is also supported.
+Supply a nonnegative timestep within the field's stable substep limit
+(at most 1/30 second). An optional uint32 `frame` input varies the respawn seed.
+
+For moving fields, pass `interval: {nextVelocityField, elapsedTime, duration}`.
+The first two values name a second texture and a float32 scalar. Duration is the
+positive time between snapshots in seconds. Both textures describe the same
+grid. Bind elapsed time relative to the first snapshot and end the step within
+the interval. The kernel samples both snapshots at each Runge–Kutta stage.
+
+Each prepared execution binds its own timestep, so multiple steps can share
+one encoder. Pass the first execution's `outputs.advected` as the next execution's
+particle input, encode in order, then submit once. Release the executions
+after submission and release their output vectors after their consumers finish.
+
+Use `ScientificFlowGraph` for controller-managed playback as in Vector Observatory.
+It maintains the simulation clock, advances bounded substeps, and rotates
+resident snapshots. Its existing low-level recording API uses shared uniforms;
+submit each recording before recording the next. Both paths use the same kernel
+and compute-node builder.
 
 The structural input contract accepts the normalized regular grids produced by
 loaders.gl's experimental ScientificVectorField adapter (visgl/loaders.gl#4312).
@@ -32,7 +57,7 @@ conversion, limited to ±85° latitude. This is a regular 2D collocated-grid tra
 not a fluid solver: it does not solve pressure or reconstruct staggered grids.
 3D transport, polar transport and staggered grids remain future work. Adaptive
 RKF45 is available through `ScientificFlowTracer`, with explicit stopping reasons
-and stable particle identities; see the [tracer API](../../../../../docs/api-reference/experimental/scientific-flow-tracer.md). `step()` accepts 0–1/30 second. `advance()` splits
+and stable particle identities; see the [tracer API](../../../../../docs/packages/graph/gpu-simulation/scientific-flow-tracer.md). `step()` accepts 0–1/30 second. `advance()` splits
 an interval into substeps capped at 1/30 second and half a grid cell of travel per axis,
 using a conservative maximum component velocity across both snapshots. This is a
 travel bound, not an error estimate or a guarantee against crossing a thin mask.
@@ -138,7 +163,7 @@ This does not implement curved-path collision, coastline reflection or sliding.
 It records copies into a caller-owned encoder without submission or readback.
 `readFrames()` explicitly reads populated slots in chronological order using at
 most two contiguous ranges.
-See the [tracer API](../../../../../docs/api-reference/experimental/scientific-flow-tracer.md)
+See the [tracer API](../../../../../docs/packages/graph/gpu-simulation/scientific-flow-tracer.md)
 for synchronization, memory costs and completed-horizon capture.
 
 ## Cartesian C-grid transport and batched tracing
@@ -146,7 +171,7 @@ for synchronization, memory costs and completed-horizon capture.
 `ScientificFlowInput` also accepts `StaggeredVectorFieldInput`. Bounds enclose
 cells; normal face velocities and separate component masks are retained in the
 packed texture. Face reconstruction reproduces cell divergence without collocation.
-See the [field contract](../../../../../docs/api-reference/experimental/staggered-flow-fields.md).
+See the [field contract](../../../../../docs/packages/graph/gpu-simulation/staggered-flow-fields.md).
 
 RK45 `dispatchesPerReadback` batches 1–32 bounded dispatches before reading their
 counter snapshots together. Results retain individual graph encodings, aggregate
@@ -161,7 +186,7 @@ counts skipped statuses; integration counts queued statuses. Empty queues launch
 zero integration workgroups. Queue ordering never changes public particle storage.
 Dense scheduling remains the default. Scheduling telemetry and matched-error costs
 include an explicit distinction between integration work and full-slot queue scans;
-see the [tracer API](../../../../../docs/api-reference/experimental/scientific-flow-tracer.md).
+see the [tracer API](../../../../../docs/packages/graph/gpu-simulation/scientific-flow-tracer.md).
 
 ### Persistent survivors and adaptive spherical transport
 

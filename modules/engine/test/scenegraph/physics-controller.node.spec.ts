@@ -9,12 +9,10 @@ import {
   CubeGeometry,
   PlaneGeometry,
   SphereGeometry,
-  GroupNode,
-  ScenegraphNode,
   Model,
-  ModelNode,
   GPUVectorGeometry
-} from '@luma.gl/engine';
+} from '@luma.gl/engine/api';
+import {GroupNode, ScenegraphNode, ModelNode} from '@luma.gl/engine/scenegraph';
 import {PhysicsController, PhysicsGeometryNode} from '@luma.gl/engine/physics';
 import {
   makePhysicsControllerScene,
@@ -152,6 +150,8 @@ test('physics cooking rejects detached, empty, cyclic and unsupported geometry a
   expect(() =>
     makePhysicsControllerScene(scene, new Map([[new ScenegraphNode(), {}]]), {})
   ).toThrow('outside');
+  // Intentionally form a cycle in traversal without forming an ownership cycle.
+  scene.transferOwnershipTo(null);
   scene.add(scene);
   expect(() => makePhysicsControllerScene(scene, new Map([[node, {}]]), {})).toThrow();
 });
@@ -274,7 +274,7 @@ test('mixed CPU and GPU-only compound bodies reject incomplete inference', () =>
 });
 
 test('shared GeometryNode keeps source geometry and bounds available for collider inference', async () => {
-  const {GeometryNode} = await import('@luma.gl/engine');
+  const {GeometryNode} = await import('@luma.gl/engine/scenegraph');
   const geometry = new CubeGeometry();
   const node = new GeometryNode({id: 'shared', geometry, scale: [2, 3, 4]});
   expect(node.geometry).toBe(geometry);

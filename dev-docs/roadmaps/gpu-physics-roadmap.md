@@ -165,7 +165,7 @@ and its stacked prerequisites; it does not imply that these PRs have landed. Spa
 Salvage establishes a real consumer of public contact events and queries. It does
 not close G5: its query kernels scan colliders, its event kernel scans the pair
 cache, and docking samples overlap rather than maintaining simulation-step triggers.
-The [feature cards](../../docs/api-reference/graph/gpu-physics.md#feature-cards)
+The [feature cards](../../docs/packages/graph/gpu-physics/README.md#feature-cards)
 distinguish usable APIs from remaining qualification work.
 
 Keep G1–G12 stable: these identifiers already connect documentation, fixtures and
@@ -795,7 +795,7 @@ must accompany any performance or supported stacking-depth claim.
 
 ## Tranches 20A–B: glTF import and body semantics
 
-The optional `@luma.gl/engine/gltf-physics` subpath decodes pinned raw-JSON revisions of
+The optional `@luma.gl/engine/gltf/physics` subpath decodes pinned raw-JSON revisions of
 `KHR_physics_rigid_bodies` and `KHR_implicit_shapes` without GPU allocation. It
 returns source-node/body/collider mappings, preserved source data and explicit
 capability issues; unsupported assets cannot create partial worlds.

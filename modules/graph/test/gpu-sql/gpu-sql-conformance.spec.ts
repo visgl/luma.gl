@@ -7,11 +7,12 @@ import {
   makeArrowTableFromGPUAnalyticsTable,
   makeGPUAnalyticsTableFromArrowTable
 } from '@luma.gl/graph/arrow';
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {
   CompiledGPUDataFrameGlobalSort,
   CompiledGPUDataFrameGroupedAggregation,
   CompiledGPUDataFrameJoin,
+  CompiledGPUDataFrameUnionAll,
   GPUDataFrame
 } from '@luma.gl/graph/gpu-dataframe';
 import {GPUSQLContext} from '@luma.gl/graph/gpu-sql';
@@ -107,16 +108,93 @@ test.each(queries)('$name', async ({sql, expectedIdentifiers, expectedValues}) =
   }
 });
 
-test('GPU integer casts saturate where Arrow SQL reports overflow', async () => {
+test('GPU SQL tracks integer CAST overflow for TRY', async () => {
   const device = await getWebGPUTestDevice();
   if (!device) return;
-  const input = makeSamples([1, 2, 3], [4294967296, -1.5, null]);
+  const input = makeSamples([1, 2, 3, 4], [4294967296, -1.5, -0.75, null]);
   const sql = 'SELECT CAST(score AS UINT32) AS result FROM samples';
 
   expect(() => queryArrowSQL(sql, new Map([['samples', input]]))).toThrow(/overflow/i);
   const output = await executeGPUQuery(device, input, sql);
   expect(output.getChild('result')?.type).toBeInstanceOf(arrow.Uint32);
-  expect(Array.from(output.getChild('result') ?? [])).toEqual([0xffffffff, 0, null]);
+  expect(Array.from(output.getChild('result') ?? [])).toEqual([null, null, 0, null]);
+  const fallbackSQL = 'SELECT TRY(CAST(score AS UINT32), 7) AS result FROM samples';
+  const reference = queryArrowSQL(fallbackSQL, new Map([['samples', input]]));
+  const fallback = await executeGPUQuery(device, input, fallbackSQL);
+  expect(Array.from(fallback.getChild('result') ?? [])).toEqual(
+    Array.from(reference.getChild('result') ?? [])
+  );
+});
+
+test.each([
+  {
+    sql: 'SELECT TRY(CAST(id AS INTEGER), -7) AS result FROM samples',
+    expected: [2147483647, -7, -7]
+  },
+  {
+    sql: 'SELECT CAST(4294967295 AS UINT32) AS result FROM samples',
+    expected: [4294967295, 4294967295, 4294967295]
+  },
+  {
+    sql: 'SELECT TRY(CAST(4294967296 AS UINT32), 7) AS result FROM samples',
+    expected: [7, 7, 7]
+  }
+])('matches exact integer bounds with $sql', async ({sql, expected}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const input = makeSamples([2147483647, 2147483648, 4294967295], [0, 0, 0]);
+  const reference = queryArrowSQL(sql, new Map([['samples', input]]));
+  const output = await executeGPUQuery(device, input, sql);
+  expect(Array.from(reference.getChild('result') ?? [])).toEqual(expected);
+  expect(Array.from(output.getChild('result') ?? [])).toEqual(expected);
+});
+
+test('replays exact integer casts of named parameters without losing error or null status', async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const input = makeSamples([1], [0]);
+  const sql =
+    'SELECT TRY(CAST(:signed AS INTEGER), -7) AS signed, TRY(CAST(:unsigned AS UINT32), 7) AS unsigned FROM samples';
+  const frame = new GPUDataFrame({
+    ...makeGPUAnalyticsTableFromArrowTable(device, input),
+    ownership: 'owned'
+  });
+  try {
+    const plan = new GPUSQLContext({samples: frame}).query(sql, {
+      parameters: {signed: 2147483647, unsigned: 4294967295}
+    });
+    const result = plan.compile(new GPUCommandGraph(device));
+    try {
+      for (const [parameters, expected] of [
+        [{signed: 2147483647, unsigned: 4294967295}, [2147483647, 4294967295]],
+        [{signed: 2147483648, unsigned: 4294967296}, [-7, 7]],
+        [{signed: -2147483648, unsigned: -0.75}, [-2147483648, 0]],
+        [{signed: null, unsigned: null}, [null, null]]
+      ] as const) {
+        const encoder = device.createCommandEncoder();
+        result.encode(encoder, parameters);
+        device.submit(encoder.finish());
+        const output = await makeArrowTableFromGPUAnalyticsTable({
+          table: result.table,
+          validity: result.validity,
+          rowIndices: result.rowIndices,
+          selectedCounts: result.selectedCounts
+        });
+        expect([output.getChild('signed')?.get(0), output.getChild('unsigned')?.get(0)]).toEqual(
+          expected
+        );
+        const reference = queryArrowSQL(sql, new Map([['samples', input]]), {parameters});
+        expect([
+          reference.getChild('signed')?.get(0),
+          reference.getChild('unsigned')?.get(0)
+        ]).toEqual(expected);
+      }
+    } finally {
+      result.destroy();
+    }
+  } finally {
+    frame.destroy();
+  }
 });
 
 /** Float32 domains and finite values shared with math.gl Arrow. */
@@ -1061,6 +1139,284 @@ test.each([
   );
 });
 
+test.each([
+  {
+    type: new arrow.Float32(),
+    operator: '+',
+    left: [3e38, 5, null],
+    right: [3e38, 1, 1],
+    expected: [7, 6, null]
+  },
+  {
+    type: new arrow.Float32(),
+    operator: '-',
+    left: [3e38, 5, null],
+    right: [-3e38, 1, 1],
+    expected: [7, 4, null]
+  },
+  {
+    type: new arrow.Float32(),
+    operator: '*',
+    left: [3e38, 5, null],
+    right: [2, -1, 1],
+    expected: [7, -5, null]
+  },
+  {
+    type: new arrow.Int32(),
+    operator: '+',
+    left: [2147483647, -2147483648, 5, null],
+    right: [1, -1, -1, 1],
+    expected: [7, 7, 4, null]
+  },
+  {
+    type: new arrow.Int32(),
+    operator: '-',
+    left: [2147483647, -2147483648, 5, null],
+    right: [-1, 1, -1, 1],
+    expected: [7, 7, 6, null]
+  },
+  {
+    type: new arrow.Int32(),
+    operator: '*',
+    left: [-2147483648, -2147483648, -2147483648, 1073741824, -5, null],
+    right: [-1, 0, 1, -2, 2, 1],
+    expected: [7, 0, -2147483648, -2147483648, -10, null]
+  },
+  {
+    type: new arrow.Uint32(),
+    operator: '+',
+    left: [4294967295, 5, null],
+    right: [1, 1, 1],
+    expected: [7, 6, null]
+  },
+  {
+    type: new arrow.Uint32(),
+    operator: '-',
+    left: [0, 5, null],
+    right: [1, 1, 1],
+    expected: [7, 4, null]
+  },
+  {
+    type: new arrow.Uint32(),
+    operator: '*',
+    left: [4294967295, 4294967295, 5, null],
+    right: [2, 0, 3, 1],
+    expected: [7, 0, 15, null]
+  }
+])('TRY catches $operator overflow for $type without replacing an input null', async ({
+  type,
+  operator,
+  left,
+  right,
+  expected
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const input = arrow.tableFromArrays({
+    first: arrow.vectorFromArray(left, type),
+    second: arrow.vectorFromArray(right, type)
+  });
+  const sql = `SELECT TRY(first ${operator} second, 7) AS result FROM samples`;
+  const reference = queryArrowSQL(sql, new Map([['samples', input]]));
+  const actual = await executeGPUQuery(device, input, sql);
+  expect(Array.from(reference.getChild('result') ?? [])).toEqual(expected);
+  expect(Array.from(actual.getChild('result') ?? [])).toEqual(expected);
+});
+
+test.each([
+  {
+    type: new arrow.Float32(),
+    leftKeys: [0, -2.5, NaN, null, Infinity, 4],
+    rightKeys: [-0, -2.5, NaN, Infinity, null],
+    expected: [10, 20, null, null, 40, null]
+  },
+  {
+    type: new arrow.Int32(),
+    leftKeys: [-1, -2147483648, null, 2147483647, 0, -1],
+    rightKeys: [-1, -2147483648, null, 2147483647, 9],
+    expected: [10, 20, null, 40, null, 10]
+  }
+])('joins $type keys across input batches and feeds reductions', async ({
+  type,
+  leftKeys,
+  rightKeys,
+  expected
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const left = arrow.tableFromArrays({
+    id: Uint32Array.of(1, 2, 3, 4, 5, 6),
+    join_key: arrow.vectorFromArray(leftKeys, type)
+  });
+  const right = arrow.tableFromArrays({
+    join_key: arrow.vectorFromArray(rightKeys, type),
+    score: Float32Array.of(10, 20, 30, 40, 50)
+  });
+  const leftBatches = new arrow.Table([...left.slice(0, 3).batches, ...left.slice(3).batches]);
+  const rightBatches = new arrow.Table([...right.slice(0, 2).batches, ...right.slice(2).batches]);
+  const inputs = new Map([
+    ['samples', leftBatches],
+    ['payloads', rightBatches]
+  ]);
+  const from = 'FROM samples l LEFT JOIN payloads r ON l.join_key = r.join_key';
+  const sql = `SELECT l.id AS id, r.score AS score ${from} ORDER BY id`;
+  const reference = queryArrowSQL(sql, inputs);
+  const result = await executeGPUQuery(device, leftBatches, sql, undefined, rightBatches);
+  expect(Array.from(reference.getChild('score') ?? [])).toEqual(expected);
+  expect(Array.from(result.getChild('score') ?? [])).toEqual(expected);
+  for (const kind of ['INNER', 'SEMI', 'ANTI']) {
+    const query = `SELECT l.id AS id FROM samples l ${kind} JOIN payloads r ON l.join_key = r.join_key ORDER BY id`;
+    const expectedIds = queryArrowSQL(query, inputs).getChild('id');
+    const rows = await executeGPUQuery(device, leftBatches, query, undefined, rightBatches);
+    expect(Array.from(rows.getChild('id') ?? [])).toEqual(Array.from(expectedIds ?? []));
+  }
+  const aggregate = await executeGPUQuery(
+    device,
+    leftBatches,
+    `SELECT SUM(r.score) AS total ${from} HAVING COUNT(*) = 6`,
+    undefined,
+    rightBatches
+  );
+  expect(Array.from(aggregate.getChild('total') ?? [])).toEqual([
+    expected.reduce<number>((sum, score) => sum + (score ?? 0), 0)
+  ]);
+});
+
+test.each([
+  false,
+  true
+])('mixed signed and unsigned joins only match their common numeric range (reverse=%s)', async reverse => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const signed = Int32Array.of(-1, 0, 2147483647, -2147483648);
+  const unsigned = Uint32Array.of(4294967295, 0, 2147483647, 2147483648);
+  const left = arrow.tableFromArrays({
+    id: Uint32Array.of(1, 2, 3, 4),
+    join_key: reverse ? unsigned : signed
+  });
+  const right = arrow.tableFromArrays({
+    score: Float32Array.of(10, 20, 30, 40),
+    join_key: reverse ? signed : unsigned
+  });
+  const sql =
+    'SELECT l.id AS id, r.score AS score FROM samples l LEFT JOIN payloads r ON l.join_key = r.join_key ORDER BY id';
+  const reference = queryArrowSQL(
+    sql,
+    new Map([
+      ['samples', left],
+      ['payloads', right]
+    ])
+  );
+  const result = await executeGPUQuery(device, left, sql, undefined, right);
+  expect(Array.from(reference.getChild('score') ?? [])).toEqual([null, 20, 30, null]);
+  expect(Array.from(result.getChild('score') ?? [])).toEqual([null, 20, 30, null]);
+});
+
+test('duplicate signed escape keys invalidate the unique-right contract across batches', async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const left = arrow.tableFromArrays({id: Uint32Array.of(1), join_key: Int32Array.of(-1)});
+  const right = arrow.tableFromArrays({join_key: Int32Array.of(-1, -1)});
+  const rightBatches = new arrow.Table([...right.slice(0, 1).batches, ...right.slice(1).batches]);
+  const result = await executeGPUQuery(
+    device,
+    left,
+    'SELECT l.id AS id FROM samples l LEFT JOIN payloads r ON l.join_key = r.join_key',
+    undefined,
+    rightBatches
+  );
+  expect(result.numRows).toBe(0);
+});
+
+test.each([
+  {
+    suffix: 'ORDER BY 2 DESC NULLS LAST, id ASC LIMIT 4 OFFSET 1',
+    identifiers: [2, 3, 5, 6],
+    scores: [8, 5, 5, null]
+  },
+  {suffix: 'LIMIT 3 OFFSET 2', identifiers: [4, 5, 6], scores: [9, 5, null]}
+])('UNION ALL applies compound $suffix across nullable branches', async ({
+  suffix,
+  identifiers,
+  scores
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const first = arrow.tableFromArrays({
+    id: Uint32Array.of(1, 2, 3),
+    score: Float32Array.of(0, 8, 5)
+  });
+  const second = makeSamples([4, 5, 6], [9, 5, null]);
+  const sql = `SELECT id, score FROM samples WHERE id >= :minimum UNION ALL SELECT id AS account, score AS payload FROM payloads ${suffix}`;
+  const reference = queryArrowSQL(
+    sql,
+    new Map([
+      ['samples', makeSamples([1, 2, 3], [null, 8, 5])],
+      ['payloads', second]
+    ]),
+    {parameters: {minimum: 2}}
+  );
+  const result = await executeGPUQuery(device, first, sql, {minimum: 2}, second);
+  expect(result.schema.fields.map(field => field.name)).toEqual(['id', 'score']);
+  expect(Array.from(result.getChild('id') ?? [])).toEqual(identifiers);
+  expect(Array.from(result.getChild('score') ?? [])).toEqual(scores);
+  expect(Array.from(result.getChild('id') ?? [])).toEqual(
+    Array.from(reference.getChild('id') ?? [])
+  );
+  expect(Array.from(result.getChild('score') ?? [])).toEqual(
+    Array.from(reference.getChild('score') ?? [])
+  );
+});
+
+test('UNION ALL preserves branch order, duplicates, and computed outputs', async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const result = await executeGPUQuery(
+    device,
+    samples,
+    'SELECT id, score + 1 AS value FROM samples WHERE id = 2 UNION ALL SELECT id, score + 1 AS other FROM samples WHERE id = 2'
+  );
+  expect(Array.from(result.getChild('id') ?? [])).toEqual([2, 2]);
+  expect(Array.from(result.getChild('value') ?? [])).toEqual([-1.5, -1.5]);
+});
+
+test('UNION ALL composes a join with a source branch and retains join selection', async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const right = makeSamples([2, 4, 5], [6, 3, null]);
+  const sql =
+    'SELECT l.id AS id, r.score AS score FROM samples l INNER JOIN payloads r ON l.id = r.id UNION ALL SELECT id, score FROM samples WHERE id = 1 ORDER BY id';
+  const result = await executeGPUQuery(device, samples, sql, undefined, right);
+  expect(Array.from(result.getChild('id') ?? [])).toEqual([1, 2, 4, 5]);
+  expect(Array.from(result.getChild('score') ?? [])).toEqual([null, 6, 3, null]);
+});
+
+test('UNION ALL accepts a schema-only branch without discarding remaining batches', async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const result = await executeGPUQuery(
+    device,
+    new arrow.Table(samples.schema),
+    'SELECT id FROM samples UNION ALL SELECT id AS other FROM payloads LIMIT 2',
+    undefined,
+    samples
+  );
+  expect(Array.from(result.getChild('id') ?? [])).toEqual([1, 2]);
+});
+
+test('all-empty UNION ALL retains the first branch schema', async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const empty = new arrow.Table(samples.schema);
+  const result = await executeGPUQuery(
+    device,
+    empty,
+    'SELECT id AS identifier, score FROM samples UNION ALL SELECT id, score FROM samples ORDER BY identifier LIMIT 2'
+  );
+  expect(result.numRows).toBe(0);
+  expect(result.schema.fields.map(field => field.name)).toEqual(['identifier', 'score']);
+});
+
 /** Builds a native Arrow table with stable input types and nullable scores. */
 function makeSamples(identifiers: number[], scores: (number | null)[]): arrow.Table {
   return arrow.tableFromArrays({
@@ -1068,6 +1424,57 @@ function makeSamples(identifiers: number[], scores: (number | null)[]): arrow.Ta
     score: arrow.vectorFromArray(scores, new arrow.Float32())
   });
 }
+
+test.each([
+  {signed: true, reverse: false},
+  {signed: true, reverse: true},
+  {signed: false, reverse: false},
+  {signed: false, reverse: true}
+])('joins integer and Float32 domains without rounding keys ($signed, $reverse)', async ({
+  signed,
+  reverse
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const integerValues = signed
+    ? [-1, 0, 16777216, 16777217, 2147483647, -2147483648, null]
+    : [0, 16777216, 16777217, 2147483648, 4294967040, 4294967295, null];
+  const floatValues = signed
+    ? [-1, -0, 16777216, 2147483648, -2147483648, 1.5, NaN, Infinity, null]
+    : [-1, -0, 16777216, 2147483648, 4294967040, 4294967296, 1.5, NaN, null];
+  const integers = arrow.vectorFromArray(
+    integerValues,
+    signed ? new arrow.Int32() : new arrow.Uint32()
+  );
+  const floating = arrow.vectorFromArray(floatValues, new arrow.Float32());
+  const leftKey = reverse ? floating : integers;
+  const rightKey = reverse ? integers : floating;
+  const makeBatched = (key: arrow.Vector) =>
+    new arrow.Table({
+      key: key.slice(0, 3).concat(key.slice(3)),
+      marker: arrow.vectorFromArray(
+        Array.from({length: key.length}, (_, index) => index + 1),
+        new arrow.Uint32()
+      )
+    });
+  const left = makeBatched(leftKey);
+  const right = makeBatched(rightKey);
+  const sql =
+    'SELECT l.marker AS left_id, r.marker AS right_id FROM samples l LEFT JOIN payloads r ON l.key = r.key ORDER BY left_id';
+  const reference = queryArrowSQL(
+    sql,
+    new Map([
+      ['samples', left],
+      ['payloads', right]
+    ])
+  );
+  const actual = await executeGPUQuery(device, left, sql, undefined, right);
+  for (const column of ['left_id', 'right_id']) {
+    expect(Array.from(actual.getChild(column) ?? [])).toEqual(
+      Array.from(reference.getChild(column) ?? [])
+    );
+  }
+});
 
 /** Runs the GPU plan and reads back rows in the order exposed by that plan. */
 async function executeGPUQuery(
@@ -1101,7 +1508,8 @@ async function executeGPUQuery(
       const selection =
         result instanceof CompiledGPUDataFrameGlobalSort ||
         ((result instanceof CompiledGPUDataFrameGroupedAggregation ||
-          result instanceof CompiledGPUDataFrameJoin) &&
+          result instanceof CompiledGPUDataFrameJoin ||
+          result instanceof CompiledGPUDataFrameUnionAll) &&
           result.globalRowIndices)
           ? {
               globalRowIndices: result.globalRowIndices,

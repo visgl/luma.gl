@@ -10,27 +10,27 @@ import {
   type Sampler,
   type VertexFormat,
   type ShaderLayout
-} from '@luma.gl/core';
-import {GraphDataView} from './gpu-command-graph-types';
+} from '@luma.gl/core/api';
+import {GPUGraphDataView} from './gpu-command-graph-types';
 import type {
-  GraphBufferHandle,
-  GraphTextureHandle,
-  GraphTextureView,
-  GraphResourceUse,
+  GPUGraphBufferHandle,
+  GPUGraphTextureHandle,
+  GPUGraphTextureView,
+  GPUGraphResourceUse,
   GPUCommandGraphEncodeContext
 } from './gpu-command-graph-types';
 
 export type GPURenderInputsProps = {
   /** Shader attribute names. Views retain stored format, stride, and starting offset. */
   attributes?: Readonly<
-    Record<string, {source: GraphDataView<VertexFormat>; stepMode?: 'vertex' | 'instance'}>
+    Record<string, {source: GPUGraphDataView<VertexFormat>; stepMode?: 'vertex' | 'instance'}>
   >;
   /** Shader storage binding names. Offsets are relative to the source view. */
   storage?: Readonly<
     Record<
       string,
       {
-        source: GraphBufferHandle | GraphDataView;
+        source: GPUGraphBufferHandle | GPUGraphDataView;
         access: 'read' | 'read-write';
         byteOffset?: number;
         byteLength?: number;
@@ -38,7 +38,9 @@ export type GPURenderInputsProps = {
     >
   >;
   /** Shader sampled-texture binding names. Samplers use their own shader binding names. */
-  textures?: Readonly<Record<string, {source: GraphTextureHandle | GraphTextureView}>>;
+  textures?: Readonly<Record<string, {source: GPUGraphTextureHandle | GPUGraphTextureView}>>;
+  /** Named whole-buffer uniform bindings, resolved for each encoding. */
+  uniforms?: Readonly<Record<string, {source: GPUGraphBufferHandle}>>;
   /** Borrowed samplers; texture access determines graph dependencies. */
   samplers?: Readonly<Record<string, Sampler>>;
 };
@@ -48,16 +50,20 @@ export class GPURenderInputs {
   private readonly attributeBufferLayout: BufferLayout[];
   private readonly attributes: NonNullable<GPURenderInputsProps['attributes']>;
   private readonly storage: NonNullable<GPURenderInputsProps['storage']>;
-  private readonly storageViews: Record<string, GraphDataView<'uint32'>>;
+  private readonly storageViews: Record<string, GPUGraphDataView<'uint32'>>;
   private readonly textures: NonNullable<GPURenderInputsProps['textures']>;
+  private readonly uniforms: NonNullable<GPURenderInputsProps['uniforms']>;
   private readonly samplers: NonNullable<GPURenderInputsProps['samplers']>;
 
+  /** Captures named shader resources that will be resolved against graph bindings at encode time. */
   constructor(props: GPURenderInputsProps) {
     this.attributes = copyEntries(props.attributes);
     this.storage = copyEntries(props.storage);
     this.textures = copyEntries(props.textures);
+    this.uniforms = copyEntries(props.uniforms);
     this.samplers = Object.freeze({...props.samplers});
     const bindingNames = [
+      ...Object.keys(this.uniforms),
       ...Object.keys(this.storage),
       ...Object.keys(this.textures),
       ...Object.keys(this.samplers)
@@ -81,11 +87,12 @@ export class GPURenderInputs {
     this.storageViews = Object.fromEntries(
       Object.entries(this.storage).map(([name, input]) => {
         const {offset, size} = getStorageRange(input);
-        const buffer = input.source instanceof GraphDataView ? input.source.buffer : input.source;
+        const buffer =
+          input.source instanceof GPUGraphDataView ? input.source.buffer : input.source;
         // A contiguous byte-range view declares precisely the storage bytes bound by apply().
         return [
           name,
-          new GraphDataView(buffer, {
+          new GPUGraphDataView(buffer, {
             format: 'uint32',
             length: size / 4,
             byteOffset: offset,
@@ -108,7 +115,7 @@ export class GPURenderInputs {
   }
 
   /** Resource accesses are derived once from the same declarations used for binding. */
-  getResourceUses(): GraphResourceUse[] {
+  getResourceUses(): GPUGraphResourceUse[] {
     return [
       ...Object.values(this.attributes).map(({source}) => ({
         buffer: source,
@@ -117,6 +124,10 @@ export class GPURenderInputs {
       ...Object.entries(this.storage).map(([name, {access}]) => ({
         buffer: this.storageViews[name],
         usage: access === 'read' ? ('storage-read' as const) : ('storage-read-write' as const)
+      })),
+      ...Object.values(this.uniforms).map(({source}) => ({
+        buffer: source,
+        usage: 'uniform' as const
       })),
       ...Object.values(this.textures).map(({source}) => ({
         texture: source,
@@ -165,6 +176,13 @@ export class GPURenderInputs {
         size: range.length * range.byteStride
       };
     }
+    for (const [name, {source}] of Object.entries(this.uniforms)) {
+      // Uniform handles must match a uniform binding in the pipeline.
+      assert(
+        shaderLayout.bindings?.some(binding => binding.name === name && binding.type === 'uniform')
+      );
+      bindings[name] = context.getBuffer(source);
+    }
     for (const [name, {source}] of Object.entries(this.textures)) {
       bindings[name] = context.getTextureView(source);
     }
@@ -186,12 +204,12 @@ function getStorageRange(input: NonNullable<GPURenderInputsProps['storage']>[str
   offset: number;
   size: number;
 } {
-  const view = input.source instanceof GraphDataView ? input.source : null;
+  const view = input.source instanceof GPUGraphDataView ? input.source : null;
   const capacity = view
     ? view.length
       ? (view.length - 1) * view.byteStride + view.rowByteLength
       : 0
-    : (input.source as GraphBufferHandle).byteLength;
+    : (input.source as GPUGraphBufferHandle).byteLength;
   const relativeOffset = input.byteOffset ?? 0;
   const size = input.byteLength ?? capacity - relativeOffset;
   const offset = (view?.byteOffset ?? 0) + relativeOffset;

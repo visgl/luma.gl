@@ -2,13 +2,15 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type ConfigurableEffectDefinition} from '../../../passes/effect-renderer';
-import type {Texture} from '@luma.gl/core';
-import type {ShaderPass} from '@luma.gl/shaders';
+import {type ConfigurableEffectDefinition} from '../../../api/passes/effect-renderer';
+import type {Texture} from '@luma.gl/core/api';
+import type {FullscreenEffectModule} from '../../../api/passes/fullscreen-effect-module';
 import type {NumberArray16} from '@math.gl/core/types';
 
+import {temporalMotionReprojectionWGSL, type TemporalFrameJitter} from './temporal-frame';
+
 /** Construction options for temporally stabilized diffuse screen-space global illumination. */
-export type SSGICompositeShaderPassOptions = {
+export type SSGIEffectOptions = {
   /** Fractional tracing, history, and denoising resolution. Defaults to full resolution. */
   resolutionScale?: number;
 };
@@ -24,7 +26,7 @@ type SSGITraceUniforms = {
   frameIndex: number;
 };
 
-type SSGITemporalUniforms = {
+type SSGITemporalUniforms = TemporalFrameJitter & {
   inverseProjectionMatrix: Readonly<NumberArray16>;
   historyWeight: number;
   depthThreshold: number;
@@ -244,7 +246,7 @@ fn ssgiTrace_sampleColor(
     frameIndex: {value: 0, private: true}
   },
   passes: [{sampler: true}]
-} as const satisfies ShaderPass<
+} as const satisfies FullscreenEffectModule<
   Partial<SSGITraceUniforms> & SSGITraceBindings,
   SSGITraceUniforms,
   SSGITraceBindings
@@ -258,6 +260,8 @@ struct SSGITemporalUniforms {
   inverseProjectionMatrix: mat4x4f,
   historyWeight: f32,
   depthThreshold: f32,
+  currentJitter: vec2f,
+  previousJitter: vec2f,
 };
 
 @group(0) @binding(auto) var<uniform> ssgiTemporal: SSGITemporalUniforms;
@@ -270,6 +274,7 @@ struct SSGITemporalUniforms {
 @group(0) @binding(auto) var previousDepthTexture: texture_2d<f32>;
 @group(0) @binding(auto) var previousDepthTextureSampler: sampler;
 
+${temporalMotionReprojectionWGSL}
 fn ssgiTemporal_reconstructViewDepth(texCoord: vec2f, depth: f32) -> f32 {
   let clip = vec4f(texCoord.x * 2.0 - 1.0, 1.0 - texCoord.y * 2.0, depth, 1.0);
   let viewPosition = ssgiTemporal.inverseProjectionMatrix * clip;
@@ -288,8 +293,10 @@ fn ssgiTemporal_sampleColor(
     return vec4f(0.0);
   }
 
+  if (ssgiTemporal.historyWeight <= 0.0) { return current; }
+
   let velocity = textureSampleLevel(velocityTexture, velocityTextureSampler, texCoord, 0).xy;
-  let previousCoord = texCoord - velocity;
+  let previousCoord = temporal_reprojectMotion(texCoord - ssgiTemporal.currentJitter, velocity) + ssgiTemporal.previousJitter;
   let validCoordinate = all(previousCoord >= vec2f(0.0)) &&
     all(previousCoord <= vec2f(1.0));
   let clampedPreviousCoord = clamp(previousCoord, vec2f(0.0), vec2f(1.0));
@@ -350,15 +357,19 @@ fn ssgiTemporal_sampleColor(
   uniformTypes: {
     inverseProjectionMatrix: 'mat4x4<f32>',
     historyWeight: 'f32',
-    depthThreshold: 'f32'
+    depthThreshold: 'f32',
+    currentJitter: 'vec2<f32>',
+    previousJitter: 'vec2<f32>'
   },
   propTypes: {
+    currentJitter: {value: [0, 0], private: true},
+    previousJitter: {value: [0, 0], private: true},
     inverseProjectionMatrix: {value: IDENTITY_MATRIX, private: true},
     historyWeight: {value: 0.89, min: 0, max: 0.97},
     depthThreshold: {value: 0.022, min: 0.0001, softMax: 0.1}
   },
   passes: [{sampler: true}]
-} as const satisfies ShaderPass<
+} as const satisfies FullscreenEffectModule<
   Partial<SSGITemporalUniforms> & SSGITemporalBindings,
   SSGITemporalUniforms,
   SSGITemporalBindings
@@ -382,7 +393,7 @@ fn ssgiDepthHistoryCopy_sampleColor(
 }`,
   bindingLayout: [{name: 'depthTexture', group: 0}],
   passes: [{sampler: true}]
-} as const satisfies ShaderPass;
+} as const satisfies FullscreenEffectModule;
 
 /** Applies depth/normal-aware separable diffuse-irradiance denoising. */
 export const ssgiSpatial = {
@@ -468,7 +479,7 @@ fn ssgiSpatial_sampleColor(
     depthSigma: {value: 0.012, min: 0.0001, softMax: 0.1}
   },
   passes: [{sampler: true}]
-} as const satisfies ShaderPass<
+} as const satisfies FullscreenEffectModule<
   Partial<SSGISpatialUniforms> & SSGISpatialBindings,
   SSGISpatialUniforms,
   SSGISpatialBindings
@@ -521,10 +532,10 @@ fn ssgiComposite_sampleColor(
     debugMode: {value: 0, min: 0, max: 2, private: true}
   },
   passes: [{sampler: true}]
-} as const satisfies ShaderPass<Partial<SSGICompositeUniforms>, SSGICompositeUniforms>;
+} as const satisfies FullscreenEffectModule<Partial<SSGICompositeUniforms>, SSGICompositeUniforms>;
 
 /** Use full-resolution intermediate textures by default. */
-const ssgiOptionDefaults: Required<SSGICompositeShaderPassOptions> = {resolutionScale: 1};
+const ssgiOptionDefaults: Required<SSGIEffectOptions> = {resolutionScale: 1};
 
 /** Creates a hemisphere-traced, temporally stabilized screen-space diffuse GI pipeline. */
 export const ssgi = {
@@ -596,6 +607,6 @@ export const ssgi = {
     }
   ]
 } as const satisfies ConfigurableEffectDefinition<
-  SSGICompositeShaderPassOptions,
+  SSGIEffectOptions,
   'ssgiRaw' | 'ssgiHistory' | 'ssgiHistoryDepth' | 'ssgiScratch' | 'ssgiIndirect'
 >;

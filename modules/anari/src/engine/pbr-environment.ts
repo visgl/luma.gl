@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Device, Texture} from '@luma.gl/core';
+import type {Device, ResourceProps, Texture} from '@luma.gl/core/api';
 import {
   PrefilteredEnvironment,
   PrefilteredEnvironmentGenerator,
@@ -27,8 +27,11 @@ export class PreparedPBREnvironment extends PrefilteredEnvironment implements Sc
   intensity: number;
   rotation: number;
 
-  constructor(resources: PrefilteredEnvironmentTextures & {intensity?: number; rotation?: number}) {
-    super(resources);
+  constructor(
+    resources: PrefilteredEnvironmentTextures & {intensity?: number; rotation?: number},
+    props: ResourceProps = {}
+  ) {
+    super(resources, props);
     this.diffuseTexture = resources.diffuseTexture;
     this.specularTexture = resources.specularTexture;
     this.brdfLUTTexture = resources.brdfLUTTexture;
@@ -51,13 +54,15 @@ export class PBREnvironmentGenerator {
     const capabilities = this.device.getTextureFormatCapabilities('rgba16float');
     const format =
       options.format ?? (capabilities.render && capabilities.filter ? 'rgba16float' : 'rgba8unorm');
-    const environment = this.generator.prepare({...options, format});
-    // Transfer generated resource ownership to the compatibility object.
-    return new PreparedPBREnvironment({
-      ...environment.textures,
-      intensity: options.intensity,
-      rotation: options.rotation
-    });
+    using environment = this.generator.prepare({...options, format, owner: undefined});
+    const prepared = new PreparedPBREnvironment(
+      {...environment.textures, intensity: options.intensity, rotation: options.rotation},
+      {owner: options.owner}
+    );
+    for (const texture of Object.values(environment.textures)) {
+      prepared.takeOwnershipOf(texture);
+    }
+    return prepared;
   }
 
   destroy(): void {

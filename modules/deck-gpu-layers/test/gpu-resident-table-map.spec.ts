@@ -8,11 +8,10 @@ import {
   GPUMaterializedMapPointLayer,
   GPUTableMapPointSource
 } from '@deck.gl-community/gpu-layers';
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {CompiledGPUCommandGraph} from '@luma.gl/graph/gpu-core';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
-import {GPUTable} from '@luma.gl/graph/gpu-tables';
+import {CompiledGPUCommandGraph, GPUData, GPUVector, GPUTable} from '@luma.gl/graph/api';
+
 import {expect, it, vi} from 'vitest';
 
 it('projects resident UTM batches and picks points and segments without a coordinate readback', async context => {
@@ -40,7 +39,6 @@ it('projects resident UTM batches and picks points and segments without a coordi
           new GPUData({
             format: 'uint32x4',
             length: 1,
-            ownsBuffer: true,
             buffer: device.createBuffer({
               data: new Uint32Array(new Float64Array(coordinates.slice(offset, offset + 2)).buffer),
               usage: Buffer.STORAGE | Buffer.COPY_DST

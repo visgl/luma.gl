@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {luma, Buffer} from '@luma.gl/core';
+import {luma, Buffer} from '@luma.gl/core/api';
 import {webgpuAdapter} from '@luma.gl/core/webgpu';
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import {GPUCommandGraph} from '@luma.gl/graph/api';
 import {
   GPUSphereWorld,
   decodeGPUSphereWorldDiagnostics,
@@ -101,7 +101,7 @@ try {
   };
   const world = new GPUSphereWorld(worldProps);
   const definition = new GPUCommandGraph<void>(device);
-  world.addToGraph(definition);
+  definition.add(world);
   const graph = await definition.compileAsync();
   const forecast = await createShotForecast(device, world, worldProps);
   const infoBox = createPoolInfoBox(graph);

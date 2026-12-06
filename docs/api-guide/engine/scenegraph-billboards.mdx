@@ -16,7 +16,7 @@ separate facing transforms after animation has updated the hierarchy.
 ## Create a binding
 
 ```ts
-import {BillboardController, GroupNode} from '@luma.gl/engine';
+import {BillboardController, GroupNode} from '@luma.gl/engine/scenegraph';
 
 const labelNode = new GroupNode({id: 'label'});
 const scene = new GroupNode({children: [labelNode]});
@@ -46,5 +46,5 @@ The controller borrows its scene nodes.
 
 `parseGLTFBillboards()` resolves source attachments into these construction props. Its draft
 compatibility profile is narrower than the native controller API; see
-[glTF billboard conversion](/docs/api-reference/gltf/gltf-billboard) for constrained-axis and
+[glTF billboard conversion](/docs/packages/engine/gltf/gltf-billboard) for constrained-axis and
 legacy-source restrictions. See [Scenegraphs](./scenegraph.md) for traversal and frame ordering.

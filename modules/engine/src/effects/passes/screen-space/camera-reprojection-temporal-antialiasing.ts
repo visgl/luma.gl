@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type EffectDefinition} from '../../../passes/effect-renderer';
+import {type EffectDefinition} from '../../../api/passes/effect-renderer';
 
-import type {Texture} from '@luma.gl/core';
-import type {ShaderPass} from '@luma.gl/shaders';
+import type {Texture} from '@luma.gl/core/api';
+import type {FullscreenEffectModule} from '../../../api/passes/fullscreen-effect-module';
 import type {NumberArray16} from '@math.gl/core/types';
 import {copyPass} from './copy-pass';
 import {temporalHelpers} from './screen-space-shader-helpers';
@@ -160,7 +160,7 @@ fn cameraReprojectionTaaResolve_sampleColor(
     previousJitter: {value: [0, 0], private: true}
   },
   passes: [{sampler: true}]
-} as const satisfies ShaderPass<
+} as const satisfies FullscreenEffectModule<
   Partial<CameraReprojectionTAAUniforms> & CameraReprojectionTAABindings,
   CameraReprojectionTAAUniforms,
   CameraReprojectionTAABindings
@@ -184,7 +184,7 @@ fn cameraReprojectionTaaDepthHistoryCopy_sampleColor(
 }`,
   bindingLayout: [{name: 'depthTexture', group: 0}],
   passes: [{sampler: true}]
-} as const satisfies ShaderPass;
+} as const satisfies FullscreenEffectModule;
 
 /**
  * Full-resolution HDR camera-reprojection TAA pipeline.

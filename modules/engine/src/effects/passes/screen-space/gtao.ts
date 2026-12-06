@@ -2,14 +2,16 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type ConfigurableEffectDefinition} from '../../../passes/effect-renderer';
-import type {Texture} from '@luma.gl/core';
-import type {ShaderPass} from '@luma.gl/shaders';
+import {type ConfigurableEffectDefinition} from '../../../api/passes/effect-renderer';
+import type {Texture} from '@luma.gl/core/api';
+import type {FullscreenEffectModule} from '../../../api/passes/fullscreen-effect-module';
 import {Matrix4} from '@math.gl/core/matrix';
 import {depthAwareBlur} from './depth-aware-blur';
 
+import {temporalMotionReprojectionWGSL, type TemporalFrameJitter} from './temporal-frame';
+
 /** Construction options for the horizon-based GTAO pipeline. */
-export type GTAOCompositeShaderPassOptions = {
+export type GTAOEffectOptions = {
   /** Fractional AO evaluation, history, and denoising resolution. Defaults to full resolution. */
   resolutionScale?: number;
   /** Apply visibility to the full image or only to a separately supplied ambient-light texture. */
@@ -25,7 +27,7 @@ type GTAOEvaluateUniforms = {
   frameIndex: number;
 };
 
-type GTAOTemporalUniforms = {
+type GTAOTemporalUniforms = TemporalFrameJitter & {
   inverseProjectionMatrix: Matrix4;
   historyWeight: number;
   depthThreshold: number;
@@ -271,7 +273,7 @@ fn gtaoEvaluate_sampleColor(
     frameIndex: {value: 0, private: true}
   },
   passes: [{sampler: true}]
-} as const satisfies ShaderPass<
+} as const satisfies FullscreenEffectModule<
   Partial<GTAOEvaluateUniforms> & GTAOBindings,
   GTAOEvaluateUniforms,
   GTAOBindings
@@ -285,6 +287,8 @@ struct GTAOTemporalUniforms {
   inverseProjectionMatrix: mat4x4f,
   historyWeight: f32,
   depthThreshold: f32,
+  currentJitter: vec2f,
+  previousJitter: vec2f,
 };
 
 @group(0) @binding(auto) var<uniform> gtaoTemporal: GTAOTemporalUniforms;
@@ -297,6 +301,7 @@ struct GTAOTemporalUniforms {
 @group(0) @binding(auto) var previousDepthTexture: texture_2d<f32>;
 @group(0) @binding(auto) var previousDepthTextureSampler: sampler;
 
+${temporalMotionReprojectionWGSL}
 fn gtaoTemporal_reconstructViewDepth(texCoord: vec2f, depth: f32) -> f32 {
   let clip = vec4f(texCoord.x * 2.0 - 1.0, 1.0 - texCoord.y * 2.0, depth, 1.0);
   let viewPosition = gtaoTemporal.inverseProjectionMatrix * clip;
@@ -310,8 +315,9 @@ fn gtaoTemporal_sampleColor(
   texCoord: vec2f
 ) -> vec4f {
   let current = textureSample(sourceTexture, sourceTextureSampler, texCoord);
+  if (gtaoTemporal.historyWeight <= 0.0) { return current; }
   let velocity = textureSample(velocityTexture, velocityTextureSampler, texCoord).xy;
-  let previousCoord = texCoord - velocity;
+  let previousCoord = temporal_reprojectMotion(texCoord - gtaoTemporal.currentJitter, velocity) + gtaoTemporal.previousJitter;
   let validCoord = all(previousCoord >= vec2f(0.0)) && all(previousCoord <= vec2f(1.0));
   let clampedPreviousCoord = clamp(previousCoord, vec2f(0.0), vec2f(1.0));
   let currentDepth = textureSample(depthTexture, depthTextureSampler, texCoord);
@@ -364,15 +370,19 @@ fn gtaoTemporal_sampleColor(
   uniformTypes: {
     inverseProjectionMatrix: 'mat4x4<f32>',
     historyWeight: 'f32',
-    depthThreshold: 'f32'
+    depthThreshold: 'f32',
+    currentJitter: 'vec2<f32>',
+    previousJitter: 'vec2<f32>'
   },
   propTypes: {
+    currentJitter: {value: [0, 0], private: true},
+    previousJitter: {value: [0, 0], private: true},
     inverseProjectionMatrix: {value: new Matrix4(), private: true},
     historyWeight: {value: 0.88, min: 0, max: 0.97},
     depthThreshold: {value: 0.015, min: 0.0001, softMax: 0.1}
   },
   passes: [{sampler: true}]
-} as const satisfies ShaderPass<
+} as const satisfies FullscreenEffectModule<
   Partial<GTAOTemporalUniforms> & GTAOTemporalBindings,
   GTAOTemporalUniforms,
   GTAOTemporalBindings
@@ -396,7 +406,7 @@ fn gtaoDepthHistoryCopy_sampleColor(
 }`,
   bindingLayout: [{name: 'depthTexture', group: 0}],
   passes: [{sampler: true}]
-} as const satisfies ShaderPass;
+} as const satisfies FullscreenEffectModule;
 
 /** Multiplies the lit color by denoised ambient visibility, or exposes it as a debug view. */
 export const gtaoComposite = {
@@ -441,7 +451,7 @@ fn gtaoComposite_sampleColor(
     debugMode: {value: 0, min: 0, max: 1, private: true}
   },
   passes: [{sampler: true}]
-} as const satisfies ShaderPass<Partial<GTAOCompositeUniforms>, GTAOCompositeUniforms>;
+} as const satisfies FullscreenEffectModule<Partial<GTAOCompositeUniforms>, GTAOCompositeUniforms>;
 
 /** Applies ambient visibility without darkening direct lighting or emissive scene color. */
 export const gtaoAmbientComposite = {
@@ -501,7 +511,7 @@ fn gtaoAmbientComposite_sampleColor(
     debugMode: {value: 0, min: 0, max: 1, private: true}
   },
   passes: [{sampler: true}]
-} as const satisfies ShaderPass<
+} as const satisfies FullscreenEffectModule<
   Partial<GTAOCompositeUniforms> & GTAOAmbientCompositeBindings,
   GTAOCompositeUniforms,
   GTAOAmbientCompositeBindings
@@ -556,7 +566,7 @@ const gtaoCompositeStep = {
 } as const;
 
 /** Use full resolution and composite over the entire color buffer. */
-const gtaoOptionDefaults: Required<GTAOCompositeShaderPassOptions> = {
+const gtaoOptionDefaults: Required<GTAOEffectOptions> = {
   resolutionScale: 1,
   composition: 'color'
 };
@@ -596,6 +606,6 @@ export const gtao = {
   },
   passes: [...gtaoPreparationPasses, gtaoCompositeStep]
 } as const satisfies ConfigurableEffectDefinition<
-  GTAOCompositeShaderPassOptions,
+  GTAOEffectOptions,
   'gtaoRaw' | 'gtaoHistory' | 'gtaoHistoryDepth' | 'gtaoScratch' | 'gtaoBlurred'
 >;

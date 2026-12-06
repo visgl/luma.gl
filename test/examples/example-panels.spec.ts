@@ -25,6 +25,7 @@ import {
 import {
   type EffectState,
   flattenEffectSettings,
+  getControlBounds,
   getEffectResolutionScale,
   getInitialPostprocessingPassNames,
   makePostprocessingUniforms,
@@ -32,6 +33,7 @@ import {
   unflattenEffectSettings,
   updateEffectPassNames
 } from '../../examples/showcase/postprocessing/app';
+import {EFFECT_SHADER_PASSES} from '../../examples/showcase/postprocessing/effect-catalog';
 import {
   getTextSpaceCrawlColorKind,
   setTextSpaceCrawlColorKind
@@ -665,12 +667,59 @@ describe('postprocessing effect settings', () => {
     expect(getInitialPostprocessingPassNames('brightnessContrast')).toEqual(['brightnessContrast']);
     expect(getInitialPostprocessingPassNames('gaussianBlur')).toEqual(['gaussianBlur']);
     expect(getInitialPostprocessingPassNames('magnify')).toEqual(['magnify']);
+    expect(getInitialPostprocessingPassNames('smaa')).toEqual(['smaa']);
+    expect(getInitialPostprocessingPassNames('levels')).toEqual(['levels']);
+  });
+
+  test('offers fractional slider steps for normalized Levels endpoints', () => {
+    const endpoint = {value: [0, 0, 0], min: 0, max: 1};
+    expect(getControlBounds(0, endpoint).step).toBe(0.005);
+    expect(getControlBounds(1, endpoint).step).toBe(0.005);
+    expect(getControlBounds(4, {value: 4, min: 2, max: 16}).step).toBe(1);
   });
 
   test('preserves the gallery preset when no valid documentation effect is requested', () => {
     expect(getInitialPostprocessingPassNames()).toEqual(['bloom', 'vignette']);
     expect(getInitialPostprocessingPassNames('missingEffect')).toEqual(['bloom', 'vignette']);
     expect(getInitialPostprocessingPassNames('toString')).toEqual(['bloom', 'vignette']);
+  });
+
+  test('opens the detail effects from the shared documentation example', () => {
+    for (const effect of ['highPass', 'localContrast', 'unsharpMask']) {
+      expect(getInitialPostprocessingPassNames(effect)).toEqual([effect]);
+    }
+  });
+
+  test('routes each detail radius to its own blur module', () => {
+    const scenarios = [
+      ['highPass', 'highPassBlur', 8, 0],
+      ['localContrast', 'localContrastBlur', 24, 14],
+      ['unsharpMask', 'unsharpMaskBlur', 8, 30]
+    ] as const;
+    for (const [effect, blurModule, defaultRadius, radius] of scenarios) {
+      expect(EFFECT_SHADER_PASSES[effect].propTypes?.radius.value).toBe(defaultRadius);
+      expect(
+        makePostprocessingUniforms(effect, {[effect]: {radius}}, EFFECT_SHADER_PASSES)
+      ).toEqual({[blurModule]: {radius}, [effect]: {}});
+    }
+  });
+
+  test('opens the creative filters from the shared documentation example', () => {
+    for (const effect of ['threshold', 'posterize', 'displacementMap', 'dropShadow', 'bevel']) {
+      expect(getInitialPostprocessingPassNames(effect)).toEqual([effect]);
+    }
+  });
+
+  test('opens the optical effects from the shared documentation example', () => {
+    for (const effect of ['selectiveGlow', 'lensFlare', 'lightShafts']) {
+      expect(getInitialPostprocessingPassNames(effect)).toEqual([effect]);
+    }
+  });
+
+  test('opens the grading and restoration effects from the shared documentation example', () => {
+    for (const effect of ['curves', 'liftGammaGain', 'shadowsHighlights']) {
+      expect(getInitialPostprocessingPassNames(effect)).toEqual([effect]);
+    }
   });
 
   test('renders empty and inexpensive effect stacks at native resolution', () => {

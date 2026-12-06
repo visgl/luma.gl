@@ -3,13 +3,16 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuGraph.
 
-import {type Binding} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
+import type {GPUCommandGraphNode} from '../gpu-core/gpu-command-node';
+import {
+  getGraphAlgorithmComputeNode,
+  getScalarBindingDeclarations,
+  type GraphAlgorithmBinding
+} from './gpu-graph-algorithm-dispatch';
 import type {
   GPUCommandGraph,
-  GraphBufferUse,
-  GraphDataView,
-  GraphVectorView
+  GPUGraphDataView,
+  GPUGraphVectorView
 } from '../gpu-core/gpu-command-graph';
 import {
   type GPUBoundedDispatchLayout,
@@ -17,50 +20,35 @@ import {
   getBoundedInvocationIndexSource
 } from '../gpu-core/gpu-dispatch-utils';
 import {GPUReduction} from '../gpu-core/gpu-reduction';
-import {
-  createTransientView,
-  getViewBinding,
-  getViewElementOffset
-} from '../gpu-core/graph-data-view-utils';
+import {createTransientView, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
 import type {GPUGraphAlgorithmsModularity} from './gpu-graph-modularity';
 
 const MODULARITY_WORKGROUP_SIZE = 256;
 
-type ModularityView = GraphDataView<'uint32'> | GraphDataView<'float32'>;
+type ModularityView = GPUGraphDataView<'uint32'> | GPUGraphDataView<'float32'>;
 
 type ImportedModularity = {
   id: string;
   vertexCount: number;
   directed: boolean;
   resolution: number;
-  sourceVertices: GraphVectorView<'uint32'>;
-  targetVertices: GraphVectorView<'uint32'>;
-  edgeWeights?: GraphVectorView<'float32'>;
-  communities: GraphDataView<'uint32'>;
-  vertexMask?: GraphDataView<'uint32'>;
-  outgoingVolumes: GraphDataView<'float32'>;
-  incomingVolumes?: GraphDataView<'float32'>;
-  internalWeights: GraphDataView<'float32'>;
-  contributions: GraphDataView<'float32'>;
-  totalVolume: GraphDataView<'float32'>;
-  status: GraphDataView<'uint32'>;
-  output: GraphDataView<'float32'>;
-  valid?: GraphDataView<'uint32'>;
+  sourceVertices: GPUGraphVectorView<'uint32'>;
+  targetVertices: GPUGraphVectorView<'uint32'>;
+  edgeWeights?: GPUGraphVectorView<'float32'>;
+  communities: GPUGraphDataView<'uint32'>;
+  vertexMask?: GPUGraphDataView<'uint32'>;
+  outgoingVolumes: GPUGraphDataView<'float32'>;
+  incomingVolumes?: GPUGraphDataView<'float32'>;
+  internalWeights: GPUGraphDataView<'float32'>;
+  contributions: GPUGraphDataView<'float32'>;
+  totalVolume: GPUGraphDataView<'float32'>;
+  status: GPUGraphDataView<'uint32'>;
+  output: GPUGraphDataView<'float32'>;
+  valid?: GPUGraphDataView<'uint32'>;
   maxComputeWorkgroupsPerDimension: number;
 };
 
-type ModularityBinding = {
-  view: ModularityView;
-  usage: GraphBufferUse['usage'];
-  atomic?: boolean;
-};
-
-type ModularityPass = {
-  id: string;
-  source: string;
-  bindings: Record<string, ModularityBinding>;
-  dispatchLayout: GPUBoundedDispatchLayout;
-};
+type ModularityBinding = GraphAlgorithmBinding<ModularityView> & {atomic?: boolean};
 
 /** Composes weighted Newman modularity directly over original ordered edge batches. @internal */
 export function addGPUGraphAlgorithmsModularityToGraphWithDispatchLimit<Parameters>(
@@ -68,45 +56,47 @@ export function addGPUGraphAlgorithmsModularityToGraphWithDispatchLimit<Paramete
   commandGraph: GPUCommandGraph<Parameters>,
   maxComputeWorkgroupsPerDimension: number
 ): void {
-  addModularityViews(
-    commandGraph,
-    {
-      id: modularity.id,
-      vertexCount: modularity.graph.vertexCount,
-      directed: modularity.graph.directed,
-      resolution: Math.fround(modularity.resolution),
-      sourceVertices: commandGraph.importGPUVector(
-        modularity.id + '-source',
-        modularity.graph.sourceVertices
-      ),
-      targetVertices: commandGraph.importGPUVector(
-        modularity.id + '-target',
-        modularity.graph.targetVertices
-      ),
-      edgeWeights: modularity.graph.edgeWeights
-        ? commandGraph.importGPUVector(modularity.id + '-weights', modularity.graph.edgeWeights)
-        : undefined,
-      communities: commandGraph.importGPUVector(
-        modularity.id + '-communities',
-        modularity.communities
-      ).data[0],
-      output: commandGraph.importGPUVector(modularity.id + '-output', modularity.output).data[0],
-      contributions: modularity.communityContributions
-        ? commandGraph.importGPUVector(
-            modularity.id + '-contributions',
-            modularity.communityContributions
-          ).data[0]
-        : undefined,
-      valid: modularity.valid
-        ? commandGraph.importGPUVector(modularity.id + '-valid', modularity.valid).data[0]
-        : undefined
-    },
-    maxComputeWorkgroupsPerDimension
+  commandGraph.add(
+    getModularityNodes(
+      commandGraph,
+      {
+        id: modularity.id,
+        vertexCount: modularity.graph.vertexCount,
+        directed: modularity.graph.directed,
+        resolution: Math.fround(modularity.resolution),
+        sourceVertices: commandGraph.importGPUVector(
+          modularity.id + '-source',
+          modularity.graph.sourceVertices
+        ),
+        targetVertices: commandGraph.importGPUVector(
+          modularity.id + '-target',
+          modularity.graph.targetVertices
+        ),
+        edgeWeights: modularity.graph.edgeWeights
+          ? commandGraph.importGPUVector(modularity.id + '-weights', modularity.graph.edgeWeights)
+          : undefined,
+        communities: commandGraph.importGPUVector(
+          modularity.id + '-communities',
+          modularity.communities
+        ).data[0],
+        output: commandGraph.importGPUVector(modularity.id + '-output', modularity.output).data[0],
+        contributions: modularity.communityContributions
+          ? commandGraph.importGPUVector(
+              modularity.id + '-contributions',
+              modularity.communityContributions
+            ).data[0]
+          : undefined,
+        valid: modularity.valid
+          ? commandGraph.importGPUVector(modularity.id + '-valid', modularity.valid).data[0]
+          : undefined
+      },
+      maxComputeWorkgroupsPerDimension
+    )
   );
 }
 
 /** Shared edge-view implementation for CSR and physical graph adapters. @internal */
-export function addModularityViews<Parameters>(
+export function getModularityNodes<Parameters>(
   commandGraph: GPUCommandGraph<Parameters>,
   props: Pick<
     ImportedModularity,
@@ -121,9 +111,9 @@ export function addModularityViews<Parameters>(
     | 'communities'
     | 'output'
     | 'valid'
-  > & {contributions?: GraphDataView<'float32'>},
+  > & {contributions?: GPUGraphDataView<'float32'>},
   maxComputeWorkgroupsPerDimension: number
-): void {
+): GPUCommandGraphNode<Parameters>[] {
   const {id, vertexCount} = props;
   const state: ImportedModularity = {
     ...props,
@@ -140,48 +130,50 @@ export function addModularityViews<Parameters>(
     maxComputeWorkgroupsPerDimension
   };
 
-  addStatusInitializationPass(commandGraph, state);
-  if (vertexCount > 0) addCommunityInitializationPass(commandGraph, state);
+  const nodes: GPUCommandGraphNode<Parameters>[] = [getStatusInitializationPass(state)];
+  if (vertexCount > 0) nodes.push(getCommunityInitializationPass(state));
 
   for (const [chunkIndex, sources] of state.sourceVertices.data.entries()) {
     if (sources.length === 0) continue;
-    addEdgeAccumulationPass(commandGraph, {
-      state,
-      chunkIndex,
-      sources,
-      targets: state.targetVertices.data[chunkIndex],
-      weights: state.edgeWeights?.data[chunkIndex]
-    });
+    nodes.push(
+      getEdgeAccumulationPass({
+        state,
+        chunkIndex,
+        sources,
+        targets: state.targetVertices.data[chunkIndex],
+        weights: state.edgeWeights?.data[chunkIndex]
+      })
+    );
   }
 
-  commandGraph.add(
-    new GPUReduction({
+  nodes.push(
+    ...new GPUReduction({
       id: `${state.id}-total-volume-reduction`,
       input: state.outgoingVolumes,
       output: state.totalVolume,
       operation: 'sum'
-    })
+    }).getCommandNodes(commandGraph)
   );
 
-  if (vertexCount > 0) addContributionPass(commandGraph, state);
+  if (vertexCount > 0) nodes.push(getContributionPass(state));
 
-  commandGraph.add(
-    new GPUReduction({
+  nodes.push(
+    ...new GPUReduction({
       id: `${state.id}-score-reduction`,
       input: state.contributions,
       output: state.output,
       operation: 'sum'
-    })
+    }).getCommandNodes(commandGraph)
   );
 
-  addValidityFinalizationPass(commandGraph, state);
+  nodes.push(getValidityFinalizationPass(state));
+  return nodes;
 }
 
 /** Resets status and scalar outputs before any parallel label validation or edge accumulation. */
-function addStatusInitializationPass<Parameters>(
-  commandGraph: GPUCommandGraph<Parameters>,
+function getStatusInitializationPass<Parameters>(
   state: ImportedModularity
-): void {
+): GPUCommandGraphNode<Parameters> {
   const bindings: Record<string, ModularityBinding> = {
     status: {view: state.status, usage: 'storage-write', atomic: true},
     output: {view: state.output, usage: 'storage-write'},
@@ -191,7 +183,7 @@ function addStatusInitializationPass<Parameters>(
     ? `validity[${getViewElementOffset(state.valid)}u] = 0u;`
     : '';
   const source = /* wgsl */ `
-${getBindingDeclarations(bindings)}
+${getScalarBindingDeclarations(bindings)}
 
 @compute @workgroup_size(1)
 fn main() {
@@ -199,7 +191,7 @@ fn main() {
   output[${getViewElementOffset(state.output)}u] = 0.0;
   ${validityInitialization}
 }`;
-  addModularityPass(commandGraph, {
+  return getGraphAlgorithmComputeNode({
     id: `${state.id}-initialize-status`,
     source,
     bindings,
@@ -208,10 +200,9 @@ fn main() {
 }
 
 /** Clears dense community volumes and rejects out-of-domain labels on included vertices, including isolates. */
-function addCommunityInitializationPass<Parameters>(
-  commandGraph: GPUCommandGraph<Parameters>,
+function getCommunityInitializationPass<Parameters>(
   state: ImportedModularity
-): void {
+): GPUCommandGraphNode<Parameters> {
   const bindings: Record<string, ModularityBinding> = {
     communities: {view: state.communities, usage: 'storage-read'},
     ...(state.vertexMask
@@ -231,7 +222,7 @@ function addCommunityInitializationPass<Parameters>(
   const dispatchLayout = getDispatchLayout(state, state.vertexCount);
   const source = /* wgsl */ `
 const VERTEX_COUNT: u32 = ${state.vertexCount}u;
-${getBindingDeclarations(bindings)}
+${getScalarBindingDeclarations(bindings)}
 
 @compute @workgroup_size(${MODULARITY_WORKGROUP_SIZE})
 fn main(
@@ -248,7 +239,7 @@ fn main(
     atomicStore(&status[${getViewElementOffset(state.status)}u], 1u);
   }
 }`;
-  addModularityPass(commandGraph, {
+  return getGraphAlgorithmComputeNode({
     id: `${state.id}-initialize-communities`,
     source,
     bindings,
@@ -257,16 +248,13 @@ fn main(
 }
 
 /** Atomically aggregates one unchanged source chunk into dense directed or undirected volumes. */
-function addEdgeAccumulationPass<Parameters>(
-  commandGraph: GPUCommandGraph<Parameters>,
-  props: {
-    state: ImportedModularity;
-    chunkIndex: number;
-    sources: GraphDataView<'uint32'>;
-    targets: GraphDataView<'uint32'>;
-    weights?: GraphDataView<'float32'>;
-  }
-): void {
+function getEdgeAccumulationPass<Parameters>(props: {
+  state: ImportedModularity;
+  chunkIndex: number;
+  sources: GPUGraphDataView<'uint32'>;
+  targets: GPUGraphDataView<'uint32'>;
+  weights?: GPUGraphDataView<'float32'>;
+}): GPUCommandGraphNode<Parameters> {
   const {state} = props;
   const bindings: Record<string, ModularityBinding> = {
     sourceVertices: {view: props.sources, usage: 'storage-read'},
@@ -290,7 +278,7 @@ function addEdgeAccumulationPass<Parameters>(
   const source = /* wgsl */ `
 const EDGE_COUNT: u32 = ${props.sources.length}u;
 const VERTEX_COUNT: u32 = ${state.vertexCount}u;
-${getBindingDeclarations(bindings)}
+${getScalarBindingDeclarations(bindings)}
 
 ${getAtomicFloatAdditionSource()}
 
@@ -325,7 +313,7 @@ fn main(
     atomicAddFloat(&internalWeights[${getViewElementOffset(state.internalWeights)}u + sourceCommunity], edgeWeight);
   }
 }`;
-  addModularityPass(commandGraph, {
+  return getGraphAlgorithmComputeNode({
     id: `${state.id}-accumulate-chunk-${props.chunkIndex}`,
     source,
     bindings,
@@ -334,10 +322,9 @@ fn main(
 }
 
 /** Computes stable-label contributions after a synchronized exact total-volume reduction. */
-function addContributionPass<Parameters>(
-  commandGraph: GPUCommandGraph<Parameters>,
+function getContributionPass<Parameters>(
   state: ImportedModularity
-): void {
+): GPUCommandGraphNode<Parameters> {
   const bindings: Record<string, ModularityBinding> = {
     outgoingVolumes: {view: state.outgoingVolumes, usage: 'storage-read'},
     ...(state.incomingVolumes
@@ -356,7 +343,7 @@ function addContributionPass<Parameters>(
   const source = /* wgsl */ `
 const VERTEX_COUNT: u32 = ${state.vertexCount}u;
 const RESOLUTION: f32 = ${state.resolution.toExponential()};
-${getBindingDeclarations(bindings)}
+${getScalarBindingDeclarations(bindings)}
 
 fn isFiniteValue(value: f32) -> bool {
   return (bitcast<u32>(value) & 0x7fffffffu) < 0x7f800000u;
@@ -389,7 +376,7 @@ fn main(
   }
   contributions[${getViewElementOffset(state.contributions)}u + index] = contribution;
 }`;
-  addModularityPass(commandGraph, {
+  return getGraphAlgorithmComputeNode({
     id: `${state.id}-community-contributions`,
     source,
     bindings,
@@ -398,10 +385,9 @@ fn main(
 }
 
 /** Publishes final scalar validity and clears every contribution when any stage failed closed. */
-function addValidityFinalizationPass<Parameters>(
-  commandGraph: GPUCommandGraph<Parameters>,
+function getValidityFinalizationPass<Parameters>(
   state: ImportedModularity
-): void {
+): GPUCommandGraphNode<Parameters> {
   const bindings: Record<string, ModularityBinding> = {
     status: {view: state.status, usage: 'storage-read'},
     totalVolume: {view: state.totalVolume, usage: 'storage-read'},
@@ -415,7 +401,7 @@ function addValidityFinalizationPass<Parameters>(
   const dispatchLayout = getDispatchLayout(state, Math.max(state.vertexCount, 1));
   const source = /* wgsl */ `
 const VERTEX_COUNT: u32 = ${state.vertexCount}u;
-${getBindingDeclarations(bindings)}
+${getScalarBindingDeclarations(bindings)}
 
 fn isFiniteValue(value: f32) -> bool {
   return (bitcast<u32>(value) & 0x7fffffffu) < 0x7f800000u;
@@ -440,7 +426,7 @@ fn main(
     contributions[${getViewElementOffset(state.contributions)}u + index] = 0.0;
   }
 }`;
-  addModularityPass(commandGraph, {
+  return getGraphAlgorithmComputeNode({
     id: `${state.id}-finalize-validity`,
     source,
     bindings,
@@ -460,62 +446,6 @@ fn atomicAddFloat(destination: ptr<storage, atomic<u32>, read_write>, value: f32
     previousBits = exchange.old_value;
   }
 }`;
-}
-
-/** Declares packed float, unsigned, and portable float-atomic storage bindings. */
-function getBindingDeclarations(bindings: Record<string, ModularityBinding>): string {
-  return Object.entries(bindings)
-    .map(([name, binding], location) => {
-      const access = binding.usage === 'storage-read' ? 'read' : 'read_write';
-      const element = binding.atomic
-        ? 'atomic<u32>'
-        : binding.view.format === 'float32'
-          ? 'f32'
-          : 'u32';
-      return `@group(0) @binding(${location}) var<storage, ${access}> ${name}: array<${element}>;`;
-    })
-    .join('\n');
-}
-
-/** Compiles one graph-owned bounded pass without hidden queue submission or result readback. */
-function addModularityPass<Parameters>(
-  commandGraph: GPUCommandGraph<Parameters>,
-  props: ModularityPass
-): void {
-  commandGraph.addComputePass({
-    id: props.id,
-    resources: Object.values(props.bindings).map(({view, usage}) => ({buffer: view, usage})),
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {
-        id: props.id,
-        source: props.source,
-        shaderLayout: {
-          bindings: Object.keys(props.bindings).map((name, location) => ({
-            name,
-            type: 'storage' as const,
-            group: 0,
-            location
-          }))
-        }
-      });
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const shaderBindings: Record<string, Binding> = {};
-          for (const [name, binding] of Object.entries(props.bindings)) {
-            shaderBindings[name] = getViewBinding(binding.view, getBuffer);
-          }
-          const kernelBindings = shaderBindings;
-          kernel.dispatch(computePass, {
-            bindings: kernelBindings,
-            x: props.dispatchLayout.x,
-            y: props.dispatchLayout.y,
-            z: props.dispatchLayout.z
-          });
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
-  });
 }
 
 function getDispatchLayout(

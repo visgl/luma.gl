@@ -3,12 +3,12 @@ import {expect, it} from 'vitest';
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {
-  GPUCommandGraph,
   GPUFiniteDifference3D,
   type GPUFiniteDifference3DOperator
-} from '@luma.gl/graph/gpu-core';
+} from '../../src/gpu-core/gpu-finite-difference-3d';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 const RESOLUTION = 5;

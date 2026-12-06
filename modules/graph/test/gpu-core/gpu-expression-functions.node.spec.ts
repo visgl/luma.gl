@@ -4,7 +4,7 @@
 
 import {expect, test} from 'vitest';
 import {parse} from '@math.gl/sql/expressions';
-import {GPUGraph, GPUExpressionOperation} from '@luma.gl/graph';
+import {GPUGraph, gpuExpression} from '@luma.gl/graph/api';
 import {GPUExpressionProgram} from '../../src/gpu-core/gpu-expression-plan';
 import {
   parseGPUExpression,
@@ -50,15 +50,15 @@ for (const expression of [
 
 test('casts enforce result types and explicit float arithmetic', () => {
   const graph = new GPUGraph();
-  graph.vector('input', 'uint32');
-  graph.vector('output', 'float32');
-  graph.add(new GPUExpressionOperation({output: 'output', expression: 'sqrt(float32(input))'}));
+  graph.compiler.vector('input', 'uint32');
+  graph.compiler.vector('output', 'float32');
+  graph.add(gpuExpression, {output: 'output', expression: 'sqrt(float32(input))'});
   expect(new GPUExpressionProgram(graph).expressions[0].format).toBe('float32');
   for (const expression of ['sqrt(input)', 'input + 1', 'sint32(input)']) {
     const invalid = new GPUGraph();
-    invalid.vector('input', 'uint32');
-    invalid.vector('output', 'float32');
-    invalid.add(new GPUExpressionOperation({output: 'output', expression}));
+    invalid.compiler.vector('input', 'uint32');
+    invalid.compiler.vector('output', 'float32');
+    invalid.add(gpuExpression, {output: 'output', expression});
     expect(() => new GPUExpressionProgram(invalid)).toThrow();
   }
 });

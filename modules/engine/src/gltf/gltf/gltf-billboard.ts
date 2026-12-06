@@ -7,18 +7,25 @@ import {
   type BillboardBinding,
   type BillboardOrientation,
   type GroupNode
-} from '@luma.gl/engine';
+} from '@luma.gl/engine/scenegraph';
 import type {GLTFPostprocessed} from '../types/gltf-postprocessed-schema';
-import {assert} from '@luma.gl/core';
+import {assert} from '@luma.gl/core/api';
 
+/** Data describing glTF billboard definition. */
 export type GLTFBillboardDefinition = Omit<BillboardOrientation, 'rotationAxis'> & {
+  /** Rotation axis when supplied. */
   rotationAxis?: ('X' | 'Y' | 'Z')[] | 'y';
 };
 
+/** Options for parse glTF billboards. */
 export type ParseGLTFBillboardsProps = {
+  /** Whether to allow legacy y axis. */
   allowLegacyYAxis?: boolean;
+  /** Postprocessed glTF asset used as the source. */
   gltf: Pick<GLTFPostprocessed, 'nodes'>;
+  /** Scenes. */
   scenes: readonly GroupNode[];
+  /** GlTF node index to node map. */
   gltfNodeIndexToNodeMap: ReadonlyMap<number, GroupNode>;
 };
 

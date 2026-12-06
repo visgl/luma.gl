@@ -2,17 +2,17 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {resolveEffect} from '../../../engine/src/passes/effect-renderer';
+import {resolveEffect} from '../../../engine/src/api/passes/effect-renderer';
 import {expect, it} from 'vitest';
-import {Buffer, Texture} from '@luma.gl/core';
-import {ShaderPassRenderer} from '@luma.gl/engine';
+import {Buffer, Texture} from '@luma.gl/core/api';
+import {EffectRenderer} from '@luma.gl/engine/api';
 import {
   ClusteredLightGrid,
   clusteredDeferredLightingEffect,
   makeDeferredPointLightBufferData,
   MAX_CLUSTERED_POINT_LIGHTS,
   type DeferredPointLight
-} from '@luma.gl/anari';
+} from '@luma.gl/anari/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {Matrix4, radians} from '@math.gl/core/matrix';
 
@@ -195,8 +195,8 @@ it('clustered light grid bins lights and resolves materials on WebGPU', async ()
     ],
     depthStencilAttachment: depthTexture
   });
-  const renderer = new ShaderPassRenderer(device, {
-    shaderPasses: [resolveEffect(clusteredDeferredLightingEffect)],
+  const renderer = new EffectRenderer(device, {
+    effects: [clusteredDeferredLightingEffect],
     colorFormat: 'rgba16float',
     flipY: false
   });
@@ -231,7 +231,7 @@ it('clustered light grid bins lights and resolves materials on WebGPU', async ()
           baseColorMetallicTexture,
           emissiveOcclusionTexture,
           pointLights,
-          ...clusteredLightGrid.getShaderPassBindings()
+          ...clusteredLightGrid.getBindings()
         },
         uniforms: {
           clusteredDeferredLighting: {
@@ -240,7 +240,7 @@ it('clustered light grid bins lights and resolves materials on WebGPU', async ()
             directionalLightDirectionView: [0.2, 0.7, -0.5],
             directionalLightColor: [1, 0.95, 0.9],
             directionalLightIntensity: 2,
-            ...clusteredLightGrid.getShaderPassUniforms(0.1, 20)
+            ...clusteredLightGrid.getUniformsForDepthRange(0.1, 20)
           }
         }
       });
@@ -263,7 +263,7 @@ it('clustered light grid bins lights and resolves materials on WebGPU', async ()
       'overflow compaction retains a deterministic light-index prefix'
     ).toEqual([0, 1]);
     expect(
-      clusteredLightGrid.getShaderPassUniforms(0.1, 20).pointLightCount,
+      clusteredLightGrid.getUniformsForDepthRange(0.1, 20).pointLightCount,
       'the fullscreen resolve receives the active point-light prefix'
     ).toBe(clusteredTestLights.length);
     expect(

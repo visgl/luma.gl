@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUCommandGraph, GPUData, GPUVector} from '@luma.gl/graph/api';
+
 import {GPUH3CellProjection} from '@luma.gl/graph/gpu-h3';
 import {GPUProjectionProgram, type CompiledProjection} from '@luma.gl/graph/gpu-project';
 import type {ProjectionRenderTransform} from '@luma.gl/graph/gpu-project-crs';
@@ -84,7 +84,7 @@ export class GPUH3ProjectedPointSource implements MaterializedProjectionSource {
             byteLength: Math.max(1, length) * bytesPerRow,
             usage
           });
-          const data = new GPUData({format, length, buffer, ownsBuffer: true});
+          const data = new GPUData({format, length, buffer});
           allocated.push(data);
           return data;
         })

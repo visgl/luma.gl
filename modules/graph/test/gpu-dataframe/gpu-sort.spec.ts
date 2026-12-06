@@ -2,19 +2,21 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {Kernel} from '@luma.gl/graph';
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {webgpuAdapter} from '@luma.gl/core/webgpu';
+import {Kernel, GPUData, GPUVector, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
+import {getViewBinding, getViewElementOffset} from '../../src/gpu-core/graph-data-view-utils';
+import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {
   GPUDataFrame,
   column,
   literal,
   parameter,
   type CompiledGPUDataFrameGlobalSort,
-  type GPUDataFrameQueryParameters
+  type GPUDataFrameQueryParameters,
+  type GPUDataFrameSortContribution
 } from '@luma.gl/graph/gpu-dataframe';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
-import {GPURecordBatch, GPUTable} from '@luma.gl/graph/gpu-tables';
+
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it} from 'vitest';
 import {vi} from 'vitest';
@@ -662,6 +664,112 @@ it('GPUDataFrame globally orders preserved batches through bounded three-dimensi
   void 0;
 });
 
+it('consumes local top-K and global page counts and row IDs in one graph', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+
+  using graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
+  const {frame, sourceBuffers} = createGPUSortFixture(device);
+  const output = device.createBuffer({
+    data: new Uint32Array(9),
+    usage: Buffer.STORAGE | Buffer.COPY_SRC
+  });
+  try {
+    const filtered = frame.filter(column('score').greaterThan(parameter('minimumScore', 0)));
+    graph
+      .add(filtered.topK('score', 2), {id: 'local-top-k'})
+      .add(filtered.sortByGlobal('score', {direction: 'descending'}).page(1, 2), {
+        id: 'global-page'
+      });
+    frame.destroy();
+    expect(sourceBuffers.every(buffer => !buffer.destroyed)).toBe(true);
+
+    const local =
+      graph.getContribution<GPUDataFrameSortContribution<GPUSortSourceSchema>>('local-top-k');
+    const global =
+      graph.getContribution<GPUDataFrameSortContribution<GPUSortSourceSchema>>('global-page');
+    expect(local.supportsQueryChaining).toBe(false);
+    expect(global.supportsQueryChaining).toBe(false);
+    expect(local.getColumn('score').values.data.map(chunk => chunk.length)).toEqual([6, 0, 7]);
+    expect(local.ordering.selectedCounts.data.map(chunk => chunk.length)).toEqual([1, 1, 1]);
+    expect(global.ordering.selectedCounts.data.map(chunk => chunk.length)).toEqual([1]);
+
+    const outputHandle = graph.importBuffer(
+      {id: 'sort-summary', byteLength: output.byteLength, usage: output.usage},
+      output
+    );
+    const chunks = [
+      [local.ordering.rowIndices.data[0], local.ordering.selectedCounts.data[0]],
+      [local.ordering.rowIndices.data[2], local.ordering.selectedCounts.data[2]],
+      [global.ordering.rowIndices.data[0], global.ordering.selectedCounts.data[0]]
+    ] as const;
+    for (const [index, [rows, count]] of chunks.entries()) {
+      graph.addComputePass({
+        id: `summarize-sorted-chunk-${index}`,
+        resources: [
+          {buffer: rows, usage: 'storage-read'},
+          {buffer: count, usage: 'storage-read'},
+          {buffer: outputHandle, usage: 'storage-write'}
+        ],
+        compile: ({device: compileDevice}) => {
+          const kernel = new Kernel(compileDevice, {
+            source: /* wgsl */ `
+@group(0) @binding(0) var<storage, read> rows: array<u32>;
+@group(0) @binding(1) var<storage, read> counts: array<u32>;
+@group(0) @binding(2) var<storage, read_write> summary: array<u32>;
+@compute @workgroup_size(1)
+fn main() {
+  let base = ${getViewElementOffset(rows)}u;
+  let count = counts[${getViewElementOffset(count)}u];
+  let destination = ${index * 3}u;
+  summary[destination] = count;
+  if (count > 0u) {
+    summary[destination + 1u] = rows[base];
+    summary[destination + 2u] = rows[base + count - 1u];
+  }
+}`,
+            shaderLayout: {
+              bindings: [
+                {name: 'rows', type: 'read-only-storage', group: 0, location: 0},
+                {name: 'counts', type: 'read-only-storage', group: 0, location: 1},
+                {name: 'summary', type: 'storage', group: 0, location: 2}
+              ]
+            }
+          });
+          return {
+            encode: ({computePass, getBuffer}) => {
+              kernel.dispatch(computePass, {
+                x: 1,
+                bindings: {
+                  rows: getViewBinding(rows, getBuffer),
+                  counts: getViewBinding(count, getBuffer),
+                  summary: getBuffer(outputHandle)
+                }
+              });
+            },
+            destroy: () => kernel.destroy()
+          };
+        }
+      });
+    }
+
+    using compiled = graph.compile();
+    const encoder = device.createCommandEncoder();
+    try {
+      compiled.encode(encoder, {parameters: {minimumScore: 2}});
+      device.submit(encoder.finish());
+      expect(await readGPUSortBuffer(output, 9)).toEqual([1, 44, 44, 2, 46, 48, 2, 46, 48]);
+    } finally {
+      encoder.destroy();
+    }
+    compiled.destroy();
+    expect(sourceBuffers.every(buffer => buffer.destroyed)).toBe(true);
+  } finally {
+    frame.destroy();
+    output.destroy();
+  }
+});
+
 function createGPUSortFixture(
   device: Device,
   options: {sourceOffsets?: readonly number[]} = {}
@@ -748,7 +856,7 @@ function createGPUSortData<Format extends 'float32' | 'sint32' | 'uint32'>(
     ...(values.byteLength > 0 ? {data: values} : {})
   });
   sourceBuffers.push(buffer);
-  return new GPUData({buffer, format, length: values.length, ownsBuffer: true});
+  return new GPUData({buffer, format, length: values.length});
 }
 
 function getGPUSortBuffer(data: GPUData): Buffer {
@@ -780,3 +888,85 @@ async function readGPUSortedSourceRows(
     )
   );
 }
+
+it('GPUDataFrame packs stable top-1 across discontiguous batches and preserves empty results', async ({
+  skip
+}) => {
+  if (!(await getWebGPUTestDevice('core'))) skip('WebGPU is unavailable');
+  const device = await webgpuAdapter.create({optionalFeatures: ['atomic-vec2u-min-max']});
+  try {
+    if (!device.features.has('atomic-vec2u-min-max')) skip('Packed atomics are unavailable');
+    const sourceBuffers: Buffer[] = [];
+    const offsets = [90000, 1, 1000];
+    const batches = [32769, 0, 32769].map((length, batchIndex) => {
+      const values = new Float32Array(length).fill(-3);
+      if (length) {
+        values[0] = NaN;
+        values[1] = -0;
+        values[2] = 0;
+        values[3] = Infinity;
+        values[4] = Infinity;
+      }
+      return new GPURecordBatch<{score: 'float32'}>({
+        gpuData: {score: createGPUSortData(device, sourceBuffers, values, 'float32')},
+        fields: [{name: 'score', format: 'float32', nullable: false}],
+        sourceInfo: {
+          sourceBatchIndex: batchIndex,
+          sourceRowIndexOffset: offsets[batchIndex],
+          sourceRowCount: length
+        }
+      });
+    });
+    const frame = new GPUDataFrame({table: new GPUTable({batches}), ownership: 'owned'});
+    const threshold = parameter('threshold', 1);
+    const global = frame.topKGlobal('score', 1).compile(new GPUCommandGraph(device));
+    const local = frame.topK('score', 1, {nans: 'first'}).compile(new GPUCommandGraph(device));
+    const filtered = frame
+      .filter(column('score').lessThan(threshold))
+      .topKGlobal('score', 1)
+      .compile(new GPUCommandGraph(device));
+    try {
+      const run = (
+        compiled: typeof global | typeof local,
+        parameters?: GPUDataFrameQueryParameters
+      ) => {
+        const encoder = device.createCommandEncoder();
+        const encoding = compiled.encode(encoder, parameters);
+        expect(encoding.stats.nodes.some(node => node.id.endsWith('-reduce'))).toBe(true);
+        device.submit(encoder.finish());
+      };
+      run(global);
+      expect(await readGPUSortChunks(global.globalSelectedCount)).toEqual([[1]]);
+      expect(await readGPUSortBuffer(getGPUSortBuffer(global.globalRowIndices.data[0]), 2)).toEqual(
+        [90003, 0]
+      );
+      expect(await readGPUSortedSourceRows(global.rowIndices, global.selectedCounts)).toEqual([
+        [90003],
+        [],
+        []
+      ]);
+      run(local);
+      expect(await readGPUSortedSourceRows(local.rowIndices, local.selectedCounts)).toEqual([
+        [90000],
+        [],
+        [1000]
+      ]);
+      run(filtered, {threshold: 1});
+      expect(
+        await readGPUSortBuffer(getGPUSortBuffer(filtered.globalRowIndices.data[0]), 1)
+      ).toEqual([90001]);
+      run(filtered, {threshold: -4});
+      expect(await readGPUSortChunks(filtered.globalSelectedCount)).toEqual([[0]]);
+      expect(
+        await readGPUSortBuffer(getGPUSortBuffer(filtered.globalRowIndices.data[0]), 1)
+      ).toEqual([0]);
+    } finally {
+      filtered.destroy();
+      local.destroy();
+      global.destroy();
+      frame.destroy();
+    }
+  } finally {
+    device.destroy();
+  }
+});

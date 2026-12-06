@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {luma, Buffer, type Parameters} from '@luma.gl/core';
-import {Model} from '@luma.gl/engine';
+import {luma, Buffer, type Parameters} from '@luma.gl/core/api';
+import {Model} from '@luma.gl/engine/api';
 import {webgpuAdapter} from '@luma.gl/core/webgpu';
 import {Matrix4} from '@math.gl/core/matrix';
-import {GPUCommandGraph, type CompiledGPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import {GPUCommandGraph, type CompiledGPUCommandGraph} from '@luma.gl/graph/api';
 import {GPUSphereWorld, decodeGPUSphereWorldDiagnostics} from '@luma.gl/graph/gpu-physics';
 import {PerspectiveCamera, Vector3} from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -117,8 +117,8 @@ try {
       rollingResistance: 0.08,
       plane: {halfExtents: [halfExtent, halfExtent]}
     });
-    world.addToGraph(definition);
     try {
+      definition.add(world);
       const graph = await definition.compileAsync();
       const result = {scene, count, halfExtent, positions, velocities, orientations, world, graph};
       resetSpheres(result);

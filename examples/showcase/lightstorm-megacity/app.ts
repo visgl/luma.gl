@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device, type RenderBundle, type TextureFormatColor} from '@luma.gl/core';
+import {Buffer, type Device, type RenderBundle, type TextureFormatColor} from '@luma.gl/core/api';
 import {hdrBloom, ssr, toneMappingEffect} from '@luma.gl/engine/effects';
-import type {AnimationProps} from '@luma.gl/engine';
+import type {AnimationProps} from '@luma.gl/engine/api';
 import {
   AnimationLoopTemplate,
   Computation,
@@ -12,17 +12,15 @@ import {
   Model,
   OrbitControls,
   EffectRenderer
-} from '@luma.gl/engine';
+} from '@luma.gl/engine/api';
 import {
   decodeGPUIndexPickInfo,
-  DrawCommandBuffer,
-  GPUCommandGraph,
   GPUIndexPickingTarget,
   GPUVisibilityWorkflow,
-  INDEX_PICKING_READBACK_BYTE_LENGTH,
-  type CompiledGPUCommandGraph
-} from '@luma.gl/graph/gpu-core';
-import {ClusteredLightGrid, GBuffer, makeDeferredPointLightBufferData} from '@luma.gl/anari';
+  INDEX_PICKING_READBACK_BYTE_LENGTH
+} from '@luma.gl/graph/gpu-scene';
+import {DrawCommandBuffer, GPUCommandGraph, type CompiledGPUCommandGraph} from '@luma.gl/graph/api';
+import {ClusteredLightGrid, GBuffer, makeDeferredPointLightBufferData} from '@luma.gl/anari/api';
 import {Matrix4} from '@math.gl/core/matrix';
 import {type NumberArray3} from '@math.gl/core/types';
 import {ColumnPanel, type Panel} from '@deck.gl-community/panels';
@@ -426,7 +424,7 @@ export default class LightstormMegacityAnimationLoopTemplate extends AnimationLo
           emissiveOcclusionTexture:
             resources.sceneGBuffer.getExtraColorTexture('emissiveOcclusion'),
           pointLights: this.pointLightBuffer,
-          ...this.clusteredLightGrid.getShaderPassBindings()
+          ...this.clusteredLightGrid.getBindings()
         },
         uniforms: {
           clusteredDeferredLighting: {
@@ -435,7 +433,7 @@ export default class LightstormMegacityAnimationLoopTemplate extends AnimationLo
             directionalLightDirectionView,
             directionalLightColor: [1, 0.84, 0.68],
             directionalLightIntensity: 2.25,
-            ...this.clusteredLightGrid.getShaderPassUniforms(NEAR_PLANE, cameraState.farPlane)
+            ...this.clusteredLightGrid.getUniformsForDepthRange(NEAR_PLANE, cameraState.farPlane)
           },
           lightstormDeferredComposite: {
             inverseProjectionMatrix: cameraState.inverseProjectionMatrix,

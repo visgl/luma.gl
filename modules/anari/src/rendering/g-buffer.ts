@@ -8,8 +8,8 @@ import type {
   SamplerProps,
   TextureFormatColor,
   TextureFormatDepthStencil
-} from '@luma.gl/core';
-import {Texture} from '@luma.gl/core';
+} from '@luma.gl/core/api';
+import {Texture} from '@luma.gl/core/api';
 
 const DEFAULT_COLOR_SAMPLER = {
   minFilter: 'linear',
@@ -71,7 +71,7 @@ export type GBufferProps = {
 };
 
 /** Bindings consumed by luma.gl screen-space shader-pass pipelines. */
-export type GBufferShaderPassBindings = {
+export type GBufferBindings = {
   depthTexture: Texture;
   normalTexture: Texture;
   velocityTexture: Texture;
@@ -160,7 +160,7 @@ export class GBuffer {
   }
 
   /** Returns the bindings expected by depth-, normal-, and velocity-aware shader passes. */
-  getShaderPassBindings(): GBufferShaderPassBindings {
+  getBindings(): GBufferBindings {
     return {
       depthTexture: this.depthTexture,
       normalTexture: this.normalRoughnessTexture,

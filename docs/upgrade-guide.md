@@ -1,14 +1,96 @@
-# Upgrade Guide
+# Upgrading
+
+## Adoption of GPU resources
+
+`GPUGeometry` now preserves an existing buffer owner and respects an explicit `null` owner.
+If you relied on geometry construction to take a buffer away from another owner, call
+`buffer.transferOwnershipTo(geometry)` explicitly. Fresh buffers with an undefined owner
+are still adopted and destroyed with the geometry.
+
+A direct texture in the `Model` constructor bindings and a sampler supplied to an ordinary texture now
+follow the same adoption rule. When sharing either across independently destroyed consumers,
+give it a shared owner or set its owner to `null` before the first binding.
+
+Replace `DynamicBufferProps.ownsBuffer: false` by assigning a shared owner to the backing buffer
+or calling `buffer.transferOwnershipTo(null)` for caller-managed lifetime before passing it to
+`DynamicBuffer`.
+
+`ModelNode` adopts an unowned model and GPU animation resource. Replace the
+`managedResources` option with `node.takeOwnershipOf(resource)` for each private allocation.
+Give shared resources a common owner before passing them to a node.
+
+Use `scenegraph.root.remove(placement)` or `removeAll()` to detach placements from the draw tree.
+The scenegraph still owns detached placements. Call `placement.destroy()` to release one early.
+
+Use `new GPUData({buffer, ...})` to adopt an unowned buffer. For existing storage
+that should remain borrowed, use `new GPUData({buffer, bufferOwnership: 'borrow', ...})` or set the buffer's
+owner explicitly before construction. This replaces the `GPUData` `ownsBuffer`
+option. To move a backing buffer to another chunk, use
+`buffer.transferOwnershipTo(chunk)`.
+
+Use `source.moveDataTo(target)` to append chunks and move any ownership the
+source holds. Mutating the chunk array directly can bypass ownership and row
+metadata updates. Use `buffer.transferOwnershipTo(targetChunk)` in place of
+`source.transferBufferOwnership(target)` when moving the backing allocation
+between two single-chunk views.
+
+## GPU timing
+
+Replace the device option `debugGPUTime` with `profileGPU: true` on `AnimationLoop` or
+`makeAnimationLoop`. The `debug` device option continues to control validation.
+When `makeAnimationLoop` creates the device it requests `timestamp-query` automatically.
+If the application creates the WebGPU device, add `timestamp-query` to its
+`optionalFeatures` at creation. Custom render loops can use a timestamp `QuerySet` directly.
+
+## Engine imports
+
+Import controls, HTML textures, packed-pixel decoders, and GPU table adapters from
+`@luma.gl/engine/api`. This replaces `/experimental-controls`, `/controls`,
+`/experimental-textures`, and `/tables`.
+
+Use `@luma.gl/engine/gltf/physics` in place of `@luma.gl/engine/gltf-physics`.
+Replace `/experimental-materials` with `/materials` and `/experimental-webxr` with `/webxr`.
+
+Import `Material`, `MaterialFactory`, the PBR material factories, and their types from
+`@luma.gl/engine/materials`. This replaces their previous imports from the Engine root,
+`@luma.gl/engine/api`, `@luma.gl/engine/lighting`, and `@luma.gl/anari`.
+
+Import splat training from `@luma.gl/engine/splats/training` and its COLMAP adapter from
+`@luma.gl/engine/splats/training/colmap`. These replace the former `/splat-training` paths.
 
 ## Upgrading to v10.0
 
-This section covers upgrades from stable luma.gl 9.x to 10.0. Update the luma.gl
-packages together and regenerate your lockfile.
+Update the luma.gl packages together and regenerate your lockfile. Most v9 applications should start with their imports.
 
-### Package imports
+### Update texture transforms
+
+Call `TextureTransform.destroy()` in place of `delete()`. Supply vertex buffers through
+`attributes` and shader resources through `bindings`. The deprecated `inject` and `framebuffer`
+constructor options have been removed. Use shader modules or plugins for shader injection, and
+supply `targetTexture` to let the transform create its framebuffer.
+
+### Update resource ownership
+
+Replace resource `delete()` with `destroy()` and `attachResource(child)` with
+`child.transferOwnershipTo(owner)`. For `detachResource(child)` and `destroyAttachedResource(child)`,
+check the child’s owner before transferring it to `null` or destroying it.
+
+Replace `destroyAttachedResources()` with destruction of an owned child scope. Put resources
+that should be released together under that scope and call `scope.destroy()` to release them
+while the parent stays live.
+
+`Model` adopts GPU geometry with an undefined owner. For geometry shared by several models,
+set a common owner before binding it. Use `owner: null` to keep cleanup with the caller.
+`Buffer.delete()` is still available for existing deck.gl integrations.
+
+See [Resource ownership](/docs/api-guide/gpu/resource-ownership).
+
+### Update package imports
 
 | v9 package | v10 entry point |
 | --- | --- |
+| `@luma.gl/core` | `@luma.gl/core/api` for portable GPU imports. The package root forwards them and is deprecated. |
+| `@luma.gl/engine` | `@luma.gl/engine/api` for rendering and animation playback, and `@luma.gl/engine/scenegraph` for scene nodes and controllers. The deprecated root forwards both. |
 | `@luma.gl/webgl`, `@luma.gl/webgpu` | `@luma.gl/core/webgl`, `@luma.gl/core/webgpu` |
 | `@luma.gl/constants` | `@luma.gl/core/webgl-constants` |
 | `@luma.gl/webgl/debug` | `@luma.gl/core/webgl-debug` |
@@ -19,66 +101,33 @@ packages together and regenerate your lockfile.
 | `@luma.gl/text` | `@luma.gl/engine/text` |
 | `@luma.gl/arrow` | `@luma.gl/graph/arrow` for GPU data and `@luma.gl/engine/arrow` for rendering adapters |
 | `@luma.gl/test-utils` | `@luma.gl/core/test-utils` |
-| `@luma.gl/gpgpu` | [Graph](./api-reference/graph/README.md) for GPU operations and Engine for model integration |
+| `@luma.gl/gpgpu` | [Graph](./packages/graph/README.md) for GPU operations and Engine for model integration |
 
-Use the [package index](./packages.mdx) to find APIs formerly imported from
+Import the ANARI and Slang APIs from `@luma.gl/anari/api` and `@luma.gl/slang/api`.
+
+Use the [package index](./packages/README.mdx) to find APIs formerly imported from
 `@luma.gl/experimental`. Scene rendering moved into `@luma.gl/anari`.
 
-For direct math.gl 5.0 imports, use the public subpaths. Use
-`@math.gl/core/matrix` for matrix and vector helpers, `@math.gl/core/types`
-for array types, and `@math.gl/geometry/primitives` for geometry classes.
-Use hyphenated projection subpaths such as
-`@math.gl/geospatial/projection-types`.
+If you used the earlier engine text entry points, change `@luma.gl/engine/text-3d` to
+`@luma.gl/engine/text/3d` and `@luma.gl/engine/text-fonts` to `@luma.gl/engine/text/fonts`.
+Rename `TextGeometry` and `TextGeometryOptions` to `Text3DGeometry` and `Text3DGeometryOptions`. Move `TextRenderer`, `GPUTextResources`, and their GPU data and prop types from `@luma.gl/engine/text` to `@luma.gl/engine/text/2d`. Font preparation and layout stay at `@luma.gl/engine/text`.
 
-### WebGPU device feature levels
+### Migrate fullscreen effects
 
-Use `featureLevel: 'core-max'` where you previously requested `'max'`. Update
-comparisons of `device.info.featureLevel` and use `webgpu-core-max` for the
-corresponding example backend and browser tooling.
+Replace `ShaderPassRenderer` with `EffectRenderer` from `@luma.gl/engine`. Pass built-in effects from `@luma.gl/engine/effects` as `{effect, options}`. For custom effects, declare intermediate textures in `resources` and draws in `passes`. See the [effects guide](./api-guide/engine/declarative-effects.md).
 
-### Shaders and drawing
+### Check backend-specific code
 
-- Create a `GLSLShaderAssembler` or `WGSLShaderAssembler` and pass it as
-  `shaderAssembler` when an application needs shared hooks or modules.
-- Import `GL` from `@luma.gl/core/webgl-constants`. The `@luma.gl/core/webgl` adapter entry no longer exports it.
-- On WebGL, indexed draws take `firstIndex` in index elements. Divide an old byte
-  offset by the index element size. Use `firstVertex` for non-indexed draws.
-- If application code draws a model’s retained pipeline directly, pass the model’s
-  current draw parameters. Calls through `Model.draw()` do this automatically.
-
-- The fullscreen effect factories and `configureEffect` were removed. Pass
-  the effect definition and its construction options inline as `{effect, options}`.
-  See the [declarative effects guide](api-guide/shaders/declarative-effects.md).
-
-
-### Resources and assets
-
-- Destroying an owned WebGL device requests context loss. If you need to reuse
-  the canvas and its context after destroying the wrapper, create the device
-  with `ownsHandle: false`. An attached WebGL context is borrowed by default.
-- Narrow `userData` and glTF `extras` before reading properties. These values use
-  TypeScript’s `unknown` type.
-- Supply an image-loading callback to `loadPBREnvironment()`. Install loaders.gl
-  separately if your application uses it for asset loading.
-- Validate all geometry indices against the supplied vertices, including indices
-  outside an explicit draw count. See the [geometry reference](./api-reference/engine/geometry/geometry.md).
-
-### GPUGroupAggregation sum and mean limits
-
-`GPUGroupAggregation` `sum` and `mean` now reduce graph-owned partials in a fixed order instead
-of using float atomics. The props are unchanged, but the operation has new capacity limits:
-
-- An unpartitioned pass with more than 16,777,215 groups throws when the operation adds its command nodes.
-  Count, minimum, and maximum keep their previous limits.
-- Each operation allocates a transient partial-sum array of up to about 4 MB, or `4 × groupCount`
-  bytes above about one million groups. Mean allocates a second array of the same size for
-  partial counts. The `maxMeanScratchBytes` option caps each mean array. The graph throws when one array exceeds the device's
-  `maxStorageBufferBindingSize`.
-- Results are bitwise repeatable across runs on the same device, but can differ from earlier
-  releases in the last bits because the addition order changed. Accumulation is still
-  sequential `float32`, so cancellation-heavy inputs can lose small terms.
-
-See [GPUGroupAggregation](./api-reference/experimental/gpu-core/gpu-group-aggregation) for details.
+- **WebGL draws.** `firstIndex` is measured in index elements. Divide an old byte offset by the index element size. Use `firstVertex` for non-indexed draws.
+- **WebGPU devices.** Request `featureLevel: 'core-max'` in place of `'max'` and update comparisons with `device.info.featureLevel`.
+- **Custom shaders.** Pass a `GLSLShaderAssembler` or `WGSLShaderAssembler` as `shaderAssembler` when sharing hooks or modules.
+- **Borrowed WebGL contexts.** Destroying an owned device requests context loss. Use `ownsHandle: false` if the context must outlive the device.
+- The PBR shaders sample the base color, normal, and metallic-roughness textures only when
+  `baseColorMapEnabled`, `normalMapEnabled`, and `metallicRoughnessMapEnabled` are set; these
+  `pbrMaterial` uniforms default to `false`. Code that defines `HAS_BASECOLORMAP`,
+  `HAS_NORMALMAP`, or `HAS_METALROUGHNESSMAP` and binds the texture itself must also set the
+  matching flag. Materials from the glTF parser, `createPBRMaterial()`, and `@luma.gl/anari`
+  already set them from their bindings.
 
 ## Upgrading to v9.4
 
@@ -102,7 +151,7 @@ for resource and canvas defaults.
 
 ## Upgrading to v9.0
 
-Follow the [Porting Guide](./legacy/porting-guide.md) to move from v8 to the device API.
+Follow the [archived v9 Porting Guide](https://github.com/visgl/luma.gl/blob/v9.4.2/docs/legacy/porting-guide.md) to move from v8 to the device API.
 
 ## Upgrading to v8 and earlier releases
 

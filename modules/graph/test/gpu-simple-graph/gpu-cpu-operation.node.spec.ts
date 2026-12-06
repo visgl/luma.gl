@@ -4,16 +4,10 @@
 
 import {describe, expect, it} from 'vitest';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {
-  GPUCPUOperation,
-  GPUUploadOperation,
-  GPUExpressionOperation,
-  gpuGraph
-} from '@luma.gl/graph';
+import {cpuCallback, gpuUpload, gpuExpression, GPUVector} from '@luma.gl/graph/api';
 import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
 import {backendRegistry} from '@luma.gl/graph/gpu-simple-graph';
-import * as cpuBackend from '@luma.gl/graph/gpu-simple-graph-cpu';
-import {GPUVector} from '@luma.gl/graph/gpu-data';
+import * as cpuBackend from '@luma.gl/graph/gpu-simple-graph/cpu';
 
 async function readValues(vector: GPUVector): Promise<number[][]> {
   return Promise.all(
@@ -34,24 +28,25 @@ describe('GPUCPUOperation', () => {
     const device = new NullDevice({});
     let count = 2;
     const graph = new GPUSimpleGraph();
-    graph.add(
-      new GPUUploadOperation({output: 'input', format: 'float32', data: new Float32Array([3, 4])})
-    );
-    graph.add(
-      new GPUCPUOperation({
-        id: 'expand',
-        inputs: {source: 'input'},
-        outputs: {positions: gpuGraph.vector('float32x2'), indices: gpuGraph.vector('uint32')},
-        async execute({inputs}) {
-          const source = inputs.source;
-          if (typeof source === 'number') throw new Error('Expected vector');
-          expect(Array.from(source.pack())).toEqual([3, 4]);
-          return {positions: new Float32Array(count * 2).fill(3), indices: new Uint32Array(count)};
-        }
-      })
-    );
-    graph.add(new GPUExpressionOperation({output: 'scaled', expression: 'positions * 2'}));
-    const compiled = graph.compile(device, {outputs: ['positions', 'indices', 'scaled']});
+    graph.add(gpuUpload, {output: 'input', format: 'float32', data: new Float32Array([3, 4])});
+    graph.add(cpuCallback, {
+      id: 'expand',
+      inputs: {source: 'input'},
+      outputs: {
+        positions: {type: 'vector', format: 'float32x2'},
+        indices: {type: 'vector', format: 'uint32'}
+      },
+      async execute({inputs}) {
+        const source = inputs.source;
+        if (typeof source === 'number') throw new Error('Expected vector');
+        expect(Array.from(source.pack())).toEqual([3, 4]);
+        return {positions: new Float32Array(count * 2).fill(3), indices: new Uint32Array(count)};
+      }
+    });
+    graph.add(gpuExpression, {output: 'scaled', expression: 'positions * 2'});
+    const compiled = graph.compile<Record<'positions' | 'indices' | 'scaled', GPUVector>>(device, {
+      outputs: ['positions', 'indices', 'scaled']
+    });
     const first = await compiled.run({});
     expect(first.positions.length).toBe(2);
     expect(first.indices.length).toBe(2);
@@ -70,37 +65,33 @@ describe('GPUCPUOperation', () => {
   it('preserves chunks and allows empty results and CPU chains', async () => {
     const device = new NullDevice({});
     const graph = new GPUSimpleGraph();
-    graph.add(
-      new GPUCPUOperation({
-        id: 'source',
-        inputs: {},
-        outputs: {source: gpuGraph.vector('float32')},
-        execute: () => ({
-          source: {
-            chunks: [
-              {values: new Float32Array([1, 2])},
-              {values: new Float32Array(0)},
-              {values: new Float32Array([3])}
-            ]
-          }
-        })
-      })
-    );
-    graph.add(
-      new GPUCPUOperation({
-        id: 'consume',
-        inputs: {source: 'source'},
-        outputs: {empty: gpuGraph.vector('float32')},
-        execute({inputs}) {
-          const source = inputs.source;
-          if (typeof source === 'number') throw new Error('Expected vector');
-          expect(source.chunks.map(chunk => chunk.length)).toEqual([2, 0, 1]);
-          expect(Array.from(source.pack())).toEqual([1, 2, 3]);
-          return {empty: new Float32Array(0)};
+    graph.add(cpuCallback, {
+      id: 'source',
+      inputs: {},
+      outputs: {source: {type: 'vector', format: 'float32'}},
+      execute: () => ({
+        source: {
+          chunks: [
+            {values: new Float32Array([1, 2])},
+            {values: new Float32Array(0)},
+            {values: new Float32Array([3])}
+          ]
         }
       })
-    );
-    const compiled = graph.compile(device);
+    });
+    graph.add(cpuCallback, {
+      id: 'consume',
+      inputs: {source: 'source'},
+      outputs: {empty: {type: 'vector', format: 'float32'}},
+      execute({inputs}) {
+        const source = inputs.source;
+        if (typeof source === 'number') throw new Error('Expected vector');
+        expect(source.chunks.map(chunk => chunk.length)).toEqual([2, 0, 1]);
+        expect(Array.from(source.pack())).toEqual([1, 2, 3]);
+        return {empty: new Float32Array(0)};
+      }
+    });
+    const compiled = graph.compile<Record<string, GPUVector>>(device);
     const results = await compiled.run({});
     expect(Object.keys(results)).toEqual(['empty']);
     expect(results.empty.length).toBe(0);
@@ -113,25 +104,19 @@ describe('GPUCPUOperation', () => {
     const device = new NullDevice({});
     let mode = 0;
     const graph = new GPUSimpleGraph();
-    graph.add(
-      new GPUCPUOperation({
-        id: 'source',
-        inputs: {},
-        outputs: {result: gpuGraph.vector('float32x2', {length: 1})},
-        execute() {
-          if (mode === 0) throw new Error('callback failed');
-          return {
-            result:
-              mode === 1
-                ? new Uint32Array(2)
-                : mode === 2
-                  ? new Float32Array(3)
-                  : new Float32Array(2)
-          };
-        }
-      })
-    );
-    const compiled = graph.compile(device);
+    graph.add(cpuCallback, {
+      id: 'source',
+      inputs: {},
+      outputs: {result: {type: 'vector', format: 'float32x2', length: 1}},
+      execute() {
+        if (mode === 0) throw new Error('callback failed');
+        return {
+          result:
+            mode === 1 ? new Uint32Array(2) : mode === 2 ? new Float32Array(3) : new Float32Array(2)
+        };
+      }
+    });
+    const compiled = graph.compile<Record<string, GPUVector>>(device);
     await expect(compiled.run({})).rejects.toThrow('callback failed');
     mode = 1;
     await expect(compiled.run({})).rejects.toThrow();
@@ -150,16 +135,14 @@ it('enforces graph-declared CPU output lengths and chunk boundaries', async () =
   const device = new NullDevice({});
   let chunks = [new Float32Array(3)];
   const graph = new GPUSimpleGraph();
-  graph.vector('result', 'float32', 2, {chunkLengths: [1, 1]});
-  graph.add(
-    new GPUCPUOperation({
-      id: 'source',
-      inputs: {},
-      outputs: {result: gpuGraph.vector('float32')},
-      execute: () => ({result: {chunks: chunks.map(values => ({values}))}})
-    })
-  );
-  const compiled = graph.compile(device, {outputs: ['result']});
+  graph.compiler.vector('result', 'float32', 2, {chunkLengths: [1, 1]});
+  graph.add(cpuCallback, {
+    id: 'source',
+    inputs: {},
+    outputs: {result: {type: 'vector', format: 'float32'}},
+    execute: () => ({result: {chunks: chunks.map(values => ({values}))}})
+  });
+  const compiled = graph.compile<{result: GPUVector}>(device, {outputs: ['result']});
   try {
     await expect(compiled.run({})).rejects.toThrow();
     chunks = [new Float32Array(2)];
@@ -177,16 +160,14 @@ it('enforces graph-declared CPU output lengths and chunk boundaries', async () =
 it('preserves graph-declared output constraints in GPU stages after CPU work', async () => {
   const device = new NullDevice({});
   const graph = new GPUSimpleGraph();
-  graph.vector('result', 'float32', 2);
-  graph.add(
-    new GPUCPUOperation({
-      id: 'source',
-      inputs: {},
-      outputs: {source: gpuGraph.vector('float32')},
-      execute: () => ({source: new Float32Array(3)})
-    })
-  );
-  graph.add(new GPUExpressionOperation({output: 'result', expression: 'source * 2'}));
+  graph.compiler.vector('result', 'float32', 2);
+  graph.add(cpuCallback, {
+    id: 'source',
+    inputs: {},
+    outputs: {source: {type: 'vector', format: 'float32'}},
+    execute: () => ({source: new Float32Array(3)})
+  });
+  graph.add(gpuExpression, {output: 'result', expression: 'source * 2'});
   const compiled = graph.compile(device, {outputs: ['result']});
   try {
     await expect(compiled.run({})).rejects.toThrow();
@@ -199,15 +180,13 @@ it('preserves graph-declared output constraints in GPU stages after CPU work', a
 it('preserves produced vector roles for scalar-only expressions in CPU graphs', async () => {
   const device = new NullDevice({});
   const graph = new GPUSimpleGraph();
-  graph.add(
-    new GPUCPUOperation({
-      id: 'cpu',
-      inputs: {},
-      outputs: {input: gpuGraph.vector('float32')},
-      execute: () => ({input: new Float32Array([1])})
-    })
-  );
-  graph.add(new GPUExpressionOperation({output: 'result', expression: 'vec2(1, 2)'}));
+  graph.add(cpuCallback, {
+    id: 'cpu',
+    inputs: {},
+    outputs: {input: {type: 'vector', format: 'float32'}},
+    execute: () => ({input: new Float32Array([1])})
+  });
+  graph.add(gpuExpression, {output: 'result', expression: 'vec2(1, 2)'});
   const compiled = graph.compile(device, {outputs: ['result']});
   try {
     expect(compiled).toBeDefined();

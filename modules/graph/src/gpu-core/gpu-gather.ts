@@ -2,28 +2,24 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUCommandNode, createGPUComputeCommandNode} from './gpu-command-node';
-import type {Binding} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
+import {type GPUCommandGraphNode} from './gpu-command-node';
+import {lowerDispatchCommand} from './gpu-declarative-command';
 import {
   getGPUVectorFormatInfo,
   getGPUVectorChunks,
   isValueListGPUVectorFormat,
   isVertexListGPUVectorFormat,
   type GPUVectorFormat
-} from '@luma.gl/graph/gpu-data';
-import {GPUCommandGraph, type GraphDataView, type GraphVectorView} from './gpu-command-graph';
+} from '../api/data';
+import {GPUCommandGraph, type GPUGraphDataView, type GPUGraphVectorView} from './gpu-command-graph';
 import {getBoundedDispatchLayout, getBoundedInvocationIndexSource} from './gpu-dispatch-utils';
 import {
   getGraphDataPrefix,
-  getViewBinding,
   getViewBindingRange,
   getViewElementOffset,
   validatePackedUint32View
 } from './graph-data-view-utils';
 import {alignGraphVectorViews, getGraphVectorData} from './graph-vector-view-utils';
-
-import {setGPUComputeDispatchWorkgroups} from './gpu-command-dispatch-metadata';
 
 const GATHER_WORKGROUP_SIZE = 256;
 const UINT32_BYTE_LENGTH = Uint32Array.BYTES_PER_ELEMENT;
@@ -39,11 +35,11 @@ export type GPUGatherProps<T extends GPUGatherFormat = GPUGatherFormat> = {
   /** Prefix for the generated graph node. */
   id?: string;
   /** Word-aligned fixed-width source rows, optionally strided; indices address global rows. */
-  source: GraphDataView<T> | GraphVectorView<T>;
+  source: GPUGraphDataView<T> | GPUGraphVectorView<T>;
   /** Packed uint32 source-row indices, independently partitioned from source and output. */
-  indices: GraphDataView<'uint32'> | GraphVectorView<'uint32'>;
+  indices: GPUGraphDataView<'uint32'> | GPUGraphVectorView<'uint32'>;
   /** Caller-owned packed destination with the source format and capacity for every index. */
-  output: GraphDataView<T> | GraphVectorView<T>;
+  output: GPUGraphDataView<T> | GPUGraphVectorView<T>;
 };
 
 /**
@@ -54,9 +50,9 @@ export type GPUGatherProps<T extends GPUGatherFormat = GPUGatherFormat> = {
  */
 export class GPUGather<T extends GPUGatherFormat = GPUGatherFormat> {
   readonly id: string;
-  readonly source: GraphDataView<T> | GraphVectorView<T>;
-  readonly indices: GraphDataView<'uint32'> | GraphVectorView<'uint32'>;
-  readonly output: GraphDataView<T> | GraphVectorView<T>;
+  readonly source: GPUGraphDataView<T> | GPUGraphVectorView<T>;
+  readonly indices: GPUGraphDataView<'uint32'> | GPUGraphVectorView<'uint32'>;
+  readonly output: GPUGraphDataView<T> | GPUGraphVectorView<T>;
   readonly wordsPerRow: number;
 
   constructor(props: GPUGatherProps<T>) {
@@ -92,7 +88,7 @@ export class GPUGather<T extends GPUGatherFormat = GPUGatherFormat> {
 
   getCommandNodes<Parameters>(
     graph: GPUCommandGraph<Parameters>
-  ): readonly GPUCommandNode<Parameters>[] {
+  ): readonly GPUCommandGraphNode<Parameters>[] {
     return getGatherCommandNodes(graph, this);
   }
 }
@@ -103,8 +99,8 @@ export function getGatherCommandNodes<Parameters>(
   gather: GPUGather,
   invalidValue = 0,
   operation = 'GPUGather'
-): readonly GPUCommandNode<Parameters>[] {
-  const nodes: GPUCommandNode<Parameters>[] = [];
+): readonly GPUCommandGraphNode<Parameters>[] {
+  const nodes: GPUCommandGraphNode<Parameters>[] = [];
   for (const view of [gather.source, gather.indices, gather.output]) {
     for (const chunk of getGraphVectorData(view)) {
       if (chunk.buffer.graph !== graph) {
@@ -150,85 +146,39 @@ export function getGatherCommandNodes<Parameters>(
         dispatchLayout
       });
       nodes.push(
-        setGPUComputeDispatchWorkgroups(
-          createGPUComputeCommandNode<Parameters>({
-            id,
-            workload: {
-              operation,
-              commandCount: 1,
-              maximumWorkgroupCount: dispatchLayout.x * dispatchLayout.y * dispatchLayout.z,
-              maximumInvocationCount:
-                dispatchLayout.x * dispatchLayout.y * dispatchLayout.z * GATHER_WORKGROUP_SIZE,
-              readByteLength: sourceView
-                ? indices.length * (UINT32_BYTE_LENGTH + sourceView.rowByteLength)
-                : 0,
-              writeByteLength: indices.length * destination.rowByteLength
-            },
-            resources: [
-              ...(sourceView
-                ? [
-                    {buffer: sourceView, usage: 'storage-read' as const},
-                    {buffer: indices, usage: 'storage-read' as const}
-                  ]
-                : []),
-              {buffer: destination, usage: 'storage-write'}
-            ],
-            compile: ({device}) => {
-              const kernel = new Kernel(device, {
-                id,
-                source,
-                shaderLayout: {
-                  bindings: [
-                    {name: 'outputWords', type: 'storage', group: 0, location: 0},
-                    ...(sourceView
-                      ? [
-                          {
-                            name: 'sourceWords',
-                            type: 'read-only-storage' as const,
-                            group: 0,
-                            location: 1
-                          },
-                          {
-                            name: 'indices',
-                            type: 'read-only-storage' as const,
-                            group: 0,
-                            location: 2
-                          }
-                        ]
-                      : [])
-                  ]
-                }
-              });
-              return {
-                encode: ({computePass, getBuffer}) => {
-                  const bindings: Record<string, Binding> = {
-                    outputWords: getViewBinding(destination, getBuffer)
-                  };
-                  if (sourceView) {
-                    bindings['sourceWords'] = getViewBinding(sourceView, getBuffer);
-                    bindings['indices'] = getViewBinding(indices, getBuffer);
-                  }
-
-                  kernel.dispatch(computePass, {
-                    bindings,
-                    x: dispatchLayout.x,
-                    y: dispatchLayout.y,
-                    z: dispatchLayout.z
-                  });
-                },
-                destroy: () => kernel.destroy()
-              };
-            }
-          }),
-          [dispatchLayout.x, dispatchLayout.y, dispatchLayout.z]
-        )
+        lowerDispatchCommand<Parameters>({
+          command: 'dispatch',
+          id,
+          workload: {
+            operation,
+            commandCount: 1,
+            maximumWorkgroupCount: dispatchLayout.x * dispatchLayout.y * dispatchLayout.z,
+            maximumInvocationCount:
+              dispatchLayout.x * dispatchLayout.y * dispatchLayout.z * GATHER_WORKGROUP_SIZE,
+            readByteLength: sourceView
+              ? indices.length * (UINT32_BYTE_LENGTH + sourceView.rowByteLength)
+              : 0,
+            writeByteLength: indices.length * destination.rowByteLength
+          },
+          source,
+          workgroups: [dispatchLayout.x, dispatchLayout.y, dispatchLayout.z],
+          bindings: [
+            {name: 'outputWords', buffer: destination, usage: 'storage-write'},
+            ...(sourceView
+              ? [
+                  {name: 'sourceWords', buffer: sourceView, usage: 'storage-read'} as const,
+                  {name: 'indices', buffer: indices, usage: 'storage-read'} as const
+                ]
+              : [])
+          ]
+        })
       );
     }
   }
   return nodes;
 }
 
-function validateGatherView(view: GraphDataView, name: string, packed: boolean): void {
+function validateGatherView(view: GPUGraphDataView, name: string, packed: boolean): void {
   if (isVertexListGPUVectorFormat(view.format) || isValueListGPUVectorFormat(view.format)) {
     throw new Error(`${name} must use a fixed-width GPU data format`);
   }
@@ -246,10 +196,10 @@ function validateGatherView(view: GraphDataView, name: string, packed: boolean):
 }
 
 function makeShaderSource(props: {
-  source?: GraphDataView;
+  source?: GPUGraphDataView;
   sourceOffset: number;
-  indices: GraphDataView<'uint32'>;
-  output: GraphDataView;
+  indices: GPUGraphDataView<'uint32'>;
+  output: GPUGraphDataView;
   wordsPerRow: number;
   initialize: boolean;
   invalidValue: number;

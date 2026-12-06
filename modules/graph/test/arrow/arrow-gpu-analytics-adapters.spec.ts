@@ -3,9 +3,9 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {makeGPUAnalyticsTableFromArrowTable} from '@luma.gl/graph/arrow';
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
-import {type GPUVector} from '@luma.gl/graph/gpu-data';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
+import {type GPUVector} from '@luma.gl/graph/api';
 import {
   GPUDataFrame,
   column,
@@ -65,7 +65,7 @@ it('Arrow analytics ingestion preserves WebGPU batches, sliced validity, and dic
           Boolean(data.buffer.usage & Buffer.STORAGE),
           'source chunks support GPU analytics'
         ).toBe(true);
-        expect(Boolean(data.ownsBuffer), 'source chunks retain explicit GPU ownership').toBe(true);
+        expect(data.buffer.owner, 'source chunks retain explicit GPU ownership').toBe(data);
         expect(
           result.validity[columnName]?.data[batchIndex].buffer,
           'validity occupies a separate GPU-backed sidecar'

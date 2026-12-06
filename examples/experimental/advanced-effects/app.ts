@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Device} from '@luma.gl/core';
-import type {AnimationProps} from '@luma.gl/engine';
+import {Device} from '@luma.gl/core/api';
+import type {AnimationProps} from '@luma.gl/engine/api';
 import {
   type EffectDefinition,
   type EffectRendererProps,
@@ -13,7 +13,7 @@ import {
   OrbitControls,
   ShaderInputs,
   EffectRenderer
-} from '@luma.gl/engine';
+} from '@luma.gl/engine/api';
 import {
   motionBlur,
   outlines,
@@ -23,10 +23,10 @@ import {
   volumetricFog,
   depthAwareBlurEffect
 } from '@luma.gl/engine/effects';
-import {ComparisonSplitter} from '@luma.gl/engine/experimental-controls';
+import {ComparisonSplitter} from '@luma.gl/engine/api';
 import {contactShadows} from '@luma.gl/engine/lighting';
-import {GBuffer, shadow, ShadowMapRenderer, type ShadowShaderProps} from '@luma.gl/anari';
-import type {ShaderModule, ShaderPass} from '@luma.gl/shaders';
+import {GBuffer, shadow, ShadowMapRenderer, type ShadowShaderProps} from '@luma.gl/anari/api';
+import type {ShaderModule} from '@luma.gl/shaders/api';
 import {Matrix4, radians} from '@math.gl/core/matrix';
 import {type NumberArray3} from '@math.gl/core/types';
 import {
@@ -239,8 +239,8 @@ const displayPipeline = {
   resources: {},
   passes: [
     {
-      kind: 'fullscreen',
-      shaderPass: displayPass,
+      kind: 'sample',
+      module: displayPass,
       inputs: {sourceTexture: 'previous'},
       output: 'previous'
     }
@@ -481,7 +481,7 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     this.renderer.renderToScreen({
       sourceTexture: colorTexture,
       bindings: {
-        ...this.sceneGBuffer.getShaderPassBindings(),
+        ...this.sceneGBuffer.getBindings(),
         unshadowedColorTexture,
         directionalDirectTexture,
         shadowDebugTexture
@@ -1112,9 +1112,8 @@ fn advancedEffectsDisplay_sampleColor(
       {name: 'shadowDebugTexture', group: 0}
     ],
     uniformTypes: {split: 'f32', debugMode: 'f32'},
-    propTypes: {split: {value: 0.52, min: 0, max: 1}, debugMode: {value: 0, private: true}},
-    passes: [{sampler: true}]
-  } as const satisfies ShaderPass;
+    propTypes: {split: {value: 0.52, min: 0, max: 1}, debugMode: {value: 0, private: true}}
+  } as const satisfies ShaderModule;
 
   return {CITY_SHADER, displayPass} as const;
 }

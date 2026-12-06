@@ -20,7 +20,6 @@
       "@luma.gl/engine/*": [
         "./modules/engine/src/*"
       ],
-      "@luma.gl/graph/_internal/*": ["./modules/graph/src/execution/*"],
       "@luma.gl/graph/gpu-simple-graph": [
         "./modules/graph/src/gpu-simple-graph/index.ts"
       ],
@@ -57,19 +56,18 @@
       "@luma.gl/core/wgsl-binding-scan": [
         "./modules/core/src/wgsl-binding-scan.ts"
       ],
-      "@luma.gl/graph": [
-        "./modules/graph/src/index.ts"
-      ],
+
       "@luma.gl/graph/*": [
         "./modules/graph/src/*"
       ]
     }
   },
   "include": [
-    "./modules/shaders/test/lib/uniform-types.spec.ts",
-    "./modules/engine/test/shader-inputs-types.spec.ts",
-    "./modules/engine/test/effect-renderer.types.ts",
-    "./modules/graph/test/gpu-data/gpu-data-types.node.spec.ts",
+    "./modules/shaders/test/api/utils/uniform-types.spec.ts",
+    "./modules/engine/test/api/shader-inputs-types.spec.ts",
+    "./modules/engine/test/api/passes/effect-renderer.types.ts",
+    "./modules/graph/test/gpu-core/gpu-result-selection.node.spec.ts",
+    "./modules/graph/test/api/gpu-data-types.node.spec.ts",
     "./modules/graph/test/geospatial/geospatial-types.spec.ts"
   ],
   "exclude": [

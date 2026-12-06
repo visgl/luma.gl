@@ -3,14 +3,10 @@ import {expect, it} from 'vitest';
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {
-  GPUCommandGraph,
-  GPUReduction,
-  type GPUReductionOperation,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-core';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUCommandGraph, type GPUGraphDataView} from '../../src/gpu-core/gpu-command-graph';
+import {GPUReduction, type GPUReductionOperation} from '../../src/gpu-core/gpu-reduction';
+import {GPUData, GPUVector} from '@luma.gl/graph/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 type ScalarFormat = 'uint32' | 'sint32' | 'float32';
@@ -192,9 +188,9 @@ async function runMaskedVectorReduction(
       (chunk, chunkIndex) =>
         new GPUData({
           buffer: valueBuffers[chunkIndex],
+          bufferOwnership: 'borrow',
           format,
-          length: chunk.length,
-          ownsBuffer: false
+          length: chunk.length
         })
     ),
     ownsData: false
@@ -207,9 +203,9 @@ async function runMaskedVectorReduction(
       (chunk, chunkIndex) =>
         new GPUData({
           buffer: maskBuffers[chunkIndex],
+          bufferOwnership: 'borrow',
           format: 'uint32',
-          length: chunk.length,
-          ownsBuffer: false
+          length: chunk.length
         })
     ),
     ownsData: false
@@ -255,7 +251,7 @@ function importView<T extends ScalarFormat>(
   buffer: Buffer,
   format: T,
   length: number
-): GraphDataView<T> {
+): GPUGraphDataView<T> {
   const handle = graph.importBuffer(
     {id, byteLength: buffer.byteLength, usage: buffer.usage},
     buffer

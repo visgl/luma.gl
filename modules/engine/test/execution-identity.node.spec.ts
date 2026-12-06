@@ -3,9 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it} from 'vitest';
-import * as engine from '@luma.gl/engine';
-import * as execution from '@luma.gl/graph';
-import * as data from '@luma.gl/graph/gpu-data';
+import * as engine from '@luma.gl/engine/api';
+import * as execution from '@luma.gl/graph/api';
 
 it('engine compatibility exports share execution constructors with graph', () => {
   for (const name of ['DynamicBuffer', 'DynamicTexture'] as const) {
@@ -18,10 +17,9 @@ it('engine compatibility exports share execution constructors with graph', () =>
   expect(engine.Model.prototype).toBeInstanceOf(engine.GPUVectorModel);
 });
 
-it('TableTransform belongs to engine/tables without a graph re-export', async () => {
-  const tables = await import('@luma.gl/engine/tables');
-  const graphTables = await import('@luma.gl/graph/gpu-tables');
-  expect(tables.TableTransform.prototype).toBeInstanceOf(engine.BufferTransform);
+it('TableTransform belongs to engine/api without a graph re-export', async () => {
+  const graphTables = await import('@luma.gl/graph/api');
+  expect(engine.TableTransform.prototype).toBeInstanceOf(engine.BufferTransform);
   expect('TableTransform' in graphTables).toBe(false);
 });
 
@@ -41,7 +39,6 @@ it('vector rendering APIs belong to engine', () => {
   ] as const) {
     expect(engine[name]).toBeTypeOf('function');
     expect(name in execution).toBe(false);
-    expect(name in data).toBe(false);
   }
 });
 

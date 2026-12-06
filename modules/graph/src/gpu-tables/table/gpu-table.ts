@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {getGPUDataBufferProps} from '../../gpu-data/gpu-data-buffer-props';
-import {Buffer, type BufferLayout, type VertexFormat} from '@luma.gl/core';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
+import {graphDispose} from '../../utils/graph-dispose';
+import {getGPUDataBufferProps} from '../../api/gpu-data-buffer-props';
+import {Buffer, type BufferLayout, type VertexFormat} from '@luma.gl/core/api';
+import {DynamicBuffer} from '../../api/dynamic-resources/index';
 import type {GPUField, GPUSchema, GPUTypeMap} from './gpu-schema';
-import {GPUConstant} from '@luma.gl/graph/gpu-data';
-import {GPUData} from '@luma.gl/graph/gpu-data';
-import {GPUVector} from '@luma.gl/graph/gpu-data';
+import {GPUConstant} from '../../api/data';
+import {GPUData} from '../../api/data';
+import {GPUVector} from '../../api/data';
 import {GPURecordBatch, type GPURecordBatchSourceInfo} from './gpu-record-batch';
 import {GPU_TABLE_INDEX_COLUMN_NAME, isGPUTableIndexColumnName} from './gpu-schema';
 import {
@@ -17,7 +18,7 @@ import {
   isFixedSizeListGPUVectorFormat,
   isValueListGPUVectorFormat,
   isVertexListGPUVectorFormat
-} from '@luma.gl/graph/gpu-data';
+} from '../../api/data';
 
 type GPUVectorMap<T extends GPUTypeMap = GPUTypeMap> = {
   [Name in keyof T & string]: GPUVector<T[Name]>;
@@ -383,6 +384,11 @@ export class GPUTable<T extends GPUTypeMap = GPUTypeMap> {
     return detachedBatches;
   }
 
+  /** Releases this object at scope exit. */
+  [graphDispose](): void {
+    this.destroy();
+  }
+
   /** Destroys retained GPU batches and follows their vector-level ownership graphs. */
   destroy(): void {
     for (const batch of this.batches) {
@@ -573,8 +579,7 @@ function createPackedGPURecordBatch(
       valueLength: sourceData.reduce((length, data) => length + data.valueLength, 0),
       stride: firstData.stride,
       byteStride: firstData.byteStride,
-      rowByteLength: firstData.rowByteLength,
-      ownsBuffer: true
+      rowByteLength: firstData.rowByteLength
     });
   }
 

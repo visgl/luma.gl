@@ -2,16 +2,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Binding, Device} from '@luma.gl/core';
-import {Kernel} from '../../execution/compute/kernel';
-import {
-  GPUCommandGraph,
-  GPU_LZ_BYTE_BATCH_JOB_WORDS,
-  getViewBinding,
-  getViewElementOffset,
-  validatePackedUint32View,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-core';
+import type {Device} from '@luma.gl/core/api';
+import {GPUCommandGraph, type GPUGraphDataView} from '../../gpu-core/gpu-command-graph';
+import {GPU_LZ_BYTE_BATCH_JOB_WORDS} from '../../gpu-core/gpu-lz-byte-batch-decompressor';
+import {getViewElementOffset, validatePackedUint32View} from '../../gpu-core/graph-data-view-utils';
 
 /** Number of final output words restored by one workgroup. */
 export const GPU_PARQUET_BYTE_STREAM_SPLIT_BATCH_WORKGROUP_SIZE = 256;
@@ -20,11 +14,11 @@ export const GPU_PARQUET_BYTE_STREAM_SPLIT_BATCH_WORKGROUP_SIZE = 256;
 export type GPUParquetByteStreamSplitBatchDecoderProps = {
   id?: string;
   /** Page-major encoded byte streams in word-aligned ranges. */
-  input: GraphDataView<'uint32'>;
+  input: GPUGraphDataView<'uint32'>;
   /** Eight-word job records whose trailing words contain value count and byte width. */
-  jobs: GraphDataView<'uint32'>;
+  jobs: GPUGraphDataView<'uint32'>;
   /** Page-major final physical values using the same aligned ranges as `input`. */
-  output: GraphDataView<'uint32'>;
+  output: GPUGraphDataView<'uint32'>;
   jobCount: number;
   outputByteLength: number;
   maximumOutputWordCount: number;
@@ -148,7 +142,8 @@ function addDecodePass<Parameters>(
   dispatch: BatchDispatch
 ): void {
   const source = getGPUParquetByteStreamSplitBatchShaderSource(decoder, dispatch);
-  graph.addComputePass({
+  graph.add({
+    command: 'dispatch',
     id: decoder.id,
     workload: {
       operation: 'GPUParquetByteStreamSplitBatchDecoder',
@@ -159,41 +154,13 @@ function addDecodePass<Parameters>(
       readByteLength: decoder.props.outputByteLength,
       writeByteLength: decoder.props.outputByteLength
     },
-    resources: [
-      {buffer: decoder.props.input, usage: 'storage-read'},
-      {buffer: decoder.props.jobs, usage: 'storage-read'},
-      {buffer: decoder.props.output, usage: 'storage-write'}
-    ],
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {
-        id: decoder.id,
-        source,
-        shaderLayout: {
-          bindings: [
-            {name: 'inputWords', type: 'read-only-storage', group: 0, location: 0},
-            {name: 'jobs', type: 'read-only-storage', group: 0, location: 1},
-            {name: 'outputWords', type: 'storage', group: 0, location: 2}
-          ]
-        }
-      });
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const bindings: Record<string, Binding> = {
-            inputWords: getViewBinding(decoder.props.input, getBuffer),
-            jobs: getViewBinding(decoder.props.jobs, getBuffer),
-            outputWords: getViewBinding(decoder.props.output, getBuffer)
-          };
-          const kernelBindings = bindings;
-          kernel.dispatch(computePass, {
-            bindings: kernelBindings,
-            x: dispatch.x,
-            y: dispatch.y,
-            z: dispatch.z
-          });
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
+    source,
+    workgroups: [dispatch.x, dispatch.y, dispatch.z],
+    bindings: [
+      {name: 'inputWords', buffer: decoder.props.input, usage: 'storage-read'},
+      {name: 'jobs', buffer: decoder.props.jobs, usage: 'storage-read'},
+      {name: 'outputWords', buffer: decoder.props.output, usage: 'storage-write'}
+    ]
   });
 }
 

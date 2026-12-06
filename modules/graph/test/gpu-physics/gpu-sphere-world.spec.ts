@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {
@@ -1547,5 +1547,30 @@ it('warm solver captures restitution for a surface contact created by sphere cor
     expect(state.positions[2]).toBeGreaterThanOrEqual(0.5);
   } finally {
     fixture.destroy();
+  }
+});
+
+it('records two steps of the same world in a command graph', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const simulation = await makeWorld(device, [0, 0, 1, 0.5], [1, 0, 0, 1], {timeStep: 1 / 16});
+  try {
+    const definition = new GPUCommandGraph(device);
+    definition.add([simulation.world, simulation.world]);
+    const graph = definition.compile();
+    try {
+      const encoder = device.createCommandEncoder();
+      try {
+        graph.encode(encoder, {parameters: undefined});
+        device.submit(encoder.finish());
+        expect((await simulation.read()).positions[0]).toBeCloseTo(2 / 16, 5);
+      } finally {
+        encoder.destroy();
+      }
+    } finally {
+      graph.destroy();
+    }
+  } finally {
+    simulation.destroy();
   }
 });

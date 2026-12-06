@@ -3,15 +3,12 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {addGPUCommandNodes} from '../../src/gpu-core/gpu-command-node';
-import {Buffer, type Device} from '@luma.gl/core';
-import {Kernel} from '@luma.gl/graph';
-import {
-  DrawCommandBuffer,
-  GPUCommandGraph,
-  GPUVisibilityWorkflow,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-core';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {Kernel, GPUData, GPUVector} from '@luma.gl/graph/api';
+import {DrawCommandBuffer} from '../../src/gpu-core/draw-command-buffer';
+import {GPUCommandGraph, type GPUGraphDataView} from '../../src/gpu-core/gpu-command-graph';
+import {GPUVisibilityWorkflow} from '../../src/gpu-core/gpu-visibility-workflow';
+
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it, vi} from 'vitest';
 import {getGPUVisibilityWorkflowCommandNodesWithDispatchLimit} from '../../src/gpu-core/gpu-visibility-workflow';
@@ -65,23 +62,23 @@ it('GPUVisibilityWorkflow composes predicates and publishes indirect-ready resul
         graph.createDataView(handle, {format: 'uint32', length: predicateValues.timeRange.length})
       ];
     })
-  ) as Record<keyof typeof predicateValues, GraphDataView<'uint32'>>;
+  ) as Record<keyof typeof predicateValues, GPUGraphDataView<'uint32'>>;
   const output = graph.importGPUData(
     'visible-ids',
     new GPUData({
       buffer: outputBuffer,
+      bufferOwnership: 'borrow',
       format: 'uint32',
-      length: predicateValues.timeRange.length,
-      ownsBuffer: false
+      length: predicateValues.timeRange.length
     })
   );
   const outputMask = graph.importGPUData(
     'visible-mask',
     new GPUData({
       buffer: outputMaskBuffer,
+      bufferOwnership: 'borrow',
       format: 'uint32',
-      length: predicateValues.timeRange.length,
-      ownsBuffer: false
+      length: predicateValues.timeRange.length
     })
   );
   const count = graph.importGPUData('visible-count', drawCommands.getInstanceCountData(0));
@@ -189,7 +186,10 @@ it('GPUVisibilityWorkflow scales mask, identity, scan, and scatter through bound
   });
   const graph = new GPUCommandGraph(device, {id: 'bounded-visibility-graph'});
   const importView = (id: string, buffer: Buffer, length: number) =>
-    graph.importGPUData(id, new GPUData({buffer, format: 'uint32', length, ownsBuffer: false}));
+    graph.importGPUData(
+      id,
+      new GPUData({buffer, bufferOwnership: 'borrow', format: 'uint32', length})
+    );
   const workflow = new GPUVisibilityWorkflow({
     id: 'bounded-visibility',
     predicates: [
@@ -485,9 +485,9 @@ function createVectorFixture(
       (buffer, chunkIndex) =>
         new GPUData({
           buffer,
+          bufferOwnership: 'borrow',
           format: 'uint32',
-          length: lengths[chunkIndex],
-          ownsBuffer: false
+          length: lengths[chunkIndex]
         })
     ),
     ownsData: false

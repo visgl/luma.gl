@@ -2,20 +2,18 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer} from '@luma.gl/core';
-import {GPUData} from '@luma.gl/graph/gpu-data';
+import {GPUCompositeOperation} from '../../src/gpu-core/gpu-operation';
+import {Buffer} from '@luma.gl/core/api';
+import {GPUData} from '@luma.gl/graph/api';
 import {expect, it} from 'vitest';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPUDataEvaluator, add, multiply} from '@luma.gl/graph/gpu-simple-graph';
 import {GPUSimpleGraph, GPUSimpleGraphOperation} from '@luma.gl/graph/gpu-simple-graph';
-import {
-  GPUGraph,
-  GPUGraphScalarLiteral,
-  GPUGraphScalarOperation,
-  GPUGraphVectorMADD,
-  GPUGraphCompiler,
-  composite
-} from '@luma.gl/graph/gpu-core';
+import {GPUGraph} from '../../src/gpu-core/gpu-graph';
+import {GPUGraphScalarLiteral} from '../../src/gpu-core/gpu-semantic-state-operation';
+import {GPUGraphScalarOperation} from '../../src/gpu-core/gpu-semantic-scalar-operation';
+import {GPUGraphVectorMADD} from '../../src/gpu-core/gpu-semantic-vector-operation';
+import {GPUGraphCompiler} from '../../src/gpu-core/gpu-graph-compiler';
 
 for (const [backend, getDevice] of [
   ['webgl', getWebGLTestDevice],
@@ -30,9 +28,13 @@ for (const [backend, getDevice] of [
     );
     const output = add(multiply(source, 2), 1);
     graph.add([
-      composite([new GPUSimpleGraphOperation({id: 'output', evaluator: output})], {id: 'map'})
+      new GPUCompositeOperation({
+        operations: [new GPUSimpleGraphOperation({id: 'output', evaluator: output})],
+        ...{id: 'map'}
+      })
     ]);
     const compiled = graph.compile();
+    expect(compiled.supportsCallerOwnedEncoding).toBe(false);
     try {
       const result = await compiled.run();
       expect(result.output.length).toBe(3);
@@ -58,26 +60,38 @@ for (const [backend, getDevice] of [
         usage: Buffer.VERTEX | Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
       });
       buffers.push(buffer);
-      return new GPUData({buffer, format: 'float32', length: values.length});
+      return new GPUData({
+        buffer,
+        bufferOwnership: 'borrow',
+        format: 'float32',
+        length: values.length
+      });
     };
     const bindings = {vectors: {input: [makeChunk([1, 2]), makeChunk([3, 4])]}};
     const program = new GPUGraph();
-    const input = program.vector('input', 'float32', 4, {external: true, chunkLengths: [2, 2]});
-    const middle = program.vector('middle', 'float32', 4, {chunkLengths: [2, 2]});
-    const output = program.vector('output', 'float32', 4, {chunkLengths: [2, 2]});
-    const branch = program.vector('branch', 'float32', 4, {chunkLengths: [2, 2]});
-    const initialScale = program.scalar('initial-scale', 'float32');
-    const scale = program.scalar('scale', 'float32');
+    const input = program.compiler.vector('input', 'float32', 4, {
+      external: true,
+      chunkLengths: [2, 2]
+    });
+    const middle = program.compiler.vector('middle', 'float32', 4, {chunkLengths: [2, 2]});
+    const output = program.compiler.vector('output', 'float32', 4, {chunkLengths: [2, 2]});
+    const branch = program.compiler.vector('branch', 'float32', 4, {chunkLengths: [2, 2]});
+    const initialScale = program.compiler.scalar('initial-scale', 'float32');
+    const scale = program.compiler.scalar('scale', 'float32');
     program.add(
-      composite([
-        new GPUGraphScalarLiteral({output: initialScale, value: 4}),
-        new GPUGraphScalarOperation({operation: 'sqrt', left: initialScale, output: scale}),
-        new GPUGraphVectorMADD({input, addend: input, output: middle, scale}),
-        composite([
-          new GPUGraphVectorMADD({input: middle, addend: input, output, scale}),
-          new GPUGraphVectorMADD({input: middle, addend: middle, output: branch, scale})
-        ])
-      ])
+      new GPUCompositeOperation({
+        operations: [
+          new GPUGraphScalarLiteral({output: initialScale, value: 4}),
+          new GPUGraphScalarOperation({operation: 'sqrt', left: initialScale, output: scale}),
+          new GPUGraphVectorMADD({input, addend: input, output: middle, scale}),
+          new GPUCompositeOperation({
+            operations: [
+              new GPUGraphVectorMADD({input: middle, addend: input, output, scale}),
+              new GPUGraphVectorMADD({input: middle, addend: middle, output: branch, scale})
+            ]
+          })
+        ]
+      })
     );
     const compiled = new GPUSimpleGraph(device)
       .add(program.operations)

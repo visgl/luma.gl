@@ -3,26 +3,25 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it} from 'vitest';
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {DrawCommandBuffer} from '../../src/gpu-core/draw-command-buffer';
+import {GPUCommandGraph, type GPUGraphDataView} from '../../src/gpu-core/gpu-command-graph';
 import {
-  DrawCommandBuffer,
-  GPUCommandGraph,
   GPUScene,
-  GPUSceneDrawGeneration,
-  GPUSceneResourceGroups,
-  GPUVisibilityWorkflow,
   GPU_SCENE_RECORD_BYTE_LENGTH,
-  type GraphDataView,
   type GPUSceneRecord
-} from '@luma.gl/graph/gpu-core';
+} from '../../src/gpu-core/gpu-scene';
+import {GPUSceneDrawGeneration} from '../../src/gpu-core/gpu-scene-draw-generation';
+import {GPUSceneResourceGroups} from '../../src/gpu-core/gpu-scene-resource-groups';
+import {GPUVisibilityWorkflow} from '../../src/gpu-core/gpu-visibility-workflow';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUData} from '@luma.gl/graph/gpu-data';
 import {
+  GPUData,
   GPURecordBatch,
   GPUTable,
   makeGPUSceneFromCPUScene,
   makeGPUScenePartitionsFromGPUTable
-} from '@luma.gl/graph/gpu-tables';
+} from '@luma.gl/graph/api';
 
 const FIELD_LAYOUT = {
   objectId: ['uint32', 0],
@@ -362,11 +361,11 @@ function makeSceneBatch(
   for (const [name, [format, byteOffset]] of Object.entries(FIELD_LAYOUT)) {
     gpuData[name] = new GPUData({
       buffer: scene.recordBuffer,
+      bufferOwnership: 'borrow',
       format,
       length,
       byteOffset: offsetOverrides[name as keyof typeof FIELD_LAYOUT] ?? byteOffset,
-      byteStride: GPU_SCENE_RECORD_BYTE_LENGTH,
-      ownsBuffer: false
+      byteStride: GPU_SCENE_RECORD_BYTE_LENGTH
     });
   }
   return new GPURecordBatch({gpuData});
@@ -391,7 +390,7 @@ function makeConsumerUint32(
   outputs: Buffer[],
   id: string,
   values: readonly number[]
-): {buffer: Buffer; view: GraphDataView<'uint32'>} {
+): {buffer: Buffer; view: GPUGraphDataView<'uint32'>} {
   const buffer = device.createBuffer({
     id: `cpu-consumer-${id}`,
     data: Uint32Array.from(values),
