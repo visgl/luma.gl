@@ -208,9 +208,10 @@ export function parseGLTF(
   const gltfNodeIndexToNodeMap = new Map<number, GroupNode>();
   const gltfNodeIdToNodeMap = new Map<string, GroupNode>();
   // Step 1/2: Generate a GroupNode for each gltf node. (1:1 mapping).
-  const assignedMorphMeshes = new Set<string>();
-  const assignedMeshes = new Set<string>();
-  const independentlySkinnedMeshes = new Set<string>();
+  // A mesh is claimed once a node attaches its prebuilt group from gltfMeshIdToNodeMap. Instanced
+  // and lightmapped nodes take their own copies, so they leave the prebuilt group to a later node.
+  const claimedMeshIds = new Set<string>();
+  const skinnedPrebuiltMeshes = new Set<string>();
   const parents = new Map<GroupNode, GroupNode>();
   gltf.nodes.forEach((gltfNode, idx) => {
     const newNode = createNodeForGLTFNode(device, gltfNode, combinedOptions);
@@ -254,11 +255,19 @@ export function parseGLTF(
       const hasMorphTargets = sourceMesh.primitives.some(primitive =>
         Boolean(primitive.targets?.length)
       );
+      const meshClaimed = claimedMeshIds.has(sourceMesh.id);
+      // WebGPU queues uniform writes before the pass. Give each mesh reference its own
+      // draw state while borrowing immutable geometry and textures from the scenegraph.
+      const needsIndependentModel =
+        meshClaimed &&
+        (device.type === 'webgpu' ||
+          hasMorphTargets ||
+          combinedOptions.scenegraphGPUAnimation ||
+          gltfNode.skin !== undefined ||
+          skinnedPrebuiltMeshes.has(sourceMesh.id));
+      const prebuiltMesh = gltfMeshIdToNodeMap.get(sourceMesh.id);
       const mesh =
-        nodeLightmap ||
-        instancing ||
-        (combinedOptions.publishedTransforms && assignedMeshes.has(sourceMesh.id)) ||
-        (hasMorphTargets && assignedMorphMeshes.has(sourceMesh.id))
+        nodeLightmap || instancing || needsIndependentModel
           ? createNodeForGLTFMesh(
               device,
               sourceMesh,
@@ -268,40 +277,23 @@ export function parseGLTF(
               instancing || undefined,
               nodeLightmap
             )
-          : gltfMeshIdToNodeMap.get(sourceMesh.id);
+          : prebuiltMesh;
       if (!mesh) {
-        throw new Error(`Cannot find mesh child ${gltfNode.mesh.id} of node ${idx}`);
+        throw new Error(`Cannot find mesh child ${sourceMesh.id} of node ${idx}`);
       }
       const node = gltfNodeIndexToNodeMap.get(idx)!;
-      const sharedMesh = gltfMeshIdToNodeMap.get(sourceMesh.id);
-      const needsIndependentSkin =
-        assignedMeshes.has(sourceMesh.id) &&
-        (combinedOptions.scenegraphGPUAnimation ||
-          gltfNode.skin !== undefined ||
-          independentlySkinnedMeshes.has(sourceMesh.id));
-      const ownedMesh =
-        needsIndependentSkin && mesh === sharedMesh
-          ? createNodeForGLTFMesh(
-              device,
-              sourceMesh,
-              gltf,
-              gltfMaterialIdToMaterialMap,
-              combinedOptions
-            )
-          : mesh;
-      node.add(ownedMesh);
-      node.userData['gltfMesh'] = ownedMesh;
-      assignedMeshes.add(sourceMesh.id);
-      if (gltfNode.skin !== undefined) {
-        independentlySkinnedMeshes.add(sourceMesh.id);
+      node.add(mesh);
+      node.userData['gltfMesh'] = mesh;
+      if (mesh === prebuiltMesh) {
+        claimedMeshIds.add(sourceMesh.id);
+        if (gltfNode.skin !== undefined) skinnedPrebuiltMeshes.add(sourceMesh.id);
       }
       if (hasMorphTargets) {
-        assignedMorphMeshes.add(sourceMesh.id);
         const targetCount =
           sourceMesh.primitives.find(primitive => primitive.targets?.length)?.targets?.length || 0;
         const weights =
           gltfNode.weights || sourceMesh.weights || new Array<number>(targetCount).fill(0);
-        node.userData['morphMeshes'] = [ownedMesh];
+        node.userData['morphMeshes'] = [mesh];
         if (
           combinedOptions.scenegraphGPUAnimation ||
           combinedOptions.modelOptions?.userData?.['gltfAnimatedCrowd']
