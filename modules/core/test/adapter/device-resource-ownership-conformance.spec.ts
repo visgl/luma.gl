@@ -180,7 +180,7 @@ it('ExternalTexture owns created samplers and preserves borrowed samplers', asyn
       expect(replacementSampler.destroyed).toBe(false);
       texture.setSampler(callerSampler);
       expect(replacementSampler.destroyed).toBe(true);
-      expect(callerSampler.owner).toBe(null);
+      expect(callerSampler.owner).toBeUndefined();
       texture.setSampler({});
       const ownedSampler = texture.sampler;
       texture.destroy();

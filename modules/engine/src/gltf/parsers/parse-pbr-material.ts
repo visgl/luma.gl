@@ -16,7 +16,7 @@ export type {
   CompressedMipLevel
 } from '../types/gltf-types';
 import {Matrix3} from '@math.gl/core/matrix';
-import type {Device, ExternalImage, SamplerProps, TextureFormat} from '@luma.gl/core/api';
+import type {Device, ExternalImage, Resource, SamplerProps, TextureFormat} from '@luma.gl/core/api';
 import {assert, log, Texture, textureFormatDecoder} from '@luma.gl/core/api';
 import {type PBRMaterialBindings} from '@luma.gl/shaders';
 import {
@@ -239,6 +239,8 @@ const GLTF_ATTRIBUTE_ALIASES: Record<GLTFAttributeName, string[]> = {
 export type ParsePBRMaterialOptions = {
   /** @internal Scene-local reuse of textures with the same glTF source and sampler. */
   textureCache?: Map<object, Texture>;
+  /** @internal Owns newly uploaded source textures. */
+  textureOwner?: Resource;
   /** The renderer supplies an opaque scene-color capture for transmission. */
   transmissionFramebuffer?: boolean;
   /** Debug PBR shader */
@@ -294,6 +296,7 @@ export function parsePBRMaterial(
     parameters: {},
     glParameters: {},
     textureCache: options.textureCache,
+    textureOwner: options.textureOwner,
     generatedTextures: []
   };
 
@@ -1264,6 +1267,7 @@ function addTexture(
   let texture = parsedMaterial.textureCache?.get(sourceTexture);
   if (!texture) {
     texture = createGLTFTexture(device, image, baseOptions);
+    if (parsedMaterial.textureOwner) texture.transferOwnershipTo(parsedMaterial.textureOwner);
     parsedMaterial.textureCache?.set(sourceTexture, texture);
     parsedMaterial.generatedTextures.push(texture);
   }

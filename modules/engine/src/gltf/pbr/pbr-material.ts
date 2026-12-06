@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Texture, Parameters} from '@luma.gl/core/api';
+import type {Texture, Parameters, Resource} from '@luma.gl/core/api';
 import {
   IBLBindings,
   PBRMaterialBindings,
@@ -34,6 +34,8 @@ export type ParsedPBRMaterial = {
   readonly glParameters: Record<string, any>;
   /** @internal Shared by material slots during a single scene parse. */
   readonly textureCache?: Map<object, Texture>;
+  /** @internal Lifetime owner for source textures uploaded during conversion. */
+  readonly textureOwner?: Resource;
   /** List of all generated textures, makes it easy to destroy them later */
   readonly generatedTextures: Texture[];
 };

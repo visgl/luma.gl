@@ -17,6 +17,8 @@ import {
   type MorphTargetAttributes
 } from '@luma.gl/engine/api';
 import {Material, MaterialFactory} from '@luma.gl/engine/materials';
+import {makeGPUGeometry, type GPUGeometry} from '../../api/geometry/gpu-geometry';
+import type {Resource} from '@luma.gl/core/api';
 import {GroupNode, ModelNode} from '@luma.gl/engine/scenegraph';
 import {pbrMaterial, SKIN_MAX_JOINTS} from '@luma.gl/shaders';
 import {createGLTFMaterial, createGLTFModel} from '../gltf/create-gltf-model';
@@ -78,6 +80,9 @@ export type ParseGLTFOptions = {
 
 type ParseGLTFInternalOptions = Required<ParseGLTFOptions> & {
   textureCache: Map<object, Texture>;
+  geometryOwner?: Resource;
+  trackCleanup?: (cleanup: () => void) => void;
+  geometryCache: Map<object, GPUGeometry>;
   generatedTextures: Set<Texture>;
   materialInstances: Map<number, Material[]>;
   validateAttributes?: boolean;
@@ -109,7 +114,9 @@ const defaultOptions: Required<ParseGLTFOptions> = {
 export function parseGLTF(
   device: Device,
   gltf: GLTFPostprocessed,
-  options: ParseGLTFOptions = {}
+  options: ParseGLTFOptions = {},
+  geometryOwner?: Resource,
+  trackCleanup?: (cleanup: () => void) => void
 ): {
   /** Scene roots generated from `gltf.scenes`. */
   scenes: GroupNode[];
@@ -132,6 +139,9 @@ export function parseGLTF(
     ...options,
     generatedTextures,
     textureCache: new Map(),
+    geometryOwner,
+    trackCleanup,
+    geometryCache: new Map(),
     materialInstances
   };
   const materialFactory = new MaterialFactory(device, {modules: [pbrMaterial]});
@@ -151,7 +161,8 @@ export function parseGLTF(
           materialResourcesOnly: true
         }
       ),
-      materialFactory
+      materialFactory,
+      resourceOwner: geometryOwner
     })
   );
   const gltfMaterialIdToMaterialMap = new Map<string, Material>();
@@ -306,7 +317,10 @@ function parseOwnedPBRMaterial(
   attributes: Record<string, any>,
   options: ParseGLTFInternalOptions & {gltf: GLTFPostprocessed; validateAttributes?: boolean}
 ): ReturnType<typeof parsePBRMaterial> {
-  const parsedMaterial = parsePBRMaterial(device, material, attributes, options);
+  const parsedMaterial = parsePBRMaterial(device, material, attributes, {
+    ...options,
+    textureOwner: options.geometryOwner
+  });
   for (const texture of parsedMaterial.generatedTextures) {
     options.generatedTextures.add(texture);
   }
@@ -477,9 +491,22 @@ function createNodeForGLTFPrimitive({
     parsedPPBRMaterial.defines['USE_TRANSMISSION_FRAMEBUFFER'] = true;
   }
 
+  // Morph targets can update the model's vertex storage. Only immutable geometry is shared.
+  let gpuGeometry: GPUGeometry | undefined;
+  if (options.geometryOwner && !morphTargetState && options.modelOptions?.geometry === undefined) {
+    gpuGeometry = options.geometryCache.get(gltfPrimitive);
+    if (!gpuGeometry) {
+      gpuGeometry = makeGPUGeometry(device, geometry, {owner: options.geometryOwner});
+      options.geometryCache.set(gltfPrimitive, gpuGeometry);
+    }
+  }
+
   const modelNode = createGLTFModel(device, {
     id,
     geometry,
+    gpuGeometry,
+    resourceOwner: options.geometryOwner,
+    trackCleanup: options.trackCleanup,
     material:
       !sourceMaterial?.extensions?.KHR_lightmap && gltfPrimitive.material
         ? gltfMaterialIdToMaterialMap.get(gltfPrimitive.material.id) || null
@@ -544,7 +571,10 @@ function createNodeForGLTFPrimitive({
           variantMaterial.uniforms.lightmapUVTransform = binding.transform;
           variantMaterial.uniforms.lightmapIntensity = binding.intensity;
         }
-        material = createGLTFMaterial(device, {parsedPPBRMaterial: variantMaterial});
+        material = createGLTFMaterial(device, {
+          parsedPPBRMaterial: variantMaterial,
+          resourceOwner: options.geometryOwner
+        });
       }
       registerMaterialInstance(
         options.materialInstances,

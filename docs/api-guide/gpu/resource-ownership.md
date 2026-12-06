@@ -1,13 +1,17 @@
 ---
-description: Manage owned and borrowed resources, transfer ownership, and release device resources.
+description: Understand ownership, borrowing, and adoption across luma.gl resource lifetimes.
 ---
 
 import {GpuGuideDocsTabs} from '@site/src/components/docs/gpu-guide-docs-tabs';
 
 # Resource ownership
 
-luma.gl resources have explicit lifetimes. An owner destroys its owned resources when it is
-destroyed. A borrower can use a resource, but does not control its lifetime.
+- **Ownership** is responsibility for destruction. A resource has at most one owner, which
+  destroys it during teardown.
+- **Borrowing** is using a resource while its lifetime remains with its owner or caller.
+- **Adoption** is taking ownership of a sub-resource whose `owner` is `undefined`. Setting its
+  `owner` to `null` prevents automatic adoption and leaves lifetime management with the caller.
+  _Currently, only APIs that document adoption do this automatically._
 
 <GpuGuideDocsTabs group="lifecycle" active="resources" />
 
@@ -35,8 +39,8 @@ transfer, and destruction without requiring a GPU device or allocating GPU resou
 statistics. Buffers, textures, framebuffers, and the other device-created resources extend this
 class. Ownership of these objects follows the same rules as ownership of a device-free resource.
 
-Higher-level APIs such as `Model` have their existing lifetime contracts; they do not yet extend
-this new base. An application can already use it to group device resources:
+Higher-level objects such as `Scenegraph`, `Model`, `Material`, and GPU geometry also use
+`Resource` lifetimes. Applications can group device resources under their own scope:
 
 ```typescript
 import {Resource, Buffer} from '@luma.gl/core/api';
@@ -82,12 +86,47 @@ Borrowing is an ordinary JavaScript reference, not reference counting. Borrowers
 resource before its owner destroys it. Keeping a reference does not keep the underlying resource
 alive. A shared cache can own a resource while many consumers borrow it.
 
+## Automatic adoption
+
+A resource's `owner` describes both cleanup responsibility and eligibility for adoption.
+
+| Owner | Lifetime policy |
+| --- | --- |
+| `undefined` | Available for adoption by an API that documents automatic adoption. The caller is responsible until an API adopts it. |
+| `null` | The caller manages the lifetime and opts out of automatic adoption. |
+| A `Resource` | That resource owns cleanup. Other consumers borrow it. |
+
+For example, `Model` adopts either GPU geometry type when its owner is `undefined`.
+The model releases adopted geometry when replaced or destroyed. For caller-managed geometry,
+construct it with `{owner: null}` or call `geometry.transferOwnershipTo(null)` before binding it.
+To share geometry, give it a common owner before constructing the borrowing models.
+
+```typescript
+import {Resource} from '@luma.gl/core/api';
+import {makeGPUVectorGeometry, Model} from '@luma.gl/engine/api';
+import {Scenegraph} from '@luma.gl/engine/scenegraph';
+
+class ModelScope extends Resource {}
+
+const scenegraph = new Scenegraph();
+// Register the model scope first so scene teardown releases models before geometry.
+const models = new ModelScope({owner: scenegraph});
+const geometry = makeGPUVectorGeometry(device, cpuGeometry, {owner: scenegraph});
+const first = new Model(device, {...shaderProps, geometry}).transferOwnershipTo(models);
+const second = new Model(device, {...shaderProps, geometry}).transferOwnershipTo(models);
+
+first.destroy();
+second.draw(renderPass); // The scenegraph still owns the geometry.
+scenegraph.destroy(); // Destroys the remaining model, then the geometry.
+```
+
 ## Transferring ownership
 
 ```typescript
 texture.transferOwnershipTo(firstScope);
 texture.transferOwnershipTo(secondScope); // Removes it from firstScope atomically.
-texture.transferOwnershipTo(null); // Caller resumes responsibility; nothing is destroyed.
+texture.transferOwnershipTo(null); // Caller manages it and opts out of adoption.
+texture.transferOwnershipTo(undefined); // Make it adoptable again.
 ```
 
 Transferring to the current owner is a no-op for live resources. Self-ownership and ownership cycles
@@ -166,8 +205,11 @@ child under multiple owners. Prefer `child.transferOwnershipTo(owner)`.
 
 `detachResource(child)` releases a child only if the receiver owns it. Prefer checking `child.owner`
 and calling `child.transferOwnershipTo(null)`. `destroyAttachedResource(child)` similarly destroys
-only a child owned by the receiver. `destroyAttachedResources()` destroys current children without
-destroying the receiver. These attachment methods remain as deprecated compatibility helpers.
+only a child owned by the receiver. These attachment methods remain as deprecated compatibility helpers.
+
+The bulk `destroyAttachedResources()` method has been removed. To release a group of resources
+while keeping the parent alive, put the group under its own child `ResourceScope` and destroy that
+scope. For a single resource, call its `destroy()` method directly.
 
 See the [Resource reference](/docs/packages/core/api/resources/resource),
 [DeviceResource reference](/docs/packages/core/api/resources/device-resource), and

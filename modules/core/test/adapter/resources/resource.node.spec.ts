@@ -31,7 +31,7 @@ it('Resource transfers exclusive ownership and exposes only snapshots', () => {
   const first = new TestResource();
   const second = new TestResource();
   const child = new TestResource();
-  expect(child.owner).toBe(null);
+  expect(child.owner).toBeUndefined();
   expect(child.transferOwnershipTo(first)).toBe(child);
   child.transferOwnershipTo(first);
   expect(first.ownedResources).toEqual([child]);
@@ -54,7 +54,7 @@ it('Resource rejects cycles and dead endpoints without changing ownership', () =
   const grandchild = new TestResource().transferOwnershipTo(child);
   expect(() => root.transferOwnershipTo(root)).toThrow();
   expect(() => root.transferOwnershipTo(grandchild)).toThrow();
-  expect(root.owner).toBe(null);
+  expect(root.owner).toBeUndefined();
   expect(child.owner).toBe(root);
   const dead = new TestResource();
   dead.destroy();
@@ -141,7 +141,7 @@ it('Resource attachment compatibility methods respect exclusive ownership', () =
   second.detachResource(child);
   expect(child.owner).toBe(null);
   second.attachResource(child);
-  second.destroyAttachedResources();
+  second.destroyAttachedResource(child);
   expect(second.destroyed).toBe(false);
   expect(child.destroyed).toBe(true);
   expect(second.ownedResources).toEqual([]);
@@ -203,41 +203,17 @@ it('DeviceResource finalizes statistics when native cleanup fails', () => {
   device.destroy();
 });
 
-it.each([
-  false,
-  true
-])('Resource defers parent destruction during child-only cleanup (failure: %s)', fail => {
-  const events: string[] = [];
-  const parent = new TestResource('parent', events);
-  const child = new TestResource(
-    'child',
-    events,
-    () => {
-      parent.destroy();
-      parent.destroy();
-      expect(parent.destroyed).toBe(false);
-      expect(events).not.toContain('destroy:parent');
-    },
-    () => {
-      expect(parent.destroyed).toBe(false);
-      if (fail) throw new Error('child cleanup failed');
-    }
-  ).transferOwnershipTo(parent);
-  const sibling = new TestResource('sibling', events).transferOwnershipTo(parent);
-  if (fail) {
-    expect(() => parent.destroyAttachedResources()).toThrow(AggregateError);
-  } else {
-    parent.destroyAttachedResources();
-  }
-  expect(events).toEqual([
-    'before:child',
-    'destroy:child',
-    'before:sibling',
-    'destroy:sibling',
-    'before:parent',
-    'destroy:parent'
-  ]);
-  expect([parent, child, sibling].every(resource => resource.destroyed)).toBe(true);
-  expect(parent.ownedResources).toEqual([]);
-  expect(() => parent.destroy()).not.toThrow();
+it('distinguishes adoptable and explicitly caller-managed resources', () => {
+  class Scope extends Resource {}
+  const scope = new Scope();
+  const resource = new Scope({owner: null});
+  expect(scope.owner).toBeUndefined();
+  expect(resource.owner).toBeNull();
+  resource.transferOwnershipTo(scope);
+  expect(scope.ownedResources).toEqual([resource]);
+  resource.transferOwnershipTo(undefined);
+  expect(resource.owner).toBeUndefined();
+  expect(scope.ownedResources).toEqual([]);
+  resource.destroy();
+  scope.destroy();
 });

@@ -113,12 +113,15 @@ indexed glTF attribute semantics and caller-provided attribute overrides.
 
 ## Uploading geometry for GPUVectorModel
 
-`makeGPUVectorGeometry(device, geometry)` converts a CPU `Geometry` into a
+`makeGPUVectorGeometry(device, geometry, {owner})` converts a CPU `Geometry` into a
 `GPUVectorGeometry`. It interleaves vertex attributes before upload and preserves
 attribute layouts, indices, topology, and draw count. Pass the result to
 `new GPUVectorModel(device, {geometry: gpuGeometry, ...shaderProps})`.
 
-The returned geometry owns its uploaded buffers. Call `gpuGeometry.destroy()`
-after all models using it have been destroyed or switched to other geometry.
-`GPUVectorModel` borrows the geometry and does not destroy it. Geometry constructed
-with `new GPUVectorGeometry(...)` continues to borrow its input vectors.
+The optional `owner` sets the lifetime policy at construction. The returned geometry owns its uploaded buffers. `GPUVectorModel` borrows the geometry,
+so destroy it after all borrowers are finished. The higher-level `Model` adopts either GPU
+geometry type when its owner is `undefined`. Set an explicit owner before sharing it across
+models, or set its owner to `null` to manage its lifetime yourself.
+
+A `GPUVectorGeometry` created directly borrows its input vectors, even when a model owns
+the geometry object. See [Resource ownership](/docs/api-guide/gpu/resource-ownership).

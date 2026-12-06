@@ -5,22 +5,31 @@ import {CoreDocsTabs} from '@site/src/components/docs/core-docs-tabs';
 <CoreDocsTabs group="resources" active="resource" />
 
 `Resource` is the abstract device-independent base for explicit ownership and deterministic
-cleanup. It has no constructor arguments, device, handle, or GPU statistics. Extend it directly
+cleanup. It has no device, handle, or GPU statistics. Extend it directly
 for application resource scopes, or extend [DeviceResource](/docs/packages/core/api/resources/device-resource)
 for device-backed resources.
 
 ## Members
 
-- `owner: Resource | null` — Read-only owner, or `null` for caller-managed lifetime.
+- `owner: Resource | null | undefined` — Exclusive owner, `null` for caller-managed lifetime, or
+  `undefined` when available for adoption. Destruction clears the owner to `null`.
 - `ownedResources: readonly Resource[]` — A detached snapshot of direct owned children.
 - `destroyed: boolean` — Read-only; true once destruction finishes, including after cleanup errors.
 
 ## Methods
 
-### `transferOwnershipTo(owner: Resource | null): this`
+### `constructor(props?: ResourceProps)`
+
+- `owner?` specifies an owning `Resource`. The owner automatically destroys its owned resources
+  when it is destroyed.
+  - Omitting `owner` creates the resource without an owner and allows adoption.
+  - Set `owner` to `null` to prevent [automatic adoption](/docs/api-guide/gpu/resource-ownership#automatic-adoption).
+
+### `transferOwnershipTo(owner: Resource | null | undefined): this`
 
 Transfers exclusive ownership without destroying the resource. Removes it from the old owner
-and registers it with the new owner. Use `null` to release ownership to the caller.
+and registers it with the new owner. Use `null` to return lifetime responsibility to the caller
+and opt out of adoption. Use `undefined` to make the resource available for adoption again.
 Rejects self-ownership, cycles, and changes involving destruction. Validation precedes mutation.
 Transferring to the same live owner is a no-op.
 
@@ -47,7 +56,6 @@ admission or deferred-release policy is designed; see the
 - `attachResource(child)` — Transfers the child to this owner.
 - `detachResource(child)` — Releases the child only if this resource owns it.
 - `destroyAttachedResource(child)` — Destroys the child only if this resource owns it.
-- `destroyAttachedResources()` — Destroys current children, keeping this owner alive.
 
 See [Resource ownership](/docs/api-guide/gpu/resource-ownership) for examples, borrowing,
 cleanup failures, native handle ownership, and GPU lifetime boundaries.
