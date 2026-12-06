@@ -106,7 +106,7 @@ Both techniques estimate visibility from the current depth buffer; neither trace
 
 Use one AO estimator per stack. GTAO is usually the higher-quality replacement for SSAO, not a second layer to multiply on top of it. Reset history after camera cuts, resize events, or changes that invalidate scene velocity.
 
-`gtao` retains its backward-compatible full-color composite. Select `{effect: gtao, options: {composition: 'ambient-only'}}` when the application can bind an `ambientLightingTexture` containing the isolated linear ambient contribution. The ambient-only path preserves direct lighting and emissive color instead of darkening the entire resolved image. Deferred applications can create that texture with `deferredAmbientLightingEffect` from `@luma.gl/anari`.
+`gtao` retains its backward-compatible full-color composite. Select `{effect: gtao, options: {composition: 'ambient-only'}}` when the application can bind an `ambientLightingTexture` containing the isolated linear ambient contribution. The ambient-only path preserves direct lighting and emissive color instead of darkening the entire resolved image. Deferred applications can create that texture with `deferredAmbientLightingEffect` from `@luma.gl/anari/api`.
 
 ## Indirect Lighting: Ambient Occlusion, SSGI, and SSR[​](#indirect-lighting-ambient-occlusion-ssgi-and-ssr "Direct link to Indirect Lighting: Ambient Occlusion, SSGI, and SSR")
 
@@ -209,7 +209,7 @@ import {
 
 } from '@luma.gl/engine/effects';
 
-import {clusteredDeferredLightingEffect} from '@luma.gl/anari';
+import {clusteredDeferredLightingEffect} from '@luma.gl/anari/api';
 
 
 

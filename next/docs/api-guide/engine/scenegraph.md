@@ -1,6 +1,6 @@
 # Scenegraphs
 
-[Workflow](https://luma.gl/next/docs/api-guide/engine/scenegraph.md)[Controllers](https://luma.gl/next/docs/api-guide/engine/scene-controllers.md)[Physics](https://luma.gl/next/docs/api-guide/engine/scenegraph-physics.md)[ScenegraphNode](https://luma.gl/next/docs/api-reference/engine/scenegraph/scenegraph-node.md)[GroupNode](https://luma.gl/next/docs/api-reference/engine/scenegraph/group-node.md)[ModelNode](https://luma.gl/next/docs/api-reference/engine/scenegraph/model-node.md)
+[Workflow](https://luma.gl/next/docs/api-guide/engine/scenegraph.md)[Controllers](https://luma.gl/next/docs/api-guide/engine/scene-controllers.md)[Physics](https://luma.gl/next/docs/api-guide/engine/scenegraph-physics.md)[ScenegraphNode](https://luma.gl/next/docs/packages/engine/scenegraph/scenegraph-node.md)[GroupNode](https://luma.gl/next/docs/packages/engine/scenegraph/group-node.md)[ModelNode](https://luma.gl/next/docs/packages/engine/scenegraph/model-node.md)
 
 A luma.gl scene combines a hierarchy of spatial nodes with shared rendering resources and controllers. The hierarchy places objects; controllers animate, deform, or constrain them. The same engine objects serve imported glTF assets and programmatically constructed scenes.
 
@@ -11,7 +11,7 @@ A scenegraph is not a second renderer or a physics world. `ModelNode` connects t
 ## A practical reading path[​](#a-practical-reading-path "Direct link to A practical reading path")
 
 1. **Place objects.** Start with the hierarchy, local transforms and path lookup below.
-2. **Choose a render path.** `ModelNode` holds a compiled model for an existing renderer. `SceneMeshNode` from `@luma.gl/anari` describes geometry and a PBR material for `SceneRenderer.render({scene, camera, lights})`; the renderer manages models and batching.
+2. **Choose a render path.** `ModelNode` holds a compiled model for an existing renderer. `SceneMeshNode` from `@luma.gl/anari/api` describes geometry and a PBR material for `SceneRenderer.render({scene, camera, lights})`; the renderer manages models and batching.
 3. **Add motion.** Use [animation](https://luma.gl/next/docs/api-guide/engine/animation.md) for authored playback or [physics](https://luma.gl/next/docs/api-guide/physics/getting-started.md) for simulated bodies. Give each body a clear pose owner.
 4. **Connect objects.** Use skins to deform a mesh, physical joints to constrain bodies, and interactivity to react to input. These are referenced relationships, not extra transform-tree children.
 5. **Manage revisions.** Prepare or rebuild after structural edits, and dispose controllers and render caches before their borrowed resources.
@@ -46,7 +46,7 @@ Physical joints and skinning joints are separate concepts. The former constrain 
 | Spatial hierarchy             | `ScenegraphNode`, `GroupNode`                         | Local transforms, visibility, traversal, aggregate bounds             |
 | Compiled renderable primitive | `ModelNode` referencing a `Model`                     | Keep an existing model and its render path                            |
 | Retained CPU geometry         | `GeometryNode`                                        | Share geometry between adapters and collider cooking                  |
-| Declarative PBR mesh          | `SceneMeshNode` from `@luma.gl/anari`                 | Let `SceneRenderer` compile and batch geometry/material pairs         |
+| Declarative PBR mesh          | `SceneMeshNode` from `@luma.gl/anari/api`             | Let `SceneRenderer` compile and batch geometry/material pairs         |
 | Evaluated GPU placement       | `GroupNode.transformSource`                           | Borrow current world matrices without overwriting authored transforms |
 | Surface appearance            | `Material`, textures and shader inputs                | Reusable rendering state shared across primitives                     |
 | Alternate appearance          | `MaterialVariants`                                    | Select materials and pipeline parameters without rebuilding nodes     |

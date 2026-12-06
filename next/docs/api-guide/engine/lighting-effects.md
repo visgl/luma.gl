@@ -140,18 +140,18 @@ Start with a short contact-ray distance and modest AO strength. Larger AO radius
 
 ## API references[​](#api-references "Direct link to API references")
 
-* [PBR materials](https://luma.gl/next/docs/api-reference/engine/materials/pbr-material.md) and [models](https://luma.gl/next/docs/api-reference/engine/lighting/pbr-model.md).
-* [Prefiltered environments](https://luma.gl/next/docs/api-reference/engine/lighting/prefiltered-environment.md).
-* [Camera surface prepass](https://luma.gl/next/docs/api-reference/engine/lighting/pbr-surface-pass.md).
-* [PBR shadow receiving](https://luma.gl/next/docs/api-reference/engine/lighting/pbr-shadows.md) and [contact shadows](https://luma.gl/next/docs/api-reference/engine/lighting/contact-shadows.md).
-* [Ambient visibility](https://luma.gl/next/docs/api-reference/engine/lighting/ambient-occlusion.md).
-* [SSAO composite](https://luma.gl/next/docs/api-reference/effects/passes/ssao.md) and [GTAO composite](https://luma.gl/next/docs/api-reference/effects/passes/gtao.md).
+* [PBR materials](https://luma.gl/next/docs/packages/engine/materials/pbr-material.md) and [models](https://luma.gl/next/docs/packages/engine/lighting/pbr-model.md).
+* [Prefiltered environments](https://luma.gl/next/docs/packages/engine/lighting/prefiltered-environment.md).
+* [Camera surface prepass](https://luma.gl/next/docs/packages/engine/lighting/pbr-surface-pass.md).
+* [PBR shadow receiving](https://luma.gl/next/docs/packages/engine/lighting/pbr-shadows.md) and [contact shadows](https://luma.gl/next/docs/packages/engine/lighting/contact-shadows.md).
+* [Ambient visibility](https://luma.gl/next/docs/packages/engine/lighting/ambient-occlusion.md).
+* [SSAO composite](https://luma.gl/next/docs/packages/engine/effects/passes/ssao.md) and [GTAO composite](https://luma.gl/next/docs/packages/engine/effects/passes/gtao.md).
 
 ## Baked diffuse lighting[​](#baked-diffuse-lighting "Direct link to Baked diffuse lighting")
 
-Use [LightmapBaker](https://luma.gl/next/docs/api-reference/engine/lighting/lightmap-baker.md) for static, UV-unwrapped surfaces. Record sampled lighting and shadow maps in texture space, accumulate irradiance, then bind the result to PBR materials. Reset after bake inputs change. Baked light can include direct illumination: disable corresponding live contributions to avoid counting them twice. Baking does not replace dynamic-object lighting or screen-space effects.
+Use [LightmapBaker](https://luma.gl/next/docs/packages/engine/lighting/lightmap-baker.md) for static, UV-unwrapped surfaces. Record sampled lighting and shadow maps in texture space, accumulate irradiance, then bind the result to PBR materials. Reset after bake inputs change. Baked light can include direct illumination: disable corresponding live contributions to avoid counting them twice. Baking does not replace dynamic-object lighting or screen-space effects.
 
-The [Lightmap Baking example](https://luma.gl/next/examples/api/lightmap-baking) combines shadowed punctual lights and directional samples from `sampleLightmapEnvironment`. On WebGPU it also traces two diffuse bounces for indirect color bleed. The [lightmaps guide](https://luma.gl/next/docs/api-reference/engine/materials/lightmaps.md) walks through baking a glTF scene and reloading its HDR result.
+The [Lightmap Baking example](https://luma.gl/next/examples/api/lightmap-baking) combines shadowed punctual lights and directional samples from `sampleLightmapEnvironment`. On WebGPU it also traces two diffuse bounces for indirect color bleed. The [lightmaps guide](https://luma.gl/next/docs/packages/engine/materials/lightmaps.md) walks through baking a glTF scene and reloading its HDR result.
 
 Use `readLightmapData` and `encodeLightmapData` for explicit HDR export; reload with `decodeLightmapData` and `createLightmapFromData`. The returned result owns its GPU texture; CPU data and the matching geometry/UV layout remain application-owned. Exported irradiance is linear, without tone mapping. Changing the lights marks the example bake stale until reset.
 

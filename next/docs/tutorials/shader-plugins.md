@@ -25,7 +25,7 @@ The base shaders keep the vertex interface explicit:
 
 The fill-pattern plugin does not add inputs, so the base shader declares its application-owned attributes explicitly. Plugins that need optional per-vertex data may declare the shader-facing name and type through `vertexInputs`; the model or table still owns the matching `bufferLayout`, buffer, and update lifecycle.
 
-The plugin installs the [`patternFillFunctions` module](https://luma.gl/next/docs/api-reference/shaders/shader-modules/pattern-fill.md) and injects a fragment helper at `#decl`. The helper translates the example's nine presets and per-triangle dimensions into pattern coordinates, calls `patternFill_getPatternCoverage`, and multiplies the fragment alpha by its result.
+The plugin installs the [`patternFillFunctions` module](https://luma.gl/next/docs/packages/shaders/modules/pattern-fill.md) and injects a fragment helper at `#decl`. The helper translates the example's nine presets and per-triangle dimensions into pattern coordinates, calls `patternFill_getPatternCoverage`, and multiplies the fragment alpha by its result.
 
 ```
 import type {ShaderPlugin} from '@luma.gl/shaders/api';

@@ -30,11 +30,13 @@ Update the luma.gl packages together and regenerate your lockfile. Most v9 appli
 | `@luma.gl/text`                     | `@luma.gl/engine/text`                                                                                                                                           |
 | `@luma.gl/arrow`                    | `@luma.gl/graph/arrow` for GPU data and `@luma.gl/engine/arrow` for rendering adapters                                                                           |
 | `@luma.gl/test-utils`               | `@luma.gl/core/test-utils`                                                                                                                                       |
-| `@luma.gl/gpgpu`                    | [Graph](https://luma.gl/next/docs/api-reference/graph.md) for GPU operations and Engine for model integration                                               |
+| `@luma.gl/gpgpu`                    | [Graph](https://luma.gl/next/docs/packages/graph.md) for GPU operations and Engine for model integration                                                    |
+
+Import the ANARI and Slang APIs from `@luma.gl/anari/api` and `@luma.gl/slang/api`.
 
 Use the [package index](https://luma.gl/next/docs/packages.md) to find APIs formerly imported from `@luma.gl/experimental`. Scene rendering moved into `@luma.gl/anari`.
 
-If you used the earlier engine text entry points, change `@luma.gl/engine/text-3d` to `@luma.gl/engine/text/3d`, `@luma.gl/engine/text-fonts` to `@luma.gl/engine/text/fonts`, and `@luma.gl/engine/text-experimental` to `@luma.gl/engine/text/experimental`. Move `TextRenderer`, `GPUTextResources`, and their GPU data and prop types from `@luma.gl/engine/text` to `@luma.gl/engine/text/2d`. Font preparation and layout stay at `@luma.gl/engine/text`.
+If you used the earlier engine text entry points, change `@luma.gl/engine/text-3d` to `@luma.gl/engine/text/3d` and `@luma.gl/engine/text-fonts` to `@luma.gl/engine/text/fonts`. Rename `TextGeometry` and `TextGeometryOptions` to `Text3DGeometry` and `Text3DGeometryOptions`. Move `TextRenderer`, `GPUTextResources`, and their GPU data and prop types from `@luma.gl/engine/text` to `@luma.gl/engine/text/2d`. Font preparation and layout stay at `@luma.gl/engine/text`.
 
 ### Migrate fullscreen effects[​](#migrate-fullscreen-effects "Direct link to Migrate fullscreen effects")
 

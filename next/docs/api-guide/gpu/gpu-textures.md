@@ -2,7 +2,7 @@
 
 [Bindings](https://luma.gl/next/docs/api-guide/gpu/gpu-bindings.md)[Attributes](https://luma.gl/next/docs/api-guide/gpu/gpu-attributes.md)[Uniforms](https://luma.gl/next/docs/api-guide/gpu/gpu-uniforms.md)[Textures](https://luma.gl/next/docs/api-guide/gpu/gpu-textures.md)[Tabular data](https://luma.gl/next/docs/api-guide/gpu/tabular-data-in-wgsl.md)
 
-Choose a texture's dimensions, format, and usage before allocating it. An image sampled by a fragment shader, an offscreen render target, and an array of data values can all use textures, but they have different format and filtering requirements. Check the [texture format reference](https://luma.gl/next/docs/api-reference/core/texture-formats.md) and device capabilities when selecting a format.
+Choose a texture's dimensions, format, and usage before allocating it. An image sampled by a fragment shader, an offscreen render target, and an array of data values can all use textures, but they have different format and filtering requirements. Check the [texture format reference](https://luma.gl/next/docs/packages/core/shadertypes/texture-formats.md) and device capabilities when selecting a format.
 
 ## Allocate and upload[​](#allocate-and-upload "Direct link to Allocate and upload")
 
@@ -48,7 +48,7 @@ Use the texture write method that matches your source data:
 * `copyExternalImage()`:
   <!-- -->
   * for browser image-like sources such as `ImageBitmap`, `ImageData`, canvases, videos, and images
-* [`VideoTexture`](https://luma.gl/next/docs/api-reference/engine/video-texture.md):
+* [`VideoTexture`](https://luma.gl/next/docs/packages/engine/api/video-texture.md):
   <!-- -->
   * for live `HTMLVideoElement` or `VideoFrame` bindings that should update across draws; see [Working With Video Textures](https://luma.gl/next/docs/api-guide/gpu/gpu-textures.md#video-frames)
 * [HTML-in-Canvas](https://luma.gl/next/docs/api-guide/gpu/html-in-canvas.md):
@@ -174,12 +174,12 @@ s
 
 Scroll to move the page
 
-| Need                                                    | luma.gl API                                                                                          | Shader binding                           | Notes                                                              |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------ |
-| One uploaded image or one copied video frame            | [`Texture`](https://luma.gl/next/docs/api-reference/core/resources/texture.md)                  | GLSL `sampler2D`, WGSL `texture_2d<f32>` | Concrete GPU allocation with ordinary texture sampling.            |
-| Async or replaceable copied texture data                | [`DynamicTexture`](https://luma.gl/next/docs/api-reference/engine/dynamic-texture.md)           | GLSL `sampler2D`, WGSL `texture_2d<f32>` | Engine wrapper around a concrete luma `Texture`.                   |
-| Playing `HTMLVideoElement` or caller-owned `VideoFrame` | [`VideoTexture`](https://luma.gl/next/docs/api-reference/engine/video-texture.md)               | Depends on shader declaration            | Live engine binding source that resolves per draw.                 |
-| Native WebGPU direct-video sampling                     | [`ExternalTexture`](https://luma.gl/next/docs/api-reference/core/resources/external-texture.md) | WGSL `texture_external`                  | Concrete, short-lived WebGPU binding acquired from a video source. |
+| Need                                                    | luma.gl API                                                                                         | Shader binding                           | Notes                                                              |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------ |
+| One uploaded image or one copied video frame            | [`Texture`](https://luma.gl/next/docs/packages/core/api/resources/texture.md)                  | GLSL `sampler2D`, WGSL `texture_2d<f32>` | Concrete GPU allocation with ordinary texture sampling.            |
+| Async or replaceable copied texture data                | [`DynamicTexture`](https://luma.gl/next/docs/packages/engine/api/dynamic-texture.md)           | GLSL `sampler2D`, WGSL `texture_2d<f32>` | Engine wrapper around a concrete luma `Texture`.                   |
+| Playing `HTMLVideoElement` or caller-owned `VideoFrame` | [`VideoTexture`](https://luma.gl/next/docs/packages/engine/api/video-texture.md)               | Depends on shader declaration            | Live engine binding source that resolves per draw.                 |
+| Native WebGPU direct-video sampling                     | [`ExternalTexture`](https://luma.gl/next/docs/packages/core/api/resources/external-texture.md) | WGSL `texture_external`                  | Concrete, short-lived WebGPU binding acquired from a video source. |
 
 Use an ordinary `Texture` when the shader needs normal texture features: `textureSample`, repeat address modes, mipmaps, render-target usage, storage usage, or one shader shape shared with non-video textures. A single video frame can be copied into such a texture with `Texture.copyExternalImage()`.
 
@@ -225,4 +225,4 @@ currentFrame?.close();
 
 Do not close the current frame immediately after `setSource()`. The frame must stay open through draw binding resolution; `VideoTexture` deliberately never calls `VideoFrame.close()` for you.
 
-See [VideoTexture](https://luma.gl/next/docs/api-reference/engine/video-texture.md) for the engine binding and [ExternalTexture](https://luma.gl/next/docs/api-reference/core/resources/external-texture.md) for native external sampling. For compressed image assets, check the device's supported formats before upload.
+See [VideoTexture](https://luma.gl/next/docs/packages/engine/api/video-texture.md) for the engine binding and [ExternalTexture](https://luma.gl/next/docs/packages/core/api/resources/external-texture.md) for native external sampling. For compressed image assets, check the device's supported formats before upload.

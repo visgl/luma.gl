@@ -185,7 +185,7 @@ Use a single color attachment for portable color write masks. With multiple colo
 * When changing passes, verify the reader loads stencil and uses the reference and read mask you expect.
 * Visualize a mask by drawing a solid color through the stencil comparison. For a regression test, read back the resulting color pixels.
 
-See also [GPU parameters](https://luma.gl/next/docs/api-guide/gpu/gpu-commands.md#change-a-viewport-between-draws), the [RenderPass API](https://luma.gl/next/docs/api-reference/core/resources/render-pass.md), and the [WebGPU depth/stencil state specification](https://www.w3.org/TR/webgpu/#depth-stencil-state).
+See also [GPU parameters](https://luma.gl/next/docs/api-guide/gpu/gpu-commands.md#change-a-viewport-between-draws), the [RenderPass API](https://luma.gl/next/docs/packages/core/api/resources/render-pass.md), and the [WebGPU depth/stencil state specification](https://www.w3.org/TR/webgpu/#depth-stencil-state).
 
 ## Read stencil in a shader[​](#read-stencil-in-a-shader "Direct link to Read stencil in a shader")
 

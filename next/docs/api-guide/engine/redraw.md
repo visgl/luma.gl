@@ -117,7 +117,7 @@ In a request-driven application, use the same decision to call `requestAnimation
 ## Related pages[​](#related-pages "Direct link to Related pages")
 
 * [Engine programming](https://luma.gl/next/docs/api-guide/engine.md)
-* [`AnimationLoop`](https://luma.gl/next/docs/api-reference/engine/animation-loop.md)
-* [`Model`](https://luma.gl/next/docs/api-reference/engine/model.md)
+* [`AnimationLoop`](https://luma.gl/next/docs/packages/engine/api/animation-loop.md)
+* [`Model`](https://luma.gl/next/docs/packages/engine/api/model.md)
 * [Animation workflow](https://luma.gl/next/docs/api-guide/engine/animation.md)
 * [Interactivity](https://luma.gl/next/docs/api-guide/engine/interactivity.md)

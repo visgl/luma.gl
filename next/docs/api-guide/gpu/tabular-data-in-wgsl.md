@@ -339,4 +339,4 @@ Design shared layouts from the storage rules first, then describe compatible att
 * [Attributes](https://luma.gl/next/docs/api-guide/gpu/gpu-attributes.md)
 * [Storage Buffers](https://luma.gl/next/docs/api-guide/gpu/gpu-memory-layouts.md#bind-shader-inputs)
 * [GPU Tables](https://luma.gl/next/docs/api-guide/gpu/gpu-tables.md)
-* [GPU Table Lifecycle](https://luma.gl/next/docs/api-reference/experimental/gpu-tables/gpu-table-lifecycle.md)
+* [GPU Table Lifecycle](https://luma.gl/next/docs/packages/graph/api/gpu-table-lifecycle.md)

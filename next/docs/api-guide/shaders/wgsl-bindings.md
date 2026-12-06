@@ -51,7 +51,7 @@ For WGSL, `ShaderAssembler.assembleWGSLShader(...)`:
 
 Unlike the GLSL path, there is no separate vertex/fragment pair in the WGSL assembler API. The input source is one unified WGSL shader containing the entry points needed by the pipeline.
 
-See [`ShaderAssembler`](https://luma.gl/next/docs/api-reference/shaders/shader-assembler.md) for the API details.
+See [`ShaderAssembler`](https://luma.gl/next/docs/packages/shaders/api/shader-assembler.md) for the API details.
 
 ## Conditional WGSL[​](#conditional-wgsl "Direct link to Conditional WGSL")
 
@@ -118,6 +118,6 @@ Example:
 
 ## Related Pages[​](#related-pages "Direct link to Related Pages")
 
-* [`ShaderAssembler`](https://luma.gl/next/docs/api-reference/shaders/shader-assembler.md)
-* [`Shader Module Conventions`](https://luma.gl/next/docs/api-reference/shaders/shader-conventions.md)
+* [`ShaderAssembler`](https://luma.gl/next/docs/packages/shaders/api/shader-assembler.md)
+* [`Shader Module Conventions`](https://luma.gl/next/docs/packages/shaders/api/shader-conventions.md)
 * [Bind Groups and Bindings Guide](https://luma.gl/next/docs/api-guide/gpu/gpu-bindings.md)

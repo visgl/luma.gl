@@ -1,18 +1,18 @@
 # Choosing an Engine compute helper
 
-[Workflow](https://luma.gl/next/docs/api-guide/engine/transforms.md)[Computation](https://luma.gl/next/docs/api-reference/engine/compute/computation.md)[BufferTransform](https://luma.gl/next/docs/api-reference/engine/compute/buffer-transform.md)[TextureTransform](https://luma.gl/next/docs/api-reference/engine/compute/texture-transform.md)[Swap](https://luma.gl/next/docs/api-reference/engine/compute/swap.md)
+[Workflow](https://luma.gl/next/docs/api-guide/engine/transforms.md)[Computation](https://luma.gl/next/docs/packages/engine/api/compute/computation.md)[BufferTransform](https://luma.gl/next/docs/packages/engine/api/compute/buffer-transform.md)[TextureTransform](https://luma.gl/next/docs/packages/engine/api/compute/texture-transform.md)[Swap](https://luma.gl/next/docs/packages/engine/api/compute/swap.md)
 
 ## Outcome[​](#outcome "Direct link to Outcome")
 
 Engine offers small wrappers for bounded GPU computation. Choose one from the backend, data shape, and number of stages—not merely because all of them are described as “transforms.”
 
-| Need                                               | Preferred API                                                                                          | Backend                          |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | -------------------------------- |
-| General compute over storage buffers or textures   | [`Computation`](https://luma.gl/next/docs/api-reference/engine/compute/computation.md)            | WebGPU                           |
-| Buffer-to-buffer vertex transform feedback         | [`BufferTransform`](https://luma.gl/next/docs/api-reference/engine/compute/buffer-transform.md)   | WebGL 2                          |
-| Existing texture-to-texture transform code         | [`TextureTransform`](https://luma.gl/next/docs/api-reference/engine/compute/texture-transform.md) | Compatibility helper; deprecated |
-| Exact pass, pipeline, or synchronization control   | [Core compute commands](https://luma.gl/next/docs/api-guide/gpu/gpu-commands.md)                  | Backend-dependent                |
-| Several dependent operations with shared resources | [GPU Core](https://luma.gl/next/docs/api-reference/experimental/gpu-core.md)                      | WebGPU                           |
+| Need                                               | Preferred API                                                                                         | Backend                          |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------- |
+| General compute over storage buffers or textures   | [`Computation`](https://luma.gl/next/docs/packages/engine/api/compute/computation.md)            | WebGPU                           |
+| Buffer-to-buffer vertex transform feedback         | [`BufferTransform`](https://luma.gl/next/docs/packages/engine/api/compute/buffer-transform.md)   | WebGL 2                          |
+| Existing texture-to-texture transform code         | [`TextureTransform`](https://luma.gl/next/docs/packages/engine/api/compute/texture-transform.md) | Compatibility helper; deprecated |
+| Exact pass, pipeline, or synchronization control   | [Core compute commands](https://luma.gl/next/docs/api-guide/gpu/gpu-commands.md)                 | Backend-dependent                |
+| Several dependent operations with shared resources | [GPU Core](https://luma.gl/next/docs/packages/graph/gpu-primitives.md)                           | WebGPU                           |
 
 The conclusion is intentionally narrow: use an Engine helper for one reusable operation. Move down to Core for exact control or up to GPU Core when the operation becomes a pipeline.
 
@@ -141,8 +141,8 @@ At that point, package the operation as a graph contributor rather than manually
 
 ## Related pages[​](#related-pages "Direct link to Related pages")
 
-* [`Computation`](https://luma.gl/next/docs/api-reference/engine/compute/computation.md)
-* [`BufferTransform`](https://luma.gl/next/docs/api-reference/engine/compute/buffer-transform.md)
-* [`TextureTransform`](https://luma.gl/next/docs/api-reference/engine/compute/texture-transform.md)
+* [`Computation`](https://luma.gl/next/docs/packages/engine/api/compute/computation.md)
+* [`BufferTransform`](https://luma.gl/next/docs/packages/engine/api/compute/buffer-transform.md)
+* [`TextureTransform`](https://luma.gl/next/docs/packages/engine/api/compute/texture-transform.md)
 * [Core GPU data processing](https://luma.gl/next/docs/api-guide/gpu/gpu-data-processing.md)
-* [GPU Core tutorial](https://luma.gl/next/docs/api-reference/experimental/gpu-core/tutorial.md)
+* [GPU Core tutorial](https://luma.gl/next/docs/packages/graph/api/tutorial.md)

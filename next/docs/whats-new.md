@@ -2,10 +2,10 @@
 
 ## Version 10.0[​](#version-100 "Direct link to Version 10.0")
 
-* **Compose computations on the GPU.** Connect operations through named inputs and outputs, branch or loop on GPU values, and reuse a compiled graph with new data. [GPU Graph](https://luma.gl/next/docs/api-reference/graph.md) includes operations for vector and table analytics, geometry, and simulation.
+* **Compose computations on the GPU.** Connect operations through named inputs and outputs, branch or loop on GPU values, and reuse a compiled graph with new data. [GPU Graph](https://luma.gl/next/docs/packages/graph.md) includes operations for vector and table analytics, geometry, and simulation.
 * **Build rendering effects from passes.** Describe the textures and passes an effect needs, then apply it with an `EffectRenderer`. The [effects guide](https://luma.gl/next/docs/api-guide/engine/declarative-effects.md) shows how to compose built-in and custom effects.
-* **Share shader functionality across backends.** The [Shaders package](https://luma.gl/next/docs/api-reference/shaders.md) provides WGSL and GLSL assemblers, reusable modules, and plugins for application shaders.
-* **Animate glTF scenes on the GPU.** Scenegraphs can sample baked transforms, skinning, and morph animations on the GPU. See [GPU animation](https://luma.gl/next/docs/api-reference/engine/animation/scenegraph-gpu-animation.md).
+* **Share shader functionality across backends.** The [Shaders package](https://luma.gl/next/docs/packages/shaders.md) provides WGSL and GLSL assemblers, reusable modules, and plugins for application shaders.
+* **Animate glTF scenes on the GPU.** Scenegraphs can sample baked transforms, skinning, and morph animations on the GPU. See [GPU animation](https://luma.gl/next/docs/packages/engine/api/animation/scenegraph-gpu-animation.md).
 
 Moving from v9? See [Upgrading](https://luma.gl/next/docs/upgrade-guide.md#upgrading-to-v100).
 

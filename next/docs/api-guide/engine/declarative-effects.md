@@ -382,7 +382,7 @@ A `ComputePipelineDefinition` is an ordered list of compute passes and reusable 
 A `SceneCapturePassDefinition` names a framebuffer, declares attachment clear and depth settings, and supplies synchronous preparation and geometry hooks. `encodeSceneCapturePass` prepares GPU resources, opens the render pass, invokes the draw, and closes the pass. The scene supplies and owns the framebuffers and their texture attachments.
 
 * `shadowMapCapturePass` in `@luma.gl/engine/lighting` runs with the depth attachment view for each directional cascade, spot light, or point cube face.
-* `deferredGBufferCapturePass` in `@luma.gl/anari` clears the scene's MRT and depth attachments and returns the recorded draw count.
+* `deferredGBufferCapturePass` in `@luma.gl/anari/api` clears the scene's MRT and depth attachments and returns the recorded draw count.
 * `wboitCapturePasses` records opaque depth, weighted accumulation, and revealage in that order. Both translucent passes reuse opaque depth.
 * `aBufferCapturePass` resets the head pointers and scissor before drawing a slice. The renderer resolves that slice before reusing its buffers.
 
@@ -488,12 +488,12 @@ const composited = reflections.renderToTexture({
 
 ## Resolve scene buffers[​](#resolve-scene-buffers "Direct link to Resolve scene buffers")
 
-ANARI exposes fullscreen definitions for deferred direct lighting, ambient lighting, clustered deferred lighting, weighted blended transparency, and A-buffer transparency. Import them from `@luma.gl/anari`.
+ANARI exposes fullscreen definitions for deferred direct lighting, ambient lighting, clustered deferred lighting, weighted blended transparency, and A-buffer transparency. Import them from `@luma.gl/anari/api`.
 
 ```
 import {EffectRenderer} from '@luma.gl/engine/api';
 
-import {clusteredDeferredLightingEffect} from '@luma.gl/anari';
+import {clusteredDeferredLightingEffect} from '@luma.gl/anari/api';
 
 
 
@@ -524,7 +524,7 @@ The scene renderer supplies and owns the G-buffer or transparency captures. The 
 
 ## Author an effect[​](#author-an-effect "Direct link to Author an effect")
 
-Start with a fullscreen shader that follows the [shader module binding conventions](https://luma.gl/next/docs/api-reference/shaders/shader-conventions.md). Declare a pass for each draw and route each shader's inputs to the textures it samples. Use `as const satisfies EffectDefinition<...>` to check the definition while preserving its literal names and pass structure. This example adjusts contrast and then applies a vignette, reusing two built-in shaders.
+Start with a fullscreen shader that follows the [shader module binding conventions](https://luma.gl/next/docs/packages/shaders/api/shader-conventions.md). Declare a pass for each draw and route each shader's inputs to the textures it samples. Use `as const satisfies EffectDefinition<...>` to check the definition while preserving its literal names and pass structure. This example adjusts contrast and then applies a vignette, reusing two built-in shaders.
 
 ```
 import type {EffectDefinition} from '@luma.gl/engine/api';

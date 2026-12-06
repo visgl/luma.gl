@@ -96,4 +96,4 @@ scenegraphs.variants.resetVariant();
 
 ## Remarks[​](#remarks "Direct link to Remarks")
 
-* [`KHR_materials_variants`](https://luma.gl/next/docs/api-reference/gltf/gltf-extensions.md#KHR_materials_variants) maps primitives to named materials. Unmapped primitives return to their default material when switching variants.
+* [`KHR_materials_variants`](https://luma.gl/next/docs/packages/engine/gltf/gltf-extensions.md#KHR_materials_variants) maps primitives to named materials. Unmapped primitives return to their default material when switching variants.

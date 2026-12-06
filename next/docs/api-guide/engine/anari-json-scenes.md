@@ -22,7 +22,7 @@ The JSON format and its optional schema exports are experimental. They are not p
 
 ### Validate scenes with Zod and JSON Schema[​](#validate-scenes-with-zod-and-json-schema "Direct link to Validate scenes with Zod and JSON Schema")
 
-The optional `@luma.gl/anari/schemas` entry point exports separate Zod schemas for geometry, materials, lights, cameras, renderers, surfaces, groups, instances, animations, and complete scenes. Importing ordinary rendering objects from `@luma.gl/anari` does not load Zod:
+The optional `@luma.gl/anari/schemas` entry point exports separate Zod schemas for geometry, materials, lights, cameras, renderers, surfaces, groups, instances, animations, and complete scenes. Importing ordinary rendering objects from `@luma.gl/anari/api` does not load Zod:
 
 ```
 import {
@@ -408,7 +408,7 @@ animation.update(timeSeconds);
 animation.seek(1.5);
 ```
 
-`update()` receives an absolute monotonic time in seconds. The handle shares the engine animation mixer and commits each changed retained object at most once per frame. See [ANARI glTF and keyframe animation](https://luma.gl/next/docs/api-reference/anari/anari-animation.md) and [glTF animation and deformation](https://luma.gl/next/docs/api-reference/gltf/gltf-animation.md) for complete bindings, interpolation modes, ownership, and playback examples. Local file selection supports standalone `.gltf` and `.glb` assets as well as supported OpenUSD files.
+`update()` receives an absolute monotonic time in seconds. The handle shares the engine animation mixer and commits each changed retained object at most once per frame. See [ANARI glTF and keyframe animation](https://luma.gl/next/docs/packages/anari/api/anari-animation.md) and [glTF animation and deformation](https://luma.gl/next/docs/packages/engine/gltf/gltf-animation.md) for complete bindings, interpolation modes, ownership, and playback examples. Local file selection supports standalone `.gltf` and `.glb` assets as well as supported OpenUSD files.
 
 The example-local `USDLoader` follows the loaders.gl loader contract and is structured for future extraction into an `@loaders.gl/usd` module:
 
@@ -439,5 +439,5 @@ Supported input is ASCII `.usda` / `.usd` plus uncompressed `.usdz` archives who
 ## Related pages[​](#related-pages "Direct link to Related pages")
 
 * [Declarative ANARI rendering](https://luma.gl/next/docs/api-guide/engine/anari-rendering.md)
-* [ANARI API reference](https://luma.gl/next/docs/api-reference/anari.md)
+* [ANARI API reference](https://luma.gl/next/docs/packages/anari.md)
 * [Engine programming](https://luma.gl/next/docs/api-guide/engine.md)

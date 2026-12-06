@@ -72,6 +72,6 @@ console.table(crowd.lodStats.levels);
 
 Skeletal and morph animation are core glTF capabilities. `MSFT_lod` and `MSFT_screencoverage` supply authored node levels and coverage thresholds. Authored levels take precedence over generated levels. The studio starts with RobotExpressive. Choose Simple Skin LOD for authored levels, increase the actor count, and enable Auto LOD to explore them.
 
-Material-level LOD, GPU-driven selection, and progressive streaming are not implemented. See [crowd usage](https://luma.gl/next/docs/api-reference/gltf/gltf-crowd-usage.md) and [performance and LOD](https://luma.gl/next/docs/api-reference/gltf/gltf-crowd-performance.md).
+Material-level LOD, GPU-driven selection, and progressive streaming are not implemented. See [crowd usage](https://luma.gl/next/docs/packages/engine/gltf/gltf-crowd-usage.md) and [performance and LOD](https://luma.gl/next/docs/packages/engine/gltf/gltf-crowd-performance.md).
 
 [All engine features](https://luma.gl/next/docs/api-guide/engine/features.md)

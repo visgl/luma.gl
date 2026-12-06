@@ -197,7 +197,7 @@ The runner keeps the normal PNG and writes raw Display-P3 HDR and SDR planes plu
 
 #### Legacy snapshots[​](#legacy-snapshots "Direct link to Legacy snapshots")
 
-`test/render/**` snapshots and `test/perf/**` benchmarks remain on the legacy repository-only browser harness and are excluded from Vitest. See [SnapshotTestRunner](https://luma.gl/next/docs/api-reference/test-utils/snapshot-test-runner.md) for the legacy harness. Prefer Vitest and the current Playwright utilities for new tests.
+`test/render/**` snapshots and `test/perf/**` benchmarks remain on the legacy repository-only browser harness and are excluded from Vitest. Use the [current test runner](https://luma.gl/next/docs/packages/core/test-utils.md#usage) for new tests.
 
 ### How the test infrastructure fits together[​](#how-the-test-infrastructure-fits-together "Direct link to How the test infrastructure fits together")
 

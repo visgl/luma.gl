@@ -1,6 +1,6 @@
 # Core GPU programming
 
-[Overview](https://luma.gl/next/docs/api-reference/core.md)[Programming guide](https://luma.gl/next/docs/api-guide/gpu.md)[Resource ownership](https://luma.gl/next/docs/api-guide/gpu/resource-ownership.md)
+[Overview](https://luma.gl/next/docs/packages/core.md)[Programming guide](https://luma.gl/next/docs/api-guide/gpu.md)[Resource ownership](https://luma.gl/next/docs/api-guide/gpu/resource-ownership.md)
 
 A Core application creates resources on a device, records commands that use them, and submits those commands to the GPU. Keep resources such as buffers and pipelines across frames. Create a new pass for each unit of work. If you want luma.gl to manage geometry, shader inputs, and draw state for you, start with the [Engine guide](https://luma.gl/next/docs/api-guide/engine.md).
 

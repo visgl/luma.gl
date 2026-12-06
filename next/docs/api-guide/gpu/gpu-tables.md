@@ -251,4 +251,4 @@ A constant column has the logical length of the table but one payload row. Memor
 * **Stale layout:** call `updateBindings()` or `GPUTableModel.setProps({table})` after replacing a table.
 * **Growing memory:** destroy superseded binding objects and tables; neither relies on garbage collection for GPU resources.
 
-See the [`GPUTable`](https://luma.gl/next/docs/api-reference/experimental/gpu-tables/gpu-table.md), [`GPUConstant`](https://luma.gl/next/docs/api-reference/graph/gpu-constant.md), and [`GPUTableShaderBindings`](https://luma.gl/next/docs/api-reference/experimental/gpu-tables/gpu-table-shader-bindings.md) references for exact contracts.
+See the [`GPUTable`](https://luma.gl/next/docs/packages/graph/api/gpu-table.md), [`GPUConstant`](https://luma.gl/next/docs/packages/graph/api/gpu-constant.md), and [`GPUTableShaderBindings`](https://luma.gl/next/docs/packages/graph/api/gpu-table-shader-bindings.md) references for exact contracts.

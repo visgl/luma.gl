@@ -77,6 +77,6 @@ A skinning joint has no implied mass, collider, limit, or motor. See [Physical j
 
 ## Importing skins[​](#importing-skins "Direct link to Importing skins")
 
-The glTF adapter resolves joint indices and inverse bind accessors into engine bindings and exposes `scenegraphs.skins`. Its animator arranges dependent skin updates. The importer owns asset interpretation; `SkinController` owns palette updates. See [glTF animation conversion](https://luma.gl/next/docs/api-reference/gltf/gltf-animation.md) for source restrictions.
+The glTF adapter resolves joint indices and inverse bind accessors into engine bindings and exposes `scenegraphs.skins`. Its animator arranges dependent skin updates. The importer owns asset interpretation; `SkinController` owns palette updates. See [glTF animation conversion](https://luma.gl/next/docs/packages/engine/gltf/gltf-animation.md) for source restrictions.
 
 See [Scenegraphs](https://luma.gl/next/docs/api-guide/engine/scenegraph.md), [Animation](https://luma.gl/next/docs/api-guide/engine/animation.md), and [Morph targets](https://luma.gl/next/docs/api-guide/engine/scenegraph-morphs.md).

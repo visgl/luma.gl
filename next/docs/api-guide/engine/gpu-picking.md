@@ -2,7 +2,7 @@
 
 GPU picking renders object identities into an offscreen framebuffer, then reads the identity under the pointer. A visible render uses that identity to highlight the selected object.
 
-For new applications, import the picking helpers from `@luma.gl/engine`. The legacy `picking` module in `@luma.gl/shaders/modules` uses an application-supplied color API; see [legacy picking](https://luma.gl/next/docs/api-reference/shaders/shader-modules/picking.md). These instructions describe the current engine API, not every earlier v9 release.
+For new applications, import the picking helpers from `@luma.gl/engine`. The legacy `picking` module in `@luma.gl/shaders/modules` uses an application-supplied color API; see [legacy picking](https://luma.gl/next/docs/packages/shaders/modules/picking.md). These instructions describe the current engine API, not every earlier v9 release.
 
 ## Usage[​](#usage "Direct link to Usage")
 
@@ -151,6 +151,6 @@ Use matching shader modules and manager modes:
 * `colorPicking` with `mode: 'color'` uses a color attachment and encoded identities.
 * The unified engine `picking` module uses color picking for GLSL/WebGL and integer index picking for WGSL/WebGPU. The instancing showcase uses `mode: 'color'` on WebGL and `mode: 'index'` on WebGPU, with a separate picking model for the WebGPU output layout.
 
-WGSL shaders pass the object index explicitly to the fragment filter functions; the GLSL example above cannot be copied unchanged into a WGSL shader. See [PickingManager](https://luma.gl/next/docs/api-reference/engine/picking-manager.md) for readback, callbacks, backend support, and framebuffer details.
+WGSL shaders pass the object index explicitly to the fragment filter functions; the GLSL example above cannot be copied unchanged into a WGSL shader. See [PickingManager](https://luma.gl/next/docs/packages/engine/api/picking-manager.md) for readback, callbacks, backend support, and framebuffer details.
 
 Readback can synchronize CPU and GPU work. Use `shouldPick(mousePosition)` to skip unchanged pointer positions in a static scene, and `{force: true}` when the geometry or camera changes under a stationary pointer. GPU picking finds the visible object at a pixel; retrieving occluded objects requires additional passes or a separate CPU geometry query.

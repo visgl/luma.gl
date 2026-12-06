@@ -104,4 +104,4 @@ The `packed` mode for an inline `GPUData` struct format follows WebGPU vertex la
 
 Compute pipelines use storage bindings. They read raw storage values, so normalized formats are not decoded unless the compute shader does that work explicitly.
 
-Use the [bindings guide](https://luma.gl/next/docs/api-guide/gpu/gpu-bindings.md) for named resources, explicit groups, and backend differences. For columnar Arrow data, see [GPU data and Arrow](https://luma.gl/next/docs/api-reference/arrow.md).
+Use the [bindings guide](https://luma.gl/next/docs/api-guide/gpu/gpu-bindings.md) for named resources, explicit groups, and backend differences. For columnar Arrow data, see [GPU data and Arrow](https://luma.gl/next/docs/packages/graph/arrow.md).

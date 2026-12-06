@@ -1,0 +1,15 @@
+# Function: initializeShaderModule()
+
+> **initializeShaderModule**(`module`): `void`
+
+Defined in: [api/shader-module/shader-module.ts:119](https://github.com/visgl/luma.gl/blob/master/modules/shaders/src/api/shader-module/shader-module.ts#L119)
+
+## Parameters[​](#parameters "Direct link to Parameters")
+
+### module[​](#module "Direct link to module")
+
+[`ShaderModule`](https://luma.gl/next/docs/packages/shaders/generated/type-aliases/ShaderModule.md)
+
+## Returns[​](#returns "Direct link to Returns")
+
+`void`

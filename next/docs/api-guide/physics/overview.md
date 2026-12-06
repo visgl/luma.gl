@@ -48,6 +48,6 @@ The examples sidebar has a **Physics** category. Start with [Wrecking Ball](http
 
 ## API contracts and maturity[​](#api-contracts-and-maturity "Direct link to API contracts and maturity")
 
-The [module reference](https://luma.gl/next/docs/api-reference/graph/gpu-physics.md) includes feature cards, ownership rules and implementation boundaries. The [collision coverage matrix](https://luma.gl/next/docs/api-reference/graph/gpu-physics-collision-coverage.md) distinguishes implemented shape pairs from qualification evidence.
+The [module reference](https://luma.gl/next/docs/packages/graph/gpu-physics.md) includes feature cards, ownership rules and implementation boundaries. The [collision coverage matrix](https://luma.gl/next/docs/packages/graph/gpu-physics.md#collision-coverage) distinguishes implemented shape pairs from qualification evidence.
 
 Physics remains experimental. Complete execution, a plausible image and competitive performance are separate claims. Check diagnostics and numerical tolerances for the actual scene, device and quality settings. The [roadmap](https://github.com/visgl/luma.gl/blob/master/dev-docs/roadmaps/gpu-physics-roadmap.md) records remaining work.

@@ -149,7 +149,7 @@ Try [Lightstorm Megacity](https://luma.gl/next/examples/showcase/lightstorm-mega
 
 The ownership boundaries are intentional: `@loaders.gl/scene/gltf` owns containers, asset decoding, accessor postprocessing, and GLB encoding; `@luma.gl/engine/gltf` interprets the resulting assets, `@luma.gl/shaders` owns shared shading, `@luma.gl/engine` owns generic animation, `@luma.gl/anari` owns the higher-level scene renderers and orchestrates retained scene objects. Reuse each capability at its existing layer rather than creating parallel implementations.
 
-See the [glTF extension support matrix](https://luma.gl/next/docs/api-reference/gltf/gltf-extensions.md), [native glTF runtime behavior](https://luma.gl/next/docs/api-reference/gltf/gltf-native-extensions.md), [materials and texture slots](https://luma.gl/next/docs/api-reference/gltf/gltf-materials.md), and [source-faithful asset interchange](https://luma.gl/next/docs/api-reference/gltf/gltf-interchange.md), or explore [independently animated glTF crowds](https://luma.gl/next/docs/api-reference/gltf/gltf-animated-crowd.md).
+See the [glTF extension support matrix](https://luma.gl/next/docs/packages/engine/gltf/gltf-extensions.md), [native glTF runtime behavior](https://luma.gl/next/docs/packages/engine/gltf/gltf-native-extensions.md), [materials and texture slots](https://luma.gl/next/docs/packages/engine/gltf/gltf-materials.md), and [source-faithful asset interchange](https://luma.gl/next/docs/packages/engine/gltf/gltf-interchange.md), or explore [independently animated glTF crowds](https://luma.gl/next/docs/packages/engine/gltf/gltf-animated-crowd.md).
 
 ### Declarative scenes and asset integration[​](#declarative-scenes-and-asset-integration "Direct link to Declarative scenes and asset integration")
 
@@ -168,7 +168,7 @@ See the [glTF extension support matrix](https://luma.gl/next/docs/api-reference/
 | Retained morph-target animation       | Experimental | WebGPU + WebGL2 | `@luma.gl/anari` | Update supported POSITION, NORMAL, and TANGENT morph targets through retained scene playback.      |
 | Camera-reprojected scene antialiasing | Experimental | WebGPU          | `@luma.gl/anari` | Stabilize compatible forward and deferred raster views with persistent camera-reprojected history. |
 
-This is an ANARI-inspired proof of concept, not a claim of complete standards conformance. Explore the [ANARI Playground](https://luma.gl/next/examples/anari/scenes), or read about [retained animation](https://luma.gl/next/docs/api-reference/anari/anari-animation.md) and [switchable scene renderers](https://luma.gl/next/docs/api-reference/anari/anari-rendering.md).
+This is an ANARI-inspired proof of concept, not a claim of complete standards conformance. Explore the [ANARI Playground](https://luma.gl/next/examples/anari/scenes), or read about [retained animation](https://luma.gl/next/docs/packages/anari/api/anari-animation.md) and [switchable scene renderers](https://luma.gl/next/docs/packages/anari/api/anari-rendering.md).
 
 ### GPU ray tracing and progressive rendering[​](#gpu-ray-tracing-and-progressive-rendering "Direct link to GPU ray tracing and progressive rendering")
 
@@ -193,7 +193,7 @@ This is an ANARI-inspired proof of concept, not a claim of complete standards co
 | Advanced light sampling and refraction | Opportunity  | WebGPU  | `@luma.gl/anari` | Add multiple importance sampling, environment lighting, rough refraction, and nested media.                                                                                                                      |
 | Ray-traced mesh deformation            | Opportunity  | WebGPU  | `@luma.gl/anari` | Extend ray tracing to skeletal deformation and animated morph targets.                                                                                                                                           |
 
-Read the [ANARI ray-tracing renderer](https://luma.gl/next/docs/api-reference/anari/ray-tracing-renderer.md) and the [retained rendering architecture](https://luma.gl/next/docs/api-guide/engine/anari-rendering.md).
+Read the [ANARI ray-tracing renderer](https://luma.gl/next/docs/packages/anari/raytrace/ray-tracing-renderer.md) and the [retained rendering architecture](https://luma.gl/next/docs/api-guide/engine/anari-rendering.md).
 
 ### Gaussian splats and captured-scene rendering[​](#gaussian-splats-and-captured-scene-rendering "Direct link to Gaussian splats and captured-scene rendering")
 
@@ -226,7 +226,7 @@ Read the [ANARI ray-tracing renderer](https://luma.gl/next/docs/api-reference/an
 
 Higher-order harmonics, semantic filtering, dedicated picking, and mixed-scene composition are available through the portable `SplatRenderer` and the WebGPU-only `GPUSplatGraphRenderer`. The graph renderer preserves its high-throughput GPU depth sorting and indirect-drawing path.
 
-View captured scenes in the [Gaussian Splat Viewer](https://luma.gl/next/examples/showcase/gaussian-splat-viewer) and review the supported contracts in the [`@luma.gl/engine/splats` reference](https://luma.gl/next/docs/api-reference/splats.md).
+View captured scenes in the [Gaussian Splat Viewer](https://luma.gl/next/examples/showcase/gaussian-splat-viewer) and review the supported contracts in the [`@luma.gl/engine/splats` reference](https://luma.gl/next/docs/packages/engine/splats.md).
 
 ### Simulation and immersive presentation[​](#simulation-and-immersive-presentation "Direct link to Simulation and immersive presentation")
 

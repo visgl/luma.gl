@@ -1,6 +1,6 @@
 # Engine cookbook
 
-[Overview](https://luma.gl/next/docs/api-reference/engine.md)[Programming guide](https://luma.gl/next/docs/api-guide/engine.md)[Cookbook](https://luma.gl/next/docs/api-guide/engine/cookbook.md)
+[Overview](https://luma.gl/next/docs/packages/engine.md)[Programming guide](https://luma.gl/next/docs/api-guide/engine.md)[Cookbook](https://luma.gl/next/docs/api-guide/engine/cookbook.md)
 
 Each recipe assumes an existing `Device`. The snippets emphasize the object or update that changes; shader source and ordinary render-pass setup are omitted when they are not the point.
 
@@ -130,6 +130,6 @@ The default transform centers the spinner in clip space. Use `spinner.setViewPro
 ## Related pages[​](#related-pages "Direct link to Related pages")
 
 * [Engine programming guide](https://luma.gl/next/docs/api-guide/engine.md)
-* [`Model`](https://luma.gl/next/docs/api-reference/engine/model.md)
-* [`ShaderInputs`](https://luma.gl/next/docs/api-reference/engine/shader-inputs.md)
-* [`PickingManager`](https://luma.gl/next/docs/api-reference/engine/picking-manager.md)
+* [`Model`](https://luma.gl/next/docs/packages/engine/api/model.md)
+* [`ShaderInputs`](https://luma.gl/next/docs/packages/engine/api/shader-inputs.md)
+* [`PickingManager`](https://luma.gl/next/docs/packages/engine/api/picking-manager.md)

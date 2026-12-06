@@ -1,6 +1,6 @@
 # Materials
 
-[Model](https://luma.gl/next/docs/api-reference/engine/model.md)[Inputs workflow](https://luma.gl/next/docs/api-guide/engine/shader-inputs.md)[ShaderInputs](https://luma.gl/next/docs/api-reference/engine/shader-inputs.md)[Materials](https://luma.gl/next/docs/api-guide/engine/materials.md)
+[Model](https://luma.gl/next/docs/packages/engine/api/model.md)[Inputs workflow](https://luma.gl/next/docs/api-guide/engine/shader-inputs.md)[ShaderInputs](https://luma.gl/next/docs/packages/engine/api/shader-inputs.md)[Materials](https://luma.gl/next/docs/api-guide/engine/materials.md)
 
 In luma.gl, a `Material` describes reusable surface state for one shading model or material schema. A `MaterialFactory` defines that schema and creates compatible `Material` instances that can be attached to `Model`s or shared across many `ModelNode`s in a scenegraph.
 
@@ -14,9 +14,9 @@ For scenegraph-specific guidance, see the [Scenegraph guide](https://luma.gl/nex
 
 luma.gl owns the material implementations described here. The glTF converter maps authored factors, textures, and extensions onto those shared materials; retained ANARI scenes use the same PBR shader implementation.
 
-Explore the [material property reference](https://luma.gl/next/docs/api-reference/engine/materials.md) for parameters, texture bindings, and inline examples.
+Explore the [material property reference](https://luma.gl/next/docs/packages/engine/materials.md) for parameters, texture bindings, and inline examples.
 
-See [glTF material conversion](https://luma.gl/next/docs/api-reference/gltf/gltf-materials.md) for importer contracts and [ANARI materials](https://luma.gl/next/docs/api-reference/anari/anari-materials-and-lights.md) for retained parameters.
+See [glTF material conversion](https://luma.gl/next/docs/packages/engine/gltf/gltf-materials.md) for importer contracts and [ANARI materials](https://luma.gl/next/docs/packages/anari/api/anari-materials-and-lights.md) for retained parameters.
 
 ## Using PBR materials[​](#using-pbr-materials "Direct link to Using PBR materials")
 
@@ -40,7 +40,7 @@ Pass textures through `bindings`. The helper derives map-enabled uniforms from t
 
 The material owns its uniform buffers and borrows the textures you bind. To give a model different bindings, call `material.clone({bindings: {...}})` and attach the new material. Cloning copies the existing uniform values. Update the matching map-enabled uniform if the clone adds or removes a map. To share a binding schema across separately created materials, pass the same `createPBRMaterialFactory(device)` result in their `factory` option.
 
-See the [PBR shader module reference](https://luma.gl/next/docs/api-reference/shaders/shader-modules/pbr-material.md) for uniform types and defaults.
+See the [PBR shader module reference](https://luma.gl/next/docs/packages/shaders/modules/pbr-material.md) for uniform types and defaults.
 
 ## What Is a Material?[​](#what-is-a-material "Direct link to What Is a Material?")
 
@@ -77,13 +77,13 @@ Some visual modes combine both layers. For example, wireframe rendering often ne
 
 The current built-in lighting materials target different tradeoffs:
 
-| Material                                                                                                 | Surface Model                                                             | Relative Cost                                  | Typical Use                                                                                |
-| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| [`unlitMaterial`](https://luma.gl/next/docs/api-reference/shaders/shader-modules/unlit-material.md) | Preserves supplied RGBA without lighting                                  | No lighting dependencies or material uniforms  | Raster imagery, diagrams, UI surfaces, and baked artwork                                   |
-| `lambertMaterial`                                                                                        | Diffuse-only matte shading with no specular highlights                    | Fastest of the lit stock materials             | Clean visualizations, extruded solids, and scenes where glossy highlights would add noise  |
-| `phongMaterial`                                                                                          | Simple specular model with per-fragment lighting                          | Fast                                           | General-purpose lit surfaces when you want readable highlights without full PBR complexity |
-| `gouraudMaterial`                                                                                        | Simple specular model with per-vertex lighting                            | Faster than `phongMaterial`, but lower quality | Large or simple meshes where lower cost matters more than highlight accuracy               |
-| `pbrMaterial`                                                                                            | Physically based material model with textures and richer surface response | Most expensive of the stock materials          | Asset rendering, glTF materials, and scenes that need more realistic surface behavior      |
+| Material                                                                                     | Surface Model                                                             | Relative Cost                                  | Typical Use                                                                                |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [`unlitMaterial`](https://luma.gl/next/docs/packages/shaders/modules/unlit-material.md) | Preserves supplied RGBA without lighting                                  | No lighting dependencies or material uniforms  | Raster imagery, diagrams, UI surfaces, and baked artwork                                   |
+| `lambertMaterial`                                                                            | Diffuse-only matte shading with no specular highlights                    | Fastest of the lit stock materials             | Clean visualizations, extruded solids, and scenes where glossy highlights would add noise  |
+| `phongMaterial`                                                                              | Simple specular model with per-fragment lighting                          | Fast                                           | General-purpose lit surfaces when you want readable highlights without full PBR complexity |
+| `gouraudMaterial`                                                                            | Simple specular model with per-vertex lighting                            | Faster than `phongMaterial`, but lower quality | Large or simple meshes where lower cost matters more than highlight accuracy               |
+| `pbrMaterial`                                                                                | Physically based material model with textures and richer surface response | Most expensive of the stock materials          | Asset rendering, glTF materials, and scenes that need more realistic surface behavior      |
 
 In practice:
 
@@ -103,7 +103,7 @@ Unlike a lit material with `{unlit: true}`, the dedicated module includes no lig
 
 Use the existing `unlit` flag when lighting needs to toggle without changing the shader. Selecting the dedicated module instead requires a matching shader/pipeline variant. Its common Phong/Gouraud evaluation functions support shader migration; include only one material family at a time. Existing PBR and glTF unlit materials continue to use their own flag and texture processing.
 
-See the [`unlitMaterial` reference](https://luma.gl/next/docs/api-reference/shaders/shader-modules/unlit-material.md) for shader signatures and the resource contract.
+See the [`unlitMaterial` reference](https://luma.gl/next/docs/packages/shaders/modules/unlit-material.md) for shader signatures and the resource contract.
 
 ## Materials In The Binding Model[​](#materials-in-the-binding-model "Direct link to Materials In The Binding Model")
 

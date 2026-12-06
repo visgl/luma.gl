@@ -52,6 +52,6 @@ BasisU upload checks device format support. Optional unsupported formats use a f
 
 `KHR_draco_mesh_compression`, `EXT_meshopt_compression`, and `KHR_meshopt_compression` route through loader decoding. `KHR_mesh_quantization` preserves compact vertex representations. `KHR_texture_basisu` supplies BasisU/KTX2 texture sources; WebP source selection uses `EXT_texture_webp`. The embedded sample opens the Draco/KTX2 variant of ABeautifulGame.
 
-See [glTF materials and textures](https://luma.gl/next/docs/api-reference/gltf/gltf-materials.md), [glTF animation](https://luma.gl/next/docs/api-reference/gltf/gltf-animation.md), and the [extension support matrix](https://luma.gl/next/docs/api-reference/gltf/gltf-extensions.md) for adapter details and current support limits.
+See [glTF materials and textures](https://luma.gl/next/docs/packages/engine/gltf/gltf-materials.md), [glTF animation](https://luma.gl/next/docs/packages/engine/gltf/gltf-animation.md), and the [extension support matrix](https://luma.gl/next/docs/packages/engine/gltf/gltf-extensions.md) for adapter details and current support limits.
 
 [All engine features](https://luma.gl/next/docs/api-guide/engine/features.md)

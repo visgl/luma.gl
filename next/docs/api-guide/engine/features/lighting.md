@@ -64,6 +64,6 @@ model.shaderInputs.setProps({lighting: sceneLighting});
 
 `KHR_lights_punctual` imports directional, point, and spot lights. `createScenegraphsFromGLTF()` exposes them in `scenegraphs.lights`; supported animation pointers update their properties. Environment lighting is configured separately with `loadPBREnvironment()`; `EXT_lights_image_based` is not handled automatically.
 
-See [glTF materials and textures](https://luma.gl/next/docs/api-reference/gltf/gltf-materials.md), [glTF animation](https://luma.gl/next/docs/api-reference/gltf/gltf-animation.md), and the [extension support matrix](https://luma.gl/next/docs/api-reference/gltf/gltf-extensions.md) for adapter details and current support limits.
+See [glTF materials and textures](https://luma.gl/next/docs/packages/engine/gltf/gltf-materials.md), [glTF animation](https://luma.gl/next/docs/packages/engine/gltf/gltf-animation.md), and the [extension support matrix](https://luma.gl/next/docs/packages/engine/gltf/gltf-extensions.md) for adapter details and current support limits.
 
 [All engine features](https://luma.gl/next/docs/api-guide/engine/features.md)

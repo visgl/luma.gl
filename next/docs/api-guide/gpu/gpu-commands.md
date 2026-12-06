@@ -1,6 +1,6 @@
 # Commands, passes, and presentation
 
-[Workflow](https://luma.gl/next/docs/api-guide/gpu/gpu-commands.md)[CommandEncoder](https://luma.gl/next/docs/api-reference/core/resources/command-encoder.md)[RenderPass](https://luma.gl/next/docs/api-reference/core/resources/render-pass.md)[Render bundles](https://luma.gl/next/docs/api-reference/core/resources/render-bundle-encoder.md)[ComputePass](https://luma.gl/next/docs/api-reference/core/resources/compute-pass.md)
+[Workflow](https://luma.gl/next/docs/api-guide/gpu/gpu-commands.md)[CommandEncoder](https://luma.gl/next/docs/packages/core/api/resources/command-encoder.md)[RenderPass](https://luma.gl/next/docs/packages/core/api/resources/render-pass.md)[Render bundles](https://luma.gl/next/docs/packages/core/api/resources/render-bundle-encoder.md)[ComputePass](https://luma.gl/next/docs/packages/core/api/resources/compute-pass.md)
 
 A command encoder records ordered GPU work. Draw inside a render pass, dispatch inside a compute pass, and record transfers outside either pass. End each pass before using its results in the next one.
 
@@ -20,11 +20,11 @@ device.submit();
 
 When using `AnimationLoop`, omit `device.submit()` inside `onRender`: the loop submits after the callback returns. Ending a pass finishes encoding; it does not itself submit WebGPU work. See [Issuing GPU commands](https://luma.gl/next/docs/api-guide/gpu/gpu-commands.md) for explicit command encoders.
 
-A [CanvasContext](https://luma.gl/next/docs/api-reference/core/canvas-context.md) connects the device to an `HTMLCanvasElement` or `OffscreenCanvas`. When targeting a particular context, obtain its current framebuffer each frame with `canvasContext.getCurrentFramebuffer()` and pass it to `beginRenderPass({framebuffer})`. Do not cache a swap-chain framebuffer across frames. See [Multiple canvases](https://luma.gl/next/docs/api-guide/gpu/gpu-commands.md#multiple-canvases) for presentation to several canvases.
+A [CanvasContext](https://luma.gl/next/docs/packages/core/api/canvas-context.md) connects the device to an `HTMLCanvasElement` or `OffscreenCanvas`. When targeting a particular context, obtain its current framebuffer each frame with `canvasContext.getCurrentFramebuffer()` and pass it to `beginRenderPass({framebuffer})`. Do not cache a swap-chain framebuffer across frames. See [Multiple canvases](https://luma.gl/next/docs/api-guide/gpu/gpu-commands.md#multiple-canvases) for presentation to several canvases.
 
 ## Draw to a texture[​](#draw-to-a-texture "Direct link to Draw to a texture")
 
-A [Framebuffer](https://luma.gl/next/docs/api-reference/core/resources/framebuffer.md) groups color and optional depth/stencil attachments. Format strings create framebuffer-owned textures:
+A [Framebuffer](https://luma.gl/next/docs/packages/core/api/resources/framebuffer.md) groups color and optional depth/stencil attachments. Format strings create framebuffer-owned textures:
 
 ```
 const framebuffer = device.createFramebuffer({
@@ -58,11 +58,11 @@ framebuffer.destroy();
 
 To sample the result in a later pass, supply a caller-owned texture created with `Texture.RENDER_ATTACHMENT | Texture.SAMPLE` usage instead. Destroy it separately when finished. Sampler filters control subsequent sampling; they do not make a texture renderable. Check format support through the device before choosing optional render-target formats.
 
-For a new size, use `framebuffer.clone({width, height})` and destroy the old framebuffer. The clone owns its new attachment textures and does not copy their contents; see [Framebuffer ownership](https://luma.gl/next/docs/api-reference/core/resources/framebuffer.md#methods-and-ownership). Canvas framebuffer sizing is managed by its canvas context.
+For a new size, use `framebuffer.clone({width, height})` and destroy the old framebuffer. The clone owns its new attachment textures and does not copy their contents; see [Framebuffer ownership](https://luma.gl/next/docs/packages/core/api/resources/framebuffer.md#methods-and-ownership). Canvas framebuffer sizing is managed by its canvas context.
 
 ## Clear or preserve attachments[​](#clear-or-preserve-attachments "Direct link to Clear or preserve attachments")
 
-Clear values are pass properties, not framebuffer properties. The default values are opaque black `[0, 0, 0, 1]`, depth `1`, and stencil `0`. Set `clearColor`, `clearDepth`, or `clearStencil` to boolean `false` to preserve that attachment. Use `clearColors` for separate values on multiple color attachments. See [RenderPassProps](https://luma.gl/next/docs/api-reference/core/resources/render-pass.md#renderpassprops) for exact types and read-only options.
+Clear values are pass properties, not framebuffer properties. The default values are opaque black `[0, 0, 0, 1]`, depth `1`, and stencil `0`. Set `clearColor`, `clearDepth`, or `clearStencil` to boolean `false` to preserve that attachment. Use `clearColors` for separate values on multiple color attachments. See [RenderPassProps](https://luma.gl/next/docs/packages/core/api/resources/render-pass.md#renderpassprops) for exact types and read-only options.
 
 ## Reusable Draw Commands[​](#reusable-draw-commands "Direct link to Reusable Draw Commands")
 

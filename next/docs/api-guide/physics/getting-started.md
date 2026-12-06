@@ -19,7 +19,7 @@ import {CubeGeometry} from '@luma.gl/engine/api';
 
 import {GroupNode} from '@luma.gl/engine/scenegraph';
 
-import {SceneMeshNode, SceneRenderer} from '@luma.gl/anari';
+import {SceneMeshNode, SceneRenderer} from '@luma.gl/anari/api';
 
 import {PhysicsController} from '@luma.gl/engine/physics';
 
@@ -232,8 +232,8 @@ The renderer owns its compiled models and instance buffers. Physics owns simulat
 
 * [Scenes and glTF](https://luma.gl/next/docs/api-guide/physics/scenes-and-gltf.md) explains authored versus evaluated transforms, animation ownership, imports and explicit geometry rebuilds.
 * [Joints and mechanisms](https://luma.gl/next/docs/api-guide/physics/joints-and-mechanisms.md) connects objects into pendulums and driven mechanisms.
-* [SceneRenderer](https://luma.gl/next/docs/api-reference/anari/scene-renderer.md) documents spot shadows, GPU transform sources, depth passes and rendering boundaries.
-* [PhysicsController](https://luma.gl/next/docs/api-reference/engine/physics-controller.md) lists controller commands and lifecycle rules.
+* [SceneRenderer](https://luma.gl/next/docs/packages/anari/api/scene-renderer.md) documents spot shadows, GPU transform sources, depth passes and rendering boundaries.
+* [PhysicsController](https://luma.gl/next/docs/packages/engine/physics/physics-controller.md) lists controller commands and lifecycle rules.
 
 ## When to use the lower-level world API[​](#when-to-use-the-lower-level-world-api "Direct link to When to use the lower-level world API")
 

@@ -38,4 +38,4 @@ Overlay entries are drawn after ordinary geometry with depth testing and depth w
 
 ## Importing billboards[​](#importing-billboards "Direct link to Importing billboards")
 
-`parseGLTFBillboards()` resolves source attachments into these construction props. Its draft compatibility profile is narrower than the native controller API; see [glTF billboard conversion](https://luma.gl/next/docs/api-reference/gltf/gltf-billboard.md) for constrained-axis and legacy-source restrictions. See [Scenegraphs](https://luma.gl/next/docs/api-guide/engine/scenegraph.md) for traversal and frame ordering.
+`parseGLTFBillboards()` resolves source attachments into these construction props. Its draft compatibility profile is narrower than the native controller API; see [glTF billboard conversion](https://luma.gl/next/docs/packages/engine/gltf/gltf-billboard.md) for constrained-axis and legacy-source restrictions. See [Scenegraphs](https://luma.gl/next/docs/api-guide/engine/scenegraph.md) for traversal and frame ordering.

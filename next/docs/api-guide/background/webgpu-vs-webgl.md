@@ -26,7 +26,7 @@ const device = await luma.createDevice({
 });
 ```
 
-Use `device.type`, [`device.features`](https://luma.gl/next/docs/api-reference/core/device-features.md), and [`device.limits`](https://luma.gl/next/docs/api-reference/core/device-limits.md) when an application needs to choose a backend-specific path.
+Use `device.type`, [`device.features`](https://luma.gl/next/docs/packages/core/api/device-features.md), and [`device.limits`](https://luma.gl/next/docs/packages/core/api/device-limits.md) when an application needs to choose a backend-specific path.
 
 ## Choosing a Backend[​](#choosing-a-backend "Direct link to Choosing a Backend")
 
@@ -115,8 +115,8 @@ luma.gl v9 intentionally removed WebGL 1 support. Maintaining a third backend pa
 ## Further Reading[​](#further-reading "Direct link to Further Reading")
 
 * [GPU Initialization](https://luma.gl/next/docs/api-guide/gpu.md#create-a-device)
-* [CanvasContext](https://luma.gl/next/docs/api-reference/core/canvas-context.md)
-* [PresentationContext](https://luma.gl/next/docs/api-reference/core/presentation-context.md)
+* [CanvasContext](https://luma.gl/next/docs/packages/core/api/canvas-context.md)
+* [PresentationContext](https://luma.gl/next/docs/packages/core/api/presentation-context.md)
 * [GPU Bindings](https://luma.gl/next/docs/api-guide/gpu/gpu-bindings.md)
 * [Issuing GPU Commands](https://luma.gl/next/docs/api-guide/gpu/gpu-commands.md)
 * [GPU Storage Buffers](https://luma.gl/next/docs/api-guide/gpu/gpu-memory-layouts.md#bind-shader-inputs)

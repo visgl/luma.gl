@@ -6,7 +6,7 @@ A physics engine advances a model of a world through time. For rigid bodies, tha
 
 luma.gl's experimental `@luma.gl/graph/gpu-physics` module approaches physics as a GPU computation pipeline. It reuses sorting, scanning and command-graph infrastructure, keeps simulation state in buffers, and makes that state available to rendering. The long-term goal is a state-of-the-art GPU rigid-body library. Complete, performant support for a pinned glTF physics proposal profile is the first qualification milestone, not a claim about current coverage.
 
-This page explains the architecture rather than prescribing an application API. See the [API reference](https://luma.gl/next/docs/api-reference/graph/gpu-physics.md) for API details and limitations, and the [roadmap](https://github.com/visgl/luma.gl/blob/master/dev-docs/roadmaps/gpu-physics-roadmap.md) for implementation status and qualification gates.
+This page explains the architecture rather than prescribing an application API. See the [API reference](https://luma.gl/next/docs/packages/graph/gpu-physics.md) for API details and limitations, and the [roadmap](https://github.com/visgl/luma.gl/blob/master/dev-docs/roadmaps/gpu-physics-roadmap.md) for implementation status and qualification gates.
 
 ## Bodies, shapes and rendered objects[​](#bodies-shapes-and-rendered-objects "Direct link to Bodies, shapes and rendered objects")
 
@@ -101,7 +101,7 @@ GPU queues, pair lists, manifolds and event buffers have finite capacities. Ever
 
 Capacity planning should consider dense piles, extreme size ratios, mesh complexity and contact-cache churn, not just body count. Recovery may require reallocating and rebuilding resources between submissions, retrying from preserved state, or rejecting a scene beyond the declared envelope. A failed step must not be labeled valid merely because it rendered.
 
-The rigid world retains lifetime failure counters on the GPU, so infrequent sampling does not hide an incomplete step. Its simulation still advances when work is incomplete; recovery requires corrected settings and replay from known valid state. Allocation preflight catches device-limit violations before state allocation, but cannot predict all driver memory failures. See [capacity and diagnostics](https://luma.gl/next/docs/api-reference/graph/gpu-rigid-body-world.md#capacity-and-diagnostics).
+The rigid world retains lifetime failure counters on the GPU, so infrequent sampling does not hide an incomplete step. Its simulation still advances when work is incomplete; recovery requires corrected settings and replay from known valid state. Allocation preflight catches device-limit violations before state allocation, but cannot predict all driver memory failures. See [capacity and diagnostics](https://luma.gl/next/docs/packages/graph/gpu-physics/gpu-rigid-body-world.md#capacity-and-diagnostics).
 
 ### Synchronization and portability constrain the design[​](#synchronization-and-portability-constrain-the-design "Direct link to Synchronization and portability constrain the design")
 
@@ -137,7 +137,7 @@ Independent analytical cases and reference implementations provide stronger evid
 ## Next steps[​](#next-steps "Direct link to Next steps")
 
 * [GPGPU programming](https://luma.gl/next/docs/api-guide/gpu/gpgpu.md)
-* [GPU command graphs](https://luma.gl/next/docs/api-reference/experimental/gpu-core/gpu-command-graph.md)
+* [GPU command graphs](https://luma.gl/next/docs/packages/graph/api/gpu-command-graph.md)
 * [Physics implementation and limitations](https://github.com/visgl/luma.gl/blob/master/modules/graph/src/gpu-physics/README.md)
 * [glTF physics adapter profile](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/gltf/physics/README.md)
 * [Physics roadmap](https://github.com/visgl/luma.gl/blob/master/dev-docs/roadmaps/gpu-physics-roadmap.md)

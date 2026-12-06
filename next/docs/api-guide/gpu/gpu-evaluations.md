@@ -2,7 +2,7 @@
 
 `GPUVectorEvaluator` applies a lazy computation to a `GPUVector`. It preserves the vector's ordered data chunks, so streaming data can stay in its original batches without implicit packing. Use it to compose supported operations and materialize the result when it is needed.
 
-For named inputs rebound on each execution, see [reusable graph expressions](https://luma.gl/next/docs/api-reference/graph/getting-started.md). This page covers the lazy evaluator API and its cached, evaluator-owned results.
+For named inputs rebound on each execution, see [reusable graph expressions](https://luma.gl/next/docs/packages/graph/api/getting-started.md). This page covers the lazy evaluator API and its cached, evaluator-owned results.
 
 ## Evaluate a vector expression[​](#evaluate-a-vector-expression "Direct link to Evaluate a vector expression")
 
@@ -40,16 +40,16 @@ This distinction lets you compose computations without silently combining stream
 
 ## Ownership and readback[​](#ownership-and-readback "Direct link to Ownership and readback")
 
-Evaluators borrow source GPU data. Destroying an evaluator does not destroy borrowed input chunks or buffers. Automatically allocated operation outputs are owned by their evaluators; follow the [evaluator ownership rules](https://luma.gl/next/docs/api-reference/graph/gpu-data-evaluator.md) when retaining outputs or supplying target buffers.
+Evaluators borrow source GPU data. Destroying an evaluator does not destroy borrowed input chunks or buffers. Automatically allocated operation outputs are owned by their evaluators; follow the [evaluator ownership rules](https://luma.gl/next/docs/packages/graph/gpu-simple-graph/gpu-data-evaluator.md) when retaining outputs or supplying target buffers.
 
 Keep results on the GPU between operations. Read them back only when the CPU needs their values.
 
 ## When to use GPU Graph[​](#when-to-use-gpu-graph "Direct link to When to use GPU Graph")
 
-Use vector evaluations when supported operations and expression composition express the computation. Use [GPU Graph](https://luma.gl/next/docs/api-reference/experimental/gpu-core/concepts.md) when you need explicit WebGPU scheduling across compute, rendering, and copies, including indirect work and transient resource planning.
+Use vector evaluations when supported operations and expression composition express the computation. Use [GPU Graph](https://luma.gl/next/docs/packages/graph/api/concepts.md) when you need explicit WebGPU scheduling across compute, rendering, and copies, including indirect work and transient resource planning.
 
 ## Related APIs[​](#related-apis "Direct link to Related APIs")
 
-* [GPUVectorEvaluator reference](https://luma.gl/next/docs/api-reference/graph/gpu-data-evaluator.md#gpuvectorevaluator)
-* [Operation catalog](https://luma.gl/next/docs/api-reference/graph/operations.md)
-* [cleanEvaluate](https://luma.gl/next/docs/api-reference/graph/clean-evaluate.md)
+* [GPUVectorEvaluator reference](https://luma.gl/next/docs/packages/graph/gpu-simple-graph/gpu-data-evaluator.md#gpuvectorevaluator)
+* [Operation catalog](https://luma.gl/next/docs/packages/graph/gpu-simple-graph/operations.md)
+* [cleanEvaluate](https://luma.gl/next/docs/packages/graph/gpu-simple-graph/clean-evaluate.md)

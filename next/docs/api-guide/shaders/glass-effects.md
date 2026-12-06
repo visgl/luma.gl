@@ -30,7 +30,7 @@ Glass combines transmission, reflection, absorption, surface roughness, and tran
 | Focused raster caustics    | Projects bounded colored glass-lens contributions onto nearby reflective receivers.                                        | Active switches concentrate moving red and green light onto adjacent links and servers.        |
 | Fault-driven distortion    | Modulates refraction and narrow internal filaments only on warm fault-tinted glass.                                        | Congested and failed switches acquire subtle animated optical instability.                     |
 
-[`glassMaterial`](https://luma.gl/next/docs/api-reference/engine/materials/glass-material.md) provides the transmissive surface model. [`reflectiveMaterial`](https://luma.gl/next/docs/api-reference/engine/materials/reflective-material.md) provides a lower-cost glossy treatment for links and other non-glass surfaces. Both depend on the shared `opticalLighting` shader module.
+[`glassMaterial`](https://luma.gl/next/docs/packages/engine/materials/glass-material.md) provides the transmissive surface model. [`reflectiveMaterial`](https://luma.gl/next/docs/packages/engine/materials/reflective-material.md) provides a lower-cost glossy treatment for links and other non-glass surfaces. Both depend on the shared `opticalLighting` shader module.
 
 `emissiveMaterial` provides self-illuminated geometry, `opticalPointLights` supplies portable, bounded local lighting, and `opticalCaustics` approximates focused light cast through nearby glass. Emission makes an object bright; point lighting illuminates nearby surfaces; caustics concentrate light around a focusing lens; bloom spreads the brightest pixels in screen space. These effects can be combined independently.
 

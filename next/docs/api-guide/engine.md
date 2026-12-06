@@ -1,6 +1,6 @@
 # Engine programming
 
-[Overview](https://luma.gl/next/docs/api-reference/engine.md)[Programming guide](https://luma.gl/next/docs/api-guide/engine.md)[Cookbook](https://luma.gl/next/docs/api-guide/engine/cookbook.md)
+[Overview](https://luma.gl/next/docs/packages/engine.md)[Programming guide](https://luma.gl/next/docs/api-guide/engine.md)[Cookbook](https://luma.gl/next/docs/api-guide/engine/cookbook.md)
 
 ## Outcome[​](#outcome "Direct link to Outcome")
 
@@ -140,6 +140,6 @@ The exact shader source differs between WebGPU and WebGL 2. The lifecycle does n
 ## Next steps[​](#next-steps "Direct link to Next steps")
 
 * Start from the [Engine cookbook](https://luma.gl/next/docs/api-guide/engine/cookbook.md).
-* Use the [Engine API overview](https://luma.gl/next/docs/api-reference/engine.md) to find exact contracts.
+* Use the [Engine API overview](https://luma.gl/next/docs/packages/engine.md) to find exact contracts.
 * Drop to the [Core programming guide](https://luma.gl/next/docs/api-guide/gpu.md) for resource and command control.
-* Move to [GPU Core](https://luma.gl/next/docs/api-reference/experimental/gpu-core.md) when the workload becomes a scheduled GPU pipeline rather than a collection of draws.
+* Move to [GPU Core](https://luma.gl/next/docs/packages/graph/gpu-primitives.md) when the workload becomes a scheduled GPU pipeline rather than a collection of draws.

@@ -19,7 +19,7 @@ Each raster `frame.render()` performs the following work:
 11. Optionally run renderer-owned composition such as bloom or deferred lighting.
 12. Return surface, instance, draw-call, and triangle statistics.
 
-The ANARI adapter does not own a second shader or material pipeline. It translates retained objects into the format-independent [`SceneRenderer`](https://luma.gl/next/docs/api-reference/anari/scene-renderer.md), [`DeferredSceneRenderer`](https://luma.gl/next/docs/api-reference/anari/deferred-scene-renderer.md), or `RayTracingSceneRenderer` descriptors from `@luma.gl/anari`. The shared forward runtime uses WGSL shaders on WebGPU and equivalent GLSL shaders on WebGL 2. The WebGPU deferred path resolves compatible opaque scenes through the same retained object graph and falls back to forward rendering for unsupported scene features. The WebGPU ray-tracing path instead uses command-graph compute, progressive HDR history, and a fullscreen presentation pass.
+The ANARI adapter does not own a second shader or material pipeline. It translates retained objects into the format-independent [`SceneRenderer`](https://luma.gl/next/docs/packages/anari/api/scene-renderer.md), [`DeferredSceneRenderer`](https://luma.gl/next/docs/packages/anari/api/deferred-scene-renderer.md), or `RayTracingSceneRenderer` descriptors from `@luma.gl/anari/api`. The shared forward runtime uses WGSL shaders on WebGPU and equivalent GLSL shaders on WebGL 2. The WebGPU deferred path resolves compatible opaque scenes through the same retained object graph and falls back to forward rendering for unsupported scene features. The WebGPU ray-tracing path instead uses command-graph compute, progressive HDR history, and a fullscreen presentation pass.
 
 Applications can add another renderer without changing retained scene objects:
 
@@ -39,7 +39,7 @@ const raymarch = anariDevice.newRenderer('customRaymarch');
 frame.setParameter('renderer', raymarch).commitParameters();
 ```
 
-Runtime factories are lazy and device-owned. See [registering renderer runtimes](https://luma.gl/next/docs/api-reference/anari/anari-device.md#registering-renderer-runtimes) for the runtime contract and ownership details.
+Runtime factories are lazy and device-owned. See [registering renderer runtimes](https://luma.gl/next/docs/packages/anari/api/anari-device.md#registering-renderer-runtimes) for the runtime contract and ownership details.
 
 ### Ray-tracing technique background and tradeoffs[​](#ray-tracing-technique-background-and-tradeoffs "Direct link to Ray-tracing technique background and tradeoffs")
 
@@ -83,7 +83,7 @@ Refit is much cheaper than rebuild, but it preserves old leaf neighborhoods even
 
 Presentation applies the same selected transfer policy as the forward renderer: no tone map, Reinhard, Khronos PBR Neutral, or ACES, followed by the exact piecewise IEC sRGB transfer function when software sRGB encoding is required. Floating-point and hardware-sRGB targets preserve linear shader output by default. Switching incompatible target formats or presentation policies refreshes the presentation pipeline; switching compatible caller-owned framebuffers does not require a new graph solely because their identities differ.
 
-Direct lighting evaluates scalar base color, metallic, and roughness with GGX distribution, Smith visibility, and Fresnel terms while retaining immediate ambient and emissive contributions. All renderer paths interpret the retained scene's directional-light vector as incoming light; the forward raster boundary adapts that vector to its shader module's outgoing convention without mutating shared scene lights. Multiple retained ambient lights are also combined consistently across forward, deferred, and ray-traced rendering. The [ray material path](https://luma.gl/next/docs/api-reference/anari/ray-tracing-renderer.md#material-support) also evaluates retained textures and alpha cutouts. Diffuse transport samples cosine-weighted secondary rays. PBR transport adds GGX reflection and smooth dielectric continuation.
+Direct lighting evaluates scalar base color, metallic, and roughness with GGX distribution, Smith visibility, and Fresnel terms while retaining immediate ambient and emissive contributions. All renderer paths interpret the retained scene's directional-light vector as incoming light; the forward raster boundary adapts that vector to its shader module's outgoing convention without mutating shared scene lights. Multiple retained ambient lights are also combined consistently across forward, deferred, and ray-traced rendering. The [ray material path](https://luma.gl/next/docs/packages/anari/raytrace/ray-tracing-renderer.md#material-support) also evaluates retained textures and alpha cutouts. Diffuse transport samples cosine-weighted secondary rays. PBR transport adds GGX reflection and smooth dielectric continuation.
 
 #### Graph-stage diagnostics[​](#graph-stage-diagnostics "Direct link to Graph-stage diagnostics")
 
@@ -136,5 +136,5 @@ Transforms, nonstructural material uniforms, joint palettes, and animated morph 
 ## Related pages[​](#related-pages "Direct link to Related pages")
 
 * [Declarative ANARI rendering](https://luma.gl/next/docs/api-guide/engine/anari-rendering.md)
-* [ANARI API reference](https://luma.gl/next/docs/api-reference/anari.md)
+* [ANARI API reference](https://luma.gl/next/docs/packages/anari.md)
 * [Engine programming](https://luma.gl/next/docs/api-guide/engine.md)

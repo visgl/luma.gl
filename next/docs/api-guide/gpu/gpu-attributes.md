@@ -36,7 +36,7 @@ A `BufferLayout` describes the dynamic structure of one buffer (the actual GPU m
 
 The format of a vertex attribute indicates how data from a vertex buffer will be interpreted and exposed to the shader. Each format has a name that encodes the order of components, bits per component, and vertex data type for the component. The `VertexFormat` type is a string union of all the defined vertex formats.
 
-See the [VertexFormat reference](https://luma.gl/next/docs/api-reference/core/vertex-formats.md) for information about which formats are available..
+See the [VertexFormat reference](https://luma.gl/next/docs/packages/core/shadertypes/vertex-formats.md) for information about which formats are available..
 
 Note that [WebGPU](https://www.w3.org/TR/webgpu/#vertex-state) is more restrictive than WebGL in terms of supported data formats for vertex attributes.
 

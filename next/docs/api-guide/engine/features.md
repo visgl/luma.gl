@@ -4,7 +4,7 @@ Choose a material aspect or rendering capability, learn its public API, and expl
 
 ## Surface appearance[​](#surface-appearance "Direct link to Surface appearance")
 
-Explore surface and volume properties in the [Materials reference](https://luma.gl/next/docs/api-reference/engine/materials.md).
+Explore surface and volume properties in the [Materials reference](https://luma.gl/next/docs/packages/engine/materials.md).
 
 ## Scenegraph capabilities[​](#scenegraph-capabilities "Direct link to Scenegraph capabilities")
 
@@ -30,9 +30,9 @@ The [Scenegraphs guide](https://luma.gl/next/docs/api-guide/engine/scenegraph.md
 
 The format-focused documentation remains the source for import contracts and support details:
 
-* [glTF overview](https://luma.gl/next/docs/api-reference/gltf.md)
-* [Materials, textures, and lighting](https://luma.gl/next/docs/api-reference/gltf/gltf-materials.md)
-* [Animation and deformation](https://luma.gl/next/docs/api-reference/gltf/gltf-animation.md)
-* [Native extensions](https://luma.gl/next/docs/api-reference/gltf/gltf-native-extensions.md)
-* [Extension support matrix](https://luma.gl/next/docs/api-reference/gltf/gltf-extensions.md)
-* [Animated crowds and levels of detail](https://luma.gl/next/docs/api-reference/gltf/gltf-animated-crowd.md)
+* [glTF overview](https://luma.gl/next/docs/packages/engine/gltf.md)
+* [Materials, textures, and lighting](https://luma.gl/next/docs/packages/engine/gltf/gltf-materials.md)
+* [Animation and deformation](https://luma.gl/next/docs/packages/engine/gltf/gltf-animation.md)
+* [Native extensions](https://luma.gl/next/docs/packages/engine/gltf/gltf-native-extensions.md)
+* [Extension support matrix](https://luma.gl/next/docs/packages/engine/gltf/gltf-extensions.md)
+* [Animated crowds and levels of detail](https://luma.gl/next/docs/packages/engine/gltf/gltf-animated-crowd.md)

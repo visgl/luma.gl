@@ -48,7 +48,7 @@ The source element must be a direct child of the opted-in canvas. When the appli
 
 ## luma.gl Feature Detection[​](#lumagl-feature-detection "Direct link to luma.gl Feature Detection")
 
-luma.gl surfaces the complete DOM-to-texture path as the `'html-in-canvas'` [`DeviceFeature`](https://luma.gl/next/docs/api-reference/core/device-features.md). Prefer checking the current `Device` instead of checking browser globals directly:
+luma.gl surfaces the complete DOM-to-texture path as the `'html-in-canvas'` [`DeviceFeature`](https://luma.gl/next/docs/packages/core/api/device-features.md). Prefer checking the current `Device` instead of checking browser globals directly:
 
 ```
 if (device.features.has('html-in-canvas')) {
@@ -201,4 +201,4 @@ Treat HTML-in-Canvas content like other dynamic texture data:
 * avoid unconditional uploads every frame unless the UI really changes every frame
 * keep DOM transforms aligned with drawn transforms so interaction and accessibility stay correct
 
-For normal image, canvas, or video uploads that do not need DOM layout rasterization, use [`Texture.copyExternalImage()`](https://luma.gl/next/docs/api-reference/core/resources/texture.md#copyexternalimage) instead.
+For normal image, canvas, or video uploads that do not need DOM layout rasterization, use [`Texture.copyExternalImage()`](https://luma.gl/next/docs/packages/core/api/resources/texture.md#copyexternalimage) instead.

@@ -12,7 +12,7 @@ Plan pair capacity, contact density, collider size distribution, mesh traversal 
 
 `GPUPhysicsBatch` manages independent rigid-body instances with bounded residency and submission groups. Leases identify active slots. Reuse slots and world allocations rather than reconstructing everything when new independent data arrives.
 
-Homogeneous ensembles can share GPU scheduling and compatible packed geometry. They have explicit restrictions, including constraints on joints, CCD and triggers. Consult the [batching reference](https://luma.gl/next/docs/api-reference/graph/gpu-physics.md#large-and-independently-batched-worlds) before selecting a layout.
+Homogeneous ensembles can share GPU scheduling and compatible packed geometry. They have explicit restrictions, including constraints on joints, CCD and triggers. Consult the [batching reference](https://luma.gl/next/docs/packages/graph/gpu-physics.md#large-and-independently-batched-worlds) before selecting a layout.
 
 Batching independent instances does not implement collisions across streamed partitions. If bodies can cross a boundary and interact, ownership, broad-phase discovery and contacts must account for that interaction explicitly.
 

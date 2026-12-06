@@ -1,0 +1,5 @@
+# Type Alias: MaterialTextureTransformState
+
+> **MaterialTextureTransformState** = `Map`<[`Material`](https://luma.gl/next/docs/packages/engine/generated/materials/classes/Material.md), `Partial`<`Record`<`string`, [`PBRTextureTransform`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/PBRTextureTransform.md)>>>
+
+Defined in: [modules/engine/src/api/animation/property-animation-binding.ts:22](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation/property-animation-binding.ts#L22)

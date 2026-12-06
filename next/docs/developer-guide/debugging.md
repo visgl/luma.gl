@@ -131,7 +131,7 @@ luma.set('debug-webgl', true)
 
 then reload your browser tab.
 
-While usually not recommended, it is also possible to activate the developer tools directly. Import the optional registration entry, then call [`luma.createDevice`](https://luma.gl/next/docs/api-reference/core/luma.md#lumacreatedevice) with `debugWebGL: true`:
+While usually not recommended, it is also possible to activate the developer tools directly. Import the optional registration entry, then call [`luma.createDevice`](https://luma.gl/next/docs/packages/core/api/luma.md#lumacreatedevice) with `debugWebGL: true`:
 
 ```
 import {luma} from '@luma.gl/core/api';
@@ -263,7 +263,7 @@ Apart from GPU memory tracking for luma.gl also maintain counts of the various o
 
 ### Performance Profiling[​](#performance-profiling "Direct link to Performance Profiling")
 
-[QuerySet](https://luma.gl/next/docs/api-reference/core/resources/query-set.md) can be used to capture GPU-side profiling data.
+[QuerySet](https://luma.gl/next/docs/packages/core/api/resources/query-set.md) can be used to capture GPU-side profiling data.
 
 * Occlusion queries are available through `device.createQuerySet({type: 'occlusion', ...})`.
 * Timestamp queries require `device.features.has('timestamp-query')`.

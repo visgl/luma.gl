@@ -28,7 +28,7 @@ The parallel distance path is useful when one pendulum interacts with a large bl
 
 ## Limits, motors and compliance[​](#limits-motors-and-compliance "Direct link to Limits, motors and compliance")
 
-Attachment frames determine axes. Hinge angular limits use wrapped radians; sliders use linear distance. Velocity motors and position drives have force/torque caps. Springs and dampers provide compliance and energy loss instead of assuming perfectly rigid, lossless motion. Check the [joint reference](https://luma.gl/next/docs/api-reference/graph/gpu-rigid-body-world.md#ordered-joints-and-mechanisms) for exact frame conventions and supported controls.
+Attachment frames determine axes. Hinge angular limits use wrapped radians; sliders use linear distance. Velocity motors and position drives have force/torque caps. Springs and dampers provide compliance and energy loss instead of assuming perfectly rigid, lossless motion. Check the [joint reference](https://luma.gl/next/docs/packages/graph/gpu-physics/gpu-rigid-body-world.md#ordered-joints-and-mechanisms) for exact frame conventions and supported controls.
 
 More iterations can reduce coupled constraint error, while smaller fixed steps resolve motion more frequently. They change different aspects of the approximation. Measure joint length/angle drift, contact penetration and energy behavior at the chosen settings.
 

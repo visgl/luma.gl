@@ -1,6 +1,6 @@
 # Interaction, picking, and highlighting
 
-[Workflow](https://luma.gl/next/docs/api-guide/engine/interactivity.md)[OrbitControls](https://luma.gl/next/docs/api-reference/engine/orbit-controls.md)[PickingManager](https://luma.gl/next/docs/api-reference/engine/picking-manager.md)
+[Workflow](https://luma.gl/next/docs/api-guide/engine/interactivity.md)[OrbitControls](https://luma.gl/next/docs/packages/engine/api/orbit-controls.md)[PickingManager](https://luma.gl/next/docs/packages/engine/api/picking-manager.md)
 
 For engine behavior graphs, property adapters, and physics hosts, see [Scenegraph interactivity](https://luma.gl/next/docs/api-guide/engine/scenegraph-interactivity.md). This guide covers the browser-input, camera, and picking layer that supplies selection to those behaviors.
 
@@ -80,7 +80,7 @@ GPU picking reuses rendering to answer “which encoded object covers this pixel
 4. Decode the identity and publish it as hover or selection state.
 5. Request a visible redraw that highlights the chosen identity.
 
-[`PickingManager`](https://luma.gl/next/docs/api-reference/engine/picking-manager.md) supports two representations:
+[`PickingManager`](https://luma.gl/next/docs/packages/engine/api/picking-manager.md) supports two representations:
 
 * `mode: 'color'` is the portable default.
 * `mode: 'auto'` prefers integer index picking when the device supports a renderable `rg32sint` target and otherwise uses color picking.
@@ -127,7 +127,7 @@ WebGL 2 readback can synchronously stall the pipeline. WebGPU permits better sta
 
 ## Related pages[​](#related-pages "Direct link to Related pages")
 
-* [`OrbitControls`](https://luma.gl/next/docs/api-reference/engine/orbit-controls.md)
-* [`PickingManager`](https://luma.gl/next/docs/api-reference/engine/picking-manager.md)
+* [`OrbitControls`](https://luma.gl/next/docs/packages/engine/api/orbit-controls.md)
+* [`PickingManager`](https://luma.gl/next/docs/packages/engine/api/picking-manager.md)
 * [Redraw on demand](https://luma.gl/next/docs/api-guide/engine/redraw.md)
-* [Shaders picking module](https://luma.gl/next/docs/api-reference/shaders/shader-modules/picking.md)
+* [Shaders picking module](https://luma.gl/next/docs/packages/shaders/modules/picking.md)

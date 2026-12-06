@@ -14,7 +14,7 @@ Mass, center of mass and inertia control response to impulses. Off-center impuls
 
 Use analytic primitives when they match the object. Spheres, boxes, capsules and cylinders can be represented by parameters rather than collision meshes. Convex hulls and cooked triangle meshes handle more complex geometry at greater cost.
 
-A convex hull closes openings. Triangle-mesh contacts preserve original openings but use surface semantics; they do not generally recover a body initially deep inside a closed solid. Check the [collision coverage matrix](https://luma.gl/next/docs/api-reference/graph/gpu-physics-collision-coverage.md) for supported pairs and qualification limits.
+A convex hull closes openings. Triangle-mesh contacts preserve original openings but use surface semantics; they do not generally recover a body initially deep inside a closed solid. Check the [collision coverage matrix](https://luma.gl/next/docs/packages/graph/gpu-physics.md#collision-coverage) for supported pairs and qualification limits.
 
 ## Materials and filters[​](#materials-and-filters "Direct link to Materials and filters")
 
@@ -31,8 +31,8 @@ Rigid-body worlds opt into contact events with `eventCapacity`, and queries with
 * `overlapSphere()` finds intersecting colliders within a declared result budget.
 * `castSphere()` performs a bounded translated-sphere sweep.
 
-These are asynchronous GPU results. Keep simulation step identity, consumer latency and reported event loss explicit. Queries do not advance physics, and query selection is independent of simulation collision filters. See the [collision API reference](https://luma.gl/next/docs/api-reference/graph/gpu-rigid-body-world.md#game-facing-collision-apis) for geometry semantics and concurrency limits.
+These are asynchronous GPU results. Keep simulation step identity, consumer latency and reported event loss explicit. Queries do not advance physics, and query selection is independent of simulation collision filters. See the [collision API reference](https://luma.gl/next/docs/packages/graph/gpu-physics/gpu-rigid-body-world.md#game-facing-collision-apis) for geometry semantics and concurrency limits.
 
 ## Fast motion[​](#fast-motion "Direct link to Fast motion")
 
-Discrete steps can miss thin objects. A smaller timestep reduces risk but is not a general continuous-collision guarantee. The worlds offer different bounded CCD paths; moving convex CCD, sphere/static CCD, jointed bodies and nonconvex shapes have different envelopes. Use the [rigid-body reference](https://luma.gl/next/docs/api-reference/graph/gpu-rigid-body-world.md#moving-convex-ccd) and qualify the actual geometry, speed and timestep.
+Discrete steps can miss thin objects. A smaller timestep reduces risk but is not a general continuous-collision guarantee. The worlds offer different bounded CCD paths; moving convex CCD, sphere/static CCD, jointed bodies and nonconvex shapes have different envelopes. Use the [rigid-body reference](https://luma.gl/next/docs/packages/graph/gpu-physics/gpu-rigid-body-world.md#moving-convex-ccd) and qualify the actual geometry, speed and timestep.

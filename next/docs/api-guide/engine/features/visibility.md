@@ -50,6 +50,6 @@ if (sourceNode) {
 
 `KHR_node_visibility` initializes recursive visibility. `KHR_animation_pointer` can animate its boolean `visible` property with `STEP` interpolation. Authored visibility animation also refreshes the existing `scenegraphs.lights` array to omit hidden punctual lights. A manual `display` update only changes scenegraph visibility; applications managing lights separately must refresh them too. Bounds stored in `sceneBounds` and `modelBounds` are load-time snapshots.
 
-See [native glTF extensions](https://luma.gl/next/docs/api-reference/gltf/gltf-native-extensions.md).
+See [native glTF extensions](https://luma.gl/next/docs/packages/engine/gltf/gltf-native-extensions.md).
 
 [All engine features](https://luma.gl/next/docs/api-guide/engine/features.md)

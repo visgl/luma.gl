@@ -46,12 +46,12 @@ for (const sourceNode of gltf.nodes || []) {
 }
 ```
 
-Authored instances share render state. Independent skeletal animation uses the [animated crowd API](https://luma.gl/next/docs/api-reference/gltf/gltf-animated-crowd.md) rather than ordinary static instancing.
+Authored instances share render state. Independent skeletal animation uses the [animated crowd API](https://luma.gl/next/docs/packages/engine/gltf/gltf-animated-crowd.md) rather than ordinary static instancing.
 
 ## glTF support[​](#gltf-support "Direct link to glTF support")
 
-`EXT_mesh_gpu_instancing` supplies accessor-backed transforms and custom `_NAME` attributes. Each source primitive becomes one instanced model on WebGPU and WebGL. See [native glTF extensions](https://luma.gl/next/docs/api-reference/gltf/gltf-native-extensions.md).
+`EXT_mesh_gpu_instancing` supplies accessor-backed transforms and custom `_NAME` attributes. Each source primitive becomes one instanced model on WebGPU and WebGL. See [native glTF extensions](https://luma.gl/next/docs/packages/engine/gltf/gltf-native-extensions.md).
 
-See [glTF materials and textures](https://luma.gl/next/docs/api-reference/gltf/gltf-materials.md), [glTF animation](https://luma.gl/next/docs/api-reference/gltf/gltf-animation.md), and the [extension support matrix](https://luma.gl/next/docs/api-reference/gltf/gltf-extensions.md) for adapter details and current support limits.
+See [glTF materials and textures](https://luma.gl/next/docs/packages/engine/gltf/gltf-materials.md), [glTF animation](https://luma.gl/next/docs/packages/engine/gltf/gltf-animation.md), and the [extension support matrix](https://luma.gl/next/docs/packages/engine/gltf/gltf-extensions.md) for adapter details and current support limits.
 
 [All engine features](https://luma.gl/next/docs/api-guide/engine/features.md)

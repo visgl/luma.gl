@@ -201,4 +201,4 @@ const device = await luma.createDevice({
 yarn add @luma.gl/core @luma.gl/engine @luma.gl/shaders
 ```
 
-Explore the [module catalog](https://luma.gl/next/docs/api-reference.md) to choose the packages that match your application.
+Explore the [module catalog](https://luma.gl/next/docs/packages.md) to choose the packages that match your application.

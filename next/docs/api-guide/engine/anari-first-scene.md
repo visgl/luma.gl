@@ -39,7 +39,7 @@ At least one luma.gl backend is required. Use `@luma.gl/core/webgpu` for modern 
 Start with an ordinary luma.gl `Device` and wrap it in `ANARIDevice`:
 
 ```
-import {ANARIDevice} from '@luma.gl/anari';
+import {ANARIDevice} from '@luma.gl/anari/api';
 
 import {luma} from '@luma.gl/core/api';
 
@@ -83,7 +83,7 @@ Adapter order determines preference: this example uses WebGPU when available and
 The following complete scene adds a metallic sphere, floor, directional light, animated point light, camera, renderer, and animation loop. It assumes a page containing `<canvas></canvas>`.
 
 ```
-import {ANARIDevice} from '@luma.gl/anari';
+import {ANARIDevice} from '@luma.gl/anari/api';
 
 import {luma} from '@luma.gl/core/api';
 
@@ -604,7 +604,7 @@ const glass = anariDevice.newMaterial('physicallyBased', {
 });
 ```
 
-The capture includes opaque, non-transmissive scene surfaces; layered glass is not recursively resolved. Renderer parameters can also receive the caller-owned [prepared PBR lighting environment](https://luma.gl/next/docs/api-reference/anari/pbr-environment.md) for roughness-aware diffuse/specular image-based lighting.
+The capture includes opaque, non-transmissive scene surfaces; layered glass is not recursively resolved. Renderer parameters can also receive the caller-owned [prepared PBR lighting environment](https://luma.gl/next/docs/packages/anari/api/pbr-environment.md) for roughness-aware diffuse/specular image-based lighting.
 
 An emissive surface glows but does not illuminate neighboring surfaces by itself. Add a point or spot light when it should act as a visible light source.
 
@@ -841,7 +841,7 @@ The user-visible HDR effect depends on the monitor, browser, operating-system di
 The repository showcase uses `AnimationLoopTemplate` to coordinate drawing, resizing, and cleanup:
 
 ```
-import {ANARIDevice} from '@luma.gl/anari';
+import {ANARIDevice} from '@luma.gl/anari/api';
 
 import {
 
@@ -1009,5 +1009,5 @@ anariDevice.extensions;
 ## Related pages[​](#related-pages "Direct link to Related pages")
 
 * [Declarative ANARI rendering](https://luma.gl/next/docs/api-guide/engine/anari-rendering.md)
-* [ANARI API reference](https://luma.gl/next/docs/api-reference/anari.md)
+* [ANARI API reference](https://luma.gl/next/docs/packages/anari.md)
 * [Engine programming](https://luma.gl/next/docs/api-guide/engine.md)

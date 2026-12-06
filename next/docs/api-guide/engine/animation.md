@@ -1,6 +1,6 @@
 # Animation and Deformation
 
-[Workflow](https://luma.gl/next/docs/api-guide/engine/animation.md)[Mixer](https://luma.gl/next/docs/api-reference/engine/animation/animation-mixer.md)[Morph targets](https://luma.gl/next/docs/api-reference/engine/animation/morph-targets.md)[AnimationLoop](https://luma.gl/next/docs/api-reference/engine/animation-loop.md)[Template](https://luma.gl/next/docs/api-reference/engine/animation-loop-template.md)[KeyFrames](https://luma.gl/next/docs/api-reference/engine/animation/key-frames.md)[Timeline](https://luma.gl/next/docs/api-reference/engine/animation/timeline.md)
+[Workflow](https://luma.gl/next/docs/api-guide/engine/animation.md)[Mixer](https://luma.gl/next/docs/packages/engine/api/animation/animation-mixer.md)[Morph targets](https://luma.gl/next/docs/packages/engine/api/animation/morph-targets.md)[AnimationLoop](https://luma.gl/next/docs/packages/engine/api/animation-loop.md)[Template](https://luma.gl/next/docs/packages/engine/api/animation-loop-template.md)[KeyFrames](https://luma.gl/next/docs/packages/engine/api/animation/key-frames.md)[Timeline](https://luma.gl/next/docs/packages/engine/api/animation/timeline.md)
 
 The `@luma.gl/engine` animation system plays reusable keyframe clips, blends overlapping actions, and applies morph-target deformation without depending on a particular asset format or renderer. glTF adapters, retained scenes, and custom applications can all use the same engine primitives.
 
@@ -334,12 +334,12 @@ const morphedAttributes = applyMorphTargets(baseAttributes, targets, [0.5, 0.25]
 
 Use `updateMorphTargetBuffers(model, geometry, targets, weights)` when the geometry is already uploaded. It rewrites the model's existing vertex buffer without rebuilding its pipeline. Keep the original CPU geometry immutable so successive animation frames always start from the same bind pose.
 
-See the [morph-target reference](https://luma.gl/next/docs/api-reference/engine/animation/morph-targets.md) for tangent handedness, GPU buffer layout, and shared-geometry considerations.
+See the [morph-target reference](https://luma.gl/next/docs/packages/engine/api/animation/morph-targets.md) for tangent handedness, GPU buffer layout, and shared-geometry considerations.
 
 ## Relationship to Other Animation APIs[​](#relationship-to-other-animation-apis "Direct link to Relationship to Other Animation APIs")
 
-* [`AnimationMixer`](https://luma.gl/next/docs/api-reference/engine/animation/animation-mixer.md) owns reusable keyframe playback, blending, and property bindings.
-* [`AnimationLoop`](https://luma.gl/next/docs/api-reference/engine/animation-loop.md) schedules application frames; its timestamps must be converted from milliseconds before advancing a mixer.
-* [`Timeline`](https://luma.gl/next/docs/api-reference/engine/animation/timeline.md) and [`KeyFrames`](https://luma.gl/next/docs/api-reference/engine/animation/key-frames.md) remain available for existing timeline-driven applications.
+* [`AnimationMixer`](https://luma.gl/next/docs/packages/engine/api/animation/animation-mixer.md) owns reusable keyframe playback, blending, and property bindings.
+* [`AnimationLoop`](https://luma.gl/next/docs/packages/engine/api/animation-loop.md) schedules application frames; its timestamps must be converted from milliseconds before advancing a mixer.
+* [`Timeline`](https://luma.gl/next/docs/packages/engine/api/animation/timeline.md) and [`KeyFrames`](https://luma.gl/next/docs/packages/engine/api/animation/key-frames.md) remain available for existing timeline-driven applications.
 * `@luma.gl/engine/gltf` owns glTF animation decoding, node bindings, skinning, and the compatibility `GLTFAnimator`.
 * Higher-level scene renderers and ANARI adapters orchestrate these engine primitives instead of implementing independent animation or deformation systems.

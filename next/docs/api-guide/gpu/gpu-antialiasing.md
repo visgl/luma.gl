@@ -72,7 +72,7 @@ Scroll to move the page
 
 ## Resolution and Supersampling[​](#resolution-and-supersampling "Direct link to Resolution and Supersampling")
 
-Before adding an AA algorithm, make sure the drawing buffer matches the intended display resolution. A canvas rendered at CSS-pixel resolution on a high-DPI display will look soft or jagged even when other settings are correct. Use [`CanvasContext`](https://luma.gl/next/docs/api-reference/core/canvas-context.md) sizing controls to choose device pixels or an explicit render scale.
+Before adding an AA algorithm, make sure the drawing buffer matches the intended display resolution. A canvas rendered at CSS-pixel resolution on a high-DPI display will look soft or jagged even when other settings are correct. Use [`CanvasContext`](https://luma.gl/next/docs/packages/core/api/canvas-context.md) sizing controls to choose device pixels or an explicit render scale.
 
 Supersampling renders the scene into a larger texture and downsamples it with a filter. It is portable and handles geometry, shader, and texture detail together, but it scales color, depth, and fragment-shader cost with the number of rendered pixels. Use it as a quality fallback or for small targets rather than as the default for a large scene.
 
@@ -203,7 +203,7 @@ Depth is part of antialiasing in two different ways:
 * During scene rendering, depth and stencil tests determine which covered samples survive. A multisampled color attachment needs depth/stencil attachments with the same sample count to keep visibility correct at polygon boundaries.
 * After scene rendering, many effects sample a depth texture. DOF, SSAO, SSR, outlines, motion blur, and TAA generally expect an ordinary single-sample depth texture. A multisampled depth attachment cannot silently replace that input; the application needs a resolve, per-sample shader access, or a separate single-sample depth path.
 
-The current luma.gl effects use sampleable depth textures for these later passes. For example, [`EffectRenderer`](https://luma.gl/next/docs/api-reference/engine/passes/effect-renderer.md) accepts application-owned depth bindings for scene-aware effects, while the [Depth of Field example](https://luma.gl/next/examples/showcase/dof) renders a texture-backed depth attachment before sampling it.
+The current luma.gl effects use sampleable depth textures for these later passes. For example, [`EffectRenderer`](https://luma.gl/next/docs/packages/engine/effects/passes/effect-renderer.md) accepts application-owned depth bindings for scene-aware effects, while the [Depth of Field example](https://luma.gl/next/examples/showcase/dof) renders a texture-backed depth attachment before sampling it.
 
 Shadow maps are another depth image and have their own aliasing. Increasing shadow-map resolution, filtering comparisons such as PCF, stabilizing cascades, and temporal filtering can reduce shadow-edge shimmer; scene MSAA alone does not fix a low-resolution or unstable shadow map.
 
@@ -225,7 +225,7 @@ When combining techniques, resolve MSAA before a normal texture-sampling postpro
 
 Texture minification is not fixed by canvas antialiasing or MSAA. Use linear filtering for magnification, generate mipmaps for distant texture sampling, choose trilinear mipmap filtering when transitions between mip levels are visible, and raise anisotropy for oblique surfaces.
 
-See [GPU Textures](https://luma.gl/next/docs/api-guide/gpu/gpu-textures.md#mipmaps) and [`Sampler`](https://luma.gl/next/docs/api-reference/core/resources/sampler.md) for the concrete luma.gl texture and sampler settings.
+See [GPU Textures](https://luma.gl/next/docs/api-guide/gpu/gpu-textures.md#mipmaps) and [`Sampler`](https://luma.gl/next/docs/packages/core/api/resources/sampler.md) for the concrete luma.gl texture and sampler settings.
 
 ## Practical Recipes[​](#practical-recipes "Direct link to Practical Recipes")
 

@@ -1,0 +1,58 @@
+# Roughness
+
+Roughness controls the spread of microfacet reflections, from sharp polished highlights to broad matte reflections.
+
+Roughness
+
+InfoSource
+
+Mobile
+
+GitHub
+
+```
+// Loading source…
+```
+
+0.0
+
+<!-- -->
+
+s
+
+Scroll to move the page
+
+Highlights spread across rough spheres and stay sharp on polished spheres.
+
+## Configuration[​](#configuration "Direct link to Configuration")
+
+The following fields update an existing PBR material; see [Materials guide](https://luma.gl/next/docs/api-guide/engine/materials.md).
+
+```
+material.setProps({
+
+  pbrMaterial: {
+
+    metallicRoughnessValues: [0, 0.6]
+
+  }
+
+});
+```
+
+## Material props[​](#material-props "Direct link to Material props")
+
+| Prop                      | Default  | Description                                  |
+| ------------------------- | -------- | -------------------------------------------- |
+| `metallicRoughnessValues` | `[1, 1]` | Second component sets roughness from 0 to 1. |
+
+## Texture binding[​](#texture-binding "Direct link to Texture binding")
+
+| Binding                        | Default | Description                                                                                        |
+| ------------------------------ | ------- | -------------------------------------------------------------------------------------------------- |
+| `pbr_metallicRoughnessSampler` | Unbound | Optional linear texture. Green scales roughness, blue scales metalness. Red and alpha are ignored. |
+
+## Remarks[​](#remarks "Direct link to Remarks")
+
+* [Occlusion](https://luma.gl/next/docs/packages/engine/materials/occlusion.md) and roughness–[metallic](https://luma.gl/next/docs/packages/engine/materials/metallic.md) bindings can both point to a single ORM (Occlusion, Roughness, Metallic) texture, reading different channels.
+* glTF materials populate `roughnessFactor` and `metallicRoughnessTexture` from `pbrMetallicRoughness`.

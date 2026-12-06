@@ -41,7 +41,7 @@ GPU Graph names and composes those capabilities. WebGL applications can still us
 
 ## Where to continue[​](#where-to-continue "Direct link to Where to continue")
 
-* [Shaders overview](https://luma.gl/next/docs/api-reference/shaders.md)
-* [Engine overview](https://luma.gl/next/docs/api-reference/engine.md)
-* [Core overview](https://luma.gl/next/docs/api-reference/core.md)
-* [GPU Graph tutorial](https://luma.gl/next/docs/api-reference/graph/getting-started.md)
+* [Shaders overview](https://luma.gl/next/docs/packages/shaders.md)
+* [Engine overview](https://luma.gl/next/docs/packages/engine.md)
+* [Core overview](https://luma.gl/next/docs/packages/core.md)
+* [GPU Graph tutorial](https://luma.gl/next/docs/packages/graph/api/getting-started.md)

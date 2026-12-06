@@ -10,9 +10,9 @@ Always assess luma.gl's impact using a minified production build of the actual a
 
 Applications can build directly on luma.gl's portable GPU abstraction without directly using higher-level engine or shader APIs. This configuration consists of:
 
-* [`@luma.gl/core`](https://luma.gl/next/docs/api-reference/core.md), which defines the portable `Device` and resource APIs;
-* [`@luma.gl/core/webgpu`](https://luma.gl/next/docs/api-reference/webgpu.md), which implements the portable subset using WebGPU; and
-* [`@luma.gl/core/webgl`](https://luma.gl/next/docs/api-reference/webgl.md), which implements the portable subset using WebGL 2.
+* [`@luma.gl/core`](https://luma.gl/next/docs/packages/core.md), which defines the portable `Device` and resource APIs;
+* [`@luma.gl/core/webgpu`](https://luma.gl/next/docs/packages/core/webgpu.md), which implements the portable subset using WebGPU; and
+* [`@luma.gl/core/webgl`](https://luma.gl/next/docs/packages/core/webgl.md), which implements the portable subset using WebGL 2.
 
 The backends share a common API where practical, but they do not have identical capabilities. For example, compute pipelines are available only on WebGPU.
 
@@ -72,10 +72,10 @@ These numbers cover the low-level portability layer only. Shaders, application c
 
 Applications commonly add two first-class libraries above the portability layer:
 
-* [`@luma.gl/shaders`](https://luma.gl/next/docs/api-reference/shaders.md) assembles reusable WGSL and GLSL shader modules, plugins, and passes. It does not compile shaders or call WebGPU or WebGL itself, so it can be used with either the core API or the engine. See the [Shader API guide](https://luma.gl/next/docs/api-guide/shaders.md).
-* [`@luma.gl/engine`](https://luma.gl/next/docs/api-reference/engine.md) builds on `@luma.gl/core` and `@luma.gl/shaders` to provide `Model`, `AnimationLoop`, geometry, scenegraph, compute, and shader-pass rendering.
+* [`@luma.gl/shaders`](https://luma.gl/next/docs/packages/shaders.md) assembles reusable WGSL and GLSL shader modules, plugins, and passes. It does not compile shaders or call WebGPU or WebGL itself, so it can be used with either the core API or the engine. See the [Shader API guide](https://luma.gl/next/docs/api-guide/shaders.md).
+* [`@luma.gl/engine`](https://luma.gl/next/docs/packages/engine.md) builds on `@luma.gl/core` and `@luma.gl/shaders` to provide `Model`, `AnimationLoop`, geometry, scenegraph, compute, and shader-pass rendering.
 
-Focused packages and subpaths such as `@luma.gl/engine/effects`, `@luma.gl/engine/gltf`, and `@luma.gl/graph/gpu-simple-graph` build on one or more of these layers. GPU tables live under `@luma.gl/graph/api`. These APIs are not automatically included by the engine root. See the [API overview](https://luma.gl/next/docs/api-guide.md) and [module catalog](https://luma.gl/next/docs/api-reference.md) for the complete package map.
+Focused packages and subpaths such as `@luma.gl/engine/effects`, `@luma.gl/engine/gltf`, and `@luma.gl/graph/gpu-simple-graph` build on one or more of these layers. GPU tables live under `@luma.gl/graph/api`. These APIs are not automatically included by the engine root. See the [API overview](https://luma.gl/next/docs/api-guide.md) and [module catalog](https://luma.gl/next/docs/packages.md) for the complete package map.
 
 ### Shader Source Bundling[​](#shader-source-bundling "Direct link to Shader Source Bundling")
 

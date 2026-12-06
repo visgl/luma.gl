@@ -48,6 +48,6 @@ The controller borrows scene nodes. Explicit matrix-authored nodes require the m
 
 ## Rendering support[​](#rendering-support "Direct link to Rendering support")
 
-The shared PBR path supports rectangle and disk emitters with bounded direct-light evaluation. LTC resources can accelerate supported lobes; a numerical fallback has a sample-count tradeoff. This path does not provide area-light shadows, indirect bounces, or universal integration across all material families. See [lighting](https://luma.gl/next/docs/api-reference/shaders/shader-modules/lighting.md) for shader inputs and [glTF area-light conversion](https://luma.gl/next/docs/api-reference/gltf/gltf-area-lights.md) for importer profile limits.
+The shared PBR path supports rectangle and disk emitters with bounded direct-light evaluation. LTC resources can accelerate supported lobes; a numerical fallback has a sample-count tradeoff. This path does not provide area-light shadows, indirect bounces, or universal integration across all material families. See [lighting](https://luma.gl/next/docs/packages/shaders/modules/lighting.md) for shader inputs and [glTF area-light conversion](https://luma.gl/next/docs/packages/engine/gltf/gltf-area-lights.md) for importer profile limits.
 
 See [punctual lighting](https://luma.gl/next/docs/api-guide/engine/features/lighting.md), [Materials](https://luma.gl/next/docs/api-guide/engine/materials.md), and [Scenegraphs](https://luma.gl/next/docs/api-guide/engine/scenegraph.md).

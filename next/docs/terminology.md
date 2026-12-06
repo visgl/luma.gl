@@ -42,4 +42,4 @@ This glossary gives luma.gl terms one canonical definition. Reference pages link
 * [How luma.gl fits together](https://luma.gl/next/docs/api-guide/luma-layers.md)
 * [Core GPU programming](https://luma.gl/next/docs/api-guide/gpu.md)
 * [Shader assembly](https://luma.gl/next/docs/api-guide/shaders/shader-assembly.md)
-* [GPU Core concepts](https://luma.gl/next/docs/api-reference/experimental/gpu-core/concepts.md)
+* [GPU Core concepts](https://luma.gl/next/docs/packages/graph/api/concepts.md)

@@ -1,6 +1,6 @@
 # Shaders cookbook
 
-[Overview](https://luma.gl/next/docs/api-reference/shaders.md)[Programming guide](https://luma.gl/next/docs/api-guide/shaders.md)[Cookbook](https://luma.gl/next/docs/api-guide/shaders/cookbook.md)
+[Overview](https://luma.gl/next/docs/packages/shaders.md)[Programming guide](https://luma.gl/next/docs/api-guide/shaders.md)[Cookbook](https://luma.gl/next/docs/api-guide/shaders/cookbook.md)
 
 These snippets show the smallest useful descriptor or assembly action. Add both WGSL and GLSL source when the feature must run on both backends.
 
@@ -115,4 +115,4 @@ Attach it with `new Model(device, {...props, plugins: [tintPlugin]})`.
 * [Shader programming guide](https://luma.gl/next/docs/api-guide/shaders.md)
 * [Shader assembly](https://luma.gl/next/docs/api-guide/shaders/shader-assembly.md)
 * [Shader injection](https://luma.gl/next/docs/api-guide/shaders/shader-injection.md)
-* [`ShaderModule`](https://luma.gl/next/docs/api-reference/shaders/shader-module.md)
+* [`ShaderModule`](https://luma.gl/next/docs/packages/shaders/api/shader-module.md)

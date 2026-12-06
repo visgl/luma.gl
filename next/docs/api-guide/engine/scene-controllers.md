@@ -1,6 +1,6 @@
 # Scenegraph Controllers and Deformation
 
-[Workflow](https://luma.gl/next/docs/api-guide/engine/scenegraph.md)[Controllers](https://luma.gl/next/docs/api-guide/engine/scene-controllers.md)[Physics](https://luma.gl/next/docs/api-guide/engine/scenegraph-physics.md)[ScenegraphNode](https://luma.gl/next/docs/api-reference/engine/scenegraph/scenegraph-node.md)[GroupNode](https://luma.gl/next/docs/api-reference/engine/scenegraph/group-node.md)[ModelNode](https://luma.gl/next/docs/api-reference/engine/scenegraph/model-node.md)
+[Workflow](https://luma.gl/next/docs/api-guide/engine/scenegraph.md)[Controllers](https://luma.gl/next/docs/api-guide/engine/scene-controllers.md)[Physics](https://luma.gl/next/docs/api-guide/engine/scenegraph-physics.md)[ScenegraphNode](https://luma.gl/next/docs/packages/engine/scenegraph/scenegraph-node.md)[GroupNode](https://luma.gl/next/docs/packages/engine/scenegraph/group-node.md)[ModelNode](https://luma.gl/next/docs/packages/engine/scenegraph/model-node.md)
 
 Controllers operate on resolved scene objects. They do not require glTF source arrays, node indices or JSON pointers during playback. This page describes the engine runtime; asset decoding remains the importer's responsibility.
 
@@ -166,4 +166,4 @@ const audio = new AudioController(parseGLTFAudio({
 
 The parsers resolve extension names, source indices, scene attachments, and embedded buffer views. The engine controllers receive nodes, dimensions, typed graphs, and audio bytes. This keeps loading and source-format interpretation in glTF while runtime behavior belongs to engine.
 
-See the glTF integration references for [billboards](https://luma.gl/next/docs/api-reference/gltf/gltf-billboard.md), [area lights](https://luma.gl/next/docs/api-reference/gltf/gltf-area-lights.md), [audio](https://luma.gl/next/docs/api-reference/gltf/gltf-audio.md), and [native extensions](https://luma.gl/next/docs/api-reference/gltf/gltf-native-extensions.md) for supported extension profiles and limits.
+See the glTF integration references for [billboards](https://luma.gl/next/docs/packages/engine/gltf/gltf-billboard.md), [area lights](https://luma.gl/next/docs/packages/engine/gltf/gltf-area-lights.md), [audio](https://luma.gl/next/docs/packages/engine/gltf/gltf-audio.md), and [native extensions](https://luma.gl/next/docs/packages/engine/gltf/gltf-native-extensions.md) for supported extension profiles and limits.

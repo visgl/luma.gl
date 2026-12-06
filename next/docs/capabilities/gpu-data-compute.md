@@ -24,7 +24,7 @@ This matrix groups the GPU-resident data and analytical capabilities that compos
 | Table transform feedback     | Experimental | WebGL2          | `@luma.gl/graph/api` | Apply supported table transforms through WebGL transform feedback.                  |
 | Table compute dispatch       | Experimental | WebGPU          | `@luma.gl/graph/api` | Compose typed GPU table inputs and outputs through WebGPU compute.                  |
 
-See [GPU table structure and lifecycle](https://luma.gl/next/docs/api-reference/experimental/gpu-tables.md).
+See [GPU table structure and lifecycle](https://luma.gl/next/docs/packages/graph/api/tables.md).
 
 ### Apache Arrow, geometry, and text[​](#apache-arrow-geometry-and-text "Direct link to Apache Arrow, geometry, and text")
 
@@ -49,7 +49,7 @@ See [GPU table structure and lifecycle](https://luma.gl/next/docs/api-reference/
 | Dictionary-compressed labels           | Experimental | WebGPU          | `@luma.gl/engine/text/2d`                                        | Reuse repeated label values through WebGPU storage-based text strategies.                                                         |
 | Animated path visualization            | Experimental | WebGPU          | Engine                                                           | Render GPU-resident trips and variable-length paths through storage-backed models.                                                |
 
-See [supported Arrow types and representations](https://luma.gl/next/docs/api-reference/arrow.md).
+See [supported Arrow types and representations](https://luma.gl/next/docs/packages/graph/arrow.md).
 
 ### Portable data operations[​](#portable-data-operations "Direct link to Portable data operations")
 
@@ -67,7 +67,7 @@ See [supported Arrow types and representations](https://luma.gl/next/docs/api-re
 | Dynamic backend loading      | Available | CPU + WebGPU + WebGL2 | `@luma.gl/graph/gpu-simple-graph` | Select compatible implementations without requiring every execution adapter up front.          |
 | Custom operation handlers    | Available | CPU + WebGPU + WebGL2 | `@luma.gl/graph/gpu-simple-graph` | Extend evaluator behavior through explicit backend-specific operation handlers.                |
 
-See [GPU operations and custom evaluation](https://luma.gl/next/docs/api-reference/graph/gpu-evaluation.md).
+See [GPU operations and custom evaluation](https://luma.gl/next/docs/packages/graph/gpu-simple-graph/gpu-evaluation.md).
 
 ### GPU command graphs and execution[​](#gpu-command-graphs-and-execution "Direct link to GPU command graphs and execution")
 
@@ -87,7 +87,7 @@ See [GPU operations and custom evaluation](https://luma.gl/next/docs/api-referen
 | Execution inspection          | Experimental | WebGPU  | `@luma.gl/graph/api` | Inspect graph nodes, resource lifetimes, CPU counters, and available GPU timestamps.   |
 | Small-result readback         | Experimental | WebGPU  | `@luma.gl/graph/api` | Return bounded interaction results or aggregates rather than copying every source row. |
 
-See [GPU command graphs](https://luma.gl/next/docs/api-reference/experimental/gpu-core/gpu-command-graph.md).
+See [GPU command graphs](https://luma.gl/next/docs/packages/graph/api/gpu-command-graph.md).
 
 ### Parallel algorithms and GPU-native queries[​](#parallel-algorithms-and-gpu-native-queries "Direct link to Parallel algorithms and GPU-native queries")
 
@@ -119,7 +119,7 @@ See [GPU command graphs](https://luma.gl/next/docs/api-reference/experimental/gp
 | Async picking readback        | Experimental | WebGPU  | `@luma.gl/graph/api`               | Resolve supported selection and picking results through an asynchronous readback ring.                                                                             |
 | Two-dimensional FFT           | Experimental | WebGPU  | `@luma.gl/graph/gpu-primitives`    | Transform bounded complex fields for spectral simulation and related data workflows.                                                                               |
 
-See [GPU primitive documentation](https://luma.gl/next/docs/api-reference/experimental/gpu-core.md).
+See [GPU primitive documentation](https://luma.gl/next/docs/packages/graph/gpu-primitives.md).
 
 ### GPU dataframe analytics[​](#gpu-dataframe-analytics "Direct link to GPU dataframe analytics")
 
@@ -142,7 +142,7 @@ See [GPU primitive documentation](https://luma.gl/next/docs/api-reference/experi
 | Per-batch top-K selection              | Experimental | WebGPU  | `@luma.gl/graph/gpu-dataframe` | Use `topK()` to retain a bounded number of stably ordered rows per source batch without flattening independent inputs.              |
 | Graph-compiled query execution         | Experimental | WebGPU  | `@luma.gl/graph/gpu-dataframe` | Compile compatible dataframe plans into reusable `GPUCommandGraph` work while preserving explicit command submission.               |
 
-The `@luma.gl/graph/gpu-dataframe` entry point is experimental; its graph-native operations are implemented, but non-unique, outer, or multi-key joins, temporal windows, and cross-batch global ordering remain opportunities. See [GPU command graphs and reusable primitives](https://luma.gl/next/docs/api-reference/experimental/gpu-core.md).
+The `@luma.gl/graph/gpu-dataframe` entry point is experimental; its graph-native operations are implemented, but non-unique, outer, or multi-key joins, temporal windows, and cross-batch global ordering remain opportunities. See [GPU command graphs and reusable primitives](https://luma.gl/next/docs/packages/graph/gpu-primitives.md).
 
 ### GPU graph analytics and layout[​](#gpu-graph-analytics-and-layout "Direct link to GPU graph analytics and layout")
 
@@ -168,7 +168,7 @@ The `@luma.gl/graph/gpu-dataframe` entry point is experimental; its graph-native
 | deck.gl-native graph analytics        | Experimental | WebGPU  | `@deck.gl-community/arrow-layers`     | Share supported GPU graph analytics and layout with deck.gl layers while preserving source batches and deck.gl-owned command submission.                                                                               |
 | CPU and GPU graph benchmarks          | Experimental | WebGPU  | `@luma.gl/graph/gpu-graph-algorithms` | Compare nine bounded reference workloads while separately reporting encoding, completion, setup, and accuracy costs.                                                                                                   |
 
-Read the [GPU-resident graph analytics reference](https://luma.gl/next/docs/api-reference/experimental/gpu-graph.md), the [interactive GPU Graph explorer](https://luma.gl/next/examples/experimental/gpu-graph-explorer), or the [deck.gl graph explorer](https://luma.gl/next/examples/deck/gpu-graph-explorer).
+Read the [GPU-resident graph analytics reference](https://luma.gl/next/docs/packages/graph/gpu-graph-algorithms.md), the [interactive GPU Graph explorer](https://luma.gl/next/examples/experimental/gpu-graph-explorer), or the [deck.gl graph explorer](https://luma.gl/next/examples/deck/gpu-graph-explorer).
 
 The [Graph Data Council (GDC)](https://ldbcouncil.org/), formerly the Linked Data Benchmark Council, maintains the [LDBC Graphalytics benchmark](https://ldbcouncil.org/benchmarks/graphalytics/). Its formal reference datasets, correctness outputs, driver, and competition rules are separate from GPU Graph's local demonstrations. Structural core numbers, modularity scoring, and single-level community optimization go beyond its six standardized workload families.
 
@@ -216,7 +216,7 @@ The [Graph Data Council (GDC)](https://ldbcouncil.org/), formerly the Linked Dat
 | Indirect contour overlays                 | Experimental | WebGPU  | `@luma.gl/graph/gpu-raster` | Draw GPU-generated contour geometry without downloading or rebuilding every segment on the CPU.                                                    |
 | Device-aware raster dispatch              | Experimental | WebGPU  | `@luma.gl/graph/gpu-raster` | Plan bounded dispatch stripes against the selected device's actual compute limits.                                                                 |
 
-Start with the [GPURaster concepts and execution guide](https://luma.gl/next/docs/api-reference/experimental/gpu-raster/concepts.md), read the [GPURaster API reference](https://luma.gl/next/docs/api-reference/experimental/gpu-raster.md), or experiment with the [Satellite Raster Lab](https://luma.gl/next/examples/showcase/raster-lab).
+Start with the [GPURaster concepts and execution guide](https://luma.gl/next/docs/packages/graph/gpu-raster/concepts.md), read the [GPURaster API reference](https://luma.gl/next/docs/packages/graph/gpu-raster.md), or experiment with the [Satellite Raster Lab](https://luma.gl/next/examples/showcase/raster-lab).
 
 ### Applied visualization, geospatial, and interaction[​](#applied-visualization-geospatial-and-interaction "Direct link to Applied visualization, geospatial, and interaction")
 
@@ -242,5 +242,5 @@ Try [Million-Row Crossfilter](https://luma.gl/next/examples/showcase/million-row
 ## Related pages[​](#related-pages "Direct link to Related pages")
 
 * [GPGPU programming](https://luma.gl/next/docs/api-guide/gpu/gpgpu.md)
-* [GPU Core](https://luma.gl/next/docs/api-reference/experimental/gpu-core.md)
-* [API reference](https://luma.gl/next/docs/api-reference.md)
+* [GPU Core](https://luma.gl/next/docs/packages/graph/gpu-primitives.md)
+* [API reference](https://luma.gl/next/docs/packages.md)

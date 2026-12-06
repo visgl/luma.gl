@@ -14,13 +14,13 @@ luma.gl resources have explicit lifetimes. An owner destroys its owned resources
 6. **Replace deliberately.** Recreate when size, format, usage, or another structural property changes.
 7. **Destroy owned resources.** Stop work that may reference them, then release them once.
 
-Create device resources through their device. Use the [Device reference](https://luma.gl/next/docs/api-reference/core/device.md) for the creation methods and the [Buffer reference](https://luma.gl/next/docs/api-reference/core/resources/buffer.md) for allocation options.
+Create device resources through their device. Use the [Device reference](https://luma.gl/next/docs/packages/core/api/device.md) for the creation methods and the [Buffer reference](https://luma.gl/next/docs/packages/core/api/resources/buffer.md) for allocation options.
 
 ## Resource and DeviceResource[​](#resource-and-deviceresource "Direct link to Resource and DeviceResource")
 
-`Resource` is a device-independent base class for deterministic cleanup. It provides ownership, transfer, and destruction without requiring a GPU device or allocating GPU resource statistics.
+[`Resource`](https://luma.gl/next/docs/packages/core/api/resources/resource.md) is a device-independent base class for deterministic cleanup. It provides ownership, transfer, and destruction without requiring a GPU device or allocating GPU resource statistics.
 
-`DeviceResource` extends `Resource` with a device, native handle, properties, identifiers, and GPU statistics. Buffers, textures, framebuffers, and the other device-created resources extend this class. Ownership of these objects follows the same rules as ownership of a device-free resource.
+[`DeviceResource`](https://luma.gl/next/docs/packages/core/api/resources/device-resource.md) extends `Resource` with a device, native handle, properties, identifiers, and GPU statistics. Buffers, textures, framebuffers, and the other device-created resources extend this class. Ownership of these objects follows the same rules as ownership of a device-free resource.
 
 Higher-level APIs such as `Model` have their existing lifetime contracts; they do not yet extend this new base. An application can already use it to group device resources:
 
@@ -146,4 +146,4 @@ Ownership also does not synchronize GPU execution. Existing encoding, submission
 
 `detachResource(child)` releases a child only if the receiver owns it. Prefer checking `child.owner` and calling `child.transferOwnershipTo(null)`. `destroyAttachedResource(child)` similarly destroys only a child owned by the receiver. `destroyAttachedResources()` destroys current children without destroying the receiver. These attachment methods remain as deprecated compatibility helpers.
 
-See the [Resource reference](https://luma.gl/next/docs/api-reference/core/resources/resource.md), [DeviceResource reference](https://luma.gl/next/docs/api-reference/core/resources/device-resource.md), and [Upgrading](https://luma.gl/next/docs/upgrade-guide.md).
+See the [Resource reference](https://luma.gl/next/docs/packages/core/api/resources/resource.md), [DeviceResource reference](https://luma.gl/next/docs/packages/core/api/resources/device-resource.md), and [Upgrading](https://luma.gl/next/docs/upgrade-guide.md).

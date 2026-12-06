@@ -42,7 +42,7 @@ The function updates registered morph primitives. It does not infer target delta
 
 `MorphTargetState` retains the primitive geometry, base attributes, and ordered target deltas. The scene node's `morphMeshes` record identifies the registered mesh groups; each affected `ModelNode` carries its `morphTargets` record. `morphWeights` records the current values. A `morphWeightTransport` record selects existing GPU weight storage when available.
 
-When GPU weight transport exists, updating weights writes the corresponding buffer or texture. The fallback updates existing vertex buffers. Both paths preserve the scene hierarchy; target order must match the weights. See the [morph-target API](https://luma.gl/next/docs/api-reference/engine/animation/morph-targets.md) for lower-level buffer updates.
+When GPU weight transport exists, updating weights writes the corresponding buffer or texture. The fallback updates existing vertex buffers. Both paths preserve the scene hierarchy; target order must match the weights. See the [morph-target API](https://luma.gl/next/docs/packages/engine/api/animation/morph-targets.md) for lower-level buffer updates.
 
 ## Animation and physics[​](#animation-and-physics "Direct link to Animation and physics")
 
@@ -52,4 +52,4 @@ Visual morphing does not deform rigid collision shapes automatically. Keep colli
 
 ## Importing morphs[​](#importing-morphs "Direct link to Importing morphs")
 
-The glTF adapter reads accessors, registers target state, and constructs animation bindings. The engine owns `setMorphWeights()` and runtime deformation updates. See [Animation](https://luma.gl/next/docs/api-guide/engine/animation.md), [Controllers](https://luma.gl/next/docs/api-guide/engine/scene-controllers.md), and [glTF animation conversion](https://luma.gl/next/docs/api-reference/gltf/gltf-animation.md).
+The glTF adapter reads accessors, registers target state, and constructs animation bindings. The engine owns `setMorphWeights()` and runtime deformation updates. See [Animation](https://luma.gl/next/docs/api-guide/engine/animation.md), [Controllers](https://luma.gl/next/docs/api-guide/engine/scene-controllers.md), and [glTF animation conversion](https://luma.gl/next/docs/packages/engine/gltf/gltf-animation.md).

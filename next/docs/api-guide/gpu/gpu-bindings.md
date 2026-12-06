@@ -428,8 +428,8 @@ Here `Model` manages the module uniform buffers internally through `shaderInputs
 
 ## Related Pages[​](#related-pages "Direct link to Related Pages")
 
-* [Bindings Reference](https://luma.gl/next/docs/api-reference/core/bindings.md)
-* [ShaderLayout](https://luma.gl/next/docs/api-reference/core/shader-layout.md)
-* [RenderPipeline](https://luma.gl/next/docs/api-reference/core/resources/render-pipeline.md)
-* [ComputePipeline](https://luma.gl/next/docs/api-reference/core/resources/compute-pipeline.md)
-* [Shader Module Conventions](https://luma.gl/next/docs/api-reference/shaders/shader-conventions.md)
+* [Bindings Reference](https://luma.gl/next/docs/packages/core/api/bindings.md)
+* [ShaderLayout](https://luma.gl/next/docs/packages/core/api/shader-layout.md)
+* [RenderPipeline](https://luma.gl/next/docs/packages/core/api/resources/render-pipeline.md)
+* [ComputePipeline](https://luma.gl/next/docs/packages/core/api/resources/compute-pipeline.md)
+* [Shader Module Conventions](https://luma.gl/next/docs/packages/shaders/api/shader-conventions.md)

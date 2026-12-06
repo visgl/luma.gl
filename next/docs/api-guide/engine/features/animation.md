@@ -62,8 +62,8 @@ See [Animation](https://luma.gl/next/docs/api-guide/engine/animation.md) for nat
 
 `createScenegraphsFromGLTF()` decodes source tracks and exposes the shared engine animator as `scenegraphs.animator`. It resolves source node indices into bindings and arranges dependent skin updates. Imported clip names and node indices are asset-specific.
 
-Node translation, rotation, scale, skins, and morph-weight animation are core glTF features. `KHR_animation_pointer` additionally targets supported material, texture-transform, camera, light, and visibility properties. The [animation reference](https://luma.gl/next/docs/api-reference/gltf/gltf-animation.md) describes playback and supported targets.
+Node translation, rotation, scale, skins, and morph-weight animation are core glTF features. `KHR_animation_pointer` additionally targets supported material, texture-transform, camera, light, and visibility properties. The [animation reference](https://luma.gl/next/docs/packages/engine/gltf/gltf-animation.md) describes playback and supported targets.
 
-See [glTF materials and textures](https://luma.gl/next/docs/api-reference/gltf/gltf-materials.md), [glTF animation](https://luma.gl/next/docs/api-reference/gltf/gltf-animation.md), and the [extension support matrix](https://luma.gl/next/docs/api-reference/gltf/gltf-extensions.md) for adapter details and current support limits.
+See [glTF materials and textures](https://luma.gl/next/docs/packages/engine/gltf/gltf-materials.md), [glTF animation](https://luma.gl/next/docs/packages/engine/gltf/gltf-animation.md), and the [extension support matrix](https://luma.gl/next/docs/packages/engine/gltf/gltf-extensions.md) for adapter details and current support limits.
 
 [All engine features](https://luma.gl/next/docs/api-guide/engine/features.md)

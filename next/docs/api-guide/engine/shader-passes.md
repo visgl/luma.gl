@@ -1,6 +1,6 @@
 # Shader Passes
 
-A fullscreen shader pass transforms a texture. In `@luma.gl/engine`, an `EffectDefinition` describes the ordered passes and resources for an effect, and [`EffectRenderer`](https://luma.gl/next/docs/api-reference/engine/passes/effect-renderer.md) executes the chain.
+A fullscreen shader pass transforms a texture. In `@luma.gl/engine`, an `EffectDefinition` describes the ordered passes and resources for an effect, and [`EffectRenderer`](https://luma.gl/next/docs/packages/engine/effects/passes/effect-renderer.md) executes the chain.
 
 Choose an effect and adjust its parameters to see a shader pass update the source texture live:
 
@@ -85,7 +85,7 @@ The advanced-effects path has three separate responsibilities:
 2. `EffectRenderer` orders fullscreen effects and owns their internal named and temporal targets.
 3. The application presents the final texture, or passes it to another explicit workflow such as transparency capture and resolve.
 
-On WebGPU, experimental [`GBuffer`](https://luma.gl/next/docs/api-reference/anari/g-buffer.md) packages the common surface attachments without owning scene traversal or material shading. Multiple render targets (MRT) means one fragment shader writes several color attachments in the same render pass:
+On WebGPU, experimental [`GBuffer`](https://luma.gl/next/docs/packages/anari/api/g-buffer.md) packages the common surface attachments without owning scene traversal or material shading. Multiple render targets (MRT) means one fragment shader writes several color attachments in the same render pass:
 
 | Render-stack value | Producer                             | Consumers                                                                                                                      |
 | ------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -118,7 +118,7 @@ import {
 
 } from '@luma.gl/engine/effects';
 
-import {GBuffer} from '@luma.gl/anari';
+import {GBuffer} from '@luma.gl/anari/api';
 
 
 
@@ -191,7 +191,7 @@ effects.render({
 });
 ```
 
-`GBuffer` is intentionally a target and binding contract, not a scene renderer. Experimental [`deferredLighting`](https://luma.gl/next/docs/api-reference/anari/deferred-lighting.md) consumes two named material extras plus depth and normal-roughness, reconstructs view position, and writes a Cook-Torrance lighting result into the same ordered color chain:
+`GBuffer` is intentionally a target and binding contract, not a scene renderer. Experimental [`deferredLighting`](https://luma.gl/next/docs/packages/anari/api/deferred-lighting.md) consumes two named material extras plus depth and normal-roughness, reconstructs view position, and writes a Cook-Torrance lighting result into the same ordered color chain:
 
 ```
 const renderer = new EffectRenderer(device, {
@@ -228,7 +228,7 @@ GTAO defaults to its backward-compatible full-color composite. Deferred applicat
 ```
 import {gtao} from '@luma.gl/engine/effects';
 
-import {deferredAmbientLightingEffect, deferredLightingEffect} from '@luma.gl/anari';
+import {deferredAmbientLightingEffect, deferredLightingEffect} from '@luma.gl/anari/api';
 
 
 
@@ -327,7 +327,7 @@ Mirror-like materials retain narrow highlights, while rough surfaces accumulate 
 
 This is the higher-fidelity alternative to `volumetricFog`, whose compact height fog does not evaluate the real scene-light storage buffers. Both remain composable ordered composite passes; normally choose one atmospheric implementation rather than stacking both.
 
-Unlike the generic `GBuffer` examples above, clustered volumetric lighting requires more than `gBuffer.getBindings()`. Encode a `ClusteredLightGrid` for the current point-light buffer each frame, add `pointLights`, `clusteredLightGrid.getBindings()`, depth, and velocity to the renderer bindings, and merge `clusteredLightGrid.getUniformsForDepthRange(nearPlane, farPlane)` into the `clusteredVolumetricTrace` uniforms alongside its camera, media, and light settings. Provide `inverseViewProjectionMatrix` and `previousViewProjectionMatrix` to `clusteredVolumetricTemporal`, plus `inverseProjectionMatrix` to both the temporal and linear-depth history-copy stages. See the [`ClusteredLightGrid` usage guide](https://luma.gl/next/docs/api-reference/anari/clustered-lighting.md) for the buffer setup and encode sequence.
+Unlike the generic `GBuffer` examples above, clustered volumetric lighting requires more than `gBuffer.getBindings()`. Encode a `ClusteredLightGrid` for the current point-light buffer each frame, add `pointLights`, `clusteredLightGrid.getBindings()`, depth, and velocity to the renderer bindings, and merge `clusteredLightGrid.getUniformsForDepthRange(nearPlane, farPlane)` into the `clusteredVolumetricTrace` uniforms alongside its camera, media, and light settings. Provide `inverseViewProjectionMatrix` and `previousViewProjectionMatrix` to `clusteredVolumetricTemporal`, plus `inverseProjectionMatrix` to both the temporal and linear-depth history-copy stages. See the [`ClusteredLightGrid` usage guide](https://luma.gl/next/docs/packages/anari/api/clustered-lighting.md) for the buffer setup and encode sequence.
 
 SSAO, GTAO, screen-space global illumination, reflections, and clustered volumetric lighting default to full-resolution intermediate framebuffers. Pass `resolutionScale: 0.5`, for example, to explicitly trade edge quality for fewer shaded pixels and smaller history textures.
 
@@ -398,7 +398,7 @@ Effects with persistent history targets keep those textures inside `EffectRender
 
 ### Transparency composition[​](#transparency-composition "Direct link to Transparency composition")
 
-Opaque geometry should populate the G-buffer first. [`WBOITRenderer`](https://luma.gl/next/docs/api-reference/anari/wboit-renderer.md) and [`ABufferRenderer`](https://luma.gl/next/docs/api-reference/anari/a-buffer-renderer.md) keep transparent geometry capture separate, then expose resolve as fullscreen effect passes. Put the chosen resolve composite pass into the same ordered `shaderPasses` array so transparency participates in later effects without creating a second postprocessing system.
+Opaque geometry should populate the G-buffer first. [`WBOITRenderer`](https://luma.gl/next/docs/packages/anari/api/wboit-renderer.md) and [`ABufferRenderer`](https://luma.gl/next/docs/packages/anari/api/a-buffer-renderer.md) keep transparent geometry capture separate, then expose resolve as fullscreen effect passes. Put the chosen resolve composite pass into the same ordered `shaderPasses` array so transparency participates in later effects without creating a second postprocessing system.
 
 The [Advanced Effects example](https://luma.gl/next/examples/experimental/advanced-effects) shows the full MRT surface pass feeding shadows, SSAO, SSR, fog, outlines, TAA, motion blur, and debug views.
 
@@ -432,7 +432,7 @@ const renderer = new EffectRenderer(device, {
 const outputTexture = renderer.renderToTexture({sourceTexture});
 ```
 
-For descriptor fields, see the [declarative effects guide](https://luma.gl/next/docs/api-guide/engine/declarative-effects.md). For execution methods and routing details, see [`EffectRenderer`](https://luma.gl/next/docs/api-reference/engine/passes/effect-renderer.md). The current built-in effect catalog is under [Shader Pass Catalog](https://luma.gl/next/docs/api-reference/effects/passes/image-processing.md).
+For descriptor fields, see the [declarative effects guide](https://luma.gl/next/docs/api-guide/engine/declarative-effects.md). For execution methods and routing details, see [`EffectRenderer`](https://luma.gl/next/docs/packages/engine/effects/passes/effect-renderer.md). The current built-in effect catalog is under [Shader Pass Catalog](https://luma.gl/next/docs/packages/engine/effects/passes/image-processing.md).
 
 ### Analytic height fog[​](#analytic-height-fog "Direct link to Analytic height fog")
 
