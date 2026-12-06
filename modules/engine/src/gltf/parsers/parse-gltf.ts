@@ -489,7 +489,7 @@ function createNodeForGLTFPrimitive({
   if (options.geometryOwner && !morphTargetState && options.modelOptions?.geometry === undefined) {
     gpuGeometry = options.geometryCache.get(gltfPrimitive);
     if (!gpuGeometry) {
-      gpuGeometry = makeGPUGeometry(device, geometry).transferOwnershipTo(options.geometryOwner);
+      gpuGeometry = makeGPUGeometry(device, geometry, {owner: options.geometryOwner});
       options.geometryCache.set(gltfPrimitive, gpuGeometry);
     }
   }

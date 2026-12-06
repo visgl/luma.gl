@@ -233,16 +233,17 @@ it.each([
   const device = new NullDevice({});
   const owner = new (class extends Resource {})();
   const source = new CubeGeometry({indices: true});
+  const geometryOwner = kind === 'caller-managed vector' ? null : owner;
   const geometry =
-    kind === 'legacy' ? makeGPUGeometry(device, source) : makeGPUVectorGeometry(device, source);
+    kind === 'legacy'
+      ? makeGPUGeometry(device, source, {owner: geometryOwner})
+      : makeGPUVectorGeometry(device, source, {owner: geometryOwner});
   const backing =
     geometry instanceof GPUGeometry ? geometry : (geometry.ownedResources[0] as GPUGeometry);
   const vertexBuffer = backing.attributes.geometry;
   const indexBuffer = backing.indices!;
   const destroyVertex = vi.spyOn(vertexBuffer, 'destroy');
   const destroyIndex = vi.spyOn(indexBuffer, 'destroy');
-  const geometryOwner = kind === 'caller-managed vector' ? null : owner;
-  geometry.transferOwnershipTo(geometryOwner);
   const props = {vs: VERTEX_SHADER, fs: FRAGMENT_SHADER, shaderLayout: SHADER_LAYOUT};
   const first = new Model(device, {...props, geometry});
   const second = new Model(device, props);

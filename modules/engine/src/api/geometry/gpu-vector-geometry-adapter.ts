@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Device} from '@luma.gl/core/api';
+import type {Device, ResourceProps} from '@luma.gl/core/api';
 import type {Geometry} from '@math.gl/geometry/primitives';
 import {vertexFormatDecoder} from '@luma.gl/core/api';
 import type {GPUVectorModelInput} from '../model/gpu-vector-model-batches';
@@ -11,12 +11,17 @@ import {GPUVectorGeometry} from './gpu-vector-geometry';
 
 /**
  * Interleaves and uploads CPU geometry for use with GPUVectorModel.
- * The returned geometry owns its uploaded buffers; call destroy() after all models stop using it.
+ * The returned geometry owns its uploaded buffers. Supply an owner to share it, or null to
+ * retain caller-managed lifetime. Without an owner, the result is available for adoption.
  */
-export function makeGPUVectorGeometry(device: Device, geometry: Geometry): GPUVectorGeometry {
+export function makeGPUVectorGeometry(
+  device: Device,
+  geometry: Geometry,
+  lifetime?: ResourceProps
+): GPUVectorGeometry {
   const gpuGeometry = makeGPUGeometry(device, geometry);
   try {
-    const vectorGeometry = makeGPUVectorGeometryFromGPUGeometry(gpuGeometry);
+    const vectorGeometry = makeGPUVectorGeometryFromGPUGeometry(gpuGeometry, lifetime);
     gpuGeometry.transferOwnershipTo(vectorGeometry);
     return vectorGeometry;
   } catch (error) {
@@ -26,7 +31,10 @@ export function makeGPUVectorGeometry(device: Device, geometry: Geometry): GPUVe
 }
 
 /** Borrows legacy geometry storage as typed vector views for Model's input adapter. */
-export function makeGPUVectorGeometryFromGPUGeometry(geometry: GPUGeometry): GPUVectorGeometry {
+export function makeGPUVectorGeometryFromGPUGeometry(
+  geometry: GPUGeometry,
+  lifetime?: ResourceProps
+): GPUVectorGeometry {
   const attributes: Record<string, GPUVectorModelInput> = {};
   for (const [name, buffer] of Object.entries(geometry.attributes)) {
     const bufferLayout = geometry.bufferLayout.find(layout => layout.name === name);
@@ -87,6 +95,7 @@ export function makeGPUVectorGeometryFromGPUGeometry(geometry: GPUGeometry): GPU
       }
     : null;
   return new GPUVectorGeometry({
+    owner: lifetime?.owner,
     attributes,
     indices,
     topology: geometry.topology,

@@ -113,9 +113,14 @@ export class GPUGeometry extends Resource {
  * Converts CPU geometry into GPU geometry.
  *
  * CPU `Geometry` input is interleaved before upload so the resulting `GPUGeometry` has one vertex
- * buffer plus an optional index buffer. Passing a `GPUGeometry` returns the original instance.
+ * buffer plus an optional index buffer. The lifetime policy applies to newly uploaded geometry.
+ * Passing a `GPUGeometry` returns the original instance with its existing owner.
  */
-export function makeGPUGeometry(device: Device, geometry: Geometry | GPUGeometry): GPUGeometry {
+export function makeGPUGeometry(
+  device: Device,
+  geometry: Geometry | GPUGeometry,
+  lifetime?: ResourceProps
+): GPUGeometry {
   if (geometry instanceof GPUGeometry) {
     return geometry;
   }
@@ -123,13 +128,20 @@ export function makeGPUGeometry(device: Device, geometry: Geometry | GPUGeometry
   const sourceGeometry = makeInterleavedGeometry(geometry);
   const indices = getIndexBufferFromGeometry(device, sourceGeometry);
   const {attributes, bufferLayout} = getAttributeBuffersFromGeometry(device, sourceGeometry);
-  return new GPUGeometry({
-    topology: sourceGeometry.topology || 'triangle-list',
-    bufferLayout,
-    vertexCount: sourceGeometry.vertexCount,
-    indices,
-    attributes
-  });
+  try {
+    return new GPUGeometry({
+      owner: lifetime?.owner,
+      topology: sourceGeometry.topology || 'triangle-list',
+      bufferLayout,
+      vertexCount: sourceGeometry.vertexCount,
+      indices,
+      attributes
+    });
+  } catch (error) {
+    indices?.destroy();
+    for (const buffer of Object.values(attributes)) buffer.destroy();
+    throw error;
+  }
 }
 
 /** Creates a GPU index buffer from CPU geometry index data, when present. */

@@ -106,7 +106,7 @@ import {makeGPUVectorGeometry, Model} from '@luma.gl/engine/api';
 import {Scenegraph} from '@luma.gl/engine/scenegraph';
 
 const scenegraph = new Scenegraph();
-const geometry = makeGPUVectorGeometry(device, cpuGeometry).transferOwnershipTo(scenegraph);
+const geometry = makeGPUVectorGeometry(device, cpuGeometry, {owner: scenegraph});
 const first = new Model(device, {...shaderProps, geometry});
 const second = new Model(device, {...shaderProps, geometry});
 
