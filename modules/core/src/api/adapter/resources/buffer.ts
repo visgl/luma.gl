@@ -84,8 +84,9 @@ export abstract class Buffer extends DeviceResource<BufferProps> {
   }
 
   /** @deprecated Use destroy(). Kept for interoperability with deck.gl buffer teardown. */
-  delete(): void {
+  delete(): this {
     this.destroy();
+    return this;
   }
 
   /**

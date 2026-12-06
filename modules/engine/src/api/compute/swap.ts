@@ -96,24 +96,12 @@ export class SwapFramebuffers extends Swap<Framebuffer> {
     const {current, next} = this;
 
     this.current = current.clone(size);
-    attachFramebufferAttachments(this.current);
     current.destroy();
 
     this.next = next.clone(size);
-    attachFramebufferAttachments(this.next);
     next.destroy();
 
     return true;
-  }
-}
-
-/** Framebuffer.clone() creates fresh attachments that the replacement framebuffer must own. */
-function attachFramebufferAttachments(framebuffer: Framebuffer): void {
-  for (const colorAttachment of framebuffer.colorAttachments) {
-    colorAttachment.texture.transferOwnershipTo(framebuffer);
-  }
-  if (framebuffer.depthStencilAttachment) {
-    framebuffer.depthStencilAttachment.texture.transferOwnershipTo(framebuffer);
   }
 }
 
