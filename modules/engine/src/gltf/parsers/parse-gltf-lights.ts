@@ -38,20 +38,32 @@ export function bindGLTFPunctualLights(
   return bindings;
 }
 
+/** Returns light index. */
 function getLightIndex(node: GLTFNodePostprocessed): number | undefined {
   return (
-    (node as GLTFNodePostprocessed & {light?: number}).light ??
-    node.extensions?.['KHR_lights_punctual']?.light
+    (
+      node as GLTFNodePostprocessed & {
+        /** Light when supplied. */
+        light?: number;
+      }
+    ).light ?? node.extensions?.['KHR_lights_punctual']?.light
   );
 }
 
+/** Options for parse glTF lights. */
 export type ParseGLTFLightsOptions = {
   /** Restricts authored lights to nodes belonging to the selected scene hierarchy. */
   nodeIdentifiers?: ReadonlySet<string>;
   /** When true, parsed light colors are converted into luma.gl's legacy byte-style range. */
   useByteColors?: boolean;
   /** Optional live scenegraph visibility used for animated `KHR_node_visibility` updates. */
-  nodeVisibility?: ReadonlyMap<string, {display: boolean}>;
+  nodeVisibility?: ReadonlyMap<
+    string,
+    {
+      /** Whether display applies. */
+      display: boolean;
+    }
+  >;
   /** Optional mutable light definitions used by typed punctual-light animation pointers. */
   lightDefinitions?: readonly Record<string, any>[];
 };
@@ -64,7 +76,12 @@ export function parseGLTFLights(
   const lightDefs =
     options.lightDefinitions ||
     // `postProcessGLTF()` moves KHR_lights_punctual into `gltf.lights`.
-    (gltf as GLTFPostprocessed & {lights?: any[]}).lights ||
+    (
+      gltf as GLTFPostprocessed & {
+        /** Lights when supplied. */
+        lights?: any[];
+      }
+    ).lights ||
     gltf.extensions?.['KHR_lights_punctual']?.['lights'];
   if (!lightDefs || !Array.isArray(lightDefs) || lightDefs.length === 0) {
     return [];
@@ -105,7 +122,13 @@ export function parseGLTFLights(
 function isNodeVisible(
   node: GLTFNodePostprocessed,
   parentNodeById: ReadonlyMap<string, GLTFNodePostprocessed>,
-  liveNodeVisibility?: ReadonlyMap<string, {display: boolean}>
+  liveNodeVisibility?: ReadonlyMap<
+    string,
+    {
+      /** Whether display applies. */
+      display: boolean;
+    }
+  >
 ): boolean {
   let currentNode: GLTFNodePostprocessed | undefined = node;
   while (currentNode) {

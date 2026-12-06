@@ -286,7 +286,14 @@ function writeLiveTransforms(
 function getLiveNodeComponents(
   current: ScenegraphNode,
   source: NonNullable<GLTFPhysicsDocument['nodes']>[number]
-): {position: readonly number[]; rotation: readonly number[]; scale: readonly number[]} {
+): {
+  /** Position. */
+  position: readonly number[];
+  /** Local rotation relative to the parent node. */
+  rotation: readonly number[];
+  /** Local scale relative to the parent node. */
+  scale: readonly number[];
+} {
   /** Live local translation from the scenegraph component API. */
   const position = Array.from(current.position);
   /** Keep each axis sign, including axes collapsed by animation. */
@@ -411,6 +418,7 @@ function closeComponent(first: number, second: number, minimumMagnitude = 1): bo
   );
 }
 
+/** Writes pointer. */
 function writePointer(document: object, pointer: string, value: unknown): void {
   const keys = pointer.slice(1).split('/');
   let object: Record<string, unknown> = document as Record<string, unknown>;

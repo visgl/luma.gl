@@ -96,6 +96,7 @@ export function loadPBREnvironment(device: Device, props: PBREnvironmentProps): 
 // TODO put somewhere common
 const FACES: TextureCubeFace[] = ['+X', '-X', '+Y', '-Y', '+Z', '-Z'];
 
+/** Resolves texture URL. */
 function resolveTextureUrl(url: string): string {
   const baseUrl = globalThis.document?.baseURI ?? globalThis.location?.href;
   return baseUrl ? new URL(url, baseUrl).toString() : url;

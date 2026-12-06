@@ -47,6 +47,7 @@ import {
 import {parseGLTFMaterialVariants} from './gltf-material-variants';
 import {parseGLTFBillboards} from './gltf-billboard';
 
+/** Data describing glTF scenegraph bounds. */
 export type GLTFScenegraphBounds = {
   /** World-space axis-aligned bounds for the scene or model. */
   bounds: [[number, number, number], [number, number, number]] | null;
@@ -74,7 +75,15 @@ type GLTFScenegraphData = {
   metadata: import('@luma.gl/engine/scenegraph').SceneMetadata;
   /** Shared physical joint declarations, separate from skeletal skinning. */
   joints: JointController;
-  jointIssues: {code: string; path: string; message: string}[];
+  /** Joint issues. */
+  jointIssues: {
+    /** Code. */
+    code: string;
+    /** Path. */
+    path: string;
+    /** Message. */
+    message: string;
+  }[];
   /** Scene roots produced from the glTF scenes array. */
   scenes: GroupNode[];
   /** Materials aligned with the source glTF `materials` array. */
@@ -116,6 +125,7 @@ type GLTFScenegraphData = {
 
 /** A converted glTF document with authored scene roots and glTF-specific metadata. */
 export class GLTFScenegraph extends Scenegraph {
+  /** Creates a glTF scenegraph with the supplied inputs. */
   constructor(initialize: (scenegraph: GLTFScenegraph) => void) {
     super();
     try {
@@ -133,6 +143,7 @@ export class GLTFScenegraph extends Scenegraph {
   /** @internal Releases authored nodes before the shared assets they borrow. */
   destroyNodes?: () => void;
 
+  /** Releases scene objects that borrow resources before owned children are destroyed. */
   protected override onBeforeDestroy(): void {
     try {
       this.destroyNodes?.();
@@ -143,6 +154,7 @@ export class GLTFScenegraph extends Scenegraph {
 }
 
 // The converter populates these fields as one unit.
+/** Data describing glTF scenegraph. */
 export interface GLTFScenegraph extends GLTFScenegraphData {}
 
 /** Compatibility type for the result of createScenegraphsFromGLTF. */
@@ -159,6 +171,7 @@ export function createScenegraphsFromGLTF(
   );
 }
 
+/** Builds runtime nodes, renderable resources, and metadata from the resolved asset. */
 function populateGLTFScenegraph(
   scenegraphs: GLTFScenegraph,
   device: Device,
@@ -289,7 +302,12 @@ function populateGLTFScenegraph(
   const jointDeclarations = parseGLTFJointDeclarations(gltf, gltfNodeIndexToNodeMap);
   const joints = new JointController(jointDeclarations.declarations.map(item => item.joint));
   const sourceLights =
-    (gltf as GLTFPostprocessed & {lights?: PunctualLightDefinition[]}).lights ||
+    (
+      gltf as GLTFPostprocessed & {
+        /** Lights when supplied. */
+        lights?: PunctualLightDefinition[];
+      }
+    ).lights ||
     (gltf.extensions?.['KHR_lights_punctual']?.['lights'] as
       | PunctualLightDefinition[]
       | undefined) ||
@@ -401,6 +419,7 @@ function populateGLTFScenegraph(
   if (layout) bindGLTFSceneGPUAnimation(scenegraphs, layout);
 }
 
+/** Derives center, radius, and framing distance from world-space bounds. */
 function getScenegraphBounds(bounds: [number[], number[]] | null): GLTFScenegraphBounds {
   if (!bounds) {
     return {
@@ -441,6 +460,7 @@ function getScenegraphBounds(bounds: [number[], number[]] | null): GLTFScenegrap
   };
 }
 
+/** Combines the bounds of all scenes for camera framing. */
 function getCombinedScenegraphBounds(sceneBounds: GLTFScenegraphBounds[]): GLTFScenegraphBounds {
   let combinedBounds: [[number, number, number], [number, number, number]] | null = null;
 

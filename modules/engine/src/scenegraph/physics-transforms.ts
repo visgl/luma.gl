@@ -4,15 +4,19 @@
 
 import {Matrix4, Quaternion} from '@math.gl/core/matrix';
 
+/** Data describing physics vector. */
 export type PhysicsVector = [number, number, number];
+/** Data describing physics rotation. */
 export type PhysicsRotation = [number, number, number, number];
 
+/** Reads physics vector. */
 export function readPhysicsVector(value: unknown, fallback: PhysicsVector): PhysicsVector {
   if (value === undefined) return [...fallback];
   if (!Array.isArray(value) || value.length !== 3 || !value.every(Number.isFinite))
     throw new Error('Expected a finite three-component vector');
   return [value[0], value[1], value[2]];
 }
+/** Reads physics rotation. */
 export function readPhysicsRotation(value: unknown): PhysicsRotation {
   if (value === undefined) return [0, 0, 0, 1];
   if (!Array.isArray(value) || value.length !== 4 || !value.every(Number.isFinite))
@@ -21,6 +25,7 @@ export function readPhysicsRotation(value: unknown): PhysicsRotation {
   if (length === 0) throw new Error('Quaternion must be nonzero');
   return [value[0] / length, value[1] / length, value[2] / length, value[3] / length];
 }
+/** Performs the transform physics vector operation. */
 export function transformPhysicsVector(
   matrix: Matrix4,
   vector: readonly number[],
@@ -31,8 +36,11 @@ export function transformPhysicsVector(
 }
 /** Resolve affine TRS; reflection stays in signed scale and shear is rejected. */
 export function decomposePhysicsTransform(matrix: Matrix4): {
+  /** Position in the supplied matrix's coordinate space. */
   position: PhysicsVector;
+  /** Rotation in the supplied matrix's coordinate space. */
   rotation: PhysicsRotation;
+  /** Scale in the supplied matrix's coordinate space. */
   scale: PhysicsVector;
 } {
   if (

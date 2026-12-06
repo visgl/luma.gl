@@ -4,6 +4,7 @@
 
 /** A collection of source metadata associated with indexed scene resources. */
 export class SceneMetadata {
+  /** Entries. */
   private readonly entries = new Map<string, Map<number, Readonly<Record<string, unknown>>>>();
 
   /** Associates metadata with a resource category and its source index. */

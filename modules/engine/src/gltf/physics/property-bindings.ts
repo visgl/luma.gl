@@ -70,7 +70,10 @@ export function makeGLTFPhysicsProperties(
     (description.source.shapes as Record<string, unknown>[] | undefined) ??
     (
       description.source.extensions?.['KHR_implicit_shapes'] as
-        | {shapes?: Record<string, unknown>[]}
+        | {
+            /** Shapes when supplied. */
+            shapes?: Record<string, unknown>[];
+          }
         | undefined
     )?.shapes ??
     [];
@@ -120,12 +123,35 @@ export function makeGLTFPhysicsProperties(
       targets.set(`${shapePointer}/${shapeIndex}/${type}/${field}`, {
         type: 'shape',
         colliders,
-        property: property as Extract<PhysicsPropertyTarget, {type: 'shape'}>['property']
+        property: property as Extract<
+          PhysicsPropertyTarget,
+          {
+            /** Discriminator for the kind of entry. */
+            type: 'shape';
+          }
+        >['property']
       });
     }
   }
-  const rowCounts = new Map<number, {limits: number; drives: number}>();
-  const mergeJoint = (pointer: string, target: Extract<PhysicsPropertyTarget, {type: 'joint'}>) => {
+  const rowCounts = new Map<
+    number,
+    {
+      /** Limits. */
+      limits: number;
+      /** Drives. */
+      drives: number;
+    }
+  >();
+  const mergeJoint = (
+    pointer: string,
+    target: Extract<
+      PhysicsPropertyTarget,
+      {
+        /** Discriminator for the kind of entry. */
+        type: 'joint';
+      }
+    >
+  ) => {
     const previous = targets.get(pointer);
     targets.set(pointer, {
       ...target,
