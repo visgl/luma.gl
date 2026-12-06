@@ -69,6 +69,7 @@ it('moves owned chunks while preserving the borrowed owner and chunk order', () 
   source.destroy();
   expect(owned.buffer.destroyed).toBe(false);
   target.destroy();
+  expect(target.data).toEqual([owned, borrowed]);
   expect(owned.buffer.destroyed).toBe(true);
   expect(borrowed.buffer.destroyed).toBe(false);
 });

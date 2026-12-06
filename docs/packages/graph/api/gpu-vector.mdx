@@ -89,7 +89,7 @@ transfer to the target, and borrowed chunks keep their current owners.
 
 ### `destroy(): void`
 
-Destroys each owned chunk and clears this vector. Borrowed chunks keep their existing lifetime.
+Destroys each owned chunk. The vector retains its chunk metadata, and borrowed chunks keep their existing lifetime.
 
 ## Notes
 

@@ -416,10 +416,6 @@ export class GPUVector<T extends GPUVectorFormat = GPUVectorFormat>
     return this;
   }
 
-  protected override onDestroy(): void {
-    this.clearData();
-  }
-
   private validateData(data: GPUData<T>): void {
     assert(!this.destroyed && !data.destroyed);
     if (this.format && data.format !== this.format) {
