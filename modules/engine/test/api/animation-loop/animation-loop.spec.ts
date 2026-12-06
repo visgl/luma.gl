@@ -11,7 +11,6 @@ import {
   AnimationLoop,
   AnimationLoopTemplate,
   makeAnimationLoop,
-  type AnimationLoopGPUTiming,
   type AnimationProps
 } from '@luma.gl/engine/api';
 
@@ -420,7 +419,6 @@ it('engine#AnimationLoop negotiates WebGPU timestamps before device creation', a
   }
 
   class ProfiledTemplate extends AnimationLoopTemplate {
-    private frameCount = 0;
     private framebuffer: Framebuffer | undefined;
 
     override async onInitialize({device}: AnimationProps): Promise<void> {
@@ -432,10 +430,7 @@ it('engine#AnimationLoop negotiates WebGPU timestamps before device creation', a
     }
 
     override onRender({device}: AnimationProps): void {
-      this.frameCount++;
-      for (let passIndex = 0; passIndex < this.frameCount; passIndex++) {
-        device.beginRenderPass({framebuffer: this.framebuffer, clearColor: [0, 0, 0, 1]}).end();
-      }
+      device.beginRenderPass({framebuffer: this.framebuffer, clearColor: [0, 0, 0, 1]}).end();
     }
 
     override onFinalize(): void {
@@ -443,27 +438,24 @@ it('engine#AnimationLoop negotiates WebGPU timestamps before device creation', a
     }
   }
 
-  const samples: AnimationLoopGPUTiming[] = [];
   const loop = makeAnimationLoop(ProfiledTemplate, {
     profileGPU: true,
     deviceProps: {type: 'webgpu', adapters: [webgpuAdapter], featureLevel: 'core', debug: false},
-    animationFrameProvider: {requestAnimationFrame: () => 1, cancelAnimationFrame: () => {}},
-    onGPUTiming: sample => samples.push(sample)
+    animationFrameProvider: {requestAnimationFrame: () => 1, cancelAnimationFrame: () => {}}
   });
   try {
     await loop.start();
-    expect(loop.canProfileGPU).toBe(true);
+    expect(loop.device?.features.has('timestamp-query')).toBe(true);
     expect(loop.device?.props.debug).toBe(false);
+    loop.gpuTime.setSampleSize(1);
     loop.redraw();
-    loop.redraw();
-    await vi.waitFor(() => expect(samples).toHaveLength(2), 5000);
-    expect(samples.map(sample => sample.passCount).sort()).toEqual([1, 2]);
-    for (const sample of samples) {
-      expect(sample.gpuTimeMilliseconds).toBeGreaterThanOrEqual(0);
-    }
-    expect(loop.device?.commandEncoder.getTimeProfilingQuerySet()).toBeNull();
+    await vi.waitFor(() => {
+      loop._consumeEncodedGpuTime();
+      expect(loop.gpuTime.samples).toBeGreaterThan(0);
+    }, 5000);
   } finally {
     loop.destroy();
+    expect(loop.device?.commandEncoder.getTimeProfilingQuerySet()).toBeNull();
     loop.device?.destroy();
   }
 });
@@ -474,20 +466,17 @@ it('engine#AnimationLoop with a supplied WebGPU device renders without timestamp
     return context.skip('WebGPU device without timestamps unavailable');
   }
   const onRender = vi.fn(() => false);
-  const onGPUTiming = vi.fn();
   const loop = new AnimationLoop({
     device,
     profileGPU: true,
     onRender,
-    onGPUTiming,
     animationFrameProvider: {requestAnimationFrame: () => 1, cancelAnimationFrame: () => {}}
   });
   try {
     await loop.start();
     loop.redraw();
-    expect(loop.canProfileGPU).toBe(false);
     expect(onRender).toHaveBeenCalledOnce();
-    expect(onGPUTiming).not.toHaveBeenCalled();
+    expect(device.commandEncoder.getTimeProfilingQuerySet()).toBeNull();
   } finally {
     loop.destroy();
   }

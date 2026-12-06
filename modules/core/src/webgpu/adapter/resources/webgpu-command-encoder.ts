@@ -28,10 +28,16 @@ export class WebGPUCommandEncoder extends CommandEncoder {
   private _transientUploadBuffers: WebGPUBuffer[] = [];
 
   override withTimeProfilingQuerySet<Result>(querySet: QuerySet, encode: () => Result): Result {
+    const previousQuerySet = this._timeProfilingQuerySet;
+    const previousSlotCount = this._timeProfilingSlotCount;
     const previousSnapshot = this._profilingSnapshot;
+    this._timeProfilingQuerySet = querySet;
+    this._timeProfilingSlotCount = 0;
     try {
-      return super.withTimeProfilingQuerySet(querySet, encode);
+      return encode();
     } finally {
+      this._timeProfilingQuerySet = previousQuerySet;
+      this._timeProfilingSlotCount = previousSlotCount;
       this._profilingSnapshot = previousSnapshot;
     }
   }

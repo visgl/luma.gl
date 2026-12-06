@@ -51,7 +51,6 @@ export {AnimationLoopTemplate} from './animation-loop/animation-loop-template';
 export type {
   AnimationFrameCallback,
   AnimationFrameProvider,
-  AnimationLoopGPUTiming,
   AnimationLoopProps
 } from './animation-loop/animation-loop';
 export {AnimationLoop} from './animation-loop/animation-loop';

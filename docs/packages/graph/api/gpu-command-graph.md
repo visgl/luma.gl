@@ -1099,12 +1099,12 @@ Both lanes then share one origin and scale, and the panel displays alignment unc
 CPU/GPU timelines remain the default. No extra `ClockSync` graph operation is required.
 
 
-For sampled WebGPU diagnostics, `commandEncoder.withTimeProfilingQuerySet(querySet, encode)`
+For sampled WebGPU diagnostics, `commandEncoder.withTimeProfilingQuerySet?.(querySet, encode)`
 scopes automatic pass timestamps to a synchronous encoding callback. Supply a fresh timestamp query
 set for each scope and retain it until submission and timing readback complete. The encoder restores
 the caller's profiling query set and slot count afterward, including when encoding throws. This
-scope limits instrumentation to sampled encodings. Devices without timestamp queries can encode
-normally and report CPU spans. The Graph Explorer examples use this path for sampled traces.
+WebGPU-only hook avoids enabling a device-wide profiler for every frame; unsupported encoders can
+encode normally and report CPU spans. The Graph Explorer examples use this path for sampled traces.
 
 
 ### Describing operations

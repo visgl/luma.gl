@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, Texture, type CommandEncoder, type Device} from '@luma.gl/core/api';
+import {Buffer, Texture, type Device} from '@luma.gl/core/api';
 import {webgpuAdapter} from '@luma.gl/core/webgpu';
 import {CubeGeometry, EffectRenderer, Model} from '@luma.gl/engine/api';
 import {gtao, ssr} from '@luma.gl/engine/effects';
@@ -265,46 +265,42 @@ test('measures rendered GTAO and SSR pass time and temporal stability', async co
                 -0.8 + 1.6 * Math.min(1, Math.max(0, (frame - PHASE_FRAMES + 1) / PHASE_FRAMES));
               scene.draw(position, previousPosition);
               previousPosition = position;
-              const encoder: CommandEncoder = device.commandEncoder;
-              const {slots, snapshot} = encoder.withTimeProfilingQuerySet(timestamps, () => {
-                const {projection, inverseProjectionMatrix} = scene;
-                const output = renderer.encodeToTexture(encoder, {
-                  sourceTexture: scene.color,
-                  bindings: scene.bindings,
-                  uniforms: {
-                    gtaoEvaluate: {
-                      projectionMatrix: projection,
-                      inverseProjectionMatrix,
-                      radius: 1,
-                      frameIndex: frame
-                    },
-                    gtaoTemporal: {inverseProjectionMatrix, ...(history ? {} : {historyWeight: 0})},
-                    gtaoComposite: {debugMode: 1},
-                    ssrTrace: {
-                      projectionMatrix: projection,
-                      inverseProjectionMatrix,
-                      frameIndex: frame
-                    },
-                    ssrTemporal: {inverseProjectionMatrix, ...(history ? {} : {historyWeight: 0})},
-                    ssrSpatial: {inverseProjectionMatrix},
-                    ssrComposite: {inverseProjectionMatrix, debugMode: 1}
-                  }
-                });
-                if (!output) throw new Error('Missing benchmark output');
-                encoder.copyTextureToBuffer({
-                  sourceTexture: output,
-                  destinationBuffer: readback,
-                  bytesPerRow,
-                  width: WIDTH,
-                  height: HEIGHT
-                });
-                return {
-                  slots: encoder.getTimeProfilingSlotCount(),
-                  snapshot: encoder.captureTimestampQuerySet?.(timestamps)
-                };
+              const encoder = device.createCommandEncoder({timeProfilingQuerySet: timestamps});
+              const {projection, inverseProjectionMatrix} = scene;
+              const output = renderer.encodeToTexture(encoder, {
+                sourceTexture: scene.color,
+                bindings: scene.bindings,
+                uniforms: {
+                  gtaoEvaluate: {
+                    projectionMatrix: projection,
+                    inverseProjectionMatrix,
+                    radius: 1,
+                    frameIndex: frame
+                  },
+                  gtaoTemporal: {inverseProjectionMatrix, ...(history ? {} : {historyWeight: 0})},
+                  gtaoComposite: {debugMode: 1},
+                  ssrTrace: {
+                    projectionMatrix: projection,
+                    inverseProjectionMatrix,
+                    frameIndex: frame
+                  },
+                  ssrTemporal: {inverseProjectionMatrix, ...(history ? {} : {historyWeight: 0})},
+                  ssrSpatial: {inverseProjectionMatrix},
+                  ssrComposite: {inverseProjectionMatrix, debugMode: 1}
+                }
               });
+              if (!output) throw new Error('Missing benchmark output');
+              encoder.copyTextureToBuffer({
+                sourceTexture: output,
+                destinationBuffer: readback,
+                bytesPerRow,
+                width: WIDTH,
+                height: HEIGHT
+              });
+              const slots = encoder.getTimeProfilingSlotCount();
+              const snapshot = encoder.captureTimestampQuerySet?.(timestamps);
               if (!snapshot) throw new Error('Missing GPU timestamp snapshot');
-              device.submit();
+              device.submit(encoder.finish());
               const values = await snapshot.readResults({firstQuery: 0, queryCount: slots});
               let nanoseconds = 0n;
               for (let slot = 0; slot < slots; slot += 2)

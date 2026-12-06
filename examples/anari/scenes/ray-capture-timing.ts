@@ -20,7 +20,11 @@ export function timeCaptureFrame<Result>(
   render: () => Result
 ): TimedCaptureFrame<Result> {
   const encoder = device.commandEncoder;
-  if (!device.features.has('timestamp-query') || !encoder.captureTimestampQuerySet) {
+  if (
+    !device.features.has('timestamp-query') ||
+    !encoder.withTimeProfilingQuerySet ||
+    !encoder.captureTimestampQuerySet
+  ) {
     return {result: render(), gpuTime: Promise.resolve(null)};
   }
   const queries = device.createQuerySet({type: 'timestamp', count: TIMESTAMP_SLOT_COUNT});

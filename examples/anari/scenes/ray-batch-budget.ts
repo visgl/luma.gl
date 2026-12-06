@@ -33,6 +33,7 @@ export class RayBatchBudget {
   canMeasure(device: Device): boolean {
     return (
       device.features.has('timestamp-query') &&
+      Boolean(device.commandEncoder.withTimeProfilingQuerySet) &&
       Boolean(device.commandEncoder.captureTimestampQuerySet)
     );
   }

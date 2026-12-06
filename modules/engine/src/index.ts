@@ -44,7 +44,6 @@ export type {
   /** @deprecated Import from `@luma.gl/engine/api`. */
   AnimationFrameProvider,
   /** @deprecated Import from `@luma.gl/engine/api`. */
-  AnimationLoopGPUTiming,
   AnimationLoopProps,
   /** @deprecated Import from `@luma.gl/engine/api`. */
   MakeAnimationLoopProps,
