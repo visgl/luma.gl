@@ -9,8 +9,9 @@ import {GpuGuideDocsTabs} from '@site/src/components/docs/gpu-guide-docs-tabs';
 - **Ownership** is responsibility for destruction. A resource has at most one owner, which
   destroys it during teardown.
 - **Borrowing** is using a resource while its lifetime remains with its owner or caller.
-- **Adoption** is taking ownership of a resource whose `owner` is `undefined`. Only APIs that
-  document adoption do this automatically. An explicit `null` keeps the lifetime with the caller.
+- **Adoption** is taking ownership of a sub-resource whose `owner` is `undefined`. Setting its
+  `owner` to `null` prevents automatic adoption and leaves lifetime management with the caller.
+  _Currently, only APIs that document adoption do this automatically._
 
 <GpuGuideDocsTabs group="lifecycle" active="resources" />
 
