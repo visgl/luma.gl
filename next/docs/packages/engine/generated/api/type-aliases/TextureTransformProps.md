@@ -1,8 +1,8 @@
 # Type Alias: TextureTransformProps
 
-> **TextureTransformProps** = `Omit`<[`GPUVectorModelProps`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUVectorModelProps.md), `"fs"`> & `object`
+> **TextureTransformProps** = `Omit`<[`GPUVectorModelProps`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUVectorModelProps.md), `"fs"`> & `ResourceProps` & `object`
 
-Defined in: [modules/engine/src/api/compute/texture-transform.ts:17](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/texture-transform.ts#L17)
+Defined in: [modules/engine/src/api/compute/texture-transform.ts:26](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/texture-transform.ts#L26)
 
 Properties for creating a [TextureTransform](https://luma.gl/next/docs/packages/engine/generated/api/classes/TextureTransform.md)
 

@@ -619,7 +619,7 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Class: AudioGraph](https://luma.gl/next/docs/packages/engine/generated/api/classes/AudioGraph.md): Defined in47
 - [Class: AudioReverbBus](https://luma.gl/next/docs/packages/engine/generated/api/classes/AudioReverbBus.md): Defined in83
 - [Class: BackgroundTextureModel](https://luma.gl/next/docs/packages/engine/generated/api/classes/BackgroundTextureModel.md): Defined in88
-- [Class: BufferTransform](https://luma.gl/next/docs/packages/engine/generated/api/classes/BufferTransform.md): Defined in47
+- [Class: BufferTransform](https://luma.gl/next/docs/packages/engine/generated/api/classes/BufferTransform.md): Defined in50
 - [Class: ClipSpace](https://luma.gl/next/docs/packages/engine/generated/api/classes/ClipSpace.md): Defined in67
 - [Class: ComparisonSplitter](https://luma.gl/next/docs/packages/engine/generated/api/classes/ComparisonSplitter.md): Defined in31
 - [Class: Computation](https://luma.gl/next/docs/packages/engine/generated/api/classes/Computation.md): Defined in81
@@ -660,7 +660,7 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Class: SwapBuffers](https://luma.gl/next/docs/packages/engine/generated/api/classes/SwapBuffers.md): Defined in109
 - [Class: SwapFramebuffers](https://luma.gl/next/docs/packages/engine/generated/api/classes/SwapFramebuffers.md): Defined in43
 - [Class: TableTransform](https://luma.gl/next/docs/packages/engine/generated/api/classes/TableTransform.md): Defined in65
-- [Class: TextureTransform](https://luma.gl/next/docs/packages/engine/generated/api/classes/TextureTransform.md): Defined in47
+- [Class: TextureTransform](https://luma.gl/next/docs/packages/engine/generated/api/classes/TextureTransform.md): Defined in57
 - [Class: Timeline](https://luma.gl/next/docs/packages/engine/generated/api/classes/Timeline.md): Defined in41
 - [Class: TorusGeometry](https://luma.gl/next/docs/packages/engine/generated/api/classes/TorusGeometry.md): Defined in27
 - [Class: TruncatedConeGeometry](https://luma.gl/next/docs/packages/engine/generated/api/classes/TruncatedConeGeometry.md): Defined in106
@@ -728,7 +728,7 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Type Alias: BackgroundTextureModelProps](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/BackgroundTextureModelProps.md): BackgroundTextureModelProps = ClipSpaceProps & object
 - [Type Alias: BaseLightModelProps](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/BaseLightModelProps.md): BaseLightModelProps = Omit\ & object
 - [Type Alias: BufferBindingSource](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/BufferBindingSource.md): BufferBindingSource = Buffer \| DynamicBuffer
-- [Type Alias: BufferTransformProps](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/BufferTransformProps.md): BufferTransformProps = Omit\ & object
+- [Type Alias: BufferTransformProps](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/BufferTransformProps.md): BufferTransformProps = Omit\ & ResourceProps & object
 - [Type Alias: ClipSpaceProps](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/ClipSpaceProps.md): ClipSpaceProps = Omit\ & object
 - [Type Alias: ComparisonSplitterProps](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/ComparisonSplitterProps.md): ComparisonSplitterProps = object
 - [Type Alias: ComputationProps](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/ComputationProps.md): ComputationProps = Omit\ & object
@@ -835,7 +835,7 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Type Alias: TextureFormatPacked](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/TextureFormatPacked.md): TextureFormatPacked = "rgba4unorm-webgl" \| "rgb565unorm-webgl" \| "rgb5a1unorm-webgl" \| "rgb10a2unorm" \| "rgb10a2uint" \| "rgb9e5ufloat" \| "rg11b10ufloat"
 - [Type Alias: TextureImageData](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/TextureImageData.md): TextureImageData = object
 - [Type Alias: TextureTransformAnimationTarget](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/TextureTransformAnimationTarget.md): TextureTransformAnimationTarget = object
-- [Type Alias: TextureTransformProps](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/TextureTransformProps.md): TextureTransformProps = Omit\ & object
+- [Type Alias: TextureTransformProps](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/TextureTransformProps.md): TextureTransformProps = Omit\ & ResourceProps & object
 - [Type Alias: TorusGeometryProps](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/TorusGeometryProps.md): TorusGeometryProps = PrimitiveGeometryProps & object
 - [Type Alias: TruncatedConeGeometryProps](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/TruncatedConeGeometryProps.md): TruncatedConeGeometryProps = PrimitiveGeometryProps & object
 - [Type Alias: VideoTextureProps](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/VideoTextureProps.md): VideoTextureProps = Pick\ & object

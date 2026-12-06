@@ -1,8 +1,8 @@
 # Type Alias: BufferTransformProps
 
-> **BufferTransformProps** = `Omit`<[`GPUVectorModelProps`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUVectorModelProps.md), `"fs"`> & `object`
+> **BufferTransformProps** = `Omit`<[`GPUVectorModelProps`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUVectorModelProps.md), `"fs"`> & `ResourceProps` & `object`
 
-Defined in: [modules/engine/src/api/compute/buffer-transform.ts:26](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/buffer-transform.ts#L26)
+Defined in: [modules/engine/src/api/compute/buffer-transform.ts:28](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/compute/buffer-transform.ts#L28)
 
 Properties for creating a [BufferTransform](https://luma.gl/next/docs/packages/engine/generated/api/classes/BufferTransform.md)
 
