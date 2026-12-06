@@ -335,6 +335,7 @@ function createEnvironmentTexture(
   }
 ): Texture {
   return device.createTexture({
+    owner: null,
     id: options.id,
     dimension: options.dimension,
     width: options.size,

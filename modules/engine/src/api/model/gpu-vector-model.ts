@@ -617,7 +617,7 @@ export class GPUVectorModel extends Resource {
       this.setVertexCount(this.constructorDrawCounts.vertexCount);
     if (props.attributes) this.setAttributes(props.attributes);
     if (props.constantAttributes) this.setConstantAttributes(props.constantAttributes);
-    if (props.bindings) this.setBindings(props.bindings);
+    if (props.bindings) this.applyBindings(props.bindings);
     if (props.transformFeedback) this.transformFeedback = props.transformFeedback;
   }
 
@@ -634,7 +634,6 @@ export class GPUVectorModel extends Resource {
     this.vertexArray?.destroy();
     this.geometryVectorBindings.destroy();
     this.attributeVectorBindings.destroy();
-    this._uniformStore?.destroy();
     this.batchUniformBuffer?.destroy();
   }
 
@@ -1154,7 +1153,7 @@ export class GPUVectorModel extends Resource {
               // Explicit bindings are caller-owned and must not be replaced.
               if (this.bindings[bindingName] !== buffer) continue;
               managedBindings[bindingName] = buffer;
-              this.setBindings({
+              this.applyBindings({
                 [bindingName]: this.batchUniformBuffer!.write(
                   batchUniformStore.getUniformBufferData(moduleName)
                 )
@@ -1163,7 +1162,7 @@ export class GPUVectorModel extends Resource {
           }
           drawSuccess = GPUVectorModel.prototype.draw.call(this, renderPass) && drawSuccess;
         } finally {
-          this.setBindings(managedBindings);
+          this.applyBindings(managedBindings);
         }
       }
     } finally {
@@ -1172,7 +1171,7 @@ export class GPUVectorModel extends Resource {
       for (const name of Object.keys(this.bindings)) {
         if (!(name in previousBindings)) delete this.bindings[name];
       }
-      this.setBindings(previousBindings);
+      this.applyBindings(previousBindings);
       this.setInstanceCount(previousInstanceCount);
       this.setVertexCount(previousVertexCount);
       this.isInstanced = previousIsInstanced;
@@ -1354,7 +1353,7 @@ export class GPUVectorModel extends Resource {
   /** Set the shader inputs */
   setShaderInputs(shaderInputs: ShaderInputs): void {
     this.shaderInputs = shaderInputs;
-    this._uniformStore = new UniformStore(this.device, this.shaderInputs.modules);
+    this._uniformStore = new UniformStore(this.device, this.shaderInputs.modules, {owner: this});
     // Create uniform buffer bindings for all modules that actually have uniforms
     for (const [moduleName, module] of Object.entries(this.shaderInputs.modules)) {
       if (shaderModuleHasUniforms(module) && this._usesManagedUniformBuffer(moduleName)) {
@@ -1375,7 +1374,7 @@ export class GPUVectorModel extends Resource {
    */
   updateShaderInputs(commandEncoder?: CommandEncoder): void {
     this._uniformStore.setUniforms(this.shaderInputs.getUniformValues(), commandEncoder);
-    this.setBindings(this._getShaderInputBindings());
+    this.applyBindings(this._getShaderInputBindings());
     // TODO - this is already tracked through buffer/texture update times?
     this.setNeedsRedraw('shaderInputs');
   }
@@ -1389,6 +1388,10 @@ export class GPUVectorModel extends Resource {
    * Sets bindings (textures, samplers, uniform buffers)
    */
   setBindings(bindings: Record<string, ModelBinding>): void {
+    this.applyBindings(bindings);
+  }
+
+  private applyBindings(bindings: Record<string, ModelBinding>): void {
     Object.assign(this.bindings, bindings);
     this.setNeedsRedraw('bindings');
   }

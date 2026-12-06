@@ -237,8 +237,8 @@ export class WebGPUDevice extends Device {
     return new WebGPUBuffer(this, newProps);
   }
 
-  createTexture(props: TextureProps): WebGPUTexture {
-    return new WebGPUTexture(this, props);
+  createTexture({owner, ...props}: TextureProps): WebGPUTexture {
+    return new WebGPUTexture(this, props)._initializeOwner(owner);
   }
 
   createExternalTexture(props: ExternalTextureProps): WebGPUExternalTexture {
@@ -249,14 +249,14 @@ export class WebGPUDevice extends Device {
     return new WebGPUShader(this, props);
   }
 
-  createSampler(props: SamplerProps): WebGPUSampler {
-    return new WebGPUSampler(this, props as WebGPUSamplerProps);
+  createSampler({owner, ...props}: SamplerProps): WebGPUSampler {
+    return new WebGPUSampler(this, props as WebGPUSamplerProps)._initializeOwner(owner);
   }
 
   getDefaultSampler(): WebGPUSampler {
     this._defaultSampler ||= new WebGPUSampler(this, {
       id: `${this.id}-default-sampler`
-    });
+    }).transferOwnershipTo(null);
     return this._defaultSampler;
   }
 
@@ -270,8 +270,8 @@ export class WebGPUDevice extends Device {
     return await WebGPURenderPipeline.createAsync(this, props);
   }
 
-  createFramebuffer(props: FramebufferProps): WebGPUFramebuffer {
-    return new WebGPUFramebuffer(this, props);
+  createFramebuffer({owner, ...props}: FramebufferProps): WebGPUFramebuffer {
+    return new WebGPUFramebuffer(this, props)._initializeOwner(owner);
   }
 
   createComputePipeline(props: ComputePipelineProps): WebGPUComputePipeline {

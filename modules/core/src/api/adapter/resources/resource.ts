@@ -36,6 +36,19 @@ export abstract class Resource {
     return this._owner;
   }
 
+  /** @internal Publish a fully constructed resource with its initial ownership policy. */
+  _initializeOwner(owner: ResourceProps['owner']): this {
+    if (owner !== undefined) {
+      try {
+        this.transferOwnershipTo(owner);
+      } catch (error) {
+        this.destroy();
+        throw error;
+      }
+    }
+    return this;
+  }
+
   /** A snapshot of this resource's children. Mutating the snapshot cannot change ownership. */
   get ownedResources(): readonly Resource[] {
     return Array.from(this._ownedResources);
@@ -44,6 +57,26 @@ export abstract class Resource {
   /** Whether destruction has completed, including when cleanup reported an error. */
   get destroyed(): boolean {
     return this._state === 'destroyed';
+  }
+
+  /** Adopt a live child with an undefined owner. Caller-managed and already-owned children are borrowed. */
+  adopt<T extends Resource>(child: T): T {
+    assert(!child.destroyed);
+    if (child.owner === undefined) child.transferOwnershipTo(this);
+    return child;
+  }
+
+  /** Move a live child into this resource's lifetime. */
+  takeOwnershipOf<T extends Resource>(child: T): T {
+    child.transferOwnershipTo(this);
+    return child;
+  }
+
+  /** Return a direct child to caller-managed lifetime. */
+  releaseOwnershipOf<T extends Resource>(child: T): T {
+    assert(child.owner === this);
+    child.transferOwnershipTo(null);
+    return child;
   }
 
   /** Transfer exclusive ownership, use null for caller management, or undefined to allow adoption. */

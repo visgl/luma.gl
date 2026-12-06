@@ -311,6 +311,7 @@ export {deformPositions} from './animation/deform-positions';
 export {createAreaLightLTCTextures} from '../lighting/ltc-textures';
 
 export {makeGPUVectorGeometry} from './geometry/gpu-vector-geometry-adapter';
+export {makeGPUGeometry} from './geometry/gpu-geometry';
 
 export {type TextureFormatPacked, RGBADecoder} from './textures/rgba-decoder';
 export {TEXTURE_FORMAT_PIXEL_DECODERS} from './textures/packed-pixels';
