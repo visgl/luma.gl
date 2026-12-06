@@ -4,6 +4,7 @@
 
 import type {WebGLDevice} from './webgl-device';
 import {Adapter, Device, DeviceProps, log} from '../../api/index';
+import {validateRequiredFeatures} from '../../api/adapter/validate-required-features';
 import {enforceWebGL2} from '../context/polyfills/polyfill-webgl1-extensions';
 import {
   loadRegisteredSpectorJS,
@@ -80,6 +81,7 @@ export class WebGLAdapter extends Adapter {
 
     try {
       const device = new WebGLDevice(props);
+      validateRequiredFeatures(device);
 
       log.groupCollapsed(LOG_LEVEL, `WebGLDevice ${device.id} created`)();
       // Log some debug info about the newly created context

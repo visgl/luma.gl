@@ -410,10 +410,12 @@ export type DeviceProps = {
   powerPreference?: 'default' | 'high-performance' | 'low-power';
   /** Hints that device creation should fail if no hardware GPU is available (if the system performance is "low"). */
   failIfMajorPerformanceCaveat?: boolean;
-  /** WebGPU only: selects the feature and limit profile. Defaults to `'core'`. */
+  /** WebGPU only: requests the feature and limit profile. Defaults to `'core'`. See `Device.info.featureLevel` for the effective level. */
   featureLevel?: WebGPUFeatureLevel;
-  /** WebGPU only: additional supported device features to request without enabling the full `'core-max'` profile. Unsupported entries are ignored. */
-  optionalFeatures?: readonly WebGPUDeviceFeature[];
+  /** Device features to enable when supported by the selected backend. */
+  optionalFeatures?: readonly DeviceFeature[];
+  /** Device features that must be available on the created device. Ignored by attach(). */
+  requiredFeatures?: readonly DeviceFeature[];
   /** WebGPU only: requests an adapter that can present frames to a WebXR session. */
   xrCompatible?: boolean;
   /**

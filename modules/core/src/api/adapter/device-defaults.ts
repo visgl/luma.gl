@@ -12,6 +12,7 @@ export const DEVICE_DEFAULT_PROPS: Required<DeviceProps> = {
   failIfMajorPerformanceCaveat: false,
   featureLevel: undefined!,
   optionalFeatures: [],
+  requiredFeatures: [],
   xrCompatible: false,
   requiredLimits: undefined!,
   createCanvasContext: undefined!,
