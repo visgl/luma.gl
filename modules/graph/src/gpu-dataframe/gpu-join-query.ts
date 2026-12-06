@@ -3,12 +3,13 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
+import type {Device} from '@luma.gl/core/api';
 import type {GPUTypeMap} from '../api/data';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution
 } from '../gpu-core/gpu-command-node';
-import {type GPUCommandGraph} from '../gpu-core/gpu-command-graph';
+import {GPUCommandGraph} from '../gpu-core/gpu-command-graph';
 import type {GPUDataFrame, GPUDataFrameDictionary} from './gpu-data-frame';
 import type {GPUDataFrameQuery} from './gpu-data-frame-query';
 import {getGPUDataFrameAnalyticColumnFormat} from './gpu-global-aggregation-query';
@@ -118,6 +119,19 @@ export class GPUDataFrameJoinQuery<
     this.options = normalizeGPUDataFrameJoinOptions(query, right, options, true);
     this.joinType = joinType;
     Object.freeze(this);
+  }
+
+  /** Creates a graph with this query registered under the contribution ID `query`.
+   * Keep the input storage owners alive until graph execution and readback are complete.
+   */
+  createGraph({device}: {device: Device}): GPUCommandGraph<GPUDataFrameQueryParameters> {
+    const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
+    try {
+      return graph.add(this, {id: 'query'});
+    } catch (error) {
+      graph.destroy();
+      throw error;
+    }
   }
 
   /** Adds one chunk-preserving unique-right index and bounded joins to the caller-owned graph. */

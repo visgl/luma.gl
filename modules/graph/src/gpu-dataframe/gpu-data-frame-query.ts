@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
+import type {Device} from '@luma.gl/core/api';
 import type {GPUExpressionNumericValue} from './gpu-expression';
 import {
   getGPUVectorWGSLLayout,
@@ -14,7 +15,7 @@ import {
   type GPUCommandGraphContribution
 } from '../gpu-core/gpu-command-node';
 import {
-  type GPUCommandGraph,
+  GPUCommandGraph,
   type GPUGraphDataView,
   type GPUGraphVectorView
 } from '../gpu-core/gpu-command-graph';
@@ -357,6 +358,19 @@ export class GPUDataFrameQuery<
       id,
       filterMask
     );
+  }
+
+  /** Creates a graph with this query registered under the contribution ID `query`.
+   * Keep the input storage owners alive until graph execution and readback are complete.
+   */
+  createGraph({device}: {device: Device}): GPUCommandGraph<GPUDataFrameQueryParameters> {
+    const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
+    try {
+      return graph.add(this, {id: 'query'});
+    } catch (error) {
+      graph.destroy();
+      throw error;
+    }
   }
 
   /** Materializes reusable GPU graph passes and compiler-owned selection/index/count outputs. */

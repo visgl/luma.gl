@@ -11,6 +11,7 @@ import {
   literal,
   not,
   parameter,
+  type GPUDataFrameQueryContribution,
   type GPUDataFrameQueryParameters
 } from '@luma.gl/graph/gpu-dataframe';
 import {GPUConstant, GPUData, GPUVector, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
@@ -147,20 +148,26 @@ it('the explicit source owner controls storage lifetime', async () => {
   using storageOwner = fixture.frame;
   using frame = new GPUDataFrame({table: storageOwner.table, validity: storageOwner.validity});
   using view = frame.select(['fare', 'category']);
-  const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
-    id: 'gpu-dataframe-borrowed-projection'
-  });
-  const compiled = view
-    .filter(and(column('fare').greaterThan(literal(10)), column('category').isValid()))
-    .compile(graph);
+  const query = view.filter(
+    and(column('fare').greaterThan(literal(10)), column('category').isValid())
+  );
+  using graph = query.createGraph({device});
+  const result = graph.getContribution<GPUDataFrameQueryContribution>('query');
+  const compiled = graph.compile();
   try {
     frame.destroy();
     view.destroy();
     const encoder = device.createCommandEncoder({id: 'encode-borrowed-projection'});
-    compiled.encode(encoder);
+    compiled.encode(encoder, {parameters: {}});
     device.submit(encoder.finish());
 
-    expect(await readGPUVectorChunks(compiled.selectionMask)).toEqual([[0, 1], [], [1, 0, 0]]);
+    const counts = await Promise.all(
+      result.selectedCounts.data.map(async view => {
+        const bytes = await view.buffer.defaultBuffer!.readAsync(view.byteOffset, 4);
+        return new DataView(bytes.buffer, bytes.byteOffset).getUint32(0, true);
+      })
+    );
+    expect(counts).toEqual([1, 0, 1]);
   } finally {
     compiled.destroy();
   }

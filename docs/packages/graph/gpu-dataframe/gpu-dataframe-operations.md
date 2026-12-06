@@ -294,21 +294,23 @@ Projections and compiled queries borrow their inputs. Declare the owners first s
 
 ### Compile and run a filter
 
-Create a `GPUCommandGraph` builder from your WebGPU device. The query adds commands to
-the builder and returns the compiled query you encode.
+`query.createGraph({device})` creates a command graph with the query registered under
+the contribution ID `query`. Read the result views from that contribution and compile
+with `graph.compile()`.
 
 ```ts
-import {GPUCommandGraph} from '@luma.gl/graph/api';
-import {GPUDataFrame, type GPUDataFrameQueryParameters} from '@luma.gl/graph/gpu-dataframe';
+import {GPUDataFrame, type GPUDataFrameQueryContribution} from '@luma.gl/graph/gpu-dataframe';
 
 using dataframe = new GPUDataFrame({...uploaded, ownership: 'owned'});
-using graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
-using compiled = dataframe.filter(predicate).compile(graph);
+const query = dataframe.filter(predicate);
+using graph = query.createGraph({device});
+const result = graph.getContribution<GPUDataFrameQueryContribution>('query');
+using compiledGraph = graph.compile();
 
 using encoder = device.createCommandEncoder();
-compiled.encode(encoder);
+compiledGraph.encode(encoder, {parameters: {}});
 device.submit(encoder.finish());
-await consumeSelectedRows(compiled.rowIndices, compiled.selectedCounts);
+await consumeSelectedRows(result.rowIndices, result.selectedCounts);
 ```
 
 `filter()` returns a query plan and leaves the dataframe available as the storage owner.
@@ -318,25 +320,25 @@ If you need a standalone column projection, declare it with
 ### Compile and run a join
 
 ```ts
-import {GPUCommandGraph} from '@luma.gl/graph/api';
-import {GPUDataFrame, type GPUDataFrameQueryParameters} from '@luma.gl/graph/gpu-dataframe';
+import {GPUDataFrame, type GPUDataFrameJoinContribution} from '@luma.gl/graph/gpu-dataframe';
 
 using trips = new GPUDataFrame({...uploadedTrips, ownership: 'owned'});
 using accounts = new GPUDataFrame({...uploadedAccounts, ownership: 'owned'});
-using graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
-using compiled = trips
+const query = trips
   .filter(predicate)
-  .innerJoin(accounts, {leftOn: 'accountId', rightOn: 'id', capacity: maxMatches})
-  .compile(graph);
+  .innerJoin(accounts, {leftOn: 'accountId', rightOn: 'id', capacity: maxMatches});
+using graph = query.createGraph({device});
+const result = graph.getContribution<GPUDataFrameJoinContribution>('query');
+using compiledGraph = graph.compile();
 
 using encoder = device.createCommandEncoder();
-compiled.encode(encoder);
+compiledGraph.encode(encoder, {parameters: {}});
 device.submit(encoder.finish());
-await consumeJoinedRows(compiled);
+await consumeJoinedRows(result);
 ```
 
-Here the application methods `consumeSelectedRows()` and `consumeJoinedRows()` finish
-using the GPU results, including any readback, before the scope exits.
+The application's `consumeSelectedRows()` and `consumeJoinedRows()` finish using the GPU
+results, including any readback, before the scope exits.
 
 Applications without an available WebGPU adapter must offer their own CPU path or
 display an unsupported-device state. GPU Dataframe does not transparently switch execution backends.

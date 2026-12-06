@@ -34,6 +34,24 @@ type GPUJoinFixtureOptions = {
   noRightBatches?: boolean;
 };
 
+it('builds and compiles a standalone dataframe join graph', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const fixture = createGPUJoinFixture(device);
+  using left = fixture.left;
+  using right = fixture.right;
+  using graph = left.innerJoin(right, {leftOn: 'key', rightOn: 'lookupKey'}).createGraph({device});
+  const result = graph.getContribution<GPUDataFrameJoinContribution>('query');
+  using compiled = graph.compile();
+  using encoder = device.createCommandEncoder();
+  compiled.encode(encoder, {parameters: {}});
+  device.submit(encoder.finish());
+
+  const view = result.selectedCounts.data[0];
+  const bytes = await view.buffer.defaultBuffer!.readAsync(view.byteOffset, 4);
+  expect(new DataView(bytes.buffer, bytes.byteOffset).getUint32(0, true)).toBeGreaterThan(0);
+});
+
 it('contributed joins borrow both sources and publish unique-right violations', async ({skip}) => {
   const device = await getWebGPUTestDevice();
   if (!device) return skip();
