@@ -182,14 +182,16 @@ function makeChunkedVector<FormatT extends GPUVectorFormat>(
         ? 4
         : 1;
   const bytesPerRow = components * Float32Array.BYTES_PER_ELEMENT;
-  const data = chunkLengths.map(length =>
-    GPUData.view<FormatT>({
-      buffer: {byteLength: length * bytesPerRow, destroy} as unknown as Buffer,
-      format,
-      length,
-      byteStride: bytesPerRow,
-      rowByteLength: bytesPerRow
-    })
+  const data = chunkLengths.map(
+    length =>
+      new GPUData<FormatT>({
+        bufferOwnership: 'borrow',
+        buffer: {byteLength: length * bytesPerRow, destroy} as unknown as Buffer,
+        format,
+        length,
+        byteStride: bytesPerRow,
+        rowByteLength: bytesPerRow
+      })
   );
   return new GPUVector({type: 'data', name, format, data, ownsData: false});
 }

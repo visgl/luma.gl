@@ -603,7 +603,10 @@ function createGraphVector<Format extends GraphScalarFormat>(
       stride: options.stride ?? 1,
       readbackMetadata: {columnName: name, sourceBatchIndex: chunkIndex}
     };
-    return options.ownsBuffer ? new GPUData<Format>(props) : GPUData.view<Format>(props);
+    return new GPUData<Format>({
+      ...props,
+      bufferOwnership: options.ownsBuffer ? 'adopt' : 'borrow'
+    });
   });
   const vector = new GPUVector<Format>({
     type: 'data',

@@ -806,10 +806,7 @@ async function convertArrowFloat64VectorOnGPU(
         })
       );
       residualData.push(
-        GPUData.view({
-          ...commonGPUDataProps,
-          byteOffset: rowByteLength
-        })
+        new GPUData({bufferOwnership: 'borrow', ...commonGPUDataProps, byteOffset: rowByteLength})
       );
     }
   } catch (error) {

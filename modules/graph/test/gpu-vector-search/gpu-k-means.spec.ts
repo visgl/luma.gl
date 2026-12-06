@@ -307,7 +307,8 @@ function createEmbeddingView(
     });
     buffers.push(valueBuffer);
     const byteOffset = chunk.byteOffset ?? 0;
-    const valueData = GPUData.view<FixedSizeList<'float32', 2>>({
+    const valueData = new GPUData<FixedSizeList<'float32', 2>>({
+      bufferOwnership: 'borrow',
       buffer: valueBuffer,
       format: 'fixed-size-list<float32,2>',
       length: chunk.rowCount,

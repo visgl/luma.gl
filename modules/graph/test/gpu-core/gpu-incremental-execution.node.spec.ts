@@ -17,7 +17,8 @@ function createFixture() {
   Object.defineProperty(device, 'limits', {
     value: {...device.limits, maxStorageBufferBindingSize: 1024}
   });
-  const source = GPUData.view({
+  const source = new GPUData({
+    bufferOwnership: 'borrow',
     buffer: device.createBuffer({byteLength: 4, usage: Buffer.STORAGE}),
     format: 'uint32',
     length: 1
@@ -175,7 +176,12 @@ test('incremental snapshots reject ambiguous changes before allocating and snaps
     execution.update([mutable]);
     mutable.revision++;
     expect(execution.update([mutable]).computedBatchIds).toEqual(['a']);
-    const replacement = GPUData.view({buffer: source.buffer, format: 'uint32', length: 1});
+    const replacement = new GPUData({
+      bufferOwnership: 'borrow',
+      buffer: source.buffer,
+      format: 'uint32',
+      length: 1
+    });
     expect(execution.update([{...mutable, data: replacement}]).computedBatchIds).toEqual(['a']);
   } finally {
     fixture.destroy();

@@ -86,8 +86,15 @@ it('GPUTableComputation binds aligned per-batch views and rejects unaligned ones
       type: 'data',
       name: 'values',
       format: 'sint32',
-      data: rowOffsets.map(rowOffset =>
-        GPUData.view({buffer, format: 'sint32', length: 2, byteOffset: rowOffset * 4})
+      data: rowOffsets.map(
+        rowOffset =>
+          new GPUData({
+            bufferOwnership: 'borrow',
+            buffer,
+            format: 'sint32',
+            length: 2,
+            byteOffset: rowOffset * 4
+          })
       ),
       ownsData: false
     });

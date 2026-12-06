@@ -393,7 +393,8 @@ class GPUGraphAlgorithmsBenchmarkResources {
         usage: Buffer.STORAGE | Buffer.COPY_DST
       });
       this.buffers.push(buffer);
-      return GPUData.view<Format>({
+      return new GPUData<Format>({
+        bufferOwnership: 'borrow',
         buffer,
         format,
         length: values.length

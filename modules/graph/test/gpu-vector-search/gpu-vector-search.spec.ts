@@ -450,7 +450,8 @@ it('GPUSimilaritySearch validates generic matrix shape and independent writable 
     () => new GPUSimilaritySearch({...validProps, resultCounts: outputIds}),
     'rejects aliased writable result buffers'
   ).toThrow(/must not overlap/);
-  const malformedStride = GPUData.view<FixedSizeList<'float32', 2>>({
+  const malformedStride = new GPUData<FixedSizeList<'float32', 2>>({
+    bufferOwnership: 'borrow',
     buffer: dataset.vector.data[0].buffer,
     format: 'fixed-size-list<float32,2>',
     length: 1,

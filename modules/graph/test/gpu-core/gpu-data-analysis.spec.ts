@@ -970,8 +970,14 @@ async function runVectorReduction(
     type: 'data',
     name: 'input',
     format,
-    data: chunks.map((chunk, index) =>
-      GPUData.view({buffer: inputBuffers[index], format, length: chunk.length})
+    data: chunks.map(
+      (chunk, index) =>
+        new GPUData({
+          bufferOwnership: 'borrow',
+          buffer: inputBuffers[index],
+          format,
+          length: chunk.length
+        })
     ),
     ownsData: false
   });
@@ -1086,8 +1092,14 @@ async function runVectorHistogram(
     type: 'data',
     name: 'input',
     format,
-    data: chunks.map((chunk, index) =>
-      GPUData.view({buffer: inputBuffers[index], format, length: chunk.length})
+    data: chunks.map(
+      (chunk, index) =>
+        new GPUData({
+          bufferOwnership: 'borrow',
+          buffer: inputBuffers[index],
+          format,
+          length: chunk.length
+        })
     ),
     ownsData: false
   });
@@ -1120,8 +1132,14 @@ async function runIrregularVectorHistogram(
     type: 'data',
     name: 'input',
     format,
-    data: chunks.map((chunk, index) =>
-      GPUData.view({buffer: inputBuffers[index], format, length: chunk.length})
+    data: chunks.map(
+      (chunk, index) =>
+        new GPUData({
+          bufferOwnership: 'borrow',
+          buffer: inputBuffers[index],
+          format,
+          length: chunk.length
+        })
     ),
     ownsData: false
   });
@@ -1238,12 +1256,14 @@ async function runVectorGroupAggregation(
     type: 'data',
     name: 'group-keys',
     format: 'uint32',
-    data: keyChunks.map((chunk, chunkIndex) =>
-      GPUData.view({
-        buffer: keyBuffers[chunkIndex],
-        format: 'uint32',
-        length: chunk.length
-      })
+    data: keyChunks.map(
+      (chunk, chunkIndex) =>
+        new GPUData({
+          bufferOwnership: 'borrow',
+          buffer: keyBuffers[chunkIndex],
+          format: 'uint32',
+          length: chunk.length
+        })
     ),
     ownsData: false
   });
@@ -1251,12 +1271,14 @@ async function runVectorGroupAggregation(
     type: 'data',
     name: 'group-mask',
     format: 'uint32',
-    data: maskChunks.map((chunk, chunkIndex) =>
-      GPUData.view({
-        buffer: maskBuffers[chunkIndex],
-        format: 'uint32',
-        length: chunk.length
-      })
+    data: maskChunks.map(
+      (chunk, chunkIndex) =>
+        new GPUData({
+          bufferOwnership: 'borrow',
+          buffer: maskBuffers[chunkIndex],
+          format: 'uint32',
+          length: chunk.length
+        })
     ),
     ownsData: false
   });
@@ -1295,12 +1317,14 @@ async function runVectorGroupStatistic(
     type: 'data',
     name: 'group-keys',
     format: 'uint32',
-    data: keyChunks.map((chunk, chunkIndex) =>
-      GPUData.view({
-        buffer: keyBuffers[chunkIndex],
-        format: 'uint32',
-        length: chunk.length
-      })
+    data: keyChunks.map(
+      (chunk, chunkIndex) =>
+        new GPUData({
+          bufferOwnership: 'borrow',
+          buffer: keyBuffers[chunkIndex],
+          format: 'uint32',
+          length: chunk.length
+        })
     ),
     ownsData: false
   });
@@ -1308,12 +1332,14 @@ async function runVectorGroupStatistic(
     type: 'data',
     name: 'group-values',
     format: 'float32',
-    data: valueChunks.map((chunk, chunkIndex) =>
-      GPUData.view({
-        buffer: valueBuffers[chunkIndex],
-        format: 'float32',
-        length: chunk.length
-      })
+    data: valueChunks.map(
+      (chunk, chunkIndex) =>
+        new GPUData({
+          bufferOwnership: 'borrow',
+          buffer: valueBuffers[chunkIndex],
+          format: 'float32',
+          length: chunk.length
+        })
     ),
     ownsData: false
   });
@@ -1321,12 +1347,14 @@ async function runVectorGroupStatistic(
     type: 'data',
     name: 'group-mask',
     format: 'uint32',
-    data: maskChunks.map((chunk, chunkIndex) =>
-      GPUData.view({
-        buffer: maskBuffers[chunkIndex],
-        format: 'uint32',
-        length: chunk.length
-      })
+    data: maskChunks.map(
+      (chunk, chunkIndex) =>
+        new GPUData({
+          bufferOwnership: 'borrow',
+          buffer: maskBuffers[chunkIndex],
+          format: 'uint32',
+          length: chunk.length
+        })
     ),
     ownsData: false
   });
@@ -1408,12 +1436,14 @@ async function runVectorGrid(
     type: 'data',
     name: 'positions',
     format: 'float32x2',
-    data: chunks.map((chunk, chunkIndex) =>
-      GPUData.view({
-        buffer: positionBuffers[chunkIndex],
-        format: 'float32x2',
-        length: chunk.length / 2
-      })
+    data: chunks.map(
+      (chunk, chunkIndex) =>
+        new GPUData({
+          bufferOwnership: 'borrow',
+          buffer: positionBuffers[chunkIndex],
+          format: 'float32x2',
+          length: chunk.length / 2
+        })
     ),
     ownsData: false
   });
@@ -1501,12 +1531,14 @@ async function runVectorGridAggregation(
     type: 'data',
     name: 'positions',
     format: 'float32x2',
-    data: positionChunks.map((chunk, chunkIndex) =>
-      GPUData.view({
-        buffer: positionBuffers[chunkIndex],
-        format: 'float32x2',
-        length: chunk.length / 2
-      })
+    data: positionChunks.map(
+      (chunk, chunkIndex) =>
+        new GPUData({
+          bufferOwnership: 'borrow',
+          buffer: positionBuffers[chunkIndex],
+          format: 'float32x2',
+          length: chunk.length / 2
+        })
     ),
     ownsData: false
   });
@@ -1514,12 +1546,14 @@ async function runVectorGridAggregation(
     type: 'data',
     name: 'weights',
     format: 'float32',
-    data: weightChunks.map((chunk, chunkIndex) =>
-      GPUData.view({
-        buffer: weightBuffers[chunkIndex],
-        format: 'float32',
-        length: chunk.length
-      })
+    data: weightChunks.map(
+      (chunk, chunkIndex) =>
+        new GPUData({
+          bufferOwnership: 'borrow',
+          buffer: weightBuffers[chunkIndex],
+          format: 'float32',
+          length: chunk.length
+        })
     ),
     ownsData: false
   });

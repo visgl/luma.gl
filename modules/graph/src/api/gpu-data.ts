@@ -38,6 +38,8 @@ type GPUDataFormatT<
 
 /** Constructor props that wrap one existing GPU data buffer. */
 type GPUDataFromBufferBaseProps = ResourceProps & {
+  /** Adopt an unowned buffer by default, or preserve its owner with 'borrow'. */
+  bufferOwnership?: 'adopt' | 'borrow';
   /** Stable dynamic GPU buffer wrapper for this data range. */
   buffer: Buffer | DynamicBuffer;
   /** Number of logical rows in the data range. */
@@ -113,14 +115,6 @@ class GPUDataImpl extends Resource {
   /** GPU buffer containing this chunk's bytes. */
   readonly buffer: Buffer | DynamicBuffer;
 
-  static view(
-    props:
-      | GPUDataFromBufferProps<GPUVectorFormat>
-      | GPUDataFromBufferProps<GPUDataStructFields, GPUDataStructLayout>
-  ): GPUDataImpl {
-    return new GPUDataImpl(props, true);
-  }
-
   /** Optional adapter-owned metadata; core tables do not inspect this value. */
   readonly dataType?: unknown;
   /** Canonical memory-layout descriptor for this data range. */
@@ -149,8 +143,7 @@ class GPUDataImpl extends Resource {
   constructor(
     props:
       | GPUDataFromBufferProps<GPUVectorFormat>
-      | GPUDataFromBufferProps<GPUDataStructFields, GPUDataStructLayout>,
-    borrowed = false
+      | GPUDataFromBufferProps<GPUDataStructFields, GPUDataStructLayout>
   ) {
     const {
       buffer,
@@ -259,7 +252,7 @@ class GPUDataImpl extends Resource {
     this.valueByteLength = valueByteLength;
     this._initializeOwner(props.owner);
     try {
-      if (!borrowed) this.adopt(buffer);
+      if (props.bufferOwnership !== 'borrow') this.adopt(buffer);
     } catch (error) {
       this.destroy();
       throw error;
@@ -376,8 +369,6 @@ type GPUDataChildMethods<
 
 /** Constructor overloads that infer scalar formats, default storage structs, and explicit layouts. */
 type GPUDataConstructor = {
-  /** Creates a chunk over borrowed storage, preserving the buffer's existing owner. */
-  view: GPUDataViewFactory;
   /** Constructs scalar or list data while preserving its literal format. */
   new <Format extends GPUVectorFormat = GPUVectorFormat>(
     props: GPUDataScalarFromBufferProps<Format>
@@ -396,19 +387,6 @@ type GPUDataConstructor = {
       | GPUDataScalarFromBufferProps<GPUVectorFormat>
       | GPUDataStructFromBufferProps<GPUDataStructFields, GPUDataStructLayout>
   ): GPUData;
-};
-
-/** Borrowed chunk metadata uses the same typed declarations as the constructor. */
-type GPUDataViewFactory = {
-  <Format extends GPUVectorFormat = GPUVectorFormat>(
-    props: GPUDataScalarFromBufferProps<Format>
-  ): GPUData<Format>;
-  <Fields extends GPUDataStructFields>(
-    props: GPUDataStructFromBufferProps<Fields, 'wgsl-storage'>
-  ): GPUData<Fields, 'wgsl-storage'>;
-  <Fields extends GPUDataStructFields, Layout extends GPUDataStructLayout>(
-    props: GPUDataStructFromBufferProps<Fields, Layout> & {layout: Layout}
-  ): GPUData<Fields, Layout>;
 };
 
 /**

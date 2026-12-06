@@ -98,8 +98,9 @@ test('GPUTableComputation rejects unaligned batch views before creating its kern
       type: 'data',
       name: 'values',
       format: 'sint32',
-      data: byteOffsets.map(byteOffset =>
-        GPUData.view({buffer, format: 'sint32', length: 2, byteOffset})
+      data: byteOffsets.map(
+        byteOffset =>
+          new GPUData({bufferOwnership: 'borrow', buffer, format: 'sint32', length: 2, byteOffset})
       ),
       ownsData: false
     });
@@ -116,8 +117,8 @@ test('GPUTableComputation rejects unaligned batch views before creating its kern
     name: 'values',
     format: 'sint32',
     data: [
-      GPUData.view({buffer, format: 'sint32', length: 2, byteOffset: 0}),
-      GPUData.view({buffer, format: 'sint32', length: 0, byteOffset: 4})
+      new GPUData({bufferOwnership: 'borrow', buffer, format: 'sint32', length: 2, byteOffset: 0}),
+      new GPUData({bufferOwnership: 'borrow', buffer, format: 'sint32', length: 0, byteOffset: 4})
     ],
     ownsData: false
   });

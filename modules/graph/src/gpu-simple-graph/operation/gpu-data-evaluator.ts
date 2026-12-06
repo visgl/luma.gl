@@ -628,7 +628,8 @@ export class GPUDataEvaluator {
       }
       const valueOffsets = getStartIndicesValue(this.startIndices, this.length);
       const segmentedFormat = makeSegmentedGPUVectorFormat(this.segmentedFormat, format);
-      const data = GPUData.view({
+      const data = new GPUData({
+        bufferOwnership: 'borrow',
         buffer: options.buffer,
         format: segmentedFormat,
         length: valueOffsets.length - 1,

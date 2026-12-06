@@ -32,7 +32,8 @@ function makePositions(device: NullDevice, length: number): GPUVector<'float32x2
     type: 'data',
     format: 'float32x2',
     data: [
-      GPUData.view({
+      new GPUData({
+        bufferOwnership: 'borrow',
         format: 'float32x2',
         buffer: device.createBuffer({byteLength: length * 8}),
         length
@@ -53,7 +54,8 @@ it.each([
     type: 'data',
     format: 'unorm8x4',
     data: [
-      GPUData.view({
+      new GPUData({
+        bufferOwnership: 'borrow',
         format: 'unorm8x4',
         buffer: device.createBuffer({byteLength: 4 * (isInstanced ? 7 : 4)}),
         length: isInstanced ? 7 : 4
@@ -102,7 +104,9 @@ it('GPUVectorGeometry binds sliced indices without taking ownership', () => {
     type: 'data',
     name: 'indices',
     format: 'uint16',
-    data: [GPUData.view({buffer, format: 'uint16', byteOffset: 4, length: 6})]
+    data: [
+      new GPUData({bufferOwnership: 'borrow', buffer, format: 'uint16', byteOffset: 4, length: 6})
+    ]
   });
   const model = new GPUVectorModel(device, {
     ...SHADERS,
@@ -164,24 +168,28 @@ it.each([
     name: 'positions',
     type: 'data',
     format: 'float32x2',
-    data: geometryRows.map(length =>
-      GPUData.view({
-        buffer: device.createBuffer({byteLength: length * 8}),
-        format: 'float32x2',
-        length
-      })
+    data: geometryRows.map(
+      length =>
+        new GPUData({
+          bufferOwnership: 'borrow',
+          buffer: device.createBuffer({byteLength: length * 8}),
+          format: 'float32x2',
+          length
+        })
     )
   });
   const colors = new GPUVector({
     name: 'colors',
     type: 'data',
     format: 'unorm8x4',
-    data: [2, 3].map(length =>
-      GPUData.view({
-        buffer: device.createBuffer({byteLength: length * 4}),
-        format: 'unorm8x4',
-        length
-      })
+    data: [2, 3].map(
+      length =>
+        new GPUData({
+          bufferOwnership: 'borrow',
+          buffer: device.createBuffer({byteLength: length * 4}),
+          format: 'unorm8x4',
+          length
+        })
     )
   });
   const model = new GPUVectorModel(device, {
@@ -237,24 +245,28 @@ it.each([
     name: 'positions',
     type: 'data',
     format: 'float32x2',
-    data: [2, 3].map(length =>
-      GPUData.view({
-        buffer: device.createBuffer({byteLength: length * 8}),
-        format: 'float32x2',
-        length
-      })
+    data: [2, 3].map(
+      length =>
+        new GPUData({
+          bufferOwnership: 'borrow',
+          buffer: device.createBuffer({byteLength: length * 8}),
+          format: 'float32x2',
+          length
+        })
     )
   });
   const colors = new GPUVector({
     name: 'colors',
     type: 'data',
     format: 'unorm8x4',
-    data: [1, 4].map(length =>
-      GPUData.view({
-        buffer: device.createBuffer({byteLength: length * 4}),
-        format: 'unorm8x4',
-        length
-      })
+    data: [1, 4].map(
+      length =>
+        new GPUData({
+          bufferOwnership: 'borrow',
+          buffer: device.createBuffer({byteLength: length * 4}),
+          format: 'unorm8x4',
+          length
+        })
     )
   });
   const model = new GPUVectorModel(device, {
@@ -280,7 +292,12 @@ it('constructor layouts override inferred attribute step modes', () => {
     type: 'data',
     format: 'unorm8x4',
     data: [
-      GPUData.view({buffer: device.createBuffer({byteLength: 28}), format: 'unorm8x4', length: 7})
+      new GPUData({
+        bufferOwnership: 'borrow',
+        buffer: device.createBuffer({byteLength: 28}),
+        format: 'unorm8x4',
+        length: 7
+      })
     ]
   });
   const model = new GPUVectorModel(device, {
@@ -347,7 +364,12 @@ it.each([
     type: 'data',
     format: 'unorm8x4',
     data: [
-      GPUData.view({buffer: device.createBuffer({byteLength: 28}), format: 'unorm8x4', length: 7})
+      new GPUData({
+        bufferOwnership: 'borrow',
+        buffer: device.createBuffer({byteLength: 28}),
+        format: 'unorm8x4',
+        length: 7
+      })
     ]
   });
   const model = new GPUVectorModel(device, {
@@ -372,7 +394,7 @@ it('layout updates reach typed groups and removed names can be rebound as raw bu
     name: 'colors',
     type: 'data',
     format: 'unorm8x4',
-    data: [GPUData.view({buffer, format: 'unorm8x4', length: 4})]
+    data: [new GPUData({bufferOwnership: 'borrow', buffer, format: 'unorm8x4', length: 4})]
   });
   const model = new GPUVectorModel(device, {
     ...SHADERS,
@@ -403,12 +425,14 @@ it('out-of-order shader locations do not recreate vertex arrays while drawing ba
     name: 'colors',
     type: 'data',
     format: 'unorm8x4',
-    data: [1, 2].map(length =>
-      GPUData.view({
-        buffer: device.createBuffer({byteLength: length * 4}),
-        format: 'unorm8x4',
-        length
-      })
+    data: [1, 2].map(
+      length =>
+        new GPUData({
+          bufferOwnership: 'borrow',
+          buffer: device.createBuffer({byteLength: length * 4}),
+          format: 'unorm8x4',
+          length
+        })
     )
   });
   const model = new GPUVectorModel(device, {
@@ -463,24 +487,28 @@ it.each([
     name: 'positions',
     type: 'data',
     format: 'float32x2',
-    data: [2, 3].map(length =>
-      GPUData.view({
-        buffer: device.createBuffer({byteLength: length * 8}),
-        format: 'float32x2',
-        length
-      })
+    data: [2, 3].map(
+      length =>
+        new GPUData({
+          bufferOwnership: 'borrow',
+          buffer: device.createBuffer({byteLength: length * 8}),
+          format: 'float32x2',
+          length
+        })
     )
   });
   const colors = new GPUVector({
     name: 'colors',
     type: 'data',
     format: 'unorm8x4',
-    data: [2, 3].map(length =>
-      GPUData.view({
-        buffer: device.createBuffer({byteLength: length * 4}),
-        format: 'unorm8x4',
-        length
-      })
+    data: [2, 3].map(
+      length =>
+        new GPUData({
+          bufferOwnership: 'borrow',
+          buffer: device.createBuffer({byteLength: length * 4}),
+          format: 'unorm8x4',
+          length
+        })
     )
   });
   const model = new GPUVectorModel(device, {

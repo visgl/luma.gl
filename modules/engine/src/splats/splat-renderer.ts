@@ -1289,7 +1289,8 @@ function createBorrowedSplatBatch(prepared: GPUSplatData, storage: boolean): GPU
   const gpuData = Object.fromEntries(
     Object.entries(sourceBatch.gpuData).map(([name, data]) => [
       name,
-      GPUData.view({
+      new GPUData({
+        bufferOwnership: 'borrow',
         buffer: data.buffer,
         format: data.format,
         length: data.length,

@@ -320,8 +320,8 @@ for (const kind of ['simple', 'full'] as const) {
       name: 'overlap',
       format: 'float32',
       data: [
-        GPUData.view({buffer, format: 'float32', length: 2}),
-        GPUData.view({buffer, format: 'float32', length: 2})
+        new GPUData({bufferOwnership: 'borrow', buffer, format: 'float32', length: 2}),
+        new GPUData({bufferOwnership: 'borrow', buffer, format: 'float32', length: 2})
       ]
     });
     const submit = vi.spyOn(device, 'submit');

@@ -907,7 +907,8 @@ export default class GPUGraphExplorerAnimationLoopTemplate extends AnimationLoop
         usage: Buffer.STORAGE | Buffer.COPY_DST
       });
       this.buffers.push(buffer);
-      return GPUData.view<'uint32'>({
+      return new GPUData<'uint32'>({
+        bufferOwnership: 'borrow',
         buffer,
         format: 'uint32',
         length: values.length

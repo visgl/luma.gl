@@ -649,7 +649,8 @@ it('GPUTableShaderBindings rejects storage views at unaligned byte offsets', () 
   const makeBatch = (byteOffset: number, length = 1) =>
     new GPURecordBatch({
       gpuData: {
-        positions: GPUData.view({
+        positions: new GPUData({
+          bufferOwnership: 'borrow',
           buffer,
           format: 'float32x2',
           length,

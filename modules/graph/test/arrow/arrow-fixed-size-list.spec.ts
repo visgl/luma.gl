@@ -758,14 +758,16 @@ it('GPUVector addData aggregates GPU chunks without adopting their buffers', () 
   const device = new NullDevice({});
   const firstBuffer = device.createBuffer({byteLength: 8}).transferOwnershipTo(null);
   const secondBuffer = device.createBuffer({byteLength: 8}).transferOwnershipTo(null);
-  const firstData = GPUData.view({
+  const firstData = new GPUData({
+    bufferOwnership: 'borrow',
     buffer: new DynamicBuffer(device, {buffer: firstBuffer}),
     dataType: new arrow.Float32(),
     format: 'float32',
     length: 2,
     byteStride: 4
   });
-  const secondData = GPUData.view({
+  const secondData = new GPUData({
+    bufferOwnership: 'borrow',
     buffer: new DynamicBuffer(device, {buffer: secondBuffer}),
     dataType: new arrow.Float32(),
     format: 'float32',

@@ -173,7 +173,8 @@ function createFrame(
     batches.push(
       new GPURecordBatch<BenchmarkSchema>({
         gpuData: {
-          value: GPUData.view({
+          value: new GPUData({
+            bufferOwnership: 'borrow',
             buffer,
             format: 'float32',
             length,

@@ -79,13 +79,29 @@ it('BufferTransform borrows vector ranges and infers the input vertex count', as
     type: 'data',
     name: 'src',
     format: 'float32',
-    data: [GPUData.view({buffer: inputBuffer, byteOffset: 4, length: 3, format: 'float32'})]
+    data: [
+      new GPUData({
+        bufferOwnership: 'borrow',
+        buffer: inputBuffer,
+        byteOffset: 4,
+        length: 3,
+        format: 'float32'
+      })
+    ]
   });
   const output = new GPUVector({
     type: 'data',
     name: 'dst',
     format: 'float32',
-    data: [GPUData.view({buffer: outputBuffer, byteOffset: 4, length: 3, format: 'float32'})]
+    data: [
+      new GPUData({
+        bufferOwnership: 'borrow',
+        buffer: outputBuffer,
+        byteOffset: 4,
+        length: 3,
+        format: 'float32'
+      })
+    ]
   });
   const transform = new BufferTransform(device, {
     vs: VS,
@@ -120,7 +136,15 @@ it('BufferTransform merges raw outputs with vector outputs and refreshes resized
     type: 'data',
     name: 'squared',
     format: 'float32',
-    data: [GPUData.view({buffer: dynamicOutput, byteOffset: 4, length: 2, format: 'float32'})]
+    data: [
+      new GPUData({
+        bufferOwnership: 'borrow',
+        buffer: dynamicOutput,
+        byteOffset: 4,
+        length: 2,
+        format: 'float32'
+      })
+    ]
   });
   const transform = new BufferTransform(device, {
     vs: `#version 300 es

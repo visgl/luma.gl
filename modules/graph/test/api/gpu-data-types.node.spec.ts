@@ -9,7 +9,8 @@ import {expectTypeOf, test} from 'vitest';
 test('GPUData infers inline struct field types', () => {
   const device = new NullDevice({});
   const buffer = device.createBuffer({byteLength: 64});
-  const data = GPUData.view({
+  const data = new GPUData({
+    bufferOwnership: 'borrow',
     buffer,
     length: 2,
     format: {a: 'sint32', b: 'float32'},
@@ -25,7 +26,7 @@ test('GPUData infers inline struct field types', () => {
   >();
   expectTypeOf(data.format?.layout).toEqualTypeOf<'packed' | undefined>();
 
-  const scalarData = GPUData.view({buffer, length: 2, format: 'float32'});
+  const scalarData = new GPUData({bufferOwnership: 'borrow', buffer, length: 2, format: 'float32'});
   expectTypeOf(scalarData.format).toEqualTypeOf<'float32' | undefined>();
 
   buffer.destroy();
@@ -34,7 +35,8 @@ test('GPUData infers inline struct field types', () => {
 test('GPUData and GPUVector preserve literal fixed-size-list formats', () => {
   const device = new NullDevice({});
   const buffer = device.createBuffer({byteLength: 32});
-  const data = GPUData.view({
+  const data = new GPUData({
+    bufferOwnership: 'borrow',
     buffer,
     length: 2,
     format: 'fixed-size-list<float32,4>'

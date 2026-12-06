@@ -162,7 +162,8 @@ export class DrawCommandBuffer {
 
   /** Returns a borrowed table view over one command's GPU-written instance count. */
   getInstanceCountData(commandIndex: number): GPUData<'uint32'> {
-    return GPUData.view({
+    return new GPUData({
+      bufferOwnership: 'borrow',
       buffer: this.buffer,
       format: 'uint32',
       length: 1,

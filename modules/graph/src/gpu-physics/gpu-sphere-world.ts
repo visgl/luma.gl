@@ -564,7 +564,7 @@ export class GPUSphereWorld implements GPUGraphCommandProducer {
     ) =>
       graph.importGPUData(
         graph.getUniqueResourceId(stepId + '-' + name),
-        GPUData.view({buffer, format, length})
+        new GPUData({bufferOwnership: 'borrow', buffer, format, length})
       );
     const settings = importView('settings', this.settings, 'float32x4', 8 + 32 * 6);
     const state: StateViews = {

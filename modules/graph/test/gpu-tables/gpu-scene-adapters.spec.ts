@@ -359,7 +359,8 @@ function makeSceneBatch(
 ): GPURecordBatch {
   const gpuData: Record<string, GPUData> = {};
   for (const [name, [format, byteOffset]] of Object.entries(FIELD_LAYOUT)) {
-    gpuData[name] = GPUData.view({
+    gpuData[name] = new GPUData({
+      bufferOwnership: 'borrow',
       buffer: scene.recordBuffer,
       format,
       length,

@@ -168,8 +168,14 @@ it('GPUTableComputation skips empty batches and dispatches the remaining batches
     type: 'data',
     name: 'values',
     format: 'sint32',
-    data: batchValues.map((batch, batchIndex) =>
-      GPUData.view({buffer: buffers[batchIndex], format: 'sint32', length: batch.length})
+    data: batchValues.map(
+      (batch, batchIndex) =>
+        new GPUData({
+          bufferOwnership: 'borrow',
+          buffer: buffers[batchIndex],
+          format: 'sint32',
+          length: batch.length
+        })
     ),
     ownsData: false
   });
@@ -289,7 +295,8 @@ it.for([
       (pixels, batchIndex) =>
         new GPURecordBatch({
           gpuData: {
-            pixels: GPUData.view({
+            pixels: new GPUData({
+              bufferOwnership: 'borrow',
               buffer: buffers[batchIndex],
               format: 'float32x2',
               length: pixels.length / 2
@@ -366,13 +373,15 @@ function makeSharedBufferPixelTable(device: Device): {table: GPUTable; buffers: 
   const makeBatch = (rowOffset: number, length: number) =>
     new GPURecordBatch({
       gpuData: {
-        pixelIndex: GPUData.view({
+        pixelIndex: new GPUData({
+          bufferOwnership: 'borrow',
           buffer: pixelIndexBuffer,
           format: 'float32',
           length,
           byteOffset: rowOffset * Float32Array.BYTES_PER_ELEMENT
         }),
-        value: GPUData.view({
+        value: new GPUData({
+          bufferOwnership: 'borrow',
           buffer: valueBuffer,
           format: 'float32',
           length,

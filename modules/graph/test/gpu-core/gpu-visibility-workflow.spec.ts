@@ -65,7 +65,8 @@ it('GPUVisibilityWorkflow composes predicates and publishes indirect-ready resul
   ) as Record<keyof typeof predicateValues, GPUGraphDataView<'uint32'>>;
   const output = graph.importGPUData(
     'visible-ids',
-    GPUData.view({
+    new GPUData({
+      bufferOwnership: 'borrow',
       buffer: outputBuffer,
       format: 'uint32',
       length: predicateValues.timeRange.length
@@ -73,7 +74,8 @@ it('GPUVisibilityWorkflow composes predicates and publishes indirect-ready resul
   );
   const outputMask = graph.importGPUData(
     'visible-mask',
-    GPUData.view({
+    new GPUData({
+      bufferOwnership: 'borrow',
       buffer: outputMaskBuffer,
       format: 'uint32',
       length: predicateValues.timeRange.length
@@ -184,7 +186,10 @@ it('GPUVisibilityWorkflow scales mask, identity, scan, and scatter through bound
   });
   const graph = new GPUCommandGraph(device, {id: 'bounded-visibility-graph'});
   const importView = (id: string, buffer: Buffer, length: number) =>
-    graph.importGPUData(id, GPUData.view({buffer, format: 'uint32', length}));
+    graph.importGPUData(
+      id,
+      new GPUData({bufferOwnership: 'borrow', buffer, format: 'uint32', length})
+    );
   const workflow = new GPUVisibilityWorkflow({
     id: 'bounded-visibility',
     predicates: [
@@ -476,12 +481,14 @@ function createVectorFixture(
     type: 'data',
     name,
     format: 'uint32',
-    data: buffers.map((buffer, chunkIndex) =>
-      GPUData.view({
-        buffer,
-        format: 'uint32',
-        length: lengths[chunkIndex]
-      })
+    data: buffers.map(
+      (buffer, chunkIndex) =>
+        new GPUData({
+          bufferOwnership: 'borrow',
+          buffer,
+          format: 'uint32',
+          length: lengths[chunkIndex]
+        })
     ),
     ownsData: false
   });

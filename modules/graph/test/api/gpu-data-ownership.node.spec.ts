@@ -15,7 +15,13 @@ it('owns a buffer once across offset ranges and allows an explicit transfer', ()
   const buffer = device.createBuffer({byteLength: 16});
   const first = new GPUData({owner: scope, buffer, format: 'uint32', length: 2});
   using second = new GPUData({buffer, format: 'uint32', length: 2, byteOffset: 8});
-  using view = GPUData.view({buffer, format: 'uint32', length: 1, byteOffset: 4});
+  using view = new GPUData({
+    bufferOwnership: 'borrow',
+    buffer,
+    format: 'uint32',
+    length: 1,
+    byteOffset: 4
+  });
 
   expect(first.owner).toBe(scope);
   expect(buffer.owner).toBe(first);
@@ -36,7 +42,12 @@ it('borrows caller-managed buffers and preserves adoptability for explicit views
   using callerManaged = device.createBuffer({byteLength: 4}).transferOwnershipTo(null);
   using adoptable = device.createBuffer({byteLength: 4});
   using callerManagedChunk = new GPUData({buffer: callerManaged, format: 'uint32', length: 1});
-  using view = GPUData.view({buffer: adoptable, format: 'uint32', length: 1});
+  using view = new GPUData({
+    bufferOwnership: 'borrow',
+    buffer: adoptable,
+    format: 'uint32',
+    length: 1
+  });
   expect(callerManaged.owner).toBe(null);
   expect(adoptable.owner).toBeUndefined();
   callerManagedChunk.destroy();

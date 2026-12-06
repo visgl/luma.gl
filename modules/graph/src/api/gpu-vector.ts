@@ -212,7 +212,9 @@ export class GPUVector<T extends GPUVectorFormat = GPUVectorFormat> implements G
           rowByteLength,
           dataType: props.dataType
         };
-        this.data.push(ownsBuffer ? new GPUData<T>(dataProps) : GPUData.view<T>(dataProps));
+        this.data.push(
+          new GPUData<T>({...dataProps, bufferOwnership: ownsBuffer ? 'adopt' : 'borrow'})
+        );
         return;
       }
 
@@ -255,7 +257,9 @@ export class GPUVector<T extends GPUVectorFormat = GPUVectorFormat> implements G
           rowByteLength,
           dataType: props.dataType
         };
-        this.data.push(ownsBuffer ? new GPUData<T>(dataProps) : GPUData.view<T>(dataProps));
+        this.data.push(
+          new GPUData<T>({...dataProps, bufferOwnership: ownsBuffer ? 'adopt' : 'borrow'})
+        );
         return;
       }
 

@@ -26,15 +26,15 @@ it('GPUScatter scatters fixed-width float rows and ignores invalid destinations'
   const graph = new GPUCommandGraph(device, {id: 'scatter-graph'});
   const source = graph.importGPUData(
     'source',
-    GPUData.view({buffer: sourceBuffer, format: 'float32x3', length: 3})
+    new GPUData({bufferOwnership: 'borrow', buffer: sourceBuffer, format: 'float32x3', length: 3})
   );
   const indices = graph.importGPUData(
     'indices',
-    GPUData.view({buffer: indicesBuffer, format: 'uint32', length: 3})
+    new GPUData({bufferOwnership: 'borrow', buffer: indicesBuffer, format: 'uint32', length: 3})
   );
   const output = graph.importGPUData(
     'output',
-    GPUData.view({buffer: outputBuffer, format: 'float32x3', length: 4})
+    new GPUData({bufferOwnership: 'borrow', buffer: outputBuffer, format: 'float32x3', length: 4})
   );
 
   graph.add(new GPUScatter({source, indices, output}));
@@ -70,11 +70,11 @@ it('GPUScatter rejects duplicate-buffer output aliases', async () => {
   const graph = new GPUCommandGraph(device, {id: 'scatter-validation'});
   const data = graph.importGPUData(
     'data',
-    GPUData.view({buffer: dataBuffer, format: 'uint32', length: 2})
+    new GPUData({bufferOwnership: 'borrow', buffer: dataBuffer, format: 'uint32', length: 2})
   );
   const indices = graph.importGPUData(
     'indices',
-    GPUData.view({buffer: indexBuffer, format: 'uint32', length: 2})
+    new GPUData({bufferOwnership: 'borrow', buffer: indexBuffer, format: 'uint32', length: 2})
   );
 
   expect(() => new GPUScatter({source: data, indices, output: data})).toThrow(/separate buffer/);

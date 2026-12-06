@@ -15,14 +15,16 @@ it('only shares layouts when all chunks describe the same interleaved storage', 
     new GPUVector({
       type: 'data',
       format: 'float32',
-      data: offsets.map((byteOffset, index) =>
-        GPUData.view({
-          buffer: buffers[bufferIndexes[index]],
-          format: 'float32',
-          length: 2,
-          byteOffset,
-          byteStride
-        })
+      data: offsets.map(
+        (byteOffset, index) =>
+          new GPUData({
+            bufferOwnership: 'borrow',
+            buffer: buffers[bufferIndexes[index]],
+            format: 'float32',
+            length: 2,
+            byteOffset,
+            byteStride
+          })
       )
     });
   const first = vector([0, 0], [0, 1]);
@@ -50,14 +52,16 @@ it('retains full-group inference while drawing batches with different sharing', 
     new GPUVector({
       type: 'data',
       format: 'float32',
-      data: indexes.map(index =>
-        GPUData.view({
-          buffer: buffers[index],
-          format: 'float32',
-          length: 2,
-          byteOffset,
-          byteStride: 8
-        })
+      data: indexes.map(
+        index =>
+          new GPUData({
+            bufferOwnership: 'borrow',
+            buffer: buffers[index],
+            format: 'float32',
+            length: 2,
+            byteOffset,
+            byteStride: 8
+          })
       )
     });
   const geometry = new GPUVectorBindings(device, 'geometry');

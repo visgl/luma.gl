@@ -818,7 +818,8 @@ function createInputVector<Format extends ScalarFormat>(
     });
     if (values.length > 0) buffer.write(values, byteOffset);
     buffers.push(buffer);
-    return GPUData.view<Format>({
+    return new GPUData<Format>({
+      bufferOwnership: 'borrow',
       buffer,
       format,
       length: values.length,

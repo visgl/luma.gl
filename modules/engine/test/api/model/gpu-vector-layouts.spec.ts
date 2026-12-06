@@ -21,8 +21,16 @@ for (const backend of ['webgl', 'webgpu'] as const) {
       new GPUVector({
         type: 'data',
         format: 'float32',
-        data: buffers.map(buffer =>
-          GPUData.view({buffer, format: 'float32', length: 2, byteOffset, byteStride: 12})
+        data: buffers.map(
+          buffer =>
+            new GPUData({
+              bufferOwnership: 'borrow',
+              buffer,
+              format: 'float32',
+              length: 2,
+              byteOffset,
+              byteStride: 12
+            })
         )
       });
     const first = vector(4);
@@ -79,15 +87,31 @@ for (const backend of ['webgl', 'webgpu'] as const) {
     const positions = new GPUVector({
       type: 'data',
       format: 'float32x2',
-      data: buffers.map(buffer =>
-        GPUData.view({buffer, format: 'float32x2', length: 3, byteOffset: 4, byteStride: 12})
+      data: buffers.map(
+        buffer =>
+          new GPUData({
+            bufferOwnership: 'borrow',
+            buffer,
+            format: 'float32x2',
+            length: 3,
+            byteOffset: 4,
+            byteStride: 12
+          })
       )
     });
     const intensity = new GPUVector({
       type: 'data',
       format: 'float32',
-      data: buffers.map(buffer =>
-        GPUData.view({buffer, format: 'float32', length: 3, byteOffset: 12, byteStride: 12})
+      data: buffers.map(
+        buffer =>
+          new GPUData({
+            bufferOwnership: 'borrow',
+            buffer,
+            format: 'float32',
+            length: 3,
+            byteOffset: 12,
+            byteStride: 12
+          })
       )
     });
     const model = new GPUVectorModel(device, {

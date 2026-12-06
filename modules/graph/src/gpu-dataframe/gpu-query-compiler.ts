@@ -1130,7 +1130,8 @@ export function createGPUQueryDerivedTable<
 
 /** Copies complete chunk metadata while ensuring result-table destruction never owns a buffer. */
 function createGPUQueryBorrowedData(source: GPUData): GPUData {
-  return GPUData.view({
+  return new GPUData({
+    bufferOwnership: 'borrow',
     buffer: source.buffer,
     format: source.format,
     length: source.length,

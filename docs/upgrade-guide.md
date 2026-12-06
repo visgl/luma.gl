@@ -23,7 +23,7 @@ Use `scenegraph.root.remove(placement)` or `removeAll()` to detach placements fr
 The scenegraph still owns detached placements. Call `placement.destroy()` to release one early.
 
 Use `new GPUData({buffer, ...})` to adopt an unowned buffer. For existing storage
-that should remain borrowed, use `GPUData.view({buffer, ...})` or set the buffer's
+that should remain borrowed, use `new GPUData({buffer, bufferOwnership: 'borrow', ...})` or set the buffer's
 owner explicitly before construction. This replaces the `GPUData` `ownsBuffer`
 option. To move a backing buffer to another chunk, use
 `buffer.transferOwnershipTo(chunk)`.

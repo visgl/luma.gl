@@ -626,7 +626,14 @@ it('GPUIVFFlatIndex reuses stable IDs while Crossfilter updates search and DataF
       resources.push(buffer);
       return new GPURecordBatch<{category: 'uint32'}>({
         fields,
-        gpuData: {category: GPUData.view({buffer, format: 'uint32', length: values.length})}
+        gpuData: {
+          category: new GPUData({
+            bufferOwnership: 'borrow',
+            buffer,
+            format: 'uint32',
+            length: values.length
+          })
+        }
       });
     });
     using frame = new GPUDataFrame({
