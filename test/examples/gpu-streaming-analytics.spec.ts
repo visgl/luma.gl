@@ -30,8 +30,7 @@ function createBatch(device: Device, id: string, values: number[], firstRow: num
             usage: Buffer.STORAGE | Buffer.COPY_DST
           }),
           format: 'uint32' as const,
-          length: chunk.length,
-          ownsBuffer: true
+          length: chunk.length
         })
     )
   });
