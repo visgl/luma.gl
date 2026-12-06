@@ -4,6 +4,8 @@
 
 import {
   Buffer,
+  Resource,
+  type ResourceProps,
   assert,
   vertexFormatDecoder,
   type BufferLayout,
@@ -29,7 +31,7 @@ export type GPUVectorModelAttributes = Readonly<
 >;
 
 /** Prepares one independently replaceable vector input group. */
-export class GPUVectorBindings {
+export class GPUVectorBindings extends Resource {
   inputs: GPUVectorModelAttributes = {};
   sourceLayouts: BufferLayout[] | undefined;
   stepMode: 'vertex' | 'instance' = 'vertex';
@@ -45,8 +47,11 @@ export class GPUVectorBindings {
 
   constructor(
     private readonly device: Device,
-    private readonly id: string
-  ) {}
+    private readonly id: string,
+    props?: ResourceProps
+  ) {
+    super(props);
+  }
 
   setInputs(
     columns: GPUVectorModelAttributes,
@@ -193,13 +198,16 @@ export class GPUVectorBindings {
         }
         let buffer = this.constantBuffers[layout.name];
         if (!buffer || buffer.byteLength < bytes.byteLength) {
-          buffer?.destroy();
-          buffer = this.device.createBuffer({
-            id: `${this.id}-${layout.name}-constant`,
-            byteLength: bytes.byteLength,
-            usage: Buffer.VERTEX | Buffer.COPY_DST | Buffer.COPY_SRC
-          });
+          const previousBuffer = buffer;
+          buffer = this.adopt(
+            this.device.createBuffer({
+              id: `${this.id}-${layout.name}-constant`,
+              byteLength: bytes.byteLength,
+              usage: Buffer.VERTEX | Buffer.COPY_DST | Buffer.COPY_SRC
+            })
+          );
           this.constantBuffers[layout.name] = buffer;
+          if (previousBuffer) this.destroyResourceIfOwned(previousBuffer);
         }
         buffer.write(bytes);
         this.buffers[layout.name] = buffer;
@@ -208,7 +216,7 @@ export class GPUVectorBindings {
     }
     for (const [name, buffer] of Object.entries(this.constantBuffers)) {
       if (!usedConstantBuffers.has(name)) {
-        buffer.destroy();
+        this.destroyResourceIfOwned(buffer);
         delete this.constantBuffers[name];
       }
     }
@@ -229,8 +237,7 @@ export class GPUVectorBindings {
     );
   }
 
-  destroy(): void {
-    for (const buffer of Object.values(this.constantBuffers)) buffer.destroy();
+  protected override onDestroy(): void {
     this.constantBuffers = {};
   }
 
