@@ -112,6 +112,8 @@ Invalid groups, durations, and baselines are excluded and reported through summa
 
 Work is linear in the canonical span count. The selection preserves source positions and is applied during summary reduction. Use `maximumRowsPerPass` and resumable execution for large global analyses.
 
+On devices that enable `atomic-vec2u-min-max`, large inputs can select the highest score and its stable span index in the summary pass. The selection mask still excludes spans from the winner and preserves their canonical indices.
+
 ## Limitations[​](#limitations "Direct link to Limitations")
 
 Peer construction and baseline policy are intentionally outside this contributor. Scores identify statistical deviation under the supplied policy; they do not establish causality.
