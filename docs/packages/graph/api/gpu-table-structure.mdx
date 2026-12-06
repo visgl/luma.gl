@@ -74,18 +74,19 @@ GPU tables cannot rely on that model:
   `bufferOwnership: 'borrow'` is supplied.
 - `GPUVector` owns or borrows ordered `GPUData[]` chunks. It does not own raw
   buffers directly.
-- `GPURecordBatch.destroy()` destroys the batch-local data chunks it retains.
-- `GPUTable.destroy()` destroys the preserved batches it still owns.
-- Borrowed external buffers retain their current owner.
-- `detachVector()` and `detachBatches()` remove live GPU objects from a table and
-  return ownership to the caller instead of destroying them.
-- `packBatches()` allocates replacement packed buffers, swaps the table to those
-  new batches, and destroys superseded owned batch storage.
+- `GPURecordBatch` adopts chunks with an undefined owner.
+- `GPUTable` adopts batches with an undefined owner.
+- Destroying a table or batch releases its owned children. Borrowed objects
+  retain their current owner.
+- `detachVector()` transfers batch-owned chunks to the returned vector.
+  `detachBatches()` releases detached table-owned batches so another table can
+  adopt them.
+- `packBatches()` allocates replacement packed buffers and destroys the
+  superseded batches the table owns.
 
-This ownership model is why `GPUTable` is a mutation and lifecycle surface, not
-just a data view. The application decides when to preserve source batches, pack
-them, detach live resources, or destroy the current
-GPU representation.
+When a retiring chunk owns a buffer that another batch still uses, give the
+buffer a storage owner that outlives both batches. See the detach and packing
+examples in the [GPU Table Lifecycle guide](/docs/packages/graph/api/gpu-table-lifecycle).
 
 ## Single-Chunk Binding and Aggregate Vectors
 
