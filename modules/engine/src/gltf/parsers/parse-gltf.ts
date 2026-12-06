@@ -170,6 +170,7 @@ export function parseGLTF(
     geometryCache: new Map(),
     materialInstances
   };
+  const isCrowdModel = Boolean(combinedOptions.modelOptions?.userData?.['gltfAnimatedCrowd']);
   const materialFactory = new MaterialFactory(device, {modules: [pbrMaterial]});
   const materials = (gltf.materials || []).map((gltfMaterial, materialIndex) =>
     createGLTFMaterial(device, {
@@ -256,11 +257,13 @@ export function parseGLTF(
         Boolean(primitive.targets?.length)
       );
       const meshClaimed = claimedMeshIds.has(sourceMesh.id);
-      // WebGPU queues uniform writes before the pass. Give each mesh reference its own
-      // draw state while borrowing immutable geometry and textures from the scenegraph.
+      // WebGPU queues uniform writes before drawing. Crowd rendering also uploads instance
+      // transforms for every source node before drawing, on both backends. Give each mesh
+      // reference independent draw state while sharing geometry and textures.
       const needsIndependentModel =
         meshClaimed &&
         (device.type === 'webgpu' ||
+          isCrowdModel ||
           hasMorphTargets ||
           combinedOptions.scenegraphGPUAnimation ||
           gltfNode.skin !== undefined ||
@@ -294,10 +297,7 @@ export function parseGLTF(
         const weights =
           gltfNode.weights || sourceMesh.weights || new Array<number>(targetCount).fill(0);
         node.userData['morphMeshes'] = [mesh];
-        if (
-          combinedOptions.scenegraphGPUAnimation ||
-          combinedOptions.modelOptions?.userData?.['gltfAnimatedCrowd']
-        ) {
+        if (combinedOptions.scenegraphGPUAnimation || isCrowdModel) {
           node.userData['morphWeights'] = [...weights];
         } else {
           setGLTFMorphWeights(node, weights);
