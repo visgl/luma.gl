@@ -317,13 +317,12 @@ it('SQL projection-only plans do not bind arbitrary source columns', async () =>
     ]) {
       using graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
       graph.add(plan, {id: 'projection'});
-      const {table, validity, dictionaries} =
-        graph.getContribution<GPUDataFrameQueryContribution>('projection');
+      const {table, validity} = graph.getContribution<GPUDataFrameQueryContribution>('projection');
       using compiled = graph.compile();
       using encoder = device.createCommandEncoder({id: 'loaders-sql-projection-only'});
       compiled.encode(encoder, {parameters: {}});
       device.submit(encoder.finish());
-      const result = await makeArrowTableFromGPUAnalyticsTable({table, validity, dictionaries});
+      const result = await makeArrowTableFromGPUAnalyticsTable({table, validity});
       expect(Array.from(result.getChild('category') ?? [])).toEqual([7, 9]);
     }
   } finally {

@@ -9,6 +9,7 @@ import {
   GPUVector,
   type GPUData,
   GPUCommandGraph,
+  GPUGraphBufferHandle,
   type GPUGraphDataView,
   type GPUGraphVectorView,
   type CompiledGPUCommandGraph
@@ -98,7 +99,7 @@ type BenchmarkReference = {
 
 type BenchmarkGraphs = {
   filter: CompiledGPUCommandGraph<GPUDataFrameQueryParameters>;
-  filterResult: GPUDataFrameQueryContribution;
+  filterResult: Pick<GPUDataFrameQueryContribution, 'selectedCounts'>;
   groups: CompiledGPUDataFrameGroupedAggregation<{
     category: 'uint32';
     count: 'uint32';
@@ -106,7 +107,15 @@ type BenchmarkGraphs = {
   }>;
   sorting: CompiledGPUDataFrameSort<BenchmarkDerivedColumns>;
   join: CompiledGPUCommandGraph<GPUDataFrameQueryParameters>;
-  joinResult: GPUDataFrameJoinContribution;
+  joinResult: Pick<
+    GPUDataFrameJoinContribution,
+    | 'selectedCounts'
+    | 'requiredCounts'
+    | 'overflows'
+    | 'rowIndices'
+    | 'rightRowIndices'
+    | 'contractViolation'
+  >;
   index: CompiledGPUCommandGraph<GPUDataFrameQueryParameters>;
 };
 
@@ -298,13 +307,13 @@ export async function runGPUDataFrameBenchmark(
       signal
     );
     const groupCounts = await readBenchmarkUint32(
-      graphs.groups.table.gpuVectors.count.data[0],
+      graphs.groups.table.gpuVectors['count'].data[0],
       CATEGORY_LABELS.length,
       bytes,
       signal
     );
     const groupSums = await readBenchmarkFloat32(
-      graphs.groups.table.gpuVectors.totalAdjustedFare.data[0],
+      graphs.groups.table.gpuVectors['totalAdjustedFare'].data[0],
       CATEGORY_LABELS.length,
       bytes,
       signal
@@ -957,7 +966,8 @@ async function readBenchmarkUint32(
   }
   if (length === 0) return [];
   const byteLength = length * UINT32_BYTE_LENGTH;
-  const buffer = 'defaultBuffer' in data.buffer ? data.buffer.defaultBuffer : data.buffer;
+  const buffer =
+    data.buffer instanceof GPUGraphBufferHandle ? data.buffer.defaultBuffer : data.buffer;
   if (!buffer) throw new Error('The luDF benchmark expected a published GPU buffer');
   const result = await buffer.readAsync(data.byteOffset, byteLength);
   bytes.value += byteLength;
