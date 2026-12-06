@@ -532,12 +532,13 @@ export class GLTFAnimatedCrowd {
     };
     this.scenegraphs = createScenegraphsFromGLTF(device, this.gltf, {
       ...parseOptions,
+      compileNodeLODs: Boolean(lod),
       modelOptions: {
         ...parseOptions.modelOptions,
         userData: {...parseOptions.modelOptions?.userData, gltfAnimatedCrowd: configuration}
       }
     });
-    this.primitiveGroups = createPrimitiveGroups(this.scenegraphs, Boolean(lod));
+    this.primitiveGroups = createPrimitiveGroups(this.scenegraphs);
     this.models = this.primitiveGroups.map(group => group.model);
     this.maximumLODLevel = Math.max(0, ...this.primitiveGroups.map(group => group.lodLevel));
     for (const group of this.primitiveGroups) {
@@ -917,7 +918,7 @@ export class GLTFAnimatedCrowd {
     }
     const scenegraphs = this.scenegraphs;
     const targets = this.primitiveGroups.flatMap(group => {
-      const node = scenegraphs.gltfNodeIndexToNodeMap.get(group.nodeIndex);
+      const node = scenegraphs.nodesByIndex.get(group.nodeIndex);
       const modelNode = findCrowdModelNode(scenegraphs, group.sourceNodeIndex, group.model);
       return node && modelNode?.gpuAnimation ? [{node, resources: modelNode.gpuAnimation}] : [];
     });
@@ -975,9 +976,8 @@ export class GLTFAnimatedCrowd {
 
   /** Returns authored screen coverage. */
   private getAuthoredScreenCoverage(): readonly number[] {
-    for (let nodeIndex = 0; nodeIndex < this.gltf.nodes.length; nodeIndex++) {
-      const levels = getGLTFNodeLODs(this.gltf, nodeIndex);
-      if (levels && levels.length > 1) {
+    for (const levels of this.scenegraphs.lodLevelsByNodeIndex.values()) {
+      if (levels.length > 1) {
         return levels.map(level => level.screenCoverage);
       }
     }
@@ -1176,11 +1176,8 @@ export function createGLTFAnimatedCrowd(
   return new GLTFAnimatedCrowd(device, gltf, options);
 }
 
-/** Creates primitive groups. */
-function createPrimitiveGroups(
-  scenegraphs: GLTFScenegraphs,
-  includeLODLevels: boolean
-): GLTFCrowdPrimitiveGroup[] {
+/** Groups runtime primitives by their imported draw requirements. */
+function createPrimitiveGroups(scenegraphs: GLTFScenegraphs): GLTFCrowdPrimitiveGroup[] {
   const groups: GLTFCrowdPrimitiveGroup[] = [];
   const reachableNodes = new Set<GroupNode>();
   for (const scene of scenegraphs.scenes) {
@@ -1191,26 +1188,19 @@ function createPrimitiveGroups(
     });
   }
 
-  for (const [nodeIndex, sourceNode] of scenegraphs.gltf.nodes.entries()) {
-    if (!sourceNode.mesh) {
+  for (const [nodeIndex, node] of scenegraphs.nodesByIndex) {
+    if (!reachableNodes.has(node) || !scenegraphs.meshesByNode.has(node)) {
       continue;
     }
-    const node = scenegraphs.gltfNodeIndexToNodeMap.get(nodeIndex);
-    if (!node || !reachableNodes.has(node)) {
-      continue;
-    }
-    const skinBinding = scenegraphs.skins.getBinding(
-      scenegraphs.gltfNodeIndexToNodeMap.get(nodeIndex)
-    );
-    const levels = includeLODLevels ? getGLTFNodeLODs(scenegraphs.gltf, nodeIndex) : null;
-    const lodNodes = levels || [{level: 0, nodeIndex, node: sourceNode, screenCoverage: 0}];
-    for (const level of lodNodes) {
-      const lodNode = scenegraphs.gltfNodeIndexToNodeMap.get(level.nodeIndex);
-      const mesh = lodNode?.userData['gltfMesh'];
-      if (!(mesh instanceof GroupNode)) {
+    const skinBinding = scenegraphs.skins.getBinding(node);
+    const levels = scenegraphs.lodLevelsByNodeIndex.get(nodeIndex) ?? [{nodeIndex}];
+    for (const [lodLevel, level] of levels.entries()) {
+      const lodNode = scenegraphs.nodesByIndex.get(level.nodeIndex);
+      const mesh = lodNode && scenegraphs.meshesByNode.get(lodNode);
+      if (!mesh) {
         continue;
       }
-      for (const [primitiveIndex, child] of mesh.children.entries()) {
+      for (const [primitiveIndex, child] of mesh.group.children.entries()) {
         if (!(child instanceof ModelNode)) {
           continue;
         }
@@ -1220,13 +1210,11 @@ function createPrimitiveGroups(
         if (!resources) {
           continue;
         }
-        const primitive = level.node.mesh?.primitives[primitiveIndex];
-        const indexCount =
-          primitive?.indices?.count || primitive?.indices?.value?.length || child.model.vertexCount;
+        const indexCount = mesh.primitiveIndexCounts?.[primitiveIndex] || child.model.vertexCount;
         groups.push({
           nodeIndex,
           sourceNodeIndex: level.nodeIndex,
-          lodLevel: level.level,
+          lodLevel,
           triangleCount: Math.floor(indexCount / 3),
           vertexCount: indexCount,
           model: child.model,
@@ -1254,11 +1242,12 @@ function findCrowdModelNode(
   nodeIndex: number,
   model: Model
 ): ModelNode | undefined {
-  const mesh = scenegraphs.gltfNodeIndexToNodeMap.get(nodeIndex)?.userData['gltfMesh'];
-  if (!(mesh instanceof GroupNode)) {
+  const node = scenegraphs.nodesByIndex.get(nodeIndex);
+  const mesh = node && scenegraphs.meshesByNode.get(node);
+  if (!mesh) {
     return undefined;
   }
-  return mesh.children.find(
+  return mesh.group.children.find(
     (node): node is ModelNode => node instanceof ModelNode && node.model === model
   );
 }

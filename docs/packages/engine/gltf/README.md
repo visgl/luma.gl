@@ -196,6 +196,10 @@ The result contains:
 | Property | Contents |
 | --- | --- |
 | `scenes` | One `@luma.gl/engine` `GroupNode` root per source scene. |
+| `defaultSceneIndex` | Index of the default scene in `scenes`. |
+| `nodesById`, `nodesByIndex` | Runtime node lookup by stable import ID or index. |
+| `meshesByNode` | Runtime mesh groups and their imported primitive index counts. |
+| `lodLevelsByNodeIndex` | Runtime detail alternatives when `compileNodeLODs` is enabled. |
 | `materials` | Shared engine materials in source glTF material order. |
 | `variants` | Source-aware runtime controller for authored material variants. |
 | `cameras` | Runtime camera projections updated by supported animation pointers. |
@@ -207,7 +211,7 @@ The result contains:
 | `extensionSupport` | A map describing support for extensions reported by the asset. |
 | `sceneBounds` | World-space bounds and camera-framing recommendations for each scene. |
 | `modelBounds` | Combined world-space bounds for the complete asset. |
-| `gltfNodeIdToNodeMap`, `gltfNodeIndexToNodeMap` | Source-node lookup tables for application integration. |
+| `gltfNodeIdToNodeMap`, `gltfNodeIndexToNodeMap` | Compatibility names for the runtime node lookup tables. |
 | `gltfMeshIdToNodeMap` | Source-mesh lookup table. |
 | `gltf` | The original postprocessed glTF document. |
 | `destroy()` | Idempotently releases scene-owned models, materials, buffers, and textures. |
