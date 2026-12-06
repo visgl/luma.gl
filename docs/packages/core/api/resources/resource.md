@@ -56,7 +56,6 @@ admission or deferred-release policy is designed; see the
 - `attachResource(child)` — Transfers the child to this owner.
 - `detachResource(child)` — Releases the child only if this resource owns it.
 - `destroyAttachedResource(child)` — Destroys the child only if this resource owns it.
-- `destroyAttachedResources()` — Destroys current children, keeping this owner alive.
 
 See [Resource ownership](/docs/api-guide/gpu/resource-ownership) for examples, borrowing,
 cleanup failures, native handle ownership, and GPU lifetime boundaries.

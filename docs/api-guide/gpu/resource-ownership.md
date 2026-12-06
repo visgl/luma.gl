@@ -201,8 +201,11 @@ child under multiple owners. Prefer `child.transferOwnershipTo(owner)`.
 
 `detachResource(child)` releases a child only if the receiver owns it. Prefer checking `child.owner`
 and calling `child.transferOwnershipTo(null)`. `destroyAttachedResource(child)` similarly destroys
-only a child owned by the receiver. `destroyAttachedResources()` destroys current children without
-destroying the receiver. These attachment methods remain as deprecated compatibility helpers.
+only a child owned by the receiver. These attachment methods remain as deprecated compatibility helpers.
+
+The bulk `destroyAttachedResources()` method has been removed. To release a group of resources
+while keeping the parent alive, put the group under its own child `ResourceScope` and destroy that
+scope. For a single resource, call its `destroy()` method directly.
 
 See the [Resource reference](/docs/packages/core/api/resources/resource),
 [DeviceResource reference](/docs/packages/core/api/resources/device-resource), and
