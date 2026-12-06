@@ -99,7 +99,6 @@ Specifies props to use when luma creates the device.
 | `onVisibilityChange?: (ctx: CanvasContext)` | `log.info(1)` | Called if the visibility of the canvas changes (window is closed or occluded). |
 | `onDevicePixelRatioChange?: (ctx: CanvasContext)` | `log.info(1)` | Called if the DPR changes (perhaps by moving the window to another screen |
 | `debug?`: `boolean` | `false` | Extra checks (wait for shader compilation, framebuffer completion, WebGL API errors will throw exceptions). |
-| `debugGPUTime?: boolean` | `false` | Enable GPU timestamp collection without enabling all debug validation paths. |
 | `debugShaders?`: `'errors' 'warnings' 'always' 'never'` | `'error'` | Display shader source code with inline errors in the canvas. |
 | `debugFramebuffers?: boolean` | `false` | Show small copy of the contents of updated Framebuffers in the canvas. |
 | `debugFactories?: boolean` | `false` | Log pipeline-factory cache create/reuse/release activity. |

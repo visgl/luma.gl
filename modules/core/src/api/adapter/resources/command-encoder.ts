@@ -213,8 +213,19 @@ export abstract class CommandEncoder extends DeviceResource<CommandEncoderProps>
     }
   ): void;
 
-  /** WebGPU-only scoped profiling. Use a fresh query set for each scope. */
-  withTimeProfilingQuerySet?<Result>(querySet: QuerySet, encode: () => Result): Result;
+  /** Records pass timestamps during synchronous encoding. */
+  withTimeProfilingQuerySet<Result>(querySet: QuerySet, encode: () => Result): Result {
+    const previousQuerySet = this._timeProfilingQuerySet;
+    const previousSlotCount = this._timeProfilingSlotCount;
+    this._timeProfilingQuerySet = querySet;
+    this._timeProfilingSlotCount = 0;
+    try {
+      return encode();
+    } finally {
+      this._timeProfilingQuerySet = previousQuerySet;
+      this._timeProfilingSlotCount = previousSlotCount;
+    }
+  }
 
   /**
    * Reads all resolved timestamp pairs on the current profiler query set and caches the sum

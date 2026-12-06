@@ -387,11 +387,7 @@ export async function trainSplatScene(
     const trainingGpuMilliseconds: Record<string, number> = Object.create(null);
     let queries: ReturnType<Device['createQuerySet']> | undefined;
     try {
-      if (
-        options.profile &&
-        device.features.has('timestamp-query') &&
-        device.commandEncoder.withTimeProfilingQuerySet
-      ) {
+      if (options.profile && device.features.has('timestamp-query')) {
         queries = device.createQuerySet({type: 'timestamp', count: 128});
       }
       async function submit(graph: ReturnType<typeof compileTraining>, iteration: number) {
@@ -408,8 +404,8 @@ export async function trainSplatScene(
               encoding: plannedStep?.encoding ?? graph.encode(encoder, {parameters: undefined})
             };
           };
-          const timed = iteration !== 0 && queries && encoder.withTimeProfilingQuerySet;
-          const step = timed ? encoder.withTimeProfilingQuerySet!(queries!, encode) : encode();
+          const timed = iteration !== 0 && queries;
+          const step = timed ? encoder.withTimeProfilingQuerySet(timed, encode) : encode();
           const started = performance.now();
           device.submit();
           if (controller && plan && step.plannedStep) {

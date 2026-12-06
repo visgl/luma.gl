@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {luma, Device} from '@luma.gl/core/api';
+import {luma, Device, type QuerySet, type TimestampQuerySnapshot} from '@luma.gl/core/api';
 import {
   requestAnimationFramePolyfill,
   cancelAnimationFramePolyfill
@@ -13,6 +13,15 @@ import {Stats, Stat} from 'probe.gl/stats';
 
 let statIdCounter = 0;
 const ANIMATION_LOOP_STATS = 'Animation Loop';
+const TIMESTAMP_QUERY_COUNT = 256;
+const MAX_PENDING_GPU_TIMINGS = 4;
+
+/** GPU time measured for the automatically profiled passes in one frame. */
+export type AnimationLoopGPUTiming = {
+  tick: number;
+  gpuTimeMilliseconds: number;
+  passCount: number;
+};
 
 /** Experimental v10 callback shape for browser or custom animation frames. */
 export type AnimationFrameCallback = (time: DOMHighResTimeStamp, animationFrame?: unknown) => void;
@@ -42,6 +51,11 @@ export type AnimationLoopProps = {
   onFinalize?: (animationProps: AnimationProps) => void;
   onError?: (reason: Error) => void;
 
+  /** Collect GPU timings for passes encoded on the default encoder during onRender. */
+  profileGPU?: boolean;
+  /** Receives samples asynchronously as GPU results arrive. */
+  onGPUTiming?: (timing: AnimationLoopGPUTiming) => void;
+
   stats?: Stats;
 
   // view parameters - TODO move to CanvasContext?
@@ -50,8 +64,12 @@ export type AnimationLoopProps = {
   animationFrameProvider?: AnimationFrameProvider;
 };
 
-type ResolvedAnimationLoopProps = Omit<Required<AnimationLoopProps>, 'mobileQuality'> & {
+type ResolvedAnimationLoopProps = Omit<
+  Required<AnimationLoopProps>,
+  'mobileQuality' | 'onGPUTiming'
+> & {
   mobileQuality?: AnimationLoopProps['mobileQuality'];
+  onGPUTiming?: AnimationLoopProps['onGPUTiming'];
 };
 
 export type MutableAnimationLoopProps = {
@@ -76,6 +94,7 @@ export class AnimationLoop {
       console.error(error);
     },
 
+    profileGPU: false,
     stats: undefined!,
 
     // view parameters
@@ -95,7 +114,15 @@ export class AnimationLoop {
   gpuTime: Stat;
   frameRate: Stat;
 
+  /** Whether the current device has timestamp queries enabled. */
+  get canProfileGPU(): boolean {
+    return this.device?.features.has('timestamp-query') ?? false;
+  }
+
   display: any;
+
+  private pendingGPUTimings = 0;
+  private destroyed = false;
 
   private _needsRedraw: string | false = 'initialized';
 
@@ -144,7 +171,7 @@ export class AnimationLoop {
     this.stop();
     this._setDisplay(null);
     this._stopEventHandling();
-    this.device?._disableDebugGPUTime();
+    this.destroyed = true;
   }
 
   /** @deprecated Use .destroy() */
@@ -333,8 +360,6 @@ export class AnimationLoop {
 
     // Default viewport setup, in case onInitialize wants to render
     this._resizeViewport();
-
-    this.device?._enableDebugGPUTime();
   }
 
   _setDisplay(display: any): void {
@@ -393,13 +418,86 @@ export class AnimationLoop {
       return;
     }
 
-    // call callback
+    if (
+      this.device &&
+      this.props.profileGPU &&
+      this.canProfileGPU &&
+      this.pendingGPUTimings < MAX_PENDING_GPU_TIMINGS
+    ) {
+      this.renderProfiledFrame(this.device, animationProps);
+      return;
+    }
+
     const renderResult = this.props.onRender(this._getAnimationProps());
-    // end callback
 
     // Submit commands (necessary on WebGPU).
     if (this.device && renderResult !== false) {
       this.device.submit();
+    }
+  }
+
+  private renderProfiledFrame(device: Device, animationProps: AnimationProps): void {
+    const encoder = device.commandEncoder;
+    const querySet = device.createQuerySet({type: 'timestamp', count: TIMESTAMP_QUERY_COUNT});
+    const tick = animationProps.tick;
+    let queryCount = 0;
+    let snapshot: TimestampQuerySnapshot | undefined;
+    let submitted = false;
+    try {
+      const renderResult = encoder.withTimeProfilingQuerySet(querySet, () => {
+        const result = this.props.onRender(animationProps);
+        queryCount = encoder.getTimeProfilingSlotCount();
+        if (queryCount && result !== false) {
+          snapshot = encoder.captureTimestampQuerySet?.(querySet);
+        }
+        return result;
+      });
+      if (renderResult !== false) {
+        device.submit();
+        submitted = true;
+      }
+    } finally {
+      if (!submitted || !queryCount) {
+        querySet.destroy();
+      }
+    }
+
+    if (submitted && queryCount) {
+      this.pendingGPUTimings++;
+      void this.readGPUTiming(querySet, snapshot, queryCount, tick);
+    }
+  }
+
+  private async readGPUTiming(
+    querySet: QuerySet,
+    snapshot: TimestampQuerySnapshot | undefined,
+    queryCount: number,
+    tick: number
+  ): Promise<void> {
+    let results: bigint[];
+    try {
+      results = await (snapshot ?? querySet).readResults({firstQuery: 0, queryCount});
+    } catch {
+      return;
+    } finally {
+      this.pendingGPUTimings--;
+      querySet.destroy();
+    }
+
+    if (this.destroyed || results.length !== queryCount) {
+      return;
+    }
+
+    let nanoseconds = 0n;
+    for (let index = 0; index < queryCount; index += 2) {
+      nanoseconds += results[index + 1] - results[index];
+    }
+    const gpuTimeMilliseconds = Number(nanoseconds) / 1e6;
+    this.gpuTime.addTime(gpuTimeMilliseconds);
+    try {
+      this.props.onGPUTiming?.({tick, gpuTimeMilliseconds, passCount: queryCount / 2});
+    } catch (error) {
+      this.reportError(error instanceof Error ? error : new Error(String(error)));
     }
   }
 
@@ -568,32 +666,12 @@ export class AnimationLoop {
     }
     this._lastFrameTime = now;
 
-    if (this.device?._isDebugGPUTimeEnabled()) {
-      this._consumeEncodedGpuTime();
-    }
-
     this.cpuTime.timeStart();
   }
 
   _endFrameTimers() {
-    if (this.device?._isDebugGPUTimeEnabled()) {
-      this._consumeEncodedGpuTime();
-    }
-
     this.cpuTime.timeEnd();
     this._updateSharedStats();
-  }
-
-  _consumeEncodedGpuTime(): void {
-    if (!this.device) {
-      return;
-    }
-
-    const gpuTimeMs = this.device.commandEncoder._gpuTimeMs;
-    if (gpuTimeMs !== undefined) {
-      this.gpuTime.addTime(gpuTimeMs);
-      this.device.commandEncoder._gpuTimeMs = undefined;
-    }
   }
 
   _updateSharedStats(): void {

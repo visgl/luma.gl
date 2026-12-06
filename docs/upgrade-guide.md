@@ -1,5 +1,13 @@
 # Upgrading
 
+## GPU timing
+
+Replace the device option `debugGPUTime` with `profileGPU: true` on `AnimationLoop` or
+`makeAnimationLoop`. The `debug` device option continues to control validation.
+When `makeAnimationLoop` creates the device it requests `timestamp-query` automatically.
+If the application creates the WebGPU device, add `timestamp-query` to its
+`optionalFeatures` at creation. Custom render loops can use a timestamp `QuerySet` directly.
+
 ## Engine imports
 
 Import controls, HTML textures, packed-pixel decoders, and GPU table adapters from

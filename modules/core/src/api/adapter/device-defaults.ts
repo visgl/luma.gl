@@ -35,7 +35,6 @@ export const DEVICE_DEFAULT_PROPS: Required<DeviceProps> = {
 
   // Debug flags
   debug: getDefaultDebugValue(),
-  debugGPUTime: false,
   debugShaders: log.get('debug-shaders') || undefined!,
   debugFramebuffers: Boolean(log.get('debug-framebuffers')),
   debugFactories: Boolean(log.get('debug-factories')),

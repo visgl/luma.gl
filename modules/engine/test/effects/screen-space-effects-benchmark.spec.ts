@@ -221,10 +221,12 @@ test('measures rendered GTAO and SSR pass time and temporal stability', async co
   const device = await webgpuAdapter.create({
     createCanvasContext: {canvas: document.createElement('canvas')},
     featureLevel: 'core-max',
-    debugGPUTime: true
+    optionalFeatures: ['timestamp-query']
   });
+  const timestamps = device.features.has('timestamp-query')
+    ? device.createQuerySet({type: 'timestamp', count: 256})
+    : null;
   try {
-    const timestamps = device._enableDebugGPUTime();
     if (!timestamps) return context.skip('WebGPU timestamp queries unavailable');
     device.getCanvasContext().setDrawingBufferSize(WIDTH, HEIGHT);
     const scene = createScene(device);
@@ -264,39 +266,43 @@ test('measures rendered GTAO and SSR pass time and temporal stability', async co
               scene.draw(position, previousPosition);
               previousPosition = position;
               const encoder: CommandEncoder = device.commandEncoder;
-              const {projection, inverseProjectionMatrix} = scene;
-              const output = renderer.encodeToTexture(encoder, {
-                sourceTexture: scene.color,
-                bindings: scene.bindings,
-                uniforms: {
-                  gtaoEvaluate: {
-                    projectionMatrix: projection,
-                    inverseProjectionMatrix,
-                    radius: 1,
-                    frameIndex: frame
-                  },
-                  gtaoTemporal: {inverseProjectionMatrix, ...(history ? {} : {historyWeight: 0})},
-                  gtaoComposite: {debugMode: 1},
-                  ssrTrace: {
-                    projectionMatrix: projection,
-                    inverseProjectionMatrix,
-                    frameIndex: frame
-                  },
-                  ssrTemporal: {inverseProjectionMatrix, ...(history ? {} : {historyWeight: 0})},
-                  ssrSpatial: {inverseProjectionMatrix},
-                  ssrComposite: {inverseProjectionMatrix, debugMode: 1}
-                }
+              const {slots, snapshot} = encoder.withTimeProfilingQuerySet(timestamps, () => {
+                const {projection, inverseProjectionMatrix} = scene;
+                const output = renderer.encodeToTexture(encoder, {
+                  sourceTexture: scene.color,
+                  bindings: scene.bindings,
+                  uniforms: {
+                    gtaoEvaluate: {
+                      projectionMatrix: projection,
+                      inverseProjectionMatrix,
+                      radius: 1,
+                      frameIndex: frame
+                    },
+                    gtaoTemporal: {inverseProjectionMatrix, ...(history ? {} : {historyWeight: 0})},
+                    gtaoComposite: {debugMode: 1},
+                    ssrTrace: {
+                      projectionMatrix: projection,
+                      inverseProjectionMatrix,
+                      frameIndex: frame
+                    },
+                    ssrTemporal: {inverseProjectionMatrix, ...(history ? {} : {historyWeight: 0})},
+                    ssrSpatial: {inverseProjectionMatrix},
+                    ssrComposite: {inverseProjectionMatrix, debugMode: 1}
+                  }
+                });
+                if (!output) throw new Error('Missing benchmark output');
+                encoder.copyTextureToBuffer({
+                  sourceTexture: output,
+                  destinationBuffer: readback,
+                  bytesPerRow,
+                  width: WIDTH,
+                  height: HEIGHT
+                });
+                return {
+                  slots: encoder.getTimeProfilingSlotCount(),
+                  snapshot: encoder.captureTimestampQuerySet?.(timestamps)
+                };
               });
-              if (!output) throw new Error('Missing benchmark output');
-              encoder.copyTextureToBuffer({
-                sourceTexture: output,
-                destinationBuffer: readback,
-                bytesPerRow,
-                width: WIDTH,
-                height: HEIGHT
-              });
-              const slots = encoder.getTimeProfilingSlotCount();
-              const snapshot = encoder.captureTimestampQuerySet?.(timestamps);
               if (!snapshot) throw new Error('Missing GPU timestamp snapshot');
               device.submit();
               const values = await snapshot.readResults({firstQuery: 0, queryCount: slots});
@@ -363,7 +369,7 @@ test('measures rendered GTAO and SSR pass time and temporal stability', async co
       scene.destroy();
     }
   } finally {
-    device._disableDebugGPUTime();
+    timestamps?.destroy();
     device.destroy();
   }
 }, 180_000);

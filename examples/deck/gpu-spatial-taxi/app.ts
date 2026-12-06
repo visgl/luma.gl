@@ -166,13 +166,6 @@ export function createGPUSpatialTaxiDeck(
   deck = new ArrowDeck({
     parent: container,
     ...deckDeviceProps,
-    ...(!deviceOptions.device && {
-      deviceProps: {
-        ...deckDeviceProps.deviceProps,
-        debugGPUTime: true,
-        optionalFeatures: ['timestamp-query' as const]
-      }
-    }),
     views: new MapView({id: 'map', repeat: false}),
     viewState,
     controller: {
@@ -203,7 +196,6 @@ export function createGPUSpatialTaxiDeck(
     },
     onLoad: ({deck: loadedDeck, device}) => {
       if (device.type !== 'webgpu') throw new Error('GPU Spatial taxi explorer requires WebGPU');
-      if (!deviceOptions.device) device._enableDebugGPUTime();
       const canvas = device.getDefaultCanvasContext().canvas;
       if (canvas instanceof HTMLCanvasElement) {
         Object.assign(canvas.style, {
