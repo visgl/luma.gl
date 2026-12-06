@@ -58,9 +58,12 @@ export class GLTFPrimitiveModel extends Model {
     let mirrored = this.instanceMirrored;
     // The rigid draw matrix includes the scene root and any placement supplied by the renderer.
     // A custom renderer can omit it for a model with one authored path.
-    const drawMatrix = this.skeletonWinding
-      ? undefined
-      : this.shaderInputs.getUniformValues()['pbrProjection']?.['modelMatrix'];
+    // Crowd draws keep the authored orientation in the path. Their projection matrix
+    // can be identity because the shader reads each actor’s transform from instance storage.
+    const drawMatrix =
+      this.skeletonWinding || this.userData['gltfAnimatedCrowd']
+        ? undefined
+        : this.shaderInputs.getUniformValues()['pbrProjection']?.['modelMatrix'];
     if (
       drawMatrix &&
       typeof drawMatrix === 'object' &&
