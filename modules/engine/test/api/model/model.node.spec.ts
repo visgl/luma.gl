@@ -4,7 +4,7 @@
 
 import {expect, it, vi} from 'vitest';
 import {Buffer, Resource, type Device} from '@luma.gl/core/api';
-import {GPUGeometry, Model} from '@luma.gl/engine/api';
+import {GPUGeometry, Model, ShaderInputs} from '@luma.gl/engine/api';
 import {GLSLShaderAssembler, WGSLShaderAssembler, type ShaderAssembler} from '@luma.gl/shaders';
 import {NullDevice} from '@luma.gl/core/test-utils';
 
@@ -427,4 +427,40 @@ it('restores adopted textures when a constructor binding is rejected', () => {
     () => new Model(device, {source: WGSL_SOURCE, bindings: {texture: fresh, unavailable}})
   ).toThrow();
   expect(fresh.owner).toBeUndefined();
+});
+
+it('releases the old uniform store when shader inputs change', () => {
+  using device = makeWebGPUDevice();
+  using model = new Model(device, {source: WGSL_SOURCE});
+  const vertexArray = model.vertexArray;
+  expect(vertexArray.owner).toBe(model);
+  const makeModule = (name: string) => ({name, uniformTypes: {value: 'f32' as const}});
+  model.setShaderInputs(new ShaderInputs({old: makeModule('old'), custom: makeModule('custom')}));
+  const oldStore = model._uniformStore;
+  const oldBuffer = oldStore.getManagedUniformBuffer('old');
+  using external = device.createBuffer({byteLength: 4, usage: Buffer.UNIFORM});
+  model.setBindings({customUniforms: external});
+
+  const nextInputs = new ShaderInputs({next: makeModule('next')});
+  const createBuffer = vi.spyOn(device, 'createBuffer').mockImplementationOnce(() => {
+    throw new Error('allocation failed');
+  });
+  try {
+    expect(() => model.setShaderInputs(nextInputs)).toThrow('allocation failed');
+    expect(model._uniformStore).toBe(oldStore);
+    expect(model.bindings['oldUniforms']).toBe(oldBuffer);
+    expect(oldStore.destroyed).toBe(false);
+  } finally {
+    createBuffer.mockRestore();
+  }
+
+  model.setShaderInputs(nextInputs);
+  expect(oldStore.destroyed).toBe(true);
+  expect(oldBuffer.destroyed).toBe(true);
+  expect(model.bindings['oldUniforms']).toBeUndefined();
+  expect(model.bindings['customUniforms']).toBe(external);
+  expect(model.bindings['nextUniforms']).toBe(model._uniformStore.getManagedUniformBuffer('next'));
+  model.destroy();
+  expect(vertexArray.destroyed).toBe(true);
+  expect(external.destroyed).toBe(false);
 });
