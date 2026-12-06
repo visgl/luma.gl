@@ -1114,7 +1114,7 @@ A catalog of incubating luma.gl renderers, GPU algorithms, simulations, and WebX
 - [Class: JointController](https://luma.gl/next/docs/api-reference/generated/engine/scenegraph/classes/JointController.md): Defined in43
 - [Class: MaterialVariants](https://luma.gl/next/docs/api-reference/generated/engine/scenegraph/classes/MaterialVariants.md): Defined in31
 - [Class: ModelNode](https://luma.gl/next/docs/api-reference/generated/engine/scenegraph/classes/ModelNode.md): Defined in28
-- [Class: PunctualLightController](https://luma.gl/next/docs/api-reference/generated/engine/scenegraph/classes/PunctualLightController.md): Defined in31
+- [Class: PunctualLightController](https://luma.gl/next/docs/api-reference/generated/engine/scenegraph/classes/PunctualLightController.md): Defined in32
 - [Class: Scenegraph](https://luma.gl/next/docs/api-reference/generated/engine/scenegraph/classes/Scenegraph.md): Defined in43
 - [Abstract Class: ScenegraphAsset](https://luma.gl/next/docs/api-reference/generated/engine/scenegraph/classes/ScenegraphAsset.md): Defined in15
 - [Abstract Class: ScenegraphBatch](https://luma.gl/next/docs/api-reference/generated/engine/scenegraph/classes/ScenegraphBatch.md): Defined in21

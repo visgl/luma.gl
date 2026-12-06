@@ -2,7 +2,7 @@
 
 > **PunctualLightDefinition** = `object`
 
-Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller.ts:16](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/punctual-light-controller.ts#L16)
+Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller.ts:17](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/punctual-light-controller.ts#L17)
 
 Light parameters in local space with normalized RGB color.
 
@@ -12,7 +12,7 @@ Light parameters in local space with normalized RGB color.
 
 > `optional` **color?**: \[`number`, `number`, `number`]
 
-Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller.ts:18](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/punctual-light-controller.ts#L18)
+Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller.ts:19](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/punctual-light-controller.ts#L19)
 
 ***
 
@@ -20,7 +20,7 @@ Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller
 
 > `optional` **intensity?**: `number`
 
-Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller.ts:19](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/punctual-light-controller.ts#L19)
+Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller.ts:20](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/punctual-light-controller.ts#L20)
 
 ***
 
@@ -28,7 +28,7 @@ Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller
 
 > `optional` **range?**: `number`
 
-Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller.ts:20](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/punctual-light-controller.ts#L20)
+Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller.ts:21](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/punctual-light-controller.ts#L21)
 
 ***
 
@@ -36,7 +36,7 @@ Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller
 
 > `optional` **spot?**: `object`
 
-Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller.ts:21](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/punctual-light-controller.ts#L21)
+Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller.ts:22](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/punctual-light-controller.ts#L22)
 
 #### innerConeAngle?[​](#innerconeangle "Direct link to innerConeAngle?")
 
@@ -52,4 +52,4 @@ Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller
 
 > **type**: `"directional"` | `"point"` | `"spot"`
 
-Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller.ts:17](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/punctual-light-controller.ts#L17)
+Defined in: [modules/engine/src/scenegraph/controllers/punctual-light-controller.ts:18](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/controllers/punctual-light-controller.ts#L18)
