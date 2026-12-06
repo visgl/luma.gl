@@ -146,17 +146,15 @@ export async function runProjectionTableBenchmark(
         });
         return new GPURecordBatch<GPUTypeMap>({
           gpuData: {
-            positions: new GPUData({
+            positions: GPUData.view({
               buffer: positions,
               format: 'uint32x4',
-              length: batchRowCounts[index],
-              ownsBuffer: false
+              length: batchRowCounts[index]
             }),
-            validity: new GPUData({
+            validity: GPUData.view({
               buffer: validity,
               format: 'uint32',
-              length: batchRowCounts[index],
-              ownsBuffer: false
+              length: batchRowCounts[index]
             })
           },
           sourceInfo: batch.sourceInfo,

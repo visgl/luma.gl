@@ -32,8 +32,7 @@ function makeVector(device: Device, values: number[][], prefixLength = 0): GPUVe
           }),
           format: 'float32',
           length: chunk.length,
-          byteOffset: prefixLength * 4,
-          ownsBuffer: true
+          byteOffset: prefixLength * 4
         })
     )
   });
@@ -321,8 +320,8 @@ for (const kind of ['simple', 'full'] as const) {
       name: 'overlap',
       format: 'float32',
       data: [
-        new GPUData({buffer, format: 'float32', length: 2}),
-        new GPUData({buffer, format: 'float32', length: 2})
+        GPUData.view({buffer, format: 'float32', length: 2}),
+        GPUData.view({buffer, format: 'float32', length: 2})
       ]
     });
     const submit = vi.spyOn(device, 'submit');

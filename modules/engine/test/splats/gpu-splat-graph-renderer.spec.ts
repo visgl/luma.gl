@@ -150,16 +150,16 @@ it('consumes and refreshes a graph-produced selection in splat source row order'
     type: 'data',
     name: 'splat-selection',
     data: [
-      new GPUData({buffer: maskBuffer, format: 'uint32', length: 2, byteOffset: 8}),
-      new GPUData({buffer: maskBuffer, format: 'uint32', length: 3, byteOffset: 268})
+      GPUData.view({buffer: maskBuffer, format: 'uint32', length: 2, byteOffset: 8}),
+      GPUData.view({buffer: maskBuffer, format: 'uint32', length: 3, byteOffset: 268})
     ]
   });
   const categories = new GPUVector({
     type: 'data',
     name: 'categories',
     data: [
-      new GPUData({buffer: input, format: 'uint32', length: 2}),
-      new GPUData({buffer: input, format: 'uint32', length: 3, byteOffset: 8})
+      GPUData.view({buffer: input, format: 'uint32', length: 2}),
+      GPUData.view({buffer: input, format: 'uint32', length: 3, byteOffset: 8})
     ]
   });
   try {

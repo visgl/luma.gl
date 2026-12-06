@@ -184,14 +184,12 @@ async function runMaskedVectorReduction(
     type: 'data',
     name: 'values',
     format,
-    data: valueChunks.map(
-      (chunk, chunkIndex) =>
-        new GPUData({
-          buffer: valueBuffers[chunkIndex],
-          format,
-          length: chunk.length,
-          ownsBuffer: false
-        })
+    data: valueChunks.map((chunk, chunkIndex) =>
+      GPUData.view({
+        buffer: valueBuffers[chunkIndex],
+        format,
+        length: chunk.length
+      })
     ),
     ownsData: false
   });
@@ -199,14 +197,12 @@ async function runMaskedVectorReduction(
     type: 'data',
     name: 'selection',
     format: 'uint32',
-    data: maskChunks.map(
-      (chunk, chunkIndex) =>
-        new GPUData({
-          buffer: maskBuffers[chunkIndex],
-          format: 'uint32',
-          length: chunk.length,
-          ownsBuffer: false
-        })
+    data: maskChunks.map((chunk, chunkIndex) =>
+      GPUData.view({
+        buffer: maskBuffers[chunkIndex],
+        format: 'uint32',
+        length: chunk.length
+      })
     ),
     ownsData: false
   });

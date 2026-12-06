@@ -640,7 +640,7 @@ function createGPUGroupedData<Format extends 'float32' | 'sint32' | 'uint32'>(
     ...(values.byteLength > 0 ? {data: values} : {})
   });
   sourceBuffers.push(buffer);
-  return new GPUData({buffer, format, length: values.length, ownsBuffer: true});
+  return new GPUData({buffer, format, length: values.length});
 }
 
 function getGPUDataBuffer(data: GPUData): Buffer {

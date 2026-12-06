@@ -73,14 +73,12 @@ export default class TimeSeriesExample extends AnimationLoopTemplate {
         samples.subarray(350_000, 700_000),
         samples.subarray(700_000)
       ];
-      const data = chunks.map(
-        (values, index) =>
-          new GPUData<'float32'>({
-            buffer: this.makeBuffer(`source-${channel}-${index}`, values),
-            format: 'float32',
-            length: values.length,
-            ownsBuffer: false
-          })
+      const data = chunks.map((values, index) =>
+        GPUData.view<'float32'>({
+          buffer: this.makeBuffer(`source-${channel}-${index}`, values),
+          format: 'float32',
+          length: values.length
+        })
       );
       const values = new GPUVector<'float32'>({
         type: 'data',

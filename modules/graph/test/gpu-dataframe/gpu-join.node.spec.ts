@@ -415,7 +415,7 @@ function createJoinSourceFixture<Columns extends GPUTypeMap>(
         usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
       });
       buffers.push(buffer);
-      gpuData[field.name] = new GPUData({buffer, format, length, ownsBuffer: true});
+      gpuData[field.name] = new GPUData({buffer, format, length});
     }
     return new GPURecordBatch<Columns>({
       gpuData,

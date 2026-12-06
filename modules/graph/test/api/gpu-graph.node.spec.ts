@@ -593,7 +593,7 @@ function createGraphVector<Format extends GraphScalarFormat>(
     if (values.byteLength > 0) {
       buffer.write(values, byteOffset);
     }
-    return new GPUData<Format>({
+    const props = {
       buffer,
       format,
       length: values.length,
@@ -601,9 +601,9 @@ function createGraphVector<Format extends GraphScalarFormat>(
       byteStride,
       rowByteLength,
       stride: options.stride ?? 1,
-      ownsBuffer: options.ownsBuffer ?? false,
       readbackMetadata: {columnName: name, sourceBatchIndex: chunkIndex}
-    });
+    };
+    return options.ownsBuffer ? new GPUData<Format>(props) : GPUData.view<Format>(props);
   });
   const vector = new GPUVector<Format>({
     type: 'data',

@@ -843,7 +843,7 @@ it('SplatRenderer retains source offsets but resets offsets for sorted replaceme
   const model = renderer.model!;
   const batch = renderer.table!.batches[0];
   const originalData = batch.gpuData.positions;
-  batch.gpuData.positions = new GPUData({
+  batch.gpuData.positions = GPUData.view({
     buffer: sharedBuffer,
     format: 'float32x3',
     length: 2,

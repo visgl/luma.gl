@@ -569,15 +569,14 @@ function createVector<Format extends VectorFormat>(
         usage: Buffer.STORAGE | Buffer.VERTEX | Buffer.COPY_DST | Buffer.COPY_SRC
       });
     if (!options.buffer) fixture.buffers.push(buffer as Buffer);
-    return new GPUData<Format>({
+    return GPUData.view<Format>({
       buffer,
       format,
       length,
       byteOffset,
       byteStride,
       rowByteLength,
-      stride,
-      ownsBuffer: false
+      stride
     });
   });
   const vector = new GPUVector<Format>({

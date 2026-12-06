@@ -629,8 +629,7 @@ function makeGPUAnalyticsData(
       format,
       length: 0,
 
-      dataType: source.type,
-      ownsBuffer: true
+      dataType: source.type
     });
   } catch (error) {
     buffer.destroy();
@@ -669,7 +668,6 @@ function makePackedGPUAnalyticsData(
       byteStride: formatInfo.byteLength,
       rowByteLength: formatInfo.byteLength,
       dataType: sources[0].type,
-      ownsBuffer: true,
       ...(readbackMetadata ? {readbackMetadata} : {}),
       ...(nullBitmap ? {nullBitmap} : {})
     });
@@ -790,8 +788,7 @@ function makeGPUAnalyticsValidityData(
     return new GPUData({
       buffer,
       format: 'uint32',
-      length: validity.reduce((length, values) => length + values.length, 0),
-      ownsBuffer: true
+      length: validity.reduce((length, values) => length + values.length, 0)
     });
   } catch (error) {
     buffer.destroy();

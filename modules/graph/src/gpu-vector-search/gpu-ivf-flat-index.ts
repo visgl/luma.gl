@@ -441,7 +441,7 @@ export function importGPUIVFFlatIndex<Parameters>(
   ): GPUGraphDataView<Format> =>
     graph.importGPUData(
       `${id}-${name}`,
-      new GPUData({
+      GPUData.view({
         buffer: view.buffer.defaultBuffer!,
         format: view.format,
         length: view.length,

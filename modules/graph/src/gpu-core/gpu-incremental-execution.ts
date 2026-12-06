@@ -141,7 +141,7 @@ export class GPUIncrementalExecution<Data, Partial> {
             });
             buffers.push(buffer);
             allocated.push(buffer);
-            return new GPUData({buffer, format, length});
+            return GPUData.view({buffer, format, length});
           }
         });
         compiled.push(graph.compile());

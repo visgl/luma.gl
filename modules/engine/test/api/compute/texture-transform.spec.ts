@@ -91,7 +91,7 @@ it('TextureTransform#inputVectors', async () => {
     type: 'data',
     name: 'src',
     format: 'float32',
-    data: [new GPUData({buffer: sourceBuffer, length: 6, format: 'float32'})]
+    data: [GPUData.view({buffer: sourceBuffer, length: 6, format: 'float32'})]
   });
   const transform = new TextureTransform(webglDevice, {
     vs: SUM_VS,

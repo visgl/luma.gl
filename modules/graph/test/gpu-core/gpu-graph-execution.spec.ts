@@ -19,7 +19,6 @@ test('two prepared graphs feed rendering in one caller-owned submission', async 
       new GPUData({
         format: 'float32',
         length: 1,
-        ownsBuffer: true,
         buffer: device.createBuffer({
           data: new Float32Array([0.25]),
           usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST

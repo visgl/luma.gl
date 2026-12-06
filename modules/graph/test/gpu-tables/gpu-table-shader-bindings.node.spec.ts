@@ -124,8 +124,7 @@ it('GPUTableShaderBindings binds complete fixed-size-list rows without trailing 
     length: 2,
     byteOffset: 4,
     byteStride: 16,
-    valueByteLength: 24,
-    ownsBuffer: true
+    valueByteLength: 24
   });
   const embeddings = new GPUVector({
     type: 'data',
@@ -616,8 +615,7 @@ function makeMatrixVector(device: NullDevice, rowCount: number): GPUVector<'floa
     length: rowCount,
     stride: 16,
     byteStride: 64,
-    rowByteLength: 64,
-    ownsBuffer: true
+    rowByteLength: 64
   });
   return new GPUVector({
     type: 'data',
@@ -651,7 +649,7 @@ it('GPUTableShaderBindings rejects storage views at unaligned byte offsets', () 
   const makeBatch = (byteOffset: number, length = 1) =>
     new GPURecordBatch({
       gpuData: {
-        positions: new GPUData({
+        positions: GPUData.view({
           buffer,
           format: 'float32x2',
           length,

@@ -50,9 +50,7 @@ it('picks resident H3 points across Mercator zoom modes and updates only the dir
     name: 'map-h3',
     format: 'uint32x2',
     ownsData: true,
-    data: buffers.map(
-      buffer => new GPUData({format: 'uint32x2', length: 2, buffer, ownsBuffer: true})
-    )
+    data: buffers.map(buffer => new GPUData({format: 'uint32x2', length: 2, buffer}))
   });
   expect(() => new GPUH3MapPointSource(device, {cells, bounds: [170, -10, -170, 10]})).toThrow(
     /Web Mercator world/

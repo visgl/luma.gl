@@ -142,7 +142,7 @@ it('readArrowGPUDataAsync derives legacy variable-length value counts from byte 
   const uploadedGPUData = makeGPUDataFromArrowData(device, source.data[0], {
     format: 'vertex-list<float32x2>'
   });
-  const legacyGPUData = new GPUData({
+  const legacyGPUData = GPUData.view({
     buffer: uploadedGPUData.buffer,
     dataType: uploadedGPUData.dataType,
     format: 'vertex-list<float32x2>',

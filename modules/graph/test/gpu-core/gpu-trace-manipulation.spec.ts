@@ -828,14 +828,12 @@ function createVectorFixture(
       type: 'data',
       name,
       format: 'uint32',
-      data: buffers.map(
-        (buffer, index) =>
-          new GPUData({
-            buffer,
-            format: 'uint32',
-            length: chunks[index].length,
-            ownsBuffer: false
-          })
+      data: buffers.map((buffer, index) =>
+        GPUData.view({
+          buffer,
+          format: 'uint32',
+          length: chunks[index].length
+        })
       ),
       ownsData: false
     })

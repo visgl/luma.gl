@@ -45,7 +45,7 @@ for (const [backend, getDevice] of [
       usage: Buffer.VERTEX | Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
     });
     const source = GPUSimpleGraphValue.fromGPUData(
-      new GPUData({buffer, format: 'float32', length: 3})
+      GPUData.view({buffer, format: 'float32', length: 3})
     );
     const indices = GPUSimpleGraphValue.upload(new Uint32Array([2, 0]));
     const graph = new GPUSimpleGraph(device);

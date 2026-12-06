@@ -292,7 +292,6 @@ function createOwnedGPUData(
   return new GPUData({
     buffer,
     format: values instanceof Float32Array ? 'float32' : 'uint32',
-    length: values.length,
-    ownsBuffer: true
+    length: values.length
   });
 }

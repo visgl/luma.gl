@@ -64,20 +64,18 @@ function makeGraph(device: Device, inputBuffer: Buffer, outputBuffer: Buffer): G
   const graph = new GPUCommandGraph(device);
   const input = graph.importGPUData(
     'input',
-    new GPUData({
+    GPUData.view({
       buffer: inputBuffer,
       format: 'uint32',
-      length: 4,
-      ownsBuffer: false
+      length: 4
     })
   );
   const output = graph.importGPUData(
     'output',
-    new GPUData({
+    GPUData.view({
       buffer: outputBuffer,
       format: 'uint32',
-      length: 4,
-      ownsBuffer: false
+      length: 4
     })
   );
   graph.add(new GPUElementwise({input, output, operation: 'copy'}));

@@ -818,12 +818,11 @@ function createInputVector<Format extends ScalarFormat>(
     });
     if (values.length > 0) buffer.write(values, byteOffset);
     buffers.push(buffer);
-    return new GPUData<Format>({
+    return GPUData.view<Format>({
       buffer,
       format,
       length: values.length,
-      byteOffset,
-      ownsBuffer: false
+      byteOffset
     });
   });
   const vector = new GPUVector<Format>({type: 'data', name, format, data, ownsData: false});

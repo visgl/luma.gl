@@ -24,7 +24,7 @@ for (const enabled of [0, 1]) {
         usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
       });
       buffers.push(buffer);
-      return new GPUData({buffer, format: 'float32', length: values.length});
+      return GPUData.view({buffer, format: 'float32', length: values.length});
     };
     const inputData = [chunk([1, 2]), chunk([]), chunk([3, 4, 5])];
     const addendData = [chunk([10]), chunk([20, 30, 40, 50])];
@@ -113,7 +113,7 @@ for (const outputAlias of ['input', 'addend', 'both'] as const) {
             usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
           });
           buffers.push(buffer);
-          return new GPUData({buffer, format: 'float32', length: values.length});
+          return GPUData.view({buffer, format: 'float32', length: values.length});
         });
       const inputData = chunks(chunked ? [[1, 2], [], [3, 4, 5]] : [[1, 2, 3, 4, 5]]);
       const addendData = chunks(chunked ? [[10], [20, 30, 40, 50]] : [[10, 20, 30, 40, 50]]);

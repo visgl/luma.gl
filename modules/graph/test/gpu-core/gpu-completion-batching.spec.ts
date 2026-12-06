@@ -409,14 +409,13 @@ for (const enabled of [0, 1]) {
     const bindings = Object.fromEntries(
       Object.entries({rowOffsets, columnIndices, values, vector, output}).map(([name, view]) => [
         name,
-        ('data' in view ? view.data : [view]).map(
-          chunk =>
-            new GPUData({
-              buffer: fixture.storage.get(chunk.buffer)!,
-              format: chunk.format,
-              length: chunk.length,
-              byteOffset: chunk.byteOffset
-            })
+        ('data' in view ? view.data : [view]).map(chunk =>
+          GPUData.view({
+            buffer: fixture.storage.get(chunk.buffer)!,
+            format: chunk.format,
+            length: chunk.length,
+            byteOffset: chunk.byteOffset
+          })
         )
       ])
     );

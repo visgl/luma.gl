@@ -39,7 +39,7 @@ it('measures existing H3 boundary extraction against CPU polygons plus upload', 
       name: 'h3',
       dataType: new arrow.Uint64(),
       format: 'uint32x2',
-      data: [new GPUData({format: 'uint32x2', buffer: input, length: count})]
+      data: [GPUData.view({format: 'uint32x2', buffer: input, length: count})]
     });
     const correctness = convertDggsCellKeysToGPUPaths(device, vector, {encoding: 'h3'});
     const pointCount = correctness.pointCount;

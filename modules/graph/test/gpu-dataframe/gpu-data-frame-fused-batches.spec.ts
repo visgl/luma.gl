@@ -458,7 +458,7 @@ it('GPUDataFrame bounds lookup buffers independently across many tiny batches', 
       (_, index) =>
         new GPURecordBatch({
           gpuData: {
-            value: new GPUData({buffer, format: 'float32', length: 1, byteOffset: index * 4})
+            value: GPUData.view({buffer, format: 'float32', length: 1, byteOffset: index * 4})
           },
           fields: [{name: 'value', format: 'float32', nullable: false}]
         })
@@ -538,12 +538,11 @@ function createFusedFixture(device: Device, layout: FusedFixtureLayout): FusedFi
       let rowOffset = leadingRowCount;
       for (const batchIndex of group) {
         data.push(
-          new GPUData({
+          GPUData.view({
             buffer,
             format,
             length: values[batchIndex].length,
-            byteOffset: rowOffset * 4,
-            ownsBuffer: false
+            byteOffset: rowOffset * 4
           })
         );
         rowOffset += values[batchIndex].length;

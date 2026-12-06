@@ -201,20 +201,18 @@ export class GPUVector<T extends GPUVectorFormat = GPUVectorFormat> implements G
         this.byteOffset = byteOffset;
         this.byteStride = byteStride;
         this.rowByteLength = rowByteLength;
-        this.data.push(
-          new GPUData<T>({
-            buffer,
-            format,
-            length,
-            valueLength,
-            stride,
-            byteOffset,
-            byteStride,
-            rowByteLength,
-            ownsBuffer,
-            dataType: props.dataType
-          })
-        );
+        const dataProps = {
+          buffer,
+          format,
+          length,
+          valueLength,
+          stride,
+          byteOffset,
+          byteStride,
+          rowByteLength,
+          dataType: props.dataType
+        };
+        this.data.push(ownsBuffer ? new GPUData<T>(dataProps) : GPUData.view<T>(dataProps));
         return;
       }
 
@@ -246,20 +244,18 @@ export class GPUVector<T extends GPUVectorFormat = GPUVectorFormat> implements G
         this.byteStride = byteStride;
         this.rowByteLength = rowByteLength;
         this.bufferLayout = {name, byteStride, attributes};
-        this.data.push(
-          new GPUData<T>({
-            buffer,
-            format,
-            length,
-            valueLength,
-            stride,
-            byteOffset,
-            byteStride,
-            rowByteLength,
-            ownsBuffer,
-            dataType: props.dataType
-          })
-        );
+        const dataProps = {
+          buffer,
+          format,
+          length,
+          valueLength,
+          stride,
+          byteOffset,
+          byteStride,
+          rowByteLength,
+          dataType: props.dataType
+        };
+        this.data.push(ownsBuffer ? new GPUData<T>(dataProps) : GPUData.view<T>(dataProps));
         return;
       }
 
@@ -324,7 +320,7 @@ export class GPUVector<T extends GPUVectorFormat = GPUVectorFormat> implements G
   /** Whether destroying this vector releases any retained GPU storage. */
   get ownsBuffer(): boolean {
     return (
-      (this.ownsDataChunks && this.data.some(data => data.ownsBuffer)) ||
+      (this.ownsDataChunks && this.data.some(data => data.buffer.owner === data)) ||
       this.ownedVectors.some(vector => vector.ownsBuffer)
     );
   }
@@ -405,7 +401,9 @@ export class GPUVector<T extends GPUVectorFormat = GPUVectorFormat> implements G
     if (!sourceData || !targetData || sourceData.buffer !== targetData.buffer) {
       throw new Error('GPUVector ownership can only be transferred to the same buffer');
     }
-    sourceData.transferBufferOwnership(targetData);
+    if (sourceData.buffer.owner === sourceData) {
+      targetData.takeOwnershipOf(sourceData.buffer);
+    }
   }
 
   /** Releases this object at scope exit. */

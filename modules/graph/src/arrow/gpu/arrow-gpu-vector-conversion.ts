@@ -802,15 +802,13 @@ async function convertArrowFloat64VectorOnGPU(
       };
       outputData.push(
         new GPUData({
-          ...commonGPUDataProps,
-          ownsBuffer: true
+          ...commonGPUDataProps
         })
       );
       residualData.push(
-        new GPUData({
+        GPUData.view({
           ...commonGPUDataProps,
-          byteOffset: rowByteLength,
-          ownsBuffer: false
+          byteOffset: rowByteLength
         })
       );
     }
@@ -931,7 +929,6 @@ async function convertArrowNumericVectorOnGPU(
           stride: targetInfo.components * (targetInfo.listSize ?? 1),
           byteStride,
           rowByteLength: byteStride,
-          ownsBuffer: true,
           nullBitmap: sourceData.nullBitmap,
           valueOffsets: sourceData.valueOffsets,
           ...(readbackMetadata

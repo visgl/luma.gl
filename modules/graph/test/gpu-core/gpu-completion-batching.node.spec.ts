@@ -20,15 +20,14 @@ test('logical ranges borrow whole chunks, preserve format metadata and never all
   const buffers = [0, 1, 2].map(() =>
     device.createBuffer({byteLength: 256, usage: Buffer.STORAGE})
   );
-  const data = [2, 0, 3].map(
-    (length, index) =>
-      new GPUData({
-        buffer: buffers[index],
-        format: 'float32x2',
-        length,
-        byteOffset: 16,
-        byteStride: 12
-      })
+  const data = [2, 0, 3].map((length, index) =>
+    GPUData.view({
+      buffer: buffers[index],
+      format: 'float32x2',
+      length,
+      byteOffset: 16,
+      byteStride: 12
+    })
   );
   const vector = graph.importGPUVector('input', {format: 'float32x2', length: 5, data});
   const allocate = vi.spyOn(device, 'createBuffer');

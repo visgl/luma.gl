@@ -39,14 +39,12 @@ it.each([
       new GPUData({
         buffer: firstBuffer,
         format: 'float32x2',
-        length: 2,
-        ownsBuffer: true
+        length: 2
       }),
       new GPUData({
         buffer: secondBuffer,
         format: 'float32x2',
-        length: 3,
-        ownsBuffer: true
+        length: 3
       })
     ],
     ownsData: true
@@ -112,7 +110,7 @@ it.each([
     type: 'data',
     name: 'positions',
     format: 'float32x2',
-    data: [new GPUData({buffer, byteOffset: 8, format: 'float32x2', length: 2})]
+    data: [GPUData.view({buffer, byteOffset: 8, format: 'float32x2', length: 2})]
   });
   const model = new GPUVectorModel(device, {
     id: 'gpu-vector-layout-test',
@@ -146,7 +144,7 @@ it.each([
     type: 'data',
     name: 'positions',
     format: 'unorm8x4',
-    data: [new GPUData({buffer, format: 'unorm8x4', length: 2})]
+    data: [GPUData.view({buffer, format: 'unorm8x4', length: 2})]
   });
   expect(() => model.drawBatches(renderPass, {vectors: {positions: colors}})).toThrow(
     'must match its Model buffer layout'
@@ -193,8 +191,7 @@ function makeVector(
         new GPUData({
           buffer: device.createBuffer({byteLength: length * byteStride}),
           format,
-          length,
-          ownsBuffer: true
+          length
         })
     ),
     ownsData: true
@@ -337,7 +334,7 @@ it('GPUVectorModel binds independent lengths without changing caller draw counts
       new GPUVector({
         type: 'data',
         format: 'float32x2',
-        data: [new GPUData({buffer, format: 'float32x2', length: index ? 4 : 2})]
+        data: [GPUData.view({buffer, format: 'float32x2', length: index ? 4 : 2})]
       })
   );
   const model = new GPUVectorModel(device, {

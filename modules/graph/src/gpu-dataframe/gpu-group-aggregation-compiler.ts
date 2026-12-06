@@ -1067,7 +1067,7 @@ function createGPUGroupedOutputVector<Format extends GPUAnalyticsScalarFormat>(
     usage: Buffer.STORAGE | Buffer.VERTEX | Buffer.COPY_SRC | Buffer.COPY_DST
   });
   try {
-    const data = new GPUData({buffer, format, length, ownsBuffer: true});
+    const data = new GPUData({buffer, format, length});
     return new GPUVector({type: 'data', name, format, data: [data], ownsData: true});
   } catch (error) {
     buffer.destroy();
@@ -1114,11 +1114,10 @@ function createGPUGroupedResultTable<Source extends GPUTypeMap, Result extends G
     if (!sourceData) {
       throw new Error('GPUDataFrame grouped result is missing an output vector');
     }
-    gpuData[field.name] = new GPUData({
+    gpuData[field.name] = GPUData.view({
       buffer: sourceData.buffer,
       format: sourceData.format,
-      length: sourceData.length,
-      ownsBuffer: false
+      length: sourceData.length
     });
   }
   const batch = new GPURecordBatch<Result>({

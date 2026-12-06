@@ -437,8 +437,7 @@ describe('makeGPUAnalyticsTableFromArrowTable packed batches', () => {
           value: new GPUData({
             buffer: device.createBuffer({byteLength: 8}),
             format: 'float32',
-            length: 2,
-            ownsBuffer: true
+            length: 2
           })
         },
         numRows: 2

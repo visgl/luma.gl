@@ -628,7 +628,7 @@ export class GPUDataEvaluator {
       }
       const valueOffsets = getStartIndicesValue(this.startIndices, this.length);
       const segmentedFormat = makeSegmentedGPUVectorFormat(this.segmentedFormat, format);
-      const data = new GPUData({
+      const data = GPUData.view({
         buffer: options.buffer,
         format: segmentedFormat,
         length: valueOffsets.length - 1,
@@ -638,8 +638,7 @@ export class GPUDataEvaluator {
         byteStride: this.stride,
         rowByteLength: this.ValueType.BYTES_PER_ELEMENT * this.size,
         valueOffsets,
-        valueByteLength: this.byteLength,
-        ownsBuffer: false
+        valueByteLength: this.byteLength
       });
       return new GPUVector({
         type: 'data',

@@ -208,7 +208,7 @@ it.each([
     byteLength: 64,
     usage: mode === 'no-storage' ? Buffer.COPY_SRC : Buffer.STORAGE
   });
-  const data = new GPUData({
+  const data = GPUData.view({
     buffer,
     format: mode === 'wrong-format' ? 'float32x4' : 'uint32x4',
     length: 1,

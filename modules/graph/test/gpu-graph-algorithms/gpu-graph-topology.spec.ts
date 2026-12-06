@@ -386,7 +386,7 @@ function createSourceVector<Format extends ScalarFormat>(
       usage: Buffer.STORAGE | Buffer.COPY_DST
     });
     buffers.push(buffer);
-    return new GPUData<Format>({buffer, format, length: values.length, ownsBuffer: false});
+    return GPUData.view<Format>({buffer, format, length: values.length});
   });
   const vector = new GPUVector<Format>({type: 'data', name, format, data, ownsData: false});
   vectors.push(vector);

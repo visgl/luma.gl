@@ -51,8 +51,7 @@ export function mountStreamingPanel(root: HTMLElement, device: Device): () => vo
         new GPUData({
           buffer: device.createBuffer({data: values, usage: Buffer.STORAGE | Buffer.COPY_DST}),
           format: 'uint32' as const,
-          length: values.length,
-          ownsBuffer: true
+          length: values.length
         })
       ]
     });

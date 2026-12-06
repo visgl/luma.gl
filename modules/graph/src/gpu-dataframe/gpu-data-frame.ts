@@ -652,7 +652,7 @@ function createProjectedDataFrameBatch<T extends GPUTypeMap, ColumnName extends 
 
 /** Copies one chunk's complete logical layout while borrowing its existing physical GPU buffer. */
 export function createBorrowedDataFrameData(source: GPUData): GPUData {
-  return new GPUData({
+  return GPUData.view({
     buffer: source.buffer,
     format: source.format,
     length: source.length,
@@ -661,7 +661,6 @@ export function createBorrowedDataFrameData(source: GPUData): GPUData {
     byteOffset: source.byteOffset,
     byteStride: source.byteStride,
     rowByteLength: source.rowByteLength,
-    ownsBuffer: false,
     readbackMetadata: source.readbackMetadata,
     valueOffsets: source.valueOffsets,
     nullBitmap: source.nullBitmap,

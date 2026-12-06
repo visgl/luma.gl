@@ -55,7 +55,7 @@ for (const uploadFirst of [true, false]) {
     try {
       expect(() =>
         graph.compile({
-          bindings: {vectors: {input: new GPUData({buffer, format: 'float32', length: 2})}}
+          bindings: {vectors: {input: GPUData.view({buffer, format: 'float32', length: 2})}}
         })
       ).toThrow();
       expect(buffer.destroyed).toBe(false);

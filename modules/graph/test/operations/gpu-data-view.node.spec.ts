@@ -44,7 +44,7 @@ test('GPUDataEvaluator preserves GPUDataView and DynamicBuffer strided layouts',
   });
   const viewEvaluator = GPUDataEvaluator.fromGPUDataView(view);
   const dataEvaluator = GPUDataEvaluator.fromGPUData(
-    new GPUData({
+    GPUData.view({
       buffer: dynamicBuffer,
       format: 'float32x2',
       length: 2,

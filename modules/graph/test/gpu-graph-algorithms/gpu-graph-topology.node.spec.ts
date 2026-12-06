@@ -378,14 +378,13 @@ function createVector<Format extends ScalarFormat>(
         usage: Buffer.STORAGE | Buffer.COPY_DST | Buffer.COPY_SRC
       });
     if (!options.buffer) fixture.buffers.push(buffer);
-    return new GPUData<Format>({
+    return GPUData.view<Format>({
       buffer,
       format,
       length: values.length,
       byteOffset,
       byteStride,
-      rowByteLength,
-      ownsBuffer: false
+      rowByteLength
     });
   });
   const vector = new GPUVector<Format>({

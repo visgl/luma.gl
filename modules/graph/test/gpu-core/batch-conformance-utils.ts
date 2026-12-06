@@ -65,7 +65,7 @@ export class BatchConformanceFixture {
       });
       this.buffers.push(buffer);
       buffers.push(buffer);
-      return new GPUData({
+      return GPUData.view({
         buffer,
         format,
         length,

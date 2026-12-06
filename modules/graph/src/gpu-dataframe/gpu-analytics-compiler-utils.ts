@@ -204,7 +204,7 @@ export function createGPUAnalyticsOutputVector<Format extends GPUAnalyticsScalar
     usage: Buffer.STORAGE | Buffer.VERTEX | Buffer.COPY_SRC | Buffer.COPY_DST
   });
   try {
-    const data = new GPUData({buffer, format, length, ownsBuffer: true});
+    const data = new GPUData({buffer, format, length});
     return new GPUVector({type: 'data', name, format, data: [data], ownsData: true});
   } catch (error) {
     buffer.destroy();
@@ -224,11 +224,10 @@ export function createGPUAnalyticsResultTable<Source extends GPUTypeMap, Result 
     if (!data) {
       throw new Error(`GPUDataFrame analytics result is missing column "${field.name}"`);
     }
-    gpuData[field.name] = new GPUData({
+    gpuData[field.name] = GPUData.view({
       buffer: data.buffer,
       format: data.format,
-      length: data.length,
-      ownsBuffer: false
+      length: data.length
     });
   }
   const batch = new GPURecordBatch<Result>({

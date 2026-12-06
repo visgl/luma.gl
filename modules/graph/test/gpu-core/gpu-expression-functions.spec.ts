@@ -29,8 +29,7 @@ function makeVector(
             usage: Buffer.STORAGE | Buffer.VERTEX | Buffer.COPY_SRC | Buffer.COPY_DST
           }),
           format,
-          length: chunk.length,
-          ownsBuffer: true
+          length: chunk.length
         })
     )
   });

@@ -159,27 +159,23 @@ it('GPUData derives complete fixed-size-list row and flattened-value metadata', 
   const packedData = new GPUData({
     buffer: device.createBuffer({byteLength: 2 * 768 * Float32Array.BYTES_PER_ELEMENT}),
     format: 'fixed-size-list<float32,768>',
-    length: 2,
-    ownsBuffer: true
+    length: 2
   });
   const paddedData = new GPUData({
     buffer: device.createBuffer({byteLength: 6176}),
     format: 'fixed-size-list<float32,768>',
     length: 2,
-    byteStride: 3104,
-    ownsBuffer: true
+    byteStride: 3104
   });
   const vectorElementData = new GPUData({
     buffer: device.createBuffer({byteLength: 24}),
     format: 'fixed-size-list<float32x3,2>',
-    length: 1,
-    ownsBuffer: true
+    length: 1
   });
   const emptyData = new GPUData({
     buffer: device.createBuffer({byteLength: 0}),
     format: 'fixed-size-list<float32,384>',
-    length: 0,
-    ownsBuffer: true
+    length: 0
   });
 
   expect(packedData.length, 'length remains the logical row count').toBe(2);
@@ -215,39 +211,39 @@ it('GPUData rejects malformed fixed-size-list row layouts and out-of-range views
   const format = 'fixed-size-list<float32,3>' as const;
 
   expect(
-    () => new GPUData({buffer, format, length: 2, valueLength: 5}),
+    () => GPUData.view({buffer, format, length: 2, valueLength: 5}),
     'rejects flattened counts that do not match fixed row cardinality'
   ).toThrow(/valueLength must equal its flattened row elements/);
   expect(
-    () => new GPUData({buffer, format, length: 1, stride: 2}),
+    () => GPUData.view({buffer, format, length: 1, stride: 2}),
     'rejects scalar strides smaller than the fixed row cardinality'
   ).toThrow(/stride cannot truncate its row components/);
   expect(
-    () => new GPUData({buffer, format, length: 1, rowByteLength: 8}),
+    () => GPUData.view({buffer, format, length: 1, rowByteLength: 8}),
     'rejects row payloads that omit fixed-list elements'
   ).toThrow(/rowByteLength cannot truncate its row payload/);
   expect(
-    () => new GPUData({buffer, format, length: 2, byteStride: 8}),
+    () => GPUData.view({buffer, format, length: 2, byteStride: 8}),
     'rejects row strides that overlap adjacent fixed-list rows'
   ).toThrow(/byteStride cannot overlap its row payload/);
   expect(
-    () => new GPUData({buffer, format, length: 2, byteOffset: 5}),
+    () => GPUData.view({buffer, format, length: 2, byteOffset: 5}),
     'rejects fixed-list ranges that run beyond the physical allocation'
   ).toThrow(/exceeds its backing buffer byte length/);
   expect(
-    () => new GPUData({buffer, format, length: 1, byteOffset: -1}),
+    () => GPUData.view({buffer, format, length: 1, byteOffset: -1}),
     'rejects negative row byte offsets'
   ).toThrow(/safe non-negative integers/);
   expect(
-    () => new GPUData({buffer, format, length: 2, byteStride: Number.MAX_SAFE_INTEGER}),
+    () => GPUData.view({buffer, format, length: 2, byteStride: Number.MAX_SAFE_INTEGER}),
     'rejects final-row spans that overflow safe integer arithmetic'
   ).toThrow(/byte range must use safe integers/);
   expect(
-    () => new GPUData({buffer, format, length: Number.MAX_SAFE_INTEGER}),
+    () => GPUData.view({buffer, format, length: Number.MAX_SAFE_INTEGER}),
     'rejects flattened element counts that overflow safe integer arithmetic'
   ).toThrow(/safe non-negative integers/);
 
-  const paddedData = new GPUData({buffer, format, length: 2, byteStride: 16});
+  const paddedData = GPUData.view({buffer, format, length: 2, byteStride: 16});
   expect(paddedData.rowByteLength, 'accepts padded rows without requiring final-row padding').toBe(
     12
   );
@@ -278,14 +274,12 @@ it('GPUVector preserves fixed-size-list rows, padded layouts, and source chunks'
   const firstChunk = new GPUData({
     buffer: device.createBuffer({byteLength: 1536}),
     format: 'fixed-size-list<float32,384>',
-    length: 1,
-    ownsBuffer: true
+    length: 1
   });
   const secondChunk = new GPUData({
     buffer: device.createBuffer({byteLength: 3072}),
     format: 'fixed-size-list<float32,384>',
-    length: 2,
-    ownsBuffer: true
+    length: 2
   });
   const chunkedVector = new GPUVector({
     type: 'data',
@@ -334,14 +328,12 @@ it('Appendable GPUVector preserves fixed-size-list rows without implicit packing
   const firstChunk = new GPUData({
     buffer: device.createBuffer({byteLength: 1536}),
     format: 'fixed-size-list<float32,384>',
-    length: 1,
-    ownsBuffer: true
+    length: 1
   });
   const secondChunk = new GPUData({
     buffer: device.createBuffer({byteLength: 3072}),
     format: 'fixed-size-list<float32,384>',
-    length: 2,
-    ownsBuffer: true
+    length: 2
   });
 
   embeddings.appendDataChunk(firstChunk);
@@ -464,8 +456,7 @@ it('GPU tables preserve fixed-size-list batches until explicitly packed', () => 
       embeddings: new GPUData({
         buffer: device.createBuffer({byteLength: 1536}),
         format: 'fixed-size-list<float32,384>',
-        length: 1,
-        ownsBuffer: true
+        length: 1
       })
     }
   });
@@ -474,8 +465,7 @@ it('GPU tables preserve fixed-size-list batches until explicitly packed', () => 
       embeddings: new GPUData({
         buffer: device.createBuffer({byteLength: 3072}),
         format: 'fixed-size-list<float32,384>',
-        length: 2,
-        ownsBuffer: true
+        length: 2
       })
     }
   });
@@ -535,8 +525,7 @@ it('GPU tables reject packing incompatible fixed-size-list physical row layouts'
               format: 'fixed-size-list<float32,3>',
               length: 2,
               byteStride,
-              rowByteLength,
-              ownsBuffer: true
+              rowByteLength
             })
           }
         })
@@ -571,8 +560,7 @@ it('GPU tables preserve variable-length packing errors before validating adapter
             valueLength: 5,
             byteStride: 1,
             rowByteLength: 1,
-            readbackMetadata: {adapter: 'utf8'},
-            ownsBuffer: true
+            readbackMetadata: {adapter: 'utf8'}
           })
         },
         bufferLayout: []
@@ -595,14 +583,12 @@ it('GPU tables reject packing nullable fixed-size-list rows and scalar source id
     buffer: device.createBuffer({byteLength: 12}),
     format: 'fixed-size-list<float32,3>',
     length: 1,
-    nullBitmap: new Uint8Array([0]),
-    ownsBuffer: true
+    nullBitmap: new Uint8Array([0])
   });
   const secondEmbeddings = new GPUData({
     buffer: device.createBuffer({byteLength: 12}),
     format: 'fixed-size-list<float32,3>',
-    length: 1,
-    ownsBuffer: true
+    length: 1
   });
   const nullableEmbeddings = new GPUTable({
     batches: [
@@ -626,14 +612,12 @@ it('GPU tables reject packing nullable fixed-size-list rows and scalar source id
     format: 'uint32',
     length: 1,
     nullBitmap: new Uint8Array([0]),
-    readbackMetadata: {adapter: 'numeric-validity'},
-    ownsBuffer: true
+    readbackMetadata: {adapter: 'numeric-validity'}
   });
   const secondSourceIdentifiers = new GPUData({
     buffer: device.createBuffer({byteLength: 4}),
     format: 'uint32',
-    length: 1,
-    ownsBuffer: true
+    length: 1
   });
   const nullableIdentifiers = new GPUTable({
     batches: [
@@ -669,14 +653,12 @@ it('GPU tables reject packing adapter readback metadata even without a row bitma
     buffer: device.createBuffer({byteLength: 4}),
     format: 'uint32',
     length: 1,
-    readbackMetadata: {adapter: 'custom-source-metadata'},
-    ownsBuffer: true
+    readbackMetadata: {adapter: 'custom-source-metadata'}
   });
   const secondData = new GPUData({
     buffer: device.createBuffer({byteLength: 4}),
     format: 'uint32',
-    length: 1,
-    ownsBuffer: true
+    length: 1
   });
   const table = new GPUTable({
     batches: [
@@ -699,8 +681,7 @@ it('GPURecordBatch synthesizes fixed-size-list schemas without vertex layouts', 
   const embeddings = new GPUData({
     buffer: device.createBuffer({byteLength: 2 * 768 * Float32Array.BYTES_PER_ELEMENT}),
     format: 'fixed-size-list<float32,768>',
-    length: 2,
-    ownsBuffer: true
+    length: 2
   });
   const batch = new GPURecordBatch({gpuData: {embeddings}});
   const table = new GPUTable({batches: [batch]});
@@ -742,13 +723,13 @@ it('GPUVector rejects explicitly mismatched chunk formats', () => {
   const device = new NullDevice({});
   const firstBuffer = device.createBuffer({byteLength: 4});
   const secondBuffer = device.createBuffer({byteLength: 4});
-  const firstData = new GPUData({
+  const firstData = GPUData.view({
     buffer: firstBuffer,
     format: 'unorm8x4',
     length: 1,
     byteStride: 4
   });
-  const secondData = new GPUData({
+  const secondData = GPUData.view({
     buffer: secondBuffer,
     format: 'uint8x4',
     length: 1,
@@ -787,8 +768,7 @@ it('GPUVector honors borrowed GPUData chunk ownership', () => {
     buffer: borrowedBuffer,
     format: 'unorm8x4',
     length: 1,
-    byteStride: 4,
-    ownsBuffer: true
+    byteStride: 4
   });
   const borrowedVector = new GPUVector({
     type: 'data',
@@ -819,8 +799,7 @@ it('GPUVector honors borrowed GPUData chunk ownership', () => {
     buffer: ownedBuffer,
     format: 'unorm8x4',
     length: 1,
-    byteStride: 4,
-    ownsBuffer: true
+    byteStride: 4
   });
   const ownedVector = new GPUVector({
     type: 'data',
@@ -842,15 +821,13 @@ it('GPUVector table helpers expose single-chunk vectors and required columns', (
     buffer: device.createBuffer({byteLength: 8}),
     format: 'float32x2',
     length: 1,
-    byteStride: 8,
-    ownsBuffer: true
+    byteStride: 8
   });
   const secondData = new GPUData({
     buffer: device.createBuffer({byteLength: 8}),
     format: 'float32x2',
     length: 1,
-    byteStride: 8,
-    ownsBuffer: true
+    byteStride: 8
   });
   const positions = new GPUVector({
     type: 'data',
@@ -900,23 +877,20 @@ it('GPURecordBatch owns one row-aligned GPUData chunk per column', () => {
     buffer: positionsBuffer,
     format: 'float32x2',
     length: 2,
-    byteStride: 8,
-    ownsBuffer: true
+    byteStride: 8
   });
   const colors = new GPUData({
     buffer: colorsBuffer,
     format: 'unorm8x4',
     length: 2,
-    byteStride: 4,
-    ownsBuffer: true
+    byteStride: 4
   });
   const mismatchedColorsBuffer = device.createBuffer({byteLength: 4});
   const mismatchedColors = new GPUData({
     buffer: mismatchedColorsBuffer,
     format: 'unorm8x4',
     length: 1,
-    byteStride: 4,
-    ownsBuffer: true
+    byteStride: 4
   });
   const batch = new GPURecordBatch({gpuData: {positions, colors}});
 
@@ -950,8 +924,7 @@ it('GPURecordBatch accepts explicit layouts for format-less interleaved GPUData'
     length: 2,
     stride: 16,
     byteStride: 16,
-    rowByteLength: 16,
-    ownsBuffer: true
+    rowByteLength: 16
   });
   const batch = new GPURecordBatch({
     gpuData: {interleaved: data},
