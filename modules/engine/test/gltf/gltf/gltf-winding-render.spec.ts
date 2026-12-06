@@ -108,10 +108,12 @@ async function drawGLTF(
     viewProjection?: Matrix4;
     modelOptions?: CreateGLTFScenegraphsOptions['modelOptions'];
     times?: number[];
+    sceneMatrix?: Matrix4;
   }
 ): Promise<(column: number, frame?: number) => number> {
   const {viewProjection = new Matrix4(), modelOptions = {}} = options;
   const scenegraphs = createScenegraphsFromGLTF(device, gltf, {lights: false, modelOptions});
+  if (options.sceneMatrix) scenegraphs.scenes[0].setMatrix(options.sceneMatrix);
   const texture = device.createTexture({
     width: WIDTH,
     height: HEIGHT,
@@ -300,6 +302,18 @@ for (const deviceType of ['webgl', 'webgpu'] as const) {
     expect(getAlpha(RIGHT_COLUMN), `${deviceType} draws the rigid square`).toBeGreaterThan(0);
   });
 }
+
+test('applies a scene-root reflection consistently to shared and independent rigid draws', async context => {
+  const device = await getTestDevice('webgl');
+  if (!device) return context.skip();
+  for (const shared of [false, true]) {
+    const alpha = await drawGLTF(device, makeMirroredSiblingsGLTF(shared), {
+      sceneMatrix: new Matrix4().scale([-1, 1, 1])
+    });
+    expect(alpha(LEFT_COLUMN)).toBeGreaterThan(0);
+    expect(alpha(RIGHT_COLUMN)).toBeGreaterThan(0);
+  }
+});
 
 test('keeps blended winding runs in source order while sorting other primitives by depth', async context => {
   const device = await getTestDevice('webgl');

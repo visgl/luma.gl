@@ -14,8 +14,10 @@ export class GLTFPrimitiveModel extends Model {
   windingPath?: readonly ScenegraphNode[];
   /** Orientation of the local instance matrices. Every row in this draw has the same sign. */
   instanceMirrored = false;
-  /** A shared rigid model gets its current world transform from the caller’s projection uniforms. */
-  useDrawMatrix = false;
+  /** Shared models must get the current node transform from the draw uniforms. */
+  sharedWinding = false;
+  /** The skinned draw uses a skeleton-based winding path instead of the mesh draw matrix. */
+  skeletonWinding = false;
   /** Local bounds of the source batch, shared by all draws split for winding. */
   windingBatchBounds?: ScenegraphBounds;
 
@@ -54,13 +56,20 @@ export class GLTFPrimitiveModel extends Model {
   private updateWinding(): void {
     if (!this.windingPath) return;
     let mirrored = this.instanceMirrored;
-    if (this.useDrawMatrix) {
-      const matrix = this.shaderInputs.getUniformValues()['pbrProjection']?.['modelMatrix'];
-      if (matrix && typeof matrix === 'object' && 'length' in matrix && matrix.length === 16) {
-        const drawMirrored = new Matrix4(matrix as NumericArray).determinant() < 0;
-        mirrored = mirrored !== drawMirrored;
-      }
-    } else {
+    // The rigid draw matrix includes the scene root and any placement supplied by the renderer.
+    // A custom renderer can omit it for a model with one authored path.
+    const drawMatrix = this.skeletonWinding
+      ? undefined
+      : this.shaderInputs.getUniformValues()['pbrProjection']?.['modelMatrix'];
+    if (
+      drawMatrix &&
+      typeof drawMatrix === 'object' &&
+      'length' in drawMatrix &&
+      drawMatrix.length === 16
+    ) {
+      const drawMirrored = new Matrix4(drawMatrix as NumericArray).determinant() < 0;
+      mirrored = mirrored !== drawMirrored;
+    } else if (!this.sharedWinding) {
       // Determinant signs compose without multiplying matrices. Two reflections cancel.
       for (const node of this.windingPath) {
         if (node.matrix.determinant() < 0) mirrored = !mirrored;

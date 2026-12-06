@@ -310,8 +310,9 @@ At draw time, a negative determinant of the node’s global transform reverses t
 Double-sided materials retain the corrected front-facing classification for lighting. For skinned
 primitives the orientation comes from the skin’s `skeleton` node or, when omitted, the lowest common
 ancestor of its joints. Rigid primitives on the same node still use the mesh node transform.
-Scale clips that can change winding use CPU scene animation. When a rigid model is shared by
-multiple nodes, set its `pbrProjection.modelMatrix` for each draw to supply the current orientation.
+Scale clips that can change winding use CPU scene animation. Rigid draws use the current
+`pbrProjection.modelMatrix` when supplied, including scene-root reflections. A shared rigid model
+needs that matrix for each draw.
 
 Authored `EXT_mesh_gpu_instancing` rows with opposite orientations use separate instanced
 draws sharing immutable geometry. Opaque rows need at most two winding groups per primitive.
@@ -321,8 +322,8 @@ indices back to the original glTF rows, including custom attribute rows.
 
 Application-supplied instance buffers and animated crowd actor placements have their own draw
 order and transforms. Callers mixing mirrored and ordinary placements on those paths must
-separate compatible orientations and set each batch’s baseline front face. Camera, projection,
-and application coordinate-system reflections belong in that baseline as well.
+separate compatible orientations and set each batch’s baseline front face. Include camera or projection reflections in the baseline. The rigid model matrix already
+accounts for reflections supplied through that matrix.
 
 ## Source-faithful asset interchange
 

@@ -358,7 +358,7 @@ export function parseGLTF(
         }
       }
     }
-    bindWinding(mesh, nodePath, skeletonPath);
+    bindWinding(mesh, nodePath, skeletonPath, nodePath.length);
   }
 
   return {
@@ -387,11 +387,12 @@ function getNodePath(node: GroupNode, parents: ReadonlyMap<GroupNode, GroupNode>
 function bindWinding(
   node: ScenegraphNode,
   ancestors: readonly ScenegraphNode[],
-  skeletonPath?: readonly ScenegraphNode[]
+  skeletonPath: readonly ScenegraphNode[] | undefined,
+  meshPathLength: number
 ): void {
   const path = [...ancestors, node];
   if (node instanceof GroupNode) {
-    for (const child of node.children) bindWinding(child, path, skeletonPath);
+    for (const child of node.children) bindWinding(child, path, skeletonPath, meshPathLength);
   } else if (
     node instanceof ModelNode &&
     node.model instanceof GLTFPrimitiveModel &&
@@ -399,9 +400,15 @@ function bindWinding(
   ) {
     if (node.model.windingPath) {
       // The renderer supplies the current model matrix when multiple nodes share one model.
-      node.model.useDrawMatrix = true;
+      node.model.sharedWinding = true;
     } else {
-      node.model.windingPath = node.model.usesSkin && skeletonPath ? skeletonPath : path;
+      node.model.skeletonWinding = Boolean(node.model.usesSkin && skeletonPath);
+      // The skeleton replaces the authored mesh-node prefix. Draw-local transforms such
+      // as the nested lightmap atlas placement still apply to the skinned primitive.
+      node.model.windingPath =
+        node.model.usesSkin && skeletonPath
+          ? [...skeletonPath, ...path.slice(meshPathLength)]
+          : path;
     }
     node.model.instanceMirrored = Boolean(
       node.instanceMatrices?.length && new Matrix4(node.instanceMatrices[0]).determinant() < 0
