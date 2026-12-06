@@ -389,7 +389,7 @@ export class DynamicTexture extends Resource implements TextureBindingSource {
     this._sampler = this.texture.sampler;
     this._view = this.texture.view;
 
-    if (prev.owner === this) prev.destroy();
+    this.destroyOwnedResource(prev);
     this._touchGeneration();
     log.info(`${this} resized`);
     return true;
