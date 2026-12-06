@@ -121,6 +121,7 @@ export type AnimationLoopProps = {
 ```
 
 * `device` is required and may be supplied lazily as a promise.
+* `profileGPU` enables optional pass-level GPU timing independently of device validation.
 * `autoResizeViewport` resizes the default canvas context drawing buffer before rendering.
 
 ### `AnimationProps`[​](#animationprops "Direct link to animationprops")
@@ -163,6 +164,10 @@ Attached timeline, if any.
 
 Probe.gl stats objects used to track frame timing.
 
+When `makeAnimationLoop` creates the device with `profileGPU: true`, it requests `timestamp-query` as an optional feature. When supplying an existing WebGPU device, request `optionalFeatures: ['timestamp-query']` at creation. The loop still renders if the feature is unavailable.
+
+The `GPU Time` stat sums automatically timed passes on the default command encoder.
+
 ## Methods[​](#methods "Direct link to Methods")
 
 ### `constructor(props: AnimationLoopProps)`[​](#constructorprops-animationloopprops "Direct link to constructorprops-animationloopprops")
@@ -171,7 +176,7 @@ Creates a new animation loop.
 
 ### `destroy(): void`[​](#destroy-void "Direct link to destroy-void")
 
-Stops the loop, removes internal event handling, and disables debug GPU timing on the device if it had been enabled.
+Stops the loop, removes internal event handling, and releases the loop’s timestamp queries.
 
 ### `delete(): void`[​](#delete-void "Direct link to delete-void")
 

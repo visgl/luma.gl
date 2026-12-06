@@ -1,6 +1,6 @@
 # Type Alias: MakeAnimationLoopProps
 
-> **MakeAnimationLoopProps** = `Omit`<[`AnimationLoopProps`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/AnimationLoopProps.md), `"onCreateDevice"` | `"onInitialize"` | `"onRedraw"` | `"onFinalize"`> & `object`
+> **MakeAnimationLoopProps** = `Omit`<[`AnimationLoopProps`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/AnimationLoopProps.md), `"device"` | `"onCreateDevice"` | `"onInitialize"` | `"onRedraw"` | `"onFinalize"`> & `object`
 
 Defined in: [modules/engine/src/api/animation-loop/make-animation-loop.ts:11](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/make-animation-loop.ts#L11)
 
@@ -13,6 +13,18 @@ Props accepted while constructing an animation loop from a template.
 > `optional` **adapters?**: `Adapter`\[]
 
 List of adapters to use when creating the device
+
+### device?[​](#device "Direct link to device?")
+
+> `optional` **device?**: `Device` | `Promise`<`Device`>
+
+Use an existing device instead of creating one.
+
+### deviceProps?[​](#deviceprops "Direct link to deviceProps?")
+
+> `optional` **deviceProps?**: `CreateDeviceProps`
+
+Options for the device created by the loop.
 
 ### onAfterRender?[​](#onafterrender "Direct link to onAfterRender?")
 

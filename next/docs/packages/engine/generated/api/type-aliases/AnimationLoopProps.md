@@ -12,7 +12,7 @@ AnimationLoop properties
 
 > `optional` **animationFrameProvider?**: [`AnimationFrameProvider`](https://luma.gl/next/docs/packages/engine/generated/api/interfaces/AnimationFrameProvider.md)
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:50](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L50)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:53](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L53)
 
 Experimental v10 work-in-progress frame source.
 
@@ -22,7 +22,7 @@ Experimental v10 work-in-progress frame source.
 
 > `optional` **autoResizeViewport?**: `boolean`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:48](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L48)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:51](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L51)
 
 ***
 
@@ -136,8 +136,18 @@ Encode a frame. Return false when no GPU work was encoded to skip device submiss
 
 ***
 
+### profileGPU?[​](#profilegpu "Direct link to profileGPU?")
+
+> `optional` **profileGPU?**: `boolean`
+
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:46](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L46)
+
+Collect GPU pass timings when timestamp queries are available.
+
+***
+
 ### stats?[​](#stats "Direct link to stats?")
 
 > `optional` **stats?**: `Stats`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:45](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L45)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:48](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L48)

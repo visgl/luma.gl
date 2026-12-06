@@ -12,7 +12,7 @@ Device properties
 
 > `optional` **\_cachePipelines?**: `boolean`
 
-Defined in: [modules/core/src/api/adapter/device.ts:490](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L490)
+Defined in: [modules/core/src/api/adapter/device.ts:488](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L488)
 
 Enable pipeline caching (via PipelineFactory)
 
@@ -22,7 +22,7 @@ Enable pipeline caching (via PipelineFactory)
 
 > `optional` **\_cacheShaders?**: `boolean`
 
-Defined in: [modules/core/src/api/adapter/device.ts:482](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L482)
+Defined in: [modules/core/src/api/adapter/device.ts:480](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L480)
 
 Enable shader caching (via ShaderFactory)
 
@@ -32,7 +32,7 @@ Enable shader caching (via ShaderFactory)
 
 > `optional` **\_destroyPipelines?**: `boolean`
 
-Defined in: [modules/core/src/api/adapter/device.ts:498](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L498)
+Defined in: [modules/core/src/api/adapter/device.ts:496](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L496)
 
 Destroy cached pipelines when they become unused. Defaults to `false` so repeated create/destroy cycles can still reuse cached pipelines. Enable this if the application creates very large numbers of distinct pipelines and needs cache eviction.
 
@@ -42,7 +42,7 @@ Destroy cached pipelines when they become unused. Defaults to `false` so repeate
 
 > `optional` **\_destroyShaders?**: `boolean`
 
-Defined in: [modules/core/src/api/adapter/device.ts:488](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L488)
+Defined in: [modules/core/src/api/adapter/device.ts:486](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L486)
 
 Destroy cached shaders when they become unused. Defaults to `false` so repeated create/destroy cycles can still reuse cached shaders. Enable this if the application creates very large numbers of distinct shaders and needs cache eviction.
 
@@ -52,7 +52,7 @@ Destroy cached shaders when they become unused. Defaults to `false` so repeated 
 
 > `optional` **\_disabledFeatures?**: `Partial`<`Record`<[`DeviceFeature`](https://luma.gl/next/docs/packages/core/generated/type-aliases/DeviceFeature.md), `boolean`>>
 
-Defined in: [modules/core/src/api/adapter/device.ts:478](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L478)
+Defined in: [modules/core/src/api/adapter/device.ts:476](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L476)
 
 Disable specific features
 
@@ -62,7 +62,7 @@ Disable specific features
 
 > `optional` **\_handle?**: `unknown`
 
-Defined in: [modules/core/src/api/adapter/device.ts:501](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L501)
+Defined in: [modules/core/src/api/adapter/device.ts:499](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L499)
 
 #### Deprecated[​](#deprecated "Direct link to Deprecated")
 
@@ -74,7 +74,7 @@ Internal, Do not use directly! Use `luma.attachDevice()` to attach to pre-create
 
 > `optional` **\_initializeFeatures?**: `boolean`
 
-Defined in: [modules/core/src/api/adapter/device.ts:480](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L480)
+Defined in: [modules/core/src/api/adapter/device.ts:478](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L478)
 
 WebGL specific - Initialize all features on startup
 
@@ -84,7 +84,7 @@ WebGL specific - Initialize all features on startup
 
 > `optional` **\_reuseDevices?**: `boolean`
 
-Defined in: [modules/core/src/api/adapter/device.ts:476](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L476)
+Defined in: [modules/core/src/api/adapter/device.ts:474](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L474)
 
 adapter.create() returns the existing Device if the provided canvas' WebGL context is already associated with a Device.
 
@@ -94,7 +94,7 @@ adapter.create() returns the existing Device if the provided canvas' WebGL conte
 
 > `optional` **\_sharePipelines?**: `boolean`
 
-Defined in: [modules/core/src/api/adapter/device.ts:492](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L492)
+Defined in: [modules/core/src/api/adapter/device.ts:490](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L490)
 
 Enable sharing of backend render-pipeline implementations when caching is enabled. Currently used by WebGL.
 
@@ -124,7 +124,7 @@ Turn on implementation defined checks that slow down execution but help break wh
 
 > `optional` **debugFactories?**: `boolean`
 
-Defined in: [modules/core/src/api/adapter/device.ts:465](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L465)
+Defined in: [modules/core/src/api/adapter/device.ts:463](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L463)
 
 Traces resource caching, reuse, and destroys in the PipelineFactory
 
@@ -134,19 +134,9 @@ Traces resource caching, reuse, and destroys in the PipelineFactory
 
 > `optional` **debugFramebuffers?**: `boolean`
 
-Defined in: [modules/core/src/api/adapter/device.ts:463](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L463)
+Defined in: [modules/core/src/api/adapter/device.ts:461](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L461)
 
 Renders a small version of updated Framebuffers into the primary canvas context. Can be set in console luma.log.set('debug-framebuffers', true)
-
-***
-
-### debugGPUTime?[​](#debuggputime "Direct link to debugGPUTime?")
-
-> `optional` **debugGPUTime?**: `boolean`
-
-Defined in: [modules/core/src/api/adapter/device.ts:459](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L459)
-
-Enable GPU timestamp collection without enabling all debug validation paths.
 
 ***
 
@@ -154,7 +144,7 @@ Enable GPU timestamp collection without enabling all debug validation paths.
 
 > `optional` **debugShaders?**: `"never"` | `"errors"` | `"warnings"` | `"always"`
 
-Defined in: [modules/core/src/api/adapter/device.ts:461](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L461)
+Defined in: [modules/core/src/api/adapter/device.ts:459](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L459)
 
 Show shader source in browser? The default is `'error'`, meaning that logs are shown when shader compilation has errors
 
@@ -164,7 +154,7 @@ Show shader source in browser? The default is `'error'`, meaning that logs are s
 
 > `optional` **debugSpectorJS?**: `boolean`
 
-Defined in: [modules/core/src/api/adapter/device.ts:469](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L469)
+Defined in: [modules/core/src/api/adapter/device.ts:467](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L467)
 
 WebGL specific - Initialize the SpectorJS WebGL debugger. Can be set in console luma.log.set('debug-spectorjs', true)
 
@@ -174,7 +164,7 @@ WebGL specific - Initialize the SpectorJS WebGL debugger. Can be set in console 
 
 > `optional` **debugSpectorJSUrl?**: `string`
 
-Defined in: [modules/core/src/api/adapter/device.ts:471](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L471)
+Defined in: [modules/core/src/api/adapter/device.ts:469](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L469)
 
 WebGL specific - SpectorJS URL. Override if CDN is down or different SpectorJS version is desired.
 
@@ -184,7 +174,7 @@ WebGL specific - SpectorJS URL. Override if CDN is down or different SpectorJS v
 
 > `optional` **debugWebGL?**: `boolean`
 
-Defined in: [modules/core/src/api/adapter/device.ts:467](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L467)
+Defined in: [modules/core/src/api/adapter/device.ts:465](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L465)
 
 WebGL specific - Trace WebGL calls (instruments WebGL2RenderingContext at the expense of performance). Can be set in console luma.log.set('debug-webgl', true)
 

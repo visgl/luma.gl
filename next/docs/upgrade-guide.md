@@ -8,6 +8,10 @@ A direct texture in the `Model` constructor bindings and a sampler supplied to a
 
 Replace `DynamicBufferProps.ownsBuffer: false` by assigning a shared owner to the backing buffer or calling `buffer.transferOwnershipTo(null)` for caller-managed lifetime before passing it to `DynamicBuffer`.
 
+## GPU timing[​](#gpu-timing "Direct link to GPU timing")
+
+Replace the device option `debugGPUTime` with `profileGPU: true` on `AnimationLoop` or `makeAnimationLoop`. The `debug` device option continues to control validation. When `makeAnimationLoop` creates the device it requests `timestamp-query` automatically. If the application creates the WebGPU device, add `timestamp-query` to its `optionalFeatures` at creation. Custom render loops can use a timestamp `QuerySet` directly.
+
 ## Engine imports[​](#engine-imports "Direct link to Engine imports")
 
 Import controls, HTML textures, packed-pixel decoders, and GPU table adapters from `@luma.gl/engine/api`. This replaces `/experimental-controls`, `/controls`, `/experimental-textures`, and `/tables`.

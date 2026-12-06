@@ -1,6 +1,6 @@
 # Class: AnimationLoop
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:65](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L65)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:68](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L68)
 
 Convenient animation loop
 
@@ -10,7 +10,7 @@ Convenient animation loop
 
 > **new AnimationLoop**(`props`): `AnimationLoop`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:114](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L114)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:120](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L120)
 
 #### Parameters[​](#parameters "Direct link to Parameters")
 
@@ -28,7 +28,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:114](https:
 
 > **\_animationFrameId**: `any` = `null`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:104](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L104)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:110](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L110)
 
 ***
 
@@ -36,7 +36,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:104](https:
 
 > **\_cpuStartTime**: `number` = `0`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:107](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L107)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:113](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L113)
 
 ***
 
@@ -44,7 +44,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:107](https:
 
 > **\_error**: `Error` | `null` = `null`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:108](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L108)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:114](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L114)
 
 ***
 
@@ -52,7 +52,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:108](https:
 
 > **\_initialized**: `boolean` = `false`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:102](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L102)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:108](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L108)
 
 ***
 
@@ -60,7 +60,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:102](https:
 
 > **\_lastFrameTime**: `number` = `0`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:109](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L109)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:115](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L115)
 
 ***
 
@@ -68,7 +68,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:109](https:
 
 > **\_nextFramePromise**: `Promise`<`AnimationLoop`> | `null` = `null`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:105](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L105)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:111](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L111)
 
 ***
 
@@ -76,7 +76,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:105](https:
 
 > **\_resolveNextFrame**: ((`animationLoop`) => `void`) | `null` = `null`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:106](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L106)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:112](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L112)
 
 ***
 
@@ -84,7 +84,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:106](https:
 
 > **\_running**: `boolean` = `false`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:103](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L103)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:109](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L109)
 
 ***
 
@@ -92,7 +92,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:103](https:
 
 > **animationProps**: [`AnimationProps`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/AnimationProps.md) | `null` = `null`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:90](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L90)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:94](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L94)
 
 ***
 
@@ -100,7 +100,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:90](https:/
 
 > **canvas**: `OffscreenCanvas` | `HTMLCanvasElement` | `null` = `null`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:87](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L87)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:91](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L91)
 
 ***
 
@@ -108,7 +108,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:87](https:/
 
 > **cpuTime**: `Stat`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:94](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L94)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:98](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L98)
 
 ***
 
@@ -116,7 +116,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:94](https:/
 
 > **device**: `Device` | `null` = `null`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:86](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L86)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:90](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L90)
 
 ***
 
@@ -124,7 +124,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:86](https:/
 
 > **display**: `any`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:98](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L98)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:102](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L102)
 
 ***
 
@@ -132,7 +132,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:98](https:/
 
 > **frameRate**: `Stat`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:96](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L96)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:100](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L100)
 
 ***
 
@@ -140,7 +140,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:96](https:/
 
 > **gpuTime**: `Stat`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:95](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L95)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:99](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L99)
 
 ***
 
@@ -148,7 +148,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:95](https:/
 
 > **props**: `ResolvedAnimationLoopProps`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:89](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L89)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:93](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L93)
 
 ***
 
@@ -156,7 +156,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:89](https:/
 
 > **sharedStats**: `Stats`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:93](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L93)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:97](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L97)
 
 ***
 
@@ -164,7 +164,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:93](https:/
 
 > **stats**: `Stats`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:92](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L92)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:96](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L96)
 
 ***
 
@@ -172,7 +172,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:92](https:/
 
 > **timeline**: [`Timeline`](https://luma.gl/next/docs/packages/engine/generated/api/classes/Timeline.md) | `null` = `null`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:91](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L91)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:95](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L95)
 
 ***
 
@@ -180,7 +180,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:91](https:/
 
 > `static` **defaultAnimationLoopProps**: `object`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:66](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L66)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:69](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L69)
 
 #### animationFrameProvider[​](#animationframeprovider "Direct link to animationFrameProvider")
 
@@ -244,6 +244,10 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:66](https:/
 
 `void`
 
+#### profileGPU[​](#profilegpu "Direct link to profileGPU")
+
+> `readonly` **profileGPU**: `false` = `false`
+
 #### stats[​](#stats-1 "Direct link to stats")
 
 > `readonly` **stats**: `never`
@@ -254,7 +258,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:66](https:/
 
 > **\_animationFrame**(`time`, `animationFrame?`): `void`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:373](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L373)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:379](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L379)
 
 #### Parameters[​](#parameters-2 "Direct link to Parameters")
 
@@ -276,7 +280,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:373](https:
 
 > **\_beginFrameTimers**(`time?`): `void`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:561](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L561)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:567](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L567)
 
 #### Parameters[​](#parameters-3 "Direct link to Parameters")
 
@@ -294,7 +298,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:561](https:
 
 > **\_cancelAnimationFrame**(): `void`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:364](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L364)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:370](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L370)
 
 #### Returns[​](#returns-8 "Direct link to Returns")
 
@@ -306,7 +310,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:364](https:
 
 > **\_clearNeedsRedraw**(): `void`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:406](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L406)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:412](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L412)
 
 #### Returns[​](#returns-9 "Direct link to Returns")
 
@@ -318,7 +322,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:406](https:
 
 > **\_consumeEncodedGpuTime**(): `void`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:587](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L587)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:626](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L626)
 
 #### Returns[​](#returns-10 "Direct link to Returns")
 
@@ -330,7 +334,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:587](https:
 
 > **\_createInfoDiv**(): `void`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:510](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L510)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:516](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L516)
 
 #### Returns[​](#returns-11 "Direct link to Returns")
 
@@ -342,7 +346,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:510](https:
 
 > **\_endFrameTimers**(): `void`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:578](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L578)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:582](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L582)
 
 #### Returns[​](#returns-12 "Direct link to Returns")
 
@@ -354,7 +358,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:578](https:
 
 > **\_getAnimationProps**(): [`AnimationProps`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/AnimationProps.md)
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:456](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L456)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:462](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L462)
 
 #### Returns[​](#returns-13 "Direct link to Returns")
 
@@ -366,7 +370,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:456](https:
 
 > **\_getSizeAndAspect**(): `object`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:532](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L532)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:538](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L538)
 
 #### Returns[​](#returns-14 "Direct link to Returns")
 
@@ -390,7 +394,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:532](https:
 
 > **\_initDevice**(): `Promise`<`void`>
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:501](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L501)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:507](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L507)
 
 Wait for supplied device
 
@@ -404,7 +408,7 @@ Wait for supplied device
 
 > **\_initialize**(): `void`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:327](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L327)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:333](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L333)
 
 #### Returns[​](#returns-16 "Direct link to Returns")
 
@@ -416,7 +420,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:327](https:
 
 > **\_initializeAnimationProps**(): `void`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:415](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L415)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:421](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L421)
 
 #### Returns[​](#returns-17 "Direct link to Returns")
 
@@ -428,7 +432,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:415](https:
 
 > **\_onMouseleave**(`event`): `void`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:648](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L648)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:688](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L688)
 
 #### Parameters[​](#parameters-4 "Direct link to Parameters")
 
@@ -446,7 +450,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:648](https:
 
 > **\_onMousemove**(`event`): `void`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:642](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L642)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:682](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L682)
 
 #### Parameters[​](#parameters-5 "Direct link to Parameters")
 
@@ -464,7 +468,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:642](https:
 
 > **\_renderFrame**(`animationProps`): `void`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:389](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L389)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:395](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L395)
 
 #### Parameters[​](#parameters-6 "Direct link to Parameters")
 
@@ -482,7 +486,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:389](https:
 
 > **\_requestAnimationFrame**(): `void`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:354](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L354)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:360](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L360)
 
 #### Returns[​](#returns-21 "Direct link to Returns")
 
@@ -494,7 +498,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:354](https:
 
 > **\_resizeViewport**(): `void`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:545](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L545)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:551](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L551)
 
 #### Returns[​](#returns-22 "Direct link to Returns")
 
@@ -510,7 +514,7 @@ Default viewport setup
 
 > **\_setDisplay**(`display`): `void`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:340](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L340)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:346](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L346)
 
 #### Parameters[​](#parameters-7 "Direct link to Parameters")
 
@@ -528,7 +532,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:340](https:
 
 > **\_setupFrame**(): `void`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:410](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L410)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:416](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L416)
 
 #### Returns[​](#returns-24 "Direct link to Returns")
 
@@ -540,7 +544,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:410](https:
 
 > **\_startEventHandling**(): `void`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:629](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L629)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:669](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L669)
 
 #### Returns[​](#returns-25 "Direct link to Returns")
 
@@ -552,7 +556,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:629](https:
 
 > **\_stopEventHandling**(): `void`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:636](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L636)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:676](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L676)
 
 #### Returns[​](#returns-26 "Direct link to Returns")
 
@@ -564,7 +568,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:636](https:
 
 > **\_updateAnimationProps**(): `void`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:464](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L464)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:470](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L470)
 
 #### Returns[​](#returns-27 "Direct link to Returns")
 
@@ -576,7 +580,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:464](https:
 
 > **\_updateSharedStats**(): `void`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:599](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L599)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:639](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L639)
 
 #### Returns[​](#returns-28 "Direct link to Returns")
 
@@ -588,7 +592,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:599](https:
 
 > **attachTimeline**(`timeline`): [`Timeline`](https://luma.gl/next/docs/packages/engine/generated/api/classes/Timeline.md)
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:293](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L293)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:299](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L299)
 
 Add a timeline, it will be automatically updated by the animation loop.
 
@@ -608,7 +612,7 @@ Add a timeline, it will be automatically updated by the animation loop.
 
 > **delete**(): `void`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:151](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L151)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:157](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L157)
 
 #### Returns[​](#returns-30 "Direct link to Returns")
 
@@ -624,7 +628,7 @@ Use .destroy()
 
 > **destroy**(): `void`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:143](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L143)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:149](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L149)
 
 #### Returns[​](#returns-31 "Direct link to Returns")
 
@@ -636,7 +640,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:143](https:
 
 > **detachTimeline**(): `void`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:299](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L299)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:305](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L305)
 
 Remove a timeline
 
@@ -650,7 +654,7 @@ Remove a timeline
 
 > **needsRedraw**(): `string` | `false`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:174](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L174)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:180](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L180)
 
 Query redraw status. Clears the flag.
 
@@ -664,7 +668,7 @@ Query redraw status. Clears the flag.
 
 > **redraw**(`time?`, `animationFrame?`): `this`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:263](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L263)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:269](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L269)
 
 Explicitly draw a frame
 
@@ -688,7 +692,7 @@ Explicitly draw a frame
 
 > **reportError**(`error`): `void`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:155](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L155)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:161](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L161)
 
 #### Parameters[​](#parameters-10 "Direct link to Parameters")
 
@@ -706,7 +710,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:155](https:
 
 > **setNeedsRedraw**(`reason`): `this`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:168](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L168)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:174](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L174)
 
 Flags this animation loop as needing redraw
 
@@ -726,7 +730,7 @@ Flags this animation loop as needing redraw
 
 > **setProps**(`props`): `this`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:180](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L180)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:186](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L186)
 
 #### Parameters[​](#parameters-12 "Direct link to Parameters")
 
@@ -744,7 +748,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:180](https:
 
 > **start**(): `Promise`<`AnimationLoop` | `null`>
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:201](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L201)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:207](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L207)
 
 Starts a render loop if not already running
 
@@ -758,7 +762,7 @@ Starts a render loop if not already running
 
 > **stop**(): `AnimationLoop`
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:244](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L244)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:250](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L250)
 
 Stops a render loop if already running, finalizing
 
@@ -772,7 +776,7 @@ Stops a render loop if already running, finalizing
 
 > **toDataURL**(): `Promise`<`string`>
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:316](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L316)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:322](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L322)
 
 TODO - should use device.deviceContext
 
@@ -786,7 +790,7 @@ TODO - should use device.deviceContext
 
 > **waitForRender**(): `Promise`<`AnimationLoop`>
 
-Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:304](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L304)
+Defined in: [modules/engine/src/api/animation-loop/animation-loop.ts:310](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-loop.ts#L310)
 
 Wait until a render completes
 

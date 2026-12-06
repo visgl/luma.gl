@@ -2,7 +2,7 @@
 
 > **makeAnimationLoop**(`AnimationLoopTemplateCtor`, `props?`): [`TemplateAnimationLoop`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/TemplateAnimationLoop.md)
 
-Defined in: [modules/engine/src/api/animation-loop/make-animation-loop.ts:34](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/make-animation-loop.ts#L34)
+Defined in: [modules/engine/src/api/animation-loop/make-animation-loop.ts:38](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/make-animation-loop.ts#L38)
 
 Instantiates an animation loop and initializes it with the template.
 

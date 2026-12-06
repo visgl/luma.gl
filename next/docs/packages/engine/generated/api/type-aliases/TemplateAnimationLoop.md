@@ -2,7 +2,7 @@
 
 > **TemplateAnimationLoop** = [`AnimationLoop`](https://luma.gl/next/docs/packages/engine/generated/api/classes/AnimationLoop.md) & `object`
 
-Defined in: [modules/engine/src/api/animation-loop/make-animation-loop.ts:25](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/make-animation-loop.ts#L25)
+Defined in: [modules/engine/src/api/animation-loop/make-animation-loop.ts:29](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/make-animation-loop.ts#L29)
 
 Animation loop created from a template, with access to the active template instance.
 
