@@ -13,13 +13,15 @@ import {
 import {GPUGeometry, makeGPUGeometry} from '../geometry/gpu-geometry';
 import {Material} from '../../materials/material';
 import {GPUVectorGeometry} from '../geometry/gpu-vector-geometry';
-import {DISPOSE_SYMBOL} from '../utils/disposal-symbol';
 import {makeGPUVectorGeometryFromGPUGeometry} from '../geometry/gpu-vector-geometry-adapter';
 import {isTextureBindingSource} from '@luma.gl/graph/_internal/dynamic-resources';
 
 /** Properties for the high-level rendering model. */
 export type ModelProps = Omit<GPUVectorModelProps, 'geometry'> & {
-  /** Geometry adapted into GPU attributes, buffer layouts, topology, and draw counts. */
+  /**
+   * CPU geometry is uploaded into model-owned storage. Passing GPUGeometry transfers ownership
+   * to the model. Passing GPUVectorGeometry borrows its storage.
+   */
   geometry?: GPUVectorGeometry | GPUGeometry | Geometry | null;
   /** Material-owned group-3 bindings and uniforms. */
   material?: Material;
@@ -62,7 +64,7 @@ export class Model extends GPUVectorModel {
       gpuGeometry?.destroy();
       throw error;
     }
-    this._gpuGeometry = gpuGeometry;
+    this._gpuGeometry = gpuGeometry?.transferOwnershipTo(this) ?? null;
     this.sourceGeometryValue = sourceGeometry;
     if (gpuGeometry) this.setIndexCount(this.props.indexCount);
   }
@@ -80,25 +82,23 @@ export class Model extends GPUVectorModel {
     if (this._gpuGeometry) super.setIndexCount(this.indexCountOverride);
   }
 
-  /** Releases the model when leaving a using scope. */
-  [DISPOSE_SYMBOL](): void {
-    this.destroy();
-  }
-
-  override destroy(): void {
-    super.destroy();
-    this._gpuGeometry?.destroy();
-    this._gpuGeometry = null;
-    this.sourceGeometryValue = null;
+  protected override onBeforeDestroy(): void {
+    try {
+      super.onBeforeDestroy();
+    } finally {
+      this._gpuGeometry = null;
+      this.sourceGeometryValue = null;
+    }
   }
 
   /** Adapts CPU and legacy buffer geometry into the GPU vector geometry API. */
   override setGeometry(geometry: GPUVectorGeometry | GPUGeometry | Geometry | null): void {
-    this._gpuGeometry?.destroy();
+    const previous = this._gpuGeometry;
     this._gpuGeometry =
       geometry && !(geometry instanceof GPUVectorGeometry)
-        ? makeGPUGeometry(this.device, geometry)
+        ? makeGPUGeometry(this.device, geometry).transferOwnershipTo(this)
         : null;
+    if (previous !== this._gpuGeometry && previous?.owner === this) previous.destroy();
     const vectorGeometry = this._gpuGeometry
       ? makeGPUVectorGeometryFromGPUGeometry(this._gpuGeometry)
       : geometry;

@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {PrimitiveTopology, BufferLayout} from '@luma.gl/core/api';
-import {Device, Buffer} from '@luma.gl/core/api';
+import {Device, Buffer, Resource} from '@luma.gl/core/api';
 import type {Geometry} from '@math.gl/geometry/primitives';
 import {getBufferLayoutFromGeometryAttributes, getGeometryShaderAttributeName} from './geometry';
 import {makeInterleavedGeometry} from './geometry-utils';
@@ -36,7 +36,7 @@ export type GPUGeometryProps = {
  * `GPUGeometry` owns already-created vertex and index buffers plus the `bufferLayout` metadata
  * needed to bind those buffers to shader attributes.
  */
-export class GPUGeometry {
+export class GPUGeometry extends Resource {
   /** Application-provided or generated identifier. */
   readonly id: string;
 
@@ -58,8 +58,15 @@ export class GPUGeometry {
   /** GPU vertex buffers, keyed by buffer layout name. */
   readonly attributes: Record<string, Buffer>;
 
-  /** Creates GPU-backed geometry from existing buffers. */
-  constructor(props: GPUGeometryProps) {
+  /** Creates GPU-backed geometry, adopting all buffers by default. */
+  constructor(
+    props: GPUGeometryProps,
+    ownedBuffers: readonly Buffer[] = [
+      ...Object.values(props.attributes),
+      ...(props.indices ? [props.indices] : [])
+    ]
+  ) {
+    super();
     this.id = props.id || uid('geometry');
     this.topology = props.topology;
     this.indices = props.indices || null;
@@ -74,13 +81,8 @@ export class GPUGeometry {
         throw new Error('Index buffer must have INDEX usage');
       }
     }
-  }
-
-  /** Destroys the owned index and vertex buffers. */
-  destroy(): void {
-    this.indices?.destroy();
-    for (const attribute of Object.values(this.attributes)) {
-      attribute.destroy();
+    for (const buffer of new Set(ownedBuffers)) {
+      buffer.transferOwnershipTo(this);
     }
   }
 

@@ -8,6 +8,7 @@ import {Device} from '@luma.gl/core/api';
 import {Material} from '@luma.gl/engine/materials';
 import {
   GroupNode,
+  Scenegraph,
   ModelNode,
   JointController,
   BillboardController
@@ -66,7 +67,7 @@ export type CreateGLTFScenegraphsOptions = ParseGLTFOptions & {
 };
 
 /** Scenegraph bundle returned from a parsed glTF asset. */
-export type GLTFScenegraphs = {
+type GLTFScenegraphData = {
   /** Opt-in camera-facing scene traversal using resolved runtime node bindings. */
   billboards: BillboardController | null;
   /** Metadata associated with source asset and scene resources. */
@@ -111,10 +112,32 @@ export type GLTFScenegraphs = {
 
   /** Original post-processed glTF document. */
   gltf: GLTFPostprocessed;
-
-  /** Releases every asset-owned model, material, buffer, and source-image texture exactly once. */
-  destroy(): void;
 };
+
+/** A converted glTF document with authored scene roots and glTF-specific metadata. */
+export class GLTFScenegraph extends Scenegraph {
+  constructor(
+    data: GLTFScenegraphData,
+    private readonly destroyNodes: () => void
+  ) {
+    super();
+    Object.assign(this, data);
+  }
+
+  protected override onBeforeDestroy(): void {
+    try {
+      this.destroyNodes();
+    } finally {
+      super.onBeforeDestroy();
+    }
+  }
+}
+
+// The converter populates these fields as one unit.
+export interface GLTFScenegraph extends GLTFScenegraphData {}
+
+/** Compatibility type for the result of createScenegraphsFromGLTF. */
+export type GLTFScenegraphs = GLTFScenegraph;
 
 /** Converts a post-processed glTF asset into luma.gl scenegraph nodes and animation helpers. */
 export function createScenegraphsFromGLTF(
@@ -295,53 +318,38 @@ export function createScenegraphsFromGLTF(
     if (lightBindings.length) refreshLights();
   });
 
-  let destroyed = false;
-  const destroy = (): void => {
-    if (destroyed) {
-      return;
-    }
-    destroyed = true;
-    skins.destroy();
-    billboards?.destroy();
-
-    const groups = new Set<GroupNode>([
-      ...scenes,
-      ...gltfMeshIdToNodeMap.values(),
-      ...gltfNodeIdToNodeMap.values()
-    ]);
-    const modelNodes = new Set<ModelNode>();
-    const ownedMaterials = new Set<Material>(materials);
-    for (const group of groups) {
-      group.preorderTraversal(node => {
-        if (node instanceof ModelNode) {
-          modelNodes.add(node);
-          const variants = node.userData['gltfMaterialVariants'] as
-            | import('@luma.gl/engine/scenegraph').PrimitiveMaterialVariants
-            | undefined;
-          if (variants?.defaultMaterial) ownedMaterials.add(variants.defaultMaterial);
-          for (const mapping of variants?.mappings.values() || []) {
-            ownedMaterials.add(mapping.material);
-          }
-          if (node.model?.material) {
-            ownedMaterials.add(node.model.material);
-          }
+  const groups = new Set<GroupNode>([
+    ...scenes,
+    ...gltfMeshIdToNodeMap.values(),
+    ...gltfNodeIdToNodeMap.values()
+  ]);
+  const modelNodes = new Set<ModelNode>();
+  const ownedMaterials = new Set([...materials, ...Array.from(materialInstances.values()).flat()]);
+  for (const group of groups) {
+    group.preorderTraversal(node => {
+      if (node instanceof ModelNode) {
+        modelNodes.add(node);
+        const variants = node.userData['gltfMaterialVariants'] as
+          | import('@luma.gl/engine/scenegraph').PrimitiveMaterialVariants
+          | undefined;
+        if (variants?.defaultMaterial) ownedMaterials.add(variants.defaultMaterial);
+        for (const mapping of variants?.mappings.values() || []) {
+          ownedMaterials.add(mapping.material);
         }
-      });
+        if (node.model.material) ownedMaterials.add(node.model.material);
+      }
+    });
+  }
+  const destroyNodes = (): void => {
+    const errors: unknown[] = [];
+    for (const resource of [skins, billboards, ...modelNodes, ...groups]) {
+      try {
+        resource?.destroy();
+      } catch (error) {
+        errors.push(error);
+      }
     }
-
-    for (const modelNode of modelNodes) {
-      modelNode.destroy();
-    }
-    for (const group of groups) {
-      group.destroy();
-    }
-    for (const material of ownedMaterials) {
-      material.destroy();
-    }
-    for (const texture of generatedTextures) {
-      texture.destroy();
-    }
-    generatedTextures.clear();
+    if (errors.length) throw new AggregateError(errors, 'glTF scene node cleanup failed');
   };
 
   const morphModels = new Set<ModelNode>();
@@ -352,43 +360,49 @@ export function createScenegraphsFromGLTF(
       }
     });
   }
-  const scenegraphs: GLTFScenegraphs = {
-    metadata,
-    scenes,
-    materials,
-    billboards,
-    variants,
-    joints,
-    jointIssues: jointDeclarations.issues,
-    cameras,
-    animator,
-    animations,
-    animationStats: {
-      mode: layout ? 'gpu' : 'cpu',
-      ...(layout ? {sampleRate: layout.sampleRate} : {}),
-      frameCount: layout?.frameCount || 0,
-      clipCount: layout?.clips.length || 0,
-      morphGroupCount: morphModels.size,
-      estimatedByteLength: animationPlan?.estimatedByteLength || 0,
-      ...(animationPlan?.fallbackReason ? {fallbackReason: animationPlan.fallbackReason} : {})
+  const scenegraphs = new GLTFScenegraph(
+    {
+      metadata,
+      scenes,
+      materials,
+      billboards,
+      variants,
+      joints,
+      jointIssues: jointDeclarations.issues,
+      cameras,
+      animator,
+      animations,
+      animationStats: {
+        mode: layout ? 'gpu' : 'cpu',
+        ...(layout ? {sampleRate: layout.sampleRate} : {}),
+        frameCount: layout?.frameCount || 0,
+        clipCount: layout?.clips.length || 0,
+        morphGroupCount: morphModels.size,
+        estimatedByteLength: animationPlan?.estimatedByteLength || 0,
+        ...(animationPlan?.fallbackReason ? {fallbackReason: animationPlan.fallbackReason} : {})
+      },
+      lights,
+      punctualLights,
+      extensionSupport,
+      sceneBounds,
+      modelBounds,
+      gltfMeshIdToNodeMap,
+      gltfNodeIdToNodeMap,
+      gltfNodeIndexToNodeMap,
+      skins,
+      gltf
     },
-    lights,
-    punctualLights,
-    extensionSupport,
-    sceneBounds,
-    modelBounds,
-    gltfMeshIdToNodeMap,
-    gltfNodeIdToNodeMap,
-    gltfNodeIndexToNodeMap,
-    skins,
-    gltf,
-    destroy
-  };
+    destroyNodes
+  );
+  for (const material of ownedMaterials) {
+    material.transferOwnershipTo(scenegraphs);
+  }
+  for (const texture of generatedTextures) texture.transferOwnershipTo(scenegraphs);
   if (layout) {
     try {
       bindGLTFSceneGPUAnimation(scenegraphs, layout);
     } catch (error) {
-      destroy();
+      scenegraphs.destroy();
       throw error;
     }
   }

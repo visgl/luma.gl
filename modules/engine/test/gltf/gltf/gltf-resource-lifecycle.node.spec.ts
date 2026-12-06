@@ -9,10 +9,11 @@ import {
   type GLTFPostprocessed,
   postProcessGLTF,
   createScenegraphsFromGLTF,
+  GLTFScenegraph,
   type PBREnvironment
 } from '@luma.gl/engine/gltf';
 import type {Buffer, Texture} from '@luma.gl/core/api';
-import {ModelNode} from '@luma.gl/engine/scenegraph';
+import {ModelNode, Scenegraph} from '@luma.gl/engine/scenegraph';
 
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {describe, expect, test} from 'vitest';
@@ -59,6 +60,9 @@ describe('glTF scenegraph resource lifecycle', () => {
     const initialTextureCount = getActiveResourceCount(device, 'Textures');
     const initialBufferCount = getActiveResourceCount(device, 'Buffers');
     const scenegraphs = createScenegraphsFromGLTF(device, source);
+    expect(scenegraphs).toBeInstanceOf(GLTFScenegraph);
+    expect(scenegraphs).toBeInstanceOf(Scenegraph);
+    expect(scenegraphs.materials.every(material => material.owner === scenegraphs)).toBe(true);
     // Each fixture material has its own texture entry, reused by its primitives and variants.
     const expectedTextureCount = source.materials.length;
     const materialTextures = scenegraphs.materials.map(
@@ -68,6 +72,7 @@ describe('glTF scenegraph resource lifecycle', () => {
     expect(getActiveResourceCount(device, 'Textures')).toBe(
       initialTextureCount + expectedTextureCount
     );
+    expect(materialTextures.every(texture => texture.owner === scenegraphs)).toBe(true);
     expect(materialTextures.every(texture => !texture.destroyed)).toBe(true);
     scenegraphs.variants.selectVariant('Alternate');
 
@@ -75,6 +80,7 @@ describe('glTF scenegraph resource lifecycle', () => {
     scenegraphs.destroy();
 
     expect(materialTextures.every(texture => texture.destroyed)).toBe(true);
+    expect(scenegraphs.materials.every(material => material.destroyed)).toBe(true);
     expect(getActiveResourceCount(device, 'Textures')).toBe(initialTextureCount);
     expect(getActiveResourceCount(device, 'Buffers')).toBe(initialBufferCount);
     device.destroy();

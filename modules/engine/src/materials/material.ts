@@ -10,7 +10,14 @@ import type {
   Device,
   ShaderLayout
 } from '@luma.gl/core/api';
-import {Buffer, ExternalTexture, Texture, TextureView, UniformStore} from '@luma.gl/core/api';
+import {
+  Buffer,
+  ExternalTexture,
+  Texture,
+  TextureView,
+  UniformStore,
+  Resource
+} from '@luma.gl/core/api';
 import type {ShaderModule} from '@luma.gl/shaders';
 import {DynamicBuffer} from '@luma.gl/graph/api';
 import {
@@ -84,7 +91,7 @@ export type MaterialCloneProps<
 export class Material<
   TModuleProps extends MaterialModuleProps = MaterialModuleProps,
   TBindings extends MaterialBindings = MaterialBindings
-> {
+> extends Resource {
   /** Application-provided identifier. */
   readonly id: string;
   /** Structured metadata associated with this material. */
@@ -103,6 +110,7 @@ export class Material<
   private _dynamicResourceGenerations: Record<string, number> = {};
 
   constructor(device: Device, props: MaterialProps<TModuleProps, TBindings> = {}) {
+    super();
     this.id = props.id || uid('material');
     this.device = device;
 
@@ -135,7 +143,7 @@ export class Material<
   }
 
   /** Destroys managed uniform-buffer resources owned by this material. */
-  destroy(): void {
+  protected override onDestroy(): void {
     this._uniformStore.destroy();
   }
 

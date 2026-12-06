@@ -42,6 +42,10 @@ it.each([
   const gpuGeometry = model._gpuGeometry!;
   const geometryBuffer = Object.values(gpuGeometry.attributes)[0]!;
   const destroyGeometry = vi.spyOn(gpuGeometry, 'destroy');
+  expect(gpuGeometry.owner).toBe(model);
+  expect(geometryBuffer.owner).toBe(gpuGeometry);
+  model.setGeometry(gpuGeometry);
+  expect(geometryBuffer.destroyed).toBe(false);
   model.setBufferLayout([{name: 'extra', format: 'float32'}]);
   expect(model.bufferLayout.some(layout => layout.name === 'geometry')).toBe(true);
   expect(model.vertexArray.attributes).toContain(geometryBuffer);
