@@ -13,15 +13,14 @@ export async function profileEnsemble(
 ) {
   const graph = ensemble.inspect().graph;
   const encoder = device.createCommandEncoder();
-  const querySet =
-    device.features.has('timestamp-query') && encoder.withTimeProfilingQuerySet
-      ? device.createQuerySet({
-          type: 'timestamp',
-          count: Math.min(8192, graph.stats.nodeOrder.length * 2)
-        })
-      : undefined;
+  const querySet = device.features.has('timestamp-query')
+    ? device.createQuerySet({
+        type: 'timestamp',
+        count: Math.min(8192, graph.stats.nodeOrder.length * 2)
+      })
+    : undefined;
   try {
-    if (querySet) encoder.withTimeProfilingQuerySet!(querySet, () => ensemble.encode(encoder));
+    if (querySet) encoder.withTimeProfilingQuerySet(querySet, () => ensemble.encode(encoder));
     else ensemble.encode(encoder);
     device.submit(encoder.finish());
     const encoding = ensemble.inspect().encoding!;

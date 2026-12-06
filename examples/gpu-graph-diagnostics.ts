@@ -39,8 +39,8 @@ export class GPUGraphDiagnostics {
     const shouldProfile =
       sampleCount % 60 === 0 &&
       commandEncoder.getTimeProfilingQuerySet() === null &&
-      commandEncoder.device.features.has('timestamp-query') &&
-      commandEncoder.withTimeProfilingQuerySet;
+      commandEncoder.device.type === 'webgpu' &&
+      commandEncoder.device.features.has('timestamp-query');
     const querySet = shouldProfile
       ? commandEncoder.device.createQuerySet({
           type: 'timestamp',
@@ -50,7 +50,7 @@ export class GPUGraphDiagnostics {
     let encoding: GPUCommandGraphEncoding;
     try {
       encoding = querySet
-        ? commandEncoder.withTimeProfilingQuerySet!(querySet, () =>
+        ? commandEncoder.withTimeProfilingQuerySet(querySet, () =>
             graph.encode(commandEncoder, options)
           )
         : graph.encode(commandEncoder, options);
