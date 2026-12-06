@@ -412,10 +412,10 @@ export type DeviceProps = {
   failIfMajorPerformanceCaveat?: boolean;
   /** WebGPU only: selects the feature and limit profile. Defaults to `'core'`. */
   featureLevel?: WebGPUFeatureLevel;
-  /** WebGPU only: additional supported device features to request without enabling the full `'core-max'` profile. Unsupported entries are ignored. */
-  optionalFeatures?: readonly WebGPUDeviceFeature[];
-  /** WebGPU-only features that must be available when creating the device. Ignored by attach(). */
-  requiredFeatures?: readonly WebGPUDeviceFeature[];
+  /** Device features to enable when supported by the selected backend. */
+  optionalFeatures?: readonly DeviceFeature[];
+  /** Device features that must be available on the created device. Ignored by attach(). */
+  requiredFeatures?: readonly DeviceFeature[];
   /** WebGPU only: requests an adapter that can present frames to a WebXR session. */
   xrCompatible?: boolean;
   /**

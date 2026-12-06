@@ -172,19 +172,24 @@ describe('WebGPU device creation lifecycle', () => {
   test('forwards required features and supported optional features without duplicates', async () => {
     const nativeDevice = makeNativeDevice(makeDeferred<GPUDeviceLostInfo>().promise);
     const nativeAdapter = makeNativeAdapter(nativeDevice.device);
-    for (const feature of ['timestamp-query', 'shader-f16']) {
+    for (const feature of ['timestamp-query', 'shader-f16', 'texture-compression-bc']) {
       (nativeAdapter.adapter.features as Set<string>).add(feature);
       (nativeDevice.device.features as Set<string>).add(feature);
     }
 
     const adapter = new MockWebGPUAdapter([nativeAdapter.adapter]);
     const device = await adapter.create({
-      requiredFeatures: ['timestamp-query', 'timestamp-query'],
+      requiredFeatures: [
+        'timestamp-query',
+        'timestamp-query',
+        'texture-compression-bc5-webgl',
+        'clip-control-webgl'
+      ],
       optionalFeatures: ['shader-f16', 'timestamp-query', 'subgroups']
     });
     try {
       expect(nativeAdapter.requestDevice).toHaveBeenCalledWith({
-        requiredFeatures: ['timestamp-query', 'shader-f16']
+        requiredFeatures: ['timestamp-query', 'texture-compression-bc', 'shader-f16']
       });
       expect(device.features.has('timestamp-query')).toBe(true);
     } finally {
@@ -195,20 +200,19 @@ describe('WebGPU device creation lifecycle', () => {
   test.each([
     'core',
     'core-max'
-  ] as const)('rejects unsupported required features before requesting a %s device', async featureLevel => {
+  ] as const)('rejects and releases a %s device missing required features', async featureLevel => {
     const nativeDevice = makeNativeDevice(makeDeferred<GPUDeviceLostInfo>().promise);
     const nativeAdapter = makeNativeAdapter(nativeDevice.device);
     const adapter = new MockWebGPUAdapter([nativeAdapter.adapter]);
 
     await expect(
       adapter.create({featureLevel, requiredFeatures: ['timestamp-query', 'shader-f16']})
-    ).rejects.toThrow(
-      'WebGPU adapter does not support required features: timestamp-query, shader-f16'
-    );
-    expect(nativeAdapter.requestDevice).not.toHaveBeenCalled();
+    ).rejects.toThrow('Missing required features: timestamp-query, shader-f16');
+    expect(nativeAdapter.requestDevice).toHaveBeenCalledWith({});
+    expect(nativeDevice.device.destroy).toHaveBeenCalledOnce();
   });
 
-  test('rejects an explicit upgrade to core with the compatibility-max profile', async () => {
+  test('rejects compatibility-max when the required features include a core upgrade', async () => {
     const nativeDevice = makeNativeDevice(makeDeferred<GPUDeviceLostInfo>().promise);
     const nativeAdapter = makeNativeAdapter(nativeDevice.device);
     (nativeAdapter.adapter.features as Set<string>).add('core-features-and-limits');
@@ -219,8 +223,9 @@ describe('WebGPU device creation lifecycle', () => {
         featureLevel: 'compatibility-max',
         requiredFeatures: ['core-features-and-limits']
       })
-    ).rejects.toThrow('compatibility-max cannot require core-features-and-limits');
-    expect(nativeAdapter.requestDevice).not.toHaveBeenCalled();
+    ).rejects.toThrow('Missing required features: core-features-and-limits');
+    expect(nativeAdapter.requestDevice).toHaveBeenCalledWith({});
+    expect(nativeDevice.device.destroy).toHaveBeenCalledOnce();
   });
 
   test('forwards custom requiredLimits to requestDevice()', async () => {

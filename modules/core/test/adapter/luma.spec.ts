@@ -38,7 +38,7 @@ it('luma#createDevice', async () => {
 it.each([
   ['best-available', undefined],
   ['webgpu', undefined],
-  ['best-available', ['timestamp-query']]
+  ['best-available', ['subgroups']]
 ] as const)('luma#createDevice with %s and required features %j when requestAdapter returns null', async (type, requiredFeatures) => {
   const requestAdapter = vi.fn().mockResolvedValue(null);
   vi.stubGlobal('navigator', {gpu: {requestAdapter}});
@@ -52,10 +52,14 @@ it.each([
       requiredFeatures,
       adapters: [webgpuAdapter, webgl2Adapter]
     });
-    if (type === 'best-available' && !requiredFeatures) {
-      const device = await result;
+    if (type === 'best-available') {
+      if (requiredFeatures) {
+        await expect(result).rejects.toThrow('Missing required features: subgroups');
+      } else {
+        const device = await result;
+        device.destroy();
+      }
       expect(createWebGL).toHaveBeenCalledTimes(1);
-      device.destroy();
     } else {
       await expect(result).rejects.toThrow('navigator.gpu.requestAdapter() returned null');
       expect(createWebGL).not.toHaveBeenCalled();
@@ -66,6 +70,18 @@ it.each([
     createWebGL.mockRestore();
     vi.unstubAllGlobals();
   }
+});
+
+it('luma#createDevice validates required features on an explicitly selected WebGL device', async () => {
+  await expect(
+    luma.createDevice({
+      type: 'webgl',
+      adapters: [webgl2Adapter],
+      createCanvasContext: true,
+      debug: false,
+      requiredFeatures: ['subgroups']
+    })
+  ).rejects.toThrow('Missing required features: subgroups');
 });
 
 it('luma#createDevice alerts browser users to debug failures', async () => {

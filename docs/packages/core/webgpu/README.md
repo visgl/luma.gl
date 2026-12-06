@@ -83,12 +83,13 @@ const device = await luma.createDevice({
 });
 ```
 
-Use `requiredFeatures` for features your application needs to run. Device creation fails and names
-the missing features if the selected adapter cannot provide them. With a non-empty list,
-`luma.createDevice()` requires a WebGPU backend and propagates WebGPU creation failures.
+Both lists accept luma.gl `DeviceFeature` names, as used by `device.features.has()`. For WebGPU,
+the adapter enables the native features it can request. This includes native equivalents of luma.gl
+aliases. Required features are then checked against the created device, including features it
+provides by default. A missing requirement causes creation to fail and names the missing features.
 
-Use `optionalFeatures` for capabilities with a fallback. Unsupported optional entries are skipped.
-The created device exposes the features that were enabled:
+Feature lists leave adapter selection to the usual device creation rules. Use `optionalFeatures`
+for capabilities with a fallback and inspect the created device to see what is available:
 
 ```ts
 const canUseSubgroupOperations = device.features.has('subgroups');

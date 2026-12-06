@@ -7,12 +7,13 @@
 
 import {
   Adapter,
+  type DeviceFeature,
   type DeviceInfo,
   type DeviceProps,
-  type WebGPUDeviceFeature,
   log
 } from '../../api/index';
 import {WEBGPU_ADAPTER_UNAVAILABLE} from '../../api/adapter/adapter';
+import {validateRequiredFeatures} from '../../api/adapter/validate-required-features';
 import type {WebGPUDevice} from './webgpu-device';
 
 type WebGPUSupportedLimitName = Exclude<keyof GPUSupportedLimits, '__brand'>;
@@ -20,6 +21,10 @@ type RequestedWebGPUFeatureLevel = NonNullable<DeviceProps['featureLevel']>;
 type EffectiveWebGPUFeatureLevel = NonNullable<DeviceInfo['featureLevel']>;
 
 const CORE_FEATURES_AND_LIMITS = 'core-features-and-limits' as GPUFeatureName;
+const WEBGPU_NATIVE_FEATURE_ALIASES: Partial<Record<DeviceFeature, string>> = {
+  'texture-compression-bc5-webgl': 'texture-compression-bc',
+  'snorm16-renderable-webgl': 'chromium-experimental-snorm16-texture-formats'
+};
 
 const WEBGPU_SUPPORTED_LIMIT_NAMES: readonly WebGPUSupportedLimitName[] = [
   'maxTextureDimension1D',
@@ -130,29 +135,14 @@ export function getWebGPURequestAdapterOptions(props: DeviceProps): GPURequestAd
  * Returns adapter features required for the requested WebGPU feature level.
  * @param supportedFeatures Features exposed by the selected WebGPU adapter.
  * @param featureLevel Effective WebGPU feature level to request.
- * @param optionalFeatures Additional features to enable when supported.
- * @param requiredFeatures Additional features that must be enabled.
+ * @param deviceFeatures Additional luma.gl device features requested by the caller.
  * @returns Features to forward through `GPUDeviceDescriptor.requiredFeatures`.
  */
 export function getRequiredWebGPUFeatures(
   supportedFeatures: GPUSupportedFeatures,
   featureLevel: RequestedWebGPUFeatureLevel,
-  optionalFeatures: readonly WebGPUDeviceFeature[] = [],
-  requiredFeatures: readonly WebGPUDeviceFeature[] = []
+  deviceFeatures: readonly DeviceFeature[] = []
 ): GPUFeatureName[] {
-  const requestedFeatures = new Set(requiredFeatures as readonly GPUFeatureName[]);
-  const missingFeatures = Array.from(requestedFeatures).filter(
-    feature => !supportedFeatures.has(feature)
-  );
-  if (missingFeatures.length) {
-    throw new Error(
-      `WebGPU adapter does not support required features: ${missingFeatures.join(', ')}`
-    );
-  }
-  if (featureLevel === 'compatibility-max' && requestedFeatures.has(CORE_FEATURES_AND_LIMITS)) {
-    throw new Error('compatibility-max cannot require core-features-and-limits');
-  }
-
   if (featureLevel === 'core-max' || featureLevel === 'compatibility-max') {
     const features = Array.from(supportedFeatures) as GPUFeatureName[];
     return featureLevel === 'core-max'
@@ -160,6 +150,7 @@ export function getRequiredWebGPUFeatures(
       : features.filter(feature => feature !== CORE_FEATURES_AND_LIMITS);
   }
 
+  const requestedFeatures = new Set<GPUFeatureName>();
   if (featureLevel === 'best-available' && supportedFeatures.has(CORE_FEATURES_AND_LIMITS)) {
     // Compatibility adapters expose this opt-in when they can be upgraded to
     // core. See WebGPU Fundamentals:
@@ -167,8 +158,9 @@ export function getRequiredWebGPUFeatures(
     requestedFeatures.add(CORE_FEATURES_AND_LIMITS);
   }
 
-  for (const optionalFeature of optionalFeatures) {
-    const feature = optionalFeature as GPUFeatureName;
+  for (const deviceFeature of deviceFeatures) {
+    const feature = (WEBGPU_NATIVE_FEATURE_ALIASES[deviceFeature] ??
+      deviceFeature) as GPUFeatureName;
     if (supportedFeatures.has(feature)) {
       requestedFeatures.add(feature);
     }
@@ -285,12 +277,10 @@ export class WebGPUAdapter extends Adapter {
 
     const deviceDescriptor: GPUDeviceDescriptor = {};
 
-    const requiredFeatures = getRequiredWebGPUFeatures(
-      adapter.features,
-      requestedFeatureLevel,
-      props.optionalFeatures,
-      props.requiredFeatures
-    );
+    const requiredFeatures = getRequiredWebGPUFeatures(adapter.features, requestedFeatureLevel, [
+      ...(props.requiredFeatures ?? []),
+      ...(props.optionalFeatures ?? [])
+    ]);
     if (requiredFeatures.length > 0) {
       deviceDescriptor.requiredFeatures = requiredFeatures;
     }
@@ -306,6 +296,7 @@ export class WebGPUAdapter extends Adapter {
       deviceDescriptor.requiredLimits = requiredLimits;
     }
 
+    const {WebGPUDevice} = await import('./webgpu-device');
     let gpuDevice: GPUDevice;
     try {
       gpuDevice = await adapter.requestDevice(deviceDescriptor);
@@ -330,26 +321,29 @@ export class WebGPUAdapter extends Adapter {
 
     log.groupCollapsed(1, 'WebGPUDevice created')();
     try {
-      let device: WebGPUDevice | undefined;
+      let device: WebGPUDevice;
+      let deviceProps: DeviceProps;
       try {
-        const {WebGPUDevice} = await import('./webgpu-device');
         const featureLevel = getEffectiveWebGPUFeatureLevel(
           requestedFeatureLevel,
           gpuDevice.features
         );
-        const deviceProps = {...props, featureLevel};
+        deviceProps = {...props, featureLevel};
         device = new WebGPUDevice(deviceProps, gpuDevice, adapter, adapterInfo);
+      } catch (error) {
+        gpuDevice.destroy();
+        throw new Error('WebGPU wrapper initialization failed', {cause: error});
+      }
+
+      validateRequiredFeatures(device);
+      try {
         const canvasContextProps = WebGPUDevice.getCanvasContextProps(deviceProps);
         if (canvasContextProps) {
           device.initializeCanvasContext(canvasContextProps);
         }
       } catch (error) {
-        if (device) {
-          device.destroy();
-          throw new Error('WebGPU canvas initialization failed', {cause: error});
-        }
-        gpuDevice.destroy();
-        throw new Error('WebGPU wrapper initialization failed', {cause: error});
+        device.destroy();
+        throw new Error('WebGPU canvas initialization failed', {cause: error});
       }
       log.probe(
         1,
