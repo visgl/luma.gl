@@ -8,21 +8,20 @@ import {GPUData, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
 import {expect, it} from 'vitest';
 
 /** Creates three batch views backed by a single allocation under the supplied owner. */
-function makeSharedBatches(storageOwner: Resource) {
+function makeSharedBatches(storageOwner?: Resource) {
   const device = new NullDevice({});
-  const buffer = storageOwner.takeOwnershipOf(
-    device.createBuffer({
-      data: new Uint32Array([10, 20, 30, 40]),
-      usage: Buffer.COPY_SRC | Buffer.COPY_DST
-    })
-  );
+  const buffer = device.createBuffer({
+    data: new Uint32Array([10, 20, 30, 40]),
+    usage: Buffer.COPY_SRC | Buffer.COPY_DST
+  });
+  if (storageOwner) storageOwner.takeOwnershipOf(buffer);
   const batches = [1, 1, 2].map(
     (length, batchIndex) =>
       new GPURecordBatch({
         gpuData: {
           values: new GPUData({
             buffer,
-            bufferOwnership: 'borrow',
+            bufferOwnership: batchIndex === 0 ? 'adopt' : 'borrow',
             byteOffset: batchIndex * Uint32Array.BYTES_PER_ELEMENT,
             length,
             format: 'uint32'
@@ -90,4 +89,63 @@ it('borrows an already-owned batch without editing or destroying it', () => {
   expect(firstBatch.owner).toBe(ownerTable);
   expect(firstBatch.gpuData.values.destroyed).toBe(false);
   expect(ownerTable.numRows).toBe(4);
+});
+
+it.each([
+  {first: 0, last: 1},
+  {first: 1},
+  {}
+])('moves a chunk-owned buffer out of independently detached batches (%j)', async range => {
+  using storageOwner = new (class extends Resource {})();
+  const {buffer, batches} = makeSharedBatches();
+  using table = new GPUTable({batches});
+  const initialOwner = batches[0].gpuData.values;
+
+  expect(() => table.detachBatches(range)).toThrow(/requires a live storageOwner/);
+  expect(() => table.detachBatches({...range, storageOwner: table})).toThrow(/outside the table/);
+  expect(table.batches).toEqual(batches);
+  expect(buffer.owner).toBe(initialOwner);
+
+  const detached = table.detachBatches({...range, storageOwner});
+  const surviving = batches[2].gpuData.values;
+  initialOwner.destroy();
+  expect(buffer.owner).toBe(storageOwner);
+  expect(buffer.destroyed).toBe(false);
+  expect(
+    Array.from(new Uint32Array((await surviving.buffer.readAsync(surviving.byteOffset, 8)).buffer))
+  ).toEqual([30, 40]);
+
+  table.destroy();
+  for (const batch of detached) batch.destroy();
+  expect(buffer.destroyed).toBe(false);
+  storageOwner.destroy();
+  expect(buffer.destroyed).toBe(true);
+});
+
+it('moves ownership before packing destroys the chunk that owns an unpacked slice', async () => {
+  using storageOwner = new (class extends Resource {})();
+  const {buffer, batches} = makeSharedBatches();
+  using table = new GPUTable({batches});
+  const initialOwner = batches[0].gpuData.values;
+
+  expect(() => table.packBatches({minBatchSize: 2})).toThrow(/requires a live storageOwner/);
+  expect(table.batches).toEqual(batches);
+  expect(buffer.owner).toBe(initialOwner);
+  table.packBatches({minBatchSize: 2, storageOwner});
+
+  expect(initialOwner.destroyed).toBe(true);
+  expect(buffer.owner).toBe(storageOwner);
+  expect(buffer.destroyed).toBe(false);
+  expect(Array.from(new Uint32Array((await buffer.readAsync(8, 8)).buffer))).toEqual([30, 40]);
+  expect(
+    Array.from(new Uint32Array((await table.batches[0].gpuData.values.buffer.readAsync()).buffer))
+  ).toEqual([10, 20]);
+});
+
+it('packs a complete shared allocation without a separate owner', () => {
+  const {buffer, batches} = makeSharedBatches();
+  using table = new GPUTable({batches});
+  table.packBatches();
+  expect(table.batches.map(batch => batch.numRows)).toEqual([4]);
+  expect(buffer.destroyed).toBe(true);
 });
