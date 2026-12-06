@@ -1,6 +1,6 @@
 # Class: Scenegraph
 
-Defined in: [modules/engine/src/scenegraph/scenegraph.ts:67](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L67)
+Defined in: [modules/engine/src/scenegraph/scenegraph.ts:64](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L64)
 
 Runtime scene roots and independently movable, batched asset placements.
 
@@ -38,7 +38,7 @@ Creates an adoptable resource unless an explicit lifetime policy is supplied.
 
 > **defaultSceneIndex**: `number` = `0`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph.ts:73](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L73)
+Defined in: [modules/engine/src/scenegraph/scenegraph.ts:70](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L70)
 
 Preferred index into scenes.
 
@@ -48,7 +48,7 @@ Preferred index into scenes.
 
 > **lodLevelsByNodeIndex**: `ReadonlyMap`<`number`, readonly [`ScenegraphLODLevel`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphLODLevel.md)\[]>
 
-Defined in: [modules/engine/src/scenegraph/scenegraph.ts:81](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L81)
+Defined in: [modules/engine/src/scenegraph/scenegraph.ts:78](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L78)
 
 Detail alternatives keyed by the node index of the highest-detail level.
 
@@ -58,7 +58,7 @@ Detail alternatives keyed by the node index of the highest-detail level.
 
 > **meshesByNode**: `ReadonlyMap`<[`GroupNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/GroupNode.md), [`ScenegraphMesh`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphMesh.md)>
 
-Defined in: [modules/engine/src/scenegraph/scenegraph.ts:79](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L79)
+Defined in: [modules/engine/src/scenegraph/scenegraph.ts:76](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L76)
 
 Renderable meshes keyed by the runtime nodes they belong to.
 
@@ -68,7 +68,7 @@ Renderable meshes keyed by the runtime nodes they belong to.
 
 > **nodesById**: `ReadonlyMap`<`string`, [`GroupNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/GroupNode.md)>
 
-Defined in: [modules/engine/src/scenegraph/scenegraph.ts:77](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L77)
+Defined in: [modules/engine/src/scenegraph/scenegraph.ts:74](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L74)
 
 Runtime nodes keyed by stable string identifiers.
 
@@ -78,7 +78,7 @@ Runtime nodes keyed by stable string identifiers.
 
 > **nodesByIndex**: `ReadonlyMap`<`number`, [`GroupNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/GroupNode.md)>
 
-Defined in: [modules/engine/src/scenegraph/scenegraph.ts:75](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L75)
+Defined in: [modules/engine/src/scenegraph/scenegraph.ts:72](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L72)
 
 Runtime nodes keyed by stable numeric identifiers.
 
@@ -88,7 +88,7 @@ Runtime nodes keyed by stable numeric identifiers.
 
 > `readonly` **root**: [`GroupNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/GroupNode.md)
 
-Defined in: [modules/engine/src/scenegraph/scenegraph.ts:69](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L69)
+Defined in: [modules/engine/src/scenegraph/scenegraph.ts:66](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L66)
 
 Transform parent of the scene's placements.
 
@@ -98,7 +98,7 @@ Transform parent of the scene's placements.
 
 > **scenes**: [`GroupNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/GroupNode.md)\[] = `[]`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph.ts:71](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L71)
+Defined in: [modules/engine/src/scenegraph/scenegraph.ts:68](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L68)
 
 Additional scene roots supplied by an importer or application.
 
@@ -234,7 +234,7 @@ Destroy children before this resource. Subclasses implement hooks instead of ove
 
 > **draw**(`pass`, `view`): `number`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph.ts:111](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L111)
+Defined in: [modules/engine/src/scenegraph/scenegraph.ts:108](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L108)
 
 Batch visible root placements by asset, composing the scene and placement transforms.
 
@@ -258,7 +258,7 @@ Batch visible root placements by asset, composing the scene and placement transf
 
 > **instantiate**(`asset`): [`GroupNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/GroupNode.md)
 
-Defined in: [modules/engine/src/scenegraph/scenegraph.ts:96](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L96)
+Defined in: [modules/engine/src/scenegraph/scenegraph.ts:93](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L93)
 
 Place a borrowed asset under the scene root. Destroy the returned group to remove it.
 

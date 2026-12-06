@@ -2,7 +2,7 @@
 
 > **ScenegraphGPUAnimationTarget** = `object`
 
-Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:150](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation/scenegraph-gpu-animation.ts#L150)
+Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:146](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation/scenegraph-gpu-animation.ts#L146)
 
 A primitive's source pose and writable atlas. The caller retains resource ownership.
 
@@ -12,7 +12,7 @@ A primitive's source pose and writable atlas. The caller retains resource owners
 
 > **node**: [`GroupNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/GroupNode.md)
 
-Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:151](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation/scenegraph-gpu-animation.ts#L151)
+Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:147](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation/scenegraph-gpu-animation.ts#L147)
 
 ***
 
@@ -20,7 +20,7 @@ Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:151](h
 
 > `optional` **relativeToBindPose?**: `boolean`
 
-Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:154](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation/scenegraph-gpu-animation.ts#L154)
+Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:150](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation/scenegraph-gpu-animation.ts#L150)
 
 Keep authored model placement and apply only the motion relative to the bind pose.
 
@@ -30,4 +30,4 @@ Keep authored model placement and apply only the motion relative to the bind pos
 
 > **resources**: [`ScenegraphGPUAnimationResources`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ScenegraphGPUAnimationResources.md)
 
-Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:152](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation/scenegraph-gpu-animation.ts#L152)
+Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:148](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation/scenegraph-gpu-animation.ts#L148)

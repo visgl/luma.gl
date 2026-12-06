@@ -2,7 +2,7 @@
 
 > **ScenegraphGPUAnimationBakeProps** = `object`
 
-Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:157](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation/scenegraph-gpu-animation.ts#L157)
+Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:153](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation/scenegraph-gpu-animation.ts#L153)
 
 ## Properties[​](#properties "Direct link to Properties")
 
@@ -10,7 +10,7 @@ Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:157](h
 
 > **clips**: readonly [`AnimationClip`](https://luma.gl/next/docs/packages/engine/generated/api/classes/AnimationClip.md)\[]
 
-Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:159](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation/scenegraph-gpu-animation.ts#L159)
+Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:155](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation/scenegraph-gpu-animation.ts#L155)
 
 ***
 
@@ -18,7 +18,7 @@ Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:159](h
 
 > **layout**: [`ScenegraphGPUAnimationLayout`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/ScenegraphGPUAnimationLayout.md)
 
-Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:160](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation/scenegraph-gpu-animation.ts#L160)
+Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:156](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation/scenegraph-gpu-animation.ts#L156)
 
 ***
 
@@ -26,7 +26,7 @@ Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:160](h
 
 > **scenes**: readonly [`GroupNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/GroupNode.md)\[]
 
-Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:158](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation/scenegraph-gpu-animation.ts#L158)
+Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:154](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation/scenegraph-gpu-animation.ts#L154)
 
 ***
 
@@ -34,7 +34,7 @@ Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:158](h
 
 > `optional` **skins?**: readonly [`SkinBinding`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/SkinBinding.md)\[]
 
-Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:162](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation/scenegraph-gpu-animation.ts#L162)
+Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:158](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation/scenegraph-gpu-animation.ts#L158)
 
 ***
 
@@ -42,4 +42,4 @@ Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:162](h
 
 > **targets**: readonly [`ScenegraphGPUAnimationTarget`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/ScenegraphGPUAnimationTarget.md)\[]
 
-Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:161](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation/scenegraph-gpu-animation.ts#L161)
+Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:157](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation/scenegraph-gpu-animation.ts#L157)

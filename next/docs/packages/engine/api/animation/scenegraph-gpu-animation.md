@@ -132,7 +132,7 @@ Add the `gpuAnimation` module from `@luma.gl/shaders` to a model. Merge `resourc
 
 In the vertex shader, pass `instanceAnimationFrames` and `instanceAnimationBlend` to `sampleGPUAnimationMatrix`. The WGSL function takes the first atlas column and `resources.animationFrameStride` as its last two arguments. Use column zero for the node matrix. GLSL uses the configured frame stride. WebGPU reads a storage buffer and WebGL2 reads a float texture. Set `relativeToBindPose: true` on a target if your draw path already applies its authored bind transform.
 
-The caller owns `ScenegraphGPUAnimationResources`. Give the resources to a `ModelNode` in `managedResources` or call `resources.destroy()` when the model is finished.
+The caller owns `ScenegraphGPUAnimationResources`. Give the resources to a `ModelNode` in `gpuAnimation` for the node to adopt, or call `resources.destroy()` if you manage its lifetime.
 
 ## Playback behavior[​](#playback-behavior "Direct link to Playback behavior")
 

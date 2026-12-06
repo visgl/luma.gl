@@ -196,7 +196,7 @@ Defined in: [modules/engine/src/api/compute/buffer-transform.ts:116](https://git
 
 #### Deprecated[​](#deprecated "Direct link to Deprecated")
 
-Use [destroy](https://luma.gl/next/docs/packages/engine/generated/api/classes/Model.md#destroy).
+Use [destroy](https://luma.gl/next/docs/packages/engine/generated/api/classes/ScenegraphGPUAnimationResources.md#destroy).
 
 ***
 

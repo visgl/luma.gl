@@ -2,7 +2,7 @@
 
 > **getScenegraphGPUPlaybackClip**(`clip`): [`AnimationClip`](https://luma.gl/next/docs/packages/engine/generated/api/classes/AnimationClip.md)
 
-Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:166](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation/scenegraph-gpu-animation.ts#L166)
+Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:162](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation/scenegraph-gpu-animation.ts#L162)
 
 Keep visibility, interaction, and arbitrary property tracks in the live CPU mixer.
 

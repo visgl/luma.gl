@@ -2,7 +2,7 @@
 
 > **ScenegraphGPUAnimationPlayback** = (`animator`) => `void`
 
-Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:175](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation/scenegraph-gpu-animation.ts#L175)
+Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:171](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation/scenegraph-gpu-animation.ts#L171)
 
 Updates GPU frame selection from the caller's existing animator.
 

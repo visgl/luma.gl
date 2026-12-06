@@ -2,7 +2,7 @@
 
 > **ScenegraphLODLevel** = `object`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph.ts:59](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L59)
+Defined in: [modules/engine/src/scenegraph/scenegraph.ts:56](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L56)
 
 A level-of-detail alternative resolved from an imported asset.
 
@@ -12,7 +12,7 @@ A level-of-detail alternative resolved from an imported asset.
 
 > **nodeIndex**: `number`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph.ts:61](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L61)
+Defined in: [modules/engine/src/scenegraph/scenegraph.ts:58](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L58)
 
 Runtime node providing this level's mesh.
 
@@ -22,6 +22,6 @@ Runtime node providing this level's mesh.
 
 > **screenCoverage**: `number`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph.ts:63](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L63)
+Defined in: [modules/engine/src/scenegraph/scenegraph.ts:60](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L60)
 
 Screen coverage threshold for selecting this level.

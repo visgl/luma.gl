@@ -2,7 +2,7 @@
 
 > **bakeScenegraphGPUAnimation**(`__namedParameters`): [`ScenegraphGPUAnimationPlayback`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/ScenegraphGPUAnimationPlayback.md)
 
-Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:180](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation/scenegraph-gpu-animation.ts#L180)
+Defined in: [modules/engine/src/api/animation/scenegraph-gpu-animation.ts:176](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation/scenegraph-gpu-animation.ts#L176)
 
 Bakes resolved pose tracks and returns the GPU frame-selection update.
 

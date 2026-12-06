@@ -899,9 +899,9 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Class: GroupNode](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/GroupNode.md): Defined in46
 - [Class: JointController](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/JointController.md): Defined in57
 - [Class: MaterialVariants](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/MaterialVariants.md): Defined in49
-- [Class: ModelNode](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ModelNode.md): Defined in32
+- [Class: ModelNode](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ModelNode.md): Defined in30
 - [Class: PunctualLightController](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/PunctualLightController.md): Defined in44
-- [Class: Scenegraph](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/Scenegraph.md): Defined in67
+- [Class: Scenegraph](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/Scenegraph.md): Defined in64
 - [Abstract Class: ScenegraphAsset](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphAsset.md): Defined in17
 - [Abstract Class: ScenegraphBatch](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphBatch.md): Defined in23
 - [Class: ScenegraphInteractionManager](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphInteractionManager.md): Defined in55
@@ -1027,7 +1027,7 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [PhysicsController](https://luma.gl/next/docs/packages/engine/physics/physics-controller.md): Application-facing GPU physics for an existing engine scenegraph. Import from
 - [@luma.gl/engine/scenegraph](https://luma.gl/next/docs/packages/engine/scenegraph.md): A scenegraph arranges objects in a hierarchy. A group applies its transform to its descendants. A model node places an Engine model in that hierarchy. Traverse the group to visit its leaves with their accumulated world transforms.
 - [GroupNode](https://luma.gl/next/docs/packages/engine/scenegraph/group-node.md): GroupNode extends ScenegraphNode with child-node management and traversal helpers.
-- [ModelNode](https://luma.gl/next/docs/packages/engine/scenegraph/model-node.md): ModelNode extends ScenegraphNode with a Model and optional bounds / managed resources.
+- [ModelNode](https://luma.gl/next/docs/packages/engine/scenegraph/model-node.md): ModelNode extends ScenegraphNode with a Model and optional local bounds. It adopts the model when the model has an undefined owner.
 - [ScenegraphNode](https://luma.gl/next/docs/packages/engine/scenegraph/scenegraph-node.md): ScenegraphNode is the base class for engine scenegraph objects.
 - [@luma.gl/engine/splats](https://luma.gl/next/docs/packages/engine/splats.md): GPU-native Gaussian splat rendering, streaming, shading, picking, and formats in luma.gl.
 - [Gaussian splat data and shading](https://luma.gl/next/docs/packages/engine/splats/data-and-shading.md): Source columns, covariance projection, spherical harmonics, semantic filtering, and updates.

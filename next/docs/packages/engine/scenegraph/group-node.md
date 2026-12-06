@@ -4,6 +4,8 @@
 
 `GroupNode` extends [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/scenegraph/scenegraph-node.md) with child-node management and traversal helpers.
 
+A group adopts children with an undefined owner. Adding a child that already has an owner includes it in traversal and preserves its owner. Removing a child leaves its lifetime with its current owner. Use `transferOwnershipTo()` to move ownership explicitly. For example, a placement can be removed from a scene's root group while the scene continues to own it.
+
 ## Usage[​](#usage "Direct link to Usage")
 
 ```
@@ -74,7 +76,7 @@ Returns world-space bounds aggregated from all descendants that provide bounds, 
 
 ### `destroy(): void`[​](#destroy-void "Direct link to destroy-void")
 
-Destroys all children and clears the child list.
+Destroys the resources the group owns and clears the child list.
 
 ### `add(...children): this`[​](#addchildren-this "Direct link to addchildren-this")
 

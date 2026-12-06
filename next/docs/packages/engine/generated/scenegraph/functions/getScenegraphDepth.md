@@ -2,7 +2,7 @@
 
 > **getScenegraphDepth**(`bounds`, `worldMatrix`, `viewMatrix`): `number`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:272](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L272)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:281](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L281)
 
 Positive camera-space depth at the center of local bounds, or the node origin without bounds.
 

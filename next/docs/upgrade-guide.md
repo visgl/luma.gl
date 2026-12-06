@@ -8,6 +8,10 @@ A direct texture in the `Model` constructor bindings and a sampler supplied to a
 
 Replace `DynamicBufferProps.ownsBuffer: false` by assigning a shared owner to the backing buffer or calling `buffer.transferOwnershipTo(null)` for caller-managed lifetime before passing it to `DynamicBuffer`.
 
+`ModelNode` adopts an unowned model and GPU animation resource. Replace the `managedResources` option with `node.takeOwnershipOf(resource)` for each private allocation. Give shared resources a common owner before passing them to a node.
+
+Use `scenegraph.root.remove(placement)` or `removeAll()` to detach placements from the draw tree. The scenegraph still owns detached placements. Call `placement.destroy()` to release one early.
+
 ## GPU timing[​](#gpu-timing "Direct link to GPU timing")
 
 Replace the device option `debugGPUTime` with `profileGPU: true` on `AnimationLoop` or `makeAnimationLoop`. The `debug` device option continues to control validation. When `makeAnimationLoop` creates the device it requests `timestamp-query` automatically. If the application creates the WebGPU device, add `timestamp-query` to its `optionalFeatures` at creation. Custom render loops can use a timestamp `QuerySet` directly.

@@ -26,12 +26,6 @@ Optional baked pose storage used by the primitive shader.
 
 Optional per-instance transforms used to calculate aggregate local bounds.
 
-### managedResources?[​](#managedresources "Direct link to managedResources?")
-
-> `optional` **managedResources?**: `any`\[]
-
-Additional resources destroyed with the node.
-
 ### model[​](#model "Direct link to model")
 
 > **model**: [`Model`](https://luma.gl/next/docs/packages/engine/generated/api/classes/Model.md)

@@ -2,7 +2,7 @@
 
 > **ScenegraphMesh** = `object`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph.ts:51](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L51)
+Defined in: [modules/engine/src/scenegraph/scenegraph.ts:48](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L48)
 
 Renderable mesh data resolved for a runtime node.
 
@@ -12,7 +12,7 @@ Renderable mesh data resolved for a runtime node.
 
 > **group**: [`GroupNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/GroupNode.md)
 
-Defined in: [modules/engine/src/scenegraph/scenegraph.ts:53](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L53)
+Defined in: [modules/engine/src/scenegraph/scenegraph.ts:50](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L50)
 
 Runtime group containing the drawable primitives.
 
@@ -22,6 +22,6 @@ Runtime group containing the drawable primitives.
 
 > `optional` **primitiveIndexCounts?**: readonly (`number` | `undefined`)\[]
 
-Defined in: [modules/engine/src/scenegraph/scenegraph.ts:55](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L55)
+Defined in: [modules/engine/src/scenegraph/scenegraph.ts:52](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph.ts#L52)
 
 Imported index counts by primitive, when supplied by the source.

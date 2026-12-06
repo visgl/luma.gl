@@ -58,7 +58,7 @@ Creates a group node with the supplied inputs.
 
 ### children[​](#children-1 "Direct link to children")
 
-> **children**: [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md)\[]
+> **children**: [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md)\[] = `[]`
 
 Defined in: [modules/engine/src/scenegraph/group-node.ts:48](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L48)
 
@@ -228,13 +228,73 @@ Application-defined data attached to this node.
 
 [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md).[`userData`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md#userdata)
 
+## Accessors[​](#accessors "Direct link to Accessors")
+
+### destroyed[​](#destroyed "Direct link to destroyed")
+
+#### Get Signature[​](#get-signature "Direct link to Get Signature")
+
+> **get** **destroyed**(): `boolean`
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:30
+
+Whether destruction has completed, including when cleanup reported an error.
+
+##### Returns[​](#returns-2 "Direct link to Returns")
+
+`boolean`
+
+#### Inherited from[​](#inherited-from-11 "Direct link to Inherited from")
+
+[`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md).[`destroyed`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md#destroyed)
+
+***
+
+### ownedResources[​](#ownedresources "Direct link to ownedResources")
+
+#### Get Signature[​](#get-signature-1 "Direct link to Get Signature")
+
+> **get** **ownedResources**(): readonly `Resource`\[]
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:28
+
+A snapshot of this resource's children. Mutating the snapshot cannot change ownership.
+
+##### Returns[​](#returns-3 "Direct link to Returns")
+
+readonly `Resource`\[]
+
+#### Inherited from[​](#inherited-from-12 "Direct link to Inherited from")
+
+[`ScenegraphGPUAnimationResources`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ScenegraphGPUAnimationResources.md).[`ownedResources`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ScenegraphGPUAnimationResources.md#ownedresources)
+
+***
+
+### owner[​](#owner "Direct link to owner")
+
+#### Get Signature[​](#get-signature-2 "Direct link to Get Signature")
+
+> **get** **owner**(): `Resource` | `null` | `undefined`
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:24
+
+The owner, null for caller-managed lifetime, or undefined when available for adoption.
+
+##### Returns[​](#returns-4 "Direct link to Returns")
+
+`Resource` | `null` | `undefined`
+
+#### Inherited from[​](#inherited-from-13 "Direct link to Inherited from")
+
+[`ScenegraphGPUAnimationResources`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ScenegraphGPUAnimationResources.md).[`owner`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ScenegraphGPUAnimationResources.md#owner)
+
 ## Methods[​](#methods "Direct link to Methods")
 
 ### \_setScenegraphNodeProps()[​](#_setscenegraphnodeprops "Direct link to _setScenegraphNodeProps()")
 
 > **\_setScenegraphNodeProps**(`props`): `void`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:263](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L263)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:257](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L257)
 
 Performs the set scenegraph node props operation.
 
@@ -244,11 +304,11 @@ Performs the set scenegraph node props operation.
 
 `ScenegraphNodeProps`
 
-#### Returns[​](#returns-2 "Direct link to Returns")
+#### Returns[​](#returns-5 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-11 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-14 "Direct link to Inherited from")
 
 [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md).[`_setScenegraphNodeProps`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md#_setscenegraphnodeprops)
 
@@ -258,15 +318,15 @@ Performs the set scenegraph node props operation.
 
 > **\[dispose]**(): `void`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:81](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L81)
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:42
 
-Destroys the node when leaving a using scope.
+Destroy the resource when leaving a using scope.
 
-#### Returns[​](#returns-3 "Direct link to Returns")
+#### Returns[​](#returns-6 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-12 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-15 "Direct link to Inherited from")
 
 [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md).[`[dispose]`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md#dispose)
 
@@ -276,9 +336,9 @@ Destroys the node when leaving a using scope.
 
 > **add**(...`children`): `this`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:95](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L95)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:100](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L100)
 
-Adds nodes to the end of the group traversal order.
+Adds nodes to traversal order and adopts nodes that lack an owner.
 
 #### Parameters[​](#parameters-3 "Direct link to Parameters")
 
@@ -286,9 +346,39 @@ Adds nodes to the end of the group traversal order.
 
 ...([`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md) | [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md)\[])\[]
 
-#### Returns[​](#returns-4 "Direct link to Returns")
+#### Returns[​](#returns-7 "Direct link to Returns")
 
 `this`
+
+***
+
+### adopt()[​](#adopt "Direct link to adopt()")
+
+> **adopt**<`T`>(`child`): `T`
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:32
+
+Adopt a live child with an undefined owner. Caller-managed and already-owned children are borrowed.
+
+#### Type Parameters[​](#type-parameters "Direct link to Type Parameters")
+
+##### T[​](#t "Direct link to T")
+
+`T` *extends* `Resource`
+
+#### Parameters[​](#parameters-4 "Direct link to Parameters")
+
+##### child[​](#child "Direct link to child")
+
+`T`
+
+#### Returns[​](#returns-8 "Direct link to Returns")
+
+`T`
+
+#### Inherited from[​](#inherited-from-16 "Direct link to Inherited from")
+
+[`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md).[`adopt`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md#adopt)
 
 ***
 
@@ -296,9 +386,9 @@ Adds nodes to the end of the group traversal order.
 
 > **delete**(): `void`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:89](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L89)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:83](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L83)
 
-#### Returns[​](#returns-5 "Direct link to Returns")
+#### Returns[​](#returns-9 "Direct link to Returns")
 
 `void`
 
@@ -306,7 +396,7 @@ Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:89](https://github
 
 use .destroy()
 
-#### Inherited from[​](#inherited-from-13 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-17 "Direct link to Inherited from")
 
 [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md).[`delete`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md#delete)
 
@@ -316,15 +406,15 @@ use .destroy()
 
 > **destroy**(): `void`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:86](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L86)
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:44
 
-Releases the resources managed by this object.
+Destroy children before this resource. Subclasses implement hooks instead of overriding.
 
-#### Returns[​](#returns-6 "Direct link to Returns")
+#### Returns[​](#returns-10 "Direct link to Returns")
 
 `void`
 
-#### Overrides[​](#overrides-2 "Direct link to Overrides")
+#### Inherited from[​](#inherited-from-18 "Direct link to Inherited from")
 
 [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md).[`destroy`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md#destroy)
 
@@ -334,17 +424,17 @@ Releases the resources managed by this object.
 
 > **findNode**(`path`): [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md) | `undefined`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:123](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L123)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:129](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L129)
 
 Resolve one exact ID or path. Missing nodes return undefined; ambiguous paths throw.
 
-#### Parameters[​](#parameters-4 "Direct link to Parameters")
+#### Parameters[​](#parameters-5 "Direct link to Parameters")
 
 ##### path[​](#path "Direct link to path")
 
 `string`
 
-#### Returns[​](#returns-7 "Direct link to Returns")
+#### Returns[​](#returns-11 "Direct link to Returns")
 
 [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md) | `undefined`
 
@@ -354,17 +444,17 @@ Resolve one exact ID or path. Missing nodes return undefined; ambiguous paths th
 
 > **findNodes**(`path`): [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md)\[]
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:132](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L132)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:138](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L138)
 
 Find structural matches in preorder, including hidden nodes and the search root.
 
-#### Parameters[​](#parameters-5 "Direct link to Parameters")
+#### Parameters[​](#parameters-6 "Direct link to Parameters")
 
 ##### path[​](#path-1 "Direct link to path")
 
 `string`
 
-#### Returns[​](#returns-8 "Direct link to Returns")
+#### Returns[​](#returns-12 "Direct link to Returns")
 
 [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md)\[]
 
@@ -374,15 +464,15 @@ Find structural matches in preorder, including hidden nodes and the search root.
 
 > **getBounds**(): [`ScenegraphBounds`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphBounds.md) | `null`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:71](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L71)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:80](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L80)
 
 Returns the available bounds for this object.
 
-#### Returns[​](#returns-9 "Direct link to Returns")
+#### Returns[​](#returns-13 "Direct link to Returns")
 
 [`ScenegraphBounds`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/ScenegraphBounds.md) | `null`
 
-#### Overrides[​](#overrides-3 "Direct link to Overrides")
+#### Overrides[​](#overrides-2 "Direct link to Overrides")
 
 [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md).[`getBounds`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md#getbounds)
 
@@ -392,11 +482,11 @@ Returns the available bounds for this object.
 
 > **getCoordinateUniforms**(`viewMatrix`, `modelMatrix?`): `object`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:204](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L204)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:198](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L198)
 
 Returns coordinate uniforms.
 
-#### Parameters[​](#parameters-6 "Direct link to Parameters")
+#### Parameters[​](#parameters-7 "Direct link to Parameters")
 
 ##### viewMatrix[​](#viewmatrix "Direct link to viewMatrix")
 
@@ -406,7 +496,7 @@ Returns coordinate uniforms.
 
 `any`
 
-#### Returns[​](#returns-10 "Direct link to Returns")
+#### Returns[​](#returns-14 "Direct link to Returns")
 
 ##### modelMatrix[​](#modelmatrix-1 "Direct link to modelMatrix")
 
@@ -444,7 +534,7 @@ World inverse transpose matrix.
 
 Transform from local node coordinates into world space.
 
-#### Inherited from[​](#inherited-from-14 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-19 "Direct link to Inherited from")
 
 [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md).[`getCoordinateUniforms`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md#getcoordinateuniforms)
 
@@ -454,11 +544,11 @@ Transform from local node coordinates into world space.
 
 > **preorderTraversal**(`visitor`, `__namedParameters?`): `void`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:248](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L248)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:255](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L255)
 
 Visits each parent before its children with the accumulated world matrix.
 
-#### Parameters[​](#parameters-7 "Direct link to Parameters")
+#### Parameters[​](#parameters-8 "Direct link to Parameters")
 
 ##### visitor[​](#visitor "Direct link to visitor")
 
@@ -470,9 +560,39 @@ Visits each parent before its children with the accumulated world matrix.
 
 `Matrix4` = `...`
 
-#### Returns[​](#returns-11 "Direct link to Returns")
+#### Returns[​](#returns-15 "Direct link to Returns")
 
 `void`
+
+***
+
+### releaseOwnershipOf()[​](#releaseownershipof "Direct link to releaseOwnershipOf()")
+
+> **releaseOwnershipOf**<`T`>(`child`): `T`
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:36
+
+Return a direct child to caller-managed lifetime.
+
+#### Type Parameters[​](#type-parameters-1 "Direct link to Type Parameters")
+
+##### T[​](#t-1 "Direct link to T")
+
+`T` *extends* `Resource`
+
+#### Parameters[​](#parameters-9 "Direct link to Parameters")
+
+##### child[​](#child-1 "Direct link to child")
+
+`T`
+
+#### Returns[​](#returns-16 "Direct link to Returns")
+
+`T`
+
+#### Inherited from[​](#inherited-from-20 "Direct link to Inherited from")
+
+[`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md).[`releaseOwnershipOf`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md#releaseownershipof)
 
 ***
 
@@ -480,17 +600,17 @@ Visits each parent before its children with the accumulated world matrix.
 
 > **remove**(`child`): `this`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:107](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L107)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:113](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L113)
 
-Removes the supplied child from this group.
+Removes the supplied child from traversal.
 
-#### Parameters[​](#parameters-8 "Direct link to Parameters")
+#### Parameters[​](#parameters-10 "Direct link to Parameters")
 
-##### child[​](#child "Direct link to child")
+##### child[​](#child-2 "Direct link to child")
 
 [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md)
 
-#### Returns[​](#returns-12 "Direct link to Returns")
+#### Returns[​](#returns-17 "Direct link to Returns")
 
 `this`
 
@@ -500,11 +620,11 @@ Removes the supplied child from this group.
 
 > **removeAll**(): `this`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:117](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L117)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:123](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L123)
 
-Removes the child references from this group.
+Removes every child from traversal.
 
-#### Returns[​](#returns-13 "Direct link to Returns")
+#### Returns[​](#returns-18 "Direct link to Returns")
 
 `this`
 
@@ -514,11 +634,11 @@ Removes the child references from this group.
 
 > **setMatrix**(`matrix`, `copyMatrix?`): `void`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:125](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L125)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:119](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L119)
 
 Updates the local matrix used during scene traversal.
 
-#### Parameters[​](#parameters-9 "Direct link to Parameters")
+#### Parameters[​](#parameters-11 "Direct link to Parameters")
 
 ##### matrix[​](#matrix-1 "Direct link to matrix")
 
@@ -528,11 +648,11 @@ Updates the local matrix used during scene traversal.
 
 `boolean` = `true`
 
-#### Returns[​](#returns-14 "Direct link to Returns")
+#### Returns[​](#returns-19 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-15 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-21 "Direct link to Inherited from")
 
 [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md).[`setMatrix`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md#setmatrix)
 
@@ -542,11 +662,11 @@ Updates the local matrix used during scene traversal.
 
 > **setMatrixComponents**(`components`): `this`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:134](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L134)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:128](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L128)
 
 Sets the supplied transform components and optionally recomposes the matrix.
 
-#### Parameters[​](#parameters-10 "Direct link to Parameters")
+#### Parameters[​](#parameters-12 "Direct link to Parameters")
 
 ##### components[​](#components "Direct link to components")
 
@@ -574,11 +694,11 @@ Local scale relative to the parent node.
 
 Whether to recompose the local matrix after applying component changes.
 
-#### Returns[​](#returns-15 "Direct link to Returns")
+#### Returns[​](#returns-20 "Direct link to Returns")
 
 `this`
 
-#### Inherited from[​](#inherited-from-16 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-22 "Direct link to Inherited from")
 
 [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md).[`setMatrixComponents`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md#setmatrixcomponents)
 
@@ -588,21 +708,21 @@ Whether to recompose the local matrix after applying component changes.
 
 > **setPosition**(`position`): `this`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:104](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L104)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:98](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L98)
 
 Sets the local translation. Call updateMatrix() to apply it.
 
-#### Parameters[​](#parameters-11 "Direct link to Parameters")
+#### Parameters[​](#parameters-13 "Direct link to Parameters")
 
 ##### position[​](#position-2 "Direct link to position")
 
 `any`
 
-#### Returns[​](#returns-16 "Direct link to Returns")
+#### Returns[​](#returns-21 "Direct link to Returns")
 
 `this`
 
-#### Inherited from[​](#inherited-from-17 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-23 "Direct link to Inherited from")
 
 [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md).[`setPosition`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md#setposition)
 
@@ -612,21 +732,21 @@ Sets the local translation. Call updateMatrix() to apply it.
 
 > **setProps**(`props`): `this`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:93](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L93)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:87](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L87)
 
 Updates props.
 
-#### Parameters[​](#parameters-12 "Direct link to Parameters")
+#### Parameters[​](#parameters-14 "Direct link to Parameters")
 
 ##### props[​](#props-3 "Direct link to props")
 
 `ScenegraphNodeProps`
 
-#### Returns[​](#returns-17 "Direct link to Returns")
+#### Returns[​](#returns-22 "Direct link to Returns")
 
 `this`
 
-#### Inherited from[​](#inherited-from-18 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-24 "Direct link to Inherited from")
 
 [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md).[`setProps`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md#setprops)
 
@@ -636,21 +756,21 @@ Updates props.
 
 > **setRotation**(`rotation`): `this`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:111](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L111)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:105](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L105)
 
 Sets the local Euler angles or quaternion. Call updateMatrix() to apply it.
 
-#### Parameters[​](#parameters-13 "Direct link to Parameters")
+#### Parameters[​](#parameters-15 "Direct link to Parameters")
 
 ##### rotation[​](#rotation-2 "Direct link to rotation")
 
 `any`
 
-#### Returns[​](#returns-18 "Direct link to Returns")
+#### Returns[​](#returns-23 "Direct link to Returns")
 
 `this`
 
-#### Inherited from[​](#inherited-from-19 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-25 "Direct link to Inherited from")
 
 [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md).[`setRotation`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md#setrotation)
 
@@ -660,23 +780,53 @@ Sets the local Euler angles or quaternion. Call updateMatrix() to apply it.
 
 > **setScale**(`scale`): `this`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:118](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L118)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:112](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L112)
 
 Sets the local scale factors. Call updateMatrix() to apply them.
 
-#### Parameters[​](#parameters-14 "Direct link to Parameters")
+#### Parameters[​](#parameters-16 "Direct link to Parameters")
 
 ##### scale[​](#scale-2 "Direct link to scale")
 
 `any`
 
-#### Returns[​](#returns-19 "Direct link to Returns")
+#### Returns[​](#returns-24 "Direct link to Returns")
 
 `this`
 
-#### Inherited from[​](#inherited-from-20 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-26 "Direct link to Inherited from")
 
 [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md).[`setScale`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md#setscale)
+
+***
+
+### takeOwnershipOf()[​](#takeownershipof "Direct link to takeOwnershipOf()")
+
+> **takeOwnershipOf**<`T`>(`child`): `T`
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:34
+
+Move a live child into this resource's lifetime.
+
+#### Type Parameters[​](#type-parameters-2 "Direct link to Type Parameters")
+
+##### T[​](#t-2 "Direct link to T")
+
+`T` *extends* `Resource`
+
+#### Parameters[​](#parameters-17 "Direct link to Parameters")
+
+##### child[​](#child-3 "Direct link to child")
+
+`T`
+
+#### Returns[​](#returns-25 "Direct link to Returns")
+
+`T`
+
+#### Inherited from[​](#inherited-from-27 "Direct link to Inherited from")
+
+[`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md).[`takeOwnershipOf`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md#takeownershipof)
 
 ***
 
@@ -684,17 +834,41 @@ Sets the local scale factors. Call updateMatrix() to apply them.
 
 > **toString**(): `string`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:99](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L99)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:93](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L93)
 
 Returns the human-readable debug label.
 
-#### Returns[​](#returns-20 "Direct link to Returns")
+#### Returns[​](#returns-26 "Direct link to Returns")
 
 `string`
 
-#### Inherited from[​](#inherited-from-21 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-28 "Direct link to Inherited from")
 
 [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md).[`toString`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md#tostring)
+
+***
+
+### transferOwnershipTo()[​](#transferownershipto "Direct link to transferOwnershipTo()")
+
+> **transferOwnershipTo**(`owner`): `this`
+
+Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:40
+
+Transfer exclusive ownership, use null for caller management, or undefined to allow adoption.
+
+#### Parameters[​](#parameters-18 "Direct link to Parameters")
+
+##### owner[​](#owner-1 "Direct link to owner")
+
+`Resource` | `null` | `undefined`
+
+#### Returns[​](#returns-27 "Direct link to Returns")
+
+`this`
+
+#### Inherited from[​](#inherited-from-29 "Direct link to Inherited from")
+
+[`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md).[`transferOwnershipTo`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md#transferownershipto)
 
 ***
 
@@ -702,11 +876,11 @@ Returns the human-readable debug label.
 
 > **traverse**(`visitor`, `__namedParameters?`): `void`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:176](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L176)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:183](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L183)
 
 Visits the node hierarchy with the accumulated world matrix.
 
-#### Parameters[​](#parameters-15 "Direct link to Parameters")
+#### Parameters[​](#parameters-19 "Direct link to Parameters")
 
 ##### visitor[​](#visitor-1 "Direct link to visitor")
 
@@ -718,7 +892,7 @@ Visits the node hierarchy with the accumulated world matrix.
 
 `Matrix4` = `...`
 
-#### Returns[​](#returns-21 "Direct link to Returns")
+#### Returns[​](#returns-28 "Direct link to Returns")
 
 `void`
 
@@ -728,11 +902,11 @@ Visits the node hierarchy with the accumulated world matrix.
 
 > **traverseDepthSorted**(`visitor`, `__namedParameters`): `void`
 
-Defined in: [modules/engine/src/scenegraph/group-node.ts:205](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L205)
+Defined in: [modules/engine/src/scenegraph/group-node.ts:212](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/group-node.ts#L212)
 
 Visits leaf nodes ordered by the camera-space centers of their aggregate bounds.
 
-#### Parameters[​](#parameters-16 "Direct link to Parameters")
+#### Parameters[​](#parameters-20 "Direct link to Parameters")
 
 ##### visitor[​](#visitor-2 "Direct link to visitor")
 
@@ -742,7 +916,7 @@ Visits leaf nodes ordered by the camera-space centers of their aggregate bounds.
 
 [`DepthSortedTraversalOptions`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/type-aliases/DepthSortedTraversalOptions.md)
 
-#### Returns[​](#returns-22 "Direct link to Returns")
+#### Returns[​](#returns-29 "Direct link to Returns")
 
 `void`
 
@@ -752,11 +926,11 @@ Visits leaf nodes ordered by the camera-space centers of their aggregate bounds.
 
 > **update**(`__namedParameters?`): `this`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:176](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L176)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:170](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L170)
 
 Performs the update operation.
 
-#### Parameters[​](#parameters-17 "Direct link to Parameters")
+#### Parameters[​](#parameters-21 "Direct link to Parameters")
 
 ##### \_\_namedParameters?[​](#__namedparameters-3 "Direct link to __namedParameters?")
 
@@ -778,11 +952,11 @@ Local rotation relative to the parent node.
 
 Local scale relative to the parent node.
 
-#### Returns[​](#returns-23 "Direct link to Returns")
+#### Returns[​](#returns-30 "Direct link to Returns")
 
 `this`
 
-#### Inherited from[​](#inherited-from-22 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-30 "Direct link to Inherited from")
 
 [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md).[`update`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md#update)
 
@@ -792,14 +966,14 @@ Local scale relative to the parent node.
 
 > **updateMatrix**(): `this`
 
-Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:161](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L161)
+Defined in: [modules/engine/src/scenegraph/scenegraph-node.ts:155](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/scenegraph/scenegraph-node.ts#L155)
 
 Updates the local matrix used during scene traversal.
 
-#### Returns[​](#returns-24 "Direct link to Returns")
+#### Returns[​](#returns-31 "Direct link to Returns")
 
 `this`
 
-#### Inherited from[​](#inherited-from-23 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-31 "Direct link to Inherited from")
 
 [`ScenegraphNode`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md).[`updateMatrix`](https://luma.gl/next/docs/packages/engine/generated/scenegraph/classes/ScenegraphNode.md#updatematrix)
