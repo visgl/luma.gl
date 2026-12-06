@@ -17,7 +17,7 @@ encodes commands, or submits work. Expressions are immutable typed trees; column
 parameters never become unchecked WGSL identifiers or source strings.
 
 ```ts
-const query = dataframe
+const query = dataframe.query()
   .filter(
     and(
       column('fare').greaterThan(parameter('minimumFare', 10)),
@@ -51,7 +51,7 @@ explicit validity sidecar is rejected instead of silently treating its rows as v
 the expression's null validity into a separate GPU-backed sidecar when needed:
 
 ```ts
-const adjusted = dataframe
+const adjusted = dataframe.query()
   .withColumn('adjustedFare', column('fare').multiply(literal(1.2)), {
     format: 'float32'
   })
@@ -66,25 +66,41 @@ source operands, and an explicit format must match the inferred scalar format. R
 existing column, implicit casts, arbitrary string values, and mixed scalar arithmetic are not
 supported.
 
-## Compile, encode, and retain GPU-resident results
+## Build a query plan
 
-Each query compiles into one caller-provided command graph. Encoding updates named parameters
-without recompiling and records work into an application-owned command encoder:
+Start with `dataframe.query()`. Its fluent methods return new plans, so you can
+reuse a common filter and derive several queries from it.
 
 ```ts
-const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
-const compiledGraph = query.compile(graph);
+const validTrips = dataframe.query().filter(column('fare').isValid());
+const fares = validTrips.select(['fare']);
+const categories = validTrips.select(['category']);
+```
 
-const commandEncoder = device.createCommandEncoder({id: 'gpu-dataframe-interaction'});
-compiledGraph.encode(commandEncoder, {minimumFare: 25});
+An output projection leaves earlier predicates and derived expressions available
+to the planner. It controls what the query publishes. Use `dataframe.select()`
+instead when you need an immediate borrowed view for another GPU consumer.
+
+## Compile, encode, and retain GPU-resident results
+
+Build the command graph from the query plan. Encoding updates named parameters
+without recompiling and records work into an application-owned command encoder.
+
+```ts
+using graph = query.createGraph({device});
+const result = graph.getContribution('query', query);
+using compiledGraph = graph.compile();
+
+using commandEncoder = device.createCommandEncoder({id: 'gpu-dataframe-interaction'});
+compiledGraph.encode(commandEncoder, {parameters: {minimumFare: 25}});
 device.submit(commandEncoder.finish());
 
-compiledGraph.table;
-compiledGraph.validity;
-compiledGraph.dictionaries;
-compiledGraph.selectionMask;
-compiledGraph.rowIndices;
-compiledGraph.selectedCounts;
+result.table;
+result.validity;
+result.dictionaries;
+result.selectionMask;
+result.rowIndices;
+result.selectedCounts;
 ```
 
 `selectionMask` is source-aligned, `rowIndices` contains stable selected source identifiers, and
@@ -125,7 +141,7 @@ branch supplies both the result and its validity.
 ```ts
 const fare = column('fare');
 const fareBucket = caseWhen(fare.greaterThan(literal(10)), literal(1), literal(0));
-const query = frame.withColumn('fareBucket', fareBucket);
+const query = frame.query().withColumn('fareBucket', fareBucket);
 ```
 
 ### Scalar numeric functions

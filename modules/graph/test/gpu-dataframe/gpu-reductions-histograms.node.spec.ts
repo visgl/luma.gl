@@ -50,7 +50,7 @@ describe('GPUDataFrame immutable global-reduction planning', () => {
     const submit = vi.spyOn(fixture.device, 'submit');
     const tableSelect = vi.spyOn(fixture.table, 'select');
 
-    const aggregated = source.aggregate({
+    const aggregated = source.query().aggregate({
       rowCount: 'count',
       totalFare: {sum: 'fare'},
       minimumDistance: {min: 'distance'},
@@ -90,7 +90,7 @@ describe('GPUDataFrame immutable global-reduction planning', () => {
   test('retains native sum/min/max formats, float32 means, and exact uint32 row counts', () => {
     const fixture = createAnalyticSourceFixture([2]);
     const source = new GPUDataFrame({table: fixture.table});
-    const aggregated = source.aggregate({
+    const aggregated = source.query().aggregate({
       rowCount: 'count',
       totalFare: {sum: 'fare'},
       minimumDistance: {min: 'distance'},
@@ -127,6 +127,7 @@ describe('GPUDataFrame immutable global-reduction planning', () => {
       const fixture = createAnalyticSourceFixture(batchLengths, {nullableFare: true});
       const source = new GPUDataFrame({table: fixture.table});
       const filtered = source
+        .query()
         .filter(column('fare').greaterThan(parameter('minimumFare', 10)))
         .select(['fare', 'distance']);
       const adjusted = filtered.withColumn('adjustedFare', column('fare').add(literal(2)));
@@ -151,17 +152,20 @@ describe('GPUDataFrame immutable global-reduction planning', () => {
     const source = new GPUDataFrame({table: fixture.table});
     const createBuffer = vi.spyOn(fixture.device, 'createBuffer');
 
-    expect(() => source.aggregate({})).toThrow(/aggregation|reduction/i);
-    expect(() => source.aggregate({'': 'count'})).toThrow(/name/i);
+    expect(() => source.query().aggregate({})).toThrow(/aggregation|reduction/i);
+    expect(() => source.query().aggregate({'': 'count'})).toThrow(/name/i);
     expect(() =>
       // @ts-expect-error Global statistics require scalar, not vector-valued, columns.
-      source.aggregate({invalid: {sum: 'coordinates'}})
+      source.query().aggregate({invalid: {sum: 'coordinates'}})
     ).toThrow(/scalar|column/i);
     expect(() =>
       // @ts-expect-error Global statistics require an existing source metric column.
-      source.aggregate({invalid: {sum: 'missing'}})
+      source.query().aggregate({invalid: {sum: 'missing'}})
     ).toThrow(/selected|column/i);
-    const selected = source.filter(column('fare').greaterThan(literal(0))).select(['fare']);
+    const selected = source
+      .query()
+      .filter(column('fare').greaterThan(literal(0)))
+      .select(['fare']);
     expect(() =>
       // @ts-expect-error Global reductions cannot consume hidden projected columns.
       selected.aggregate({invalid: {sum: 'distance'}})
@@ -170,11 +174,11 @@ describe('GPUDataFrame immutable global-reduction planning', () => {
     const unsupported = {
       broken: {median: 'fare'}
     } as unknown as GPUDataFrameGlobalAggregationDefinitions<AnalyticSourceColumns>;
-    expect(() => source.aggregate(unsupported)).toThrow(/operation/i);
+    expect(() => source.query().aggregate(unsupported)).toThrow(/operation/i);
     const multiple = {
       broken: {sum: 'fare', max: 'fare'}
     } as unknown as GPUDataFrameGlobalAggregationDefinitions<AnalyticSourceColumns>;
-    expect(() => source.aggregate(multiple)).toThrow(/one|operation/i);
+    expect(() => source.query().aggregate(multiple)).toThrow(/one|operation/i);
     expect(createBuffer).not.toHaveBeenCalled();
 
     createBuffer.mockRestore();
@@ -205,6 +209,7 @@ describe('GPUDataFrame immutable global-reduction planning', () => {
 
     expect(() =>
       source
+        .query()
         .aggregate({
           total: {sum: 'fare'},
           minimum: {min: 'fare'},
@@ -214,7 +219,10 @@ describe('GPUDataFrame immutable global-reduction planning', () => {
         .compile(globalGraph)
     ).toThrow(/packed|stride|aligned/i);
     expect(() =>
-      source.histogram('fare', {bins: 4, domain: [0, 80]}).compile(histogramGraph)
+      source
+        .query()
+        .histogram('fare', {bins: 4, domain: [0, 80]})
+        .compile(histogramGraph)
     ).toThrow(/packed|stride|aligned/i);
     expect(createBuffer).not.toHaveBeenCalled();
     expect(addGlobalPass).not.toHaveBeenCalled();
@@ -238,8 +246,8 @@ describe('GPUDataFrame immutable explicit-domain histogram planning', () => {
     const mutableDomain: [number, number] = [0, 80];
     const mutableEdges = [0, 15, 25, 40, 100];
 
-    const uniform = source.histogram('fare', {bins: 4, domain: mutableDomain});
-    const irregular = source.histogram('fare', {edges: mutableEdges});
+    const uniform = source.query().histogram('fare', {bins: 4, domain: mutableDomain});
+    const irregular = source.query().histogram('fare', {edges: mutableEdges});
     mutableDomain[0] = 10;
     mutableEdges[1] = 20;
 
@@ -274,10 +282,11 @@ describe('GPUDataFrame immutable explicit-domain histogram planning', () => {
   test('supports exact typed floating, signed, unsigned, filtered, and derived histogram columns', () => {
     const fixture = createAnalyticSourceFixture([2]);
     const source = new GPUDataFrame({table: fixture.table});
-    const floating = source.histogram('fare', {bins: 4, domain: [0, 80]});
-    const signed = source.histogram('distance', {edges: [-10, 0, 10]});
-    const unsigned = source.histogram('category', {bins: 3, domain: [0, 3]});
+    const floating = source.query().histogram('fare', {bins: 4, domain: [0, 80]});
+    const signed = source.query().histogram('distance', {edges: [-10, 0, 10]});
+    const unsigned = source.query().histogram('category', {bins: 3, domain: [0, 3]});
     const derived = source
+      .query()
       .filter(column('fare').greaterThan(parameter('minimumFare', 5)))
       .withColumn('doubleFare', column('fare').multiply(literal(2)))
       .histogram('doubleFare', {edges: [0, 20, 40, 80]});
@@ -301,35 +310,43 @@ describe('GPUDataFrame immutable explicit-domain histogram planning', () => {
 
     expect(() =>
       // @ts-expect-error Histograms require a selected portable numeric scalar column.
-      source.histogram('coordinates', {bins: 2, domain: [0, 1]})
+      source.query().histogram('coordinates', {bins: 2, domain: [0, 1]})
     ).toThrow(/scalar|column/i);
     expect(() =>
       // @ts-expect-error Histogram input columns must exist in the selected schema.
-      source.histogram('missing', {bins: 2, domain: [0, 1]})
+      source.query().histogram('missing', {bins: 2, domain: [0, 1]})
     ).toThrow(/selected|column/i);
 
     for (const bins of [0, -1, 1.5, Number.NaN, 0x1_0000_0000]) {
-      expect(() => source.histogram('fare', {bins, domain: [0, 1]})).toThrow(/bin|count/i);
+      expect(() => source.query().histogram('fare', {bins, domain: [0, 1]})).toThrow(/bin|count/i);
     }
-    expect(() => source.histogram('fare', {bins: 2, domain: [5, 1]})).toThrow(/domain|minimum/i);
+    expect(() => source.query().histogram('fare', {bins: 2, domain: [5, 1]})).toThrow(
+      /domain|minimum/i
+    );
     expect(() =>
-      source.histogram('fare', {bins: 2, domain: [0, Number.POSITIVE_INFINITY]})
+      source.query().histogram('fare', {bins: 2, domain: [0, Number.POSITIVE_INFINITY]})
     ).toThrow(/finite|boundary/i);
-    expect(() => source.histogram('category', {bins: 2, domain: [-1, 2]})).toThrow(/uint32/i);
-    expect(() => source.histogram('distance', {bins: 2, domain: [-2, 2.5]})).toThrow(/sint32/i);
-    expect(() => source.histogram('fare', {edges: [1]})).toThrow(/edge|257/i);
-    expect(() => source.histogram('fare', {edges: [1, 1]})).toThrow(/increasing/i);
-    expect(() => source.histogram('fare', {edges: [3, 2]})).toThrow(/increasing/i);
+    expect(() => source.query().histogram('category', {bins: 2, domain: [-1, 2]})).toThrow(
+      /uint32/i
+    );
+    expect(() => source.query().histogram('distance', {bins: 2, domain: [-2, 2.5]})).toThrow(
+      /sint32/i
+    );
+    expect(() => source.query().histogram('fare', {edges: [1]})).toThrow(/edge|257/i);
+    expect(() => source.query().histogram('fare', {edges: [1, 1]})).toThrow(/increasing/i);
+    expect(() => source.query().histogram('fare', {edges: [3, 2]})).toThrow(/increasing/i);
     expect(() =>
-      source.histogram('fare', {edges: Array.from({length: 258}, (_, index) => index)})
+      source.query().histogram('fare', {edges: Array.from({length: 258}, (_, index) => index)})
     ).toThrow(/257|edge/i);
-    expect(() => source.histogram('fare', {edges: [1, 1 + Number.EPSILON]})).toThrow(/increasing/i);
-    expect(() => source.histogram('fare', {edges: [0, Number.POSITIVE_INFINITY]})).toThrow(
+    expect(() => source.query().histogram('fare', {edges: [1, 1 + Number.EPSILON]})).toThrow(
+      /increasing/i
+    );
+    expect(() => source.query().histogram('fare', {edges: [0, Number.POSITIVE_INFINITY]})).toThrow(
       /finite|boundary/i
     );
 
     const mixed = {bins: 2, domain: [0, 2], edges: [0, 1, 2]} as GPUDataFrameHistogramOptions;
-    expect(() => source.histogram('fare', mixed)).toThrow(/domain|combined/i);
+    expect(() => source.query().histogram('fare', mixed)).toThrow(/domain|combined/i);
     expect(createBuffer).not.toHaveBeenCalled();
 
     createBuffer.mockRestore();
@@ -342,8 +359,8 @@ describe('GPUDataFrame immutable explicit-domain histogram planning', () => {
     const source = new GPUDataFrame({table: fixture.table});
     source.destroy();
 
-    expect(() => source.aggregate({count: 'count'})).toThrow(/destroyed/i);
-    expect(() => source.histogram('fare', {bins: 2, domain: [0, 1]})).toThrow(/destroyed/i);
+    expect(() => source.query().aggregate({count: 'count'})).toThrow(/destroyed/i);
+    expect(() => source.query().histogram('fare', {bins: 2, domain: [0, 1]})).toThrow(/destroyed/i);
     fixture.table.destroy();
   });
 });

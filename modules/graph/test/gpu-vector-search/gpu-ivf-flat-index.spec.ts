@@ -645,7 +645,7 @@ it('GPUIVFFlatIndex reuses stable IDs while Crossfilter updates search and DataF
     const category = searchGraph.importGPUVector('category', categoryColumn);
     searchGraph.add(gpuCrossfilterSelection, {id: 'brush', kind: 'range', input: category});
     const brush = searchGraph.getContribution<GPUCrossfilterSelectionResult>('brush');
-    searchGraph.add(frame.filter(column('category').greaterThan(literal(1))), {
+    searchGraph.add(frame.query().filter(column('category').greaterThan(literal(1))), {
       id: 'selected',
       filterMask: brush.mask
     });
@@ -819,7 +819,7 @@ it('replaces an IVF-flat index and its aligned Crossfilter contributions while t
     });
     graph.add(gpuCrossfilterSelection, {id: 'brush', kind: 'range', input, mask});
     const brush = graph.getContribution('brush', gpuCrossfilterSelection);
-    const query = frame.filter(column('category').greaterThan(literal(0)));
+    const query = frame.query().filter(column('category').greaterThan(literal(0)));
     graph.add(query, {id: 'selected', filterMask: brush.mask});
     const selected = graph.getContribution('selected', query);
     const queries = makeEmbeddingView(graph, searchBuffers, 'queries', [

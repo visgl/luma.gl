@@ -118,7 +118,7 @@ type GPULookupResources<Right extends GPUTypeMap> = GPUJoinCommonResources<Right
   probeCounts: GPUVector<'uint32'>;
 };
 
-/** Shared right-source lease and explicit GPU diagnostics retained by bounded hash consumers. */
+/** Borrowed right-source view and explicit GPU diagnostics retained by bounded hash consumers. */
 abstract class CompiledGPUDataFrameHashQuery<
   Left extends GPUTypeMap,
   Right extends GPUTypeMap
@@ -150,7 +150,7 @@ abstract class CompiledGPUDataFrameHashQuery<
     this.contractViolation = resources.contractViolation;
   }
 
-  /** Releases graph-owned work, both sets of owned outputs, and both retained source leases. */
+  /** Releases graph-owned work, both sets of owned outputs, and both borrowed source views. */
   override destroy(): void {
     super.destroy();
     this.retainedRight.destroy();
@@ -273,7 +273,9 @@ export function planGPUDataFrameJoin<
   }
 
   return {
-    compile(graph: GPUCommandGraph<GPUDataFrameQueryParameters>) {
+    compile(
+      graph: GPUCommandGraph<GPUDataFrameQueryParameters>
+    ): CompiledGPUDataFrameJoin<Selection, Right> {
       const retainedRight = retainRight(graph);
       try {
         return compileGPUDataFrameQuery(

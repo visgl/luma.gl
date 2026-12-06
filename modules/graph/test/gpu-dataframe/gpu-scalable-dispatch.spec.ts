@@ -2,6 +2,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {
+  compileDataFrameQueryForTest,
+  compileDataFrameJoinForTest
+} from './compile-dataframe-test-query';
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {Kernel, GPUData, type GPUVector, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
@@ -40,31 +44,39 @@ test('GPUDataFrame filters, reduces, groups, bins, sorts, and joins across bound
   const ownedQueries: {destroy(): void}[] = [];
 
   try {
-    const filter = left
-      .withColumn('adjusted', column('value').add(literal(1)), {format: 'float32'})
-      .filter(column('adjusted').greaterThan(literal(0)))
-      .compile(new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {id: 'bounded-filter'}));
+    const filter = compileDataFrameQueryForTest(
+      left
+        .query()
+        .withColumn('adjusted', column('value').add(literal(1)), {format: 'float32'})
+        .filter(column('adjusted').greaterThan(literal(0))),
+      new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {id: 'bounded-filter'})
+    );
     ownedQueries.push(filter);
     const reduction = left
+      .query()
       .aggregate({count: 'count', total: {sum: 'value'}, maximum: {max: 'value'}})
       .compile(new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {id: 'bounded-reduction'}));
     ownedQueries.push(reduction);
     const groups = left
+      .query()
       .groupBy('category', {groupCount: 1_025})
       .aggregate({count: 'count', mean: {mean: 'value'}})
       .compile(new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {id: 'bounded-groups'}));
     ownedQueries.push(groups);
     const histogram = left
+      .query()
       .histogram('value', {bins: 1_025, domain: [0, 1_025]})
       .compile(new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {id: 'bounded-histogram'}));
     ownedQueries.push(histogram);
     const sorting = left
+      .query()
       .topK('value', 3)
       .compile(new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {id: 'bounded-sorting'}));
     ownedQueries.push(sorting);
-    const join = left
-      .innerJoin(right, {leftOn: 'category', rightOn: 'category', capacity: 3})
-      .compile(new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {id: 'bounded-join'}));
+    const join = compileDataFrameJoinForTest(
+      left.query().innerJoin(right, {leftOn: 'category', rightOn: 'category', capacity: 3}),
+      new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {id: 'bounded-join'})
+    );
     ownedQueries.push(join);
 
     const encoder = device.createCommandEncoder({id: 'bounded-dataframe-workloads'});

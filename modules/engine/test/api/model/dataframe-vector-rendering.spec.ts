@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {compileDataFrameQueryForTest} from '../../../../graph/test/gpu-dataframe/compile-dataframe-test-query';
 import * as arrow from 'apache-arrow';
 import {Buffer, Texture} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
@@ -32,10 +33,10 @@ test('renders a SQL-computed packed vec3 directly and reads it back as Arrow', a
     ownership: 'owned'
   });
   const expression = makeGPUExpressionFromPortableAST(parseSQLExpression('ARRAY[x,y,z]::REAL[3]'));
-  const compiled = frame
-    .withColumn('position', expression, {format: 'float32x3'})
-    .select(['position'])
-    .compile(new GPUCommandGraph<GPUDataFrameQueryParameters>(device));
+  const compiled = compileDataFrameQueryForTest(
+    frame.query().withColumn('position', expression, {format: 'float32x3'}).select(['position']),
+    new GPUCommandGraph<GPUDataFrameQueryParameters>(device)
+  );
   const model = new GPUVectorModel(device, {
     inferDrawCount: 'vertex',
     topology: 'triangle-list',

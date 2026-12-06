@@ -20,7 +20,7 @@ floating-point join. Numeric keys are prepared per batch. Float32 compares signe
 as equal and skips NaN keys. Int32 supports the full signed range.
 
 ```ts
-const joined = customers
+const joinQuery = customers.query()
   .filter(column('customerId').isValid())
   .innerJoin(accounts, {
     leftOn: 'customerId',
@@ -28,34 +28,28 @@ const joined = customers
     capacity: 1024,
     indexCapacity: 4096,
     maxProbeCount: 64
-  })
-  .compile(new GPUCommandGraph<GPUDataFrameQueryParameters>(device));
+  });
+using joinGraph = joinQuery.createGraph({device});
+const joined = joinGraph.getContribution('query', joinQuery);
+using compiledJoin = joinGraph.compile();
 
 joined.rowIndices;
 joined.rightRowIndices;
 joined.rightValidity;
-joined.joinType;
+joinQuery.joinType;
 joined.requiredCounts;
 joined.selectedCounts;
 joined.overflows;
-joined.indexStatistics;
-joined.lookupStatistics;
 joined.contractViolation;
-joined.rightTable;
 
-const leftOuter = customers
-  .leftJoin(accounts, {leftOn: 'customerId', rightOn: 'accountId'})
-  .compile(new GPUCommandGraph<GPUDataFrameQueryParameters>(device));
 
-const matchedCustomers = customers
-  .semiJoin(accounts, {leftOn: 'customerId', rightOn: 'accountId'})
-  .compile(new GPUCommandGraph<GPUDataFrameQueryParameters>(device));
+const leftOuter = customers.query().leftJoin(accounts, {leftOn: 'customerId', rightOn: 'accountId'});
 
-const unmatchedCustomers = customers
-  .antiJoin(accounts, {leftOn: 'customerId', rightOn: 'accountId'})
-  .compile(new GPUCommandGraph<GPUDataFrameQueryParameters>(device));
+const matchedCustomers = customers.query().semiJoin(accounts, {leftOn: 'customerId', rightOn: 'accountId'});
 
-const lookups = customers
+const unmatchedCustomers = customers.query().antiJoin(accounts, {leftOn: 'customerId', rightOn: 'accountId'});
+
+const lookups = customers.query()
   .lookup(accounts, {leftOn: 'customerId', rightOn: 'accountId'})
   .compile(new GPUCommandGraph<GPUDataFrameQueryParameters>(device));
 
@@ -87,20 +81,26 @@ All four join modes support the same `capacity`, `indexCapacity`, and `maxProbeC
 compose with filtered, projected, or derived left plans. Publication remains stable within each
 original left batch; no implicit global row ordering or source-column materialization occurs.
 
-To include right payloads in an inner or left join, call `compileWithRightColumns`:
+To include right payloads in an inner or left join, supply their names and aliases
+when adding the plan to a graph.
 
 ```ts
-const compiled = trips.leftJoin(accounts, {leftOn: 'accountId', rightOn: 'id'})
-  .compileWithRightColumns(graph, {
-    rightColumns: {accountPosition: 'position'},
-    maxJoinProjectionScratchBytes: 1_048_576
-  });
+const query = trips.query().leftJoin(accounts, {leftOn: 'accountId', rightOn: 'id'});
+using graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
+graph.add(query, {
+  id: 'accounts',
+  rightColumns: {accountPosition: 'position'},
+  maxJoinProjectionScratchBytes: 1_048_576
+});
+const result = graph.getContribution('accounts', query);
+using compiled = graph.compile();
 ```
 
 The alias follows the selected left fields and inherits the right column's packed numeric format.
-Read the joined rows using `compiled.rowIndices` and `compiled.selectedCounts`. The projected
-validity mask marks unmatched left rows and null right payloads. The optional budget caps staging
-for right values and validity across all projected fields. Zero selects direct gathers.
+Use `result.rowIndices` and `result.selectedCounts` to identify published rows. The validity mask
+on `result.getColumn('accountPosition')` marks whether each row has a non-null right payload.
+The optional scratch budget caps staging across all projected right values and validity buffers.
+Zero selects direct gathers.
 
 The six GPU-resident index statistic words are, in order, unique entries, duplicate keys, index
 overflow, invalid keys, total probe count, and maximum probe count. For UInt32-to-UInt32 joins, a valid key equal to
@@ -150,8 +150,9 @@ and ordering.
 The GPU counts candidates in bounded right-side tiles and scans counts before writing
 pairs. Working storage grows with source rows and the explicit output capacity, without
 a materialized Cartesian product. Comparison work can still grow as the product of input
-row counts. The worst-case pair count must fit Uint32. The compiled result keeps source
-buffers alive until `destroy()` and publishes source IDs for downstream gathers.
+row counts. The worst-case pair count must fit Uint32. The compiled result borrows source buffers
+and publishes source IDs for downstream gathers. Keep the source owners alive
+through the last use of the join.
 
 GPU SQL uses the unique-right join path. Right and full outer joins and raw string-key
 hashing remain outside the current native join surface.
@@ -175,7 +176,7 @@ const {rowCounts, leftRowIndices} = graph.getContribution('order-shipments', pai
 initialized row prefix and `overflow` to detect truncation. `requiredLow` and optional
 `requiredHigh` give the exact required count. An absent high word means zero.
 The counts are one-word GPU views that borrow existing buffers. Bind subviews with
-`getViewBinding` and account for `getViewElementOffset` when indexing the storage array in WGSL. The enclosing graph owns the outputs and retains
+`getViewBinding` and account for `getViewElementOffset` when indexing the storage array in WGSL. The enclosing graph owns the outputs and borrows
 source keys through execution.
 
 ## Expand Arrow lists and maps on the GPU

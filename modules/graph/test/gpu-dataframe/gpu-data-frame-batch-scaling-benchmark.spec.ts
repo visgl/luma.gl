@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {compileDataFrameQueryForTest} from './compile-dataframe-test-query';
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {
@@ -51,9 +52,10 @@ test('GPUDataFrame filter cost scales with rows rather than preserved batch coun
         id: `gpu-dataframe-batch-scaling-${layout}-${batchRowCount}`
       });
       const compileStart = performance.now();
-      const compiled = frame
-        .filter(column('value').greaterThan(parameter('cut', 0)))
-        .compile(graph);
+      const compiled = compileDataFrameQueryForTest(
+        frame.query().filter(column('value').greaterThan(parameter('cut', 0))),
+        graph
+      );
       const compileMilliseconds = performance.now() - compileStart;
       const encodeSamples: number[] = [];
       const submittedSamples: number[] = [];

@@ -79,7 +79,7 @@ export function projectGPUDataFrameQueryResult<Selection extends GPUTypeMap>(
     ownership: 'borrowed'
   });
   try {
-    return working.selectView(columns) as GPUDataFrame<Selection>;
+    return working.select(columns) as GPUDataFrame<Selection>;
   } finally {
     working.destroy();
   }
@@ -331,7 +331,7 @@ export class CompiledGPUDataFrameQuery<T extends GPUTypeMap = GPUTypeMap> {
     this.destroy();
   }
 
-  /** Releases owned graph/output resources and the final retained source-table leases. */
+  /** Releases owned graph/output resources and borrowed source views. */
   destroy(): void {
     if (this.destroyed) {
       return;
@@ -379,7 +379,7 @@ export function compileGPUDataFrameQuery<
   }
 }
 
-/** Adds the query to a mutable enclosing graph and returns its results with a resource lease. @internal */
+/** Adds the query to a mutable enclosing graph and returns its results with a cleanup handle. @internal */
 export function addGPUDataFrameQueryToGraph<Source extends GPUTypeMap, Row extends GPUTypeMap>(
   source: GPUDataFrame<Source>,
   predicates: readonly GPUExpression<boolean, string>[],
@@ -651,7 +651,7 @@ function prepareGPUDataFrameQuery<
       retainedSource.schema.fields.some(field => field.name === columnName)
     ) as (keyof Source & string)[];
     // The compiled query disposes this projection before releasing retainedSource.
-    selectedSource = retainedSource.selectView(sourceColumns) as unknown as GPUDataFrame;
+    selectedSource = retainedSource.select(sourceColumns) as unknown as GPUDataFrame;
     const plan = makeGPUQueryExpressionShaderPlan(
       retainedSource,
       predicates,

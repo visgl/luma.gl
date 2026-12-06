@@ -340,7 +340,11 @@ it('GPU Volume Algorithms composes segmentation, measurements, and the region-si
   expect(measurements.output.voxelCounts.length).toBe(voxelCount);
 
   const compiled = graph.compile();
-  using regionSelection = compileVolumeLabRegionSelection(device, voxelCounts, voxelCount);
+  const regionSelection = compileVolumeLabRegionSelection(device, voxelCounts, voxelCount);
+  using regionSelectionGraph = regionSelection.graph;
+  const regionSelectionMask = resolveBufferBindingSource(
+    regionSelection.result.selectionMask.data[0].buffer.defaultBuffer!
+  );
   const renderer = new VolumeLabRenderer(device, {
     dataset: {metadata: {width, height, depth}},
     sourceValues: source,
@@ -348,7 +352,7 @@ it('GPU Volume Algorithms composes segmentation, measurements, and the region-si
     thresholdMask,
     componentLabels: labels,
     componentValidity: labelValidity,
-    regionSelectionMask: resolveBufferBindingSource(regionSelection.selectionMask.data[0].buffer)
+    regionSelectionMask
   });
   const target = device.createTexture({
     width: width * 3,
@@ -372,7 +376,7 @@ it('GPU Volume Algorithms composes segmentation, measurements, and the region-si
       const encoder = device.createCommandEncoder({id: 'gpu-volume-pipeline'});
       try {
         if (updateAnalysis) compiled.encode(encoder, {parameters: undefined});
-        regionSelection.encode(encoder, {minimumRegionVoxels});
+        regionSelectionGraph.encode(encoder, {parameters: {minimumRegionVoxels}});
         renderer.render(encoder, framebuffer, {
           mode: 'components',
           slices: [2, 2, 0],
@@ -395,12 +399,13 @@ it('GPU Volume Algorithms composes segmentation, measurements, and the region-si
       }
     };
     const visible = await render(4, true);
-    const mask = resolveBufferBindingSource(regionSelection.selectionMask.data[0].buffer);
-    expect(await readUint32(mask, voxelCount)).toEqual(
+    expect(await readUint32(regionSelectionMask, voxelCount)).toEqual(
       Array.from({length: voxelCount}, (_, row) => Number(row === 0 || row === 8))
     );
     const hidden = await render(5, false);
-    expect(await readUint32(mask, voxelCount)).toEqual(new Array<number>(voxelCount).fill(0));
+    expect(await readUint32(regionSelectionMask, voxelCount)).toEqual(
+      new Array<number>(voxelCount).fill(0)
+    );
     // The first pixel covers the four-voxel component at x=0, y=0, z=0.
     expect(Math.max(...visible.slice(0, 3))).toBeGreaterThan(220);
     expect(Math.max(...hidden.slice(0, 3))).toBeLessThan(90);

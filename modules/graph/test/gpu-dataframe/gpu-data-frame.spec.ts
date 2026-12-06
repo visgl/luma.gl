@@ -166,7 +166,7 @@ it('GPUDataFrame preserves GPU source batches through borrowed projections', asy
   void 0;
 });
 
-it('GPUDataFrame defers owned GPU destruction until its last borrowed view', async () => {
+it('GPUDataFrame projections borrow from an explicit source owner', async () => {
   const device = await getWebGPUTestDevice();
   if (!device) {
     void 0;
@@ -176,7 +176,8 @@ it('GPUDataFrame defers owned GPU destruction until its last borrowed view', asy
 
   const fixture = createGPUDataFrameFixture(device);
   const destroyTableSpy = vi.spyOn(fixture.table, 'destroy');
-  const frame = new GPUDataFrame({table: fixture.table, ownership: 'owned'});
+  using owner = new GPUDataFrame({table: fixture.table, ownership: 'owned'});
+  const frame = new GPUDataFrame({table: owner.table});
   const geographicProjection = frame.select(['longitude']);
   const categoricalProjection = frame.select(['category']);
 
@@ -196,19 +197,18 @@ it('GPUDataFrame defers owned GPU destruction until its last borrowed view', asy
     ).toBe(3);
 
     geographicProjection.destroy();
-    expect(
-      destroyTableSpy.mock.calls.length,
-      'the remaining sibling keeps the shared source lease alive'
-    ).toBe(0);
+    expect(destroyTableSpy.mock.calls.length, 'the owner keeps the source alive').toBe(0);
     expect(
       Boolean(fixture.buffers.some(buffer => buffer.destroyed)),
       'destroying one sibling never invalidates another borrowed projection'
     ).toBe(false);
 
     categoricalProjection.destroy();
+    expect(destroyTableSpy).not.toHaveBeenCalled();
+    owner.destroy();
     expect(
       destroyTableSpy.mock.calls.length,
-      'the final borrowed view releases the owned source table exactly once'
+      'the owner releases the source table exactly once'
     ).toBe(1);
     expect(
       Boolean(fixture.buffers.every(buffer => buffer.destroyed)),

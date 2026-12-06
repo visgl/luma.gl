@@ -15,19 +15,19 @@ Numeric ordering is stable for `uint32`, `sint32`, and `float32` keys. Sorting r
 stable source-row identifiers rather than rewriting the source table:
 
 ```ts
-const sorted = dataframe.sortBy('fare', {
+const sorted = dataframe.query().sortBy('fare', {
   direction: 'ascending',
   nulls: 'last',
   nans: 'last',
   algorithm: 'auto'
 });
 
-const highestPerBatch = dataframe.topK('fare', 10, {
+const highestPerBatch = dataframe.query().topK('fare', 10, {
   direction: 'descending',
   nulls: 'last'
 });
 
-const lowestPerBatch = dataframe.sortBy('fare').topK(10);
+const lowestPerBatch = dataframe.query().sortBy('fare').topK(10);
 ```
 
 `sortBy` defaults to ascending order; direct `topK` defaults to descending order; calling `topK` on
@@ -51,14 +51,14 @@ explicitly stage numeric sort keys and source identities into GPU scratch; they 
 copy, or reorder the original dataframe columns:
 
 ```ts
-const globallySorted = dataframe.sortByGlobal('fare', {
+const globallySorted = dataframe.query().sortByGlobal('fare', {
   direction: 'ascending',
   nulls: 'last',
   nans: 'last'
 });
 
-const highestOverall = dataframe.topKGlobal('fare', 10);
-const lowestOverall = dataframe.sortByGlobal('fare').topK(10);
+const highestOverall = dataframe.query().topKGlobal('fare', 10);
+const lowestOverall = dataframe.query().sortByGlobal('fare').topK(10);
 
 const compiledGraph = highestOverall.compile(
   new GPUCommandGraph<GPUDataFrameQueryParameters>(device)
@@ -90,7 +90,7 @@ import type {
 } from '@luma.gl/graph/gpu-dataframe';
 
 const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
-graph.add(dataframe.topKGlobal('fare', 10), {id: 'highest-fares'});
+graph.add(dataframe.query().topKGlobal('fare', 10), {id: 'highest-fares'});
 const {ordering} = graph.getContribution<GPUDataFrameSortContribution>('highest-fares');
 // Pass ordering.rowIndices and ordering.selectedCounts to a downstream GPU pass.
 ```

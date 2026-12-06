@@ -20,10 +20,7 @@ import {
   planGPUDataFrameUnionAll,
   type GPUDataFrameUnionAllContribution
 } from '../gpu-dataframe/gpu-union-all';
-import {
-  GPUDataFrameQuery,
-  type GPUDataFrameDerivedColumn
-} from '../gpu-dataframe/gpu-data-frame-query';
+import type {GPUDataFrameDerivedColumn} from '../gpu-dataframe/gpu-data-frame-query';
 import {
   planGPUDataFrameGroupedAggregation,
   planGPUDataFrameObservedAggregation
@@ -59,6 +56,7 @@ import type {
   GPUDataFrameJoinType,
   GPUDataFrameNormalizedJoinOptions
 } from '../gpu-dataframe/gpu-join-query';
+import {compileGPUDataFrameQuery} from '../gpu-dataframe/gpu-query-compiler';
 import type {
   CompiledGPUDataFrameQuery,
   GPUDataFrameQueryContribution,
@@ -194,10 +192,13 @@ type GPUSQLSortPlan = GPUSQLCompiledPlan & {readonly options: GPUDataFrameNormal
 
 /** Validated join plan with normalized key and hash-index controls. */
 
-type GPUSQLJoinPlan = GPUSQLCompiledPlan & {readonly options: GPUDataFrameNormalizedJoinOptions};
+type GPUSQLJoinPlan = {readonly options: GPUDataFrameNormalizedJoinOptions};
 
 /** Runtime-validated SQL names cross the strongly typed dataframe boundary exactly once. */
-type GPUSQLDynamicQuery = GPUSQLCompiledPlan & {
+type GPUSQLDynamicQuery = {
+  readonly [gpuCommandGraphContribution]: NonNullable<
+    GPUSQLCompiledPlan[typeof gpuCommandGraphContribution]
+  >;
   readonly selectedColumns: readonly string[];
   readonly predicates: readonly GPUExpression<boolean, string>[];
   readonly derivedColumns: readonly GPUDataFrameDerivedColumn[];
@@ -457,7 +458,7 @@ function buildGPUSQLPlan(
 ): GPUSQLBoundPlan {
   const frame = tables[statement.table.toLowerCase()];
   if (!frame) throw new Error(`GPUSQL table "${statement.table}" is not registered`);
-  let query = new GPUDataFrameQuery(frame, [], frame.columnNames) as unknown as GPUSQLDynamicQuery;
+  let query = frame.query() as unknown as GPUSQLDynamicQuery;
   const qualifier = statement.alias ?? statement.table;
   const resolve =
     expanded?.resolveSource ??
@@ -1348,7 +1349,21 @@ function buildGPUSQLPlan(
     const joinType = statement.join.type;
     const join = workingQuery[joinMethods[joinType]](right, {leftOn: leftKey, rightOn: rightKey});
     if (keyIsSelected && rightColumns.length === 0 && !ordering && !page) {
-      return describe(join, 'unique-right-join', selected, workingColumns, 1);
+      return describe(
+        planGPUDataFrameJoin(
+          frame,
+          workingQuery.predicates,
+          workingColumns,
+          workingQuery.derivedColumns,
+          right,
+          join.options,
+          joinType
+        ),
+        'unique-right-join',
+        selected,
+        workingColumns,
+        1
+      );
     }
 
     const {predicates, derivedColumns} = workingQuery;
@@ -1479,7 +1494,23 @@ function buildGPUSQLPlan(
       selected
     );
   }
-  return describe(query.select(selected), 'projection', selected);
+  const projection = query.select(selected);
+  return describe(
+    {
+      compile: graph =>
+        compileGPUDataFrameQuery(
+          frame,
+          projection.predicates,
+          projection.selectedColumns,
+          graph,
+          projection.derivedColumns
+        ),
+      [gpuCommandGraphContribution]: (graph, options) =>
+        projection[gpuCommandGraphContribution](graph, options)
+    },
+    'projection',
+    selected
+  );
 }
 
 /** Formats the source spelling for diagnostics. */

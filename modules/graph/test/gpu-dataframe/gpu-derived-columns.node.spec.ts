@@ -38,10 +38,9 @@ describe('GPUDataFrame immutable derived-column planning', () => {
     const submit = vi.spyOn(fixture.device, 'submit');
     const tableSelect = vi.spyOn(fixture.table, 'select');
 
-    const adjusted = source.withColumn(
-      'adjustedFare',
-      column('fare').add(parameter('adjustment', 2))
-    );
+    const adjusted = source
+      .query()
+      .withColumn('adjustedFare', column('fare').add(parameter('adjustment', 2)));
     const scaled = adjusted.withColumn('scaledFare', column('adjustedFare').multiply(literal(3)));
     const filtered = scaled
       .filter(column('scaledFare').greaterThan(literal(10)))
@@ -80,7 +79,7 @@ describe('GPUDataFrame immutable derived-column planning', () => {
   test('preserves sibling plans, hidden dependency chains, and source-filter inputs', () => {
     const fixture = createDerivedSourceFixture([2, 0, 3]);
     const source = new GPUDataFrame({table: fixture.table});
-    const filteredSource = source.filter(column('fare').greaterThan(literal(2)));
+    const filteredSource = source.query().filter(column('fare').greaterThan(literal(2)));
     const adjusted = filteredSource.withColumn('adjustedFare', column('fare').add(literal(1)));
     const doubled = adjusted.withColumn('doubledFare', column('adjustedFare').multiply(literal(2)));
     const adjustedOnly = adjusted.select(['adjustedFare']);
@@ -104,12 +103,14 @@ describe('GPUDataFrame immutable derived-column planning', () => {
   test('retains precise source and derived scalar formats across typed chained projections', () => {
     const fixture = createDerivedSourceFixture([2]);
     const source = new GPUDataFrame({table: fixture.table});
-    const floating = source.withColumn('adjustedFare', column('fare').add(literal(1)));
-    const signed = source.withColumn('shiftedDistance', column('distance').subtract(literal(2)));
-    const unsigned = source.withColumn('nextCategory', column('category').add(literal(1)), {
+    const floating = source.query().withColumn('adjustedFare', column('fare').add(literal(1)));
+    const signed = source
+      .query()
+      .withColumn('shiftedDistance', column('distance').subtract(literal(2)));
+    const unsigned = source.query().withColumn('nextCategory', column('category').add(literal(1)), {
       format: 'uint32'
     });
-    const scalar = source.withColumn('constantValue', literal(4));
+    const scalar = source.query().withColumn('constantValue', literal(4));
     const chained = floating
       .withColumn('doubledFare', column('adjustedFare').multiply(literal(2)))
       .select(['doubledFare', 'category']);
@@ -163,32 +164,36 @@ describe('GPUDataFrame immutable derived-column planning', () => {
     const fixture = createDerivedSourceFixture([2]);
     const source = new GPUDataFrame({table: fixture.table});
     const createBuffer = vi.spyOn(fixture.device, 'createBuffer');
-    const derived = source.withColumn('adjustedFare', column('fare').add(literal(1)));
+    const derived = source.query().withColumn('adjustedFare', column('fare').add(literal(1)));
     const selected = derived.select(['adjustedFare']);
 
     expect(() =>
       // @ts-expect-error Derived expressions reject references outside the source schema.
-      source.withColumn('unknownValue', column('missing').add(literal(1)))
+      source.query().withColumn('unknownValue', column('missing').add(literal(1)))
     ).toThrow(/column|exist|missing/i);
     expect(() =>
       // @ts-expect-error Projected query expressions reject hidden source-column references.
       selected.withColumn('hiddenFare', column('fare').add(literal(1)))
     ).toThrow(/column|selected|exist/i);
-    expect(() => source.withColumn('fare', column('fare').add(literal(1)))).toThrow(/exist/i);
+    expect(() => source.query().withColumn('fare', column('fare').add(literal(1)))).toThrow(
+      /exist/i
+    );
     expect(() => derived.withColumn('adjustedFare', column('fare').add(literal(1)))).toThrow(
       /exist/i
     );
-    expect(() => source.withColumn('', column('fare').add(literal(1)))).toThrow(/name|nonempty/i);
+    expect(() => source.query().withColumn('', column('fare').add(literal(1)))).toThrow(
+      /name|nonempty/i
+    );
     expect(() =>
       // @ts-expect-error Derived dataframe columns require numerical expression values.
-      source.withColumn('invalidBoolean', column('fare').greaterThan(literal(1)))
+      source.query().withColumn('invalidBoolean', column('fare').greaterThan(literal(1)))
     ).toThrow(/numeric/i);
     expect(() =>
-      source.withColumn('invalidFormat', column('fare').add(literal(1)), {format: 'uint32'})
+      source.query().withColumn('invalidFormat', column('fare').add(literal(1)), {format: 'uint32'})
     ).toThrow(/format|match/i);
-    expect(() => source.withColumn('mixedFormats', column('fare').add(column('distance')))).toThrow(
-      /format|mix/i
-    );
+    expect(() =>
+      source.query().withColumn('mixedFormats', column('fare').add(column('distance')))
+    ).toThrow(/format|mix/i);
     expect(createBuffer).not.toHaveBeenCalled();
 
     createBuffer.mockRestore();
@@ -205,10 +210,12 @@ describe('GPUDataFrame immutable derived-column planning', () => {
       }
     }
 
-    const signed = source.withColumn('shiftedDistance', column('distance').subtract(literal(2)), {
-      format: 'sint32'
-    });
-    const unsigned = source.withColumn('nextCategory', column('category').add(literal(1)), {
+    const signed = source
+      .query()
+      .withColumn('shiftedDistance', column('distance').subtract(literal(2)), {
+        format: 'sint32'
+      });
+    const unsigned = source.query().withColumn('nextCategory', column('category').add(literal(1)), {
       format: 'uint32'
     });
 
@@ -225,7 +232,7 @@ describe('GPUDataFrame immutable derived-column planning', () => {
     for (const batchLengths of [[], [0], [0, 0]] as const) {
       const fixture = createDerivedSourceFixture(batchLengths, {nullableFare: true});
       const source = new GPUDataFrame({table: fixture.table});
-      const adjusted = source.withColumn('adjustedFare', column('fare').add(literal(1)));
+      const adjusted = source.query().withColumn('adjustedFare', column('fare').add(literal(1)));
       const projected = adjusted.select(['adjustedFare']);
 
       expect(projected.columnNames).toEqual(['adjustedFare']);
@@ -246,7 +253,7 @@ describe('GPUDataFrame immutable derived-column planning', () => {
     const source = new GPUDataFrame({table: fixture.table});
     source.destroy();
 
-    expect(() => source.withColumn('adjustedFare', column('fare').add(literal(1)))).toThrow(
+    expect(() => source.query().withColumn('adjustedFare', column('fare').add(literal(1)))).toThrow(
       /destroyed/i
     );
     fixture.table.destroy();

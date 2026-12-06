@@ -39,7 +39,7 @@ describe('GPUDataFrame immutable filter planning', () => {
     const submit = vi.spyOn(fixture.device, 'submit');
     const tableSelect = vi.spyOn(fixture.table, 'select');
 
-    const query = source.filter(column('fare').greaterThan(parameter('minimumFare', 10)));
+    const query = source.query().filter(column('fare').greaterThan(parameter('minimumFare', 10)));
     const projected = query.select(['category']);
     const narrowed = projected.filter(column('category').equal(literal(2)));
 
@@ -74,7 +74,7 @@ describe('GPUDataFrame immutable filter planning', () => {
     const fixture = createQueryFixture([2, 0, 3]);
     const source = new GPUDataFrame({table: fixture.table});
     const farePredicate = column('fare').greaterThan(literal(10));
-    const query = source.filter(farePredicate).select(['category']);
+    const query = source.query().filter(farePredicate).select(['category']);
 
     expect(query.columnNames).toEqual(['category']);
     expect(query.source.columnNames).toEqual(['fare', 'category', 'distance']);
@@ -94,7 +94,7 @@ describe('GPUDataFrame immutable filter planning', () => {
   test('keeps sibling queries independent and preserves requested output-column ordering', () => {
     const fixture = createQueryFixture([2, 0, 3]);
     const source = new GPUDataFrame({table: fixture.table});
-    const initial = source.filter(column('fare').greaterThan(literal(1)));
+    const initial = source.query().filter(column('fare').greaterThan(literal(1)));
     const categoryOnly = initial.select(['category']);
     const reordered = initial.select(['distance', 'fare']);
     const empty = initial.select([]);
@@ -116,9 +116,9 @@ describe('GPUDataFrame immutable filter planning', () => {
   test('plans nullable predicates explicitly without treating missing sidecars as valid', () => {
     const fixture = createQueryFixture([2, 0, 3], {nullableFare: true});
     const source = new GPUDataFrame({table: fixture.table});
-    const query = source.filter(
-      and(column('fare').greaterThan(literal(10)), column('fare').isValid())
-    );
+    const query = source
+      .query()
+      .filter(and(column('fare').greaterThan(literal(10)), column('fare').isValid()));
 
     expect(source.schema.fields.find(field => field.name === 'fare')?.nullable).toBe(true);
     expect(source.validity['fare']).toBeUndefined();
@@ -132,8 +132,8 @@ describe('GPUDataFrame immutable filter planning', () => {
   test('accepts explicit boolean literals and parameterized boolean predicates', () => {
     const fixture = createQueryFixture([2]);
     const source = new GPUDataFrame({table: fixture.table});
-    const alwaysAccepted = source.filter(literal(true));
-    const interactionEnabled = source.filter(parameter('enabled', false));
+    const alwaysAccepted = source.query().filter(literal(true));
+    const interactionEnabled = source.query().filter(parameter('enabled', false));
 
     expect(alwaysAccepted.predicates[0].node).toEqual({kind: 'literal', value: true});
     expect(interactionEnabled.predicates[0].node).toEqual({
@@ -153,14 +153,17 @@ describe('GPUDataFrame immutable filter planning', () => {
 
     expect(() =>
       // @ts-expect-error Typed dataframe filters reject columns outside their source schema.
-      source.filter(column('missing').greaterThan(literal(1)))
+      source.query().filter(column('missing').greaterThan(literal(1)))
     ).toThrow(/column|missing/i);
     expect(() =>
       // @ts-expect-error Typed dataframe filters require a boolean expression.
-      source.filter(literal(3))
+      source.query().filter(literal(3))
     ).toThrow(/boolean|filter/i);
 
-    const query = source.filter(column('fare').greaterThan(literal(1))).select(['category']);
+    const query = source
+      .query()
+      .filter(column('fare').greaterThan(literal(1)))
+      .select(['category']);
     expect(() =>
       // @ts-expect-error Query filters only reference currently selected columns.
       query.filter(column('fare').greaterThan(literal(2)))
@@ -182,7 +185,7 @@ describe('GPUDataFrame immutable filter planning', () => {
     const source = new GPUDataFrame({table: fixture.table});
     source.destroy();
 
-    expect(() => source.filter(column('fare').isValid())).toThrow(/destroyed/i);
+    expect(() => source.query().filter(column('fare').isValid())).toThrow(/destroyed/i);
     fixture.table.destroy();
   });
 
@@ -190,7 +193,7 @@ describe('GPUDataFrame immutable filter planning', () => {
     for (const batchLengths of [[], [0]] as const) {
       const fixture = createQueryFixture(batchLengths);
       const source = new GPUDataFrame({table: fixture.table});
-      const query = source.filter(column('fare').isValid()).select(['category']);
+      const query = source.query().filter(column('fare').isValid()).select(['category']);
 
       expect(query.columnNames).toEqual(['category']);
       expect(query.source.batches.map(batch => batch.numRows)).toEqual(batchLengths);

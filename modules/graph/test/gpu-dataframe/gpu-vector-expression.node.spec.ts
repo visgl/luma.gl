@@ -102,23 +102,25 @@ test('plans typed vector execution and rejects incompatible widths before alloca
   const frame = new GPUDataFrame({table});
   try {
     const expression = vector('float32x3', [column('x'), column('y'), literal(null)]);
-    const query = frame.withColumn('result', expression, {format: 'float32x3'});
+    const query = frame.query().withColumn('result', expression, {format: 'float32x3'});
     const plan = makeGPUQueryExpressionShaderPlan(frame, [], query.derivedColumns, ['result']);
     expect(plan.outputs[0].format).toBe('float32x3');
     expect(plan.outputs[0].nullable).toBe(true);
     expect(plan.statements.join('\n')).toContain('vec3<f32>');
     expect(plan.statements.join('\n')).toContain('f32(');
-    const translated = frame.withColumn(
-      'translated',
-      vectorColumn('position').add(vector('float32x3', [literal(1), literal(2), literal(3)])),
-      {format: 'float32x3'}
-    );
+    const translated = frame
+      .query()
+      .withColumn(
+        'translated',
+        vectorColumn('position').add(vector('float32x3', [literal(1), literal(2), literal(3)])),
+        {format: 'float32x3'}
+      );
     expect(
       makeGPUQueryExpressionShaderPlan(frame, [], translated.derivedColumns, ['translated'])
         .outputs[0].format
     ).toBe('float32x3');
     expect(() =>
-      frame.withColumn('bad', cast(column('position'), 'float32x2'), {format: 'float32x2'})
+      frame.query().withColumn('bad', cast(column('position'), 'float32x2'), {format: 'float32x2'})
     ).toThrow(/width/);
     const ordered = column('position').lessThan(column('position'));
     expect(() => makeGPUQueryExpressionShaderPlan(frame, [ordered])).toThrow(/ordering/);
@@ -126,7 +128,7 @@ test('plans typed vector execution and rejects incompatible widths before alloca
       column('position').equal(column('position'))
     ]);
     expect(equal.statements.join('\n')).toContain('all(');
-    const mismatched = frame.withColumn('bad', column('position').add(literal(1)), {
+    const mismatched = frame.query().withColumn('bad', column('position').add(literal(1)), {
       format: 'float32x3'
     });
     expect(() =>
@@ -182,10 +184,11 @@ test('retains cast formats in subsequent scalar analytics', () => {
   });
   const frame = new GPUDataFrame({table});
   try {
-    const query = frame.withColumn('fractional', cast(column('x'), 'float32'));
+    const query = frame.query().withColumn('fractional', cast(column('x'), 'float32'));
     expect(query.derivedColumns[0].format).toBe('float32');
     expect(() => query.histogram('fractional', {edges: [0, 0.5, 1]})).not.toThrow();
     const chained = frame
+      .query()
       .withColumn('copy', column('x'))
       .withColumn('fractional', cast(column('copy'), 'float32'));
     expect(chained.derivedColumns[1].format).toBe('float32');
