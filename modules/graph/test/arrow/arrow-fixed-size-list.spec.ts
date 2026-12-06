@@ -744,7 +744,7 @@ it('GPUVector transfers buffer ownership between same-buffer views', () => {
     ownsBuffer: false
   });
 
-  source.transferBufferOwnership(target);
+  target.data[0].takeOwnershipOf(source.data[0].buffer);
 
   expect(source.ownsBuffer, 'source no longer owns the buffer').toBe(false);
   expect(target.ownsBuffer, 'target now owns the buffer').toBe(true);
