@@ -9,13 +9,6 @@ cleanup. It has no device, handle, or GPU statistics. Extend it directly
 for application resource scopes, or extend [DeviceResource](/docs/packages/core/api/resources/device-resource)
 for device-backed resources.
 
-## Constructor
-
-`constructor(props?: ResourceProps)` accepts an optional `owner`. Omit it to allow adoption.
-Pass `{owner: null}` for caller-managed lifetime or `{owner: scope}` to register under a live owner.
-See [automatic adoption](/docs/api-guide/gpu/resource-ownership#automatic-adoption) for the
-conditions under which a consumer adopts or borrows a resource.
-
 ## Members
 
 - `owner: Resource | null | undefined` — Exclusive owner, `null` for caller-managed lifetime, or
@@ -24,6 +17,13 @@ conditions under which a consumer adopts or borrows a resource.
 - `destroyed: boolean` — Read-only; true once destruction finishes, including after cleanup errors.
 
 ## Methods
+
+### `constructor(props?: ResourceProps)`
+
+- `owner?` specifies an owning `Resource`. The owner automatically destroys its owned resources
+  when it is destroyed.
+  - Omitting `owner` creates the resource without an owner and allows adoption.
+  - Set `owner` to `null` to prevent [automatic adoption](/docs/api-guide/gpu/resource-ownership#automatic-adoption).
 
 ### `transferOwnershipTo(owner: Resource | null | undefined): this`
 
