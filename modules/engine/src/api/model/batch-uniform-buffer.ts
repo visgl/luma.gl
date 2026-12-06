@@ -2,25 +2,32 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, assert, type Device} from '@luma.gl/core/api';
+import {Buffer, Resource, assert, type Device, type ResourceProps} from '@luma.gl/core/api';
 
 /** Engine-owned aligned uniform slots, reused between submitted batch draws. */
-export class BatchUniformBuffer {
+export class BatchUniformBuffer extends Resource {
   private buffer?: Buffer;
   private byteOffset = 0;
 
-  constructor(private readonly device: Device) {}
+  constructor(
+    private readonly device: Device,
+    props?: ResourceProps
+  ) {
+    super(props);
+  }
 
   /** Reserves the entire call before drawing, so growth cannot invalidate an earlier batch. */
   prepare(byteLength: number): void {
     if (!this.buffer || this.buffer.byteLength < byteLength) {
       const capacity = Math.max(1024, (this.buffer?.byteLength ?? 0) * 2, byteLength);
-      const buffer = this.device.createBuffer({
-        id: 'batch-uniforms',
-        byteLength: capacity,
-        usage: Buffer.UNIFORM | Buffer.COPY_DST
-      });
-      this.buffer?.destroy();
+      const buffer = this.adopt(
+        this.device.createBuffer({
+          id: 'batch-uniforms',
+          byteLength: capacity,
+          usage: Buffer.UNIFORM | Buffer.COPY_DST
+        })
+      );
+      if (this.buffer) this.destroyResourceIfOwned(this.buffer);
       this.buffer = buffer;
     }
     this.byteOffset = 0;
@@ -42,9 +49,7 @@ export class BatchUniformBuffer {
     return binding;
   }
 
-  /** Releases the model-owned allocation. */
-  destroy(): void {
-    this.buffer?.destroy();
+  protected override onDestroy(): void {
     this.buffer = undefined;
     this.byteOffset = 0;
   }
