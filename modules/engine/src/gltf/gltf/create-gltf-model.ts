@@ -18,10 +18,10 @@ import {
 import {
   Geometry,
   type GPUGeometry,
-  Model,
   type ModelProps,
   type MorphTargetAttributes
 } from '@luma.gl/engine/api';
+import {GLTFPrimitiveModel} from './gltf-primitive-model';
 import {Material, MaterialFactory} from '@luma.gl/engine/materials';
 import {ModelNode, type ScenegraphBounds} from '@luma.gl/engine/scenegraph';
 import {DynamicTexture} from '@luma.gl/graph/api';
@@ -860,7 +860,7 @@ function createGLTFModelWithResources(
     });
   modelProps.material = material;
 
-  const model = resources.adopt(new Model(device, modelProps));
+  const model = resources.adopt(new GLTFPrimitiveModel(device, modelProps));
 
   const sceneShaderInputValues = {
     ...parsedPPBRMaterial.uniforms,

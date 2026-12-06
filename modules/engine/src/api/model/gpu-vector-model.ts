@@ -833,7 +833,7 @@ export class GPUVectorModel extends Resource {
                   uniforms: this.props.uniforms,
                   // WebGL shares underlying cached programs even for models that have different
                   // parameters and topology, so those compatibility overrides remain per draw.
-                  parameters: this.parameters,
+                  parameters: this._getDrawParameters(),
                   topology: this.topology
                 });
           }
@@ -1654,6 +1654,11 @@ export class GPUVectorModel extends Resource {
     this.setNeedsRedraw(reason);
   }
 
+  /** Effective pipeline state for native pipeline creation and WebGL drawing. */
+  protected _getDrawParameters(): RenderPipelineParameters {
+    return this.parameters;
+  }
+
   /** Update pipeline if needed */
   _updatePipeline(): RenderPipeline {
     const update = this._preparePipelineUpdate();
@@ -1743,7 +1748,7 @@ export class GPUVectorModel extends Resource {
         colorAttachmentFormats: this._colorAttachmentFormats,
         depthStencilAttachmentFormat: this._depthStencilAttachmentFormat,
         topology: this.topology,
-        parameters: this.parameters,
+        parameters: this._getDrawParameters(),
         bindGroups: undefined,
         vs: vertexShader,
         fs: fragmentShader
