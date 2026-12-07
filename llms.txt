@@ -318,14 +318,14 @@ Create portable GPU resources, pipelines, passes, commands, and presentation con
 - [Abstract Class: ExternalTexture](https://luma.gl/docs/packages/core/generated/classes/ExternalTexture.md): Defined in24
 - [Abstract Class: Fence](https://luma.gl/docs/packages/core/generated/classes/Fence.md): Defined in11
 - [Abstract Class: Framebuffer](https://luma.gl/docs/packages/core/generated/classes/Framebuffer.md): Defined in31
-- [Class: PipelineFactory](https://luma.gl/docs/packages/core/generated/classes/PipelineFactory.md): Defined in31
+- [Class: PipelineFactory](https://luma.gl/docs/packages/core/generated/classes/PipelineFactory.md): Defined in32
 - [Abstract Class: PipelineLayout](https://luma.gl/docs/packages/core/generated/classes/PipelineLayout.md): Defined in14
 - [Abstract Class: PresentationContext](https://luma.gl/docs/packages/core/generated/classes/PresentationContext.md): Defined in14
 - [Abstract Class: QuerySet](https://luma.gl/docs/packages/core/generated/classes/QuerySet.md): Defined in28
 - [Abstract Class: RenderBundle](https://luma.gl/docs/packages/core/generated/classes/RenderBundle.md): Defined in53
 - [Abstract Class: RenderBundleEncoder](https://luma.gl/docs/packages/core/generated/classes/RenderBundleEncoder.md): Defined in75
 - [Abstract Class: RenderPass](https://luma.gl/docs/packages/core/generated/classes/RenderPass.md): Defined in115
-- [Abstract Class: RenderPipeline](https://luma.gl/docs/packages/core/generated/classes/RenderPipeline.md): Defined in117
+- [Abstract Class: RenderPipeline](https://luma.gl/docs/packages/core/generated/classes/RenderPipeline.md): Defined in124
 - [Abstract Class: Resource](https://luma.gl/docs/packages/core/generated/classes/Resource.md): Defined in19
 - [Abstract Class: Sampler](https://luma.gl/docs/packages/core/generated/classes/Sampler.md): Defined in20
 - [Abstract Class: Shader](https://luma.gl/docs/packages/core/generated/classes/Shader.md): Defined in34
@@ -636,7 +636,7 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Class: GPUTableGeometry](https://luma.gl/docs/packages/engine/generated/api/classes/GPUTableGeometry.md): Defined in30
 - [Class: GPUTableModel](https://luma.gl/docs/packages/engine/generated/api/classes/GPUTableModel.md): Defined in86
 - [Class: GPUVectorGeometry](https://luma.gl/docs/packages/engine/generated/api/classes/GPUVectorGeometry.md): Defined in27
-- [Class: GPUVectorModel](https://luma.gl/docs/packages/engine/generated/api/classes/GPUVectorModel.md): Defined in217
+- [Class: GPUVectorModel](https://luma.gl/docs/packages/engine/generated/api/classes/GPUVectorModel.md): Defined in213
 - [Class: HTMLTexture](https://luma.gl/docs/packages/engine/generated/api/classes/HTMLTexture.md): Defined in44
 - [Class: IcoSphereGeometry](https://luma.gl/docs/packages/engine/generated/api/classes/IcoSphereGeometry.md): Defined in99
 - [Class: Interactivity](https://luma.gl/docs/packages/engine/generated/api/classes/Interactivity.md): Defined in128
@@ -915,6 +915,7 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Function: getScenegraphDepth()](https://luma.gl/docs/packages/engine/generated/scenegraph/functions/getScenegraphDepth.md): getScenegraphDepth(bounds, worldMatrix, viewMatrix): number
 - [Function: isScenegraphInteractionEnabled()](https://luma.gl/docs/packages/engine/generated/scenegraph/functions/isScenegraphInteractionEnabled.md): isScenegraphInteractionEnabled(path, kind): boolean
 - [Function: makeNodeAnimationBinding()](https://luma.gl/docs/packages/engine/generated/scenegraph/functions/makeNodeAnimationBinding.md): makeNodeAnimationBinding(node, property, options?): AnimationBinding
+- [Function: orderDrawsByBlend()](https://luma.gl/docs/packages/engine/generated/scenegraph/functions/orderDrawsByBlend.md): orderDrawsByBlend\(draws, isBlended): DrawT[]
 - [Function: readPhysicsRotation()](https://luma.gl/docs/packages/engine/generated/scenegraph/functions/readPhysicsRotation.md): readPhysicsRotation(value): PhysicsRotation
 - [Function: readPhysicsVector()](https://luma.gl/docs/packages/engine/generated/scenegraph/functions/readPhysicsVector.md): readPhysicsVector(value, fallback): PhysicsVector
 - [Function: setMorphWeights()](https://luma.gl/docs/packages/engine/generated/scenegraph/functions/setMorphWeights.md): setMorphWeights(node, weights): void

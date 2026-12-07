@@ -62,6 +62,10 @@ const buffer = device.createBuffer(...);
 const gpuBuffer: GPUBuffer = buffer.handle;
 ```
 
+## Vertex uploads[​](#vertex-uploads "Direct link to Vertex uploads")
+
+Import the CPU layout and packing helpers from `@luma.gl/core/webgpu/vertex-upload`. See [Preparing CPU vertex uploads for WebGPU](https://luma.gl/docs/packages/core/api/buffer-layout.md#preparing-cpu-vertex-uploads-for-webgpu) for layout and upload examples.
+
 ## Optional WebGPU and WGSL features[​](#optional-webgpu-and-wgsl-features "Direct link to Optional WebGPU and WGSL features")
 
 WebGPU exposes optional capabilities through three related but distinct channels. Applications should select an implementation path only after checking every capability that path requires.

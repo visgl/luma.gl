@@ -2,7 +2,7 @@
 
 > **PBRProjectionProps** = `object`
 
-Defined in: [modules/lighting/pbr-material/pbr-projection.ts:29](https://github.com/visgl/luma.gl/blob/master/modules/shaders/src/modules/lighting/pbr-material/pbr-projection.ts#L29)
+Defined in: [modules/lighting/pbr-material/pbr-projection.ts:33](https://github.com/visgl/luma.gl/blob/master/modules/shaders/src/modules/lighting/pbr-material/pbr-projection.ts#L33)
 
 ## Properties[​](#properties "Direct link to Properties")
 
@@ -10,7 +10,7 @@ Defined in: [modules/lighting/pbr-material/pbr-projection.ts:29](https://github.
 
 > **camera**: `NumberArray3`
 
-Defined in: [modules/lighting/pbr-material/pbr-projection.ts:33](https://github.com/visgl/luma.gl/blob/master/modules/shaders/src/modules/lighting/pbr-material/pbr-projection.ts#L33)
+Defined in: [modules/lighting/pbr-material/pbr-projection.ts:37](https://github.com/visgl/luma.gl/blob/master/modules/shaders/src/modules/lighting/pbr-material/pbr-projection.ts#L37)
 
 ***
 
@@ -18,7 +18,7 @@ Defined in: [modules/lighting/pbr-material/pbr-projection.ts:33](https://github.
 
 > **modelMatrix**: `NumberArray16`
 
-Defined in: [modules/lighting/pbr-material/pbr-projection.ts:31](https://github.com/visgl/luma.gl/blob/master/modules/shaders/src/modules/lighting/pbr-material/pbr-projection.ts#L31)
+Defined in: [modules/lighting/pbr-material/pbr-projection.ts:35](https://github.com/visgl/luma.gl/blob/master/modules/shaders/src/modules/lighting/pbr-material/pbr-projection.ts#L35)
 
 ***
 
@@ -26,7 +26,7 @@ Defined in: [modules/lighting/pbr-material/pbr-projection.ts:31](https://github.
 
 > **modelViewProjectionMatrix**: `NumberArray16`
 
-Defined in: [modules/lighting/pbr-material/pbr-projection.ts:30](https://github.com/visgl/luma.gl/blob/master/modules/shaders/src/modules/lighting/pbr-material/pbr-projection.ts#L30)
+Defined in: [modules/lighting/pbr-material/pbr-projection.ts:34](https://github.com/visgl/luma.gl/blob/master/modules/shaders/src/modules/lighting/pbr-material/pbr-projection.ts#L34)
 
 ***
 
@@ -34,4 +34,4 @@ Defined in: [modules/lighting/pbr-material/pbr-projection.ts:30](https://github.
 
 > **normalMatrix**: `NumberArray16`
 
-Defined in: [modules/lighting/pbr-material/pbr-projection.ts:32](https://github.com/visgl/luma.gl/blob/master/modules/shaders/src/modules/lighting/pbr-material/pbr-projection.ts#L32)
+Defined in: [modules/lighting/pbr-material/pbr-projection.ts:36](https://github.com/visgl/luma.gl/blob/master/modules/shaders/src/modules/lighting/pbr-material/pbr-projection.ts#L36)

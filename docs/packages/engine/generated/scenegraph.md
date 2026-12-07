@@ -84,6 +84,7 @@
 * [getScenegraphDepth](https://luma.gl/docs/packages/engine/generated/scenegraph/functions/getScenegraphDepth.md)
 * [isScenegraphInteractionEnabled](https://luma.gl/docs/packages/engine/generated/scenegraph/functions/isScenegraphInteractionEnabled.md)
 * [makeNodeAnimationBinding](https://luma.gl/docs/packages/engine/generated/scenegraph/functions/makeNodeAnimationBinding.md)
+* [orderDrawsByBlend](https://luma.gl/docs/packages/engine/generated/scenegraph/functions/orderDrawsByBlend.md)
 * [readPhysicsRotation](https://luma.gl/docs/packages/engine/generated/scenegraph/functions/readPhysicsRotation.md)
 * [readPhysicsVector](https://luma.gl/docs/packages/engine/generated/scenegraph/functions/readPhysicsVector.md)
 * [setMorphWeights](https://luma.gl/docs/packages/engine/generated/scenegraph/functions/setMorphWeights.md)
