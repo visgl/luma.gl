@@ -58,6 +58,7 @@
       "@luma.gl/core/webgl-constants": ["./modules/core/src/webgl-constants/index.ts"],
       "@luma.gl/core/webgl-constants/*": ["./modules/core/src/webgl-constants/*"],
       "@luma.gl/core/wgsl": ["./modules/core/src/wgsl.ts"],
+      "@luma.gl/core/webgpu/vertex-upload": ["./modules/core/src/webgpu/vertex-upload.ts"],
       "@luma.gl/core/wgsl-binding-scan": ["./modules/core/src/wgsl-binding-scan.ts"],
       "@luma.gl/core/*": ["./modules/core/src/*"],
       "@luma.gl/core/test/*": ["./modules/core/test/*"],

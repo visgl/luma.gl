@@ -326,11 +326,3 @@ export {
   _getTextureFormatDefinition,
   _getTextureFormatTable
 } from '../shadertypes/index';
-
-export {
-  getWebGPUVertexUploadLayout,
-  prepareWebGPUVertexUpload,
-  type VertexUploadLayout,
-  type WebGPUVertexUploadLayout,
-  type WebGPUVertexUpload
-} from './adapter-utils/webgpu-vertex-upload';

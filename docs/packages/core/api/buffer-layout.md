@@ -86,7 +86,7 @@ limit on the number of attributes that can be used in a shader (16 on many syste
 
 ## Preparing CPU vertex uploads for WebGPU
 
-Use these helpers from `@luma.gl/core/api` when an application's logical CPU
+Use these helpers from `@luma.gl/core/webgpu/vertex-upload` when an application's logical CPU
 attribute layout may not be directly usable by WebGPU. They operate on one
 attribute at a time. The caller still owns buffer allocation, binding names,
 step mode, and shader input declarations.
@@ -111,7 +111,7 @@ computing its destination offset. Optional `vertexCount` limits the number of
 complete rows read.
 
 ```ts
-import {prepareWebGPUVertexUpload} from '@luma.gl/core/api';
+import {prepareWebGPUVertexUpload} from '@luma.gl/core/webgpu/vertex-upload';
 
 const {data, layout} = prepareWebGPUVertexUpload(colors, {
   format: 'unorm8x3-webgl',

@@ -40,13 +40,13 @@ async function writeCommonJSModules(directory) {
 const require = createRequire(import.meta.url);
 const coreApi = require(fileURLToPath(new URL('index.cjs', distributionDirectory)));
 const publicCoreApi = require('@luma.gl/core/api');
-// New helpers live only on the canonical core API subpath.
-const coreApiOnlyExports = ['getWebGPUVertexUploadLayout', 'prepareWebGPUVertexUpload'];
-assert.deepEqual(
-  Object.keys(coreApi).sort(),
-  Object.keys(publicCoreApi).filter(name => !coreApiOnlyExports.includes(name)).sort()
-);
-for (const name of coreApiOnlyExports) assert.equal(typeof publicCoreApi[name], 'function');
+assert.deepEqual(Object.keys(coreApi).sort(), Object.keys(publicCoreApi).sort());
+const vertexUpload = require('@luma.gl/core/webgpu/vertex-upload');
+const vertexUploadESM = await import('@luma.gl/core/webgpu/vertex-upload');
+for (const name of ['getWebGPUVertexUploadLayout', 'prepareWebGPUVertexUpload']) {
+  assert.equal(typeof vertexUpload[name], 'function');
+  assert.equal(typeof vertexUploadESM[name], 'function');
+}
 for (const name of Object.keys(coreApi)) {
   assert.equal(coreApi[name], publicCoreApi[name], name);
 }

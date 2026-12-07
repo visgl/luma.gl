@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {getWebGPUVertexUploadLayout, prepareWebGPUVertexUpload} from '@luma.gl/core/api';
+import {
+  getWebGPUVertexUploadLayout,
+  prepareWebGPUVertexUpload
+} from '@luma.gl/core/webgpu/vertex-upload';
 import {expect, it} from 'vitest';
 
 it('widens normalized RGB rows from a strided source view and sets alpha to one', () => {

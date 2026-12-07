@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, Texture, prepareWebGPUVertexUpload} from '@luma.gl/core/api';
+import {Buffer, Texture} from '@luma.gl/core/api';
+import {prepareWebGPUVertexUpload} from '@luma.gl/core/webgpu/vertex-upload';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {Model} from '@luma.gl/engine/api';
 import {expect, test} from 'vitest';
