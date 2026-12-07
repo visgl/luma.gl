@@ -27,3 +27,20 @@ export function compareSceneDrawOrder(
   }
   return firstIsTransparent ? secondSurface.depth - firstSurface.depth : 0;
 }
+
+/**
+ * Returns draws with blending disabled first, then blended draws.
+ * Preserves input order within each group and leaves the input unchanged.
+ * Classify each draw using its material state. An undefined result means blending is disabled.
+ */
+export function orderDrawsByBlend<DrawT>(
+  draws: readonly DrawT[],
+  isBlended: (draw: DrawT) => boolean | undefined
+): DrawT[] {
+  const opaqueDraws: DrawT[] = [];
+  const blendedDraws: DrawT[] = [];
+  for (const draw of draws) {
+    (isBlended(draw) ? blendedDraws : opaqueDraws).push(draw);
+  }
+  return opaqueDraws.concat(blendedDraws);
+}
