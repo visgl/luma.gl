@@ -128,7 +128,9 @@ changes their uniform values or requires a larger allocation:
 
 ```typescript
 const pass = encoder.beginRenderPass({framebuffer});
-model.drawBatches(pass, {vectors, onBatch});
+model.drawBatches(pass, {vectors, onBatch}, {
+  pipelineParameters: {depthWriteEnabled: false}
+});
 pass.end();
 device.submit(encoder.finish());
 // The model's batch slots can now be reused with different values.
@@ -140,6 +142,9 @@ or reusable render bundles reference its buffers. Re-record or stop replaying bu
 changing the slots they reference. Explicit external buffer bindings remain caller-managed.
 The callback's shader-input values remain set after the call; temporary buffer bindings,
 attributes, and draw counts are restored, including when a callback throws.
+The optional third argument accepts the same `ModelDrawOptions` as `draw()`.
+Fixed and dynamic overrides apply across the batch call, including its callbacks, and
+the previous state is restored on return or error.
 
 ## Usage
 
@@ -303,7 +308,7 @@ model.draw(renderPass, {
 Dynamic overrides cannot be recorded into a render bundle. Set them on the executing
 render pass instead. Native-handle parameter mutations bypass luma's state tracking.
 
-### `drawIndirect(renderPass, buffer, byteOffset = 0): boolean`
+### `drawIndirect(renderPass, buffer, byteOffset = 0, options?: ModelDrawOptions): boolean`
 
 Records one WebGPU draw using the model's pipeline and bindings. Supply a caller-owned
 `Buffer.INDIRECT` buffer and a four-byte-aligned byte offset. A model with an index buffer
@@ -311,6 +316,8 @@ reads five words (index count, instance count, first index, signed base vertex, 
 Other models read four (vertex count, instance count, first vertex, first instance).
 The producer writes the complete record before the render pass. A later `draw()` uses the
 model's regular counts. Each indirect draw supports a single physical vector batch.
+The optional draw options scope pipeline and render-pass overrides to the recorded draw.
+Pass `0` as the byte offset when the record starts at the beginning of the buffer.
 
 Inside a command graph render node, declare the record as an `indirect` buffer read and pass
 the resolved buffer to `model.drawIndirect(renderPass, getBuffer(record), byteOffset)`.
