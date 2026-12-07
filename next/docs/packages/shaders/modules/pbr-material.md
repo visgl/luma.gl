@@ -8,6 +8,28 @@ See [Materials](https://luma.gl/next/docs/api-guide/engine/materials.md) for ind
 
 Lighting is expected to be defined by the `lighting` module.
 
+## Double-sided shading[​](#double-sided-shading "Direct link to Double-sided shading")
+
+### `pbr_setFrontFacing(frontFacing)`[​](#pbr_setfrontfacingfrontfacing "Direct link to pbr_setfrontfacingfrontfacing")
+
+In WGSL, pass the value of `@builtin(front_facing)` to this helper in the fragment entry point before evaluating the material. The helper can be called with any material and affects normal orientation only when `DOUBLE_SIDED` is enabled.
+
+```
+@fragment
+
+fn fragmentMain(@builtin(front_facing) frontFacing: bool) -> @location(0) vec4f {
+
+  pbr_setFrontFacing(frontFacing);
+
+  // Supply the material's surface inputs before shading.
+
+  return pbr_filterColor(vec4f(1.0));
+
+}
+```
+
+GLSL uses `gl_FrontFacing` directly. Face orientation comes from the rasterizer's winding convention for the active pipeline.
+
 ## Bind Group Convention[​](#bind-group-convention "Direct link to Bind Group Convention")
 
 The `pbrMaterial` module's material uniform buffer, textures, and samplers are currently assigned to bind group `3`. The module also depends on lighting, which is assigned to bind group `2`, while projection-style globals typically remain in group `0`.

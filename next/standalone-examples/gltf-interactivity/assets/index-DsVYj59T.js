@@ -4402,6 +4402,14 @@ vec4 pbr_filterColor(vec4 vertexColor) {
 `,Fi=`#ifdef DOUBLE_SIDED
 var<private> pbr_frontFacing: bool = true;
 #endif
+
+// Initialize double-sided lighting from the fragment entry point's facing builtin.
+fn pbr_setFrontFacing(frontFacing: bool) {
+#ifdef DOUBLE_SIDED
+  pbr_frontFacing = frontFacing;
+#endif
+}
+
 struct PBRFragmentInputs {
   pbr_vPosition: vec3f,
   pbr_vUV0: vec2f,
@@ -8606,9 +8614,7 @@ fn vertexMain(inputs: VertexInputs) -> FragmentInputs {
 
 @fragment
 fn fragmentMain(inputs: FragmentInputs, @builtin(front_facing) frontFacing: bool) -> @location(0) vec4f {
-#ifdef DOUBLE_SIDED
-  pbr_frontFacing = frontFacing;
-#endif
+  pbr_setFrontFacing(frontFacing);
   fragmentInputs.pbr_vPosition = inputs.pbrPosition;
   fragmentInputs.pbr_vUV0 = inputs.pbrUV0;
   fragmentInputs.pbr_vUV1 = inputs.pbrUV1;
