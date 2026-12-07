@@ -16,6 +16,7 @@ import type {
 } from '../../../api/index';
 import {
   getVariableShaderTypeInfo,
+  assert,
   assertDefined,
   log,
   makeShaderBlockLayout
@@ -252,10 +253,10 @@ function readUniformBlocks(
     gl.getActiveUniformBlockName(program, index)
   );
   const activeNameSet = new Set(activeNames);
+  // Every linked block must have a unique name to identify its buffer unambiguously.
+  assert(activeNameSet.size === activeNames.length);
   for (const [blockIndex, blockName] of activeNames.entries()) {
-    if (!blockName || options.uniformBlockIndices?.has(blockName)) {
-      throw new Error(`Invalid WebGL uniform block name at index ${blockIndex}: ${blockName}`);
-    }
+    assert(blockName);
     options.uniformBlockIndices?.set(blockName, blockIndex);
     // If both 'layer' and 'layerUniforms' are active, each owns its exact layout.
     // Only borrow the alias's layout when no linked block needs it under that name.
