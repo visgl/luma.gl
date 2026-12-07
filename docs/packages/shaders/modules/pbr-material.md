@@ -36,6 +36,13 @@ and the helpers that read it. Use this define when the renderer supplies all sur
 and camera inputs itself. Without the define, the existing helpers continue to use
 the matrices and camera from `pbrProjection`.
 
+For shadow receivers using explicit surface inputs,
+`pbrShadow_filterColorWithCamera(vertexColor, cameraPosition, worldPosition, worldNormal)`
+evaluates shadow maps. The `pbrShadow_filterColorWithCameraAndDirectionalContact` variant
+also accepts a directional contact visibility factor as its last argument.
+Use `pbrContactShadow_filterColorWithCamera(vertexColor, cameraPosition, pixelPosition)`
+when applying the screen-space contact mask on its own.
+
 ## Double-sided shading
 
 ### `pbr_setFrontFacing(frontFacing)`
