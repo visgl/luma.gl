@@ -15,6 +15,25 @@ The following table lists all the texture formats constants supported by luma.gl
 
 Note that even though a GPU supports creating and sampling textures of a certain format, additional capabilities may need to be checked separatey, more information below the table.
 
+## Choose a texture format
+
+Choose the format for the values it stores, then check that the device supports the operations
+you need, such as filtering, rendering, or storage bindings.
+
+| Use case | Typical formats | Why |
+| --- | --- | --- |
+| Base color, emissive art, and UI images | `rgba8unorm-srgb`, `bgra8unorm-srgb` | Sampling decodes sRGB color into linear values for shading. |
+| Linear color and packed material maps | `rgba8unorm`, `rg8unorm` | Stores bounded data such as roughness and metallic values without a color transfer function. |
+| Masks, glyph coverage, and scalar ramps | `r8unorm`, `r16unorm` | Uses one channel. The 16-bit format gives finer steps across the unit range. |
+| Normal maps and signed vector data | `rg8unorm`, `rg8snorm`, `rg16snorm` | Unsigned maps can be remapped in the shader. Signed formats store negative components directly. |
+| Exact labels, picking IDs, and counters | `r8uint`, `r16uint`, `r32uint` | Choose the smallest integer width that can hold the ID range. |
+| Height fields, distances, and simulation values | `r16float`, `r32float`, `rg16float` | Floating-point formats handle signed values and values outside the unit range. Two channels can store a vector field. |
+| HDR lighting and color intermediates | `rgba16float`, `rg11b10ufloat` | Half-float RGBA keeps alpha. Packed RGB saves memory for nonnegative radiance without alpha. |
+| Depth testing or sampled depth | `depth24plus`, `depth32float` | Use the portable depth attachment for ordinary depth tests and floating-point depth for reverse-Z. |
+| Depth and stencil tests in the same pass | `depth24plus-stencil8`, `depth32float-stencil8` | Combines a depth attachment with an 8-bit stencil mask. |
+| Compressed color textures | BC7, ETC2, or ASTC sRGB variants | Reduces GPU memory for sampled color art. Choose a compression family supported by the device. |
+| Compressed normal maps or scalar data | BC4, BC5, EAC, or linear ASTC | Pick one channel for scalar data or two for normal components. Use linear sampling values. |
+
 <DeviceTabs />
 
 | `TextureFormat`                       | Available                           | Filterable                         | Renderable                         | Notes / WebGL counterpart                                                                                               |
