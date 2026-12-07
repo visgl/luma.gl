@@ -41,6 +41,12 @@ const require = createRequire(import.meta.url);
 const coreApi = require(fileURLToPath(new URL('index.cjs', distributionDirectory)));
 const publicCoreApi = require('@luma.gl/core/api');
 assert.deepEqual(Object.keys(coreApi).sort(), Object.keys(publicCoreApi).sort());
+const vertexUpload = require('@luma.gl/core/webgpu/vertex-upload');
+const vertexUploadESM = await import('@luma.gl/core/webgpu/vertex-upload');
+for (const name of ['getWebGPUVertexUploadLayout', 'prepareWebGPUVertexUpload']) {
+  assert.equal(typeof vertexUpload[name], 'function');
+  assert.equal(typeof vertexUploadESM[name], 'function');
+}
 for (const name of Object.keys(coreApi)) {
   assert.equal(coreApi[name], publicCoreApi[name], name);
 }

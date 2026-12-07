@@ -41,6 +41,11 @@
       "import": "./dist/webgpu/index.js",
       "require": "./dist/webgpu/index.cjs"
     },
+    "./webgpu/vertex-upload": {
+      "types": "./dist/webgpu/vertex-upload.d.ts",
+      "import": "./dist/webgpu/vertex-upload.js",
+      "require": "./dist/webgpu/vertex-upload.cjs"
+    },
     "./webgl-constants": {
       "types": "./dist/webgl-constants/index.d.ts",
       "import": "./dist/webgl-constants/index.js",
