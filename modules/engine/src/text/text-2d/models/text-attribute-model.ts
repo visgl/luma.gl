@@ -102,8 +102,8 @@ export class TextAttributeModel extends GPUTableModel {
 
   /** Draws each generated glyph render batch against the supplied render pass. */
   override draw(renderPass: RenderPass, options?: ModelDrawOptions): boolean {
-    return options?.parameters
-      ? this._withDrawParameters(renderPass, options.parameters, () =>
+    return options
+      ? this._withDrawParameters(renderPass, options, () =>
           this.drawTextAttributeModelBatches(renderPass)
         )
       : this.drawTextAttributeModelBatches(renderPass);
