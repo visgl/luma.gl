@@ -23,12 +23,16 @@ for a complete example and the ownership rules.
 
 ## orderDrawsByBlend
 
-`orderDrawsByBlend(draws, isBlended)` returns a new array with opaque and masked draws first, followed by blended draws. Each group keeps its input order. Supply a classifier based on the draw's material blend state.
+`orderDrawsByBlend(draws, isBlended)` reorders a list of caller-defined draw records before submission. A record can describe one model and its transform, or one instanced batch. Supply a classifier that reads each record's material blend state. The returned array places opaque and masked records before blended records and preserves input order within each group.
 
 ```ts
 import {orderDrawsByBlend} from '@luma.gl/engine/scenegraph';
 
+const draws = [
+  {model: firstModel, modelMatrix: firstMatrix},
+  {model: secondModel, modelMatrix: secondMatrix}
+];
 const orderedDraws = orderDrawsByBlend(draws, draw => draw.model.parameters.blend);
 ```
 
-This ordering works with instanced batches. It leaves depth ordering within the blended group to the caller.
+Submit the ordered records with your renderer, using the stored model matrices. Any depth sorting within the blended group belongs to the renderer.
