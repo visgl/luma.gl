@@ -1,6 +1,6 @@
 # Class: PipelineFactory
 
-Defined in: [modules/core/src/api/factories/pipeline-factory.ts:31](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L31)
+Defined in: [modules/core/src/api/factories/pipeline-factory.ts:32](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L32)
 
 Efficiently creates / caches pipelines
 
@@ -10,7 +10,7 @@ Efficiently creates / caches pipelines
 
 > **new PipelineFactory**(`device`): `PipelineFactory`
 
-Defined in: [modules/core/src/api/factories/pipeline-factory.ts:91](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L91)
+Defined in: [modules/core/src/api/factories/pipeline-factory.ts:92](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L92)
 
 #### Parameters[​](#parameters "Direct link to Parameters")
 
@@ -28,7 +28,7 @@ Defined in: [modules/core/src/api/factories/pipeline-factory.ts:91](https://gith
 
 > `readonly` **device**: [`Device`](https://luma.gl/next/docs/packages/core/generated/classes/Device.md)
 
-Defined in: [modules/core/src/api/factories/pipeline-factory.ts:71](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L71)
+Defined in: [modules/core/src/api/factories/pipeline-factory.ts:72](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L72)
 
 ***
 
@@ -36,7 +36,7 @@ Defined in: [modules/core/src/api/factories/pipeline-factory.ts:71](https://gith
 
 > `static` **defaultProps**: `Required`<[`PipelineFactoryProps`](https://luma.gl/next/docs/packages/core/generated/type-aliases/PipelineFactoryProps.md)>
 
-Defined in: [modules/core/src/api/factories/pipeline-factory.ts:32](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L32)
+Defined in: [modules/core/src/api/factories/pipeline-factory.ts:33](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L33)
 
 ## Accessors[​](#accessors "Direct link to Accessors")
 
@@ -46,7 +46,7 @@ Defined in: [modules/core/src/api/factories/pipeline-factory.ts:32](https://gith
 
 > **get** **\[toStringTag]**(): `string`
 
-Defined in: [modules/core/src/api/factories/pipeline-factory.ts:83](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L83)
+Defined in: [modules/core/src/api/factories/pipeline-factory.ts:84](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L84)
 
 ##### Returns[​](#returns-1 "Direct link to Returns")
 
@@ -58,7 +58,7 @@ Defined in: [modules/core/src/api/factories/pipeline-factory.ts:83](https://gith
 
 > **createComputePipeline**(`props`): [`ComputePipeline`](https://luma.gl/next/docs/packages/core/generated/classes/ComputePipeline.md)
 
-Defined in: [modules/core/src/api/factories/pipeline-factory.ts:178](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L178)
+Defined in: [modules/core/src/api/factories/pipeline-factory.ts:158](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L158)
 
 Return a ComputePipeline matching supplied props. Reuses an equivalent pipeline if already created.
 
@@ -78,7 +78,7 @@ Return a ComputePipeline matching supplied props. Reuses an equivalent pipeline 
 
 > **createComputePipelineAsync**(`props`): `Promise`<[`ComputePipeline`](https://luma.gl/next/docs/packages/core/generated/classes/ComputePipeline.md)>
 
-Defined in: [modules/core/src/api/factories/pipeline-factory.ts:217](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L217)
+Defined in: [modules/core/src/api/factories/pipeline-factory.ts:197](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L197)
 
 Asynchronously returns a compute pipeline matching the supplied props.
 
@@ -100,7 +100,7 @@ Concurrent requests for an equivalent pipeline share one pending backend compila
 
 > **createRenderPipeline**(`props`): [`RenderPipeline`](https://luma.gl/next/docs/packages/core/generated/classes/RenderPipeline.md)
 
-Defined in: [modules/core/src/api/factories/pipeline-factory.ts:108](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L108)
+Defined in: [modules/core/src/api/factories/pipeline-factory.ts:109](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L109)
 
 Return a RenderPipeline matching supplied props. Reuses an equivalent pipeline if already created.
 
@@ -120,7 +120,7 @@ Return a RenderPipeline matching supplied props. Reuses an equivalent pipeline i
 
 > **createRenderPipelineAsync**(`props`): `Promise`<[`RenderPipeline`](https://luma.gl/next/docs/packages/core/generated/classes/RenderPipeline.md)>
 
-Defined in: [modules/core/src/api/factories/pipeline-factory.ts:152](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L152)
+Defined in: [modules/core/src/api/factories/pipeline-factory.ts:143](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L143)
 
 Asynchronously returns a render pipeline matching the supplied props.
 
@@ -142,7 +142,7 @@ Concurrent requests for an equivalent pipeline share one pending backend compila
 
 > **createSharedRenderPipeline**(`props`): [`SharedRenderPipeline`](https://luma.gl/next/docs/packages/core/generated/classes/SharedRenderPipeline.md)
 
-Defined in: [modules/core/src/api/factories/pipeline-factory.ts:259](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L259)
+Defined in: [modules/core/src/api/factories/pipeline-factory.ts:239](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L239)
 
 #### Parameters[​](#parameters-5 "Direct link to Parameters")
 
@@ -160,7 +160,7 @@ Defined in: [modules/core/src/api/factories/pipeline-factory.ts:259](https://git
 
 > **release**(`pipeline`): `void`
 
-Defined in: [modules/core/src/api/factories/pipeline-factory.ts:236](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L236)
+Defined in: [modules/core/src/api/factories/pipeline-factory.ts:216](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L216)
 
 #### Parameters[​](#parameters-6 "Direct link to Parameters")
 
@@ -178,7 +178,7 @@ Defined in: [modules/core/src/api/factories/pipeline-factory.ts:236](https://git
 
 > **releaseSharedRenderPipeline**(`pipeline`): `void`
 
-Defined in: [modules/core/src/api/factories/pipeline-factory.ts:271](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L271)
+Defined in: [modules/core/src/api/factories/pipeline-factory.ts:251](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L251)
 
 #### Parameters[​](#parameters-7 "Direct link to Parameters")
 
@@ -196,7 +196,7 @@ Defined in: [modules/core/src/api/factories/pipeline-factory.ts:271](https://git
 
 > **toString**(): `string`
 
-Defined in: [modules/core/src/api/factories/pipeline-factory.ts:87](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L87)
+Defined in: [modules/core/src/api/factories/pipeline-factory.ts:88](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L88)
 
 #### Returns[​](#returns-9 "Direct link to Returns")
 
@@ -208,7 +208,7 @@ Defined in: [modules/core/src/api/factories/pipeline-factory.ts:87](https://gith
 
 > `static` **getDefaultPipelineFactory**(`device`): `PipelineFactory`
 
-Defined in: [modules/core/src/api/factories/pipeline-factory.ts:35](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L35)
+Defined in: [modules/core/src/api/factories/pipeline-factory.ts:36](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L36)
 
 Get the singleton default pipeline factory for the specified device
 

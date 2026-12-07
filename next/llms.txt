@@ -318,14 +318,14 @@ Create portable GPU resources, pipelines, passes, commands, and presentation con
 - [Abstract Class: ExternalTexture](https://luma.gl/next/docs/packages/core/generated/classes/ExternalTexture.md): Defined in24
 - [Abstract Class: Fence](https://luma.gl/next/docs/packages/core/generated/classes/Fence.md): Defined in11
 - [Abstract Class: Framebuffer](https://luma.gl/next/docs/packages/core/generated/classes/Framebuffer.md): Defined in31
-- [Class: PipelineFactory](https://luma.gl/next/docs/packages/core/generated/classes/PipelineFactory.md): Defined in31
+- [Class: PipelineFactory](https://luma.gl/next/docs/packages/core/generated/classes/PipelineFactory.md): Defined in32
 - [Abstract Class: PipelineLayout](https://luma.gl/next/docs/packages/core/generated/classes/PipelineLayout.md): Defined in14
 - [Abstract Class: PresentationContext](https://luma.gl/next/docs/packages/core/generated/classes/PresentationContext.md): Defined in14
 - [Abstract Class: QuerySet](https://luma.gl/next/docs/packages/core/generated/classes/QuerySet.md): Defined in28
 - [Abstract Class: RenderBundle](https://luma.gl/next/docs/packages/core/generated/classes/RenderBundle.md): Defined in53
 - [Abstract Class: RenderBundleEncoder](https://luma.gl/next/docs/packages/core/generated/classes/RenderBundleEncoder.md): Defined in75
 - [Abstract Class: RenderPass](https://luma.gl/next/docs/packages/core/generated/classes/RenderPass.md): Defined in115
-- [Abstract Class: RenderPipeline](https://luma.gl/next/docs/packages/core/generated/classes/RenderPipeline.md): Defined in117
+- [Abstract Class: RenderPipeline](https://luma.gl/next/docs/packages/core/generated/classes/RenderPipeline.md): Defined in124
 - [Abstract Class: Resource](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md): Defined in19
 - [Abstract Class: Sampler](https://luma.gl/next/docs/packages/core/generated/classes/Sampler.md): Defined in20
 - [Abstract Class: Shader](https://luma.gl/next/docs/packages/core/generated/classes/Shader.md): Defined in34

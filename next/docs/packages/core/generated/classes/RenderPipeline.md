@@ -1,6 +1,6 @@
 # Abstract Class: RenderPipeline
 
-Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:117](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pipeline.ts#L117)
+Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:124](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pipeline.ts#L124)
 
 A compiled and linked shader program
 
@@ -14,7 +14,7 @@ A compiled and linked shader program
 
 > **new RenderPipeline**(`device`, `props`): `RenderPipeline`
 
-Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:154](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pipeline.ts#L154)
+Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:161](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pipeline.ts#L161)
 
 #### Parameters[​](#parameters "Direct link to Parameters")
 
@@ -40,7 +40,7 @@ Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:154](http
 
 > `readonly` **bufferLayout**: [`BufferLayout`](https://luma.gl/next/docs/packages/core/generated/type-aliases/BufferLayout.md)\[]
 
-Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:128](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pipeline.ts#L128)
+Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:135](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pipeline.ts#L135)
 
 Buffer map describing buffer interleaving etc
 
@@ -64,7 +64,7 @@ The device that this resource is associated with
 
 > `abstract` `readonly` **fs**: [`Shader`](https://luma.gl/next/docs/packages/core/generated/classes/Shader.md) | `null`
 
-Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:123](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pipeline.ts#L123)
+Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:130](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pipeline.ts#L130)
 
 ***
 
@@ -86,7 +86,7 @@ The handle for the underlying resource, e.g. WebGL object or WebGPU handle
 
 > **hash**: `string` = `''`
 
-Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:132](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pipeline.ts#L132)
+Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:139](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pipeline.ts#L139)
 
 The hash of the pipeline
 
@@ -110,7 +110,7 @@ props.id, for debugging.
 
 > **linkStatus**: `"error"` | `"pending"` | `"success"` = `'pending'`
 
-Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:130](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pipeline.ts#L130)
+Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:137](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pipeline.ts#L137)
 
 The linking status of the pipeline. 'pending' if linking is asynchronous, and on production
 
@@ -134,7 +134,7 @@ The props that this resource was created with
 
 > **shaderLayout**: [`ShaderLayout`](https://luma.gl/next/docs/packages/core/generated/type-aliases/ShaderLayout.md)
 
-Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:126](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pipeline.ts#L126)
+Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:133](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pipeline.ts#L133)
 
 The merged layout
 
@@ -144,7 +144,7 @@ The merged layout
 
 > **sharedRenderPipeline**: [`SharedRenderPipeline`](https://luma.gl/next/docs/packages/core/generated/classes/SharedRenderPipeline.md) | `null` = `null`
 
-Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:134](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pipeline.ts#L134)
+Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:141](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pipeline.ts#L141)
 
 Optional shared backend implementation
 
@@ -168,7 +168,7 @@ User data object, reserved for the application
 
 > `abstract` `readonly` **vs**: [`Shader`](https://luma.gl/next/docs/packages/core/generated/classes/Shader.md)
 
-Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:122](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pipeline.ts#L122)
+Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:129](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pipeline.ts#L129)
 
 ***
 
@@ -176,7 +176,7 @@ Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:122](http
 
 > `static` **defaultProps**: `Required`<[`RenderPipelineProps`](https://luma.gl/next/docs/packages/core/generated/type-aliases/RenderPipelineProps.md)>
 
-Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:201](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pipeline.ts#L201)
+Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:208](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pipeline.ts#L208)
 
 Default properties for resource
 
@@ -192,7 +192,7 @@ Default properties for resource
 
 > **get** **\[toStringTag]**(): `string`
 
-Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:118](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pipeline.ts#L118)
+Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:125](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pipeline.ts#L125)
 
 ##### Returns[​](#returns-1 "Direct link to Returns")
 
@@ -230,7 +230,7 @@ Whether destruction has completed, including when cleanup reported an error.
 
 > **get** **isErrored**(): `boolean`
 
-Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:146](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pipeline.ts#L146)
+Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:153](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pipeline.ts#L153)
 
 Whether shader or pipeline compilation/linking has failed
 
@@ -266,7 +266,7 @@ Whether luma.gl may only reference the opaque externally owned resource handle.
 
 > **get** **isPending**(): `boolean`
 
-Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:137](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pipeline.ts#L137)
+Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:144](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pipeline.ts#L144)
 
 Whether shader or pipeline compilation/linking is still in progress
 
@@ -406,7 +406,7 @@ Destroy children before this resource. Subclasses implement hooks instead of ove
 
 > `abstract` **draw**(`options`): `boolean`
 
-Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:165](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pipeline.ts#L165)
+Defined in: [modules/core/src/api/adapter/resources/render-pipeline.ts:172](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pipeline.ts#L172)
 
 #### Parameters[​](#parameters-2 "Direct link to Parameters")
 
