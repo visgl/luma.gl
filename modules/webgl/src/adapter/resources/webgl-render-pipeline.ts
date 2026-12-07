@@ -43,6 +43,7 @@ export class WEBGLRenderPipeline extends RenderPipeline {
   fs: WEBGLShader;
   /** The layout extracted from shader by WebGL introspection APIs */
   introspectedLayout: ShaderLayout;
+  /** Linked program block indices keyed by reflected names and application binding aliases. */
   private readonly uniformBlockIndices = new Map<string, number>();
 
   /** Compatibility path for direct pipeline.setBindings() usage */
