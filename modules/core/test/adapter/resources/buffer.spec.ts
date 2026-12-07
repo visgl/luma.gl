@@ -10,6 +10,7 @@ import {getTestDevices, getWebGPUTestDevice, getWebGLTestDevice} from '@luma.gl/
 import {TypedArray} from '@math.gl/core/types';
 import {Buffer, Device} from '@luma.gl/core/api';
 import {webgl2Adapter} from '@luma.gl/core/webgl';
+import {prepareWebGPUVertexUpload} from '@luma.gl/core/webgpu/vertex-upload';
 import {GL} from '@luma.gl/core/webgl-constants';
 
 const DEVICE_TYPES = ['webgpu', 'webgl', 'null'] as const;
@@ -72,6 +73,24 @@ it('Buffer#constructor/delete', async () => {
     );
   }
   void 0;
+});
+
+it('WebGPU uploads prepared vertex data from an unaligned source view', async context => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return context.skip('No WebGPU test device');
+  const source = new Uint8Array([0, 11, 22, 33, 44, 0]).subarray(1, 5);
+  const {data} = prepareWebGPUVertexUpload(source, {
+    format: 'unorm8x4',
+    byteOffset: 0,
+    byteStride: 4
+  });
+  expect(data.byteOffset).toBe(1);
+  using buffer = device.createBuffer({
+    byteLength: data.byteLength,
+    usage: Buffer.VERTEX | Buffer.COPY_SRC | Buffer.COPY_DST
+  });
+  buffer.write(data);
+  expect(await buffer.readAsync()).toEqual(new Uint8Array([11, 22, 33, 44]));
 });
 
 it('Buffer#constructor offset and size', async () => {
