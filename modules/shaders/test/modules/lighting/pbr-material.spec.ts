@@ -238,11 +238,13 @@ it('shaders#pbrMaterial compiles texture-dependent diffuse-transmission IBL on W
         HAS_NORMALS: true,
         HAS_UV: true,
         HAS_TRANSMISSIONMAP: true,
+        PBR_USE_EXPLICIT_SURFACE: true,
         USE_IBL: true,
         USE_MATERIAL_EXTENSIONS: true,
         USE_SCENE_ENVIRONMENT: useSceneEnvironment
       }
     }).source;
+    expect(shaderSource).not.toMatch(/var<uniform> pbrProjection:/);
     const environmentName = useSceneEnvironment ? 'scene' : 'legacy';
     const shader = device.createShader({
       id: `pbr-diffuse-transmission-${environmentName}-uniformity`,

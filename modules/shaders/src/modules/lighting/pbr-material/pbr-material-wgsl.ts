@@ -175,6 +175,7 @@ fn pbr_setSurfaceInputs(position: vec3f, normal: vec3f, tangentFrame: mat3x3f, u
   fragmentInputs.pbr_vUV1 = uv1;
 }
 
+#ifndef PBR_USE_EXPLICIT_SURFACE
 fn pbr_setPositionNormalTangentUV(
   position: vec4f,
   normal: vec4f,
@@ -203,6 +204,7 @@ fn pbr_setPositionNormalTangentUV(
 #endif
   pbr_setSurfaceInputs(transformedPosition.xyz / transformedPosition.w, transformedNormal, tangentFrame, resolvedUV0, uv1);
 }
+#endif
 
 struct pbrMaterialUniforms {
   // Material is unlit
@@ -2088,12 +2090,13 @@ fn pbr_discardMaskedFragment(vertexColor: vec4f) {
 #endif
 }
 
-fn pbr_filterColorWithShadows(vertexColor: vec4<f32>, directionalVisibility: f32, pointVisibility: vec4f, spotVisibility: vec4f) -> vec4<f32> {
-  return pbr_filterColorWithCameraAndShadows(vertexColor, pbrProjection.camera, directionalVisibility, pointVisibility, spotVisibility);
-}
-
 fn pbr_filterColorWithCamera(vertexColor: vec4f, cameraPosition: vec3f) -> vec4f {
   return pbr_filterColorWithCameraAndShadows(vertexColor, cameraPosition, 1.0, vec4f(1.0), vec4f(1.0));
+}
+
+#ifndef PBR_USE_EXPLICIT_SURFACE
+fn pbr_filterColorWithShadows(vertexColor: vec4<f32>, directionalVisibility: f32, pointVisibility: vec4f, spotVisibility: vec4f) -> vec4<f32> {
+  return pbr_filterColorWithCameraAndShadows(vertexColor, pbrProjection.camera, directionalVisibility, pointVisibility, spotVisibility);
 }
 
 fn pbr_filterColorWithSpotShadows(vertexColor: vec4f, spotVisibility: vec4f) -> vec4f {
@@ -2103,4 +2106,5 @@ fn pbr_filterColorWithSpotShadows(vertexColor: vec4f, spotVisibility: vec4f) -> 
 fn pbr_filterColor(vertexColor: vec4<f32>) -> vec4<f32> {
   return pbr_filterColorWithSpotShadows(vertexColor, vec4f(1.0));
 }
+#endif
 `;

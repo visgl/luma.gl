@@ -37,6 +37,7 @@ void pbr_setSurfaceInputs(vec3 position, vec3 normal, mat3 tangentFrame, vec2 uv
   pbr_vUV1 = uv1;
 }
 
+#ifndef PBR_USE_EXPLICIT_SURFACE
 void pbr_setPositionNormalTangentUV(vec4 position, vec4 normal, vec4 tangent, vec2 uv0, vec2 uv1) {
   vec4 transformedPosition = pbrProjection.modelMatrix * position;
   vec3 transformedNormal = vec3(0.0, 0.0, 1.0);
@@ -54,6 +55,7 @@ void pbr_setPositionNormalTangentUV(vec4 position, vec4 normal, vec4 tangent, ve
 #endif
   pbr_setSurfaceInputs(transformedPosition.xyz / transformedPosition.w, transformedNormal, tangentFrame, uv0, uv1);
 }
+#endif
 `;
 
 export const fs = /* glsl */ `\
@@ -1783,12 +1785,13 @@ void pbr_discardMaskedFragment(vec4 vertexColor) {
 #endif
 }
 
-vec4 pbr_filterColorWithShadows(vec4 vertexColor, float directionalVisibility, vec4 pointVisibility, vec4 spotVisibility) {
-  return pbr_filterColorWithCameraAndShadows(vertexColor, pbrProjection.camera, directionalVisibility, pointVisibility, spotVisibility);
-}
-
 vec4 pbr_filterColorWithCamera(vec4 vertexColor, vec3 cameraPosition) {
   return pbr_filterColorWithCameraAndShadows(vertexColor, cameraPosition, 1.0, vec4(1.0), vec4(1.0));
+}
+
+#ifndef PBR_USE_EXPLICIT_SURFACE
+vec4 pbr_filterColorWithShadows(vec4 vertexColor, float directionalVisibility, vec4 pointVisibility, vec4 spotVisibility) {
+  return pbr_filterColorWithCameraAndShadows(vertexColor, pbrProjection.camera, directionalVisibility, pointVisibility, spotVisibility);
 }
 
 vec4 pbr_filterColorWithSpotShadows(vec4 vertexColor, vec4 spotVisibility) {
@@ -1798,4 +1801,5 @@ vec4 pbr_filterColorWithSpotShadows(vec4 vertexColor, vec4 spotVisibility) {
 vec4 pbr_filterColor(vec4 vertexColor) {
   return pbr_filterColorWithSpotShadows(vertexColor, vec4(1.0));
 }
+#endif
 `;

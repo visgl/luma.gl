@@ -31,8 +31,10 @@ Evaluate the material in the fragment shader with an explicit camera position.
 `pbr_filterColorWithCameraAndShadows(vertexColor, cameraPosition, directionalVisibility, pointVisibility, spotVisibility)`
 also accepts the light visibility factors.
 
-The existing helpers still use the matrices and camera from `pbrProjection`. The new
-entry points use the inputs passed by the caller and keep the material's existing bindings.
+Set the shader define `PBR_USE_EXPLICIT_SURFACE` to omit the `pbrProjection` uniform
+and the helpers that read it. Use this define when the renderer supplies all surface
+and camera inputs itself. Without the define, the existing helpers continue to use
+the matrices and camera from `pbrProjection`.
 
 ## Bind Group Convention
 
