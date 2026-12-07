@@ -83,3 +83,40 @@ The attributes field must contain an array of `BufferAttributeLayout` objects.
 Unfortunately, interleaving attributes into the same buffer does not help avoid the
 limit on the number of attributes that can be used in a shader (16 on many systems). 
 :::
+
+## Preparing CPU vertex uploads for WebGPU
+
+Use these helpers from `@luma.gl/core/api` when an application's logical CPU
+attribute layout may not be directly usable by WebGPU. They operate on one
+attribute at a time. The caller still owns buffer allocation, binding names,
+step mode, and shader input declarations.
+
+### `getWebGPUVertexUploadLayout(source)`
+
+Plans a layout from `format`, `byteStride`, and `byteOffset`, without reading any
+data. Offsets are relative to the CPU source view. The plan widens 8- and 16-bit
+XYZ formats to XYZW, uses portable x2 formats for small scalars, and realigns
+strided or offset rows. When `requiresRepack` is true, use the planned layout
+with newly packed bytes. An existing GPU buffer with that source layout needs
+repacking by its owner before it can be bound with the planned layout.
+
+### `prepareWebGPUVertexUpload(data, source, vertexCount?)`
+
+Returns the upload bytes, matching layout, and vertex count. It retains the
+source's normalized or integer interpretation. The fourth component of a
+widened XYZ row represents one in that encoding, and other padding is zero.
+Already aligned data can be returned as a view of the original storage. Pass
+a subview for a row-aligned partial update and use the physical stride when
+computing its destination offset. Optional `vertexCount` limits the number of
+complete rows read.
+
+```ts
+import {prepareWebGPUVertexUpload} from '@luma.gl/core/api';
+
+const {data, layout} = prepareWebGPUVertexUpload(colors, {
+  format: 'unorm8x3-webgl',
+  byteStride: 3,
+  byteOffset: 0
+});
+// data now contains RGBA rows. Bind them as layout.format at layout.byteStride.
+```
