@@ -101,6 +101,89 @@ async function waitForLinkStatus(renderPipeline: {
   return renderPipeline.linkStatus;
 }
 
+it('draws with the correct buffers when unknown uniform block names resolve to a live index', async () => {
+  const device = await getWebGLTestDevice();
+  const {gl} = device;
+  const vertexShader = device.createShader({
+    stage: 'vertex',
+    source: `#version 300 es
+void main() { gl_Position = vec4(0, 0, 0, 1); gl_PointSize = 1.0; }`
+  });
+  const fragmentShader = device.createShader({
+    stage: 'fragment',
+    source: `#version 300 es
+precision highp float;
+layout(std140) uniform RedUniforms { float value; } red;
+layout(std140) uniform GreenUniforms { float value; } green;
+out vec4 color;
+void main() { color = vec4(red.value, green.value, 0, 1); }`
+  });
+  const framebuffer = device.createFramebuffer({
+    width: 1,
+    height: 1,
+    colorAttachments: ['rgba8unorm']
+  });
+  const redBuffer = device.createBuffer({
+    usage: Buffer.UNIFORM,
+    data: new Float32Array([1, 0, 0, 0])
+  });
+  const greenBuffer = device.createBuffer({
+    usage: Buffer.UNIFORM,
+    data: new Float32Array([0.25, 0, 0, 0])
+  });
+  const getUniformBlockIndex = gl.getUniformBlockIndex;
+  // Unknown names, including the application alias, appear to identify the other active block.
+  gl.getUniformBlockIndex = (program, name) => {
+    const index = getUniformBlockIndex.call(gl, program, name);
+    return index === GL.INVALID_INDEX
+      ? getUniformBlockIndex.call(gl, program, 'GreenUniforms')
+      : index;
+  };
+  let pipeline: ReturnType<typeof device.createRenderPipeline> | undefined;
+  let vertexArray: ReturnType<typeof device.createVertexArray> | undefined;
+  try {
+    pipeline = device.createRenderPipeline({
+      vs: vertexShader,
+      fs: fragmentShader,
+      topology: 'point-list',
+      _uniformBlockLayouts: ['MissingUniforms', 'RedUniforms', 'GreenUniforms'].map(name => ({
+        name,
+        uniformTypes: {value: 'f32'}
+      })),
+      shaderLayout: {
+        attributes: [],
+        bindings: [{type: 'uniform', name: 'Red', group: 0, location: 7}]
+      }
+    });
+    expect(await waitForLinkStatus(pipeline)).toBe('success');
+    vertexArray = device.createVertexArray({
+      shaderLayout: pipeline.shaderLayout,
+      bufferLayout: pipeline.bufferLayout
+    });
+    const renderPass = new WEBGLRenderPass(device, {framebuffer, clearColor: [0, 0, 1, 1]});
+    try {
+      renderPass.setPipeline(pipeline);
+      renderPass.setVertexArray(vertexArray);
+      renderPass.setBindings({Red: redBuffer, GreenUniforms: greenBuffer});
+      expect(renderPass.draw({vertexCount: 1})).toBe(true);
+    } finally {
+      renderPass.end();
+    }
+    expect(
+      Array.from(device.readPixelsToArrayWebGL(framebuffer, {sourceWidth: 1, sourceHeight: 1}))
+    ).toEqual([255, 64, 0, 255]);
+  } finally {
+    gl.getUniformBlockIndex = getUniformBlockIndex;
+    vertexArray?.destroy();
+    pipeline?.destroy();
+    framebuffer.destroy();
+    redBuffer.destroy();
+    greenBuffer.destroy();
+    vertexShader.destroy();
+    fragmentShader.destroy();
+  }
+});
+
 it('WEBGLRenderPipeline#uniformBlockBinding applies block indices in the correct argument position', async () => {
   const device = await getWebGLTestDevice();
   const {gl} = device;

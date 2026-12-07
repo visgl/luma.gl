@@ -10,7 +10,6 @@ import {getShaderLayoutFromGLSL} from '@luma.gl/webgl';
 type ReflectionOptions = {
   activeBlockCount?: number;
   activeUniformInfo?: WebGLActiveInfo | null;
-  blockIndexByName?: Record<string, number>;
   blockName?: string | null;
   nullBlockParameter?: number;
   uniformBlockIndex?: number;
@@ -65,8 +64,7 @@ function makeReflectionContext(options: ReflectionOptions = {}): {
           throw new Error(`Unexpected program parameter ${parameter}`);
       }
     },
-    getUniformBlockIndex: (_program: WebGLProgram, name: string) =>
-      options.blockIndexByName?.[name] ?? GL.INVALID_INDEX,
+    getUniformBlockIndex: () => 0,
     getActiveUniformBlockName: () => blockName,
     getActiveUniformBlockParameter: (
       _program: WebGLProgram,
@@ -104,7 +102,7 @@ const program = {} as WebGLProgram;
 
 it('getShaderLayoutFromGLSL uses module std140 metadata when getActiveUniforms returns null', () => {
   const {gl, getActiveUniforms} = makeReflectionContext({
-    blockIndexByName: {moduleUniforms: 0},
+    blockName: 'moduleUniforms',
     uniformTypes: null
   });
 
@@ -158,7 +156,7 @@ it('getShaderLayoutFromGLSL rejects cross-block active uniform indices for raw G
 
 it('getShaderLayoutFromGLSL falls back before indexing an empty reflected uniform array', () => {
   const {gl} = makeReflectionContext({
-    blockIndexByName: {moduleUniforms: 0},
+    blockName: 'moduleUniforms',
     uniformTypes: []
   });
 
@@ -175,7 +173,7 @@ it('getShaderLayoutFromGLSL falls back before indexing an empty reflected unifor
 
 it('getShaderLayoutFromGLSL keeps module metadata when driver indices name another block', () => {
   const {gl} = makeReflectionContext({
-    blockIndexByName: {layerUniforms: 0},
+    blockName: 'layerUniforms',
     uniformBlockIndex: 1,
     activeUniformInfo: {name: 'arcUniforms.width', size: 1, type: GL.FLOAT}
   });
@@ -194,6 +192,23 @@ it('getShaderLayoutFromGLSL keeps module metadata when driver indices name anoth
       {name: 'coordinateSystem', format: 'i32', byteOffset: 4}
     ]
   });
+});
+
+it.each([
+  false,
+  true
+])('prefers an exact block layout over an alias (alias first: %s)', aliasFirst => {
+  const {gl} = makeReflectionContext({blockName: 'layerUniforms'});
+  const layouts = [
+    {name: 'layerUniforms', uniformTypes: {value: 'f32' as const}},
+    {name: 'layer', uniformTypes: {value: 'vec4<f32>' as const}}
+  ];
+  const layout = getShaderLayoutFromGLSL(gl, program, {
+    uniformBlockLayouts: aliasFirst ? layouts.reverse() : layouts
+  });
+  expect(layout.bindings).toMatchObject([
+    {name: 'layerUniforms', uniforms: [{name: 'value', format: 'f32'}]}
+  ]);
 });
 
 it('getShaderLayoutFromGLSL omits module blocks optimized out by the linker', () => {
