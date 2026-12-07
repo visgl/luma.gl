@@ -48,6 +48,7 @@ export class WEBGLRenderPipeline extends RenderPipeline {
   fs: WEBGLShader;
   /** The layout extracted from shader by WebGL introspection APIs */
   introspectedLayout: ShaderLayout;
+  private readonly uniformBlockIndices = new Map<string, number>();
 
   /** Compatibility path for direct pipeline.setBindings() usage */
   bindings: Bindings = {};
@@ -78,17 +79,16 @@ export class WEBGLRenderPipeline extends RenderPipeline {
     // Uniform-block metadata is wrapper-specific and intentionally excluded from the shared
     // WebGLProgram cache. Resolve it only after the shared program has been selected.
     this.introspectedLayout = getShaderLayoutFromGLSL(this.device.gl, this.handle, {
+      uniformBlockIndices: this.uniformBlockIndices,
       uniformBlockLayouts: props._uniformBlockLayouts,
       shaderLayout: props.shaderLayout
     });
     this.device._setWebGLDebugMetadata(this.handle, this, {spector: {id: this.props.id}});
 
-    // WebGL only honors shaderLayout overrides for attributes that already exist in the
-    // linked program, and only the `type` / `stepMode` fields participate in the merge.
-    // Bindings and unknown attributes are ignored. If WebGL cache keys ever depend on
-    // `shaderLayout`, they need to match these merge semantics rather than the raw prop.
+    // An application binding can rename a linked block or override its binding location.
+    // Draws still use the block index from this program's reflection.
     this.shaderLayout = props.shaderLayout
-      ? mergeShaderLayout(this.introspectedLayout, props.shaderLayout)
+      ? mergeShaderLayout(this.introspectedLayout, props.shaderLayout, this.uniformBlockIndices)
       : this.introspectedLayout;
   }
 
@@ -236,11 +236,11 @@ export class WEBGLRenderPipeline extends RenderPipeline {
       }
       switch (binding.type) {
         case 'uniform':
-          // Set buffer
-          const blockIndex = (
-            this.sharedRenderPipeline as WEBGLSharedRenderPipeline
-          )._getUniformBlockIndex(binding.name);
-          gl.uniformBlockBinding(this.handle, blockIndex, uniformBufferIndex);
+          gl.uniformBlockBinding(
+            this.handle,
+            this.uniformBlockIndices.get(binding.name)!,
+            uniformBufferIndex
+          );
           if (value instanceof WEBGLBuffer) {
             gl.bindBufferBase(GL.UNIFORM_BUFFER, uniformBufferIndex, value.handle);
           } else {
@@ -336,7 +336,11 @@ export class WEBGLRenderPipeline extends RenderPipeline {
  * Typically to change the format of the vertex attributes (from float32x4 to uint8x4 etc).
  * @todo Drop this? Aren't all use cases covered by mergeBufferLayout()?
  */
-function mergeShaderLayout(baseLayout: ShaderLayout, overrideLayout: ShaderLayout): ShaderLayout {
+function mergeShaderLayout(
+  baseLayout: ShaderLayout,
+  overrideLayout: ShaderLayout,
+  uniformBlockIndices: Map<string, number>
+): ShaderLayout {
   // Deep clone the base layout
   const mergedLayout: ShaderLayout = {
     ...baseLayout,
@@ -354,13 +358,22 @@ function mergeShaderLayout(baseLayout: ShaderLayout, overrideLayout: ShaderLayou
     }
   }
 
-  for (const binding of overrideLayout?.bindings || []) {
-    const baseBinding = getShaderLayoutBindingByName(mergedLayout, binding.name);
-    if (!baseBinding) {
+  for (const binding of overrideLayout.bindings || []) {
+    const linkedBinding = getShaderLayoutBindingByName(baseLayout, binding.name);
+    if (!linkedBinding) {
       log.warn(`shader layout binding ${binding.name} not present in shader`);
       continue;
     }
-    Object.assign(baseBinding, binding);
+    if (linkedBinding.name !== binding.name) {
+      // A supplied exact name takes priority over its alias in either input order.
+      if (overrideLayout.bindings.some(other => other.name === linkedBinding.name)) {
+        continue;
+      }
+      if (linkedBinding.type === 'uniform') {
+        uniformBlockIndices.set(binding.name, uniformBlockIndices.get(linkedBinding.name)!);
+      }
+    }
+    Object.assign(mergedLayout.bindings[baseLayout.bindings.indexOf(linkedBinding)], binding);
   }
   return mergedLayout;
 }
@@ -369,11 +382,12 @@ function getShaderLayoutBindingByName(
   shaderLayout: ShaderLayout,
   bindingName: string
 ): ShaderLayout['bindings'][number] | undefined {
-  return shaderLayout.bindings.find(
-    binding =>
-      binding.name === bindingName ||
-      binding.name === `${bindingName}Uniforms` ||
-      `${binding.name}Uniforms` === bindingName
+  return (
+    shaderLayout.bindings.find(binding => binding.name === bindingName) ||
+    shaderLayout.bindings.find(
+      binding =>
+        binding.name === `${bindingName}Uniforms` || `${binding.name}Uniforms` === bindingName
+    )
   );
 }
 
