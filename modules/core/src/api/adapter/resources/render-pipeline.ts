@@ -16,7 +16,7 @@ import type {
   TextureFormatDepthStencil
 } from '../../../shadertypes/texture-types/texture-formats';
 import {textureFormatDecoder} from '../../../shadertypes/texture-types/texture-format-decoder';
-import {hasStencilWriteOperation, resolveStencilFace} from '../types/stencil-state';
+import type {DepthStencilParameters, StencilFaceState} from '../types/parameters';
 import type {Shader} from './shader';
 import type {SharedRenderPipeline} from './shared-render-pipeline';
 import type {RenderPass} from './render-pass';
@@ -83,17 +83,14 @@ export function getPipelineDepthStencilFormat(
   device: Device,
   props: RenderPipelineProps
 ): TextureFormatDepthStencil | undefined {
-  const parameters = props.parameters ?? {};
-  const front = resolveStencilFace(parameters, parameters.stencilFront);
-  const back = resolveStencilFace(parameters, parameters.stencilBack);
+  const parameters = props.parameters;
   const usesStencil =
-    (front.compare !== undefined && front.compare !== 'always') ||
-    (back.compare !== undefined && back.compare !== 'always') ||
-    hasStencilWriteOperation(front) ||
-    hasStencilWriteOperation(back);
+    parameters &&
+    (needsStencil(parameters, parameters.stencilFront) ||
+      needsStencil(parameters, parameters.stencilBack));
   const format = usesStencil
-    ? (props.depthStencilAttachmentFormat ?? parameters.depthFormat ?? 'depth24plus-stencil8')
-    : (parameters.depthFormat ?? props.depthStencilAttachmentFormat);
+    ? (props.depthStencilAttachmentFormat ?? parameters?.depthFormat ?? 'depth24plus-stencil8')
+    : (parameters?.depthFormat ?? props.depthStencilAttachmentFormat);
   if (format && usesStencil) {
     const aspect = textureFormatDecoder.getInfo(format).attachment;
     if (aspect !== 'stencil' && aspect !== 'depth-stencil') {
@@ -103,11 +100,21 @@ export function getPipelineDepthStencilFormat(
   const preferredFormat = device.preferredDepthFormat;
   return (
     format ??
-    (parameters.depthWriteEnabled
+    (parameters?.depthWriteEnabled
       ? preferredFormat === 'depth16'
         ? 'depth16unorm'
         : preferredFormat
       : undefined)
+  );
+}
+
+/** Reads face overrides directly while resolving the attachment format. */
+function needsStencil(parameters: DepthStencilParameters, face?: StencilFaceState): boolean {
+  return (
+    (face?.compare ?? parameters.stencilCompare ?? 'always') !== 'always' ||
+    (face?.failOp ?? parameters.stencilFailOperation ?? 'keep') !== 'keep' ||
+    (face?.depthFailOp ?? parameters.stencilDepthFailOperation ?? 'keep') !== 'keep' ||
+    (face?.passOp ?? parameters.stencilPassOperation ?? 'keep') !== 'keep'
   );
 }
 
