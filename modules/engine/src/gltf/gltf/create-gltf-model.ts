@@ -286,16 +286,14 @@ fn fragmentMain(inputs: FragmentInputs, @builtin(front_facing) frontFacing: bool
 #ifdef DOUBLE_SIDED
   pbr_frontFacing = frontFacing;
 #endif
-  fragmentInputs.pbr_vPosition = inputs.pbrPosition;
-  fragmentInputs.pbr_vUV0 = inputs.pbrUV0;
-  fragmentInputs.pbr_vUV1 = inputs.pbrUV1;
-  fragmentInputs.pbr_vNormal = inputs.pbrNormal;
+  var tangentFrame = mat3x3f();
 #ifdef HAS_TANGENTS
   let tangent = normalize(inputs.pbrTangent.xyz);
   let bitangent = normalize(cross(inputs.pbrNormal, tangent)) * inputs.pbrTangent.w;
-  fragmentInputs.pbr_vTBN = mat3x3f(tangent, bitangent, inputs.pbrNormal);
+  tangentFrame = mat3x3f(tangent, bitangent, inputs.pbrNormal);
 #endif
-  return pbr_filterColor(vec4f(1.0));
+  pbr_setSurfaceInputs(inputs.pbrPosition, inputs.pbrNormal, tangentFrame, inputs.pbrUV0, inputs.pbrUV1);
+  return pbr_filterColorWithCamera(vec4f(1.0), pbrProjection.camera);
 }
 `;
 

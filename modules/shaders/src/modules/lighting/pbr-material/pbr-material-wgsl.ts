@@ -166,38 +166,42 @@ struct PBRFragmentInputs {
 
 var<private> fragmentInputs: PBRFragmentInputs;
 
+// The caller supplies surface data in the same coordinate space as lighting and camera.
+fn pbr_setSurfaceInputs(position: vec3f, normal: vec3f, tangentFrame: mat3x3f, uv0: vec2f, uv1: vec2f) {
+  fragmentInputs.pbr_vPosition = position;
+  fragmentInputs.pbr_vNormal = normal;
+  fragmentInputs.pbr_vTBN = tangentFrame;
+  fragmentInputs.pbr_vUV0 = uv0;
+  fragmentInputs.pbr_vUV1 = uv1;
+}
+
 fn pbr_setPositionNormalTangentUV(
   position: vec4f,
   normal: vec4f,
   tangent: vec4f,
   uv0: vec2f,
   uv1: vec2f
-)
-{
-  var pos: vec4f = pbrProjection.modelMatrix * position;
-  fragmentInputs.pbr_vPosition = pos.xyz / pos.w;
-  fragmentInputs.pbr_vNormal = vec3f(0.0, 0.0, 1.0);
-  fragmentInputs.pbr_vTBN = mat3x3f(
+) {
+  let transformedPosition = pbrProjection.modelMatrix * position;
+  var transformedNormal = vec3f(0.0, 0.0, 1.0);
+  var tangentFrame = mat3x3f(
     vec3f(1.0, 0.0, 0.0),
     vec3f(0.0, 1.0, 0.0),
     vec3f(0.0, 0.0, 1.0)
   );
-  fragmentInputs.pbr_vUV0 = vec2f(0.0, 0.0);
-  fragmentInputs.pbr_vUV1 = uv1;
-
 #ifdef HAS_NORMALS
-  let normalW: vec3f = normalize((pbrProjection.normalMatrix * vec4f(normal.xyz, 0.0)).xyz);
-  fragmentInputs.pbr_vNormal = normalW;
+  transformedNormal = normalize((pbrProjection.normalMatrix * vec4f(normal.xyz, 0.0)).xyz);
 #ifdef HAS_TANGENTS
-  let tangentW: vec3f = normalize((pbrProjection.modelMatrix * vec4f(tangent.xyz, 0.0)).xyz);
-  let bitangentW: vec3f = cross(normalW, tangentW) * tangent.w;
-  fragmentInputs.pbr_vTBN = mat3x3f(tangentW, bitangentW, normalW);
+  let transformedTangent = normalize((pbrProjection.modelMatrix * vec4f(tangent.xyz, 0.0)).xyz);
+  let bitangent = cross(transformedNormal, transformedTangent) * tangent.w;
+  tangentFrame = mat3x3f(transformedTangent, bitangent, transformedNormal);
 #endif
 #endif
-
+  var resolvedUV0 = vec2f(0.0);
 #ifdef HAS_UV
-  fragmentInputs.pbr_vUV0 = uv0;
+  resolvedUV0 = uv0;
 #endif
+  pbr_setSurfaceInputs(transformedPosition.xyz / transformedPosition.w, transformedNormal, tangentFrame, resolvedUV0, uv1);
 }
 
 struct pbrMaterialUniforms {
@@ -1316,7 +1320,7 @@ fn calculateFinalColor(pbrInfo: PBRInfo, lightColor: vec3<f32>) -> vec3<f32> {
 // Visibility for the first four spotlights; environment and other lights are unaffected.
 var<private> pbr_ambientVisibility: f32 = 1.0;
 
-fn pbr_filterColorWithShadows(vertexColor: vec4<f32>, directionalVisibility: f32, pointVisibility: vec4f, spotVisibility: vec4f) -> vec4<f32> {
+fn pbr_filterColorWithCameraAndShadows(vertexColor: vec4f, cameraPosition: vec3f, directionalVisibility: f32, pointVisibility: vec4f, spotVisibility: vec4f) -> vec4f {
   let normalUV = getMaterialUV(pbrMaterial.normalUVSet, pbrMaterial.normalUVTransform);
   let occlusionUV = getMaterialUV(pbrMaterial.occlusionUVSet, pbrMaterial.occlusionUVTransform);
   let emissiveUV = getMaterialUV(pbrMaterial.emissiveUVSet, pbrMaterial.emissiveUVTransform);
@@ -1425,7 +1429,7 @@ fn pbr_filterColorWithShadows(vertexColor: vec4<f32>, directionalVisibility: f32
 #ifdef USE_SCENE_PROBE_CAMERA
     let v = normalize(sceneProbeOrigin[0].xyz - fragmentInputs.pbr_vPosition);
 #else
-    let v = normalize(pbrProjection.camera - fragmentInputs.pbr_vPosition);
+    let v = normalize(cameraPosition - fragmentInputs.pbr_vPosition);
 #endif  // Vector from surface point to camera
     let NdotV = clamp(abs(dot(n, v)), 0.001, 1.0);
     var useExtendedPBR = false;
@@ -2082,6 +2086,14 @@ fn pbr_discardMaskedFragment(vertexColor: vec4f) {
   let alpha = pbrMaterial.baseColorFactor.a * vertexColor.a * pbr_sampleBaseColorMap().a;
   if (alpha < pbrMaterial.alphaCutoff) {discard;}
 #endif
+}
+
+fn pbr_filterColorWithShadows(vertexColor: vec4<f32>, directionalVisibility: f32, pointVisibility: vec4f, spotVisibility: vec4f) -> vec4<f32> {
+  return pbr_filterColorWithCameraAndShadows(vertexColor, pbrProjection.camera, directionalVisibility, pointVisibility, spotVisibility);
+}
+
+fn pbr_filterColorWithCamera(vertexColor: vec4f, cameraPosition: vec3f) -> vec4f {
+  return pbr_filterColorWithCameraAndShadows(vertexColor, cameraPosition, 1.0, vec4f(1.0), vec4f(1.0));
 }
 
 fn pbr_filterColorWithSpotShadows(vertexColor: vec4f, spotVisibility: vec4f) -> vec4f {

@@ -35,11 +35,10 @@ fn vertexMain(@builtin(vertex_index) vertexIndex: u32) -> @builtin(position) vec
 
 @fragment
 fn fragmentMain(@builtin(position) position: vec4f) -> @location(0) vec4f {
-  fragmentInputs.pbr_vPosition = position.xyz;
-  fragmentInputs.pbr_vNormal = vec3f(0.0, 0.0, 1.0);
-  fragmentInputs.pbr_vUV0 = position.xy * 0.01;
-  fragmentInputs.pbr_vUV1 = fragmentInputs.pbr_vUV0;
-  return pbr_filterColor(vec4f(1.0));
+  let uv0 = position.xy * 0.01;
+  let uv1 = position.yx * 0.02;
+  pbr_setSurfaceInputs(position.xyz, vec3f(0.0, 0.0, 1.0), mat3x3f(), uv0, uv1);
+  return pbr_filterColorWithCamera(vec4f(1.0), vec3f(0.0, 0.0, 1.0));
 }
 `;
 

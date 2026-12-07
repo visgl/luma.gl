@@ -12,6 +12,28 @@ and inline examples.
 
 Lighting is expected to be defined by the `lighting` module.
 
+## Custom projection
+
+Both GLSL and WGSL expose these entry points for renderers that compute their own
+surface coordinates. Use the same coordinate space for the surface position, normal,
+tangent frame, camera, and lights. Clip-space position remains the caller's responsibility.
+
+### `pbr_setSurfaceInputs(position, normal, tangentFrame, uv0, uv1)`
+
+Supply the already transformed position and normal, a three-column tangent, bitangent,
+and normal matrix, and both UV sets independently. Supply zero UVs for missing sets.
+The tangent frame is used when tangents are enabled. Call this from the vertex shader
+in GLSL or from the fragment shader in WGSL after interpolating the inputs.
+
+### `pbr_filterColorWithCamera(vertexColor, cameraPosition)`
+
+Evaluate the material in the fragment shader with an explicit camera position.
+`pbr_filterColorWithCameraAndShadows(vertexColor, cameraPosition, directionalVisibility, pointVisibility, spotVisibility)`
+also accepts the light visibility factors.
+
+The existing helpers still use the matrices and camera from `pbrProjection`. The new
+entry points use the inputs passed by the caller and keep the material's existing bindings.
+
 ## Bind Group Convention
 
 The `pbrMaterial` module's material uniform buffer, textures, and samplers are

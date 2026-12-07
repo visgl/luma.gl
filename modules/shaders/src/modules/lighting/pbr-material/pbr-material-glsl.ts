@@ -23,35 +23,36 @@ out vec3 pbr_vNormal;
 # endif
 #endif
 
-void pbr_setPositionNormalTangentUV(
-  vec4 position,
-  vec4 normal,
-  vec4 tangent,
-  vec2 uv0,
-  vec2 uv1
-)
-{
-  vec4 pos = pbrProjection.modelMatrix * position;
-  pbr_vPosition = vec3(pos.xyz) / pos.w;
-
+// The caller supplies surface data in the same coordinate space as lighting and camera.
+void pbr_setSurfaceInputs(vec3 position, vec3 normal, mat3 tangentFrame, vec2 uv0, vec2 uv1) {
+  pbr_vPosition = position;
 #ifdef HAS_NORMALS
 #ifdef HAS_TANGENTS
-  vec3 normalW = normalize(vec3(pbrProjection.normalMatrix * vec4(normal.xyz, 0.0)));
-  vec3 tangentW = normalize(vec3(pbrProjection.modelMatrix * vec4(tangent.xyz, 0.0)));
-  vec3 bitangentW = cross(normalW, tangentW) * tangent.w;
-  pbr_vTBN = mat3(tangentW, bitangentW, normalW);
-#else // HAS_TANGENTS != 1
-  pbr_vNormal = normalize(vec3(pbrProjection.normalMatrix * vec4(normal.xyz, 0.0)));
-#endif
-#endif
-
-#ifdef HAS_UV
-  pbr_vUV0 = uv0;
+  pbr_vTBN = tangentFrame;
 #else
-  pbr_vUV0 = vec2(0.,0.);
+  pbr_vNormal = normal;
 #endif
-
+#endif
+  pbr_vUV0 = uv0;
   pbr_vUV1 = uv1;
+}
+
+void pbr_setPositionNormalTangentUV(vec4 position, vec4 normal, vec4 tangent, vec2 uv0, vec2 uv1) {
+  vec4 transformedPosition = pbrProjection.modelMatrix * position;
+  vec3 transformedNormal = vec3(0.0, 0.0, 1.0);
+  mat3 tangentFrame = mat3(1.0);
+#ifdef HAS_NORMALS
+  transformedNormal = normalize(vec3(pbrProjection.normalMatrix * vec4(normal.xyz, 0.0)));
+#ifdef HAS_TANGENTS
+  vec3 transformedTangent = normalize(vec3(pbrProjection.modelMatrix * vec4(tangent.xyz, 0.0)));
+  vec3 bitangent = cross(transformedNormal, transformedTangent) * tangent.w;
+  tangentFrame = mat3(transformedTangent, bitangent, transformedNormal);
+#endif
+#endif
+#ifndef HAS_UV
+  uv0 = vec2(0.0);
+#endif
+  pbr_setSurfaceInputs(transformedPosition.xyz / transformedPosition.w, transformedNormal, tangentFrame, uv0, uv1);
 }
 `;
 
@@ -1092,7 +1093,7 @@ vec3 calculateFinalColor(PBRInfo pbrInfo, vec3 lightColor) {
 // Visibility for the first four spotlights; environment and other lights are unaffected.
 float pbr_ambientVisibility = 1.0;
 
-vec4 pbr_filterColorWithShadows(vec4 vertexColor, float directionalVisibility, vec4 pointVisibility, vec4 spotVisibility)
+vec4 pbr_filterColorWithCameraAndShadows(vec4 vertexColor, vec3 cameraPosition, float directionalVisibility, vec4 pointVisibility, vec4 spotVisibility)
 {
   vec2 normalUV = getMaterialUV(pbrMaterial.normalUVSet, pbrMaterial.normalUVTransform);
   vec2 occlusionUV = getMaterialUV(pbrMaterial.occlusionUVSet, pbrMaterial.occlusionUVTransform);
@@ -1200,7 +1201,7 @@ vec4 pbr_filterColorWithShadows(vec4 vertexColor, float directionalVisibility, v
     mat3 tbn = getTBN(normalUV);
     vec3 n = getNormal(tbn, normalUV);                          // normal at surface point
     perceptualRoughness = widenSpecularRoughness(perceptualRoughness, n);
-    vec3 v = normalize(pbrProjection.camera - pbr_vPosition);  // Vector from surface point to camera
+    vec3 v = normalize(cameraPosition - pbr_vPosition);  // Vector from surface point to camera
     float NdotV = clamp(abs(dot(n, v)), 0.001, 1.0);
 #ifdef USE_MATERIAL_EXTENSIONS
     bool useExtendedPBR =
@@ -1780,6 +1781,14 @@ void pbr_discardMaskedFragment(vec4 vertexColor) {
   float alpha = pbrMaterial.baseColorFactor.a * vertexColor.a * pbr_sampleBaseColorMap().a;
   if (alpha < pbrMaterial.alphaCutoff) {discard;}
 #endif
+}
+
+vec4 pbr_filterColorWithShadows(vec4 vertexColor, float directionalVisibility, vec4 pointVisibility, vec4 spotVisibility) {
+  return pbr_filterColorWithCameraAndShadows(vertexColor, pbrProjection.camera, directionalVisibility, pointVisibility, spotVisibility);
+}
+
+vec4 pbr_filterColorWithCamera(vec4 vertexColor, vec3 cameraPosition) {
+  return pbr_filterColorWithCameraAndShadows(vertexColor, cameraPosition, 1.0, vec4(1.0), vec4(1.0));
 }
 
 vec4 pbr_filterColorWithSpotShadows(vec4 vertexColor, vec4 spotVisibility) {
