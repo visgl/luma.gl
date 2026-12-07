@@ -10,11 +10,13 @@ import {
   getShaderModuleUniforms,
   type PBRMaterialUniforms,
   type PlatformInfo,
+  pbrContactShadow,
   pbrMaterial,
   pbrScene,
+  pbrShadow,
   WGSLShaderAssembler
 } from '@luma.gl/shaders';
-import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
+import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it} from 'vitest';
 
 const FLOAT32_EPSILON = 1e-6;
@@ -36,11 +38,10 @@ fn vertexMain(@builtin(vertex_index) vertexIndex: u32) -> @builtin(position) vec
 @fragment
 fn fragmentMain(@builtin(position) position: vec4f, @builtin(front_facing) frontFacing: bool) -> @location(0) vec4f {
   pbr_setFrontFacing(frontFacing);
-  fragmentInputs.pbr_vPosition = position.xyz;
-  fragmentInputs.pbr_vNormal = vec3f(0.0, 0.0, 1.0);
-  fragmentInputs.pbr_vUV0 = position.xy * 0.01;
-  fragmentInputs.pbr_vUV1 = fragmentInputs.pbr_vUV0;
-  return pbr_filterColor(vec4f(1.0));
+  let uv0 = position.xy * 0.01;
+  let uv1 = position.yx * 0.02;
+  pbr_setSurfaceInputs(position.xyz, vec3f(0.0, 0.0, 1.0), mat3x3f(), uv0, uv1);
+  return pbr_filterColorWithCamera(vec4f(1.0), vec3f(0.0, 0.0, 1.0));
 }
 `;
 
@@ -240,12 +241,14 @@ it('shaders#pbrMaterial compiles texture-dependent diffuse-transmission IBL on W
         HAS_NORMALS: true,
         HAS_UV: true,
         HAS_TRANSMISSIONMAP: true,
+        PBR_USE_EXPLICIT_SURFACE: true,
         USE_IBL: true,
         USE_MATERIAL_EXTENSIONS: true,
         USE_SCENE_ENVIRONMENT: useSceneEnvironment,
         DOUBLE_SIDED: useSceneEnvironment
       }
     }).source;
+    expect(shaderSource).not.toMatch(/var<uniform> pbrProjection:/);
     const environmentName = useSceneEnvironment ? 'scene' : 'legacy';
     const shader = device.createShader({
       id: `pbr-diffuse-transmission-${environmentName}-uniformity`,
@@ -627,5 +630,101 @@ it('shaders#pbrMaterial declares scene uniforms before GLSL consumers regardless
     expect(declarationOffset).toBeGreaterThanOrEqual(0);
     expect(consumerOffset).toBeGreaterThan(declarationOffset);
     expect(assembled.fs.match(/} pbrScene;/g)).toHaveLength(1);
+  }
+});
+
+it('shaders#pbrMaterial links explicit surface shading without a WebGL projection binding', async context => {
+  const device = await getWebGLTestDevice();
+  if (!device) return context.skip('WebGL unavailable');
+
+  // A second link redeclares the block. This still catches a missing guard if the linker
+  // ordinarily removes unused uniforms.
+  for (const projectionBlockProbe of [
+    '',
+    'layout(std140) uniform pbrProjectionUniforms { float guardProbe; } pbrProjection;'
+  ]) {
+    const {vs, fs} = new GLSLShaderAssembler().assembleGLSLShaderPair({
+      platformInfo: {...WEBGPU_PLATFORM, type: 'webgl', shaderLanguage: 'glsl'},
+      modules: [pbrMaterial],
+      defines: {PBR_USE_EXPLICIT_SURFACE: true, HAS_NORMALS: true},
+      vs: `#version 300 es
+  ${projectionBlockProbe}
+  void main() {
+    vec3 position = vec3(0.0);
+    pbr_setSurfaceInputs(position, vec3(0.0, 0.0, 1.0), mat3(1.0), vec2(0.0), vec2(1.0));
+    gl_Position = vec4(position, 1.0);
+  }`,
+      fs: `#version 300 es
+  precision highp float;
+  ${projectionBlockProbe}
+  out vec4 color;
+  void main() {
+    color = pbr_filterColorWithCamera(vec4(1.0), vec3(0.0, 0.0, 1.0));
+  }`
+    });
+    using vertexShader = device.createShader({stage: 'vertex', source: vs});
+    using fragmentShader = device.createShader({stage: 'fragment', source: fs});
+    using pipeline = device.createRenderPipeline({vs: vertexShader, fs: fragmentShader});
+    expect(pipeline.isErrored).toBe(false);
+    if (!projectionBlockProbe) {
+      expect(pipeline.shaderLayout.bindings.map(binding => binding.name)).not.toContain(
+        'pbrProjectionUniforms'
+      );
+    }
+  }
+});
+
+it('compiles explicit PBR surface inputs with shadow modules on WebGL and WebGPU', async context => {
+  const webgpu = await getWebGPUTestDevice();
+  const webgl = await getWebGLTestDevice();
+  if (!webgpu && !webgl) return context.skip('No rendering device');
+  const modules = [pbrShadow, pbrContactShadow];
+  const defines = {PBR_USE_EXPLICIT_SURFACE: true, HAS_NORMALS: true};
+  if (webgpu) {
+    const {source} = new WGSLShaderAssembler().assembleWGSLShader({
+      platformInfo: WEBGPU_PLATFORM,
+      modules,
+      defines,
+      source: `@fragment fn main(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
+        let normal = vec3f(0, 0, 1);
+        pbr_setSurfaceInputs(pixel.xyz, normal, mat3x3f(), pixel.xy, pixel.xy);
+        let camera = vec3f(0, 0, 4);
+        let shadowed = pbrShadow_filterColorWithCamera(vec4f(1), camera, pixel.xyz, normal);
+        return shadowed * pbrContactShadow_filterColorWithCamera(vec4f(1), camera, pixel.xy);
+      }`
+    });
+    using shader = webgpu.createShader({stage: 'fragment', source});
+    expect((await shader.getCompilationInfo()).filter(message => message.type === 'error')).toEqual(
+      []
+    );
+    expect(source).not.toMatch(/var<uniform> pbrProjection:/);
+  }
+  if (webgl) {
+    const {vs, fs} = new GLSLShaderAssembler().assembleGLSLShaderPair({
+      platformInfo: {...WEBGPU_PLATFORM, type: 'webgl', shaderLanguage: 'glsl'},
+      modules,
+      defines,
+      vs: `#version 300 es
+      void main() {
+        vec3 position = vec3(0);
+        pbr_setSurfaceInputs(position, vec3(0, 0, 1), mat3(1), vec2(0), vec2(0));
+        gl_Position = vec4(position, 1);
+      }`,
+      fs: `#version 300 es
+      precision highp float;
+      out vec4 color;
+      void main() {
+        vec3 camera = vec3(0, 0, 4);
+        vec4 shadowed = pbrShadow_filterColorWithCamera(vec4(1), camera, pbr_vPosition, vec3(0, 0, 1));
+        color = shadowed * pbrContactShadow_filterColorWithCamera(vec4(1), camera, gl_FragCoord.xy);
+      }`
+    });
+    using vertexShader = webgl.createShader({stage: 'vertex', source: vs});
+    using fragmentShader = webgl.createShader({stage: 'fragment', source: fs});
+    using pipeline = webgl.createRenderPipeline({vs: vertexShader, fs: fragmentShader});
+    expect(pipeline.isErrored).toBe(false);
+    expect(pipeline.shaderLayout.bindings.map(binding => binding.name)).not.toContain(
+      'pbrProjectionUniforms'
+    );
   }
 });

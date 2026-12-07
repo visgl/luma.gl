@@ -40,7 +40,7 @@ struct PBRShadowUniforms {
   enabled: i32,
 };
 @group(0) @binding(auto) var<uniform> pbrShadow: PBRShadowUniforms;
-fn pbrShadow_filterColorWithDirectionalContact(vertexColor: vec4f, worldPosition: vec3f, worldNormal: vec3f, contactVisibility: f32) -> vec4f {
+fn pbrShadow_filterColorWithCameraAndDirectionalContact(vertexColor: vec4f, cameraPosition: vec3f, worldPosition: vec3f, worldNormal: vec3f, contactVisibility: f32) -> vec4f {
   var directionalVisibility = 1.0;
   var pointVisibility = vec4f(1.0);
   var spotVisibility = vec4f(1.0);
@@ -53,18 +53,27 @@ fn pbrShadow_filterColorWithDirectionalContact(vertexColor: vec4f, worldPosition
       spotVisibility[index] = shadow_getSpotFactor(index, worldPosition, normal);
     }
   }
-  return pbr_filterColorWithShadows(vertexColor, min(directionalVisibility, contactVisibility), pointVisibility, spotVisibility);
+  return pbr_filterColorWithCameraAndShadows(vertexColor, cameraPosition, min(directionalVisibility, contactVisibility), pointVisibility, spotVisibility);
+}
+fn pbrShadow_filterColorWithCamera(vertexColor: vec4f, cameraPosition: vec3f, worldPosition: vec3f, worldNormal: vec3f) -> vec4f {
+  return pbrShadow_filterColorWithCameraAndDirectionalContact(vertexColor, cameraPosition, worldPosition, worldNormal, 1.0);
+}
+#ifndef PBR_USE_EXPLICIT_SURFACE
+fn pbrShadow_filterColorWithDirectionalContact(vertexColor: vec4f, worldPosition: vec3f, worldNormal: vec3f, contactVisibility: f32) -> vec4f {
+  return pbrShadow_filterColorWithCameraAndDirectionalContact(vertexColor, pbrProjection.camera, worldPosition, worldNormal, contactVisibility);
 }
 fn pbrShadow_filterColor(vertexColor: vec4f, worldPosition: vec3f, worldNormal: vec3f) -> vec4f {
   return pbrShadow_filterColorWithDirectionalContact(vertexColor, worldPosition, worldNormal, 1.0);
-}`,
+}
+#endif
+`,
 
   fs: /* glsl */ `
 layout(std140) uniform pbrShadowUniforms {
   mat4 viewMatrix;
   int enabled;
 } pbrShadow;
-vec4 pbrShadow_filterColorWithDirectionalContact(vec4 vertexColor, vec3 worldPosition, vec3 worldNormal, float contactVisibility) {
+vec4 pbrShadow_filterColorWithCameraAndDirectionalContact(vec4 vertexColor, vec3 cameraPosition, vec3 worldPosition, vec3 worldNormal, float contactVisibility) {
   float directionalVisibility = 1.0;
   vec4 pointVisibility = vec4(1.0);
   vec4 spotVisibility = vec4(1.0);
@@ -77,9 +86,18 @@ vec4 pbrShadow_filterColorWithDirectionalContact(vec4 vertexColor, vec3 worldPos
       spotVisibility[index] = shadow_getSpotFactor(index, worldPosition, normal);
     }
   }
-  return pbr_filterColorWithShadows(vertexColor, min(directionalVisibility, contactVisibility), pointVisibility, spotVisibility);
- }
+  return pbr_filterColorWithCameraAndShadows(vertexColor, cameraPosition, min(directionalVisibility, contactVisibility), pointVisibility, spotVisibility);
+}
+vec4 pbrShadow_filterColorWithCamera(vec4 vertexColor, vec3 cameraPosition, vec3 worldPosition, vec3 worldNormal) {
+  return pbrShadow_filterColorWithCameraAndDirectionalContact(vertexColor, cameraPosition, worldPosition, worldNormal, 1.0);
+}
+#ifndef PBR_USE_EXPLICIT_SURFACE
+vec4 pbrShadow_filterColorWithDirectionalContact(vec4 vertexColor, vec3 worldPosition, vec3 worldNormal, float contactVisibility) {
+  return pbrShadow_filterColorWithCameraAndDirectionalContact(vertexColor, pbrProjection.camera, worldPosition, worldNormal, contactVisibility);
+}
 vec4 pbrShadow_filterColor(vec4 vertexColor, vec3 worldPosition, vec3 worldNormal) {
   return pbrShadow_filterColorWithDirectionalContact(vertexColor, worldPosition, worldNormal, 1.0);
-}`
+}
+#endif
+`
 };

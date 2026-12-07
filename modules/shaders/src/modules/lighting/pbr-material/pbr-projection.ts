@@ -7,15 +7,18 @@ import type {NumberArray3, NumberArray16} from '@math.gl/core/types';
 import {ShaderModule} from '../../../api/shader-module/shader-module';
 
 const uniformBlock = /* glsl */ `\
+#ifndef PBR_USE_EXPLICIT_SURFACE
 layout(std140) uniform pbrProjectionUniforms {
   mat4 modelViewProjectionMatrix;
   mat4 modelMatrix;
   mat4 normalMatrix;
   vec3 camera;
 } pbrProjection;
+#endif
 `;
 
 const wgslUniformBlock = /* wgsl */ `\
+#ifndef PBR_USE_EXPLICIT_SURFACE
 struct pbrProjectionUniforms {
   modelViewProjectionMatrix: mat4x4<f32>,
   modelMatrix: mat4x4<f32>,
@@ -24,6 +27,7 @@ struct pbrProjectionUniforms {
 };
 
 @group(0) @binding(auto) var<uniform> pbrProjection: pbrProjectionUniforms;
+#endif
 `;
 
 export type PBRProjectionProps = {
