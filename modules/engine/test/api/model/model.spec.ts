@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {expect, it} from 'vitest';
+import {expect, it, vi} from 'vitest';
 import {
   Buffer,
   CommandEncoder,
@@ -1358,3 +1358,63 @@ test('PipelineFactory#defaultModules', (t) => {
 });
 
 */
+
+for (const backend of ['webgl', 'webgpu'] as const) {
+  it('Model#draw scopes pass and pipeline parameters on ' + backend, async context => {
+    const [device] = await getTestDevices([backend]);
+    if (!device) return context.skip('No ' + backend + ' test device');
+    using model = new Model(device, {
+      id: 'scoped-draw-parameters',
+      ...(backend === 'webgpu'
+        ? {source: DUMMY_WGSL, vertexEntryPoint: 'vertexMain', fragmentEntryPoint: 'fragmentMain'}
+        : {vs: DUMMY_VS, fs: DUMMY_FS}),
+      vertexCount: 3,
+      parameters: {cullMode: 'front', blend: true}
+    });
+    using renderPass = device.beginRenderPass({clearColor: [0, 0, 0, 0]});
+    const setPipeline = vi.spyOn(renderPass, 'setPipeline');
+    const draw = vi.spyOn(renderPass, 'draw');
+    const initialPassParameters = renderPass.getParameters();
+    const baseParameters = model.parameters;
+    expect(model.draw(renderPass)).toBe(true);
+    const basePipeline = model.pipeline;
+    const options = {
+      pipelineParameters: {cullMode: 'back' as const},
+      renderPassParameters: {scissorRect: [0, 0, 1, 1] as [number, number, number, number]}
+    };
+
+    expect(model.draw(renderPass, options)).toBe(true);
+    expect(model.parameters).toBe(baseParameters);
+    expect(model.pipeline).toBe(basePipeline);
+    expect(renderPass.getParameters()).toEqual(initialPassParameters);
+    if (backend === 'webgpu') {
+      const variant = setPipeline.mock.lastCall?.[0];
+      expect(variant).not.toBe(basePipeline);
+      expect(variant?.props.parameters).toMatchObject({cullMode: 'back', blend: true});
+      expect(variant?.props.parameters).not.toHaveProperty('scissorRect');
+      expect(model.draw(renderPass, {...options, renderPassParameters: {scissorRect: null}})).toBe(
+        true
+      );
+      expect(setPipeline.mock.lastCall?.[0]).toBe(variant);
+      expect(renderPass.getParameters()).toEqual(initialPassParameters);
+    } else {
+      expect(setPipeline.mock.lastCall?.[0]).toBe(basePipeline);
+      expect(draw.mock.lastCall?.[0].parameters).toMatchObject({cullMode: 'back', blend: true});
+    }
+
+    draw.mockImplementationOnce(() => {
+      expect(renderPass.getParameters().scissorRect).toEqual(
+        options.renderPassParameters.scissorRect
+      );
+      expect(model.parameters).toBe(baseParameters);
+      throw new Error('draw failed');
+    });
+    expect(() => model.draw(renderPass, options)).toThrow('draw failed');
+    expect(renderPass.getParameters()).toEqual(initialPassParameters);
+    expect(model.draw(renderPass)).toBe(true);
+    expect(setPipeline.mock.lastCall?.[0]).toBe(basePipeline);
+    expect(draw.mock.lastCall?.[0].parameters).toMatchObject({cullMode: 'front', blend: true});
+    renderPass.end();
+    device.submit();
+  });
+}

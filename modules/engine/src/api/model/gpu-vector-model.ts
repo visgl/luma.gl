@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {NumberArray4, NumberArray6, TypedArray} from '@math.gl/core/types';
+import type {TypedArray} from '@math.gl/core/types';
 import {
   type RenderPipelineProps,
   type RenderPipelineParameters,
+  type RenderPassParameters,
   type BufferLayout,
   type TextureFormatColor,
   type TextureFormatDepthStencil,
@@ -113,17 +114,10 @@ export type AnyShaderLayout = Pick<ShaderLayout | ComputeShaderLayout, 'bindings
 
 /** Per-draw overrides shared by Model and GPUVectorModel. */
 export type ModelDrawOptions = {
-  /** Dynamic parameters scoped to this draw, including internal vector batches. */
-  parameters?: {
-    /** Viewport [x, y, width, height, minDepth?, maxDepth?]. */
-    viewport?: NumberArray4 | NumberArray6;
-    /** Scissor rectangle [x, y, width, height], or null to disable clipping. */
-    scissorRect?: NumberArray4 | null;
-    /** Blend color used by constant blend factors. */
-    blendConstant?: NumberArray4;
-    /** Value used for stencil comparison and replacement. */
-    stencilReference?: number;
-  };
+  /** Fixed pipeline state scoped to this draw and its internal batches. */
+  pipelineParameters?: RenderPipelineParameters;
+  /** Dynamic render-pass state scoped to this draw and its internal batches. */
+  renderPassParameters?: RenderPassParameters;
 };
 
 export type GPUVectorModelProps = Omit<RenderPipelineProps, 'vs' | 'fs' | 'bindings'> & {
@@ -311,6 +305,9 @@ export class GPUVectorModel extends Resource {
 
   /** The render pipeline GPU parameters, depth testing etc */
   parameters: RenderPipelineParameters;
+
+  /** Fixed overrides active only within the current draw scope. */
+  private _drawPipelineOverrides?: RenderPipelineParameters;
 
   /** The primitive topology */
   topology: PrimitiveTopology;
@@ -677,28 +674,34 @@ export class GPUVectorModel extends Resource {
   /**
    * Issue one draw call.
    * @param renderPass - render pass to draw into
-   * @param options - Optional dynamic parameters restored after drawing, including on errors.
+   * @param options - Optional dynamic pass state and fixed pipeline overrides for this draw.
    * @returns `true` if the draw call was executed, `false` if resources were not ready.
    */
   draw(renderPass: RenderPass, options?: ModelDrawOptions): boolean {
-    if (options?.parameters) {
-      return this._withDrawParameters(renderPass, options.parameters, () => this._draw(renderPass));
-    }
-    return this._draw(renderPass);
+    return options
+      ? this._withDrawParameters(renderPass, options, () => this._draw(renderPass))
+      : this._draw(renderPass);
   }
 
   /** Applies draw overrides around the complete model batch, including failure paths. */
   protected _withDrawParameters<T>(
     renderPass: RenderPass,
-    parameters: NonNullable<ModelDrawOptions['parameters']>,
+    {pipelineParameters, renderPassParameters}: ModelDrawOptions,
     draw: () => T
   ): T {
-    const state = renderPass.getParameters();
+    const previousOverrides = this._drawPipelineOverrides;
+    const previousPassParameters = renderPassParameters && renderPass.getParameters();
     try {
-      renderPass.setParameters(parameters);
+      if (pipelineParameters) {
+        this._drawPipelineOverrides = previousOverrides
+          ? {...previousOverrides, ...pipelineParameters}
+          : pipelineParameters;
+      }
+      if (renderPassParameters) renderPass.setParameters(renderPassParameters);
       return draw();
     } finally {
-      renderPass.setParameters(state);
+      this._drawPipelineOverrides = previousOverrides;
+      if (previousPassParameters) renderPass.setParameters(previousPassParameters);
     }
   }
 
@@ -768,6 +771,7 @@ export class GPUVectorModel extends Resource {
 
     let drawSuccess: boolean;
     let pipelineErrored = this.pipeline.isErrored;
+    let pipelineVariant: RenderPipeline | undefined;
     try {
       renderPass.pushDebugGroup(`${this}.draw(${renderPass})`);
       this._logDrawCallStart();
@@ -777,8 +781,18 @@ export class GPUVectorModel extends Resource {
       // Application can call GPUVectorModel.predraw() to avoid this.
       this.pipeline = this._updatePipeline();
       pipelineErrored = this.pipeline.isErrored;
+      const drawParameters = this._drawPipelineOverrides
+        ? {...this._getDrawParameters(), ...this._drawPipelineOverrides}
+        : this._getDrawParameters();
+      if (!pipelineErrored && this.device.type === 'webgpu' && this._drawPipelineOverrides) {
+        pipelineVariant = this.pipelineFactory.createRenderPipeline({
+          ...this.pipeline.props,
+          parameters: this._getPipelineParameters(drawParameters)
+        });
+      }
+      const drawPipeline = pipelineVariant ?? this.pipeline;
 
-      if (pipelineErrored) {
+      if (drawPipeline.isErrored) {
         log.info(
           LOG_DRAW_PRIORITY,
           `>>> DRAWING ABORTED ${this.id}: ${PIPELINE_INITIALIZATION_FAILED}`
@@ -803,7 +817,7 @@ export class GPUVectorModel extends Resource {
                 : indexBuffer.byteLength / (indexBuffer.indexType === 'uint32' ? 4 : 2)))
             : undefined;
 
-          renderPass.setPipeline(this.pipeline);
+          renderPass.setPipeline(drawPipeline);
           renderPass.setBindings(syncBindGroups, {
             _bindGroupCacheKeys: this._getBindGroupCacheKeys()
           });
@@ -830,7 +844,7 @@ export class GPUVectorModel extends Resource {
                   uniforms: this.props.uniforms,
                   // WebGL shares underlying cached programs even for models that have different
                   // parameters and topology, so those compatibility overrides remain per draw.
-                  parameters: this._getDrawParameters(),
+                  parameters: drawParameters,
                   topology: this.topology
                 });
           }
@@ -839,6 +853,7 @@ export class GPUVectorModel extends Resource {
     } finally {
       renderPass.popDebugGroup();
       this._logDrawCallEnd();
+      if (pipelineVariant) this.pipelineFactory.release(pipelineVariant);
     }
     this._logFramebuffer(renderPass);
 
@@ -1704,8 +1719,7 @@ export class GPUVectorModel extends Resource {
   }
 
   /** Resolves pass-dependent WebGPU depth state before creating or looking up a pipeline. */
-  private _getPipelineParameters(): RenderPipelineParameters {
-    const parameters = this._getDrawParameters();
+  private _getPipelineParameters(parameters = this._getDrawParameters()): RenderPipelineParameters {
     const depthFormat = this._depthStencilAttachmentFormat;
     if (depthFormat === false) {
       // A color-only pass needs a descriptor without any depth or stencil state.
