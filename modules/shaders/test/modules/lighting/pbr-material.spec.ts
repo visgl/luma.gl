@@ -34,7 +34,8 @@ fn vertexMain(@builtin(vertex_index) vertexIndex: u32) -> @builtin(position) vec
 }
 
 @fragment
-fn fragmentMain(@builtin(position) position: vec4f) -> @location(0) vec4f {
+fn fragmentMain(@builtin(position) position: vec4f, @builtin(front_facing) frontFacing: bool) -> @location(0) vec4f {
+  pbr_setFrontFacing(frontFacing);
   fragmentInputs.pbr_vPosition = position.xyz;
   fragmentInputs.pbr_vNormal = vec3f(0.0, 0.0, 1.0);
   fragmentInputs.pbr_vUV0 = position.xy * 0.01;
@@ -241,7 +242,8 @@ it('shaders#pbrMaterial compiles texture-dependent diffuse-transmission IBL on W
         HAS_TRANSMISSIONMAP: true,
         USE_IBL: true,
         USE_MATERIAL_EXTENSIONS: true,
-        USE_SCENE_ENVIRONMENT: useSceneEnvironment
+        USE_SCENE_ENVIRONMENT: useSceneEnvironment,
+        DOUBLE_SIDED: useSceneEnvironment
       }
     }).source;
     const environmentName = useSceneEnvironment ? 'scene' : 'legacy';
