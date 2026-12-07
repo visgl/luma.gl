@@ -2,6 +2,13 @@
 
 ## v10.0
 
+### v10.0.2
+
+- Draw opaque glTF primitives before blended primitives and fix WebGL uniform block binding on drivers that return incorrect indices.
+- Canonicalize render pipeline cache keys and scope pipeline overrides to individual model draws.
+- Support portable WebGPU vertex attribute uploads.
+- Extend WGSL PBR shading with face orientation, caller-provided surface coordinates, explicit view directions, and environment bases.
+
 ### v10.0.1
 
 - Fix mirrored glTF winding, shared-mesh rendering on WebGPU, and crowd transforms on WebGL. Resolve WebGPU depth state from the active render pass and release replaced pipeline references.
