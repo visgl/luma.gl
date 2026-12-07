@@ -20,3 +20,15 @@ world-space camera position. `graph.destroy()` releases the graph's batches.
 Prepare a single-scene glTF with `createScenegraphAssetFromGLTF(device, gltf, {capacity})`
 from `@luma.gl/engine/gltf`. See [placing copies of an asset](/docs/api-guide/engine/scenegraph#placing-copies-of-an-asset)
 for a complete example and the ownership rules.
+
+## orderDrawsByBlend
+
+`orderDrawsByBlend(draws, isBlended)` returns a new array with opaque and masked draws first, followed by blended draws. Each group keeps its input order. Supply a classifier based on the draw's material blend state.
+
+```ts
+import {orderDrawsByBlend} from '@luma.gl/engine/scenegraph';
+
+const orderedDraws = orderDrawsByBlend(draws, draw => draw.model.parameters.blend);
+```
+
+This ordering works with instanced batches. It leaves depth ordering within the blended group to the caller.
