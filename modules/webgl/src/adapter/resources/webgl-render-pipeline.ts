@@ -81,7 +81,8 @@ export class WEBGLRenderPipeline extends RenderPipeline {
     this.device._setWebGLDebugMetadata(this.handle, this, {spector: {id: this.props.id}});
 
     // An application binding can rename a linked block or override its binding location.
-    // Draws still use the block index from this program's reflection.
+    // Carry the linked index through that rename. Looking up the application alias at
+    // draw time could select a different block (https://github.com/visgl/luma.gl/issues/3502).
     this.shaderLayout = props.shaderLayout
       ? mergeShaderLayout(this.introspectedLayout, props.shaderLayout, this.uniformBlockIndices)
       : this.introspectedLayout;
