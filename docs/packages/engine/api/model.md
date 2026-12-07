@@ -284,15 +284,17 @@ bindings, and vertex array on that pass before issuing the draw. Returns
 `false` when required resources, such as unresolved texture binding sources,
 are not ready yet.
 
-`options.parameters` accepts `viewport`, `scissorRect` (or `null` to disable scissoring), `blendConstant`, and
-`stencilReference`. Supplied values override pass state only for this draw, including
-all internal vector batches. Omitted fields inherit the current pass state. Prior
-values are restored even if drawing throws or resources are not ready. Model defaults
-and pipeline parameters are unchanged. `Model` inherits this API from `GPUVectorModel`.
+`options.parameters` accepts both render-pass parameters and pipeline parameters.
+Dynamic state such as viewport, scissor rectangle, blend constant, and stencil
+reference is restored even when drawing throws or resources are not ready.
+Fixed overrides such as blend enable and culling are applied over the model's
+effective parameters for the draw. On WebGPU they select a pipeline variant.
+On WebGL they are applied as draw state. The model's base parameters and pipeline
+are preserved, and overrides apply to all internal batches.
 
 ```typescript
 model.draw(renderPass, {
-  parameters: {blendConstant: [0.5, 0.5, 0.5, 1], stencilReference: 3}
+  parameters: {cullMode: 'back', blend: false, scissorRect: [0, 0, 256, 256]}
 });
 ```
 
