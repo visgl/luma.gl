@@ -130,3 +130,78 @@ test('loaded environment uploads resolve complete borrowed cubemaps and specular
     }
   }
 });
+
+test('environment directions use a local basis before scene rotation on both backends', async context => {
+  const devices = await getTestDevices(['webgl', 'webgpu']);
+  if (!devices.length) return context.skip('No rendering device');
+
+  for (const device of devices) {
+    using target = device.createTexture({
+      width: 2,
+      height: 1,
+      format: 'rgba8unorm',
+      usage: Texture.RENDER_ATTACHMENT | Texture.COPY_SRC
+    });
+    using framebuffer = device.createFramebuffer({colorAttachments: [target]});
+    using readback = device.createBuffer({
+      byteLength: 256,
+      usage: Buffer.COPY_DST | Buffer.MAP_READ
+    });
+    using environment = device.createTexture({dimension: 'cube', width: 1, height: 1});
+    using brdf = device.createTexture({width: 1, height: 1});
+    using model = new ClipSpace(device, {
+      bindings: {
+        pbr_diffuseEnvSampler: environment,
+        pbr_specularEnvSampler: environment,
+        pbr_brdfLUT: brdf
+      },
+      colorAttachmentFormats: ['rgba8unorm'],
+      modules: [pbrMaterial],
+      defines: {USE_IBL: true, USE_SCENE_ENVIRONMENT: true},
+      parameters: {depthWriteEnabled: false},
+      source: `@fragment fn fragmentMain(@builtin(position) position: vec4f) -> @location(0) vec4f {
+        var up = vec3f(0.0, 0.0, 1.0);
+        var forward = vec3f(0.0, 1.0, 0.0);
+        if (position.x >= 1.0) {
+          up = vec3f(0.0, 1.0, 0.0);
+          forward = vec3f(0.0, 0.0, -1.0);
+        }
+        let basis = mat3x3f(vec3f(1.0, 0.0, 0.0), forward, up);
+        let direction = pbr_getEnvironmentDirection(vec3f(0.0, 0.0, 1.0), basis);
+        return vec4f(direction * 0.5 + vec3f(0.5), 1.0);
+      }`,
+      fs: `#version 300 es
+      out vec4 fragmentColor;
+      void main() {
+        bool useLocalBasis = gl_FragCoord.x >= 1.0;
+        vec3 up = useLocalBasis ? vec3(0, 1, 0) : vec3(0, 0, 1);
+        vec3 forward = useLocalBasis ? vec3(0, 0, -1) : vec3(0, 1, 0);
+        mat3 basis = mat3(vec3(1, 0, 0), forward, up);
+        vec3 direction = pbr_getEnvironmentDirection(vec3(0, 0, 1), basis);
+        fragmentColor = vec4(direction * 0.5 + vec3(0.5), 1.0);
+      }`
+    });
+    model.shaderInputs.setProps({pbrScene: {environmentRotation: Math.PI / 2}});
+    const pass = device.beginRenderPass({
+      framebuffer,
+      clearColor: [0, 0, 0, 0],
+      parameters: {viewport: [0, 0, 2, 1]}
+    });
+    try {
+      expect(model.draw(pass), device.type).toBe(true);
+    } finally {
+      pass.end();
+    }
+    device.submit();
+    target.readBuffer({width: 2, height: 1}, readback);
+    const pixels = await readback.readAsync();
+    // Scene rotation carries +Z to -X in the first pixel and leaves the second pixel's local +Y up.
+    const expected = [0, 128, 128, 255, 128, 255, 128, 255];
+    for (const [index, channel] of expected.entries()) {
+      expect(
+        Math.abs(pixels[index] - channel),
+        device.type + ' channel ' + index + ': ' + Array.from(pixels.slice(0, 8)).join(', ')
+      ).toBeLessThanOrEqual(1);
+    }
+  }
+});

@@ -25,9 +25,52 @@ and normal matrix, and both UV sets independently. Supply zero UVs for missing s
 The tangent frame is used when tangents are enabled. Call this from the vertex shader
 in GLSL or from the fragment shader in WGSL after interpolating the inputs.
 
+### `pbr_filterColorWithView(vertexColor, viewDirection, shadingToEnvironment)`
+
+Use this fragment entry point when the renderer provides a view direction or a custom
+environment basis. First supply surface position, normal, tangent frame, and UVs with
+`pbr_setSurfaceInputs`.
+
+- `viewDirection` points **from the surface toward the eye**, in the same space as the
+  surface position and lights. The shader normalizes it. For perspective use
+  `cameraPosition - surfacePosition`. For orthographic use the constant reverse of
+  the camera's forward direction for every fragment.
+- `shadingToEnvironment` is a rotation matrix with columns giving the images of
+  the shading-space X, Y, and Z axes in the cubemap's +Y-up basis. Use the identity
+  matrix when the bases already match. The shader applies it to cubemap lookup
+  directions before `pbrScene.environmentRotation`. Direct lights, surface position,
+  and screen-space transmission stay in the renderer's existing coordinate spaces.
+
+For an orthographic view whose shading space is +Z up, the following WGSL fragment
+code maps `(x, y, z)` to `(x, z, -y)`. Here `towardEye` is supplied by the renderer.
+
+```wgsl
+let shadingToEnvironment = mat3x3f(
+  vec3f(1.0, 0.0, 0.0),
+  vec3f(0.0, 0.0, -1.0),
+  vec3f(0.0, 1.0, 0.0)
+);
+return pbr_filterColorWithView(vertexColor, towardEye, shadingToEnvironment);
+```
+
+GLSL uses the same column order with `mat3` and `vec3`. A globe renderer can use
+`localToEnvironment * transpose(localToShading)`, where `localToShading`
+has orthonormal east, north, and up columns at the instance anchor and
+`localToEnvironment` is the +Z-to-+Y conversion above. Use a per-instance basis and
+keep it constant across each primitive when passing it to the fragment shader.
+The caller defines the local frame and handles locations where east or north is
+ambiguous.
+
+### `pbr_filterColorWithViewAndShadows`
+
+Takes the same three arguments followed by `directionalVisibility`,
+`pointVisibility`, and `spotVisibility`. Use it when the renderer supplies
+light visibility as well as its own view and environment inputs.
+
 ### `pbr_filterColorWithCamera(vertexColor, cameraPosition)`
 
-Evaluate the material in the fragment shader with an explicit camera position.
+Evaluate the material in the fragment shader with an explicit perspective camera
+position and an identity shading-to-environment transform.
 `pbr_filterColorWithCameraAndShadows(vertexColor, cameraPosition, directionalVisibility, pointVisibility, spotVisibility)`
 also accepts the light visibility factors.
 
