@@ -636,36 +636,47 @@ it('shaders#pbrMaterial links explicit surface shading without a WebGL projectio
   const device = await getWebGLTestDevice();
   if (!device) return context.skip('WebGL unavailable');
 
-  const {vs, fs} = new GLSLShaderAssembler().assembleGLSLShaderPair({
-    platformInfo: {...WEBGPU_PLATFORM, type: 'webgl', shaderLanguage: 'glsl'},
-    modules: [pbrMaterial],
-    defines: {
-      PBR_USE_EXPLICIT_SURFACE: true,
-      HAS_NORMALS: true,
-      USE_IBL: true,
-      USE_SCENE_ENVIRONMENT: true
-    },
-    vs: `#version 300 es
-void main() {
-  vec3 position = vec3(0.0);
-  pbr_setSurfaceInputs(position, vec3(0.0, 0.0, 1.0), mat3(1.0), vec2(0.0), vec2(1.0));
-  gl_Position = vec4(position, 1.0);
-}`,
-    fs: `#version 300 es
-precision highp float;
-out vec4 color;
-void main() {
-  mat3 shadingToEnvironment = mat3(
-    vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, -1.0), vec3(0.0, 1.0, 0.0)
-  );
-  color = pbr_filterColorWithView(vec4(1.0), vec3(0.0, 0.0, 1.0), shadingToEnvironment);
-}`
-  });
-  using vertexShader = device.createShader({stage: 'vertex', source: vs});
-  using fragmentShader = device.createShader({stage: 'fragment', source: fs});
-  using pipeline = device.createRenderPipeline({vs: vertexShader, fs: fragmentShader});
-  expect(pipeline.isErrored).toBe(false);
-  expect(pipeline.shaderLayout.bindings.map(binding => binding.name)).not.toContain(
-    'pbrProjection'
-  );
+  // A second link redeclares the block. This still catches a missing guard if the linker
+  // ordinarily removes unused uniforms.
+  for (const projectionBlockProbe of [
+    '',
+    'layout(std140) uniform pbrProjectionUniforms { float guardProbe; } pbrProjection;'
+  ]) {
+    const {vs, fs} = new GLSLShaderAssembler().assembleGLSLShaderPair({
+      platformInfo: {...WEBGPU_PLATFORM, type: 'webgl', shaderLanguage: 'glsl'},
+      modules: [pbrMaterial],
+      defines: {
+        PBR_USE_EXPLICIT_SURFACE: true,
+        HAS_NORMALS: true,
+        USE_IBL: true,
+        USE_SCENE_ENVIRONMENT: true
+      },
+      vs: `#version 300 es
+  ${projectionBlockProbe}
+  void main() {
+    vec3 position = vec3(0.0);
+    pbr_setSurfaceInputs(position, vec3(0.0, 0.0, 1.0), mat3(1.0), vec2(0.0), vec2(1.0));
+    gl_Position = vec4(position, 1.0);
+  }`,
+      fs: `#version 300 es
+  precision highp float;
+  ${projectionBlockProbe}
+  out vec4 color;
+  void main() {
+    mat3 shadingToEnvironment = mat3(
+      vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, -1.0), vec3(0.0, 1.0, 0.0)
+    );
+    color = pbr_filterColorWithView(vec4(1.0), vec3(0.0, 0.0, 1.0), shadingToEnvironment);
+  }`
+    });
+    using vertexShader = device.createShader({stage: 'vertex', source: vs});
+    using fragmentShader = device.createShader({stage: 'fragment', source: fs});
+    using pipeline = device.createRenderPipeline({vs: vertexShader, fs: fragmentShader});
+    expect(pipeline.isErrored).toBe(false);
+    if (!projectionBlockProbe) {
+      expect(pipeline.shaderLayout.bindings.map(binding => binding.name)).not.toContain(
+        'pbrProjectionUniforms'
+      );
+    }
+  }
 });
