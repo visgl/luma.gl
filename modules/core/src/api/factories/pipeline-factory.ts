@@ -359,6 +359,7 @@ export class PipelineFactory {
     return `${shaderHash}/${configurationHash}`;
   }
 
+  /** Builds backend creation props only on a cache miss, including WebGL program sharing. */
   private _getCachedRenderPipelineProps(props: RenderPipelineProps): RenderPipelineProps {
     const id = Object.hasOwn(props, 'id') ? props.id : RenderPipeline.defaultProps.id;
     const sharedRenderPipeline =
