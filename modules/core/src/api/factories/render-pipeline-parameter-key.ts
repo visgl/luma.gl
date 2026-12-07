@@ -23,10 +23,10 @@ const webGLOnlyFields = (
 const fieldNames = commonFields.concat(multisampleFields, colorFields, webGLOnlyFields);
 const fieldIndices: Record<string, number> = Object.create(null);
 for (const [index, name] of fieldNames.entries()) fieldIndices[name] = index;
-const webGLOnlyIndex = fieldIndices.clearDepth;
-const sampleIndex = fieldIndices.sampleCount;
-const colorIndex = fieldIndices.colorMask;
-const blendIndex = fieldIndices.blend;
+const webGLOnlyIndex = fieldIndices['clearDepth'];
+const sampleIndex = fieldIndices['sampleCount'];
+const colorIndex = fieldIndices['colorMask'];
+const blendIndex = fieldIndices['blend'];
 
 /** Encodes backend state in field order without copying the caller's parameter bag. */
 export function getRenderPipelineParameterKey(
