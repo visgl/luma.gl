@@ -4,28 +4,38 @@
 
 import type {Parameters, StencilFaceState} from '../adapter/types/parameters';
 
-// Depth format is keyed with the attachments. Topology is keyed with the pipeline props.
+/** State shared by both backends. Attachment formats and topology have separate keys. */
 const commonFields = (
   'cullMode frontFace unclippedDepth depthWriteEnabled depthCompare depthBias depthBiasSlopeScale ' +
   'depthBiasClamp stencilReadMask stencilWriteMask stencilCompare stencilPassOperation ' +
   'stencilFailOperation stencilDepthFailOperation'
 ).split(' ');
+/** Color fields ignored by WebGPU when blending is explicitly disabled. */
 const blendFields = (
   'blend blendColorOperation blendColorSrcFactor blendColorDstFactor ' +
   'blendAlphaOperation blendAlphaSrcFactor blendAlphaDstFactor'
 ).split(' ');
+/** State for the first color attachment. */
 const colorFields = ['colorMask', ...blendFields];
+/** WebGPU pipeline multisample state. */
 const multisampleFields = ['sampleCount', 'sampleMask', 'sampleAlphaToCoverageEnabled'];
+/** WebGL state without a WebGPU pipeline equivalent. */
 const webGLOnlyFields = (
   'clearDepth provokingVertex polygonMode polygonOffsetLine clipDistance0 clipDistance1 ' +
   'clipDistance2 clipDistance3 clipDistance4 clipDistance5 clipDistance6 clipDistance7'
 ).split(' ');
+/** Canonical field order and the corresponding bit positions. */
 const fieldNames = commonFields.concat(multisampleFields, colorFields, webGLOnlyFields);
+/** Lookup for recognized fields supplied in any order. */
 const fieldIndices: Record<string, number> = Object.create(null);
 for (const [index, name] of fieldNames.entries()) fieldIndices[name] = index;
+/** First field excluded on WebGPU. */
 const webGLOnlyIndex = fieldIndices['clearDepth'];
+/** First multisample field excluded on WebGL. */
 const sampleIndex = fieldIndices['sampleCount'];
+/** First field excluded when a WebGPU pipeline has no first color target. */
 const colorIndex = fieldIndices['colorMask'];
+/** First field excluded when a WebGPU pipeline disables blending. */
 const blendIndex = fieldIndices['blend'];
 
 /** Encodes backend state in field order without copying the caller's parameter bag. */
@@ -62,6 +72,7 @@ export function getRenderPipelineParameterKey(
   return `${key}/${getStencilFaceKey(parameters.stencilFront)}/${getStencilFaceKey(parameters.stencilBack)}`;
 }
 
+/** Encodes the selected fields in one mask word, using their canonical positions. */
 function encodeFields(parameters: Parameters, fields: number, offset: number): string {
   let key = '';
   // Clear the lowest set bit after reading its field.
@@ -76,6 +87,7 @@ function encodeFields(parameters: Parameters, fields: number, offset: number): s
   return key;
 }
 
+/** Encodes per-face overrides and preserves the presence of an explicit empty face. */
 function getStencilFaceKey(face?: StencilFaceState): string {
   return face ? `${face.compare}:${face.failOp}:${face.depthFailOp}:${face.passOp}` : '';
 }
