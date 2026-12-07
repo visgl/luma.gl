@@ -41,7 +41,10 @@ fn fragmentMain(@builtin(position) position: vec4f, @builtin(front_facing) front
   let uv0 = position.xy * 0.01;
   let uv1 = position.yx * 0.02;
   pbr_setSurfaceInputs(position.xyz, vec3f(0.0, 0.0, 1.0), mat3x3f(), uv0, uv1);
-  return pbr_filterColorWithCamera(vec4f(1.0), vec3f(0.0, 0.0, 1.0));
+  let shadingToEnvironment = mat3x3f(
+    vec3f(1.0, 0.0, 0.0), vec3f(0.0, 0.0, -1.0), vec3f(0.0, 1.0, 0.0)
+  );
+  return pbr_filterColorWithView(vec4f(1.0), vec3f(0.0, 0.0, 1.0), shadingToEnvironment);
 }
 `;
 
@@ -646,7 +649,12 @@ it('shaders#pbrMaterial links explicit surface shading without a WebGL projectio
     const {vs, fs} = new GLSLShaderAssembler().assembleGLSLShaderPair({
       platformInfo: {...WEBGPU_PLATFORM, type: 'webgl', shaderLanguage: 'glsl'},
       modules: [pbrMaterial],
-      defines: {PBR_USE_EXPLICIT_SURFACE: true, HAS_NORMALS: true},
+      defines: {
+        PBR_USE_EXPLICIT_SURFACE: true,
+        HAS_NORMALS: true,
+        USE_IBL: true,
+        USE_SCENE_ENVIRONMENT: true
+      },
       vs: `#version 300 es
   ${projectionBlockProbe}
   void main() {
@@ -659,7 +667,10 @@ it('shaders#pbrMaterial links explicit surface shading without a WebGL projectio
   ${projectionBlockProbe}
   out vec4 color;
   void main() {
-    color = pbr_filterColorWithCamera(vec4(1.0), vec3(0.0, 0.0, 1.0));
+    mat3 shadingToEnvironment = mat3(
+      vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, -1.0), vec3(0.0, 1.0, 0.0)
+    );
+    color = pbr_filterColorWithView(vec4(1.0), vec3(0.0, 0.0, 1.0), shadingToEnvironment);
   }`
     });
     using vertexShader = device.createShader({stage: 'vertex', source: vs});
