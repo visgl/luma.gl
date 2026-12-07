@@ -244,6 +244,10 @@ function readUniformBlocks(
   }
 
   const knownBlocks = getKnownUniformBlocks(options);
+  // On older devices, interleaved rendering can produce a collision consistent with
+  // getUniformBlockIndex returning a live index for an unknown name. Enumerating the
+  // linked program's blocks avoids probing names the linker may have optimized away.
+  // https://github.com/visgl/luma.gl/issues/3502
   const activeNames = Array.from({length: blockCount}, (_, index) =>
     gl.getActiveUniformBlockName(program, index)
   );
@@ -253,6 +257,8 @@ function readUniformBlocks(
       throw new Error(`Invalid WebGL uniform block name at index ${blockIndex}: ${blockName}`);
     }
     options.uniformBlockIndices?.set(blockName, blockIndex);
+    // If both 'layer' and 'layerUniforms' are active, each owns its exact layout.
+    // Only borrow the alias's layout when no linked block needs it under that name.
     const alias = blockName.endsWith('Uniforms')
       ? blockName.slice(0, -'Uniforms'.length)
       : `${blockName}Uniforms`;
@@ -276,6 +282,7 @@ function readUniformBlocks(
     // Firefox on affected AMD drivers has returned null or empty builtin arrays and
     // active-uniform indices belonging to a different block. Keep reflection as optional
     // validation, but never make a module-backed std140 layout depend on those results.
+    // https://github.com/visgl/deck.gl/issues/10624
     try {
       const reflectedUniformBlock = readReflectedUniformBlock(
         gl,
