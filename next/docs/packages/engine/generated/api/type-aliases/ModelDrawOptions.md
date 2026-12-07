@@ -2,40 +2,26 @@
 
 > **ModelDrawOptions** = `object`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:115](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L115)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:116](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L116)
 
 Per-draw overrides shared by Model and GPUVectorModel.
 
 ## Properties[​](#properties "Direct link to Properties")
 
-### parameters?[​](#parameters "Direct link to parameters?")
+### pipelineParameters?[​](#pipelineparameters "Direct link to pipelineParameters?")
 
-> `optional` **parameters?**: `object`
+> `optional` **pipelineParameters?**: `RenderPipelineParameters`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:117](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L117)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:118](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L118)
 
-Dynamic parameters scoped to this draw, including internal vector batches.
+Fixed pipeline state scoped to this draw and its internal batches.
 
-#### blendConstant?[​](#blendconstant "Direct link to blendConstant?")
+***
 
-> `optional` **blendConstant?**: `NumberArray4`
+### renderPassParameters?[​](#renderpassparameters "Direct link to renderPassParameters?")
 
-Blend color used by constant blend factors.
+> `optional` **renderPassParameters?**: `RenderPassParameters`
 
-#### scissorRect?[​](#scissorrect "Direct link to scissorRect?")
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:120](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L120)
 
-> `optional` **scissorRect?**: `NumberArray4` | `null`
-
-Scissor rectangle \[x, y, width, height], or null to disable clipping.
-
-#### stencilReference?[​](#stencilreference "Direct link to stencilReference?")
-
-> `optional` **stencilReference?**: `number`
-
-Value used for stencil comparison and replacement.
-
-#### viewport?[​](#viewport "Direct link to viewport?")
-
-> `optional` **viewport?**: `NumberArray4` | `NumberArray6`
-
-Viewport \[x, y, width, height, minDepth?, maxDepth?].
+Dynamic render-pass state scoped to this draw and its internal batches.
