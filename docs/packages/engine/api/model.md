@@ -284,17 +284,19 @@ bindings, and vertex array on that pass before issuing the draw. Returns
 `false` when required resources, such as unresolved texture binding sources,
 are not ready yet.
 
-`options.parameters` accepts both render-pass parameters and pipeline parameters.
-Dynamic state such as viewport, scissor rectangle, blend constant, and stencil
-reference is restored even when drawing throws or resources are not ready.
-Fixed overrides such as blend enable and culling are applied over the model's
-effective parameters for the draw. On WebGPU they select a pipeline variant.
-On WebGL they are applied as draw state. The model's base parameters and pipeline
-are preserved, and overrides apply to all internal batches.
+`options.renderPassParameters` accepts dynamic state such as viewport, scissor
+rectangle, blend constant, and stencil reference. The prior pass state is restored
+even when drawing throws or resources are unavailable.
+
+`options.pipelineParameters` accepts fixed overrides such as blend enable and
+culling, applied over the model's effective parameters. WebGPU selects a pipeline
+variant. WebGL applies the overrides as draw state. Both options apply across
+all of the draw's internal batches.
 
 ```typescript
 model.draw(renderPass, {
-  parameters: {cullMode: 'back', blend: false, scissorRect: [0, 0, 256, 256]}
+  pipelineParameters: {cullMode: 'back', blend: false},
+  renderPassParameters: {scissorRect: [0, 0, 256, 256]}
 });
 ```
 

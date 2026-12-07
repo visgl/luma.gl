@@ -114,8 +114,10 @@ export type AnyShaderLayout = Pick<ShaderLayout | ComputeShaderLayout, 'bindings
 
 /** Per-draw overrides shared by Model and GPUVectorModel. */
 export type ModelDrawOptions = {
-  /** Dynamic pass state and fixed pipeline overrides scoped to this draw and its internal batches. */
-  parameters?: RenderPassParameters & RenderPipelineParameters;
+  /** Fixed pipeline state scoped to this draw and its internal batches. */
+  pipelineParameters?: RenderPipelineParameters;
+  /** Dynamic render-pass state scoped to this draw and its internal batches. */
+  renderPassParameters?: RenderPassParameters;
 };
 
 export type GPUVectorModelProps = Omit<RenderPipelineProps, 'vs' | 'fs' | 'bindings'> & {
@@ -676,47 +678,26 @@ export class GPUVectorModel extends Resource {
    * @returns `true` if the draw call was executed, `false` if resources were not ready.
    */
   draw(renderPass: RenderPass, options?: ModelDrawOptions): boolean {
-    if (options?.parameters) {
-      return this._withDrawParameters(renderPass, options.parameters, () => this._draw(renderPass));
-    }
-    return this._draw(renderPass);
+    return options
+      ? this._withDrawParameters(renderPass, options, () => this._draw(renderPass))
+      : this._draw(renderPass);
   }
 
   /** Applies draw overrides around the complete model batch, including failure paths. */
   protected _withDrawParameters<T>(
     renderPass: RenderPass,
-    parameters: NonNullable<ModelDrawOptions['parameters']>,
+    {pipelineParameters, renderPassParameters}: ModelDrawOptions,
     draw: () => T
   ): T {
-    let passParameters: RenderPassParameters | undefined;
-    let pipelineParameters: RenderPipelineParameters | undefined;
-    for (const name in parameters) {
-      if (!Object.hasOwn(parameters, name)) continue;
-      const parameter = parameters[name as keyof typeof parameters];
-      if (parameter === undefined) continue;
-      switch (name) {
-        case 'viewport':
-        case 'scissorRect':
-        case 'blendConstant':
-        case 'stencilReference':
-          passParameters ??= {};
-          (passParameters as Record<string, unknown>)[name] = parameter;
-          break;
-        default:
-          pipelineParameters ??= {};
-          (pipelineParameters as Record<string, unknown>)[name] = parameter;
-      }
-    }
-
     const previousOverrides = this._drawPipelineOverrides;
-    const previousPassParameters = passParameters && renderPass.getParameters();
+    const previousPassParameters = renderPassParameters && renderPass.getParameters();
     try {
       if (pipelineParameters) {
         this._drawPipelineOverrides = previousOverrides
           ? {...previousOverrides, ...pipelineParameters}
           : pipelineParameters;
       }
-      if (passParameters) renderPass.setParameters(passParameters);
+      if (renderPassParameters) renderPass.setParameters(renderPassParameters);
       return draw();
     } finally {
       this._drawPipelineOverrides = previousOverrides;

@@ -1378,12 +1378,12 @@ for (const backend of ['webgl', 'webgpu'] as const) {
     const baseParameters = model.parameters;
     expect(model.draw(renderPass)).toBe(true);
     const basePipeline = model.pipeline;
-    const parameters = {
-      cullMode: 'back' as const,
-      scissorRect: [0, 0, 1, 1] as [number, number, number, number]
+    const options = {
+      pipelineParameters: {cullMode: 'back' as const},
+      renderPassParameters: {scissorRect: [0, 0, 1, 1] as [number, number, number, number]}
     };
 
-    expect(model.draw(renderPass, {parameters})).toBe(true);
+    expect(model.draw(renderPass, options)).toBe(true);
     expect(model.parameters).toBe(baseParameters);
     expect(model.pipeline).toBe(basePipeline);
     expect(renderPass.getParameters()).toEqual(initialPassParameters);
@@ -1392,17 +1392,24 @@ for (const backend of ['webgl', 'webgpu'] as const) {
       expect(variant).not.toBe(basePipeline);
       expect(variant?.props.parameters).toMatchObject({cullMode: 'back', blend: true});
       expect(variant?.props.parameters).not.toHaveProperty('scissorRect');
+      expect(model.draw(renderPass, {...options, renderPassParameters: {scissorRect: null}})).toBe(
+        true
+      );
+      expect(setPipeline.mock.lastCall?.[0]).toBe(variant);
+      expect(renderPass.getParameters()).toEqual(initialPassParameters);
     } else {
       expect(setPipeline.mock.lastCall?.[0]).toBe(basePipeline);
       expect(draw.mock.lastCall?.[0].parameters).toMatchObject({cullMode: 'back', blend: true});
     }
 
     draw.mockImplementationOnce(() => {
-      expect(renderPass.getParameters().scissorRect).toEqual(parameters.scissorRect);
+      expect(renderPass.getParameters().scissorRect).toEqual(
+        options.renderPassParameters.scissorRect
+      );
       expect(model.parameters).toBe(baseParameters);
       throw new Error('draw failed');
     });
-    expect(() => model.draw(renderPass, {parameters})).toThrow('draw failed');
+    expect(() => model.draw(renderPass, options)).toThrow('draw failed');
     expect(renderPass.getParameters()).toEqual(initialPassParameters);
     expect(model.draw(renderPass)).toBe(true);
     expect(setPipeline.mock.lastCall?.[0]).toBe(basePipeline);
