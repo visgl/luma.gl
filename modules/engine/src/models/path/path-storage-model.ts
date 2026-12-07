@@ -433,8 +433,8 @@ export class PathStorageModel extends Model {
 
   /** Draws each generated storage path render batch against the supplied render pass. */
   override draw(renderPass: RenderPass, options?: ModelDrawOptions): boolean {
-    return options?.parameters
-      ? this._withDrawParameters(renderPass, options.parameters, () =>
+    return options
+      ? this._withDrawParameters(renderPass, options, () =>
           this.drawPathStorageModelBatches(renderPass)
         )
       : this.drawPathStorageModelBatches(renderPass);
