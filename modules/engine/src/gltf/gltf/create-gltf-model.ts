@@ -283,9 +283,7 @@ fn vertexMain(inputs: VertexInputs) -> FragmentInputs {
 
 @fragment
 fn fragmentMain(inputs: FragmentInputs, @builtin(front_facing) frontFacing: bool) -> @location(0) vec4f {
-#ifdef DOUBLE_SIDED
-  pbr_frontFacing = frontFacing;
-#endif
+  pbr_setFrontFacing(frontFacing);
   var tangentFrame = mat3x3f();
 #ifdef HAS_TANGENTS
   let tangent = normalize(inputs.pbrTangent.xyz);

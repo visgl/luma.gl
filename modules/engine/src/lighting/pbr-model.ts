@@ -173,9 +173,7 @@ ${
 #endif`
 }
 {
-#ifdef DOUBLE_SIDED
-  pbr_frontFacing = frontFacing;
-#endif
+  pbr_setFrontFacing(frontFacing);
   fragmentInputs.pbr_vPosition = inputs.pbrPosition;
   fragmentInputs.pbr_vUV0 = inputs.pbrUV0;
   fragmentInputs.pbr_vUV1 = inputs.pbrUV1;

@@ -156,6 +156,14 @@ export const source = /* wgsl */ `\
 #ifdef DOUBLE_SIDED
 var<private> pbr_frontFacing: bool = true;
 #endif
+
+// Initialize double-sided lighting from the fragment entry point's facing builtin.
+fn pbr_setFrontFacing(frontFacing: bool) {
+#ifdef DOUBLE_SIDED
+  pbr_frontFacing = frontFacing;
+#endif
+}
+
 struct PBRFragmentInputs {
   pbr_vPosition: vec3f,
   pbr_vUV0: vec2f,
