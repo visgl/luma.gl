@@ -118,6 +118,8 @@ export type ModelDrawOptions = {
   pipelineParameters?: RenderPipelineParameters;
   /** Dynamic render-pass state scoped to this draw and its internal batches. */
   renderPassParameters?: RenderPassParameters;
+  /** @deprecated Use renderPassParameters. */
+  parameters?: RenderPassParameters;
 };
 
 export type GPUVectorModelProps = Omit<RenderPipelineProps, 'vs' | 'fs' | 'bindings'> & {
@@ -686,18 +688,19 @@ export class GPUVectorModel extends Resource {
   /** Applies draw overrides around the complete model batch, including failure paths. */
   protected _withDrawParameters<T>(
     renderPass: RenderPass,
-    {pipelineParameters, renderPassParameters}: ModelDrawOptions,
+    {pipelineParameters, renderPassParameters, parameters}: ModelDrawOptions,
     draw: () => T
   ): T {
     const previousOverrides = this._drawPipelineOverrides;
-    const previousPassParameters = renderPassParameters && renderPass.getParameters();
+    const passParameters = renderPassParameters ?? parameters;
+    const previousPassParameters = passParameters && renderPass.getParameters();
     try {
       if (pipelineParameters) {
         this._drawPipelineOverrides = previousOverrides
           ? {...previousOverrides, ...pipelineParameters}
           : pipelineParameters;
       }
-      if (renderPassParameters) renderPass.setParameters(renderPassParameters);
+      if (passParameters) renderPass.setParameters(passParameters);
       return draw();
     } finally {
       this._drawPipelineOverrides = previousOverrides;
