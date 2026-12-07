@@ -35,6 +35,9 @@ export type WebGPUVertexUpload = {
 /** Determines the portable WebGPU layout without reading or allocating upload bytes. */
 export function getWebGPUVertexUploadLayout(source: VertexUploadLayout): WebGPUVertexUploadLayout {
   const {format, byteStride, byteOffset} = source;
+  if (format === 'snorm10-10-10-2') {
+    throw new Error('snorm10-10-10-2 is not a portable WebGPU vertex format');
+  }
   const info = vertexFormatDecoder.getVertexFormatInfo(format);
   if (
     !Number.isSafeInteger(byteStride) ||

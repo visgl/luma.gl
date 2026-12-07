@@ -70,3 +70,13 @@ it('reuses aligned storage and pads a missing final row tail without changing th
   expect([...truncated.data]).toEqual([...input]);
   expect(prepareWebGPUVertexUpload(input, source, 0).data.byteLength).toBe(0);
 });
+
+it('rejects signed packed formats and preserves portable unsigned packed layouts', () => {
+  const signed = {format: 'snorm10-10-10-2', byteStride: 4, byteOffset: 0} as const;
+  const unsigned = {...signed, format: 'unorm10-10-10-2'} as const;
+  const input = new Uint32Array([0x12345678]);
+  expect(() => getWebGPUVertexUploadLayout(signed)).toThrow('snorm10-10-10-2');
+  expect(() => prepareWebGPUVertexUpload(input, signed)).toThrow('snorm10-10-10-2');
+  expect(getWebGPUVertexUploadLayout(unsigned)).toEqual({layout: unsigned, requiresRepack: false});
+  expect(prepareWebGPUVertexUpload(input, unsigned).data.buffer).toBe(input.buffer);
+});
