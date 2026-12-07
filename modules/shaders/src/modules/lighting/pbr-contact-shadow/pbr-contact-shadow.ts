@@ -55,9 +55,15 @@ fn pbrContactShadow_getFactor(pixelPosition:vec2f)->f32 {
   let visibility=textureSampleLevel(contactShadowTexture,contactShadowTextureSampler,coordinates,0.0).r;
   return mix(1.0,clamp(visibility,0.0,1.0),clamp(pbrContactShadow.strength,0.0,1.0));
 }
-fn pbrContactShadow_filterColor(vertexColor:vec4f,pixelPosition:vec2f)->vec4f {
-  return pbr_filterColorWithShadows(vertexColor,pbrContactShadow_getFactor(pixelPosition),vec4f(1.0),vec4f(1.0));
-}`,
+fn pbrContactShadow_filterColorWithCamera(vertexColor: vec4f, cameraPosition: vec3f, pixelPosition: vec2f) -> vec4f {
+  return pbr_filterColorWithCameraAndShadows(vertexColor, cameraPosition, pbrContactShadow_getFactor(pixelPosition), vec4f(1.0), vec4f(1.0));
+}
+#ifndef PBR_USE_EXPLICIT_SURFACE
+fn pbrContactShadow_filterColor(vertexColor: vec4f, pixelPosition: vec2f) -> vec4f {
+  return pbrContactShadow_filterColorWithCamera(vertexColor, pbrProjection.camera, pixelPosition);
+}
+#endif
+`,
   fs: /* glsl */ `
 layout(std140) uniform pbrContactShadowUniforms {
   vec4 viewport;
@@ -72,7 +78,13 @@ float pbrContactShadow_getFactor(vec2 pixelPosition) {
   float visibility=texture(contactShadowTexture,coordinates).r;
   return mix(1.0,clamp(visibility,0.0,1.0),clamp(pbrContactShadow.strength,0.0,1.0));
 }
-vec4 pbrContactShadow_filterColor(vec4 vertexColor,vec2 pixelPosition) {
-  return pbr_filterColorWithShadows(vertexColor,pbrContactShadow_getFactor(pixelPosition),vec4(1.0),vec4(1.0));
-}`
+vec4 pbrContactShadow_filterColorWithCamera(vec4 vertexColor, vec3 cameraPosition, vec2 pixelPosition) {
+  return pbr_filterColorWithCameraAndShadows(vertexColor, cameraPosition, pbrContactShadow_getFactor(pixelPosition), vec4(1.0), vec4(1.0));
+}
+#ifndef PBR_USE_EXPLICIT_SURFACE
+vec4 pbrContactShadow_filterColor(vec4 vertexColor, vec2 pixelPosition) {
+  return pbrContactShadow_filterColorWithCamera(vertexColor, pbrProjection.camera, pixelPosition);
+}
+#endif
+`
 };
