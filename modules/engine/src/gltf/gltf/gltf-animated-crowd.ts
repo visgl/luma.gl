@@ -10,7 +10,7 @@ import {
   type AnimationMixer,
   updateSkinJointMatrices
 } from '@luma.gl/engine/api';
-import {GroupNode, ModelNode} from '@luma.gl/engine/scenegraph';
+import {GroupNode, ModelNode, orderDrawsByBlend} from '@luma.gl/engine/scenegraph';
 import {Matrix4} from '@math.gl/core/matrix';
 import {type NumericArray} from '@math.gl/core/types';
 import type {ParseGLTFOptions} from '../parsers/parse-gltf';
@@ -738,13 +738,17 @@ export class GLTFAnimatedCrowd {
     return this;
   }
 
-  /** Issues exactly one instanced draw for each compatible source primitive. */
+  /** Draws each visible source primitive once, with opaque and masked batches before blended batches. */
   draw(renderPass: RenderPass): number {
     if (this.isDestroyed || this.actorCount === 0) {
       return 0;
     }
     let drawCount = 0;
-    for (const group of this.primitiveGroups) {
+    const orderedGroups = orderDrawsByBlend(
+      this.primitiveGroups,
+      group => group.model.parameters.blend
+    );
+    for (const group of orderedGroups) {
       if (group.model.instanceCount > 0 && group.model.draw(renderPass)) {
         drawCount++;
       }

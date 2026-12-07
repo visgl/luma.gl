@@ -26,7 +26,7 @@ export type {
   GroupNodeProps
 } from './group-node';
 
-export {compareSceneDrawOrder, type SceneDrawOrder} from './scene-draw-order';
+export {compareSceneDrawOrder, orderDrawsByBlend, type SceneDrawOrder} from './scene-draw-order';
 export {GroupNode, getScenegraphDepth} from './group-node';
 
 export {GeometryNode, type GeometryNodeProps} from './geometry-node';

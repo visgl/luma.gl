@@ -6,6 +6,7 @@ import {getWebGLTestDevice} from '@luma.gl/core/test-utils';
 import {Model} from '@luma.gl/engine/api';
 import {
   compareSceneDrawOrder,
+  orderDrawsByBlend,
   GroupNode,
   ScenegraphNode,
   ModelNode
@@ -243,6 +244,21 @@ it('scene draw order preserves opaque and masked submission order and sorts blen
     draws[2],
     draws[3],
     draws[0]
+  ]);
+});
+
+it('orders instanced draws by blending and preserves order within each group', () => {
+  const draws = Object.freeze([
+    {id: 'blended-first', blend: true},
+    {id: 'masked', blend: false},
+    {id: 'blended-second', blend: true},
+    {id: 'opaque'}
+  ]);
+  expect(orderDrawsByBlend(draws, draw => draw.blend)).toEqual([
+    draws[1],
+    draws[3],
+    draws[0],
+    draws[2]
   ]);
 });
 
