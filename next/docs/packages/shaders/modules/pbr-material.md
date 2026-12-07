@@ -8,6 +8,22 @@ See [Materials](https://luma.gl/next/docs/api-guide/engine/materials.md) for ind
 
 Lighting is expected to be defined by the `lighting` module.
 
+## Custom projection[​](#custom-projection "Direct link to Custom projection")
+
+Both GLSL and WGSL expose these entry points for renderers that compute their own surface coordinates. Use the same coordinate space for the surface position, normal, tangent frame, camera, and lights. Clip-space position remains the caller's responsibility.
+
+### `pbr_setSurfaceInputs(position, normal, tangentFrame, uv0, uv1)`[​](#pbr_setsurfaceinputsposition-normal-tangentframe-uv0-uv1 "Direct link to pbr_setsurfaceinputsposition-normal-tangentframe-uv0-uv1")
+
+Supply the already transformed position and normal, a three-column tangent, bitangent, and normal matrix, and both UV sets independently. Supply zero UVs for missing sets. The tangent frame is used when tangents are enabled. Call this from the vertex shader in GLSL or from the fragment shader in WGSL after interpolating the inputs.
+
+### `pbr_filterColorWithCamera(vertexColor, cameraPosition)`[​](#pbr_filtercolorwithcameravertexcolor-cameraposition "Direct link to pbr_filtercolorwithcameravertexcolor-cameraposition")
+
+Evaluate the material in the fragment shader with an explicit camera position. `pbr_filterColorWithCameraAndShadows(vertexColor, cameraPosition, directionalVisibility, pointVisibility, spotVisibility)` also accepts the light visibility factors.
+
+Set the shader define `PBR_USE_EXPLICIT_SURFACE` to omit the `pbrProjection` uniform and the helpers that read it. Use this define when the renderer supplies all surface and camera inputs itself. Without the define, the existing helpers continue to use the matrices and camera from `pbrProjection`.
+
+For shadow receivers using explicit surface inputs, `pbrShadow_filterColorWithCamera(vertexColor, cameraPosition, worldPosition, worldNormal)` evaluates shadow maps. The `pbrShadow_filterColorWithCameraAndDirectionalContact` variant also accepts a directional contact visibility factor as its last argument. Use `pbrContactShadow_filterColorWithCamera(vertexColor, cameraPosition, pixelPosition)` when applying the screen-space contact mask on its own.
+
 ## Double-sided shading[​](#double-sided-shading "Direct link to Double-sided shading")
 
 ### `pbr_setFrontFacing(frontFacing)`[​](#pbr_setfrontfacingfrontfacing "Direct link to pbr_setfrontfacingfrontfacing")

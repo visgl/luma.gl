@@ -617,36 +617,39 @@ out vec3 pbr_vNormal;
 # endif
 #endif
 
-void pbr_setPositionNormalTangentUV(
-  vec4 position,
-  vec4 normal,
-  vec4 tangent,
-  vec2 uv0,
-  vec2 uv1
-)
-{
-  vec4 pos = pbrProjection.modelMatrix * position;
-  pbr_vPosition = vec3(pos.xyz) / pos.w;
-
+// The caller supplies surface data in the same coordinate space as lighting and camera.
+void pbr_setSurfaceInputs(vec3 position, vec3 normal, mat3 tangentFrame, vec2 uv0, vec2 uv1) {
+  pbr_vPosition = position;
 #ifdef HAS_NORMALS
 #ifdef HAS_TANGENTS
-  vec3 normalW = normalize(vec3(pbrProjection.normalMatrix * vec4(normal.xyz, 0.0)));
-  vec3 tangentW = normalize(vec3(pbrProjection.modelMatrix * vec4(tangent.xyz, 0.0)));
-  vec3 bitangentW = cross(normalW, tangentW) * tangent.w;
-  pbr_vTBN = mat3(tangentW, bitangentW, normalW);
-#else // HAS_TANGENTS != 1
-  pbr_vNormal = normalize(vec3(pbrProjection.normalMatrix * vec4(normal.xyz, 0.0)));
-#endif
-#endif
-
-#ifdef HAS_UV
-  pbr_vUV0 = uv0;
+  pbr_vTBN = tangentFrame;
 #else
-  pbr_vUV0 = vec2(0.,0.);
+  pbr_vNormal = normal;
 #endif
-
+#endif
+  pbr_vUV0 = uv0;
   pbr_vUV1 = uv1;
 }
+
+#ifndef PBR_USE_EXPLICIT_SURFACE
+void pbr_setPositionNormalTangentUV(vec4 position, vec4 normal, vec4 tangent, vec2 uv0, vec2 uv1) {
+  vec4 transformedPosition = pbrProjection.modelMatrix * position;
+  vec3 transformedNormal = vec3(0.0, 0.0, 1.0);
+  mat3 tangentFrame = mat3(1.0);
+#ifdef HAS_NORMALS
+  transformedNormal = normalize(vec3(pbrProjection.normalMatrix * vec4(normal.xyz, 0.0)));
+#ifdef HAS_TANGENTS
+  vec3 transformedTangent = normalize(vec3(pbrProjection.modelMatrix * vec4(tangent.xyz, 0.0)));
+  vec3 bitangent = cross(transformedNormal, transformedTangent) * tangent.w;
+  tangentFrame = mat3(transformedTangent, bitangent, transformedNormal);
+#endif
+#endif
+#ifndef HAS_UV
+  uv0 = vec2(0.0);
+#endif
+  pbr_setSurfaceInputs(transformedPosition.xyz / transformedPosition.w, transformedNormal, tangentFrame, uv0, uv1);
+}
+#endif
 `,gs=`precision highp float;
 
 layout(std140) uniform pbrMaterialUniforms {
@@ -1683,7 +1686,7 @@ vec3 calculateFinalColor(PBRInfo pbrInfo, vec3 lightColor) {
 // Visibility for the first four spotlights; environment and other lights are unaffected.
 float pbr_ambientVisibility = 1.0;
 
-vec4 pbr_filterColorWithShadows(vec4 vertexColor, float directionalVisibility, vec4 pointVisibility, vec4 spotVisibility)
+vec4 pbr_filterColorWithCameraAndShadows(vec4 vertexColor, vec3 cameraPosition, float directionalVisibility, vec4 pointVisibility, vec4 spotVisibility)
 {
   vec2 normalUV = getMaterialUV(pbrMaterial.normalUVSet, pbrMaterial.normalUVTransform);
   vec2 occlusionUV = getMaterialUV(pbrMaterial.occlusionUVSet, pbrMaterial.occlusionUVTransform);
@@ -1791,7 +1794,7 @@ vec4 pbr_filterColorWithShadows(vec4 vertexColor, float directionalVisibility, v
     mat3 tbn = getTBN(normalUV);
     vec3 n = getNormal(tbn, normalUV);                          // normal at surface point
     perceptualRoughness = widenSpecularRoughness(perceptualRoughness, n);
-    vec3 v = normalize(pbrProjection.camera - pbr_vPosition);  // Vector from surface point to camera
+    vec3 v = normalize(cameraPosition - pbr_vPosition);  // Vector from surface point to camera
     float NdotV = clamp(abs(dot(n, v)), 0.001, 1.0);
 #ifdef USE_MATERIAL_EXTENSIONS
     bool useExtendedPBR =
@@ -2373,6 +2376,15 @@ void pbr_discardMaskedFragment(vec4 vertexColor) {
 #endif
 }
 
+vec4 pbr_filterColorWithCamera(vec4 vertexColor, vec3 cameraPosition) {
+  return pbr_filterColorWithCameraAndShadows(vertexColor, cameraPosition, 1.0, vec4(1.0), vec4(1.0));
+}
+
+#ifndef PBR_USE_EXPLICIT_SURFACE
+vec4 pbr_filterColorWithShadows(vec4 vertexColor, float directionalVisibility, vec4 pointVisibility, vec4 spotVisibility) {
+  return pbr_filterColorWithCameraAndShadows(vertexColor, pbrProjection.camera, directionalVisibility, pointVisibility, spotVisibility);
+}
+
 vec4 pbr_filterColorWithSpotShadows(vec4 vertexColor, vec4 spotVisibility) {
   return pbr_filterColorWithShadows(vertexColor, 1.0, vec4(1.0), spotVisibility);
 }
@@ -2380,6 +2392,7 @@ vec4 pbr_filterColorWithSpotShadows(vec4 vertexColor, vec4 spotVisibility) {
 vec4 pbr_filterColor(vec4 vertexColor) {
   return pbr_filterColorWithSpotShadows(vertexColor, vec4(1.0));
 }
+#endif
 `,_s=`#ifdef DOUBLE_SIDED
 var<private> pbr_frontFacing: bool = true;
 #endif
@@ -2401,39 +2414,45 @@ struct PBRFragmentInputs {
 
 var<private> fragmentInputs: PBRFragmentInputs;
 
+// The caller supplies surface data in the same coordinate space as lighting and camera.
+fn pbr_setSurfaceInputs(position: vec3f, normal: vec3f, tangentFrame: mat3x3f, uv0: vec2f, uv1: vec2f) {
+  fragmentInputs.pbr_vPosition = position;
+  fragmentInputs.pbr_vNormal = normal;
+  fragmentInputs.pbr_vTBN = tangentFrame;
+  fragmentInputs.pbr_vUV0 = uv0;
+  fragmentInputs.pbr_vUV1 = uv1;
+}
+
+#ifndef PBR_USE_EXPLICIT_SURFACE
 fn pbr_setPositionNormalTangentUV(
   position: vec4f,
   normal: vec4f,
   tangent: vec4f,
   uv0: vec2f,
   uv1: vec2f
-)
-{
-  var pos: vec4f = pbrProjection.modelMatrix * position;
-  fragmentInputs.pbr_vPosition = pos.xyz / pos.w;
-  fragmentInputs.pbr_vNormal = vec3f(0.0, 0.0, 1.0);
-  fragmentInputs.pbr_vTBN = mat3x3f(
+) {
+  let transformedPosition = pbrProjection.modelMatrix * position;
+  var transformedNormal = vec3f(0.0, 0.0, 1.0);
+  var tangentFrame = mat3x3f(
     vec3f(1.0, 0.0, 0.0),
     vec3f(0.0, 1.0, 0.0),
     vec3f(0.0, 0.0, 1.0)
   );
-  fragmentInputs.pbr_vUV0 = vec2f(0.0, 0.0);
-  fragmentInputs.pbr_vUV1 = uv1;
-
 #ifdef HAS_NORMALS
-  let normalW: vec3f = normalize((pbrProjection.normalMatrix * vec4f(normal.xyz, 0.0)).xyz);
-  fragmentInputs.pbr_vNormal = normalW;
+  transformedNormal = normalize((pbrProjection.normalMatrix * vec4f(normal.xyz, 0.0)).xyz);
 #ifdef HAS_TANGENTS
-  let tangentW: vec3f = normalize((pbrProjection.modelMatrix * vec4f(tangent.xyz, 0.0)).xyz);
-  let bitangentW: vec3f = cross(normalW, tangentW) * tangent.w;
-  fragmentInputs.pbr_vTBN = mat3x3f(tangentW, bitangentW, normalW);
+  let transformedTangent = normalize((pbrProjection.modelMatrix * vec4f(tangent.xyz, 0.0)).xyz);
+  let bitangent = cross(transformedNormal, transformedTangent) * tangent.w;
+  tangentFrame = mat3x3f(transformedTangent, bitangent, transformedNormal);
 #endif
 #endif
-
+  var resolvedUV0 = vec2f(0.0);
 #ifdef HAS_UV
-  fragmentInputs.pbr_vUV0 = uv0;
+  resolvedUV0 = uv0;
 #endif
+  pbr_setSurfaceInputs(transformedPosition.xyz / transformedPosition.w, transformedNormal, tangentFrame, resolvedUV0, uv1);
 }
+#endif
 
 struct pbrMaterialUniforms {
   // Material is unlit
@@ -3551,7 +3570,7 @@ fn calculateFinalColor(pbrInfo: PBRInfo, lightColor: vec3<f32>) -> vec3<f32> {
 // Visibility for the first four spotlights; environment and other lights are unaffected.
 var<private> pbr_ambientVisibility: f32 = 1.0;
 
-fn pbr_filterColorWithShadows(vertexColor: vec4<f32>, directionalVisibility: f32, pointVisibility: vec4f, spotVisibility: vec4f) -> vec4<f32> {
+fn pbr_filterColorWithCameraAndShadows(vertexColor: vec4f, cameraPosition: vec3f, directionalVisibility: f32, pointVisibility: vec4f, spotVisibility: vec4f) -> vec4f {
   let normalUV = getMaterialUV(pbrMaterial.normalUVSet, pbrMaterial.normalUVTransform);
   let occlusionUV = getMaterialUV(pbrMaterial.occlusionUVSet, pbrMaterial.occlusionUVTransform);
   let emissiveUV = getMaterialUV(pbrMaterial.emissiveUVSet, pbrMaterial.emissiveUVTransform);
@@ -3660,7 +3679,7 @@ fn pbr_filterColorWithShadows(vertexColor: vec4<f32>, directionalVisibility: f32
 #ifdef USE_SCENE_PROBE_CAMERA
     let v = normalize(sceneProbeOrigin[0].xyz - fragmentInputs.pbr_vPosition);
 #else
-    let v = normalize(pbrProjection.camera - fragmentInputs.pbr_vPosition);
+    let v = normalize(cameraPosition - fragmentInputs.pbr_vPosition);
 #endif  // Vector from surface point to camera
     let NdotV = clamp(abs(dot(n, v)), 0.001, 1.0);
     var useExtendedPBR = false;
@@ -4319,6 +4338,15 @@ fn pbr_discardMaskedFragment(vertexColor: vec4f) {
 #endif
 }
 
+fn pbr_filterColorWithCamera(vertexColor: vec4f, cameraPosition: vec3f) -> vec4f {
+  return pbr_filterColorWithCameraAndShadows(vertexColor, cameraPosition, 1.0, vec4f(1.0), vec4f(1.0));
+}
+
+#ifndef PBR_USE_EXPLICIT_SURFACE
+fn pbr_filterColorWithShadows(vertexColor: vec4<f32>, directionalVisibility: f32, pointVisibility: vec4f, spotVisibility: vec4f) -> vec4<f32> {
+  return pbr_filterColorWithCameraAndShadows(vertexColor, pbrProjection.camera, directionalVisibility, pointVisibility, spotVisibility);
+}
+
 fn pbr_filterColorWithSpotShadows(vertexColor: vec4f, spotVisibility: vec4f) -> vec4f {
   return pbr_filterColorWithShadows(vertexColor, 1.0, vec4f(1.0), spotVisibility);
 }
@@ -4326,13 +4354,17 @@ fn pbr_filterColorWithSpotShadows(vertexColor: vec4f, spotVisibility: vec4f) -> 
 fn pbr_filterColor(vertexColor: vec4<f32>) -> vec4<f32> {
   return pbr_filterColorWithSpotShadows(vertexColor, vec4f(1.0));
 }
-`,vs=`layout(std140) uniform pbrProjectionUniforms {
+#endif
+`,vs=`#ifndef PBR_USE_EXPLICIT_SURFACE
+layout(std140) uniform pbrProjectionUniforms {
   mat4 modelViewProjectionMatrix;
   mat4 modelMatrix;
   mat4 normalMatrix;
   vec3 camera;
 } pbrProjection;
-`,ys={name:`pbrProjection`,bindingLayout:[{name:`pbrProjection`,group:0}],source:`struct pbrProjectionUniforms {
+#endif
+`,ys={name:`pbrProjection`,bindingLayout:[{name:`pbrProjection`,group:0}],source:`#ifndef PBR_USE_EXPLICIT_SURFACE
+struct pbrProjectionUniforms {
   modelViewProjectionMatrix: mat4x4<f32>,
   modelMatrix: mat4x4<f32>,
   normalMatrix: mat4x4<f32>,
@@ -4340,6 +4372,7 @@ fn pbr_filterColor(vertexColor: vec4<f32>) -> vec4<f32> {
 };
 
 @group(0) @binding(auto) var<uniform> pbrProjection: pbrProjectionUniforms;
+#endif
 `,vs,fs:vs,getUniforms:e=>e,uniformTypes:{modelViewProjectionMatrix:`mat4x4<f32>`,modelMatrix:`mat4x4<f32>`,normalMatrix:`mat4x4<f32>`,camera:`vec3<f32>`}},bs={NONE:0,REINHARD:1,KHRONOS_PBR_NEUTRAL:2,ACES:3},xs=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],Ss=`layout(std140) uniform pbrSceneUniforms {
   float exposure;
   highp int toneMapMode;
@@ -4863,7 +4896,7 @@ struct PBRShadowUniforms {
   enabled: i32,
 };
 @group(0) @binding(auto) var<uniform> pbrShadow: PBRShadowUniforms;
-fn pbrShadow_filterColorWithDirectionalContact(vertexColor: vec4f, worldPosition: vec3f, worldNormal: vec3f, contactVisibility: f32) -> vec4f {
+fn pbrShadow_filterColorWithCameraAndDirectionalContact(vertexColor: vec4f, cameraPosition: vec3f, worldPosition: vec3f, worldNormal: vec3f, contactVisibility: f32) -> vec4f {
   var directionalVisibility = 1.0;
   var pointVisibility = vec4f(1.0);
   var spotVisibility = vec4f(1.0);
@@ -4876,16 +4909,25 @@ fn pbrShadow_filterColorWithDirectionalContact(vertexColor: vec4f, worldPosition
       spotVisibility[index] = shadow_getSpotFactor(index, worldPosition, normal);
     }
   }
-  return pbr_filterColorWithShadows(vertexColor, min(directionalVisibility, contactVisibility), pointVisibility, spotVisibility);
+  return pbr_filterColorWithCameraAndShadows(vertexColor, cameraPosition, min(directionalVisibility, contactVisibility), pointVisibility, spotVisibility);
+}
+fn pbrShadow_filterColorWithCamera(vertexColor: vec4f, cameraPosition: vec3f, worldPosition: vec3f, worldNormal: vec3f) -> vec4f {
+  return pbrShadow_filterColorWithCameraAndDirectionalContact(vertexColor, cameraPosition, worldPosition, worldNormal, 1.0);
+}
+#ifndef PBR_USE_EXPLICIT_SURFACE
+fn pbrShadow_filterColorWithDirectionalContact(vertexColor: vec4f, worldPosition: vec3f, worldNormal: vec3f, contactVisibility: f32) -> vec4f {
+  return pbrShadow_filterColorWithCameraAndDirectionalContact(vertexColor, pbrProjection.camera, worldPosition, worldNormal, contactVisibility);
 }
 fn pbrShadow_filterColor(vertexColor: vec4f, worldPosition: vec3f, worldNormal: vec3f) -> vec4f {
   return pbrShadow_filterColorWithDirectionalContact(vertexColor, worldPosition, worldNormal, 1.0);
-}`,fs:`
+}
+#endif
+`,fs:`
 layout(std140) uniform pbrShadowUniforms {
   mat4 viewMatrix;
   int enabled;
 } pbrShadow;
-vec4 pbrShadow_filterColorWithDirectionalContact(vec4 vertexColor, vec3 worldPosition, vec3 worldNormal, float contactVisibility) {
+vec4 pbrShadow_filterColorWithCameraAndDirectionalContact(vec4 vertexColor, vec3 cameraPosition, vec3 worldPosition, vec3 worldNormal, float contactVisibility) {
   float directionalVisibility = 1.0;
   vec4 pointVisibility = vec4(1.0);
   vec4 spotVisibility = vec4(1.0);
@@ -4898,11 +4940,20 @@ vec4 pbrShadow_filterColorWithDirectionalContact(vec4 vertexColor, vec3 worldPos
       spotVisibility[index] = shadow_getSpotFactor(index, worldPosition, normal);
     }
   }
-  return pbr_filterColorWithShadows(vertexColor, min(directionalVisibility, contactVisibility), pointVisibility, spotVisibility);
- }
+  return pbr_filterColorWithCameraAndShadows(vertexColor, cameraPosition, min(directionalVisibility, contactVisibility), pointVisibility, spotVisibility);
+}
+vec4 pbrShadow_filterColorWithCamera(vec4 vertexColor, vec3 cameraPosition, vec3 worldPosition, vec3 worldNormal) {
+  return pbrShadow_filterColorWithCameraAndDirectionalContact(vertexColor, cameraPosition, worldPosition, worldNormal, 1.0);
+}
+#ifndef PBR_USE_EXPLICIT_SURFACE
+vec4 pbrShadow_filterColorWithDirectionalContact(vec4 vertexColor, vec3 worldPosition, vec3 worldNormal, float contactVisibility) {
+  return pbrShadow_filterColorWithCameraAndDirectionalContact(vertexColor, pbrProjection.camera, worldPosition, worldNormal, contactVisibility);
+}
 vec4 pbrShadow_filterColor(vec4 vertexColor, vec3 worldPosition, vec3 worldNormal) {
   return pbrShadow_filterColorWithDirectionalContact(vertexColor, worldPosition, worldNormal, 1.0);
-}`},Is={name:`pbrSurface`,dependencies:[ws],bindingLayout:[{name:`pbrSurface`,group:0}],uniformTypes:{viewMatrix:`mat4x4<f32>`,useMaterialNormals:`i32`},defaultUniforms:{viewMatrix:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],useMaterialNormals:0},getUniforms(e={}){return{...e.viewMatrix?{viewMatrix:e.viewMatrix}:{},...e.useMaterialNormals===void 0?{}:{useMaterialNormals:Number(e.useMaterialNormals)}}},source:`
+}
+#endif
+`},Is={name:`pbrSurface`,dependencies:[ws],bindingLayout:[{name:`pbrSurface`,group:0}],uniformTypes:{viewMatrix:`mat4x4<f32>`,useMaterialNormals:`i32`},defaultUniforms:{viewMatrix:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],useMaterialNormals:0},getUniforms(e={}){return{...e.viewMatrix?{viewMatrix:e.viewMatrix}:{},...e.useMaterialNormals===void 0?{}:{useMaterialNormals:Number(e.useMaterialNormals)}}},source:`
 struct PBRSurfaceUniforms {
   viewMatrix: mat4x4f,
   useMaterialNormals: i32,
@@ -4981,9 +5032,15 @@ fn pbrContactShadow_getFactor(pixelPosition:vec2f)->f32 {
   let visibility=textureSampleLevel(contactShadowTexture,contactShadowTextureSampler,coordinates,0.0).r;
   return mix(1.0,clamp(visibility,0.0,1.0),clamp(pbrContactShadow.strength,0.0,1.0));
 }
-fn pbrContactShadow_filterColor(vertexColor:vec4f,pixelPosition:vec2f)->vec4f {
-  return pbr_filterColorWithShadows(vertexColor,pbrContactShadow_getFactor(pixelPosition),vec4f(1.0),vec4f(1.0));
-}`,fs:`
+fn pbrContactShadow_filterColorWithCamera(vertexColor: vec4f, cameraPosition: vec3f, pixelPosition: vec2f) -> vec4f {
+  return pbr_filterColorWithCameraAndShadows(vertexColor, cameraPosition, pbrContactShadow_getFactor(pixelPosition), vec4f(1.0), vec4f(1.0));
+}
+#ifndef PBR_USE_EXPLICIT_SURFACE
+fn pbrContactShadow_filterColor(vertexColor: vec4f, pixelPosition: vec2f) -> vec4f {
+  return pbrContactShadow_filterColorWithCamera(vertexColor, pbrProjection.camera, pixelPosition);
+}
+#endif
+`,fs:`
 layout(std140) uniform pbrContactShadowUniforms {
   vec4 viewport;
   float strength;
@@ -4997,9 +5054,15 @@ float pbrContactShadow_getFactor(vec2 pixelPosition) {
   float visibility=texture(contactShadowTexture,coordinates).r;
   return mix(1.0,clamp(visibility,0.0,1.0),clamp(pbrContactShadow.strength,0.0,1.0));
 }
-vec4 pbrContactShadow_filterColor(vec4 vertexColor,vec2 pixelPosition) {
-  return pbr_filterColorWithShadows(vertexColor,pbrContactShadow_getFactor(pixelPosition),vec4(1.0),vec4(1.0));
-}`},Rs={name:`pbrAmbientOcclusion`,dependencies:[ws],bindingLayout:[{name:`pbrAmbientOcclusion`,group:0},{name:`ambientOcclusionTexture`,group:2}],uniformTypes:{viewport:`vec4<f32>`,strength:`f32`,enabled:`i32`},defaultUniforms:{viewport:[0,0,1,1],strength:1,enabled:1},getUniforms(e={}){return{...e.viewport?{viewport:e.viewport}:{},...e.strength===void 0?{}:{strength:e.strength},...e.enabled===void 0?{}:{enabled:Number(e.enabled)},...e.ambientOcclusionTexture?{ambientOcclusionTexture:e.ambientOcclusionTexture}:{}}},source:`
+vec4 pbrContactShadow_filterColorWithCamera(vec4 vertexColor, vec3 cameraPosition, vec2 pixelPosition) {
+  return pbr_filterColorWithCameraAndShadows(vertexColor, cameraPosition, pbrContactShadow_getFactor(pixelPosition), vec4(1.0), vec4(1.0));
+}
+#ifndef PBR_USE_EXPLICIT_SURFACE
+vec4 pbrContactShadow_filterColor(vec4 vertexColor, vec2 pixelPosition) {
+  return pbrContactShadow_filterColorWithCamera(vertexColor, pbrProjection.camera, pixelPosition);
+}
+#endif
+`},Rs={name:`pbrAmbientOcclusion`,dependencies:[ws],bindingLayout:[{name:`pbrAmbientOcclusion`,group:0},{name:`ambientOcclusionTexture`,group:2}],uniformTypes:{viewport:`vec4<f32>`,strength:`f32`,enabled:`i32`},defaultUniforms:{viewport:[0,0,1,1],strength:1,enabled:1},getUniforms(e={}){return{...e.viewport?{viewport:e.viewport}:{},...e.strength===void 0?{}:{strength:e.strength},...e.enabled===void 0?{}:{enabled:Number(e.enabled)},...e.ambientOcclusionTexture?{ambientOcclusionTexture:e.ambientOcclusionTexture}:{}}},source:`
 struct PBRAmbientOcclusionUniforms {
   viewport: vec4f,
   strength: f32,
