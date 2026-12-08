@@ -14,7 +14,7 @@ import {
   EffectRenderer
 } from '@luma.gl/engine/api';
 import {DynamicTexture} from '@luma.gl/graph/api';
-import {ComparisonSplitter} from '@luma.gl/engine/api';
+import {ComparisonSplitter, FlatController, type FlatViewState} from '@luma.gl/engine/api';
 import type {ShaderModule} from '@luma.gl/shaders/api';
 import {
   applyPanelTheme,
@@ -59,6 +59,7 @@ type AppUniforms = {
   time: number;
   viewMode: number;
   zoom: number;
+  viewCenter: [number, number];
 };
 
 type ComparisonUniforms = {
@@ -92,12 +93,18 @@ const DEFAULT_SETTINGS: AntialiasingSettings = {
   split: 0.5
 };
 
+/** Clip-space extents that fit the scene at the initial zoom. Controller Y increases down. */
+const INITIAL_VIEW: FlatViewState = {xMin: -1, xMax: 1, yMin: -1, yMax: 1};
+/** Room to pan around the scene and zoom out to half size. */
+const VIEW_BOUNDS: FlatViewState = {xMin: -2, xMax: 2, yMin: -2, yMax: 2};
+
 const appShaderModule = {
   name: 'app',
   uniformTypes: {
     time: 'f32',
     viewMode: 'f32',
-    zoom: 'f32'
+    zoom: 'f32',
+    viewCenter: 'vec2<f32>'
   }
 } as const satisfies ShaderModule<AppUniforms>;
 
@@ -131,6 +138,10 @@ export default class AntialiasingAnimationLoopTemplate extends AnimationLoopTemp
   /** The embedded dock or standalone example's existing panel host. */
   private readonly panels: Pick<ExamplePanelManager, 'setPanel' | 'finalize'>;
   private readonly comparisonSplitter: ComparisonSplitter | null;
+  /** One orthographic controller for both sides of the comparison. */
+  private readonly viewController: FlatController | null;
+  /** Shared scene bounds for the baseline and technique renders. */
+  private view = INITIAL_VIEW;
 
   private settings: AntialiasingSettings = {...DEFAULT_SETTINGS};
   private baselineTarget: RenderTarget | null = null;
@@ -198,6 +209,17 @@ export default class AntialiasingAnimationLoopTemplate extends AnimationLoopTemp
             }
           })
         : null;
+    this.viewController =
+      canvas instanceof HTMLCanvasElement
+        ? new FlatController(canvas, {
+            getView: () => this.view,
+            getBounds: () => VIEW_BOUNDS,
+            zoomAxes: 'xy',
+            minimumXRange: 0.5,
+            onViewChange: this.handleViewChange
+          })
+        : null;
+    this.viewController?.canvas.addEventListener('dblclick', this.resetView);
   }
 
   onFinalize(): void {
@@ -214,6 +236,8 @@ export default class AntialiasingAnimationLoopTemplate extends AnimationLoopTemp
     this.settingsPanel.finalize();
     this.panels.finalize();
     this.comparisonSplitter?.destroy();
+    this.viewController?.canvas.removeEventListener('dblclick', this.resetView);
+    this.viewController?.destroy();
   }
 
   onRender({device, width, height, tick}: AnimationProps): void {
@@ -231,11 +255,17 @@ export default class AntialiasingAnimationLoopTemplate extends AnimationLoopTemp
     if (this.settings.animate) {
       this.frozenTime = tick / 1000;
     }
+    // WebGPU samples the comparison texture from the top, opposite ClipSpace's UV origin.
+    const verticalDirection = device.type === 'webgpu' ? 1 : -1;
     this.uniformStore.setUniforms({
       app: {
         time: this.frozenTime,
         viewMode: this.settings.output === 'Depth visualization' ? 1 : 0,
-        zoom: this.settings.zoom
+        zoom: this.settings.zoom,
+        viewCenter: [
+          (this.view.xMin + this.view.xMax) / 2,
+          (verticalDirection * (this.view.yMin + this.view.yMax)) / 2
+        ]
       }
     });
     this.sceneModel.setBindings({checkerTexture});
@@ -400,7 +430,22 @@ export default class AntialiasingAnimationLoopTemplate extends AnimationLoopTemp
     });
   }
 
+  /** Updates camera state and keeps the existing Zoom field in sync with wheel zoom. */
+  private readonly handleViewChange = (view: FlatViewState): void => {
+    this.view = view;
+    const zoom = clampZoom(2 / (view.xMax - view.xMin));
+    if (Math.abs(zoom - this.settings.zoom) > 1e-9) {
+      this.settings.zoom = zoom;
+      this.settingsPanel.setSettings(makeSettingsState(this.settings));
+      this.panels.setPanel(this.makePanel());
+    }
+  };
+
+  /** Restores the original scene framing without moving the comparison divider. */
+  private readonly resetView = (): void => this.handleViewChange(INITIAL_VIEW);
+
   private readonly handleSettingsChange = (settings: SettingsState): void => {
+    const previousZoom = this.settings.zoom;
     this.settings = {
       technique: isTechnique(settings.technique) ? settings.technique : this.settings.technique,
       textureSampling: isTextureSamplingMode(settings.textureSampling)
@@ -411,7 +456,24 @@ export default class AntialiasingAnimationLoopTemplate extends AnimationLoopTemp
       zoom: typeof settings.zoom === 'number' ? clampZoom(settings.zoom) : this.settings.zoom,
       split: this.settings.split
     };
-    this.comparisonSplitter?.setValue(this.settings.split);
+    if (this.settings.zoom !== previousZoom) {
+      const halfSpan = 1 / this.settings.zoom;
+      const centerLimit = VIEW_BOUNDS.xMax - halfSpan;
+      const centerX = Math.max(
+        -centerLimit,
+        Math.min(centerLimit, (this.view.xMin + this.view.xMax) / 2)
+      );
+      const centerY = Math.max(
+        -centerLimit,
+        Math.min(centerLimit, (this.view.yMin + this.view.yMax) / 2)
+      );
+      this.view = {
+        xMin: centerX - halfSpan,
+        xMax: centerX + halfSpan,
+        yMin: centerY - halfSpan,
+        yMax: centerY + halfSpan
+      };
+    }
     this.panels.setPanel(this.makePanel());
   };
 }
@@ -816,6 +878,7 @@ struct AppUniforms {
   time: f32,
   viewMode: f32,
   zoom: f32,
+  viewCenter: vec2<f32>,
 };
 
 @group(0) @binding(auto) var<uniform> app: AppUniforms;
@@ -842,7 +905,7 @@ fn vertexMain(inputs: VertexInputs) -> VertexOutputs {
   );
   var outputs: VertexOutputs;
   outputs.position = vec4<f32>(
-    (inputs.positions.xy + offset) * app.zoom,
+    (inputs.positions.xy + offset - app.viewCenter) * app.zoom,
     inputs.positions.z,
     1.0
   );
@@ -893,6 +956,7 @@ uniform appUniforms {
   float time;
   float viewMode;
   float zoom;
+  vec2 viewCenter;
 } app;
 
 out vec2 uv;
@@ -903,7 +967,7 @@ void main(void) {
     sin(app.time * 1.1 + kinds * 2.7) * 0.025,
     cos(app.time * 0.8 + kinds * 1.9) * 0.018
   );
-  gl_Position = vec4((positions.xy + offset) * app.zoom, positions.z, 1.0);
+  gl_Position = vec4((positions.xy + offset - app.viewCenter) * app.zoom, positions.z, 1.0);
   uv = texCoords;
   kind = kinds;
 }
@@ -918,6 +982,7 @@ uniform appUniforms {
   float time;
   float viewMode;
   float zoom;
+  vec2 viewCenter;
 } app;
 
 in vec2 uv;

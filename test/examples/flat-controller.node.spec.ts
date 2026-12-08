@@ -125,6 +125,28 @@ describe('FlatController', () => {
     controller.destroy();
   });
 
+  test('zooms both axes around the pointer with the same scale', () => {
+    const canvas = Object.assign(new EventTarget(), {
+      style: {cursor: '', touchAction: ''},
+      getBoundingClientRect: () => ({left: 0, top: 0, width: 100, height: 100})
+    }) as unknown as HTMLCanvasElement;
+    let view: FlatViewState = {xMin: 0, xMax: 100, yMin: 0, yMax: 100};
+    const controller = new FlatController(canvas, {
+      getView: () => view,
+      getBounds: () => ({xMin: 0, xMax: 100, yMin: 0, yMax: 100}),
+      onViewChange: nextView => {
+        view = nextView;
+      },
+      zoomAxes: 'xy',
+      zoomSpeed: Math.LN2
+    });
+    const event = makeWheelEvent(25, -1);
+    Object.defineProperty(event, 'clientY', {value: 75});
+    canvas.dispatchEvent(event);
+    expect(view).toEqual({xMin: 12.5, xMax: 62.5, yMin: 37.5, yMax: 87.5});
+    controller.destroy();
+  });
+
   test('treats floating-point noise at the maximum zoom range as bounded', () => {
     const canvasTarget = new EventTarget();
     const canvas = Object.assign(canvasTarget, {

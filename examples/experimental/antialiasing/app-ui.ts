@@ -23,7 +23,7 @@ export function makeAntialiasingDescriptionHtml(props: {
   return (
     '<p><b>Before:</b> single-sample baseline. <b>After:</b> ' +
     props.technique +
-    '. Use Zoom, then move or drag the divider to compare them.</p><p>The scene combines thin geometry, minified texture detail, alpha cutouts, and depth discontinuities.</p>' +
+    '. Drag the divider to compare. Drag the scene to pan, use Zoom to zoom, or double-click to reset the view.</p><p>The scene combines thin geometry, minified texture detail, alpha cutouts, and depth discontinuities.</p>' +
     supersampleLimitNote
   );
 }

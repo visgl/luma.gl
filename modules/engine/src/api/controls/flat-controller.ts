@@ -27,6 +27,8 @@ export type FlatControllerProps = {
   minimumXRange?: number;
   dragThreshold?: number;
   zoomSpeed?: number;
+  /** Axes to scale together around the pointer. Defaults to horizontal timeline zoom. */
+  zoomAxes?: 'x' | 'xy';
 };
 
 export type RectangleSelection = FlatViewState & {
@@ -195,8 +197,15 @@ export class FlatController {
       0,
       1
     );
+    const zoomBothAxes = this.props.zoomAxes === 'xy';
     const previousRange = view.xMax - view.xMin;
-    const maximumRange = bounds.xMax - bounds.xMin;
+    const previousHeight = view.yMax - view.yMin;
+    const maximumHeight = bounds.yMax - bounds.yMin;
+    if (zoomBothAxes && (!Number.isFinite(event.clientY) || previousHeight <= 0)) return;
+    const maximumRange = Math.min(
+      bounds.xMax - bounds.xMin,
+      zoomBothAxes ? previousRange * (maximumHeight / previousHeight) : Infinity
+    );
     // Validate the arithmetic as well as its inputs because finite endpoints can still produce an
     // infinite range. Continuing with that range can turn later Infinity - Infinity math into NaN.
     if (
@@ -226,8 +235,21 @@ export class FlatController {
     if (xMin === view.xMin && xMax === view.xMax) {
       return;
     }
+    let {yMin, yMax} = view;
+    if (zoomBothAxes) {
+      const verticalFraction = clamp(
+        (event.clientY - rectangle.top) / Math.max(rectangle.height, 1),
+        0,
+        1
+      );
+      const nextHeight = Math.min(previousHeight * (nextRange / previousRange), maximumHeight);
+      const requestedYMin = view.yMin + (previousHeight - nextHeight) * verticalFraction;
+      yMin = clamp(requestedYMin, bounds.yMin, Math.max(bounds.yMin, bounds.yMax - nextHeight));
+      yMax = yMin + nextHeight;
+      if (!Number.isFinite(yMin) || !Number.isFinite(yMax) || yMax <= yMin) return;
+    }
     this.props.onInteractionStart?.();
-    this.props.onViewChange({...view, xMin, xMax});
+    this.props.onViewChange({xMin, xMax, yMin, yMax});
   };
 
   private emitPick(event: PointerEvent, intent: FlatControllerPick['intent']): void {
