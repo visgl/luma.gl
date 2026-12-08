@@ -188,6 +188,9 @@ export default class AntialiasingAnimationLoopTemplate extends AnimationLoopTemp
         ? new ComparisonSplitter({
             canvas,
             id: 'antialiasing-comparison-splitter',
+            container: canvas.closest('[data-luma-embedded-example]')
+              ? (canvas.parentElement ?? undefined)
+              : undefined,
             value: this.settings.split,
             accentColor: '#ffdb33',
             onChange: split => {
@@ -353,7 +356,8 @@ export default class AntialiasingAnimationLoopTemplate extends AnimationLoopTemp
         side: narrowCanvas ? 'bottom' : 'left',
         pinnable: true,
         collapsible: true,
-        defaultOpen: false,
+        defaultPinned: true,
+        defaultOpen: !narrowCanvas,
         offsetPx: 12,
         widthPx: Math.min(280, Math.floor(canvasHost.clientWidth * 0.65)),
         heightPx: 220,
@@ -571,9 +575,9 @@ function makeSceneGeometry(): Geometry {
     texCoords,
     kinds,
     [
-      [-0.98, -0.78, 0.78],
-      [-0.1, 0.82, 0.78],
-      [0.0, -0.78, 0.78]
+      [-0.92, -0.78, 0.78],
+      [0.2, 0.82, 0.78],
+      [0.94, -0.78, 0.78]
     ],
     0
   );
@@ -582,31 +586,9 @@ function makeSceneGeometry(): Geometry {
     texCoords,
     kinds,
     [
-      [-0.84, -0.62, 0.24],
-      [-0.28, 0.64, 0.24],
-      [-0.06, -0.62, 0.24]
-    ],
-    1
-  );
-  appendTriangle(
-    positions,
-    texCoords,
-    kinds,
-    [
-      [0.02, -0.78, 0.78],
-      [0.9, 0.82, 0.78],
-      [1.0, -0.78, 0.78]
-    ],
-    0
-  );
-  appendTriangle(
-    positions,
-    texCoords,
-    kinds,
-    [
-      [0.16, -0.62, 0.24],
-      [0.72, 0.64, 0.24],
-      [0.94, -0.62, 0.24]
+      [-0.72, -0.62, 0.24],
+      [-0.08, 0.64, 0.24],
+      [0.56, -0.62, 0.24]
     ],
     1
   );
@@ -633,10 +615,10 @@ function makeSceneGeometry(): Geometry {
     texCoords,
     kinds,
     [
-      [-0.94, 0.12, 0.12],
-      [-0.34, 0.12, 0.12],
-      [-0.28, 0.74, 0.12],
-      [-0.88, 0.74, 0.12]
+      [-0.5, 0.12, 0.12],
+      [0.54, 0.12, 0.12],
+      [0.62, 0.74, 0.12],
+      [-0.42, 0.74, 0.12]
     ],
     [
       [0, 0],
@@ -646,25 +628,6 @@ function makeSceneGeometry(): Geometry {
     ],
     4
   );
-  appendQuad(
-    positions,
-    texCoords,
-    kinds,
-    [
-      [0.06, 0.12, 0.12],
-      [0.66, 0.12, 0.12],
-      [0.72, 0.74, 0.12],
-      [0.12, 0.74, 0.12]
-    ],
-    [
-      [0, 0],
-      [5, 0],
-      [5, 2],
-      [0, 2]
-    ],
-    4
-  );
-
   for (let lineIndex = 0; lineIndex < 7; lineIndex++) {
     const lineOffset = (lineIndex - 3) * 0.045;
     appendThinLine(
@@ -672,15 +635,6 @@ function makeSceneGeometry(): Geometry {
       texCoords,
       kinds,
       [-0.94, -0.2 + lineOffset, 0.04],
-      [-0.06, 0.1 + lineOffset, 0.04],
-      0.008,
-      2
-    );
-    appendThinLine(
-      positions,
-      texCoords,
-      kinds,
-      [0.06, -0.2 + lineOffset, 0.04],
       [0.94, 0.1 + lineOffset, 0.04],
       0.008,
       2
@@ -886,11 +840,9 @@ fn vertexMain(inputs: VertexInputs) -> VertexOutputs {
     sin(app.time * 1.1 + inputs.kinds * 2.7) * 0.025,
     cos(app.time * 0.8 + inputs.kinds * 1.9) * 0.018
   );
-  let halfCenter = select(0.5, -0.5, inputs.positions.x < 0.0);
-  let center = vec2<f32>(halfCenter, 0.0);
   var outputs: VertexOutputs;
   outputs.position = vec4<f32>(
-    center + (inputs.positions.xy + offset - center) * app.zoom,
+    (inputs.positions.xy + offset) * app.zoom,
     inputs.positions.z,
     1.0
   );
@@ -951,9 +903,7 @@ void main(void) {
     sin(app.time * 1.1 + kinds * 2.7) * 0.025,
     cos(app.time * 0.8 + kinds * 1.9) * 0.018
   );
-  float halfCenter = positions.x < 0.0 ? -0.5 : 0.5;
-  vec2 center = vec2(halfCenter, 0.0);
-  gl_Position = vec4(center + (positions.xy + offset - center) * app.zoom, positions.z, 1.0);
+  gl_Position = vec4((positions.xy + offset) * app.zoom, positions.z, 1.0);
   uv = texCoords;
   kind = kinds;
 }
