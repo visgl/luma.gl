@@ -290,8 +290,9 @@ even when drawing throws or resources are unavailable.
 
 `options.pipelineParameters` accepts fixed overrides such as blend enable and
 culling, applied over the model's effective parameters. WebGPU selects a pipeline
-variant. WebGL applies the overrides as draw state. Both options apply across
-all of the draw's internal batches.
+variant. For WebGPU point and line models, pipeline selection omits depth bias,
+slope scale, and clamp. WebGL applies the overrides as draw state. Both options
+apply across all of the draw's internal batches.
 
 ```typescript
 model.draw(renderPass, {
