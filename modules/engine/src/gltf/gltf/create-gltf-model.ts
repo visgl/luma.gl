@@ -26,6 +26,7 @@ import {Material, MaterialFactory} from '@luma.gl/engine/materials';
 import {ModelNode, type ScenegraphBounds} from '@luma.gl/engine/scenegraph';
 import {DynamicTexture} from '@luma.gl/graph/api';
 import {gpuAnimation, pbrMaterial, skin} from '@luma.gl/shaders';
+import {normalTransform} from '@luma.gl/shaders/modules';
 import type {NumericArray} from '@math.gl/core/types';
 import {type ParsedPBRMaterial} from '../pbr/pbr-material';
 import type {GLTFCrowdGPUAnimationLayout} from './gltf-gpu-animation';
@@ -91,18 +92,6 @@ struct FragmentInputs {
   @location(4) pbrTangent: vec4f,
 #endif
 };
-
-#ifdef HAS_GLTF_INSTANCING
-fn getGLTFInstanceNormalMatrix(matrix: mat3x3f) -> mat3x3f {
-  let firstCofactor = cross(matrix[1], matrix[2]);
-  let inverseDeterminant = 1.0 / dot(matrix[0], firstCofactor);
-  return mat3x3f(
-    firstCofactor,
-    cross(matrix[2], matrix[0]),
-    cross(matrix[0], matrix[1])
-  ) * inverseDeterminant;
-}
-#endif
 
 @vertex
 fn vertexMain(inputs: VertexInputs) -> FragmentInputs {
@@ -241,11 +230,11 @@ fn vertexMain(inputs: VertexInputs) -> FragmentInputs {
   );
 #endif
   position = instanceMatrix * position;
-  normal = normalize(getGLTFInstanceNormalMatrix(mat3x3f(
+  normal = normalize(normalTransform_direction(mat3x3f(
     instanceMatrix[0].xyz,
     instanceMatrix[1].xyz,
     instanceMatrix[2].xyz
-  )) * normal);
+  ), normal));
 #ifdef HAS_TANGENTS
   tangent = vec4f(normalize((instanceMatrix * vec4f(tangent.xyz, 0.0)).xyz), tangent.w);
 #endif
@@ -846,6 +835,16 @@ function createGLTFModelWithResources(
     },
     parameters: {...parameters, ...parsedPPBRMaterial.parameters, ...modelOptions.parameters}
   };
+
+  // The built-in WGSL needs this helper even when callers replace the default modules.
+  if (
+    instanced &&
+    device.type === 'webgpu' &&
+    modelProps.source === source &&
+    !modelProps.modules?.some(module => module.name === normalTransform.name)
+  ) {
+    modelProps.modules = [...(modelProps.modules ?? []), normalTransform];
+  }
 
   const material =
     options.material ||
