@@ -803,7 +803,6 @@ function createGLTFModelWithResources(
     modules: [
       pbrMaterial,
       skin,
-      ...(instanced ? [normalTransform] : []),
       ...(animationResources || morphTargetData ? [gpuAnimation] : []),
       ...(options.publishedTransforms ? [publishedTransforms] : [])
     ],
@@ -836,6 +835,16 @@ function createGLTFModelWithResources(
     },
     parameters: {...parameters, ...parsedPPBRMaterial.parameters, ...modelOptions.parameters}
   };
+
+  // The built-in WGSL needs this helper even when callers replace the default modules.
+  if (
+    instanced &&
+    device.type === 'webgpu' &&
+    modelProps.source === source &&
+    !modelProps.modules?.some(module => module.name === normalTransform.name)
+  ) {
+    modelProps.modules = [...(modelProps.modules ?? []), normalTransform];
+  }
 
   const material =
     options.material ||
