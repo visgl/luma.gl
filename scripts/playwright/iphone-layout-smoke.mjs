@@ -51,6 +51,7 @@ try {
         try {
           if (orientation === 'portrait') {
             await checkEmbeddedTouchPreview(page, browserName);
+            await checkInlineEffectSwitching(page);
           }
           for (const route of [
             '/docs',
@@ -381,6 +382,18 @@ async function isServerReady() {
 }
 
 /** Inline material previews yield touch gestures to the article until explicitly expanded. */
+async function checkInlineEffectSwitching(page) {
+  await page.goto(`${baseUrl}/docs/api-guide/engine/declarative-effects`, {
+    waitUntil: 'domcontentloaded'
+  });
+  const canvas = page.locator('[data-luma-example-state="running"] [data-luma-example-canvas-host] > canvas');
+  for (const label of ['Run the SMAA example', 'Run the Levels example', 'Run the SMAA example']) {
+    await page.getByRole('button', {name: label, exact: true}).tap();
+    await canvas.waitFor({state: 'visible'});
+    assert.equal(await page.locator('[data-luma-embedded-example]').count(), 1);
+  }
+}
+
 async function checkEmbeddedTouchPreview(page, browserName) {
   await page.goto(`${baseUrl}/docs/packages/engine/materials/specular`, {waitUntil: 'domcontentloaded'});
   const example = page.locator('[data-luma-embedded-example]').first();
