@@ -148,7 +148,7 @@ See the [WebGL context attributes specification](https://registry.khronos.org/we
 
 ## WebGPU Canvas Antialiasing
 
-A WebGPU canvas has no `antialias` attribute. Set `samples: 4` on the canvas context instead:
+To enable MSAA for geometry drawn directly to a WebGPU canvas, opt in with `samples: 4`. The default is `1`.
 
 ```ts
 const device = await luma.createDevice({
@@ -157,11 +157,25 @@ const device = await luma.createDevice({
 });
 ```
 
-Each framebuffer from `getCurrentFramebuffer()` then draws into multisampled color and depth
-textures, and each render pass resolves color into the canvas texture. A `Model` picks up the
-sample count of the framebuffer it draws into. The default is `1`, so existing applications
-render as before. See [`CanvasContextProps.samples`](/docs/packages/core/api/canvas-context#samples-1--4)
-for the cases that the prop does not cover.
+With four samples, the canvas context allocates multisampled color and depth textures at the
+drawing buffer size. Each pass resolves color into the current single-sample canvas texture when
+it ends. Attachment storage grows with the number of device pixels, so the cost is higher on a
+high-DPI canvas.
+
+Set the sample count at the render target. The pipeline must match that target for every draw.
+
+- **Drawing with a `Model`.** Leave `parameters.sampleCount` unset for the canvas framebuffer.
+  The model selects a pipeline with the framebuffer's sample count. An explicit
+  `parameters.sampleCount` must match the actual render attachments.
+- **Drawing with a pipeline created by `device.createRenderPipeline()`.** Set
+  `parameters.sampleCount: 4` for the four-sample canvas, and use a one-sample pipeline for a
+  one-sample pass. Keep distinct pipeline variants if you draw into both.
+- **Rendering offscreen.** Configure the offscreen framebuffer separately. Use that path when
+  later passes need to sample scene color or depth. Canvas MSAA resolves color for presentation.
+  Its multisampled depth is used for depth testing during rendering. Effects that need
+  single-sample depth require a separate sampleable depth texture.
+
+See [`CanvasContextProps.samples`](/docs/packages/core/api/canvas-context#samples-1--4) for API details.
 
 ## Explicit Multisampling
 
@@ -172,9 +186,9 @@ supersampled pixel.
 
 ### Render an antialiased offscreen image
 
-Set `samples: 4` on the framebuffer and `sampleCount: 4` on each pipeline that draws into
-it. This example assumes backend-appropriate vertex and fragment shaders. It uses ordinary
-depth testing for opaque geometry.
+Set `samples: 4` on the framebuffer. For a pipeline you create directly, also set
+`sampleCount: 4` on that pipeline. A WebGPU `Model` can inherit the sample count from a managed
+framebuffer. This example uses a directly created pipeline and depth testing for opaque geometry.
 
 ```ts
 const colorTexture = device.createTexture({

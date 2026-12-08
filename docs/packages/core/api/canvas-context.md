@@ -203,7 +203,7 @@ const device = await luma.createDevice({
 });
 ```
 
-A `Model` that draws into the canvas framebuffer uses the framebuffer's sample count unless its `parameters.sampleCount` is set. A pipeline that you create with `device.createRenderPipeline()` needs `parameters: {sampleCount: 4}`.
+A `Model` that draws into the canvas framebuffer uses the framebuffer's sample count when `parameters.sampleCount` is unset. An explicit count must match the render attachments. When creating the pipeline directly with `device.createRenderPipeline()`, set `parameters: {sampleCount: 4}` for a four-sample framebuffer.
 
 The prop does not cover these cases:
 
