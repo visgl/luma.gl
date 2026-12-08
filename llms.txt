@@ -636,7 +636,7 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Class: GPUTableGeometry](https://luma.gl/docs/packages/engine/generated/api/classes/GPUTableGeometry.md): Defined in30
 - [Class: GPUTableModel](https://luma.gl/docs/packages/engine/generated/api/classes/GPUTableModel.md): Defined in86
 - [Class: GPUVectorGeometry](https://luma.gl/docs/packages/engine/generated/api/classes/GPUVectorGeometry.md): Defined in27
-- [Class: GPUVectorModel](https://luma.gl/docs/packages/engine/generated/api/classes/GPUVectorModel.md): Defined in213
+- [Class: GPUVectorModel](https://luma.gl/docs/packages/engine/generated/api/classes/GPUVectorModel.md): Defined in211
 - [Class: HTMLTexture](https://luma.gl/docs/packages/engine/generated/api/classes/HTMLTexture.md): Defined in44
 - [Class: IcoSphereGeometry](https://luma.gl/docs/packages/engine/generated/api/classes/IcoSphereGeometry.md): Defined in99
 - [Class: Interactivity](https://luma.gl/docs/packages/engine/generated/api/classes/Interactivity.md): Defined in128
