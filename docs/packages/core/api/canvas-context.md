@@ -173,6 +173,7 @@ canvasContext.cssToDevicePixels([x, y]);
 | `colorSpace?` | `'srgb' \| 'display-p3'` | Presentation color space. Use `'display-p3'` for wide-gamut HDR output. |
 | `colorFormat?` | `'rgba8unorm' \| 'bgra8unorm' \| 'rgba16float'` | Optional WebGPU presentation texture format. Use `'rgba16float'` to retain HDR values. |
 | `toneMapping?` | `'standard' \| 'extended'` | WebGPU presentation tone mapping. `'extended'` preserves colors brighter than SDR white. |
+| `samples?` | `1 \| 4` | WebGPU samples per pixel in the framebuffers this context returns. Defaults to `1`. |
 
 ### `useDevicePixels: boolean | number`
 
@@ -188,6 +189,28 @@ Controls how `CanvasContext` derives tracked device-pixel size for HTML canvases
 
 - `'exact'` - Prefer `ResizeObserver.devicePixelContentBoxSize` for pixel-perfect sizing.
 - `'css-dpr'` - Use `Math.floor(cssSize * devicePixelRatio)` for compatibility with external overlays that size canvases this way.
+
+### `samples: 1 | 4`
+
+WebGPU only. The number of samples per pixel in the framebuffers that `getCurrentFramebuffer()` returns. The default is `1`.
+
+With `4`, the context draws into a multisampled color texture and a multisampled depth texture at the drawing buffer size. Each render pass resolves the color samples into the canvas texture when it ends. Geometry edges come out smooth, as they do on a WebGL canvas with the default `webgl.antialias: true`. The multisampled textures use four times the memory of single-sample textures. WebGPU presentation contexts accept the same prop.
+
+```ts
+const device = await luma.createDevice({
+  adapters: [webgpuAdapter],
+  createCanvasContext: {samples: 4}
+});
+```
+
+A `Model` that draws into the canvas framebuffer uses the framebuffer's sample count unless its `parameters.sampleCount` is set. A pipeline that you create with `device.createRenderPipeline()` needs `parameters: {sampleCount: 4}`.
+
+The prop does not cover these cases:
+
+- Framebuffers that the application creates, including the offscreen targets of post-processing passes. They keep their own `samples` value.
+- Sampling the canvas depth texture. With `4`, the depth texture is a render attachment only.
+- Render bundles. They support one sample per pixel only.
+- WebGL. WebGL ignores this prop. Use `webgl.antialias` in `DeviceProps` for the WebGL default drawing buffer.
 
 ## Fields
 

@@ -14,6 +14,7 @@ Start by identifying which artifact is aliasing:
 | Artifact | First technique to try | Why |
 | --- | --- | --- |
 | Geometry edges on a WebGL canvas | Request `webgl.antialias` | The browser can antialias the default drawing buffer. |
+| Geometry edges on a WebGPU canvas | Set `samples: 4` on the canvas context | Canvas framebuffers draw into multisampled textures and resolve into the canvas. |
 | Geometry edges in an offscreen pass | MSAA or supersampling | Offscreen color and depth attachments need their own sampling strategy. |
 | A final image with isolated jagged edges | FXAA | A single postprocess pass smooths contrast edges without changing scene rendering. |
 | Motion shimmer or subpixel geometry | TAA | Jitter, history, velocity, and depth accumulate information across frames. |
@@ -145,6 +146,23 @@ The request does not antialias textures attached to application-created framebuf
 specification describes `antialias` as a best-effort drawing-buffer request, not a requirement.
 See the [WebGL context attributes specification](https://registry.khronos.org/webgl/specs/latest/1.0/).
 
+## WebGPU Canvas Antialiasing
+
+A WebGPU canvas has no `antialias` attribute. Set `samples: 4` on the canvas context instead:
+
+```ts
+const device = await luma.createDevice({
+  adapters: [webgpuAdapter],
+  createCanvasContext: {samples: 4}
+});
+```
+
+Each framebuffer from `getCurrentFramebuffer()` then draws into multisampled color and depth
+textures, and each render pass resolves color into the canvas texture. A `Model` picks up the
+sample count of the framebuffer it draws into. The default is `1`, so existing applications
+render as before. See [`CanvasContextProps.samples`](/docs/packages/core/api/canvas-context#samples-1--4)
+for the cases that the prop does not cover.
+
 ## Explicit Multisampling
 
 Multisample antialiasing stores more than one coverage/depth/color sample per pixel during
@@ -214,7 +232,8 @@ four-sample renderbuffer support for each attachment format. WebGPU uses multisa
 textures and native color resolve targets. Its explicit texture-sample and render-pass
 `resolveTargets` API is also available when the application manages the attachments.
 
-Canvas antialiasing is separate. `webgl.antialias` applies to the default drawing buffer.
+Canvas antialiasing is separate. `webgl.antialias` applies to the WebGL default drawing buffer,
+and `samples` on a WebGPU canvas context applies to its canvas framebuffers.
 Both backends can present the resolved offscreen color texture in a later canvas pass.
 
 ## Depth, Stencil, and Shadows

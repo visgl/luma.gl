@@ -169,6 +169,9 @@ export class WebGPUCanvasContext extends CanvasContext {
 
       this.framebuffer ||= new WebGPUFramebuffer(this.device, {
         id: `${this.id}#framebuffer`,
+        width: currentColorAttachment.width,
+        height: currentColorAttachment.height,
+        samples: this.props.samples,
         colorAttachments: [currentColorAttachment],
         depthStencilAttachment: null
       });
@@ -231,7 +234,12 @@ export class WebGPUCanvasContext extends CanvasContext {
       this.depthStencilAttachment?.destroy();
       this.depthStencilAttachment = this.device.createTexture({
         id: `${this.id}#depth-stencil-texture`,
-        usage: Texture.RENDER_ATTACHMENT | Texture.SAMPLE,
+        // Like a multisampled Framebuffer, keep multisampled depth as a render attachment only.
+        usage:
+          this.props.samples === 4
+            ? Texture.RENDER_ATTACHMENT
+            : Texture.RENDER_ATTACHMENT | Texture.SAMPLE,
+        samples: this.props.samples,
         format: depthStencilFormat,
         width: this.drawingBufferWidth,
         height: this.drawingBufferHeight

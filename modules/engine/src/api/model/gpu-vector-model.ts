@@ -376,6 +376,8 @@ export class GPUVectorModel extends Resource {
   > = {};
   private _colorAttachmentFormats: (TextureFormatColor | null)[] | undefined;
   private _depthStencilAttachmentFormat: TextureFormatDepthStencil | false | undefined;
+  /** Samples per pixel of the WebGPU framebuffer this model last drew into. */
+  private _sampleCount = 1;
 
   _pipelineNeedsUpdate: string | false = 'newly created';
   private _pipelineRequest = 0;
@@ -1718,8 +1720,12 @@ export class GPUVectorModel extends Resource {
     return this.pipeline;
   }
 
-  /** Resolves pass-dependent WebGPU depth state before creating or looking up a pipeline. */
+  /** Resolves pass-dependent WebGPU depth and sample state before a pipeline lookup. */
   private _getPipelineParameters(parameters = this._getDrawParameters()): RenderPipelineParameters {
+    // A pipeline must match the sample count of its framebuffer. An explicit sampleCount wins.
+    if (this._sampleCount !== 1 && parameters.sampleCount === undefined) {
+      parameters = {...parameters, sampleCount: this._sampleCount};
+    }
     const depthFormat = this._depthStencilAttachmentFormat;
     if (depthFormat === false) {
       // A color-only pass needs a descriptor without any depth or stencil state.
@@ -1955,6 +1961,7 @@ export class GPUVectorModel extends Resource {
       (
         renderPass as RenderPass & {
           framebuffer?: {
+            props?: {samples?: number};
             colorAttachments?: Array<{texture?: {format?: TextureFormatColor}} | null>;
             depthStencilAttachment?: {
               props?: {format?: TextureFormatDepthStencil};
@@ -1985,13 +1992,16 @@ export class GPUVectorModel extends Resource {
             )
           : false
         : undefined);
+    const nextSampleCount = framebuffer?.props?.samples ?? 1;
 
     if (
       !deepEqual(this._colorAttachmentFormats, nextColorAttachmentFormats, 1) ||
-      this._depthStencilAttachmentFormat !== nextDepthStencilAttachmentFormat
+      this._depthStencilAttachmentFormat !== nextDepthStencilAttachmentFormat ||
+      this._sampleCount !== nextSampleCount
     ) {
       this._colorAttachmentFormats = nextColorAttachmentFormats;
       this._depthStencilAttachmentFormat = nextDepthStencilAttachmentFormat;
+      this._sampleCount = nextSampleCount;
       this._setPipelineNeedsUpdate('attachment formats');
     }
   }

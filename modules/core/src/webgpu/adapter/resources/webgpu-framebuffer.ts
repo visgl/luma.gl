@@ -66,5 +66,14 @@ export class WebGPUFramebuffer extends Framebuffer {
     this.props.height = this.height;
     this.props.colorAttachments = [colorAttachment.texture];
     this.props.depthStencilAttachment = depthStencilAttachment?.texture || null;
+
+    // A multisampled canvas framebuffer replaces its private color texture when the canvas resizes.
+    const multisampledColor = this.multisampledColors[0]?.texture;
+    if (
+      multisampledColor &&
+      (multisampledColor.width !== this.width || multisampledColor.height !== this.height)
+    ) {
+      this.updateAttachments();
+    }
   }
 }
