@@ -1718,7 +1718,7 @@ export class GPUVectorModel extends Resource {
     return this.pipeline;
   }
 
-  /** Resolves pass-dependent WebGPU depth state before creating or looking up a pipeline. */
+  /** Resolves WebGPU depth state for the pass and topology before pipeline lookup. */
   private _getPipelineParameters(parameters = this._getDrawParameters()): RenderPipelineParameters {
     const depthFormat = this._depthStencilAttachmentFormat;
     if (depthFormat === false) {
@@ -1743,10 +1743,22 @@ export class GPUVectorModel extends Resource {
       } = parameters;
       return colorParameters;
     }
-    // Resolve an explicit override here. Core also receives the concrete attachment format.
-    return depthFormat && parameters.depthFormat && depthFormat !== parameters.depthFormat
-      ? {...parameters, depthFormat}
-      : parameters;
+    // Core also receives the concrete attachment format.
+    const overrideDepthFormat =
+      depthFormat && parameters.depthFormat && depthFormat !== parameters.depthFormat;
+    if (
+      this.device.type === 'webgpu' &&
+      !this.topology.startsWith('triangle') &&
+      ('depthBias' in parameters ||
+        'depthBiasSlopeScale' in parameters ||
+        'depthBiasClamp' in parameters)
+    ) {
+      // WebGPU requires zero depth bias on point and line pipelines.
+      const {depthBias, depthBiasSlopeScale, depthBiasClamp, ...unbiasedParameters} = parameters;
+      if (overrideDepthFormat) unbiasedParameters.depthFormat = depthFormat;
+      return unbiasedParameters;
+    }
+    return overrideDepthFormat ? {...parameters, depthFormat} : parameters;
   }
 
   private _preparePipelineUpdate(): {
