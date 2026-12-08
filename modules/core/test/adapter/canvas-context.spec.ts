@@ -350,6 +350,35 @@ it('CanvasContext#_handleResize supports css-dpr compatibility sizing', () => {
   void 0;
 });
 
+it('CanvasContext keeps automatic drawing buffers renderable across hidden and visible layout', () => {
+  if (!isBrowser()) {
+    return;
+  }
+
+  for (const useDevicePixels of [false, 1.5] as const) {
+    const canvasContext = new TestCanvasContext({useDevicePixels}, false);
+    try {
+      const resize = (width: number, height: number) => {
+        (canvasContext as any)._handleResize([
+          {
+            target: canvasContext.canvas,
+            contentBoxSize: [{inlineSize: width, blockSize: height}]
+          }
+        ]);
+      };
+
+      resize(0, 0);
+      expect(canvasContext.getCSSSize()).toEqual([0, 0]);
+      expect(canvasContext.getDrawingBufferSize()).toEqual([1, 1]);
+
+      resize(100, 50);
+      expect(canvasContext.getDrawingBufferSize()).toEqual(useDevicePixels ? [150, 75] : [100, 50]);
+    } finally {
+      canvasContext.destroy();
+    }
+  }
+});
+
 it('CanvasContext#_handleResize keeps numeric useDevicePixels override across pixel size modes', () => {
   if (!isBrowser()) {
     void 0;

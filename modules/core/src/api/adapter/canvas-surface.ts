@@ -394,16 +394,15 @@ export abstract class CanvasSurface {
 
   protected _updateDrawingBufferSize() {
     if (this.props.autoResize) {
-      if (typeof this.props.useDevicePixels === 'number') {
-        const devicePixelRatio = this.props.useDevicePixels;
-        this.setDrawingBufferSize(
-          this.cssWidth * devicePixelRatio,
-          this.cssHeight * devicePixelRatio
-        );
-      } else if (this.props.useDevicePixels) {
+      if (this.props.useDevicePixels === true) {
         this.setDrawingBufferSize(this.devicePixelWidth, this.devicePixelHeight);
       } else {
-        this.setDrawingBufferSize(this.cssWidth, this.cssHeight);
+        const pixelRatio = this.props.useDevicePixels || 1;
+        // Hidden canvases can report zero CSS size before the first visible frame.
+        this.setDrawingBufferSize(
+          Math.max(1, this.cssWidth * pixelRatio),
+          Math.max(1, this.cssHeight * pixelRatio)
+        );
       }
     }
 
