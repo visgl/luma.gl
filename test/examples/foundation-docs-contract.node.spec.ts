@@ -141,9 +141,9 @@ describe('foundation documentation contract', () => {
       path.join(process.cwd(), 'website/src/components/docs/client-only-live-example.tsx'),
       'utf8'
     );
-    expect(activationSource).toContain('useState(false)');
+    expect(activationSource).toContain('state.preview === preview');
     expect(activationSource).toContain('if (isActive)');
-    expect(activationSource).toContain('onClick={() => setIsActive(true)}');
+    expect(activationSource).toContain('onClick={() => useActivePreview.setState({preview})}');
     expect(activationSource).not.toMatch(/onWheel|onPointerMove|preventDefault/);
 
     for (const example of ['hello-triangle-geometry', 'shader-modules']) {
