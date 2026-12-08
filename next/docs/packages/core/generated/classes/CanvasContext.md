@@ -304,7 +304,7 @@ Defined in: [modules/core/src/api/adapter/canvas-surface.ts:148](https://github.
 
 > **\_observeDevicePixelRatio**(): `void`
 
-Defined in: [modules/core/src/api/adapter/canvas-surface.ts:484](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L484)
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:483](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L483)
 
 #### Returns[​](#returns-2 "Direct link to Returns")
 
@@ -320,7 +320,7 @@ Defined in: [modules/core/src/api/adapter/canvas-surface.ts:484](https://github.
 
 > **\_resizeDrawingBufferIfNeeded**(): `void`
 
-Defined in: [modules/core/src/api/adapter/canvas-surface.ts:450](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L450)
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:449](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L449)
 
 #### Returns[​](#returns-3 "Direct link to Returns")
 
@@ -714,7 +714,7 @@ Defined in: [modules/core/src/api/adapter/canvas-surface.ts:150](https://github.
 
 > **updatePosition**(): `void`
 
-Defined in: [modules/core/src/api/adapter/canvas-surface.ts:507](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L507)
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:506](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L506)
 
 #### Returns[​](#returns-22 "Direct link to Returns")
 
