@@ -1458,6 +1458,7 @@ Assemble reusable WGSL and GLSL shader modules, injection targets, injections, p
 - [Variable: lightmapBake](https://luma.gl/next/docs/packages/shaders/generated/variables/lightmapBake.md): const lightmapBake: object
 - [Variable: lightmapFilter](https://luma.gl/next/docs/packages/shaders/generated/variables/lightmapFilter.md): const lightmapFilter: object
 - [Variable: multisampledDepthInterval](https://luma.gl/next/docs/packages/shaders/generated/variables/multisampledDepthInterval.md): const multisampledDepthInterval: object
+- [Variable: normalTransform](https://luma.gl/next/docs/packages/shaders/generated/variables/normalTransform.md): const normalTransform: object
 - [Variable: pathDash](https://luma.gl/next/docs/packages/shaders/generated/variables/pathDash.md): const pathDash: ShaderModule\
 - [Variable: patternFill](https://luma.gl/next/docs/packages/shaders/generated/variables/patternFill.md): const patternFill: ShaderModule\
 - [Variable: patternFillFunctions](https://luma.gl/next/docs/packages/shaders/generated/variables/patternFillFunctions.md): const patternFillFunctions: ShaderModule
@@ -1502,6 +1503,7 @@ Assemble reusable WGSL and GLSL shader modules, injection targets, injections, p
 - [gouraudMaterial](https://luma.gl/next/docs/packages/shaders/modules/gouraud-material.md): The gouraudMaterial shader module provides functions to apply Gouraud shading
 - [lambertMaterial](https://luma.gl/next/docs/packages/shaders/modules/lambert-material.md): This lambertMaterial shader module provides a diffuse-only matte material
 - [lighting](https://luma.gl/next/docs/packages/shaders/modules/lighting.md): The lighting shader module collects scene lighting into a single uniform block
+- [normalTransform](https://luma.gl/next/docs/packages/shaders/modules/normal-transform.md): Import normalTransform from @luma.gl/shaders/modules and include it in your model's shader modules. The normalTransform_direction(transform, normal) vertex function takes the linear 3×3 part of the transform and a normal in the source space. It preserves the inverse-transpose direction under non-uniform scaling, shear, and mirroring.
 - [pathDash](https://luma.gl/next/docs/packages/shaders/modules/path-dash.md): pathDash computes filtered dash coverage from cumulative path distance. It provides matching GLSL and WGSL fragment-stage implementations, with no textures or vertex-buffer allocation.
 - [patternFill](https://luma.gl/next/docs/packages/shaders/modules/pattern-fill.md): patternFill returns antialiased coverage for hatch, crosshatch, and dot fills. It supports GLSL
 - [pbrMaterial](https://luma.gl/next/docs/packages/shaders/modules/pbr-material.md): Implements luma.gl's shared physically based microfacet surface shading. Materials can be
