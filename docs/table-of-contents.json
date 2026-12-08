@@ -231,6 +231,7 @@
             "label": "Math",
             "items": [
               "packages/shaders/modules/fp32",
+              "packages/shaders/modules/normal-transform",
               "packages/shaders/modules/fp64",
               "packages/shaders/modules/fp64-arithmetic",
               "packages/shaders/modules/random"

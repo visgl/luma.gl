@@ -5,6 +5,7 @@
 import type {CreateGLTFScenegraphsOptions, GLTFPostprocessed} from '@luma.gl/engine/gltf';
 import {Buffer, type Device, Texture} from '@luma.gl/core/api';
 import {ModelNode} from '@luma.gl/engine/scenegraph';
+import {pbrMaterial, skin} from '@luma.gl/shaders/modules';
 import {Matrix4} from '@math.gl/core/matrix';
 import {getTestDevice} from '@luma.gl/core/test-utils';
 import {expect, test, vi} from 'vitest';
@@ -235,7 +236,7 @@ for (const deviceType of ['webgl', 'webgpu'] as const) {
         }
       ]
     );
-    const alpha = await drawGLTF(device, asset, {});
+    const alpha = await drawGLTF(device, asset, {modelOptions: {modules: [pbrMaterial, skin]}});
     expect(alpha(LEFT_COLUMN)).toBeGreaterThan(0);
     expect(alpha(RIGHT_COLUMN)).toBeGreaterThan(0);
   });

@@ -174,6 +174,8 @@ export {
   /** @deprecated Import from @luma.gl/shaders/modules. */
   fp32,
   /** @deprecated Import from @luma.gl/shaders/modules. */
+  normalTransform,
+  /** @deprecated Import from @luma.gl/shaders/modules. */
   fp64,
   /** @deprecated Import from @luma.gl/shaders/modules. */
   fp64arithmetic,

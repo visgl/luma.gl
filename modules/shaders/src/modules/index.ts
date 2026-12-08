@@ -23,6 +23,7 @@ export {random} from './math/random/random';
 export {volumeRaymarch} from './volume/volume-raymarch';
 
 export {fp32} from './math/fp32/fp32';
+export {normalTransform} from './math/normal-transform/normal-transform';
 export {fp64, fp64arithmetic} from './math/fp64/fp64';
 export {dggs} from './geospatial/dggs/dggs';
 export type {
