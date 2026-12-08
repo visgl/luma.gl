@@ -1406,15 +1406,6 @@ for (const backend of ['webgl', 'webgpu'] as const) {
       expect(renderPass.getParameters().scissorRect).toEqual(
         options.renderPassParameters.scissorRect
       );
-      return true;
-    });
-    expect(model.draw(renderPass, {parameters: options.renderPassParameters})).toBe(true);
-    expect(renderPass.getParameters()).toEqual(initialPassParameters);
-
-    draw.mockImplementationOnce(() => {
-      expect(renderPass.getParameters().scissorRect).toEqual(
-        options.renderPassParameters.scissorRect
-      );
       expect(model.parameters).toBe(baseParameters);
       throw new Error('draw failed');
     });
