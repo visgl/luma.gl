@@ -3,7 +3,7 @@ import {GpuGuideDocsTabs} from '@site/src/components/docs/gpu-guide-docs-tabs';
 
 # Stencil buffers
 
-<GpuGuideDocsTabs group="rendering" active="stencil-buffers" />
+<GpuGuideDocsTabs group="attachments" active="stencil-buffers" />
 
 A stencil attachment stores a small unsigned integer at each framebuffer sample. Draws can
 label samples, test those labels, and update them. Use the labels to clip one draw to the
@@ -202,7 +202,7 @@ report `stencil8` as unsupported because they describe texture storage.
 
 ## Use multisampled stencil
 
-Start with [the offscreen multisampling workflow](/docs/api-guide/gpu/gpu-antialiasing#explicit-multisampling).
+Start with [the offscreen multisampling workflow](/docs/api-guide/antialiasing#explicit-multisampling).
 
 For offscreen rendering, create a framebuffer with `samples: 4` and a packed
 `depthStencilAttachment: 'depth24plus-stencil8'`. Set `sampleCount: 4` on each pipeline

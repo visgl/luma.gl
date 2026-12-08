@@ -1,9 +1,9 @@
 import {DocumentationBadge, DocumentationBadges} from '@site/src/components/docs/documentation-badges';
-import {CoreDocsTabs} from '@site/src/components/docs/core-docs-tabs';
+import {GpuGuideDocsTabs} from '@site/src/components/docs/gpu-guide-docs-tabs';
 
 # Commands, passes, and presentation
 
-<CoreDocsTabs group="commands" active="command-encoding" />
+<GpuGuideDocsTabs group="rendering" active="command-encoding" />
 
 A command encoder records ordered GPU work. Draw inside a render pass, dispatch inside a compute pass, and record transfers outside either pass. End each pass before using its results in the next one.
 

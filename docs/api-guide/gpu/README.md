@@ -3,11 +3,11 @@ title: Core GPU programming
 description: Create a device, record and submit a frame, and release the resources your application owns.
 ---
 
-import {CoreDocsTabs} from '@site/src/components/docs/core-docs-tabs';
+import {GpuGuideDocsTabs} from '@site/src/components/docs/gpu-guide-docs-tabs';
 
 # Core GPU programming
 
-<CoreDocsTabs group="starting" active="core-guide" />
+<GpuGuideDocsTabs group="rendering" active="core-guide" />
 
 A Core application creates resources on a device, records commands that use them, and submits those commands to the GPU. Keep resources such as buffers and pipelines across frames. Create a new pass for each unit of work. If you want luma.gl to manage geometry, shader inputs, and draw state for you, start with the [Engine guide](/docs/api-guide/engine).
 
@@ -64,5 +64,5 @@ When the application stops producing frames, call `positions.destroy()`. Destroy
 | Upload images or use a video frame | [Textures and sampling](./gpu-textures.mdx) |
 | Encode a draw or dispatch and present a frame | [Commands, passes, and presentation](./gpu-commands.md) |
 | Configure visibility and masks | [Depth](./depth-buffers.md) and [Stencil](./stencil-buffers.md) |
-| Smooth edges and reduce shimmer | [Antialiasing](./gpu-antialiasing.mdx) |
+| Smooth edges and reduce shimmer | [Antialiasing](../antialiasing.mdx) |
 | Inspect a validation error or measure frame time | [Debugging and profiling](/docs/developer-guide/debugging) |

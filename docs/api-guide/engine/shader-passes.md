@@ -413,7 +413,7 @@ G-buffer/AO/bounce/reflection/volume debug views.
   an engine-owned pass renderer.
 
 For FXAA, TAA, and the ordering between resolved render targets and postprocessing, see
-[Antialiasing and Multisampling](/docs/api-guide/gpu/gpu-antialiasing).
+[Antialiasing and Multisampling](/docs/api-guide/antialiasing).
 
 Do not use shader passes for ordinary geometry shading. Use `Model` with
 modules or plugins when the shader participates in a model's vertex and

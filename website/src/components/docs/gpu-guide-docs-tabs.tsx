@@ -6,11 +6,12 @@ export type GpuGuideDocsTabId =
   | 'core-guide' | 'buffers' | 'layouts' | 'resources' | 'data-processing'
   | 'command-encoding' | 'antialiasing' | 'depth-buffers' | 'stencil-buffers' | 'bindings' | 'attributes'
   | 'uniforms' | 'textures' | 'tabular-data';
-export type GpuGuideDocsTabGroupId = 'lifecycle' | 'rendering' | 'shader-data';
+export type GpuGuideDocsTabGroupId = 'lifecycle' | 'rendering' | 'attachments' | 'shader-data';
 
 const GPU_GUIDE_GROUPS = {
   lifecycle: 'guide-lifecycle',
   rendering: 'guide-rendering',
+  attachments: 'guide-attachments',
   'shader-data': 'guide-shader-data'
 } as const;
 

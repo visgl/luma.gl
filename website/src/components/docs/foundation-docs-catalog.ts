@@ -35,14 +35,19 @@ export const FOUNDATION_DOCS_CATALOG = {
       ]
     },
     'guide-rendering': {
-      label: 'Core rendering guides',
+      label: 'GPU programming guides',
       tabs: [
         {id: 'core-guide', label: 'Overview', href: '/docs/api-guide/gpu'},
         {id: 'command-encoding', label: 'Commands and passes', href: '/docs/api-guide/gpu/gpu-commands'},
-        {id: 'antialiasing', label: 'Antialiasing', href: '/docs/api-guide/gpu/gpu-antialiasing'},
-        {id: 'depth-buffers', label: 'Depth buffers', href: '/docs/api-guide/gpu/depth-buffers'},
-        {id: 'stencil-buffers', label: 'Stencil buffers', href: '/docs/api-guide/gpu/stencil-buffers'},
         {id: 'bindings', label: 'Bindings', href: '/docs/api-guide/gpu/gpu-bindings'}
+      ]
+    },
+    'guide-attachments': {
+      label: 'Antialiasing, depth, and stencil guides',
+      tabs: [
+        {id: 'antialiasing', label: 'Antialiasing', href: '/docs/api-guide/antialiasing'},
+        {id: 'depth-buffers', label: 'Depth buffers', href: '/docs/api-guide/gpu/depth-buffers'},
+        {id: 'stencil-buffers', label: 'Stencil buffers', href: '/docs/api-guide/gpu/stencil-buffers'}
       ]
     },
     'guide-shader-data': {

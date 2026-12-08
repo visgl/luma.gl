@@ -248,7 +248,10 @@ function ExampleSourcePanelContent({
     }
 
     const abortController = new AbortController();
-    void fetchCurrentExampleSource(sourcePaths, abortController.signal)
+    const assetsBase = sourcePanelRef.current?.closest<HTMLElement>(
+      '[data-luma-example-assets-base]'
+    )?.dataset.lumaExampleAssetsBase;
+    void fetchCurrentExampleSource(sourcePaths, abortController.signal, assetsBase)
       .then(file => setSourceResult(file))
       .catch(error => {
         if (!abortController.signal.aborted) {
@@ -361,15 +364,18 @@ function getCurrentExampleSourcePaths(): string[] {
   return [`${sourceDirectory}/app.ts`, `${sourceDirectory}/app.tsx`];
 }
 
+/** Loads example source from the website asset directory, including embedded examples. */
 async function fetchCurrentExampleSource(
   sourcePaths: readonly string[],
-  signal: AbortSignal
+  signal: AbortSignal,
+  assetsBase?: string
 ): Promise<{path: string; source: string}> {
   const examplesPathIndex = window.location.pathname.indexOf(EXAMPLES_PATH_PREFIX);
   const websiteBasePath = window.location.pathname.slice(0, examplesPathIndex + 1);
 
+  const sourceBase = assetsBase ?? `${websiteBasePath}example-assets/`;
   for (const sourcePath of sourcePaths) {
-    const response = await fetch(`${websiteBasePath}example-assets/${sourcePath}`, {signal});
+    const response = await fetch(`${sourceBase}${sourcePath}`, {signal});
     if (response.ok) {
       return {path: sourcePath, source: await response.text()};
     }

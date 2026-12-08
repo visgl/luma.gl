@@ -16,7 +16,15 @@ import {
 import {DynamicTexture} from '@luma.gl/graph/api';
 import {ComparisonSplitter} from '@luma.gl/engine/api';
 import type {ShaderModule} from '@luma.gl/shaders/api';
-import {type Panel, type SettingsSchema, type SettingsState} from '@deck.gl-community/panels';
+import {
+  applyPanelTheme,
+  BoxPanelContainer,
+  type Panel,
+  PanelManager,
+  PANEL_THEME_SLEEK_DARK,
+  type SettingsSchema,
+  type SettingsState
+} from '@deck.gl-community/panels';
 import {
   ExamplePanelManager,
   ExampleSettingsPanelManager,
@@ -120,7 +128,8 @@ export default class AntialiasingAnimationLoopTemplate extends AnimationLoopTemp
   private readonly linearSampler: Sampler;
   private readonly checkerTextures: Record<TextureSamplingMode, DynamicTexture>;
   private readonly settingsPanel: ExampleSettingsPanelManager;
-  private readonly panels: ExamplePanelManager;
+  /** The embedded dock or standalone example's existing panel host. */
+  private readonly panels: Pick<ExamplePanelManager, 'setPanel' | 'finalize'>;
   private readonly comparisonSplitter: ComparisonSplitter | null;
 
   private settings: AntialiasingSettings = {...DEFAULT_SETTINGS};
@@ -172,9 +181,8 @@ export default class AntialiasingAnimationLoopTemplate extends AnimationLoopTemp
       settings: makeSettingsState(this.settings),
       onSettingsChange: this.handleSettingsChange
     });
-    this.panels = new ExamplePanelManager({panel: this.makePanel()});
-    this.panels.mount();
     const canvas = device.getDefaultCanvasContext().canvas;
+    this.panels = this.mountPanels(canvas);
     this.comparisonSplitter =
       canvas instanceof HTMLCanvasElement
         ? new ComparisonSplitter({
@@ -328,25 +336,61 @@ export default class AntialiasingAnimationLoopTemplate extends AnimationLoopTemp
     this.supersampledTarget = null;
   }
 
+  /** Mounts the community box around the existing canvas in the embedded guide. */
+  private mountPanels(
+    canvas: HTMLCanvasElement | OffscreenCanvas
+  ): Pick<ExamplePanelManager, 'setPanel' | 'finalize'> {
+    const panel = this.makePanel();
+    const htmlCanvas = canvas instanceof HTMLCanvasElement ? canvas : null;
+    const canvasHost = htmlCanvas?.parentElement;
+    if (htmlCanvas && canvasHost?.closest('[data-luma-embedded-example]')) {
+      const narrowCanvas = canvasHost.clientWidth < 520;
+      applyPanelTheme(canvasHost, PANEL_THEME_SLEEK_DARK);
+      const box = new BoxPanelContainer({
+        id: 'antialiasing-info-box',
+        title: 'Antialiasing Techniques',
+        placement: narrowCanvas ? 'bottom-left' : 'top-left',
+        side: narrowCanvas ? 'bottom' : 'left',
+        pinnable: true,
+        collapsible: true,
+        defaultOpen: false,
+        offsetPx: 12,
+        widthPx: 280,
+        heightPx: 220,
+        panel
+      });
+      const manager = new PanelManager({
+        parentElement: canvasHost,
+        contentElement: htmlCanvas,
+        components: [box]
+      });
+      return {
+        setPanel: nextPanel => box.setProps({panel: nextPanel}),
+        finalize: () => manager.finalize()
+      };
+    }
+    const manager = new ExamplePanelManager({panel});
+    manager.mount();
+    return manager;
+  }
+
+  /** Keeps controls first and groups the comparison notes with the technique background. */
   private makePanel(): Panel {
     return makeExampleTabbedPanel({
       id: 'antialiasing-tabs',
       title: 'Antialiasing Techniques',
+      sourcePaths: ['experimental/antialiasing/app.ts'],
       panels: [
+        this.settingsPanel.makePanel(),
         makeHtmlCustomPanel({
           id: 'antialiasing-description',
           title: 'Overview',
-          html: makeAntialiasingDescriptionHtml({
-            technique: this.settings.technique,
-            requestedSupersampleScale: getSupersampleScale(this.settings.technique),
-            effectiveSupersampleScale: this.effectiveSupersampleScale
-          })
-        }),
-        this.settingsPanel.makePanel(),
-        makeHtmlCustomPanel({
-          id: 'antialiasing-background',
-          title: 'Background',
-          html: ANTIALIASING_BACKGROUND_HTML
+          html:
+            makeAntialiasingDescriptionHtml({
+              technique: this.settings.technique,
+              requestedSupersampleScale: getSupersampleScale(this.settings.technique),
+              effectiveSupersampleScale: this.effectiveSupersampleScale
+            }) + ANTIALIASING_BACKGROUND_HTML
         })
       ]
     });
@@ -748,7 +792,7 @@ function getSupportedSupersampleScale(
 
 function makeSettingsSchema(): SettingsSchema {
   return {
-    title: 'Antialiasing',
+    title: 'Settings',
     sections: [
       {
         id: 'comparison',
