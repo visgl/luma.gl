@@ -1,6 +1,6 @@
 {
   "name": "@luma.gl/webgpu",
-  "version": "9.4.3-beta.1",
+  "version": "9.4.3",
   "description": "WebGPU adapter for the luma.gl core API",
   "type": "module",
   "license": "MIT",
