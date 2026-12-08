@@ -62,7 +62,7 @@ it('WebGPUCanvasContext with samples: 4 resolves multisampled draws into the can
   }
 });
 
-it('WebGPU canvas and presentation contexts keep multisampled targets at the canvas size', async () => {
+it('WebGPU canvas and presentation contexts resize and clone multisampled framebuffers', async () => {
   const device = await getWebGPUTestDevice();
   if (!device) return;
   const reportedErrors = vi.spyOn(device, 'reportError');
@@ -78,6 +78,30 @@ it('WebGPU canvas and presentation contexts keep multisampled targets at the can
       const framebuffer = context.getCurrentFramebuffer();
       expect([framebuffer.width, framebuffer.height]).toEqual([3, 2]);
       drawHalfPixel(device, framebuffer, device.preferredColorFormat);
+
+      const clone = framebuffer.clone({width: 2, height: 4});
+      try {
+        expect([clone.width, clone.height]).toEqual([2, 4]);
+        expect(clone.props.samples).toBe(4);
+        const clonedColor = clone.colorAttachments[0].texture;
+        expect([clonedColor.width, clonedColor.height, clonedColor.samples]).toEqual([2, 4, 1]);
+        expect(clonedColor.handle).not.toBe(framebuffer.colorAttachments[0].texture.handle);
+        const clonedDepth = clone.depthStencilAttachment?.texture;
+        expect(clonedDepth?.format).toBe(framebuffer.depthStencilAttachment?.texture.format);
+        expect(clonedDepth?.samples).toBe(4);
+        expect(clonedDepth?.owner).toBe(clone);
+        expect(clonedDepth).not.toBe(framebuffer.depthStencilAttachment?.texture);
+        drawHalfPixel(device, clone, device.preferredColorFormat);
+      } finally {
+        clone.destroy();
+      }
+
+      const colorOnlyClone = context.getCurrentFramebuffer({depthStencilFormat: false}).clone();
+      try {
+        expect(colorOnlyClone.depthStencilAttachment).toBeNull();
+      } finally {
+        colorOnlyClone.destroy();
+      }
     }
     await device.handle.queue.onSubmittedWorkDone();
     // A sample count or size mismatch between attachments fails the render pass.
