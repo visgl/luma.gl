@@ -355,7 +355,7 @@ export default class AntialiasingAnimationLoopTemplate extends AnimationLoopTemp
         collapsible: true,
         defaultOpen: false,
         offsetPx: 12,
-        widthPx: 280,
+        widthPx: Math.min(280, Math.floor(canvasHost.clientWidth * 0.65)),
         heightPx: 220,
         panel
       });
