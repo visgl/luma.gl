@@ -542,6 +542,7 @@ export default class PacketSprayingAnimationLoopTemplate extends AnimationLoopTe
   readonly sceneColorFormat: TextureFormatColor;
   readonly sceneFramebuffer: Framebuffer;
   readonly glassBackfaceFramebuffer: Framebuffer;
+  sortedGlassColorFramebuffer: Framebuffer | null;
   readonly postprocessingRenderer: EffectRenderer;
   readonly aBufferRenderer: ABufferRenderer | null;
   readonly weightedBlendedRenderer: WBOITRenderer | null;
@@ -823,6 +824,8 @@ export default class PacketSprayingAnimationLoopTemplate extends AnimationLoopTe
       colorAttachments: [this.sceneTexture],
       depthStencilAttachment: 'depth24plus'
     });
+    this.sortedGlassColorFramebuffer =
+      device.type === 'webgl' ? makeGlassColorFramebuffer(this.sceneTexture) : null;
     this.glassBackfaceTexture = makeBackfaceTexture(device, width, height, this.sceneColorFormat);
     this.glassBackfaceFramebuffer = device.createFramebuffer({
       id: 'packet-spraying-glass-backface-framebuffer',
@@ -1498,9 +1501,10 @@ export default class PacketSprayingAnimationLoopTemplate extends AnimationLoopTe
         this.sortGlassInstances(group, eye);
         group.sorted.model.predraw(device.commandEncoder);
         const glassRenderPass = device.beginRenderPass({
-          framebuffer: this.sceneFramebuffer,
+          framebuffer: this.sortedGlassColorFramebuffer ?? this.sceneFramebuffer,
           clearColor: false,
-          clearDepth: false
+          clearDepth: false,
+          depthReadOnly: true
         });
         group.sorted.model.draw(glassRenderPass);
         glassRenderPass.end();
@@ -1579,6 +1583,7 @@ export default class PacketSprayingAnimationLoopTemplate extends AnimationLoopTe
     this.aBufferShaderInputs.destroy();
     this.weightedBlendedShaderInputs.destroy();
     this.glassBackfaceFramebuffer.destroy();
+    this.sortedGlassColorFramebuffer?.destroy();
     this.sceneFramebuffer.destroy();
     this.sceneTexture.destroy();
     this.refractionTexture.destroy();
@@ -2692,6 +2697,10 @@ export default class PacketSprayingAnimationLoopTemplate extends AnimationLoopTe
     this.sceneFramebuffer.resize({width, height});
     this.glassBackfaceFramebuffer.resize({width, height});
     this.sceneTexture = this.sceneFramebuffer.colorAttachments[0].texture;
+    if (this.sortedGlassColorFramebuffer) {
+      this.sortedGlassColorFramebuffer.destroy();
+      this.sortedGlassColorFramebuffer = makeGlassColorFramebuffer(this.sceneTexture);
+    }
     this.glassBackfaceTexture = this.glassBackfaceFramebuffer.colorAttachments[0].texture;
     this.refractionTexture = makeRefractionTexture(
       this.sceneTexture.device,
@@ -3767,6 +3776,16 @@ function getSceneColorFormat(
   return device.type === 'webgpu' ? device.preferredColorFormat : 'rgba8unorm';
 }
 
+// WebGL cannot sample an attached depth texture, even when depth writes are disabled.
+function makeGlassColorFramebuffer(sceneColor: Texture): Framebuffer {
+  return sceneColor.device.createFramebuffer({
+    id: 'packet-spraying-sorted-glass',
+    width: sceneColor.width,
+    height: sceneColor.height,
+    colorAttachments: [sceneColor]
+  });
+}
+
 function makeSceneTexture(
   device: Device,
   width: number,
@@ -4211,6 +4230,12 @@ in vec3 vWorldPosition;
 out vec4 fragColor;
 
 void main(void) {
+#if !WBOIT_ENABLED
+  // The sorted pass shares scene color and tests opaque depth from the detached texture.
+  if (gl_FragCoord.z > texelFetch(glassSceneDepthTexture, ivec2(gl_FragCoord.xy), 0).r) {
+    discard;
+  }
+#endif
   vec4 glassColor = glassTransmission_getIlluminatedColor(
     vNormal,
     vWorldPosition,

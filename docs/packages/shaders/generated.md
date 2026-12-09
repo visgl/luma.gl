@@ -150,6 +150,7 @@
 * [lightmapBake](https://luma.gl/docs/packages/shaders/generated/variables/lightmapBake.md)
 * [lightmapFilter](https://luma.gl/docs/packages/shaders/generated/variables/lightmapFilter.md)
 * [multisampledDepthInterval](https://luma.gl/docs/packages/shaders/generated/variables/multisampledDepthInterval.md)
+* [normalTransform](https://luma.gl/docs/packages/shaders/generated/variables/normalTransform.md)
 * [pathDash](https://luma.gl/docs/packages/shaders/generated/variables/pathDash.md)
 * [patternFill](https://luma.gl/docs/packages/shaders/generated/variables/patternFill.md)
 * [patternFillFunctions](https://luma.gl/docs/packages/shaders/generated/variables/patternFillFunctions.md)
