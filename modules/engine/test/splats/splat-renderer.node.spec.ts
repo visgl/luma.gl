@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it} from 'vitest';
-import {Buffer} from '@luma.gl/core';
-import {GPUData} from '@luma.gl/graph/gpu-data';
+import {Buffer} from '@luma.gl/core/api';
+import {GPUData} from '@luma.gl/graph/api';
 import {
   getSortedSplatIndicesByDepth,
   makeGPUSplatData,
@@ -845,6 +845,7 @@ it('SplatRenderer retains source offsets but resets offsets for sorted replaceme
   const originalData = batch.gpuData.positions;
   batch.gpuData.positions = new GPUData({
     buffer: sharedBuffer,
+    bufferOwnership: 'borrow',
     format: 'float32x3',
     length: 2,
     byteOffset: 12

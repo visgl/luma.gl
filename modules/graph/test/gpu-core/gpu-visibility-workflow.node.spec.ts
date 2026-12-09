@@ -3,8 +3,10 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {addGPUCommandNodes} from '../../src/gpu-core/gpu-command-node';
-import {Buffer} from '@luma.gl/core';
-import {GPUCommandGraph, GPUCompaction, GPUVisibilityWorkflow} from '@luma.gl/graph/gpu-core';
+import {Buffer} from '@luma.gl/core/api';
+import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
+import {GPUCompaction} from '../../src/gpu-core/gpu-compaction';
+import {GPUVisibilityWorkflow} from '../../src/gpu-core/gpu-visibility-workflow';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {describe, expect, test, vi} from 'vitest';
 import {getGPUCompactionCommandNodesWithDispatchLimit} from '../../src/gpu-core/gpu-compaction';

@@ -2,14 +2,12 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {setGPUComputeDispatchWorkgroups} from './gpu-command-dispatch-metadata';
-import type {Binding} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
-import {getGPUVectorFormatInfo, type GPUVectorFormat} from '@luma.gl/graph/gpu-data';
-import {type GPUCommandGraph, type GraphDataView, GraphVectorView} from './gpu-command-graph';
-import {createGPUComputeCommandNode, type GPUCommandNode} from './gpu-command-node';
+import {lowerDispatchCommand} from './gpu-declarative-command';
+import {getGPUVectorFormatInfo, type GPUVectorFormat} from '../api/data';
+import {type GPUCommandGraph, type GPUGraphDataView, GPUGraphVectorView} from './gpu-command-graph';
+import {type GPUCommandGraphNode} from './gpu-command-node';
 import {getGraphVectorData} from './graph-vector-view-utils';
-import {getViewBinding, getViewBindingRange} from './graph-data-view-utils';
+import {getViewBindingRange} from './graph-data-view-utils';
 import type {GPUBoundedDispatchLayout} from './gpu-dispatch-utils';
 
 /** Borrows a logical interval, retaining whole chunks and their storage identities. @internal */
@@ -18,10 +16,10 @@ export function getGraphDataRange<
   Format extends Exclude<GPUVectorFormat, `value-list<${string}>` | `vertex-list<${string}>`>
 >(
   graph: GPUCommandGraph<Parameters>,
-  input: GraphDataView<Format> | GraphVectorView<Format>,
+  input: GPUGraphDataView<Format> | GPUGraphVectorView<Format>,
   start: number,
   length: number
-): GraphVectorView<Format> {
+): GPUGraphVectorView<Format> {
   if (
     !Number.isSafeInteger(start) ||
     !Number.isSafeInteger(length) ||
@@ -30,9 +28,9 @@ export function getGraphDataRange<
     start + length > input.length
   )
     throw new Error('Graph range must fit the source');
-  const data: GraphDataView<Format>[] = [];
+  const data: GPUGraphDataView<Format>[] = [];
   const chunks =
-    input instanceof GraphVectorView
+    input instanceof GPUGraphVectorView
       ? input.chunks
       : [{offset: 0, length: input.length, data: input}];
   // Seek to the first intersecting chunk in O(log C), then visit only the requested range.
@@ -64,11 +62,11 @@ export function getGraphDataRange<
             })
       );
   }
-  return new GraphVectorView({
+  return new GPUGraphVectorView({
     id: `graph-range-${start}-${length}`,
     name: `graph-range-${start}-${length}`,
     stride:
-      input instanceof GraphVectorView
+      input instanceof GPUGraphVectorView
         ? input.stride
         : getGPUVectorFormatInfo(input.format).components *
           (getGPUVectorFormatInfo(input.format).listSize ?? 1),
@@ -84,8 +82,8 @@ export function getGraphDataRange<
 /** Validates graph ownership, including empty chunks, and disjoint writable storage. @internal */
 export function validateChunkViews<Parameters>(
   graph: GPUCommandGraph<Parameters>,
-  inputs: readonly (GraphDataView | GraphVectorView)[],
-  outputs: readonly (GraphDataView | GraphVectorView)[]
+  inputs: readonly (GPUGraphDataView | GPUGraphVectorView)[],
+  outputs: readonly (GPUGraphDataView | GPUGraphVectorView)[]
 ): void {
   if ([...inputs, ...outputs].some(view => view.length > 0xffffffff))
     throw new Error('Logical lengths must fit uint32 addressing');
@@ -95,7 +93,7 @@ export function validateChunkViews<Parameters>(
     if (view.buffer.graph !== graph) throw new Error('Views must belong to the target graph');
   }
   const inputBuffers = new Set(reads.map(input => input.buffer));
-  const outputRanges = new Map<GraphDataView['buffer'], GraphDataView[]>();
+  const outputRanges = new Map<GPUGraphDataView['buffer'], GPUGraphDataView[]>();
   for (const output of writes) {
     if (inputBuffers.has(output.buffer))
       throw new Error('Outputs must use separate buffers from inputs');
@@ -137,66 +135,39 @@ export function createChunkNode<Parameters>(
   props: {
     id: string;
     source: string;
-    inputs?: Record<string, GraphDataView>;
-    outputs: Record<string, GraphDataView>;
+    inputs?: Record<string, GPUGraphDataView>;
+    outputs: Record<string, GPUGraphDataView>;
     dispatch: GPUBoundedDispatchLayout;
     workgroupSize?: number;
   }
-): GPUCommandNode<Parameters> {
+): GPUCommandGraphNode<Parameters> {
   const entries = [...Object.entries(props.inputs ?? {}), ...Object.entries(props.outputs)];
   for (const [, view] of entries) {
     if (getViewBindingRange(view).size > graph.device.limits.maxStorageBufferBindingSize)
       throw new Error('Active chunks must fit a storage binding');
   }
   const count = props.dispatch.x * props.dispatch.y * props.dispatch.z;
-  return setGPUComputeDispatchWorkgroups(
-    createGPUComputeCommandNode<Parameters>({
-      id: props.id,
-      workload: {
-        commandCount: 1,
-        maximumWorkgroupCount: count,
-        maximumInvocationCount: count * (props.workgroupSize ?? 256)
-      },
-      resources: [
-        ...Object.values(props.inputs ?? {}).map(buffer => ({
-          buffer,
-          usage: 'storage-read' as const
-        })),
-        ...Object.values(props.outputs).map(buffer => ({
-          buffer,
-          usage: 'storage-read-write' as const
-        }))
-      ],
-      compile: ({device}) => {
-        const kernel = new Kernel(device, {
-          id: props.id,
-          source: props.source,
-          shaderLayout: {
-            bindings: entries.map(([name], location) => ({
-              name,
-              group: 0,
-              location,
-              type:
-                location < Object.keys(props.inputs ?? {}).length ? 'read-only-storage' : 'storage'
-            }))
-          }
-        });
-        return {
-          encode: ({computePass, getBuffer}) => {
-            const bindings: Record<string, Binding> = {};
-            for (const [name, view] of entries) bindings[name] = getViewBinding(view, getBuffer);
-
-            kernel.dispatch(computePass, {
-              bindings,
-              x: props.dispatch.x,
-              y: props.dispatch.y,
-              z: props.dispatch.z
-            });
-          },
-          destroy: () => kernel.destroy()
-        };
-      }
-    }),
-    [props.dispatch.x, props.dispatch.y, props.dispatch.z]
-  );
+  return lowerDispatchCommand<Parameters>({
+    command: 'dispatch',
+    id: props.id,
+    workload: {
+      commandCount: 1,
+      maximumWorkgroupCount: count,
+      maximumInvocationCount: count * (props.workgroupSize ?? 256)
+    },
+    source: props.source,
+    workgroups: [props.dispatch.x, props.dispatch.y, props.dispatch.z],
+    bindings: [
+      ...Object.entries(props.inputs ?? {}).map(([name, buffer]) => ({
+        name,
+        buffer,
+        usage: 'storage-read' as const
+      })),
+      ...Object.entries(props.outputs).map(([name, buffer]) => ({
+        name,
+        buffer,
+        usage: 'storage-read-write' as const
+      }))
+    ]
+  });
 }

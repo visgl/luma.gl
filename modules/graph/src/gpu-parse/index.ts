@@ -31,6 +31,8 @@ export {
 export {
   addGPUParquetEncodedPageBatchToGraph,
   createGPUParquetEncodedPageBatchInputBuffer,
+  gpuDecodeParquetPageBatch,
+  type GPUDecodeParquetPageBatchProps,
   type GPUParquetByteArrayPageValues,
   type GPUParquetDecodedPage,
   type GPUParquetEncodedPageBatch,
@@ -194,3 +196,28 @@ export {
   GPUParquetByteArrayDictionaryDecoder,
   type GPUParquetByteArrayDictionaryDecoderProps
 } from './parquet/gpu-parquet-byte-array-dictionary-decoder';
+export {
+  gpuDecodeParquetPlainBoolean,
+  type GPUDecodeParquetPlainBooleanProps,
+  type GPUDecodeParquetPlainBooleanResult
+} from './parquet/gpu-decode-parquet-plain-boolean';
+export {
+  gpuDecodeParquetByteStreamSplit,
+  type GPUDecodeParquetByteStreamSplitProps,
+  type GPUDecodeParquetByteStreamSplitResult,
+  type GPUParquetByteStreamSplitColumnFormat
+} from './parquet/gpu-decode-parquet-byte-stream-split';
+
+export {
+  GPULZByteDecompressor,
+  GPU_LZ_BYTE_DESCRIPTOR_WORDS,
+  planGPULZByteDescriptors,
+  type GPULZByteDecompressorProps,
+  type GPULZByteDescriptorPlan
+} from '../gpu-core/gpu-lz-byte-decompressor';
+export {
+  GPULZByteBatchDecompressor,
+  GPU_LZ_BYTE_BATCH_JOB_WORDS,
+  type GPULZByteBatchDecompressorProps,
+  type GPULZByteBatchDecompressorStats
+} from '../gpu-core/gpu-lz-byte-batch-decompressor';

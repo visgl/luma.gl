@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {TypedArray, NumericArray} from '@math.gl/core/types';
-import type {AttributeInfo, Device, Buffer, VertexArrayProps} from '../../../index';
-import {VertexArray, getAttributeInfosFromLayouts, getScratchArray} from '../../../index';
+import type {AttributeInfo, Device, Buffer, VertexArrayProps} from '../../../api/index';
+import {VertexArray, getAttributeInfosFromLayouts, getScratchArray} from '../../../api/index';
 import {GL} from '../../../webgl-constants/index';
 import {getBrowser} from 'probe.gl/env';
 
@@ -207,7 +207,10 @@ export class WEBGLVertexArray extends VertexArray {
     if (!attributeInfo) {
       throw new Error(`Unknown attribute location ${location}`);
     }
-    const glType = getGLFromVertexType(attributeInfo.bufferDataType);
+    const glType =
+      attributeInfo.vertexFormat === 'snorm10-10-10-2'
+        ? GL.INT_2_10_10_10_REV
+        : getGLFromVertexType(attributeInfo.bufferDataType);
     return {
       size: attributeInfo.bufferComponents,
       type: glType,

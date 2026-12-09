@@ -3,9 +3,9 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Layer, type LayerContext, type LayerProps, type PickingInfo} from '@deck.gl/core';
-import {Buffer, type RenderPass} from '@luma.gl/core';
-import {Model} from '@luma.gl/engine';
-import {DrawCommandBuffer} from '@luma.gl/graph/gpu-core';
+import {Buffer, type RenderPass} from '@luma.gl/core/api';
+import {Model} from '@luma.gl/engine/api';
+import {DrawCommandBuffer} from '@luma.gl/graph/api';
 
 export type GPUCulledTraceLayerProps = LayerProps & {
   spans: Buffer;
@@ -159,9 +159,7 @@ export class GPUCulledTraceLayer extends Layer<GPUCulledTraceLayerProps> {
     renderUniforms.write(
       new Float32Array([shaderModuleProps?.picking?.isActive ?? 0, this.props.opacity ?? 1, 0, 0])
     );
-    model.setInstanceCount(0);
-    model.draw(renderPass);
-    this.props.drawCommands.draw(renderPass, 0);
+    model.drawIndirect(renderPass, this.props.drawCommands.buffer);
   }
 
   override getPickingInfo({info}: {info: PickingInfo}): PickingInfo {

@@ -3,30 +3,32 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {Panel} from '@deck.gl-community/panels';
-import {Buffer, type Device, type RenderBundle, Texture} from '@luma.gl/core';
-import {createBloomCompositeShaderPass, toneMapping} from '@luma.gl/engine/effects';
-import type {AnimationProps} from '@luma.gl/engine';
-import {AnimationLoopTemplate, Model, ShaderPassRenderer} from '@luma.gl/engine';
+import {Buffer, type Device, type RenderBundle, Texture} from '@luma.gl/core/api';
+import {hdrBloom, toneMappingEffect} from '@luma.gl/engine/effects';
+import type {AnimationProps} from '@luma.gl/engine/api';
+import {AnimationLoopTemplate, Model, EffectRenderer} from '@luma.gl/engine/api';
 import {
   type CompiledGPUCommandGraph,
-  DrawCommandBuffer,
-  decodeGPUIndexPickInfo,
   GPUCommandGraph,
   type GPUCommandGraphEncoding,
   type GPUCommandGraphTimingReport,
-  GPUCommandGraphInspector,
-  GPUIndexPickingTarget,
+  DrawCommandBuffer,
   GPUReadbackRing,
-  type GPUReadbackTicket,
+  type GPUReadbackTicket
+} from '@luma.gl/graph/api';
+import {GPUCommandGraphInspector} from '@luma.gl/graph/api/diagnostics';
+import {
+  decodeGPUIndexPickInfo,
+  GPUIndexPickingTarget,
   INDEX_PICKING_READBACK_BYTE_LENGTH
-} from '@luma.gl/graph/gpu-core';
+} from '@luma.gl/graph/gpu-scene';
 import {
   GPUGridIndex,
   type GPUGridIndexBounds,
   type GPUGridIndexSize,
   GPUPointSpatialQuery,
   type GPUPointSpatialQueryKind
-} from '@luma.gl/graph/geospatial';
+} from '@luma.gl/graph/gpu-geospatial';
 import {CompactDropdown} from '../../compact-dropdown';
 import {
   ExamplePanelManager,
@@ -202,7 +204,6 @@ export default class BillionPointSpatialAtlasAnimationLoopTemplate extends Anima
   static props = {
     createFramebuffer: true,
     debug: true,
-    debugGPUTime: true,
     optionalFeatures: ['timestamp-query'] as const
   };
 
@@ -212,7 +213,7 @@ export default class BillionPointSpatialAtlasAnimationLoopTemplate extends Anima
   readonly model: Model;
   readonly pickingModel: Model;
   readonly uniformBuffer: Buffer;
-  readonly postprocessingRenderer: ShaderPassRenderer;
+  readonly postprocessingRenderer: EffectRenderer;
   readonly pickingReadbackRing: GPUReadbackRing;
   readonly panels: ExamplePanelManager;
   readonly graphInspector = new GPUCommandGraphInspector({
@@ -339,10 +340,10 @@ export default class BillionPointSpatialAtlasAnimationLoopTemplate extends Anima
     this.contextModel = this.createModel('context');
     this.model = this.createModel('selection');
     this.pickingModel = this.createModel('picking');
-    this.postprocessingRenderer = new ShaderPassRenderer(device, {
-      shaderPasses: [
-        createBloomCompositeShaderPass({colorFormat: this.sceneColorFormat}),
-        toneMapping
+    this.postprocessingRenderer = new EffectRenderer(device, {
+      effects: [
+        {effect: hdrBloom, options: {colorFormat: this.sceneColorFormat}},
+        toneMappingEffect
       ],
       colorFormat: this.sceneColorFormat
     });

@@ -3,20 +3,19 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {
   getGPUVectorWGSLLayout,
   type GPUVector,
-  type GPUVectorWGSLFormat
-} from '@luma.gl/graph/gpu-data';
-import type {GPUTypeMap} from '@luma.gl/graph/gpu-tables';
+  type GPUVectorWGSLFormat,
+  type GPUTypeMap
+} from '../api/data';
+import {createTransientView, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
 import {
-  createTransientView,
-  getViewElementOffset,
   type GPUCommandGraph,
-  type GraphDataView,
-  type GraphVectorView
-} from '@luma.gl/graph/gpu-core';
+  type GPUGraphDataView,
+  type GPUGraphVectorView
+} from '../gpu-core/gpu-command-graph';
 import {
   addGPUAnalyticsComputePass,
   getGPUAnalyticsInvocationIndexSource,
@@ -40,8 +39,8 @@ export function projectGPUJoinColumns<Left extends GPUTypeMap, Right extends GPU
   right: GPUDataFrame<Right>,
   columns: readonly (keyof Left & string)[],
   rightColumns: readonly GPUJoinRightColumn[],
-  matchedRows: GraphVectorView<'uint32'>,
-  matches: GraphVectorView<'uint32'>,
+  matchedRows: GPUGraphVectorView<'uint32'>,
+  matches: GPUGraphVectorView<'uint32'>,
   ownedVectors: GPUVector[],
   maxScratchBytes: number
 ) {
@@ -80,8 +79,7 @@ export function projectGPUJoinColumns<Left extends GPUTypeMap, Right extends GPU
   }
 
   const leftBatchCount = lengths.filter(length => length > 0).length;
-  // Three left batches amortize even a two-chunk range staged entirely with compute passes.
-  const allowComputeStaging = leftBatchCount > 2;
+  const bufferLayout = lengths.map(length => [length]);
   let remainingScratchBytes = maxScratchBytes;
   const projectedSources = new Map(
     sources.map((source, columnIndex) => {
@@ -93,12 +91,21 @@ export function projectGPUJoinColumns<Left extends GPUTypeMap, Right extends GPU
         );
       }
       const id = `${context.queryId}-join-projection-${columnIndex}`;
-      const values = createGPUQueryOutputVector(graph.device, id, lengths, format, false, true);
+      const values = createGPUQueryOutputVector(
+        graph.device,
+        id,
+        bufferLayout,
+        format,
+        false,
+        true
+      );
       ownedVectors.push(values);
-      const valid = createGPUQueryOutputVector(graph.device, id + '-validity', lengths, 'uint32');
-      ownedVectors.push(valid);
+      const valid = lengths.length
+        ? createGPUQueryOutputVector(graph.device, id + '-validity', bufferLayout, 'uint32')
+        : undefined;
+      if (valid) ownedVectors.push(valid);
       const sourceKey = source as keyof Right & string;
-      if (ranges.length && lengths.some(length => length > 0)) {
+      if (valid && ranges.length && leftBatchCount > 0) {
         const input = graph.importGPUVector(id + '-input', right.table.gpuVectors[source]);
         const inputValidity = right.validity[sourceKey];
         const validInput =
@@ -107,7 +114,7 @@ export function projectGPUJoinColumns<Left extends GPUTypeMap, Right extends GPU
         const validOutput = graph.importGPUVector(id + '-output-validity', valid);
         const chunks = sortedRanges.map(({batchIndex, first}) => ({
           first,
-          input: input.data[batchIndex] as GraphDataView<GPUVectorWGSLFormat>,
+          input: input.data[batchIndex] as GPUGraphDataView<GPUVectorWGSLFormat>,
           inputValidity: validInput?.data[batchIndex]
         }));
         const projection =
@@ -118,7 +125,7 @@ export function projectGPUJoinColumns<Left extends GPUTypeMap, Right extends GPU
                 format,
                 chunks,
                 remainingScratchBytes,
-                allowComputeStaging
+                leftBatchCount
               )
             : {chunks, scratchBytes: 0};
         remainingScratchBytes -= projection.scratchBytes;
@@ -142,7 +149,7 @@ export function projectGPUJoinColumns<Left extends GPUTypeMap, Right extends GPU
   const outputs = rightColumns.map(({name, source}) => {
     const {format, values, valid} = projectedSources.get(source)!;
     const nameKey = name as keyof Left & string;
-    validity[nameKey] = valid;
+    if (valid) validity[nameKey] = valid;
     const dictionary = right.dictionaries[source as keyof Right & string];
     if (dictionary) {
       dictionaries[nameKey] = dictionary;
@@ -160,19 +167,19 @@ type GPUJoinProjectionChunk = {
   /** Source-row ID of the first value in the range. */
   first: number;
   /** Packed numeric payload for every row in the range. */
-  input: GraphDataView<GPUVectorWGSLFormat>;
+  input: GPUGraphDataView<GPUVectorWGSLFormat>;
   /** Optional validity words aligned one-to-one with the payload rows. */
-  inputValidity?: GraphDataView<'uint32'>;
+  inputValidity?: GPUGraphDataView<'uint32'>;
 };
 
-/** Stages consecutive copyable chunks within both the device binding limit and remaining budget. */
+/** Stages consecutive chunks when they fit the budget and reduce the compute pass count. */
 function stageGPUJoinProjectionRanges(
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   id: string,
   format: GPUVectorWGSLFormat,
   chunks: GPUJoinProjectionChunk[],
   maxScratchBytes: number,
-  allowComputeStaging: boolean
+  leftBatchCount: number
 ): {chunks: GPUJoinProjectionChunk[]; scratchBytes: number} {
   const projectionChunks: GPUJoinProjectionChunk[] = [];
   const {maxBufferSize, maxStorageBufferBindingSize} = graph.device.limits;
@@ -190,19 +197,19 @@ function stageGPUJoinProjectionRanges(
     );
     let end = start;
     let length = 0;
+    let stagingComputePasses = 0;
     while (end < chunks.length) {
       const chunk = chunks[end];
-      if (
-        chunk.first !== firstChunk.first + length ||
-        length + chunk.input.length > maxRows ||
-        (!allowComputeStaging && !canCopyGPUJoinProjectionChunk(chunk))
-      ) {
+      if (chunk.first !== firstChunk.first + length || length + chunk.input.length > maxRows) {
         break;
       }
       length += chunk.input.length;
+      if (!canCopyGPUJoinProjectionChunk(chunk)) stagingComputePasses++;
       end++;
     }
-    if (end - start < 2) {
+    // One staged gather per left batch replaces one gather per original right chunk.
+    const savedGatherPasses = leftBatchCount * (end - start - 1);
+    if (stagingComputePasses >= savedGatherPasses) {
       projectionChunks.push(firstChunk);
       start++;
       continue;
@@ -301,7 +308,7 @@ function packGPUJoinProjectionRange(
 function addGPUJoinProjectionStagingPass(
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   id: string,
-  copies: readonly {source: GraphDataView; target: GraphDataView}[]
+  copies: readonly {source: GPUGraphDataView; target: GPUGraphDataView}[]
 ): void {
   const length = copies[0].source.length;
   const declarations = copies.map(
@@ -345,17 +352,17 @@ fn main(
   });
 }
 
-/** Writes one matching right chunk, comparing unsigned source IDs without wraparound. */
-function addGPUJoinProjectionPass(
+/** Gathers one matching source chunk by unsigned row ID. @internal */
+export function addGPUJoinProjectionPass(
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   id: string,
   props: {
-    rows: GraphDataView<'uint32'>;
-    matches: GraphDataView<'uint32'>;
-    input: GraphDataView<GPUVectorWGSLFormat>;
-    inputValidity?: GraphDataView<'uint32'>;
-    output: GraphDataView<GPUVectorWGSLFormat>;
-    outputValidity: GraphDataView<'uint32'>;
+    rows: GPUGraphDataView<'uint32'>;
+    matches: GPUGraphDataView<'uint32'>;
+    input: GPUGraphDataView<GPUVectorWGSLFormat>;
+    inputValidity?: GPUGraphDataView<'uint32'>;
+    output: GPUGraphDataView<GPUVectorWGSLFormat>;
+    outputValidity: GPUGraphDataView<'uint32'>;
     first: number;
     initialize: boolean;
   }

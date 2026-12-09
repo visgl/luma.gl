@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {ModelDrawOptions} from '../../../model/gpu-vector-model';
-import {type Device, type RenderPass} from '@luma.gl/core';
-import {Model, type ModelProps} from '@luma.gl/engine';
+import type {ModelDrawOptions} from '../../../api/model/gpu-vector-model';
+import {type Device, type RenderPass} from '@luma.gl/core/api';
+import {Model, type ModelProps} from '@luma.gl/engine/api';
 import {
   getFirstTextStorageBatch,
   getFirstTextStorageRenderBatch,
@@ -85,8 +85,8 @@ export class TextStorageModel extends Model {
 
   /** Draws each generated storage text render batch against the supplied render pass. */
   override draw(renderPass: RenderPass, options?: ModelDrawOptions): boolean {
-    return options?.parameters
-      ? this._withDrawParameters(renderPass, options.parameters, () =>
+    return options
+      ? this._withDrawParameters(renderPass, options, () =>
           this.drawTextStorageModelBatches(renderPass)
         )
       : this.drawTextStorageModelBatches(renderPass);

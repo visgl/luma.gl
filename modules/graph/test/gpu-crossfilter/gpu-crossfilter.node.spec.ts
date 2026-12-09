@@ -4,16 +4,20 @@
 
 import {readFileSync} from 'node:fs';
 
-import {Buffer} from '@luma.gl/core';
-import * as graphRootModule from '@luma.gl/graph';
-import {GPUCommandGraph, GraphVectorView, type GraphDataView} from '@luma.gl/graph/gpu-core';
+import {Buffer} from '@luma.gl/core/api';
+import * as graphAuthoringModule from '@luma.gl/graph/api';
+import {
+  GPUCommandGraph,
+  GPUGraphVectorView,
+  type GPUGraphDataView
+} from '../../src/gpu-core/gpu-command-graph';
 import * as gpuCrossfilterModule from '@luma.gl/graph/gpu-crossfilter';
 import {
   GPUCrossfilter,
   GPUCrossfilterSelection,
   type GPUCrossfilterScalarFormat
 } from '@luma.gl/graph/gpu-crossfilter';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {GPUData, GPUVector} from '@luma.gl/graph/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {describe, expect, test, vi} from 'vitest';
 
@@ -41,7 +45,7 @@ describe('@luma.gl/graph/gpu-crossfilter package boundary', () => {
   test('keeps linked-filter runtime exports on their optional subpath', () => {
     for (const exportName of GPU_CROSSFILTER_RUNTIME_EXPORTS) {
       expect(typeof gpuCrossfilterModule[exportName]).toBe('function');
-      expect(exportName in graphRootModule).toBe(false);
+      expect(exportName in graphAuthoringModule).toBe(false);
     }
   });
 });
@@ -338,8 +342,8 @@ describe('GPUCrossfilterSelection control-state contracts without GPU execution'
     });
     const addComputePassSpy = vi.spyOn(fixture.graph, 'addComputePass');
 
-    expect(selection.mask).toBeInstanceOf(GraphVectorView);
-    if (!(selection.mask instanceof GraphVectorView)) {
+    expect(selection.mask).toBeInstanceOf(GPUGraphVectorView);
+    if (!(selection.mask instanceof GPUGraphVectorView)) {
       throw new Error('Expected a chunked selection mask');
     }
     expect(selection.mask.data.map(chunk => chunk.length)).toEqual([2, 0, 1]);
@@ -761,10 +765,10 @@ describe('GPUCrossfilter controller contracts without GPU execution', () => {
     expect(controller.getViewMask('distribution-clear')).toBe(distributionMask);
     const excludedSelectionMask = controller.getViewMask('distribution');
     const existingDimensionMask = controller.getDimensionMask('without-foo');
-    if (!excludedSelectionMask || excludedSelectionMask instanceof GraphVectorView) {
+    if (!excludedSelectionMask || excludedSelectionMask instanceof GPUGraphVectorView) {
       throw new Error('Expected a scalar leave-one-out mask');
     }
-    if (existingDimensionMask instanceof GraphVectorView) {
+    if (existingDimensionMask instanceof GPUGraphVectorView) {
       throw new Error('Expected a scalar dimension mask');
     }
     expect(excludedSelectionMask.buffer.id).toBe(
@@ -1107,7 +1111,7 @@ function createScalarView<Format extends GPUCrossfilterScalarFormat>(
   id: string,
   values: Float32Array | Int32Array | Uint32Array,
   format: Format
-): GraphDataView<Format> {
+): GPUGraphDataView<Format> {
   const buffer = createInputBuffer(fixture, id, values);
   const handle = fixture.graph.importBuffer(
     {id, byteLength: buffer.byteLength, usage: buffer.usage},
@@ -1122,10 +1126,10 @@ function createScalarVector<Format extends GPUCrossfilterScalarFormat>(
   id: string,
   chunks: Array<Float32Array | Int32Array | Uint32Array>,
   format: Format
-): GraphVectorView<Format> {
+): GPUGraphVectorView<Format> {
   const data = chunks.map((chunk, chunkIndex) => {
     const buffer = createInputBuffer(fixture, `${id}-chunk-${chunkIndex}`, chunk);
-    return new GPUData({buffer, format, length: chunk.length, ownsBuffer: false});
+    return new GPUData({buffer, bufferOwnership: 'borrow', format, length: chunk.length});
   });
   const vector = new GPUVector({type: 'data', name: id, format, data, ownsData: false});
   fixture.vectors.push(vector);

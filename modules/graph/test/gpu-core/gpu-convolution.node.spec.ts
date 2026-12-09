@@ -3,14 +3,14 @@ import {expect, it} from 'vitest';
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {
   getGPUConvolutionSupport,
-  GPUCommandGraph,
   GPUConvolution,
   GPU_CONVOLUTION_AUTO_DIRECT_KERNEL_AREA,
   makeGPUConvolutionStats
-} from '@luma.gl/graph/gpu-core';
+} from '../../src/gpu-core/gpu-convolution';
+import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {WgslReflect} from 'wgsl_reflect';
 import {
   getGPUConvolutionDirectShaderSource,

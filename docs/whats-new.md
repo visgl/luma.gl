@@ -1,41 +1,13 @@
-# What's New
+# News
 
 ## Version 10.0
 
-- **Scientific trajectories.** [RK45 tracing](./api-reference/experimental/scientific-flow-tracer.md) adds opt-in conservative mask checks and bounded GPU trajectory history.
+- **Compose computations on the GPU.** Connect operations through named inputs and outputs, branch or loop on GPU values, and reuse a compiled graph with new data. [GPU Graph](./packages/graph/README.md) includes operations for vector and table analytics, geometry, and simulation.
+- **Build rendering effects from passes.** Describe the textures and passes an effect needs, then apply it with an `EffectRenderer`. The [effects guide](./api-guide/engine/declarative-effects.md) shows how to compose built-in and custom effects.
+- **Share shader functionality across backends.** The [Shaders package](./packages/shaders/README.md) provides WGSL and GLSL assemblers, reusable modules, and plugins for application shaders.
+- **Animate glTF scenes on the GPU.** Scenegraphs can sample baked transforms, skinning, and morph animations on the GPU. See [GPU animation](./packages/engine/api/animation/scenegraph-gpu-animation.md).
 
-- **Font atlas cache capacity.** Use `ensureFontAtlasCacheCapacity()` from `@luma.gl/engine/text-fonts` to grow the shared bitmap and SDF atlas cache while retaining cached atlases.
-
-- **Independent graph state.** Reuse a compiled graph with separate [mutable state instances](./api-reference/graph/gpu-graph-state.md) that borrow or copy GPU vectors and can be reset explicitly.
-
-- **GPU graphs.** [Graph](./api-reference/graph/README.md) composes compute and render
-  operations, manages transient resources, and processes GPU vectors and tables.
-- **Shaders.** [Shaders](./api-reference/shaders/README.md) provides language-specific
-  assemblers and reusable WGSL and GLSL shader modules.
-- **Rendering.** [Engine](./api-reference/engine/README.md) brings together models,
-  glTF, scenegraphs, effects, text, and physics integration. [ANARI](./api-reference/anari/README.md)
-  adds forward, deferred, ray-traced, and ray-marched rendering.
-- **GPU resources.** [Core](./api-reference/core/README.md) owns devices, buffers,
-  textures, and pipelines for both WebGL2 and WebGPU.
-
-- Fused GPU physics ensembles can share packed terrain atlas pages across instances and
-  recover from local contact-cache exhaustion while healthy instances keep stepping.
-  [GPU Physics](./api-reference/graph/gpu-physics.md)
-
-- GPU physics can batch rays and sphere sweeps with ordered nearest-hit results in one
-  GPU dispatch and compact readback. [Batched collision casts](./api-reference/graph/gpu-physics.md#batched-collision-casts)
-- Opt-in GPU BVH refits for batched ray and sphere casts against sphere and box
-  colliders, with indexed and direct scan comparisons in Physics Batch Lab.
-- GPU weighted shortest paths stop on the GPU once converged, continue past 1,024 rounds with
-  `run()`, and read their sources from caller-owned `seeds`, so a new source compiles nothing.
-  [Weighted routes](./api-reference/experimental/gpu-graph-traversal.md#find-least-cost-routes-with-gpugraphalgorithmssinglesourceshortestpath)
-
-- WebGPU Cartesian point rendering and CPU picking share a prepared CRS transform. The GPU
-  subtracts the destination origin before narrowing to float32 and draws directly from borrowed
-  coordinate buffers. [GPU Project](./api-reference/experimental/gpu-project.md#inline-cartesian-rendering-and-cpu-picking)
-- **Deterministic grouped sums** - [`GPUGroupAggregation`](/docs/api-reference/experimental/gpu-core/gpu-group-aggregation) `sum` and `mean`, and the GPU dataframe and crossfilter group-bys built on it, now reduce per-workgroup partials in a fixed order instead of contending on float compare-exchange atomics. Results are bitwise-identical from run to run, and few-group sums no longer slow down as rows per group grow.
-
-See the [Upgrade Guide](./upgrade-guide.md#upgrading-to-v100) to move from v9.
+Moving from v9? See [Upgrading](./upgrade-guide.md#upgrading-to-v100).
 
 ## Version 9.4
 
@@ -56,7 +28,7 @@ Expanded device and resource APIs and added more WebGPU support.
 ## Version 9.0
 
 Introduced a device API spanning WebGL2 and WebGPU. See the
-[Porting Guide](./legacy/porting-guide.md) for the architecture changes.
+[archived v9 Porting Guide](https://github.com/visgl/luma.gl/blob/v9.4.2/docs/legacy/porting-guide.md) for the architecture changes.
 
 ## Versions 8 and earlier
 

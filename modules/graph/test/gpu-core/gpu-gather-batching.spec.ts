@@ -3,16 +3,15 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, test} from 'vitest';
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUData, getGPUVectorFormatInfo} from '@luma.gl/graph/gpu-data';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUData, getGPUVectorFormatInfo} from '@luma.gl/graph/api';
 import {
   GPUCommandGraph,
-  GPUGather,
-  GPUUint32Gather,
-  type GPUGatherFormat,
-  type GraphDataView,
-  type GraphVectorView
-} from '@luma.gl/graph/gpu-core';
+  type GPUGraphDataView,
+  type GPUGraphVectorView
+} from '../../src/gpu-core/gpu-command-graph';
+import {GPUGather, type GPUGatherFormat} from '../../src/gpu-core/gpu-gather';
+import {GPUUint32Gather} from '../../src/gpu-core/gpu-uint32-gather';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {BATCH_PARTITIONS} from './batch-conformance-utils';
 
@@ -95,7 +94,7 @@ for (const format of ['uint32', 'float32x3', 'fixed-size-list<uint32,5>'] as con
       if (format === 'uint32' && uint32Output) {
         graph.add(
           new GPUUint32Gather({
-            source: source.view as GraphDataView<'uint32'> | GraphVectorView<'uint32'>,
+            source: source.view as GPUGraphDataView<'uint32'> | GPUGraphVectorView<'uint32'>,
             indices: index.view,
             output: uint32Output.view,
             invalidValue: 0xffffffff
@@ -171,7 +170,7 @@ function makeColumn<T extends GPUGatherFormat>(
       usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
     });
     buffers.push(buffer);
-    return new GPUData({buffer, format, length, byteOffset: 4, ownsBuffer: false});
+    return new GPUData({buffer, bufferOwnership: 'borrow', format, length, byteOffset: 4});
   });
   const vector = graph.importGPUVector(id, {
     format,

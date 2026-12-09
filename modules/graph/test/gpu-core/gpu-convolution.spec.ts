@@ -3,14 +3,14 @@ import {expect, it} from 'vitest';
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {
-  GPUCommandGraph,
   GPUConvolution,
-  runGPUConvolutionBenchmark,
   type GPUConvolutionBoundary,
   type GPUConvolutionStrategy
-} from '@luma.gl/graph/gpu-core';
+} from '../../src/gpu-core/gpu-convolution';
+import {runGPUConvolutionBenchmark} from '../../src/gpu-core/gpu-convolution-benchmark';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 it('GPUConvolution direct path matches CPU convolution for zero and wrap boundaries', async () => {

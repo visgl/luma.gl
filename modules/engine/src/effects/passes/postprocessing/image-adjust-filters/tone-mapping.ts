@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {ShaderPass} from '@luma.gl/shaders';
+import type {EffectDefinition} from '../../../../api/passes/effect-renderer';
+import type {FullscreenEffectModule} from '../../../../api/passes/fullscreen-effect-module';
 
 const source = /* wgsl */ `\
 struct toneMappingUniforms {
@@ -86,4 +87,11 @@ export const toneMapping = {
   },
 
   passes: [{filter: true}]
-} as const satisfies ShaderPass<ToneMappingProps, ToneMappingUniforms>;
+} as const satisfies FullscreenEffectModule<ToneMappingProps, ToneMappingUniforms>;
+
+/** HDR tone mapping for the fullscreen effect chain. */
+export const toneMappingEffect = {
+  name: 'toneMapping',
+  resources: {},
+  passes: [{kind: 'fullscreen', shaderPass: toneMapping, output: 'previous'}]
+} as const satisfies EffectDefinition<never>;

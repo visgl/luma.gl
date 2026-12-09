@@ -3,21 +3,25 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it} from 'vitest';
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUCommandGraph, GraphVectorView, type GraphDataView} from '@luma.gl/graph/gpu-core';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {
+  GPUCommandGraph,
+  GPUGraphVectorView,
+  type GPUGraphDataView
+} from '../../src/gpu-core/gpu-command-graph';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import type {GPUVectorFormat} from '@luma.gl/graph/gpu-data';
+import type {GPUVectorFormat} from '@luma.gl/graph/api';
 import {
   GPUHaversineDistance,
   GPUPairwisePointDistance,
   GPUPairwisePointSegmentDistance,
   GPUSinusoidalProjection
-} from '../../src/geospatial';
+} from '../../src/gpu-geospatial';
 import {
   GEOSPATIAL_WORKGROUP_SIZE,
   getGeospatialDispatchLayout,
   getGeospatialInvocationIndexSource
-} from '../../src/geospatial/geospatial-utils';
+} from '../../src/gpu-geospatial/geospatial-utils';
 
 it('geospatial dispatch crosses the one-dimensional WebGPU limit without allocating rows', () => {
   const maximum = 65_535;
@@ -854,7 +858,7 @@ function importView<T extends GPUVectorFormat>(
   format: T,
   length: number,
   byteOffset: number = 0
-): GraphDataView<T> {
+): GPUGraphDataView<T> {
   const handle = graph.importBuffer(
     {id, byteLength: buffer.byteLength, usage: buffer.usage},
     buffer
@@ -869,7 +873,7 @@ function importVector<T extends GPUVectorFormat>(
   format: T,
   stride: number,
   chunks: readonly (Float32Array | Uint32Array)[]
-): {view: GraphVectorView<T>; buffers: Buffer[]} {
+): {view: GPUGraphVectorView<T>; buffers: Buffer[]} {
   const buffers: Buffer[] = [];
   const data = chunks.map((values, chunkIndex) => {
     const buffer =
@@ -885,7 +889,7 @@ function importVector<T extends GPUVectorFormat>(
   const length = data.reduce((sum, chunk) => sum + chunk.length, 0);
   const rowByteLength = stride * Uint32Array.BYTES_PER_ELEMENT;
   return {
-    view: new GraphVectorView({
+    view: new GPUGraphVectorView({
       id,
       name: id,
       format,
@@ -907,7 +911,7 @@ function importOutputVector<T extends GPUVectorFormat>(
   format: T,
   stride: number,
   chunkLengths: readonly number[]
-): {view: GraphVectorView<T>; buffers: Buffer[]} {
+): {view: GPUGraphVectorView<T>; buffers: Buffer[]} {
   const rowByteLength = stride * Uint32Array.BYTES_PER_ELEMENT;
   const buffers = chunkLengths.map(length => createOutputBuffer(device, length * rowByteLength));
   const data = buffers.map((buffer, chunkIndex) =>
@@ -915,7 +919,7 @@ function importOutputVector<T extends GPUVectorFormat>(
   );
   const length = chunkLengths.reduce((sum, chunkLength) => sum + chunkLength, 0);
   return {
-    view: new GraphVectorView({
+    view: new GPUGraphVectorView({
       id,
       name: id,
       format,

@@ -3,7 +3,7 @@
 
 import {expect, test, vi} from 'vitest';
 import {getNullTestDevice} from '@luma.gl/core/test-utils';
-import type {Device, Texture} from '@luma.gl/core';
+import type {Device, Texture} from '@luma.gl/core/api';
 import {PrefilteredEnvironment, PrefilteredEnvironmentGenerator} from '@luma.gl/engine/lighting';
 
 const textureDevice = {};
@@ -11,19 +11,21 @@ function makeTexture(dimension = 'cube') {
   return {destroy: vi.fn(), device: textureDevice, dimension} as unknown as Texture;
 }
 
-test('environment releases only owned textures once', () => {
+test('environment releases only owned textures', async () => {
+  const device = await getNullTestDevice();
   const textures = {
-    diffuseTexture: makeTexture(),
-    specularTexture: makeTexture(),
-    brdfLUTTexture: makeTexture('2d')
+    diffuseTexture: device.createTexture({dimension: 'cube', width: 1, height: 1}),
+    specularTexture: device.createTexture({dimension: 'cube', width: 1, height: 1}),
+    brdfLUTTexture: device.createTexture({width: 1, height: 1})
   };
-  const environment = new PrefilteredEnvironment(textures, false);
+  const environment = new PrefilteredEnvironment(textures, {borrowBrdfLUTTexture: true});
   expect(environment.getBindings().pbr_specularEnvSampler).toBe(textures.specularTexture);
   environment.destroy();
   environment.destroy();
-  expect(textures.diffuseTexture.destroy).toHaveBeenCalledTimes(1);
-  expect(textures.specularTexture.destroy).toHaveBeenCalledTimes(1);
-  expect(textures.brdfLUTTexture.destroy).not.toHaveBeenCalled();
+  expect(textures.diffuseTexture.destroyed).toBe(true);
+  expect(textures.specularTexture.destroyed).toBe(true);
+  expect(textures.brdfLUTTexture.destroyed).toBe(false);
+  textures.brdfLUTTexture.destroy();
 });
 
 test('allocation failures release already allocated textures without touching source', () => {

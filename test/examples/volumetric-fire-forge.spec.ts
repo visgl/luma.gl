@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {describe, expect, test} from 'vitest';
-import {Buffer, type Texture} from '@luma.gl/core';
-import type {AnimationProps} from '@luma.gl/engine';
+import {Buffer, type Texture} from '@luma.gl/core/api';
+import type {AnimationProps} from '@luma.gl/engine/api';
 import {fromHalfFloat} from '@luma.gl/shaders';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import VolumetricFireForgeAnimationLoopTemplate from '../../examples/experimental/volumetric-fire-forge/app';
@@ -63,16 +63,6 @@ describe('Volumetric Fire Forge', () => {
         viewer.renderer.sceneColorTexture.format,
         viewer.renderer.sceneDepthTexture.format
       ]).toEqual([viewer.renderer.sceneColorFormat, 'depth24plus']);
-      expect(
-        viewer.renderer.volumeRenderer.passRenderers.map(
-          passRenderer => passRenderer.passDefinition.name
-        )
-      ).toEqual(['volumetricFireCompositeCompositeShaderPass']);
-      expect(
-        viewer.renderer.postprocessingRenderer.passRenderers.map(
-          passRenderer => passRenderer.passDefinition.name
-        )
-      ).toEqual(['bloomCompositeShaderPass', 'toneMapping']);
 
       viewer.onRender(makeAnimationProps(device, 1000));
       device.submit();

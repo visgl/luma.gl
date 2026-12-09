@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it, vi} from 'vitest';
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {ClusteredLightGrid, CLUSTERED_POINT_LIGHT_LAYOUT} from '@luma.gl/engine/lighting';
 import {Matrix4} from '@math.gl/core/matrix';
@@ -33,8 +33,7 @@ it('clustered grid preserves deterministic overflow, clears frames and borrows i
       submit.mockClear();
       grid.encode(device.commandEncoder, options);
       expect(submit).not.toHaveBeenCalled();
-      expect(grid.getBindings()).toEqual(grid.getShaderPassBindings());
-      expect(grid.getUniforms()).toEqual(grid.getShaderPassUniforms(0.1, 10));
+      expect(grid.getUniforms()).toEqual(grid.getUniformsForDepthRange(0.1, 10));
       device.submit();
       expect(Array.from(await readUnsigned(grid.clusterLightCounts))).toEqual(Array(8).fill(4));
       expect(Array.from(await readUnsigned(grid.clusterLightIndices))).toEqual(
@@ -185,7 +184,7 @@ it('standalone cluster preview consumes GPU lists without a scene renderer', asy
   const {ClusterGridPreview} = await import(
     '../../../../examples/api/pbr-shadows/cluster-grid-preview'
   );
-  const {Texture} = await import('@luma.gl/core');
+  const {Texture} = await import('@luma.gl/core/api');
   const preview = new ClusterGridPreview(device);
   const target = device.createTexture({
     width: 64,

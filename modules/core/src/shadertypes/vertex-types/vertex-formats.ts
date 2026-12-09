@@ -30,7 +30,7 @@ export type VertexFormat =
   | 'unorm8x4'
   | 'unorm8x4-bgra' // Chrome 133+
   | 'unorm10-10-10-2' // Chrome 119+
-  // | 'snorm-10-10-10-2' // Not in WebGPU, DXD12 doesn't support
+  | 'snorm10-10-10-2'
   | 'snorm8' // Chrome 133+
   | 'snorm8x2'
   | 'snorm8x3-webgl'
@@ -148,7 +148,7 @@ type VertexFormatUnorm8 =
   | 'unorm8x4'
   | 'unorm8x4-bgra'
   | 'unorm10-10-10-2';
-type VertexFormatSnorm8 = 'snorm8' | 'snorm8x2' | 'snorm8x3-webgl' | 'snorm8x4';
+type VertexFormatSnorm8 = 'snorm8' | 'snorm8x2' | 'snorm8x3-webgl' | 'snorm8x4' | 'snorm10-10-10-2';
 type VertexFormatUint16 = 'uint16' | 'uint16x2' | 'uint16x3-webgl' | 'uint16x4';
 type VertexFormatSint16 = 'sint16' | 'sint16x2' | 'sint16x3-webgl' | 'sint16x4';
 type VertexFormatUnorm16 = 'unorm16' | 'unorm16x2' | 'unorm16x3-webgl' | 'unorm16x4';
@@ -189,6 +189,7 @@ type VertexFormat4Components =
   | 'unorm8x4'
   | 'unorm8x4-bgra'
   | 'unorm10-10-10-2'
+  | 'snorm10-10-10-2'
   | 'snorm8x4'
   | 'uint16x4'
   | 'sint16x4'

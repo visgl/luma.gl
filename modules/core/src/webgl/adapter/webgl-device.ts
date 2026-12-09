@@ -35,8 +35,8 @@ import type {
   DeviceResource,
   VertexFormat,
   DeviceLostInfo
-} from '../../index';
-import {Device, CanvasContext, log} from '../../index';
+} from '../../api/index';
+import {Device, CanvasContext, log} from '../../api/index';
 import type {GLExtensions} from '../../webgl-constants/index';
 import {WebGLStateTracker} from '../context/state-tracker/webgl-state-tracker';
 import {createBrowserContext} from '../context/helpers/create-browser-context';
@@ -307,6 +307,17 @@ export class WebGLDevice extends Device {
     this._isLost = true;
   }
 
+  /** Waits for a fence after flushing queued commands to the GPU. */
+  protected override async waitForSubmittedWork(): Promise<void> {
+    const fence = this.createFence();
+    try {
+      this.gl.flush();
+      await fence.signaled;
+    } finally {
+      fence.destroy();
+    }
+  }
+
   get isLost(): boolean {
     return this._isLost || this.gl.isContextLost();
   }
@@ -327,18 +338,18 @@ export class WebGLDevice extends Device {
     return new WEBGLBuffer(this, newProps);
   }
 
-  createTexture(props: TextureProps): WEBGLTexture {
+  createTexture({owner, ...props}: TextureProps): WEBGLTexture {
     this._assertContext();
-    return new WEBGLTexture(this, props);
+    return new WEBGLTexture(this, props)._initializeOwner(owner);
   }
 
   createExternalTexture(_props: ExternalTextureProps): never {
     throw new Error('ExternalTexture is not available on WebGL');
   }
 
-  createSampler(props: SamplerProps): WEBGLSampler {
+  createSampler({owner, ...props}: SamplerProps): WEBGLSampler {
     this._assertContext();
-    return new WEBGLSampler(this, props);
+    return new WEBGLSampler(this, props)._initializeOwner(owner);
   }
 
   createShader(props: ShaderProps): WEBGLShader {
@@ -353,8 +364,8 @@ export class WebGLDevice extends Device {
     }
   }
 
-  createFramebuffer(props: FramebufferProps): WEBGLFramebuffer {
-    return new WEBGLFramebuffer(this, props);
+  createFramebuffer({owner, ...props}: FramebufferProps): WEBGLFramebuffer {
+    return new WEBGLFramebuffer(this, props)._initializeOwner(owner);
   }
 
   createVertexArray(props: VertexArrayProps): VertexArray {

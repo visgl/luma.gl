@@ -3,20 +3,33 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {GPUGraph} from './gpu-graph';
-import {resolveGPUGraphDeclarations} from './gpu-graph-declarations';
+import {GPUGraphOperationContracts, resolveGPUGraphDeclarations} from './gpu-graph-declarations';
 import {validateGPUOperationContract} from './gpu-operation-contract';
-import {GPUCompositeOperation, isGPUOperation, type GPUGraphOperation} from './gpu-operation';
+import {
+  GPUCompositeOperation,
+  isGPUGraphOperationInstance,
+  type GPUGraphStep
+} from './gpu-operation';
 import {GPUConditionalOperation, GPULoopOperation} from './gpu-control-flow-operation';
 import type {GPUGraphBindings} from './gpu-graph-compiler';
+/** One diagnostic attributed to the graph, a semantic operation, or a logical value. */
 export type GPUGraphValidationIssue = {
+  /** Issue severity. Errors invalidate the program; warnings remain diagnostic. */
   level: 'error' | 'warning';
+  /** Machine-readable identifier for this validation rule. */
   code: string;
+  /** Human-readable explanation of what failed validation. */
   message: string;
+  /** Relevant operation ID, when the issue can be attributed to an operation. */
   operationId?: string;
+  /** Relevant logical value ID, when the issue concerns a particular declaration. */
   valueId?: string;
 };
+/** Result of checking a semantic program against its declarations and supplied bindings. */
 export type GPUGraphValidationReport = {
+  /** Whether validation found no errors. */
   valid: boolean;
+  /** Validation errors and warnings in the order they were collected. */
   issues: readonly GPUGraphValidationIssue[];
 };
 /** Validates semantic structure and required external bindings before WebGPU graph allocation/lowering. */
@@ -24,9 +37,9 @@ export function validateGPUGraph(
   program: GPUGraph,
   bindings: GPUGraphBindings = {}
 ): GPUGraphValidationReport {
-  const issues: GPUGraphValidationIssue[] = [];
+  const contracts = new GPUGraphOperationContracts();
   try {
-    program = resolveGPUGraphDeclarations(program);
+    program = resolveGPUGraphDeclarations(program, contracts);
   } catch (error) {
     return {
       valid: false,
@@ -39,6 +52,16 @@ export function validateGPUGraph(
       ]
     };
   }
+  return validateResolvedGraph(program, bindings, contracts);
+}
+
+/** Check concrete bindings and control flow after declaration resolution. @internal */
+export function validateResolvedGraph(
+  program: GPUGraph,
+  bindings: GPUGraphBindings,
+  contracts: GPUGraphOperationContracts
+): GPUGraphValidationReport {
+  const issues: GPUGraphValidationIssue[] = [];
   for (const scalar of program.scalars) {
     if (scalar.role === 'input' && bindings.scalars?.[scalar.id] === undefined)
       issues.push({
@@ -65,11 +88,11 @@ export function validateGPUGraph(
         valueId: vector.id,
         message: `External vector "${vector.id}" has no WebGPU binding`
       });
-  const visit = (operation: GPUGraphOperation): void => {
+  const visit = (operation: GPUGraphStep): void => {
     const id = 'id' in operation && typeof operation.id === 'string' ? operation.id : undefined;
-    if (isGPUOperation(operation)) {
+    if (operation instanceof GPUCompositeOperation && isGPUGraphOperationInstance(operation)) {
       try {
-        const contract = operation.contract;
+        const contract = contracts.get(operation);
         if (contract) validateGPUOperationContract(program, contract);
       } catch (error) {
         issues.push({

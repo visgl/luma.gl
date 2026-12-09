@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Binding, type Device, type ShaderLayout} from '@luma.gl/core';
+import {Buffer, type Binding, type Device, type ShaderLayout} from '@luma.gl/core/api';
 import {createArrowComputeKernel} from '../gpu/arrow-compute-kernel';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
+import {DynamicBuffer} from '../../api/dynamic-resources/index';
 import {fp64arithmetic, type ShaderModule} from '@luma.gl/shaders';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {GPUData, GPUVector} from '../../api/data';
 import {FixedSizeList, Float32, Vector} from 'apache-arrow';
 import {getArrowDataBufferSource} from '../gpu/arrow-gpu-data';
 import {
@@ -157,8 +157,7 @@ async function convertArrowMatrixToGPUVectorOnGPU(
         length: sourceData.length,
         stride: outputInfo.physicalComponentCount,
         byteStride: outputInfo.byteStride,
-        rowByteLength: outputInfo.byteStride,
-        ownsBuffer: true
+        rowByteLength: outputInfo.byteStride
       })
     );
     transientResources.push(configBuffer);
@@ -319,8 +318,7 @@ function makeArrowMatrixGPUVector(
       valueLength: sourceData.length,
       stride: matrixInfo.physicalComponentCount,
       byteStride: matrixInfo.byteStride,
-      rowByteLength: matrixInfo.byteStride,
-      ownsBuffer: true
+      rowByteLength: matrixInfo.byteStride
     });
   });
   return new GPUVector({

@@ -2,15 +2,18 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {EffectDefinition} from '../../../../passes/effect-renderer';
-
-import type {Texture, TextureFormatColor} from '@luma.gl/core';
 import type {
-  ShaderPass,
-  CompositeShaderPass,
-  CompositeShaderPassStep,
-  ShaderPassRenderTarget
-} from '@luma.gl/shaders';
+  ConfigurableEffectDefinition,
+  EffectDefinition,
+  EffectPass
+} from '../../../../api/passes/effect-renderer';
+
+import type {Texture, TextureFormatColor} from '@luma.gl/core/api';
+import type {
+  FullscreenEffectModule,
+  EffectResource
+} from '../../../../api/passes/fullscreen-effect-module';
+import type {FullscreenEffectStep} from '../../../../api/passes/fullscreen-effect-plan';
 import type {BloomProps, BloomUniforms} from './bloom';
 import {createBloomComputePyramid} from './bloom-compute-pyramid';
 import {
@@ -47,7 +50,7 @@ type BloomTargetName =
   | 'blurEighth';
 
 /** Construction options for HDR-capable multiscale bloom. */
-export type BloomCompositeShaderPassOptions = BloomProps & {
+export type BloomEffectOptions = BloomProps & {
   /** Controls the number of bloom pyramid levels: low=2, medium=3, high=4, ultra=5. */
   quality?: keyof typeof BLOOM_QUALITY_LEVELS;
   /** Normalized contribution from progressively wider bloom levels. Defaults to 0.55. */
@@ -251,9 +254,9 @@ vec4 bloomExtract_sampleColor(sampler2D sourceTexture, vec2 texSize, vec2 texCoo
     exposureCompensation: {value: 0, min: -8, max: 8}
   },
   passes: [{sampler: true}]
-} as const satisfies ShaderPass<
+} as const satisfies FullscreenEffectModule<
   Pick<
-    BloomCompositeShaderPassOptions,
+    BloomEffectOptions,
     'threshold' | 'softKnee' | 'fireflyReduction' | 'exposure' | 'exposureCompensation'
   >,
   Pick<BloomUniforms, 'threshold'> & {
@@ -342,7 +345,7 @@ vec4 bloomDownsample_sampleColor(sampler2D sourceTexture, vec2 texSize, vec2 tex
 }
 `,
   passes: [{sampler: true}]
-} as const satisfies ShaderPass;
+} as const satisfies FullscreenEffectModule;
 
 const bloomBlurPass = {
   name: 'bloomBlur',
@@ -499,7 +502,7 @@ vec4 bloomBlur_sampleColor(sampler2D sourceTexture, vec2 texSize, vec2 texCoord)
     delta: {value: [1, 0], private: true}
   },
   passes: [{sampler: true}]
-} as const satisfies ShaderPass<
+} as const satisfies FullscreenEffectModule<
   Pick<BloomProps, 'radius'> & {delta?: [number, number]},
   Pick<BloomUniforms, 'radius'> & {delta?: [number, number]}
 >;
@@ -689,7 +692,7 @@ vec4 bloomUpsample_sampleColor(sampler2D sourceTexture, vec2 texSize, vec2 texCo
     reconstruction: {value: 0, min: 0, max: 1, private: true}
   },
   passes: [{sampler: true}]
-} as const satisfies ShaderPass<
+} as const satisfies FullscreenEffectModule<
   {scatter?: number; reconstruction?: number} & BloomUpsampleBindings,
   {scatter?: number; reconstruction?: number},
   BloomUpsampleBindings
@@ -762,7 +765,7 @@ vec4 bloomComposite_sampleColor(sampler2D sourceTexture, vec2 texSize, vec2 texC
     intensity: {value: 1, min: 0, softMax: 3}
   },
   passes: [{sampler: true}]
-} as const satisfies ShaderPass<
+} as const satisfies FullscreenEffectModule<
   Pick<BloomProps, 'intensity'> & BloomCompositeBindings,
   Pick<BloomUniforms, 'intensity'>,
   BloomCompositeBindings
@@ -856,7 +859,7 @@ vec4 bloomComposite_sampleColor(sampler2D sourceTexture, vec2 texSize, vec2 texC
     energyConserving: {value: 0, min: 0, max: 1, private: true}
   },
   passes: [{sampler: true}]
-} as const satisfies ShaderPass<
+} as const satisfies FullscreenEffectModule<
   BloomAdaptiveCompositeUniforms & BloomAdaptiveCompositeBindings,
   BloomAdaptiveCompositeUniforms,
   BloomAdaptiveCompositeBindings
@@ -867,9 +870,9 @@ vec4 bloomComposite_sampleColor(sampler2D sourceTexture, vec2 texSize, vec2 texC
  * Extracts bright pixels at half resolution, successively downsamples and blurs them, and
  * composites the multiscale glow over the preceding effect output.
  */
-export const bloomCompositeShaderPass = {
+export const multiscaleBloomEffect = {
   name: 'bloomCompositeShaderPass',
-  renderTargets: {
+  resources: {
     extractHalf: {scale: [0.5, 0.5], sampler: BLOOM_TARGET_SAMPLER},
     blurHalfScratch: {scale: [0.5, 0.5], sampler: BLOOM_TARGET_SAMPLER},
     blurHalf: {scale: [0.5, 0.5], sampler: BLOOM_TARGET_SAMPLER},
@@ -880,60 +883,70 @@ export const bloomCompositeShaderPass = {
     blurEighthScratch: {scale: [0.125, 0.125], sampler: BLOOM_TARGET_SAMPLER},
     blurEighth: {scale: [0.125, 0.125], sampler: BLOOM_TARGET_SAMPLER}
   },
-  steps: [
+  passes: [
     {
+      kind: 'fullscreen',
       shaderPass: bloomExtractPass,
       inputs: {sourceTexture: 'previous'},
       output: 'extractHalf',
       uniforms: {threshold: 0.8}
     },
     {
+      kind: 'fullscreen',
       shaderPass: bloomBlurPass,
       inputs: {sourceTexture: 'extractHalf'},
       output: 'blurHalfScratch',
       uniforms: {radius: 8, delta: [1, 0]}
     },
     {
+      kind: 'fullscreen',
       shaderPass: bloomBlurPass,
       inputs: {sourceTexture: 'blurHalfScratch'},
       output: 'blurHalf',
       uniforms: {radius: 8, delta: [0, 1]}
     },
     {
+      kind: 'fullscreen',
       shaderPass: bloomDownsamplePass,
       inputs: {sourceTexture: 'extractHalf'},
       output: 'extractQuarter'
     },
     {
+      kind: 'fullscreen',
       shaderPass: bloomBlurPass,
       inputs: {sourceTexture: 'extractQuarter'},
       output: 'blurQuarterScratch',
       uniforms: {radius: 8, delta: [1, 0]}
     },
     {
+      kind: 'fullscreen',
       shaderPass: bloomBlurPass,
       inputs: {sourceTexture: 'blurQuarterScratch'},
       output: 'blurQuarter',
       uniforms: {radius: 8, delta: [0, 1]}
     },
     {
+      kind: 'fullscreen',
       shaderPass: bloomDownsamplePass,
       inputs: {sourceTexture: 'extractQuarter'},
       output: 'extractEighth'
     },
     {
+      kind: 'fullscreen',
       shaderPass: bloomBlurPass,
       inputs: {sourceTexture: 'extractEighth'},
       output: 'blurEighthScratch',
       uniforms: {radius: 8, delta: [1, 0]}
     },
     {
+      kind: 'fullscreen',
       shaderPass: bloomBlurPass,
       inputs: {sourceTexture: 'blurEighthScratch'},
       output: 'blurEighth',
       uniforms: {radius: 8, delta: [0, 1]}
     },
     {
+      kind: 'fullscreen',
       shaderPass: bloomCompositePass,
       inputs: {
         sourceTexture: 'previous',
@@ -945,7 +958,7 @@ export const bloomCompositeShaderPass = {
       uniforms: {intensity: 1}
     }
   ]
-} as const satisfies CompositeShaderPass<BloomTargetName>;
+} as const satisfies EffectDefinition<BloomTargetName>;
 
 const bloomLowExtractionUniforms = {
   threshold: 0.8,
@@ -956,15 +969,7 @@ const bloomLowExtractionUniforms = {
 };
 
 /** Two-level HDR bloom with explicit compute and fragment extraction alternatives. */
-export const bloomLow: EffectDefinition<
-  | 'extractHalf'
-  | 'blurHalfScratch'
-  | 'blurHalf'
-  | 'extractQuarter'
-  | 'blurQuarterScratch'
-  | 'blurQuarter'
-  | 'glow'
-> = {
+export const bloomLow = {
   name: 'bloomLow',
   resources: {
     extractHalf: {
@@ -1108,12 +1113,41 @@ export const bloomLow: EffectDefinition<
       }
     }
   ]
-};
+} as const satisfies EffectDefinition<
+  | 'extractHalf'
+  | 'blurHalfScratch'
+  | 'blurHalf'
+  | 'extractQuarter'
+  | 'blurQuarterScratch'
+  | 'blurQuarter'
+  | 'glow'
+>;
 
-/** Creates configurable multiscale bloom that preserves high-dynamic-range radiance. */
-export function createBloomCompositeShaderPass(
-  options: BloomCompositeShaderPassOptions = {}
-): CompositeShaderPass {
+/**
+ * Configurable multiscale HDR bloom. Settings select level count, reconstruction,
+ * optional history and lens stages, and the initial compute or fragment path.
+ */
+export const hdrBloom = {
+  name: multiscaleBloomEffect.name,
+  configure(options = {}) {
+    const {name, renderTargets, steps, extractionSteps, compute} = buildBloomPyramid(options);
+    const initialPasses = {
+      fragment: extractionSteps.map(toBloomEffectPass)
+    };
+    return {
+      name,
+      resources: renderTargets,
+      initialPasses: {...initialPasses, ...(compute ? {compute} : {})},
+      passes: steps.filter(step => !extractionSteps.includes(step)).map(toBloomEffectPass)
+    };
+  }
+} as const satisfies ConfigurableEffectDefinition<BloomEffectOptions>;
+
+function toBloomEffectPass(step: FullscreenEffectStep): EffectPass {
+  return {...step, kind: 'fullscreen'};
+}
+
+function buildBloomPyramid(options: BloomEffectOptions) {
   const resolutionScale = options.resolutionScale ?? 1;
   const colorFormat = options.colorFormat ?? 'rgba16float';
   const energyConserving = options.energyConserving ?? false;
@@ -1163,9 +1197,10 @@ export function createBloomCompositeShaderPass(
   const horizontalRadius = anamorphicRadius * (1 + Math.max(anamorphicRatio, 0));
   const verticalRadius = anamorphicRadius * (1 + Math.max(-anamorphicRatio, 0));
   const levels = BLOOM_PYRAMID_LEVELS.slice(0, BLOOM_QUALITY_LEVELS[quality]);
-  const renderTargets: Record<string, ShaderPassRenderTarget> = {};
-  const steps: CompositeShaderPassStep[] = [];
-  const makeRenderTarget = (scale: number): ShaderPassRenderTarget => ({
+  const renderTargets: Record<string, EffectResource> = {};
+  const steps: FullscreenEffectStep[] = [];
+  const extractionSteps: FullscreenEffectStep[] = [];
+  const makeRenderTarget = (scale: number): EffectResource => ({
     scale: [scale * resolutionScale, scale * resolutionScale],
     format: colorFormat,
     sampler: BLOOM_TARGET_SAMPLER
@@ -1184,21 +1219,24 @@ export function createBloomCompositeShaderPass(
       renderTargets[blurTarget] = makeRenderTarget(level.scale);
     }
 
+    let extractionStep: FullscreenEffectStep;
     if (levelIndex === 0) {
-      steps.push({
+      extractionStep = {
         shaderPass: bloomExtractPass,
         inputs: {sourceTexture: 'previous'},
         output: extractionTarget,
         uniforms: {threshold, softKnee, fireflyReduction, exposure, exposureCompensation}
-      });
+      };
     } else {
       const previousLevel = levels[levelIndex - 1];
-      steps.push({
+      extractionStep = {
         shaderPass: bloomDownsamplePass,
         inputs: {sourceTexture: `extract${previousLevel.name}`},
         output: extractionTarget
-      });
+      };
     }
+    extractionSteps.push(extractionStep);
+    steps.push(extractionStep);
 
     if (blurAlgorithm === 'gaussian') {
       steps.push(
@@ -1305,9 +1343,10 @@ export function createBloomCompositeShaderPass(
   }
 
   return {
-    name: bloomCompositeShaderPass.name,
+    name: multiscaleBloomEffect.name,
     renderTargets,
     steps,
+    extractionSteps,
     ...(downsample !== 'render'
       ? {
           compute: createBloomComputePyramid({

@@ -2,12 +2,11 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Binding, BindingDeclaration} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
-import type {GPUCommandGraph, GraphDataView, GraphResourceUse} from '@luma.gl/graph/gpu-core';
-import {createTransientView, getViewBinding, getViewElementOffset} from '@luma.gl/graph/gpu-core';
-import {GPUHistogram} from '@luma.gl/graph/gpu-core';
-import {GPUReduction} from '@luma.gl/graph/gpu-core';
+import type {RasterDispatchBinding} from './raster-dispatch';
+import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
+import {createTransientView, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
+import {GPUHistogram} from '../gpu-core/gpu-histogram';
+import {GPUReduction} from '../gpu-core/gpu-reduction';
 import {getRasterDeviceLimits} from './raster-device-limits';
 import {
   assertRasterStorageBindingFits,
@@ -22,7 +21,7 @@ const RASTER_HISTOGRAM_WORKGROUP_SIZE = 256;
 /** A fixed scalar domain, caller-owned GPU domain, or validity-aware automatic extent. */
 export type GPURasterHistogramDomain<Format extends GPURasterScalarFormat = GPURasterScalarFormat> =
   | readonly [number, number]
-  | GraphDataView<Format>
+  | GPUGraphDataView<Format>
   | 'valid-auto';
 
 /** Caller-owned inputs and outputs for a graph-native, validity-aware raster histogram. */
@@ -32,11 +31,11 @@ export type GPURasterHistogramProps<Format extends GPURasterScalarFormat = GPURa
     /** Raw, packed raster values. Integer samples remain in their exact source representation. */
     input: GPURasterBufferBand<Format>;
     /** Caller-owned uint32 bin counts, cleared on every graph encoding. */
-    output: GraphDataView<'uint32'>;
+    output: GPUGraphDataView<'uint32'>;
     /** Defaults to an extent computed only from valid, finite, non-nodata raster samples. */
     domain?: GPURasterHistogramDomain<Format>;
     /** Optional caller-owned two-row extent output for the default validity-aware domain. */
-    domainOutput?: GraphDataView<Format>;
+    domainOutput?: GPUGraphDataView<Format>;
   };
 
 /**
@@ -51,9 +50,9 @@ export type GPURasterHistogramProps<Format extends GPURasterScalarFormat = GPURa
 export class GPURasterHistogram<Format extends GPURasterScalarFormat = GPURasterScalarFormat> {
   readonly id: string;
   readonly input: GPURasterBufferBand<Format>;
-  readonly output: GraphDataView<'uint32'>;
+  readonly output: GPUGraphDataView<'uint32'>;
   readonly domain: GPURasterHistogramDomain<Format>;
-  readonly domainOutput?: GraphDataView<Format>;
+  readonly domainOutput?: GPUGraphDataView<Format>;
 
   constructor(props: GPURasterHistogramProps<Format>) {
     this.id = props.id ?? 'gpu-raster-histogram';
@@ -137,7 +136,7 @@ export class GPURasterHistogram<Format extends GPURasterScalarFormat = GPURaster
     }
 
     const mask = this.resolveValidity(graph);
-    let domain: readonly [number, number] | GraphDataView<GPURasterScalarFormat>;
+    let domain: readonly [number, number] | GPUGraphDataView<GPURasterScalarFormat>;
 
     if (this.domain === 'valid-auto') {
       const resolvedDomain =
@@ -174,7 +173,7 @@ export class GPURasterHistogram<Format extends GPURasterScalarFormat = GPURaster
 
   private resolveValidity<Parameters>(
     graph: GPUCommandGraph<Parameters>
-  ): GraphDataView<'uint32'> | undefined {
+  ): GPUGraphDataView<'uint32'> | undefined {
     const noDataValue = this.input.noDataValue;
     if (noDataValue === undefined || Number.isNaN(noDataValue)) {
       return this.input.validity;
@@ -191,57 +190,27 @@ export class GPURasterHistogram<Format extends GPURasterScalarFormat = GPURaster
     );
     assertRasterStorageBindingFits(graph.device, resolvedValidity, `${this.id} resolved validity`);
 
-    const resources: GraphResourceUse[] = [
-      {buffer: values, usage: 'storage-read'},
-      {buffer: resolvedValidity, usage: 'storage-write'}
+    const bindings: RasterDispatchBinding[] = [
+      {name: 'sourceValues', buffer: values, usage: 'storage-read'},
+      {name: 'resolvedValidity', buffer: resolvedValidity, usage: 'storage-write'}
     ];
     if (this.input.validity) {
-      resources.push({buffer: this.input.validity, usage: 'storage-read'});
+      bindings.push({name: 'sourceValidity', buffer: this.input.validity, usage: 'storage-read'});
     }
 
-    graph.addComputePass({
+    graph.add({
       id: `${this.id}-resolve-validity`,
-      resources,
-      compile: ({device}) => {
-        const bindings: BindingDeclaration[] = [
-          {name: 'sourceValues', type: 'read-only-storage', group: 0, location: 0},
-          {name: 'resolvedValidity', type: 'storage', group: 0, location: 1}
-        ];
-        if (this.input.validity) {
-          bindings.push({name: 'sourceValidity', type: 'read-only-storage', group: 0, location: 2});
-        }
-
-        const kernel = new Kernel(device, {
-          id: `${this.id}-resolve-validity`,
-          source: this.getValidityShaderSource(resolvedValidity, noDataValue),
-          shaderLayout: {bindings}
-        });
-
-        return {
-          encode: ({computePass, getBuffer}) => {
-            const resolvedBindings: Record<string, Binding> = {
-              sourceValues: getViewBinding(values, getBuffer),
-              resolvedValidity: getViewBinding(resolvedValidity, getBuffer)
-            };
-            if (this.input.validity) {
-              resolvedBindings['sourceValidity'] = getViewBinding(this.input.validity, getBuffer);
-            }
-            const kernelBindings = resolvedBindings;
-            kernel.dispatch(computePass, {
-              bindings: kernelBindings,
-              x: Math.ceil(values.length / RASTER_HISTOGRAM_WORKGROUP_SIZE)
-            });
-          },
-          destroy: () => kernel.destroy()
-        };
-      }
+      command: 'dispatch',
+      workgroups: [Math.ceil(values.length / RASTER_HISTOGRAM_WORKGROUP_SIZE), 1, 1],
+      source: this.getValidityShaderSource(resolvedValidity, noDataValue),
+      bindings
     });
 
     return resolvedValidity;
   }
 
   private getValidityShaderSource(
-    resolvedValidity: GraphDataView<'uint32'>,
+    resolvedValidity: GPUGraphDataView<'uint32'>,
     noDataValue: number
   ): string {
     const values = this.input.storage.values;
@@ -287,6 +256,6 @@ fn main(@builtin(global_invocation_id) globalId: vec3<u32>) {
 
 function isRasterHistogramDomainView<Format extends GPURasterScalarFormat>(
   domain: GPURasterHistogramDomain<Format>
-): domain is GraphDataView<Format> {
+): domain is GPUGraphDataView<Format> {
   return domain !== 'valid-auto' && !Array.isArray(domain);
 }

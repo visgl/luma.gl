@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {assert, Buffer, type Device, type SignedDataType} from '@luma.gl/core';
+import {assert, Buffer, type Device, type SignedDataType} from '@luma.gl/core/api';
 import type {TypedArray} from '@math.gl/core/types';
 import {GPUDataEvaluator} from './operation/gpu-data-evaluator';
 import {GPUVectorEvaluator} from './operation/gpu-vector-evaluator';
 import {Operation} from './operation/operation';
 import {type GPUEvaluationScope} from './operation/gpu-evaluation-scope';
-import type {GPUOperation, GPUOperationMetadata} from '@luma.gl/graph/gpu-core';
+import type {GPUGraphOperationInstance, GPUGraphOperationMetadata} from '../gpu-core/gpu-operation';
 import type {GPUSimpleGraphEvaluator} from './gpu-simple-graph-operation';
 
 /** CPU upload recipe. Data is borrowed until the first run; subsequent runs use cached results. */
@@ -24,25 +24,25 @@ export type GPUSimpleGraphUploadProps = {
 };
 
 /** Declarative upload; compilation creates the internal evaluator without allocating GPU storage. */
-export class GPUSimpleGraphUploadOperation implements GPUOperation {
+export class GPUSimpleGraphUploadOperation implements GPUGraphOperationInstance {
   readonly id: string;
   readonly type = 'simple-graph-upload';
   constructor(readonly props: GPUSimpleGraphUploadProps) {
     this.id = props.id;
   }
-  get metadata(): GPUOperationMetadata {
+  get metadata(): GPUGraphOperationMetadata {
     return {outputs: [{name: this.id, kind: 'vector'}]};
   }
 }
 
 /** Copies a previously declared named value into independent, chunk-preserving storage. */
-export class GPUSimpleGraphCopyOperation implements GPUOperation {
+export class GPUSimpleGraphCopyOperation implements GPUGraphOperationInstance {
   readonly id: string;
   readonly type = 'simple-graph-copy';
   constructor(readonly props: {id: string; input: string}) {
     this.id = props.id;
   }
-  get metadata(): GPUOperationMetadata {
+  get metadata(): GPUGraphOperationMetadata {
     return {
       inputs: [{name: this.props.input, kind: 'vector'}],
       outputs: [{name: this.id, kind: 'vector'}]

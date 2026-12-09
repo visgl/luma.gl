@@ -2,12 +2,22 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {graphDispose} from '../utils/graph-dispose';
+import {
+  gpuGraphOperationConfiguration,
+  type GPUGraphConfiguredOperation,
+  type GPUGraphOperationArguments
+} from '../gpu-core/gpu-operation-definition';
 import {GPUGraph} from '../gpu-core/gpu-graph';
-import type {TextureFormat} from '@luma.gl/core';
+import type {TextureFormat} from '@luma.gl/core/api';
 import type {GPUGraphOutputs} from '../gpu-core/gpu-texture-plan';
 import {GPUGraphTexture, type GPUGraphTextureDescriptor} from '../gpu-core/gpu-graph-value';
 import {GPUExpressionOperation} from '../gpu-core/gpu-expression-operation';
-import type {GPUGraphCompileOptions} from '../gpu-core/gpu-expression-plan';
+import type {
+  GPUGraphCompileOptions,
+  SelectedOutputs,
+  OutputSelection
+} from '../gpu-core/gpu-result-selection';
 import type {
   GPUGraphScalarFormat,
   GPUGraphVectorFormat,
@@ -18,26 +28,26 @@ import type {
   GPUGraphVector
 } from '../gpu-core/gpu-graph-value';
 import {CompiledGPUSimpleExpressionGraph} from './compiled-gpu-expression-graph';
-import {assert, type Device} from '@luma.gl/core';
+import {assert, type Device} from '@luma.gl/core/api';
 import {GPUDataEvaluator, type GPUDataEvaluatorTargetBuffer} from './operation/gpu-data-evaluator';
 import {GPUVectorEvaluator} from './operation/gpu-vector-evaluator';
 import {inspectEvaluators as getGPUDataEvaluatorInspection} from './operation/gpu-evaluator-inspection';
 import {type GPUEvaluationScope} from './operation/gpu-evaluation-scope';
-import type {GPUVector, GPUVectorFormat} from '@luma.gl/graph/gpu-data';
+import type {GPUVector, GPUVectorFormat} from '../api/data';
 
+import {gpuRender, GPURenderOperation, type GPURenderProps} from '../gpu-core/gpu-render-operation';
+import {type GPUCommandGraphEncodeOptions} from '../gpu-core/gpu-command-graph';
 import {
-  GPURenderOperation,
-  type GPUCommandGraphEncodeOptions,
   GPUCompositeOperation,
-  GPUGraphScalarLiteral,
-  GPUGraphScalarOperation,
-  GPUGraphVectorMADD,
-  type GPUGraphBindings,
   getGPUOperationTree,
-  type GPUOperationLike,
-  type GPUOperationTree,
-  type GPUGraphOperation
-} from '@luma.gl/graph/gpu-core';
+  type GPUGraphOperationLike,
+  type GPUGraphOperationTree,
+  type GPUGraphStep
+} from '../gpu-core/gpu-operation';
+import {GPUGraphScalarLiteral} from '../gpu-core/gpu-semantic-state-operation';
+import {GPUGraphScalarOperation} from '../gpu-core/gpu-semantic-scalar-operation';
+import {GPUGraphVectorMADD} from '../gpu-core/gpu-semantic-vector-operation';
+import {type GPUGraphBindings} from '../gpu-core/gpu-graph-compiler';
 import {
   GPUSimpleGraphOperation,
   getSimpleGraphEvaluatorFormat,
@@ -92,7 +102,7 @@ export class GPUSimpleGraph<Parameters = void> {
   readonly id: string;
   private readonly leafOperations: SimpleOperation[] = [];
   private readonly evaluatorIds = new Set<string>();
-  private readonly programOperations: GPUGraphOperation[] = [];
+  private readonly programOperations: GPUGraphStep[] = [];
   private compiled = false;
   private readonly renderOperations: GPURenderOperation<Parameters>[] = [];
 
@@ -138,42 +148,50 @@ export class GPUSimpleGraph<Parameters = void> {
       : this.declarations.addInput(id, descriptor);
   }
 
-  addState<T extends GPUGraphVectorFormat>(
-    id: string,
-    descriptor: GPUGraphVectorDescriptor<T>
-  ): GPUGraphVector<T> {
-    assert(!this.compiled);
-    return this.declarations.addState(id, descriptor);
-  }
+  /** Named scalar and vector declarations for explicit compiler authoring. */
+  readonly compiler = {
+    scalar: <T extends GPUGraphScalarFormat>(id: string, format: T) => {
+      assert(!this.compiled);
+      return this.declarations.compiler.scalar(id, format);
+    },
 
-  scalar<T extends GPUGraphScalarFormat>(id: string, format: T) {
-    assert(!this.compiled);
-    return this.declarations.scalar(id, format);
-  }
+    vector: <T extends GPUGraphVectorFormat>(
+      id: string,
+      format: T,
+      lengthOrProps?:
+        | number
+        | {length?: number; external?: boolean; chunkLengths?: readonly number[]},
+      props: {external?: boolean; chunkLengths?: readonly number[]} = {}
+    ) => {
+      assert(!this.compiled);
+      return this.declarations.compiler.vector(id, format, lengthOrProps, props);
+    }
+  };
 
-  vector<T extends GPUGraphVectorFormat>(
-    id: string,
-    format: T,
-    lengthOrProps?:
-      | number
-      | {length?: number; external?: boolean; chunkLengths?: readonly number[]},
-    props: {external?: boolean; chunkLengths?: readonly number[]} = {}
-  ) {
-    assert(!this.compiled);
-    return this.declarations.vector(id, format, lengthOrProps, props);
-  }
-
-  /** Accepts evaluator operations, semantic composites, and recursively nested arrays. */
-  add<Operation extends GPUOperationLike>(
+  /** Add an evaluator operation, a semantic group, or an array of operations. */
+  add<Operation extends GPUGraphOperationLike>(
     operation: Operation &
       (true extends HasIncompatibleRenderParameters<NoInfer<Operation>, Parameters>
         ? never
         : unknown)
+  ): this;
+  /** Configure an operation directly with the evaluator graph's authoring API. */
+  add<Definition extends GPUGraphConfiguredOperation>(
+    definition: Definition,
+    ...configuration: NoInfer<Definition> extends typeof gpuRender
+      ? [props: GPURenderProps<Parameters>]
+      : GPUGraphOperationArguments<NoInfer<Definition>>
+  ): this;
+  add(
+    operation: GPUGraphOperationLike | GPUGraphConfiguredOperation,
+    ...configuration: never[]
   ): this {
+    if (gpuGraphOperationConfiguration in operation)
+      return this.addOperations(operation[gpuGraphOperationConfiguration](...configuration));
     return this.addOperations(operation);
   }
 
-  private addOperations(operation: GPUOperationLike): this {
+  private addOperations(operation: GPUGraphOperationLike): this {
     // Compilation freezes the builder, as it does for GPUCommandGraph.
     assert(!this.compiled);
     if (!this.device || operation instanceof GPUExpressionOperation) {
@@ -183,8 +201,8 @@ export class GPUSimpleGraph<Parameters = void> {
     const pending: (SimpleOperation | GPURenderOperation<Parameters>)[] = [];
     let hasRenderOperation = this.renderOperations.length > 0;
     const pendingEvaluatorIds = new Set<string>();
-    const operations: GPUGraphOperation[] = [];
-    const visit = (value: GPUOperationLike): void => {
+    const operations: GPUGraphStep[] = [];
+    const visit = (value: GPUGraphOperationLike): void => {
       if (Array.isArray(value)) {
         for (const child of value) visit(child);
       } else if (value instanceof GPUCompositeOperation) {
@@ -223,12 +241,12 @@ export class GPUSimpleGraph<Parameters = void> {
         pending.push(value);
       }
     };
-    const collect = (value: GPUOperationLike): void => {
+    const collect = (value: GPUGraphOperationLike): void => {
       if (Array.isArray(value)) {
         for (const child of value) collect(child);
       } else {
         // Arrays were handled above; this is one semantic operation or group.
-        operations.push(value as GPUGraphOperation);
+        operations.push(value as GPUGraphStep);
       }
     };
     visit(operation);
@@ -265,17 +283,21 @@ export class GPUSimpleGraph<Parameters = void> {
     return this.addOperations(operation);
   }
 
-  get operationTree(): readonly GPUOperationTree[] {
+  get operationTree(): readonly GPUGraphOperationTree[] {
     return Object.freeze(
       [...this.programOperations, ...this.declarations.operations].map(getGPUOperationTree)
     );
   }
 
   /** Captures selected roots and an inspectable dependency plan without executing work. */
-  compile<Outputs extends GPUGraphOutputs = Record<string, GPUVector>>(
+  compile<
+    Outputs extends GPUGraphOutputs = GPUGraphOutputs,
+    const Selection extends OutputSelection = readonly string[] | undefined,
+    const Locations extends Readonly<Record<string, 'cpu' | 'gpu'>> = {}
+  >(
     device: Device,
-    options?: GPUGraphCompileOptions
-  ): CompiledGPUSimpleExpressionGraph<Outputs>;
+    options?: GPUGraphCompileOptions<Selection, Locations>
+  ): CompiledGPUSimpleExpressionGraph<SelectedOutputs<Outputs, Selection, Locations>>;
   compile(options?: GPUSimpleGraphCompileOptions): CompiledGPUSimpleGraph<Parameters>;
   compile(
     deviceOrOptions: Device | GPUSimpleGraphCompileOptions = {},
@@ -286,7 +308,6 @@ export class GPUSimpleGraph<Parameters = void> {
       assert(
         !this.compiled && this.leafOperations.length === 0 && this.renderOperations.length === 0
       );
-      this.compiled = true;
       return new CompiledGPUSimpleExpressionGraph(
         deviceOrOptions,
         this.declarations,
@@ -416,11 +437,13 @@ export class GPUSimpleGraph<Parameters = void> {
 
 /** Snapshot of named evaluator outputs and their reachable dependency plan. */
 export class CompiledGPUSimpleGraph<Parameters = void> {
+  /** Evaluator scopes control submission separately from the prepare()/encode() interface. */
+  readonly supportsCallerOwnedEncoding = false;
   readonly nodes: readonly GPUSimpleGraphNode[];
   readonly outputs: Readonly<Record<string, GPUSimpleGraphEvaluator>>;
   /** Maps every selected output ID, including aliases, to its dependency inspection node. */
   readonly outputNodes: Readonly<Record<string, string>>;
-  readonly operationTree: readonly GPUOperationTree[];
+  readonly operationTree: readonly GPUGraphOperationTree[];
   private readonly executionPlan: readonly GPUSimpleGraphOperation[];
   private readonly device: Device;
   private running = false;
@@ -431,7 +454,7 @@ export class CompiledGPUSimpleGraph<Parameters = void> {
     device: Device,
     nodes: readonly GPUSimpleGraphNode[],
     roots: readonly GPUSimpleGraphOperation[],
-    operationTree: readonly GPUOperationTree[],
+    operationTree: readonly GPUGraphOperationTree[],
     private readonly ownedEvaluators: ReadonlySet<GPUSimpleGraphEvaluator> = new Set(),
     outputNodes: Readonly<Record<string, string>> = {},
     /** Shared render executor, including buffer/texture inspection and ownership. */
@@ -484,6 +507,11 @@ export class CompiledGPUSimpleGraph<Parameters = void> {
     for (const [evaluator, dirty] of affected) {
       if (dirty) evaluator.invalidate();
     }
+  }
+
+  /** Releases this object at scope exit. */
+  [graphDispose](): void {
+    this.destroy();
   }
 
   /** Releases semantic evaluator results, preserving borrowed inputs and wrappers. */
@@ -591,15 +619,16 @@ function getDependencies(evaluator: GPUSimpleGraphEvaluator): readonly GPUSimple
   return evaluator.source?.dependencies ?? [];
 }
 
-/** Preserve render parameter requirements without expanding the recursive GPUOperationLike type. */
-type HasIncompatibleRenderParameters<Operation, Parameters> = GPUOperationLike extends Operation
-  ? false
-  : Operation extends GPURenderOperation<infer RequiredParameters>
-    ? [Parameters] extends [RequiredParameters]
-      ? false
-      : true
-    : Operation extends GPUCompositeOperation<infer Child>
-      ? HasIncompatibleRenderParameters<Child, Parameters>
-      : Operation extends readonly (infer Child)[]
+/** Preserve render parameter requirements without expanding the recursive GPUGraphOperationLike type. */
+type HasIncompatibleRenderParameters<Operation, Parameters> =
+  GPUGraphOperationLike extends Operation
+    ? false
+    : Operation extends GPURenderOperation<infer RequiredParameters>
+      ? [Parameters] extends [RequiredParameters]
+        ? false
+        : true
+      : Operation extends GPUCompositeOperation<infer Child>
         ? HasIncompatibleRenderParameters<Child, Parameters>
-        : false;
+        : Operation extends readonly (infer Child)[]
+          ? HasIncompatibleRenderParameters<Child, Parameters>
+          : false;

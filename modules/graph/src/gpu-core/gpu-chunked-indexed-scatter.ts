@@ -2,14 +2,17 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUCommandNode, createGPUComputeCommandNode} from './gpu-command-node';
-import {type Binding, Buffer, type Device} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
-import {GPUCommandGraph, type GraphBufferHandle, type GraphDataView} from './gpu-command-graph';
+import {lowerDispatchCommand} from './gpu-declarative-command';
+import type {GPUCommandGraphNode} from './gpu-command-node';
+import {Buffer} from '@luma.gl/core/api';
+import {
+  GPUCommandGraph,
+  type GPUGraphBufferHandle,
+  type GPUGraphDataView
+} from './gpu-command-graph';
 import {
   createTransientView,
   doGraphDataViewsOverlap,
-  getViewBinding,
   getViewElementOffset,
   validatePackedUint32View
 } from './graph-data-view-utils';
@@ -39,27 +42,27 @@ export type GPUChunkedIndexedScatterProps = {
   /** Prefix for generated resources and graph nodes. */
   id?: string;
   /** GPU-compacted stable source IDs. */
-  sourceIds: GraphDataView<'uint32'>;
+  sourceIds: GPUGraphDataView<'uint32'>;
   /** GPU-resident selected source count. */
-  sourceCount: GraphDataView<'uint32'>;
+  sourceCount: GPUGraphDataView<'uint32'>;
   /** Source-aligned packed route records. */
-  routes: GraphDataView<'uint32'>;
+  routes: GPUGraphDataView<'uint32'>;
   /** Packed route-record layout. */
   routeLayout: GPUChunkedIndexedScatterRouteLayout;
   /** Exclusive ordered ends of contiguous chunks beginning at zero. */
   chunkEnds: readonly number[];
   /** Destination for encoded `sourceId * routeCount + routeIndex` jobs. */
-  output: GraphDataView<'uint32'>;
+  output: GPUGraphDataView<'uint32'>;
 };
 
 /** GPU-generated routing metadata exposed to one consumer per destination chunk. */
 export type GPUChunkedIndexedScatterResult = {
   /** Routed job count for each chunk. */
-  chunkCounts: GraphDataView<'uint32'>;
+  chunkCounts: GPUGraphDataView<'uint32'>;
   /** Exclusive output offset for each chunk. */
-  chunkOffsets: GraphDataView<'uint32'>;
+  chunkOffsets: GPUGraphDataView<'uint32'>;
   /** One three-word indirect compute dispatch command per chunk. */
-  dispatchCommands: GraphDataView<'uint32'>;
+  dispatchCommands: GPUGraphDataView<'uint32'>;
 };
 
 /**
@@ -71,12 +74,12 @@ export type GPUChunkedIndexedScatterResult = {
  */
 export class GPUChunkedIndexedScatter {
   readonly id: string;
-  readonly sourceIds: GraphDataView<'uint32'>;
-  readonly sourceCount: GraphDataView<'uint32'>;
-  readonly routes: GraphDataView<'uint32'>;
+  readonly sourceIds: GPUGraphDataView<'uint32'>;
+  readonly sourceCount: GPUGraphDataView<'uint32'>;
+  readonly routes: GPUGraphDataView<'uint32'>;
   readonly routeLayout: GPUChunkedIndexedScatterRouteLayout;
   readonly chunkEnds: readonly number[];
-  readonly output: GraphDataView<'uint32'>;
+  readonly output: GPUGraphDataView<'uint32'>;
 
   constructor(props: GPUChunkedIndexedScatterProps) {
     this.id = props.id ?? 'gpu-chunked-indexed-scatter';
@@ -120,8 +123,8 @@ export class GPUChunkedIndexedScatter {
   /** Adds route initialization, counting, prefix publication, and indirect scatter passes. */
   getCommands<Parameters>(
     graph: GPUCommandGraph<Parameters>
-  ): GPUChunkedIndexedScatterResult & {nodes: readonly GPUCommandNode<Parameters>[]} {
-    const nodes: GPUCommandNode<Parameters>[] = [];
+  ): GPUChunkedIndexedScatterResult & {nodes: readonly GPUCommandGraphNode<Parameters>[]} {
+    const nodes: GPUCommandGraphNode<Parameters>[] = [];
     for (const view of [this.sourceIds, this.sourceCount, this.routes, this.output]) {
       if (view.buffer.graph !== graph) {
         throw new Error(`${this.id} views must belong to the target graph`);
@@ -129,29 +132,29 @@ export class GPUChunkedIndexedScatter {
     }
 
     const chunkCount = this.chunkEnds.length;
-    const chunkState: GraphDataView<'uint32'> = createTransientView(
+    const chunkState: GPUGraphDataView<'uint32'> = createTransientView(
       graph,
       `${this.id}-chunk-state`,
       'uint32',
       chunkCount * 3
     );
-    const chunkCounts: GraphDataView<'uint32'> = graph.createDataView(chunkState.buffer, {
+    const chunkCounts: GPUGraphDataView<'uint32'> = graph.createDataView(chunkState.buffer, {
       format: 'uint32',
       length: chunkCount
     });
-    const chunkOffsets: GraphDataView<'uint32'> = graph.createDataView(chunkState.buffer, {
+    const chunkOffsets: GPUGraphDataView<'uint32'> = graph.createDataView(chunkState.buffer, {
       format: 'uint32',
       length: chunkCount,
       byteOffset: chunkCount * UINT32_BYTE_LENGTH
     });
-    const dispatchCommands: GraphDataView<'uint32'> = createTransientView(
+    const dispatchCommands: GPUGraphDataView<'uint32'> = createTransientView(
       graph,
       `${this.id}-dispatch-commands`,
       'uint32',
       chunkCount * 3,
       Buffer.STORAGE | Buffer.INDIRECT
     );
-    const sourceDispatchCommand: GraphDataView<'uint32'> = createTransientView(
+    const sourceDispatchCommand: GPUGraphDataView<'uint32'> = createTransientView(
       graph,
       `${this.id}-source-dispatch-command`,
       'uint32',
@@ -167,7 +170,7 @@ export class GPUChunkedIndexedScatter {
   }
   getCommandNodes<Parameters>(
     graph: GPUCommandGraph<Parameters>
-  ): readonly GPUCommandNode<Parameters>[] {
+  ): readonly GPUCommandGraphNode<Parameters>[] {
     return this.getCommands(graph).nodes;
   }
 }
@@ -228,10 +231,10 @@ fn getChunkIndex(routeValue: u32) -> u32 {
 function addInitializePass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   scatter: GPUChunkedIndexedScatter,
-  chunkState: GraphDataView<'uint32'>,
-  sourceDispatchCommand: GraphDataView<'uint32'>
-): readonly GPUCommandNode<Parameters>[] {
-  const nodes: GPUCommandNode<Parameters>[] = [];
+  chunkState: GPUGraphDataView<'uint32'>,
+  sourceDispatchCommand: GPUGraphDataView<'uint32'>
+): readonly GPUCommandGraphNode<Parameters>[] {
+  const nodes: GPUCommandGraphNode<Parameters>[] = [];
   const source = /* wgsl */ `
 const SOURCE_CAPACITY: u32 = ${scatter.sourceIds.length}u;
 const CHUNK_STATE_LENGTH: u32 = ${chunkState.length}u;
@@ -263,16 +266,16 @@ fn main(@builtin(global_invocation_id) globalId: vec3<u32>) {
   }
 }`;
   nodes.push(
-    ...addDirectPass(graph, {
+    lowerDispatchCommand<Parameters>({
+      command: 'dispatch',
       id: `${scatter.id}-initialize`,
       source,
-      views: {sourceCount: scatter.sourceCount, chunkState, sourceDispatchCommand},
-      resources: [
-        {buffer: scatter.sourceCount, usage: 'storage-read'},
-        {buffer: chunkState, usage: 'storage-write'},
-        {buffer: sourceDispatchCommand, usage: 'storage-write'}
+      bindings: [
+        {name: 'sourceCount', buffer: scatter.sourceCount, usage: 'storage-read'},
+        {name: 'chunkState', buffer: chunkState, usage: 'storage-write'},
+        {name: 'sourceDispatchCommand', buffer: sourceDispatchCommand, usage: 'storage-write'}
       ],
-      dispatchCount: Math.ceil(chunkState.length / CHUNKED_SCATTER_WORKGROUP_SIZE)
+      workgroups: [Math.ceil(chunkState.length / CHUNKED_SCATTER_WORKGROUP_SIZE), 1, 1]
     })
   );
 
@@ -282,10 +285,10 @@ fn main(@builtin(global_invocation_id) globalId: vec3<u32>) {
 function addCountPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   scatter: GPUChunkedIndexedScatter,
-  chunkState: GraphDataView<'uint32'>,
-  sourceDispatchCommand: GraphBufferHandle
-): readonly GPUCommandNode<Parameters>[] {
-  const nodes: GPUCommandNode<Parameters>[] = [];
+  chunkState: GPUGraphDataView<'uint32'>,
+  sourceDispatchCommand: GPUGraphBufferHandle
+): readonly GPUCommandGraphNode<Parameters>[] {
+  const nodes: GPUCommandGraphNode<Parameters>[] = [];
   const useSubgroups =
     scatter.chunkEnds.length <= MAXIMUM_ROUTE_COUNT &&
     getGPUShaderSubgroupStrategy(graph.device) === 'subgroups';
@@ -368,22 +371,17 @@ ${getSubgroupCoalescedAtomicAddWGSL(
   }
 }`;
   nodes.push(
-    ...addIndirectPass(graph, {
+    lowerDispatchCommand<Parameters>({
+      command: 'dispatchIndirect',
       id: `${scatter.id}-count`,
       source,
-      views: {
-        sourceIds: scatter.sourceIds,
-        sourceCount: scatter.sourceCount,
-        routes: scatter.routes,
-        chunkState
-      },
-      resources: [
-        {buffer: scatter.sourceIds, usage: 'storage-read'},
-        {buffer: scatter.sourceCount, usage: 'storage-read'},
-        {buffer: scatter.routes, usage: 'storage-read'},
-        {buffer: chunkState, usage: 'storage-read-write'}
+      bindings: [
+        {name: 'sourceIds', buffer: scatter.sourceIds, usage: 'storage-read'},
+        {name: 'sourceCount', buffer: scatter.sourceCount, usage: 'storage-read'},
+        {name: 'routes', buffer: scatter.routes, usage: 'storage-read'},
+        {name: 'chunkState', buffer: chunkState, usage: 'storage-read-write'}
       ],
-      dispatchBuffer: sourceDispatchCommand
+      buffer: sourceDispatchCommand
     })
   );
 
@@ -393,10 +391,10 @@ ${getSubgroupCoalescedAtomicAddWGSL(
 function addPublishPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   scatter: GPUChunkedIndexedScatter,
-  chunkState: GraphDataView<'uint32'>,
-  dispatchCommands: GraphDataView<'uint32'>
-): readonly GPUCommandNode<Parameters>[] {
-  const nodes: GPUCommandNode<Parameters>[] = [];
+  chunkState: GPUGraphDataView<'uint32'>,
+  dispatchCommands: GPUGraphDataView<'uint32'>
+): readonly GPUCommandGraphNode<Parameters>[] {
+  const nodes: GPUCommandGraphNode<Parameters>[] = [];
   const chunkCount = scatter.chunkEnds.length;
   const source = /* wgsl */ `
 const CHUNK_COUNT: u32 = ${chunkCount}u;
@@ -423,15 +421,15 @@ fn main() {
   }
 }`;
   nodes.push(
-    ...addDirectPass(graph, {
+    lowerDispatchCommand<Parameters>({
+      command: 'dispatch',
       id: `${scatter.id}-publish`,
       source,
-      views: {chunkState, dispatchCommands},
-      resources: [
-        {buffer: chunkState, usage: 'storage-read-write'},
-        {buffer: dispatchCommands, usage: 'storage-write'}
+      bindings: [
+        {name: 'chunkState', buffer: chunkState, usage: 'storage-read-write'},
+        {name: 'dispatchCommands', buffer: dispatchCommands, usage: 'storage-write'}
       ],
-      dispatchCount: 1
+      workgroups: [1, 1, 1]
     })
   );
 
@@ -441,10 +439,10 @@ fn main() {
 function addScatterPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   scatter: GPUChunkedIndexedScatter,
-  chunkState: GraphDataView<'uint32'>,
-  sourceDispatchCommand: GraphBufferHandle
-): readonly GPUCommandNode<Parameters>[] {
-  const nodes: GPUCommandNode<Parameters>[] = [];
+  chunkState: GPUGraphDataView<'uint32'>,
+  sourceDispatchCommand: GPUGraphBufferHandle
+): readonly GPUCommandGraphNode<Parameters>[] {
+  const nodes: GPUCommandGraphNode<Parameters>[] = [];
   const chunkCount = scatter.chunkEnds.length;
   const useSubgroups =
     chunkCount <= MAXIMUM_ROUTE_COUNT && getGPUShaderSubgroupStrategy(graph.device) === 'subgroups';
@@ -558,128 +556,20 @@ ${
   }
 }`;
   nodes.push(
-    ...addIndirectPass(graph, {
+    lowerDispatchCommand<Parameters>({
+      command: 'dispatchIndirect',
       id: `${scatter.id}-scatter`,
       source,
-      views: {
-        sourceIds: scatter.sourceIds,
-        sourceCount: scatter.sourceCount,
-        routes: scatter.routes,
-        chunkState,
-        outputJobs: scatter.output
-      },
-      resources: [
-        {buffer: scatter.sourceIds, usage: 'storage-read'},
-        {buffer: scatter.sourceCount, usage: 'storage-read'},
-        {buffer: scatter.routes, usage: 'storage-read'},
-        {buffer: chunkState, usage: 'storage-read-write'},
-        {buffer: scatter.output, usage: 'storage-write'}
+      bindings: [
+        {name: 'sourceIds', buffer: scatter.sourceIds, usage: 'storage-read'},
+        {name: 'sourceCount', buffer: scatter.sourceCount, usage: 'storage-read'},
+        {name: 'routes', buffer: scatter.routes, usage: 'storage-read'},
+        {name: 'chunkState', buffer: chunkState, usage: 'storage-read-write'},
+        {name: 'outputJobs', buffer: scatter.output, usage: 'storage-write'}
       ],
-      dispatchBuffer: sourceDispatchCommand
+      buffer: sourceDispatchCommand
     })
   );
 
   return nodes;
-}
-
-type ChunkedScatterPassResource = {
-  buffer: GraphDataView;
-  usage: 'storage-read' | 'storage-write' | 'storage-read-write';
-};
-
-function addDirectPass<Parameters>(
-  graph: GPUCommandGraph<Parameters>,
-  props: {
-    id: string;
-    source: string;
-    views: Record<string, GraphDataView>;
-    resources: ChunkedScatterPassResource[];
-    dispatchCount: number;
-  }
-): readonly GPUCommandNode<Parameters>[] {
-  const nodes: GPUCommandNode<Parameters>[] = [];
-  nodes.push(
-    createGPUComputeCommandNode<Parameters>({
-      id: props.id,
-      resources: props.resources,
-      compile: ({device}) => {
-        const kernel = makeKernel(device, props.id, props.source, props.views);
-        return {
-          encode: ({computePass, getBuffer}) => {
-            kernel.dispatch(computePass, {
-              bindings: resolveBindings(props.views, getBuffer),
-              x: props.dispatchCount
-            });
-          },
-          destroy: () => kernel.destroy()
-        };
-      }
-    })
-  );
-
-  return nodes;
-}
-
-function addIndirectPass<Parameters>(
-  graph: GPUCommandGraph<Parameters>,
-  props: {
-    id: string;
-    source: string;
-    views: Record<string, GraphDataView>;
-    resources: ChunkedScatterPassResource[];
-    dispatchBuffer: GraphBufferHandle;
-  }
-): readonly GPUCommandNode<Parameters>[] {
-  const nodes: GPUCommandNode<Parameters>[] = [];
-  nodes.push(
-    createGPUComputeCommandNode<Parameters>({
-      id: props.id,
-      resources: [...props.resources, {buffer: props.dispatchBuffer, usage: 'indirect' as const}],
-      compile: ({device}) => {
-        const kernel = makeKernel(device, props.id, props.source, props.views);
-        return {
-          encode: ({computePass, getBuffer}) => {
-            kernel.dispatchIndirect(computePass, {
-              bindings: resolveBindings(props.views, getBuffer),
-              indirectBuffer: getBuffer(props.dispatchBuffer)
-            });
-          },
-          destroy: () => kernel.destroy()
-        };
-      }
-    })
-  );
-
-  return nodes;
-}
-
-function makeKernel(
-  device: Device,
-  id: string,
-  source: string,
-  views: Record<string, GraphDataView>
-): Kernel {
-  return new Kernel(device, {
-    id,
-    source,
-    shaderLayout: {
-      bindings: Object.keys(views).map((name, location) => ({
-        name,
-        type: 'storage' as const,
-        group: 0,
-        location
-      }))
-    }
-  });
-}
-
-function resolveBindings(
-  views: Record<string, GraphDataView>,
-  getBuffer: (handle: GraphBufferHandle | GraphDataView) => Buffer
-): Record<string, Binding> {
-  const bindings: Record<string, Binding> = {};
-  for (const [name, view] of Object.entries(views)) {
-    bindings[name] = getViewBinding(view, getBuffer);
-  }
-  return bindings;
 }

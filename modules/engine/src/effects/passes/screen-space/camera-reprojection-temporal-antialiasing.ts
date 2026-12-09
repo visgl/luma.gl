@@ -2,16 +2,17 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {resolveEffect, type EffectDefinition} from '../../../passes/effect-renderer';
+import {type EffectDefinition} from '../../../api/passes/effect-renderer';
 
-import type {Texture} from '@luma.gl/core';
-import type {ShaderPass} from '@luma.gl/shaders';
+import type {Texture} from '@luma.gl/core/api';
+import type {FullscreenEffectModule} from '../../../api/passes/fullscreen-effect-module';
 import type {NumberArray16} from '@math.gl/core/types';
 import {copyPass} from './copy-pass';
 import {temporalHelpers} from './screen-space-shader-helpers';
+import type {TemporalFrameJitter} from './temporal-frame';
 
 /** Uniforms needed to reproject a static-world pixel into the previous camera frame. */
-export type CameraReprojectionTAAUniforms = {
+export type CameraReprojectionTAAUniforms = TemporalFrameJitter & {
   /**
    * Inverse of the current unjittered view-projection matrix.
    * Jitter is supplied separately in UV units.
@@ -23,10 +24,6 @@ export type CameraReprojectionTAAUniforms = {
   historyWeight: number;
   /** Maximum normalized-device-depth disagreement before history is rejected. */
   depthThreshold: number;
-  /** Current projection jitter in UV units. */
-  currentJitter: [number, number];
-  /** Previous projection jitter in UV units. */
-  previousJitter: [number, number];
 };
 
 type CameraReprojectionTAABindings = {
@@ -163,7 +160,7 @@ fn cameraReprojectionTaaResolve_sampleColor(
     previousJitter: {value: [0, 0], private: true}
   },
   passes: [{sampler: true}]
-} as const satisfies ShaderPass<
+} as const satisfies FullscreenEffectModule<
   Partial<CameraReprojectionTAAUniforms> & CameraReprojectionTAABindings,
   CameraReprojectionTAAUniforms,
   CameraReprojectionTAABindings
@@ -187,7 +184,7 @@ fn cameraReprojectionTaaDepthHistoryCopy_sampleColor(
 }`,
   bindingLayout: [{name: 'depthTexture', group: 0}],
   passes: [{sampler: true}]
-} as const satisfies ShaderPass;
+} as const satisfies FullscreenEffectModule;
 
 /**
  * Full-resolution HDR camera-reprojection TAA pipeline.
@@ -195,9 +192,7 @@ fn cameraReprojectionTaaDepthHistoryCopy_sampleColor(
  * The caller must bind current depth and update both matrices/jitter every frame. Reset the
  * renderer history after resize, camera cuts, or moving-object topology changes.
  */
-export const cameraReprojectionTaa: EffectDefinition<
-  'cameraReprojectionTaaHistoryColor' | 'cameraReprojectionTaaHistoryDepth'
-> = {
+export const cameraReprojectionTaa = {
   name: 'cameraReprojectionTaaCompositeShaderPass',
   resources: {
     cameraReprojectionTaaHistoryColor: {
@@ -235,8 +230,6 @@ export const cameraReprojectionTaa: EffectDefinition<
       output: 'cameraReprojectionTaaHistoryDepth'
     }
   ]
-};
-
-export function createCameraReprojectionTAACompositeShaderPass() {
-  return resolveEffect(cameraReprojectionTaa);
-}
+} as const satisfies EffectDefinition<
+  'cameraReprojectionTaaHistoryColor' | 'cameraReprojectionTaaHistoryDepth'
+>;

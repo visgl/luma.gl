@@ -2,15 +2,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {encodeTextureCopy} from './gpu-texture-copy';
-import {assert, Buffer} from '@luma.gl/core';
-import type {GPUOperationLoweringContext} from './gpu-graph-lowering';
+import {assert, Buffer} from '@luma.gl/core/api';
+import type {GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
 import {GPUUploadOperation, GPUCopyOperation} from './gpu-transfer-operation';
 
 /** WebGPU transfers participate in command ordering and caller-owned encoding. @internal */
 export function lowerGPUUpload<Parameters>(
   operation: GPUUploadOperation,
-  context: GPUOperationLoweringContext<Parameters>
+  context: GPUGraphOperationLoweringContext<Parameters>
 ): void {
   const output = context.resolveVector(operation.output);
   const chunks = operation.getData();
@@ -45,7 +44,7 @@ export function lowerGPUUpload<Parameters>(
 /** @internal */
 export function lowerGPUCopy<Parameters>(
   operation: GPUCopyOperation,
-  context: GPUOperationLoweringContext<Parameters>
+  context: GPUGraphOperationLoweringContext<Parameters>
 ): void {
   const input = context.resolveVector(operation.input);
   const output = context.resolveVector(operation.output);
@@ -55,28 +54,11 @@ export function lowerGPUCopy<Parameters>(
     const destination = output.data[index];
     assert(source.length === destination.length);
     if (!source.length) continue;
-    context.graph.addCopyPass({
+    context.graph.add({
+      command: 'copyRows',
       id: `${operation.id}-${index}`,
-      resources: [
-        {buffer: source, usage: 'copy-source'},
-        {buffer: destination, usage: 'copy-destination'}
-      ],
-      compile: () => ({
-        encode: ({commandEncoder, getBuffer}) => {
-          const packed =
-            source.byteStride === source.rowByteLength &&
-            destination.byteStride === destination.rowByteLength;
-          for (let row = 0; row < source.length; row += packed ? source.length : 1) {
-            commandEncoder.copyBufferToBuffer({
-              sourceBuffer: getBuffer(source),
-              sourceOffset: source.byteOffset + row * source.byteStride,
-              destinationBuffer: getBuffer(destination),
-              destinationOffset: destination.byteOffset + row * destination.byteStride,
-              size: source.rowByteLength * (packed ? source.length : 1)
-            });
-          }
-        }
-      })
+      source,
+      destination
     });
   }
 }
@@ -84,19 +66,14 @@ export function lowerGPUCopy<Parameters>(
 /** Texture copies use the same operation and preserve selected mip/layer ranges. @internal */
 export function lowerGPUTextureCopy<Parameters>(
   operation: GPUCopyOperation,
-  context: GPUOperationLoweringContext<Parameters>
+  context: GPUGraphOperationLoweringContext<Parameters>
 ): void {
   const input = context.resolveTextureView(operation.input);
   const output = context.resolveTextureView(operation.output);
-  context.graph.addCopyPass({
+  context.graph.add({
+    command: 'copyTexture',
     id: operation.id,
-    resources: [
-      {texture: input, usage: 'copy-source'},
-      {texture: output, usage: 'copy-destination'}
-    ],
-    compile: () => ({
-      encode: ({commandEncoder, getTextureView}) =>
-        encodeTextureCopy(commandEncoder, getTextureView(input), getTextureView(output))
-    })
+    source: input,
+    destination: output
   });
 }

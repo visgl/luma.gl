@@ -3,17 +3,12 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {addGPUCommandNodes} from '../../src/gpu-core/gpu-command-node';
-import {Buffer, type Device} from '@luma.gl/core';
-import {Kernel} from '@luma.gl/graph';
-import {
-  GPUBatchSort,
-  GPUCommandGraph,
-  GraphVectorView,
-  GPUSort,
-  type GPUSortAlgorithm,
-  type GPUSortDirection
-} from '@luma.gl/graph/gpu-core';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {Kernel, GPUData, GPUVector} from '@luma.gl/graph/api';
+import {GPUBatchSort} from '../../src/gpu-core/gpu-batch-sort';
+import {GPUCommandGraph, GPUGraphVectorView} from '../../src/gpu-core/gpu-command-graph';
+import {GPUSort, type GPUSortAlgorithm, type GPUSortDirection} from '../../src/gpu-core/gpu-sort';
+
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it, vi} from 'vitest';
 import {getGPUSortCommandNodesWithDispatchLimit} from '../../src/gpu-core/gpu-sort';
@@ -494,7 +489,7 @@ it('GPUBatchSort resolves algorithms per chunk and validates vector topology', a
     usage: Buffer.STORAGE
   });
   const makeSharedOutputKeys = (secondByteOffset: number) =>
-    new GraphVectorView({
+    new GPUGraphVectorView({
       id: `shared-output-keys-${secondByteOffset}`,
       name: 'shared output keys',
       format: 'uint32',
@@ -914,8 +909,7 @@ function makeGPUVector(
             usage: Buffer.STORAGE | (output ? Buffer.COPY_SRC : Buffer.COPY_DST)
           }),
           format: 'uint32',
-          length: chunk.length,
-          ownsBuffer: true
+          length: chunk.length
         })
     ),
     ownsData: true
@@ -939,7 +933,7 @@ function makeGraphVector(
   graph: GPUCommandGraph,
   id: string,
   chunkLengths: number[]
-): GraphVectorView<'uint32'> {
+): GPUGraphVectorView<'uint32'> {
   const data = chunkLengths.map((length, chunkIndex) => {
     const buffer = graph.createTransientBuffer({
       id: `${id}-${chunkIndex}`,
@@ -949,7 +943,7 @@ function makeGraphVector(
     return graph.createDataView(buffer, {format: 'uint32', length});
   });
   const length = chunkLengths.reduce((sum, chunkLength) => sum + chunkLength, 0);
-  return new GraphVectorView({
+  return new GPUGraphVectorView({
     id,
     name: id,
     format: 'uint32',
@@ -967,8 +961,8 @@ function makeImportedGraphVector(
   id: string,
   buffer: Buffer,
   length: number
-): GraphVectorView<'uint32'> {
-  return new GraphVectorView({
+): GPUGraphVectorView<'uint32'> {
+  return new GPUGraphVectorView({
     id,
     name: id,
     format: 'uint32',

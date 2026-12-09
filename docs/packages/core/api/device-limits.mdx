@@ -1,0 +1,82 @@
+import {Limit as L} from '@site/src/react-luma';
+
+# DeviceLimits
+
+Each platform, including its GPU, driver, and browser, limits how large GPU resources can be
+and how many resources a single GPU call can use. Applications can read `device.limits`
+to find out what their platform supports.
+
+## Usage
+
+Access the current `Device` limits using the `device.limits` field
+
+```typescript
+import type {DeviceLimits} from '@luma.gl/core/api';
+import {Device} from '@luma.gl/core/api';
+
+const limits: DeviceLimits = device.limits;
+console.log(limits);
+if (limits.maxTextureDimension2D > 2048) {
+   ...
+}
+```
+
+## Limits and Values
+
+<div className="device-profile-table device-limits-table">
+
+| Limit | WebGPU<br />core-max | WebGPU<br />core | WebGPU<br />compat | WebGPU<br />compat-max | WebGL2 | WebGL parameter |
+| --- | --- | --- | --- | --- | --- | --- |
+| `maxTextureDimension1D` | <L d="webgpu-core-max" f="maxTextureDimension1D" /> | <L d="webgpu-core" f="maxTextureDimension1D" /> | <L d="webgpu-compatibility" f="maxTextureDimension1D" /> | <L d="webgpu-compatibility-max" f="maxTextureDimension1D" /> | <L d="webgl" f="maxTextureDimension1D" /> | ❌ |
+| `maxTextureDimension2D` | <L d="webgpu-core-max" f="maxTextureDimension2D" /> | <L d="webgpu-core" f="maxTextureDimension2D" /> | <L d="webgpu-compatibility" f="maxTextureDimension2D" /> | <L d="webgpu-compatibility-max" f="maxTextureDimension2D" /> | <L d="webgl" f="maxTextureDimension2D" /> | `GL.MAX_TEXTURE_SIZE` |
+| `maxTextureDimension3D` | <L d="webgpu-core-max" f="maxTextureDimension3D" /> | <L d="webgpu-core" f="maxTextureDimension3D" /> | <L d="webgpu-compatibility" f="maxTextureDimension3D" /> | <L d="webgpu-compatibility-max" f="maxTextureDimension3D" /> | <L d="webgl" f="maxTextureDimension3D" /> | `GL.MAX_3D_TEXTURE_SIZE` |
+| `maxTextureArrayLayers` | <L d="webgpu-core-max" f="maxTextureArrayLayers" /> | <L d="webgpu-core" f="maxTextureArrayLayers" /> | <L d="webgpu-compatibility" f="maxTextureArrayLayers" /> | <L d="webgpu-compatibility-max" f="maxTextureArrayLayers" /> | <L d="webgl" f="maxTextureArrayLayers" /> | `GL.MAX_ARRAY_TEXTURE_LAYERS` |
+| `maxBindGroups` | <L d="webgpu-core-max" f="maxBindGroups" /> | <L d="webgpu-core" f="maxBindGroups" /> | <L d="webgpu-compatibility" f="maxBindGroups" /> | <L d="webgpu-compatibility-max" f="maxBindGroups" /> | <L d="webgl" f="maxBindGroups" /> | ❌ |
+| `maxBindGroupsPlusVertexBuffers` | <L d="webgpu-core-max" f="maxBindGroupsPlusVertexBuffers" /> | <L d="webgpu-core" f="maxBindGroupsPlusVertexBuffers" /> | <L d="webgpu-compatibility" f="maxBindGroupsPlusVertexBuffers" /> | <L d="webgpu-compatibility-max" f="maxBindGroupsPlusVertexBuffers" /> | <L d="webgl" f="maxBindGroupsPlusVertexBuffers" /> | ❌ |
+| `maxBindingsPerBindGroup` | <L d="webgpu-core-max" f="maxBindingsPerBindGroup" /> | <L d="webgpu-core" f="maxBindingsPerBindGroup" /> | <L d="webgpu-compatibility" f="maxBindingsPerBindGroup" /> | <L d="webgpu-compatibility-max" f="maxBindingsPerBindGroup" /> | <L d="webgl" f="maxBindingsPerBindGroup" /> | ❌ |
+| `maxDynamicUniformBuffersPerPipelineLayout` | <L d="webgpu-core-max" f="maxDynamicUniformBuffersPerPipelineLayout" /> | <L d="webgpu-core" f="maxDynamicUniformBuffersPerPipelineLayout" /> | <L d="webgpu-compatibility" f="maxDynamicUniformBuffersPerPipelineLayout" /> | <L d="webgpu-compatibility-max" f="maxDynamicUniformBuffersPerPipelineLayout" /> | <L d="webgl" f="maxDynamicUniformBuffersPerPipelineLayout" /> | ❌ |
+| `maxDynamicStorageBuffersPerPipelineLayout` | <L d="webgpu-core-max" f="maxDynamicStorageBuffersPerPipelineLayout" /> | <L d="webgpu-core" f="maxDynamicStorageBuffersPerPipelineLayout" /> | <L d="webgpu-compatibility" f="maxDynamicStorageBuffersPerPipelineLayout" /> | <L d="webgpu-compatibility-max" f="maxDynamicStorageBuffersPerPipelineLayout" /> | <L d="webgl" f="maxDynamicStorageBuffersPerPipelineLayout" /> | ❌ |
+| `maxSampledTexturesPerShaderStage` | <L d="webgpu-core-max" f="maxSampledTexturesPerShaderStage" /> | <L d="webgpu-core" f="maxSampledTexturesPerShaderStage" /> | <L d="webgpu-compatibility" f="maxSampledTexturesPerShaderStage" /> | <L d="webgpu-compatibility-max" f="maxSampledTexturesPerShaderStage" /> | <L d="webgl" f="maxSampledTexturesPerShaderStage" /> | `GL.MAX_VERTEX_TEXTURE_IMAGE_UNITS` |
+| `maxSamplersPerShaderStage` | <L d="webgpu-core-max" f="maxSamplersPerShaderStage" /> | <L d="webgpu-core" f="maxSamplersPerShaderStage" /> | <L d="webgpu-compatibility" f="maxSamplersPerShaderStage" /> | <L d="webgpu-compatibility-max" f="maxSamplersPerShaderStage" /> | <L d="webgl" f="maxSamplersPerShaderStage" /> | `GL.MAX_COMBINED_TEXTURE_IMAGE_UNITS` |
+| `maxStorageBuffersPerShaderStage` | <L d="webgpu-core-max" f="maxStorageBuffersPerShaderStage" /> | <L d="webgpu-core" f="maxStorageBuffersPerShaderStage" /> | <L d="webgpu-compatibility" f="maxStorageBuffersPerShaderStage" /> | <L d="webgpu-compatibility-max" f="maxStorageBuffersPerShaderStage" /> | <L d="webgl" f="maxStorageBuffersPerShaderStage" /> | ❌ |
+| `maxStorageBuffersInVertexStage` | <L d="webgpu-core-max" f="maxStorageBuffersInVertexStage" /> | <L d="webgpu-core" f="maxStorageBuffersInVertexStage" /> | <L d="webgpu-compatibility" f="maxStorageBuffersInVertexStage" /> | <L d="webgpu-compatibility-max" f="maxStorageBuffersInVertexStage" /> | <L d="webgl" f="maxStorageBuffersInVertexStage" /> | ❌ |
+| `maxStorageBuffersInFragmentStage` | <L d="webgpu-core-max" f="maxStorageBuffersInFragmentStage" /> | <L d="webgpu-core" f="maxStorageBuffersInFragmentStage" /> | <L d="webgpu-compatibility" f="maxStorageBuffersInFragmentStage" /> | <L d="webgpu-compatibility-max" f="maxStorageBuffersInFragmentStage" /> | <L d="webgl" f="maxStorageBuffersInFragmentStage" /> | ❌ |
+| `maxStorageTexturesPerShaderStage` | <L d="webgpu-core-max" f="maxStorageTexturesPerShaderStage" /> | <L d="webgpu-core" f="maxStorageTexturesPerShaderStage" /> | <L d="webgpu-compatibility" f="maxStorageTexturesPerShaderStage" /> | <L d="webgpu-compatibility-max" f="maxStorageTexturesPerShaderStage" /> | <L d="webgl" f="maxStorageTexturesPerShaderStage" /> | ❌ |
+| `maxStorageTexturesInVertexStage` | <L d="webgpu-core-max" f="maxStorageTexturesInVertexStage" /> | <L d="webgpu-core" f="maxStorageTexturesInVertexStage" /> | <L d="webgpu-compatibility" f="maxStorageTexturesInVertexStage" /> | <L d="webgpu-compatibility-max" f="maxStorageTexturesInVertexStage" /> | <L d="webgl" f="maxStorageTexturesInVertexStage" /> | ❌ |
+| `maxStorageTexturesInFragmentStage` | <L d="webgpu-core-max" f="maxStorageTexturesInFragmentStage" /> | <L d="webgpu-core" f="maxStorageTexturesInFragmentStage" /> | <L d="webgpu-compatibility" f="maxStorageTexturesInFragmentStage" /> | <L d="webgpu-compatibility-max" f="maxStorageTexturesInFragmentStage" /> | <L d="webgl" f="maxStorageTexturesInFragmentStage" /> | ❌ |
+| `maxUniformBuffersPerShaderStage` | <L d="webgpu-core-max" f="maxUniformBuffersPerShaderStage" /> | <L d="webgpu-core" f="maxUniformBuffersPerShaderStage" /> | <L d="webgpu-compatibility" f="maxUniformBuffersPerShaderStage" /> | <L d="webgpu-compatibility-max" f="maxUniformBuffersPerShaderStage" /> | <L d="webgl" f="maxUniformBuffersPerShaderStage" /> | `GL.MAX_UNIFORM_BUFFER_BINDINGS` |
+| `maxUniformBufferBindingSize` | <L d="webgpu-core-max" f="maxUniformBufferBindingSize" /> | <L d="webgpu-core" f="maxUniformBufferBindingSize" /> | <L d="webgpu-compatibility" f="maxUniformBufferBindingSize" /> | <L d="webgpu-compatibility-max" f="maxUniformBufferBindingSize" /> | <L d="webgl" f="maxUniformBufferBindingSize" /> | `GL.MAX_UNIFORM_BLOCK_SIZE` |
+| `maxStorageBufferBindingSize` | <L d="webgpu-core-max" f="maxStorageBufferBindingSize" /> | <L d="webgpu-core" f="maxStorageBufferBindingSize" /> | <L d="webgpu-compatibility" f="maxStorageBufferBindingSize" /> | <L d="webgpu-compatibility-max" f="maxStorageBufferBindingSize" /> | <L d="webgl" f="maxStorageBufferBindingSize" /> | ❌ |
+| `maxBufferSize` | <L d="webgpu-core-max" f="maxBufferSize" /> | <L d="webgpu-core" f="maxBufferSize" /> | <L d="webgpu-compatibility" f="maxBufferSize" /> | <L d="webgpu-compatibility-max" f="maxBufferSize" /> | ❌ | — |
+| `minUniformBufferOffsetAlignment` | <L d="webgpu-core-max" f="minUniformBufferOffsetAlignment" /> | <L d="webgpu-core" f="minUniformBufferOffsetAlignment" /> | <L d="webgpu-compatibility" f="minUniformBufferOffsetAlignment" /> | <L d="webgpu-compatibility-max" f="minUniformBufferOffsetAlignment" /> | <L d="webgl" f="minUniformBufferOffsetAlignment" /> | `GL.UNIFORM_BUFFER_OFFSET_ALIGNMENT` |
+| `minStorageBufferOffsetAlignment` | <L d="webgpu-core-max" f="minStorageBufferOffsetAlignment" /> | <L d="webgpu-core" f="minStorageBufferOffsetAlignment" /> | <L d="webgpu-compatibility" f="minStorageBufferOffsetAlignment" /> | <L d="webgpu-compatibility-max" f="minStorageBufferOffsetAlignment" /> | <L d="webgl" f="minStorageBufferOffsetAlignment" /> | ❌ |
+| `maxVertexBuffers` | <L d="webgpu-core-max" f="maxVertexBuffers" /> | <L d="webgpu-core" f="maxVertexBuffers" /> | <L d="webgpu-compatibility" f="maxVertexBuffers" /> | <L d="webgpu-compatibility-max" f="maxVertexBuffers" /> | <L d="webgl" f="maxVertexBuffers" /> | See [WebGPU issue][gpuweb4284] |
+| `maxVertexAttributes` | <L d="webgpu-core-max" f="maxVertexAttributes" /> | <L d="webgpu-core" f="maxVertexAttributes" /> | <L d="webgpu-compatibility" f="maxVertexAttributes" /> | <L d="webgpu-compatibility-max" f="maxVertexAttributes" /> | <L d="webgl" f="maxVertexAttributes" /> | `GL.MAX_VERTEX_ATTRIBS` |
+| `maxVertexBufferArrayStride` | <L d="webgpu-core-max" f="maxVertexBufferArrayStride" /> | <L d="webgpu-core" f="maxVertexBufferArrayStride" /> | <L d="webgpu-compatibility" f="maxVertexBufferArrayStride" /> | <L d="webgpu-compatibility-max" f="maxVertexBufferArrayStride" /> | <L d="webgl" f="maxVertexBufferArrayStride" /> | Can't be reliably determined on WebGL |
+| `maxInterStageShaderVariables` | <L d="webgpu-core-max" f="maxInterStageShaderVariables" /> | <L d="webgpu-core" f="maxInterStageShaderVariables" /> | <L d="webgpu-compatibility" f="maxInterStageShaderVariables" /> | <L d="webgpu-compatibility-max" f="maxInterStageShaderVariables" /> | <L d="webgl" f="maxInterStageShaderVariables" /> | `GL.MAX_VARYING_COMPONENTS` |
+| `maxColorAttachments` | <L d="webgpu-core-max" f="maxColorAttachments" /> | <L d="webgpu-core" f="maxColorAttachments" /> | <L d="webgpu-compatibility" f="maxColorAttachments" /> | <L d="webgpu-compatibility-max" f="maxColorAttachments" /> | <L d="webgl" f="maxColorAttachments" /> | `GL.MAX_COLOR_ATTACHMENTS` |
+| `maxColorAttachmentBytesPerSample` | <L d="webgpu-core-max" f="maxColorAttachmentBytesPerSample" /> | <L d="webgpu-core" f="maxColorAttachmentBytesPerSample" /> | <L d="webgpu-compatibility" f="maxColorAttachmentBytesPerSample" /> | <L d="webgpu-compatibility-max" f="maxColorAttachmentBytesPerSample" /> | <L d="webgl" f="maxColorAttachmentBytesPerSample" /> | ❌ |
+| `maxComputeWorkgroupStorageSize` | <L d="webgpu-core-max" f="maxComputeWorkgroupStorageSize" /> | <L d="webgpu-core" f="maxComputeWorkgroupStorageSize" /> | <L d="webgpu-compatibility" f="maxComputeWorkgroupStorageSize" /> | <L d="webgpu-compatibility-max" f="maxComputeWorkgroupStorageSize" /> | <L d="webgl" f="maxComputeWorkgroupStorageSize" /> | ❌ |
+| `maxComputeInvocationsPerWorkgroup` | <L d="webgpu-core-max" f="maxComputeInvocationsPerWorkgroup" /> | <L d="webgpu-core" f="maxComputeInvocationsPerWorkgroup" /> | <L d="webgpu-compatibility" f="maxComputeInvocationsPerWorkgroup" /> | <L d="webgpu-compatibility-max" f="maxComputeInvocationsPerWorkgroup" /> | <L d="webgl" f="maxComputeInvocationsPerWorkgroup" /> | ❌ |
+| `maxComputeWorkgroupSizeX` | <L d="webgpu-core-max" f="maxComputeWorkgroupSizeX" /> | <L d="webgpu-core" f="maxComputeWorkgroupSizeX" /> | <L d="webgpu-compatibility" f="maxComputeWorkgroupSizeX" /> | <L d="webgpu-compatibility-max" f="maxComputeWorkgroupSizeX" /> | <L d="webgl" f="maxComputeWorkgroupSizeX" /> | ❌ |
+| `maxComputeWorkgroupSizeY` | <L d="webgpu-core-max" f="maxComputeWorkgroupSizeY" /> | <L d="webgpu-core" f="maxComputeWorkgroupSizeY" /> | <L d="webgpu-compatibility" f="maxComputeWorkgroupSizeY" /> | <L d="webgpu-compatibility-max" f="maxComputeWorkgroupSizeY" /> | <L d="webgl" f="maxComputeWorkgroupSizeY" /> | ❌ |
+| `maxComputeWorkgroupSizeZ` | <L d="webgpu-core-max" f="maxComputeWorkgroupSizeZ" /> | <L d="webgpu-core" f="maxComputeWorkgroupSizeZ" /> | <L d="webgpu-compatibility" f="maxComputeWorkgroupSizeZ" /> | <L d="webgpu-compatibility-max" f="maxComputeWorkgroupSizeZ" /> | <L d="webgl" f="maxComputeWorkgroupSizeZ" /> | ❌ |
+| `maxComputeWorkgroupsPerDimension` | <L d="webgpu-core-max" f="maxComputeWorkgroupsPerDimension" /> | <L d="webgpu-core" f="maxComputeWorkgroupsPerDimension" /> | <L d="webgpu-compatibility" f="maxComputeWorkgroupsPerDimension" /> | <L d="webgpu-compatibility-max" f="maxComputeWorkgroupsPerDimension" /> | <L d="webgl" f="maxComputeWorkgroupsPerDimension" /> | ❌ |
+
+</div>
+
+['ext_texture_filter_anisotropic']: https://developer.mozilla.org/en-US/docs/Web/API/EXT_texture_filter_anisotropic
+
+## Remarks
+
+- This table reads device limits from your current browser. Values can vary by browser and GPU.
+- When available, the WebGPU core and compat columns use the default device limits defined by the [WebGPU specification](https://www.w3.org/TR/webgpu/#limits). Variation in limit values is expected in the WebGPU core-max, WebGPU compat-max, and WebGL2 columns.
+- In WebGPU, check the stage-specific storage limits before reading storage resources from a vertex or fragment shader.
+- A WebGPU core device can report `0` for vertex-stage storage buffers. Check `maxStorageBuffersInVertexStage` before using storage-backed vertex rendering. See the platform define in [WGSL Support](/docs/api-guide/shaders/wgsl-bindings) for the same check in shader source.
+- WebGL2 has no 1D textures, bind groups, storage textures, or compute shaders.
+- WebGL2 has no storage buffers, so `maxStorageBufferBindingSize` does not apply.
+- In the WebGL parameter column, ❌ marks an unsupported limit with no corresponding WebGL query.
+- WebGL2 does not expose `maxBufferSize`. luma.gl returns `Number.MAX_SAFE_INTEGER` to indicate that the limit is unknown.
+- luma.gl caches WebGL2 limit queries to avoid repeated, expensive driver calls.
+
+[gpuweb4284]: https://github.com/gpuweb/gpuweb/issues/4284

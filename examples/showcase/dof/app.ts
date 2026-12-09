@@ -13,22 +13,23 @@ import type {
   ShaderLayout,
   TextureFormatColor,
   TextureFormatDepthStencil
-} from '@luma.gl/core';
-import {Framebuffer, Texture} from '@luma.gl/core';
-import {DynamicTexture} from '@luma.gl/core/dynamic';
-import type {AnimationProps} from '@luma.gl/engine';
+} from '@luma.gl/core/api';
+import {Framebuffer, Texture} from '@luma.gl/core/api';
+import {DynamicTexture} from '@luma.gl/graph/api';
+import type {AnimationProps} from '@luma.gl/engine/api';
 import {
   AnimationLoopTemplate,
   CubeGeometry,
   loadImageBitmap,
-  MaterialFactory,
-  ModelNode,
-  ShaderPassRenderer
-} from '@luma.gl/engine';
-import {dofCompositeShaderPass} from '@luma.gl/engine/effects';
-import {pbrMaterial, type LightingProps, type ShaderModule} from '@luma.gl/shaders';
-import {GPUTable, type GPUInputSchema} from '@luma.gl/graph/gpu-tables';
-import {GPUTableModel} from '@luma.gl/engine/tables';
+  EffectRenderer
+} from '@luma.gl/engine/api';
+import {MaterialFactory} from '@luma.gl/engine/materials';
+import {ModelNode} from '@luma.gl/engine/scenegraph';
+import {depthOfField} from '@luma.gl/engine/effects';
+import {type ShaderModule} from '@luma.gl/shaders/api';
+import {pbrMaterial, type LightingProps} from '@luma.gl/shaders/modules';
+import {GPUTable, type GPUInputSchema} from '@luma.gl/graph/api';
+import {GPUTableModel} from '@luma.gl/engine/api';
 import {Matrix4, radians} from '@math.gl/core/matrix';
 import * as arrow from 'apache-arrow';
 import {
@@ -193,7 +194,7 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
   sceneModel: GPUTableModel;
   sceneTable: GPUTable;
   cubeTexture: DynamicTexture;
-  shaderPassRenderer: ShaderPassRenderer;
+  shaderPassRenderer: EffectRenderer;
 
   instanceModelMatrices = new Float32Array(NUM_CUBES * INSTANCE_MODEL_MATRIX_COMPONENT_COUNT);
   cubeTransforms: CubeTransform[] = [];
@@ -272,7 +273,8 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     });
 
     this.sceneModel.shaderInputs.setProps({lighting, pbrProjection: {camera: CAMERA}});
-    this.sceneNode = new ModelNode({model: this.sceneModel, managedResources: [material]});
+    this.sceneNode = new ModelNode({model: this.sceneModel});
+    this.sceneNode.takeOwnershipOf(material);
 
     this.sceneFramebuffer = device.createFramebuffer({
       width,
@@ -289,8 +291,8 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
       )
     });
 
-    this.shaderPassRenderer = new ShaderPassRenderer(device, {
-      shaderPasses: [dofCompositeShaderPass]
+    this.shaderPassRenderer = new EffectRenderer(device, {
+      effects: [depthOfField]
     });
     this.settingsPanel = new ExampleSettingsPanelManager({
       id: 'dof-settings',

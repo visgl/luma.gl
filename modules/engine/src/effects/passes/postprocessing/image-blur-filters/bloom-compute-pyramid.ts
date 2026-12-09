@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {TextureFormatColor} from '@luma.gl/core';
-import type {CompositeShaderPassComputeOptimization} from '@luma.gl/shaders';
+import type {TextureFormatColor} from '@luma.gl/core/api';
+import type {FullscreenEffectComputeStage} from '../../../../api/passes/fullscreen-effect-plan';
 
 const BLOOM_COMPUTE_WORKGROUP_SIZE = 16;
 
@@ -20,7 +20,7 @@ type BloomComputePyramidOptions<LevelName extends string> = {
 /** Builds a single-dispatch, workgroup-local HDR extraction and downsampling pyramid. */
 export function createBloomComputePyramid<LevelName extends string>(
   options: BloomComputePyramidOptions<LevelName>
-): CompositeShaderPassComputeOptimization<`extract${LevelName}`> {
+): FullscreenEffectComputeStage<`extract${LevelName}`> {
   const outputs = Object.fromEntries(
     options.levelNames.map(levelName => [`output${levelName}`, `extract${levelName}`] as const)
   );

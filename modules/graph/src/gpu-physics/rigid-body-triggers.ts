@@ -8,11 +8,11 @@ import {
   createBoundKernelAsync
 } from '../gpu-core/utils/bound-kernel';
 
-import {Buffer, type BindingDeclaration} from '@luma.gl/core';
+import {Buffer, type BindingDeclaration} from '@luma.gl/core/api';
 
 import type {
   GPUCommandGraph,
-  GraphBufferHandle,
+  GPUGraphBufferHandle,
   GPUCommandGraphComputeExecutable
 } from '../gpu-core/gpu-command-graph';
 import type {GPURigidBodyCollider} from './rigid-body-properties';
@@ -146,7 +146,7 @@ export function decodeRigidBodyTriggerEvents(
     events
   };
 }
-type BoundBuffer = {name: string; buffer: Buffer; resource: GraphBufferHandle; location: number};
+type BoundBuffer = {name: string; buffer: Buffer; resource: GPUGraphBufferHandle; location: number};
 export function addRigidBodyTriggers<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   id: string,

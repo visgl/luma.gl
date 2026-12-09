@@ -9,8 +9,8 @@ import {
   readArrowGPUVectorAsync
 } from '@luma.gl/graph/arrow';
 import {getArrowRecordBatchAsyncIterator, type ArrowRecordBatchSource} from '@luma.gl/engine/arrow';
-import type {Device} from '@luma.gl/core';
-import {GPUVector, type GPUVectorFormat} from '@luma.gl/graph/gpu-data';
+import type {Device} from '@luma.gl/core/api';
+import {GPUVector, type GPUVectorFormat} from '@luma.gl/graph/api';
 import {RecordBatch, Table, type DataType, type Vector} from 'apache-arrow';
 
 /** Arrow or GPU-resident column accepted by a deck Arrow layer input. */

@@ -17,7 +17,7 @@ set manually in a subsequent frame.
 ## Update weights
 
 ```ts
-import {setMorphWeights} from '@luma.gl/engine';
+import {setMorphWeights} from '@luma.gl/engine/scenegraph';
 
 // meshNode is a GroupNode with registered morph primitives and target state.
 setMorphWeights(meshNode, [0.8, 0.2]);
@@ -33,7 +33,7 @@ A `morphWeightTransport` record selects existing GPU weight storage when availab
 
 When GPU weight transport exists, updating weights writes the corresponding buffer or texture.
 The fallback updates existing vertex buffers. Both paths preserve the scene hierarchy; target
-order must match the weights. See the [morph-target API](/docs/api-reference/engine/animation/morph-targets)
+order must match the weights. See the [morph-target API](/docs/packages/engine/api/animation/morph-targets)
 for lower-level buffer updates.
 
 ## Animation and physics
@@ -49,4 +49,4 @@ separate unless the application explicitly updates the physics representation.
 The glTF adapter reads accessors, registers target state, and constructs animation bindings.
 The engine owns `setMorphWeights()` and runtime deformation updates. See
 [Animation](./animation.md), [Controllers](./scene-controllers.md), and
-[glTF animation conversion](/docs/api-reference/gltf/gltf-animation).
+[glTF animation conversion](/docs/packages/engine/gltf/gltf-animation).

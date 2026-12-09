@@ -6,7 +6,8 @@ import {readFile} from 'node:fs/promises';
 import {parse} from '@loaders.gl/core';
 import {GLTFLoader} from '@loaders.gl/scene/gltf';
 import {postProcessGLTF, createGLTFAnimatedCrowd} from '@luma.gl/engine/gltf';
-import type {RenderPass} from '@luma.gl/core';
+import type {Scenegraph} from '@luma.gl/engine/scenegraph';
+import type {RenderPass} from '@luma.gl/core/api';
 
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {Matrix4} from '@math.gl/core/matrix';
@@ -64,6 +65,14 @@ describe('portable independently animated glTF crowd LOD', () => {
     });
 
     try {
+      const scenegraph: Scenegraph = crowd.scenegraphs;
+      const levels = scenegraph.lodLevelsByNodeIndex.get(0);
+      expect(levels?.map(level => level.nodeIndex)).toEqual([0, 3, 4]);
+      for (const nodeIndex of [0, 3, 4]) {
+        const node = scenegraph.nodesByIndex.get(nodeIndex)!;
+        expect(scenegraph.nodesById.get(gltf.nodes[nodeIndex].id)).toBe(node);
+        expect(scenegraph.meshesByNode.get(node)?.group.children).toHaveLength(1);
+      }
       expect(crowd.primitiveGroups.map(group => group.lodLevel)).toEqual([0, 1, 2]);
       expect(crowd.primitiveGroups.map(group => group.sourceNodeIndex)).toEqual([0, 3, 4]);
       expect(crowd.primitiveGroups.map(group => group.triangleCount)).toEqual([8, 4, 2]);

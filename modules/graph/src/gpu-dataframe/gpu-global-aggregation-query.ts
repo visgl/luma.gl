@@ -3,12 +3,13 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
-import type {GPUTypeMap} from '@luma.gl/graph/gpu-tables';
-import type {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import type {GPUTypeMap} from '../api/data';
+import {gpuCommandGraphContribution} from '../gpu-core/gpu-command-node';
+import {type GPUCommandGraph} from '../gpu-core/gpu-command-graph';
 import type {GPUDataFrameQuery} from './gpu-data-frame-query';
 import {getGPUExpressionResultFormats} from './gpu-expression';
 import {
-  compileGPUDataFrameAggregation,
+  planGPUDataFrameAggregation,
   type CompiledGPUDataFrameAggregation
 } from './gpu-global-aggregation-compiler';
 import type {GPUDataFrameAggregationDefinition} from './gpu-group-by-query';
@@ -86,7 +87,7 @@ export class GPUDataFrameAggregationQuery<
   /** Closed GPU reduction operations in stable caller-provided output-column order. */
   readonly definitions: readonly GPUDataFrameAggregationDefinition[];
 
-  /** Validates selected 32-bit scalar inputs without acquiring a GPU source lease. @internal */
+  /** Validates selected 32-bit scalar inputs without allocating GPU resources. @internal */
   constructor(
     query: GPUDataFrameQuery<Logical, SelectedColumns, Source>,
     definitions: Definitions
@@ -100,7 +101,19 @@ export class GPUDataFrameAggregationQuery<
   compile(
     graph: GPUCommandGraph<GPUDataFrameQueryParameters>
   ): CompiledGPUDataFrameAggregation<GPUDataFrameGlobalAggregationResult<Logical, Definitions>> {
-    return compileGPUDataFrameAggregation<
+    return this.createPlan().compile(graph);
+  }
+
+  /** Adds a singleton reduction result to the enclosing command graph. */
+  [gpuCommandGraphContribution](
+    graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
+    options: {id: string}
+  ) {
+    return this.createPlan()[gpuCommandGraphContribution](graph, options);
+  }
+
+  private createPlan() {
+    return planGPUDataFrameAggregation<
       Source,
       Pick<Logical, SelectedColumns>,
       GPUDataFrameGlobalAggregationResult<Logical, Definitions>
@@ -109,8 +122,7 @@ export class GPUDataFrameAggregationQuery<
       this.query.predicates,
       this.query.selectedColumns,
       this.query.derivedColumns,
-      this.definitions,
-      graph
+      this.definitions
     );
   }
 }
@@ -121,7 +133,7 @@ export function getGPUDataFrameAnalyticColumnFormat<
   SelectedColumns extends keyof Logical & string,
   Source extends GPUTypeMap
 >(
-  query: GPUDataFrameQuery<Logical, SelectedColumns, Source>,
+  query: Pick<GPUDataFrameQuery<Logical, SelectedColumns, Source>, 'source' | 'derivedColumns'>,
   name: string
 ): GPUDataFrameAnalyticScalarFormat | undefined {
   const formats = new Map<string, string | undefined>(
@@ -140,14 +152,18 @@ export function getGPUDataFrameAnalyticColumnFormat<
   return format === 'float32' || format === 'sint32' || format === 'uint32' ? format : undefined;
 }
 
-/** Rejects unselected columns and non-closed aggregation operators before touching GPU state. */
-function normalizeGPUDataFrameGlobalAggregations<
+/** Validates aggregate definitions against left and gathered right scalar formats. @internal */
+export function normalizeGPUDataFrameGlobalAggregations<
   Logical extends GPUTypeMap,
   SelectedColumns extends keyof Logical & string,
   Source extends GPUTypeMap
 >(
-  query: GPUDataFrameQuery<Logical, SelectedColumns, Source>,
-  definitions: GPUDataFrameGlobalAggregationDefinitions<Logical, SelectedColumns>
+  query: Pick<
+    GPUDataFrameQuery<Logical, SelectedColumns, Source>,
+    'source' | 'selectedColumns' | 'derivedColumns'
+  >,
+  definitions: Readonly<Record<string, unknown>>,
+  joinedFormats: ReadonlyMap<string, string | undefined> = new Map()
 ): GPUDataFrameAggregationDefinition[] {
   const entries = Object.entries(definitions);
   if (entries.length === 0) {
@@ -180,11 +196,18 @@ function normalizeGPUDataFrameGlobalAggregations<
     ) {
       throw new Error(`GPUDataFrame global aggregation "${name}" has an unsupported operation`);
     }
-    if (typeof column !== 'string' || !query.selectedColumns.includes(column as SelectedColumns)) {
+    if (
+      typeof column !== 'string' ||
+      (!query.selectedColumns.includes(column as SelectedColumns) && !joinedFormats.has(column))
+    ) {
       throw new Error(`GPUDataFrame global aggregation "${name}" requires a selected input column`);
     }
-    if (operation !== 'count' && !getGPUDataFrameAnalyticColumnFormat(query, column)) {
-      throw new Error(`GPUDataFrame global aggregation "${name}" requires a scalar GPU column`);
+    if (operation !== 'count') {
+      const format =
+        joinedFormats.get(column) ?? getGPUDataFrameAnalyticColumnFormat(query, column);
+      if (format !== 'float32' && format !== 'uint32' && format !== 'sint32') {
+        throw new Error(`GPUDataFrame global aggregation "${name}" requires a scalar GPU column`);
+      }
     }
     normalized.push(Object.freeze({name, operation, column}));
   }

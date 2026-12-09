@@ -7,7 +7,7 @@ import {
   createBoundKernel,
   createBoundKernelAsync
 } from '../gpu-core/utils/bound-kernel';
-import {Buffer, type CommandEncoder} from '@luma.gl/core';
+import {Buffer, type CommandEncoder} from '@luma.gl/core/api';
 import {Matrix4} from '@math.gl/core/matrix';
 import {normalizeRigidBodyRotation} from './rigid-body-properties';
 
@@ -15,7 +15,7 @@ import type {
   GPUCommandGraph,
   GPUCommandGraphComputeExecutable
 } from '../gpu-core/gpu-command-graph';
-import type {GraphBufferHandle} from '../gpu-core/gpu-command-graph';
+import type {GPUGraphBufferHandle} from '../gpu-core/gpu-command-graph';
 import type {GPURigidBody} from './rigid-body-properties';
 
 export type GPURigidBodyBounds = readonly [
@@ -29,8 +29,8 @@ export function addRigidBodyPosePublication<Parameters>(
   id: string,
   bodies: readonly GPURigidBody[],
   bounds: readonly GPURigidBodyBounds[],
-  positions: {buffer: Buffer; resource: GraphBufferHandle},
-  orientations: {buffer: Buffer; resource: GraphBufferHandle},
+  positions: {buffer: Buffer; resource: GPUGraphBufferHandle},
+  orientations: {buffer: Buffer; resource: GPUGraphBufferHandle},
   allocate: (name: string, data: number | Float32Array) => Buffer
 ) {
   const inputs = new Float32Array(bodies.length * 12);
@@ -51,10 +51,10 @@ export function addRigidBodyPosePublication<Parameters>(
     );
   const matrices = allocate('pose-matrices', initialMatrices);
   const worldBounds = allocate('pose-bounds', bodies.length * 32);
-  const imported = (name: string, buffer: Buffer) => ({
+  const imported = (name: string, buffer: Buffer, usage = Buffer.STORAGE) => ({
     buffer,
     resource: graph.importBuffer(
-      {id: `${id}-${name}`, byteLength: buffer.byteLength, usage: Buffer.STORAGE},
+      {id: `${id}-${name}`, byteLength: buffer.byteLength, usage},
       buffer
     )
   });
@@ -62,8 +62,8 @@ export function addRigidBodyPosePublication<Parameters>(
     positions,
     orientations,
     metadata: imported('pose-metadata', metadata),
-    matrices: imported('pose-matrices', matrices),
-    worldBounds: imported('pose-bounds', worldBounds)
+    matrices: imported('pose-matrices', matrices, Buffer.STORAGE | Buffer.COPY_SRC),
+    worldBounds: imported('pose-bounds', worldBounds, Buffer.STORAGE | Buffer.COPY_SRC)
   };
   const properties = {
     id: `${id}-publish-poses`,
@@ -122,6 +122,8 @@ fn rotate(rotation:vec4f,point:vec3f)->vec3f{return point+2.0*cross(rotation.xyz
   return {
     matrices,
     bounds: worldBounds,
+    matrixResource: entries.matrices.resource,
+    boundsResource: entries.worldBounds.resource,
     encode: (encoder: CommandEncoder) => {
       const pass = encoder.beginComputePass();
       publicationComputation.kernel.dispatch(pass, {

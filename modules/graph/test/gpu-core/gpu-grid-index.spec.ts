@@ -3,15 +3,15 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {addGPUCommandNodes} from '../../src/gpu-core/gpu-command-node';
-import {Buffer, type Device} from '@luma.gl/core';
-import {Kernel} from '@luma.gl/graph';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {Kernel, GPUData, GPUVector} from '@luma.gl/graph/api';
+import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {
-  GPUCommandGraph,
   GPUGridIndex,
   type GPUGridIndexBounds,
   type GPUGridIndexSize
-} from '@luma.gl/graph/gpu-core';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+} from '../../src/gpu-core/gpu-grid-index';
+
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it, vi} from 'vitest';
 import {
@@ -319,9 +319,9 @@ it('GPUGridIndex preserves vector chunks and rebuilds after input updates', asyn
       (chunk, chunkIndex) =>
         new GPUData({
           buffer: buffers[chunkIndex],
+          bufferOwnership: 'borrow',
           format: 'float32x2',
-          length: chunk.length / 2,
-          ownsBuffer: false
+          length: chunk.length / 2
         })
     ),
     ownsData: false

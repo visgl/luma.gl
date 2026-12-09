@@ -7,34 +7,46 @@ import type {
   ScenegraphJoint,
   ScenegraphJointLimit,
   ScenegraphJointDrive
-} from '@luma.gl/engine';
+} from '@luma.gl/engine/scenegraph';
 const EXTENSION = 'KHR_physics_rigid_bodies';
+/** Performs the object operation. */
 function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value))
     throw new Error('Expected joint object');
   return value as Record<string, unknown>;
 }
+/** Performs the fields operation. */
 function fields(value: Record<string, unknown>, names: string[]): void {
   for (const name of Object.keys(value)) {
     if (!names.includes(name) && !['extras', 'name'].includes(name))
       throw new Error(`Unsupported joint field: ${name}`);
   }
 }
+/** Performs the optional number operation. */
 function optionalNumber(value: unknown): number | undefined {
   if (value === undefined) return undefined;
   if (typeof value !== 'number' || !Number.isFinite(value))
     throw new Error('Expected joint number');
   return value;
 }
+/** Performs the list operation. */
 function list(value: unknown): unknown[] {
   if (value === undefined) return [];
   if (!Array.isArray(value)) throw new Error('Expected joint list');
   return value;
 }
 
+/** Parses glTF joint declarations. */
 export function parseGLTFJointDeclarations(
   document: {
-    nodes?: readonly {name?: string; extensions?: Record<string, unknown>}[];
+    /** Nodes when supplied. */
+    nodes?: readonly {
+      /** Optional author-provided name. */
+      name?: string;
+      /** Extension payloads keyed by glTF extension name. */
+      extensions?: Record<string, unknown>;
+    }[];
+    /** Extension payloads keyed by glTF extension name. */
     extensions?: Record<string, unknown>;
   },
   sceneNodes: ReadonlyMap<number, ScenegraphNode>
@@ -43,12 +55,23 @@ export function parseGLTFJointDeclarations(
   const root = object(document.extensions?.[EXTENSION] ?? {});
   const definitions = list(root['physicsJoints']);
   const declarations: {
+    /** Index of the node. */
     nodeIndex: number;
+    /** Index of the connected node. */
     connectedNodeIndex: number;
+    /** Index of the joint. */
     jointIndex: number;
+    /** Joint. */
     joint: ScenegraphJoint;
   }[] = [];
-  const issues: {code: string; path: string; message: string}[] = [];
+  const issues: {
+    /** Code. */
+    code: string;
+    /** Path. */
+    path: string;
+    /** Message. */
+    message: string;
+  }[] = [];
   for (const nodeIndex of sceneNodes.keys()) {
     const value = nodes[nodeIndex].extensions?.[EXTENSION];
     const reference = value === undefined ? undefined : object(value)['joint'];

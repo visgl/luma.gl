@@ -28,13 +28,14 @@ export class VertexFormatDecoder {
   }
 
   private _decodeVertexFormatInfo<T extends VertexFormat>(format: T): VertexFormatInfo<T> {
-    if (format === 'unorm10-10-10-2') {
+    const signedPacked = format === 'snorm10-10-10-2';
+    if (signedPacked || format === 'unorm10-10-10-2') {
       return {
-        type: 'unorm8',
+        type: signedPacked ? 'snorm8' : 'unorm8',
         components: 4,
         byteLength: 4,
         integer: false,
-        signed: false,
+        signed: signedPacked,
         normalized: true
       } as VertexFormatInfo<T>;
     }

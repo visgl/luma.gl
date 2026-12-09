@@ -3,15 +3,14 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {addGPUCommandNodes} from '../../src/gpu-core/gpu-command-node';
-import {Buffer, type Device} from '@luma.gl/core';
-import {Kernel} from '@luma.gl/graph';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {Kernel} from '@luma.gl/graph/api';
 import {
   GPUCommandGraph,
-  GPUSegmentedBVH,
   type CompiledGPUCommandGraph,
-  type GPUBVHSegment,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-core';
+  type GPUGraphDataView
+} from '../../src/gpu-core/gpu-command-graph';
+import {GPUSegmentedBVH, type GPUBVHSegment} from '../../src/gpu-core/gpu-segmented-bvh';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it, vi} from 'vitest';
 import {getGPUSegmentedBVHCommandNodesWithDispatchLimit} from '../../src/gpu-core/gpu-segmented-bvh';
@@ -487,7 +486,7 @@ function importView<T extends 'float32x2' | 'float32x3' | 'uint32x2' | 'uint32'>
   format: T,
   prefix: number,
   length: number
-): GraphDataView<T> {
+): GPUGraphDataView<T> {
   const byteStride = format.endsWith('x3') ? 12 : format.endsWith('x2') ? 8 : 4;
   const handle = graph.importBuffer(
     {id: identifier, byteLength: buffer.byteLength, usage: buffer.usage},

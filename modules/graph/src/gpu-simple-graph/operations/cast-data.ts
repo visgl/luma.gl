@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {VertexFormat} from '@luma.gl/core';
-import {getGPUVectorFormatInfo} from '../../gpu-data/gpu-vector-format';
+import type {VertexFormat} from '@luma.gl/core/api';
+import {getGPUVectorFormatInfo} from '../../api/gpu-vector-format';
 import {
   getGPUDataEvaluator,
   GPUDataEvaluator,

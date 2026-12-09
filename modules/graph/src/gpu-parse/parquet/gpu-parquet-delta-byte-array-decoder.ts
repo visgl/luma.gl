@@ -2,35 +2,34 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Binding, Device} from '@luma.gl/core';
-import {Kernel} from '../../execution/compute/kernel';
+import type {Device} from '@luma.gl/core/api';
+import {GPUCommandGraph, type GPUGraphDataView} from '../../gpu-core/gpu-command-graph';
+import {GPUScan} from '../../gpu-core/gpu-scan';
 import {
-  GPUCommandGraph,
-  GPUScan,
   createTransientView,
+  getViewElementOffset,
+  validatePackedUint32View
+} from '../../gpu-core/graph-data-view-utils';
+import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource,
-  getViewBinding,
-  getViewElementOffset,
-  validatePackedUint32View,
-  type GPUBoundedDispatchLayout,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-core';
+  type GPUBoundedDispatchLayout
+} from '../../gpu-core/gpu-dispatch-utils';
 import {GPUParquetDeltaBinaryPackedDecoder} from './gpu-parquet-delta-binary-packed-decoder';
 
 export const GPU_PARQUET_DELTA_BYTE_ARRAY_WORKGROUP_SIZE = 256;
 
 export type GPUParquetDeltaByteArrayDecoderProps = {
   id?: string;
-  input: GraphDataView<'uint32'>;
-  prefixMiniBlockDescriptors: GraphDataView<'uint32'>;
-  suffixMiniBlockDescriptors: GraphDataView<'uint32'>;
-  prefixLengths: GraphDataView<'uint32'>;
-  suffixLengths: GraphDataView<'uint32'>;
+  input: GPUGraphDataView<'uint32'>;
+  prefixMiniBlockDescriptors: GPUGraphDataView<'uint32'>;
+  suffixMiniBlockDescriptors: GPUGraphDataView<'uint32'>;
+  prefixLengths: GPUGraphDataView<'uint32'>;
+  suffixLengths: GPUGraphDataView<'uint32'>;
   /** Reconstructed byte length for each value. */
-  valueLengths: GraphDataView<'uint32'>;
-  valueOffsets: GraphDataView<'uint32'>;
-  output: GraphDataView<'uint32'>;
+  valueLengths: GPUGraphDataView<'uint32'>;
+  valueOffsets: GPUGraphDataView<'uint32'>;
+  output: GPUGraphDataView<'uint32'>;
   encodedByteLength: number;
   suffixDataByteOffset: number;
   suffixDataByteLength: number;
@@ -112,8 +111,8 @@ export class GPUParquetDeltaByteArrayDecoder {
 
 export function getGPUParquetDeltaByteArrayReconstructionShaderSource(
   decoder: GPUParquetDeltaByteArrayDecoder,
-  valueLengths: GraphDataView<'uint32'>,
-  suffixOffsets: GraphDataView<'uint32'>,
+  valueLengths: GPUGraphDataView<'uint32'>,
+  suffixOffsets: GPUGraphDataView<'uint32'>,
   dispatchLayout: GPUBoundedDispatchLayout
 ): string {
   const props = decoder.props;
@@ -205,7 +204,7 @@ fn main(
 function addLengthPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   decoder: GPUParquetDeltaByteArrayDecoder,
-  valueLengths: GraphDataView<'uint32'>
+  valueLengths: GPUGraphDataView<'uint32'>
 ): void {
   const props = decoder.props;
   const dispatchLayout = getBoundedDispatchLayout(
@@ -248,8 +247,8 @@ fn main(
 function addReconstructionPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   decoder: GPUParquetDeltaByteArrayDecoder,
-  valueLengths: GraphDataView<'uint32'>,
-  suffixOffsets: GraphDataView<'uint32'>
+  valueLengths: GPUGraphDataView<'uint32'>,
+  suffixOffsets: GPUGraphDataView<'uint32'>
 ): void {
   const wordCount = Math.ceil(decoder.props.outputByteCapacity / 4);
   const dispatchLayout = getBoundedDispatchLayout(
@@ -284,7 +283,7 @@ function addReconstructionPass<Parameters>(
 
 type PassBinding = readonly [
   name: string,
-  view: GraphDataView<'uint32'>,
+  view: GPUGraphDataView<'uint32'>,
   usage: 'storage-read' | 'storage-write'
 ];
 
@@ -300,7 +299,8 @@ function addPass<Parameters>(
   }
 ): void {
   const workgroupCount = Math.ceil(props.length / GPU_PARQUET_DELTA_BYTE_ARRAY_WORKGROUP_SIZE);
-  graph.addComputePass({
+  graph.add({
+    command: 'dispatch',
     id: props.id,
     workload: {
       operation: props.operation,
@@ -314,37 +314,9 @@ function addPass<Parameters>(
         .filter(binding => binding[2] === 'storage-write')
         .reduce((sum, binding) => sum + binding[1].length * 4, 0)
     },
-    resources: props.bindings.map(binding => ({buffer: binding[1], usage: binding[2]})),
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {
-        id: props.id,
-        source: props.source,
-        shaderLayout: {
-          bindings: props.bindings.map((binding, location) => ({
-            name: binding[0],
-            type: binding[2] === 'storage-read' ? 'read-only-storage' : 'storage',
-            group: 0,
-            location
-          }))
-        }
-      });
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const bindings: Record<string, Binding> = {};
-          for (const binding of props.bindings) {
-            bindings[binding[0]] = getViewBinding(binding[1], getBuffer);
-          }
-          const kernelBindings = bindings;
-          kernel.dispatch(computePass, {
-            bindings: kernelBindings,
-            x: props.dispatchLayout.x,
-            y: props.dispatchLayout.y,
-            z: props.dispatchLayout.z
-          });
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
+    source: props.source,
+    workgroups: [props.dispatchLayout.x, props.dispatchLayout.y, props.dispatchLayout.z],
+    bindings: props.bindings.map(([name, buffer, usage]) => ({name, buffer, usage}))
   });
 }
 

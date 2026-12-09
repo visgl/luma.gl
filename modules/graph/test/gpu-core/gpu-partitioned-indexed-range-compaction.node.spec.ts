@@ -2,13 +2,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {addGPUCommandNodes} from '@luma.gl/graph/gpu-core';
-import {Buffer} from '@luma.gl/core';
-import {
-  GPUCommandGraph,
-  GPUPartitionedIndexedRangeCompaction,
-  GraphVectorView
-} from '@luma.gl/graph/gpu-core';
+import {addGPUCommandNodes} from '../../src/gpu-core/gpu-command-node';
+import {Buffer} from '@luma.gl/core/api';
+import {GPUCommandGraph, GPUGraphVectorView} from '../../src/gpu-core/gpu-command-graph';
+import {GPUPartitionedIndexedRangeCompaction} from '../../src/gpu-core/gpu-indexed-range-compaction';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {describe, expect, test, vi} from 'vitest';
 
@@ -146,11 +143,11 @@ function createVector(
   graph: GPUCommandGraph,
   id: string,
   chunkLengths: readonly number[]
-): GraphVectorView<'uint32'> {
+): GPUGraphVectorView<'uint32'> {
   const data = chunkLengths.map((length, chunkIndex) =>
     createView(graph, `${id}-${chunkIndex}`, length)
   );
-  return new GraphVectorView({
+  return new GPUGraphVectorView({
     id,
     name: id,
     format: 'uint32',

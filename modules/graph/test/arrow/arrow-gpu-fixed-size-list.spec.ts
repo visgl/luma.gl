@@ -17,14 +17,15 @@ import {
   makeGPURecordBatchFromArrowRecordBatch,
   makeGPUTableFromArrowTable
 } from '@luma.gl/graph/arrow';
-import {Buffer, type ShaderLayout} from '@luma.gl/core';
-import {GPURecordBatch, GPUTable} from '@luma.gl/graph/gpu-tables';
+import {Buffer, type ShaderLayout} from '@luma.gl/core/api';
 import {
+  GPURecordBatch,
+  GPUTable,
   GPUData,
   GPUVector,
   makeGPUVectorFromCPUVector,
   type GPUVectorFormat
-} from '@luma.gl/graph/gpu-data';
+} from '@luma.gl/graph/api';
 import {getWebGPUTestDevice, NullDevice} from '@luma.gl/core/test-utils';
 import * as arrow from 'apache-arrow';
 import {expectTypeOf} from 'vitest';

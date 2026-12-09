@@ -3,16 +3,65 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, test, vi} from 'vitest';
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
 import {
+  GPUData,
+  GPUVector,
   GPUGraph,
-  GPUExpressionOperation,
-  gpuGraph,
-  type GPUOperationLowering
-} from '@luma.gl/graph';
+  gpuExpression,
+  type GPUGraphOperationLowering
+} from '@luma.gl/graph/api';
+
+import {GPULoopOperation} from '../../src/gpu-core/gpu-control-flow-operation';
 import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
+
+test('compile reports missing WebGPU lowerings before running custom operations', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUGraph();
+  graph.add(
+    new GPULoopOperation({
+      maximumIterations: 1,
+      body: {id: 'blur', type: 'custom-blur', contract: {values: []}}
+    })
+  );
+  expect(() => graph.compile(device)).toThrow('GPUGraph operation "blur" has no WebGPU lowering');
+  const lower = vi.fn();
+  const compiled = graph.compile(device, {lowerings: [{type: 'custom-blur', lower}]});
+  try {
+    expect(lower).not.toHaveBeenCalled();
+  } finally {
+    compiled.destroy();
+  }
+});
+
+test('compile checks device features of semantic operations with concrete command nodes', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUGraph();
+  const getCommandNodes = vi.fn(() => []);
+  graph.add({
+    id: 'timer',
+    type: 'timed',
+    contract: {values: [], requiredFeatures: ['timestamp-query']},
+    getCommandNodes
+  });
+  const features = vi.spyOn(device.features, 'has').mockReturnValue(false);
+  try {
+    expect(() => graph.compile(device)).toThrow('timer requires timestamp-query');
+    features.mockReturnValue(true);
+    const compiled = graph.compile(device);
+    compiled.destroy();
+    expect(getCommandNodes).not.toHaveBeenCalled();
+  } finally {
+    features.mockRestore();
+  }
+});
 
 function makeVector(device: Device, values: number[][], prefixLength = 0): GPUVector<'float32'> {
   return new GPUVector({
@@ -32,8 +81,7 @@ function makeVector(device: Device, values: number[][], prefixLength = 0): GPUVe
           }),
           format: 'float32',
           length: chunk.length,
-          byteOffset: prefixLength * 4,
-          ownsBuffer: true
+          byteOffset: prefixLength * 4
         })
     )
   });
@@ -61,12 +109,11 @@ for (const [backend, getDevice] of [
       const device = await getDevice();
       if (!device) return skip();
       const graph = kind === 'simple' ? new GPUSimpleGraph() : new GPUGraph();
-      graph.addInput('scale', gpuGraph.scalar('float32'));
-      graph.add([
-        new GPUExpressionOperation({output: 'computed', expression: 'scale * 2'}),
-        new GPUExpressionOperation({output: 'row', expression: 'vec3(scale, computed, 1)'})
-      ]);
-      const compiled = graph.compile(device);
+      graph.addInput('scale', {type: 'scalar', format: 'float32'});
+      graph
+        .add(gpuExpression, {output: 'computed', expression: 'scale * 2'})
+        .add(gpuExpression, {output: 'row', expression: 'vec3(scale, computed, 1)'});
+      const compiled = graph.compile<Record<string, GPUVector>>(device);
       try {
         const results = await compiled.run({inputs: {scale: 3}});
         try {
@@ -84,13 +131,12 @@ for (const [backend, getDevice] of [
       const device = await getDevice();
       if (!device) return skip();
       const graph = kind === 'simple' ? new GPUSimpleGraph() : new GPUGraph();
-      graph.addInput('input', gpuGraph.vector('float32'));
-      graph.addInput('factor', gpuGraph.scalar('float32'));
-      graph.add([
-        new GPUExpressionOperation({output: 'scratch', expression: 'input * factor'}),
-        new GPUExpressionOperation({output: 'result', expression: 'scratch + 1'})
-      ]);
-      const compiled = graph.compile(device);
+      graph.addInput('input', {type: 'vector', format: 'float32'});
+      graph.addInput('factor', {type: 'scalar', format: 'float32'});
+      graph
+        .add(gpuExpression, {output: 'scratch', expression: 'input * factor'})
+        .add(gpuExpression, {output: 'result', expression: 'scratch + 1'});
+      const compiled = graph.compile<Record<string, GPUVector>>(device);
       try {
         for (const chunks of [[[1, 2], [], [3]], [[4]], [[]], []]) {
           const input = makeVector(device, chunks, 1);
@@ -133,11 +179,9 @@ test('borrowed state persists across runs while operation-owned scratch is priva
   const device = await getWebGPUTestDevice();
   if (!device) return skip();
   const graph = new GPUGraph();
-  graph.addState('positions', gpuGraph.vector('float32'));
-  graph.addInput('factor', gpuGraph.scalar('float32'));
-  graph.add(
-    new GPUExpressionOperation({output: 'nextPositions', expression: 'positions * factor'})
-  );
+  graph.addState('positions', {type: 'vector', format: 'float32'});
+  graph.addInput('factor', {type: 'scalar', format: 'float32'});
+  graph.add(gpuExpression, {output: 'nextPositions', expression: 'positions * factor'});
   graph.add({
     id: 'commit',
     type: 'commit-state',
@@ -148,7 +192,7 @@ test('borrowed state persists across runs while operation-owned scratch is priva
       ]
     }
   });
-  const lowerings: GPUOperationLowering[] = [
+  const lowerings: GPUGraphOperationLowering[] = [
     {
       type: 'commit-state',
       lower: (_operation, context) => {

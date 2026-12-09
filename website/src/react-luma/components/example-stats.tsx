@@ -1,5 +1,5 @@
 import React, {type CSSProperties, type FC, useEffect, useRef} from 'react';
-import {Device, luma} from '@luma.gl/core';
+import {Device, luma} from '@luma.gl/core/api';
 import {Stats, type Stat} from 'probe.gl/stats';
 import {StatsWidget} from 'probe.gl/stats-widget';
 import {applyExampleTheme, type ExampleThemeAppearance} from '../../../../examples/example-theme';
@@ -171,6 +171,11 @@ export const ExampleStats: FC<ExampleStatsProps> = (props: ExampleStatsProps) =>
     updateCpuMemoryMeasurement();
 
     const statsWidgets = [
+      new StatsWidget(resourceCounts, {
+        title: getStatsTitle(resourceCounts),
+        container: statsPanelElement,
+        css: STAT_STYLES
+      }),
       new StatsWidget(gpuTimeAndMemoryStats, {
         title: getStatsTitle(gpuTimeAndMemoryStats),
         container: statsPanelElement,
@@ -194,11 +199,6 @@ export const ExampleStats: FC<ExampleStatsProps> = (props: ExampleStatsProps) =>
           Measurement: () =>
             `Measurement: ${getCpuMemoryMeasurementLabel(cpuMemoryMeasurement)}`
         }
-      }),
-      new StatsWidget(resourceCounts, {
-        title: getStatsTitle(resourceCounts),
-        container: statsPanelElement,
-        css: STAT_STYLES
       })
     ];
 
@@ -206,7 +206,7 @@ export const ExampleStats: FC<ExampleStatsProps> = (props: ExampleStatsProps) =>
       const widgetElement = statsPanelElement.children[index] as HTMLElement;
       const headerElement = widgetElement.firstElementChild as HTMLElement;
       const title = widget.title || widget.stats.id;
-      const type = index === 0 ? 'memory' : index === 1 ? 'cpu-memory' : 'frame-rate';
+      const type = index === 0 ? 'frame-rate' : index === 1 ? 'memory' : 'cpu-memory';
       widgetElement.dataset.lumaExampleStatsWidget = type;
       headerElement.setAttribute('role', 'button');
       headerElement.tabIndex = 0;

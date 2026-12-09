@@ -40,8 +40,8 @@
       <div id="example-panel-host"></div>
     </aside>
     <script type="module">
-      import {luma} from '@luma.gl/core';
-      import {makeAnimationLoop} from '@luma.gl/engine';
+      import {luma} from '@luma.gl/core/api';
+      import {makeAnimationLoop} from '@luma.gl/engine/api';
       import {webgpuAdapter} from '@luma.gl/core/webgpu';
       import AnimationLoopTemplate from './app.ts';
 
@@ -60,7 +60,6 @@
             id: 'billion-point-spatial-atlas',
             adapters: [webgpuAdapter],
             optionalFeatures: ['timestamp-query'],
-            debugGPUTime: true,
             createCanvasContext: supportsHighDynamicRange
               ? {
                   colorFormat: 'rgba16float',
@@ -76,12 +75,11 @@
             id: 'billion-point-spatial-atlas-sdr-fallback',
             adapters: [webgpuAdapter],
             optionalFeatures: ['timestamp-query'],
-            debugGPUTime: true,
             createCanvasContext: standardCanvasContext
           });
         }
 
-        const animationLoop = makeAnimationLoop(AnimationLoopTemplate, {device});
+        const animationLoop = makeAnimationLoop(AnimationLoopTemplate, {device, profileGPU: true});
         const isVisualSmoke = new URLSearchParams(window.location.search).has('visual-smoke');
         if (isVisualSmoke) {
           const manualAnimationFrameProvider = {

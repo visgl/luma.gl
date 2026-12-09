@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {AnimationSampler} from '@luma.gl/engine';
+import type {AnimationSampler} from '@luma.gl/engine/api';
 
 /** Parsed glTF animation definition. */
 export type GLTFAnimation = {
@@ -83,7 +83,7 @@ export type GLTFMaterialAnimationChannel = {
   component?: number;
 };
 
-/** Parsed glTF animation channel that targets a runtime texture-transform delta. */
+/** Parsed glTF animation channel that targets a runtime texture transform. */
 export type GLTFTextureTransformAnimationChannel = {
   /** Channel target kind. */
   type: 'textureTransform';
@@ -99,7 +99,10 @@ export type GLTFTextureTransformAnimationChannel = {
   path: import('../../pbr/texture-transform').PBRTextureTransformPath;
   /** Component index when animating a single offset or scale element. */
   component?: number;
-  /** Static source transform baked by loaders.gl before runtime animation. */
+  /**
+   * The `KHR_texture_transform` of the texture info, which the animation starts from. It is the
+   * identity when the loader baked the transform into the UVs and removed it from the texture info.
+   */
   baseTransform: import('../../pbr/texture-transform').PBRTextureTransform;
 };
 
@@ -114,11 +117,17 @@ export type GLTFCameraAnimationProperty =
 
 /** Parsed glTF animation channel that updates an authored camera projection. */
 export type GLTFCameraAnimationChannel = {
+  /** Discriminator for the kind of entry. */
   type: 'camera';
+  /** Sampler. */
   sampler: GLTFAnimationSampler;
+  /** Pointer. */
   pointer: string;
+  /** Index of the target camera. */
   targetCameraIndex: number;
+  /** Projection parameters used to build the camera matrix. */
   projection: 'perspective' | 'orthographic';
+  /** Property. */
   property: GLTFCameraAnimationProperty;
 };
 
@@ -132,10 +141,15 @@ export type GLTFLightAnimationProperty =
 
 /** Parsed glTF animation channel that updates an authored punctual-light definition. */
 export type GLTFLightAnimationChannel = {
+  /** Discriminator for the kind of entry. */
   type: 'light';
+  /** Sampler. */
   sampler: GLTFAnimationSampler;
+  /** Pointer. */
   pointer: string;
+  /** Index of the target light. */
   targetLightIndex: number;
+  /** Property. */
   property: GLTFLightAnimationProperty;
   /** Individual RGB component index, when the pointer addresses one color element. */
   component?: number;
@@ -143,11 +157,15 @@ export type GLTFLightAnimationChannel = {
 
 /** Parsed glTF animation channel. */
 export type GLTFPropertyAnimationChannel = {
+  /** Discriminator for the kind of entry. */
   type: 'property';
+  /** Pointer. */
   pointer: string;
+  /** Sampler. */
   sampler: GLTFAnimationSampler;
 };
 
+/** Data describing glTF animation channel. */
 export type GLTFAnimationChannel =
   | GLTFPropertyAnimationChannel
   | GLTFNodeAnimationChannel

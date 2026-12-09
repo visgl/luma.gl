@@ -2,9 +2,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Texture} from '@luma.gl/core';
-import type {ShaderPass, CompositeShaderPass} from '@luma.gl/shaders';
+import {
+  type ConfigurableEffectDefinition,
+  type EffectDefinition
+} from '../../../api/passes/effect-renderer';
+import type {Texture} from '@luma.gl/core/api';
+import type {FullscreenEffectModule} from '../../../api/passes/fullscreen-effect-module';
 import type {NumberArray16} from '@math.gl/core/types';
+import {temporalMotionReprojectionWGSL, type TemporalFrameJitter} from './temporal-frame';
 import {temporalHelpers} from './screen-space-shader-helpers';
 import {
   ssrCameraTemporal,
@@ -22,7 +27,7 @@ export const SSR_QUALITY_PRESETS = {
 } as const;
 
 /** Construction options for temporally stabilized screen-space reflections. */
-export type SSRCompositeShaderPassOptions = {
+export type SSREffectOptions = {
   /** Fractional ray-tracing, history, and denoising resolution. Defaults to full resolution. */
   resolutionScale?: number;
   /** Optional workload preset. Omission preserves the original pass defaults. */
@@ -42,7 +47,7 @@ type SSRTraceUniforms = {
   frameIndex: number;
 };
 
-type SSRTemporalUniforms = {
+type SSRTemporalUniforms = TemporalFrameJitter & {
   inverseProjectionMatrix: Readonly<NumberArray16>;
   historyWeight: number;
   depthThreshold: number;
@@ -273,7 +278,7 @@ fn ssrTrace_sampleColor(
     frameIndex: {value: 0, private: true}
   },
   passes: [{sampler: true}]
-} as const satisfies ShaderPass<
+} as const satisfies FullscreenEffectModule<
   Partial<SSRTraceUniforms> & SSRTraceBindings,
   SSRTraceUniforms,
   SSRTraceBindings
@@ -284,10 +289,13 @@ export const ssrTemporal = {
   name: 'ssrTemporal',
   source: /* wgsl */ `\
 ${temporalHelpers}
+${temporalMotionReprojectionWGSL}
 struct SSRTemporalUniforms {
   inverseProjectionMatrix: mat4x4f,
   historyWeight: f32,
   depthThreshold: f32,
+  currentJitter: vec2f,
+  previousJitter: vec2f,
 };
 
 @group(0) @binding(auto) var<uniform> ssrTemporal: SSRTemporalUniforms;
@@ -312,8 +320,12 @@ fn ssrTemporal_sampleColor(
     return vec4f(0.0);
   }
 
+  if (ssrTemporal.historyWeight <= 0.0) { return current; }
+
   let velocity = textureSampleLevel(velocityTexture, velocityTextureSampler, texCoord, 0).xy;
-  let previousCoord = texCoord - velocity;
+  let previousCoord = temporal_reprojectMotion(
+    texCoord - ssrTemporal.currentJitter, velocity
+  ) + ssrTemporal.previousJitter;
   let validCoordinate = all(previousCoord >= vec2f(0.0)) &&
     all(previousCoord <= vec2f(1.0));
   let clampedPreviousCoord = clamp(previousCoord, vec2f(0.0), vec2f(1.0));
@@ -367,15 +379,19 @@ fn ssrTemporal_sampleColor(
   uniformTypes: {
     inverseProjectionMatrix: 'mat4x4<f32>',
     historyWeight: 'f32',
-    depthThreshold: 'f32'
+    depthThreshold: 'f32',
+    currentJitter: 'vec2<f32>',
+    previousJitter: 'vec2<f32>'
   },
   propTypes: {
+    currentJitter: {value: [0, 0], private: true},
+    previousJitter: {value: [0, 0], private: true},
     inverseProjectionMatrix: {value: IDENTITY_MATRIX, private: true},
     historyWeight: {value: 0.86, min: 0, max: 0.97},
     depthThreshold: {value: 0.018, min: 0.0001, softMax: 0.1}
   },
   passes: [{sampler: true}]
-} as const satisfies ShaderPass<
+} as const satisfies FullscreenEffectModule<
   Partial<SSRTemporalUniforms> & SSRTemporalBindings,
   SSRTemporalUniforms,
   SSRTemporalBindings
@@ -399,7 +415,7 @@ fn ssrDepthHistoryCopy_sampleColor(
 }`,
   bindingLayout: [{name: 'depthTexture', group: 0}],
   passes: [{sampler: true}]
-} as const satisfies ShaderPass;
+} as const satisfies FullscreenEffectModule;
 
 /** Applies roughness-adaptive, depth/normal-aware reflection denoising in one direction. */
 export const ssrSpatial = {
@@ -518,7 +534,7 @@ fn ssrSpatial_sampleColor(
     depthSigma: {value: 0.035, min: 0.0001, softMax: 0.2}
   },
   passes: [{sampler: true}]
-} as const satisfies ShaderPass<
+} as const satisfies FullscreenEffectModule<
   Partial<SSRSpatialUniforms> & SSRSpatialBindings,
   SSRSpatialUniforms,
   SSRSpatialBindings
@@ -644,111 +660,170 @@ fn ssrComposite_sampleColor(
     depthSigma: {value: 0.04, min: 0.0001, softMax: 0.2}
   },
   passes: [{sampler: true}]
-} as const satisfies ShaderPass<
+} as const satisfies FullscreenEffectModule<
   Partial<SSRCompositeUniforms> & SSRCompositeBindings,
   SSRCompositeUniforms,
   SSRCompositeBindings
 >;
 
-type SSRRenderTarget = 'ssrRaw' | 'ssrHistory' | 'ssrHistoryDepth' | 'ssrScratch' | 'ssrReflection';
-
 /** Creates a roughness-aware, temporally stabilized screen-space reflection pipeline. */
-export function createSSRCompositeShaderPass(
-  options: SSRCompositeShaderPassOptions & {reprojection: 'camera'}
-): CompositeShaderPass<SSRRenderTarget | 'ssrHistoryNormal'>;
-export function createSSRCompositeShaderPass(
-  options?: SSRCompositeShaderPassOptions
-): CompositeShaderPass<SSRRenderTarget>;
-export function createSSRCompositeShaderPass(
-  options: SSRCompositeShaderPassOptions = {}
-): CompositeShaderPass {
-  const quality = options.quality ? SSR_QUALITY_PRESETS[options.quality] : undefined;
-  const scale = options.resolutionScale ?? quality?.resolutionScale ?? 1;
-  const cameraHistory = options.reprojection === 'camera';
-  const spatialUniforms: Record<string, number> = quality ? {maxRadius: quality.maxRadius} : {};
-  return {
-    name: 'ssrCompositeShaderPass',
-    renderTargets: {
-      ssrRaw: {scale: [scale, scale], format: 'rgba16float'},
-      ssrHistory: {
-        scale: [scale, scale],
-        format: 'rgba16float',
-        lifetime: 'history',
-        initialize: {clearColor: [0, 0, 0, 0]}
-      },
-      ssrHistoryDepth: cameraHistory
-        ? {
+const ssrOptionDefaults: SSREffectOptions = {reprojection: 'velocity'};
+/** Targets shared by the reflection passes, with velocity history as the default. */
+const ssrTargets = {
+  ssrRaw: {scale: [1, 1], format: 'rgba16float'},
+  ssrHistory: {
+    scale: [1, 1],
+    format: 'rgba16float',
+    lifetime: 'history',
+    initialize: {clearColor: [0, 0, 0, 0]}
+  },
+  ssrHistoryDepth: {
+    scale: [1, 1],
+    format: 'rgba16float',
+    lifetime: 'history',
+    initialize: {clearColor: [1, 0, 0, 1]}
+  },
+  ssrScratch: {scale: [1, 1], format: 'rgba16float'},
+  ssrReflection: {scale: [1, 1], format: 'rgba16float'}
+} as const satisfies NonNullable<EffectDefinition['resources']>;
+/** Trace screen-space rays from the current scene color. */
+const ssrTraceStep = {
+  kind: 'sample',
+  module: ssrTrace,
+  inputs: {sourceTexture: 'previous'},
+  output: 'ssrRaw'
+} as const;
+/** Denoise the accumulated reflection and composite it over scene color. */
+const ssrDenoiseAndComposite = [
+  {
+    kind: 'sample',
+    module: ssrSpatial,
+    inputs: {sourceTexture: 'ssrHistory'},
+    output: 'ssrScratch',
+    uniforms: {direction: [1, 0]}
+  },
+  {
+    kind: 'sample',
+    module: ssrSpatial,
+    inputs: {sourceTexture: 'ssrScratch'},
+    output: 'ssrReflection',
+    uniforms: {direction: [0, 1]}
+  },
+  {
+    kind: 'sample',
+    module: ssrComposite,
+    inputs: {sourceTexture: 'previous', reflectionTexture: 'ssrReflection'}
+  }
+] as const;
+/** Bindings shared by velocity and camera reprojection. */
+const ssrTemporalInputs = {
+  sourceTexture: 'ssrRaw',
+  historyTexture: 'ssrHistory',
+  previousDepthTexture: 'ssrHistoryDepth'
+} as const;
+/** History weight supplied by an explicitly selected quality preset. */
+const ssrHistoryWeight = {
+  option: 'quality',
+  values: {
+    fast: SSR_QUALITY_PRESETS.fast.historyWeight,
+    balanced: SSR_QUALITY_PRESETS.balanced.historyWeight,
+    detailed: SSR_QUALITY_PRESETS.detailed.historyWeight
+  }
+} as const;
+
+/** Screen-space reflections with velocity or camera reprojection. */
+export const ssr = {
+  name: 'ssrCompositeShaderPass',
+  optionDefaults: ssrOptionDefaults,
+  scaleResources: {
+    option: 'resolutionScale',
+    targets: ['ssrRaw', 'ssrHistory', 'ssrHistoryDepth', 'ssrScratch', 'ssrReflection'],
+    defaultScale: 1,
+    fallback: {
+      option: 'quality',
+      values: {
+        fast: SSR_QUALITY_PRESETS.fast.resolutionScale,
+        balanced: SSR_QUALITY_PRESETS.balanced.resolutionScale,
+        detailed: SSR_QUALITY_PRESETS.detailed.resolutionScale
+      }
+    }
+  },
+  optionUniforms: {
+    [ssrTrace.name]: {
+      sampleCount: {
+        option: 'quality',
+        values: {
+          fast: SSR_QUALITY_PRESETS.fast.sampleCount,
+          balanced: SSR_QUALITY_PRESETS.balanced.sampleCount,
+          detailed: SSR_QUALITY_PRESETS.detailed.sampleCount
+        }
+      }
+    },
+    [ssrTemporal.name]: {historyWeight: ssrHistoryWeight},
+    [ssrCameraTemporal.name]: {historyWeight: ssrHistoryWeight},
+    [ssrSpatial.name]: {
+      maxRadius: {
+        option: 'quality',
+        values: {
+          fast: SSR_QUALITY_PRESETS.fast.maxRadius,
+          balanced: SSR_QUALITY_PRESETS.balanced.maxRadius,
+          detailed: SSR_QUALITY_PRESETS.detailed.maxRadius
+        }
+      }
+    }
+  },
+  resources: ssrTargets,
+  passes: [
+    ssrTraceStep,
+    {kind: 'sample', module: ssrTemporal, inputs: ssrTemporalInputs, output: 'ssrHistory'},
+    {
+      kind: 'sample',
+      module: ssrDepthHistoryCopy,
+      inputs: {sourceTexture: 'previous'},
+      output: 'ssrHistoryDepth'
+    },
+    ...ssrDenoiseAndComposite
+  ],
+  variants: {
+    option: 'reprojection',
+    values: {
+      camera: {
+        resources: {
+          ...ssrTargets,
+          ssrHistoryDepth: {
             format: 'rgba8unorm',
             lifetime: 'history',
             initialize: {clearColor: [1, 1, 1, 1]}
-          }
-        : {
-            scale: [scale, scale],
-            format: 'rgba16float',
-            lifetime: 'history',
-            initialize: {clearColor: [1, 0, 0, 1]}
           },
-      ...(cameraHistory
-        ? {
-            ssrHistoryNormal: {
-              format: 'rgba8unorm',
-              lifetime: 'history',
-              initialize: {clearColor: [0.5, 0.5, 1, 1]}
-            }
+          ssrHistoryNormal: {
+            format: 'rgba8unorm',
+            lifetime: 'history',
+            initialize: {clearColor: [0.5, 0.5, 1, 1]}
           }
-        : {}),
-      ssrScratch: {scale: [scale, scale], format: 'rgba16float'},
-      ssrReflection: {scale: [scale, scale], format: 'rgba16float'}
-    },
-    steps: [
-      {
-        shaderPass: ssrTrace,
-        inputs: {sourceTexture: 'previous'},
-        output: 'ssrRaw',
-        uniforms: quality ? {sampleCount: quality.sampleCount} : undefined
-      },
-      {
-        shaderPass: cameraHistory ? ssrCameraTemporal : ssrTemporal,
-        inputs: {
-          sourceTexture: 'ssrRaw',
-          historyTexture: 'ssrHistory',
-          previousDepthTexture: 'ssrHistoryDepth',
-          ...(cameraHistory ? {previousNormalTexture: 'ssrHistoryNormal'} : {})
         },
-        output: 'ssrHistory',
-        uniforms: quality ? {historyWeight: quality.historyWeight} : undefined
-      },
-      {
-        shaderPass: cameraHistory ? ssrCameraDepthHistoryCopy : ssrDepthHistoryCopy,
-        inputs: {sourceTexture: 'previous'},
-        output: 'ssrHistoryDepth'
-      },
-      ...(cameraHistory
-        ? [
-            {
-              shaderPass: ssrNormalHistoryCopy,
-              inputs: {sourceTexture: 'previous'},
-              output: 'ssrHistoryNormal'
-            }
-          ]
-        : []),
-      {
-        shaderPass: ssrSpatial,
-        inputs: {sourceTexture: 'ssrHistory'},
-        output: 'ssrScratch',
-        uniforms: {...spatialUniforms, direction: [1, 0]}
-      },
-      {
-        shaderPass: ssrSpatial,
-        inputs: {sourceTexture: 'ssrScratch'},
-        output: 'ssrReflection',
-        uniforms: {...spatialUniforms, direction: [0, 1]}
-      },
-      {
-        shaderPass: ssrComposite,
-        inputs: {sourceTexture: 'previous', reflectionTexture: 'ssrReflection'},
-        output: 'previous'
+        passes: [
+          ssrTraceStep,
+          {
+            kind: 'sample',
+            module: ssrCameraTemporal,
+            inputs: {...ssrTemporalInputs, previousNormalTexture: 'ssrHistoryNormal'},
+            output: 'ssrHistory'
+          },
+          {
+            kind: 'sample',
+            module: ssrCameraDepthHistoryCopy,
+            inputs: {sourceTexture: 'previous'},
+            output: 'ssrHistoryDepth'
+          },
+          {
+            kind: 'sample',
+            module: ssrNormalHistoryCopy,
+            inputs: {sourceTexture: 'previous'},
+            output: 'ssrHistoryNormal'
+          },
+          ...ssrDenoiseAndComposite
+        ]
       }
-    ]
-  };
-}
+    }
+  }
+} as const satisfies ConfigurableEffectDefinition<SSREffectOptions>;

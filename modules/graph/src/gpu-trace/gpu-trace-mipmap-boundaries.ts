@@ -2,21 +2,24 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Binding} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
-import {GPUGallopingSearch} from '@luma.gl/graph/gpu-core';
-import {GPUCommandGraph, type GraphBufferUse, type GraphDataView} from '@luma.gl/graph/gpu-core';
+import {Buffer} from '@luma.gl/core/api';
+import {getDispatchBufferBindings} from '../gpu-core/gpu-declarative-command';
+import {GPUGallopingSearch} from '../gpu-core/gpu-galloping-search';
+import {
+  GPUCommandGraph,
+  type GPUGraphBufferUse,
+  type GPUGraphDataView
+} from '../gpu-core/gpu-command-graph';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource,
   type GPUBoundedDispatchLayout
-} from '@luma.gl/graph/gpu-core';
+} from '../gpu-core/gpu-dispatch-utils';
 import {
-  getViewBinding,
   getViewElementOffset,
   validatePackedUint32View,
   validatePackedView
-} from '@luma.gl/graph/gpu-core';
+} from '../gpu-core/graph-data-view-utils';
 
 const MIPMAP_BOUNDARY_WORKGROUP_SIZE = 64;
 const DEFAULT_BOUNDARIES_PER_TILE = 32;
@@ -26,9 +29,9 @@ const UINT32_BYTE_LENGTH = Uint32Array.BYTES_PER_ELEMENT;
 /** Query controls for regularly spaced trace-time pixel boundaries. */
 export type GPUTraceMipmapBoundaryQuery = {
   /** Packed `[firstBoundaryTime, timePerPixel]`, updated without recompiling the graph. */
-  domain: GraphDataView<'float32'>;
+  domain: GPUGraphDataView<'float32'>;
   /** Number of active pixels, from zero through `maximumPixelCount`. */
-  pixelCount: GraphDataView<'uint32'>;
+  pixelCount: GPUGraphDataView<'uint32'>;
 };
 
 /** Properties for one segmented batch of monotonic lower-bound queries. */
@@ -36,11 +39,11 @@ export type GPUTraceMipmapBoundariesProps = {
   /** Diagnostic prefix for the generated graph nodes. */
   id?: string;
   /** Scalar span start times, sorted directly or through startTimeOrder within every segment. */
-  startTimes: GraphDataView<'float32'>;
+  startTimes: GPUGraphDataView<'float32'>;
   /** Optional packed sorted row indices into startTimes. */
-  startTimeOrder?: GraphDataView<'uint32'>;
+  startTimeOrder?: GPUGraphDataView<'uint32'>;
   /** Packed monotonic segment offsets with one trailing sentinel. */
-  segmentOffsets: GraphDataView<'uint32'>;
+  segmentOffsets: GPUGraphDataView<'uint32'>;
   /** Dynamic trace-time query controls. */
   query: GPUTraceMipmapBoundaryQuery;
   /** Maximum number of pixels reserved per segment. */
@@ -48,9 +51,9 @@ export type GPUTraceMipmapBoundariesProps = {
   /** Number of consecutive boundaries searched by one shader invocation. Defaults to 32. */
   boundariesPerTile?: number;
   /** Packed segment-major lower-bound positions with `(maximumPixelCount + 1)` rows per segment. */
-  output: GraphDataView<'uint32'>;
+  output: GPUGraphDataView<'uint32'>;
   /** One validation word. Bit 1 reports an invalid domain; bit 2 invalid offsets. */
-  validationErrors: GraphDataView<'uint32'>;
+  validationErrors: GPUGraphDataView<'uint32'>;
 };
 
 /** Immutable capacity and dispatch information for a batched trace-time boundary query. */
@@ -74,12 +77,12 @@ export type GPUTraceMipmapBoundariesStats = {
  */
 export class GPUTraceMipmapBoundaries {
   readonly id: string;
-  readonly startTimes: GraphDataView<'float32'>;
-  readonly startTimeOrder?: GraphDataView<'uint32'>;
-  readonly segmentOffsets: GraphDataView<'uint32'>;
+  readonly startTimes: GPUGraphDataView<'float32'>;
+  readonly startTimeOrder?: GPUGraphDataView<'uint32'>;
+  readonly segmentOffsets: GPUGraphDataView<'uint32'>;
   readonly query: GPUTraceMipmapBoundaryQuery;
-  readonly output: GraphDataView<'uint32'>;
-  readonly validationErrors: GraphDataView<'uint32'>;
+  readonly output: GPUGraphDataView<'uint32'>;
+  readonly validationErrors: GPUGraphDataView<'uint32'>;
   readonly stats: Readonly<GPUTraceMipmapBoundariesStats>;
 
   constructor(props: GPUTraceMipmapBoundariesProps) {
@@ -216,39 +219,21 @@ function addValidationClearPass<Parameters>(
 const ERROR_OFFSET: u32 = ${getViewElementOffset(query.validationErrors)}u;
 @group(0) @binding(0) var<storage, read_write> errors: array<u32>;
 @compute @workgroup_size(1) fn main() { errors[ERROR_OFFSET] = 0u; }`;
-  graph.addComputePass({
+  graph.add({
+    command: 'dispatch',
     id: `${query.id}-clear-validation`,
-    resources: [{buffer: query.validationErrors, usage: 'storage-write'}],
-    workload: {
-      operation: 'GPUTraceMipmapBoundaries',
-      commandCount: 1,
-      maximumWorkgroupCount: 1,
-      maximumInvocationCount: 1
-    },
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {
-        id: `${query.id}-clear-validation`,
-        source,
-        shaderLayout: {
-          bindings: [{name: 'errors', type: 'storage', group: 0, location: 0}]
-        }
-      });
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const kernelBindings = {errors: getViewBinding(query.validationErrors, getBuffer)};
-          kernel.dispatch(computePass, {bindings: kernelBindings, x: 1});
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
+    workload: {operation: 'GPUTraceMipmapBoundaries', maximumInvocationCount: 1},
+    source,
+    workgroups: [1, 1, 1],
+    bindings: [{name: 'errors', buffer: query.validationErrors, usage: 'storage-write'}]
   });
 }
 
 function addPixelQueryPreparationPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   query: GPUTraceMipmapBoundaries,
-  queryTimes: GraphDataView<'float32'>,
-  searchSegments: GraphDataView<'uint32'>
+  queryTimes: GPUGraphDataView<'float32'>,
+  searchSegments: GPUGraphDataView<'uint32'>
 ): void {
   const {stats} = query;
   const rowsPerSegment = stats.maximumPixelCount + 1;
@@ -337,9 +322,9 @@ const ERROR_OFFSET: u32 = ${getViewElementOffset(query.validationErrors)}u;
 }
 
 function validateScalarFloat32View(
-  view: GraphDataView,
+  view: GPUGraphDataView,
   name: string
-): asserts view is GraphDataView<'float32'> {
+): asserts view is GPUGraphDataView<'float32'> {
   if (
     view.format !== 'float32' ||
     view.rowByteLength !== UINT32_BYTE_LENGTH ||
@@ -354,8 +339,8 @@ function validateScalarFloat32View(
 function addPreparationComputationPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   query: GPUTraceMipmapBoundaries,
-  queryTimes: GraphDataView<'float32'>,
-  searchSegments: GraphDataView<'uint32'>,
+  queryTimes: GPUGraphDataView<'float32'>,
+  searchSegments: GPUGraphDataView<'uint32'>,
   source: string,
   dispatchLayout: GPUBoundedDispatchLayout
 ): void {
@@ -367,7 +352,7 @@ function addPreparationComputationPass<Parameters>(
     searchSegments,
     validationErrors: query.validationErrors
   };
-  const resources: GraphBufferUse[] = [
+  const resources: GPUGraphBufferUse[] = [
     {buffer: query.segmentOffsets, usage: 'storage-read'},
     {buffer: query.query.domain, usage: 'storage-read'},
     {buffer: query.query.pixelCount, usage: 'storage-read'},
@@ -375,9 +360,9 @@ function addPreparationComputationPass<Parameters>(
     {buffer: searchSegments, usage: 'storage-write'},
     {buffer: query.validationErrors, usage: 'storage-read-write'}
   ];
-  graph.addComputePass({
+  graph.add({
+    command: 'dispatch',
     id: `${query.id}-prepare`,
-    resources,
     workload: {
       operation: 'GPUTraceMipmapBoundaries',
       commandCount: 1,
@@ -385,35 +370,8 @@ function addPreparationComputationPass<Parameters>(
       maximumInvocationCount:
         dispatchLayout.x * dispatchLayout.y * dispatchLayout.z * MIPMAP_BOUNDARY_WORKGROUP_SIZE
     },
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {
-        id: `${query.id}-prepare`,
-        source,
-        shaderLayout: {
-          bindings: Object.keys(bindings).map((name, location) => ({
-            name,
-            type: 'storage' as const,
-            group: 0,
-            location
-          }))
-        }
-      });
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const resolvedBindings: Record<string, Binding> = {};
-          for (const [name, view] of Object.entries(bindings)) {
-            resolvedBindings[name] = getViewBinding(view, getBuffer);
-          }
-          const kernelBindings = resolvedBindings;
-          kernel.dispatch(computePass, {
-            bindings: kernelBindings,
-            x: dispatchLayout.x,
-            y: dispatchLayout.y,
-            z: dispatchLayout.z
-          });
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
+    source,
+    workgroups: [dispatchLayout.x, dispatchLayout.y, dispatchLayout.z],
+    bindings: getDispatchBufferBindings(bindings, resources)
   });
 }

@@ -2,17 +2,16 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {recordRasterCommand} from './raster-command-recorder';
 import {describe, expect, test} from 'vitest';
 import {
-  addGPUCommandNodes,
-  type GPUCommandNodeProducer,
-  GraphBufferHandle,
-  GraphDataView,
-  type DrawCommandBufferView,
+  GPUGraphBufferHandle,
+  GPUGraphDataView,
   type GPUCommandGraph,
   type GPUCommandGraphComputeNode,
-  type GraphBufferDescriptor
-} from '@luma.gl/graph/gpu-core';
+  type GPUGraphBufferDescriptor
+} from '../../src/gpu-core/gpu-command-graph';
+import {type DrawCommandBufferView} from '../../src/gpu-core/draw-command-buffer';
 import {
   GPURasterContourClassifier,
   GPURasterContours,
@@ -22,11 +21,11 @@ import {
   type GPURasterScalarFormat
 } from '@luma.gl/graph/gpu-raster';
 
-type GraphOwner = GraphBufferHandle['graph'];
+type GraphOwner = GPUGraphBufferHandle['graph'];
 type ContourFormat = GPURasterScalarFormat | 'float32x2';
 type RecordingGraph = GPUCommandGraph & {
   passes: GPUCommandGraphComputeNode[];
-  transientBuffers: GraphBufferHandle[];
+  transientBuffers: GPUGraphBufferHandle[];
 };
 
 describe('GPURasterContourClassifier graph contributor contracts', () => {
@@ -330,7 +329,7 @@ function makeRecordingGraph(
   limitOverrides: Partial<GPUCommandGraph['device']['limits']> = {}
 ): RecordingGraph {
   const passes: GPUCommandGraphComputeNode[] = [];
-  const transientBuffers: GraphBufferHandle[] = [];
+  const transientBuffers: GPUGraphBufferHandle[] = [];
   const graph = {
     id,
     device: {
@@ -345,23 +344,21 @@ function makeRecordingGraph(
     },
     passes,
     transientBuffers,
-    add(this: GPUCommandGraph, primitive: GPUCommandNodeProducer): void {
-      addGPUCommandNodes(this, primitive.getCommandNodes(this));
-    },
+    add: recordRasterCommand,
     addComputePass(pass: GPUCommandGraphComputeNode): void {
       passes.push(pass);
     },
-    createTransientBuffer(descriptor: GraphBufferDescriptor): GraphBufferHandle {
-      const handle = new GraphBufferHandle(graph as unknown as GraphOwner, descriptor, true);
+    createTransientBuffer(descriptor: GPUGraphBufferDescriptor): GPUGraphBufferHandle {
+      const handle = new GPUGraphBufferHandle(graph as unknown as GraphOwner, descriptor, true);
       transientBuffers.push(handle);
       return handle;
     },
     createDataView<Format extends ContourFormat>(
-      handle: GraphBufferHandle,
+      handle: GPUGraphBufferHandle,
       props: {format: Format; length: number}
-    ): GraphDataView<Format> {
+    ): GPUGraphDataView<Format> {
       const rowByteLength = props.format === 'float32x2' ? 8 : 4;
-      return new GraphDataView(handle, {
+      return new GPUGraphDataView(handle, {
         ...props,
         byteOffset: 0,
         byteStride: rowByteLength,
@@ -390,14 +387,14 @@ function makeView<Format extends ContourFormat>(
   id: string,
   format: Format,
   length: number
-): GraphDataView<Format> {
+): GPUGraphDataView<Format> {
   const byteLength = format === 'float32x2' ? 8 : 4;
-  const handle = new GraphBufferHandle(
+  const handle = new GPUGraphBufferHandle(
     owner,
     {id, byteLength: Math.max(length, 1) * byteLength, usage: 0},
     false
   );
-  return new GraphDataView(handle, {
+  return new GPUGraphDataView(handle, {
     format,
     length,
     byteOffset: 0,
@@ -414,14 +411,14 @@ function makeDrawView(owner: GraphOwner, id: string, capacity: number): DrawComm
     recordByteLength: 16,
     buffer: words.buffer,
     words,
-    instanceCounts: new GraphDataView(words.buffer, {
+    instanceCounts: new GPUGraphDataView(words.buffer, {
       format: 'uint32',
       length: capacity,
       byteOffset: 4,
       byteStride: 16,
       rowByteLength: 4
     }),
-    firstInstances: new GraphDataView(words.buffer, {
+    firstInstances: new GPUGraphDataView(words.buffer, {
       format: 'uint32',
       length: capacity,
       byteOffset: 12,

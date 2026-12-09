@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device, type VertexFormat} from '@luma.gl/core';
+import {Buffer, type Device, type VertexFormat} from '@luma.gl/core/api';
 import {convertColorData, type ColorInputFormat} from '@luma.gl/graph/gpu-simple-graph';
-import {GPUData, GPUDataView} from '@luma.gl/graph/gpu-data';
+import {GPUData, GPUDataView} from '@luma.gl/graph/api';
 import type {TypedArray} from '@math.gl/core/types';
 import {beforeEach, describe, expect, test} from 'vitest';
 import {getTestDevice} from './fixtures';
@@ -118,8 +118,7 @@ function makeGPUDataSource(device: Device, values: TypedArray, format: VertexFor
   const data = new GPUData({
     buffer,
     format,
-    length: values.byteLength / getFormatByteLength(format),
-    ownsBuffer: true
+    length: values.byteLength / getFormatByteLength(format)
   });
   return {input: data, destroy: () => data.destroy()};
 }

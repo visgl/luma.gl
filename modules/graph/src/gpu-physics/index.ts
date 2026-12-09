@@ -75,8 +75,14 @@ export {
   type GPURigidBodyMaterial,
   type GPURigidBodyShape,
   type GPURigidBodyState,
+  type GPURigidBodyWorldGraphViews,
   type GPURigidBodyWorldProps
 } from './gpu-rigid-body-world';
+export {
+  gpuStepRigidBodyWorld,
+  type GPUStepRigidBodyWorldProps,
+  type GPUStepRigidBodyWorldResult
+} from './gpu-step-rigid-body-world';
 
 export {
   decodeRigidBodySimulationDiagnostics,
@@ -167,6 +173,16 @@ export type {GPURigidBodyVehicle} from './rigid-body-vehicle';
 export {
   GPUArticulationTree,
   type GPUArticulationLink,
+  type GPUArticulationLoop,
+  type GPUArticulationFloatingBase,
   type GPUArticulationContact,
+  type GPUArticulationPayload,
   type GPUArticulationDrive
 } from './gpu-articulation-tree';
+
+export type {
+  GPUArticulationWorldContact,
+  GPUArticulationCollider
+} from './articulation-world-contacts';
+export {gpuAdvanceSpheres} from './gpu-advance-spheres';
+export {gpuStepSphereWorld, type GPUStepSphereWorldProps} from './gpu-step-sphere-world';

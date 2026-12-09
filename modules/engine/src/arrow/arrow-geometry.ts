@@ -9,10 +9,9 @@ import {
   type BufferLayout,
   type VertexFormat,
   vertexFormatDecoder
-} from '@luma.gl/core';
-import {GPUVector, getGPUVectorData} from '@luma.gl/graph/gpu-data';
-import {GPURecordBatch, GPUTable} from '@luma.gl/graph/gpu-tables';
-import {GPUTableGeometry} from '@luma.gl/engine/tables';
+} from '@luma.gl/core/api';
+import {GPUVector, getGPUVectorData, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
+import {GPUTableGeometry} from '@luma.gl/engine/api';
 import {Binary, DataType, Float, Int, Precision, Table, Vector} from 'apache-arrow';
 import type {ArrowMeshTable, ArrowMeshTopology} from './arrow-mesh-types';
 
@@ -467,11 +466,16 @@ function createSeparateGPUTable(
   return createGeometryGPUTable(vectors, bufferLayout);
 }
 
+/** Moves the privately uploaded vector chunks into a batch with the mesh layout. */
 function createGeometryGPUTable(vectors: GPUVector[], bufferLayout: BufferLayout[]): GPUTable {
   const gpuData = Object.fromEntries(
     vectors.map(vector => [vector.name, getGPUVectorData(vector)])
   );
   const batch = new GPURecordBatch({gpuData, bufferLayout});
+  for (const vector of vectors) {
+    const data = gpuData[vector.name];
+    if (data.owner === vector) batch.takeOwnershipOf(data);
+  }
   return new GPUTable({batches: [batch]});
 }
 

@@ -2,16 +2,17 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import {compileDataFrameJoinForTest} from './compile-dataframe-test-query';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {
   GPUDataFrame,
   column,
   parameter,
+  type GPUDataFrameJoinContribution,
   type GPUDataFrameQueryParameters
 } from '@luma.gl/graph/gpu-dataframe';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
-import {GPURecordBatch, GPUTable} from '@luma.gl/graph/gpu-tables';
+import {GPUData, GPUVector, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it} from 'vitest';
 import {vi} from 'vitest';
@@ -34,7 +35,96 @@ type GPUJoinFixtureOptions = {
   noRightBatches?: boolean;
 };
 
-it('GPUDataFrame inner joins preserve mismatched nullable batches, stable row identities, and both source leases', async () => {
+it('builds and compiles a standalone dataframe join graph', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const fixture = createGPUJoinFixture(device);
+  using left = fixture.left;
+  using right = fixture.right;
+  using graph = left
+    .query()
+    .innerJoin(right, {leftOn: 'key', rightOn: 'lookupKey'})
+    .createGraph({device});
+  const result = graph.getContribution<GPUDataFrameJoinContribution>('query');
+  using compiled = graph.compile();
+  using encoder = device.createCommandEncoder();
+  compiled.encode(encoder, {parameters: {}});
+  device.submit(encoder.finish());
+
+  const view = result.selectedCounts.data[0];
+  const bytes = await view.buffer.defaultBuffer!.readAsync(view.byteOffset, 4);
+  expect(new DataView(bytes.buffer, bytes.byteOffset).getUint32(0, true)).toBeGreaterThan(0);
+});
+
+it('contributed joins borrow both sources and publish unique-right violations', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const fixture = createGPUJoinFixture(device, {duplicateRight: true});
+  const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
+  const readback = device.createBuffer({byteLength: 8, usage: Buffer.COPY_DST | Buffer.MAP_READ});
+  const {left, right, leftBuffers, rightBuffers} = fixture;
+  try {
+    const query = left.query().leftJoin(right, {leftOn: 'key', rightOn: 'lookupKey'});
+    graph.add(query, {id: 'enriched', rightColumns: {matchedWeight: 'weight'}});
+    const result =
+      graph.getContribution<
+        GPUDataFrameJoinContribution<GPUJoinLeftSchema & {matchedWeight: 'float32'}>
+      >('enriched');
+    expect(result.getColumn('matchedWeight').validity).toBeDefined();
+    const sources = [result.contractViolation, result.selectedCounts.data[0]];
+    const destination = graph.importBuffer(
+      {
+        id: 'readback',
+        byteLength: readback.byteLength,
+        usage: readback.usage
+      },
+      readback
+    );
+    graph.addCopyPass({
+      id: 'consume-join-diagnostics',
+      resources: [
+        ...sources.map(buffer => ({buffer, usage: 'copy-source' as const})),
+        {buffer: destination, usage: 'copy-destination'}
+      ],
+      compile: () => ({
+        encode: ({commandEncoder, getBuffer}) => {
+          for (const [index, source] of sources.entries()) {
+            commandEncoder.copyBufferToBuffer({
+              sourceBuffer: getBuffer(source),
+              sourceOffset: source.byteOffset,
+              destinationBuffer: getBuffer(destination),
+              destinationOffset: index * 4,
+              size: 4
+            });
+          }
+        }
+      })
+    });
+    expect([...leftBuffers, ...rightBuffers].every(buffer => !buffer.destroyed)).toBe(true);
+
+    const compiled = graph.compile();
+    try {
+      const encoder = device.createCommandEncoder();
+      compiled.encode(encoder, {parameters: {}});
+      device.submit(encoder.finish());
+      const bytes = await readback.readAsync();
+      expect(Array.from(new Uint32Array(bytes.buffer, bytes.byteOffset, 2))).toEqual([1, 0]);
+    } finally {
+      compiled.destroy();
+    }
+    left.destroy();
+    right.destroy();
+    expect([...leftBuffers, ...rightBuffers].every(buffer => buffer.destroyed)).toBe(true);
+  } finally {
+    graph.destroy();
+    readback.destroy();
+    left.destroy();
+    right.destroy();
+    for (const buffer of [...leftBuffers, ...rightBuffers]) buffer.destroy();
+  }
+});
+
+it('GPUDataFrame inner joins preserve mismatched nullable batches, stable row identities, and borrowed sources', async () => {
   const device = await getWebGPUTestDevice();
   if (!device) {
     void 0;
@@ -45,7 +135,9 @@ it('GPUDataFrame inner joins preserve mismatched nullable batches, stable row id
   const fixture = createGPUJoinFixture(device);
   const createBufferSpy = vi.spyOn(device, 'createBuffer');
   const submitSpy = vi.spyOn(device, 'submit');
-  const query = fixture.left.innerJoin(fixture.right, {leftOn: 'key', rightOn: 'lookupKey'});
+  const query = fixture.left
+    .query()
+    .innerJoin(fixture.right, {leftOn: 'key', rightOn: 'lookupKey'});
 
   expect(createBufferSpy.mock.calls.length, 'join planning allocates no GPU buffers').toBe(0);
   expect(submitSpy.mock.calls.length, 'join planning submits no GPU work').toBe(0);
@@ -53,7 +145,7 @@ it('GPUDataFrame inner joins preserve mismatched nullable batches, stable row id
   const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
     id: 'gpu-dataframe-mismatched-batch-inner-join'
   });
-  const compiled = query.compile(graph);
+  const compiled = compileDataFrameJoinForTest(query, graph);
 
   try {
     expect(
@@ -65,11 +157,9 @@ it('GPUDataFrame inner joins preserve mismatched nullable batches, stable row id
       'the retained right side preserves its independent source topology'
     ).toEqual([2, 0, 3]);
 
-    fixture.left.destroy();
-    fixture.right.destroy();
     expect(
       Boolean([...fixture.leftBuffers, ...fixture.rightBuffers].every(buffer => !buffer.destroyed)),
-      'compiled joins retain both owned source leases'
+      'the explicit owners keep both sources alive'
     ).toBe(true);
 
     const commandEncoder = device.createCommandEncoder({id: 'gpu-dataframe-inner-join-encode'});
@@ -101,9 +191,11 @@ it('GPUDataFrame inner joins preserve mismatched nullable batches, stable row id
     expect(await readGPUJoinChunks(compiled.contractViolation), '').toEqual([[0]]);
 
     compiled.destroy();
+    fixture.left.destroy();
+    fixture.right.destroy();
     expect(
       Boolean([...fixture.leftBuffers, ...fixture.rightBuffers].every(buffer => buffer.destroyed)),
-      'both owned sources are destroyed only after the compiled join is released'
+      'destroying both sources releases their buffers'
     ).toBe(true);
   } finally {
     compiled.destroy();
@@ -129,6 +221,7 @@ it('GPUDataFrame bounded lookups keep source-aligned matches, nullable keys, and
     id: 'gpu-dataframe-source-aligned-lookup'
   });
   const compiled = fixture.left
+    .query()
     .lookup(fixture.right, {leftOn: 'key', rightOn: 'lookupKey'})
     .compile(graph);
 
@@ -176,9 +269,10 @@ it('GPUDataFrame left outer joins retain nullable and unmatched left rows with e
   }
 
   const fixture = createGPUJoinFixture(device);
-  const compiled = fixture.left
-    .leftJoin(fixture.right, {leftOn: 'key', rightOn: 'lookupKey'})
-    .compile(new GPUCommandGraph(device, {id: 'gpu-dataframe-left-outer-join'}));
+  const compiled = compileDataFrameJoinForTest(
+    fixture.left.query().leftJoin(fixture.right, {leftOn: 'key', rightOn: 'lookupKey'}),
+    new GPUCommandGraph(device, {id: 'gpu-dataframe-left-outer-join'})
+  );
 
   try {
     const commandEncoder = device.createCommandEncoder({id: 'gpu-dataframe-left-outer-encode'});
@@ -222,12 +316,14 @@ it('GPUDataFrame semi and anti joins stably partition selected matches and nulla
   }
 
   const fixture = createGPUJoinFixture(device);
-  const semi = fixture.left
-    .semiJoin(fixture.right, {leftOn: 'key', rightOn: 'lookupKey'})
-    .compile(new GPUCommandGraph(device, {id: 'gpu-dataframe-semi-join'}));
-  const anti = fixture.left
-    .antiJoin(fixture.right, {leftOn: 'key', rightOn: 'lookupKey'})
-    .compile(new GPUCommandGraph(device, {id: 'gpu-dataframe-anti-join'}));
+  const semi = compileDataFrameJoinForTest(
+    fixture.left.query().semiJoin(fixture.right, {leftOn: 'key', rightOn: 'lookupKey'}),
+    new GPUCommandGraph(device, {id: 'gpu-dataframe-semi-join'})
+  );
+  const anti = compileDataFrameJoinForTest(
+    fixture.left.query().antiJoin(fixture.right, {leftOn: 'key', rightOn: 'lookupKey'}),
+    new GPUCommandGraph(device, {id: 'gpu-dataframe-anti-join'})
+  );
 
   try {
     const commandEncoder = device.createCommandEncoder({id: 'gpu-dataframe-semi-and-anti'});
@@ -283,16 +379,25 @@ it('GPUDataFrame outer and anti joins respect filters, bounded capacity, and inv
 
   const fixture = createGPUJoinFixture(device);
   const duplicateFixture = createGPUJoinFixture(device, {duplicateRight: true});
-  const bounded = fixture.left
-    .filter(column('fare').greaterThan(parameter('minimumFare', 10)))
-    .leftJoin(fixture.right, {leftOn: 'key', rightOn: 'lookupKey', capacity: 2})
-    .compile(new GPUCommandGraph(device, {id: 'gpu-dataframe-filtered-bounded-left-join'}));
-  const invalidOuter = duplicateFixture.left
-    .leftJoin(duplicateFixture.right, {leftOn: 'key', rightOn: 'lookupKey'})
-    .compile(new GPUCommandGraph(device, {id: 'gpu-dataframe-invalid-left-join'}));
-  const invalidAnti = duplicateFixture.left
-    .antiJoin(duplicateFixture.right, {leftOn: 'key', rightOn: 'lookupKey'})
-    .compile(new GPUCommandGraph(device, {id: 'gpu-dataframe-invalid-anti-join'}));
+  const bounded = compileDataFrameJoinForTest(
+    fixture.left
+      .query()
+      .filter(column('fare').greaterThan(parameter('minimumFare', 10)))
+      .leftJoin(fixture.right, {leftOn: 'key', rightOn: 'lookupKey', capacity: 2}),
+    new GPUCommandGraph(device, {id: 'gpu-dataframe-filtered-bounded-left-join'})
+  );
+  const invalidOuter = compileDataFrameJoinForTest(
+    duplicateFixture.left
+      .query()
+      .leftJoin(duplicateFixture.right, {leftOn: 'key', rightOn: 'lookupKey'}),
+    new GPUCommandGraph(device, {id: 'gpu-dataframe-invalid-left-join'})
+  );
+  const invalidAnti = compileDataFrameJoinForTest(
+    duplicateFixture.left
+      .query()
+      .antiJoin(duplicateFixture.right, {leftOn: 'key', rightOn: 'lookupKey'}),
+    new GPUCommandGraph(device, {id: 'gpu-dataframe-invalid-anti-join'})
+  );
 
   try {
     const commandEncoder = device.createCommandEncoder({id: 'gpu-dataframe-richer-join-contracts'});
@@ -345,10 +450,13 @@ it('GPUDataFrame reuses filtered joins across two ordered encodings without read
   const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
     id: 'gpu-dataframe-parameterized-inner-join'
   });
-  const compiled = fixture.left
-    .filter(column('fare').greaterThan(parameter('minimumFare', 0)))
-    .innerJoin(fixture.right, {leftOn: 'key', rightOn: 'lookupKey'})
-    .compile(graph);
+  const compiled = compileDataFrameJoinForTest(
+    fixture.left
+      .query()
+      .filter(column('fare').greaterThan(parameter('minimumFare', 0)))
+      .innerJoin(fixture.right, {leftOn: 'key', rightOn: 'lookupKey'}),
+    graph
+  );
   const firstCounts = compiled.selectedCounts.data.map((_, batchIndex) =>
     device.createBuffer({
       id: `gpu-dataframe-first-join-count-${batchIndex}`,
@@ -409,23 +517,33 @@ it('GPUDataFrame reports bounded join overflow and suppresses duplicate, reserve
   const invalidFixture = createGPUJoinFixture(device, {invalidRight: true});
   const incompleteFixture = createGPUJoinFixture(device);
 
-  const bounded = boundedFixture.left
-    .innerJoin(boundedFixture.right, {leftOn: 'key', rightOn: 'lookupKey', capacity: 1})
-    .compile(new GPUCommandGraph(device, {id: 'gpu-dataframe-bounded-join'}));
-  const duplicate = duplicateFixture.left
-    .innerJoin(duplicateFixture.right, {leftOn: 'key', rightOn: 'lookupKey'})
-    .compile(new GPUCommandGraph(device, {id: 'gpu-dataframe-duplicate-join'}));
-  const invalid = invalidFixture.left
-    .innerJoin(invalidFixture.right, {leftOn: 'key', rightOn: 'lookupKey'})
-    .compile(new GPUCommandGraph(device, {id: 'gpu-dataframe-invalid-join'}));
-  const incomplete = incompleteFixture.left
-    .innerJoin(incompleteFixture.right, {
+  const bounded = compileDataFrameJoinForTest(
+    boundedFixture.left
+      .query()
+      .innerJoin(boundedFixture.right, {leftOn: 'key', rightOn: 'lookupKey', capacity: 1}),
+    new GPUCommandGraph(device, {id: 'gpu-dataframe-bounded-join'})
+  );
+  const duplicate = compileDataFrameJoinForTest(
+    duplicateFixture.left
+      .query()
+      .innerJoin(duplicateFixture.right, {leftOn: 'key', rightOn: 'lookupKey'}),
+    new GPUCommandGraph(device, {id: 'gpu-dataframe-duplicate-join'})
+  );
+  const invalid = compileDataFrameJoinForTest(
+    invalidFixture.left
+      .query()
+      .innerJoin(invalidFixture.right, {leftOn: 'key', rightOn: 'lookupKey'}),
+    new GPUCommandGraph(device, {id: 'gpu-dataframe-invalid-join'})
+  );
+  const incomplete = compileDataFrameJoinForTest(
+    incompleteFixture.left.query().innerJoin(incompleteFixture.right, {
       leftOn: 'key',
       rightOn: 'lookupKey',
       indexCapacity: 2,
       maxProbeCount: 2
-    })
-    .compile(new GPUCommandGraph(device, {id: 'gpu-dataframe-incomplete-join'}));
+    }),
+    new GPUCommandGraph(device, {id: 'gpu-dataframe-incomplete-join'})
+  );
 
   try {
     const commandEncoder = device.createCommandEncoder({id: 'gpu-dataframe-join-contracts'});
@@ -488,10 +606,12 @@ it('GPUDataFrame joins and lookups preserve empty left chunks against a schema-o
   }
 
   const fixture = createGPUJoinFixture(device, {noRightBatches: true});
-  const join = fixture.left
-    .innerJoin(fixture.right, {leftOn: 'key', rightOn: 'lookupKey'})
-    .compile(new GPUCommandGraph(device, {id: 'gpu-dataframe-empty-right-join'}));
+  const join = compileDataFrameJoinForTest(
+    fixture.left.query().innerJoin(fixture.right, {leftOn: 'key', rightOn: 'lookupKey'}),
+    new GPUCommandGraph(device, {id: 'gpu-dataframe-empty-right-join'})
+  );
   const lookup = fixture.left
+    .query()
     .lookup(fixture.right, {leftOn: 'key', rightOn: 'lookupKey'})
     .compile(new GPUCommandGraph(device, {id: 'gpu-dataframe-empty-right-lookup'}));
 
@@ -520,6 +640,51 @@ it('GPUDataFrame joins and lookups preserve empty left chunks against a schema-o
   }
 
   void 0;
+});
+
+it('looks up the signed sentinel key and counts it without losing source offsets', async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const makeFrame = (values: Int32Array, sourceRowIndexOffset: number) => {
+    const batch = new GPURecordBatch<{key: 'sint32'}>({
+      gpuData: {key: createGPUJoinData(device, [], values, 'sint32')},
+      sourceInfo: {sourceBatchIndex: 0, sourceRowIndexOffset, sourceRowCount: values.length}
+    });
+    return new GPUDataFrame({
+      table: new GPUTable({batches: [batch]}),
+      ownership: 'owned'
+    });
+  };
+  const left = makeFrame(Int32Array.of(-1, -9, -1), 0);
+  const right = makeFrame(Int32Array.of(4, -1), 100);
+  try {
+    const compiled = left
+      .query()
+      .lookup(right, {leftOn: 'key', rightOn: 'key'})
+      .compile(
+        new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
+          id: 'signed-source-aligned-lookup'
+        })
+      );
+    try {
+      const encoder = device.createCommandEncoder();
+      compiled.encode(encoder);
+      device.submit(encoder.finish());
+      expect(await readGPUJoinChunks(compiled.rightRowIndices)).toEqual([
+        [101, MISSING_JOIN_ROW, 101]
+      ]);
+      expect(await readGPUJoinChunks(compiled.matchMask)).toEqual([[1, 0, 1]]);
+      expect((await readGPUJoinChunks(compiled.lookupStatistics))[0].slice(0, 2)).toEqual([2, 1]);
+      expect((await readGPUJoinChunks(compiled.indexStatistics))[0].slice(0, 4)).toEqual([
+        2, 0, 0, 0
+      ]);
+    } finally {
+      compiled.destroy();
+    }
+  } finally {
+    left.destroy();
+    right.destroy();
+  }
 });
 
 function createGPUJoinFixture(device: Device, options: GPUJoinFixtureOptions = {}): GPUJoinFixture {
@@ -657,10 +822,10 @@ function createGPUJoinFixture(device: Device, options: GPUJoinFixtureOptions = {
   };
 }
 
-function createGPUJoinData<Format extends 'float32' | 'uint32'>(
+function createGPUJoinData<Format extends 'float32' | 'uint32' | 'sint32'>(
   device: Device,
   sourceBuffers: Buffer[],
-  values: Float32Array | Uint32Array,
+  values: Float32Array | Uint32Array | Int32Array,
   format: Format
 ): GPUData<Format> {
   const buffer = device.createBuffer({
@@ -669,7 +834,7 @@ function createGPUJoinData<Format extends 'float32' | 'uint32'>(
     ...(values.byteLength > 0 ? {data: values} : {})
   });
   sourceBuffers.push(buffer);
-  return new GPUData({buffer, format, length: values.length, ownsBuffer: true});
+  return new GPUData({buffer, format, length: values.length});
 }
 
 function getGPUJoinBuffer(data: GPUData): Buffer {

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {graphDispose} from '../../utils/graph-dispose';
 import {
   assert,
   Buffer,
@@ -11,8 +12,8 @@ import {
   NativeFloat16ArrayConstructor,
   type ShaderLayout,
   type TypedArray
-} from '@luma.gl/core';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
+} from '@luma.gl/core/api';
+import {DynamicBuffer} from '../../api/dynamic-resources/index';
 import type {ShaderModule} from '@luma.gl/shaders';
 import {
   getGPUInputAttributeNames,
@@ -20,10 +21,11 @@ import {
   type GPUInputDeclaration,
   type GPUInputSchema
 } from './gpu-input-schema';
-import {GPUConstant} from '@luma.gl/graph/gpu-data';
-import type {GPUData} from '@luma.gl/graph/gpu-data';
+import {GPUConstant} from '../../api/data';
+import {assertStorageBufferOffsetAligned} from './gpu-storage-offset-alignment';
+import type {GPUData} from '../../api/data';
 import type {GPUTable} from '../table/gpu-table';
-import {getGPUVectorFormatInfo, isFixedSizeListGPUVectorFormat} from '@luma.gl/graph/gpu-data';
+import {getGPUVectorFormatInfo, isFixedSizeListGPUVectorFormat} from '../../api/data';
 
 type GPUBuffer = Buffer | DynamicBuffer;
 
@@ -118,6 +120,11 @@ export class GPUTableShaderBindings {
     this.ownedByteLength = prepared.ownedByteLength;
   }
 
+  /** Releases this object at scope exit. */
+  [graphDispose](): void {
+    this.destroy();
+  }
+
   /** Releases buffers allocated while preparing constants and storage row multipliers. */
   destroy(): void {
     if (this.destroyed) {
@@ -161,6 +168,8 @@ function prepareBindings(
   const storageInputs = gpuInputSchema.filter(
     input => input.storageBindingName && storageBindingNames.has(input.storageBindingName)
   );
+  // Check storage views before any reused buffer is written, so a failed update leaves them intact.
+  assertStorageOffsetsAligned(device, table, storageInputs);
   const ownedBuffers = new Map<string, OwnedBuffer>();
   const varyingLayouts = getVaryingAttributeLayouts(table, attributeInputs);
   const constantAttributes: Record<string, TypedArray> = {};
@@ -306,6 +315,22 @@ function prepareBindings(
       0
     )
   };
+}
+
+/** Checks that every varying storage view in a non-empty batch starts at an aligned byte offset. */
+function assertStorageOffsetsAligned(
+  device: Device,
+  table: GPUTable,
+  storageInputs: GPUInputSchema
+): void {
+  for (const batch of table.batches) {
+    for (const input of storageInputs) {
+      const data = batch.gpuData[input.columnName];
+      if (data && !table.gpuConstants[input.columnName]) {
+        assertStorageBufferOffsetAligned(device, data.byteOffset, batch.numRows);
+      }
+    }
+  }
 }
 
 function sortBufferLayoutsByShaderLocation(
@@ -472,6 +497,15 @@ fn gpuTable_getRowIndex(rowIndex : u32, rowMultiplier : u32) -> u32 {
 
 function getWebGLConstantValue(constant: GPUConstant): TypedArray {
   const formatInfo = getGPUVectorFormatInfo(constant.format);
+  if (constant.format === 'snorm10-10-10-2') {
+    const word = constant.value[0];
+    return new Float32Array([
+      Math.max(-1, ((word << 22) >> 22) / 511),
+      Math.max(-1, ((word << 12) >> 22) / 511),
+      Math.max(-1, ((word << 2) >> 22) / 511),
+      Math.max(-1, word >> 30)
+    ]);
+  }
   if (constant.format === 'unorm10-10-10-2') {
     const word = (constant.value as Uint32Array)[0];
     return new Float32Array([

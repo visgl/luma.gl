@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {
   column,
   CompiledGPUDataFrameGroupedAggregation,
@@ -14,13 +14,13 @@ import {
   type GPUDataFrameAggregationDefinitions,
   type GPUDataFrameGroupedAggregationResult
 } from '@luma.gl/graph/gpu-dataframe';
-import {GPUData} from '@luma.gl/graph/gpu-data';
 import {
+  GPUData,
   GPURecordBatch,
   GPUTable,
   type GPUField,
   type GPURecordBatchSourceInfo
-} from '@luma.gl/graph/gpu-tables';
+} from '@luma.gl/graph/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {describe, expect, expectTypeOf, test, vi} from 'vitest';
 
@@ -52,7 +52,7 @@ describe('GPUDataFrame immutable dense grouped-aggregation planning', () => {
     const submit = vi.spyOn(fixture.device, 'submit');
     const tableSelect = vi.spyOn(fixture.table, 'select');
 
-    const grouped = source.groupBy('category');
+    const grouped = source.query().groupBy('category');
     const aggregated = grouped.aggregate({
       count: 'count',
       totalFare: {sum: 'fare'},
@@ -101,13 +101,16 @@ describe('GPUDataFrame immutable dense grouped-aggregation planning', () => {
       table: fixture.table,
       dictionaries: {category: GROUP_LABELS}
     });
-    const grouped = source.groupBy('category').aggregate({
-      count: 'count',
-      totalFare: {sum: 'fare'},
-      minimumFare: {min: 'fare'},
-      maximumFare: {max: 'fare'},
-      averageFare: {mean: 'fare'}
-    });
+    const grouped = source
+      .query()
+      .groupBy('category')
+      .aggregate({
+        count: 'count',
+        totalFare: {sum: 'fare'},
+        minimumFare: {min: 'fare'},
+        maximumFare: {max: 'fare'},
+        averageFare: {mean: 'fare'}
+      });
 
     expectTypeOf(grouped.compile).returns.toEqualTypeOf<
       CompiledGPUDataFrameGroupedAggregation<
@@ -140,6 +143,7 @@ describe('GPUDataFrame immutable dense grouped-aggregation planning', () => {
       dictionaries: {category: GROUP_LABELS}
     });
     const filtered = source
+      .query()
       .filter(column('fare').greaterThan(parameter('minimumFare', 10)))
       .select(['category', 'fare']);
     const first = filtered.groupBy('category').aggregate({accepted: 'count'});
@@ -172,16 +176,18 @@ describe('GPUDataFrame immutable dense grouped-aggregation planning', () => {
     });
     const plainSource = new GPUDataFrame({table: fixture.table});
 
-    expect(dictionarySource.groupBy('category').groupCount).toBe(4);
-    expect(dictionarySource.groupBy('category', {groupCount: 4}).groupCount).toBe(4);
-    expect(() => dictionarySource.groupBy('category', {groupCount: 3})).toThrow(
+    expect(dictionarySource.query().groupBy('category').groupCount).toBe(4);
+    expect(dictionarySource.query().groupBy('category', {groupCount: 4}).groupCount).toBe(4);
+    expect(() => dictionarySource.query().groupBy('category', {groupCount: 3})).toThrow(
       /count|dictionary/i
     );
-    expect(plainSource.groupBy('otherGroup', {groupCount: 3}).groupCount).toBe(3);
-    expect(() => plainSource.groupBy('otherGroup')).toThrow(/count|positive/i);
+    expect(plainSource.query().groupBy('otherGroup', {groupCount: 3}).groupCount).toBe(3);
+    expect(() => plainSource.query().groupBy('otherGroup')).toThrow(/count|positive/i);
 
     for (const groupCount of [0, -1, 1.5, Number.NaN, 0x1_0000_0000]) {
-      expect(() => plainSource.groupBy('otherGroup', {groupCount})).toThrow(/count|positive/i);
+      expect(() => plainSource.query().groupBy('otherGroup', {groupCount})).toThrow(
+        /count|positive/i
+      );
     }
 
     dictionarySource.destroy();
@@ -195,19 +201,20 @@ describe('GPUDataFrame immutable dense grouped-aggregation planning', () => {
       table: fixture.table,
       dictionaries: {category: GROUP_LABELS}
     });
-    const grouped = source.groupBy('category');
+    const grouped = source.query().groupBy('category');
     const createBuffer = vi.spyOn(fixture.device, 'createBuffer');
 
     expect(() =>
       // @ts-expect-error Dense grouping keys must have uint32 GPU storage.
-      source.groupBy('fare', {groupCount: 2})
+      source.query().groupBy('fare', {groupCount: 2})
     ).toThrow(/key|uint32/i);
     expect(() =>
       // @ts-expect-error Dense grouping keys must exist in the selected source schema.
-      source.groupBy('missing', {groupCount: 2})
+      source.query().groupBy('missing', {groupCount: 2})
     ).toThrow(/key|selected/i);
     expect(() =>
       source
+        .query()
         .filter(column('fare').greaterThan(literal(1)))
         .select(['fare'])
         // @ts-expect-error Group keys must remain selected in the current query projection.
@@ -246,7 +253,10 @@ describe('GPUDataFrame immutable dense grouped-aggregation planning', () => {
         table: fixture.table,
         dictionaries: {category: GROUP_LABELS}
       });
-      const grouped = source.groupBy('category').aggregate({totalFare: {sum: 'fare'}});
+      const grouped = source
+        .query()
+        .groupBy('category')
+        .aggregate({totalFare: {sum: 'fare'}});
 
       expect(grouped.groupCount).toBe(4);
       expect(grouped.query.source.batches.map(batch => batch.numRows)).toEqual(batchLengths);
@@ -272,7 +282,7 @@ describe('GPUDataFrame immutable dense grouped-aggregation planning', () => {
     });
     source.destroy();
 
-    expect(() => source.groupBy('category')).toThrow(/destroyed/i);
+    expect(() => source.query().groupBy('category')).toThrow(/destroyed/i);
     fixture.table.destroy();
   });
 });
@@ -337,5 +347,5 @@ function makeGroupSourceData<Format extends GroupSourceColumns[keyof GroupSource
     usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
   });
   buffers.push(buffer);
-  return new GPUData({buffer, format, length, ownsBuffer: true});
+  return new GPUData({buffer, format, length});
 }

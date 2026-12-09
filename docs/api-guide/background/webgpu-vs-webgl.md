@@ -40,7 +40,7 @@ order. If the selected adapter fails during device creation, the promise rejects
 that want to retry with WebGL 2 must do so explicitly.
 
 ```typescript
-import {luma} from '@luma.gl/core';
+import {luma} from '@luma.gl/core/api';
 import {webgl2Adapter} from '@luma.gl/core/webgl';
 import {webgpuAdapter} from '@luma.gl/core/webgpu';
 
@@ -51,8 +51,8 @@ const device = await luma.createDevice({
 });
 ```
 
-Use `device.type`, [`device.features`](/docs/api-reference/core/device-features), and
-[`device.limits`](/docs/api-reference/core/device-limits) when an application needs to choose a
+Use `device.type`, [`device.features`](/docs/packages/core/api/device-features), and
+[`device.limits`](/docs/packages/core/api/device-limits) when an application needs to choose a
 backend-specific path.
 
 ## Choosing a Backend
@@ -149,11 +149,11 @@ or use another WebGL 1 capable stack.
 
 ## Further Reading
 
-- [GPU Initialization](/docs/api-guide/gpu/gpu-initialization)
-- [CanvasContext](/docs/api-reference/core/canvas-context)
-- [PresentationContext](/docs/api-reference/core/presentation-context)
+- [GPU Initialization](/docs/api-guide/gpu#create-a-device)
+- [CanvasContext](/docs/packages/core/api/canvas-context)
+- [PresentationContext](/docs/packages/core/api/presentation-context)
 - [GPU Bindings](/docs/api-guide/gpu/gpu-bindings)
 - [Issuing GPU Commands](/docs/api-guide/gpu/gpu-commands)
-- [GPU Storage Buffers](/docs/api-guide/gpu/gpu-storage-buffers)
+- [GPU Storage Buffers](/docs/api-guide/gpu/gpu-memory-layouts#bind-shader-inputs)
 - [GPU Computations](/docs/api-guide/engine/transforms)
 - [Efficiently rendering glTF models](https://toji.dev/webgpu-gltf-case-study/)

@@ -79,11 +79,13 @@ export {
   packDggsS2CellKey,
   convertDggsCellIdsToGPUKeys,
   convertDggsCellKeysToGPUPaths,
+  convertH3CellKeysToCompactGPUPaths,
   type DggsCellEncoding,
   type DggsCellKeyGPUVectorOptions,
   type DggsCellPathCoordinateFormat,
   type DggsCellPathGPUVectorOptions,
   type PreparedDggsCellKeyGPUVector,
+  type PreparedCompactH3CellPathGPUVector,
   type PreparedDggsCellPathGPUVector
 } from './dggs/dggs-gpu-polygons';
 
@@ -95,7 +97,6 @@ export type {NumericArrowType, ArrowColumnInfo} from './arrow-utils/arrow-types'
 export {
   getArrowListNestingLevel,
   isNumericArrowType
-  // isInstanceArrowType,
   // isVertexArrowType,
 } from './arrow-utils/arrow-types';
 export {
@@ -108,8 +109,7 @@ export {
   makeArrowVectorFromArray,
   makeArrowFixedSizeListVector,
   isArrowFixedSizeListVector,
-  getArrowFixedSizeListValues,
-  getArrowVectorBufferSource
+  getArrowFixedSizeListValues
 } from './vectors/arrow-fixed-size-list';
 export {
   convertArrowMatrixToGPUVector,
@@ -190,7 +190,6 @@ export {
   type PreparedArrowGPUVector
 } from './gpu/arrow-gpu-vector-conversion';
 export {
-  getRequiredArrowGPUVectorDataType,
   getGPUVectorFormatFromArrowDataType,
   makeGPUDataFromArrowData,
   makeGPUVectorFromArrow,
@@ -211,8 +210,49 @@ export {
   makeArrowVectorFromCPUVector
 } from './cpu/arrow-cpu-vector-adapters';
 export {
-  projectCPUVector,
   tessellateCPUVectorPolygons,
   tessellateGeoArrowColumnToCPUVectors
 } from './cpu/arrow-cpu-pipelines';
 export {projectArrowCoordinates} from './cpu/arrow-coordinate-projection';
+
+export {
+  convertArrowColumnsToGPUVectors,
+  convertArrowRecordBatchesToGPUColumns,
+  type ArrowColumnConversionSource,
+  type ArrowGPUColumnStreamColumn,
+  type ArrowColumnStreamOptions,
+  type PreparedArrowGPUColumnChunk,
+  type PreparedArrowGPUColumnBatch
+} from './gpu/arrow-column-stream';
+export type {ArrowConversionStreamOptions} from './gpu/arrow-conversion-stream';
+
+export {
+  compileGPUUnnestFromArrow,
+  gpuUnnestFromArrow,
+  type ArrowGPUUnnestContribution,
+  type ArrowGPUUnnestProps
+} from './gpu/arrow-gpu-unnest';
+export {
+  compileArrowGPUSQLUnnest,
+  CompiledArrowGPUSQLUnnest,
+  type ArrowGPUSQLUnnestOptions
+} from './gpu/arrow-gpu-sql-unnest';
+export {encodeArrowGPUTextKeys, type ArrowGPUTextKey} from './gpu/arrow-gpu-text-keys';
+export {
+  arrowGPUInMemorySpill,
+  joinArrowTablesWithGPU,
+  sortArrowTableWithGPU,
+  type ArrowGPUExternalJoinOptions,
+  type ArrowGPUExternalJoinPairs,
+  type ArrowGPUExternalSample,
+  type ArrowGPUExternalSortKey,
+  type ArrowGPUExternalSortOptions,
+  type ArrowGPUIndexRun,
+  type ArrowGPUIndexSpill
+} from './gpu/arrow-gpu-external';
+export {makeArrowGPUOPFSSpill} from './gpu/arrow-gpu-opfs-spill';
+export {
+  makeArrowGPUSQLSpillContext,
+  type ArrowGPUSQLSpillOptions,
+  type ArrowGPUSQLSpillPlan
+} from './gpu/arrow-gpu-sql-spill';

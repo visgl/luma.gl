@@ -2,23 +2,25 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {gpuGraphOperationConfiguration} from '../../src/gpu-core/gpu-operation-definition';
 import {GPUVectorScalarMADD} from '../../src/gpu-core/gpu-elementwise-scalar';
 import {createGPUScalar} from '../../src/gpu-core/gpu-scalar';
 import {alignGraphVectorViews} from '../../src/gpu-core/graph-vector-view-utils';
 import {expect, test, vi} from 'vitest';
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {GPUData, GPUVector, type GPUVectorLike} from '@luma.gl/graph/gpu-data';
+import {GPUData, GPUVector, type GPUVectorLike} from '@luma.gl/graph/api';
+import {GPUGraph} from '../../src/gpu-core/gpu-graph';
+import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
+import {createGPUConjugateGradientGraph} from '../../src/gpu-core/gpu-conjugate-gradient-program';
+import {GPUGraphCompiler} from '../../src/gpu-core/gpu-graph-compiler';
 import {
-  GPUGraph,
-  GPUCommandGraph,
-  createGPUConjugateGradientGraph,
-  GPUGraphCompiler,
   GPUGraphVectorMADD,
   GPUGraphDotProduct,
-  GPUGraphScalarLiteral,
-  GPUConditionalOperation
-} from '@luma.gl/graph/gpu-core';
+  gpuDotProduct
+} from '../../src/gpu-core/gpu-semantic-vector-operation';
+import {gpuScalarLiteral} from '../../src/gpu-core/gpu-semantic-state-operation';
+import {GPUConditionalOperation} from '../../src/gpu-core/gpu-control-flow-operation';
 
 function makeDevice() {
   const device = new NullDevice({});
@@ -43,7 +45,14 @@ function makeChunk(
     usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
   })
 ) {
-  return new GPUData({buffer, format: 'float32', length, byteOffset, byteStride});
+  return new GPUData({
+    buffer,
+    bufferOwnership: 'borrow',
+    format: 'float32',
+    length,
+    byteOffset,
+    byteStride
+  });
 }
 
 test('program binding preserves zero-copy chunks, empty batches, shared buffers and layouts', () => {
@@ -57,7 +66,7 @@ test('program binding preserves zero-copy chunks, empty batches, shared buffers 
   const structural: GPUVectorLike<'float32'> = {format: 'float32', length: 5, data};
   for (const binding of [data, source, structural]) {
     const program = new GPUGraph();
-    program.vector('input', 'float32', 5, {external: true, chunkLengths: [2, 0, 3]});
+    program.compiler.vector('input', 'float32', 5, {external: true, chunkLengths: [2, 0, 3]});
     const compilation = new GPUGraphCompiler(device).compile(program, {
       vectors: {input: binding}
     });
@@ -89,18 +98,18 @@ test('program binding preserves zero-copy chunks, empty batches, shared buffers 
 test('program transients retain explicit partition lengths and binding shape is checked', () => {
   const device = makeDevice();
   const program = new GPUGraph();
-  program.vector('scratch', 'float32', 5, {chunkLengths: [2, 0, 3]});
+  program.compiler.vector('scratch', 'float32', 5, {chunkLengths: [2, 0, 3]});
   expect(
     new GPUGraphCompiler(device)
       .compile(program)
       .vectors.get('scratch')!
       .data.map(chunk => chunk.length)
   ).toEqual([2, 0, 3]);
-  expect(() => program.vector('invalid', 'float32', 5, {chunkLengths: [2, 2]})).toThrow(
+  expect(() => program.compiler.vector('invalid', 'float32', 5, {chunkLengths: [2, 2]})).toThrow(
     /chunk lengths/
   );
   const external = new GPUGraph();
-  external.vector('input', 'float32', 5, {external: true, chunkLengths: [2, 3]});
+  external.compiler.vector('input', 'float32', 5, {external: true, chunkLengths: [2, 3]});
   expect(() =>
     new GPUGraphCompiler(device).compile(external, {vectors: {input: makeChunk(device, 4)}})
   ).toThrow(/length/);
@@ -109,6 +118,7 @@ test('program transients retain explicit partition lengths and binding shape is 
   ).toThrow(/topology/);
   const wrongFormat = new GPUData({
     buffer: makeChunk(device, 5).buffer,
+    bufferOwnership: 'borrow',
     format: 'uint32',
     length: 5
   });
@@ -121,15 +131,15 @@ test('program transients retain explicit partition lengths and binding shape is 
 test('MADD and dot product lower differing chunk boundaries, including GPU predicates', () => {
   const device = makeDevice();
   const program = new GPUGraph();
-  const input = program.vector('input', 'float32', 5, {external: true});
-  const addend = program.vector('addend', 'float32', 5, {external: true});
-  const output = program.vector('output', 'float32', 5, {chunkLengths: [3, 2]});
-  const scale = program.scalar('scale', 'float32');
-  const total = program.scalar('total', 'float32');
-  const active = program.scalar('active', 'uint32');
+  const input = program.compiler.vector('input', 'float32', 5, {external: true});
+  const addend = program.compiler.vector('addend', 'float32', 5, {external: true});
+  const output = program.compiler.vector('output', 'float32', 5, {chunkLengths: [3, 2]});
+  const scale = program.compiler.scalar('scale', 'float32');
+  const total = program.compiler.scalar('total', 'float32');
+  const active = program.compiler.scalar('active', 'uint32');
   program.add([
-    new GPUGraphScalarLiteral({output: active, value: 1}),
-    new GPUGraphScalarLiteral({output: scale, value: 2}),
+    gpuScalarLiteral[gpuGraphOperationConfiguration]({output: active, value: 1}),
+    gpuScalarLiteral[gpuGraphOperationConfiguration]({output: scale, value: 2}),
     new GPUConditionalOperation({
       predicate: {id: 'enabled', source: 'gpu', value: active},
       body: [
@@ -154,9 +164,9 @@ test('MADD and dot product lower differing chunk boundaries, including GPU predi
 test('an empty chunk array remains an empty logical vector and dot writes zero', () => {
   const device = makeDevice();
   const program = new GPUGraph();
-  const input = program.vector('empty', 'float32', 0, {external: true});
-  const output = program.scalar('total', 'float32');
-  program.add(new GPUGraphDotProduct({left: input, right: input, output}));
+  const input = program.compiler.vector('empty', 'float32', 0, {external: true});
+  const output = program.compiler.scalar('total', 'float32');
+  program.add(gpuDotProduct, {left: input.id, right: input.id, output: output.id});
   const compilation = new GPUGraphCompiler(device).compile(program, {vectors: {empty: []}});
   expect(compilation.vectors.get('empty')!.data).toHaveLength(0);
   expect(compilation.lowering.nodes).toHaveLength(1);
@@ -169,7 +179,7 @@ test('implicit transient topology respects storage binding capacity', () => {
     value: {...device.limits, maxStorageBufferBindingSize: 16}
   });
   const program = new GPUGraph();
-  program.vector('large', 'float32', 11);
+  program.compiler.vector('large', 'float32', 11);
   const compilation = new GPUGraphCompiler(device).compile(program);
   expect(
     compilation.vectors.get('large')!.chunks.map(chunk => [chunk.offset, chunk.length])
@@ -244,6 +254,7 @@ test('conjugate-gradient program lowers its in-place vector updates', () => {
   const makeData = (format: 'float32' | 'uint32', length: number) =>
     new GPUData({
       buffer: device.createBuffer({byteLength: 16, usage: Buffer.STORAGE}),
+      bufferOwnership: 'borrow',
       format,
       length
     });

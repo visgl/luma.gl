@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Texture} from '@luma.gl/core';
+import type {EffectDefinition} from '@luma.gl/engine/api';
+import type {Texture} from '@luma.gl/core/api';
 import type {NumberArray3} from '@math.gl/core/types';
-import type {ShaderPass, CompositeShaderPass} from '@luma.gl/shaders';
+import type {ShaderModule} from '@luma.gl/shaders';
 
 type DeferredAmbientLightingUniforms = {
   ambientColor: Readonly<NumberArray3>;
@@ -71,24 +72,24 @@ fn deferredAmbientLighting_sampleColor(
   },
   propTypes: {
     ambientColor: {value: [0.04, 0.04, 0.05], private: true}
-  },
-  passes: [{sampler: true}]
-} as const satisfies ShaderPass<
+  }
+} as const satisfies ShaderModule<
   DeferredAmbientLightingProps,
   DeferredAmbientLightingUniforms,
   DeferredAmbientLightingBindings
 >;
 
 /** Creates a reusable fullscreen ambient-light extraction pass over deferred G-buffer material. */
-export function createDeferredAmbientLightingCompositeShaderPass(): CompositeShaderPass {
-  return {
-    name: 'deferredAmbientLightingCompositeShaderPass',
-    steps: [
-      {
-        shaderPass: deferredAmbientLighting,
-        inputs: {sourceTexture: 'previous'},
-        output: 'previous'
-      }
-    ]
-  };
-}
+/** Resolves the scene buffers with the deferredAmbientLighting shader. */
+export const deferredAmbientLightingEffect = {
+  name: 'deferredAmbientLightingCompositeShaderPass',
+  resources: {},
+  passes: [
+    {
+      kind: 'sample',
+      module: deferredAmbientLighting,
+      inputs: {sourceTexture: 'previous'},
+      output: 'previous'
+    }
+  ]
+} as const satisfies EffectDefinition<never>;

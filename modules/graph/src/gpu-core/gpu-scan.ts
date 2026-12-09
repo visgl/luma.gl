@@ -2,11 +2,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {setGPUComputeDispatchWorkgroups} from './gpu-command-dispatch-metadata';
-import {type GPUCommandNode, createGPUComputeCommandNode} from './gpu-command-node';
-import {type Binding, type Device, type ComputeShaderLayout} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
-import {GPUCommandGraph, type GraphDataView, GraphVectorView} from './gpu-command-graph';
+import {type GPUCommandGraphNode} from './gpu-command-node';
+import {type Device, type ComputeShaderLayout} from '@luma.gl/core/api';
+import {lowerDispatchCommand} from './gpu-declarative-command';
+import {GPUCommandGraph, type GPUGraphDataView, GPUGraphVectorView} from './gpu-command-graph';
 import {
   type GPUBoundedDispatchLayout,
   getBoundedDispatchLayout,
@@ -14,7 +13,6 @@ import {
 } from './gpu-dispatch-utils';
 import {
   createTransientView,
-  getViewBinding,
   getViewElementOffset,
   validatePackedUint32View
 } from './graph-data-view-utils';
@@ -33,7 +31,7 @@ export function getGPUScanStrategy(device: Device, segmented: boolean = false): 
 }
 
 /** Packed uint32 graph data accepted by {@link GPUScan}. */
-export type GPUScanInput = GraphDataView<'uint32'> | GraphVectorView<'uint32'>;
+export type GPUScanInput = GPUGraphDataView<'uint32'> | GPUGraphVectorView<'uint32'>;
 
 /** Properties for one graph-native prefix sum. */
 export type GPUScanProps = {
@@ -85,7 +83,7 @@ export class GPUScan {
     if (this.output.length < this.input.length) {
       throw new Error(`${this.id} output must contain at least input.length rows`);
     }
-    if (this.output instanceof GraphVectorView && this.output.length !== this.input.length) {
+    if (this.output instanceof GPUGraphVectorView && this.output.length !== this.input.length) {
       throw new Error(`${this.id} vector output length must equal input length`);
     }
     if (this.segmentFlags) {
@@ -94,7 +92,7 @@ export class GPUScan {
         throw new Error(`${this.id} segmentFlags must contain at least input.length rows`);
       }
       if (
-        this.segmentFlags instanceof GraphVectorView &&
+        this.segmentFlags instanceof GPUGraphVectorView &&
         this.segmentFlags.length !== this.input.length
       ) {
         throw new Error(`${this.id} vector segmentFlags length must equal input length`);
@@ -114,8 +112,8 @@ export class GPUScan {
    */
   getCommandNodes<Parameters>(
     graph: GPUCommandGraph<Parameters>
-  ): readonly GPUCommandNode<Parameters>[] {
-    const nodes: GPUCommandNode<Parameters>[] = [];
+  ): readonly GPUCommandGraphNode<Parameters>[] {
+    const nodes: GPUCommandGraphNode<Parameters>[] = [];
     nodes.push(
       ...getGPUScanCommandNodesWithDispatchLimit(
         this,
@@ -133,8 +131,8 @@ export function getGPUScanCommandNodesWithDispatchLimit<Parameters>(
   scan: GPUScan,
   graph: GPUCommandGraph<Parameters>,
   maxComputeWorkgroupsPerDimension: number
-): readonly GPUCommandNode<Parameters>[] {
-  const nodes: GPUCommandNode<Parameters>[] = [];
+): readonly GPUCommandGraphNode<Parameters>[] {
+  const nodes: GPUCommandGraphNode<Parameters>[] = [];
   validateScanOwnership(graph, scan.input, scan.id);
   validateScanOwnership(graph, scan.output, scan.id);
   if (scan.segmentFlags) {
@@ -170,7 +168,7 @@ function getScanPrefixView<Parameters>(
   view: GPUScanInput,
   length: number
 ): GPUScanInput {
-  if (view.length === length || view instanceof GraphVectorView) {
+  if (view.length === length || view instanceof GPUGraphVectorView) {
     return view;
   }
   return graph.createDataView(view.buffer, {
@@ -187,15 +185,15 @@ function addChunkedScan<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   props: {
     id: string;
-    inputChunks: readonly GraphDataView<'uint32'>[];
-    outputChunks: readonly GraphDataView<'uint32'>[];
-    segmentFlagChunks?: readonly GraphDataView<'uint32'>[];
+    inputChunks: readonly GPUGraphDataView<'uint32'>[];
+    outputChunks: readonly GPUGraphDataView<'uint32'>[];
+    segmentFlagChunks?: readonly GPUGraphDataView<'uint32'>[];
     isVector: boolean;
     mode: 'exclusive' | 'inclusive';
   },
   maxComputeWorkgroupsPerDimension: number
-): readonly GPUCommandNode<Parameters>[] {
-  const nodes: GPUCommandNode<Parameters>[] = [];
+): readonly GPUCommandGraphNode<Parameters>[] {
+  const nodes: GPUCommandGraphNode<Parameters>[] = [];
   const inputChunks = props.inputChunks;
   const outputChunks = props.outputChunks;
   const segmentFlagChunks = props.segmentFlagChunks;
@@ -303,28 +301,28 @@ function addScanLevels<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   props: {
     id: string;
-    input: GraphDataView<'uint32'>;
-    output: GraphDataView<'uint32'>;
+    input: GPUGraphDataView<'uint32'>;
+    output: GPUGraphDataView<'uint32'>;
     mode: 'exclusive' | 'inclusive';
-    segmentFlags?: GraphDataView<'uint32'>;
-    outputSegmentPrefixes?: GraphDataView<'uint32'>;
-    finalSum?: GraphDataView<'uint32'>;
-    finalSegmentFlag?: GraphDataView<'uint32'>;
+    segmentFlags?: GPUGraphDataView<'uint32'>;
+    outputSegmentPrefixes?: GPUGraphDataView<'uint32'>;
+    finalSum?: GPUGraphDataView<'uint32'>;
+    finalSegmentFlag?: GPUGraphDataView<'uint32'>;
     /** Summary flags report a start anywhere in one lower-level block, not at its first row. */
     segmentSummaryInput?: boolean;
     maxComputeWorkgroupsPerDimension: number;
   }
-): readonly GPUCommandNode<Parameters>[] {
-  const nodes: GPUCommandNode<Parameters>[] = [];
+): readonly GPUCommandGraphNode<Parameters>[] {
+  const nodes: GPUCommandGraphNode<Parameters>[] = [];
   if (props.input.length === 0) {
     return nodes;
   }
 
   const levels: Array<{
-    output: GraphDataView<'uint32'>;
+    output: GPUGraphDataView<'uint32'>;
     length: number;
-    blockOffsets?: GraphDataView<'uint32'>;
-    segmentPrefixes?: GraphDataView<'uint32'>;
+    blockOffsets?: GPUGraphDataView<'uint32'>;
+    segmentPrefixes?: GPUGraphDataView<'uint32'>;
   }> = [];
   let levelInput = props.input;
   let levelOutput = props.output;
@@ -334,8 +332,8 @@ function addScanLevels<Parameters>(
 
   while (true) {
     const blockCount = Math.ceil(levelLength / SCAN_WORKGROUP_SIZE);
-    let blockSums: GraphDataView<'uint32'> | undefined;
-    let blockSegmentFlags: GraphDataView<'uint32'> | undefined;
+    let blockSums: GPUGraphDataView<'uint32'> | undefined;
+    let blockSegmentFlags: GPUGraphDataView<'uint32'> | undefined;
     if (blockCount > 1) {
       blockSums = createTransientView(
         graph,
@@ -431,9 +429,9 @@ function addScanLevels<Parameters>(
 /** Returns one packed row within a transient view without allocating another buffer. */
 function createPackedSubview<Parameters>(
   graph: GPUCommandGraph<Parameters>,
-  view: GraphDataView<'uint32'>,
+  view: GPUGraphDataView<'uint32'>,
   index: number
-): GraphDataView<'uint32'> {
+): GPUGraphDataView<'uint32'> {
   return graph.createDataView(view.buffer, {
     format: 'uint32',
     length: 1,
@@ -443,15 +441,15 @@ function createPackedSubview<Parameters>(
 
 /** Validates every atomic chunk accepted by a scan input. */
 function validateScanInput(input: GPUScanInput, name: string): void {
-  const chunks = input instanceof GraphVectorView ? input.data : [input];
+  const chunks = input instanceof GPUGraphVectorView ? input.data : [input];
   for (const chunk of chunks) {
     validatePackedUint32View(chunk, name);
   }
 }
 
 /** Normalizes one data view or vector into its ordered atomic chunks. */
-function getScanChunks(input: GPUScanInput): readonly GraphDataView<'uint32'>[] {
-  return input instanceof GraphVectorView ? input.data : [input];
+function getScanChunks(input: GPUScanInput): readonly GPUGraphDataView<'uint32'>[] {
+  return input instanceof GPUGraphVectorView ? input.data : [input];
 }
 
 /** Verifies that every scan chunk belongs to the graph receiving the operation. */
@@ -460,7 +458,7 @@ function validateScanOwnership<Parameters>(
   input: GPUScanInput,
   id: string
 ): void {
-  const chunks = input instanceof GraphVectorView ? input.data : [input];
+  const chunks = input instanceof GPUGraphVectorView ? input.data : [input];
   if (chunks.some(chunk => chunk.buffer.graph !== graph)) {
     throw new Error(`${id} views must belong to the target graph`);
   }
@@ -471,23 +469,23 @@ function addBlockScanPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   props: {
     id: string;
-    input: GraphDataView<'uint32'>;
-    output: GraphDataView<'uint32'>;
+    input: GPUGraphDataView<'uint32'>;
+    output: GPUGraphDataView<'uint32'>;
     mode: 'exclusive' | 'inclusive';
-    segmentFlags?: GraphDataView<'uint32'>;
+    segmentFlags?: GPUGraphDataView<'uint32'>;
     /** Preserve carry into the current summary even when that summary contains a later start. */
     segmentSummaryInput?: boolean;
-    segmentPrefixes?: GraphDataView<'uint32'>;
-    blockSums?: GraphDataView<'uint32'>;
-    blockSegmentFlags?: GraphDataView<'uint32'>;
-    finalSum?: GraphDataView<'uint32'>;
-    finalSegmentFlag?: GraphDataView<'uint32'>;
+    segmentPrefixes?: GPUGraphDataView<'uint32'>;
+    blockSums?: GPUGraphDataView<'uint32'>;
+    blockSegmentFlags?: GPUGraphDataView<'uint32'>;
+    finalSum?: GPUGraphDataView<'uint32'>;
+    finalSegmentFlag?: GPUGraphDataView<'uint32'>;
     length: number;
     blockCount: number;
     dispatchLayout: GPUScanDispatchLayout;
   }
-): readonly GPUCommandNode<Parameters>[] {
-  const nodes: GPUCommandNode<Parameters>[] = [];
+): readonly GPUCommandGraphNode<Parameters>[] {
+  const nodes: GPUCommandGraphNode<Parameters>[] = [];
   const sumOutput = props.blockSums ?? props.finalSum;
   const segmentFlagOutput = props.blockSegmentFlags ?? props.finalSegmentFlag;
   const sumBinding = sumOutput
@@ -627,7 +625,8 @@ ${props.segmentFlags ? `var<workgroup> segmentScratch: array<u32, ${SCAN_WORKGRO
   };
 
   nodes.push(
-    createGPUComputeCommandNode<Parameters>({
+    lowerDispatchCommand<Parameters>({
+      command: 'dispatch',
       id: props.id,
       kernel: {
         entryPoint: 'main',
@@ -651,63 +650,48 @@ ${props.segmentFlags ? `var<workgroup> segmentScratch: array<u32, ${SCAN_WORKGRO
           props.length * Uint32Array.BYTES_PER_ELEMENT +
           props.blockCount * Uint32Array.BYTES_PER_ELEMENT
       },
-      resources: [
-        {buffer: props.input, usage: 'storage-read'},
-        {buffer: props.output, usage: 'storage-write'},
-        ...(sumOutput ? [{buffer: sumOutput, usage: 'storage-write'} as const] : []),
+      source,
+      workgroups: [props.dispatchLayout.x, props.dispatchLayout.y, props.dispatchLayout.z],
+      bindings: [
+        {name: 'inputValues', buffer: props.input, usage: 'storage-read', location: 0},
+        {name: 'outputValues', buffer: props.output, usage: 'storage-write', location: 1},
+        ...(sumOutput
+          ? [{name: 'sumValues', buffer: sumOutput, usage: 'storage-write', location: 2} as const]
+          : []),
         ...(props.segmentFlags
-          ? [{buffer: props.segmentFlags, usage: 'storage-read'} as const]
+          ? [
+              {
+                name: 'segmentFlags',
+                buffer: props.segmentFlags,
+                usage: 'storage-read',
+                location: 3
+              } as const
+            ]
           : []),
         ...(props.segmentPrefixes
-          ? [{buffer: props.segmentPrefixes, usage: 'storage-write'} as const]
+          ? [
+              {
+                name: 'segmentPrefixes',
+                buffer: props.segmentPrefixes,
+                usage: 'storage-write',
+                location: 4
+              } as const
+            ]
           : []),
-        ...(segmentFlagOutput ? [{buffer: segmentFlagOutput, usage: 'storage-write'} as const] : [])
-      ],
-      compile: ({device}) => {
-        const kernel = new Kernel(device, {
-          id: props.id,
-          source,
-          shaderLayout
-        });
-        return {
-          encode: ({computePass, getBuffer}) => {
-            const bindings: Record<string, Binding> = {
-              inputValues: getViewBinding(props.input, getBuffer),
-              outputValues: getViewBinding(props.output, getBuffer)
-            };
-            if (sumOutput) {
-              bindings['sumValues'] = getViewBinding(sumOutput, getBuffer);
-            }
-            if (props.segmentFlags) {
-              bindings['segmentFlags'] = getViewBinding(props.segmentFlags, getBuffer);
-            }
-            if (props.segmentPrefixes) {
-              bindings['segmentPrefixes'] = getViewBinding(props.segmentPrefixes, getBuffer);
-            }
-            if (segmentFlagOutput) {
-              bindings['summarySegmentFlags'] = getViewBinding(segmentFlagOutput, getBuffer);
-            }
-
-            kernel.dispatch(computePass, {
-              bindings,
-              x: props.dispatchLayout.x,
-              y: props.dispatchLayout.y,
-              z: props.dispatchLayout.z
-            });
-          },
-          destroy: () => kernel.destroy()
-        };
-      }
+        ...(segmentFlagOutput
+          ? [
+              {
+                name: 'summarySegmentFlags',
+                buffer: segmentFlagOutput,
+                usage: 'storage-write',
+                location: 5
+              } as const
+            ]
+          : [])
+      ]
     })
   );
-
-  return nodes.map(node =>
-    setGPUComputeDispatchWorkgroups(node, [
-      props.dispatchLayout.x,
-      props.dispatchLayout.y,
-      props.dispatchLayout.z
-    ])
-  );
+  return nodes;
 }
 
 /** Uses empirical adapter calibration when supplied, otherwise preserves capability selection. */
@@ -738,16 +722,16 @@ function getGPUScanStrategyForGraph<Parameters>(
 /** Builds an ordered scan over virtual lanes derived from subgroup ID and invocation ID. */
 function getSubgroupBlockScanSource(
   props: {
-    input: GraphDataView<'uint32'>;
-    output: GraphDataView<'uint32'>;
+    input: GPUGraphDataView<'uint32'>;
+    output: GPUGraphDataView<'uint32'>;
     mode: 'exclusive' | 'inclusive';
-    blockSums?: GraphDataView<'uint32'>;
-    finalSum?: GraphDataView<'uint32'>;
+    blockSums?: GPUGraphDataView<'uint32'>;
+    finalSum?: GPUGraphDataView<'uint32'>;
     length: number;
     blockCount: number;
     dispatchLayout: GPUScanDispatchLayout;
   },
-  sumOutput: GraphDataView<'uint32'> | undefined,
+  sumOutput: GPUGraphDataView<'uint32'> | undefined,
   sumBinding: string
 ): string {
   const outputValue = props.mode === 'inclusive' ? 'blockPrefix' : 'blockPrefix - inputValue';
@@ -819,16 +803,16 @@ function addOffsetPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   props: {
     id: string;
-    output: GraphDataView<'uint32'>;
-    offsets: GraphDataView<'uint32'>;
+    output: GPUGraphDataView<'uint32'>;
+    offsets: GPUGraphDataView<'uint32'>;
     length: number;
     offsetIndex?: number;
-    segmentPrefixes?: GraphDataView<'uint32'>;
-    offsetSegmentPrefixes?: GraphDataView<'uint32'>;
+    segmentPrefixes?: GPUGraphDataView<'uint32'>;
+    offsetSegmentPrefixes?: GPUGraphDataView<'uint32'>;
     dispatchLayout: GPUScanDispatchLayout;
   }
-): readonly GPUCommandNode<Parameters>[] {
-  const nodes: GPUCommandNode<Parameters>[] = [];
+): readonly GPUCommandGraphNode<Parameters>[] {
+  const nodes: GPUCommandGraphNode<Parameters>[] = [];
   const offsetIndex =
     props.offsetIndex === undefined ? `index / ${SCAN_WORKGROUP_SIZE}u` : `${props.offsetIndex}u`;
   const source = /* wgsl */ `
@@ -881,7 +865,8 @@ ${props.offsetSegmentPrefixes ? '@group(0) @binding(3) var<storage, read> offset
   };
 
   nodes.push(
-    createGPUComputeCommandNode<Parameters>({
+    lowerDispatchCommand<Parameters>({
+      command: 'dispatch',
       id: props.id,
       kernel: {
         entryPoint: 'main',
@@ -902,63 +887,35 @@ ${props.offsetSegmentPrefixes ? '@group(0) @binding(3) var<storage, read> offset
         readByteLength: props.length * Uint32Array.BYTES_PER_ELEMENT * 2,
         writeByteLength: props.length * Uint32Array.BYTES_PER_ELEMENT
       },
-      resources: [
-        {buffer: props.output, usage: 'storage-read-write'},
-        {buffer: props.offsets, usage: 'storage-read'},
+      source,
+      workgroups: [props.dispatchLayout.x, props.dispatchLayout.y, props.dispatchLayout.z],
+      bindings: [
+        {name: 'outputValues', buffer: props.output, usage: 'storage-read-write', location: 0},
+        {name: 'offsets', buffer: props.offsets, usage: 'storage-read', location: 1},
         ...(props.segmentPrefixes
           ? [
               {
+                name: 'segmentPrefixes',
                 buffer: props.segmentPrefixes,
-                usage: props.offsetSegmentPrefixes ? 'storage-read-write' : 'storage-read'
+                usage: props.offsetSegmentPrefixes ? 'storage-read-write' : 'storage-read',
+                location: 2
               } as const
             ]
           : []),
         ...(props.offsetSegmentPrefixes
-          ? [{buffer: props.offsetSegmentPrefixes, usage: 'storage-read'} as const]
+          ? [
+              {
+                name: 'offsetSegmentPrefixes',
+                buffer: props.offsetSegmentPrefixes,
+                usage: 'storage-read',
+                location: 3
+              } as const
+            ]
           : [])
-      ],
-      compile: ({device}) => {
-        const kernel = new Kernel(device, {
-          id: props.id,
-          source,
-          shaderLayout
-        });
-        return {
-          encode: ({computePass, getBuffer}) => {
-            const bindings: Record<string, Binding> = {
-              outputValues: getViewBinding(props.output, getBuffer),
-              offsets: getViewBinding(props.offsets, getBuffer)
-            };
-            if (props.segmentPrefixes) {
-              bindings['segmentPrefixes'] = getViewBinding(props.segmentPrefixes, getBuffer);
-            }
-            if (props.offsetSegmentPrefixes) {
-              bindings['offsetSegmentPrefixes'] = getViewBinding(
-                props.offsetSegmentPrefixes,
-                getBuffer
-              );
-            }
-
-            kernel.dispatch(computePass, {
-              bindings,
-              x: props.dispatchLayout.x,
-              y: props.dispatchLayout.y,
-              z: props.dispatchLayout.z
-            });
-          },
-          destroy: () => kernel.destroy()
-        };
-      }
+      ]
     })
   );
-
-  return nodes.map(node =>
-    setGPUComputeDispatchWorkgroups(node, [
-      props.dispatchLayout.x,
-      props.dispatchLayout.y,
-      props.dispatchLayout.z
-    ])
-  );
+  return nodes;
 }
 
 type GPUScanDispatchLayout = GPUBoundedDispatchLayout;

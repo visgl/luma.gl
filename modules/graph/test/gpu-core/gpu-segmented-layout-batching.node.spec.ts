@@ -4,7 +4,8 @@
 
 import {expect, test, vi} from 'vitest';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {GPUSegmentedLayout, GraphVectorView} from '@luma.gl/graph/gpu-core';
+import {GPUSegmentedLayout} from '../../src/gpu-core/gpu-segmented-layout';
+import {GPUGraphVectorView} from '../../src/gpu-core/gpu-command-graph';
 import {BatchConformanceFixture} from './batch-conformance-utils';
 
 test('segmented layout validates every chunk, including unused capacity', () => {
@@ -42,7 +43,7 @@ test('segmented layout validates every chunk, including unused capacity', () => 
       /too short/
     );
     if (!('data' in props.valueFlags)) throw new Error('Expected vector fixture');
-    const withForeignCapacity = new GraphVectorView({
+    const withForeignCapacity = new GPUGraphVectorView({
       ...props.valueFlags,
       length: 4,
       valueLength: 4,

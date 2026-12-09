@@ -2,14 +2,17 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {resolveEffect, type EffectDefinition} from '../../../passes/effect-renderer';
+import {
+  type ConfigurableEffectDefinition,
+  type EffectDefinition
+} from '../../../api/passes/effect-renderer';
 
-import type {Texture} from '@luma.gl/core';
-import type {ShaderPass, CompositeShaderPass} from '@luma.gl/shaders';
+import type {Texture} from '@luma.gl/core/api';
+import type {FullscreenEffectModule} from '../../../api/passes/fullscreen-effect-module';
 import {depthAwareBlur} from './depth-aware-blur';
 import {depthHelpers} from './screen-space-shader-helpers';
 
-export type SSAOCompositeShaderPassOptions = {
+export type SSAOEffectOptions = {
   normalSource?: 'reconstruct-from-depth' | 'normal-texture';
   /** Fractional intermediate framebuffer resolution. Defaults to full resolution. */
   resolutionScale?: number;
@@ -99,31 +102,7 @@ export const ssaoEvaluate = {
     useNormalTexture: {value: 0, min: 0, max: 1, private: true}
   },
   passes: [{sampler: true}]
-} as const satisfies ShaderPass;
-
-export function createSSAOCompositeShaderPass(
-  options: SSAOCompositeShaderPassOptions = {}
-): CompositeShaderPass<'ssaoRaw' | 'ssaoScratch' | 'ssaoBlurred'> {
-  const scale = options.resolutionScale ?? 1;
-  const useNormalTexture = options.normalSource === 'normal-texture' ? 1 : 0;
-  const evaluateInputs: Record<string, 'previous'> = {sourceTexture: 'previous'};
-  if (!useNormalTexture) {
-    evaluateInputs['normalTexture'] = 'previous';
-  }
-  const resolved = resolveEffect(ssao);
-  return {
-    ...resolved,
-    renderTargets: {
-      ssaoRaw: {...ssao.resources.ssaoRaw, scale: [scale, scale]},
-      ssaoScratch: {...ssao.resources.ssaoScratch, scale: [scale, scale]},
-      ssaoBlurred: {...ssao.resources.ssaoBlurred, scale: [scale, scale]}
-    },
-    steps: [
-      {...resolved.steps[0], inputs: evaluateInputs, uniforms: {useNormalTexture}},
-      ...resolved.steps.slice(1)
-    ]
-  };
-}
+} as const satisfies FullscreenEffectModule;
 
 export const ssaoComposite = {
   name: 'ssaoComposite',
@@ -148,10 +127,10 @@ fn ssaoComposite_sampleColor(
   uniformTypes: {debugMode: 'f32'},
   propTypes: {debugMode: {value: 0, min: 0, max: 1, private: true}},
   passes: [{sampler: true}]
-} as const satisfies ShaderPass;
+} as const satisfies FullscreenEffectModule;
 
 /** SSAO with normals reconstructed from the scene depth input. */
-export const ssao: EffectDefinition<'ssaoRaw' | 'ssaoScratch' | 'ssaoBlurred'> = {
+export const ssao = {
   name: 'ssaoCompositeShaderPass',
   resources: {
     ssaoRaw: {scale: [1, 1], format: 'rgba8unorm'},
@@ -187,4 +166,35 @@ export const ssao: EffectDefinition<'ssaoRaw' | 'ssaoScratch' | 'ssaoBlurred'> =
       output: 'previous'
     }
   ]
+} as const satisfies EffectDefinition<'ssaoRaw' | 'ssaoScratch' | 'ssaoBlurred'>;
+
+const ssaoOptionDefaults: Required<SSAOEffectOptions> = {
+  normalSource: 'reconstruct-from-depth',
+  resolutionScale: 1
 };
+
+/** Screen-space ambient occlusion with configurable normal input and target size. */
+export const ssaoEffect = {
+  ...ssao,
+  optionDefaults: ssaoOptionDefaults,
+  scaleResources: {
+    option: 'resolutionScale',
+    targets: ['ssaoRaw', 'ssaoScratch', 'ssaoBlurred']
+  },
+  variants: {
+    option: 'normalSource',
+    values: {
+      'normal-texture': {
+        passes: [
+          {...ssao.passes[0], inputs: {sourceTexture: 'previous'}, uniforms: {useNormalTexture: 1}},
+          ssao.passes[1],
+          ssao.passes[2],
+          ssao.passes[3]
+        ]
+      }
+    }
+  }
+} as const satisfies ConfigurableEffectDefinition<
+  SSAOEffectOptions,
+  'ssaoRaw' | 'ssaoScratch' | 'ssaoBlurred'
+>;

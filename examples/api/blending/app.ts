@@ -11,8 +11,8 @@ import {
   type Framebuffer,
   type RenderPipelineParameters,
   type Texture as TextureResource
-} from '@luma.gl/core';
-import {AnimationLoopTemplate, type AnimationProps, Model} from '@luma.gl/engine';
+} from '@luma.gl/core/api';
+import {AnimationLoopTemplate, type AnimationProps, Model} from '@luma.gl/engine/api';
 import {
   ColumnPanel,
   type Panel,
@@ -778,7 +778,9 @@ function makeStatusHtml(device: Device, settings: BlendSettings): string {
     notes.push('Alpha source and destination factors are ignored by min/max operations.');
   }
   if (!supportsDualSourceBlending(device)) {
-    notes.push('Dual-source src1 factors require a WebGPU MAX device with dual-source-blending.');
+    notes.push(
+      'Dual-source src1 factors require a WebGPU CORE MAX device with dual-source-blending.'
+    );
   } else {
     notes.push('src1 factors use a complementary secondary source color emitted by the shader.');
   }

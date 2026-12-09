@@ -3,12 +3,12 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it} from 'vitest';
-import {Buffer, type Texture} from '@luma.gl/core';
+import {Buffer, type Texture} from '@luma.gl/core/api';
 import {
   FlowFieldAtlas,
   FlowParticleSimulation,
   isFlowParticleSimulationSupported
-} from '@luma.gl/graph/experimental-simulation';
+} from '@luma.gl/graph/gpu-simulation';
 import {getTestDevice} from '@luma.gl/core/test-utils';
 
 const PROPS = {

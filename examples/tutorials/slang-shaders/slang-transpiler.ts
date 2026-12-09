@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {transpileSlang, transpileSlangWGSL, type SlangModuleOptions} from '@luma.gl/slang';
+import {transpileSlang, transpileSlangWGSL, type SlangModuleOptions} from '@luma.gl/slang/api';
 import {
   getSlangBindingNames,
   getSlangUniformBufferLayouts,
   type SlangCompiledShader,
   type SlangUniformBufferLayout
 } from '@luma.gl/slang/luma';
-import type {ShaderTranspiler} from '@luma.gl/shaders';
+import type {ShaderTranspiler} from '@luma.gl/shaders/api';
 
 /** Compiler imports and resource-name translation belong to this application. */
 export function createSlangTranspiler(options: SlangModuleOptions = {}): ShaderTranspiler & {

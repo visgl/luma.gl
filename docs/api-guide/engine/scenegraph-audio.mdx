@@ -19,7 +19,7 @@ examples demonstrate audio processing graphs and environment reverb zones.
 ## Construct a positional emitter
 
 ```ts
-import {AudioController, GroupNode} from '@luma.gl/engine';
+import {AudioController, GroupNode} from '@luma.gl/engine/scenegraph';
 
 const emitterNode = new GroupNode({position: [2, 0, 0]});
 const scene = new GroupNode({children: [emitterNode]});
@@ -66,5 +66,5 @@ user-gesture requirement for realtime playback.
 
 `parseGLTFAudio()` resolves source indices, node attachments, URLs, and embedded buffer views
 into `AudioControllerOptions`. Runtime playback and spatial updates belong to the engine.
-See [glTF audio conversion](/docs/api-reference/gltf/gltf-audio) and
-[audio environment conversion](/docs/api-reference/gltf/gltf-audio-environment) for source profiles.
+See [glTF audio conversion](/docs/packages/engine/gltf/gltf-audio) and
+[audio environment conversion](/docs/packages/engine/gltf/gltf-audio-environment) for source profiles.

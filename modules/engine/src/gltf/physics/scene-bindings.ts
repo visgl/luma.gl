@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {ScenegraphNode} from '@luma.gl/engine';
+import type {ScenegraphNode} from '@luma.gl/engine/scenegraph';
 import type {ScenegraphPhysicsScene} from '@luma.gl/engine/physics';
 import type {GPURigidBodyWorldProps} from '@luma.gl/graph/gpu-physics';
 import {makeGLTFPhysicsDefinition} from './index';
@@ -12,7 +12,12 @@ import type {GLTFPhysicsDescription} from './physics-types';
 /** Resolve glTF identities once; all stepping, ownership and lifecycle logic is engine-independent. */
 export function makeGLTFPhysicsScene(
   description: GLTFPhysicsDescription,
-  scene: {roots: readonly ScenegraphNode[]; nodes: ReadonlyMap<number, ScenegraphNode>} = {
+  scene: {
+    /** Roots. */
+    roots: readonly ScenegraphNode[];
+    /** Nodes. */
+    nodes: ReadonlyMap<number, ScenegraphNode>;
+  } = {
     roots: description.sceneRoots,
     nodes: description.sceneNodes
   },

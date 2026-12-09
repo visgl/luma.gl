@@ -1,6 +1,6 @@
 # GPUSimpleGraph
 
-A thin evaluator-backed executor using GPUOperation metadata and GPUCompositeOperation grouping. Import it from `@luma.gl/graph/gpu-simple-graph`.
+A thin evaluator-backed executor using GPUGraphOperationInstance metadata and composite grouping. Import it from `@luma.gl/graph/gpu-simple-graph`.
 
 New code uses `GPUSimpleGraphValue` and `simpleGraphOperations` to author expressions.
 The compiled graph owns the internal evaluators and their dependencies. The existing
@@ -27,22 +27,19 @@ caller-owned evaluators. No GPGPU APIs are removed in this first phase.
 
 ## Existing semantic operations
 
-SimpleGraph executes the existing `GPUGraphScalarLiteral`, `GPUGraphScalarOperation`, and `GPUGraphVectorMADD`
+SimpleGraph executes the existing `gpuScalarLiteral`, `gpuScalarArithmetic`, `gpuScalarCompare`, and `gpuMultiplyAdd`
 operations without changing their definitions or the full graph compiler:
 
 ```typescript
-import {
-  GPUGraph, GPUGraphScalarLiteral, GPUGraphVectorMADD
-} from '@luma.gl/graph/gpu-core';
+import {GPUGraph, gpuScalarLiteral, gpuMultiplyAdd} from '@luma.gl/graph/api';
 
 const program = new GPUGraph();
-const input = program.vector('input', 'float32', inputVector.length, {external: true});
-const output = program.vector('output', 'float32', inputVector.length);
-const scale = program.scalar('scale', 'float32');
-program.add([
-  new GPUGraphScalarLiteral({output: scale, value: 2}),
-  new GPUGraphVectorMADD({input, scale, addend: input, output})
-]);
+const input = program.compiler.vector('input', 'float32', inputVector.length, {external: true});
+const output = program.compiler.vector('output', 'float32', inputVector.length);
+const scale = program.compiler.scalar('scale', 'float32');
+program
+  .add(gpuScalarLiteral, {output: scale, value: 2})
+  .add(gpuMultiplyAdd, {input, scale, addend: input, output});
 const bindings = {vectors: {input: inputVector}};
 const compiled = new GPUSimpleGraph(device).add(program.operations).compile({
   bindings, outputs: ['output']
@@ -113,4 +110,4 @@ WebGPU graphs support caller-controlled submission through `run({scope})`; dynam
 
 Snapshots borrow evaluator objects rather than cloning their computation. Treat the evaluator dependencies as immutable after compilation. Concurrent runs over shared evaluators remain unsupported. There is no indirect execution or render command support. Scoped execution cancels all recorded work on failure.
 
-See the [SimpleGraph reference](/docs/api-reference/graph/gpu-simple-graph) for declarative upload/copy operations, borrowed output targets, inspection, and scoped execution.
+See the [SimpleGraph reference](/docs/packages/graph/gpu-simple-graph) for declarative upload/copy operations, borrowed output targets, inspection, and scoped execution.

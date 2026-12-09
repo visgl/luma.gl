@@ -3,14 +3,14 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, test} from 'vitest';
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUData} from '@luma.gl/graph/gpu-data';
-import {
-  createGPUConjugateGradientGraph,
-  GPUGraphCompiler,
-  GPUJacobiPCG
-} from '@luma.gl/graph/gpu-core';
+import {GPUGraph, cpuCallback, CPUData, CPUVector, GPUData} from '@luma.gl/graph/api';
+
+import {createGPUConjugateGradientGraph} from '../../src/gpu-core/gpu-conjugate-gradient-program';
+import {GPUGraphCompiler} from '../../src/gpu-core/gpu-graph-compiler';
+import {GPUJacobiPCG} from '../../src/gpu-core/gpu-pcg';
+import {type GPUGraphOperationLowering} from '../../src/gpu-core/gpu-graph-lowering';
 import {BatchConformanceFixture} from './batch-conformance-utils';
 
 for (const initial of [
@@ -119,7 +119,7 @@ for (const initial of [
         usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
       });
       buffers.push(buffer);
-      return new GPUData({buffer, format, length: values.length});
+      return new GPUData({buffer, bufferOwnership: 'borrow', format, length: values.length});
     };
     const solver = createGPUConjugateGradientGraph({
       size: 2,
@@ -169,7 +169,7 @@ test('semantic CG reports zero curvature and preserves finite state', async () =
       usage: Buffer.STORAGE | Buffer.COPY_SRC
     });
     buffers.push(buffer);
-    return new GPUData({buffer, format, length: values.length});
+    return new GPUData({buffer, bufferOwnership: 'borrow', format, length: values.length});
   };
   const solver = createGPUConjugateGradientGraph({
     size: 1,
@@ -230,5 +230,111 @@ test('semantic CG reports zero curvature and preserves finite state', async () =
   } finally {
     compiled.destroy();
     buffers.forEach(buffer => buffer.destroy());
+  }
+});
+
+test('named Jacobi-PCG ports compose with a CPU consumer across repeated GPUGraph runs', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUGraph();
+  const ports = {
+    rowOffsets: 'uint32',
+    columnIndices: 'uint32',
+    values: 'float32',
+    rhs: 'float32',
+    initialSolution: 'float32'
+  } as const;
+  for (const [name, format] of Object.entries(ports)) {
+    graph.addInput(name, {type: 'vector', format});
+  }
+  graph.add({
+    id: 'solve',
+    type: 'jacobi-pcg',
+    contract: {
+      outputs: {solution: {type: 'vector', format: 'float32'}},
+      values: [
+        ...Object.keys(ports).map(value => ({value, access: 'read' as const})),
+        {value: 'solution', access: 'write', shape: {like: 'rhs'}}
+      ]
+    }
+  });
+  const lowering: GPUGraphOperationLowering = {
+    type: 'jacobi-pcg',
+    lower: (operation, context) => {
+      const initialSolution = context.resolveVector<'float32'>('initialSolution').data[0];
+      const solution = context.resolveVector<'float32'>('solution').data[0];
+      context.graph.addCopyPass({
+        id: operation.id + '-initialize',
+        resources: [
+          {buffer: initialSolution, usage: 'copy-source'},
+          {buffer: solution, usage: 'copy-destination'}
+        ],
+        compile: () => ({
+          encode: ({commandEncoder, getBuffer}) =>
+            commandEncoder.copyBufferToBuffer({
+              sourceBuffer: getBuffer(initialSolution),
+              sourceOffset: initialSolution.byteOffset,
+              destinationBuffer: getBuffer(solution),
+              destinationOffset: solution.byteOffset,
+              size: solution.length * Float32Array.BYTES_PER_ELEMENT
+            })
+        })
+      });
+      const rhs = context.resolveVector<'float32'>('rhs');
+      context.graph.add(
+        new GPUJacobiPCG({
+          id: operation.id,
+          rowOffsets: context.resolveVector<'uint32'>('rowOffsets'),
+          columnIndices: context.resolveVector<'uint32'>('columnIndices'),
+          values: context.resolveVector<'float32'>('values'),
+          rhs,
+          solution: context.resolveVector<'float32'>('solution'),
+          columns: rhs.length,
+          iterations: 5
+        })
+      );
+    }
+  };
+  graph.add(cpuCallback, {
+    id: 'summarize',
+    inputs: {solution: 'solution'},
+    outputs: {sum: {type: 'vector', format: 'float32'}},
+    execute: ({inputs}) => {
+      const solution = inputs.solution;
+      if (typeof solution === 'number') throw new Error('Expected a solution vector');
+      const values = solution.pack();
+      expect(values[0] * 2).toBeCloseTo(values[1], 5);
+      return {sum: new Float32Array([values[0] + values[1]])};
+    }
+  });
+  const compiled = graph.compile<{sum: CPUVector}>(device, {
+    lowerings: [lowering],
+    outputs: ['sum'],
+    outputLocations: {sum: 'cpu'}
+  });
+  function input<Format extends 'float32' | 'uint32'>(
+    format: Format,
+    buffer: Float32Array | Uint32Array
+  ) {
+    return new CPUVector({format, data: [new CPUData({format, buffer, length: buffer.length})]});
+  }
+  try {
+    for (const factor of [1, 2]) {
+      const result = await compiled.run({
+        inputs: {
+          rowOffsets: input('uint32', new Uint32Array([0, 2, 4])),
+          columnIndices: input('uint32', new Uint32Array([0, 1, 0, 1])),
+          values: input('float32', new Float32Array([4, 1, 1, 3])),
+          rhs: input('float32', new Float32Array([6 * factor, 7 * factor])),
+          initialSolution: input('float32', new Float32Array([0, 0]))
+        }
+      });
+      const {buffer, byteOffset} = result.sum.data[0];
+      expect(new Float32Array(buffer, byteOffset, 1)[0]).toBeCloseTo(3 * factor, 5);
+    }
+  } finally {
+    compiled.destroy();
   }
 });

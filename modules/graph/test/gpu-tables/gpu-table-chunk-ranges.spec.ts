@@ -9,17 +9,18 @@ import {
   type ComputeShaderLayout,
   type Device,
   type ShaderLayout
-} from '@luma.gl/core';
-import {Model} from '@luma.gl/engine';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+} from '@luma.gl/core/api';
+import {Model} from '@luma.gl/engine/api';
+import {DynamicBuffer} from '@luma.gl/graph/api';
 import {
+  GPUData,
+  GPUVector,
   GPURecordBatch,
   GPUTable,
   GPUTableComputation,
   type GPUInputSchema
-} from '@luma.gl/graph/gpu-tables';
-import {GPUTableModel} from '@luma.gl/engine/tables';
+} from '@luma.gl/graph/api';
+import {GPUTableModel} from '@luma.gl/engine/api';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 const TRIPLE_COMPUTE_SHADER = /* wgsl */ `\
@@ -169,7 +170,12 @@ it('GPUTableComputation skips empty batches and dispatches the remaining batches
     format: 'sint32',
     data: batchValues.map(
       (batch, batchIndex) =>
-        new GPUData({buffer: buffers[batchIndex], format: 'sint32', length: batch.length})
+        new GPUData({
+          buffer: buffers[batchIndex],
+          bufferOwnership: 'borrow',
+          format: 'sint32',
+          length: batch.length
+        })
     ),
     ownsData: false
   });
@@ -291,6 +297,7 @@ it.for([
           gpuData: {
             pixels: new GPUData({
               buffer: buffers[batchIndex],
+              bufferOwnership: 'borrow',
               format: 'float32x2',
               length: pixels.length / 2
             })
@@ -368,12 +375,14 @@ function makeSharedBufferPixelTable(device: Device): {table: GPUTable; buffers: 
       gpuData: {
         pixelIndex: new GPUData({
           buffer: pixelIndexBuffer,
+          bufferOwnership: 'borrow',
           format: 'float32',
           length,
           byteOffset: rowOffset * Float32Array.BYTES_PER_ELEMENT
         }),
         value: new GPUData({
           buffer: valueBuffer,
+          bufferOwnership: 'borrow',
           format: 'float32',
           length,
           byteOffset: rowOffset * Float32Array.BYTES_PER_ELEMENT

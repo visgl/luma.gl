@@ -3,10 +3,42 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it} from 'vitest';
-import {Resource} from '@luma.gl/core';
+import {Resource} from '@luma.gl/core/api';
 import {getTestDevices} from '@luma.gl/core/test-utils';
 
 class ResourceScope extends Resource {}
+
+it.each(['normal', 'early return', 'throw'])('Disposes resources in reverse order on %s', exit => {
+  const destroyed: number[] = [];
+  class TrackedResource extends Resource {
+    constructor(private readonly index: number) {
+      super();
+    }
+
+    protected override onDestroy(): void {
+      destroyed.push(this.index);
+    }
+  }
+
+  const run = () => {
+    using first = new TrackedResource(1);
+    using second = new TrackedResource(2);
+    expect(first.destroyed || second.destroyed).toBe(false);
+    if (exit === 'early return') {
+      return;
+    }
+    if (exit === 'throw') {
+      throw new Error('scope failed');
+    }
+  };
+
+  if (exit === 'throw') {
+    expect(run).toThrow('scope failed');
+  } else {
+    run();
+  }
+  expect(destroyed).toEqual([2, 1]);
+});
 
 it('Resource ownership cascades through GPU attachments and balances backend statistics', async () => {
   for (const device of await getTestDevices()) {
@@ -41,10 +73,10 @@ it('Resource ownership cascades through GPU attachments and balances backend sta
 
 it('Resource ownership preserves borrowed attachments and supplied samplers', async () => {
   for (const device of await getTestDevices()) {
-    const sampler = device.createSampler({});
+    const sampler = device.createSampler({owner: null});
     const texture = device.createTexture({width: 2, height: 2, sampler});
     const framebuffer = device.createFramebuffer({colorAttachments: [texture]});
-    expect(texture.owner).toBe(null);
+    expect(texture.owner).toBeUndefined();
     framebuffer.destroy();
     expect(texture.destroyed).toBe(false);
     const first = new ResourceScope();
@@ -57,5 +89,23 @@ it('Resource ownership preserves borrowed attachments and supplied samplers', as
     expect(texture.destroyed).toBe(true);
     expect(sampler.destroyed).toBe(false);
     sampler.destroy();
+  }
+});
+
+it('ordinary textures adopt fresh samplers and keep their clones independently usable', async () => {
+  for (const device of await getTestDevices()) {
+    using shared = device.createSampler({owner: null});
+    const supplied = device.createSampler({});
+    const texture = device.createTexture({width: 2, height: 2, sampler: supplied});
+    expect(supplied.owner).toBe(texture);
+    using copy = texture.clone();
+    expect(copy.sampler).not.toBe(supplied);
+    expect(copy.sampler.owner).toBe(copy);
+    texture.setSampler(shared);
+    expect(supplied.destroyed).toBe(true);
+    expect(texture.sampler).toBe(shared);
+    texture.destroy();
+    expect(shared.destroyed).toBe(false);
+    expect(copy.sampler.destroyed).toBe(false);
   }
 });

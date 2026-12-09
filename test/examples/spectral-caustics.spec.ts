@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {describe, expect, test, vi} from 'vitest';
-import {Buffer, type Texture} from '@luma.gl/core';
-import type {AnimationProps} from '@luma.gl/engine';
+import {Buffer, type Texture} from '@luma.gl/core/api';
+import type {AnimationProps} from '@luma.gl/engine/api';
 import {fromHalfFloat} from '@luma.gl/shaders';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import SpectralCausticsAnimationLoopTemplate, {
@@ -13,7 +13,7 @@ import SpectralCausticsAnimationLoopTemplate, {
 
 describe('Spectral Caustics: Prism Cathedral', () => {
   test('traces finite HDR caustics and renders them into the floating-point beauty target', async () => {
-    const device = await getWebGPUTestDevice('max');
+    const device = await getWebGPUTestDevice('core-max');
     if (!device) {
       return;
     }

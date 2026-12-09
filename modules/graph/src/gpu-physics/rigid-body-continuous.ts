@@ -8,11 +8,11 @@ import {
   createBoundKernelAsync
 } from '../gpu-core/utils/bound-kernel';
 
-import {Buffer, type BindingDeclaration} from '@luma.gl/core';
+import {Buffer, type BindingDeclaration} from '@luma.gl/core/api';
 
 import type {
   GPUCommandGraph,
-  GraphBufferHandle,
+  GPUGraphBufferHandle,
   GPUCommandGraphComputeExecutable
 } from '../gpu-core/gpu-command-graph';
 import {RIGID_BODY_SUPPORT_SHADER} from './rigid-body-support-shaders';
@@ -29,7 +29,7 @@ export type GPURigidBodyContinuousOptions = {
   /** Per selected sphere in sphere-static mode; global per-step earliest impacts in convex mode. */
   maximumImpacts?: number;
 };
-type BoundBuffer = {name: string; buffer: Buffer; resource: GraphBufferHandle; location: number};
+type BoundBuffer = {name: string; buffer: Buffer; resource: GPUGraphBufferHandle; location: number};
 
 export function addRigidBodyContinuous<Parameters>(
   graph: GPUCommandGraph<Parameters>,

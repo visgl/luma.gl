@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import type {ResourceProps} from './resource';
 import type {Device} from '../device';
 import type {SamplerProps as ShaderSamplerProps} from '@luma.gl/shaders/types';
 import {DeviceResource, DeviceResourceProps} from './device-resource';
@@ -11,13 +12,13 @@ export type SamplerAddressMode = 'clamp-to-edge' | 'repeat' | 'mirror-repeat';
 
 /** Sampler filtering mode */
 export type SamplerFilterMode = 'nearest' | 'linear';
-export type SamplerProps = DeviceResourceProps & ShaderSamplerProps;
+export type SamplerProps = DeviceResourceProps & ResourceProps & ShaderSamplerProps;
 
-export type SamplerParameters = Omit<SamplerProps, keyof DeviceResourceProps>;
+export type SamplerParameters = Omit<SamplerProps, keyof DeviceResourceProps | keyof ResourceProps>;
 
 /** Immutable Sampler object */
-export abstract class Sampler extends DeviceResource<SamplerProps> {
-  static override defaultProps: Required<SamplerProps> = {
+export abstract class Sampler extends DeviceResource<Omit<SamplerProps, 'owner'>> {
+  static override defaultProps: Required<Omit<SamplerProps, 'owner'>> = {
     ...DeviceResource.defaultProps,
     type: 'color-sampler',
     addressModeU: 'clamp-to-edge',
@@ -52,12 +53,10 @@ export function setTextureSampler(
   sampler: Sampler | SamplerProps
 ): void {
   const nextSampler = sampler instanceof Sampler ? sampler : texture.device.createSampler(sampler);
-  if (nextSampler === texture.sampler) {
-    return;
-  }
   if (!(sampler instanceof Sampler)) {
-    nextSampler.transferOwnershipTo(texture);
+    texture.adopt(nextSampler);
   }
+  if (nextSampler === texture.sampler) return;
   const previousSampler = texture.sampler;
   texture.sampler = nextSampler;
   if (previousSampler?.owner === texture) {

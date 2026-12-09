@@ -2,15 +2,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {setGPUComputeDispatchWorkgroups} from './gpu-command-dispatch-metadata';
-import {type GPUCommandNode, createGPUComputeCommandNode} from './gpu-command-node';
-import {type Binding, type Device} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
+import {type GPUCommandGraphNode} from './gpu-command-node';
+import {type Device} from '@luma.gl/core/api';
+import {lowerDispatchCommand, getDispatchBufferBindings} from './gpu-declarative-command';
 import {
   GPUCommandGraph,
-  GraphVectorView,
-  type GraphBufferUse,
-  type GraphDataView
+  GPUGraphVectorView,
+  type GPUGraphBufferUse,
+  type GPUGraphDataView
 } from './gpu-command-graph';
 import {
   getBoundedDispatchLayout,
@@ -19,7 +18,6 @@ import {
 } from './gpu-dispatch-utils';
 import {
   createTransientView,
-  getViewBinding,
   getViewElementOffset,
   type GPUScalarFormat,
   validatePackedUint32View,
@@ -52,11 +50,11 @@ export type GPUReductionOperation = 'sum' | 'min' | 'max' | 'extent';
  * {@link GPUReduction}.
  */
 export type GPUReductionInput<T extends GPUScalarFormat = GPUScalarFormat> =
-  | GraphDataView<T>
-  | GraphVectorView<T>;
+  | GPUGraphDataView<T>
+  | GPUGraphVectorView<T>;
 
 /** Optional nonzero/zero row selection with the same logical length as reduction input. */
-export type GPUReductionMask = GraphDataView<'uint32'> | GraphVectorView<'uint32'>;
+export type GPUReductionMask = GPUGraphDataView<'uint32'> | GPUGraphVectorView<'uint32'>;
 
 /** Properties for a graph-native scalar reduction. */
 export type GPUReductionProps<T extends GPUScalarFormat = GPUScalarFormat> = {
@@ -67,7 +65,7 @@ export type GPUReductionProps<T extends GPUScalarFormat = GPUScalarFormat> = {
   /** Optional nonzero/zero selection with the same logical length as `input`; chunk boundaries may differ. */
   mask?: GPUReductionMask;
   /** Caller-owned result view: one row, or two rows for `extent`. */
-  output: GraphDataView<T>;
+  output: GPUGraphDataView<T>;
   /** Aggregate to compute. */
   operation: GPUReductionOperation;
 };
@@ -91,7 +89,7 @@ export class GPUReduction<T extends GPUScalarFormat = GPUScalarFormat> {
   /** Optional source-aligned row selection. */
   readonly mask?: GPUReductionMask;
   /** Caller-owned result view. */
-  readonly output: GraphDataView<T>;
+  readonly output: GPUGraphDataView<T>;
   /** Aggregate computed by this reduction. */
   readonly operation: GPUReductionOperation;
 
@@ -108,7 +106,8 @@ export class GPUReduction<T extends GPUScalarFormat = GPUScalarFormat> {
     this.output = props.output;
     this.operation = props.operation;
     for (const [chunkIndex, input] of getReductionInputs(this.input).entries()) {
-      const name = this.input instanceof GraphVectorView ? ` input chunk ${chunkIndex}` : ' input';
+      const name =
+        this.input instanceof GPUGraphVectorView ? ` input chunk ${chunkIndex}` : ' input';
       validatePackedView(input, SCALAR_FORMATS, `${this.id}${name}`);
       if (input.format !== this.input.format) {
         throw new Error(`${this.id}${name} format must match the input format`);
@@ -153,8 +152,8 @@ export class GPUReduction<T extends GPUScalarFormat = GPUScalarFormat> {
    */
   getCommandNodes<Parameters>(
     graph: GPUCommandGraph<Parameters>
-  ): readonly GPUCommandNode<Parameters>[] {
-    const nodes: GPUCommandNode<Parameters>[] = [];
+  ): readonly GPUCommandGraphNode<Parameters>[] {
+    const nodes: GPUCommandGraphNode<Parameters>[] = [];
     let inputs = getReductionInputs(this.input);
     let masks = this.mask ? getReductionMasks(this.mask) : undefined;
     if (
@@ -180,7 +179,7 @@ export class GPUReduction<T extends GPUScalarFormat = GPUScalarFormat> {
     const valuesPerRow = this.operation === 'extent' ? 2 : 1;
     const needsValidity =
       this.operation !== 'sum' && (this.input.format === 'float32' || Boolean(this.mask));
-    let reductionResult: ReductionResult<T> & {nodes: readonly GPUCommandNode<Parameters>[]};
+    let reductionResult: ReductionResult<T> & {nodes: readonly GPUCommandGraphNode<Parameters>[]};
 
     if (nonEmptyInputs.length === 1) {
       reductionResult = addReductionLevels(graph, {
@@ -201,7 +200,7 @@ export class GPUReduction<T extends GPUScalarFormat = GPUScalarFormat> {
         `${this.id}-chunk-values`,
         this.input.format,
         nonEmptyInputs.length * valuesPerRow
-      ) as GraphDataView<T>;
+      ) as GPUGraphDataView<T>;
       const partialValidity = needsValidity
         ? createTransientView(graph, `${this.id}-chunk-validity`, 'uint32', nonEmptyInputs.length)
         : undefined;
@@ -262,9 +261,9 @@ export class GPUReduction<T extends GPUScalarFormat = GPUScalarFormat> {
 
 type ReductionResult<T extends GPUScalarFormat> = {
   /** One packed row for sum/min/max, or two packed components for extent. */
-  values: GraphDataView<T>;
+  values: GPUGraphDataView<T>;
   /** One row indicating whether an eligible min/max/extent value was observed. */
-  validity?: GraphDataView<'uint32'>;
+  validity?: GPUGraphDataView<'uint32'>;
 };
 
 type ReductionLevelsProps<T extends GPUScalarFormat> = {
@@ -275,9 +274,9 @@ type ReductionLevelsProps<T extends GPUScalarFormat> = {
   /** Aggregate computed at every level. */
   operation: GPUReductionOperation;
   /** Packed values consumed by the first generated level. */
-  inputValues: GraphDataView<T>;
+  inputValues: GPUGraphDataView<T>;
   /** Optional source selection or validity rows paired with already-reduced input rows. */
-  inputValidity?: GraphDataView<'uint32'>;
+  inputValidity?: GPUGraphDataView<'uint32'>;
   /** Number of logical rows consumed by the first generated level. */
   inputLength: number;
   /** Components in each partial row: two for extent, otherwise one. */
@@ -287,9 +286,9 @@ type ReductionLevelsProps<T extends GPUScalarFormat> = {
   /** Whether levels must preserve finite-value or source-selection validity. */
   needsValidity: boolean;
   /** Optional destination for the last level's value row. */
-  finalValues?: GraphDataView<T>;
+  finalValues?: GPUGraphDataView<T>;
   /** Optional destination for the last level's validity row. */
-  finalValidity?: GraphDataView<'uint32'>;
+  finalValidity?: GPUGraphDataView<'uint32'>;
 };
 
 /**
@@ -304,8 +303,8 @@ type ReductionLevelsProps<T extends GPUScalarFormat> = {
 function addReductionLevels<Parameters, T extends GPUScalarFormat>(
   graph: GPUCommandGraph<Parameters>,
   props: ReductionLevelsProps<T>
-): ReductionResult<T> & {nodes: readonly GPUCommandNode<Parameters>[]} {
-  const nodes: GPUCommandNode<Parameters>[] = [];
+): ReductionResult<T> & {nodes: readonly GPUCommandGraphNode<Parameters>[]} {
+  const nodes: GPUCommandGraphNode<Parameters>[] = [];
   let currentValues = props.inputValues;
   let currentValidity = props.inputValidity;
   let currentLength = props.inputLength;
@@ -324,7 +323,7 @@ function addReductionLevels<Parameters, T extends GPUScalarFormat>(
             `${props.id}-level-${levelIndex}-values`,
             props.format,
             nextLength * props.valuesPerRow
-          ) as GraphDataView<T>);
+          ) as GPUGraphDataView<T>);
     const nextValidity = props.needsValidity
       ? isLastLevel && props.finalValidity
         ? props.finalValidity
@@ -361,10 +360,10 @@ function addReductionLevels<Parameters, T extends GPUScalarFormat>(
 /** Creates a packed logical slice without allocating or changing hazard granularity. */
 function createPackedSubview<T extends GPUScalarFormat, Parameters>(
   graph: GPUCommandGraph<Parameters>,
-  view: GraphDataView<T>,
+  view: GPUGraphDataView<T>,
   elementOffset: number,
   length: number
-): GraphDataView<T> {
+): GPUGraphDataView<T> {
   return graph.createDataView(view.buffer, {
     format: view.format,
     length,
@@ -375,13 +374,13 @@ function createPackedSubview<T extends GPUScalarFormat, Parameters>(
 /** Normalizes a single data view or vector view into its ordered chunk list. */
 function getReductionInputs<T extends GPUScalarFormat>(
   input: GPUReductionInput<T>
-): readonly GraphDataView<T>[] {
-  return input instanceof GraphVectorView ? input.data : [input];
+): readonly GPUGraphDataView<T>[] {
+  return input instanceof GPUGraphVectorView ? input.data : [input];
 }
 
 /** Normalizes a source-aligned selection into its ordered chunk list. */
-function getReductionMasks(mask: GPUReductionMask): readonly GraphDataView<'uint32'>[] {
-  return mask instanceof GraphVectorView ? mask.data : [mask];
+function getReductionMasks(mask: GPUReductionMask): readonly GPUGraphDataView<'uint32'>[] {
+  return mask instanceof GPUGraphVectorView ? mask.data : [mask];
 }
 
 /** Adds one 256-way reduction level from raw or already-reduced rows. */
@@ -391,16 +390,16 @@ function addReductionLevelPass<Parameters, T extends GPUScalarFormat>(
     id: string;
     format: T;
     operation: GPUReductionOperation;
-    inputValues: GraphDataView<T>;
-    inputValidity?: GraphDataView<'uint32'>;
-    outputValues: GraphDataView<T>;
-    outputValidity?: GraphDataView<'uint32'>;
+    inputValues: GPUGraphDataView<T>;
+    inputValidity?: GPUGraphDataView<'uint32'>;
+    outputValues: GPUGraphDataView<T>;
+    outputValidity?: GPUGraphDataView<'uint32'>;
     inputLength: number;
     valuesPerRow: number;
     firstLevel: boolean;
   }
-): readonly GPUCommandNode<Parameters>[] {
-  const nodes: GPUCommandNode<Parameters>[] = [];
+): readonly GPUCommandGraphNode<Parameters>[] {
+  const nodes: GPUCommandGraphNode<Parameters>[] = [];
   const dispatchLayout = getBoundedDispatchLayout(
     'GPUReduction',
     props.inputLength,
@@ -496,17 +495,17 @@ var<workgroup> validityScratch: array<u32, ${REDUCTION_WORKGROUP_SIZE}>;
   }
 }`;
 
-  const resources: GraphBufferUse[] = [
+  const resources: GPUGraphBufferUse[] = [
     {buffer: props.inputValues, usage: 'storage-read'},
     ...(props.inputValidity
-      ? ([{buffer: props.inputValidity, usage: 'storage-read'}] as GraphBufferUse[])
+      ? ([{buffer: props.inputValidity, usage: 'storage-read'}] as GPUGraphBufferUse[])
       : []),
     {buffer: props.outputValues, usage: 'storage-write'},
     ...(props.outputValidity
-      ? ([{buffer: props.outputValidity, usage: 'storage-write'}] as GraphBufferUse[])
+      ? ([{buffer: props.outputValidity, usage: 'storage-write'}] as GPUGraphBufferUse[])
       : [])
   ];
-  const bindings: Record<string, GraphDataView> = {inputValues: props.inputValues};
+  const bindings: Record<string, GPUGraphDataView> = {inputValues: props.inputValues};
   if (props.inputValidity) bindings['inputValidity'] = props.inputValidity;
   bindings['outputValues'] = props.outputValues;
   if (props.outputValidity) bindings['outputValidity'] = props.outputValidity;
@@ -616,13 +615,13 @@ function addFinalizeReductionPass<Parameters, T extends GPUScalarFormat>(
   props: {
     id: string;
     format: T;
-    inputValues: GraphDataView<T>;
-    inputValidity?: GraphDataView<'uint32'>;
-    output: GraphDataView<T>;
+    inputValues: GPUGraphDataView<T>;
+    inputValidity?: GPUGraphDataView<'uint32'>;
+    output: GPUGraphDataView<T>;
     valuesPerRow: number;
   }
-): readonly GPUCommandNode<Parameters>[] {
-  const nodes: GPUCommandNode<Parameters>[] = [];
+): readonly GPUCommandGraphNode<Parameters>[] {
+  const nodes: GPUCommandGraphNode<Parameters>[] = [];
   const shaderType = getShaderType(props.format);
   const zero = getZeroLiteral(props.format);
   const outputLines = Array.from({length: props.valuesPerRow}, (_, index) => {
@@ -647,7 +646,7 @@ ${props.inputValidity ? '@group(0) @binding(1) var<storage, read> inputValidity:
       resources: [
         {buffer: props.inputValues, usage: 'storage-read'},
         ...(props.inputValidity
-          ? ([{buffer: props.inputValidity, usage: 'storage-read'}] as GraphBufferUse[])
+          ? ([{buffer: props.inputValidity, usage: 'storage-read'}] as GPUGraphBufferUse[])
           : []),
         {buffer: props.output, usage: 'storage-write'}
       ],
@@ -667,9 +666,9 @@ ${props.inputValidity ? '@group(0) @binding(1) var<storage, read> inputValidity:
 function addClearReductionPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   id: string,
-  output: GraphDataView<GPUScalarFormat>
-): readonly GPUCommandNode<Parameters>[] {
-  const nodes: GPUCommandNode<Parameters>[] = [];
+  output: GPUGraphDataView<GPUScalarFormat>
+): readonly GPUCommandGraphNode<Parameters>[] {
+  const nodes: GPUCommandGraphNode<Parameters>[] = [];
   const passId = `${id}-clear`;
   const shaderType = getShaderType(output.format);
   const zero = getZeroLiteral(output.format);
@@ -696,45 +695,22 @@ function addKernelPass<Parameters>(
   props: {
     id: string;
     source: string;
-    resources: GraphBufferUse[];
-    bindings: Record<string, GraphDataView>;
+    resources: GPUGraphBufferUse[];
+    bindings: Record<string, GPUGraphDataView>;
     dispatchCount?: number;
     dispatchLayout?: GPUBoundedDispatchLayout;
   }
-): readonly GPUCommandNode<Parameters>[] {
+): readonly GPUCommandGraphNode<Parameters>[] {
   const {x, y, z} = props.dispatchLayout ?? {x: props.dispatchCount ?? 1, y: 1, z: 1};
-  const node = createGPUComputeCommandNode<Parameters>({
-    id: props.id,
-    resources: props.resources,
-    compile: ({device}) => {
-      const bindingNames = Object.keys(props.bindings);
-      const kernel = new Kernel(device, {
-        id: props.id,
-        source: props.source,
-        shaderLayout: {
-          bindings: bindingNames.map((name, location) => ({
-            name,
-            type: 'storage' as const,
-            group: 0,
-            location
-          }))
-        }
-      });
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const bindings: Record<string, Binding> = {};
-          for (const [name, view] of Object.entries(props.bindings)) {
-            bindings[name] = getViewBinding(view, getBuffer);
-          }
-
-          kernel.dispatch(computePass, {bindings, x, y, z});
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
-  });
-
-  return [setGPUComputeDispatchWorkgroups(node, [x, y, z])];
+  return [
+    lowerDispatchCommand({
+      command: 'dispatch',
+      id: props.id,
+      source: props.source,
+      workgroups: [x, y, z],
+      bindings: getDispatchBufferBindings(props.bindings, props.resources)
+    })
+  ];
 }
 
 /** Returns the WGSL scalar type corresponding to a supported GPU storage format. */

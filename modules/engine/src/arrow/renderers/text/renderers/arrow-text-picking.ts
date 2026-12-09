@@ -2,20 +2,19 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type Device, type RenderPass} from '@luma.gl/core';
+import {type Device, type RenderPass} from '@luma.gl/core/api';
 import {
   createArrowPickingManager,
   getArrowPickingModules,
   supportsArrowIndexPicking
 } from '../../../arrow-picking';
-import {indexPicking, Model, type PickingManager, type ShaderInputs} from '@luma.gl/engine';
-import {getGPUDataBuffersForLayout} from '@luma.gl/graph/gpu-data';
-import {type GPUTable} from '@luma.gl/graph/gpu-tables';
+import {indexPicking, Model, type PickingManager, type ShaderInputs} from '@luma.gl/engine/api';
+import {getGPUDataBuffersForLayout, type GPUTable} from '@luma.gl/graph/api';
 import {
   TextAttributeModel,
   TextDictionaryModel,
   TextStorageModel
-} from '@luma.gl/engine/text-experimental';
+} from '@luma.gl/engine/text/experimental';
 import type {ArrowTextRendererActiveModel} from './arrow-text-renderer';
 import {
   TEXT_DICTIONARY_STORAGE_SHADER_LAYOUT,

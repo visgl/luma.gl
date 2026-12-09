@@ -2,35 +2,31 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Texture} from '@luma.gl/core';
+import {Texture} from '@luma.gl/core/api';
 import type {
   Buffer,
   Device,
   Framebuffer,
   RenderPipelineParameters,
   TextureFormatColor
-} from '@luma.gl/core';
+} from '@luma.gl/core/api';
+import {multiscaleBloomEffect, hdrBloom, toneMappingEffect} from '@luma.gl/engine/effects';
+import type {AnimationProps, Geometry} from '@luma.gl/engine/api';
 import {
-  bloomCompositeShaderPass,
-  createBloomCompositeShaderPass,
-  toneMapping
-} from '@luma.gl/engine/effects';
-import type {AnimationProps, Geometry} from '@luma.gl/engine';
-import {
+  type EffectDefinition,
   AnimationLoopTemplate,
   colorPicking,
   CubeGeometry,
   CylinderGeometry,
-  GroupNode,
   Model,
-  ModelNode,
   OrbitControls,
   PickingManager,
-  ShaderPassRenderer,
+  EffectRenderer,
   ShaderInputs,
   SphereGeometry,
   TruncatedConeGeometry
-} from '@luma.gl/engine';
+} from '@luma.gl/engine/api';
+import {GroupNode, ModelNode} from '@luma.gl/engine/scenegraph';
 import {
   emissiveMaterial,
   emissiveMaterialPlugin,
@@ -53,7 +49,7 @@ import {
   type OpticalPointLight,
   type OpticalPointLightsProps,
   type ReflectiveMaterialProps
-} from '@luma.gl/engine/experimental-materials';
+} from '@luma.gl/engine/materials';
 import {
   ABufferRenderer,
   WBOITRenderer,
@@ -65,8 +61,8 @@ import {
   type WBOITShaderModuleProps,
   wboit,
   wboitPlugin
-} from '@luma.gl/anari';
-import type {ShaderModule, CompositeShaderPass, ShaderPlugin} from '@luma.gl/shaders';
+} from '@luma.gl/anari/api';
+import type {ShaderModule} from '@luma.gl/shaders/api';
 import {Matrix4, radians} from '@math.gl/core/matrix';
 import {type Panel, type SettingsChangeDescriptor} from '@deck.gl-community/panels';
 import {
@@ -315,11 +311,6 @@ const ADDITIVE_PARAMETERS = {
   cullMode: 'none'
 } as const satisfies RenderPipelineParameters;
 
-const networkNodePickingPlugin = {
-  name: 'networkNodePicking',
-  module: colorPicking as ShaderModule
-} as const satisfies ShaderPlugin;
-
 class InstancedMesh<
   ShaderProps extends Partial<Record<string, Record<string, unknown>>> = {app: AppUniforms}
 > {
@@ -423,7 +414,6 @@ class InstancedMesh<
         OPAQUE_REFLECTIVE: reflective && !transparent ? 1 : 0
       },
       plugins: [
-        ...(pickable ? [networkNodePickingPlugin] : []),
         ...(glass || reflective ? [opticalPointLightsPlugin] : []),
         ...(reflective ? [opticalCausticsPlugin] : []),
         ...(glass ? [glassMaterialPlugin] : []),
@@ -552,7 +542,8 @@ export default class PacketSprayingAnimationLoopTemplate extends AnimationLoopTe
   readonly sceneColorFormat: TextureFormatColor;
   readonly sceneFramebuffer: Framebuffer;
   readonly glassBackfaceFramebuffer: Framebuffer;
-  readonly postprocessingRenderer: ShaderPassRenderer;
+  sortedGlassColorFramebuffer: Framebuffer | null;
+  readonly postprocessingRenderer: EffectRenderer;
   readonly aBufferRenderer: ABufferRenderer | null;
   readonly weightedBlendedRenderer: WBOITRenderer | null;
   sceneTexture: Texture;
@@ -833,6 +824,8 @@ export default class PacketSprayingAnimationLoopTemplate extends AnimationLoopTe
       colorAttachments: [this.sceneTexture],
       depthStencilAttachment: 'depth24plus'
     });
+    this.sortedGlassColorFramebuffer =
+      device.type === 'webgl' ? makeGlassColorFramebuffer(this.sceneTexture) : null;
     this.glassBackfaceTexture = makeBackfaceTexture(device, width, height, this.sceneColorFormat);
     this.glassBackfaceFramebuffer = device.createFramebuffer({
       id: 'packet-spraying-glass-backface-framebuffer',
@@ -842,8 +835,8 @@ export default class PacketSprayingAnimationLoopTemplate extends AnimationLoopTe
       depthStencilAttachment: 'depth24plus'
     });
     this.environmentTexture = makeStudioEnvironmentTexture(device);
-    this.postprocessingRenderer = new ShaderPassRenderer(device, {
-      shaderPasses: [makeBloomPipeline(this.sceneColorFormat, this.renderProfile), toneMapping],
+    this.postprocessingRenderer = new EffectRenderer(device, {
+      effects: [makeBloomPipeline(this.sceneColorFormat, this.renderProfile), toneMappingEffect],
       colorFormat: this.sceneColorFormat
     });
 
@@ -1508,9 +1501,10 @@ export default class PacketSprayingAnimationLoopTemplate extends AnimationLoopTe
         this.sortGlassInstances(group, eye);
         group.sorted.model.predraw(device.commandEncoder);
         const glassRenderPass = device.beginRenderPass({
-          framebuffer: this.sceneFramebuffer,
+          framebuffer: this.sortedGlassColorFramebuffer ?? this.sceneFramebuffer,
           clearColor: false,
-          clearDepth: false
+          clearDepth: false,
+          depthReadOnly: true
         });
         group.sorted.model.draw(glassRenderPass);
         glassRenderPass.end();
@@ -1589,6 +1583,7 @@ export default class PacketSprayingAnimationLoopTemplate extends AnimationLoopTe
     this.aBufferShaderInputs.destroy();
     this.weightedBlendedShaderInputs.destroy();
     this.glassBackfaceFramebuffer.destroy();
+    this.sortedGlassColorFramebuffer?.destroy();
     this.sceneFramebuffer.destroy();
     this.sceneTexture.destroy();
     this.refractionTexture.destroy();
@@ -2702,6 +2697,10 @@ export default class PacketSprayingAnimationLoopTemplate extends AnimationLoopTe
     this.sceneFramebuffer.resize({width, height});
     this.glassBackfaceFramebuffer.resize({width, height});
     this.sceneTexture = this.sceneFramebuffer.colorAttachments[0].texture;
+    if (this.sortedGlassColorFramebuffer) {
+      this.sortedGlassColorFramebuffer.destroy();
+      this.sortedGlassColorFramebuffer = makeGlassColorFramebuffer(this.sceneTexture);
+    }
     this.glassBackfaceTexture = this.glassBackfaceFramebuffer.colorAttachments[0].texture;
     this.refractionTexture = makeRefractionTexture(
       this.sceneTexture.device,
@@ -3741,20 +3740,20 @@ function makeBalancedEmissionColor(color: Color, alpha: number): Color {
 function makeBloomPipeline(
   colorFormat: TextureFormatColor,
   renderProfile: NetworkRenderProfile
-): CompositeShaderPass {
+): EffectDefinition {
   const bloomPipeline = renderProfile.handheld
-    ? createBloomCompositeShaderPass({
+    ? hdrBloom.configure({
         blurAlgorithm: 'dual-kawase',
         colorFormat,
         quality: renderProfile.bloomQuality,
         resolutionScale: renderProfile.bloomResolutionScale
       })
-    : bloomCompositeShaderPass;
+    : multiscaleBloomEffect;
 
   return {
     ...bloomPipeline,
-    renderTargets: Object.fromEntries(
-      Object.entries(bloomPipeline.renderTargets ?? {}).map(([targetName, renderTarget]) => [
+    resources: Object.fromEntries(
+      Object.entries(bloomPipeline.resources).map(([targetName, renderTarget]) => [
         targetName,
         {...renderTarget, format: colorFormat}
       ])
@@ -3775,6 +3774,16 @@ function getSceneColorFormat(
     return 'rgba16float';
   }
   return device.type === 'webgpu' ? device.preferredColorFormat : 'rgba8unorm';
+}
+
+// WebGL cannot sample an attached depth texture, even when depth writes are disabled.
+function makeGlassColorFramebuffer(sceneColor: Texture): Framebuffer {
+  return sceneColor.device.createFramebuffer({
+    id: 'packet-spraying-sorted-glass',
+    width: sceneColor.width,
+    height: sceneColor.height,
+    colorAttachments: [sceneColor]
+  });
 }
 
 function makeSceneTexture(
@@ -4221,6 +4230,12 @@ in vec3 vWorldPosition;
 out vec4 fragColor;
 
 void main(void) {
+#if !WBOIT_ENABLED
+  // The sorted pass shares scene color and tests opaque depth from the detached texture.
+  if (gl_FragCoord.z > texelFetch(glassSceneDepthTexture, ivec2(gl_FragCoord.xy), 0).r) {
+    discard;
+  }
+#endif
   vec4 glassColor = glassTransmission_getIlluminatedColor(
     vNormal,
     vWorldPosition,

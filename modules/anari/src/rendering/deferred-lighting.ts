@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Buffer, Texture} from '@luma.gl/core';
+import type {EffectDefinition} from '@luma.gl/engine/api';
+import type {Buffer, Texture} from '@luma.gl/core/api';
 import type {NumberArray3, NumberArray16} from '@math.gl/core/types';
-import type {ShaderPass, CompositeShaderPass} from '@luma.gl/shaders';
+import type {ShaderModule} from '@luma.gl/shaders';
 
 export const MAX_DEFERRED_POINT_LIGHTS = 64;
 
@@ -282,24 +283,24 @@ fn deferredLighting_sampleColor(
     directionalLightColor: {value: [1, 0.95, 0.86], private: true},
     directionalLightIntensity: {value: 2.5, min: 0, softMax: 8},
     pointLightCount: {value: 0, min: 0, max: MAX_DEFERRED_POINT_LIGHTS}
-  },
-  passes: [{sampler: true}]
-} as const satisfies ShaderPass<
+  }
+} as const satisfies ShaderModule<
   DeferredLightingProps,
   DeferredLightingUniforms,
   DeferredLightingBindings
 >;
 
 /** Creates a fullscreen deferred-lighting step that composes into the previous color chain. */
-export function createDeferredLightingCompositeShaderPass(): CompositeShaderPass {
-  return {
-    name: 'deferredLightingCompositeShaderPass',
-    steps: [
-      {
-        shaderPass: deferredLighting,
-        inputs: {sourceTexture: 'previous'},
-        output: 'previous'
-      }
-    ]
-  };
-}
+/** Resolves the scene buffers with the deferredLighting shader. */
+export const deferredLightingEffect = {
+  name: 'deferredLightingCompositeShaderPass',
+  resources: {},
+  passes: [
+    {
+      kind: 'sample',
+      module: deferredLighting,
+      inputs: {sourceTexture: 'previous'},
+      output: 'previous'
+    }
+  ]
+} as const satisfies EffectDefinition<never>;

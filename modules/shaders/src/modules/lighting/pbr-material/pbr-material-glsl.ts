@@ -23,36 +23,39 @@ out vec3 pbr_vNormal;
 # endif
 #endif
 
-void pbr_setPositionNormalTangentUV(
-  vec4 position,
-  vec4 normal,
-  vec4 tangent,
-  vec2 uv0,
-  vec2 uv1
-)
-{
-  vec4 pos = pbrProjection.modelMatrix * position;
-  pbr_vPosition = vec3(pos.xyz) / pos.w;
-
+// The caller supplies surface data in the same coordinate space as lighting and camera.
+void pbr_setSurfaceInputs(vec3 position, vec3 normal, mat3 tangentFrame, vec2 uv0, vec2 uv1) {
+  pbr_vPosition = position;
 #ifdef HAS_NORMALS
 #ifdef HAS_TANGENTS
-  vec3 normalW = normalize(vec3(pbrProjection.normalMatrix * vec4(normal.xyz, 0.0)));
-  vec3 tangentW = normalize(vec3(pbrProjection.modelMatrix * vec4(tangent.xyz, 0.0)));
-  vec3 bitangentW = cross(normalW, tangentW) * tangent.w;
-  pbr_vTBN = mat3(tangentW, bitangentW, normalW);
-#else // HAS_TANGENTS != 1
-  pbr_vNormal = normalize(vec3(pbrProjection.normalMatrix * vec4(normal.xyz, 0.0)));
-#endif
-#endif
-
-#ifdef HAS_UV
-  pbr_vUV0 = uv0;
+  pbr_vTBN = tangentFrame;
 #else
-  pbr_vUV0 = vec2(0.,0.);
+  pbr_vNormal = normal;
 #endif
-
+#endif
+  pbr_vUV0 = uv0;
   pbr_vUV1 = uv1;
 }
+
+#ifndef PBR_USE_EXPLICIT_SURFACE
+void pbr_setPositionNormalTangentUV(vec4 position, vec4 normal, vec4 tangent, vec2 uv0, vec2 uv1) {
+  vec4 transformedPosition = pbrProjection.modelMatrix * position;
+  vec3 transformedNormal = vec3(0.0, 0.0, 1.0);
+  mat3 tangentFrame = mat3(1.0);
+#ifdef HAS_NORMALS
+  transformedNormal = normalize(vec3(pbrProjection.normalMatrix * vec4(normal.xyz, 0.0)));
+#ifdef HAS_TANGENTS
+  vec3 transformedTangent = normalize(vec3(pbrProjection.modelMatrix * vec4(tangent.xyz, 0.0)));
+  vec3 bitangent = cross(transformedNormal, transformedTangent) * tangent.w;
+  tangentFrame = mat3(transformedTangent, bitangent, transformedNormal);
+#endif
+#endif
+#ifndef HAS_UV
+  uv0 = vec2(0.0);
+#endif
+  pbr_setSurfaceInputs(transformedPosition.xyz / transformedPosition.w, transformedNormal, tangentFrame, uv0, uv1);
+}
+#endif
 `;
 
 export const fs = /* glsl */ `\
@@ -335,6 +338,33 @@ vec2 getMaterialUV(int uvSet, mat3 uvTransform)
   return (uvTransform * vec3(baseUV, 1.0)).xy;
 }
 
+// Returns the linear base color texel, with white as the disabled-map multiplier.
+vec4 pbr_sampleBaseColorMap()
+{
+#ifdef HAS_BASECOLORMAP
+  if (pbrMaterial.baseColorMapEnabled) {
+    vec2 uv = getMaterialUV(pbrMaterial.baseColorUVSet, pbrMaterial.baseColorUVTransform);
+    return SRGBtoLINEAR(texture(pbr_baseColorSampler, uv));
+  }
+#endif
+  return vec4(1.0);
+}
+
+// Returns the metallic-roughness texel, with white as the disabled-map multiplier.
+vec4 pbr_sampleMetallicRoughnessMap()
+{
+#ifdef HAS_METALROUGHNESSMAP
+  if (pbrMaterial.metallicRoughnessMapEnabled) {
+    vec2 uv = getMaterialUV(
+      pbrMaterial.metallicRoughnessUVSet,
+      pbrMaterial.metallicRoughnessUVTransform
+    );
+    return texture(pbr_metallicRoughnessSampler, uv);
+  }
+#endif
+  return vec4(1.0);
+}
+
 // Build the tangent basis from interpolated attributes or screen-space derivatives.
 mat3 getTBN(vec2 uv)
 {
@@ -343,7 +373,15 @@ mat3 getTBN(vec2 uv)
   vec3 pos_dy = dFdy(pbr_vPosition);
   vec3 tex_dx = dFdx(vec3(uv, 0.0));
   vec3 tex_dy = dFdy(vec3(uv, 0.0));
-  vec3 t = (tex_dy.t * pos_dx - tex_dx.t * pos_dy) / (tex_dx.s * tex_dy.t - tex_dy.s * tex_dx.t);
+  float uvDeterminant = tex_dx.s * tex_dy.t - tex_dy.s * tex_dx.t;
+  // Texture coordinates that do not vary across the pixel give no tangent direction, and the
+  // division would be 0 / 0. Constant or collapsed UVs and a missing TEXCOORD_0 all do this.
+  // Use the screen-space x direction instead, as the Khronos sample renderer does, so the
+  // normal stays finite.
+  vec3 t = pos_dx;
+  if (uvDeterminant != 0.0) {
+    t = (tex_dy.t * pos_dx - tex_dx.t * pos_dy) / uvDeterminant;
+  }
 
 #ifdef HAS_NORMALS
   vec3 ng = normalize(pbr_vNormal);
@@ -351,7 +389,14 @@ mat3 getTBN(vec2 uv)
   vec3 ng = cross(pos_dx, pos_dy);
 #endif
 
-  t = normalize(t - ng * dot(ng, t));
+  t = t - ng * dot(ng, t);
+  // The fallback derivative can be parallel to an authored shading normal. Rounding then leaves a
+  // tiny residual instead of zero, so compare it with the derivative it was projected from.
+  if (uvDeterminant == 0.0 && dot(t, t) <= 1.0e-6 * dot(pos_dx, pos_dx)) {
+    vec3 axis = abs(ng.x) < 0.5 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+    t = cross(ng, axis);
+  }
+  t = normalize(t);
   vec3 b = normalize(cross(ng, t));
   mat3 tbn = mat3(t, b, ng);
 #else // HAS_TANGENTS
@@ -377,11 +422,12 @@ vec3 getMappedNormal(sampler2D normalSampler, mat3 tbn, float normalScale, vec2 
 
 vec3 getNormal(mat3 tbn, vec2 uv)
 {
-#ifdef HAS_NORMALMAP
-  vec3 n = getMappedNormal(pbr_normalSampler, tbn, pbrMaterial.normalScale, uv);
-#else
   // The tbn matrix is linearly interpolated, so we need to re-normalize
   vec3 n = normalize(tbn[2].xyz);
+#ifdef HAS_NORMALMAP
+  if (pbrMaterial.normalMapEnabled) {
+    n = getMappedNormal(pbr_normalSampler, tbn, pbrMaterial.normalScale, uv);
+  }
 #endif
 
 #ifdef HAS_BUMPMAP
@@ -412,20 +458,28 @@ vec3 getClearcoatNormal(mat3 tbn, vec3 baseNormal, vec2 uv)
 // Precomputed Environment Maps are required uniform inputs and are computed as outlined in [1].
 // See our README.md on Environment Maps [3] for additional discussion.
 #ifdef USE_IBL
-vec3 getIBLContribution(PBRInfo pbrInfo, vec3 n, vec3 reflection)
-{
+/** Maps a shading-space direction into the cubemap basis, then applies environment yaw. */
+vec3 pbr_getEnvironmentDirection(vec3 direction, mat3 shadingToEnvironment) {
+  vec3 environmentDirection = shadingToEnvironment * direction;
 #ifdef USE_SCENE_ENVIRONMENT
-  float maximumMipLevel = max(pbrScene.environmentMipCount - 1.0, 0.0);
   float rotationSine = sin(pbrScene.environmentRotation);
   float rotationCosine = cos(pbrScene.environmentRotation);
   mat2 environmentRotation = mat2(rotationCosine, rotationSine, -rotationSine, rotationCosine);
-  vec3 environmentNormal = vec3(environmentRotation * n.xz, n.y).xzy;
-  vec3 environmentReflection = vec3(environmentRotation * reflection.xz, reflection.y).xzy;
+  return vec3(environmentRotation * environmentDirection.xz, environmentDirection.y).xzy;
+#else
+  return environmentDirection;
+#endif
+}
+
+vec3 getIBLContribution(PBRInfo pbrInfo, vec3 n, vec3 reflection, mat3 shadingToEnvironment)
+{
+#ifdef USE_SCENE_ENVIRONMENT
+  float maximumMipLevel = max(pbrScene.environmentMipCount - 1.0, 0.0);
 #else
   float maximumMipLevel = 9.0;
-  vec3 environmentNormal = n;
-  vec3 environmentReflection = reflection;
 #endif
+  vec3 environmentNormal = pbr_getEnvironmentDirection(n, shadingToEnvironment);
+  vec3 environmentReflection = pbr_getEnvironmentDirection(reflection, shadingToEnvironment);
   float lod = pbrInfo.perceptualRoughness * maximumMipLevel;
   // retrieve a scale and bias to F0. See [1], Figure 3
   vec4 brdfSample = texture(pbr_brdfLUT,
@@ -731,22 +785,20 @@ vec3 calculateDiffuseTransmissionIBL(
   vec3 diffuseTransmissionColor,
   float diffuseTransmission,
   vec3 multiscatterColor,
-  float thickness
+  float thickness,
+  mat3 shadingToEnvironment
 )
 {
   if (diffuseTransmission <= 0.0) {
     return vec3(0.0);
   }
 
+  vec3 oppositeNormal = pbr_getEnvironmentDirection(-pbrInfo.n, shadingToEnvironment);
 #ifdef USE_SCENE_ENVIRONMENT
-  float rotationSine = sin(pbrScene.environmentRotation);
-  float rotationCosine = cos(pbrScene.environmentRotation);
-  mat2 environmentRotation = mat2(rotationCosine, rotationSine, -rotationSine, rotationCosine);
-  vec3 oppositeNormal = vec3(environmentRotation * -pbrInfo.n.xz, -pbrInfo.n.y).xzy;
   vec3 environmentColor = texture(pbr_diffuseEnvSampler, oppositeNormal).rgb *
     max(pbrScene.environmentIntensity, 0.0);
 #else
-  vec3 environmentColor = SRGBtoLINEAR(texture(pbr_diffuseEnvSampler, -pbrInfo.n)).rgb;
+  vec3 environmentColor = SRGBtoLINEAR(texture(pbr_diffuseEnvSampler, oppositeNormal)).rgb;
 #endif
   vec3 nonReflectedEnergy = vec3(1.0) - clamp(pbrInfo.reflectance0, vec3(0.0), vec3(1.0));
   return environmentColor * diffuseTransmissionColor * nonReflectedEnergy *
@@ -883,14 +935,15 @@ vec3 calculateClearcoatIBLContribution(
   vec3 clearcoatNormal,
   vec3 reflection,
   float clearcoatFactor,
-  float clearcoatRoughness
+  float clearcoatRoughness,
+  mat3 shadingToEnvironment
 ) {
   if (clearcoatFactor <= 0.0) {
     return vec3(0.0);
   }
 
   PBRInfo clearcoatPBRInfo = createClearcoatPBRInfo(pbrInfo, clearcoatNormal, clearcoatRoughness);
-  return getIBLContribution(clearcoatPBRInfo, clearcoatNormal, reflection) * clearcoatFactor;
+  return getIBLContribution(clearcoatPBRInfo, clearcoatNormal, reflection, shadingToEnvironment) * clearcoatFactor;
 }
 #endif
 
@@ -941,7 +994,7 @@ vec3 calculateAnisotropicLightColor(
     roughnessProduct * pbrInfo.NdotH
   );
   float distributionFactor = roughnessProduct /
-    max(dot(distributionVector, distributionVector), 0.000001);
+    max(dot(distributionVector, distributionVector), 1.0e-20);
   float distribution = roughnessProduct * distributionFactor * distributionFactor / M_PI;
   float viewMask = pbrInfo.NdotL * length(vec3(
     tangentRoughness * dot(anisotropyTangent, pbrInfo.v),
@@ -1049,13 +1102,17 @@ vec3 calculateFinalColor(PBRInfo pbrInfo, vec3 lightColor) {
 // Visibility for the first four spotlights; environment and other lights are unaffected.
 float pbr_ambientVisibility = 1.0;
 
-vec4 pbr_filterColorWithShadows(vec4 vertexColor, float directionalVisibility, vec4 pointVisibility, vec4 spotVisibility)
+/**
+ * Evaluates PBR with explicit view and environment coordinates and light visibility.
+ * @param vertexColor - Linear vertex color multiplied into the base color.
+ * @param viewDirection - Direction from the surface toward the eye, in shading space.
+ * @param shadingToEnvironment - Rotation applied to environment directions before scene yaw.
+ * @param directionalVisibility - Visibility of the directional light contribution.
+ * @param pointVisibility - Visibility of the first four point lights.
+ * @param spotVisibility - Visibility of the first four spotlights.
+ */
+vec4 pbr_filterColorWithViewAndShadows(vec4 vertexColor, vec3 viewDirection, mat3 shadingToEnvironment, float directionalVisibility, vec4 pointVisibility, vec4 spotVisibility)
 {
-  vec2 baseColorUV = getMaterialUV(pbrMaterial.baseColorUVSet, pbrMaterial.baseColorUVTransform);
-  vec2 metallicRoughnessUV = getMaterialUV(
-    pbrMaterial.metallicRoughnessUVSet,
-    pbrMaterial.metallicRoughnessUVTransform
-  );
   vec2 normalUV = getMaterialUV(pbrMaterial.normalUVSet, pbrMaterial.normalUVTransform);
   vec2 occlusionUV = getMaterialUV(pbrMaterial.occlusionUVSet, pbrMaterial.occlusionUVTransform);
   vec2 emissiveUV = getMaterialUV(pbrMaterial.emissiveUVSet, pbrMaterial.emissiveUVTransform);
@@ -1116,13 +1173,7 @@ vec4 pbr_filterColorWithShadows(vec4 vertexColor, float directionalVisibility, v
   );
 
   // The albedo may be defined from a base texture or a flat color
-#ifdef HAS_BASECOLORMAP
-  vec4 baseColor =
-    SRGBtoLINEAR(texture(pbr_baseColorSampler, baseColorUV)) *
-    pbrMaterial.baseColorFactor * vertexColor;
-#else
-  vec4 baseColor = pbrMaterial.baseColorFactor * vertexColor;
-#endif
+  vec4 baseColor = pbr_sampleBaseColorMap() * pbrMaterial.baseColorFactor * vertexColor;
 
 #ifdef ALPHA_CUTOFF
   if (baseColor.a < pbrMaterial.alphaCutoff) {
@@ -1159,21 +1210,16 @@ vec4 pbr_filterColorWithShadows(vec4 vertexColor, float directionalVisibility, v
     // Metallic and Roughness material properties are packed together
     // In glTF, these factors can be specified by fixed scalar values
     // or from a metallic-roughness map
-    float perceptualRoughness = pbrMaterial.metallicRoughnessValues.y;
-    float metallic = pbrMaterial.metallicRoughnessValues.x;
-#ifdef HAS_METALROUGHNESSMAP
-    // Roughness is stored in the 'g' channel, metallic is stored in the 'b' channel.
-    // This layout intentionally reserves the 'r' channel for (optional) occlusion map data
-    vec4 mrSample = texture(pbr_metallicRoughnessSampler, metallicRoughnessUV);
-    perceptualRoughness = mrSample.g * perceptualRoughness;
-    metallic = mrSample.b * metallic;
-#endif
+    // Roughness is stored in green and metallic in blue.
+    vec4 metallicRoughnessSample = pbr_sampleMetallicRoughnessMap();
+    float perceptualRoughness = metallicRoughnessSample.g * pbrMaterial.metallicRoughnessValues.y;
+    float metallic = metallicRoughnessSample.b * pbrMaterial.metallicRoughnessValues.x;
     perceptualRoughness = clamp(perceptualRoughness, c_MinRoughness, 1.0);
     metallic = clamp(metallic, 0.0, 1.0);
     mat3 tbn = getTBN(normalUV);
     vec3 n = getNormal(tbn, normalUV);                          // normal at surface point
     perceptualRoughness = widenSpecularRoughness(perceptualRoughness, n);
-    vec3 v = normalize(pbrProjection.camera - pbr_vPosition);  // Vector from surface point to camera
+    vec3 v = normalize(viewDirection);  // Vector from surface point to camera
     float NdotV = clamp(abs(dot(n, v)), 0.001, 1.0);
 #ifdef USE_MATERIAL_EXTENSIONS
     bool useExtendedPBR =
@@ -1289,7 +1335,7 @@ vec4 pbr_filterColorWithShadows(vec4 vertexColor, float directionalVisibility, v
 vec3 indirectBaseColor = color;
 #ifdef USE_IBL
       if (pbrMaterial.IBLenabled) {
-        color += getIBLContribution(pbrInfo, n, reflection);
+        color += getIBLContribution(pbrInfo, n, reflection, shadingToEnvironment);
       }
 #endif
 
@@ -1374,19 +1420,19 @@ vec3 indirectBaseColor = color;
     float originalTransmission = transmission;
     float scatterReflection = 0.0;
 #ifdef HAS_MATERIAL_SCATTER
-    if (thickness <= 0.0) {
-      float strength = clamp(pbrMaterial.scatterStrengthFactor, 0.0, 1.0);
+    // The draft permits the two-hemisphere approximation for volumes. Keep the
+    // sampled thickness for attenuation of the scattered and refracted light.
+    float strength = clamp(pbrMaterial.scatterStrengthFactor, 0.0, 1.0);
 #ifdef HAS_DIFFUSETRANSMISSIONMAP
-      if (pbrMaterial.diffuseTransmissionMapEnabled) {
-        strength *= texture(pbr_diffuseTransmissionSampler, diffuseTransmissionUV).a;
-      }
-#endif
-      float anisotropy = pbrMaterial.scatterAnisotropy;
-      scatterReflection = originalTransmission * strength * (1.0 - anisotropy) * 0.5;
-      diffuseTransmission = originalTransmission * strength * (1.0 + anisotropy) * 0.5;
-      diffuseTransmissionColor = multiscatterColor;
-      transmission *= 1.0 - strength;
+    if (pbrMaterial.diffuseTransmissionMapEnabled) {
+      strength *= texture(pbr_diffuseTransmissionSampler, diffuseTransmissionUV).a;
     }
+#endif
+    float anisotropy = pbrMaterial.scatterAnisotropy;
+    scatterReflection = originalTransmission * strength * (1.0 - anisotropy) * 0.5;
+    diffuseTransmission = originalTransmission * strength * (1.0 + anisotropy) * 0.5;
+    diffuseTransmissionColor = multiscatterColor;
+    transmission *= 1.0 - strength;
 #endif
 
     float clearcoatFactor = pbrMaterial.clearcoatFactor;
@@ -1427,11 +1473,7 @@ vec3 indirectBaseColor = color;
     }
 #endif
     iridescence = clamp(iridescence, 0.0, 1.0);
-    float iridescenceThickness = mix(
-      pbrMaterial.iridescenceThicknessRange.x,
-      pbrMaterial.iridescenceThicknessRange.y,
-      0.5
-    );
+    float iridescenceThickness = pbrMaterial.iridescenceThicknessRange.y;
 #ifdef HAS_IRIDESCENCETHICKNESSMAP
     iridescenceThickness = mix(
       pbrMaterial.iridescenceThicknessRange.x,
@@ -1478,7 +1520,8 @@ vec3 indirectBaseColor = color;
     diffuseColor = (baseColor.rgb * (1.0 - metallic) * (1.0 - originalTransmission) +
       multiscatterColor * scatterReflection) * (vec3(1.0) - dielectricSpecularF0);
 #endif
-    vec3 specularColor = mix(dielectricSpecularF0, baseColor.rgb, metallic);
+    vec3 metallicReflectance = getIridescenceTint(iridescence, iridescenceThickness, NdotV, baseColor.rgb);
+    vec3 specularColor = mix(dielectricSpecularF0, metallicReflectance, metallic);
 
     float clearcoatViewFresnel = dielectricSchlick(
       0.04,
@@ -1526,6 +1569,7 @@ vec3 indirectBaseColor = color;
 #ifdef USE_LIGHTS
     // Apply ambient light
     PBRInfo_setAmbientLight(pbrInfo);
+    // A uniform ambient light has no half-vector for a directional anisotropic highlight.
     color += calculateMaterialLightColor(
       pbrInfo,
       lighting.ambientColor * pbr_ambientVisibility,
@@ -1535,7 +1579,7 @@ vec3 indirectBaseColor = color;
       sheenColor,
       sheenRoughness,
       anisotropyTangent,
-      anisotropyStrength
+      0.0
     );
 
     // Apply directional light
@@ -1658,21 +1702,24 @@ vec3 indirectBaseColor = color;
       color += getIBLContribution(
         pbrInfo,
         n,
-        getAnisotropicReflection(pbrInfo, anisotropyTangent, anisotropyStrength)
+        getAnisotropicReflection(pbrInfo, anisotropyTangent, anisotropyStrength),
+        shadingToEnvironment
       );
       color += calculateClearcoatIBLContribution(
         pbrInfo,
         clearcoatNormal,
         -normalize(reflect(v, clearcoatNormal)),
         clearcoatFactor,
-        clearcoatRoughness
+        clearcoatRoughness,
+        shadingToEnvironment
       );
       color += calculateDiffuseTransmissionIBL(
         pbrInfo,
         diffuseTransmissionColor,
         diffuseTransmission,
         multiscatterColor,
-        thickness
+        thickness,
+        shadingToEnvironment
       );
       color += sheenColor * pbrMaterial.scaleIBLAmbient.x * (1.0 - sheenRoughness) * 0.25;
     }
@@ -1752,12 +1799,36 @@ vec3 indirectBaseColor = color;
 // Depth-only passes use the same base-color alpha, vertex color and UV transform.
 void pbr_discardMaskedFragment(vec4 vertexColor) {
 #ifdef ALPHA_CUTOFF
-  float alpha = pbrMaterial.baseColorFactor.a * vertexColor.a;
-#ifdef HAS_BASECOLORMAP
-  alpha *= texture(pbr_baseColorSampler, getMaterialUV(pbrMaterial.baseColorUVSet, pbrMaterial.baseColorUVTransform)).a;
-#endif
+  float alpha = pbrMaterial.baseColorFactor.a * vertexColor.a * pbr_sampleBaseColorMap().a;
   if (alpha < pbrMaterial.alphaCutoff) {discard;}
 #endif
+}
+
+/**
+ * Evaluates PBR using the caller's view and environment coordinates.
+ * @param vertexColor - Linear vertex color multiplied into the base color.
+ * @param viewDirection - Direction from the surface toward the eye, in shading space.
+ * @param shadingToEnvironment - Rotation from shading space to the cubemap's +Y-up space.
+ */
+vec4 pbr_filterColorWithView(vec4 vertexColor, vec3 viewDirection, mat3 shadingToEnvironment) {
+  return pbr_filterColorWithViewAndShadows(vertexColor, viewDirection, shadingToEnvironment, 1.0, vec4(1.0), vec4(1.0));
+}
+
+/** Derives a perspective view direction from the camera position and uses the identity environment basis. */
+vec4 pbr_filterColorWithCameraAndShadows(vec4 vertexColor, vec3 cameraPosition, float directionalVisibility, vec4 pointVisibility, vec4 spotVisibility) {
+  return pbr_filterColorWithViewAndShadows(
+    vertexColor, cameraPosition - pbr_vPosition,
+    mat3(1.0), directionalVisibility, pointVisibility, spotVisibility
+  );
+}
+
+vec4 pbr_filterColorWithCamera(vec4 vertexColor, vec3 cameraPosition) {
+  return pbr_filterColorWithCameraAndShadows(vertexColor, cameraPosition, 1.0, vec4(1.0), vec4(1.0));
+}
+
+#ifndef PBR_USE_EXPLICIT_SURFACE
+vec4 pbr_filterColorWithShadows(vec4 vertexColor, float directionalVisibility, vec4 pointVisibility, vec4 spotVisibility) {
+  return pbr_filterColorWithCameraAndShadows(vertexColor, pbrProjection.camera, directionalVisibility, pointVisibility, spotVisibility);
 }
 
 vec4 pbr_filterColorWithSpotShadows(vec4 vertexColor, vec4 spotVisibility) {
@@ -1767,4 +1838,5 @@ vec4 pbr_filterColorWithSpotShadows(vec4 vertexColor, vec4 spotVisibility) {
 vec4 pbr_filterColor(vec4 vertexColor) {
   return pbr_filterColorWithSpotShadows(vertexColor, vec4(1.0));
 }
+#endif
 `;

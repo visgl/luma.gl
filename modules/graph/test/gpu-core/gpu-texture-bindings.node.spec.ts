@@ -3,9 +3,9 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, test, vi} from 'vitest';
-import {Texture, TextureView} from '@luma.gl/core';
+import {Texture, TextureView} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {GPUGraph, GPUCopyOperation, GPUExpressionOperation, gpuGraph} from '@luma.gl/graph';
+import {GPUGraph, gpuCopy, gpuExpression} from '@luma.gl/graph/api';
 import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
 
 function makeDevice() {
@@ -22,11 +22,10 @@ function makeTexture(
 }
 function makeGraph(simple = false) {
   const graph = simple ? new GPUSimpleGraph() : new GPUGraph();
-  graph.addInput('image', gpuGraph.texture({format: 'rgba8unorm'}));
-  graph.add([
-    new GPUCopyOperation({input: 'image', output: 'temporary'}),
-    new GPUCopyOperation({input: 'temporary', output: 'result'})
-  ]);
+  graph.addInput('image', {type: 'texture', format: 'rgba8unorm'});
+  graph
+    .add(gpuCopy, {input: 'image', output: 'temporary'})
+    .add(gpuCopy, {input: 'temporary', output: 'result'});
   return graph;
 }
 
@@ -111,8 +110,8 @@ for (const simple of [false, true]) {
 test('numeric expressions reject texture inputs during declaration resolution', () => {
   const device = makeDevice();
   const graph = new GPUGraph();
-  graph.addInput('image', gpuGraph.texture({format: 'rgba8unorm'}));
-  graph.add(new GPUExpressionOperation({output: 'result', expression: 'image * 2'}));
+  graph.addInput('image', {type: 'texture', format: 'rgba8unorm'});
+  graph.add(gpuExpression, {output: 'result', expression: 'image * 2'});
   expect(() => graph.compile(device)).toThrow('Numeric expressions cannot read textures');
   device.destroy();
 });
@@ -120,12 +119,12 @@ test('numeric expressions reject texture inputs during declaration resolution', 
 test('texture descriptor snapshots and fixed constraints remain separate from allocation', () => {
   const device = makeDevice();
   const extent = {width: 4, height: 4};
-  const descriptor = gpuGraph.texture({format: 'rgba8unorm', extent});
-  extent.width = 8;
-  expect(descriptor.extent).toEqual({width: 4, height: 4});
+  const descriptor = {type: 'texture', format: 'rgba8unorm', extent} as const;
   const graph = new GPUGraph();
-  graph.addInput('image', descriptor);
-  graph.add(new GPUCopyOperation({input: 'image', output: 'result'}));
+  const image = graph.addInput('image', descriptor);
+  extent.width = 8;
+  expect(image.descriptor?.extent).toEqual({width: 4, height: 4});
+  graph.add(gpuCopy, {input: 'image', output: 'result'});
   const compiled = graph.compile(device);
   const wrong = makeTexture(device, 8);
   expect(() => compiled.prepare({inputs: {image: wrong}})).toThrow();
@@ -204,13 +203,13 @@ test('selected views preserve offsets and targets without transferring view owne
 test('texture extents require declared read dependencies', () => {
   const device = makeDevice();
   const graph = new GPUGraph();
-  graph.addInput('image', gpuGraph.texture({format: 'rgba8unorm'}));
+  graph.addInput('image', {type: 'texture', format: 'rgba8unorm'});
   graph.add({
     id: 'bad-extent',
     type: 'custom',
     contract: {
       values: [{value: 'result', access: 'write', textureUsage: 'render-attachment'}],
-      outputs: {result: gpuGraph.texture({format: 'rgba8unorm', extent: {like: 'image'}})}
+      outputs: {result: {type: 'texture', format: 'rgba8unorm', extent: {like: 'image'}}}
     }
   });
   expect(() => graph.compile(device)).toThrow('must be a declared texture read');
@@ -248,7 +247,7 @@ for (const inheritExtent of [false, true]) {
   test(`cube results allocate six faces with fixed or inherited extents (${inheritExtent})`, () => {
     const device = makeDevice();
     const graph = new GPUGraph();
-    graph.addInput('image', gpuGraph.texture({format: 'rgba8unorm'}));
+    graph.addInput('image', {type: 'texture', format: 'rgba8unorm'});
     graph.add({
       id: 'cube-result',
       type: 'test-cube-result',
@@ -258,11 +257,12 @@ for (const inheritExtent of [false, true]) {
           {value: 'result', access: 'write', textureUsage: 'render-attachment'}
         ],
         outputs: {
-          result: gpuGraph.texture({
+          result: {
+            type: 'texture',
             format: 'rgba8unorm',
             dimension: 'cube',
             extent: inheritExtent ? {like: 'image'} : {width: 4, height: 4}
-          })
+          }
         }
       }
     });

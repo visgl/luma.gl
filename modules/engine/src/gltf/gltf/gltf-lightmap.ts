@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {assert} from '@luma.gl/core';
+import {assert} from '@luma.gl/core/api';
 import {Matrix3} from '@math.gl/core/matrix';
 import type {GLTFGPUInstancing} from './gltf-instancing';
 import {
@@ -14,22 +14,41 @@ import {
 
 /** Texture information from the pinned KHR_lightmap draft. RGB is linear irradiance. */
 export type GLTFLightmapBinding = {
+  /** Lightmap texture. */
   lightmapTexture: {
+    /** Index of this entry in its containing collection. */
     index: number;
+    /** Tex coord when supplied. */
     texCoord?: number;
-    extensions?: {KHR_texture_transform?: Partial<PBRTextureTransform> & {texCoord?: number}};
+    /** Extension payloads keyed by glTF extension name. */
+    extensions?: {
+      /** Khr texture transform when supplied. */
+      KHR_texture_transform?: Partial<PBRTextureTransform> & {
+        /** Tex coord when supplied. */
+        texCoord?: number;
+      };
+    };
   };
+  /** Intensity when supplied. */
   intensity?: number;
 };
 
+/** Data describing glTF node lightmap extension. */
 export type GLTFNodeLightmapExtension = {
-  lightmaps: (GLTFLightmapBinding & {primitive: number})[];
+  /** Lightmaps. */
+  lightmaps: (GLTFLightmapBinding & {
+    /** Primitive. */
+    primitive: number;
+  })[];
 };
 
 /** A node entry replaces the complete material binding; omitted fields use their own defaults. */
 export function resolveGLTFLightmapBinding(options: {
+  /** Index of the primitive. */
   primitiveIndex: number;
+  /** Material binding when supplied. */
   materialBinding?: GLTFLightmapBinding;
+  /** Node extension when supplied. */
   nodeExtension?: GLTFNodeLightmapExtension;
 }): GLTFLightmapBinding | undefined {
   return (
@@ -61,11 +80,18 @@ export function validateGLTFNodeLightmaps(
 /** Instance atlas placement follows binding placement: I * B * uv. */
 export function resolveGLTFLightmapTransform(
   binding: GLTFLightmapBinding,
-  instance: Partial<PBRTextureTransform> & {intensity?: number} = {}
+  instance: Partial<PBRTextureTransform> & {
+    /** Intensity when supplied. */
+    intensity?: number;
+  } = {}
 ): {
+  /** Index of the texture. */
   textureIndex: number;
+  /** Tex coord. */
   texCoord: number;
+  /** Transform. */
   transform: Matrix3;
+  /** Intensity. */
   intensity: number;
 } {
   const materialIntensity = binding.intensity ?? 1;
@@ -91,7 +117,11 @@ export function resolveGLTFLightmapTransform(
   };
 }
 
-export type GLTFLightmapInstance = Partial<PBRTextureTransform> & {intensity?: number};
+/** Data describing glTF lightmap instance. */
+export type GLTFLightmapInstance = Partial<PBRTextureTransform> & {
+  /** Intensity when supplied. */
+  intensity?: number;
+};
 
 /** Decode the draft atlas attributes once, before constructing per-instance render bindings. */
 export function getGLTFLightmapInstances(

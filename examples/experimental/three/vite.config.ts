@@ -23,30 +23,28 @@ export default defineConfig(({mode}) => ({
   },
   resolve: {
     alias: {
-      '@luma.gl/graph/gpu-simple-graph-cpu': fileURLToPath(
+      '@luma.gl/graph/gpu-simple-graph/cpu': fileURLToPath(
         new URL('../../../modules/graph/src/gpu-simple-graph/operations/cpu', import.meta.url)
       ),
-      '@luma.gl/graph/gpu-simple-graph-webgl': fileURLToPath(
+      '@luma.gl/graph/gpu-simple-graph/webgl': fileURLToPath(
         new URL('../../../modules/graph/src/gpu-simple-graph/operations/webgl', import.meta.url)
       ),
-      '@luma.gl/graph/gpu-simple-graph-webgpu': fileURLToPath(
+      '@luma.gl/graph/gpu-simple-graph/webgpu': fileURLToPath(
         new URL('../../../modules/graph/src/gpu-simple-graph/operations/webgpu', import.meta.url)
       ),
 
-      '@luma.gl/graph/_internal/arrow': fileURLToPath(
-        new URL('../../../modules/graph/src/arrow/internal.ts', import.meta.url)
-      ),
-      '@luma.gl/graph/_internal': fileURLToPath(
-        new URL('../../../modules/graph/src/execution', import.meta.url)
+      '@luma.gl/graph/arrow/adapters': fileURLToPath(
+        new URL('../../../modules/graph/src/arrow/adapters.ts', import.meta.url)
       ),
       '@luma.gl/engine/models': fileURLToPath(
-        new URL('../../../modules/engine/src/graph/models', import.meta.url)
+        new URL('../../../modules/engine/src/models', import.meta.url)
       ),
       '@luma.gl/engine/physics': fileURLToPath(
         new URL('../../../modules/engine/src/graph/physics', import.meta.url)
       ),
-      '@luma.gl/engine/tables': fileURLToPath(
-        new URL('../../../modules/engine/src/graph/tables', import.meta.url)
+
+      '@luma.gl/engine/text/fonts': fileURLToPath(
+        new URL('../../../modules/engine/src/text/fonts', import.meta.url)
       ),
       ...Object.fromEntries(
         ['core', 'effects', 'engine', 'three', 'webgl', 'webgpu', 'shaders', 'graph'].map(name => [
@@ -72,7 +70,7 @@ export default defineConfig(({mode}) => ({
       '@luma.gl/core/webgpu',
       '@luma.gl/engine/effects',
       '@luma.gl/engine',
-      '@luma.gl/graph/gpu-core',
+      '@luma.gl/graph/api',
       '@luma.gl/shaders',
       '@luma.gl/three/interop',
       'three/webgpu',

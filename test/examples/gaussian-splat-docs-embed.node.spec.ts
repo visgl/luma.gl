@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {describe, expect, test} from 'vitest';
 
-const SPLATS_DOCUMENTATION_PATH = path.join(process.cwd(), 'docs/api-reference/splats/README.md');
+const SPLATS_DOCUMENTATION_PATH = path.join(process.cwd(), 'docs/packages/engine/splats/README.md');
 const SPLATS_ROADMAP_PATH = path.join(
   process.cwd(),
   'dev-docs/roadmaps/gaussian-splats-roadmap.md'
@@ -28,12 +28,12 @@ const HOMEPAGE_GPU_SCENE_PATH = path.join(
 );
 
 describe('Gaussian splat documentation showcase', () => {
-  test('embeds the deterministic Gaussian splat showcase in the API documentation', () => {
+  test('embeds the captured cat figurine in the API documentation', () => {
     const documentation = readFileSync(SPLATS_DOCUMENTATION_PATH, 'utf8');
 
     expect(documentation).toContain("import {GaussianSplatsExample} from '@site/src/examples';");
     expect(documentation).toContain('## Interactive Gaussian splat showcase');
-    expect(documentation).toContain('deterministic generated Gaussian scene');
+    expect(documentation).toContain('scanned cat figurine');
     expect(documentation).toMatch(
       /<GaussianSplatsExample\b(?=[^>]*\bembedded\b)(?=[^>]*\bembeddedHeight=\{640\})(?=[^>]*\bshowStats=\{false\})[^>]*\/>/
     );
@@ -128,7 +128,7 @@ describe('Gaussian splat documentation showcase', () => {
     expect(capabilities).toContain('| Unclamped WebGL harmonic radiance | Experimental | WebGL2 |');
     expect(capabilities).toMatch(/Background RAD page decoding[^\n]*automatically fall back/);
     expect(capabilities).toContain(
-      '[`@luma.gl/engine/splats` reference](/docs/api-reference/splats)'
+      '[`@luma.gl/engine/splats` reference](/docs/packages/engine/splats)'
     );
     for (const capability of [
       'Hierarchical splat refinement',

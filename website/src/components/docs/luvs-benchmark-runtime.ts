@@ -2,20 +2,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device, type QuerySet} from '@luma.gl/core';
-import {
-  type CompiledGPUCommandGraph,
-  GPUCommandGraph,
-  type GPUCommandGraphEncoding,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-core';
+import {Buffer, type Device, type QuerySet} from '@luma.gl/core/api';
+import {type CompiledGPUCommandGraph, GPUCommandGraph, type GPUCommandGraphEncoding, type GPUGraphDataView, GPUData, type FixedSizeList, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
 import {
   GPUIVFFlatIndex,
   GPUSimilaritySearch,
   importGPUEmbeddingTable
 } from '@luma.gl/graph/gpu-vector-search';
-import {GPUData, type FixedSizeList} from '@luma.gl/graph/gpu-data';
-import {GPURecordBatch, GPUTable} from '@luma.gl/graph/gpu-tables';
+
 
 export const LUVS_BENCHMARK_WARMUP_ITERATIONS = 1;
 export const LUVS_BENCHMARK_MEASURED_ITERATIONS = 5;
@@ -548,10 +542,10 @@ function importLuvsSearchOutput(
   output: LuvsSearchOutput,
   options: LuvsBenchmarkOptions
 ): {
-  outputIds: GraphDataView<'uint32'>;
-  outputScores: GraphDataView<'float32'>;
-  resultCounts: GraphDataView<'uint32'>;
-  candidateCounts: GraphDataView<'uint32'>;
+  outputIds: GPUGraphDataView<'uint32'>;
+  outputScores: GPUGraphDataView<'float32'>;
+  resultCounts: GPUGraphDataView<'uint32'>;
+  candidateCounts: GPUGraphDataView<'uint32'>;
 } {
   const valueCount = options.queryCount * options.resultCount;
   return {
@@ -580,7 +574,7 @@ function importLuvsView<Format extends 'float32' | 'uint32'>(
   buffer: Buffer,
   format: Format,
   length: number
-): GraphDataView<Format> {
+): GPUGraphDataView<Format> {
   const handle = graph.importBuffer(
     {id: identifier, byteLength: buffer.byteLength, usage: buffer.usage},
     buffer

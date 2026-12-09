@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it} from 'vitest';
-import type {CanvasContextProps, PresentationContextProps} from '@luma.gl/core';
-import {CanvasContext, PresentationContext, Framebuffer} from '@luma.gl/core';
+import type {CanvasContextProps, PresentationContextProps} from '@luma.gl/core/api';
+import {CanvasContext, PresentationContext, Framebuffer} from '@luma.gl/core/api';
 import {isBrowser} from 'probe.gl/env';
 import {getTestDevices, getWebGLTestDevice} from '@luma.gl/core/test-utils';
 
@@ -348,6 +348,35 @@ it('CanvasContext#_handleResize supports css-dpr compatibility sizing', () => {
   }
 
   void 0;
+});
+
+it('CanvasContext keeps automatic drawing buffers renderable across hidden and visible layout', () => {
+  if (!isBrowser()) {
+    return;
+  }
+
+  for (const useDevicePixels of [false, 1.5] as const) {
+    const canvasContext = new TestCanvasContext({useDevicePixels}, false);
+    try {
+      const resize = (width: number, height: number) => {
+        (canvasContext as any)._handleResize([
+          {
+            target: canvasContext.canvas,
+            contentBoxSize: [{inlineSize: width, blockSize: height}]
+          }
+        ]);
+      };
+
+      resize(0, 0);
+      expect(canvasContext.getCSSSize()).toEqual([0, 0]);
+      expect(canvasContext.getDrawingBufferSize()).toEqual([1, 1]);
+
+      resize(100, 50);
+      expect(canvasContext.getDrawingBufferSize()).toEqual(useDevicePixels ? [150, 75] : [100, 50]);
+    } finally {
+      canvasContext.destroy();
+    }
+  }
 });
 
 it('CanvasContext#_handleResize keeps numeric useDevicePixels override across pixel size modes', () => {

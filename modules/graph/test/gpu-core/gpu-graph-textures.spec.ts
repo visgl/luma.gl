@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, Texture} from '@luma.gl/core';
-import {GPUGraph, GPUGraphCompiler, type GPUOperationLowering} from '@luma.gl/graph/gpu-core';
+import {Buffer, Texture} from '@luma.gl/core/api';
+import {GPUGraph} from '../../src/gpu-core/gpu-graph';
+import {GPUGraphCompiler} from '../../src/gpu-core/gpu-graph-compiler';
+import {type GPUGraphOperationLowering} from '../../src/gpu-core/gpu-graph-lowering';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, test, vi} from 'vitest';
 
@@ -11,14 +13,14 @@ test('program texture subresources and rebound imports compose in one submission
   const device = await getWebGPUTestDevice();
   if (!device) return;
   const program = new GPUGraph();
-  const source = program.texture('source', {
+  const source = program.compiler.texture('source', {
     format: 'rgba8unorm',
     width: 2,
     height: 2,
     usage: Texture.COPY_SRC,
     external: true
   });
-  const scratch = program.texture('scratch', {
+  const scratch = program.compiler.texture('scratch', {
     format: 'rgba8unorm',
     width: 4,
     height: 4,
@@ -27,21 +29,21 @@ test('program texture subresources and rebound imports compose in one submission
     mipLevels: 2,
     usage: Texture.COPY_SRC | Texture.COPY_DST
   });
-  const view = program.textureView(scratch, {
+  const view = program.compiler.textureView(scratch, {
     dimension: '2d',
     baseMipLevel: 1,
     mipLevelCount: 1,
     baseArrayLayer: 1,
     arrayLayerCount: 1
   });
-  const output = program.texture('output', {
+  const output = program.compiler.texture('output', {
     format: 'rgba8unorm',
     width: 2,
     height: 2,
     usage: Texture.COPY_DST | Texture.COPY_SRC,
     external: true
   });
-  const lowerings: GPUOperationLowering[] = [];
+  const lowerings: GPUGraphOperationLowering[] = [];
   let physicalScratch: Texture | undefined;
   lowerings.push({
     type: 'copy',

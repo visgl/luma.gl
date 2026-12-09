@@ -3,16 +3,16 @@ import {expect, it} from 'vitest';
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {
   getGPUFFT1DSupport,
   getGPUFFT1DStrategy,
-  GPUCommandGraph,
   GPUFFT1D,
   GPU_FFT1D_MAX_LENGTH,
   GPU_FFT1D_MIN_LENGTH,
   makeGPUFFT1DStats
-} from '@luma.gl/graph/gpu-core';
+} from '../../src/gpu-core/gpu-fft1d';
+import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {WgslReflect} from 'wgsl_reflect';
 import {getGPUFFT1DShaderSource} from '../../src/gpu-core/gpu-fft1d';
 import {GPU_FFT2D_SHADER} from '../../src/gpu-core/gpu-fft2d-shaders';

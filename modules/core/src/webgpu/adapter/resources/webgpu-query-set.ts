@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, QuerySet, QuerySetProps} from '../../../index';
+import {Buffer, QuerySet, QuerySetProps} from '../../../api/index';
 import {WebGPUDevice} from '../webgpu-device';
 import {WebGPUBuffer} from './webgpu-buffer';
 import {
@@ -149,14 +149,14 @@ export class WebGPUQuerySet extends QuerySet {
       usage: Buffer.QUERY_RESOLVE | Buffer.COPY_SRC,
       byteLength
     });
-    this.attachResource(this._resolveBuffer);
+    this._resolveBuffer.transferOwnershipTo(this);
 
     this._readBuffer = this.device.createBuffer({
       id: `${this.id}-read-buffer`,
       usage: Buffer.COPY_DST | Buffer.MAP_READ,
       byteLength
     });
-    this.attachResource(this._readBuffer);
+    this._readBuffer.transferOwnershipTo(this);
   }
 
   _encodeResolveToReadBuffer(

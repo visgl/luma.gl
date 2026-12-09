@@ -3,21 +3,23 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuGraph.
 
-import {type Binding} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
-import type {GPUCommandGraph, GraphBufferUse, GraphDataView} from '../gpu-core/gpu-command-graph';
+import {
+  getGraphAlgorithmDispatch,
+  type GraphAlgorithmBinding
+} from './gpu-graph-algorithm-dispatch';
+import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
 import {
   type GPUBoundedDispatchLayout,
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
 } from '../gpu-core/gpu-dispatch-utils';
-import {getViewBinding, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
+import {getViewElementOffset} from '../gpu-core/graph-data-view-utils';
 import type {GPUGraphAlgorithmsForceLayout} from './gpu-graph-force-layout';
 
 const FORCE_LAYOUT_WORKGROUP_SIZE = 256;
 const MINIMUM_REPULSION_DISTANCE_SQUARED = 0.0001;
 
-type ForceLayoutDataView = GraphDataView<'uint32'> | GraphDataView<'float32x2'>;
+type ForceLayoutDataView = GPUGraphDataView<'uint32'> | GPUGraphDataView<'float32x2'>;
 
 type ImportedForceLayout = {
   id: string;
@@ -29,30 +31,20 @@ type ImportedForceLayout = {
   damping: number;
   maxVelocity: number;
   timeStep: number;
-  positions: GraphDataView<'float32x2'>;
-  velocities: GraphDataView<'float32x2'>;
-  pinned?: GraphDataView<'uint32'>;
-  reset?: GraphDataView<'uint32'>;
-  forwardOffsets: GraphDataView<'uint32'>;
-  forwardNeighbors: GraphDataView<'uint32'>;
-  overflow: GraphDataView<'uint32'>;
-  reverseOffsets?: GraphDataView<'uint32'>;
-  reverseNeighbors?: GraphDataView<'uint32'>;
-  reverseOverflow?: GraphDataView<'uint32'>;
+  positions: GPUGraphDataView<'float32x2'>;
+  velocities: GPUGraphDataView<'float32x2'>;
+  pinned?: GPUGraphDataView<'uint32'>;
+  reset?: GPUGraphDataView<'uint32'>;
+  forwardOffsets: GPUGraphDataView<'uint32'>;
+  forwardNeighbors: GPUGraphDataView<'uint32'>;
+  overflow: GPUGraphDataView<'uint32'>;
+  reverseOffsets?: GPUGraphDataView<'uint32'>;
+  reverseNeighbors?: GPUGraphDataView<'uint32'>;
+  reverseOverflow?: GPUGraphDataView<'uint32'>;
   maxComputeWorkgroupsPerDimension: number;
 };
 
-type ForceLayoutBinding = {
-  view: ForceLayoutDataView;
-  usage: GraphBufferUse['usage'];
-};
-
-type ForceLayoutPassProps = {
-  id: string;
-  source: string;
-  bindings: Record<string, ForceLayoutBinding>;
-  dispatchLayout: GPUBoundedDispatchLayout;
-};
+type ForceLayoutBinding = GraphAlgorithmBinding<ForceLayoutDataView>;
 
 /** Adds exact tiled force integration using an explicit bounded dispatch limit. @internal */
 export function addGPUGraphAlgorithmsForceLayoutToGraphWithDispatchLimit<Parameters>(
@@ -201,12 +193,14 @@ fn main(
   positions[positionOffset + 1u] = f32(second & 0x00ffffffu) / 16777216.0 * 2.0 - 1.0;
 }`;
 
-  addForceLayoutPass(commandGraph, {
-    id: `${state.id}-initialize`,
-    source,
-    bindings,
-    dispatchLayout
-  });
+  commandGraph.add(
+    getGraphAlgorithmDispatch({
+      id: `${state.id}-initialize`,
+      source,
+      bindings,
+      dispatchLayout
+    })
+  );
 }
 
 /** Clears the one-shot caller-owned reset control after all initialization invocations finish. */
@@ -235,12 +229,14 @@ fn main(
   if (index == 0u) { reset[RESET_OFFSET] = 0u; }
 }`;
 
-  addForceLayoutPass(commandGraph, {
-    id: `${state.id}-clear-reset`,
-    source,
-    bindings,
-    dispatchLayout
-  });
+  commandGraph.add(
+    getGraphAlgorithmDispatch({
+      id: `${state.id}-clear-reset`,
+      source,
+      bindings,
+      dispatchLayout
+    })
+  );
 }
 
 /** Evaluates exact tiled all-pairs repulsion and symmetric incident-edge attraction. */
@@ -375,12 +371,14 @@ fn main(
   velocities[velocityOffset + 1u] = velocity.y;
 }`;
 
-  addForceLayoutPass(commandGraph, {
-    id: `${state.id}-iteration-${props.iteration}-forces`,
-    source,
-    bindings,
-    dispatchLayout
-  });
+  commandGraph.add(
+    getGraphAlgorithmDispatch({
+      id: `${state.id}-iteration-${props.iteration}-forces`,
+      source,
+      bindings,
+      dispatchLayout
+    })
+  );
 }
 
 /** Integrates one globally synchronized velocity field while preserving pinned positions. */
@@ -441,12 +439,14 @@ fn main(
   positions[positionOffset + 1u] += velocities[velocityOffset + 1u] * TIME_STEP;
 }`;
 
-  addForceLayoutPass(commandGraph, {
-    id: `${state.id}-iteration-${props.iteration}-integrate`,
-    source,
-    bindings,
-    dispatchLayout
-  });
+  commandGraph.add(
+    getGraphAlgorithmDispatch({
+      id: `${state.id}-iteration-${props.iteration}-integrate`,
+      source,
+      bindings,
+      dispatchLayout
+    })
+  );
 }
 
 /** Declares uint32 metadata and float32 scalar components in portable binding order. */
@@ -458,48 +458,6 @@ function getBindingDeclarations(bindings: Record<string, ForceLayoutBinding>): s
       return `@group(0) @binding(${location}) var<storage, ${access}> ${name}: array<${element}>;`;
     })
     .join('\n');
-}
-
-/** Compiles one bounded compute pass without graph-owned scratch or hidden submission. */
-function addForceLayoutPass<Parameters>(
-  commandGraph: GPUCommandGraph<Parameters>,
-  props: ForceLayoutPassProps
-): void {
-  commandGraph.addComputePass({
-    id: props.id,
-    resources: Object.values(props.bindings).map(({view, usage}) => ({buffer: view, usage})),
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {
-        id: props.id,
-        source: props.source,
-        shaderLayout: {
-          bindings: Object.keys(props.bindings).map((name, location) => ({
-            name,
-            type: 'storage' as const,
-            group: 0,
-            location
-          }))
-        }
-      });
-
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const bindings: Record<string, Binding> = {};
-          for (const [name, binding] of Object.entries(props.bindings)) {
-            bindings[name] = getViewBinding(binding.view, getBuffer);
-          }
-          const kernelBindings = bindings;
-          kernel.dispatch(computePass, {
-            bindings: kernelBindings,
-            x: props.dispatchLayout.x,
-            y: props.dispatchLayout.y,
-            z: props.dispatchLayout.z
-          });
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
-  });
 }
 
 /** Plans bounded three-dimensional position initialization and force integration. @internal */

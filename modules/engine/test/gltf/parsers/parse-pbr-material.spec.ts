@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {log, type TextureFormat} from '@luma.gl/core';
+import {log, type TextureFormat} from '@luma.gl/core/api';
 import {parsePBRMaterial} from '@luma.gl/engine/gltf/parsers/parse-pbr-material';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import type {PBREnvironment} from '@luma.gl/engine/gltf';
@@ -76,6 +76,13 @@ function captureWarnings(runTestCase: () => void): string[] {
 
   return warnings;
 }
+
+it('gltf#alpha-blended materials test depth without writing it', () => {
+  const material = parsePBRMaterial(device, {alphaMode: 'BLEND'}, {}, {});
+  expect(material.parameters.blend).toBe(true);
+  expect(material.parameters.depthWriteEnabled).toBe(false);
+  expect(material.glParameters.depthMask).toBe(false);
+});
 
 it('gltf#parsePBRMaterial enables core material maps and factors', () => {
   const parsedMaterial = parsePBRMaterial(
@@ -385,7 +392,7 @@ it('gltf#parsePBRMaterial parses KHR_materials extensions', () => {
   void 0;
 });
 
-it('gltf#parsePBRMaterial configures runtime UV selectors and baked transforms', () => {
+it('gltf#parsePBRMaterial configures runtime UV selectors and authored transforms', () => {
   const parsedMaterial = parsePBRMaterial(
     device,
     {
@@ -414,8 +421,8 @@ it('gltf#parsePBRMaterial configures runtime UV selectors and baked transforms',
   ).toBe(1);
   expect(
     parsedMaterial.uniforms.baseColorUVTransform?.map(value => Number(value.toFixed(6))),
-    'baked texture transform matrix is captured for runtime delta computation'
-  ).toEqual([1.4701, 0.298004, 0, -0.149002, 0.73505, 0, 0.25, 0.5, 1]);
+    'the authored texture transform matrix applies to the raw UVs'
+  ).toEqual([1.4701, -0.298004, 0, 0.149002, 0.73505, 0, 0.25, 0.5, 1]);
   expect(
     parsedMaterial.uniforms.normalUVTransform,
     'textures without KHR_texture_transform keep the identity matrix'

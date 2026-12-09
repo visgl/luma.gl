@@ -2,25 +2,28 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Kernel} from '../execution/compute/kernel';
-import type {Device} from '@luma.gl/core';
-import {getGPUVectorChunks} from '@luma.gl/graph/gpu-data';
-import {type GPUCommandNode, createGPUComputeCommandNode} from './gpu-command-node';
-import {type GPUCommandGraph, type GraphDataView, type GraphVectorView} from './gpu-command-graph';
+import {lowerDispatchCommand} from './gpu-declarative-command';
+import type {Device} from '@luma.gl/core/api';
+import {getGPUVectorChunks} from '../api/data';
+import {type GPUCommandGraphNode} from './gpu-command-node';
+import {
+  type GPUCommandGraph,
+  type GPUGraphDataView,
+  type GPUGraphVectorView
+} from './gpu-command-graph';
 import {getBoundedDispatchLayout, getBoundedInvocationIndexSource} from './gpu-dispatch-utils';
 import {getGraphVectorData} from './graph-vector-view-utils';
 import {
   createTransientView,
   doGraphDataViewsOverlap,
   getGraphDataPrefix,
-  getViewBinding,
   getViewBindingRange,
   getViewElementOffset,
   validatePackedView
 } from './graph-data-view-utils';
 
 type Format = 'float32' | 'float32x2' | 'float32x4';
-type Field = GraphDataView<Format> | GraphVectorView<Format>;
+type Field = GPUGraphDataView<Format> | GPUGraphVectorView<Format>;
 type Stats = {
   width: number;
   height: number;
@@ -34,14 +37,14 @@ type Stats = {
 
 /** Atomic storage and logical addressing for one stencil evaluation. @internal */
 export type GPUFiniteDifferencePass = {
-  input: GraphDataView<Format>;
-  output: GraphDataView<Format>;
+  input: GPUGraphDataView<Format>;
+  output: GPUGraphDataView<Format>;
   outputOffset: number;
   length: number;
   sampleCount: number;
 };
 
-export function getFiniteDifferenceArrayOffset(view: GraphDataView, components: number): number {
+export function getFiniteDifferenceArrayOffset(view: GPUGraphDataView, components: number): number {
   const offset = getViewElementOffset(view);
   if (offset % components !== 0) {
     throw new Error('Finite-difference byteOffset must align with its WGSL array element type');
@@ -120,7 +123,7 @@ export function getFiniteDifferenceNodes<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   operation: {id: string; input: Field; output: Field; stats: Stats},
   makeSource: (pass: GPUFiniteDifferencePass, layout: {x: number; y: number; z: number}) => string
-): readonly GPUCommandNode<Parameters>[] {
+): readonly GPUCommandGraphNode<Parameters>[] {
   const {id, stats} = operation;
   for (const view of [operation.input, operation.output]) {
     if (getGraphVectorData(view).some(chunk => chunk.buffer.graph !== graph)) {
@@ -160,7 +163,7 @@ export function getFiniteDifferenceNodes<Parameters>(
   const scratch = sampleCount
     ? createTransientView(graph, `${id}-samples`, operation.input.format, blockLength * sampleCount)
     : undefined;
-  const nodes: GPUCommandNode<Parameters>[] = [];
+  const nodes: GPUCommandGraphNode<Parameters>[] = [];
   let passIndex = 0;
   for (const destination of outputs) {
     for (let offset = 0; offset < destination.length; offset += blockLength) {
@@ -237,19 +240,16 @@ export function getFiniteDifferenceNodes<Parameters>(
 function makeComputeNode<Parameters>(
   id: string,
   operation: string,
-  input: GraphDataView,
-  output: GraphDataView,
+  input: GPUGraphDataView,
+  output: GPUGraphDataView,
   source: string,
   layout: {x: number; y: number; z: number},
   readByteLength: number,
   writeByteLength: number
-): GPUCommandNode<Parameters> {
-  return createGPUComputeCommandNode({
+): GPUCommandGraphNode<Parameters> {
+  return lowerDispatchCommand({
+    command: 'dispatch',
     id,
-    resources: [
-      {buffer: input, usage: 'storage-read'},
-      {buffer: output, usage: 'storage-write'}
-    ],
     workload: {
       operation,
       commandCount: 1,
@@ -258,37 +258,17 @@ function makeComputeNode<Parameters>(
       readByteLength,
       writeByteLength
     },
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {
-        id,
-        source,
-        shaderLayout: {
-          bindings: [
-            {name: 'inputValues', type: 'read-only-storage', group: 0, location: 0},
-            {name: 'outputValues', type: 'storage', group: 0, location: 1}
-          ]
-        }
-      });
-      return {
-        encode: ({computePass, getBuffer}) => {
-          kernel.dispatch(computePass, {
-            bindings: {
-              inputValues: getViewBinding(input, getBuffer),
-              outputValues: getViewBinding(output, getBuffer)
-            },
-            x: layout.x,
-            y: layout.y,
-            z: layout.z
-          });
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
+    source,
+    workgroups: [layout.x, layout.y, layout.z],
+    bindings: [
+      {name: 'inputValues', buffer: input, usage: 'storage-read'},
+      {name: 'outputValues', buffer: output, usage: 'storage-write'}
+    ]
   });
 }
 
 function makeSampleGatherSource(
-  input: GraphDataView,
+  input: GPUGraphDataView,
   inputOffset: number,
   outputOffset: number,
   length: number,
