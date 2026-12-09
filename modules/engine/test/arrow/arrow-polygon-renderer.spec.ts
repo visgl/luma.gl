@@ -8,7 +8,6 @@ import {
   prepareArrowPolygonInput,
   resolveArrowPickInfo
 } from '@luma.gl/engine/arrow';
-import type {ModelDrawOptions} from '@luma.gl/engine/api';
 import {Buffer} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import * as arrow from 'apache-arrow';
@@ -190,18 +189,24 @@ it('ArrowPolygonRenderer forwards scoped draw options to the polygon batches', a
     const parameters = model.parameters;
     const passParameters = pass.getParameters();
     const drawBatches = vi.spyOn(model, 'drawBatches');
-    const options: ModelDrawOptions = {
+    const options: Parameters<ArrowPolygonRenderer['draw']>[1] = {
+      aspect: 1,
       pipelineParameters: {depthWriteEnabled: false},
       renderPassParameters: {blendConstant: [0.5, 0.5, 0.5, 1]}
     };
 
-    renderer.draw(pass, {aspect: 1}, options);
+    renderer.draw(pass, options);
     expect(drawBatches).toHaveBeenLastCalledWith(pass, {onBatch: expect.any(Function)}, options);
+    expect(drawBatches.mock.lastCall?.[2]).toBe(options);
     expect(model.parameters).toBe(parameters);
     expect(pass.getParameters()).toEqual(passParameters);
 
     renderer.draw(pass, {aspect: 1});
-    expect(drawBatches).toHaveBeenLastCalledWith(pass, {onBatch: expect.any(Function)}, undefined);
+    expect(drawBatches).toHaveBeenLastCalledWith(
+      pass,
+      {onBatch: expect.any(Function)},
+      {aspect: 1}
+    );
   } finally {
     pass.end();
     renderer.destroy();

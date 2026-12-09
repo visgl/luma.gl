@@ -192,16 +192,15 @@ export class ArrowPolygonRenderer {
   /**
    * Draws the prepared polygons with optional pipeline and render-pass overrides.
    * @param renderPass Active render pass for these polygons.
-   * @param props Viewport aspect ratio used by the built-in shader.
-   * @param options Overrides scoped to this call and all of its batches.
+   * @param options Viewport aspect ratio for the built-in shader and overrides for all batches in this call.
    */
-  draw(renderPass: RenderPass, props: {aspect: number}, options?: ModelDrawOptions): void {
+  draw(renderPass: RenderPass, options: ModelDrawOptions & {aspect: number}): void {
     if (!this.props.modelProps?.vs) {
       this.shaderInputs.setProps({
         polygonViewport: {
           center: this.props.center ?? DEFAULT_POLYGON_RENDERER_CENTER,
           scale: this.props.scale ?? DEFAULT_POLYGON_RENDERER_SCALE,
-          aspect: props.aspect
+          aspect: options.aspect
         }
       });
     }

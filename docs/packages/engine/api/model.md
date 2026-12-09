@@ -148,12 +148,13 @@ the previous state is restored on return or error.
 
 ### `ArrowPolygonRenderer.draw()`
 
-The Arrow polygon renderer forwards optional `ModelDrawOptions` to its render model.
+Pass the viewport aspect ratio and any optional `ModelDrawOptions` fields in one object.
 Overrides apply across all polygon batches in the current call. A separate
 `renderer.pick()` call uses its own picking configuration.
 
 ```typescript
-renderer.draw(renderPass, {aspect: width / height}, {
+renderer.draw(renderPass, {
+  aspect: width / height,
   pipelineParameters: {depthWriteEnabled: false}
 });
 ```
