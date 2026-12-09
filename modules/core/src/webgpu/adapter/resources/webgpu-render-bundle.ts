@@ -53,8 +53,6 @@ export class WebGPURenderBundleEncoder extends RenderBundleEncoder {
   readonly device: WebGPUDevice;
   readonly handle: GPURenderBundleEncoder;
 
-  private indexFormat?: GPUIndexFormat;
-
   /** Active pipeline */
   pipeline: WebGPURenderPipeline | null = null;
 
@@ -114,7 +112,7 @@ export class WebGPURenderBundleEncoder extends RenderBundleEncoder {
   setPipeline(pipeline: RenderPipeline): void {
     this.pipeline = pipeline as WebGPURenderPipeline;
     this.device.pushErrorScope('validation');
-    this.handle.setPipeline(this.pipeline.getHandleForIndexFormat(this.indexFormat));
+    this.handle.setPipeline(this.pipeline.handle);
     this.device.popErrorScope((error: GPUError) => {
       this.device.reportError(new Error(`${this} setPipeline failed:\n"${error.message}"`), this)();
       this.device.debug();
@@ -152,16 +150,6 @@ export class WebGPURenderBundleEncoder extends RenderBundleEncoder {
     offset: number = 0,
     size?: number
   ): void {
-    if (this.indexFormat !== indexFormat) {
-      this.indexFormat = indexFormat;
-      if (
-        this.pipeline &&
-        (this.pipeline.props.topology === 'line-strip' ||
-          this.pipeline.props.topology === 'triangle-strip')
-      ) {
-        this.handle.setPipeline(this.pipeline.getHandleForIndexFormat(indexFormat));
-      }
-    }
     this.handle.setIndexBuffer((buffer as WebGPUBuffer).handle, indexFormat, offset, size);
   }
 

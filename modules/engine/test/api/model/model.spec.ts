@@ -1469,3 +1469,29 @@ it('Model omits point and line depth bias before WebGPU pipeline lookup', async 
   renderPass.end();
   device.submit();
 });
+
+it('Model selects the indexed strip format when the index buffer changes', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  using framebuffer = device.createFramebuffer({
+    width: 4,
+    height: 4,
+    colorAttachments: ['rgba8unorm']
+  });
+  using shortIndices = device.createBuffer({
+    data: new Uint16Array([0, 1, 2, 0]),
+    usage: Buffer.INDEX
+  });
+  using longIndices = device.createBuffer({data: new Uint32Array([0, 1, 2]), usage: Buffer.INDEX});
+  using pass = device.beginRenderPass({framebuffer});
+  for (const topology of ['line-strip', 'triangle-strip'] as const) {
+    using model = new Model(device, {source: DUMMY_WGSL, topology, vertexCount: 3});
+    for (const buffer of [shortIndices, longIndices, shortIndices, null]) {
+      model.setIndexBuffer(buffer);
+      expect(model.draw(pass)).toBe(true);
+      expect(model.pipeline.props.parameters?.stripIndexFormat).toBe(buffer?.indexType);
+    }
+  }
+  pass.end();
+  device.submit();
+});

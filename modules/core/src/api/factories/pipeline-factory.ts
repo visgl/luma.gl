@@ -419,8 +419,12 @@ export class PipelineFactory {
     const parameterHash = this._getHash(
       getRenderPipelineParameterKey(props.parameters, false, hasColorTarget)
     );
+    const stripIndexFormat =
+      topology === 'line-strip' || topology === 'triangle-strip'
+        ? (props.parameters?.stripIndexFormat ?? '')
+        : '';
     const attachmentHash = this._getWebGPUAttachmentHash(props);
-    return `webgpu/R/${vsHash}/${fsHash}T${topology}EP${entryPointHash}P${parameterHash}SL${shaderLayoutHash}BL${bufferLayoutHash}A${attachmentHash}`;
+    return `webgpu/R/${vsHash}/${fsHash}T${topology}I${stripIndexFormat}EP${entryPointHash}P${parameterHash}SL${shaderLayoutHash}BL${bufferLayoutHash}A${attachmentHash}`;
   }
 
   // This is the only gate for shared `WebGLProgram` reuse.

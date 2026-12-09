@@ -39,8 +39,6 @@ export class WebGPURenderPass extends RenderPass {
   private parameters: Required<RenderPassParameters>;
   private readonly renderArea: [number, number, number, number];
 
-  private indexFormat?: GPUIndexFormat;
-
   /** Active pipeline */
   pipeline: WebGPURenderPipeline | null = null;
 
@@ -166,7 +164,7 @@ export class WebGPURenderPass extends RenderPass {
   setPipeline(pipeline: RenderPipeline): void {
     this.pipeline = pipeline as WebGPURenderPipeline;
     this.device.pushErrorScope('validation');
-    this.handle.setPipeline(this.pipeline.getHandleForIndexFormat(this.indexFormat));
+    this.handle.setPipeline(this.pipeline.handle);
     this.device.popErrorScope((error: GPUError) => {
       this.device.reportError(new Error(`${this} setPipeline failed:\n"${error.message}"`), this)();
       this.device.debug();
@@ -203,16 +201,6 @@ export class WebGPURenderPass extends RenderPass {
     offset: number = 0,
     size?: number
   ): void {
-    if (this.indexFormat !== indexFormat) {
-      this.indexFormat = indexFormat;
-      if (
-        this.pipeline &&
-        (this.pipeline.props.topology === 'line-strip' ||
-          this.pipeline.props.topology === 'triangle-strip')
-      ) {
-        this.handle.setPipeline(this.pipeline.getHandleForIndexFormat(indexFormat));
-      }
-    }
     this.handle.setIndexBuffer((buffer as WebGPUBuffer).handle, indexFormat, offset, size);
   }
 
@@ -341,7 +329,6 @@ export class WebGPURenderPass extends RenderPass {
 
     // Native executeBundles clears the pass draw state after replaying the bundle.
     this.pipeline = null;
-    this.indexFormat = undefined;
     this.bindings = {};
   }
 
