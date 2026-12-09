@@ -146,6 +146,18 @@ The optional third argument accepts the same `ModelDrawOptions` as `draw()`.
 Fixed and dynamic overrides apply across the batch call, including its callbacks, and
 the previous state is restored on return or error.
 
+### `ArrowPolygonRenderer.draw()`
+
+The Arrow polygon renderer forwards optional `ModelDrawOptions` to its render model.
+Overrides apply across all polygon batches in the current call. A separate
+`renderer.pick()` call uses its own picking configuration.
+
+```typescript
+renderer.draw(renderPass, {aspect: width / height}, {
+  pipelineParameters: {depthWriteEnabled: false}
+});
+```
+
 ## Usage
 
 ```typescript
