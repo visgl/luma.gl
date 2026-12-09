@@ -128,7 +128,7 @@ AtmosphereSample atmosphere_getScattering(vec3 camera, vec3 direction, float dis
   result.transmittance = exp(-rayleigh * opticalDepth.x - mie * opticalDepth.y);
   return result;
 }
-vec3 atmosphere_getSkyColor(vec3 camera, vec3 direction) {
+vec3 atmosphere_getSkyRadiance(vec3 camera, vec3 direction) {
   if (atmosphere.enabled < 0.5) return vec3(0.0);
   AtmosphereSample scatteringSample = atmosphere_getScattering(camera, normalize(direction), 1000000.0);
   vec3 origin = vec3(camera.xy, atmosphere.planetRadius + max(camera.z, 1.0));
@@ -142,7 +142,10 @@ vec3 atmosphere_getSkyColor(vec3 camera, vec3 direction) {
     scatteringSample.radiance += atmosphere.groundColor * atmosphere.sunIntensity * sunlight.z / 3.141593
       * exp(-extinction / elevation) * scatteringSample.transmittance;
   }
-  return vec3(1.0) - exp(-scatteringSample.radiance * atmosphere.exposure);
+  return scatteringSample.radiance;
+}
+vec3 atmosphere_getSkyColor(vec3 camera, vec3 direction) {
+  return vec3(1.0) - exp(-atmosphere_getSkyRadiance(camera, direction) * atmosphere.exposure);
 }
 vec4 atmosphere_getColor(vec4 color, vec3 position, vec3 camera) {
   vec3 difference = position - camera;
@@ -235,7 +238,7 @@ fn atmosphere_getScattering(camera: vec3f,
   result.transmittance = exp(-rayleigh * opticalDepth.x - mie * opticalDepth.y);
   return result;
 }
-fn atmosphere_getSkyColor(camera: vec3f,
+fn atmosphere_getSkyRadiance(camera: vec3f,
   direction: vec3f) -> vec3f {
   if (atmosphere.enabled < 0.5) { return vec3f(0.0); }
   var scatteringSample: AtmosphereSample = atmosphere_getScattering(camera, normalize(direction), 1000000.0);
@@ -250,7 +253,11 @@ fn atmosphere_getSkyColor(camera: vec3f,
     scatteringSample.radiance += atmosphere.groundColor * atmosphere.sunIntensity * sunlight.z / 3.141593
       * exp(-extinction / elevation) * scatteringSample.transmittance;
   }
-  return vec3f(1.0) - exp(-scatteringSample.radiance * atmosphere.exposure);
+  return scatteringSample.radiance;
+}
+fn atmosphere_getSkyColor(camera: vec3f,
+  direction: vec3f) -> vec3f {
+  return vec3f(1.0) - exp(-atmosphere_getSkyRadiance(camera, direction) * atmosphere.exposure);
 }
 fn atmosphere_getColor(color: vec4f,
   position: vec3f,
