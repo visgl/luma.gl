@@ -99,27 +99,7 @@ The GPU layer family defines the rendering ABI below Arrow, classic JavaScript, 
 inputs. It consumes caller-owned GPU data, does not import Apache Arrow, and never destroys input
 vectors.
 
-The fixed-width primitives are `GPUArcLayer`, `GPUColumnLayer`, `GPUGridCellLayer`, `GPUIconLayer`,
-`GPULineLayer`, `GPUPointCloudLayer`, and `GPUScatterplotLayer`. They consume row-aligned
-`GPUVector` objects. Each layer owns one `GPUVectorModel`, which preserves every physical chunk as
-a separate draw call without creating a model or deck child layer per chunk. `GPUBitmapLayer`
-accepts an already loaded `Texture`; a bitmap has no tabular column to convert.
-
-```ts
-import {GPUScatterplotLayer} from '@deck.gl-community/gpu-layers';
-
-const layer = new GPUScatterplotLayer({
-  id: 'points',
-  getPosition: positions, // GPUVector<'float32x2'>
-  getRadius: radii, // number or GPUVector<'float32'>
-  getFillColor: colors // Color or GPUVector<'unorm8x4'>
-});
-```
-
-All non-constant vectors must have identical row counts and physical chunk boundaries. This makes
-streaming and ownership deterministic: adapters append batches explicitly, while the renderer
-neither combines nor repacks them. Picking uses global row indices and attaches physical batch
-provenance as `PickingInfo.gpuVector`.
+Use the standard deck.gl layers for fixed-width primitives and bitmaps.
 
 Variable geometry stays GPU-native as well:
 

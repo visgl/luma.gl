@@ -3,8 +3,14 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it} from 'vitest';
-import {ArrowPathLayer, ArrowPolygonLayer, ArrowTextLayer} from '@deck.gl-community/arrow-layers';
-import {makeGPUVectorFromArrow, makeArrowFixedSizeListVector} from '@luma.gl/graph/arrow';
+import {ScatterplotLayer} from '@deck.gl/layers';
+import {
+  GeoArrowLayer,
+  ArrowPathLayer,
+  ArrowPolygonLayer,
+  ArrowTextLayer
+} from '@deck.gl-community/arrow-layers';
+import {makeGPUVectorFromArrow} from '@luma.gl/graph/arrow';
 import type {Model} from '@luma.gl/engine/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import * as arrow from 'apache-arrow';
@@ -12,27 +18,27 @@ import {
   convertArrowLayerColorVector,
   readArrowLayerGPUVector
 } from '../../src/layers/arrow-layer-input';
-import {assertLayerArrowVectorFormat} from '../../src/layers/arrow-gpu-layer-utils';
 
-it('Arrow GPU layer adapters reject columns whose storage does not match the GPU format', () => {
-  const float32Positions = makeArrowFixedSizeListVector(
-    new arrow.Float32(),
-    2,
-    new Float32Array([1, 2])
-  );
-  const float64Positions = makeArrowFixedSizeListVector(
-    new arrow.Float64(),
-    2,
-    new Float64Array([1, 2])
-  );
-
-  expect(() =>
-    assertLayerArrowVectorFormat(float32Positions, 'float32x2', 'positions')
-  ).not.toThrow();
-  expect(() => assertLayerArrowVectorFormat(float64Positions, 'float32x2', 'positions')).toThrow(
-    'FixedSizeList<Float32>[2]'
-  );
-  void 0;
+it('resolves GeoArrow point columns for the standard scatterplot layer', () => {
+  const pointType = new arrow.FixedSizeList(2, new arrow.Field('value', new arrow.Float32()));
+  const positions = arrow.vectorFromArray([[1, 2]], pointType);
+  const radii = arrow.vectorFromArray([5], new arrow.Float32());
+  const table = new arrow.Table({positions, radii});
+  for (const data of [table, table.batches[0]!]) {
+    const points = new GeoArrowLayer({
+      data,
+      geometryType: 'geoarrow.point',
+      getGeometry: 'positions',
+      getRadius: 'radii',
+      getFillColor: [255, 128, 64, 255]
+    }).renderLayers();
+    expect(points).toBeInstanceOf(ScatterplotLayer);
+    expect(points.props).toMatchObject({radiusUnits: 'pixels', getFillColor: [255, 128, 64, 255]});
+    if (points instanceof ScatterplotLayer) {
+      expect(points.props.getPosition.data).toEqual(positions.data);
+      expect(points.props.getRadius.data).toEqual(radii.data);
+    }
+  }
 });
 
 it('Arrow deck layers do not use AttributeManager for Arrow GPU vectors', () => {
