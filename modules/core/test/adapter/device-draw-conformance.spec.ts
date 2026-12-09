@@ -751,3 +751,58 @@ it('loads unsigned stencil values through a stencil-only texture view', async ()
     }
   }
 });
+
+it('WebGPU submits indexed line and triangle strips after changing index widths', async () => {
+  for (const device of await getTestDevices(['webgpu'])) {
+    const {vertexShader, fragmentShader} = await createIndexedRenderShaders(device);
+    const pipelines = (['line-strip', 'triangle-strip'] as const).map(topology =>
+      device.createRenderPipeline({
+        topology,
+        vs: vertexShader,
+        fs: fragmentShader,
+        shaderLayout: EMPTY_SHADER_LAYOUT,
+        colorAttachmentFormats: ['rgba8unorm']
+      })
+    );
+    const texture = device.createTexture({
+      width: 1,
+      height: 1,
+      format: 'rgba8unorm',
+      usage: Texture.RENDER | Texture.COPY_SRC
+    });
+    const framebuffer = device.createFramebuffer({colorAttachments: [texture]});
+    const vertexArray = device.createVertexArray({
+      shaderLayout: EMPTY_SHADER_LAYOUT,
+      bufferLayout: []
+    });
+    const buffers = [new Uint16Array([0, 1, 2, 0]), new Uint32Array([0, 1, 2, 0])].map(data =>
+      device.createBuffer({data, usage: Buffer.INDEX | Buffer.COPY_DST})
+    );
+    try {
+      const pass = device.beginRenderPass({framebuffer, clearColor: [0, 0, 0, 1]});
+      pass.setVertexArray(vertexArray);
+      for (const pipeline of pipelines) {
+        pass.setPipeline(pipeline);
+        for (const buffer of buffers) {
+          vertexArray.setIndexBuffer(buffer);
+          pass.draw({indexCount: 3});
+        }
+      }
+      pass.end();
+      device.submit();
+      expect(await readTexturePixels(device, texture)).toEqual([255, 0, 0, 255]);
+    } finally {
+      for (const resource of new Set([
+        ...buffers,
+        vertexArray,
+        framebuffer,
+        texture,
+        ...pipelines,
+        vertexShader,
+        fragmentShader
+      ])) {
+        resource.destroy();
+      }
+    }
+  }
+});

@@ -50,6 +50,8 @@ export class WebGPURenderPipeline extends RenderPipeline {
   handle!: GPURenderPipeline;
   readonly descriptor: GPURenderPipelineDescriptor | null;
 
+  private stripPipelines?: Partial<Record<GPUIndexFormat, GPURenderPipeline>>;
+
   readonly vs: WebGPUShader;
   readonly fs: WebGPUShader | null = null;
 
@@ -114,9 +116,30 @@ export class WebGPURenderPipeline extends RenderPipeline {
   }
 
   protected override destroyHandle(): void {
+    this.stripPipelines = undefined;
     // WebGPURenderPipeline has no destroy method.
     // @ts-expect-error
     this.handle = null;
+  }
+
+  /** Selects a native strip pipeline matching the bound index buffer. */
+  getHandleForIndexFormat(indexFormat?: GPUIndexFormat): GPURenderPipeline {
+    const primitive = this.descriptor?.primitive;
+    if (
+      !indexFormat ||
+      !this.descriptor ||
+      (primitive?.topology !== 'line-strip' && primitive?.topology !== 'triangle-strip') ||
+      primitive.stripIndexFormat === indexFormat
+    ) {
+      return this.handle;
+    }
+    this.stripPipelines ??= {};
+    this.stripPipelines[indexFormat] ??= this.device.handle.createRenderPipeline({
+      ...this.descriptor,
+      label: this.props.id,
+      primitive: {...primitive, stripIndexFormat: indexFormat}
+    });
+    return this.stripPipelines[indexFormat];
   }
 
   /** @deprecated Set bindings on RenderPass instead. Will be removed in the next major release. */

@@ -2,7 +2,11 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type DeviceFeatures, Parameters, log} from '../../../api/index';
+import {
+  type DeviceFeatures,
+  type RenderPipelineParameters as Parameters,
+  log
+} from '../../../api/index';
 import {hasStencilFaceState, resolveStencilFace} from '../../../api/adapter/types/stencil-state';
 
 function addDepthStencil(descriptor: GPURenderPipelineDescriptor): GPUDepthStencilState {
@@ -33,6 +37,17 @@ export const PARAMETER_TABLE: Partial<Record<keyof Parameters, Function>> = {
   frontFace: (_: keyof Parameters, value: any, descriptor: GPURenderPipelineDescriptor) => {
     descriptor.primitive = descriptor.primitive || {};
     descriptor.primitive.frontFace = value;
+  },
+
+  stripIndexFormat: (
+    _: keyof Parameters,
+    value: GPUIndexFormat,
+    descriptor: GPURenderPipelineDescriptor
+  ) => {
+    const primitive = descriptor.primitive;
+    if (primitive?.topology === 'line-strip' || primitive?.topology === 'triangle-strip') {
+      primitive.stripIndexFormat = value;
+    }
   },
 
   // DEPTH

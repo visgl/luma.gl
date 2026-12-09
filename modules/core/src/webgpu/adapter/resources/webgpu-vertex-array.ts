@@ -100,10 +100,10 @@ export class WebGPUVertexArray extends VertexArray {
         webgpuIndexBuffer?.handle,
         webgpuIndexBuffer?.indexType
       )();
-      webgpuRenderPass.handle.setIndexBuffer(
-        webgpuIndexBuffer?.handle,
+      webgpuRenderPass.setIndexBuffer(
+        webgpuIndexBuffer,
         // @ts-expect-error TODO - we must enforce type
-        webgpuIndexBuffer?.indexType
+        webgpuIndexBuffer.indexType
       );
     }
     for (const resolvedSlot of this.resolvedBufferSlots) {
