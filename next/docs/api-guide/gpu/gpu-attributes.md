@@ -65,3 +65,13 @@ The structure (memory layout and format) of these memory contained in these buff
 ## Index Buffers[​](#index-buffers "Direct link to Index Buffers")
 
 An index buffer can be provided to provide a list of indices into the vertex array attributes. This allows vertexes to be reordered, filtered out, or duplicated without copying / modifying any memory other than the index array.
+
+For indexed `line-strip` and `triangle-strip` draws, a **primitive restart index** ends the current strip. The next index starts a new strip in the same draw call. The restart index is `0xffff` for 16-bit indices and `0xffffffff` for 32-bit indices.
+
+For example, this `line-strip` draws two paths, `0 → 1 → 2` and `3 → 4`, with no line between vertices 2 and 3.
+
+```
+const indices = new Uint16Array([0, 1, 2, 0xffff, 3, 4]);
+```
+
+WebGPU requires an indexed strip pipeline’s `stripIndexFormat` to match the bound index buffer’s format, even when the data contains no restart index. See the [WebGPU definition of `stripIndexFormat`](https://www.w3.org/TR/webgpu/#dom-gpuprimitivestate-stripindexformat).
