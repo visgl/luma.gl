@@ -3,13 +3,13 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuProj.
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUCommandGraph, type CompiledGPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUCommandGraph, type CompiledGPUCommandGraph} from '../gpu-core/gpu-command-graph';
 import {
   addGeospatialPass,
   getGeospatialDispatchLayout,
   getGeospatialInvocationIndexSource
-} from '../geospatial/geospatial-utils';
+} from '../gpu-geospatial/geospatial-utils';
 import {indexProjectionPlan} from './projection-routing';
 import {findProjectionPatch, packProjectionPlan} from './projection-plan';
 import {getProjectionShaderFunctions} from './projection-shader';

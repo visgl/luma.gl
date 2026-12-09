@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {FramebufferProps} from '../../../index';
-import {Framebuffer, Texture} from '../../../index';
+import type {FramebufferProps} from '../../../api/index';
+import {Framebuffer, Texture} from '../../../api/index';
 import {WebGPUDevice} from '../webgpu-device';
 import {WebGPUTextureView} from './webgpu-texture-view';
 
@@ -31,8 +31,9 @@ export class WebGPUFramebuffer extends Framebuffer {
 
   protected updateAttachments(): void {
     if (this.props.samples !== 4) return;
-    for (const attachment of this.multisampledColors)
-      this.destroyAttachedResource(attachment.texture);
+    for (const attachment of this.multisampledColors) {
+      this.destroyResourceIfOwned(attachment.texture);
+    }
     this.multisampledColors = this.colorAttachments.map(attachment => {
       const texture = this.device.createTexture({
         format: attachment.props.format ?? attachment.texture.format,
@@ -41,7 +42,7 @@ export class WebGPUFramebuffer extends Framebuffer {
         samples: 4,
         usage: Texture.RENDER_ATTACHMENT
       });
-      this.attachResource(texture);
+      texture.transferOwnershipTo(this);
       return texture.view;
     });
   }

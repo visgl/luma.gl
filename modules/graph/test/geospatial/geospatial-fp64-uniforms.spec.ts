@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer} from '@luma.gl/core';
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import {Buffer} from '@luma.gl/core/api';
+import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it} from 'vitest';
-import {addGeospatialPass} from '../../src/geospatial/geospatial-utils';
+import {addGeospatialPass} from '../../src/gpu-geospatial/geospatial-utils';
 
 it('classic FP64 passes upload their constants before the first dispatch', async context => {
   const device = await getWebGPUTestDevice();

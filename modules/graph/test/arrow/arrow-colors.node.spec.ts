@@ -13,7 +13,7 @@ import {
   readArrowGPUVectorAsync
 } from '@luma.gl/graph/arrow';
 import {backendRegistry} from '@luma.gl/graph/gpu-simple-graph';
-import * as cpuBackend from '@luma.gl/graph/gpu-simple-graph-cpu';
+import * as cpuBackend from '@luma.gl/graph/gpu-simple-graph/cpu';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import * as arrow from 'apache-arrow';
 
@@ -146,7 +146,11 @@ test('convertColors borrows sources and transfers output buffers to the returned
 
   t.notEqual(resultBuffer, sourceBuffer, 'materializes converted bytes in a distinct allocation');
   t.notOk(sourceBuffer.destroyed, 'does not destroy the caller-owned source buffer');
-  t.ok(result.data[0].ownsBuffer, 'returned GPUData is the sole owner of its output buffer');
+  t.equal(
+    resultBuffer.owner,
+    result.data[0],
+    'returned GPUData is the sole owner of its output buffer'
+  );
 
   result.destroy();
   t.ok(resultBuffer.destroyed, 'destroying the result releases the converted output');

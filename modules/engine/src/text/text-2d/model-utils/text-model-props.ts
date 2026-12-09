@@ -2,13 +2,15 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {ModelProps} from '@luma.gl/engine';
-import {type GPUVector, type ValueList, type VertexList} from '@luma.gl/graph/gpu-data';
+import type {ModelProps} from '@luma.gl/engine/api';
 import {
+  type GPUVector,
+  type ValueList,
+  type VertexList,
   validateGPUInputVectors,
   type GPUInputSchema,
   type GPUInputVectors
-} from '@luma.gl/graph/gpu-tables';
+} from '@luma.gl/graph/api';
 import type {FontAtlas} from '../../fonts/atlas/font-atlas';
 
 const TEXT_DICTIONARY_INDEX_FORMATS = [

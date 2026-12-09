@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {graphDispose} from '../utils/graph-dispose';
+import {encodeComputePipeline, type ComputePipelineDefinition} from './compute-pipeline';
+
 import {type BoundKernel, createBoundKernel} from '../gpu-core/utils/bound-kernel';
 
 import {
@@ -10,15 +13,19 @@ import {
   type BindingDeclaration,
   type CommandEncoder,
   type Device
-} from '@luma.gl/core';
+} from '@luma.gl/core/api';
 
+import {getGPUFFT2DSupport, GPUFFT2D, makeGPUFFT2DStats} from '../gpu-core/gpu-fft2d';
 import {
-  getGPUFFT2DSupport,
-  GPUFFT2D,
-  makeGPUFFT2DStats,
   GPUCommandGraph,
+  type GPUGraphTextureHandle,
   type CompiledGPUCommandGraph
-} from '@luma.gl/graph/gpu-core';
+} from '../gpu-core/gpu-command-graph';
+import {
+  gpuCommandGraphContribution,
+  type GPUCommandGraphContribution
+} from '../gpu-core/gpu-command-node';
+import {type GPUGraphFrame} from '../gpu-core/gpu-graph-frame-history';
 import {
   FFT_BLOOM_COMPOSITE_SHADER,
   FFT_BLOOM_EXTRACT_SHADER,
@@ -103,6 +110,59 @@ export type GPUConvolutionBloomEncodeOptions = {
   lensDirtTexture?: Texture;
 };
 
+/** Binds whole graph textures and a caller-owned bloom controller to one frame. */
+export type GPUConvolutionBloomContributionProps<Parameters> = {
+  id: string;
+  bloom: GPUConvolutionBloom;
+  source: GPUGraphTextureHandle;
+  output: GPUGraphTextureHandle;
+  exposureTexture?: GPUGraphTextureHandle;
+  lensDirtTexture?: GPUGraphTextureHandle;
+  getOptions?: (
+    parameters: Parameters
+  ) => Omit<
+    GPUConvolutionBloomEncodeOptions,
+    'sourceTexture' | 'outputTexture' | 'exposureTexture' | 'lensDirtTexture'
+  >;
+};
+
+/** Adds FFT bloom to a command graph and exposes the resulting HDR texture. */
+export const gpuConvolutionBloom = {
+  [gpuCommandGraphContribution]<Parameters>(
+    graph: GPUCommandGraph<Parameters>,
+    props: GPUConvolutionBloomContributionProps<Parameters>
+  ): GPUCommandGraphContribution<{readonly output: GPUGraphTextureHandle}> {
+    const {id, bloom, source, output, exposureTexture, lensDirtTexture} = props;
+    graph.addCopyPass({
+      id,
+      requiresFrame: true,
+      resources: [
+        {texture: source, usage: 'sampled'},
+        {texture: output, usage: 'storage-write'},
+        ...(exposureTexture ? [{texture: exposureTexture, usage: 'sampled' as const}] : []),
+        ...(lensDirtTexture ? [{texture: lensDirtTexture, usage: 'sampled' as const}] : [])
+      ],
+      compile: () => ({
+        encode: ({frame, getTexture, parameters}) => {
+          try {
+            bloom.encodeFrame(frame!, {
+              ...props.getOptions?.(parameters),
+              sourceTexture: getTexture(source),
+              outputTexture: getTexture(output),
+              exposureTexture: exposureTexture && getTexture(exposureTexture),
+              lensDirtTexture: lensDirtTexture && getTexture(lensDirtTexture)
+            });
+          } catch (error) {
+            frame!.fail();
+            throw error;
+          }
+        }
+      })
+    });
+    return {result: {output}};
+  }
+} as const;
+
 /** Immutable resource and dispatch budget for the premium convolution path. */
 export type GPUConvolutionBloomStats = {
   width: number;
@@ -156,6 +216,133 @@ type GPUConvolutionBloomResources = {
   composite: BoundKernel;
 };
 
+type FFTBloomResources = Pick<
+  GPUConvolutionBloomResources,
+  'parameters' | 'spatialChannels' | 'spectralChannels' | 'kernelSpectrum'
+> & {
+  sourceTexture: Texture['view'];
+  outputTexture: Texture['view'];
+  exposureTexture: Texture['view'];
+  lensDirtTexture: Texture['view'];
+  historyTexture?: Texture['view'];
+  historyOutput?: Texture['view'];
+};
+
+type FFTBloomFrame = {
+  stats: GPUConvolutionBloomStats;
+  transform: GPUConvolutionBloomResources['transform'];
+  kernelNeedsTransform: boolean;
+  markKernelTransformed: () => void;
+};
+
+/** Extracts highlights, convolves them in the frequency domain, and composites in HDR. */
+export const fftBloomPipeline = {
+  name: 'gpu-convolution-bloom',
+  passes: [
+    {
+      kind: 'operation',
+      name: 'cache-kernel-spectrum',
+      when: frame => frame.kernelNeedsTransform,
+      encode(commandEncoder, resources, frame) {
+        frame.transform.forward.encode(commandEncoder, {
+          parameters: undefined,
+          buffers: {input: resources.spatialChannels, output: resources.kernelSpectrum}
+        });
+        frame.markKernelTransformed();
+      }
+    },
+    {
+      kind: 'compute',
+      name: 'extract',
+      dispatches: [
+        {
+          kernel: 'extract',
+          bindings: {
+            parameters: 'parameters',
+            sourceTexture: 'sourceTexture',
+            exposureTexture: 'exposureTexture',
+            spatialChannels: 'spatialChannels'
+          },
+          workgroups: ({stats}) => [
+            Math.ceil(stats.transformWidth / FFT_BLOOM_WORKGROUP_DIMENSION),
+            Math.ceil(stats.transformHeight / FFT_BLOOM_WORKGROUP_DIMENSION)
+          ]
+        }
+      ]
+    },
+    {
+      kind: 'operation',
+      name: 'transform-highlights',
+      encode(commandEncoder, resources, frame) {
+        frame.transform.forward.encode(commandEncoder, {
+          parameters: undefined,
+          buffers: {input: resources.spatialChannels, output: resources.spectralChannels}
+        });
+      }
+    },
+    {
+      kind: 'compute',
+      name: 'multiply',
+      dispatches: [
+        {
+          kernel: 'multiply',
+          bindings: {
+            sourceSpectrum: 'spectralChannels',
+            kernelSpectrum: 'kernelSpectrum',
+            filteredChannels: 'spatialChannels'
+          },
+          workgroups: ({stats}) => {
+            const workgroupCount = Math.ceil(
+              (stats.elementCount * stats.batchCount) / FFT_BLOOM_MULTIPLY_WORKGROUP_SIZE
+            );
+            return [
+              Math.min(workgroupCount, FFT_BLOOM_MULTIPLY_WORKGROUPS_PER_ROW),
+              Math.ceil(workgroupCount / FFT_BLOOM_MULTIPLY_WORKGROUPS_PER_ROW)
+            ];
+          }
+        }
+      ]
+    },
+    {
+      kind: 'operation',
+      name: 'inverse-transform',
+      encode(commandEncoder, resources, frame) {
+        frame.transform.inverse.encode(commandEncoder, {
+          parameters: undefined,
+          buffers: {input: resources.spatialChannels, output: resources.spectralChannels}
+        });
+      }
+    },
+    {
+      kind: 'compute',
+      name: 'composite',
+      dispatches: [
+        {
+          kernel: 'composite',
+          bindings: {
+            parameters: 'parameters',
+            sourceTexture: 'sourceTexture',
+            convolvedChannels: 'spectralChannels',
+            outputTexture: 'outputTexture',
+            lensDirtTexture: 'lensDirtTexture',
+            exposureTexture: 'exposureTexture',
+            historyTexture: 'historyTexture',
+            historyOutput: 'historyOutput'
+          },
+          workgroups: ({stats}) => [
+            Math.ceil(stats.width / FFT_BLOOM_WORKGROUP_DIMENSION),
+            Math.ceil(stats.height / FFT_BLOOM_WORKGROUP_DIMENSION)
+          ]
+        }
+      ]
+    }
+  ]
+} as const satisfies ComputePipelineDefinition<
+  FFTBloomResources,
+  'extract' | 'multiply' | 'composite',
+  FFTBloomFrame
+>;
+
 /**
  * Computes physically motivated optical convolution using three complex 2D RGB transforms.
  *
@@ -178,6 +365,7 @@ export class GPUConvolutionBloom {
   private readonly temporalStability: number;
   private readonly lens: Required<GPUConvolutionBloomLensOptions>;
   private kernelNeedsTransform = true;
+  private framePending = false;
   private historyValid = false;
   private historyIndex = 0;
   private previousExposure?: number;
@@ -235,14 +423,47 @@ export class GPUConvolutionBloom {
     if (this.destroyed) {
       throw new Error('GPUConvolutionBloom has been destroyed.');
     }
+    this.assertFrameSettled();
     this.resources.spatialChannels.write(
       makeComplexPointSpreadFunction(pointSpreadFunction, this.stats.elementCount)
     );
     this.kernelNeedsTransform = true;
   }
 
+  /** Records bloom in a caller-owned frame and commits its history only on submission. */
+  encodeFrame(frame: GPUGraphFrame, options: GPUConvolutionBloomEncodeOptions): Texture {
+    this.assertFrameSettled();
+    const exposure = options.exposure;
+    frame.attachHistory(submitted => {
+      this.framePending = false;
+      if (submitted) this.commitEncoding(exposure);
+    });
+    try {
+      const output = this.record(frame.commandEncoder, options);
+      this.framePending = true;
+      return output;
+    } catch (error) {
+      frame.fail();
+      throw error;
+    }
+  }
+
+  private assertFrameSettled(): void {
+    if (this.framePending) throw new Error('Bloom frame is still pending');
+  }
+
   /** Records extraction, RGB frequency multiplication, inverse transforms, and HDR composition. */
   encode(commandEncoder: CommandEncoder, options: GPUConvolutionBloomEncodeOptions): Texture {
+    this.assertFrameSettled();
+    const texture = this.record(commandEncoder, options);
+    this.commitEncoding(options.exposure);
+    return texture;
+  }
+
+  private record(
+    commandEncoder: CommandEncoder,
+    options: GPUConvolutionBloomEncodeOptions
+  ): Texture {
     if (this.destroyed) {
       throw new Error('GPUConvolutionBloom has been destroyed.');
     }
@@ -256,7 +477,9 @@ export class GPUConvolutionBloom {
       options.previousExposure ?? this.previousExposure ?? exposure,
       0.0001
     );
-    this.resources.parameters.write(
+    this.device.writeBufferViaCommandEncoder(
+      commandEncoder,
+      this.resources.parameters,
       makeGPUConvolutionBloomParameters(this.stats, {
         threshold: options.threshold ?? this.defaults.threshold,
         intensity: options.intensity ?? this.defaults.intensity,
@@ -271,91 +494,60 @@ export class GPUConvolutionBloom {
       })
     );
 
-    if (this.kernelNeedsTransform) {
-      this.resources.transform.forward.encode(commandEncoder, {
-        parameters: undefined,
-        buffers: {input: this.resources.spatialChannels, output: this.resources.kernelSpectrum}
-      });
-      this.kernelNeedsTransform = false;
-    }
-
-    Object.assign(this.resources.extract.bindings, {
-      parameters: this.resources.parameters,
-      sourceTexture: options.sourceTexture.view,
-      exposureTexture: (options.exposureTexture || options.sourceTexture).view,
-      spatialChannels: this.resources.spatialChannels
-    });
-    dispatchConvolutionComputation(
+    const resources = this.resources;
+    const historyTextures = resources.historyTextures;
+    encodeComputePipeline(fftBloomPipeline, {
       commandEncoder,
-      this.resources.extract,
-      `${this.id}-extract`,
-      Math.ceil(this.stats.transformWidth / FFT_BLOOM_WORKGROUP_DIMENSION),
-      Math.ceil(this.stats.transformHeight / FFT_BLOOM_WORKGROUP_DIMENSION)
-    );
-
-    this.resources.transform.forward.encode(commandEncoder, {
-      parameters: undefined,
-      buffers: {input: this.resources.spatialChannels, output: this.resources.spectralChannels}
+      id: this.id,
+      resources: {
+        parameters: resources.parameters,
+        spatialChannels: resources.spatialChannels,
+        spectralChannels: resources.spectralChannels,
+        kernelSpectrum: resources.kernelSpectrum,
+        sourceTexture: options.sourceTexture.view,
+        outputTexture: options.outputTexture.view,
+        lensDirtTexture: (options.lensDirtTexture || options.sourceTexture).view,
+        exposureTexture: (options.exposureTexture || options.sourceTexture).view,
+        historyTexture: historyTextures?.[this.historyIndex].view,
+        historyOutput: historyTextures?.[1 - this.historyIndex].view
+      },
+      frame: {
+        stats: this.stats,
+        transform: resources.transform,
+        kernelNeedsTransform: this.kernelNeedsTransform,
+        markKernelTransformed: () => {}
+      },
+      dispatch: (kernel, computePass, bindings, [x, y = 1, z = 1]) => {
+        resources[kernel].kernel.dispatch(computePass, {bindings, x, y, z});
+      }
     });
+    return options.outputTexture;
+  }
 
-    Object.assign(this.resources.multiply.bindings, {
-      sourceSpectrum: this.resources.spectralChannels,
-      kernelSpectrum: this.resources.kernelSpectrum,
-      filteredChannels: this.resources.spatialChannels
-    });
-    const multiplyWorkgroupCount = Math.ceil(
-      (this.stats.elementCount * this.stats.batchCount) / FFT_BLOOM_MULTIPLY_WORKGROUP_SIZE
-    );
-    dispatchConvolutionComputation(
-      commandEncoder,
-      this.resources.multiply,
-      `${this.id}-multiply`,
-      Math.min(multiplyWorkgroupCount, FFT_BLOOM_MULTIPLY_WORKGROUPS_PER_ROW),
-      Math.ceil(multiplyWorkgroupCount / FFT_BLOOM_MULTIPLY_WORKGROUPS_PER_ROW)
-    );
-
-    this.resources.transform.inverse.encode(commandEncoder, {
-      parameters: undefined,
-      buffers: {input: this.resources.spatialChannels, output: this.resources.spectralChannels}
-    });
-
-    const compositeBindings: Record<string, Buffer | Texture['view']> = {
-      parameters: this.resources.parameters,
-      sourceTexture: options.sourceTexture.view,
-      convolvedChannels: this.resources.spectralChannels,
-      outputTexture: options.outputTexture.view,
-      lensDirtTexture: (options.lensDirtTexture || options.sourceTexture).view,
-      exposureTexture: (options.exposureTexture || options.sourceTexture).view
-    };
-    if (this.resources.historyTextures) {
-      compositeBindings['historyTexture'] = this.resources.historyTextures[this.historyIndex].view;
-      compositeBindings['historyOutput'] =
-        this.resources.historyTextures[1 - this.historyIndex].view;
-    }
-    Object.assign(this.resources.composite.bindings, compositeBindings);
-    dispatchConvolutionComputation(
-      commandEncoder,
-      this.resources.composite,
-      `${this.id}-composite`,
-      Math.ceil(this.width / FFT_BLOOM_WORKGROUP_DIMENSION),
-      Math.ceil(this.height / FFT_BLOOM_WORKGROUP_DIMENSION)
-    );
+  private commitEncoding(exposure: number | undefined): void {
+    this.kernelNeedsTransform = false;
     if (this.resources.historyTextures) {
       this.historyIndex = 1 - this.historyIndex;
       this.historyValid = true;
     }
-    this.previousExposure = exposure;
-    return options.outputTexture;
+    this.previousExposure = Math.max(exposure ?? this.defaults.exposure, 0.0001);
   }
 
   /** Drops optical history without reallocating cached FFT buffers or lens resources. */
   resetHistory(): void {
+    this.assertFrameSettled();
     this.historyValid = false;
     this.previousExposure = undefined;
   }
 
+  /** Releases this object at scope exit. */
+  [graphDispose](): void {
+    this.destroy();
+  }
+
   /** Releases the FFT, cached optical spectrum, compute pipelines, and all owned GPU buffers. */
   destroy(): void {
+    this.assertFrameSettled();
     if (this.destroyed) {
       return;
     }
@@ -744,23 +936,6 @@ function makeConvolutionComputation(
   bindings: BindingDeclaration[]
 ): BoundKernel {
   return createBoundKernel(device, {id, source, shaderLayout: {bindings}});
-}
-
-function dispatchConvolutionComputation(
-  commandEncoder: CommandEncoder,
-  computation: BoundKernel,
-  id: string,
-  workgroupCountX: number,
-  workgroupCountY: number
-): void {
-  const computePass = commandEncoder.beginComputePass({id});
-  computation.kernel.dispatch(computePass, {
-    bindings: computation.bindings,
-    x: workgroupCountX,
-    y: workgroupCountY,
-    z: 1
-  });
-  computePass.end();
 }
 
 function makeComplexPointSpreadFunction(

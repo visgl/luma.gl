@@ -3,14 +3,14 @@ import {expect, it} from 'vitest';
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {
   GPUParquetByteStreamSplitDecoder,
   GPU_PARQUET_BYTE_STREAM_SPLIT_WORKGROUP_SIZE,
   getGPUParquetByteStreamSplitShaderSource,
   makeGPUParquetByteStreamSplitStats
 } from '@luma.gl/graph/gpu-parse';
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import {GPUCommandGraph} from '../../../src/gpu-core/gpu-command-graph';
 import {WgslReflect} from 'wgsl_reflect';
 
 it('makeGPUParquetByteStreamSplitStats publishes byte and dispatch bounds', () => {

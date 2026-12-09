@@ -16,7 +16,9 @@ import {
   parseGLTFAnimations,
   parseGLTFLights
 } from '@luma.gl/engine/gltf';
-import {ModelNode} from '@luma.gl/engine';
+import {groupGLTFInstancesByWinding} from '../../../src/gltf/gltf/gltf-instancing';
+import {Matrix4} from '@math.gl/core/matrix';
+import {ModelNode} from '@luma.gl/engine/scenegraph';
 
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {describe, expect, test} from 'vitest';
@@ -49,6 +51,33 @@ function destroyScenegraphs(
 }
 
 describe('standards-native glTF extension runtime', () => {
+  test('partitions mixed winding without losing instance IDs or reordering blended rows', () => {
+    const instancing = {
+      matrices: [1, -1, 1, -1, -1].map(x => new Matrix4().scale([x, 1, 1])),
+      attributes: {
+        _FEATURE_ID: {
+          value: new Uint16Array([10, 11, 12, 13, 14]),
+          size: 1,
+          count: 5,
+          normalized: false
+        }
+      }
+    };
+    const opaque = groupGLTFInstancesByWinding(instancing, false);
+    expect(opaque.map(batch => batch.sourceIndices)).toEqual([
+      [0, 2],
+      [1, 3, 4]
+    ]);
+    expect(opaque.map(batch => batch.attributes['_FEATURE_ID'].value)).toEqual([
+      new Uint16Array([10, 12]),
+      new Uint16Array([11, 13, 14])
+    ]);
+    expect(groupGLTFInstancesByWinding(instancing, true).map(batch => batch.sourceIndices)).toEqual(
+      [[0], [1], [2], [3, 4]]
+    );
+    expect(groupGLTFInstancesByWinding(opaque[0], false)[0]).toBe(opaque[0]);
+  });
+
   test('draws the official instancing asset with one source primitive and authored matrices', async () => {
     const source = await loadNativeExtensionFixture('SimpleInstancing');
     const device = new NullDevice({});
@@ -158,6 +187,36 @@ describe('standards-native glTF extension runtime', () => {
       expect(scenegraphs.lights).toBe(originalLights);
       expect(scenegraphs.lights).toHaveLength(1);
       expect(scenegraphs.gltfNodeIndexToNodeMap.get(5)?.display).toBe(false);
+    } finally {
+      destroyScenegraphs(device, scenegraphs);
+    }
+  });
+
+  test('projects only the lights in the selected scene hierarchy', () => {
+    const source = postProcessGLTF({
+      json: {
+        asset: {version: '2.0'},
+        extensions: {KHR_lights_punctual: {lights: [{type: 'point'}, {type: 'directional'}]}},
+        nodes: [
+          {children: [1], translation: [1, 0, 0]},
+          {translation: [0, 2, 0], extensions: {KHR_lights_punctual: {light: 0}}},
+          {extensions: {KHR_lights_punctual: {light: 1}}}
+        ],
+        scenes: [{nodes: [0]}, {nodes: [2]}, {nodes: []}]
+      }
+    });
+    const device = new NullDevice({});
+    const scenegraphs = createScenegraphsFromGLTF(device, source);
+    try {
+      const {punctualLights, scenes} = scenegraphs;
+      expect(scenegraphs.lights).toHaveLength(2);
+      expect(punctualLights.getSceneLights(scenes[0])).toMatchObject([
+        {type: 'point', position: [1, 2, 0]}
+      ]);
+      expect(punctualLights.getSceneLights(scenes[1])).toMatchObject([{type: 'directional'}]);
+      expect(punctualLights.getSceneLights(scenes[2])).toEqual([]);
+      scenegraphs.gltfNodeIndexToNodeMap.get(0)!.setProps({display: false});
+      expect(punctualLights.getSceneLights(scenes[0])).toEqual([]);
     } finally {
       destroyScenegraphs(device, scenegraphs);
     }
@@ -386,6 +445,50 @@ describe('standards-native glTF extension runtime', () => {
       pointer: '/materials/0/extensions/KHR_materials_dispersion/dispersion'
     });
     expect(parsedAnimations[0].channels[0].sampler.output.length).toBeGreaterThan(1);
+  });
+
+  test('prepares scene color transmission for a glass variant on an opaque primitive', async () => {
+    const source = await loadNativeExtensionFixture('CubeVisibility');
+    const opaqueMaterial = source.meshes[1].primitives[0].material;
+    expect(opaqueMaterial?.extensions).toBeUndefined();
+    source.materials.push({
+      ...source.materials[0],
+      id: 'glass-variant',
+      extensions: {KHR_materials_transmission: {transmissionFactor: 0.8}}
+    } as GLTFPostprocessed['materials'][number]);
+    source.extensions = {
+      ...source.extensions,
+      KHR_materials_variants: {variants: [{name: 'Glass'}]}
+    } as GLTFPostprocessed['extensions'];
+    const primitive = source.meshes[1].primitives[0];
+    primitive.extensions = {
+      ...primitive.extensions,
+      KHR_materials_variants: {
+        mappings: [{material: source.materials.length - 1, variants: [0]}]
+      }
+    };
+
+    const device = new NullDevice({});
+    const scenegraphs = createScenegraphsFromGLTF(device, source, {transmissionFramebuffer: true});
+    try {
+      const target = getVisibleModelNodes(scenegraphs).find(
+        node => node.userData['gltfMaterialVariants']
+      )!;
+      const getTransmissionFactor = () =>
+        target.model.material?.shaderInputs.getUniformValues()['pbrMaterial']?.[
+          'transmissionFactor'
+        ];
+      expect(target.userData['gltfTransmissionFramebuffer']).toBe(true);
+      expect(target.model.fs).toMatch(/^#define USE_MATERIAL_EXTENSIONS\b/m);
+      expect(target.model.fs).toMatch(/^#define USE_TRANSMISSION_FRAMEBUFFER\b/m);
+      expect(getTransmissionFactor()).toBe(0);
+      scenegraphs.variants.selectVariant('Glass');
+      expect(getTransmissionFactor()).toBeCloseTo(0.8);
+      scenegraphs.variants.resetVariant();
+      expect(getTransmissionFactor()).toBe(0);
+    } finally {
+      destroyScenegraphs(device, scenegraphs);
+    }
   });
 
   test('switches and restores authored material variants without replacing model nodes', async () => {

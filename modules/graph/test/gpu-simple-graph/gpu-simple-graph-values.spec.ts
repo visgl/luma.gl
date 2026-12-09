@@ -4,9 +4,9 @@
 
 import {evaluateSimpleGraphExpression} from '../../../../examples/v10/gpgpu/src/simple-graph-expression';
 import {expect, it} from 'vitest';
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {GPUDataEvaluator} from '@luma.gl/graph/gpu-simple-graph';
-import {GPUData} from '@luma.gl/graph/gpu-data';
+import {GPUData} from '@luma.gl/graph/api';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
   GPUSimpleGraph,
@@ -45,7 +45,7 @@ for (const [backend, getDevice] of [
       usage: Buffer.VERTEX | Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
     });
     const source = GPUSimpleGraphValue.fromGPUData(
-      new GPUData({buffer, format: 'float32', length: 3})
+      new GPUData({buffer, bufferOwnership: 'borrow', format: 'float32', length: 3})
     );
     const indices = GPUSimpleGraphValue.upload(new Uint32Array([2, 0]));
     const graph = new GPUSimpleGraph(device);

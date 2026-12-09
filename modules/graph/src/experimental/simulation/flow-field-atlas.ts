@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {assert, Texture, type Device} from '@luma.gl/core';
+import {graphDispose} from '../../utils/graph-dispose';
+import {assert, Texture, type Device} from '@luma.gl/core/api';
 import {validateFlowParticleDomain, type FlowParticleField} from './flow-particle-field';
 
 /** Maximum atlas allocation: 64 MiB of rgba32float samples. */
@@ -77,6 +78,11 @@ export class FlowFieldAtlas {
   /** Marks one tile missing. Conservative interpolation also masks cells touching that tile. */
   clearTile(column: number, row: number): void {
     this.writeTile(column, row, this.emptyTile);
+  }
+
+  /** Releases this object at scope exit. */
+  [graphDispose](): void {
+    this.destroy();
   }
 
   destroy(): void {

@@ -2,27 +2,23 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Binding, Device} from '@luma.gl/core';
-import {Kernel} from '../../execution/compute/kernel';
+import type {Device} from '@luma.gl/core/api';
+import {GPUCommandGraph, type GPUGraphDataView} from '../../gpu-core/gpu-command-graph';
 import {
-  GPUCommandGraph,
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource,
-  getViewBinding,
-  getViewElementOffset,
-  validatePackedUint32View,
-  type GPUBoundedDispatchLayout,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-core';
+  type GPUBoundedDispatchLayout
+} from '../../gpu-core/gpu-dispatch-utils';
+import {getViewElementOffset, validatePackedUint32View} from '../../gpu-core/graph-data-view-utils';
 
 export const GPU_PARQUET_BIT_PACKED_WORKGROUP_SIZE = 256;
 
 export type GPUParquetBitPackedDecoderProps = {
   id?: string;
   /** Deprecated standalone BIT_PACKED bytes, packed into uint32 words. */
-  input: GraphDataView<'uint32'>;
+  input: GPUGraphDataView<'uint32'>;
   /** One decoded uint32 per value. */
-  output: GraphDataView<'uint32'>;
+  output: GPUGraphDataView<'uint32'>;
   encodedByteLength: number;
   valueCount: number;
   bitWidth: number;
@@ -103,7 +99,8 @@ function addDecodePass<Parameters>(
 ): void {
   const source = getGPUParquetBitPackedShaderSource(props, dispatchLayout);
   const workgroupCount = Math.ceil(props.valueCount / GPU_PARQUET_BIT_PACKED_WORKGROUP_SIZE);
-  graph.addComputePass({
+  graph.add({
+    command: 'dispatch',
     id: props.id ?? 'gpu-parquet-bit-packed',
     workload: {
       operation: 'GPUParquetBitPackedDecoder',
@@ -113,38 +110,12 @@ function addDecodePass<Parameters>(
       readByteLength: props.encodedByteLength,
       writeByteLength: props.valueCount * Uint32Array.BYTES_PER_ELEMENT
     },
-    resources: [
-      {buffer: props.input, usage: 'storage-read'},
-      {buffer: props.output, usage: 'storage-write'}
-    ],
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {
-        id: props.id,
-        source,
-        shaderLayout: {
-          bindings: [
-            {name: 'inputWords', type: 'read-only-storage', group: 0, location: 0},
-            {name: 'outputValues', type: 'storage', group: 0, location: 1}
-          ]
-        }
-      });
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const bindings: Record<string, Binding> = {
-            inputWords: getViewBinding(props.input, getBuffer),
-            outputValues: getViewBinding(props.output, getBuffer)
-          };
-          const kernelBindings = bindings;
-          kernel.dispatch(computePass, {
-            bindings: kernelBindings,
-            x: dispatchLayout.x,
-            y: dispatchLayout.y,
-            z: dispatchLayout.z
-          });
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
+    source,
+    workgroups: [dispatchLayout.x, dispatchLayout.y, dispatchLayout.z],
+    bindings: [
+      {name: 'inputWords', buffer: props.input, usage: 'storage-read'},
+      {name: 'outputValues', buffer: props.output, usage: 'storage-write'}
+    ]
   });
 }
 

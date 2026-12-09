@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Texture} from '@luma.gl/core';
-import {Geometry} from '@luma.gl/engine';
+import type {Texture} from '@luma.gl/core/api';
+import {Geometry} from '@luma.gl/engine/api';
 import {
   DeferredSceneRenderer,
   MAX_DEFERRED_POINT_LIGHTS,
   type SceneMaterial,
   type SceneRenderOptions,
   supportsDeferredScene
-} from '@luma.gl/anari';
+} from '@luma.gl/anari/api';
 import {pbrMaterial, pbrScene, WGSLShaderAssembler} from '@luma.gl/shaders';
 import {getNullTestDevice} from '@luma.gl/core/test-utils';
 import {Matrix4} from '@math.gl/core/matrix';

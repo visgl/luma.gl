@@ -3,15 +3,16 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuProj.
 
-import {Buffer} from '@luma.gl/core';
+import {graphDispose} from '../utils/graph-dispose';
+import {Buffer} from '@luma.gl/core/api';
 
 import {
   type GPUCommandGraph,
-  type GraphBufferUse,
-  type GraphDataView,
-  type GraphVectorView
-} from '@luma.gl/graph/gpu-core';
-import {getViewElementOffset, validatePackedView} from '@luma.gl/graph/gpu-core';
+  type GPUGraphBufferUse,
+  type GPUGraphDataView,
+  type GPUGraphVectorView
+} from '../gpu-core/gpu-command-graph';
+import {getViewElementOffset, validatePackedView} from '../gpu-core/graph-data-view-utils';
 import {
   POSITION_FORMATS,
   addGeospatialPass,
@@ -24,21 +25,21 @@ import {
   validateDisjointGeospatialViews,
   validateMatchingRows,
   validateRowView
-} from '../geospatial/geospatial-utils';
+} from '../gpu-geospatial/geospatial-utils';
 import type {
   GPUDoubleSinglePositions,
   GPUFloat32Positions,
   GPUGeospatialPositions
-} from '../geospatial/types';
+} from '../gpu-geospatial/types';
 import {packProjectionPlan, getProjectionPlanWordLength} from './projection-plan';
 import type {ProjectionPlan, ProjectionPrecision} from './types';
 import {getProjectionShaderSource} from './projection-shader';
 
 /** Optional per-row plan-patch IDs, preserving the source vector's ordered chunk topology. */
-export type GPUProjectionPatchIds = GraphDataView<'uint32'> | GraphVectorView<'uint32'>;
+export type GPUProjectionPatchIds = GPUGraphDataView<'uint32'> | GPUGraphVectorView<'uint32'>;
 
 /** Optional per-row validity values: one for projected rows and zero for rejected rows. */
-export type GPUProjectionValidity = GraphDataView<'uint32'> | GraphVectorView<'uint32'>;
+export type GPUProjectionValidity = GPUGraphDataView<'uint32'> | GPUGraphVectorView<'uint32'>;
 
 type GPUProjectionBaseProps = {
   /** Prefix used for generated graph-node and internally owned plan-buffer identifiers. */
@@ -52,7 +53,7 @@ type GPUProjectionBaseProps = {
   /** Optional caller-owned validity rows: one for projected rows and zero for rejected rows. */
   validity?: GPUProjectionValidity;
   /** Optional initialized packed projection-plan storage created with {@link packProjectionPlan}. */
-  planBuffer?: GraphDataView<'uint32'>;
+  planBuffer?: GPUGraphDataView<'uint32'>;
 };
 
 /** Origin-relative Float32 projection output. */
@@ -98,7 +99,7 @@ export class GPUProjection {
   /** Optional per-row validity output. */
   readonly validity?: GPUProjectionValidity;
   /** Optional initialized caller-owned packed projection plan. */
-  readonly planBuffer?: GraphDataView<'uint32'>;
+  readonly planBuffer?: GPUGraphDataView<'uint32'>;
 
   private projectionPlan: ProjectionPlan;
   private ownedPlanBuffer?: Buffer;
@@ -244,6 +245,11 @@ export class GPUProjection {
     this.hasRegisteredGraph = true;
   }
 
+  /** Releases this object at scope exit. */
+  [graphDispose](): void {
+    this.destroy();
+  }
+
   /** Releases privately allocated plan storage; caller-owned input, output, and plan remain intact. */
   destroy(): void {
     if (!this.destroyed) {
@@ -255,7 +261,7 @@ export class GPUProjection {
 
   private createOwnedPlanView<Parameters>(
     graph: GPUCommandGraph<Parameters>
-  ): GraphDataView<'uint32'> {
+  ): GPUGraphDataView<'uint32'> {
     const words = packProjectionPlan(this.projectionPlan);
     const id = `${this.id}-projection-plan`;
     const buffer = graph.device.createBuffer({
@@ -275,11 +281,11 @@ export class GPUProjection {
     graph: GPUCommandGraph<Parameters>,
     options: {
       chunkIndex: number;
-      input: GraphDataView<'float32x2' | 'uint32x4'>;
-      output: GraphDataView<'float32x2' | 'float32x4'>;
-      patchIds?: GraphDataView<'uint32'>;
-      validity?: GraphDataView<'uint32'>;
-      plan: GraphDataView<'uint32'>;
+      input: GPUGraphDataView<'float32x2' | 'uint32x4'>;
+      output: GPUGraphDataView<'float32x2' | 'float32x4'>;
+      patchIds?: GPUGraphDataView<'uint32'>;
+      validity?: GPUGraphDataView<'uint32'>;
+      plan: GPUGraphDataView<'uint32'>;
     }
   ): void {
     const {chunkIndex, input, output, patchIds, validity, plan} = options;
@@ -288,12 +294,12 @@ export class GPUProjection {
       input.length,
       graph.device.limits.maxComputeWorkgroupsPerDimension
     );
-    const resources: GraphBufferUse[] = [
+    const resources: GPUGraphBufferUse[] = [
       {buffer: input, usage: 'storage-read'},
       {buffer: plan, usage: 'storage-read'},
       {buffer: output, usage: 'storage-write'}
     ];
-    const bindings: Record<string, GraphDataView> = {
+    const bindings: Record<string, GPUGraphDataView> = {
       positions: input,
       projectionPlans: plan,
       outputPositions: output

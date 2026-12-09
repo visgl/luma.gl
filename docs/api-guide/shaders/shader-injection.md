@@ -31,7 +31,7 @@ host shader. The assembler generates an empty function when nothing injects into
 it, so the host can call it unconditionally.
 
 ```typescript
-import type {ShaderPlugin} from '@luma.gl/shaders';
+import type {ShaderPlugin} from '@luma.gl/shaders/api';
 
 const positionTarget: ShaderPlugin = {
   name: 'position-target',
@@ -150,7 +150,7 @@ An application calling the assembler directly can add its own injections on
 top of plugin contributions. The same target can receive both:
 
 ```typescript
-import {resolveShaderPlugins, type ShaderInjection} from '@luma.gl/shaders';
+import {resolveShaderPlugins, type ShaderInjection} from '@luma.gl/shaders/api';
 
 const resolvedPlugins = resolveShaderPlugins(
   [positionTarget, scalePlugin, shiftPlugin], 'glsl'
@@ -205,7 +205,7 @@ uniforms, and bindings in a `ShaderModule`; a plugin can attach one primary
 module and place supporting modules in its dependencies. The application still
 owns the base shader, buffer layout, buffers, and resource lifecycle.
 
-See the [ShaderPlugin](/docs/api-reference/shaders/shader-plugin) and
-[ShaderAssembler](/docs/api-reference/shaders/shader-assembler) reference pages
+See the [ShaderPlugin](/docs/packages/shaders/api/shader-plugin) and
+[ShaderAssembler](/docs/packages/shaders/api/shader-assembler) reference pages
 for exact fields, and the [Shader Injection tutorial](/docs/tutorials/shader-injection)
 for a runnable example.

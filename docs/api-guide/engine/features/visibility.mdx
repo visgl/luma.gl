@@ -9,7 +9,7 @@ import {GLTFModelExample} from '@site/src/examples';
 
 Hide a scene subtree while preserving its hierarchy and resources for later reuse.
 
-<GLTFModelExample modelUrl={new URL('../../../../modules/engine/test/gltf/data/CubeVisibility.glb', import.meta.url).href} title="CubeVisibility" animate embedded showStats={false} />
+<GLTFModelExample modelUrl={new URL('../../../../modules/engine/test/gltf/data/CubeVisibility.glb', import.meta.url).href} title="Scene visibility" animate embedded showStats={false} />
 
 ## API
 
@@ -38,6 +38,6 @@ the existing `scenegraphs.lights` array to omit hidden punctual lights. A manual
 only changes scenegraph visibility; applications managing lights separately must refresh them too.
 Bounds stored in `sceneBounds` and `modelBounds` are load-time snapshots.
 
-See [native glTF extensions](/docs/api-reference/gltf/gltf-native-extensions).
+See [native glTF extensions](/docs/packages/engine/gltf/gltf-native-extensions).
 
 [All engine features](/docs/api-guide/engine/features)

@@ -4,9 +4,9 @@
 
 import {existsSync, readFileSync} from 'node:fs';
 
-import * as graphRootModule from '@luma.gl/graph';
-import * as gpuCoreModule from '@luma.gl/graph/gpu-core';
-import {GraphBufferHandle, GraphDataView} from '@luma.gl/graph/gpu-core';
+import * as graphAuthoringModule from '@luma.gl/graph/api';
+import * as gpuCoreModule from '../../src/gpu-core';
+import {GPUGraphBufferHandle, GPUGraphDataView} from '../../src/gpu-core/gpu-command-graph';
 import * as traceModule from '@luma.gl/graph/gpu-trace';
 import {
   GPUTraceAnalyticsOutputLayout,
@@ -32,6 +32,13 @@ const TRACE_RUNTIME_EXPORTS = [
   'GPUTraceTemporalIndex',
   'GPUTraceTemporalIndexBuilder',
   'GPUTraceTimeBuckets',
+  'gpuTraceTimeBuckets',
+  'gpuTraceTimeWindow',
+  'gpuTracePixelMipmap',
+  'gpuTraceAnomalyScoring',
+  'gpuTraceComparison',
+  'gpuTraceCriticalPath',
+  'gpuTraceLaneIndex',
   'GPU_TRACE_ANOMALY_INVALID_BASELINE',
   'GPU_TRACE_ANOMALY_INVALID_DURATION',
   'GPU_TRACE_ANOMALY_INVALID_GROUP',
@@ -80,7 +87,7 @@ describe('@luma.gl/graph/gpu-trace package boundary', () => {
 
     for (const exportName of TRACE_RUNTIME_EXPORTS) {
       expect(traceModule[exportName]).toBeDefined();
-      expect(exportName in graphRootModule).toBe(false);
+      expect(exportName in graphAuthoringModule).toBe(false);
     }
 
     expect(gpuCoreModule.GPUCommandGraph).toBeTypeOf('function');
@@ -88,7 +95,7 @@ describe('@luma.gl/graph/gpu-trace package boundary', () => {
     expect(gpuCoreModule.GPUGraphTraversal).toBeTypeOf('function');
     expect(gpuCoreModule.GPUGallopingSearch).toBeTypeOf('function');
     expect(gpuCoreModule.GPUIndexPickingTarget).toBeTypeOf('function');
-    expect('GPUCommandGraph' in graphRootModule).toBe(true);
+    expect('GPUCommandGraph' in graphAuthoringModule).toBe(true);
   });
 
   test('does not leave trace implementations or reverse imports in generic graph primitives', () => {
@@ -145,22 +152,22 @@ describe('@luma.gl/graph/gpu-trace package boundary', () => {
 
   test('rejects occupancy output ranges that overlap the count output', () => {
     const owner = {id: 'time-bucket-overlap-test'};
-    const sourceHandle = new GraphBufferHandle(
+    const sourceHandle = new GPUGraphBufferHandle(
       owner,
       {id: 'time-bucket-source', byteLength: 16, usage: 0},
       false
     );
-    const outputHandle = new GraphBufferHandle(
+    const outputHandle = new GPUGraphBufferHandle(
       owner,
       {id: 'time-bucket-output', byteLength: 32, usage: 0},
       false
     );
     const makeView = <Format extends 'float32' | 'uint32'>(
-      buffer: GraphBufferHandle,
+      buffer: GPUGraphBufferHandle,
       format: Format,
       byteOffset: number
-    ): GraphDataView<Format> =>
-      new GraphDataView(buffer, {
+    ): GPUGraphDataView<Format> =>
+      new GPUGraphDataView(buffer, {
         format,
         length: 2,
         byteOffset,

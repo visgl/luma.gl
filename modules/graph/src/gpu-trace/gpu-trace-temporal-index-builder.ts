@@ -2,16 +2,21 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type Binding} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
-import {GPUCommandGraph, type GraphBufferUse, type GraphDataView} from '@luma.gl/graph/gpu-core';
-import {getBoundedDispatchLayout, getBoundedInvocationIndexSource} from '@luma.gl/graph/gpu-core';
+import {getDispatchBufferBindings} from '../gpu-core/gpu-declarative-command';
+import {
+  GPUCommandGraph,
+  type GPUGraphBufferUse,
+  type GPUGraphDataView
+} from '../gpu-core/gpu-command-graph';
+import {
+  getBoundedDispatchLayout,
+  getBoundedInvocationIndexSource
+} from '../gpu-core/gpu-dispatch-utils';
 import {
   doGraphDataViewsOverlap,
-  getViewBinding,
   getViewElementOffset,
   validatePackedUint32View
-} from '@luma.gl/graph/gpu-core';
+} from '../gpu-core/graph-data-view-utils';
 import type {GPUTraceTemporalIndexLevel} from './gpu-trace-temporal-index';
 
 const TEMPORAL_INDEX_BUILD_WORKGROUP_SIZE = 256;
@@ -37,19 +42,19 @@ export type GPUTraceTemporalIndexHierarchyLayout = GPUTraceTemporalIndexLeafLayo
 export type GPUTraceTemporalIndexBuilderProps = {
   id?: string;
   /** Packed immutable or incrementally uploaded leaf-batch records. */
-  batches: GraphDataView<'uint32'>;
+  batches: GPUGraphDataView<'uint32'>;
   batchCount: number;
   batchLayout: GPUTraceTemporalIndexLeafLayout;
   /** Packed hierarchy records with caller-initialized group/range topology. */
-  hierarchy: GraphDataView<'uint32'>;
+  hierarchy: GPUGraphDataView<'uint32'>;
   hierarchyLayout: GPUTraceTemporalIndexHierarchyLayout;
   levels: readonly GPUTraceTemporalIndexLevel[];
   /** Maximum leaf capacity of one independently updateable source partition. */
   partitionBatchCount: number;
   /** One nonzero word per dirty partition. Cleared after its summaries are rebuilt. */
-  dirtyPartitions: GraphDataView<'uint32'>;
+  dirtyPartitions: GPUGraphDataView<'uint32'>;
   /** Persistent bit field populated when GPU-visible topology or source rows are invalid. */
-  validationErrors: GraphDataView<'uint32'>;
+  validationErrors: GPUGraphDataView<'uint32'>;
 };
 
 /** Immutable work and capacity information for a GPU temporal-index build contributor. */
@@ -243,44 +248,17 @@ function addBuilderComputePass<Parameters>(
   props: {
     id: string;
     source: string;
-    bindings: Record<string, GraphDataView>;
-    resources: GraphBufferUse[];
+    bindings: Record<string, GPUGraphDataView>;
+    resources: GPUGraphBufferUse[];
     dispatch: {x: number; y: number; z: number};
   }
 ): void {
-  graph.addComputePass({
+  graph.add({
+    command: 'dispatch',
     id: props.id,
-    resources: props.resources,
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {
-        id: props.id,
-        source: props.source,
-        shaderLayout: {
-          bindings: Object.keys(props.bindings).map((name, location) => ({
-            name,
-            type: 'storage' as const,
-            group: 0,
-            location
-          }))
-        }
-      });
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const resolved: Record<string, Binding> = {};
-          for (const [name, view] of Object.entries(props.bindings)) {
-            resolved[name] = getViewBinding(view, getBuffer);
-          }
-          const kernelBindings = resolved;
-          kernel.dispatch(computePass, {
-            bindings: kernelBindings,
-            x: props.dispatch.x,
-            y: props.dispatch.y,
-            z: props.dispatch.z
-          });
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
+    source: props.source,
+    workgroups: [props.dispatch.x, props.dispatch.y, props.dispatch.z],
+    bindings: getDispatchBufferBindings(props.bindings, props.resources)
   });
 }
 

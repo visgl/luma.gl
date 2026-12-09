@@ -2,21 +2,21 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUCommandGraph, type GraphDataView} from '@luma.gl/graph/gpu-core';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUCommandGraph, type GPUGraphDataView} from '../../src/gpu-core/gpu-command-graph';
 import {
   GPURasterClosing,
   GPURasterDilation,
   GPURasterErosion,
-  GPURasterGaussianBlur,
   GPURasterNeighborhood,
   GPURasterOpening,
-  GPURasterSobel,
   GPURasterTileCache,
   GPURasterTileCoreExtract,
   GPURasterTileHaloAssembler,
   GPURasterTileHaloFill,
   GPURasterTileReader,
+  gpuRasterGradient,
+  gpuRasterSmooth,
   type GPURasterBorderMode,
   type GPURasterBufferBand,
   type GPURasterDecodedTile,
@@ -293,15 +293,16 @@ async function executeSeamPipeline(
         new GPURasterNeighborhood({...shared, radius: 0, kernel: [1]}).addToGraph(graph);
         break;
       case 'gaussian':
-        new GPURasterGaussianBlur({
+        graph.add(gpuRasterSmooth, {
           ...shared,
+          operator: 'gaussian',
           radius: 2,
           sigma: 1.1,
           noDataPolicy: 'ignore-renormalize'
-        }).addToGraph(graph);
+        });
         break;
       case 'sobel':
-        new GPURasterSobel({...shared, direction: 'x', scale: 0.125}).addToGraph(graph);
+        graph.add(gpuRasterGradient, {...shared, operator: 'sobel', direction: 'x', scale: 0.125});
         break;
       case 'dilation':
         new GPURasterDilation({
@@ -460,7 +461,7 @@ function makeOwnedView<Format extends GPURasterScalarFormat>(
   id: string,
   format: Format,
   length: number
-): GraphDataView<Format> {
+): GPUGraphDataView<Format> {
   const buffer = device.createBuffer({
     id,
     byteLength: length * Uint32Array.BYTES_PER_ELEMENT,

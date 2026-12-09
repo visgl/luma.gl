@@ -2,16 +2,20 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUConstant, GPUVector, type VertexList} from '@luma.gl/graph/gpu-data';
-import {type GPURecordBatchSourceInfo} from '@luma.gl/graph/gpu-tables';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {
+  GPUConstant,
+  GPUVector,
+  type VertexList,
+  type GPURecordBatchSourceInfo
+} from '@luma.gl/graph/api';
 import {
   tesselateAsync,
   tessellateArrowPolygons,
   type ArrowPolygonSourceVectors,
   type ArrowPolygonTessellationOptions,
   type ArrowPolygonTessellationResult
-} from '@luma.gl/graph/_internal/arrow';
+} from '@luma.gl/graph/arrow/adapters';
 import {Field, FixedSizeList, Float32, List, Uint8, Uint32, type DataType} from 'apache-arrow';
 import {makeArrowRecordBatchSourceInfo} from '../../../arrow-picking';
 
@@ -34,7 +38,7 @@ export {
   type ArrowPolygonVertexColorType,
   type ArrowTessellatedPolygonType,
   type ArrowTessellatedPolygonVertexColorType
-} from '@luma.gl/graph/_internal/arrow';
+} from '@luma.gl/graph/arrow/adapters';
 
 export type ConvertArrowPolygonToGPUVectorsOptions = ArrowPolygonTessellationOptions & {
   /** Stable resource id prefix. Defaults to `arrow-polygon-model`. */

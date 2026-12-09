@@ -6,7 +6,7 @@ import {resolve} from 'node:path';
 import {parseArgs} from 'node:util';
 import {chromium} from 'playwright';
 import {PNG} from 'pngjs';
-import {compareEmitterGpuCosts, compareChartImages, compareRadianceCaptures, decodeRadianceCapture, compareReconstructionGpuCosts, summarizeFrameGpuTimes, summarizeHistoryConfidence} from './chart-image-metrics.mjs';
+import {compareMotionGpuCosts, compareEmitterGpuCosts, compareChartImages, compareRadianceCaptures, decodeRadianceCapture, compareReconstructionGpuCosts, summarizeFrameGpuTimes, summarizeHistoryConfidence} from './chart-image-metrics.mjs';
 import {getPlaywrightLaunchOptions} from './get-playwright-launch-options.mjs';
 
 const {values} = parseArgs({options: {
@@ -16,9 +16,14 @@ const {values} = parseArgs({options: {
   reference: {type: 'string'},
   'linear-hdr': {type: 'boolean'},
   'gpu-timing': {type: 'boolean'},
+  'sample-traversal': {type: 'boolean'},
+  'batch-phases': {type: 'string'},
+  'analytic-lights': {type: 'string'},
   'compare-emitters': {type: 'boolean'},
   'compare-reconstruction': {type: 'boolean'},
   'compare-motion': {type: 'boolean'},
+  'separate-lobe-histories': {type: 'boolean'},
+  'maximum-glossy-rmse-ratio': {type: 'string'},
   'pose-frame': {type: 'string', default: '16'},
   'reference-frames': {type: 'string', default: '64'},
   temporal: {type: 'string'},
@@ -63,6 +68,14 @@ if (![0, 1, 2].includes(denoise)) throw new Error('denoise must be 0, 1 or 2');
 if (!Number.isInteger(history) || history < 1 || history > 256) throw new Error('history must be an integer between 1 and 256');
 /** Whether to generate pose-matched HDR references and measure temporal reconstruction. */
 const compareMotion = values['compare-motion'];
+/** Optional recovery gate for the final glossy checkpoint. */
+const maximumGlossyRatio = values['maximum-glossy-rmse-ratio'] === undefined
+  ? undefined
+  : Number(values['maximum-glossy-rmse-ratio']);
+if (maximumGlossyRatio !== undefined &&
+  (!compareMotion || !Number.isFinite(maximumGlossyRatio) || maximumGlossyRatio <= 0)) {
+  throw new Error('maximum-glossy-rmse-ratio requires the motion benchmark and a positive ratio');
+}
 const frameCounts = (values['frame-sweep'] ?? (compareMotion ? '1,4,8,16' : values.frames)).split(',').map(Number);
 if (frameCounts.some((frames, index) => !Number.isInteger(frames) || frames < 1 || frames > 256 ||
   (index > 0 && frames <= frameCounts[index - 1]))) {
@@ -78,9 +91,27 @@ if (!['default', 'raytrace'].includes(values.renderer)) throw new Error('rendere
 if (values['linear-hdr'] && (values.renderer !== 'raytrace' || values.view !== 'color')) {
   throw new Error('Linear HDR capture requires the raytrace color view');
 }
+const batchPhases = values['batch-phases'] === undefined ? undefined : Number(values['batch-phases']);
+if (batchPhases !== undefined && (
+  ![1, 2, 4, 8].includes(batchPhases) || values.renderer !== 'raytrace' ||
+  compareMotion || values.motion ||
+  frameCounts.some(frames => (frames - 1) % batchPhases !== 0)
+)) {
+  throw new Error('Batch comparison requires a static raytrace preset and a full initial frame followed by complete sweeps');
+}
+const analyticLights = values['analytic-lights'] === undefined ? undefined : Number(values['analytic-lights']);
+if (analyticLights !== undefined && (
+  !Number.isInteger(analyticLights) || analyticLights < 1 || analyticLights > 1024 ||
+  values.renderer !== 'raytrace' || compareMotion || values.motion || batchPhases !== undefined
+)) {
+  throw new Error('Analytic-light benchmarking requires 1–1024 lights on a static raytrace preset');
+}
 const compareEmitters = values['compare-emitters'];
 const compareReconstruction = values['compare-reconstruction'];
 const gpuTiming = compareMotion || compareEmitters || compareReconstruction || values['gpu-timing'];
+if (values['sample-traversal'] && (gpuTiming || values.renderer !== 'raytrace')) {
+  throw new Error('Traversal sampling requires raytrace and a separate capture from GPU timing');
+}
 if (gpuTiming && values.renderer !== 'raytrace') throw new Error('GPU timing requires raytrace');
 if (compareEmitters && (!values['linear-hdr'] || !values['frame-sweep'] ||
   values['emitter-selection'] !== undefined || values.emitters === 'off' || values.motion)) {
@@ -110,6 +141,9 @@ if (compareMotion && (
 const linearHdr = compareMotion || values['linear-hdr'];
 const url = new URL(values.url);
 if (gpuTiming) url.searchParams.set('captureGpuTiming', '1');
+if (batchPhases !== undefined) url.searchParams.set('batchPhases', String(batchPhases));
+if (analyticLights !== undefined) url.searchParams.set('analyticLights', String(analyticLights));
+if (values['sample-traversal']) url.searchParams.set('sampleTraversal', '1');
 if (linearHdr) {
   url.searchParams.set('captureRadiance', '1');
   url.searchParams.set('captureWidth', String(width));
@@ -124,6 +158,7 @@ url.searchParams.set('history', String(history));
 url.searchParams.set('view', values.view);
 if (values.temporal !== undefined) url.searchParams.set('temporal', values.temporal);
 if (values['variance-guidance']) url.searchParams.set('varianceGuidance', '1');
+if (values['separate-lobe-histories']) url.searchParams.set('separateLobeHistories', '1');
 if (values.transport !== undefined) url.searchParams.set('transport', values.transport);
 if (values.emitters !== undefined) url.searchParams.set('emitters', values.emitters);
 if (values['emitter-selection'] !== undefined) url.searchParams.set('emitterSelection', values['emitter-selection']);
@@ -211,10 +246,22 @@ async function captureMotionBenchmark() {
         ));
       }
     }
-    scenes[preset] = {reference, measurements};
+    scenes[preset] = {
+      reference,
+      measurements,
+      matchedGpuCost: compareMotionGpuCosts(measurements.off, measurements.on)
+    };
   }
+  /** Compare temporal modes at equal new sample counts, even when GPU timing is unavailable. */
+  const glossyMeasurements = scenes['chart-glossy-motion'].measurements;
+  const temporalError = glossyMeasurements.on.at(-1).comparison.rootMeanSquaredError;
+  const controlError = glossyMeasurements.off.at(-1).comparison.rootMeanSquaredError;
+  const passed = maximumGlossyRatio === undefined
+    ? undefined
+    : temporalError <= maximumGlossyRatio * controlError;
   await writeFile(resolve(root, 'motion-reconstruction.json'), JSON.stringify({
     comparisonSpace: 'linear-hdr',
+    separateLobeHistories: Boolean(values['separate-lobe-histories']),
     poseFrame,
     poseTimeSeconds: poseFrame / 60,
     referenceFrames,
@@ -223,8 +270,18 @@ async function captureMotionBenchmark() {
     viewport: [width, height],
     hardware: values.hardware,
     browser: browser.version(),
-    scenes
+    scenes,
+    glossyRecovery: {
+      samplesAtPose: glossyMeasurements.on.at(-1).samplesAtPose,
+      temporalError,
+      controlError,
+      maximumRatio: maximumGlossyRatio,
+      passed
+    }
   }, null, 2));
+  if (passed === false) {
+    throw new Error(`Glossy HDR RMSE ${temporalError} exceeds ${maximumGlossyRatio} times the control RMSE ${controlError}`);
+  }
 }
 
 /** Capture each requested checkpoint in its own page. */
@@ -276,6 +333,11 @@ async function captureFrameCount(browser, output, frames, poseReference) {
     if (!clip) throw new Error('The capture canvas is hidden');
     const capture = await page.screenshot({clip, path: `${output}/chart.png`, timeout: 60000});
     const frameGpuTimes = gpuTiming ? await canvas.evaluate(element => element.readCaptureGpuTimes()) : undefined;
+    const graphTimings = gpuTiming ? await canvas.evaluate(element => element.readCaptureGraphTimings()) : undefined;
+    const traversalCounters = values['sample-traversal']
+      ? await canvas.evaluate(element => element.readCaptureTraversal())
+      : undefined;
+    if (values['sample-traversal'] && !traversalCounters) throw new Error('No sampled traversal data was available');
     const frameGpuTiming = summarizeFrameGpuTimes(frameGpuTimes, frames);
     const gpuTimeMilliseconds = frameGpuTiming?.totalMilliseconds ?? null;
     const motionTimeSeconds = compareMotion || values.motion ? Number(metadata.animationTimeSeconds) : undefined;
@@ -292,6 +354,11 @@ async function captureFrameCount(browser, output, frames, poseReference) {
     if (compareMotion && !poseReference && metadata.accumulatedSamples !== samplesAtPose) {
       throw new Error('The stationary reference did not accumulate its full sample budget');
     }
+    const expectedBatchSamples = batchPhases === undefined ? undefined
+      : Math.min(history, (1 + (frames - 1) / batchPhases) * metadata.scene.renderer.samplesPerPixel);
+    if (expectedBatchSamples !== undefined && metadata.accumulatedSamples !== expectedBatchSamples) {
+      throw new Error(`Expected ${expectedBatchSamples} completed samples, got ${metadata.accumulatedSamples}`);
+    }
     let comparison;
     let radianceSize;
     let historyConfidence;
@@ -306,13 +373,13 @@ async function captureFrameCount(browser, output, frames, poseReference) {
       radianceSize = [linearImage.width, linearImage.height];
       historyConfidence = summarizeHistoryConfidence(linearImage);
       await writeFile(`${output}/radiance.rgba16f`, bytes);
-      if (comparisonImage) comparison = {reference: resolve(comparisonPath), ...compareRadianceCaptures(linearImage, comparisonImage)};
+      if (comparisonImage) comparison = {reference: resolve(comparisonPath), ...compareRadianceCaptures(linearImage, comparisonImage, {includeErrorTails: compareMotion})};
     } else if (referenceImage) {
       comparison = {reference: resolve(values.reference), ...compareChartImages(PNG.sync.read(capture), referenceImage)};
     }
     if (errors.length || metadata.sceneError) throw new Error(JSON.stringify({errors, sceneError: metadata.sceneError}));
     await writeFile(`${output}/metadata.json`, JSON.stringify({...metadata, comparison, seed: captureSeed, frames, viewport: [width, height],
-      gpuTimeMilliseconds, gpuTimeAtPoseMilliseconds, samplesAtPose, frameGpuTimes, frameGpuTiming, motionTimeSeconds,
+      gpuTimeMilliseconds, gpuTimeAtPoseMilliseconds, samplesAtPose, frameGpuTimes, frameGpuTiming, graphTimings, traversalCounters, batchPhases, analyticLights, motionTimeSeconds,
       comparisonSpace: linearHdr ? 'linear-hdr' : 'display-rgb', radianceSize, historyConfidence,
       hardware: values.hardware, browser: browser.version(), timeToCaptureMilliseconds, elapsedMilliseconds: performance.now() - started,
       note: 'Elapsed time includes startup and output readback; GPU pass timestamps exclude browser startup, screenshots and readback. Owned memory is a logical allocation estimate, not measured VRAM; hardware convergence benchmarks remain separate.'}, null, 2));

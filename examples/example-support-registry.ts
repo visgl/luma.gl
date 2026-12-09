@@ -34,6 +34,7 @@ import standaloneSupport0 from './api/texture-compressed/mobile-support';
 import standaloneSupport1 from './integrations/hello-react/mobile-support';
 import standaloneSupport2 from './showcase/algebraic-varieties/mobile-support';
 import support0 from './showcase/gaussian-splat-viewer/mobile-support';
+import reconstructionSupport from './showcase/gaussian-splats/reconstruction/mobile-support';
 import support1 from './showcase/gaussian-splats/mobile-support';
 import support2 from './showcase/instancing/mobile-support';
 import support3 from './showcase/globe/mobile-support';
@@ -47,7 +48,7 @@ import support8 from './gltf/asset-studio/mobile-support';
 import support9 from './anari/scenes/mobile-support';
 import support10 from './showcase/lightstorm-megacity/mobile-support';
 import support11 from './showcase/llm-network/mobile-support';
-import support12 from './experimental/lucim-volume-lab/mobile-support';
+import support12 from './experimental/gpu-volume-lab/mobile-support';
 import support13 from './experimental/volumetric-fire-forge/mobile-support';
 import support14 from './showcase/tempest-ocean/mobile-support';
 import support15 from './experimental/spectral-caustics/mobile-support';
@@ -65,6 +66,7 @@ import timeSeriesSupport from './experimental/gpu-timeseries/mobile-support';
 import support24 from './experimental/gpu-graph-explorer/mobile-support';
 import support25 from './experimental/gpu-trace-scene/mobile-support';
 import support26 from './experimental/gpu-scene-graph/mobile-support';
+import sceneEffectAttachmentsSupport from './experimental/scene-effect-attachments/mobile-support';
 import support27 from './showcase/vector-field-lab/mobile-support';
 import support28 from './showcase/quantum-state-studio/mobile-support';
 import support29 from './experimental/gpu-sort/mobile-support';
@@ -132,6 +134,7 @@ import support85 from './showcase/spectral-wave-lab/mobile-support';
  */
 export const EXAMPLE_SUPPORT_REGISTRY: Readonly<Record<string, ExampleSupportDefinition>> = {
   'showcase/gaussian-splat-viewer': support0,
+  'showcase/gaussian-splats/reconstruction': reconstructionSupport,
   'showcase/gaussian-splats': support1,
   'showcase/instancing': support2,
   'showcase/globe': support3,
@@ -152,7 +155,7 @@ export const EXAMPLE_SUPPORT_REGISTRY: Readonly<Record<string, ExampleSupportDef
   'anari/scenes': support9,
   'showcase/lightstorm-megacity': support10,
   'showcase/llm-network': support11,
-  'experimental/lucim-volume-lab': support12,
+  'experimental/gpu-volume-lab': support12,
   'experimental/volumetric-fire-forge': support13,
   'showcase/tempest-ocean': support14,
   'experimental/spectral-caustics': support15,
@@ -172,6 +175,7 @@ export const EXAMPLE_SUPPORT_REGISTRY: Readonly<Record<string, ExampleSupportDef
   'experimental/gpu-timeseries': timeSeriesSupport,
   'experimental/gpu-trace-scene': support25,
   'experimental/gpu-scene-graph': support26,
+  'experimental/scene-effect-attachments': sceneEffectAttachmentsSupport,
   'showcase/vector-field-lab': support27,
   'showcase/quantum-state-studio': support28,
   'experimental/gpu-sort': support29,

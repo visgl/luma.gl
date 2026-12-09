@@ -48,7 +48,7 @@ specification and can change with the experimental `@luma.gl/anari` package.
 
 The optional `@luma.gl/anari/schemas` entry point exports separate Zod schemas for geometry,
 materials, lights, cameras, renderers, surfaces, groups, instances, animations, and complete
-scenes. Importing ordinary rendering objects from `@luma.gl/anari` does not load Zod:
+scenes. Importing ordinary rendering objects from `@luma.gl/anari/api` does not load Zod:
 
 ```ts
 import {
@@ -346,8 +346,8 @@ animation.seek(1.5);
 
 `update()` receives an absolute monotonic time in seconds. The handle shares the engine animation
 mixer and commits each changed retained object at most once per frame. See
-[ANARI glTF and keyframe animation](/docs/api-reference/anari/anari-animation) and
-[glTF animation and deformation](/docs/api-reference/gltf/gltf-animation) for complete bindings,
+[ANARI glTF and keyframe animation](/docs/packages/anari/api/anari-animation) and
+[glTF animation and deformation](/docs/packages/engine/gltf/gltf-animation) for complete bindings,
 interpolation modes, ownership, and playback examples. Local file selection supports standalone
 `.gltf` and `.glb` assets as well as supported OpenUSD files.
 
@@ -383,5 +383,5 @@ URL.
 ## Related pages
 
 - [Declarative ANARI rendering](/docs/api-guide/engine/anari-rendering)
-- [ANARI API reference](/docs/api-reference/anari)
+- [ANARI API reference](/docs/packages/anari)
 - [Engine programming](/docs/api-guide/engine)

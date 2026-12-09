@@ -53,7 +53,7 @@ export const GPUGRAPH_OPERATION_CONTRACTS = {
     work: 'Metadata describes logical work; the selected lowering determines physical commands.',
     chunks: 'Logical shapes remain explicit and are not implicitly combined or repacked.',
     execution: 'A GPUGraphCompiler selects and records the executable realization.',
-    neighborhood: 'application intent → GPUOperation tree → backend lowering → command graph.',
+    neighborhood: 'application intent → GPUGraphOperationInstance tree → backend lowering → command graph.',
     cost: 'Semantic construction is CPU-only; execution cost belongs to the chosen lowering.',
     mistake: 'Do not embed WebGPU resources or dispatch policy in a semantic operation.'
   },
@@ -65,7 +65,7 @@ export const GPUGRAPH_OPERATION_CONTRACTS = {
     work: 'Reports problem size while leaving command counts and dispatch geometry to lowering.',
     chunks: 'Shape metadata describes logical data; physical chunk handling remains explicit.',
     execution: 'Consumed during planning and inspection, with no GPU work of its own.',
-    neighborhood: 'GPUOperation metadata → planner decisions → backend lowering report.',
+    neighborhood: 'GPUGraphOperationInstance metadata → planner decisions → backend lowering report.',
     cost: 'Small CPU-side records retained for diagnostics and planning.',
     mistake: 'Do not encode a selected workgroup shape as backend-independent workload metadata.'
   },
@@ -534,7 +534,7 @@ export const GPUGRAPH_OPERATION_CONTRACTS = {
     work: 'Linear in source rows, with probe work bounded by table capacity and maximum probe count.',
     chunks: 'Processes chunks in source order without concatenating their buffers.',
     execution: COMMON.noSubmission,
-    neighborhood: 'GraphVectorView keys/values → GPUBatchHashIndex → lookup, join, or dictionary resolution.',
+    neighborhood: 'GPUGraphVectorView keys/values → GPUBatchHashIndex → lookup, join, or dictionary resolution.',
     cost: 'Load factor and key distribution dominate probe count.',
     mistake: 'Do not size the table to row count without reserving headroom for probing.'
   },
@@ -546,7 +546,7 @@ export const GPUGRAPH_OPERATION_CONTRACTS = {
     work: 'One bounded lookup and stable compaction workflow per chunk.',
     chunks: 'Preserves empty and uneven chunks; matches never spill into a neighboring chunk.',
     execution: COMMON.noSubmission,
-    neighborhood: 'GPUBatchHashIndex + left GraphVectorView → GPUBatchHashJoin → grouped or rendered pairs.',
+    neighborhood: 'GPUBatchHashIndex + left GPUGraphVectorView → GPUBatchHashJoin → grouped or rendered pairs.',
     cost: 'Output capacity, index load factor, and unmatched-key probe length.',
     mistake: 'Do not treat per-chunk counts as one globally packed output.'
   },

@@ -5,7 +5,7 @@
 /* eslint-disable max-len */
 import {expect, it} from 'vitest';
 import {getTestDevices, getWebGLTestDevice} from '@luma.gl/core/test-utils';
-import {Framebuffer} from '@luma.gl/core';
+import {Framebuffer} from '@luma.gl/core/api';
 import {GL} from '@luma.gl/core/webgl-constants';
 import {WEBGLFramebuffer} from '@luma.gl/core/webgl';
 
@@ -262,7 +262,7 @@ it('WebGLFramebuffer resize', async () => {
     framebuffer.resize({width: 2, height: 2});
     expect(framebuffer.width, 'Framebuffer width updated correctly on resize').toBe(2);
     expect(framebuffer.height, 'Framebuffer height updated correctly on resize').toBe(2);
-    framebuffer.delete();
+    framebuffer.destroy();
   }
 
   void 0;
@@ -298,7 +298,7 @@ it('WebGLFramebuffer contents', async () => {
         255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255
       ]);
     }
-    framebuffer.delete();
+    framebuffer.destroy();
   }
 
   void 0;

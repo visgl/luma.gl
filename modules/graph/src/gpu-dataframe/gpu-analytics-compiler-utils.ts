@@ -3,23 +3,28 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
-import {Buffer, type Binding, type Device} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
-import {GPURecordBatch, GPUTable, type GPUField, type GPUTypeMap} from '@luma.gl/graph/gpu-tables';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {getDispatchBufferBindings} from '../gpu-core/gpu-declarative-command';
 import {
-  GraphVectorView,
+  GPUData,
+  GPUVector,
+  GPURecordBatch,
+  GPUTable,
+  type GPUField,
+  type GPUTypeMap
+} from '../api/data';
+import {
+  GPUGraphVectorView,
   type GPUCommandGraph,
-  type GraphBufferUse,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-core';
-import {getBoundedDispatchLayout, getBoundedInvocationIndexSource} from '@luma.gl/graph/gpu-core';
-import {GPUMask} from '@luma.gl/graph/gpu-core';
+  type GPUGraphBufferUse,
+  type GPUGraphDataView
+} from '../gpu-core/gpu-command-graph';
 import {
-  createTransientVectorView,
-  createTransientView,
-  getViewBinding
-} from '@luma.gl/graph/gpu-core';
+  getBoundedDispatchLayout,
+  getBoundedInvocationIndexSource
+} from '../gpu-core/gpu-dispatch-utils';
+import {GPUMask} from '../gpu-core/gpu-mask';
+import {createTransientVectorView, createTransientView} from '../gpu-core/graph-data-view-utils';
 import type {GPUDataFrame} from './gpu-data-frame';
 import type {
   GPUDataFrameQueryExtensionContext,
@@ -134,7 +139,7 @@ export function getGPUAnalyticsSelectionMask<Selection extends GPUTypeMap>(
   name: string,
   id: string,
   baseMask = context.selectionMask
-): GraphVectorView<'uint32'> {
+): GPUGraphVectorView<'uint32'> {
   const field = context.table.schema.fields.find(candidate => candidate.name === name);
   if (!field?.nullable) {
     return baseMask;
@@ -162,10 +167,10 @@ export function getGPUAnalyticsSelectionMask<Selection extends GPUTypeMap>(
 export function createGPUAnalyticsTransientVector<Format extends GPUAnalyticsScalarFormat>(
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   id: string,
-  template: GraphVectorView,
+  template: GPUGraphVectorView,
   format: Format
-): GraphVectorView<Format> {
-  let emptyChunk: GraphDataView<Format> | undefined;
+): GPUGraphVectorView<Format> {
+  let emptyChunk: GPUGraphDataView<Format> | undefined;
   const data = template.data.map((chunk, chunkIndex) => {
     if (chunk.length === 0) {
       emptyChunk ??= createTransientView(graph, `${id}-empty`, format, 0);
@@ -173,7 +178,7 @@ export function createGPUAnalyticsTransientVector<Format extends GPUAnalyticsSca
     }
     return createTransientView(graph, `${id}-chunk-${chunkIndex}`, format, chunk.length);
   });
-  return new GraphVectorView({
+  return new GPUGraphVectorView({
     id,
     name: id,
     format,
@@ -199,7 +204,7 @@ export function createGPUAnalyticsOutputVector<Format extends GPUAnalyticsScalar
     usage: Buffer.STORAGE | Buffer.VERTEX | Buffer.COPY_SRC | Buffer.COPY_DST
   });
   try {
-    const data = new GPUData({buffer, format, length, ownsBuffer: true});
+    const data = new GPUData({buffer, format, length});
     return new GPUVector({type: 'data', name, format, data: [data], ownsData: true});
   } catch (error) {
     buffer.destroy();
@@ -209,9 +214,9 @@ export function createGPUAnalyticsOutputVector<Format extends GPUAnalyticsScalar
 
 /** Builds one dense output batch from borrowed wrappers while preserving source schema metadata. */
 export function createGPUAnalyticsResultTable<Source extends GPUTypeMap, Result extends GPUTypeMap>(
-  source: GPUTable<Source>,
+  source: {schema: Pick<GPUTable<Source>['schema'], 'metadata'>},
   fields: readonly GPUField[],
-  vectors: ReadonlyMap<string, GPUVector<GPUAnalyticsScalarFormat>>
+  vectors: ReadonlyMap<string, GPUVector>
 ): GPUTable<Result> {
   const gpuData: Record<string, GPUData> = {};
   for (const field of fields) {
@@ -221,9 +226,9 @@ export function createGPUAnalyticsResultTable<Source extends GPUTypeMap, Result 
     }
     gpuData[field.name] = new GPUData({
       buffer: data.buffer,
+      bufferOwnership: 'borrow',
       format: data.format,
-      length: data.length,
-      ownsBuffer: false
+      length: data.length
     });
   }
   const batch = new GPURecordBatch<Result>({
@@ -245,45 +250,18 @@ export function addGPUAnalyticsComputePass(
   props: {
     id: string;
     source: string;
-    resources: readonly GraphBufferUse[];
-    bindings: Readonly<Record<string, GraphDataView>>;
+    resources: readonly GPUGraphBufferUse[];
+    bindings: Readonly<Record<string, GPUGraphDataView>>;
     length: number;
   }
 ): void {
   const dispatchLayout = getGPUAnalyticsDispatchLayout(graph, props.length);
-  graph.addComputePass({
+  graph.add({
+    command: 'dispatch',
     id: props.id,
-    resources: [...props.resources],
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {
-        id: props.id,
-        source: props.source,
-        shaderLayout: {
-          bindings: Object.keys(props.bindings).map((name, location) => ({
-            name,
-            type: 'storage' as const,
-            group: 0,
-            location
-          }))
-        }
-      });
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const bindings: Record<string, Binding> = {};
-          for (const [name, view] of Object.entries(props.bindings)) {
-            bindings[name] = getViewBinding(view, getBuffer);
-          }
-          const kernelBindings = bindings;
-          kernel.dispatch(computePass, {
-            bindings: kernelBindings,
-            x: dispatchLayout.x,
-            y: dispatchLayout.y,
-            z: dispatchLayout.z
-          });
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
+    source: props.source,
+    workgroups: [dispatchLayout.x, dispatchLayout.y, dispatchLayout.z],
+    bindings: getDispatchBufferBindings(props.bindings, props.resources)
   });
 }
 
@@ -320,5 +298,93 @@ export function getGPUAnalyticsShaderType(format: GPUAnalyticsScalarFormat): 'f3
       return 'i32';
     case 'uint32':
       return 'u32';
+  }
+}
+
+/** Access contract for one packed-word kernel binding. */
+type GPUAnalyticsWordBinding = Readonly<{
+  view: GPUGraphDataView;
+  access: 'read' | 'write' | 'read-write';
+}>;
+
+/** Adds a bounds-checked packed-word kernel with resource access derived from its bindings. */
+export function addGPUAnalyticsWordPass(
+  graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
+  id: string,
+  length: number,
+  bindings: Readonly<Record<string, GPUAnalyticsWordBinding>>,
+  body: string
+): void {
+  /** Binding order shared by the WGSL declarations and the graph. */
+  const entries = Object.entries(bindings);
+  /** Storage declarations matching each graph resource access. */
+  const declarations = entries
+    .map(
+      ([name, binding], index) =>
+        `@group(0) @binding(${index}) var<storage, ${binding.access === 'read' ? 'read' : 'read_write'}> ${name}: array<u32>;`
+    )
+    .join('\n');
+  addGPUAnalyticsComputePass(graph, {
+    id,
+    length,
+    source: `${declarations}
+@compute @workgroup_size(${LU_ANALYTICS_WORKGROUP_SIZE})
+fn main(
+  @builtin(local_invocation_index) localInvocationIndex: u32,
+  @builtin(workgroup_id) workgroupId: vec3<u32>
+) {
+  ${getGPUAnalyticsInvocationIndexSource(graph, length)}
+  if (index >= ${length}u) { return; }
+  ${body}
+}`,
+    bindings: Object.fromEntries(entries.map(([name, binding]) => [name, binding.view])),
+    resources: entries.map(([, binding]) => ({
+      buffer: binding.view,
+      usage:
+        binding.access === 'read'
+          ? 'storage-read'
+          : binding.access === 'write'
+            ? 'storage-write'
+            : 'storage-read-write'
+    }))
+  });
+}
+
+/** Borrowed GPU counts for a capacity-backed result, before downstream filtering or paging. */
+export type GPUDataFrameBoundedRowCounts = {
+  /** Maximum number of rows the operation can publish. */
+  readonly capacity: number;
+  /** Number of initialized output rows, at most capacity. */
+  readonly published: GPUGraphDataView<'uint32'>;
+  /** Low word of the exact number of rows required. */
+  readonly requiredLow: GPUGraphDataView<'uint32'>;
+  /** High word of the exact required count, when it can exceed uint32. An absent word is zero. */
+  readonly requiredHigh?: GPUGraphDataView<'uint32'>;
+  /** One when the required count exceeds capacity, zero otherwise. */
+  readonly overflow: GPUGraphDataView<'uint32'>;
+};
+
+/** Creates a one-word view over existing count storage. @internal */
+export function getGPUDataFrameCountWord(
+  graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
+  counts: GPUGraphDataView<'uint32'>,
+  word: number
+): GPUGraphDataView<'uint32'> {
+  return graph.createDataView(counts.buffer, {
+    format: 'uint32',
+    length: 1,
+    byteOffset: counts.byteOffset + word * Uint32Array.BYTES_PER_ELEMENT
+  });
+}
+
+/** Maps numeric storage formats into monotonic unsigned keys without dropping any value bits. */
+export function getGPUSortNumericKeyExpression(format: GPUAnalyticsScalarFormat): string {
+  switch (format) {
+    case 'uint32':
+      return 'value';
+    case 'sint32':
+      return 'bitcast<u32>(value) ^ 0x80000000u';
+    case 'float32':
+      return 'select(bitcast<u32>(value), 0u, value == 0.0) ^ select(0x80000000u, 0xffffffffu, (bitcast<u32>(value) & 0x80000000u) != 0u && value != 0.0)';
   }
 }

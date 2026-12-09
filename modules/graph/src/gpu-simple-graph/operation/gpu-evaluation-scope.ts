@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {GPUVectorEvaluator} from './gpu-vector-evaluator';
-import type {CommandEncoder, Device} from '@luma.gl/core';
-import type {GPUVector} from '@luma.gl/graph/gpu-data';
+import type {CommandEncoder, Device} from '@luma.gl/core/api';
+import type {GPUVector} from '../../api/data';
 import type {GPUDataEvaluator, GPUDataEvaluatorEvaluateOptions} from './gpu-data-evaluator';
 
 /**

@@ -2,10 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Binding} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
+import {lowerDispatchCommand} from './gpu-declarative-command';
 import type {GPUCommandGraph} from './gpu-command-graph';
-import {createGPUComputeCommandNode, type GPUCommandNode} from './gpu-command-node';
+import {type GPUCommandGraphNode} from './gpu-command-node';
 import {
   GPUScalar,
   getGPUScalarWGSLLoad,
@@ -31,7 +30,7 @@ export class GPUPredicateConjunction {
   }
   getCommandNodes<Parameters>(
     graph: GPUCommandGraph<Parameters>
-  ): readonly GPUCommandNode<Parameters>[] {
+  ): readonly GPUCommandGraphNode<Parameters>[] {
     const {inputs, output} = this.props;
     if (output.arena.graph !== (graph as unknown as GPUCommandGraph<unknown>))
       throw new Error(`${this.id} predicates must belong to target graph`);
@@ -39,7 +38,8 @@ export class GPUPredicateConjunction {
     const expression = inputs.map(input => `(${getGPUScalarWGSLLoad(input)} != 0u)`).join(' && ');
     const source = `${getGPUValueArenaWGSLBinding(0, 0)}\n@compute @workgroup_size(1)fn main(){${getGPUScalarWGSLStore(output, `select(0u,1u,${expression})`)}}`;
     return [
-      createGPUComputeCommandNode<Parameters>({
+      lowerDispatchCommand<Parameters>({
+        command: 'dispatch',
         id: this.id,
         workload: {
           operation: 'GPUPredicateConjunction',
@@ -49,22 +49,9 @@ export class GPUPredicateConjunction {
           readByteLength: inputs.length * 4,
           writeByteLength: 4
         },
-        resources: [{buffer, usage: 'storage-write'}],
-        compile: ({device}) => {
-          const kernel = new Kernel(device, {
-            id: this.id,
-            source,
-            shaderLayout: {bindings: [{name: 'gpuValues', type: 'storage', group: 0, location: 0}]}
-          });
-          return {
-            encode: ({computePass, getBuffer}) => {
-              const bindings: Record<string, Binding> = {gpuValues: getBuffer(buffer)};
-
-              kernel.dispatch(computePass, {bindings, x: 1, y: 1, z: 1});
-            },
-            destroy: () => kernel.destroy()
-          };
-        }
+        source,
+        workgroups: [1, 1, 1],
+        bindings: [{name: 'gpuValues', buffer, usage: 'storage-write'}]
       })
     ];
   }

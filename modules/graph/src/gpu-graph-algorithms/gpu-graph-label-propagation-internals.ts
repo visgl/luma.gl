@@ -3,19 +3,18 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuGraph.
 
-import {type Binding} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
-import type {GPUCommandGraph, GraphBufferUse, GraphDataView} from '../gpu-core/gpu-command-graph';
+import {
+  getGraphAlgorithmDispatch,
+  getScalarBindingDeclarations,
+  type GraphAlgorithmBinding
+} from './gpu-graph-algorithm-dispatch';
+import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
 import {
   type GPUBoundedDispatchLayout,
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
 } from '../gpu-core/gpu-dispatch-utils';
-import {
-  createTransientView,
-  getViewBinding,
-  getViewElementOffset
-} from '../gpu-core/graph-data-view-utils';
+import {createTransientView, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
 import type {GPUGraphAlgorithmsLabelPropagation} from './gpu-graph-label-propagation';
 
 const LABEL_PROPAGATION_WORKGROUP_SIZE = 256;
@@ -24,29 +23,20 @@ const INVALID_COMMUNITY = 0xffffffff;
 type ImportedLabelPropagation = {
   id: string;
   vertexCount: number;
-  forwardOffsets: GraphDataView<'uint32'>;
-  forwardNeighbors: GraphDataView<'uint32'>;
-  forwardOverflow: GraphDataView<'uint32'>;
-  reverseOffsets?: GraphDataView<'uint32'>;
-  reverseNeighbors?: GraphDataView<'uint32'>;
-  reverseOverflow?: GraphDataView<'uint32'>;
-  output: GraphDataView<'uint32'>;
-  scratch?: GraphDataView<'uint32'>;
-  converged?: GraphDataView<'uint32'>;
+  forwardOffsets: GPUGraphDataView<'uint32'>;
+  forwardNeighbors: GPUGraphDataView<'uint32'>;
+  forwardOverflow: GPUGraphDataView<'uint32'>;
+  reverseOffsets?: GPUGraphDataView<'uint32'>;
+  reverseNeighbors?: GPUGraphDataView<'uint32'>;
+  reverseOverflow?: GPUGraphDataView<'uint32'>;
+  output: GPUGraphDataView<'uint32'>;
+  scratch?: GPUGraphDataView<'uint32'>;
+  converged?: GPUGraphDataView<'uint32'>;
   maxComputeWorkgroupsPerDimension: number;
 };
 
-type LabelPropagationBinding = {
-  view: GraphDataView<'uint32'>;
-  usage: GraphBufferUse['usage'];
+type LabelPropagationBinding = GraphAlgorithmBinding<GPUGraphDataView<'uint32'>> & {
   atomic?: boolean;
-};
-
-type LabelPropagationPassProps = {
-  id: string;
-  source: string;
-  bindings: Record<string, LabelPropagationBinding>;
-  dispatchLayout: GPUBoundedDispatchLayout;
 };
 
 /** Adds synchronous deterministic neighborhood-majority community propagation. @internal */
@@ -158,7 +148,7 @@ const OUTPUT_OFFSET: u32 = ${getViewElementOffset(state.output)}u;
 const FORWARD_OVERFLOW_OFFSET: u32 = ${getViewElementOffset(state.forwardOverflow)}u;
 ${reverseOffset}
 ${convergenceOffset}
-${getBindingDeclarations(bindings)}
+${getScalarBindingDeclarations(bindings)}
 
 @compute @workgroup_size(${LABEL_PROPAGATION_WORKGROUP_SIZE})
 fn main(
@@ -172,12 +162,14 @@ fn main(
   }
   ${initializeConvergence}
 }`;
-  addLabelPropagationPass(commandGraph, {
-    id: `${state.id}-initialize`,
-    source,
-    bindings,
-    dispatchLayout
-  });
+  commandGraph.add(
+    getGraphAlgorithmDispatch({
+      id: `${state.id}-initialize`,
+      source,
+      bindings,
+      dispatchLayout
+    })
+  );
 }
 
 /** Publishes a fresh optimistic convergence scalar after a globally synchronized boundary. */
@@ -205,7 +197,7 @@ function addConvergenceResetPass<Parameters>(
 const FORWARD_OVERFLOW_OFFSET: u32 = ${getViewElementOffset(state.forwardOverflow)}u;
 const CONVERGED_OFFSET: u32 = ${getViewElementOffset(converged)}u;
 ${reverseOffset}
-${getBindingDeclarations(bindings)}
+${getScalarBindingDeclarations(bindings)}
 
 @compute @workgroup_size(${LABEL_PROPAGATION_WORKGROUP_SIZE})
 fn main(
@@ -217,12 +209,14 @@ fn main(
   let hasOverflow = forwardOverflow[FORWARD_OVERFLOW_OFFSET] != 0u${reverseOverflow};
   atomicStore(&converged[CONVERGED_OFFSET], select(1u, 0u, hasOverflow));
 }`;
-  addLabelPropagationPass(commandGraph, {
-    id: `${state.id}-iteration-${props.iteration}-reset`,
-    source,
-    bindings,
-    dispatchLayout
-  });
+  commandGraph.add(
+    getGraphAlgorithmDispatch({
+      id: `${state.id}-iteration-${props.iteration}-reset`,
+      source,
+      bindings,
+      dispatchLayout
+    })
+  );
 }
 
 /** Counts every weak-neighbor occurrence from one immutable label snapshot, using eight bindings. */
@@ -290,7 +284,7 @@ const FORWARD_OFFSETS_OFFSET: u32 = ${getViewElementOffset(state.forwardOffsets)
 const FORWARD_NEIGHBORS_OFFSET: u32 = ${getViewElementOffset(state.forwardNeighbors)}u;
 const FORWARD_OVERFLOW_OFFSET: u32 = ${getViewElementOffset(state.forwardOverflow)}u;
 ${reverseConstants}
-${getBindingDeclarations(bindings)}
+${getScalarBindingDeclarations(bindings)}
 
 fn countCandidateVotes(vertex: u32, candidate: u32) -> u32 {
   var votes = select(0u, 1u, output[OUTPUT_OFFSET + vertex] == candidate);
@@ -335,12 +329,14 @@ fn main(
   ${selectReverseCandidates}
   scratch[SCRATCH_OFFSET + index] = selectedLabel;
 }`;
-  addLabelPropagationPass(commandGraph, {
-    id: `${state.id}-iteration-${props.iteration}-vote`,
-    source,
-    bindings,
-    dispatchLayout
-  });
+  commandGraph.add(
+    getGraphAlgorithmDispatch({
+      id: `${state.id}-iteration-${props.iteration}-vote`,
+      source,
+      bindings,
+      dispatchLayout
+    })
+  );
 }
 
 /** Publishes one globally synchronized label snapshot and atomically marks actual changes. */
@@ -369,7 +365,7 @@ const VERTEX_COUNT: u32 = ${state.vertexCount}u;
 const OUTPUT_OFFSET: u32 = ${getViewElementOffset(state.output)}u;
 const SCRATCH_OFFSET: u32 = ${getViewElementOffset(scratch)}u;
 ${convergenceOffset}
-${getBindingDeclarations(bindings)}
+${getScalarBindingDeclarations(bindings)}
 
 @compute @workgroup_size(${LABEL_PROPAGATION_WORKGROUP_SIZE})
 fn main(
@@ -383,64 +379,14 @@ fn main(
   output[OUTPUT_OFFSET + index] = nextLabel;
   ${markChanged}
 }`;
-  addLabelPropagationPass(commandGraph, {
-    id: `${state.id}-iteration-${props.iteration}-publish`,
-    source,
-    bindings,
-    dispatchLayout
-  });
-}
-
-/** Declares packed scalar and optional atomic convergence views in exact binding order. */
-function getBindingDeclarations(bindings: Record<string, LabelPropagationBinding>): string {
-  return Object.entries(bindings)
-    .map(([name, binding], location) => {
-      const access = binding.usage === 'storage-read' ? 'read' : 'read_write';
-      const element = binding.atomic ? 'atomic<u32>' : 'u32';
-      return `@group(0) @binding(${location}) var<storage, ${access}> ${name}: array<${element}>;`;
+  commandGraph.add(
+    getGraphAlgorithmDispatch({
+      id: `${state.id}-iteration-${props.iteration}-publish`,
+      source,
+      bindings,
+      dispatchLayout
     })
-    .join('\n');
-}
-
-/** Compiles one graph-owned bounded community pass without submission or CPU synchronization. */
-function addLabelPropagationPass<Parameters>(
-  commandGraph: GPUCommandGraph<Parameters>,
-  props: LabelPropagationPassProps
-): void {
-  commandGraph.addComputePass({
-    id: props.id,
-    resources: Object.values(props.bindings).map(({view, usage}) => ({buffer: view, usage})),
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {
-        id: props.id,
-        source: props.source,
-        shaderLayout: {
-          bindings: Object.keys(props.bindings).map((name, location) => ({
-            name,
-            type: 'storage' as const,
-            group: 0,
-            location
-          }))
-        }
-      });
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const bindings: Record<string, Binding> = {};
-          for (const [name, binding] of Object.entries(props.bindings)) {
-            bindings[name] = getViewBinding(binding.view, getBuffer);
-          }
-          const kernelBindings = bindings;
-          kernel.dispatch(computePass, {
-            bindings: kernelBindings,
-            x: props.dispatchLayout.x,
-            y: props.dispatchLayout.y,
-            z: props.dispatchLayout.z
-          });
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
-  });
+  );
 }
 
 function getLabelPropagationDispatchLayout(

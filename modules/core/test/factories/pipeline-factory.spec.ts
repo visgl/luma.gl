@@ -13,7 +13,7 @@ import {
   type ComputePipelineProps,
   type RenderPipeline,
   type RenderPipelineProps
-} from '@luma.gl/core';
+} from '@luma.gl/core/api';
 import {webgl2Adapter, type WebGLDevice} from '@luma.gl/core/webgl';
 
 const vsSource = /* glsl */ `\
@@ -760,4 +760,73 @@ it('PipelineFactory#shared WebGL program cache is keyed by transform feedback va
   pipelineFactory.release(pipeline2);
 
   void 0;
+});
+
+for (const getDevice of [getWebGPUTestDevice, getWebGLTestDevice]) {
+  it(`PipelineFactory keys fixed parameters by value on ${getDevice.name}`, async context => {
+    const device = await getDevice();
+    if (!device?.props._cachePipelines) return context.skip('No cached pipeline device');
+
+    const webgpu = device.type === 'webgpu';
+    using vs = device.createShader({
+      stage: 'vertex',
+      source: webgpu ? webgpuRenderSource : vsSource
+    });
+    using fs = device.createShader({
+      stage: 'fragment',
+      source: webgpu ? webgpuRenderSource : fsSource
+    });
+    const factory = new PipelineFactory(device);
+    const parameters = {cullMode: 'back', colorMask: 15, blend: false} as const;
+    const reordered = {
+      blend: false,
+      viewport: [0, 0, 4, 4],
+      colorMask: 15,
+      cullMode: 'back'
+    } as const;
+    const first = factory.createRenderPipeline({vs, fs, parameters});
+    const same = await factory.createRenderPipelineAsync({vs, fs, parameters: reordered});
+    const changed = factory.createRenderPipeline({
+      vs,
+      fs,
+      parameters: {...parameters, cullMode: 'front'}
+    });
+    try {
+      expect(first.isErrored).toBe(false);
+      expect(same).toBe(first);
+      expect(changed).not.toBe(first);
+      if (webgpu) {
+        const disabledBlendFactors = factory.createRenderPipeline({
+          vs,
+          fs,
+          parameters: {...parameters, blendColorSrcFactor: 'src-alpha'}
+        });
+        expect(disabledBlendFactors).toBe(first);
+        factory.release(disabledBlendFactors);
+      }
+    } finally {
+      factory.release(first);
+      factory.release(same);
+      factory.release(changed);
+    }
+  });
+}
+
+it('PipelineFactory distinguishes an absent fragment stage from the first shader key', async context => {
+  const device = await getWebGPUTestDevice();
+  if (!device?.props._cachePipelines) return context.skip('No cached WebGPU device');
+
+  using shader = device.createShader({source: webgpuRenderSource});
+  const factory = new PipelineFactory(device);
+  const props = {vs: shader, depthStencilAttachmentFormat: 'depth24plus'} as const;
+  const color = factory.createRenderPipeline({...props, fs: shader});
+  const depthOnly = factory.createRenderPipeline(props);
+  try {
+    expect(color.isErrored).toBe(false);
+    expect(depthOnly.isErrored).toBe(false);
+    expect(depthOnly).not.toBe(color);
+  } finally {
+    factory.release(color);
+    factory.release(depthOnly);
+  }
 });

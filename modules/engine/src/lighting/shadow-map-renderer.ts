@@ -2,15 +2,19 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {
+  encodeSceneCapturePass,
+  type SceneCapturePassDefinition
+} from '../api/passes/scene-capture-pass';
 import type {
   Framebuffer,
   RenderPass,
   RenderPipelineParameters,
+  ResourceProps,
   Sampler,
-  Texture,
-  TextureView
-} from '@luma.gl/core';
-import {Device, Texture as TextureResource} from '@luma.gl/core';
+  Texture
+} from '@luma.gl/core/api';
+import {Device, Resource, Texture as TextureResource} from '@luma.gl/core/api';
 import {Matrix4, radians} from '@math.gl/core/matrix';
 import type {NumberArray3, NumberArray16} from '@math.gl/core/types';
 import {SHADOW_QUALITY_SETTINGS} from './shadow-quality';
@@ -81,6 +85,25 @@ export type ShadowRenderOptions = {
   prepareShadowCasters?: (view: Omit<ShadowRenderView, 'renderPass'>) => void;
 };
 
+type ShadowCaptureFrame = {
+  view: Omit<ShadowRenderView, 'renderPass'>;
+  drawShadowCasters: ShadowRenderOptions['drawShadowCasters'];
+  prepareShadowCasters?: ShadowRenderOptions['prepareShadowCasters'];
+};
+
+/** Depth capture shared by directional cascades, spot lights, and point-light cube faces. */
+export const shadowMapCapturePass = {
+  name: 'shadow-map',
+  target: 'shadowDepth',
+  pass: {clearDepth: 1},
+  prepare: (_commandEncoder, {view, prepareShadowCasters}) => {
+    prepareShadowCasters?.(view);
+  },
+  draw: (renderPass, {view, drawShadowCasters}) => {
+    drawShadowCasters({...view, renderPass});
+  }
+} as const satisfies SceneCapturePassDefinition<ShadowCaptureFrame, 'shadowDepth'>;
+
 /** GPU resource props returned by the renderer for the shadow sampling module. */
 export type ShadowShaderProps = ShadowProps<Texture, Sampler>;
 
@@ -90,7 +113,10 @@ type ResolvedShadowMapRendererProps = Required<ShadowMapRendererProps> & {
   filterSampleCount: number;
 };
 
+class ShadowMapResourceScope extends Resource {}
+
 type ShadowMapResources = {
+  scope: Resource;
   directionalTexture: Texture;
   spotTexture: Texture;
   pointTexture: Texture;
@@ -99,7 +125,6 @@ type ShadowMapResources = {
   directionalFramebuffers: Framebuffer[];
   spotFramebuffers: Framebuffer[];
   pointFramebuffers: Framebuffer[];
-  attachmentViews: TextureView[];
 };
 
 type ComputedShadowView = {
@@ -129,22 +154,23 @@ let nextShadowResourceId = 0;
  * per-view uniform storage needed by `drawShadowCasters`; one shared mutable uniform buffer cannot
  * retain different matrices for several passes recorded into the same command buffer.
  */
-export class ShadowMapRenderer {
+export class ShadowMapRenderer extends Resource {
   readonly device: Device;
   props: ResolvedShadowMapRendererProps;
 
   private inputProps: ShadowMapRendererProps;
   private resources: ShadowMapResources;
-  private destroyed = false;
 
-  constructor(device: Device, props: ShadowMapRendererProps = {}) {
+  constructor(device: Device, {owner, ...props}: ShadowMapRendererProps & ResourceProps = {}) {
+    super();
     if (device.type !== 'webgpu' && device.type !== 'webgl') {
       throw new Error('ShadowMapRenderer requires a WebGPU or WebGL2 device.');
     }
     this.device = device;
     this.inputProps = {...props};
     this.props = resolveShadowMapRendererProps(device, this.inputProps);
-    this.resources = createShadowMapResources(device, this.props);
+    this.resources = createShadowMapResources(device, this.props, this);
+    this._initializeOwner(owner);
   }
 
   /** Reconfigures capacities or quality, rebuilding GPU resources only when their shape changes. */
@@ -153,14 +179,13 @@ export class ShadowMapRenderer {
     const nextInputProps = {...this.inputProps, ...props};
     const nextProps = resolveShadowMapRendererProps(this.device, nextInputProps);
     const needsResourceRebuild = !resourcePropsEqual(this.props, nextProps);
+    const previousResources = this.resources;
+    if (needsResourceRebuild) {
+      this.resources = createShadowMapResources(this.device, nextProps, this);
+    }
     this.inputProps = nextInputProps;
     this.props = nextProps;
-    if (!needsResourceRebuild) {
-      return;
-    }
-    const previousResources = this.resources;
-    this.resources = createShadowMapResources(this.device, nextProps);
-    destroyShadowMapResources(previousResources);
+    if (needsResourceRebuild) previousResources.scope.destroy();
   }
 
   /** Records all active shadow-map views and returns props ready for `ShaderInputs.setProps`. */
@@ -284,15 +309,6 @@ export class ShadowMapRenderer {
     };
   }
 
-  /** Destroys all owned depth textures, views, framebuffers and samplers. */
-  destroy(): void {
-    if (this.destroyed) {
-      return;
-    }
-    this.destroyed = true;
-    destroyShadowMapResources(this.resources);
-  }
-
   private renderView(options: {
     framebuffer: Framebuffer;
     view: ComputedShadowView;
@@ -325,28 +341,16 @@ export class ShadowMapRenderer {
       mapSize: options.mapSize,
       rasterParameters
     };
-    options.prepareShadowCasters?.(context);
-    const renderPass = this.device.beginRenderPass({
-      id: makeShadowResourceId(`${options.type}-shadow-pass`),
-      framebuffer: options.framebuffer,
-      clearDepth: 1
+    encodeSceneCapturePass(shadowMapCapturePass, {
+      commandEncoder: this.device.commandEncoder,
+      id: makeShadowResourceId(options.type + '-shadow-pass'),
+      framebuffers: {shadowDepth: options.framebuffer},
+      frame: {
+        view: context,
+        drawShadowCasters: options.drawShadowCasters,
+        prepareShadowCasters: options.prepareShadowCasters
+      }
     });
-    try {
-      options.drawShadowCasters({
-        renderPass,
-        framebuffer: options.framebuffer,
-        type: options.type,
-        lightIndex: options.lightIndex,
-        cascadeIndex: options.cascadeIndex,
-        pointFace: options.pointFace,
-        camera: options.view.camera,
-        viewProjectionMatrix: options.view.viewProjectionMatrix,
-        mapSize: options.mapSize,
-        rasterParameters
-      });
-    } finally {
-      renderPass.end();
-    }
   }
 
   private assertNotDestroyed(): void {
@@ -561,86 +565,105 @@ function resolveShadowMapRendererProps(
 
 function createShadowMapResources(
   device: Device,
-  props: ResolvedShadowMapRendererProps
+  props: ResolvedShadowMapRendererProps,
+  owner: Resource
 ): ShadowMapResources {
-  const directionalLayers = Math.max(1, props.directionalLightCapacity * props.cascadeCount);
-  const spotLayers = Math.max(1, props.spotLightCapacity);
-  const pointLayers = Math.max(POINT_FACE_COUNT, props.pointLightCapacity * POINT_FACE_COUNT);
-  const comparisonSampler = device.createSampler({
-    id: makeShadowResourceId('shadow-comparison-sampler'),
-    type: 'comparison-sampler',
-    compare: 'less-equal',
-    minFilter: 'linear',
-    magFilter: 'linear',
-    addressModeU: 'clamp-to-edge',
-    addressModeV: 'clamp-to-edge',
-    addressModeW: 'clamp-to-edge'
-  });
-  const nonFilteringSampler = device.createSampler({
-    id: makeShadowResourceId('shadow-depth-sampler'),
-    minFilter: 'nearest',
-    magFilter: 'nearest',
-    addressModeU: 'clamp-to-edge',
-    addressModeV: 'clamp-to-edge',
-    addressModeW: 'clamp-to-edge'
-  });
-  const directionalTexture = createDepthArrayTexture(
-    device,
-    'directional-shadow-map',
-    '2d-array',
-    props.directionalMapSize,
-    directionalLayers,
-    nonFilteringSampler
-  );
-  const spotTexture = createDepthArrayTexture(
-    device,
-    'spot-shadow-map',
-    '2d-array',
-    props.spotMapSize,
-    spotLayers,
-    nonFilteringSampler
-  );
-  const pointTexture = createDepthArrayTexture(
-    device,
-    'point-shadow-map',
-    device.type === 'webgpu' ? 'cube-array' : '2d-array',
-    props.pointMapSize,
-    pointLayers,
-    nonFilteringSampler
-  );
-  const attachmentViews: TextureView[] = [];
-  const directionalFramebuffers = createLayerFramebuffers(
-    device,
-    directionalTexture,
-    props.directionalMapSize,
-    directionalLayers,
-    attachmentViews
-  );
-  const spotFramebuffers = createLayerFramebuffers(
-    device,
-    spotTexture,
-    props.spotMapSize,
-    spotLayers,
-    attachmentViews
-  );
-  const pointFramebuffers = createLayerFramebuffers(
-    device,
-    pointTexture,
-    props.pointMapSize,
-    pointLayers,
-    attachmentViews
-  );
-  return {
-    directionalTexture,
-    spotTexture,
-    pointTexture,
-    comparisonSampler,
-    nonFilteringSampler,
-    directionalFramebuffers,
-    spotFramebuffers,
-    pointFramebuffers,
-    attachmentViews
-  };
+  const scope = new ShadowMapResourceScope({owner});
+  // Dispose framebuffer handles before their views and the textures they reference.
+  const framebufferScope = new ShadowMapResourceScope({owner: scope});
+  const viewScope = new ShadowMapResourceScope({owner: scope});
+  const textureScope = new ShadowMapResourceScope({owner: scope});
+  const samplerScope = new ShadowMapResourceScope({owner: scope});
+  try {
+    const directionalLayers = Math.max(1, props.directionalLightCapacity * props.cascadeCount);
+    const spotLayers = Math.max(1, props.spotLightCapacity);
+    const pointLayers = Math.max(POINT_FACE_COUNT, props.pointLightCapacity * POINT_FACE_COUNT);
+    const comparisonSampler = device.createSampler({
+      owner: samplerScope,
+      id: makeShadowResourceId('shadow-comparison-sampler'),
+      type: 'comparison-sampler',
+      compare: 'less-equal',
+      minFilter: 'linear',
+      magFilter: 'linear',
+      addressModeU: 'clamp-to-edge',
+      addressModeV: 'clamp-to-edge',
+      addressModeW: 'clamp-to-edge'
+    });
+    const nonFilteringSampler = device.createSampler({
+      owner: samplerScope,
+      id: makeShadowResourceId('shadow-depth-sampler'),
+      minFilter: 'nearest',
+      magFilter: 'nearest',
+      addressModeU: 'clamp-to-edge',
+      addressModeV: 'clamp-to-edge',
+      addressModeW: 'clamp-to-edge'
+    });
+    const directionalTexture = createDepthArrayTexture(
+      device,
+      'directional-shadow-map',
+      '2d-array',
+      props.directionalMapSize,
+      directionalLayers,
+      nonFilteringSampler,
+      textureScope
+    );
+    const spotTexture = createDepthArrayTexture(
+      device,
+      'spot-shadow-map',
+      '2d-array',
+      props.spotMapSize,
+      spotLayers,
+      nonFilteringSampler,
+      textureScope
+    );
+    const pointTexture = createDepthArrayTexture(
+      device,
+      'point-shadow-map',
+      device.type === 'webgpu' ? 'cube-array' : '2d-array',
+      props.pointMapSize,
+      pointLayers,
+      nonFilteringSampler,
+      textureScope
+    );
+    const directionalFramebuffers = createLayerFramebuffers(
+      device,
+      directionalTexture,
+      props.directionalMapSize,
+      directionalLayers,
+      viewScope,
+      framebufferScope
+    );
+    const spotFramebuffers = createLayerFramebuffers(
+      device,
+      spotTexture,
+      props.spotMapSize,
+      spotLayers,
+      viewScope,
+      framebufferScope
+    );
+    const pointFramebuffers = createLayerFramebuffers(
+      device,
+      pointTexture,
+      props.pointMapSize,
+      pointLayers,
+      viewScope,
+      framebufferScope
+    );
+    return {
+      scope,
+      directionalTexture,
+      spotTexture,
+      pointTexture,
+      comparisonSampler,
+      nonFilteringSampler,
+      directionalFramebuffers,
+      spotFramebuffers,
+      pointFramebuffers
+    };
+  } catch (error) {
+    scope.destroy();
+    throw error;
+  }
 }
 
 function createDepthArrayTexture(
@@ -649,9 +672,11 @@ function createDepthArrayTexture(
   dimension: '2d-array' | 'cube-array',
   size: number,
   depth: number,
-  sampler: Sampler
+  sampler: Sampler,
+  owner: Resource
 ): Texture {
   return device.createTexture({
+    owner,
     id: makeShadowResourceId(id),
     dimension,
     format: 'depth32float',
@@ -668,7 +693,8 @@ function createLayerFramebuffers(
   texture: Texture,
   size: number,
   layerCount: number,
-  views: TextureView[]
+  viewOwner: Resource,
+  framebufferOwner: Resource
 ): Framebuffer[] {
   return Array.from({length: layerCount}, (_, layerIndex) => {
     const view = texture.createView({
@@ -680,8 +706,9 @@ function createLayerFramebuffers(
       baseArrayLayer: layerIndex,
       arrayLayerCount: 1
     });
-    views.push(view);
+    viewOwner.adopt(view);
     return device.createFramebuffer({
+      owner: framebufferOwner,
       id: makeShadowResourceId('shadow-layer-framebuffer'),
       width: size,
       height: size,
@@ -689,24 +716,6 @@ function createLayerFramebuffers(
       depthStencilAttachment: view
     });
   });
-}
-
-function destroyShadowMapResources(resources: ShadowMapResources): void {
-  for (const framebuffer of [
-    ...resources.directionalFramebuffers,
-    ...resources.spotFramebuffers,
-    ...resources.pointFramebuffers
-  ]) {
-    framebuffer.destroy();
-  }
-  for (const view of resources.attachmentViews) {
-    view.destroy();
-  }
-  resources.directionalTexture.destroy();
-  resources.spotTexture.destroy();
-  resources.pointTexture.destroy();
-  resources.comparisonSampler.destroy();
-  resources.nonFilteringSampler.destroy();
 }
 
 function resourcePropsEqual(

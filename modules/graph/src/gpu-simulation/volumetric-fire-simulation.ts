@@ -2,33 +2,33 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type BoundKernel, createBoundKernel} from '../gpu-core/utils/bound-kernel';
+import {graphDispose} from '../utils/graph-dispose';
 
-import type {CommandEncoder, Device, Sampler, Texture} from '@luma.gl/core';
-import {Buffer, Texture as TextureResource} from '@luma.gl/core';
+import type {CommandEncoder, Device, Sampler, Texture, TextureFormat} from '@luma.gl/core/api';
+import {Buffer, Texture as TextureResource} from '@luma.gl/core/api';
 
 import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
   type GPUCommandGraphEncoding,
   type GPUCommandGraphStats,
-  type GraphBufferHandle,
-  type GraphTextureView
-} from '@luma.gl/graph/gpu-core';
+  type GPUGraphBufferHandle,
+  type GPUGraphTextureView
+} from '../gpu-core/gpu-command-graph';
 import {
-  VOLUMETRIC_FIRE_COMBUSTION_ADVECTION_BINDINGS,
+  gpuCommandGraphContribution,
+  type GPUCommandGraphContribution,
+  type GPUCommandGraphContributor
+} from '../gpu-core/gpu-command-node';
+import {
   VOLUMETRIC_FIRE_COMBUSTION_ADVECTION_SHADER,
-  VOLUMETRIC_FIRE_DIVERGENCE_PRESSURE_CLEAR_BINDINGS,
   VOLUMETRIC_FIRE_DIVERGENCE_PRESSURE_CLEAR_SHADER,
-  VOLUMETRIC_FIRE_PRESSURE_JACOBI_BINDINGS,
   VOLUMETRIC_FIRE_PRESSURE_JACOBI_SHADER,
-  VOLUMETRIC_FIRE_PRESSURE_PROJECTION_BINDINGS,
   VOLUMETRIC_FIRE_PRESSURE_PROJECTION_SHADER,
   VOLUMETRIC_FIRE_SIMULATION_UNIFORM_BYTE_LENGTH,
   VOLUMETRIC_FIRE_SIMULATION_UNIFORM_FLOAT_COUNT,
   VOLUMETRIC_FIRE_SIMULATION_UNIFORM_OFFSETS,
   VOLUMETRIC_FIRE_MAX_EMITTERS,
-  VOLUMETRIC_FIRE_VELOCITY_ADVECTION_BINDINGS,
   VOLUMETRIC_FIRE_VELOCITY_ADVECTION_SHADER,
   VOLUMETRIC_FIRE_WORKGROUP_SIZE
 } from './volumetric-fire-simulation-shaders';
@@ -118,12 +118,47 @@ export type VolumetricFireSimulationBindings = {
   obstacleTexture: Texture;
 };
 
+/** One graph-owned fire volume and the execution parameters that advance it. */
+export type GPUStepVolumetricFireProps<Parameters = VolumetricFireSimulationStepOptions> =
+  VolumetricFireSimulationProps & {
+    id: string;
+    /** Selects the simulation inputs for each graph encoding. */
+    getStepOptions: (parameters: Parameters) => VolumetricFireSimulationStepOptions;
+  };
+
+/** Views of the updated fields in the enclosing command graph. */
+export type GPUStepVolumetricFireResult = {
+  readonly velocity: GPUGraphTextureView<'rgba16float'>;
+  readonly combustion: GPUGraphTextureView<'rgba16float'>;
+  readonly obstacles: GPUGraphTextureView<'r8unorm'>;
+};
+
+/** Adds one fire simulation step with textures that downstream passes can sample. */
+export const gpuStepVolumetricFire = {
+  [gpuCommandGraphContribution]<Parameters>(
+    graph: GPUCommandGraph<Parameters>,
+    {getStepOptions, ...props}: GPUStepVolumetricFireProps<Parameters>
+  ): GPUCommandGraphContribution<GPUStepVolumetricFireResult> {
+    const state = new VolumetricFireState(graph.device, props);
+    try {
+      return {
+        result: state.addStepToGraph(graph, `${props.id}-`, getStepOptions),
+        destroy: () => state.destroy()
+      };
+    } catch (error) {
+      state.destroy();
+      throw error;
+    }
+  }
+} as const satisfies GPUCommandGraphContributor<
+  VolumetricFireSimulationStepOptions,
+  GPUStepVolumetricFireProps
+>;
+
 /**
  * Evolves an obstacle-aware reactive fire volume entirely on WebGPU.
  *
- * The caller owns time. Each encode records exactly one semi-Lagrangian advection, pressure
- * projection, and combustion step into the supplied command encoder without submitting or
- * reading GPU data.
+ * Each encode records one simulation step in the supplied encoder.
  */
 export class VolumetricFireSimulation {
   readonly device: Device;
@@ -134,11 +169,83 @@ export class VolumetricFireSimulation {
   readonly combustionTexture: Texture;
   readonly obstacleTexture: Texture;
 
-  private readonly ownsObstacleTexture: boolean;
-  private readonly uniformBuffer: Buffer;
-  private readonly volumeSampler: Sampler;
+  private readonly state: VolumetricFireState;
   private readonly compiled: CompiledGPUCommandGraph<void>;
   private destroyed = false;
+
+  constructor(device: Device, props: VolumetricFireSimulationProps = {}) {
+    const state = new VolumetricFireState(device, props);
+    try {
+      const graph = new GPUCommandGraph<void>(device, {id: `${state.id}-graph`});
+      state.addStepToGraph(graph, '');
+      this.compiled = graph.compile();
+    } catch (error) {
+      state.destroy();
+      throw error;
+    }
+    this.state = state;
+    this.device = device;
+    this.id = state.id;
+    this.dimensions = state.dimensions;
+    this.pressureIterations = state.pressureIterations;
+    this.velocityTexture = state.velocityTexture;
+    this.combustionTexture = state.combustionTexture;
+    this.obstacleTexture = state.obstacleTexture;
+  }
+
+  /** Resource-allocation and scheduled-node diagnostics from the compiled command graph. */
+  get stats(): GPUCommandGraphStats {
+    return this.compiled.stats;
+  }
+
+  /** Returns the current GPU-resident fields without transferring them to the CPU. */
+  getBindings(): VolumetricFireSimulationBindings {
+    return {
+      velocityTexture: this.velocityTexture,
+      combustionTexture: this.combustionTexture,
+      obstacleTexture: this.obstacleTexture
+    };
+  }
+
+  /** Records one deterministic simulation step into a caller-owned command encoder. */
+  encode(
+    commandEncoder: CommandEncoder,
+    options: VolumetricFireSimulationStepOptions
+  ): GPUCommandGraphEncoding {
+    if (this.destroyed) {
+      throw new Error('VolumetricFireSimulation has been destroyed.');
+    }
+    this.state.uploadStepOptions(commandEncoder, this.state.uniformBuffer, options);
+    return this.compiled.encode(commandEncoder, {parameters: undefined});
+  }
+
+  /** Releases this object at scope exit. */
+  [graphDispose](): void {
+    this.destroy();
+  }
+
+  /** Releases graph-owned resources and simulation textures. */
+  destroy(): void {
+    if (this.destroyed) return;
+    this.compiled.destroy();
+    this.state.destroy();
+    this.destroyed = true;
+  }
+}
+
+/** Persistent storage and reusable pass declarations for one fixed-resolution fire volume. */
+class VolumetricFireState {
+  readonly device: Device;
+  readonly id: string;
+  readonly dimensions: readonly [number, number, number];
+  readonly pressureIterations: number;
+  readonly velocityTexture: Texture;
+  readonly combustionTexture: Texture;
+  readonly obstacleTexture: Texture;
+
+  private readonly ownsObstacleTexture: boolean;
+  readonly uniformBuffer: Buffer;
+  private readonly volumeSampler: Sampler;
 
   constructor(device: Device, props: VolumetricFireSimulationProps = {}) {
     if (device.type !== 'webgpu') {
@@ -214,7 +321,6 @@ export class VolumetricFireSimulation {
       this.obstacleTexture = obstacleTexture;
       this.uniformBuffer = uniformBuffer;
       this.volumeSampler = volumeSampler;
-      this.compiled = this.createCommandGraph();
     } catch (error) {
       volumeSampler?.destroy();
       uniformBuffer?.destroy();
@@ -227,42 +333,19 @@ export class VolumetricFireSimulation {
     }
   }
 
-  /** Resource-allocation and scheduled-node diagnostics from the compiled command graph. */
-  get stats(): GPUCommandGraphStats {
-    return this.compiled.stats;
-  }
-
-  /** Returns the current GPU-resident fields without transferring them to the CPU. */
-  getBindings(): VolumetricFireSimulationBindings {
-    return {
-      velocityTexture: this.velocityTexture,
-      combustionTexture: this.combustionTexture,
-      obstacleTexture: this.obstacleTexture
-    };
-  }
-
-  /** Records one deterministic simulation step into a caller-owned command encoder. */
-  encode(
-    commandEncoder: CommandEncoder,
+  uploadStepOptions(
+    encoder: CommandEncoder,
+    uniforms: Buffer,
     options: VolumetricFireSimulationStepOptions
-  ): GPUCommandGraphEncoding {
-    if (this.destroyed) {
-      throw new Error('VolumetricFireSimulation has been destroyed.');
-    }
+  ): void {
     this.device.writeBufferViaCommandEncoder(
-      commandEncoder,
-      this.uniformBuffer,
+      encoder,
+      uniforms,
       makeVolumetricFireSimulationUniformData(this.dimensions, options)
     );
-    return this.compiled.encode(commandEncoder, {parameters: undefined});
   }
 
-  /** Releases graph-owned resources and simulation textures. */
   destroy(): void {
-    if (this.destroyed) {
-      return;
-    }
-    this.compiled.destroy();
     this.volumeSampler.destroy();
     this.uniformBuffer.destroy();
     this.velocityTexture.destroy();
@@ -270,33 +353,47 @@ export class VolumetricFireSimulation {
     if (this.ownsObstacleTexture) {
       this.obstacleTexture.destroy();
     }
-    this.destroyed = true;
   }
 
-  private createCommandGraph(): CompiledGPUCommandGraph<void> {
-    const graph = new GPUCommandGraph<void>(this.device, {id: `${this.id}-graph`});
+  addStepToGraph<Parameters>(
+    graph: GPUCommandGraph<Parameters>,
+    prefix: string,
+    getStepOptions?: (parameters: Parameters) => VolumetricFireSimulationStepOptions
+  ): GPUStepVolumetricFireResult {
+    const getId = (name: string) => `${prefix}${name}`;
     const velocity = graph.importTexture(
-      getGraphTextureDescriptor('velocity', this.velocityTexture),
+      getGraphTextureDescriptor(getId('velocity'), this.velocityTexture, 'rgba16float'),
       this.velocityTexture
     );
     const combustion = graph.importTexture(
-      getGraphTextureDescriptor('combustion', this.combustionTexture),
+      getGraphTextureDescriptor(getId('combustion'), this.combustionTexture, 'rgba16float'),
       this.combustionTexture
     );
     const obstacles = graph.importTexture(
-      getGraphTextureDescriptor('obstacles', this.obstacleTexture),
+      getGraphTextureDescriptor(getId('obstacles'), this.obstacleTexture, 'r8unorm'),
       this.obstacleTexture
     );
     const uniforms = graph.importBuffer(
       {
-        id: 'uniforms',
+        id: getId('uniforms'),
         byteLength: this.uniformBuffer.byteLength,
         usage: this.uniformBuffer.usage
       },
       this.uniformBuffer
     );
+    if (getStepOptions) {
+      graph.addCopyPass({
+        id: getId('upload-step'),
+        resources: [{buffer: uniforms, usage: 'copy-destination'}],
+        compile: () => ({
+          encode: ({commandEncoder, getBuffer, parameters}) => {
+            this.uploadStepOptions(commandEncoder, getBuffer(uniforms), getStepOptions(parameters));
+          }
+        })
+      });
+    }
     const velocityScratch = graph.createTransientTexture({
-      id: 'velocity-scratch',
+      id: getId('velocity-scratch'),
       dimension: '3d',
       width: this.dimensions[0],
       height: this.dimensions[1],
@@ -305,7 +402,7 @@ export class VolumetricFireSimulation {
       usage: TextureResource.SAMPLE | TextureResource.STORAGE
     });
     const combustionScratch = graph.createTransientTexture({
-      id: 'combustion-scratch',
+      id: getId('combustion-scratch'),
       dimension: '3d',
       width: this.dimensions[0],
       height: this.dimensions[1],
@@ -314,7 +411,7 @@ export class VolumetricFireSimulation {
       usage: TextureResource.SAMPLE | TextureResource.STORAGE | TextureResource.COPY_SRC
     });
     const divergence = graph.createTransientTexture({
-      id: 'divergence',
+      id: getId('divergence'),
       dimension: '3d',
       width: this.dimensions[0],
       height: this.dimensions[1],
@@ -323,7 +420,7 @@ export class VolumetricFireSimulation {
       usage: TextureResource.SAMPLE | TextureResource.STORAGE
     });
     const pressureA = graph.createTransientTexture({
-      id: 'pressure-a',
+      id: getId('pressure-a'),
       dimension: '3d',
       width: this.dimensions[0],
       height: this.dimensions[1],
@@ -332,7 +429,7 @@ export class VolumetricFireSimulation {
       usage: TextureResource.SAMPLE | TextureResource.STORAGE
     });
     const pressureB = graph.createTransientTexture({
-      id: 'pressure-b',
+      id: getId('pressure-b'),
       dimension: '3d',
       width: this.dimensions[0],
       height: this.dimensions[1],
@@ -352,6 +449,7 @@ export class VolumetricFireSimulation {
 
     this.addAdvectVelocityPass(
       graph,
+      getId('advect-fire-velocity'),
       velocityView,
       combustionView,
       obstacleView,
@@ -360,6 +458,7 @@ export class VolumetricFireSimulation {
     );
     this.addDivergencePass(
       graph,
+      getId('measure-divergence-and-clear-pressure'),
       velocityScratchView,
       obstacleView,
       divergenceView,
@@ -372,7 +471,7 @@ export class VolumetricFireSimulation {
     for (let iteration = 0; iteration < this.pressureIterations; iteration++) {
       this.addJacobiPass(
         graph,
-        iteration,
+        getId(`project-pressure-${iteration + 1}`),
         pressureInput,
         divergenceView,
         obstacleView,
@@ -384,6 +483,7 @@ export class VolumetricFireSimulation {
 
     this.addProjectionPass(
       graph,
+      getId('project-fire-velocity'),
       velocityScratchView,
       pressureInput,
       obstacleView,
@@ -392,6 +492,7 @@ export class VolumetricFireSimulation {
     );
     this.addCombustionPass(
       graph,
+      getId('advect-react-and-emit'),
       combustionView,
       velocityView,
       obstacleView,
@@ -399,7 +500,7 @@ export class VolumetricFireSimulation {
       uniforms
     );
     graph.addCopyPass({
-      id: 'commit-combustion',
+      id: getId('commit-combustion'),
       resources: [
         {texture: combustionScratch, usage: 'copy-source'},
         {texture: combustion, usage: 'copy-destination'}
@@ -417,209 +518,178 @@ export class VolumetricFireSimulation {
       })
     });
 
-    return graph.compile();
+    return {velocity: velocityView, combustion: combustionView, obstacles: obstacleView};
   }
 
-  private addAdvectVelocityPass(
-    graph: GPUCommandGraph<void>,
-    velocityInput: GraphTextureView,
-    combustionInput: GraphTextureView,
-    obstacleTexture: GraphTextureView,
-    velocityOutput: GraphTextureView,
-    uniforms: GraphBufferHandle
+  private addAdvectVelocityPass<Parameters>(
+    graph: GPUCommandGraph<Parameters>,
+    id: string,
+    velocityInput: GPUGraphTextureView,
+    combustionInput: GPUGraphTextureView,
+    obstacleTexture: GPUGraphTextureView,
+    velocityOutput: GPUGraphTextureView,
+    uniforms: GPUGraphBufferHandle
   ): void {
-    graph.addComputePass({
-      id: 'advect-fire-velocity',
-      resources: [
-        {texture: velocityInput, usage: 'sampled'},
-        {texture: combustionInput, usage: 'sampled'},
-        {texture: obstacleTexture, usage: 'sampled'},
-        {texture: velocityOutput, usage: 'storage-write'},
-        {buffer: uniforms, usage: 'uniform'}
-      ],
-      compile: ({device}) => {
-        const computation = createBoundKernel(device, {
-          id: `${this.id}-advect-velocity`,
-          source: VOLUMETRIC_FIRE_VELOCITY_ADVECTION_SHADER,
-          shaderLayout: {bindings: VOLUMETRIC_FIRE_VELOCITY_ADVECTION_BINDINGS}
-        });
-        return {
-          encode: ({computePass, getBuffer, getTextureView}) => {
-            Object.assign(computation.bindings, {
-              velocityInput: getTextureView(velocityInput),
-              combustionInput: getTextureView(combustionInput),
-              obstacleTexture: getTextureView(obstacleTexture),
-              volumeSampler: this.volumeSampler,
-              velocityOutput: getTextureView(velocityOutput),
-              uniforms: getBuffer(uniforms)
-            });
-            dispatchVolume(computation, computePass, this.dimensions);
-          },
-          destroy: () => computation.kernel.destroy()
-        };
-      }
+    graph.add({
+      command: 'dispatch',
+      id,
+      source: VOLUMETRIC_FIRE_VELOCITY_ADVECTION_SHADER,
+      workgroups: getVolumeWorkgroups(this.dimensions),
+      bindings: [
+        {name: 'velocityInput', texture: velocityInput, usage: 'sampled', sampleType: 'float'},
+        {
+          name: 'combustionInput',
+          texture: combustionInput,
+          usage: 'sampled',
+          sampleType: 'float'
+        },
+        {
+          name: 'obstacleTexture',
+          texture: obstacleTexture,
+          usage: 'sampled',
+          sampleType: 'float'
+        },
+        {name: 'volumeSampler', sampler: this.volumeSampler},
+        {name: 'velocityOutput', texture: velocityOutput, usage: 'storage-write'},
+        {name: 'uniforms', buffer: uniforms, usage: 'uniform'}
+      ]
     });
   }
 
-  private addDivergencePass(
-    graph: GPUCommandGraph<void>,
-    velocityInput: GraphTextureView,
-    obstacleTexture: GraphTextureView,
-    divergenceOutput: GraphTextureView,
-    pressureOutput: GraphTextureView,
-    uniforms: GraphBufferHandle
+  private addDivergencePass<Parameters>(
+    graph: GPUCommandGraph<Parameters>,
+    id: string,
+    velocityInput: GPUGraphTextureView,
+    obstacleTexture: GPUGraphTextureView,
+    divergenceOutput: GPUGraphTextureView,
+    pressureOutput: GPUGraphTextureView,
+    uniforms: GPUGraphBufferHandle
   ): void {
-    graph.addComputePass({
-      id: 'measure-divergence-and-clear-pressure',
-      resources: [
-        {texture: velocityInput, usage: 'sampled'},
-        {texture: obstacleTexture, usage: 'sampled'},
-        {texture: divergenceOutput, usage: 'storage-write'},
-        {texture: pressureOutput, usage: 'storage-write'},
-        {buffer: uniforms, usage: 'uniform'}
-      ],
-      compile: ({device}) => {
-        const computation = createBoundKernel(device, {
-          id: `${this.id}-divergence`,
-          source: VOLUMETRIC_FIRE_DIVERGENCE_PRESSURE_CLEAR_SHADER,
-          shaderLayout: {bindings: VOLUMETRIC_FIRE_DIVERGENCE_PRESSURE_CLEAR_BINDINGS}
-        });
-        return {
-          encode: ({computePass, getBuffer, getTextureView}) => {
-            Object.assign(computation.bindings, {
-              velocityInput: getTextureView(velocityInput),
-              obstacleTexture: getTextureView(obstacleTexture),
-              divergenceOutput: getTextureView(divergenceOutput),
-              pressureOutput: getTextureView(pressureOutput),
-              uniforms: getBuffer(uniforms)
-            });
-            dispatchVolume(computation, computePass, this.dimensions);
-          },
-          destroy: () => computation.kernel.destroy()
-        };
-      }
+    graph.add({
+      command: 'dispatch',
+      id,
+      source: VOLUMETRIC_FIRE_DIVERGENCE_PRESSURE_CLEAR_SHADER,
+      workgroups: getVolumeWorkgroups(this.dimensions),
+      bindings: [
+        {name: 'velocityInput', texture: velocityInput, usage: 'sampled', sampleType: 'float'},
+        {
+          name: 'obstacleTexture',
+          texture: obstacleTexture,
+          usage: 'sampled',
+          sampleType: 'float'
+        },
+        {name: 'divergenceOutput', texture: divergenceOutput, usage: 'storage-write'},
+        {name: 'pressureOutput', texture: pressureOutput, usage: 'storage-write'},
+        {name: 'uniforms', buffer: uniforms, usage: 'uniform'}
+      ]
     });
   }
 
-  private addJacobiPass(
-    graph: GPUCommandGraph<void>,
-    iteration: number,
-    pressureInput: GraphTextureView,
-    divergenceInput: GraphTextureView,
-    obstacleTexture: GraphTextureView,
-    pressureOutput: GraphTextureView,
-    uniforms: GraphBufferHandle
+  private addJacobiPass<Parameters>(
+    graph: GPUCommandGraph<Parameters>,
+    id: string,
+    pressureInput: GPUGraphTextureView,
+    divergenceInput: GPUGraphTextureView,
+    obstacleTexture: GPUGraphTextureView,
+    pressureOutput: GPUGraphTextureView,
+    uniforms: GPUGraphBufferHandle
   ): void {
-    graph.addComputePass({
-      id: `project-pressure-${iteration + 1}`,
-      resources: [
-        {texture: pressureInput, usage: 'sampled'},
-        {texture: divergenceInput, usage: 'sampled'},
-        {texture: obstacleTexture, usage: 'sampled'},
-        {texture: pressureOutput, usage: 'storage-write'},
-        {buffer: uniforms, usage: 'uniform'}
-      ],
-      compile: ({device}) => {
-        const computation = createBoundKernel(device, {
-          id: `${this.id}-pressure-${iteration + 1}`,
-          source: VOLUMETRIC_FIRE_PRESSURE_JACOBI_SHADER,
-          shaderLayout: {bindings: VOLUMETRIC_FIRE_PRESSURE_JACOBI_BINDINGS}
-        });
-        return {
-          encode: ({computePass, getBuffer, getTextureView}) => {
-            Object.assign(computation.bindings, {
-              pressureInput: getTextureView(pressureInput),
-              divergenceInput: getTextureView(divergenceInput),
-              obstacleTexture: getTextureView(obstacleTexture),
-              pressureOutput: getTextureView(pressureOutput),
-              uniforms: getBuffer(uniforms)
-            });
-            dispatchVolume(computation, computePass, this.dimensions);
-          },
-          destroy: () => computation.kernel.destroy()
-        };
-      }
+    graph.add({
+      command: 'dispatch',
+      id,
+      source: VOLUMETRIC_FIRE_PRESSURE_JACOBI_SHADER,
+      workgroups: getVolumeWorkgroups(this.dimensions),
+      bindings: [
+        {
+          name: 'pressureInput',
+          texture: pressureInput,
+          usage: 'sampled',
+          sampleType: 'unfilterable-float'
+        },
+        {
+          name: 'divergenceInput',
+          texture: divergenceInput,
+          usage: 'sampled',
+          sampleType: 'unfilterable-float'
+        },
+        {
+          name: 'obstacleTexture',
+          texture: obstacleTexture,
+          usage: 'sampled',
+          sampleType: 'float'
+        },
+        {name: 'pressureOutput', texture: pressureOutput, usage: 'storage-write'},
+        {name: 'uniforms', buffer: uniforms, usage: 'uniform'}
+      ]
     });
   }
 
-  private addProjectionPass(
-    graph: GPUCommandGraph<void>,
-    velocityInput: GraphTextureView,
-    pressureInput: GraphTextureView,
-    obstacleTexture: GraphTextureView,
-    velocityOutput: GraphTextureView,
-    uniforms: GraphBufferHandle
+  private addProjectionPass<Parameters>(
+    graph: GPUCommandGraph<Parameters>,
+    id: string,
+    velocityInput: GPUGraphTextureView,
+    pressureInput: GPUGraphTextureView,
+    obstacleTexture: GPUGraphTextureView,
+    velocityOutput: GPUGraphTextureView,
+    uniforms: GPUGraphBufferHandle
   ): void {
-    graph.addComputePass({
-      id: 'project-fire-velocity',
-      resources: [
-        {texture: velocityInput, usage: 'sampled'},
-        {texture: pressureInput, usage: 'sampled'},
-        {texture: obstacleTexture, usage: 'sampled'},
-        {texture: velocityOutput, usage: 'storage-write'},
-        {buffer: uniforms, usage: 'uniform'}
-      ],
-      compile: ({device}) => {
-        const computation = createBoundKernel(device, {
-          id: `${this.id}-project-velocity`,
-          source: VOLUMETRIC_FIRE_PRESSURE_PROJECTION_SHADER,
-          shaderLayout: {bindings: VOLUMETRIC_FIRE_PRESSURE_PROJECTION_BINDINGS}
-        });
-        return {
-          encode: ({computePass, getBuffer, getTextureView}) => {
-            Object.assign(computation.bindings, {
-              velocityInput: getTextureView(velocityInput),
-              pressureInput: getTextureView(pressureInput),
-              obstacleTexture: getTextureView(obstacleTexture),
-              velocityOutput: getTextureView(velocityOutput),
-              uniforms: getBuffer(uniforms)
-            });
-            dispatchVolume(computation, computePass, this.dimensions);
-          },
-          destroy: () => computation.kernel.destroy()
-        };
-      }
+    graph.add({
+      command: 'dispatch',
+      id,
+      source: VOLUMETRIC_FIRE_PRESSURE_PROJECTION_SHADER,
+      workgroups: getVolumeWorkgroups(this.dimensions),
+      bindings: [
+        {name: 'velocityInput', texture: velocityInput, usage: 'sampled', sampleType: 'float'},
+        {
+          name: 'pressureInput',
+          texture: pressureInput,
+          usage: 'sampled',
+          sampleType: 'unfilterable-float'
+        },
+        {
+          name: 'obstacleTexture',
+          texture: obstacleTexture,
+          usage: 'sampled',
+          sampleType: 'float'
+        },
+        {name: 'velocityOutput', texture: velocityOutput, usage: 'storage-write'},
+        {name: 'uniforms', buffer: uniforms, usage: 'uniform'}
+      ]
     });
   }
 
-  private addCombustionPass(
-    graph: GPUCommandGraph<void>,
-    combustionInput: GraphTextureView,
-    velocityInput: GraphTextureView,
-    obstacleTexture: GraphTextureView,
-    combustionOutput: GraphTextureView,
-    uniforms: GraphBufferHandle
+  private addCombustionPass<Parameters>(
+    graph: GPUCommandGraph<Parameters>,
+    id: string,
+    combustionInput: GPUGraphTextureView,
+    velocityInput: GPUGraphTextureView,
+    obstacleTexture: GPUGraphTextureView,
+    combustionOutput: GPUGraphTextureView,
+    uniforms: GPUGraphBufferHandle
   ): void {
-    graph.addComputePass({
-      id: 'advect-react-and-emit',
-      resources: [
-        {texture: combustionInput, usage: 'sampled'},
-        {texture: velocityInput, usage: 'sampled'},
-        {texture: obstacleTexture, usage: 'sampled'},
-        {texture: combustionOutput, usage: 'storage-write'},
-        {buffer: uniforms, usage: 'uniform'}
-      ],
-      compile: ({device}) => {
-        const computation = createBoundKernel(device, {
-          id: `${this.id}-advect-combustion`,
-          source: VOLUMETRIC_FIRE_COMBUSTION_ADVECTION_SHADER,
-          shaderLayout: {bindings: VOLUMETRIC_FIRE_COMBUSTION_ADVECTION_BINDINGS}
-        });
-        return {
-          encode: ({computePass, getBuffer, getTextureView}) => {
-            Object.assign(computation.bindings, {
-              combustionInput: getTextureView(combustionInput),
-              velocityInput: getTextureView(velocityInput),
-              obstacleTexture: getTextureView(obstacleTexture),
-              volumeSampler: this.volumeSampler,
-              combustionOutput: getTextureView(combustionOutput),
-              uniforms: getBuffer(uniforms)
-            });
-            dispatchVolume(computation, computePass, this.dimensions);
-          },
-          destroy: () => computation.kernel.destroy()
-        };
-      }
+    graph.add({
+      command: 'dispatch',
+      id,
+      source: VOLUMETRIC_FIRE_COMBUSTION_ADVECTION_SHADER,
+      workgroups: getVolumeWorkgroups(this.dimensions),
+      bindings: [
+        {
+          name: 'combustionInput',
+          texture: combustionInput,
+          usage: 'sampled',
+          sampleType: 'float'
+        },
+        {name: 'velocityInput', texture: velocityInput, usage: 'sampled', sampleType: 'float'},
+        {
+          name: 'obstacleTexture',
+          texture: obstacleTexture,
+          usage: 'sampled',
+          sampleType: 'float'
+        },
+        {name: 'volumeSampler', sampler: this.volumeSampler},
+        {name: 'combustionOutput', texture: combustionOutput, usage: 'storage-write'},
+        {name: 'uniforms', buffer: uniforms, usage: 'uniform'}
+      ]
     });
   }
 }
@@ -756,29 +826,30 @@ function createSimulationTexture(
   });
 }
 
-function getGraphTextureDescriptor(id: string, texture: Texture) {
+function getGraphTextureDescriptor<Format extends TextureFormat>(
+  id: string,
+  texture: Texture,
+  format: Format
+) {
   return {
     id,
     dimension: texture.dimension,
     width: texture.width,
     height: texture.height,
     depth: texture.depth,
-    format: texture.format,
+    format,
     usage: texture.props.usage
   } as const;
 }
 
-function dispatchVolume(
-  computation: BoundKernel,
-  computePass: Parameters<BoundKernel['kernel']['dispatch']>[0],
+function getVolumeWorkgroups(
   dimensions: readonly [number, number, number]
-): void {
-  computation.kernel.dispatch(computePass, {
-    bindings: computation.bindings,
-    x: Math.ceil(dimensions[0] / VOLUMETRIC_FIRE_WORKGROUP_SIZE),
-    y: Math.ceil(dimensions[1] / VOLUMETRIC_FIRE_WORKGROUP_SIZE),
-    z: Math.ceil(dimensions[2] / VOLUMETRIC_FIRE_WORKGROUP_SIZE)
-  });
+): readonly [number, number, number] {
+  return [
+    Math.ceil(dimensions[0] / VOLUMETRIC_FIRE_WORKGROUP_SIZE),
+    Math.ceil(dimensions[1] / VOLUMETRIC_FIRE_WORKGROUP_SIZE),
+    Math.ceil(dimensions[2] / VOLUMETRIC_FIRE_WORKGROUP_SIZE)
+  ];
 }
 
 function validateVolumetricFireDimensions(

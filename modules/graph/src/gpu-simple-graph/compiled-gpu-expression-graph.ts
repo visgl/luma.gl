@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, assert, type Device, type CommandEncoder} from '@luma.gl/core';
+import {graphDispose} from '../utils/graph-dispose';
+import {compiledOperationContracts} from '../gpu-core/gpu-graph-declarations';
+import type {GPUGraphCompileOptions} from '../gpu-core/gpu-result-selection';
+import {Buffer, assert, type Device, type CommandEncoder} from '@luma.gl/core/api';
 import {
   GPUDataEvaluator,
   GPUEvaluationScope,
@@ -14,7 +17,7 @@ import {
   type ArithmeticOp,
   type ArithmeticArgument
 } from './operations/arithmetic-operation';
-import {CPUVector, GPUVector} from '@luma.gl/graph/gpu-data';
+import {CPUVector, GPUVector} from '../api/data';
 import type {GPUGraph} from '../gpu-core/gpu-graph';
 import {
   GPUExpressionOperation,
@@ -25,7 +28,6 @@ import {
 } from '../gpu-core/gpu-expression-operation';
 import {
   GPUExpressionProgram,
-  type GPUGraphCompileOptions,
   type GPUGraphRunBindings,
   type GPUGraphExecutionBindings,
   type GPUGraphRunOptions
@@ -38,20 +40,19 @@ import type {GPUGraphOutputs} from '../gpu-core/gpu-texture-plan';
 
 import {GPUExpressionCastOperation} from './gpu-expression-cast-operation';
 import {GPUExpressionRowOperation} from './gpu-expression-row-operation';
-import {GPUShaderPassOperation} from '../gpu-core/gpu-shader-pass-operation';
+import {GPUFullscreenDrawOperation} from '../gpu-core/gpu-fullscreen-draw-operation';
 import {GPUShaderPassKernel} from '../gpu-core/gpu-shader-pass-kernel';
 
 import {GPUCPUOperation} from '../gpu-core/gpu-cpu-operation';
 import {GPUCPUExecution} from '../gpu-core/gpu-cpu-execution';
 
 /** Reusable expression program implemented through the unchanged evaluator API. */
-export class CompiledGPUSimpleExpressionGraph<
-  Outputs extends GPUGraphOutputs = Record<string, GPUVector>
-> {
+export class CompiledGPUSimpleExpressionGraph<Outputs extends GPUGraphOutputs = GPUGraphOutputs> {
   private readonly program: GPUExpressionProgram;
-  private readonly shaderPasses = new Map<GPUShaderPassOperation, GPUShaderPassKernel>();
+  private readonly shaderPasses = new Map<GPUFullscreenDrawOperation, GPUShaderPassKernel>();
   private cpuExecution?: GPUCPUExecution;
-  private readonly outputLocations: Readonly<Record<string, 'cpu' | 'gpu'>>;
+  /** Whether this program accepts prepare() with GPU-resident bindings and a caller's encoder. */
+  readonly supportsCallerOwnedEncoding: boolean;
   private running = false;
   private destroyed = false;
 
@@ -62,7 +63,16 @@ export class CompiledGPUSimpleExpressionGraph<
   ) {
     if (options.lowerings) throw new Error('Custom lowerings require GPUGraph');
     this.program = new GPUExpressionProgram(source, options);
-    this.outputLocations = options.outputLocations ?? {};
+    this.supportsCallerOwnedEncoding =
+      device.type === 'webgpu' &&
+      !this.program.requiresCPUExecution &&
+      this.program.textures.length > 0 &&
+      this.program.operations.every(
+        operation =>
+          operation instanceof GPUFullscreenDrawOperation ||
+          (operation instanceof GPUCopyOperation &&
+            this.program.textures.some(texture => texture.id === operation.input))
+      );
     if (this.program.textures.length && device.type !== 'webgpu')
       throw new Error('SimpleGraph texture execution requires WebGPU');
     if (this.program.vectors.some(value => value.role === 'state'))
@@ -74,7 +84,7 @@ export class CompiledGPUSimpleExpressionGraph<
             operation instanceof GPUCPUOperation ||
             operation instanceof GPUExpressionOperation ||
             operation instanceof GPUUploadOperation ||
-            operation instanceof GPUShaderPassOperation ||
+            operation instanceof GPUFullscreenDrawOperation ||
             operation instanceof GPUCopyOperation
           )
       )
@@ -82,18 +92,19 @@ export class CompiledGPUSimpleExpressionGraph<
       throw new Error(
         'SimpleGraph declarative execution supports expression, CPU, upload, copy and shader-pass operations only'
       );
-    if (
-      this.program.operations.some(operation => operation instanceof GPUCPUOperation) ||
-      Object.values(this.outputLocations).includes('cpu')
-    )
+    if (this.program.requiresCPUExecution)
       this.cpuExecution = new GPUCPUExecution(
         device,
         this.program,
-        (source, outputs) => new CompiledGPUSimpleExpressionGraph(device, source, {outputs})
+        (source, outputs, contracts) =>
+          new CompiledGPUSimpleExpressionGraph<Record<string, GPUVector>>(device, source, {
+            outputs,
+            [compiledOperationContracts]: contracts
+          })
       );
     try {
       for (const operation of this.program.operations)
-        if (operation instanceof GPUShaderPassOperation)
+        if (operation instanceof GPUFullscreenDrawOperation)
           this.shaderPasses.set(
             operation,
             new GPUShaderPassKernel(device, operation, this.program)
@@ -106,19 +117,11 @@ export class CompiledGPUSimpleExpressionGraph<
 
   /** Prepare straight-line texture copies and shader passes without submitting work. */
   prepare(
-    supplied: GPUGraphRunBindings | GPUGraphExecutionBindings,
-    options: GPUGraphRunOptions = {}
+    supplied: GPUGraphRunBindings | GPUGraphExecutionBindings<Outputs>,
+    options: GPUGraphRunOptions<Outputs> = {}
   ) {
-    assert(!this.destroyed && !this.running && this.device.type === 'webgpu');
-    if (
-      !this.program.textures.length ||
-      this.program.operations.some(
-        operation =>
-          !(operation instanceof GPUShaderPassOperation) &&
-          (!(operation instanceof GPUCopyOperation) ||
-            !this.program.textures.some(texture => texture.id === operation.input))
-      )
-    )
+    assert(!this.destroyed && !this.running);
+    if (!this.supportsCallerOwnedEncoding)
       throw new Error(
         'SimpleGraph prepare currently supports texture-copy and shader-pass programs only'
       );
@@ -139,7 +142,7 @@ export class CompiledGPUSimpleExpressionGraph<
         assert(!this.destroyed && !destroyed && !encoded && encoder.device === this.device);
         encoded = true;
         for (const operation of this.program.operations) {
-          if (operation instanceof GPUShaderPassOperation) {
+          if (operation instanceof GPUFullscreenDrawOperation) {
             shaderPasses.get(operation)!.encode(encoder);
             continue;
           }
@@ -161,31 +164,33 @@ export class CompiledGPUSimpleExpressionGraph<
   }
 
   async run(
-    supplied: GPUGraphRunBindings | GPUGraphExecutionBindings,
-    options: GPUGraphRunOptions = {}
+    supplied: GPUGraphRunBindings | GPUGraphExecutionBindings<Outputs>,
+    options: GPUGraphRunOptions<Outputs> = {}
   ): Promise<Outputs> {
     // Evaluators do not support concurrent evaluation on one execution scope.
     assert(!this.running && !this.destroyed);
     const resolvedBindings = this.program.resolveBindings(supplied, options);
     const bindings = resolvedBindings.bindings;
-    options = resolvedBindings.options;
-    const suppliedInputs = 'inputs' in supplied ? supplied.inputs : supplied;
+    const runOptions = resolvedBindings.options;
     const useCPU =
-      this.program.operations.some(operation => operation instanceof GPUCPUOperation) ||
-      Object.values(this.outputLocations).includes('cpu') ||
-      Object.values(suppliedInputs ?? {}).some(value => value instanceof CPUVector);
+      this.program.requiresCPUExecution ||
+      Object.values(bindings).some(value => value instanceof CPUVector);
     if (!this.cpuExecution && useCPU)
       this.cpuExecution = new GPUCPUExecution(
         this.device,
         this.program,
-        (source, outputs) => new CompiledGPUSimpleExpressionGraph(this.device, source, {outputs})
+        (source, outputs, contracts) =>
+          new CompiledGPUSimpleExpressionGraph<Record<string, GPUVector>>(this.device, source, {
+            outputs,
+            [compiledOperationContracts]: contracts
+          })
       );
     this.running = true;
     if (useCPU && this.cpuExecution) {
       try {
         // Dynamic CPU results cannot be prepared into caller-owned storage yet.
-        assert(!options.outputTargets || Object.keys(options.outputTargets).length === 0);
-        return (await this.cpuExecution.run(bindings, this.outputLocations)) as Outputs;
+        assert(!runOptions.outputTargets || Object.keys(runOptions.outputTargets).length === 0);
+        return (await this.cpuExecution.run(bindings, this.program.outputLocations)) as Outputs;
       } finally {
         this.running = false;
       }
@@ -198,7 +203,7 @@ export class CompiledGPUSimpleExpressionGraph<
       | ReturnType<CompiledGPUSimpleExpressionGraph['prepareShaderPasses']>
       | undefined;
     try {
-      invocation = this.program.prepare(this.device, bindings, options);
+      invocation = this.program.prepare(this.device, bindings, runOptions);
       shaderPasses = this.prepareShaderPasses(invocation);
       if (this.device.type === 'webgpu') scope = new GPUEvaluationScope(this.device);
       const retain = (evaluator: GPUDataEvaluator): GPUDataEvaluator => {
@@ -206,7 +211,7 @@ export class CompiledGPUSimpleExpressionGraph<
         return evaluator;
       };
       for (const operation of this.program.operations) {
-        if (operation instanceof GPUShaderPassOperation) {
+        if (operation instanceof GPUFullscreenDrawOperation) {
           assert(scope);
           shaderPasses.get(operation)!.encode(scope.commandEncoder);
           continue;
@@ -411,6 +416,18 @@ export class CompiledGPUSimpleExpressionGraph<
                 return arithmetic(expression.name as ArithmeticOp, first);
               }
               case 'binary': {
+                if (expression.operator === '>') {
+                  return retain(
+                    new GPUExpressionRowOperation(
+                      'greater-than',
+                      {
+                        left: asEvaluator(lower(expression.left)),
+                        right: asEvaluator(lower(expression.right))
+                      },
+                      getGPUExpressionFormat(expression, plan.formats)
+                    ).output
+                  );
+                }
                 const operation = (
                   {'+': 'add', '-': 'subtract', '*': 'multiply', '/': 'divide'} as const
                 )[expression.operator];
@@ -446,6 +463,11 @@ export class CompiledGPUSimpleExpressionGraph<
     }
   }
 
+  /** Releases this object at scope exit. */
+  [graphDispose](): void {
+    this.destroy();
+  }
+
   destroy(): void {
     // A running program owns evaluator resources until execution finishes.
     assert(!this.running);
@@ -456,7 +478,10 @@ export class CompiledGPUSimpleExpressionGraph<
   }
 
   private prepareShaderPasses(invocation: ReturnType<GPUExpressionProgram['prepare']>) {
-    const passes = new Map<GPUShaderPassOperation, ReturnType<GPUShaderPassKernel['prepare']>>();
+    const passes = new Map<
+      GPUFullscreenDrawOperation,
+      ReturnType<GPUShaderPassKernel['prepare']>
+    >();
     try {
       for (const [operation, kernel] of this.shaderPasses)
         passes.set(operation, kernel.prepare(invocation.textures!.values, invocation.values));

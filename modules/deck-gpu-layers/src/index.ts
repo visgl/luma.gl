@@ -33,3 +33,38 @@ export {GPUPolygonLayer, type GPUPolygonLayerProps} from './layers/gpu-polygon-l
 export type {GPUVectorLayerPickingInfo} from './layers/gpu-vector-layer-utils';
 
 export {getMeterOffsetPosition} from './projection/meter-offset-position';
+
+export {
+  GPUMaterializedPointLayer,
+  type GPUMaterializedPointLayerProps
+} from './layers/gpu-materialized-point-layer';
+export {
+  GPUH3ProjectedPointSource,
+  type GPUH3ProjectedPointSourceProps
+} from './projection/gpu-h3-projected-point-source';
+
+export {
+  GPUMaterializedMapPointLayer,
+  type GPUMaterializedMapPointLayerProps
+} from './layers/gpu-materialized-map-point-layer';
+export {
+  GPUH3MapPointSource,
+  type GPUH3MapPointSourceProps
+} from './projection/gpu-h3-map-point-source';
+export {
+  GPUTableMapPointSource,
+  type GPUTableMapPointSourceProps
+} from './projection/gpu-table-map-point-source';
+export type {
+  MaterializedMapPointSource,
+  MaterializedMapProjectionSource
+} from './projection/materialized-map-frame';
+export type {
+  MaterializedProjectionOutput,
+  MaterializedProjectionSource
+} from './projection/materialized-projection-source';
+export {
+  GPUMaterializedMapLineLayer,
+  type GPUMaterializedMapLinePickingInfo,
+  type GPUMaterializedMapLineLayerProps
+} from './layers/gpu-materialized-map-line-layer';

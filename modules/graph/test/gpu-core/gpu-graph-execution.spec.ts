@@ -3,11 +3,10 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, test, vi} from 'vitest';
-import {Buffer, Texture} from '@luma.gl/core';
+import {Buffer, Texture} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {Model} from '@luma.gl/engine';
-import {GPUGraph, GPUExpressionOperation, gpuGraph} from '@luma.gl/graph';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {Model} from '@luma.gl/engine/api';
+import {GPUGraph, gpuExpression, GPUData, GPUVector} from '@luma.gl/graph/api';
 
 test('two prepared graphs feed rendering in one caller-owned submission', async ({skip}) => {
   const device = await getWebGPUTestDevice();
@@ -20,7 +19,6 @@ test('two prepared graphs feed rendering in one caller-owned submission', async 
       new GPUData({
         format: 'float32',
         length: 1,
-        ownsBuffer: true,
         buffer: device.createBuffer({
           data: new Float32Array([0.25]),
           usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
@@ -29,13 +27,12 @@ test('two prepared graphs feed rendering in one caller-owned submission', async 
     ]
   });
   const graph = new GPUGraph();
-  graph.addInput('input', gpuGraph.vector('float32'));
-  graph.addInput('scale', gpuGraph.scalar('float32'));
-  graph.add([
-    new GPUExpressionOperation({output: 'factor', expression: 'scale * 2'}),
-    new GPUExpressionOperation({output: 'result', expression: 'input * factor'})
-  ]);
-  const compiled = graph.compile(device);
+  graph.addInput('input', {type: 'vector', format: 'float32'});
+  graph.addInput('scale', {type: 'scalar', format: 'float32'});
+  graph
+    .add(gpuExpression, {output: 'factor', expression: 'scale * 2'})
+    .add(gpuExpression, {output: 'result', expression: 'input * factor'});
+  const compiled = graph.compile<Record<string, GPUVector>>(device);
   const submit = vi.spyOn(device, 'submit');
   const first = compiled.prepare({inputs: {input, scale: 1}});
   const second = compiled.prepare({inputs: {input: first.outputs.result, scale: 0.5}});

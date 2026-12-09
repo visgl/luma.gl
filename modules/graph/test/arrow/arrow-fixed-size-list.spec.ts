@@ -7,7 +7,6 @@ import {
   expandArrowVector,
   getArrowFixedSizeListValues,
   getArrowMatrixVectorInfo,
-  getArrowVectorBufferSource,
   getArrowVectorByteLength,
   isArrowFixedSizeListVector,
   makeArrowVectorFromArray,
@@ -19,8 +18,9 @@ import {
   readArrowGPUDataAsync,
   readArrowGPUVectorAsync
 } from '@luma.gl/graph/arrow';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {getArrowVectorBufferSource} from '@luma.gl/graph/arrow/adapters';
+import {DynamicBuffer} from '@luma.gl/graph/api';
+import {GPUData, GPUVector} from '@luma.gl/graph/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import * as arrow from 'apache-arrow';
 
@@ -744,7 +744,7 @@ it('GPUVector transfers buffer ownership between same-buffer views', () => {
     ownsBuffer: false
   });
 
-  source.transferBufferOwnership(target);
+  target.data[0].takeOwnershipOf(source.data[0].buffer);
 
   expect(source.ownsBuffer, 'source no longer owns the buffer').toBe(false);
   expect(target.ownsBuffer, 'target now owns the buffer').toBe(true);
@@ -756,17 +756,19 @@ it('GPUVector transfers buffer ownership between same-buffer views', () => {
 
 it('GPUVector addData aggregates GPU chunks without adopting their buffers', () => {
   const device = new NullDevice({});
-  const firstBuffer = device.createBuffer({byteLength: 8});
-  const secondBuffer = device.createBuffer({byteLength: 8});
+  const firstBuffer = device.createBuffer({byteLength: 8}).transferOwnershipTo(null);
+  const secondBuffer = device.createBuffer({byteLength: 8}).transferOwnershipTo(null);
   const firstData = new GPUData({
-    buffer: new DynamicBuffer(device, {buffer: firstBuffer, ownsBuffer: false}),
+    buffer: new DynamicBuffer(device, {buffer: firstBuffer}),
+    bufferOwnership: 'borrow',
     dataType: new arrow.Float32(),
     format: 'float32',
     length: 2,
     byteStride: 4
   });
   const secondData = new GPUData({
-    buffer: new DynamicBuffer(device, {buffer: secondBuffer, ownsBuffer: false}),
+    buffer: new DynamicBuffer(device, {buffer: secondBuffer}),
+    bufferOwnership: 'borrow',
     dataType: new arrow.Float32(),
     format: 'float32',
     length: 2,

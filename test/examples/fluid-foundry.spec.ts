@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Texture} from '@luma.gl/core';
-import type {AnimationProps} from '@luma.gl/engine';
+import {Buffer, type Texture} from '@luma.gl/core/api';
+import type {AnimationProps} from '@luma.gl/engine/api';
 import {fromHalfFloat} from '@luma.gl/shaders';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {describe, expect, test} from 'vitest';
@@ -49,11 +49,6 @@ describe('Fluid Foundry: Liquid Metal Press', () => {
       expect(viewer.densityTarget.texture.height).toBe(densityMapSize);
       expect(viewer.sceneColorTexture.format).toBe('rgba16float');
       expect(viewer.densityTarget.texture.format).toBe('rgba16float');
-      expect(
-        viewer.postprocessingRenderer.passRenderers.map(
-          passRenderer => passRenderer.passDefinition.name
-        )
-      ).toEqual(['bloomCompositeShaderPass', 'toneMapping']);
 
       viewer.onRender(makeAnimationProps(device, width, height, 1000));
       device.submit();

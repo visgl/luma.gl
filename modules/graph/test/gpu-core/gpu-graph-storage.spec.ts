@@ -3,10 +3,9 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, test} from 'vitest';
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUGraph, GPUExpressionOperation, gpuGraph} from '@luma.gl/graph';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {GPUGraph, gpuExpression, GPUData, GPUVector} from '@luma.gl/graph/api';
 
 function makeInput(device: Device, chunks: number[][]): GPUVector<'float32'> {
   return new GPUVector({
@@ -18,7 +17,6 @@ function makeInput(device: Device, chunks: number[][]): GPUVector<'float32'> {
         new GPUData({
           format: 'float32',
           length: values.length,
-          ownsBuffer: true,
           buffer: device.createBuffer({
             data: new Float32Array(values.length ? values : [0]),
             usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
@@ -48,17 +46,16 @@ for (const keepIntermediate of [false, true]) {
     const device = await getWebGPUTestDevice();
     if (!device) return skip();
     const graph = new GPUGraph();
-    graph.addInput('input', gpuGraph.vector('float32'));
-    graph.add([
-      new GPUExpressionOperation({output: 'first', expression: 'vec2(input, input + 1)'}),
-      new GPUExpressionOperation({output: 'second', expression: 'first.x + first.y'}),
-      new GPUExpressionOperation({
+    graph.addInput('input', {type: 'vector', format: 'float32'});
+    graph
+      .add(gpuExpression, {output: 'first', expression: 'vec2(input, input + 1)'})
+      .add(gpuExpression, {output: 'second', expression: 'first.x + first.y'})
+      .add(gpuExpression, {
         output: 'third',
         expression: 'vec3(second, second + 1, second + 2)'
-      }),
-      new GPUExpressionOperation({output: 'result', expression: 'third * 2'})
-    ]);
-    const compiled = graph.compile(device, {
+      })
+      .add(gpuExpression, {output: 'result', expression: 'third * 2'});
+    const compiled = graph.compile<Record<string, GPUVector>>(device, {
       outputs: keepIntermediate ? ['first', 'result'] : ['result']
     });
     try {

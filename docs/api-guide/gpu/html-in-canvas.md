@@ -53,7 +53,7 @@ match the pixels users see.
 ## luma.gl Feature Detection
 
 luma.gl surfaces the complete DOM-to-texture path as the
-`'html-in-canvas'` [`DeviceFeature`](/docs/api-reference/core/device-features). Prefer
+`'html-in-canvas'` [`DeviceFeature`](/docs/packages/core/api/device-features). Prefer
 checking the current `Device` instead of checking browser globals directly:
 
 ```ts
@@ -85,7 +85,7 @@ That split keeps the portable GPU API focused:
 - `@luma.gl/core` exposes capability detection through `DeviceFeature`.
 - `@luma.gl/core/webgl` and `@luma.gl/core/webgpu` decide whether the active backend has the required
   DOM-to-texture copy method.
-- `@luma.gl/engine/experimental-textures` owns the `HTMLTexture` copied texture binding source while the browser
+- `@luma.gl/engine/api` owns the `HTMLTexture` copied texture binding source while the browser
   API is still experimental.
 - engine or deck.gl-level code can build conveniences such as live HTML textures, panel
   faces on a cube, labels, or world-space UI once the primitive is available.
@@ -97,8 +97,8 @@ It copies a live DOM subtree into a GPU texture when the canvas receives a brows
 The source element must be a direct child of the same canvas that participates in the HTML-in-Canvas paint cycle.
 
 ```typescript
-import {Model} from '@luma.gl/engine';
-import {HTMLTexture} from '@luma.gl/engine/experimental-textures';
+import {Model} from '@luma.gl/engine/api';
+import {HTMLTexture} from '@luma.gl/engine/api';
 
 HTMLTexture.configureCanvas(canvas);
 
@@ -148,7 +148,7 @@ Practical constraints:
 - Use `autoUpdate` for DOM mutations and `observeResize` for source size changes. Manual callers can use `requestUpdate()` when they know the DOM needs a new paint.
 
 ```ts
-import type {TextureProps} from '@luma.gl/core';
+import type {TextureProps} from '@luma.gl/core/api';
 
 export type HTMLTextureProps =
   Pick<TextureProps, 'format' | 'id' | 'sampler' | 'usage'> & {
@@ -176,5 +176,5 @@ Treat HTML-in-Canvas content like other dynamic texture data:
   correct
 
 For normal image, canvas, or video uploads that do not need DOM layout rasterization, use
-[`Texture.copyExternalImage()`](/docs/api-reference/core/resources/texture#copyexternalimage)
+[`Texture.copyExternalImage()`](/docs/packages/core/api/resources/texture#copyexternalimage)
 instead.

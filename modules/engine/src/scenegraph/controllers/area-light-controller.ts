@@ -2,26 +2,39 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {assert} from '@luma.gl/core';
+import {assert} from '@luma.gl/core/api';
 import {GroupNode} from '../group-node';
 import {Matrix4, Vector3} from '@math.gl/core/matrix';
 import type {AreaLight} from '@luma.gl/shaders';
 
+/** Data describing area light definition. */
 export type AreaLightDefinition = {
+  /** Discriminator for the kind of entry. */
   type: 'rect' | 'disk';
+  /** Color when supplied. */
   color?: [number, number, number];
+  /** Intensity when supplied. */
   intensity?: number;
+  /** Width of the resource or region. */
   width?: number;
+  /** Height of the resource or region. */
   height?: number;
 };
 
+/** Data describing area light binding. */
 export type AreaLightBinding = {
+  /** Node. */
   node: GroupNode;
+  /** Definition. */
   definition: AreaLightDefinition;
+  /** Whether matrix authored applies. */
   matrixAuthored?: boolean;
 };
+/** Options for area light controller. */
 export type AreaLightControllerProps = {
+  /** Scenes. */
   scenes: readonly GroupNode[];
+  /** Bindings. */
   bindings: readonly AreaLightBinding[];
   /** Nodes using explicit matrices rather than separately authored TRS components. */
   matrixNodes?: readonly GroupNode[];
@@ -29,10 +42,14 @@ export type AreaLightControllerProps = {
 
 /** Resolves visible area-light instances from the current scenegraph transforms. */
 export class AreaLightController {
+  /** Scenes. */
   private scenes: readonly GroupNode[];
+  /** Matrix authored nodes. */
   private readonly matrixAuthoredNodes = new Set<GroupNode>();
+  /** Definitions. */
   private readonly definitions = new Map<GroupNode, AreaLightDefinition>();
 
+  /** Creates an area light controller with the supplied inputs. */
   constructor({scenes, bindings, matrixNodes = []}: AreaLightControllerProps) {
     this.scenes = scenes;
     for (const node of matrixNodes) this.matrixAuthoredNodes.add(node);
@@ -106,6 +123,7 @@ export class AreaLightController {
     return result;
   }
 
+  /** Releases the resources managed by this object. */
   destroy(): void {
     this.scenes = [];
     this.matrixAuthoredNodes.clear();

@@ -3,9 +3,9 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {describe, expect, it, vi} from 'vitest';
-import {Buffer} from '@luma.gl/core';
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {Buffer} from '@luma.gl/core/api';
+import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
+import {GPUData, GPUVector} from '@luma.gl/graph/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {WGSLShaderAssembler, type PlatformInfo} from '@luma.gl/shaders';
 import {
@@ -107,7 +107,6 @@ describe('projection programs', () => {
             new GPUData({
               format: 'float32x2',
               length,
-              ownsBuffer: true,
               buffer: device.createBuffer({
                 byteLength: Math.max(length, 1) * 8,
                 usage: Buffer.STORAGE

@@ -2,14 +2,16 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {CommandEncoder, QuerySet} from '@luma.gl/core';
+import type {CommandEncoder, QuerySet} from '@luma.gl/core/api';
 import {
   GPUCommandGraphInspector,
+  type GPUCommandGraphInspectorGraph
+} from '@luma.gl/graph/api/diagnostics';
+import {
   type CompiledGPUCommandGraph,
   type GPUCommandGraphEncodeOptions,
-  type GPUCommandGraphEncoding,
-  type GPUCommandGraphInspectorGraph
-} from '@luma.gl/graph/gpu-core';
+  type GPUCommandGraphEncoding
+} from '@luma.gl/graph/api';
 import {GPUCommandGraphDebugPanel} from './gpu-command-graph-debug-panel';
 import {GPUTracePanel} from './gpu-trace-panel';
 

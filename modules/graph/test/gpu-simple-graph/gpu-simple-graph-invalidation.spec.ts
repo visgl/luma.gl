@@ -3,11 +3,11 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it, vi} from 'vitest';
-import {Buffer, Texture} from '@luma.gl/core';
+import {Buffer, Texture} from '@luma.gl/core/api';
 import {GPUDataEvaluator, GPUEvaluationScope} from '@luma.gl/graph/gpu-simple-graph';
-import {GPUData, type GPUVector} from '@luma.gl/graph/gpu-data';
+import {GPUData, type GPUVector} from '@luma.gl/graph/api';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPURenderOperation} from '@luma.gl/graph/gpu-core';
+import {GPURenderOperation} from '../../src/gpu-core/gpu-render-operation';
 import {
   GPUSimpleGraph,
   GPUSimpleGraphValue,
@@ -109,7 +109,9 @@ for (const [backend, getDevice] of [
     const graph = new GPUSimpleGraph(device);
     const input = graph.addValue(
       'input',
-      GPUSimpleGraphValue.fromGPUData(new GPUData({buffer, format: 'float32', length: 2}))
+      GPUSimpleGraphValue.fromGPUData(
+        new GPUData({buffer, bufferOwnership: 'borrow', format: 'float32', length: 2})
+      )
     );
     graph.addValue('output', simpleGraphOperations.multiply(input, 3));
     const compiled = graph.compile({outputs: ['input', 'output']});

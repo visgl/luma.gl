@@ -3,13 +3,13 @@ import {expect, it} from 'vitest';
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {
-  GPUCommandGraph,
   GPUTranspose,
   GPU_TRANSPOSE_TILE_SIZE,
   makeGPUTransposeStats
-} from '@luma.gl/graph/gpu-core';
+} from '../../src/gpu-core/gpu-transpose';
 import {WgslReflect} from 'wgsl_reflect';
 import {getGPUTransposeShaderSource} from '../../src/gpu-core/gpu-transpose';
 

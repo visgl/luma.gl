@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Device} from '@luma.gl/core';
+import type {Device} from '@luma.gl/core/api';
 import {
   ArrowTextRenderer,
   clearArrowPickingState,
@@ -24,8 +24,8 @@ import {
   type Model,
   type PickingManager,
   type PickingShouldPickOptions
-} from '@luma.gl/engine';
-import type {GPUTable} from '@luma.gl/graph/gpu-tables';
+} from '@luma.gl/engine/api';
+import type {GPUTable} from '@luma.gl/graph/api';
 import {buildSdfFontAtlas, type FontAtlas} from '@luma.gl/engine/text';
 import * as arrow from 'apache-arrow';
 import {

@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Sampler, Texture} from '@luma.gl/core';
-import type {ShaderModule, ShaderPass, CompositeShaderPass} from '@luma.gl/shaders';
+import type {Sampler, Texture} from '@luma.gl/core/api';
+import type {EffectDefinition} from '@luma.gl/engine/api';
+import type {ShaderModule} from '@luma.gl/shaders/api';
 import {Matrix4} from '@math.gl/core/matrix';
 import {type NumberArray3} from '@math.gl/core/types';
 
@@ -618,23 +619,22 @@ fn volumetricFireComposite_sampleColor(
     frameIndex: {value: 0, private: true},
     time: {value: 0, private: true},
     debugMode: {value: 0, private: true}
-  },
-  passes: [{sampler: true}]
-} as const satisfies ShaderPass<
+  }
+} as const satisfies ShaderModule<
   Partial<VolumetricFireCompositeUniforms> & VolumetricFireCompositeBindings,
   VolumetricFireCompositeUniforms,
   VolumetricFireCompositeBindings
 >;
 
-export function createVolumetricFireCompositeCompositeShaderPass(): CompositeShaderPass {
-  return {
-    name: 'volumetricFireCompositeCompositeShaderPass',
-    steps: [
-      {
-        shaderPass: volumetricFireComposite,
-        inputs: {sourceTexture: 'previous'},
-        output: 'previous'
-      }
-    ]
-  };
-}
+export const volumetricFireCompositeEffect = {
+  name: 'volumetricFireCompositeCompositeShaderPass',
+  resources: {},
+  passes: [
+    {
+      kind: 'sample',
+      module: volumetricFireComposite,
+      inputs: {sourceTexture: 'previous'},
+      output: 'previous'
+    }
+  ]
+} as const satisfies EffectDefinition<never>;

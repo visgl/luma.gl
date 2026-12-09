@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it} from 'vitest';
-import type {CommandEncoder} from '@luma.gl/core';
-import {GPURenderable} from '@luma.gl/graph/gpu-tables';
+import type {CommandEncoder} from '@luma.gl/core/api';
+import {GPURenderable} from '@luma.gl/graph/api';
 
 class TestRenderable extends GPURenderable<[number]> {
   predrawCallCount = 0;

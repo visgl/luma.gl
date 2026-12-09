@@ -2,17 +2,19 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {
   GPUDataFrame,
   column,
   literal,
   parameter,
-  type GPUDataFrameQueryParameters
+  type GPUDataFrameHistogramResult,
+  type GPUDataFrameQueryContribution,
+  type GPUDataFrameQueryParameters,
+  type GPUDataFrameTableContribution
 } from '@luma.gl/graph/gpu-dataframe';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
-import {GPURecordBatch, GPUTable} from '@luma.gl/graph/gpu-tables';
+import {GPUData, GPUVector, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it} from 'vitest';
 import {vi} from 'vitest';
@@ -28,6 +30,98 @@ type GPUAnalyticsFixture = {
   sourceBuffers: Buffer[];
 };
 
+it('contributes aggregate values, validity, and dense histogram counts before compilation', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const {frame, sourceBuffers} = createGPUAnalyticsFixture(device);
+  using graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
+  const readback = device.createBuffer({byteLength: 40, usage: Buffer.COPY_DST | Buffer.MAP_READ});
+  try {
+    const filtered = frame
+      .query()
+      .filter(column('category').isValid())
+      .filter(column('fare').greaterThan(parameter('minimumFare', 0)));
+    expect(graph.add(filtered.aggregate({totalFare: {sum: 'fare'}}), {id: 'totals'})).toBe(graph);
+    expect(graph.add(filtered.histogram('fare', {bins: 4, domain: [0, 80]}), {id: 'bins'})).toBe(
+      graph
+    );
+
+    const totals =
+      graph.getContribution<GPUDataFrameTableContribution<{totalFare: 'float32'}>>('totals');
+    const histogram =
+      graph.getContribution<GPUDataFrameTableContribution<GPUDataFrameHistogramResult>>('bins');
+    graph.add(
+      histogram.query(source => source.query().filter(column('count').greaterThan(literal(1)))),
+      {
+        id: 'populated-bins'
+      }
+    );
+    const selected =
+      graph.getContribution<GPUDataFrameQueryContribution>('populated-bins').selectionMask.data[0];
+    expect(totals.table.numRows).toBe(1);
+    expect(histogram.table.numRows).toBe(4);
+
+    const total = totals.getColumn('totalFare');
+    const count = histogram.getColumn('count').values.data[0];
+    const sources = [
+      {view: total.values.data[0], offset: 0, size: 4},
+      {view: total.validity!.data[0], offset: 4, size: 4},
+      {view: count, offset: 8, size: 16},
+      {view: selected, offset: 24, size: 16}
+    ];
+    const destination = graph.importBuffer(
+      {id: 'analytics-readback', byteLength: readback.byteLength, usage: readback.usage},
+      readback
+    );
+    graph.addCopyPass({
+      id: 'read-analytics-results',
+      resources: [
+        ...sources.map(({view}) => ({buffer: view, usage: 'copy-source' as const})),
+        {buffer: destination, usage: 'copy-destination'}
+      ],
+      compile: () => ({
+        encode: ({commandEncoder, getBuffer}) => {
+          for (const {view, offset, size} of sources) {
+            commandEncoder.copyBufferToBuffer({
+              sourceBuffer: getBuffer(view),
+              sourceOffset: view.byteOffset,
+              destinationBuffer: getBuffer(destination),
+              destinationOffset: offset,
+              size
+            });
+          }
+        }
+      })
+    });
+    expect(sourceBuffers.every(buffer => !buffer.destroyed)).toBe(true);
+
+    using compiled = graph.compile();
+    const encoder = device.createCommandEncoder();
+    try {
+      compiled.encode(encoder, {parameters: {minimumFare: 15}});
+      device.submit(encoder.finish());
+    } finally {
+      encoder.destroy();
+    }
+    const bytes = await readback.readAsync();
+    expect(new Float32Array(bytes.buffer, bytes.byteOffset, 1)[0]).toBe(50);
+    expect(Array.from(new Uint32Array(bytes.buffer, bytes.byteOffset + 4, 9))).toEqual([
+      1, 0, 2, 0, 0, 0, 1, 0, 0
+    ]);
+
+    compiled.destroy();
+    expect(() => totals.getColumn('totalFare')).toThrow(/destroyed/);
+    expect(() => histogram.getColumn('count')).toThrow(/destroyed/);
+    frame.destroy();
+    expect(sourceBuffers.every(buffer => buffer.destroyed)).toBe(true);
+  } finally {
+    frame.destroy();
+    readback.destroy();
+  }
+});
+
 it('GPUDataFrame reduces nullable scalar GPU vectors without flattening source batches', async () => {
   const device = await getWebGPUTestDevice();
   if (!device) {
@@ -39,7 +133,7 @@ it('GPUDataFrame reduces nullable scalar GPU vectors without flattening source b
   const fixture = createGPUAnalyticsFixture(device);
   const createBufferSpy = vi.spyOn(device, 'createBuffer');
   const submitSpy = vi.spyOn(device, 'submit');
-  const query = fixture.frame.aggregate({
+  const query = fixture.frame.query().aggregate({
     rowCount: 'count',
     totalFare: {sum: 'fare'},
     minimumFare: {min: 'fare'},
@@ -93,10 +187,9 @@ it('GPUDataFrame reduces nullable scalar GPU vectors without flattening source b
       'global reductions retain independent source selection batches'
     ).toEqual([2, 0, 3]);
 
-    fixture.frame.destroy();
     expect(
       Boolean(fixture.sourceBuffers.every(buffer => !buffer.destroyed)),
-      'global reductions retain their original owned source lease'
+      'the explicit source owner controls storage lifetime'
     ).toBe(true);
 
     const commandEncoder = device.createCommandEncoder({
@@ -182,11 +275,13 @@ it('GPUDataFrame reduces nullable scalar GPU vectors without flattening source b
     compiled.destroy();
     expect(
       Boolean(outputBuffers.every(buffer => buffer.destroyed)),
-      'compiled global reductions release their owned scalar result buffers'
+      'the explicit source owner controls storage lifetime'
     ).toBe(true);
+    expect(fixture.sourceBuffers.every(buffer => !buffer.destroyed)).toBe(true);
+    fixture.frame.destroy();
     expect(
       Boolean(fixture.sourceBuffers.every(buffer => buffer.destroyed)),
-      'owned source resources release only after their final aggregation lease'
+      'the explicit source owner controls storage lifetime'
     ).toBe(true);
   } finally {
     compiled.destroy();
@@ -211,6 +306,7 @@ it('GPUDataFrame updates filtered and derived global statistics within one comma
     id: 'gpu-dataframe-filtered-derived-reduction'
   });
   const compiled = fixture.frame
+    .query()
     .withColumn('adjustedFare', column('fare').add(literal(5)), {format: 'float32'})
     .filter(column('adjustedFare').greaterThan(parameter('minimumFare', 0)))
     .aggregate({
@@ -292,6 +388,7 @@ it('GPUDataFrame drops NaN and infinity from scalar statistics without dropping 
     id: 'gpu-dataframe-nonfinite-reduction'
   });
   const compiled = fixture.frame
+    .query()
     .aggregate({rowCount: 'count', totalFare: {sum: 'fare'}, averageFare: {mean: 'fare'}})
     .compile(graph);
 
@@ -332,7 +429,7 @@ it('GPUDataFrame builds nullable, filtered numeric histograms with literal domai
 
   const fixture = createGPUAnalyticsFixture(device);
   const createBufferSpy = vi.spyOn(device, 'createBuffer');
-  const domainQuery = fixture.frame.histogram('fare', {bins: 4, domain: [0, 80]});
+  const domainQuery = fixture.frame.query().histogram('fare', {bins: 4, domain: [0, 80]});
   expect(createBufferSpy.mock.calls.length, 'histogram planning does not allocate buffers').toBe(0);
   createBufferSpy.mockRestore();
 
@@ -344,12 +441,14 @@ it('GPUDataFrame builds nullable, filtered numeric histograms with literal domai
     id: 'gpu-dataframe-irregular-histogram'
   });
   const edgeHistogram = fixture.frame
+    .query()
     .histogram('fare', {edges: [0, 15, 25, 40, 100]})
     .compile(edgeGraph);
   const filteredGraph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
     id: 'gpu-dataframe-filtered-histogram'
   });
   const filteredHistogram = fixture.frame
+    .query()
     .filter(column('category').isValid())
     .histogram('fare', {bins: 4, domain: [0, 80]})
     .compile(filteredGraph);
@@ -427,6 +526,7 @@ it('GPUDataFrame retains explicit invalid scalar outputs and zero histograms for
     id: 'gpu-dataframe-empty-reductions'
   });
   const reductions = frame
+    .query()
     .aggregate({
       rowCount: 'count',
       totalFare: {sum: 'fare'},
@@ -438,7 +538,10 @@ it('GPUDataFrame retains explicit invalid scalar outputs and zero histograms for
   const histogramGraph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
     id: 'gpu-dataframe-empty-histogram'
   });
-  const histogram = frame.histogram('fare', {bins: 3, domain: [0, 60]}).compile(histogramGraph);
+  const histogram = frame
+    .query()
+    .histogram('fare', {bins: 3, domain: [0, 60]})
+    .compile(histogramGraph);
 
   try {
     const commandEncoder = device.createCommandEncoder({
@@ -509,16 +612,21 @@ it('GPUDataFrame bins signed, unsigned, and derived scalar values using typed GP
     id: 'gpu-dataframe-signed-histogram'
   });
   const signed = fixture.frame
+    .query()
     .histogram('distance', {bins: 5, domain: [-2, 8]})
     .compile(signedGraph);
   const unsignedGraph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
     id: 'gpu-dataframe-unsigned-histogram'
   });
-  const unsigned = fixture.frame.histogram('category', {edges: [0, 1, 2]}).compile(unsignedGraph);
+  const unsigned = fixture.frame
+    .query()
+    .histogram('category', {edges: [0, 1, 2]})
+    .compile(unsignedGraph);
   const derivedGraph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {
     id: 'gpu-dataframe-derived-histogram'
   });
   const derived = fixture.frame
+    .query()
     .withColumn('adjustedFare', column('fare').add(literal(5)), {format: 'float32'})
     .histogram('adjustedFare', {bins: 4, domain: [0, 120]})
     .compile(derivedGraph);
@@ -637,7 +745,7 @@ function createGPUAnalyticsData<Format extends 'float32' | 'sint32' | 'uint32'>(
     ...(values.byteLength > 0 ? {data: values} : {})
   });
   sourceBuffers.push(buffer);
-  return new GPUData({buffer, format, length: values.length, ownsBuffer: true});
+  return new GPUData({buffer, format, length: values.length});
 }
 
 function getGPUAnalyticsBuffer(data: GPUData): Buffer {

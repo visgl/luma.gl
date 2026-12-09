@@ -2,10 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Binding, BindingDeclaration} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
-import type {GPUCommandGraph, GraphDataView, GraphResourceUse} from '@luma.gl/graph/gpu-core';
-import {getViewBinding, getViewElementOffset} from '@luma.gl/graph/gpu-core';
+import type {GPUGraphDispatchNode} from '../gpu-core/gpu-declarative-command';
+import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
+import {getViewElementOffset} from '../gpu-core/graph-data-view-utils';
 import {
   assertRasterStorageBindingFits,
   getRasterDispatchSize,
@@ -28,9 +27,9 @@ export type GPURasterTextureToBufferProps<
   id?: string;
   input: GPURasterTextureBand<InputFormat>;
   /** Caller-owned packed output; format remains unchanged unless calibration is explicitly enabled. */
-  output: GraphDataView<OutputFormat>;
+  output: GPUGraphDataView<OutputFormat>;
   /** Caller-owned canonical source-aligned uint32 validity flags. */
-  outputValidity: GraphDataView<'uint32'>;
+  outputValidity: GPUGraphDataView<'uint32'>;
   /** Applies scale/offset once and explicitly promotes integer samples to float32. */
   applyCalibration?: boolean;
 };
@@ -47,8 +46,8 @@ export class GPURasterTextureToBuffer<
 > {
   readonly id: string;
   readonly input: GPURasterTextureBand<InputFormat>;
-  readonly output: GraphDataView<OutputFormat>;
-  readonly outputValidity: GraphDataView<'uint32'>;
+  readonly output: GPUGraphDataView<OutputFormat>;
+  readonly outputValidity: GPUGraphDataView<'uint32'>;
   readonly applyCalibration: boolean;
   readonly width: number;
   readonly height: number;
@@ -110,58 +109,25 @@ export class GPURasterTextureToBuffer<
       this.height,
       this.id
     );
-    const resources: GraphResourceUse[] = [
-      {texture: this.input.storage.view, usage: 'sampled'},
-      {buffer: this.output, usage: 'storage-write'},
-      {buffer: this.outputValidity, usage: 'storage-write'}
+    const bindings: GPUGraphDispatchNode['bindings'][number][] = [
+      {
+        name: 'sourceTexture',
+        texture: this.input.storage.view,
+        usage: 'sampled',
+        sampleType: getRasterTextureSampleType(this.input.format)
+      },
+      {name: 'outputValues', buffer: this.output, usage: 'storage-write'},
+      {name: 'outputValidity', buffer: this.outputValidity, usage: 'storage-write'}
     ];
     if (this.input.validity) {
-      resources.push({buffer: this.input.validity, usage: 'storage-read'});
+      bindings.push({name: 'sourceValidity', buffer: this.input.validity, usage: 'storage-read'});
     }
-
-    graph.addComputePass({
+    graph.add({
+      command: 'dispatch',
       id: this.id,
-      resources,
-      compile: ({device}) => {
-        const bindings: BindingDeclaration[] = [
-          {
-            name: 'sourceTexture',
-            type: 'texture',
-            group: 0,
-            location: 0,
-            sampleType: getRasterTextureSampleType(this.input.format)
-          },
-          {name: 'outputValues', type: 'storage', group: 0, location: 1},
-          {name: 'outputValidity', type: 'storage', group: 0, location: 2}
-        ];
-        if (this.input.validity) {
-          bindings.push({name: 'sourceValidity', type: 'read-only-storage', group: 0, location: 3});
-        }
-        const kernel = new Kernel(device, {
-          id: this.id,
-          source: this.getShaderSource(),
-          shaderLayout: {bindings}
-        });
-        return {
-          encode: ({computePass, getBuffer, getTextureView}) => {
-            const resolvedBindings: Record<string, Binding> = {
-              sourceTexture: getTextureView(this.input.storage.view),
-              outputValues: getViewBinding(this.output, getBuffer),
-              outputValidity: getViewBinding(this.outputValidity, getBuffer)
-            };
-            if (this.input.validity) {
-              resolvedBindings['sourceValidity'] = getViewBinding(this.input.validity, getBuffer);
-            }
-            const kernelBindings = resolvedBindings;
-            kernel.dispatch(computePass, {
-              bindings: kernelBindings,
-              x: horizontalCount,
-              y: verticalCount
-            });
-          },
-          destroy: () => kernel.destroy()
-        };
-      }
+      source: this.getShaderSource(),
+      workgroups: [horizontalCount, verticalCount, 1],
+      bindings
     });
   }
 

@@ -3,10 +3,17 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuProj.
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUData} from '@luma.gl/graph/gpu-data';
-import type {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import {graphDispose} from '../utils/graph-dispose';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUData, type GPUVector} from '../api/data';
+import type {GPUCommandGraph, GPUGraphVectorView} from '../gpu-core/gpu-command-graph';
+import {
+  gpuCommandGraphContribution,
+  type GPUCommandGraphContribution,
+  type GPUCommandGraphContributor
+} from '../gpu-core/gpu-command-node';
 import {GPURecordBatch} from '../gpu-tables/table/gpu-record-batch';
+import type {GPUField} from '../gpu-tables/table/gpu-schema';
 import {GPUTable} from '../gpu-tables/table/gpu-table';
 import {GPUProjectionProgram} from './gpu-projection-program';
 import type {CompiledProjection} from './projection-program';
@@ -14,11 +21,17 @@ import type {CompiledProjection} from './projection-program';
 export type GPUProjectionTableProps = {
   id: string;
   projection: CompiledProjection;
-  table: GPUTable;
+  /** Resident source rows. Accepts typed tables without erasing their column types. */
+  table: {
+    readonly schema: {fields: readonly GPUField[]; metadata: ReadonlyMap<string, string>};
+    readonly batches: readonly GPURecordBatch[];
+  };
   /** Packed uint32x4 containing two little-endian IEEE binary64 coordinates per row. */
   positions: string;
   /** Optional packed uint32 mask, with zero meaning invalid and nonzero meaning valid. */
   inputValidity?: string;
+  /** Give projected position and validity buffers vertex usage for direct drawing. */
+  renderable?: boolean;
 };
 
 export type ProjectedGPUTableColumns = {
@@ -39,7 +52,8 @@ export class GPUProjectionTable {
     positions: GPUData<'float32x2' | 'float32x4'>;
     validity: GPUData<'uint32'>;
   }[] = [];
-  private registered = false;
+  private readonly registeredBatches = new Set<number>();
+  private registeredAll = false;
   private destroyed = false;
 
   constructor(
@@ -82,11 +96,10 @@ export class GPUProjectionTable {
         buffer: device.createBuffer({
           id: `${props.id}-${name}`,
           byteLength: Math.max(1, length) * width,
-          usage: Buffer.STORAGE | Buffer.COPY_SRC
+          usage: Buffer.STORAGE | Buffer.COPY_SRC | (props.renderable ? Buffer.VERTEX : 0)
         }),
         format,
-        length,
-        ownsBuffer: true
+        length
       });
       owned.push(data);
       return data;
@@ -128,14 +141,32 @@ export class GPUProjectionTable {
     }
   }
 
-  /** Register once on a caller-owned graph; output is usable only after caller submission. */
-  addToGraph<Parameters>(graph: GPUCommandGraph<Parameters>): void {
-    if (this.destroyed || this.registered || graph.device !== this.device) {
+  /** Register all batches, or a disjoint subset, on a caller-owned graph. */
+  addToGraph<Parameters>(
+    graph: GPUCommandGraph<Parameters>,
+    batchIndices?: readonly number[]
+  ): void {
+    if (this.destroyed || this.registeredAll || graph.device !== this.device) {
       throw new Error('projection table requires a live, unregistered contributor on its device');
     }
-    // A graph is not transactional. If registration fails, discard that graph and this contributor.
-    this.registered = true;
-    for (const [index, source] of this.sources.entries()) {
+    const indices = batchIndices ?? this.sources.map((_, index) => index);
+    if (
+      new Set(indices).size !== indices.length ||
+      indices.some(
+        index =>
+          !Number.isSafeInteger(index) ||
+          index < 0 ||
+          index >= this.sources.length ||
+          this.registeredBatches.has(index)
+      )
+    ) {
+      throw new Error('projection table requires distinct unregistered batch indices');
+    }
+    // A graph is not transactional. If registration fails, discard the contributor.
+    this.registeredAll = batchIndices === undefined;
+    for (const index of indices) this.registeredBatches.add(index);
+    for (const index of indices) {
+      const source = this.sources[index];
       if (!source.positions.length) continue;
       const id = `${this.props.id}-batch-${index}`;
       const output = this.outputs[index];
@@ -154,6 +185,11 @@ export class GPUProjectionTable {
     }
   }
 
+  /** Releases this object at scope exit. */
+  [graphDispose](): void {
+    this.destroy();
+  }
+
   /** Call after submitted work completes. Never destroys input data or the caller's graph. */
   destroy(): void {
     if (this.destroyed) return;
@@ -161,6 +197,58 @@ export class GPUProjectionTable {
     for (const contributor of this.contributors) contributor.destroy();
     this.table.destroy();
   }
+}
+
+/** Borrowed projection results, with views in the same order as the input table's batches. */
+export type GPUProjectTableResult = {
+  /** Derived table preserves batch metadata, row identities, and empty batches. */
+  readonly table: GPUTable<ProjectedGPUTableColumns>;
+  /** Local float32 pairs or packed double-single coordinates, as selected by the projection. */
+  readonly positions: GPUGraphVectorView<ProjectedGPUTableColumns['positions']>;
+  /** One uint32 flag per row. Consumers must use this flag to distinguish invalid positions. */
+  readonly validity: GPUGraphVectorView<'uint32'>;
+};
+
+/** Project a resident table into an enclosing graph that owns the derived output and parameters. */
+export const gpuProjectTable = {
+  [gpuCommandGraphContribution]<Parameters>(
+    graph: GPUCommandGraph<Parameters>,
+    props: GPUProjectionTableProps
+  ): GPUCommandGraphContribution<GPUProjectTableResult> {
+    const projected = new GPUProjectionTable(graph.device, props);
+    try {
+      projected.addToGraph(graph);
+      const {table} = projected;
+      const format = props.projection.precision === 'double-single' ? 'float32x4' : 'float32x2';
+      return {
+        result: {
+          table,
+          positions: importProjectedColumn(graph, props.id, table, 'positions', format),
+          validity: importProjectedColumn(graph, props.id, table, 'validity', 'uint32')
+        },
+        destroy: () => projected.destroy()
+      };
+    } catch (error) {
+      projected.destroy();
+      throw error;
+    }
+  }
+} as const satisfies GPUCommandGraphContributor<void, GPUProjectionTableProps>;
+
+function importProjectedColumn<
+  Column extends keyof ProjectedGPUTableColumns,
+  Format extends ProjectedGPUTableColumns[Column],
+  Parameters
+>(
+  graph: GPUCommandGraph<Parameters>,
+  id: string,
+  table: GPUTable<ProjectedGPUTableColumns>,
+  column: Column,
+  format: Format
+): GPUGraphVectorView<Format> {
+  // Only GPUProjectionTable creates this table. Its vectors have the formats selected above.
+  const vector = table.gpuVectors[column] as GPUVector<Format> | undefined;
+  return graph.importGPUVector(id + '-' + column, vector ?? {format, data: [], length: 0});
 }
 
 function getPackedColumn<Format extends 'uint32x4' | 'uint32'>(

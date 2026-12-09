@@ -3,12 +3,12 @@ import {expect, it} from 'vitest';
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {
   GPUParquetRleBitPackedDecoder,
   parseParquetRleBitPackedRunPlan
 } from '@luma.gl/graph/gpu-parse';
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import {GPUCommandGraph} from '../../../src/gpu-core/gpu-command-graph';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 it('GPUParquetRleBitPackedDecoder expands mixed RLE and bit-packed runs', async () => {

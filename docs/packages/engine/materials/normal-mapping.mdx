@@ -1,0 +1,68 @@
+---
+title: Normal mapping
+description: A normal map changes the direction used for lighting to reveal fine surface detail while preserving the mesh silhouette.
+---
+
+import {GLTFModelExample} from '@site/src/examples';
+
+# Normal mapping
+
+A normal map changes the direction used for lighting to reveal fine surface detail while preserving the mesh silhouette.
+
+<figure className="material-example">
+<GLTFModelExample models={["CompareNormal", "NormalTangentTest", "NormalTangentMirrorTest"]} title="Normal mapping" embedded showStats={false} />
+<figcaption>Compare the highlights on the smooth sphere and the normal-mapped sphere.</figcaption>
+</figure>
+
+## Configuration
+
+```ts
+import {Model} from '@luma.gl/engine/api';
+import {createPBRMaterial, type PBRMaterial} from '@luma.gl/engine/materials';
+
+const normalTexture = device.createTexture({
+  width: 1,
+  height: 1,
+  format: 'rgba8unorm',
+  data: new Uint8Array([180, 128, 240, 255])
+});
+const material: PBRMaterial = createPBRMaterial(device, {
+  uniforms: {
+    normalScale: 0.8
+  },
+  bindings: {pbr_normalSampler: normalTexture}
+});
+
+// modelProps contains your shaders, geometry, and buffer layout.
+const model = new Model(device, {
+  ...modelProps,
+  material,
+  defines: {...modelProps.defines, HAS_NORMALMAP: true}
+});
+```
+
+This constant normal illustrates texture binding. Replace it with a linear tangent-space normal map for a detailed surface. The model needs UVs and a compatible tangent basis; the glTF importer can use authored tangents. See [bump mapping](./bump-mapping.mdx) for height-derived perturbations.
+
+## Parameters
+
+<div id="material-parameter-table">
+
+| Parameter | Default | Description |
+| --- | --- | --- |
+| `normalScale` | `1` | Scales the tangent-space X and Y normal components. |
+| `normalMapEnabled` | `false` | Enables normal-map sampling. |
+
+</div>
+
+### Texture bindings
+
+| Binding | Model define | Description |
+| --- | --- | --- |
+| `pbr_normalSampler` | `HAS_NORMALMAP: true` | Linear tangent-space XYZ normal encoded in RGB. |
+
+
+See [Using PBR materials](/docs/api-guide/engine/materials#using-pbr-materials) for material setup.
+
+## Remarks
+
+- Core glTF `normalTexture` supplies tangent-space normals. Its `scale` maps to `normalScale`.

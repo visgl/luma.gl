@@ -2,6 +2,12 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {graphDispose} from '../utils/graph-dispose';
+import {
+  addArticulationWorldContacts,
+  type GPUArticulationWorldContact
+} from './articulation-world-contacts';
+
 import {
   type BoundKernel,
   type BoundKernelProps,
@@ -16,13 +22,14 @@ import {
   type Device,
   type CommandEncoder,
   type ShaderLayout
-} from '@luma.gl/core';
+} from '@luma.gl/core/api';
 
 import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
   type GPUCommandGraphComputeExecutable,
-  type GraphBufferHandle
+  type GPUGraphBufferHandle,
+  type GPUGraphDataView
 } from '../gpu-core/gpu-command-graph';
 import {shiftRigidBodyBuffers} from './rigid-body-origin';
 import {type GPURigidBodyHeightField, packRigidBodyHeightField} from './rigid-body-height-field';
@@ -270,6 +277,20 @@ type PendingEventRead<Batch, Snapshot> = {
   result: Promise<Batch>;
   /** Coalesce reads only when they use the same recovery dependency. */
   afterSnapshot: Promise<Snapshot> | null;
+};
+
+/** Borrowed, read-only results of one fixed rigid-body step in the enclosing command graph. */
+export type GPURigidBodyWorldGraphViews = {
+  /** Local center-of-mass positions. One packed vec4 per body. */
+  readonly positions: GPUGraphDataView<'float32x4'>;
+  /** Quaternion rotation in xyzw order. */
+  readonly orientations: GPUGraphDataView<'float32x4'>;
+  readonly velocities: GPUGraphDataView<'float32x4'>;
+  readonly angularVelocities: GPUGraphDataView<'float32x4'>;
+  /** One column-major body-node matrix per body when pose publication is enabled. */
+  readonly poseMatrices?: GPUGraphDataView<'fixed-size-list<float32,16>'>;
+  /** One pair of padded minimum and maximum vec4s per body with authored publication bounds. */
+  readonly poseBounds?: GPUGraphDataView<'fixed-size-list<float32,8>'>;
 };
 
 export class GPURigidBodyWorld {
@@ -1026,7 +1047,25 @@ export class GPURigidBodyWorld {
     };
   }
 
-  addToGraph<Parameters>(graph: GPUCommandGraph<Parameters>): void {
+  /** Attach a fixed step and return views that share the solver's command-graph resources. */
+  addToGraph<Parameters>(
+    graph: GPUCommandGraph<Parameters>,
+    articulation?: GPUArticulationWorldContact
+  ): GPURigidBodyWorldGraphViews {
+    // Coupled ordering currently supports one solid box per body in a small standalone world.
+    if (
+      articulation &&
+      ((articulation.colliders ? this.count > 1024 : this.count > 16) ||
+        this.colliders.length !== this.count ||
+        this.colliders.some(
+          (collider, index) =>
+            collider.body !== index || collider.shape.type !== 'box' || collider.isTrigger
+        ) ||
+        this.props.failurePolicy === 'rollback' ||
+        this.props.ensembleBodiesPerInstance ||
+        articulation.tree.timeStep !== this.timeStep)
+    )
+      throw new Error('Unsupported articulation world');
     if (this.device || this.destroyed)
       throw new Error('Rigid-body world already attached or destroyed');
     const {
@@ -1510,7 +1549,7 @@ export class GPURigidBodyWorld {
       parallelMarkSleep: 'Identify islands whose bodies are quiet enough to sleep.',
       parallelSleep: 'Put quiet constraint islands to sleep.'
     };
-    let vehicleResource: {buffer: Buffer; resource: GraphBufferHandle} | undefined;
+    let vehicleResource: {buffer: Buffer; resource: GPUGraphBufferHandle} | undefined;
     let addVehiclePass: (() => void) | undefined;
     if (this.vehicles.length) {
       const packed = new Float32Array(this.getVehicleByteLength() / 4);
@@ -2151,6 +2190,16 @@ export class GPURigidBodyWorld {
         compileAsync: async ({device}) =>
           createExecutable(await createBoundKernelAsync(device, computationProps))
       });
+      if (entryPoint === 'integrate' && articulation)
+        addArticulationWorldContacts(
+          graph,
+          this.id,
+          articulation,
+          articulation.colliders
+            ? getRigidBodyCastOrder(this.colliders, this.props.bodies).indices
+            : new Uint32Array(this.count),
+          bindings
+        );
     }
     continuous?.finish();
     triggers?.sample();
@@ -2197,6 +2246,8 @@ export class GPURigidBodyWorld {
           : undefined
       );
     triggers?.publish();
+    let poseMatrices: GPURigidBodyWorldGraphViews['poseMatrices'];
+    let poseBounds: GPURigidBodyWorldGraphViews['poseBounds'];
     if (this.props.publicationBounds || this.props.publishPoses) {
       const publication = addRigidBodyPosePublication(
         graph,
@@ -2214,6 +2265,16 @@ export class GPURigidBodyWorld {
       this.encodePosePublication = publication.encode;
       this.poseMatrices = publication.matrices;
       this.poseBounds = this.props.publicationBounds ? publication.bounds : null;
+      poseMatrices = graph.createDataView(publication.matrixResource, {
+        format: 'fixed-size-list<float32,16>',
+        length: this.count
+      });
+      if (this.props.publicationBounds) {
+        poseBounds = graph.createDataView(publication.boundsResource, {
+          format: 'fixed-size-list<float32,8>',
+          length: this.count
+        });
+      }
     }
     if (this.props.eventCapacity) {
       const contactHistory = allocate('contact-history', this.maximumPairs * 16);
@@ -2502,6 +2563,19 @@ struct Command { impulse: vec4f, point: vec4f, orientation: vec4f, bodyIndex: ve
         }
       });
     }
+    const getStateView = (name: string) =>
+      graph.createDataView(diagnosticBinding(name).resource, {
+        format: 'float32x4',
+        length: this.count
+      });
+    return {
+      positions: getStateView('positions'),
+      orientations: getStateView('orientations'),
+      velocities: getStateView('velocities'),
+      angularVelocities: getStateView('angularVelocities'),
+      poseMatrices,
+      poseBounds
+    };
   }
 
   /** Wake sleeping bodies overlapping one published terrain footprint. */
@@ -4115,6 +4189,11 @@ struct Command { impulse: vec4f, point: vec4f, orientation: vec4f, bodyIndex: ve
         : 0,
       broadPhase
     };
+  }
+
+  /** Releases this object at scope exit. */
+  [graphDispose](): void {
+    this.destroy();
   }
 
   /** Destroy the compiled graph and finish readbacks before destroying its world. */

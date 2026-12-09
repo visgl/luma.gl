@@ -4,7 +4,7 @@
 
 import {expect, test} from 'vitest';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUAdaptiveSpMV} from '@luma.gl/graph/gpu-core';
+import {GPUAdaptiveSpMV} from '../../src/gpu-core/gpu-adaptive-spmv';
 import {createGPUScalar} from '../../src/gpu-core/gpu-scalar';
 import {GPUScalarLiteral} from '../../src/gpu-core/gpu-scalar-literal';
 import {gateGPUCommandNodes} from '../../src/gpu-core/gpu-scalar-dispatch-gate';
@@ -12,7 +12,7 @@ import {BatchConformanceFixture} from './batch-conformance-utils';
 
 for (const strategy of ['scalar-row', 'subgroup-row', 'workgroup-row', 'long-row'] as const) {
   test(`fragmented SpMV reuses gathered entries with ${strategy}`, async ({skip}) => {
-    const device = await getWebGPUTestDevice(strategy === 'subgroup-row' ? 'max' : 'core');
+    const device = await getWebGPUTestDevice(strategy === 'subgroup-row' ? 'core-max' : 'core');
     if (
       !device ||
       (strategy === 'subgroup-row' &&

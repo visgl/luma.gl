@@ -2,25 +2,26 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {gpuGraphOperationConfiguration} from '../../src/gpu-core/gpu-operation-definition';
 import {expect, test, vi} from 'vitest';
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
   GPUGraph,
-  gpuGraph,
-  GPUUploadOperation,
-  GPUCopyOperation,
-  GPUCompactionOperation,
-  GPUExpressionOperation
-} from '@luma.gl/graph';
+  gpuUpload,
+  gpuCopy,
+  gpuCompact,
+  gpuExpression,
+  GPUData,
+  GPUVector
+} from '@luma.gl/graph/api';
+import {GPUGraphCompiler} from '../../src/gpu-core/gpu-graph-compiler';
+import {GPUGraphScalarLiteral} from '../../src/gpu-core/gpu-semantic-state-operation';
 import {
-  GPUGraphCompiler,
-  GPUGraphScalarLiteral,
   GPUConditionalOperation,
   GPULoopOperation
-} from '@luma.gl/graph/gpu-core';
+} from '../../src/gpu-core/gpu-control-flow-operation';
 import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
 
 async function read(vector: GPUVector): Promise<number[]> {
   return (
@@ -45,17 +46,18 @@ for (const backend of ['webgpu', 'webgpu-simple', 'webgl-simple']) {
       : getWebGPUTestDevice());
     if (!device) return skip();
     const graph = backend === 'webgpu' ? new GPUGraph() : new GPUSimpleGraph();
-    graph.add([
-      new GPUUploadOperation({
+    graph
+      .add(gpuUpload, {
         output: 'uploaded',
         format: 'float32x2',
         data: [new Float32Array([1, 2, 3, 4]), new Float32Array(0), new Float32Array([5, 6])]
-      }),
-      new GPUCopyOperation({input: 'uploaded', output: 'copied'}),
-      new GPUExpressionOperation({output: 'scaled', expression: 'copied * 2'}),
-      new GPUCopyOperation({input: 'scaled', output: 'result'})
-    ]);
-    const compiled = graph.compile(device, {outputs: ['uploaded', 'result']});
+      })
+      .add(gpuCopy, {input: 'uploaded', output: 'copied'})
+      .add(gpuExpression, {output: 'scaled', expression: 'copied * 2'})
+      .add(gpuCopy, {input: 'scaled', output: 'result'});
+    const compiled = graph.compile<Record<'uploaded' | 'result', GPUVector>>(device, {
+      outputs: ['uploaded', 'result']
+    });
     try {
       for (let iteration = 0; iteration < 2; iteration++) {
         const outputs = await compiled.run({});
@@ -90,7 +92,6 @@ for (const backend of ['webgpu', 'webgpu-simple', 'webgl-simple']) {
             format: 'uint32',
             length: 2,
             byteOffset: 4,
-            ownsBuffer: true,
             buffer: device.createBuffer({
               data: new Uint32Array(values),
               usage: Buffer.STORAGE | Buffer.VERTEX | Buffer.COPY_SRC | Buffer.COPY_DST
@@ -101,8 +102,8 @@ for (const backend of ['webgpu', 'webgpu-simple', 'webgl-simple']) {
     const input = makeVector([99, 7, 8, 99]);
     const target = makeVector([88, 0, 0, 88]);
     const graph = backend === 'webgpu' ? new GPUGraph() : new GPUSimpleGraph();
-    graph.addInput('input', gpuGraph.vector('uint32'));
-    graph.add(new GPUCopyOperation({input: 'input', output: 'result'}));
+    graph.addInput('input', {type: 'vector', format: 'uint32'});
+    graph.add(gpuCopy, {input: 'input', output: 'result'});
     const compiled = graph.compile(device);
     try {
       const outputs = await compiled.run({inputs: {input}, outputTargets: {result: target}});
@@ -136,13 +137,14 @@ for (const backend of ['webgpu', 'webgpu-simple', 'webgl-simple']) {
       : getWebGPUTestDevice());
     if (!device) return skip();
     const graph = backend === 'webgpu' ? new GPUGraph() : new GPUSimpleGraph();
-    graph.vector('value', 'uint32', 1);
-    graph.add([
-      new GPUUploadOperation({output: 'value', format: 'uint32', data: new Uint32Array([1])}),
-      new GPUCopyOperation({input: 'value', output: 'snapshot'}),
-      new GPUUploadOperation({output: 'value', format: 'uint32', data: new Uint32Array([2])})
-    ]);
-    const compiled = graph.compile(device, {outputs: ['snapshot', 'value']});
+    graph.compiler.vector('value', 'uint32', 1);
+    graph
+      .add(gpuUpload, {output: 'value', format: 'uint32', data: new Uint32Array([1])})
+      .add(gpuCopy, {input: 'value', output: 'snapshot'})
+      .add(gpuUpload, {output: 'value', format: 'uint32', data: new Uint32Array([2])});
+    const compiled = graph.compile<Record<'snapshot' | 'value', GPUVector>>(device, {
+      outputs: ['snapshot', 'value']
+    });
     try {
       const outputs = await compiled.run({});
       try {
@@ -168,19 +170,20 @@ for (const flags of [[0, 2, 0, 7, 1], [0, 0, 0, 0, 0], [1, 1, 1, 1, 1], []]) {
       new Uint32Array(0),
       new Uint32Array(values.slice(2))
     ];
-    graph.add([
-      new GPUUploadOperation({output: 'input', format: 'uint32', data: split(input)}),
-      new GPUUploadOperation({output: 'flags', format: 'uint32', data: split(flags)}),
-      new GPUCompactionOperation({
+    graph
+      .add(gpuUpload, {output: 'input', format: 'uint32', data: split(input)})
+      .add(gpuUpload, {output: 'flags', format: 'uint32', data: split(flags)})
+      .add(gpuCompact, {
         input: 'input',
         flags: 'flags',
         output: 'selected',
         count: 'count'
-      }),
-      new GPUCopyOperation({input: 'selected', output: 'copied'}),
-      new GPUExpressionOperation({output: 'twiceCount', expression: 'float32(count) * 2'})
-    ]);
-    const compiled = graph.compile(device, {outputs: ['copied', 'count', 'twiceCount']});
+      })
+      .add(gpuCopy, {input: 'selected', output: 'copied'})
+      .add(gpuExpression, {output: 'twiceCount', expression: 'float32(count) * 2'});
+    const compiled = graph.compile<Record<'copied' | 'count' | 'twiceCount', GPUVector>>(device, {
+      outputs: ['copied', 'count', 'twiceCount']
+    });
     const submit = vi.spyOn(device, 'submit');
     const execution = compiled.prepare({});
     const encoder = device.createCommandEncoder();
@@ -223,7 +226,6 @@ test('direct compiler transfers preserve bound chunks and legacy transient usage
           new GPUData({
             format: 'uint32',
             length,
-            ownsBuffer: true,
             buffer: device.createBuffer({
               byteLength: length * 4,
               usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
@@ -234,20 +236,19 @@ test('direct compiler transfers preserve bound chunks and legacy transient usage
   const input = makeVector();
   const output = makeVector();
   const graph = new GPUGraph();
-  graph.vector('input', 'uint32', 3, {external: true});
-  graph.vector('output', 'uint32', 3, {external: true});
-  graph.vector('scratch', 'uint32', 3);
-  graph.vector('intermediate', 'uint32', 3);
-  graph.add([
-    new GPUUploadOperation({
+  graph.compiler.vector('input', 'uint32', 3, {external: true});
+  graph.compiler.vector('output', 'uint32', 3, {external: true});
+  graph.compiler.vector('scratch', 'uint32', 3);
+  graph.compiler.vector('intermediate', 'uint32', 3);
+  graph
+    .add(gpuUpload, {
       output: 'scratch',
       format: 'uint32',
       data: [new Uint32Array([1]), new Uint32Array([2, 3])]
-    }),
-    new GPUCopyOperation({input: 'scratch', output: 'input'}),
-    new GPUCopyOperation({input: 'input', output: 'intermediate'}),
-    new GPUCopyOperation({input: 'intermediate', output: 'output'})
-  ]);
+    })
+    .add(gpuCopy, {input: 'scratch', output: 'input'})
+    .add(gpuCopy, {input: 'input', output: 'intermediate'})
+    .add(gpuCopy, {input: 'intermediate', output: 'output'});
   const compilation = new GPUGraphCompiler(device).compile(graph, {vectors: {input, output}});
   expect(compilation.vectors.get('intermediate')!.data.map(chunk => chunk.length)).toEqual([1, 2]);
   const executable = compilation.graph.compile();
@@ -281,7 +282,6 @@ for (const control of ['conditional', 'loop'])
               new GPUData({
                 format: 'uint32',
                 length: data.length,
-                ownsBuffer: true,
                 buffer: device.createBuffer({
                   data: data.length ? data : new Uint32Array(1),
                   usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
@@ -298,10 +298,10 @@ for (const control of ['conditional', 'loop'])
         });
         const graph = new GPUGraph();
         for (const name of ['input', 'flags', 'output'])
-          graph.vector(name, 'uint32', length, {external: true});
-        const count = graph.scalar('count', 'uint32');
-        const active = graph.scalar('active', 'uint32');
-        const body = new GPUCompactionOperation({
+          graph.compiler.vector(name, 'uint32', length, {external: true});
+        const count = graph.compiler.scalar('count', 'uint32');
+        const active = graph.compiler.scalar('active', 'uint32');
+        const body = gpuCompact[gpuGraphOperationConfiguration]({
           input: 'input',
           flags: 'flags',
           output: 'output',

@@ -21,7 +21,7 @@ import {
   _getTextureFormatTable,
   TextureView,
   getTypedArrayConstructor
-} from '@luma.gl/core';
+} from '@luma.gl/core/api';
 import {GL} from '@luma.gl/core/webgl-constants';
 import {WebGLDevice} from '@luma.gl/core/webgl';
 
@@ -350,10 +350,9 @@ it('WebGPU Texture reuses the shared default sampler when sampler is omitted', a
   ).toBe(explicitSampler);
 
   textureWithExplicitSampler.destroy();
-  expect(
-    Boolean(explicitSampler.destroyed),
-    'webgpu explicit sampler instance is not destroyed with texture'
-  ).toBe(false);
+  expect(Boolean(explicitSampler.destroyed), 'webgpu texture destroys its adopted sampler').toBe(
+    true
+  );
 
   secondTextureWithoutSampler.destroy();
   textureWithSamplerProps.destroy();

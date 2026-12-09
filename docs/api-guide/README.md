@@ -28,13 +28,13 @@ The engine API provides higher-level classes like `Model`, `AnimationLoop`, `Buf
 `TextureTransform`, and `Computation`. Its
 [shared animation system](/docs/api-guide/engine/animation) adds keyframe tracks, clips, weighted
 mixing, crossfades, and portable morph-target deformation. Scenegraphs are included, while
-[glTF loading, physical materials, skeletal animation, and morph animation](/docs/api-reference/gltf)
+[glTF loading, physical materials, skeletal animation, and morph animation](/docs/packages/engine/gltf)
 live in the format-specific `@luma.gl/engine/gltf` module.
 
-The experimental [`SceneRenderer`](/docs/api-reference/anari/scene-renderer) and
-[`DeferredSceneRenderer`](/docs/api-reference/anari/deferred-scene-renderer) consume
+The experimental [`SceneRenderer`](/docs/packages/anari/api/scene-renderer) and
+[`DeferredSceneRenderer`](/docs/packages/anari/api/deferred-scene-renderer) consume
 format-independent scene descriptions instead of introducing a second glTF renderer. Their
-[physical lighting environments](/docs/api-reference/anari/pbr-environment) can be prepared
+[physical lighting environments](/docs/packages/anari/api/pbr-environment) can be prepared
 from caller-owned equirectangular textures.
 
 For an experimental retained, renderer-independent scene contract, see
@@ -56,13 +56,13 @@ that works with both WebGPU and/or WebGL depending on which adapter modules are 
 
 Core responsibilities for any GPU library are to enable applications to perform:
 
-- [GPU initialization](/docs/api-guide/gpu/gpu-initialization) - Open a GPU device and query its capabilities
-- [GPU memory management](/docs/api-guide/gpu/gpu-memory) - Create, upload memory to and read from [Buffers](/docs/api-guide/gpu/gpu-buffers), [Textures](/docs/api-guide/gpu/gpu-textures) etc.
+- [GPU initialization](/docs/api-guide/gpu#create-a-device) - Open a GPU device and query its capabilities
+- [GPU memory management](/docs/api-guide/gpu/gpu-memory) - Create, upload memory to and read from [Buffers](/docs/api-guide/gpu/gpu-memory#storage-and-copies), [Textures](/docs/api-guide/gpu/gpu-textures) etc.
 - [GPU command encoding](/docs/api-guide/gpu/gpu-commands) - Decide when to use immediate resource helpers versus explicit `CommandEncoder` recording.
-- [GPU resource management](/docs/api-guide/gpu/gpu-resources) - Create `Shader`, `RenderPipeline`, `RenderPass` etc objects.
+- [GPU resource management](/docs/api-guide/gpu/resource-ownership#create-a-resource) - Create `Shader`, `RenderPipeline`, `RenderPass` etc objects.
 - [GPU binding management](/docs/api-guide/gpu/gpu-bindings) - Make attribute buffers, uniforms, textures, samplers available to GPU shaders.
-- [Shader execution / rendering](/docs/api-guide/gpu/gpu-rendering) - Drawing into textures, running compute shaders.
-- [GPU parameter management](/docs/api-guide/gpu/gpu-parameters) - Configuring blending, clipping, depth tests etc.
+- [Shader execution / rendering](/docs/api-guide/gpu/gpu-commands#draw-to-a-canvas) - Drawing into textures, running compute shaders.
+- [GPU parameter management](/docs/api-guide/gpu/gpu-commands#change-a-viewport-between-draws) - Configuring blending, clipping, depth tests etc.
 
 ## Shaders
 

@@ -2,8 +2,13 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {BufferLayout, VertexFormat} from '@luma.gl/core';
-import type {GPUData} from '@luma.gl/graph/gpu-data';
+import {
+  Resource,
+  type ResourceProps,
+  type BufferLayout,
+  type VertexFormat
+} from '@luma.gl/core/api';
+import type {GPUData} from '../../api/data';
 import type {GPUField, GPUSchema, GPUTypeMap} from './gpu-schema';
 import {isGPUTableIndexColumnName} from './gpu-schema';
 import {
@@ -11,7 +16,7 @@ import {
   isFixedSizeListGPUVectorFormat,
   isValueListGPUVectorFormat,
   isVertexListGPUVectorFormat
-} from '@luma.gl/graph/gpu-data';
+} from '../../api/data';
 
 /** Batch-local GPU data keyed by selected table column name. */
 export type GPUDataMap<T extends GPUTypeMap = GPUTypeMap> = {
@@ -29,7 +34,7 @@ export type GPURecordBatchSourceInfo = {
 };
 
 /** Props for constructing one immutable GPU record batch from GPU data chunks. */
-export type GPURecordBatchFromDataProps<T extends GPUTypeMap = GPUTypeMap> = {
+export type GPURecordBatchFromDataProps<T extends GPUTypeMap = GPUTypeMap> = ResourceProps & {
   /** One batch-local GPU data chunk keyed by selected column name. */
   gpuData: GPUDataMap<T> | Record<string, GPUData>;
   /** Optional precomputed batch buffer layouts. */
@@ -40,8 +45,11 @@ export type GPURecordBatchFromDataProps<T extends GPUTypeMap = GPUTypeMap> = {
   numRows?: number;
   /** Optional batch-level schema metadata. */
   metadata?: Map<string, string>;
-  /** Optional source-row identity retained for picking and row-level diagnostics. */
-  sourceInfo?: GPURecordBatchSourceInfo;
+  /**
+   * Optional source-row identity retained for picking and row-level diagnostics. `null` marks a
+   * batch that packs rows from more than one source batch, so it has no single source identity.
+   */
+  sourceInfo?: GPURecordBatchSourceInfo | null;
   /** Number of null rows in the generated GPU record batch. */
   nullCount?: number;
 };
@@ -50,7 +58,7 @@ export type GPURecordBatchFromDataProps<T extends GPUTypeMap = GPUTypeMap> = {
 export type GPURecordBatchProps<T extends GPUTypeMap = GPUTypeMap> = GPURecordBatchFromDataProps<T>;
 
 /** Immutable GPU memory and schema metadata for one selected record batch. */
-export class GPURecordBatch<T extends GPUTypeMap = GPUTypeMap> {
+export class GPURecordBatch<T extends GPUTypeMap = GPUTypeMap> extends Resource {
   /** GPU-facing schema for the selected columns. */
   schema: GPUSchema<T>;
   /** Number of logical rows represented by the batch. */
@@ -63,12 +71,16 @@ export class GPURecordBatch<T extends GPUTypeMap = GPUTypeMap> {
   readonly bufferLayout: BufferLayout[] = [];
   /** One batch-local GPU data chunk keyed by shader/table column name. */
   readonly gpuData: Record<string, GPUData> = {};
-  /** Optional source-row identity retained from the producing table/stream. */
-  readonly sourceInfo?: GPURecordBatchSourceInfo;
+  /**
+   * Optional source-row identity retained from the producing table/stream. `null` marks a batch
+   * that packs rows from more than one source batch, so it has no single source identity.
+   */
+  readonly sourceInfo?: GPURecordBatchSourceInfo | null;
 
   /** Creates one immutable GPU record batch from named GPU data chunks. */
   constructor({
     gpuData,
+    owner,
     bufferLayout,
     fields,
     numRows,
@@ -76,6 +88,7 @@ export class GPURecordBatch<T extends GPUTypeMap = GPUTypeMap> {
     sourceInfo,
     nullCount = 0
   }: GPURecordBatchFromDataProps<T>) {
+    super();
     this.numRows = getGPUDataCollectionRowCount(gpuData, numRows);
     this.nullCount = nullCount;
     Object.assign(this.gpuData, gpuData);
@@ -86,14 +99,9 @@ export class GPURecordBatch<T extends GPUTypeMap = GPUTypeMap> {
       metadata: metadata ?? new Map()
     };
     this.numCols = resolvedFields.length;
-    this.sourceInfo = sourceInfo ? {...sourceInfo} : undefined;
-  }
-
-  /** Destroys every owned GPU data chunk retained by this batch. */
-  destroy(): void {
-    for (const data of Object.values(this.gpuData)) {
-      data.destroy();
-    }
+    this.sourceInfo = sourceInfo ? {...sourceInfo} : sourceInfo;
+    this._initializeOwner(owner);
+    for (const data of Object.values(this.gpuData)) this.adopt(data);
   }
 }
 

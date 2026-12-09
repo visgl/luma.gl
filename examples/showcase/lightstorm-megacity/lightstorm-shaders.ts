@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Texture, TextureFormatColor} from '@luma.gl/core';
-import {clusteredDeferredLighting} from '@luma.gl/anari';
-import type {ShaderPass, CompositeShaderPass} from '@luma.gl/shaders';
+import type {Texture, TextureFormatColor} from '@luma.gl/core/api';
+import {clusteredDeferredLighting} from '@luma.gl/anari/api';
+import type {EffectDefinition} from '@luma.gl/engine/api';
+import type {ShaderModule} from '@luma.gl/shaders/api';
 import type {NumberArray16} from '@math.gl/core/types';
 import {
   LIGHTSTORM_LIGHTNING_RETURN_STROKE_DELAY_SECONDS,
@@ -100,31 +101,32 @@ fn lightstormDeferredComposite_sampleColor(
     inverseProjectionMatrix: {value: IDENTITY_MATRIX, private: true},
     fogColor: {value: [0.008, 0.018, 0.055], private: true},
     forwardColorFloor: {value: 0.82, min: 0, max: 1}
-  },
-  passes: [{sampler: true}]
-} as const satisfies ShaderPass<
+  }
+} as const satisfies ShaderModule<
   LightstormDeferredCompositeProps,
   LightstormDeferredCompositeUniforms,
   LightstormDeferredCompositeBindings
 >;
 
 /** Preserves Lightstorm's authored HDR fog and emissive energy under clustered deferred light. */
-export function createLightstormDeferredLightingCompositeShaderPass(
+export function makeLightstormDeferredLightingEffect(
   colorFormat: TextureFormatColor
-): CompositeShaderPass<'deferredLighting'> {
+): EffectDefinition<'deferredLighting'> {
   return {
     name: 'lightstormDeferredLightingCompositeShaderPass',
-    renderTargets: {
+    resources: {
       deferredLighting: {format: colorFormat}
     },
-    steps: [
+    passes: [
       {
-        shaderPass: clusteredDeferredLighting,
+        kind: 'sample',
+        module: clusteredDeferredLighting,
         inputs: {sourceTexture: 'original'},
         output: 'deferredLighting'
       },
       {
-        shaderPass: lightstormDeferredComposite,
+        kind: 'sample',
+        module: lightstormDeferredComposite,
         inputs: {
           sourceTexture: 'deferredLighting',
           forwardColorTexture: 'original'

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {GroupNode, ScenegraphNode} from '@luma.gl/engine';
+import {GroupNode, ScenegraphNode} from '@luma.gl/engine/scenegraph';
 import {describe, expect, test} from 'vitest';
 
 function makeScene() {
@@ -103,7 +103,7 @@ describe('scenegraph node paths', () => {
   });
 
   test('rejects cycles and multiply parented nodes instead of looping or choosing a path', () => {
-    const cyclic = new GroupNode({id: 'cyclic'});
+    const cyclic = new GroupNode({id: 'cyclic', owner: null});
     cyclic.add(cyclic);
     expect(() => cyclic.findNodes('missing')).toThrow();
     expect(() => cyclic.findNode('/')).toThrow();

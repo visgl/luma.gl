@@ -4,7 +4,7 @@
 
 import {expect, test} from 'vitest';
 import {parse} from '@math.gl/sql/expressions';
-import {GPUGraph, GPUExpressionOperation, type GPUGraphVectorFormat} from '@luma.gl/graph';
+import {GPUGraph, gpuExpression, type GPUGraphVectorFormat} from '@luma.gl/graph/api';
 import {GPUExpressionProgram} from '../../src/gpu-core/gpu-expression-plan';
 import {
   parseGPUExpression,
@@ -56,9 +56,9 @@ for (const [source, message] of [
 ]) {
   test(`row expression rejects incompatible syntax or types: ${source}`, () => {
     const graph = new GPUGraph();
-    for (const [name, format] of formats) graph.vector(name, format);
-    graph.vector('output', 'float32');
-    graph.add(new GPUExpressionOperation({id: 'row-test', output: 'output', expression: source}));
+    for (const [name, format] of formats) graph.compiler.vector(name, format);
+    graph.compiler.vector('output', 'float32');
+    graph.add(gpuExpression, {id: 'row-test', output: 'output', expression: source});
     expect(() => new GPUExpressionProgram(graph)).toThrow(message);
     expect(() => new GPUExpressionProgram(graph)).toThrow('row-test:');
   });

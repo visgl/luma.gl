@@ -4,17 +4,17 @@
 
 import {expect, test} from 'vitest';
 import {parse} from '@math.gl/sql/expressions';
-import {GPUGraph, GPUExpressionOperation} from '@luma.gl/graph';
+import {GPUGraph, gpuExpression} from '@luma.gl/graph/api';
 import {GPUExpressionProgram} from '../../src/gpu-core/gpu-expression-plan';
 import {parseGPUExpression} from '../../src/gpu-core/gpu-expression-operation';
 
 function makeProgram(expression: string | ReturnType<typeof parse> = 'positions * scale + offset') {
   const graph = new GPUGraph();
-  graph.vector('positions', 'float32');
-  graph.scalar('scale', 'float32');
-  graph.vector('offset', 'float32');
-  graph.vector('output', 'float32');
-  graph.add(new GPUExpressionOperation({output: 'output', expression}));
+  graph.compiler.vector('positions', 'float32');
+  graph.compiler.scalar('scale', 'float32');
+  graph.compiler.vector('offset', 'float32');
+  graph.compiler.vector('output', 'float32');
+  graph.add(gpuExpression, {output: 'output', expression});
   return graph;
 }
 
@@ -43,14 +43,14 @@ for (const expression of [
 
 test('expression inputs and outputs require compatible declarations', () => {
   const graph = new GPUGraph();
-  graph.vector('input', 'uint32');
-  graph.vector('output', 'float32');
-  graph.add(new GPUExpressionOperation({output: 'output', expression: 'input + 1'}));
+  graph.compiler.vector('input', 'uint32');
+  graph.compiler.vector('output', 'float32');
+  graph.add(gpuExpression, {output: 'output', expression: 'input + 1'});
   expect(() => new GPUExpressionProgram(graph)).toThrow('float32');
 });
 
 test('expression output writers must be unique and dependencies must precede readers', () => {
   const graph = makeProgram();
-  graph.add(new GPUExpressionOperation({output: 'output', expression: 'positions + 1'}));
+  graph.add(gpuExpression, {output: 'output', expression: 'positions + 1'});
   expect(() => new GPUExpressionProgram(graph)).toThrow('Multiple');
 });

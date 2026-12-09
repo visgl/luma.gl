@@ -13,8 +13,14 @@ import type {
   UniformBlockLayout,
   UniformBufferBindingLayout,
   UniformInfo
-} from '../../../index';
-import {getVariableShaderTypeInfo, assertDefined, log, makeShaderBlockLayout} from '../../../index';
+} from '../../../api/index';
+import {
+  getVariableShaderTypeInfo,
+  assert,
+  assertDefined,
+  log,
+  makeShaderBlockLayout
+} from '../../../api/index';
 
 import {GL, GLUniformType} from '../../../webgl-constants/index';
 import {
@@ -32,6 +38,7 @@ export function getShaderLayoutFromGLSL(
   gl: WebGL2RenderingContext,
   program: WebGLProgram,
   options: {
+    uniformBlockIndices?: Map<string, number>;
     uniformBlockLayouts?: readonly UniformBlockLayout[];
     shaderLayout?: ShaderLayout | null;
   } = {}
@@ -224,19 +231,59 @@ function readUniformBlocks(
   gl: WebGL2RenderingContext,
   program: WebGLProgram,
   options: {
+    uniformBlockIndices?: Map<string, number>;
     uniformBlockLayouts?: readonly UniformBlockLayout[];
     shaderLayout?: ShaderLayout | null;
   }
 ): UniformBlockBinding[] {
   const uniformBlocks: UniformBlockBinding[] = [];
-  const knownBlocksByIndex = getKnownUniformBlocksByIndex(gl, program, options);
+  const blockCount = gl.getProgramParameter(program, GL.ACTIVE_UNIFORM_BLOCKS);
+  if (!Number.isInteger(blockCount) || blockCount < 0) {
+    throw new Error(
+      `Failed to reflect WebGL uniform blocks: ACTIVE_UNIFORM_BLOCKS returned ${String(blockCount)}`
+    );
+  }
 
-  for (const [blockIndex, uniformBlock] of knownBlocksByIndex) {
+  const knownBlocks = getKnownUniformBlocks(options);
+  // On older devices, interleaved rendering can produce a collision consistent with
+  // getUniformBlockIndex returning a live index for an unknown name. Enumerating the
+  // linked program's blocks avoids probing names the linker may have optimized away.
+  // https://github.com/visgl/luma.gl/issues/3502
+  const activeNames = Array.from({length: blockCount}, (_, index) =>
+    gl.getActiveUniformBlockName(program, index)
+  );
+  const activeNameSet = new Set(activeNames);
+  // Every linked block must have a unique name to identify its buffer unambiguously.
+  assert(activeNameSet.size === activeNames.length);
+  for (const [blockIndex, blockName] of activeNames.entries()) {
+    assert(blockName);
+    options.uniformBlockIndices?.set(blockName, blockIndex);
+    // If both 'layer' and 'layerUniforms' are active, each owns its exact layout.
+    // Only borrow the alias's layout when no linked block needs it under that name.
+    const alias = blockName.endsWith('Uniforms')
+      ? blockName.slice(0, -'Uniforms'.length)
+      : `${blockName}Uniforms`;
+    const binding =
+      knownBlocks.get(blockName) || (!activeNameSet.has(alias) && knownBlocks.get(alias));
+    if (!binding) {
+      uniformBlocks.push(readReflectedUniformBlock(gl, program, blockIndex, blockName));
+      continue;
+    }
+    const uniformBlock = {
+      name: blockName,
+      location: blockIndex,
+      byteLength: binding.minBindingSize!,
+      vertex: Boolean(binding.visibility && binding.visibility & 0x1),
+      fragment: Boolean(binding.visibility && binding.visibility & 0x2),
+      uniformCount: binding.uniforms!.length,
+      uniforms: binding.uniforms!.map(uniform => ({...uniform}))
+    };
     uniformBlocks.push(uniformBlock);
 
     // Firefox on affected AMD drivers has returned null or empty builtin arrays and
     // active-uniform indices belonging to a different block. Keep reflection as optional
     // validation, but never make a module-backed std140 layout depend on those results.
+    // https://github.com/visgl/deck.gl/issues/10624
     try {
       const reflectedUniformBlock = readReflectedUniformBlock(
         gl,
@@ -251,19 +298,6 @@ function readUniformBlocks(
         0,
         `WebGL uniform block reflection failed for "${uniformBlock.name}"; using supplied std140 metadata. ${message}`
       )();
-    }
-  }
-
-  const blockCount = gl.getProgramParameter(program, GL.ACTIVE_UNIFORM_BLOCKS);
-  if (!Number.isInteger(blockCount) || blockCount < 0) {
-    throw new Error(
-      `Failed to reflect WebGL uniform blocks: ACTIVE_UNIFORM_BLOCKS returned ${String(blockCount)}`
-    );
-  }
-
-  for (let blockIndex = 0; blockIndex < blockCount; blockIndex++) {
-    if (!knownBlocksByIndex.has(blockIndex)) {
-      uniformBlocks.push(readReflectedUniformBlock(gl, program, blockIndex));
     }
   }
 
@@ -348,14 +382,10 @@ function getStructArrayElementIndex(reflectedName: string, knownName: string): n
 }
 
 /** Resolves supplied module and application metadata against active linked blocks by name. */
-function getKnownUniformBlocksByIndex(
-  gl: WebGL2RenderingContext,
-  program: WebGLProgram,
-  options: {
-    uniformBlockLayouts?: readonly UniformBlockLayout[];
-    shaderLayout?: ShaderLayout | null;
-  }
-): Map<number, UniformBlockBinding> {
+function getKnownUniformBlocks(options: {
+  uniformBlockLayouts?: readonly UniformBlockLayout[];
+  shaderLayout?: ShaderLayout | null;
+}): Map<string, UniformBufferBindingLayout> {
   const knownUniformBlocks = new Map<string, UniformBufferBindingLayout>();
 
   for (const uniformBlockLayout of options.uniformBlockLayouts || []) {
@@ -371,59 +401,7 @@ function getKnownUniformBlocksByIndex(
     }
   }
 
-  const knownBlocksByIndex = new Map<number, UniformBlockBinding>();
-  for (const binding of knownUniformBlocks.values()) {
-    const resolvedBlock = getActiveUniformBlockIndex(gl, program, binding.name);
-    if (!resolvedBlock) {
-      continue;
-    }
-
-    const {blockIndex, blockName} = resolvedBlock;
-    if (knownBlocksByIndex.has(blockIndex)) {
-      throw new Error(
-        `Multiple supplied uniform block layouts resolve to active WebGL block "${blockName}"`
-      );
-    }
-
-    knownBlocksByIndex.set(blockIndex, {
-      name: blockName,
-      location: blockIndex,
-      byteLength: binding.minBindingSize!,
-      vertex: Boolean(binding.visibility && binding.visibility & 0x1),
-      fragment: Boolean(binding.visibility && binding.visibility & 0x2),
-      uniformCount: binding.uniforms!.length,
-      uniforms: binding.uniforms!.map(uniform => ({...uniform}))
-    });
-  }
-
-  return knownBlocksByIndex;
-}
-
-/** Queries only the linked block index, trying luma's established `Uniforms` alias. */
-function getActiveUniformBlockIndex(
-  gl: WebGL2RenderingContext,
-  program: WebGLProgram,
-  blockName: string
-): {blockIndex: number; blockName: string} | null {
-  const blockNames = blockName.endsWith('Uniforms')
-    ? [blockName, blockName.slice(0, -'Uniforms'.length)]
-    : [blockName, `${blockName}Uniforms`];
-
-  for (const candidateBlockName of blockNames) {
-    const blockIndex = gl.getUniformBlockIndex(program, candidateBlockName);
-    if (blockIndex !== GL.INVALID_INDEX) {
-      if (!Number.isInteger(blockIndex) || blockIndex < 0) {
-        throw new Error(
-          `Failed to resolve WebGL uniform block "${candidateBlockName}": getUniformBlockIndex returned ${String(
-            blockIndex
-          )}`
-        );
-      }
-      return {blockIndex, blockName: candidateBlockName};
-    }
-  }
-
-  return null;
+  return knownUniformBlocks;
 }
 
 /** Reflects and validates every driver value needed for one raw GLSL uniform block. */

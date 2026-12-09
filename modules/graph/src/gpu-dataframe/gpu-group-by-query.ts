@@ -3,13 +3,14 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
-import type {GPUTypeMap} from '@luma.gl/graph/gpu-tables';
-import type {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import type {GPUTypeMap} from '../api/data';
+import {gpuCommandGraphContribution} from '../gpu-core/gpu-command-node';
+import {type GPUCommandGraph} from '../gpu-core/gpu-command-graph';
 import type {GPUDataFrameDictionary} from './gpu-data-frame';
 import type {GPUDataFrameQuery} from './gpu-data-frame-query';
 import {getGPUExpressionResultFormats} from './gpu-expression';
 import {
-  compileGPUDataFrameGroupedAggregation,
+  planGPUDataFrameGroupedAggregation,
   type CompiledGPUDataFrameGroupedAggregation
 } from './gpu-group-aggregation-compiler';
 import type {GPUDataFrameQueryParameters} from './gpu-query-compiler';
@@ -31,7 +32,7 @@ export type GPUDataFrameAggregationDefinition = Readonly<{
 export type GPUDataFrameColumnNamesOfFormat<
   T extends GPUTypeMap,
   SelectedColumns extends keyof T & string,
-  Format extends 'uint32' | 'float32'
+  Format extends 'uint32' | 'float32' | 'sint32'
 > = {
   [Name in SelectedColumns]: T[Name] extends Format ? Name : never;
 }[SelectedColumns];
@@ -86,7 +87,7 @@ export class GPUDataFrameGroupByQuery<
   Key extends GPUDataFrameColumnNamesOfFormat<Logical, SelectedColumns, 'uint32'>,
   Source extends GPUTypeMap = Logical
 > {
-  /** Complete immutable source/filter/derived query retained without acquiring a resource lease. */
+  /** Complete immutable source/filter/derived query retained as CPU metadata. */
   readonly query: GPUDataFrameQuery<Logical, SelectedColumns, Source>;
   /** Existing unsigned logical column providing dense categorical row keys. */
   readonly key: Key;
@@ -207,7 +208,19 @@ export class GPUDataFrameGroupedAggregationQuery<
   ): CompiledGPUDataFrameGroupedAggregation<
     GPUDataFrameGroupedAggregationResult<Key, Definitions>
   > {
-    return compileGPUDataFrameGroupedAggregation<
+    return this.createPlan().compile(graph);
+  }
+
+  /** Adds grouping to a mutable command graph and transfers ownership of its result. */
+  [gpuCommandGraphContribution](
+    graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
+    options: {id: string}
+  ) {
+    return this.createPlan()[gpuCommandGraphContribution](graph, options);
+  }
+
+  private createPlan() {
+    return planGPUDataFrameGroupedAggregation<
       Source,
       Pick<Logical, SelectedColumns>,
       GPUDataFrameGroupedAggregationResult<Key, Definitions>
@@ -219,7 +232,6 @@ export class GPUDataFrameGroupedAggregationQuery<
       this.key,
       this.groupCount,
       this.definitions,
-      graph,
       undefined,
       undefined,
       undefined,
@@ -241,7 +253,8 @@ export function normalizeGPUDataFrameAggregations<
     'source' | 'selectedColumns' | 'derivedColumns'
   >,
   outputKey: string | undefined,
-  definitions: Readonly<Record<string, unknown>>
+  definitions: Readonly<Record<string, unknown>>,
+  joinedFormats: ReadonlyMap<string, string | undefined> = new Map()
 ): GPUDataFrameAggregationDefinition[] {
   const entries = Object.entries(definitions);
   if (entries.length === 0) {
@@ -276,10 +289,13 @@ export function normalizeGPUDataFrameAggregations<
     ) {
       throw new Error(`GPUDataFrame aggregation "${name}" has an unsupported operation`);
     }
-    if (typeof column !== 'string' || !query.selectedColumns.includes(column as SelectedColumns)) {
+    if (
+      typeof column !== 'string' ||
+      (!query.selectedColumns.includes(column as SelectedColumns) && !joinedFormats.has(column))
+    ) {
       throw new Error(`GPUDataFrame aggregation "${name}" requires a selected input column`);
     }
-    if (operation !== 'count' && formats.get(column) !== 'float32') {
+    if (operation !== 'count' && (joinedFormats.get(column) ?? formats.get(column)) !== 'float32') {
       throw new Error(`GPUDataFrame aggregation "${name}" requires a float32 input column`);
     }
     normalized.push(Object.freeze({name, operation, column}));

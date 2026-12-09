@@ -2,23 +2,29 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type Binding} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
+import {getDispatchBufferBindings} from '../gpu-core/gpu-declarative-command';
 import {
   GPUCommandGraph,
-  type GraphBufferUse,
-  type GraphDataView,
-  GraphVectorView
-} from '@luma.gl/graph/gpu-core';
-import {getBoundedDispatchLayout, getBoundedInvocationIndexSource} from '@luma.gl/graph/gpu-core';
+  type GPUGraphBufferUse,
+  type GPUGraphDataView,
+  GPUGraphVectorView
+} from '../gpu-core/gpu-command-graph';
+import {
+  getBoundedDispatchLayout,
+  getBoundedInvocationIndexSource
+} from '../gpu-core/gpu-dispatch-utils';
+import {
+  gpuCommandGraphContribution,
+  type GPUCommandGraphContribution,
+  type GPUCommandGraphContributor
+} from '../gpu-core/gpu-command-node';
 import {
   createTransientView,
   doGraphDataViewsOverlap,
-  getViewBinding,
   getViewElementOffset,
   validatePackedUint32View,
   validatePackedView
-} from '@luma.gl/graph/gpu-core';
+} from '../gpu-core/graph-data-view-utils';
 
 const CRITICAL_PATH_WORKGROUP_SIZE = 256;
 const DEFAULT_MAXIMUM_ROWS_PER_PASS = 0xffffffff;
@@ -35,28 +41,28 @@ export const GPU_TRACE_CRITICAL_PATH_NUMERIC_OVERFLOW = 16;
 /** Caller-owned outputs produced by one critical parent-path analysis. */
 export type GPUTraceCriticalPathOutput = {
   /** Inclusive duration from each span through its canonical parent chain. */
-  pathDurations: GraphDataView<'float32'>;
+  pathDurations: GPUGraphDataView<'float32'>;
   /** Difference between the winning path duration and each valid span path duration. */
-  slackDurations: GraphDataView<'float32'>;
+  slackDurations: GPUGraphDataView<'float32'>;
   /** Validated canonical parent or `0xffffffff` for roots and invalid/cyclic rows. */
-  criticalPredecessors: GraphDataView<'uint32'>;
+  criticalPredecessors: GPUGraphDataView<'uint32'>;
   /** Root span reached by each valid parent chain. */
-  rootIndices: GraphDataView<'uint32'>;
+  rootIndices: GPUGraphDataView<'uint32'>;
   /** Number of parent edges from each span to its root. */
-  hopCounts: GraphDataView<'uint32'>;
+  hopCounts: GPUGraphDataView<'uint32'>;
   /** One for spans on the selected longest parent path and zero otherwise. */
-  criticalMask: GraphDataView<'uint32'>;
+  criticalMask: GPUGraphDataView<'uint32'>;
   /** Maximum-duration bits, endpoint index, maximum hops, and validation flags. */
-  summary: GraphDataView<'uint32'>;
+  summary: GPUGraphDataView<'uint32'>;
 };
 
 /** Properties for exact, cycle-safe critical analysis over one canonical parent per trace span. */
 export type GPUTraceCriticalPathProps = {
   id?: string;
   /** Canonical parent index per span; roots contain `0xffffffff`. */
-  parentIndices: GraphDataView<'uint32'>;
+  parentIndices: GPUGraphDataView<'uint32'>;
   /** Nonnegative finite duration per span. */
-  durations: GraphDataView<'float32'> | GraphVectorView<'float32'>;
+  durations: GPUGraphDataView<'float32'> | GPUGraphVectorView<'float32'>;
   output: GPUTraceCriticalPathOutput;
   /** Bounded serial walk used only to materialize the single winning path mask. */
   maximumCriticalPathLength?: number;
@@ -64,11 +70,59 @@ export type GPUTraceCriticalPathProps = {
   maximumRowsPerPass?: number;
 };
 
+/** Supply persistent destinations when needed. The graph owns omitted columns. */
+export type GPUTraceCriticalPathContributionProps = Omit<
+  GPUTraceCriticalPathProps,
+  'id' | 'output'
+> & {
+  id: string;
+  output?: Partial<GPUTraceCriticalPathOutput>;
+};
+
+/** Append critical path and expose its GPU result views before compilation. */
+export const gpuTraceCriticalPath = {
+  [gpuCommandGraphContribution]<Parameters>(
+    graph: GPUCommandGraph<Parameters>,
+    props: GPUTraceCriticalPathContributionProps
+  ): GPUCommandGraphContribution<GPUTraceCriticalPathResult> {
+    const {id} = props;
+    const length = props.parentIndices.length;
+    const output = {
+      pathDurations:
+        props.output?.pathDurations ??
+        createTransientView(graph, id + '-pathDurations', 'float32', length),
+      slackDurations:
+        props.output?.slackDurations ??
+        createTransientView(graph, id + '-slackDurations', 'float32', length),
+      criticalPredecessors:
+        props.output?.criticalPredecessors ??
+        createTransientView(graph, id + '-criticalPredecessors', 'uint32', length),
+      rootIndices:
+        props.output?.rootIndices ??
+        createTransientView(graph, id + '-rootIndices', 'uint32', length),
+      hopCounts:
+        props.output?.hopCounts ?? createTransientView(graph, id + '-hopCounts', 'uint32', length),
+      criticalMask:
+        props.output?.criticalMask ??
+        createTransientView(graph, id + '-criticalMask', 'uint32', length),
+      summary: props.output?.summary ?? createTransientView(graph, id + '-summary', 'uint32', 4)
+    };
+    const operation = new GPUTraceCriticalPath({...props, output});
+    operation.addToGraph(graph);
+    return {result: {...output, stats: operation.stats}, destroy() {}};
+  }
+} as const satisfies GPUCommandGraphContributor<void, GPUTraceCriticalPathContributionProps>;
+
 /** Static work and capacity information for one critical-path contributor. */
 export type GPUTraceCriticalPathStats = {
   spanCount: number;
   pointerJumpPassCount: number;
   maximumCriticalPathLength: number;
+};
+
+/** GPU result views and static size information for the contributed operation. */
+export type GPUTraceCriticalPathResult = Readonly<GPUTraceCriticalPathOutput> & {
+  readonly stats: Readonly<GPUTraceCriticalPathStats>;
 };
 
 /**
@@ -86,6 +140,7 @@ export class GPUTraceCriticalPath {
   readonly props: GPUTraceCriticalPathProps;
   readonly stats: Readonly<GPUTraceCriticalPathStats>;
 
+  /** @deprecated Use `graph.add(gpuTraceCriticalPath, props)` for a graph contribution. */
   constructor(props: GPUTraceCriticalPathProps) {
     this.id = props.id ?? 'gpu-trace-critical-path';
     this.props = props;
@@ -100,7 +155,7 @@ export class GPUTraceCriticalPath {
     addSummaryClearPass(graph, this);
     if (this.stats.spanCount === 0) return;
 
-    const stateViews: [GraphDataView<'uint32'>, GraphDataView<'uint32'>] = [
+    const stateViews: [GPUGraphDataView<'uint32'>, GPUGraphDataView<'uint32'>] = [
       createTransientView(
         graph,
         `${this.id}-state-a`,
@@ -195,8 +250,8 @@ fn main() {
 function addInitializationPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   analysis: GPUTraceCriticalPath,
-  state: GraphDataView<'uint32'>,
-  durationView: GraphDataView<'float32'>,
+  state: GPUGraphDataView<'uint32'>,
+  durationView: GPUGraphDataView<'float32'>,
   firstSpanIndex: number,
   firstChunkIndex: number,
   rowCount: number
@@ -279,8 +334,8 @@ fn main(
 function addPointerJumpPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   analysis: GPUTraceCriticalPath,
-  sourceState: GraphDataView<'uint32'>,
-  destinationState: GraphDataView<'uint32'>,
+  sourceState: GPUGraphDataView<'uint32'>,
+  destinationState: GPUGraphDataView<'uint32'>,
   passIndex: number,
   firstSpanIndex: number,
   rowCount: number
@@ -357,7 +412,7 @@ fn main(
 function addFinalizePass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   analysis: GPUTraceCriticalPath,
-  state: GraphDataView<'uint32'>,
+  state: GPUGraphDataView<'uint32'>,
   firstSpanIndex: number,
   rowCount: number
 ): void {
@@ -611,13 +666,14 @@ function addCriticalPathPass<Parameters>(
   props: {
     id: string;
     source: string;
-    bindings: Record<string, GraphDataView>;
-    resources: GraphBufferUse[];
+    bindings: Record<string, GPUGraphDataView>;
+    resources: GPUGraphBufferUse[];
     dispatch: {x: number; y: number; z: number};
     invocationCount: number;
   }
 ): void {
-  graph.addComputePass({
+  graph.add({
+    command: 'dispatch',
     id: props.id,
     workload: {
       operation: 'GPUTraceCriticalPath',
@@ -641,41 +697,13 @@ function addCriticalPathPass<Parameters>(
         0
       )
     },
-    resources: props.resources,
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {
-        id: props.id,
-        source: props.source,
-        shaderLayout: {
-          bindings: Object.keys(props.bindings).map((name, location) => ({
-            name,
-            type: 'storage' as const,
-            group: 0,
-            location
-          }))
-        }
-      });
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const resolved: Record<string, Binding> = {};
-          for (const [name, view] of Object.entries(props.bindings)) {
-            resolved[name] = getViewBinding(view, getBuffer);
-          }
-          const kernelBindings = resolved;
-          kernel.dispatch(computePass, {
-            bindings: kernelBindings,
-            x: props.dispatch.x,
-            y: props.dispatch.y,
-            z: props.dispatch.z
-          });
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
+    source: props.source,
+    workgroups: [props.dispatch.x, props.dispatch.y, props.dispatch.z],
+    bindings: getDispatchBufferBindings(props.bindings, props.resources)
   });
 }
 
-function getGraphBufferByteLength(buffer: GraphBufferUse['buffer']): number {
+function getGraphBufferByteLength(buffer: GPUGraphBufferUse['buffer']): number {
   return 'byteLength' in buffer ? buffer.byteLength : buffer.buffer.byteLength;
 }
 
@@ -747,7 +775,7 @@ function getMaximumRowsPerPass(
   return maximumRowsPerPass;
 }
 
-function getCriticalPathViews(props: GPUTraceCriticalPathProps): GraphDataView[] {
+function getCriticalPathViews(props: GPUTraceCriticalPathProps): GPUGraphDataView[] {
   return [
     props.parentIndices,
     ...getDurationViews(props.durations),
@@ -762,12 +790,12 @@ function getCriticalPathViews(props: GPUTraceCriticalPathProps): GraphDataView[]
 }
 
 function getDurationViews(
-  durations: GraphDataView<'float32'> | GraphVectorView<'float32'>
-): readonly GraphDataView<'float32'>[] {
-  return durations instanceof GraphVectorView ? durations.data : [durations];
+  durations: GPUGraphDataView<'float32'> | GPUGraphVectorView<'float32'>
+): readonly GPUGraphDataView<'float32'>[] {
+  return durations instanceof GPUGraphVectorView ? durations.data : [durations];
 }
 
-function validateTraceDurationView(view: GraphDataView, name: string): void {
+function validateTraceDurationView(view: GPUGraphDataView, name: string): void {
   if (
     view.format !== 'float32' ||
     view.rowByteLength !== Float32Array.BYTES_PER_ELEMENT ||

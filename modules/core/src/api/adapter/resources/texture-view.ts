@@ -15,6 +15,8 @@ export type TextureViewProps = DeviceResourceProps & {
   dimension?: '1d' | '2d' | '2d-array' | 'cube' | 'cube-array' | '3d';
   /** Which aspect(s) of the texture are accessible to the texture view. default "all"*/
   aspect?: 'all' | 'stencil-only' | 'depth-only';
+  /** Maps RGBA outputs to four characters chosen from `r`, `g`, `b`, `a`, `0`, and `1`. A non-identity mapping requires WebGPU `texture-component-swizzle`. */
+  swizzle?: string;
   /** The first (most detailed) mipmap level accessible to the texture view.  default 0*/
   baseMipLevel?: number;
   /** How many mipmap levels, starting with baseMipLevel, are accessible to the texture view. */
@@ -43,6 +45,7 @@ export abstract class TextureView extends DeviceResource<TextureViewProps> {
     format: undefined!,
     dimension: undefined!,
     aspect: 'all',
+    swizzle: undefined!,
     baseMipLevel: 0,
     mipLevelCount: undefined!,
     baseArrayLayer: 0,

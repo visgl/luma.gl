@@ -2,23 +2,22 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Kernel} from '../execution/compute/kernel';
-import {getGPUVectorChunks} from '@luma.gl/graph/gpu-data';
-import type {GPUCommandGraph, GraphDataView, GraphVectorView} from './gpu-command-graph';
-import {createGPUComputeCommandNode, type GPUCommandNode} from './gpu-command-node';
+import {lowerDispatchCommand} from './gpu-declarative-command';
+import {getGPUVectorChunks} from '../api/data';
+import type {GPUCommandGraph, GPUGraphDataView, GPUGraphVectorView} from './gpu-command-graph';
+import {type GPUCommandGraphNode} from './gpu-command-node';
 import {getGraphVectorData} from './graph-vector-view-utils';
 import {
   doGraphDataViewsOverlap,
   getGraphDataPrefix,
-  getViewBinding,
   getViewBindingRange,
   getViewElementOffset,
   validatePackedView
 } from './graph-data-view-utils';
 
 /** Packed dense operands retain their independent physical partitions. @internal */
-export type DenseView = GraphDataView<'float32'> | GraphVectorView<'float32'>;
-export type DenseChunk = {data: GraphDataView<'float32'>; offset: number; length: number};
+export type DenseView = GPUGraphDataView<'float32'> | GPUGraphVectorView<'float32'>;
+export type DenseChunk = {data: GPUGraphDataView<'float32'>; offset: number; length: number};
 export type DenseDispatch = {x: number; y: number; z: number};
 
 export function validateDenseDimensions(dimensions: number[], products: number[]): void {
@@ -104,14 +103,14 @@ export function createDenseNode<Parameters>(
   props: {
     id: string;
     operation: string;
-    inputs: Record<string, GraphDataView<'float32'>>;
-    output: GraphDataView<'float32'>;
+    inputs: Record<string, GPUGraphDataView<'float32'>>;
+    output: GPUGraphDataView<'float32'>;
     source: string;
     dispatch: DenseDispatch;
     accumulate?: boolean;
     tiled?: boolean;
   }
-): GPUCommandNode<Parameters> {
+): GPUCommandGraphNode<Parameters> {
   const limits = graph.device.limits;
   if (
     graph.device.type !== 'webgpu' ||
@@ -123,9 +122,9 @@ export function createDenseNode<Parameters>(
   ) {
     throw new Error('Dense operation requires WebGPU compute limits for its workgroup kernel');
   }
-  const bindings = {...props.inputs, outputValues: props.output};
   const workgroups = props.dispatch.x * props.dispatch.y * props.dispatch.z;
-  return createGPUComputeCommandNode<Parameters>({
+  return lowerDispatchCommand<Parameters>({
+    command: 'dispatch',
     id: props.id,
     workload: {
       operation: props.operation,
@@ -137,40 +136,20 @@ export function createDenseNode<Parameters>(
         (props.accumulate ? props.output.length * 4 : 0),
       writeByteLength: props.output.length * 4
     },
-    resources: [
-      ...Object.values(props.inputs).map(buffer => ({buffer, usage: 'storage-read' as const})),
-      {buffer: props.output, usage: props.accumulate ? 'storage-read-write' : 'storage-write'}
-    ],
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {
-        id: props.id,
-        source: props.source,
-        shaderLayout: {
-          bindings: Object.keys(bindings).map((name, location) => ({
-            name,
-            type: name === 'outputValues' ? 'storage' : 'read-only-storage',
-            group: 0,
-            location
-          }))
-        }
-      });
-      return {
-        encode: ({computePass, getBuffer}) => {
-          kernel.dispatch(computePass, {
-            bindings: Object.fromEntries(
-              Object.entries(bindings).map(([name, view]) => [
-                name,
-                getViewBinding(view, getBuffer)
-              ])
-            ),
-            x: props.dispatch.x,
-            y: props.dispatch.y,
-            z: props.dispatch.z
-          });
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
+    source: props.source,
+    workgroups: [props.dispatch.x, props.dispatch.y, props.dispatch.z],
+    bindings: [
+      ...Object.entries(props.inputs).map(([name, buffer]) => ({
+        name,
+        buffer,
+        usage: 'storage-read' as const
+      })),
+      {
+        name: 'outputValues',
+        buffer: props.output,
+        usage: props.accumulate ? 'storage-read-write' : 'storage-write'
+      }
+    ]
   });
 }
 
@@ -179,8 +158,8 @@ export function createDenseZeroNode<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   id: string,
   operation: string,
-  output: GraphDataView<'float32'>
-): GPUCommandNode<Parameters> {
+  output: GPUGraphDataView<'float32'>
+): GPUCommandGraphNode<Parameters> {
   const dispatch = getDenseDispatch(graph, Math.ceil(output.length / 256));
   return createDenseNode(graph, {
     id,

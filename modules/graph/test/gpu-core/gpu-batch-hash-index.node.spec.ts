@@ -2,14 +2,16 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {
   GPUBatchHashIndex,
+  type GPUBatchHashIndexProps
+} from '../../src/gpu-core/gpu-batch-hash-index';
+import {
   GPUCommandGraph,
-  GraphVectorView,
-  type GPUBatchHashIndexProps,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-core';
+  GPUGraphVectorView,
+  type GPUGraphDataView
+} from '../../src/gpu-core/gpu-command-graph';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {describe, expect, test, vi} from 'vitest';
 
@@ -239,12 +241,12 @@ function createVector(
   graph: GPUCommandGraph,
   id: string,
   chunkLengths: readonly number[],
-  options: {length?: number; byteStride?: number; firstChunk?: GraphDataView<'uint32'>} = {}
-): GraphVectorView<'uint32'> {
+  options: {length?: number; byteStride?: number; firstChunk?: GPUGraphDataView<'uint32'>} = {}
+): GPUGraphVectorView<'uint32'> {
   const sourceLength = chunkLengths.reduce((length, chunkLength) => length + chunkLength, 0);
   const length = options.length ?? sourceLength;
   const byteStride = options.byteStride ?? Uint32Array.BYTES_PER_ELEMENT;
-  return new GraphVectorView({
+  return new GPUGraphVectorView({
     id,
     name: id,
     format: 'uint32',
@@ -266,7 +268,7 @@ function createView(
   id: string,
   length: number,
   byteStride = Uint32Array.BYTES_PER_ELEMENT
-): GraphDataView<'uint32'> {
+): GPUGraphDataView<'uint32'> {
   const buffer = graph.createTransientBuffer({
     id,
     byteLength: Math.max(length, 1) * byteStride,

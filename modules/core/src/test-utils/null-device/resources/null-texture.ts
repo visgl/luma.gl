@@ -14,7 +14,7 @@ import {
   type SamplerProps,
   Buffer,
   Texture
-} from '@luma.gl/core';
+} from '@luma.gl/core/api';
 import {NullDevice} from '../null-device';
 import {NullSampler} from './null-sampler';
 import {NullTextureView} from './null-texture-view';
@@ -34,11 +34,10 @@ export class NullTexture extends Texture {
     // const data = props.data;
     // this.setImageData(props);
 
-    if (props.sampler) {
-      this.setSampler(props.sampler);
-    }
-
-    this.sampler = new NullSampler(this.device, this.props.sampler);
+    this.sampler =
+      props.sampler instanceof NullSampler
+        ? props.sampler
+        : this.adopt(this.device.createSampler(props.sampler ?? {}));
 
     this.view = new NullTextureView(this.device, {
       ...props,
@@ -47,7 +46,6 @@ export class NullTexture extends Texture {
       arrayLayerCount: 1
     });
 
-    this.sampler.transferOwnershipTo(this);
     this.view.transferOwnershipTo(this);
 
     this.trackAllocatedMemory(this.getAllocatedByteLength(), 'Texture');
@@ -68,7 +66,7 @@ export class NullTexture extends Texture {
   }
 
   override setSampler(sampler?: Sampler | SamplerProps): void {
-    // ignore
+    super.setSampler(sampler ?? {});
   }
 
   override copyImageData(options: CopyImageDataOptions): void {

@@ -2,17 +2,15 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {assert} from '@luma.gl/core';
+import {assert} from '@luma.gl/core/api';
 import {GPUDataEvaluator} from './operation/gpu-data-evaluator';
 import {GPUVectorEvaluator} from './operation/gpu-vector-evaluator';
 import {add, subtract, multiply, divide, sqrt} from './operations/arithmetic';
-import {
-  GPUGraphScalarLiteral,
-  GPUGraphScalarOperation,
-  GPUGraphVectorMADD,
-  type GPUGraphBindings,
-  type GPUGraphVector
-} from '@luma.gl/graph/gpu-core';
+import {GPUGraphScalarLiteral} from '../gpu-core/gpu-semantic-state-operation';
+import {GPUGraphScalarOperation} from '../gpu-core/gpu-semantic-scalar-operation';
+import {GPUGraphVectorMADD} from '../gpu-core/gpu-semantic-vector-operation';
+import {type GPUGraphBindings} from '../gpu-core/gpu-graph-compiler';
+import {type GPUGraphVector} from '../gpu-core/gpu-graph-value';
 import {
   GPUSimpleGraphUploadOperation,
   GPUSimpleGraphCopyOperation,

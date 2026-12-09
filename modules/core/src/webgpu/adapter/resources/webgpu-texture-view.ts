@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {TextureView, TextureViewProps} from '../../../index';
+import {TextureView, TextureViewProps} from '../../../api/index';
 import type {WebGPUDevice} from '../webgpu-device';
 import type {WebGPUTexture} from './webgpu-texture';
 import {getCpuHotspotProfiler, getTimestamp} from '../helpers/cpu-hotspot-profiler';
@@ -44,6 +44,7 @@ export class WebGPUTextureView extends TextureView {
       format: this.props.format as GPUTextureFormat | undefined,
       dimension: this.props.dimension || this.texture.dimension,
       aspect: this.props.aspect,
+      swizzle: this.props.swizzle,
       baseMipLevel: this.props.baseMipLevel,
       mipLevelCount: this.props.mipLevelCount,
       baseArrayLayer: this.props.baseArrayLayer,
@@ -80,6 +81,7 @@ export class WebGPUTextureView extends TextureView {
       format: (this.props.format || this.texture.format) as GPUTextureFormat,
       dimension: this.props.dimension || this.texture.dimension,
       aspect: this.props.aspect,
+      swizzle: this.props.swizzle,
       baseMipLevel: this.props.baseMipLevel,
       mipLevelCount: this.props.mipLevelCount,
       baseArrayLayer: this.props.baseArrayLayer,

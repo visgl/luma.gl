@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {AnimationProps} from '@luma.gl/engine';
+import type {AnimationProps} from '@luma.gl/engine/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {describe, expect, test, vi} from 'vitest';
 import GPUTraceViewerAnimationLoopTemplate from '../../examples/experimental/gpu-trace-viewer/app';
@@ -25,7 +25,7 @@ import {
 
 describe('GPU hierarchical trace viewer', () => {
   test('renders canonical spans and applies hierarchy and focused selection controls', async () => {
-    const device = await getWebGPUTestDevice('max');
+    const device = await getWebGPUTestDevice('core-max');
     if (!device) {
       return;
     }
@@ -599,7 +599,7 @@ describe('GPU hierarchical trace viewer', () => {
   }, 30_000);
 
   test('renders exact spans and dependencies from multiple bounded source chunks', async () => {
-    const device = await getWebGPUTestDevice('max');
+    const device = await getWebGPUTestDevice('core-max');
     if (!device) {
       return;
     }

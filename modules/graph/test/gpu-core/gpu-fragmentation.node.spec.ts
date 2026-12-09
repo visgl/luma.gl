@@ -2,9 +2,13 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {GPUCommandGraph, GraphVectorView, type GraphBufferHandle} from '@luma.gl/graph/gpu-core';
+import {
+  GPUCommandGraph,
+  GPUGraphVectorView,
+  type GPUGraphBufferHandle
+} from '../../src/gpu-core/gpu-command-graph';
 import {getGraphDataRange, validateChunkViews} from '../../src/gpu-core/gpu-chunk-utils';
 import {GPUAdaptiveSpMV} from '../../src/gpu-core/gpu-adaptive-spmv';
 import {GPUGather} from '../../src/gpu-core/gpu-gather';
@@ -40,7 +44,7 @@ function makeVector<Format extends 'uint32' | 'float32'>(
     )
   );
   const length = lengths.reduce((sum, value) => sum + value, 0);
-  return new GraphVectorView({
+  return new GPUGraphVectorView({
     id,
     name: id,
     format,
@@ -129,7 +133,7 @@ test('transient allocation matches smallest-capacity reuse over overlapping life
   const handles = lifetimes.map(({bytes, index}) =>
     graph.createTransientBuffer({id: `scratch-${index}`, byteLength: bytes, usage: Buffer.STORAGE})
   );
-  const actual = new Map<GraphBufferHandle, Buffer>();
+  const actual = new Map<GPUGraphBufferHandle, Buffer>();
   for (let step = 0; step < 114; step++) {
     const used = lifetimes
       .filter(lifetime => lifetime.first === step || lifetime.last === step)

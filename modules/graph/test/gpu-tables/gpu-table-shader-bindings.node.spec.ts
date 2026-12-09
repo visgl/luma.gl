@@ -2,17 +2,19 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {expect, it} from 'vitest';
-import type {ShaderLayout} from '@luma.gl/core';
+import {expect, it, vi} from 'vitest';
+import type {Buffer, ShaderLayout} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {GPUConstant, GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
 import {
+  GPUConstant,
+  GPUData,
+  GPUVector,
   getGPUInputAttributeNames,
   GPURecordBatch,
   GPUTable,
   GPUTableShaderBindings,
   type GPUInputSchema
-} from '@luma.gl/graph/gpu-tables';
+} from '@luma.gl/graph/api';
 
 const GPU_INPUT_SCHEMA = [
   {
@@ -122,8 +124,7 @@ it('GPUTableShaderBindings binds complete fixed-size-list rows without trailing 
     length: 2,
     byteOffset: 4,
     byteStride: 16,
-    valueByteLength: 24,
-    ownsBuffer: true
+    valueByteLength: 24
   });
   const embeddings = new GPUVector({
     type: 'data',
@@ -614,8 +615,7 @@ function makeMatrixVector(device: NullDevice, rowCount: number): GPUVector<'floa
     length: rowCount,
     stride: 16,
     byteStride: 64,
-    rowByteLength: 64,
-    ownsBuffer: true
+    rowByteLength: 64
   });
   return new GPUVector({
     type: 'data',
@@ -639,3 +639,78 @@ function makeMatrixVector(device: NullDevice, rowCount: number): GPUVector<'floa
     ownsData: true
   });
 }
+
+it('GPUTableShaderBindings rejects storage views at unaligned byte offsets', () => {
+  const device = new NullDevice({});
+  Object.defineProperty(device, 'limits', {
+    value: {...device.limits, minStorageBufferOffsetAlignment: 256}
+  });
+  const buffer = device.createBuffer({byteLength: 512});
+  const makeBatch = (byteOffset: number, length = 1) =>
+    new GPURecordBatch({
+      gpuData: {
+        positions: new GPUData({
+          buffer,
+          bufferOwnership: 'borrow',
+          format: 'float32x2',
+          length,
+          stride: 2,
+          byteOffset,
+          byteStride: 8
+        })
+      }
+    });
+  const makeTable = (byteOffset: number) => new GPUTable({batches: [makeBatch(byteOffset)]});
+  const shaderLayout = {
+    attributes: [],
+    bindings: [{name: 'positions', type: 'read-only-storage', group: 0, location: 0}]
+  } satisfies ShaderLayout;
+  const gpuInputSchema = GPU_INPUT_SCHEMA.slice(0, 1);
+
+  const getActiveBufferCount = () =>
+    device.statsManager.getStats('Resource Counts').get('Buffers Active').count;
+  const baselineBufferCount = getActiveBufferCount();
+
+  // A view that starts inside a shared buffer cannot be bound at its own byte offset.
+  const unalignedTable = makeTable(8);
+  expect(
+    () => new GPUTableShaderBindings(device, {table: unalignedTable, gpuInputSchema, shaderLayout})
+  ).toThrow('luma.gl assertion failed.');
+  expect(getActiveBufferCount(), 'failed construction releases its buffers').toBe(
+    baselineBufferCount
+  );
+
+  const alignedTable = makeTable(256);
+  const aligned = new GPUTableShaderBindings(device, {
+    table: alignedTable,
+    gpuInputSchema,
+    shaderLayout
+  });
+  expect(aligned.batches[0].bindings.positions).toMatchObject({offset: 256});
+  const preparedBufferCount = getActiveBufferCount();
+  const rowMultiplierBuffer = aligned.batches[0].bindings.gpuTableColumns as Buffer;
+  const rowMultiplierWrite = vi.spyOn(rowMultiplierBuffer, 'write');
+  expect(() => aligned.updateBindings(unalignedTable)).toThrow('luma.gl assertion failed.');
+  expect(getActiveBufferCount(), 'failed update keeps reused buffers only').toBe(
+    preparedBufferCount
+  );
+  expect(
+    rowMultiplierWrite,
+    'failed update leaves reused buffers unwritten'
+  ).not.toHaveBeenCalled();
+  expect(aligned.table).toBe(alignedTable);
+  rowMultiplierWrite.mockRestore();
+
+  // Callers skip zero-row batches, so their offsets are not checked.
+  const emptyBatchTable = new GPUTable({batches: [makeBatch(256), makeBatch(8, 0)]});
+  aligned.updateBindings(emptyBatchTable);
+  expect(aligned.batches.map(batch => batch.numRows)).toEqual([1, 0]);
+  aligned.updateBindings(alignedTable);
+
+  aligned.destroy();
+  expect(getActiveBufferCount(), 'destroy returns to baseline').toBe(baselineBufferCount);
+  alignedTable.destroy();
+  unalignedTable.destroy();
+  emptyBatchTable.destroy();
+  buffer.destroy();
+});

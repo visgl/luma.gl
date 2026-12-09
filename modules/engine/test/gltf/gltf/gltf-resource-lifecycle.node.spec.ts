@@ -9,10 +9,11 @@ import {
   type GLTFPostprocessed,
   postProcessGLTF,
   createScenegraphsFromGLTF,
+  GLTFScenegraph,
   type PBREnvironment
 } from '@luma.gl/engine/gltf';
-import type {Buffer, Texture} from '@luma.gl/core';
-import {ModelNode} from '@luma.gl/engine';
+import {Buffer, type Texture} from '@luma.gl/core/api';
+import {ModelNode, Scenegraph} from '@luma.gl/engine/scenegraph';
 
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {describe, expect, test} from 'vitest';
@@ -59,8 +60,11 @@ describe('glTF scenegraph resource lifecycle', () => {
     const initialTextureCount = getActiveResourceCount(device, 'Textures');
     const initialBufferCount = getActiveResourceCount(device, 'Buffers');
     const scenegraphs = createScenegraphsFromGLTF(device, source);
-    const primitiveCount = source.meshes.reduce((count, mesh) => count + mesh.primitives.length, 0);
-    const expectedTextureCount = source.materials.length + primitiveCount + 1;
+    expect(scenegraphs).toBeInstanceOf(GLTFScenegraph);
+    expect(scenegraphs).toBeInstanceOf(Scenegraph);
+    expect(scenegraphs.materials.every(material => material.owner === scenegraphs)).toBe(true);
+    // Each fixture material has its own texture entry, reused by its primitives and variants.
+    const expectedTextureCount = source.materials.length;
     const materialTextures = scenegraphs.materials.map(
       material => material.getBindings().pbr_baseColorSampler as Texture
     );
@@ -68,6 +72,7 @@ describe('glTF scenegraph resource lifecycle', () => {
     expect(getActiveResourceCount(device, 'Textures')).toBe(
       initialTextureCount + expectedTextureCount
     );
+    expect(materialTextures.every(texture => texture.owner === scenegraphs)).toBe(true);
     expect(materialTextures.every(texture => !texture.destroyed)).toBe(true);
     scenegraphs.variants.selectVariant('Alternate');
 
@@ -75,6 +80,7 @@ describe('glTF scenegraph resource lifecycle', () => {
     scenegraphs.destroy();
 
     expect(materialTextures.every(texture => texture.destroyed)).toBe(true);
+    expect(scenegraphs.materials.every(material => material.destroyed)).toBe(true);
     expect(getActiveResourceCount(device, 'Textures')).toBe(initialTextureCount);
     expect(getActiveResourceCount(device, 'Buffers')).toBe(initialBufferCount);
     device.destroy();
@@ -95,11 +101,16 @@ describe('glTF scenegraph resource lifecycle', () => {
       imageBasedLightingEnvironment
     });
     const instanceBuffers: Buffer[] = [];
+    const instanceModels: ModelNode[] = [];
     const detachedModelNodes: ModelNode[] = [];
 
     scenegraphs.scenes[0].preorderTraversal(node => {
       if (node instanceof ModelNode) {
-        instanceBuffers.push(...(node.managedResources as Buffer[]));
+        for (const resource of node.ownedResources) {
+          if (resource === node.model) continue;
+          instanceBuffers.push(...resource.ownedResources.filter(child => child instanceof Buffer));
+        }
+        instanceModels.push(node);
       }
     });
     for (const sourceMesh of scenegraphs.gltfMeshIdToNodeMap.values()) {
@@ -113,17 +124,47 @@ describe('glTF scenegraph resource lifecycle', () => {
     expect(instanceBuffers).toHaveLength(4);
     expect(instanceBuffers.every(buffer => !buffer.destroyed)).toBe(true);
     expect(detachedModelNodes).toHaveLength(1);
+    const sharedGeometry = detachedModelNodes[0].model._gpuGeometry!;
+    expect(sharedGeometry.owner).toBe(scenegraphs);
+    expect(instanceModels[0].model._gpuGeometry).toBe(sharedGeometry);
+    detachedModelNodes[0].destroy();
+    expect(sharedGeometry.destroyed).toBe(false);
     scenegraphs.scenes[0].display = false;
 
     scenegraphs.destroy();
 
     expect(instanceBuffers.every(buffer => buffer.destroyed)).toBe(true);
-    expect(detachedModelNodes.every(node => node.model === null)).toBe(true);
+    expect(sharedGeometry.destroyed).toBe(true);
+    expect(detachedModelNodes.every(node => node.destroyed && node.model.destroyed)).toBe(true);
     expect(getActiveResourceCount(device, 'Buffers')).toBe(initialBufferCount);
     expect(getActiveResourceCount(device, 'Textures')).toBe(initialTextureCount);
     expect(borrowedTexture.destroyed).toBe(false);
 
     borrowedTexture.destroy();
     device.destroy();
+  });
+
+  test('releases resources when conversion fails after uploading geometry and textures', async () => {
+    const source = await loadLifecycleFixture('CubeVisibility');
+    const image = {
+      compressed: true,
+      mipmaps: true,
+      data: [{data: new Uint8Array(16), width: 4, height: 4, textureFormat: 'bc7-rgba-unorm'}]
+    };
+    source.materials[0].pbrMetallicRoughness = {
+      ...source.materials[0].pbrMetallicRoughness,
+      baseColorTexture: makeSourceTexture(image)
+    };
+    source.nodes[0].children = [{id: 'missing-child'} as GLTFPostprocessed['nodes'][number]];
+    const device = new NullDevice({});
+    try {
+      const buffers = getActiveResourceCount(device, 'Buffers');
+      const textures = getActiveResourceCount(device, 'Textures');
+      expect(() => createScenegraphsFromGLTF(device, source)).toThrow(/Cannot find child/);
+      expect(getActiveResourceCount(device, 'Buffers')).toBe(buffers);
+      expect(getActiveResourceCount(device, 'Textures')).toBe(textures);
+    } finally {
+      device.destroy();
+    }
   });
 });

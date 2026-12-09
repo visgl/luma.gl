@@ -2,14 +2,12 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type Binding, type ComputePass, Device} from '@luma.gl/core';
+import {graphDispose} from '../../utils/graph-dispose';
+import {type Binding, type ComputePass, Device} from '@luma.gl/core/api';
 import {Kernel, type KernelProps} from '../../execution/compute/kernel';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
-import {
-  isFixedSizeListGPUVectorFormat,
-  type GPUData,
-  type GPUVector
-} from '@luma.gl/graph/gpu-data';
+import {DynamicBuffer} from '../../api/dynamic-resources/index';
+import {isFixedSizeListGPUVectorFormat, type GPUData, type GPUVector} from '../../api/data';
+import {assertStorageBufferOffsetAligned} from './gpu-storage-offset-alignment';
 
 /** Metadata supplied to one GPU table computation batch dispatch. */
 export type GPUTableComputationBatch = {
@@ -37,6 +35,11 @@ export class GPUTableComputation {
   readonly kernel: Kernel;
   readonly bindings: Record<string, Binding>;
 
+  /** Releases this object at scope exit. */
+  [graphDispose](): void {
+    this.destroy();
+  }
+
   destroy(): void {
     this.kernel.destroy();
   }
@@ -59,6 +62,8 @@ export class GPUTableComputation {
     assertNoDuplicateBindingNames(inputVectors, bindings);
 
     const batchState = getGPUTableComputationBatchState(inputVectors);
+    // Reject unaligned views before any work can be recorded.
+    assertInputVectorOffsetsAligned(device, inputVectors, batchState);
     const baseBindings = {
       ...getDirectVectorBindings(inputVectors),
       ...bindings
@@ -159,6 +164,24 @@ function getGPUTableComputationBatchState(
 
 function requiresBatchBinding(vector: GPUVector): boolean {
   return vector.data.length !== 1;
+}
+
+/**
+ * Checks that every chunk bound as storage starts at an aligned byte offset.
+ * Chunks of skipped batches count as zero rows, because `dispatchBatches` never binds them.
+ */
+function assertInputVectorOffsetsAligned(
+  device: Device,
+  inputVectors: Record<string, GPUVector>,
+  batchState: GPUTableComputationBatchState
+): void {
+  for (const vector of Object.values(inputVectors)) {
+    const batched = requiresBatchBinding(vector);
+    vector.data.forEach((data, batchIndex) => {
+      const numRows = batched && batchState.emptyBatches[batchIndex] ? 0 : data.length;
+      assertStorageBufferOffsetAligned(device, data.byteOffset, numRows);
+    });
+  }
 }
 
 function getDirectVectorBindings(inputVectors: Record<string, GPUVector>): Record<string, Binding> {

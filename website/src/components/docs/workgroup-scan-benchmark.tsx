@@ -1,6 +1,6 @@
 import React, {type ReactNode, useEffect, useId, useState} from 'react';
 
-import {runGPUWorkgroupScanBenchmark, type GPUWorkgroupScanBenchmarkPathReport, type GPUWorkgroupScanBenchmarkReport} from '@luma.gl/graph/gpu-core';
+import {runGPUWorkgroupScanBenchmark, type GPUWorkgroupScanBenchmarkPathReport, type GPUWorkgroupScanBenchmarkReport} from '../../../../modules/graph/src/gpu-core/gpu-workgroup-scan-benchmark';
 
 import {createDevice, useStore} from '../../react-luma/store/device-store';
 import {LiveBenchmarkPanel} from './live-benchmark-panel';
@@ -76,9 +76,9 @@ export function WorkgroupScanBenchmark(): ReactNode {
       onRun={async () => {
         // Subgroups are optional device features and must be requested when the device is created.
         const device =
-          selectedDevice?.type === 'webgpu' && selectedDevice.info.featureLevel === 'max'
+          selectedDevice?.type === 'webgpu' && selectedDevice.info.featureLevel === 'core-max'
             ? selectedDevice
-            : await createDevice('webgpu-max');
+            : await createDevice('webgpu-core-max');
         const report = await runGPUWorkgroupScanBenchmark(device, {
           workgroupCount,
           roundCount

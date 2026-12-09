@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {expect, it} from 'vitest';
+import {expect, it, vi} from 'vitest';
 import {
   ArrowPolygonRenderer,
   prepareArrowPolygonInput,
   resolveArrowPickInfo
 } from '@luma.gl/engine/arrow';
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import * as arrow from 'apache-arrow';
 
@@ -173,6 +173,45 @@ it('ArrowPolygonRenderer streaming uses one model over retained indexed batches'
     'destroy releases the second polygon index buffer'
   ).toBe(true);
   void 0;
+});
+
+it('ArrowPolygonRenderer forwards scoped draw options to the polygon batches', async () => {
+  const device = new NullDevice({});
+  const renderer = new ArrowPolygonRenderer(device, {polygons: 'polygons', tessellated: true});
+  const pass = device.beginRenderPass({});
+  try {
+    await waitForPolygonBatches(renderer, [
+      makePolygonRecordBatch(
+        makePolygonVector(new Int32Array([0, 3]), new Float32Array([0, 0, 1, 0, 0, 1]))
+      )
+    ]);
+    const model = renderer.model!;
+    const parameters = model.parameters;
+    const passParameters = pass.getParameters();
+    const drawBatches = vi.spyOn(model, 'drawBatches');
+    const options: Parameters<ArrowPolygonRenderer['draw']>[1] = {
+      aspect: 1,
+      pipelineParameters: {depthWriteEnabled: false},
+      renderPassParameters: {blendConstant: [0.5, 0.5, 0.5, 1]}
+    };
+
+    renderer.draw(pass, options);
+    expect(drawBatches).toHaveBeenLastCalledWith(pass, {onBatch: expect.any(Function)}, options);
+    expect(drawBatches.mock.lastCall?.[2]).toBe(options);
+    expect(model.parameters).toBe(parameters);
+    expect(pass.getParameters()).toEqual(passParameters);
+
+    renderer.draw(pass, {aspect: 1});
+    expect(drawBatches).toHaveBeenLastCalledWith(
+      pass,
+      {onBatch: expect.any(Function)},
+      {aspect: 1}
+    );
+  } finally {
+    pass.end();
+    renderer.destroy();
+    device.destroy();
+  }
 });
 
 function makePolygonVector(

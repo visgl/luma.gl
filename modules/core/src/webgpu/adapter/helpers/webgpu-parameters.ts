@@ -2,7 +2,12 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type DeviceFeatures, Parameters, log} from '../../../index';
+import {
+  type DeviceFeatures,
+  type Parameters,
+  type RenderPipelineParameters,
+  log
+} from '../../../api/index';
 import {hasStencilFaceState, resolveStencilFace} from '../../../api/adapter/types/stencil-state';
 
 function addDepthStencil(descriptor: GPURenderPipelineDescriptor): GPUDepthStencilState {
@@ -22,7 +27,7 @@ function addDepthStencil(descriptor: GPURenderPipelineDescriptor): GPUDepthStenc
  * Supports for luma.gl's flat parameter space
  * Populates the corresponding sub-objects in a GPURenderPipelineDescriptor
  */
-export const PARAMETER_TABLE: Partial<Record<keyof Parameters, Function>> = {
+export const PARAMETER_TABLE: Partial<Record<keyof RenderPipelineParameters, Function>> = {
   // RASTERIZATION PARAMETERS
 
   cullMode: (_: keyof Parameters, value: any, descriptor: GPURenderPipelineDescriptor) => {
@@ -33,6 +38,17 @@ export const PARAMETER_TABLE: Partial<Record<keyof Parameters, Function>> = {
   frontFace: (_: keyof Parameters, value: any, descriptor: GPURenderPipelineDescriptor) => {
     descriptor.primitive = descriptor.primitive || {};
     descriptor.primitive.frontFace = value;
+  },
+
+  stripIndexFormat: (
+    _: 'stripIndexFormat',
+    value: GPUIndexFormat,
+    descriptor: GPURenderPipelineDescriptor
+  ) => {
+    const primitive = descriptor.primitive;
+    if (primitive?.topology === 'line-strip' || primitive?.topology === 'triangle-strip') {
+      primitive.stripIndexFormat = value;
+    }
   },
 
   // DEPTH
@@ -244,7 +260,7 @@ const DEFAULT_PIPELINE_DESCRIPTOR: GPURenderPipelineDescriptor = {
 
 export function applyParametersToRenderPipelineDescriptor(
   pipelineDescriptor: GPURenderPipelineDescriptor,
-  parameters: Parameters = {},
+  parameters: RenderPipelineParameters = {},
   features?: Pick<DeviceFeatures, 'has'>
 ): void {
   // Apply defaults
@@ -266,7 +282,7 @@ export function applyParametersToRenderPipelineDescriptor(
 // Apply any supplied parameters
 function setParameters(
   pipelineDescriptor: GPURenderPipelineDescriptor,
-  parameters: Parameters,
+  parameters: RenderPipelineParameters,
   features?: Pick<DeviceFeatures, 'has'>
 ): void {
   const [colorTarget] = pipelineDescriptor.fragment?.targets ?? [];
@@ -281,7 +297,7 @@ function setParameters(
     if (key.startsWith('stencil') && key !== 'stencilReadMask' && key !== 'stencilWriteMask') {
       continue;
     }
-    const setterFunction = PARAMETER_TABLE[key as keyof Parameters];
+    const setterFunction = PARAMETER_TABLE[key as keyof RenderPipelineParameters];
     if (setterFunction) {
       setterFunction(key, value, pipelineDescriptor, features);
     } else {

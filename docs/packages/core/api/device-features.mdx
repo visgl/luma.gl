@@ -1,0 +1,112 @@
+import {Feature as F} from '@site/src/react-luma';
+
+# DeviceFeatures
+
+Use `device.features` to check which GPU capabilities a device exposes. A `DeviceFeatures`
+object supports the same `has()` check as a `Set<DeviceFeature>`.
+
+## Usage
+
+```ts
+if (device.features.has('timestamp-query')) {
+  // Use GPU timing queries.
+}
+if (device.features.has('html-in-canvas')) {
+  // Rasterize DOM children into textures.
+}
+```
+
+## Features and Support
+
+<div className="device-profile-table device-features-table">
+
+| Feature | WebGPU<br />core-max | WebGPU<br />core | WebGPU<br />compat | WebGPU<br />compat-max | WebGL2 | Description | WebGL counterpart |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Browser APIs** | — | — | — | — | — | — | — |
+| `html-in-canvas` | <F d="webgpu-core-max" f="html-in-canvas"/> | <F d="webgpu-core" f="html-in-canvas"/> | <F d="webgpu-compatibility" f="html-in-canvas"/> | <F d="webgpu-compatibility-max" f="html-in-canvas"/> | <F d="webgl" f="html-in-canvas"/> | DOM rasterization into textures | `texElementImage2D` |
+| **WebGPU Extensions** | — | — | — | — | — | — | — |
+| `core-features-and-limits` | <F d="webgpu-core-max" f="core-features-and-limits"/> | <F d="webgpu-core" f="core-features-and-limits"/> | <F d="webgpu-compatibility" f="core-features-and-limits"/> | <F d="webgpu-compatibility-max" f="core-features-and-limits"/> | <F d="webgl" f="core-features-and-limits"/> | Core WebGPU profile | — |
+| `depth-clip-control` | <F d="webgpu-core-max" f="depth-clip-control"/> | <F d="webgpu-core" f="depth-clip-control"/> | <F d="webgpu-compatibility" f="depth-clip-control"/> | <F d="webgpu-compatibility-max" f="depth-clip-control"/> | <F d="webgl" f="depth-clip-control"/> | Control depth clipping | [EXT_depth_clamp][EXT_depth_clamp] |
+| `indirect-first-instance` | <F d="webgpu-core-max" f="indirect-first-instance"/> | <F d="webgpu-core" f="indirect-first-instance"/> | <F d="webgpu-compatibility" f="indirect-first-instance"/> | <F d="webgpu-compatibility-max" f="indirect-first-instance"/> | <F d="webgl" f="indirect-first-instance"/> | First instance from an indirect buffer | — |
+| `timestamp-query` | <F d="webgpu-core-max" f="timestamp-query"/> | <F d="webgpu-core" f="timestamp-query"/> | <F d="webgpu-compatibility" f="timestamp-query"/> | <F d="webgpu-compatibility-max" f="timestamp-query"/> | <F d="webgl" f="timestamp-query"/> | GPU timing queries | `EXT_disjoint_timer_query_webgl2` |
+| **WebGL Extensions** | — | — | — | — | — | — | — |
+| `compilation-status-async-webgl` | <F d="webgpu-core-max" f="compilation-status-async-webgl"/> | <F d="webgpu-core" f="compilation-status-async-webgl"/> | <F d="webgpu-compatibility" f="compilation-status-async-webgl"/> | <F d="webgpu-compatibility-max" f="compilation-status-async-webgl"/> | <F d="webgl" f="compilation-status-async-webgl"/> | Asynchronous shader compilation status | `KHR_parallel_shader_compile` |
+| `clip-control-webgl` | <F d="webgpu-core-max" f="clip-control-webgl"/> | <F d="webgpu-core" f="clip-control-webgl"/> | <F d="webgpu-compatibility" f="clip-control-webgl"/> | <F d="webgpu-compatibility-max" f="clip-control-webgl"/> | <F d="webgl" f="clip-control-webgl"/> | Zero-to-one clip depth | [EXT_clip_control][EXT_clip_control] |
+| `polygon-mode-webgl` | <F d="webgpu-core-max" f="polygon-mode-webgl"/> | <F d="webgpu-core" f="polygon-mode-webgl"/> | <F d="webgpu-compatibility" f="polygon-mode-webgl"/> | <F d="webgpu-compatibility-max" f="polygon-mode-webgl"/> | <F d="webgl" f="polygon-mode-webgl"/> | Wireframe rendering for debugging | `WEBGL_polygon_mode` |
+| `polygon-offset-clamp-webgl` | <F d="webgpu-core-max" f="polygon-offset-clamp-webgl"/> | <F d="webgpu-core" f="polygon-offset-clamp-webgl"/> | <F d="webgpu-compatibility" f="polygon-offset-clamp-webgl"/> | <F d="webgpu-compatibility-max" f="polygon-offset-clamp-webgl"/> | <F d="webgl" f="polygon-offset-clamp-webgl"/> | Nonzero `depthBiasClamp` | `EXT_polygon_offset_clamp` |
+| `provoking-vertex-webgl` | <F d="webgpu-core-max" f="provoking-vertex-webgl"/> | <F d="webgpu-core" f="provoking-vertex-webgl"/> | <F d="webgpu-compatibility" f="provoking-vertex-webgl"/> | <F d="webgpu-compatibility-max" f="provoking-vertex-webgl"/> | <F d="webgl" f="provoking-vertex-webgl"/> | Provoking vertex for flat shading | `WEBGL_provoking_vertex` |
+| **Shader Extensions** | — | — | — | — | — | — | — |
+| `shader-f16` | <F d="webgpu-core-max" f="shader-f16"/> | <F d="webgpu-core" f="shader-f16"/> | <F d="webgpu-compatibility" f="shader-f16"/> | <F d="webgpu-compatibility-max" f="shader-f16"/> | <F d="webgl" f="shader-f16"/> | WGSL `f16` | — |
+| `primitive-index` | <F d="webgpu-core-max" f="primitive-index"/> | <F d="webgpu-core" f="primitive-index"/> | <F d="webgpu-compatibility" f="primitive-index"/> | <F d="webgpu-compatibility-max" f="primitive-index"/> | <F d="webgl" f="primitive-index"/> | WGSL primitive indices | — |
+| `subgroup-size-control` | <F d="webgpu-core-max" f="subgroup-size-control"/> | <F d="webgpu-core" f="subgroup-size-control"/> | <F d="webgpu-compatibility" f="subgroup-size-control"/> | <F d="webgpu-compatibility-max" f="subgroup-size-control"/> | <F d="webgl" f="subgroup-size-control"/> | Explicit WGSL subgroup size | — |
+| `atomic-vec2u-min-max` | <F d="webgpu-core-max" f="atomic-vec2u-min-max"/> | <F d="webgpu-core" f="atomic-vec2u-min-max"/> | <F d="webgpu-compatibility" f="atomic-vec2u-min-max"/> | <F d="webgpu-compatibility-max" f="atomic-vec2u-min-max"/> | <F d="webgl" f="atomic-vec2u-min-max"/> | 64-bit WGSL atomic min and max | — |
+| `shader-noperspective-interpolation-webgl` | <F d="webgpu-core-max" f="shader-noperspective-interpolation-webgl"/> | <F d="webgpu-core" f="shader-noperspective-interpolation-webgl"/> | <F d="webgpu-compatibility" f="shader-noperspective-interpolation-webgl"/> | <F d="webgpu-compatibility-max" f="shader-noperspective-interpolation-webgl"/> | <F d="webgl" f="shader-noperspective-interpolation-webgl"/> | GLSL `noperspective` | `NV_shader_noperspective_interpolation` |
+| `shader-conservative-depth-webgl` | <F d="webgpu-core-max" f="shader-conservative-depth-webgl"/> | <F d="webgpu-core" f="shader-conservative-depth-webgl"/> | <F d="webgpu-compatibility" f="shader-conservative-depth-webgl"/> | <F d="webgpu-compatibility-max" f="shader-conservative-depth-webgl"/> | <F d="webgl" f="shader-conservative-depth-webgl"/> | GLSL conservative depth | `EXT_conservative_depth` |
+| `shader-clip-cull-distance-webgl` | <F d="webgpu-core-max" f="shader-clip-cull-distance-webgl"/> | <F d="webgpu-core" f="shader-clip-cull-distance-webgl"/> | <F d="webgpu-compatibility" f="shader-clip-cull-distance-webgl"/> | <F d="webgpu-compatibility-max" f="shader-clip-cull-distance-webgl"/> | <F d="webgl" f="shader-clip-cull-distance-webgl"/> | GLSL clip and cull distances | `WEBGL_clip_cull_distance` |
+| **Texture Extensions** | — | — | — | — | — | — | — |
+| `depth32float-stencil8` | <F d="webgpu-core-max" f="depth32float-stencil8"/> | <F d="webgpu-core" f="depth32float-stencil8"/> | <F d="webgpu-compatibility" f="depth32float-stencil8"/> | <F d="webgpu-compatibility-max" f="depth32float-stencil8"/> | <F d="webgl" f="depth32float-stencil8"/> | 32-bit float depth with stencil | — |
+| `rg11b10ufloat-renderable` | <F d="webgpu-core-max" f="rg11b10ufloat-renderable"/> | <F d="webgpu-core" f="rg11b10ufloat-renderable"/> | <F d="webgpu-compatibility" f="rg11b10ufloat-renderable"/> | <F d="webgpu-compatibility-max" f="rg11b10ufloat-renderable"/> | <F d="webgl" f="rg11b10ufloat-renderable"/> | Renderable `rg11b10ufloat` | — |
+| `float32-renderable-webgl` | <F d="webgpu-core-max" f="float32-renderable-webgl"/> | <F d="webgpu-core" f="float32-renderable-webgl"/> | <F d="webgpu-compatibility" f="float32-renderable-webgl"/> | <F d="webgpu-compatibility-max" f="float32-renderable-webgl"/> | <F d="webgl" f="float32-renderable-webgl"/> | Renderable float32 textures | `EXT_color_buffer_float` |
+| `float16-renderable-webgl` | <F d="webgpu-core-max" f="float16-renderable-webgl"/> | <F d="webgpu-core" f="float16-renderable-webgl"/> | <F d="webgpu-compatibility" f="float16-renderable-webgl"/> | <F d="webgpu-compatibility-max" f="float16-renderable-webgl"/> | <F d="webgl" f="float16-renderable-webgl"/> | Renderable float16 textures | `EXT_color_buffer_half_float` |
+| `rgb9e5ufloat-renderable-webgl` | <F d="webgpu-core-max" f="rgb9e5ufloat-renderable-webgl"/> | <F d="webgpu-core" f="rgb9e5ufloat-renderable-webgl"/> | <F d="webgpu-compatibility" f="rgb9e5ufloat-renderable-webgl"/> | <F d="webgpu-compatibility-max" f="rgb9e5ufloat-renderable-webgl"/> | <F d="webgl" f="rgb9e5ufloat-renderable-webgl"/> | Renderable `rgb9e5ufloat` | [WEBGL_render_shared_exponent][WEBGL_render_shared_exponent] |
+| `snorm8-renderable-webgl` | <F d="webgpu-core-max" f="snorm8-renderable-webgl"/> | <F d="webgpu-core" f="snorm8-renderable-webgl"/> | <F d="webgpu-compatibility" f="snorm8-renderable-webgl"/> | <F d="webgpu-compatibility-max" f="snorm8-renderable-webgl"/> | <F d="webgl" f="snorm8-renderable-webgl"/> | Renderable signed normalized 8-bit textures | [EXT_render_snorm][EXT_render_snorm] |
+| `norm16-renderable-webgl` | <F d="webgpu-core-max" f="norm16-renderable-webgl"/> | <F d="webgpu-core" f="norm16-renderable-webgl"/> | <F d="webgpu-compatibility" f="norm16-renderable-webgl"/> | <F d="webgpu-compatibility-max" f="norm16-renderable-webgl"/> | <F d="webgl" f="norm16-renderable-webgl"/> | Renderable normalized 16-bit textures | [EXT_texture_norm16][EXT_texture_norm16] |
+| `snorm16-renderable-webgl` | <F d="webgpu-core-max" f="snorm16-renderable-webgl"/> | <F d="webgpu-core" f="snorm16-renderable-webgl"/> | <F d="webgpu-compatibility" f="snorm16-renderable-webgl"/> | <F d="webgpu-compatibility-max" f="snorm16-renderable-webgl"/> | <F d="webgl" f="snorm16-renderable-webgl"/> | Renderable signed normalized 16-bit textures | [EXT_texture_norm16][EXT_texture_norm16], [EXT_render_snorm][EXT_render_snorm] |
+| `float32-filterable` | <F d="webgpu-core-max" f="float32-filterable"/> | <F d="webgpu-core" f="float32-filterable"/> | <F d="webgpu-compatibility" f="float32-filterable"/> | <F d="webgpu-compatibility-max" f="float32-filterable"/> | <F d="webgl" f="float32-filterable"/> | Filterable float32 textures | `OES_texture_float_linear` |
+| `float16-filterable-webgl` | <F d="webgpu-core-max" f="float16-filterable-webgl"/> | <F d="webgpu-core" f="float16-filterable-webgl"/> | <F d="webgpu-compatibility" f="float16-filterable-webgl"/> | <F d="webgpu-compatibility-max" f="float16-filterable-webgl"/> | <F d="webgl" f="float16-filterable-webgl"/> | Filterable float16 textures | `OES_texture_half_float_linear` |
+| `texture-filterable-anisotropic-webgl` | <F d="webgpu-core-max" f="texture-filterable-anisotropic-webgl"/> | <F d="webgpu-core" f="texture-filterable-anisotropic-webgl"/> | <F d="webgpu-compatibility" f="texture-filterable-anisotropic-webgl"/> | <F d="webgpu-compatibility-max" f="texture-filterable-anisotropic-webgl"/> | <F d="webgl" f="texture-filterable-anisotropic-webgl"/> | Anisotropic texture filtering | `EXT_texture_filter_anisotropic` |
+| `bgra8unorm-storage` | <F d="webgpu-core-max" f="bgra8unorm-storage"/> | <F d="webgpu-core" f="bgra8unorm-storage"/> | <F d="webgpu-compatibility" f="bgra8unorm-storage"/> | <F d="webgpu-compatibility-max" f="bgra8unorm-storage"/> | <F d="webgl" f="bgra8unorm-storage"/> | Storage bindings for `bgra8unorm` | — |
+| `texture-blend-float-webgl` | <F d="webgpu-core-max" f="texture-blend-float-webgl"/> | <F d="webgpu-core" f="texture-blend-float-webgl"/> | <F d="webgpu-compatibility" f="texture-blend-float-webgl"/> | <F d="webgpu-compatibility-max" f="texture-blend-float-webgl"/> | <F d="webgl" f="texture-blend-float-webgl"/> | Float texture blending | `EXT_float_blend` |
+| **Compressed Texture Support** | — | — | — | — | — | — | — |
+| `texture-compression-bc` | <F d="webgpu-core-max" f="texture-compression-bc"/> | <F d="webgpu-core" f="texture-compression-bc"/> | <F d="webgpu-compatibility" f="texture-compression-bc"/> | <F d="webgpu-compatibility-max" f="texture-compression-bc"/> | <F d="webgl" f="texture-compression-bc"/> | BC1–BC7 compression | — |
+| `texture-compression-bc5-webgl` | <F d="webgpu-core-max" f="texture-compression-bc5-webgl"/> | <F d="webgpu-core" f="texture-compression-bc5-webgl"/> | <F d="webgpu-compatibility" f="texture-compression-bc5-webgl"/> | <F d="webgpu-compatibility-max" f="texture-compression-bc5-webgl"/> | <F d="webgl" f="texture-compression-bc5-webgl"/> | BC compression through BC5 | — |
+| `texture-compression-etc2` | <F d="webgpu-core-max" f="texture-compression-etc2"/> | <F d="webgpu-core" f="texture-compression-etc2"/> | <F d="webgpu-compatibility" f="texture-compression-etc2"/> | <F d="webgpu-compatibility-max" f="texture-compression-etc2"/> | <F d="webgl" f="texture-compression-etc2"/> | ETC2 compression | — |
+| `texture-compression-astc` | <F d="webgpu-core-max" f="texture-compression-astc"/> | <F d="webgpu-core" f="texture-compression-astc"/> | <F d="webgpu-compatibility" f="texture-compression-astc"/> | <F d="webgpu-compatibility-max" f="texture-compression-astc"/> | <F d="webgl" f="texture-compression-astc"/> | ASTC compression | — |
+| `texture-compression-bc-sliced-3d` | <F d="webgpu-core-max" f="texture-compression-bc-sliced-3d"/> | <F d="webgpu-core" f="texture-compression-bc-sliced-3d"/> | <F d="webgpu-compatibility" f="texture-compression-bc-sliced-3d"/> | <F d="webgpu-compatibility-max" f="texture-compression-bc-sliced-3d"/> | <F d="webgl" f="texture-compression-bc-sliced-3d"/> | 3D BC textures | — |
+| `texture-compression-astc-sliced-3d` | <F d="webgpu-core-max" f="texture-compression-astc-sliced-3d"/> | <F d="webgpu-core" f="texture-compression-astc-sliced-3d"/> | <F d="webgpu-compatibility" f="texture-compression-astc-sliced-3d"/> | <F d="webgpu-compatibility-max" f="texture-compression-astc-sliced-3d"/> | <F d="webgl" f="texture-compression-astc-sliced-3d"/> | 3D ASTC textures | — |
+| `texture-compression-unaligned` | <F d="webgpu-core-max" f="texture-compression-unaligned"/> | <F d="webgpu-core" f="texture-compression-unaligned"/> | <F d="webgpu-compatibility" f="texture-compression-unaligned"/> | <F d="webgpu-compatibility-max" f="texture-compression-unaligned"/> | <F d="webgl" f="texture-compression-unaligned"/> | Non-block-aligned dimensions | — |
+| `texture-component-swizzle` | <F d="webgpu-core-max" f="texture-component-swizzle"/> | <F d="webgpu-core" f="texture-component-swizzle"/> | <F d="webgpu-compatibility" f="texture-component-swizzle"/> | <F d="webgpu-compatibility-max" f="texture-component-swizzle"/> | <F d="webgl" f="texture-component-swizzle"/> | Texture view channel remapping | — |
+| `texture-compression-etc1-webgl` | <F d="webgpu-core-max" f="texture-compression-etc1-webgl"/> | <F d="webgpu-core" f="texture-compression-etc1-webgl"/> | <F d="webgpu-compatibility" f="texture-compression-etc1-webgl"/> | <F d="webgpu-compatibility-max" f="texture-compression-etc1-webgl"/> | <F d="webgl" f="texture-compression-etc1-webgl"/> | ETC1 compression | — |
+| `texture-compression-pvrtc-webgl` | <F d="webgpu-core-max" f="texture-compression-pvrtc-webgl"/> | <F d="webgpu-core" f="texture-compression-pvrtc-webgl"/> | <F d="webgpu-compatibility" f="texture-compression-pvrtc-webgl"/> | <F d="webgpu-compatibility-max" f="texture-compression-pvrtc-webgl"/> | <F d="webgl" f="texture-compression-pvrtc-webgl"/> | PVRTC compression | — |
+| `texture-compression-atc-webgl` | <F d="webgpu-core-max" f="texture-compression-atc-webgl"/> | <F d="webgpu-core" f="texture-compression-atc-webgl"/> | <F d="webgpu-compatibility" f="texture-compression-atc-webgl"/> | <F d="webgpu-compatibility-max" f="texture-compression-atc-webgl"/> | <F d="webgl" f="texture-compression-atc-webgl"/> | ATC compression | — |
+
+</div>
+
+## Remarks
+
+- The table checks `device.features` in your current browser. ✅ indicates an enabled feature, ❌ indicates an unavailable feature on that device, and `N/A` indicates that the device profile is unavailable.
+- Request optional WebGPU device features when creating the device. Query WGSL language features separately. [Optional WebGPU and WGSL features](/docs/packages/core/webgpu#optional-webgpu-and-wgsl-features)
+- WebGL2 enables extensions on first query and caches the result. To query WebGL directly, use `webglDevice.gl.getExtension()`.
+- WebGPU always uses zero-to-one clip depth and supports nonzero `depthBiasClamp`. See the [depth clipping backend mappings](/docs/api-guide/gpu/depth-buffers#backend-mappings) for `unclippedDepth`.
+- To check a texture format directly, use `device.isTextureFormatSupported()` or `device.isTextureFormatRenderable()`.
+- To inspect browser-reported capabilities, see [WebGL Report](https://webglreport.com/?v=2) and [WebGPU Report](https://webgpureport.org/).
+
+[EXT_depth_clamp]: https://registry.khronos.org/webgl/extensions/EXT_depth_clamp/
+[EXT_render_snorm]: https://registry.khronos.org/webgl/extensions/EXT_render_snorm/
+[EXT_clip_control]: https://registry.khronos.org/webgl/extensions/EXT_clip_control/
+[WEBGL_render_shared_exponent]: https://www.khronos.org/registry/webgl/extensions/WEBGL_render_shared_exponent/
+[timer_query_webgl2]: https://www.khronos.org/registry/webgl/extensions/EXT_disjoint_timer_query_webgl2/
+[texture_compression_bptc]: https://developer.mozilla.org/en-US/docs/Web/API/EXT_texture_compression_bptc
+[texture_compression_rgtc]: https://developer.mozilla.org/en-US/docs/Web/API/EXT_texture_compression_rgtc
+[texture_float]: https://developer.mozilla.org/en-US/docs/Web/API/OES_texture_float
+[texture_half_float]: https://developer.mozilla.org/en-US/docs/Web/API/OES_texture_half_float
+[ext_color_buffer_float]: https://developer.mozilla.org/en-US/docs/Web/API/EXT_color_buffer_float
+[webgl_color_buffer_float]: https://developer.mozilla.org/en-US/docs/Web/API/WEBGL_color_buffer_float
+[color_buffer_float]: https://developer.mozilla.org/en-US/docs/Web/API/EXT_color_buffer_float
+[color_buffer_half_float]: https://developer.mozilla.org/en-US/docs/Web/API/EXT_color_buffer_half_float
+[texture_float_linear]: https://developer.mozilla.org/en-US/docs/Web/API/OES_texture_float_linear
+[texture_half_float_linear]: https://developer.mozilla.org/en-US/docs/Web/API/OES_texture_half_float_linear
+[texture_filter_anisotropic]: https://developer.mozilla.org/en-US/docs/Web/API/EXT_texture_filter_anisotropic
+[instanced_arrays]: https://developer.mozilla.org/en-US/docs/Web/API/ANGLE_instanced_arrays
+[vertex_array_object]: https://developer.mozilla.org/en-US/docs/Web/API/OES_vertex_array_object
+[element_index_uint]: https://developer.mozilla.org/en-US/docs/Web/API/OES_element_index_uint
+[blend_minmax]: https://developer.mozilla.org/en-US/docs/Web/API/EXT_blend_minmax
+[timer_query_webgl]: https://developer.mozilla.org/en-US/docs/Web/API/EXT_disjoint_timer_query
+[draw_buffers]: https://developer.mozilla.org/en-US/docs/Web/API/WEBGL_draw_buffers
+[shader_texture_lod]: https://developer.mozilla.org/en-US/docs/Web/API/EXT_shader_texture_lod
+[draw_buffers]: https://developer.mozilla.org/en-US/docs/Web/API/WEBGL_draw_buffers
+[frag_depth]: https://developer.mozilla.org/en-US/docs/Web/API/EXT_frag_depth
+[standard_derivatives]: https://developer.mozilla.org/en-US/docs/Web/API/OES_standard_derivatives
+[float_blend]: https://developer.mozilla.org/en-US/docs/Web/API/EXT_float_blend
+[depth_texture]: https://developer.mozilla.org/en-US/docs/Web/API/WEBGL_depth_texture
+[sRGB]: https://developer.mozilla.org/en-US/docs/Web/API/EXT_sRGB

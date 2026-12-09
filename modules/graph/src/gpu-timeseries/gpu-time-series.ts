@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {assert} from '@luma.gl/core';
-import type {GPUVector} from '@luma.gl/graph/gpu-data';
+import {assert} from '@luma.gl/core/api';
+import type {GPUVector} from '../api/data';
 
 export type GPUTimeSeriesProps = {
   /** Borrowed uniformly sampled values; source row indices are stable sample identities. */

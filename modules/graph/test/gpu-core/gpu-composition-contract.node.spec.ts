@@ -4,17 +4,18 @@
 
 import {readdirSync, readFileSync} from 'node:fs';
 import {expect, test, vi} from 'vitest';
+import type {GPUGraphCommandProducer} from '@luma.gl/graph/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
+import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
+import {GPUGraph} from '../../src/gpu-core/gpu-graph';
+import {GPUGraphCompiler} from '../../src/gpu-core/gpu-graph-compiler';
 import {
-  GPUCommandGraph,
-  GPUGraph,
-  GPUGraphCompiler,
-  type GPUNode,
-  GPUScan,
-  type GPUCommandNodeProducer,
-  addGPUCommandNodes,
-  createTransientView
-} from '@luma.gl/graph/gpu-core';
+  type GPUCommandGraphEntry,
+  type GPUCommandGraphNodeProducer,
+  addGPUCommandNodes
+} from '../../src/gpu-core/gpu-command-node';
+import {GPUScan} from '../../src/gpu-core/gpu-scan';
+import {createTransientView} from '../../src/gpu-core/graph-data-view-utils';
 
 test('core primitives expose no graph-mutation compatibility hook', () => {
   const directory = new URL('../../src/gpu-core/', import.meta.url);
@@ -55,7 +56,7 @@ test('graph.add passes the graph to a typed producer and schedules mixed nodes i
   vi.spyOn(graph, 'addCopyPass').mockImplementation(node => {
     scheduled.push(node.id);
   });
-  const getCommandNodes = vi.fn<GPUCommandNodeProducer<{count: number}>['getCommandNodes']>(
+  const getCommandNodes = vi.fn<GPUCommandGraphNodeProducer<{count: number}>['getCommandNodes']>(
     receivedGraph => {
       expect(receivedGraph).toBe(graph);
       return [
@@ -95,13 +96,13 @@ test('graph.add recursively expands groups, arrays and primitives in depth-first
   vi.spyOn(graph, 'addCopyPass').mockImplementation(node => {
     scheduled.push(node.id);
   });
-  const copy = (id: string): GPUNode<{count: number}> => ({
+  const copy = (id: string): GPUCommandGraphEntry<{count: number}> => ({
     type: 'copy',
     id,
     compile: () => ({encode() {}})
   });
   const group = {
-    getNodes(): readonly GPUNode<{count: number}>[] {
+    getNodes(): readonly GPUCommandGraphEntry<{count: number}>[] {
       expanded.push('outer');
       return [
         copy('first'),
@@ -134,15 +135,15 @@ test('graph.add recursively expands groups, arrays and primitives in depth-first
   device.destroy();
 });
 
-test('GPUGraph lowers structural execution groups through graph.add', () => {
+test('GPUGraph lowers a producer returning nested producers through graph.add', () => {
   const device = new NullDevice({});
   Object.defineProperty(device, 'type', {value: 'webgpu'});
   // A graph-independent leaf lets this test inspect scheduling without allocating GPU resources.
   const group = {
-    getNodes<Parameters>(): readonly GPUNode<Parameters>[] {
+    getCommandNodes<Parameters>(): readonly GPUCommandGraphEntry<Parameters>[] {
       return [
         {
-          getNodes() {
+          getCommandNodes() {
             return [
               {
                 getCommandNodes() {
@@ -156,7 +157,7 @@ test('GPUGraph lowers structural execution groups through graph.add', () => {
         }
       ];
     }
-  };
+  } satisfies GPUGraphCommandProducer;
   const program = new GPUGraph();
   program.add(group);
   const result = new GPUGraphCompiler(device).compile(program);

@@ -3,9 +3,9 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {assert} from '../../../api/utils/assert';
-import type {Device, TextureViewProps} from '../../../index';
-// import {getTextureFormatInfo} from '../../../index';
-import {TextureView, Texture} from '../../../index';
+import type {Device, TextureViewProps} from '../../../api/index';
+// import {getTextureFormatInfo} from '../../../api/index';
+import {TextureView, Texture} from '../../../api/index';
 
 import {WebGLDevice} from '../webgl-device';
 import {WEBGLTexture} from './webgl-texture';
@@ -23,6 +23,8 @@ export class WEBGLTextureView extends TextureView {
     this.gl = this.device.gl;
     this.handle = null;
     this.texture = props.texture;
+    // WebGL has no texture view channel swizzle.
+    assert((props.swizzle ?? 'rgba') === 'rgba');
     if (props.aspect === 'stencil-only') {
       // WebGL can select stencil for sampling only on packed textures with the extension enabled.
       assert(

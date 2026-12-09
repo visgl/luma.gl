@@ -17,11 +17,11 @@ the number of bytes delivered to users.
 Applications can build directly on luma.gl's portable GPU abstraction without directly using
 higher-level engine or shader APIs. This configuration consists of:
 
-- [`@luma.gl/core`](/docs/api-reference/core), which defines the portable `Device` and resource
+- [`@luma.gl/core`](/docs/packages/core), which defines the portable `Device` and resource
   APIs;
-- [`@luma.gl/core/webgpu`](/docs/api-reference/webgpu), which implements the portable subset using
+- [`@luma.gl/core/webgpu`](/docs/packages/core/webgpu), which implements the portable subset using
   WebGPU; and
-- [`@luma.gl/core/webgl`](/docs/api-reference/webgl), which implements the portable subset using WebGL
+- [`@luma.gl/core/webgl`](/docs/packages/core/webgl), which implements the portable subset using WebGL
   2.
 
 The backends share a common API where practical, but they do not have identical capabilities. For
@@ -30,7 +30,7 @@ example, compute pipelines are available only on WebGPU.
 For example, an application can prefer WebGPU and fall back to WebGL:
 
 ```typescript
-import {luma} from '@luma.gl/core';
+import {luma} from '@luma.gl/core/api';
 import {webgl2Adapter} from '@luma.gl/core/webgl';
 import {webgpuAdapter} from '@luma.gl/core/webgpu';
 
@@ -91,18 +91,18 @@ integrations, and higher-level luma.gl modules add to the final application bund
 
 Applications commonly add two first-class libraries above the portability layer:
 
-- [`@luma.gl/shaders`](/docs/api-reference/shaders) assembles reusable WGSL and GLSL shader
+- [`@luma.gl/shaders`](/docs/packages/shaders) assembles reusable WGSL and GLSL shader
   modules, plugins, and passes. It does not compile shaders or call WebGPU or WebGL itself, so it can
   be used with either the core API or the engine. See the
   [Shader API guide](/docs/api-guide/shaders).
-- [`@luma.gl/engine`](/docs/api-reference/engine) builds on `@luma.gl/core` and
+- [`@luma.gl/engine`](/docs/packages/engine) builds on `@luma.gl/core` and
   `@luma.gl/shaders` to provide `Model`, `AnimationLoop`, geometry, scenegraph, compute, and
   shader-pass rendering.
 
 Focused packages and subpaths such as `@luma.gl/engine/effects`, `@luma.gl/engine/gltf`, and `@luma.gl/graph/gpu-simple-graph` build on one or
-more of these layers. GPU tables live under `@luma.gl/graph/gpu-tables`; experimental path/polygon models live under `@luma.gl/engine/models`. These
+more of these layers. GPU tables live under `@luma.gl/graph/api`. These
 APIs are not automatically included by the engine root. See the [API overview](/docs/api-guide) and
-[module catalog](/docs/api-reference) for the complete package map.
+[module catalog](/docs/packages) for the complete package map.
 
 ### Shader Source Bundling
 

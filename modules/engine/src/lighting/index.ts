@@ -13,12 +13,6 @@ export type {
 } from './prefiltered-environment';
 export {createAreaLightLTCTextures} from './ltc-textures';
 
-export {
-  createPBRMaterial,
-  createPBRMaterialFactory,
-  getPBRMaterialMapUniforms
-} from './pbr-material';
-export type {CreatePBRMaterialOptions, PBRMaterial, PBRMaterialResources} from './pbr-material';
 export {getPBREnvironmentBindings, getPBREnvironmentUniforms} from './pbr-environment';
 export type {PBRLightingEnvironment, PBRLightingEnvironmentOptions} from './pbr-environment';
 
@@ -35,6 +29,7 @@ export type {CreatePBRModelOptions, PBRModelShaderHooks} from './pbr-model';
 
 export {
   ShadowMapRenderer,
+  shadowMapCapturePass,
   getDirectionalCascadeViews,
   getPointShadowViews,
   getPracticalCascadeSplits,
@@ -61,13 +56,15 @@ export type {
   PBRSurfaceRenderView
 } from './pbr-surface-pass';
 
-export {createContactShadowCompositeShaderPass} from './contact-shadow-composite';
+export type {ContactShadowEffectOptions} from './contact-shadow-composite';
+export {contactShadows} from './contact-shadow-composite';
 
-export {ContactShadowPass} from './contact-shadow-pass';
+export {ContactShadowPass, contactShadowVisibilityEffect} from './contact-shadow-pass';
 export type {ContactShadowPassProps, ContactShadowRenderOptions} from './contact-shadow-pass';
 
 export {
   ClusteredLightGrid,
+  clusteredLightGridPipeline,
   CLUSTERED_POINT_LIGHT_LAYOUT,
   MAX_CLUSTERED_POINT_LIGHTS,
   DEFAULT_CLUSTER_DIMENSIONS,
@@ -77,12 +74,12 @@ export type {
   ClusteredLightGridProps,
   ClusteredLightGridEncodeOptions,
   ClusteredLightGridBindings,
-  ClusteredLightGridUniforms,
-  ClusteredLightGridShaderPassUniforms
+  ClusteredLightGridUniforms
 } from './clustered-light-grid';
-export {AmbientOcclusionPass} from './ambient-occlusion-pass';
+export {AmbientOcclusionPass, ambientOcclusionVisibilityEffect} from './ambient-occlusion-pass';
 export type {
   AmbientOcclusionMode,
+  AmbientOcclusionVisibilityOptions,
   AmbientOcclusionPassProps,
   AmbientOcclusionRenderOptions
 } from './ambient-occlusion-pass';

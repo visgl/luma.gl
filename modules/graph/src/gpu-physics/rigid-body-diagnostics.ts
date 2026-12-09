@@ -2,19 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {
-  type BoundKernel,
-  createBoundKernel,
-  createBoundKernelAsync
-} from '../gpu-core/utils/bound-kernel';
+import {Buffer} from '@luma.gl/core/api';
 
-import {Buffer} from '@luma.gl/core';
-
-import type {
-  GPUCommandGraph,
-  GPUCommandGraphComputeExecutable,
-  GraphBufferHandle
-} from '../gpu-core/gpu-command-graph';
+import type {GPUCommandGraph, GPUGraphBufferHandle} from '../gpu-core/gpu-command-graph';
 
 /** Lifetime counters: sampling less often than simulation never hides incomplete steps. */
 export type GPURigidBodySimulationDiagnostics = {
@@ -61,7 +51,7 @@ export function decodeRigidBodySimulationDiagnostics(
   };
 }
 
-type DiagnosticSource = {buffer: Buffer; resource: GraphBufferHandle};
+type DiagnosticSource = {buffer: Buffer; resource: GPUGraphBufferHandle};
 
 /** One single-invocation dispatch per step; no contact scan or host synchronization. */
 export function addRigidBodyDiagnostics<Parameters>(
@@ -69,7 +59,7 @@ export function addRigidBodyDiagnostics<Parameters>(
   id: string,
   statistics: Buffer,
   inputs: {
-    statisticsResource?: GraphBufferHandle;
+    statisticsResource?: GPUGraphBufferHandle;
     continuous?: DiagnosticSource & {count: number};
     triggers?: DiagnosticSource & {count: number};
     validity?: DiagnosticSource & {count: number};
@@ -122,34 +112,17 @@ fn accumulate(index:u32,value:u32){
  ${inputs.validity ? `for(var body=0u;body<${inputs.validity.count}u;body++){accumulate(14u,validity[body]);incomplete=incomplete||validity[body]!=0u;}` : ''}
  accumulate(0u,1u);if(incomplete){accumulate(1u,1u);}
 }`;
-  const properties = {
+  graph.add({
+    command: 'dispatch',
     id,
+    description: 'Summarize contacts, solver limits, and simulation failures for diagnostics.',
     source,
     entryPoint: 'record',
-    shaderLayout: {
-      bindings: bindings.map(({name}, location) => ({
-        name,
-        location,
-        group: 0,
-        type: location === 0 ? ('storage' as const) : ('read-only-storage' as const)
-      }))
-    },
-    bindings: Object.fromEntries(bindings.map(({name, buffer}) => [name, buffer]))
-  };
-  const executable = (computation: BoundKernel): GPUCommandGraphComputeExecutable<Parameters> => ({
-    encode: ({computePass}) =>
-      computation.kernel.dispatch(computePass, {bindings: computation.bindings, x: 1}),
-    destroy: () => computation.kernel.destroy()
-  });
-  graph.addComputePass({
-    id,
-    workload: {commandCount: 1},
-    description: 'Summarize contacts, solver limits, and simulation failures for diagnostics.',
-    resources: bindings.map(({resource}, index) => ({
+    workgroups: [1, 1, 1],
+    bindings: bindings.map(({name, resource}, index) => ({
+      name,
       buffer: resource,
-      usage: index === 0 ? ('storage-read-write' as const) : ('storage-read' as const)
-    })),
-    compile: ({device}) => executable(createBoundKernel(device, properties)),
-    compileAsync: async ({device}) => executable(await createBoundKernelAsync(device, properties))
+      usage: index === 0 ? 'storage-read-write' : 'storage-read'
+    }))
   });
 }

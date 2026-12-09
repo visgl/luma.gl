@@ -2,18 +2,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Binding, Device} from '@luma.gl/core';
-import {Kernel} from '../../execution/compute/kernel';
+import type {Device} from '@luma.gl/core/api';
+import {GPUCommandGraph, type GPUGraphDataView} from '../../gpu-core/gpu-command-graph';
 import {
-  GPUCommandGraph,
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource,
-  getViewBinding,
-  getViewElementOffset,
-  validatePackedUint32View,
-  type GPUBoundedDispatchLayout,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-core';
+  type GPUBoundedDispatchLayout
+} from '../../gpu-core/gpu-dispatch-utils';
+import {getViewElementOffset, validatePackedUint32View} from '../../gpu-core/graph-data-view-utils';
 import {PARQUET_RLE_RUN_DESCRIPTOR_WORDS} from './parquet-rle-bit-packed';
 
 /** Number of decoded values produced by one WebGPU workgroup. */
@@ -23,11 +19,11 @@ export const GPU_PARQUET_RLE_BIT_PACKED_WORKGROUP_SIZE = 256;
 export type GPUParquetRleBitPackedDecoderProps = {
   id?: string;
   /** Original hybrid stream bytes, including run headers, packed into uint32 words. */
-  input: GraphDataView<'uint32'>;
+  input: GPUGraphDataView<'uint32'>;
   /** CPU-parsed run descriptors from `parseParquetRleBitPackedRunPlan`. */
-  runDescriptors: GraphDataView<'uint32'>;
+  runDescriptors: GPUGraphDataView<'uint32'>;
   /** One decoded uint32 per value. */
-  output: GraphDataView<'uint32'>;
+  output: GPUGraphDataView<'uint32'>;
   encodedByteLength: number;
   valueCount: number;
   runCount: number;
@@ -37,9 +33,9 @@ export type GPUParquetRleBitPackedDecoderProps = {
 /** Decodes one hybrid stream using CPU-parsed run control data and GPU-parallel value extraction. */
 export class GPUParquetRleBitPackedDecoder {
   readonly id: string;
-  readonly input: GraphDataView<'uint32'>;
-  readonly runDescriptors: GraphDataView<'uint32'>;
-  readonly output: GraphDataView<'uint32'>;
+  readonly input: GPUGraphDataView<'uint32'>;
+  readonly runDescriptors: GPUGraphDataView<'uint32'>;
+  readonly output: GPUGraphDataView<'uint32'>;
   readonly encodedByteLength: number;
   readonly valueCount: number;
   readonly runCount: number;
@@ -168,7 +164,8 @@ function addDecodePass<Parameters>(
   dispatchLayout: GPUBoundedDispatchLayout
 ): void {
   const source = getGPUParquetRleBitPackedShaderSource(decoder, dispatchLayout);
-  graph.addComputePass({
+  graph.add({
+    command: 'dispatch',
     id: decoder.id,
     workload: {
       operation: 'GPUParquetRleBitPackedDecoder',
@@ -184,41 +181,13 @@ function addDecodePass<Parameters>(
         decoder.runCount * PARQUET_RLE_RUN_DESCRIPTOR_WORDS * Uint32Array.BYTES_PER_ELEMENT,
       writeByteLength: decoder.valueCount * Uint32Array.BYTES_PER_ELEMENT
     },
-    resources: [
-      {buffer: decoder.input, usage: 'storage-read'},
-      {buffer: decoder.runDescriptors, usage: 'storage-read'},
-      {buffer: decoder.output, usage: 'storage-write'}
-    ],
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {
-        id: decoder.id,
-        source,
-        shaderLayout: {
-          bindings: [
-            {name: 'inputWords', type: 'read-only-storage', group: 0, location: 0},
-            {name: 'descriptors', type: 'read-only-storage', group: 0, location: 1},
-            {name: 'outputValues', type: 'storage', group: 0, location: 2}
-          ]
-        }
-      });
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const bindings: Record<string, Binding> = {
-            inputWords: getViewBinding(decoder.input, getBuffer),
-            descriptors: getViewBinding(decoder.runDescriptors, getBuffer),
-            outputValues: getViewBinding(decoder.output, getBuffer)
-          };
-          const kernelBindings = bindings;
-          kernel.dispatch(computePass, {
-            bindings: kernelBindings,
-            x: dispatchLayout.x,
-            y: dispatchLayout.y,
-            z: dispatchLayout.z
-          });
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
+    source,
+    workgroups: [dispatchLayout.x, dispatchLayout.y, dispatchLayout.z],
+    bindings: [
+      {name: 'inputWords', buffer: decoder.input, usage: 'storage-read'},
+      {name: 'descriptors', buffer: decoder.runDescriptors, usage: 'storage-read'},
+      {name: 'outputValues', buffer: decoder.output, usage: 'storage-write'}
+    ]
   });
 }
 
@@ -260,7 +229,7 @@ function validateConfiguration(decoder: GPUParquetRleBitPackedDecoder): void {
 
 function validateGraphOwnership<Parameters>(
   graph: GPUCommandGraph<Parameters>,
-  view: GraphDataView,
+  view: GPUGraphDataView,
   name: string
 ): void {
   if (view.buffer.graph !== graph) {

@@ -3,7 +3,14 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {getWebGLTestDevice} from '@luma.gl/core/test-utils';
-import {GroupNode, ScenegraphNode, ModelNode, Model} from '@luma.gl/engine';
+import {Model} from '@luma.gl/engine/api';
+import {
+  compareSceneDrawOrder,
+  orderDrawsByBlend,
+  GroupNode,
+  ScenegraphNode,
+  ModelNode
+} from '@luma.gl/engine/scenegraph';
 import {Matrix4} from '@math.gl/core/matrix';
 import {DUMMY_VS, DUMMY_FS} from './model-node.spec';
 import {expect, it} from 'vitest';
@@ -221,4 +228,59 @@ it('GroupNode#traverseDepthSorted orders transformed leaf bounds by camera depth
     reverseViewIds,
     'camera direction determines ordering instead of fixed world-space depth'
   ).toEqual(['near', 'middle', 'far']);
+});
+
+it('scene draw order preserves opaque and masked submission order and sorts blended surfaces by depth', () => {
+  const draws = [
+    {alphaMode: 'BLEND', transmissive: false, depth: 1},
+    {alphaMode: 'MASK', transmissive: false, depth: 3},
+    {alphaMode: 'OPAQUE', transmissive: true, depth: 4},
+    {alphaMode: 'BLEND', transmissive: false, depth: 8},
+    {alphaMode: 'OPAQUE', transmissive: false, depth: 2}
+  ] as const;
+  expect([...draws].sort(compareSceneDrawOrder)).toEqual([
+    draws[1],
+    draws[4],
+    draws[2],
+    draws[3],
+    draws[0]
+  ]);
+});
+
+it('orders instanced draws by blending and preserves order within each group', () => {
+  const draws = Object.freeze([
+    {id: 'blended-first', blend: true},
+    {id: 'masked', blend: false},
+    {id: 'blended-second', blend: true},
+    {id: 'opaque'}
+  ]);
+  expect(orderDrawsByBlend(draws, draw => draw.blend)).toEqual([
+    draws[1],
+    draws[3],
+    draws[0],
+    draws[2]
+  ]);
+});
+
+it('separates traversal membership from ownership', () => {
+  using owner = new GroupNode();
+  using group = new GroupNode();
+  const borrowed = new GroupNode({owner});
+  const adopted = new GroupNode();
+  group.add(borrowed, adopted);
+
+  expect(borrowed.owner).toBe(owner);
+  expect(adopted.owner).toBe(group);
+  group.remove(borrowed).remove(adopted);
+  expect(borrowed.owner).toBe(owner);
+  expect(adopted.owner).toBe(group);
+
+  owner.takeOwnershipOf(adopted);
+  owner.add(adopted);
+  group.add(borrowed);
+  group.destroy();
+  expect(borrowed.destroyed).toBe(false);
+  owner.destroy();
+  expect(borrowed.destroyed).toBe(true);
+  expect(adopted.destroyed).toBe(true);
 });

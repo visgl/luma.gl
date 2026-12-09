@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {NumberArray, VariableShaderType} from '@luma.gl/core';
-import {Texture, UniformStore} from '@luma.gl/core';
-import type {AnimationProps} from '@luma.gl/engine';
-import {AnimationLoopTemplate, Model, CubeGeometry, loadImageBitmap} from '@luma.gl/engine';
-import {DynamicTexture} from '@luma.gl/core/dynamic';
+import type {NumberArray, VariableShaderType} from '@luma.gl/core/api';
+import {Texture, UniformStore} from '@luma.gl/core/api';
+import type {AnimationProps} from '@luma.gl/engine/api';
+import {AnimationLoopTemplate, Model, CubeGeometry, loadImageBitmap} from '@luma.gl/engine/api';
+import {DynamicTexture} from '@luma.gl/graph/api';
 import {Matrix4} from '@math.gl/core/matrix';
 import {HELLO_CUBE_INFO_HTML} from './app-ui';
 

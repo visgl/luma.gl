@@ -2,17 +2,22 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type BufferLayout, type Device, type ShaderLayout} from '@luma.gl/core';
-import {GPUVector, type GPUData} from '@luma.gl/graph/gpu-data';
-import {planGeneratedBufferBatches, type GeneratedBufferBatch} from '@luma.gl/graph/gpu-tables';
-import {type GPUTableModelProps} from '@luma.gl/engine/tables';
+import {Buffer, type BufferLayout, type Device, type ShaderLayout} from '@luma.gl/core/api';
+import {
+  GPUVector,
+  type GPUData,
+  planGeneratedBufferBatches,
+  type GeneratedBufferBatch
+} from '@luma.gl/graph/api';
+import {type GPUTableModelProps} from '@luma.gl/engine/api';
 import {expandArrowVector} from '@luma.gl/graph/arrow';
-import {getArrowVectorBufferSource, makeArrowFixedSizeListVector} from '@luma.gl/graph/arrow';
+import {getArrowVectorBufferSource} from '@luma.gl/graph/arrow/adapters';
+import {makeArrowFixedSizeListVector} from '@luma.gl/graph/arrow';
 import {makeGPUTableFromArrowTable} from '@luma.gl/graph/arrow';
 import {makeGPUVectorFromArrow} from '@luma.gl/graph/arrow';
-import {getRequiredArrowGPUVectorDataType} from '@luma.gl/graph/_internal/arrow';
+import {getRequiredArrowGPUVectorDataType} from '@luma.gl/graph/arrow/adapters';
 import {isNumericArrowType, type NumericArrowType} from '@luma.gl/graph/arrow';
-import {DynamicBuffer, DynamicTexture} from '@luma.gl/core/dynamic';
+import {DynamicBuffer, DynamicTexture} from '@luma.gl/graph/api';
 import {
   Data,
   DataType,
@@ -32,7 +37,8 @@ import {
   makeVector,
   util
 } from 'apache-arrow';
-import {type FontAtlas, type GPUTextResources, type TextGlyphLayout} from '@luma.gl/engine/text';
+import {type FontAtlas, type TextGlyphLayout} from '@luma.gl/engine/text';
+import {type GPUTextResources} from '@luma.gl/engine/text/2d';
 import {
   buildTextGpuGlyphDefinitions,
   createTextDefaultFragmentShaderUniforms,
@@ -69,7 +75,7 @@ import {
   type TextStorageInputProps,
   type TextStorageRenderBatchState,
   type TextStorageState
-} from '@luma.gl/engine/text-experimental';
+} from '@luma.gl/engine/text/experimental';
 import {
   buildArrowGlyphLayout,
   buildGpuTextDictionaryCompressedStream,

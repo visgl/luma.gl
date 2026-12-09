@@ -2,23 +2,23 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Buffer, Device} from '@luma.gl/core';
-import type {AnimationProps} from '@luma.gl/engine';
+import type {Buffer, Device} from '@luma.gl/core/api';
+import type {AnimationProps} from '@luma.gl/engine/api';
 import {
   AnimationLoopTemplate,
   CubeGeometry,
   Model,
   OrbitControls,
   ShaderInputs
-} from '@luma.gl/engine';
+} from '@luma.gl/engine/api';
 import {
   shadow,
   ShadowMapRenderer,
   type DirectionalShadowLight,
   type ShadowRenderView,
   type ShadowShaderProps
-} from '@luma.gl/anari';
-import type {ShaderModule} from '@luma.gl/shaders';
+} from '@luma.gl/anari/api';
+import type {ShaderModule} from '@luma.gl/shaders/api';
 import {Matrix4, radians} from '@math.gl/core/matrix';
 import {type NumberArray3} from '@math.gl/core/types';
 import {type Panel, type SettingsSchema} from '@deck.gl-community/panels';

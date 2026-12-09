@@ -3,16 +3,16 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
-import {GPUVector} from '@luma.gl/graph/gpu-data';
-import {type GPUField, type GPUTypeMap} from '@luma.gl/graph/gpu-tables';
+import {GPUVector, type GPUField, type GPUTypeMap} from '../api/data';
 import {
   type GPUCommandGraph,
-  type GraphBufferUse,
-  type GraphDataView,
-  type GraphVectorView
-} from '@luma.gl/graph/gpu-core';
-import {GPUReduction} from '@luma.gl/graph/gpu-core';
-import {createTransientView, getViewElementOffset} from '@luma.gl/graph/gpu-core';
+  type GPUGraphBufferUse,
+  type GPUGraphDataView,
+  type GPUGraphVectorView
+} from '../gpu-core/gpu-command-graph';
+import {GPUReduction} from '../gpu-core/gpu-reduction';
+import {GPUVisibilityWorkflow} from '../gpu-core/gpu-visibility-workflow';
+import {createTransientView, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
 import {
   LU_ANALYTICS_WORKGROUP_SIZE,
   addGPUAnalyticsComputePass,
@@ -26,24 +26,32 @@ import {
   validateGPUAnalyticsSource,
   type GPUAnalyticsScalarFormat
 } from './gpu-analytics-compiler-utils';
-import type {GPUDataFrame, GPUDataFrameDictionaries, GPUDataFrameValidity} from './gpu-data-frame';
+import {
+  GPUDataFrame,
+  type GPUDataFrameDictionaries,
+  type GPUDataFrameValidity
+} from './gpu-data-frame';
 import type {GPUDataFrameDerivedColumn} from './gpu-data-frame-query';
-import type {GPUExpression} from './gpu-expression';
+import {GPUExpression} from './gpu-expression';
 import type {GPUDataFrameAggregationDefinition} from './gpu-group-by-query';
 import {
   CompiledGPUDataFrameQuery,
-  compileGPUDataFrameQuery,
+  addGPUDataFrameAggregateProjections,
+  addGPUDataFrameResultPredicate,
+  projectGPUDataFrameQueryResult,
+  planGPUDataFrameExtendedQuery,
+  type GPUDataFrameContributionSelection,
   type GPUDataFrameQueryExtensionContext,
   type GPUDataFrameQueryExtensionResult,
   type GPUDataFrameQueryParameters
 } from './gpu-query-compiler';
 
 type GPUGlobalMetricState = {
-  values: GraphVectorView<GPUAnalyticsScalarFormat>;
-  acceptedRows: GraphVectorView<'uint32'>;
-  acceptedCount: GraphDataView<'uint32'>;
+  values: GPUGraphVectorView<GPUAnalyticsScalarFormat>;
+  acceptedRows: GPUGraphVectorView<'uint32'>;
+  acceptedCount: GPUGraphDataView<'uint32'>;
   validity: GPUVector<'uint32'>;
-  sanitized: Map<string, GraphVectorView<GPUAnalyticsScalarFormat>>;
+  sanitized: Map<string, GPUGraphVectorView<GPUAnalyticsScalarFormat>>;
 };
 
 import {prepareGPUJoinAggregation, type GPUAggregateJoin} from './gpu-join-compiler';
@@ -53,8 +61,20 @@ export class CompiledGPUDataFrameAggregation<
   T extends GPUTypeMap = GPUTypeMap
 > extends CompiledGPUDataFrameQuery<T> {}
 
+/** SQL clauses applied to the one-row aggregate result. @internal */
+type GPUGlobalAggregationResultOptions = {
+  /** Visible aggregate columns in SELECT order. */
+  columns: readonly string[];
+  /** Computed SELECT fields over the singleton reduction row. */
+  expressions?: readonly GPUDataFrameDerivedColumn[];
+  /** Predicate bound to the reduction outputs. */
+  having?: GPUExpression<boolean, string>;
+  /** Singleton page bounds applied after aggregation. */
+  page?: {offset: number; limit: number};
+};
+
 /** Lowers global statistics into masked, chunk-preserving GPU reductions before graph compilation. */
-export function compileGPUDataFrameAggregation<
+export function planGPUDataFrameAggregation<
   Source extends GPUTypeMap,
   Selection extends GPUTypeMap,
   Result extends GPUTypeMap
@@ -64,36 +84,51 @@ export function compileGPUDataFrameAggregation<
   selectedColumns: readonly (keyof Selection & string)[],
   derivedColumns: readonly GPUDataFrameDerivedColumn[],
   definitions: readonly GPUDataFrameAggregationDefinition[],
-  graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
-  join?: GPUAggregateJoin
-): CompiledGPUDataFrameAggregation<Result> {
-  validateGPUAnalyticsSource(
-    source,
-    definitions.flatMap(definition =>
-      definition.operation !== 'count' && definition.column ? [definition.column] : []
-    )
-  );
-  return compileGPUDataFrameQuery<
+  join?: GPUAggregateJoin,
+  result?: GPUGlobalAggregationResultOptions
+) {
+  return planGPUDataFrameExtendedQuery<
     Source,
     Selection,
     Result,
-    CompiledGPUDataFrameAggregation<Result>
-  >(source, predicates, selectedColumns, graph, derivedColumns, {
-    prepare: context => {
-      const prepare = (input: typeof context) =>
-        addGPUGlobalAggregationsToGraph<Selection, Result>(input, definitions);
-      return join ? prepareGPUJoinAggregation(source, context, join, prepare) : prepare(context);
+    CompiledGPUDataFrameAggregation<Result>,
+    {selection?: GPUDataFrameContributionSelection}
+  >(
+    source,
+    predicates,
+    selectedColumns,
+    derivedColumns,
+    {
+      prepare: context => {
+        const prepare = (input: typeof context) =>
+          addGPUGlobalAggregationsToGraph<Selection, Result>(input, definitions, result);
+        return join ? prepareGPUJoinAggregation(source, context, join, prepare) : prepare(context);
+      }
+    },
+    (_views, selection) => ({selection}),
+    () => {
+      validateGPUAnalyticsSource(
+        source,
+        definitions.flatMap(definition =>
+          definition.operation !== 'count' && definition.column ? [definition.column] : []
+        )
+      );
     }
-  });
+  );
 }
 
 /** Materializes independent one-row statistics while sharing per-column acceptance and validity. */
 function addGPUGlobalAggregationsToGraph<Selection extends GPUTypeMap, Result extends GPUTypeMap>(
   context: GPUDataFrameQueryExtensionContext<Selection>,
-  definitions: readonly GPUDataFrameAggregationDefinition[]
+  definitions: readonly GPUDataFrameAggregationDefinition[],
+  result?: GPUGlobalAggregationResultOptions
 ): GPUDataFrameQueryExtensionResult<Result, CompiledGPUDataFrameAggregation<Result>> {
   const prefix = `${context.queryId}-global`;
   const ownedVectors: GPUVector[] = [];
+  /** Borrowed projection that drops internal aggregate outputs. */
+  let projection: GPUDataFrame<Result> | undefined;
+  /** Retains each computed projection until the command graph is destroyed. */
+  const computedTables: {destroy(): void}[] = [];
   let table: ReturnType<typeof createGPUAnalyticsResultTable<Selection, Result>> | undefined;
 
   try {
@@ -171,15 +206,133 @@ function addGPUGlobalAggregationsToGraph<Selection extends GPUTypeMap, Result ex
     }
 
     table = createGPUAnalyticsResultTable<Selection, Result>(context.table, fields, vectors);
-    return {
-      table,
-      validity: Object.freeze(validity) as Readonly<GPUDataFrameValidity<Result>>,
-      dictionaries: Object.freeze({}) as Readonly<GPUDataFrameDictionaries<Result>>,
-      ownedTables: [table],
+    /** Sidecars of the aggregate output, including hidden columns used by HAVING. */
+    const resultValidity = Object.freeze(validity) as Readonly<GPUDataFrameValidity<Result>>;
+    /** Global reductions do not carry source dictionaries. */
+    const dictionaries = Object.freeze({}) as Readonly<GPUDataFrameDictionaries<Result>>;
+    /** Aggregate columns exposed to HAVING and the final projection. */
+    const prepared = addGPUDataFrameAggregateProjections<Result>(
+      context.graph,
+      prefix + '-result-expressions',
+      {table, validity: resultValidity, dictionaries},
+      result?.expressions ?? [],
       ownedVectors,
-      createCompiled: props => new CompiledGPUDataFrameAggregation(props)
+      computedTables
+    );
+    /** Aggregate-row selection, independent of the query's source-row selection. */
+    let selection:
+      | {mask: GPUVector<'uint32'>; rows: GPUVector<'uint32'>; count: GPUVector<'uint32'>}
+      | undefined;
+    if (result?.having || result?.page) {
+      /** Dedicated resources for the single potential result row. */
+      const mask = createGPUAnalyticsOutputVector(
+        context.graph.device,
+        prefix + '-result-mask',
+        'uint32',
+        1
+      );
+      ownedVectors.push(mask);
+      /** Batch-local row index of the retained aggregate. */
+      const rows = createGPUAnalyticsOutputVector(
+        context.graph.device,
+        prefix + '-result-rows',
+        'uint32',
+        1
+      );
+      ownedVectors.push(rows);
+      /** GPU-selected row count of zero or one. */
+      const count = createGPUAnalyticsOutputVector(
+        context.graph.device,
+        prefix + '-result-count',
+        'uint32',
+        1
+      );
+      ownedVectors.push(count);
+      selection = {mask, rows, count};
+      /** A page can only contain row zero. */
+      const withinPage = !result.page || (result.page.offset === 0 && result.page.limit !== 0);
+      /** Bind the predicate before paging so its runtime parameters stay in the graph. */
+      const predicate = new GPUExpression<boolean, string>(
+        result.having && !withinPage
+          ? {
+              kind: 'binary',
+              operator: 'and',
+              left: result.having.node,
+              right: {kind: 'literal', value: false}
+            }
+          : (result.having?.node ?? {kind: 'literal', value: withinPage})
+      );
+      /** Predicate output intersects the constant singleton page mask when required. */
+      const maskView = context.graph.importGPUVector(prefix + '-result-mask-view', mask);
+      /** The working aggregate table includes hidden reductions until HAVING is evaluated. */
+      const aggregateFrame = new GPUDataFrame({
+        ...prepared,
+        ownership: 'borrowed'
+      });
+      try {
+        addGPUDataFrameResultPredicate(
+          context.graph,
+          prefix + '-having',
+          aggregateFrame,
+          predicate,
+          maskView
+        );
+      } finally {
+        aggregateFrame.destroy();
+      }
+      context.graph.add(
+        new GPUVisibilityWorkflow({
+          id: prefix + '-select-result',
+          predicates: [{kind: 'selection', mask: maskView.data[0]}],
+          outputMask: maskView.data[0],
+          output: context.graph.importGPUVector(prefix + '-result-row-view', rows).data[0],
+          count: context.graph.importGPUVector(prefix + '-result-count-view', count).data[0]
+        })
+      );
+    }
+    if (result && (computedTables.length || result.columns.length !== fields.length)) {
+      projection = projectGPUDataFrameQueryResult(
+        prepared,
+        result.columns as readonly (keyof Result & string)[]
+      );
+    }
+    return {
+      table: projection?.table ?? prepared.table,
+      validity: projection?.validity ?? prepared.validity,
+      dictionaries,
+      ownedTables: [...(projection ? [projection] : []), ...computedTables, table],
+      ownedVectors,
+      resultSelection: selection && {
+        selectionMask: selection.mask,
+        rowIndices: selection.rows,
+        selectedCounts: selection.count
+      },
+      createCompiled: props =>
+        new CompiledGPUDataFrameAggregation(
+          selection
+            ? {
+                ...props,
+                rowIndices: selection.rows,
+                selectedCounts: selection.count,
+                selectionMask: selection.mask,
+                ownedVectors: [
+                  ...(props.ownedVectors ?? []).filter(
+                    vector =>
+                      vector !== selection.rows &&
+                      vector !== selection.mask &&
+                      vector !== selection.count
+                  ),
+                  props.rowIndices,
+                  props.selectedCounts,
+                  props.selectionMask
+                ]
+              }
+            : props
+        )
     };
   } catch (error) {
+    projection?.destroy();
+    for (const computed of computedTables) computed.destroy();
     table?.destroy();
     for (const vector of ownedVectors) {
       vector.destroy();
@@ -203,7 +356,7 @@ function createGPUGlobalMetricState<Selection extends GPUTypeMap>(
       ? createGPUGlobalFiniteMask(
           context.graph,
           `${id}-finite`,
-          values as GraphVectorView<'float32'>,
+          values as GPUGraphVectorView<'float32'>,
           selectedRows
         )
       : selectedRows;
@@ -237,9 +390,9 @@ function createGPUGlobalMetricState<Selection extends GPUTypeMap>(
 function createGPUGlobalFiniteMask(
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   id: string,
-  values: GraphVectorView<'float32'>,
-  selectedRows: GraphVectorView<'uint32'>
-): GraphVectorView<'uint32'> {
+  values: GPUGraphVectorView<'float32'>,
+  selectedRows: GPUGraphVectorView<'uint32'>
+): GPUGraphVectorView<'uint32'> {
   const output = createGPUAnalyticsTransientVector(graph, id, selectedRows, 'uint32');
   for (const [chunkIndex, mask] of output.data.entries()) {
     if (mask.length === 0) {
@@ -293,7 +446,7 @@ function getGPUSanitizedMetricValues<Selection extends GPUTypeMap>(
   state: GPUGlobalMetricState,
   operation: Exclude<GPUDataFrameAggregationDefinition['operation'], 'count'>,
   id: string
-): GraphVectorView<GPUAnalyticsScalarFormat> {
+): GPUGraphVectorView<GPUAnalyticsScalarFormat> {
   const outputFormat = operation === 'mean' ? 'float32' : state.values.format;
   const cacheKey = `${outputFormat}-${operation === 'mean' ? 'sum' : operation}`;
   const cached = state.sanitized.get(cacheKey);
@@ -378,8 +531,8 @@ function getGPUGlobalIdentity(
 function addGPUGlobalValidityPass(
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   id: string,
-  acceptedCount: GraphDataView<'uint32'>,
-  validity: GraphDataView<'uint32'>
+  acceptedCount: GPUGraphDataView<'uint32'>,
+  validity: GPUGraphDataView<'uint32'>
 ): void {
   const source = /* wgsl */ `
 const COUNT_OFFSET: u32 = ${getViewElementOffset(acceptedCount)}u;
@@ -407,8 +560,8 @@ fn main() {
 function addGPUFinalizeGlobalMetricPass(
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   id: string,
-  output: GraphDataView<GPUAnalyticsScalarFormat>,
-  acceptedCount: GraphDataView<'uint32'>,
+  output: GPUGraphDataView<GPUAnalyticsScalarFormat>,
+  acceptedCount: GPUGraphDataView<'uint32'>,
   operation: 'min' | 'max' | 'mean'
 ): void {
   const outputType = getGPUAnalyticsShaderType(output.format);
@@ -432,7 +585,7 @@ fn main() {
     outputValues[OUTPUT_OFFSET] = ${populated};
   }
 }`;
-  const resources: GraphBufferUse[] = [
+  const resources: GPUGraphBufferUse[] = [
     {buffer: acceptedCount, usage: 'storage-read'},
     {buffer: output, usage: 'storage-read-write'}
   ];

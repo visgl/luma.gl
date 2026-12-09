@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {assert, type Device} from '@luma.gl/core';
-import type {Material} from '../material/material';
-import {Model, type ModelProps} from '../model/model';
+import {assert, type Device} from '@luma.gl/core/api';
+import type {Material} from '../materials/material';
+import {Model, type ModelProps} from '../api/model/model';
 import {
   pbrMaterial,
   lightmapBake,
@@ -173,9 +173,7 @@ ${
 #endif`
 }
 {
-#ifdef DOUBLE_SIDED
-  pbr_frontFacing = frontFacing;
-#endif
+  pbr_setFrontFacing(frontFacing);
   fragmentInputs.pbr_vPosition = inputs.pbrPosition;
   fragmentInputs.pbr_vUV0 = inputs.pbrUV0;
   fragmentInputs.pbr_vUV1 = inputs.pbrUV1;

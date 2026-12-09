@@ -2,31 +2,25 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device, type RenderBundle, type TextureFormatColor} from '@luma.gl/core';
-import {
-  createBloomCompositeShaderPass,
-  createSSRCompositeShaderPass,
-  toneMapping
-} from '@luma.gl/engine/effects';
-import type {AnimationProps} from '@luma.gl/engine';
+import {Buffer, type Device, type RenderBundle, type TextureFormatColor} from '@luma.gl/core/api';
+import {hdrBloom, ssr, toneMappingEffect} from '@luma.gl/engine/effects';
+import type {AnimationProps} from '@luma.gl/engine/api';
 import {
   AnimationLoopTemplate,
   Computation,
   CubeGeometry,
   Model,
   OrbitControls,
-  ShaderPassRenderer
-} from '@luma.gl/engine';
+  EffectRenderer
+} from '@luma.gl/engine/api';
 import {
   decodeGPUIndexPickInfo,
-  DrawCommandBuffer,
-  GPUCommandGraph,
   GPUIndexPickingTarget,
   GPUVisibilityWorkflow,
-  INDEX_PICKING_READBACK_BYTE_LENGTH,
-  type CompiledGPUCommandGraph
-} from '@luma.gl/graph/gpu-core';
-import {ClusteredLightGrid, GBuffer, makeDeferredPointLightBufferData} from '@luma.gl/anari';
+  INDEX_PICKING_READBACK_BYTE_LENGTH
+} from '@luma.gl/graph/gpu-scene';
+import {DrawCommandBuffer, GPUCommandGraph, type CompiledGPUCommandGraph} from '@luma.gl/graph/api';
+import {ClusteredLightGrid, GBuffer, makeDeferredPointLightBufferData} from '@luma.gl/anari/api';
 import {Matrix4} from '@math.gl/core/matrix';
 import {type NumberArray3} from '@math.gl/core/types';
 import {ColumnPanel, type Panel} from '@deck.gl-community/panels';
@@ -60,7 +54,7 @@ import {
 } from './lightstorm-lightning';
 import {LightstormThunderController} from './lightstorm-thunder';
 import {
-  createLightstormDeferredLightingCompositeShaderPass,
+  makeLightstormDeferredLightingEffect,
   getLightstormVisibilityShader,
   LIGHTSTORM_LIGHTNING_SHADER,
   LIGHTSTORM_LIGHT_MARKER_SHADER,
@@ -133,8 +127,8 @@ export default class LightstormMegacityAnimationLoopTemplate extends AnimationLo
   readonly lightningModel: Model;
   readonly pickingModel: Model;
   readonly sceneColorFormat: LightstormSceneColorFormat;
-  readonly deferredLightingRenderer: ShaderPassRenderer;
-  readonly postprocessingRenderer: ShaderPassRenderer;
+  readonly deferredLightingRenderer: EffectRenderer;
+  readonly postprocessingRenderer: EffectRenderer;
   readonly pointLightBuffer: Buffer;
   readonly lightningBuffer: Buffer;
   readonly clusteredLightGrid: ClusteredLightGrid;
@@ -322,19 +316,19 @@ export default class LightstormMegacityAnimationLoopTemplate extends AnimationLo
       id: 'lightstorm-megacity-clustered-lights',
       maxLightCount: LIGHTSTORM_POINT_LIGHT_COUNT
     });
-    this.deferredLightingRenderer = new ShaderPassRenderer(device, {
-      shaderPasses: [
-        createLightstormDeferredLightingCompositeShaderPass(this.sceneColorFormat),
+    this.deferredLightingRenderer = new EffectRenderer(device, {
+      effects: [
+        makeLightstormDeferredLightingEffect(this.sceneColorFormat),
         ...(this.sceneColorFormat === 'rgba16float'
-          ? [createSSRCompositeShaderPass({resolutionScale: 0.5})]
+          ? [{effect: ssr, options: {resolutionScale: 0.5}}]
           : [])
       ],
       colorFormat: this.sceneColorFormat
     });
-    this.postprocessingRenderer = new ShaderPassRenderer(device, {
-      shaderPasses: [
-        createBloomCompositeShaderPass({colorFormat: this.sceneColorFormat}),
-        toneMapping
+    this.postprocessingRenderer = new EffectRenderer(device, {
+      effects: [
+        {effect: hdrBloom, options: {colorFormat: this.sceneColorFormat}},
+        toneMappingEffect
       ],
       colorFormat: this.sceneColorFormat
     });
@@ -430,7 +424,7 @@ export default class LightstormMegacityAnimationLoopTemplate extends AnimationLo
           emissiveOcclusionTexture:
             resources.sceneGBuffer.getExtraColorTexture('emissiveOcclusion'),
           pointLights: this.pointLightBuffer,
-          ...this.clusteredLightGrid.getShaderPassBindings()
+          ...this.clusteredLightGrid.getBindings()
         },
         uniforms: {
           clusteredDeferredLighting: {
@@ -439,7 +433,7 @@ export default class LightstormMegacityAnimationLoopTemplate extends AnimationLo
             directionalLightDirectionView,
             directionalLightColor: [1, 0.84, 0.68],
             directionalLightIntensity: 2.25,
-            ...this.clusteredLightGrid.getShaderPassUniforms(NEAR_PLANE, cameraState.farPlane)
+            ...this.clusteredLightGrid.getUniformsForDepthRange(NEAR_PLANE, cameraState.farPlane)
           },
           lightstormDeferredComposite: {
             inverseProjectionMatrix: cameraState.inverseProjectionMatrix,

@@ -3,7 +3,11 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {describe, expect, test} from 'vitest';
-import {GraphBufferHandle, GraphDataView, type GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import {
+  GPUGraphBufferHandle,
+  GPUGraphDataView,
+  type GPUCommandGraph
+} from '../../src/gpu-core/gpu-command-graph';
 import {
   GPURasterStatistics,
   type GPURasterBufferBand,
@@ -11,7 +15,7 @@ import {
   type GPURasterStatisticsProps
 } from '@luma.gl/graph/gpu-raster';
 
-type GraphOwner = GraphBufferHandle['graph'];
+type GraphOwner = GPUGraphBufferHandle['graph'];
 
 describe('GPURasterStatistics caller-owned aggregate contracts', () => {
   test('preserves source calibration, nodata, validity, and four explicit outputs', () => {
@@ -183,13 +187,13 @@ function makeView<Format extends GPURasterScalarFormat>(
   id: string,
   format: Format,
   length: number
-): GraphDataView<Format> {
-  const handle = new GraphBufferHandle(
+): GPUGraphDataView<Format> {
+  const handle = new GPUGraphBufferHandle(
     owner,
     {id, byteLength: Math.max(length, 1) * 4, usage: 0},
     false
   );
-  return new GraphDataView(handle, {
+  return new GPUGraphDataView(handle, {
     format,
     length,
     byteOffset: 0,

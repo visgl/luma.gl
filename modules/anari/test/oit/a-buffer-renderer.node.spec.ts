@@ -2,17 +2,18 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {resolveEffect} from '../../../engine/src/api/passes/effect-renderer';
 import {expect, it} from 'vitest';
-import {Buffer, type Device, type Framebuffer, Texture} from '@luma.gl/core';
-import {Model, ShaderInputs} from '@luma.gl/engine';
+import {Buffer, type Device, type Framebuffer, Texture} from '@luma.gl/core/api';
+import {Model, ShaderInputs} from '@luma.gl/engine/api';
 import {
   ABufferRenderer,
   aBuffer,
   aBufferPlugin,
-  createABufferResolveCompositeShaderPass,
+  aBufferResolveEffect,
   getABufferSlicePlan,
   getABufferSupport
-} from '@luma.gl/anari';
+} from '@luma.gl/anari/api';
 import {getTestDevices, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 it('aBuffer plugin exposes the WGSL module only', () => {
@@ -42,8 +43,14 @@ it('aBuffer plugin exposes the WGSL module only', () => {
   void 0;
 });
 
-it('A-buffer resolve is packaged as a CompositeShaderPass', () => {
-  const pipeline = createABufferResolveCompositeShaderPass({maxFragmentsPerPixel: 8});
+it('A-buffer resolve lowers its configured fullscreen sample', () => {
+  const pipeline = resolveEffect(aBufferResolveEffect.configure({maxFragmentsPerPixel: 8}));
+  const effect = aBufferResolveEffect.configure({maxFragmentsPerPixel: 8});
+  expect(pipeline.steps[0].shaderPass.source).toBe(effect.passes[0].module.source);
+  expect(aBufferResolveEffect.configure().passes[0].module.source).toEqual(
+    resolveEffect(aBufferResolveEffect.configure({maxFragmentsPerPixel: 12})).steps[0].shaderPass
+      .source
+  );
   expect(pipeline.steps.length, 'resolve pipeline has one fullscreen step').toBe(1);
   expect(pipeline.steps[0].shaderPass.name, 'pipeline uses the resolve pass').toBe(
     'aBufferResolve'
@@ -60,7 +67,7 @@ it('A-buffer resolve is packaged as a CompositeShaderPass', () => {
     'resolve restores HDR blue and alpha channels'
   ).toMatch(/unpack2x16float\(capturedFragment\.colorBlueAlpha\)/);
   expect(
-    () => createABufferResolveCompositeShaderPass({maxFragmentsPerPixel: 0}),
+    () => resolveEffect(aBufferResolveEffect.configure({maxFragmentsPerPixel: 0})),
     'invalid fragment limits are rejected'
   ).toThrow(/at least 1/);
   void 0;

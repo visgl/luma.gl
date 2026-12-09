@@ -1,6 +1,6 @@
 import React, {type ReactNode, useEffect, useId, useState} from 'react';
 
-import {runGPUWorkgroupReductionBenchmark, type GPUWorkgroupReductionBenchmarkPathReport, type GPUWorkgroupReductionBenchmarkReport} from '@luma.gl/graph/gpu-core';
+import {runGPUWorkgroupReductionBenchmark, type GPUWorkgroupReductionBenchmarkPathReport, type GPUWorkgroupReductionBenchmarkReport} from '../../../../modules/graph/src/gpu-core/gpu-workgroup-reduction-benchmark';
 
 import {createDevice, useStore} from '../../react-luma/store/device-store';
 import {LiveBenchmarkPanel} from './live-benchmark-panel';
@@ -67,9 +67,9 @@ export function WorkgroupReductionBenchmark(): ReactNode {
       }
       onRun={async () => {
         const device =
-          selectedDevice?.type === 'webgpu' && selectedDevice.info.featureLevel === 'max'
+          selectedDevice?.type === 'webgpu' && selectedDevice.info.featureLevel === 'core-max'
             ? selectedDevice
-            : await createDevice('webgpu-max');
+            : await createDevice('webgpu-core-max');
         const report = await runGPUWorkgroupReductionBenchmark(device, {
           workgroupCount,
           roundCount

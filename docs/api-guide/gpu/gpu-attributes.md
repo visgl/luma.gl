@@ -5,7 +5,7 @@ import {GpuGuideDocsTabs} from '@site/src/components/docs/gpu-guide-docs-tabs';
 <GpuGuideDocsTabs group="shader-data" active="attributes" />
 
 :::info
-Note that while **attributes** is a structured and performant mechanism to provide columnar data to shaders that works on both WebGPU and WebGL, they are rather rigid and have a number of limitations. In WebGPU a more significantly more flexible approach is to use [storage buffers](./gpu-storage-buffers).
+Note that while **attributes** is a structured and performant mechanism to provide columnar data to shaders that works on both WebGPU and WebGL, they are rather rigid and have a number of limitations. In WebGPU a more significantly more flexible approach is to use [storage buffers](gpu-memory-layouts.md#bind-shader-inputs).
 :::
 
 For a WGSL-focused comparison of attribute columns, interleaved rows, storage
@@ -46,7 +46,7 @@ will be interpreted and exposed to the shader. Each format has a name that encod
 the order of components, bits per component, and vertex data type for the component.
 The `VertexFormat` type is a string union of all the defined vertex formats.
 
-See the [VertexFormat reference](/docs/api-reference/core/vertex-formats) for information about which formats are available..
+See the [VertexFormat reference](/docs/packages/core/shadertypes/vertex-formats) for information about which formats are available..
 
 Note that [WebGPU](https://www.w3.org/TR/webgpu/#vertex-state) is more restrictive than WebGL in terms of supported data formats for vertex attributes.
 
@@ -80,3 +80,13 @@ and the structure of the data in the buffers must also be communicated to the GP
 ## Index Buffers
 
 An index buffer can be provided to provide a list of indices into the vertex array attributes. This allows vertexes to be reordered, filtered out, or duplicated without copying / modifying any memory other than the index array.
+
+For indexed `line-strip` and `triangle-strip` draws, a **primitive restart index** ends the current strip. The next index starts a new strip in the same draw call. The restart index is `0xffff` for 16-bit indices and `0xffffffff` for 32-bit indices.
+
+For example, this `line-strip` draws two paths, `0 → 1 → 2` and `3 → 4`, with no line between vertices 2 and 3.
+
+```js
+const indices = new Uint16Array([0, 1, 2, 0xffff, 3, 4]);
+```
+
+WebGPU requires an indexed strip pipeline’s `stripIndexFormat` to match the bound index buffer’s format, even when the data contains no restart index. See the [WebGPU definition of `stripIndexFormat`](https://www.w3.org/TR/webgpu/#dom-gpuprimitivestate-stripindexformat).

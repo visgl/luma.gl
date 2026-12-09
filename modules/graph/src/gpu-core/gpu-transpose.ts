@@ -2,16 +2,15 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUCommandNode, createGPUComputeCommandNode} from './gpu-command-node';
-import type {Binding, Device} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
-import {getGPUVectorChunks} from '@luma.gl/graph/gpu-data';
-import {GPUCommandGraph, type GraphDataView, type GraphVectorView} from './gpu-command-graph';
+import {type GPUCommandGraphNode} from './gpu-command-node';
+import type {Device} from '@luma.gl/core/api';
+import {lowerDispatchCommand} from './gpu-declarative-command';
+import {getGPUVectorChunks} from '../api/data';
+import {GPUCommandGraph, type GPUGraphDataView, type GPUGraphVectorView} from './gpu-command-graph';
 import {getBoundedDispatchLayout, type GPUBoundedDispatchLayout} from './gpu-dispatch-utils';
 import {
   doGraphDataViewsOverlap,
   getGraphDataPrefix,
-  getViewBinding,
   getViewElementOffset,
   validatePackedView
 } from './graph-data-view-utils';
@@ -28,9 +27,9 @@ export type GPUTransposeProps<T extends GPUTransposeFormat = GPUTransposeFormat>
   /** Prefix for generated graph node IDs. */
   id?: string;
   /** Packed row-major source matrix. */
-  input: GraphDataView<T> | GraphVectorView<T>;
+  input: GPUGraphDataView<T> | GPUGraphVectorView<T>;
   /** Packed row-major destination matrix. */
-  output: GraphDataView<T> | GraphVectorView<T>;
+  output: GPUGraphDataView<T> | GPUGraphVectorView<T>;
   /** Source matrix row count. */
   rows: number;
   /** Source matrix column count. */
@@ -57,8 +56,8 @@ export type GPUTransposeStats = {
  */
 export class GPUTranspose<T extends GPUTransposeFormat = GPUTransposeFormat> {
   readonly id: string;
-  readonly input: GraphDataView<T> | GraphVectorView<T>;
-  readonly output: GraphDataView<T> | GraphVectorView<T>;
+  readonly input: GPUGraphDataView<T> | GPUGraphVectorView<T>;
+  readonly output: GPUGraphDataView<T> | GPUGraphVectorView<T>;
   readonly rows: number;
   readonly columns: number;
   readonly stats: GPUTransposeStats;
@@ -103,8 +102,8 @@ export class GPUTranspose<T extends GPUTransposeFormat = GPUTransposeFormat> {
   /** Adds tiled compute nodes without compiling, submitting, or reading data back. */
   getCommandNodes<Parameters>(
     graph: GPUCommandGraph<Parameters>
-  ): readonly GPUCommandNode<Parameters>[] {
-    const nodes: GPUCommandNode<Parameters>[] = [];
+  ): readonly GPUCommandGraphNode<Parameters>[] {
+    const nodes: GPUCommandGraphNode<Parameters>[] = [];
     validateGPUTransposeOwnership(graph, this.input, `${this.id} input`);
     validateGPUTransposeOwnership(graph, this.output, `${this.id} output`);
     if (this.stats.elementCount === 0) {
@@ -253,11 +252,12 @@ function addGPUTransposePass<Parameters>(
   transpose: AtomicTranspose,
   dispatchLayout: GPUBoundedDispatchLayout,
   region: TransposeRegion
-): readonly GPUCommandNode<Parameters>[] {
-  const nodes: GPUCommandNode<Parameters>[] = [];
+): readonly GPUCommandGraphNode<Parameters>[] {
+  const nodes: GPUCommandGraphNode<Parameters>[] = [];
   const source = getGPUTransposeShaderSource(transpose, dispatchLayout, region);
   nodes.push(
-    createGPUComputeCommandNode<Parameters>({
+    lowerDispatchCommand<Parameters>({
+      command: 'dispatch',
       id: transpose.id,
       workload: {
         operation: 'GPUTranspose',
@@ -268,38 +268,12 @@ function addGPUTransposePass<Parameters>(
         readByteLength: region.elementCount * Uint32Array.BYTES_PER_ELEMENT,
         writeByteLength: region.elementCount * Uint32Array.BYTES_PER_ELEMENT
       },
-      resources: [
-        {buffer: transpose.input, usage: 'storage-read'},
-        {buffer: transpose.output, usage: 'storage-write'}
-      ],
-      compile: ({device}) => {
-        const kernel = new Kernel(device, {
-          id: transpose.id,
-          source,
-          shaderLayout: {
-            bindings: [
-              {name: 'inputValues', type: 'read-only-storage', group: 0, location: 0},
-              {name: 'outputValues', type: 'storage', group: 0, location: 1}
-            ]
-          }
-        });
-        return {
-          encode: ({computePass, getBuffer}) => {
-            const bindings: Record<string, Binding> = {
-              inputValues: getViewBinding(transpose.input, getBuffer),
-              outputValues: getViewBinding(transpose.output, getBuffer)
-            };
-
-            kernel.dispatch(computePass, {
-              bindings,
-              x: dispatchLayout.x,
-              y: dispatchLayout.y,
-              z: dispatchLayout.z
-            });
-          },
-          destroy: () => kernel.destroy()
-        };
-      }
+      source,
+      workgroups: [dispatchLayout.x, dispatchLayout.y, dispatchLayout.z],
+      bindings: [
+        {name: 'inputValues', buffer: transpose.input, usage: 'storage-read'},
+        {name: 'outputValues', buffer: transpose.output, usage: 'storage-write'}
+      ]
     })
   );
 
@@ -326,7 +300,7 @@ function validateGPUTransposeDimension(name: string, dimension: number): void {
 
 function validateGPUTransposeOwnership<Parameters>(
   graph: GPUCommandGraph<Parameters>,
-  view: GraphDataView | GraphVectorView,
+  view: GPUGraphDataView | GPUGraphVectorView,
   name: string
 ): void {
   if (getGraphVectorData(view).some(chunk => chunk.buffer.graph !== graph)) {
@@ -346,8 +320,8 @@ function validateGPUTransposeDevice(device: Device, id: string): void {
 }
 
 type AtomicTranspose = Pick<GPUTranspose, 'id' | 'rows' | 'columns' | 'stats'> & {
-  input: GraphDataView;
-  output: GraphDataView;
+  input: GPUGraphDataView;
+  output: GPUGraphDataView;
 };
 
 type TransposeRegion = {

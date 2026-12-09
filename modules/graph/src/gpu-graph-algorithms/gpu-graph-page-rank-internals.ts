@@ -3,51 +3,40 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuGraph.
 
-import {type Binding} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
-import type {GPUCommandGraph, GraphBufferUse, GraphDataView} from '../gpu-core/gpu-command-graph';
+import {
+  getGraphAlgorithmDispatch,
+  getScalarBindingDeclarations,
+  type GraphAlgorithmBinding
+} from './gpu-graph-algorithm-dispatch';
+import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
 import {
   type GPUBoundedDispatchLayout,
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
 } from '../gpu-core/gpu-dispatch-utils';
-import {
-  createTransientView,
-  getViewBinding,
-  getViewElementOffset
-} from '../gpu-core/graph-data-view-utils';
+import {createTransientView, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
 import {getGPUReductionStrategy} from '../gpu-core/gpu-reduction';
 import type {GPUGraphAlgorithmsPageRank} from './gpu-graph-page-rank';
 
 const PAGE_RANK_WORKGROUP_SIZE = 256;
 
-type PageRankDataView = GraphDataView<'uint32'> | GraphDataView<'float32'>;
+type PageRankDataView = GPUGraphDataView<'uint32'> | GPUGraphDataView<'float32'>;
 
 type ImportedPageRank = {
   id: string;
   vertexCount: number;
   damping: number;
-  forwardOffsets: GraphDataView<'uint32'>;
-  incomingOffsets: GraphDataView<'uint32'>;
-  incomingNeighbors: GraphDataView<'uint32'>;
-  overflow: GraphDataView<'uint32'>;
-  reverseOverflow?: GraphDataView<'uint32'>;
-  output: GraphDataView<'float32'>;
-  residual?: GraphDataView<'float32'>;
+  forwardOffsets: GPUGraphDataView<'uint32'>;
+  incomingOffsets: GPUGraphDataView<'uint32'>;
+  incomingNeighbors: GPUGraphDataView<'uint32'>;
+  overflow: GPUGraphDataView<'uint32'>;
+  reverseOverflow?: GPUGraphDataView<'uint32'>;
+  output: GPUGraphDataView<'float32'>;
+  residual?: GPUGraphDataView<'float32'>;
   maxComputeWorkgroupsPerDimension: number;
 };
 
-type PageRankBinding = {
-  view: PageRankDataView;
-  usage: GraphBufferUse['usage'];
-};
-
-type PageRankPassProps = {
-  id: string;
-  source: string;
-  bindings: Record<string, PageRankBinding>;
-  dispatchLayout: GPUBoundedDispatchLayout;
-};
+type PageRankBinding = GraphAlgorithmBinding<PageRankDataView>;
 
 /** Adds dangling-safe GPU PageRank using an explicit bounded dispatch limit. @internal */
 export function addGPUGraphAlgorithmsPageRankToGraphWithDispatchLimit<Parameters>(
@@ -176,7 +165,7 @@ const OUTPUT_OFFSET: u32 = ${getViewElementOffset(state.output)}u;
 const OVERFLOW_OFFSET: u32 = ${getViewElementOffset(state.overflow)}u;
 ${reverseOffset}
 ${residualOffset}
-${getBindingDeclarations(bindings)}
+${getScalarBindingDeclarations(bindings)}
 
 @compute @workgroup_size(${PAGE_RANK_WORKGROUP_SIZE})
 fn main(
@@ -192,20 +181,22 @@ fn main(
   ${clearResidual}
 }`;
 
-  addPageRankPass(commandGraph, {
-    id: `${state.id}-initialize`,
-    source,
-    bindings,
-    dispatchLayout
-  });
+  commandGraph.add(
+    getGraphAlgorithmDispatch({
+      id: `${state.id}-initialize`,
+      source,
+      bindings,
+      dispatchLayout
+    })
+  );
 }
 
 /** Allocates one reusable 256-way reduction hierarchy shared by all ranking iterations. */
 function createReductionLevels<Parameters>(
   commandGraph: GPUCommandGraph<Parameters>,
   state: ImportedPageRank
-): GraphDataView<'float32'>[] {
-  const levels: GraphDataView<'float32'>[] = [];
+): GPUGraphDataView<'float32'>[] {
+  const levels: GPUGraphDataView<'float32'>[] = [];
   let length = state.vertexCount;
   do {
     length = Math.ceil(length / PAGE_RANK_WORKGROUP_SIZE);
@@ -226,7 +217,7 @@ function addDanglingGatherPass<Parameters>(
   commandGraph: GPUCommandGraph<Parameters>,
   props: {
     state: ImportedPageRank;
-    workspace: GraphDataView<'float32'>;
+    workspace: GPUGraphDataView<'float32'>;
     iteration: number;
   }
 ): void {
@@ -257,7 +248,7 @@ const FORWARD_OFFSETS_OFFSET: u32 = ${getViewElementOffset(state.forwardOffsets)
 const WORKSPACE_OFFSET: u32 = ${getViewElementOffset(workspace)}u;
 const OVERFLOW_OFFSET: u32 = ${getViewElementOffset(state.overflow)}u;
 ${reverseOffset}
-${getBindingDeclarations(bindings)}
+${getScalarBindingDeclarations(bindings)}
 
 @compute @workgroup_size(${PAGE_RANK_WORKGROUP_SIZE})
 fn main(
@@ -277,12 +268,14 @@ fn main(
   workspace[WORKSPACE_OFFSET + index] = contribution;
 }`;
 
-  addPageRankPass(commandGraph, {
-    id: `${state.id}-iteration-${props.iteration}-gather-dangling`,
-    source,
-    bindings,
-    dispatchLayout
-  });
+  commandGraph.add(
+    getGraphAlgorithmDispatch({
+      id: `${state.id}-iteration-${props.iteration}-gather-dangling`,
+      source,
+      bindings,
+      dispatchLayout
+    })
+  );
 }
 
 /** Applies the reverse-CSR pull recurrence using no more than eight storage bindings. */
@@ -290,8 +283,8 @@ function addPullPass<Parameters>(
   commandGraph: GPUCommandGraph<Parameters>,
   props: {
     state: ImportedPageRank;
-    workspace: GraphDataView<'float32'>;
-    danglingMass: GraphDataView<'float32'>;
+    workspace: GPUGraphDataView<'float32'>;
+    danglingMass: GPUGraphDataView<'float32'>;
     iteration: number;
   }
 ): void {
@@ -339,7 +332,7 @@ const DANGLING_MASS_OFFSET: u32 = ${getViewElementOffset(danglingMass)}u;
 const OVERFLOW_OFFSET: u32 = ${getViewElementOffset(state.overflow)}u;
 ${incomingOffset}
 ${reverseOffset}
-${getBindingDeclarations(bindings)}
+${getScalarBindingDeclarations(bindings)}
 
 @compute @workgroup_size(${PAGE_RANK_WORKGROUP_SIZE})
 fn main(
@@ -373,12 +366,14 @@ fn main(
     teleportation + DAMPING * (incomingMass + redistributedDangling);
 }`;
 
-  addPageRankPass(commandGraph, {
-    id: `${state.id}-iteration-${props.iteration}-pull`,
-    source,
-    bindings,
-    dispatchLayout
-  });
+  commandGraph.add(
+    getGraphAlgorithmDispatch({
+      id: `${state.id}-iteration-${props.iteration}-pull`,
+      source,
+      bindings,
+      dispatchLayout
+    })
+  );
 }
 
 /** Normalizes every iteration and optionally writes final absolute residual contributions. */
@@ -386,8 +381,8 @@ function addNormalizationPass<Parameters>(
   commandGraph: GPUCommandGraph<Parameters>,
   props: {
     state: ImportedPageRank;
-    workspace: GraphDataView<'float32'>;
-    rankSum: GraphDataView<'float32'>;
+    workspace: GPUGraphDataView<'float32'>;
+    rankSum: GPUGraphDataView<'float32'>;
     iteration: number;
     collectResidual: boolean;
   }
@@ -425,7 +420,7 @@ const WORKSPACE_OFFSET: u32 = ${getViewElementOffset(workspace)}u;
 const RANK_SUM_OFFSET: u32 = ${getViewElementOffset(rankSum)}u;
 const OVERFLOW_OFFSET: u32 = ${getViewElementOffset(state.overflow)}u;
 ${reverseOffset}
-${getBindingDeclarations(bindings)}
+${getScalarBindingDeclarations(bindings)}
 
 @compute @workgroup_size(${PAGE_RANK_WORKGROUP_SIZE})
 fn main(
@@ -447,12 +442,14 @@ fn main(
   ${collectResidual}
 }`;
 
-  addPageRankPass(commandGraph, {
-    id: `${state.id}-iteration-${props.iteration}-normalize`,
-    source,
-    bindings,
-    dispatchLayout
-  });
+  commandGraph.add(
+    getGraphAlgorithmDispatch({
+      id: `${state.id}-iteration-${props.iteration}-normalize`,
+      source,
+      bindings,
+      dispatchLayout
+    })
+  );
 }
 
 /** Reuses one bounded workgroup hierarchy for dangling mass, rank sums, and final residual. */
@@ -461,11 +458,11 @@ function addReduction<Parameters>(
   props: {
     id: string;
     state: ImportedPageRank;
-    input: GraphDataView<'float32'>;
-    levels: GraphDataView<'float32'>[];
-    output?: GraphDataView<'float32'>;
+    input: GPUGraphDataView<'float32'>;
+    levels: GPUGraphDataView<'float32'>[];
+    output?: GPUGraphDataView<'float32'>;
   }
-): GraphDataView<'float32'> {
+): GPUGraphDataView<'float32'> {
   let input = props.input;
   for (const [levelIndex, level] of props.levels.entries()) {
     const last = levelIndex === props.levels.length - 1;
@@ -486,8 +483,8 @@ function addReductionPass<Parameters>(
   commandGraph: GPUCommandGraph<Parameters>,
   props: {
     id: string;
-    input: GraphDataView<'float32'>;
-    output: GraphDataView<'float32'>;
+    input: GPUGraphDataView<'float32'>;
+    output: GPUGraphDataView<'float32'>;
     maxComputeWorkgroupsPerDimension: number;
   }
 ): void {
@@ -530,7 +527,7 @@ const INPUT_COUNT: u32 = ${props.input.length}u;
 const OUTPUT_COUNT: u32 = ${props.output.length}u;
 const INPUT_OFFSET: u32 = ${getViewElementOffset(props.input)}u;
 const OUTPUT_OFFSET: u32 = ${getViewElementOffset(props.output)}u;
-${getBindingDeclarations(bindings)}
+${getScalarBindingDeclarations(bindings)}
 var<workgroup> reductionValues: array<f32, ${PAGE_RANK_WORKGROUP_SIZE}>;
 
 @compute @workgroup_size(${PAGE_RANK_WORKGROUP_SIZE})
@@ -549,60 +546,7 @@ fn main(
   }
 }`;
 
-  addPageRankPass(commandGraph, {id: props.id, source, bindings, dispatchLayout});
-}
-
-/** Declares packed uint32 and float32 storage views in generated binding-layout order. */
-function getBindingDeclarations(bindings: Record<string, PageRankBinding>): string {
-  return Object.entries(bindings)
-    .map(([name, binding], location) => {
-      const access = binding.usage === 'storage-read' ? 'read' : 'read_write';
-      const element = binding.view.format === 'float32' ? 'f32' : 'u32';
-      return `@group(0) @binding(${location}) var<storage, ${access}> ${name}: array<${element}>;`;
-    })
-    .join('\n');
-}
-
-/** Compiles one bounded GPU pass without hidden submission, synchronization, or readback. */
-function addPageRankPass<Parameters>(
-  commandGraph: GPUCommandGraph<Parameters>,
-  props: PageRankPassProps
-): void {
-  commandGraph.addComputePass({
-    id: props.id,
-    resources: Object.values(props.bindings).map(({view, usage}) => ({buffer: view, usage})),
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {
-        id: props.id,
-        source: props.source,
-        shaderLayout: {
-          bindings: Object.keys(props.bindings).map((name, location) => ({
-            name,
-            type: 'storage' as const,
-            group: 0,
-            location
-          }))
-        }
-      });
-
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const bindings: Record<string, Binding> = {};
-          for (const [name, binding] of Object.entries(props.bindings)) {
-            bindings[name] = getViewBinding(binding.view, getBuffer);
-          }
-          const kernelBindings = bindings;
-          kernel.dispatch(computePass, {
-            bindings: kernelBindings,
-            x: props.dispatchLayout.x,
-            y: props.dispatchLayout.y,
-            z: props.dispatchLayout.z
-          });
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
-  });
+  commandGraph.add(getGraphAlgorithmDispatch({id: props.id, source, bindings, dispatchLayout}));
 }
 
 /** Plans bounded three-dimensional PageRank vertex and hierarchical-reduction dispatch. @internal */

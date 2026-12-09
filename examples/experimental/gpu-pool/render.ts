@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Texture, type Device} from '@luma.gl/core';
+import {Texture, type Device} from '@luma.gl/core/api';
 import {
   CubeGeometry,
   CylinderGeometry,
-  GroupNode,
   SphereGeometry,
   TruncatedConeGeometry,
   type Geometry
-} from '@luma.gl/engine';
-import {SceneMeshNode, SceneRenderer, type SceneMaterial} from '@luma.gl/anari';
+} from '@luma.gl/engine/api';
+import {GroupNode} from '@luma.gl/engine/scenegraph';
+import {SceneMeshNode, SceneRenderer, type SceneMaterial} from '@luma.gl/anari/api';
 import {Matrix4, Quaternion} from '@math.gl/core/matrix';
 import type {GPUSphereBodyState} from '@luma.gl/graph/gpu-physics';
 import {BALL_RADIUS, POCKETS, TABLE_PLANES} from './table';

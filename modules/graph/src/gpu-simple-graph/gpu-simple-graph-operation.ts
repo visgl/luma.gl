@@ -2,18 +2,18 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUVectorFormat} from '@luma.gl/graph/gpu-data';
+import type {GPUVectorFormat} from '../api/data';
 import {GPUDataEvaluator} from './operation/gpu-data-evaluator';
 import {GPUVectorEvaluator} from './operation/gpu-vector-evaluator';
 import {getGPUDataEvaluatorFormat} from './operation/gpu-evaluator-inspection';
-import type {GPUOperation, GPUOperationMetadata} from '@luma.gl/graph/gpu-core';
+import type {GPUGraphOperationInstance, GPUGraphOperationMetadata} from '../gpu-core/gpu-operation';
 
 export type GPUSimpleGraphEvaluator = GPUDataEvaluator | GPUVectorEvaluator;
 
 /** Semantic operation that borrows an existing lazy evaluator and its result. */
 export class GPUSimpleGraphOperation<
   Evaluator extends GPUSimpleGraphEvaluator = GPUSimpleGraphEvaluator
-> implements GPUOperation
+> implements GPUGraphOperationInstance
 {
   readonly id: string;
   readonly type = 'simple-graph-evaluator';
@@ -24,7 +24,7 @@ export class GPUSimpleGraphOperation<
     this.evaluator = props.evaluator;
   }
 
-  get metadata(): GPUOperationMetadata {
+  get metadata(): GPUGraphOperationMetadata {
     return {
       outputs: [
         {

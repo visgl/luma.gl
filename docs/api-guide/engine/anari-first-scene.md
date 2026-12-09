@@ -42,8 +42,8 @@ At least one luma.gl backend is required. Use `@luma.gl/core/webgpu` for modern 
 Start with an ordinary luma.gl `Device` and wrap it in `ANARIDevice`:
 
 ```ts
-import {ANARIDevice} from '@luma.gl/anari';
-import {luma} from '@luma.gl/core';
+import {ANARIDevice} from '@luma.gl/anari/api';
+import {luma} from '@luma.gl/core/api';
 import {webgpuAdapter} from '@luma.gl/core/webgpu';
 import {webgl2Adapter} from '@luma.gl/core/webgl';
 
@@ -70,8 +70,8 @@ Adapter order determines preference: this example uses WebGPU when available and
 The following complete scene adds a metallic sphere, floor, directional light, animated point light, camera, renderer, and animation loop. It assumes a page containing `<canvas></canvas>`.
 
 ```ts
-import {ANARIDevice} from '@luma.gl/anari';
-import {luma} from '@luma.gl/core';
+import {ANARIDevice} from '@luma.gl/anari/api';
+import {luma} from '@luma.gl/core/api';
 import {webgpuAdapter} from '@luma.gl/core/webgpu';
 import {webgl2Adapter} from '@luma.gl/core/webgl';
 import {Matrix4} from '@math.gl/core/matrix';
@@ -456,7 +456,7 @@ const glass = anariDevice.newMaterial('physicallyBased', {
 
 The capture includes opaque, non-transmissive scene surfaces; layered glass is not recursively
 resolved. Renderer parameters can also receive the caller-owned
-[prepared PBR lighting environment](/docs/api-reference/anari/pbr-environment) for
+[prepared PBR lighting environment](/docs/packages/anari/api/pbr-environment) for
 roughness-aware diffuse/specular image-based lighting.
 
 An emissive surface glows but does not illuminate neighboring surfaces by itself. Add a point or spot light when it should act as a visible light source.
@@ -593,7 +593,7 @@ HDR requires all three pieces:
 3. A rendering path that preserves values above SDR white.
 
 ```ts
-import {luma} from '@luma.gl/core';
+import {luma} from '@luma.gl/core/api';
 import {webgpuAdapter} from '@luma.gl/core/webgpu';
 import {webgl2Adapter} from '@luma.gl/core/webgl';
 
@@ -629,12 +629,12 @@ The user-visible HDR effect depends on the monitor, browser, operating-system di
 The repository showcase uses `AnimationLoopTemplate` to coordinate drawing, resizing, and cleanup:
 
 ```ts
-import {ANARIDevice} from '@luma.gl/anari';
+import {ANARIDevice} from '@luma.gl/anari/api';
 import {
   AnimationLoopTemplate,
   makeAnimationLoop,
   type AnimationProps
-} from '@luma.gl/engine';
+} from '@luma.gl/engine/api';
 
 class SceneLoop extends AnimationLoopTemplate {
   readonly anariDevice: ANARIDevice;
@@ -732,5 +732,5 @@ anariDevice.extensions;
 ## Related pages
 
 - [Declarative ANARI rendering](/docs/api-guide/engine/anari-rendering)
-- [ANARI API reference](/docs/api-reference/anari)
+- [ANARI API reference](/docs/packages/anari)
 - [Engine programming](/docs/api-guide/engine)

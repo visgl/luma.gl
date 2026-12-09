@@ -3,13 +3,10 @@ import {expect, it} from 'vitest';
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {
-  GPUCommandGraph,
-  GPUTranspose,
-  runGPUTransposeBenchmark,
-  type GPUTransposeFormat
-} from '@luma.gl/graph/gpu-core';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
+import {GPUTranspose, type GPUTransposeFormat} from '../../src/gpu-core/gpu-transpose';
+import {runGPUTransposeBenchmark} from '../../src/gpu-core/gpu-transpose-benchmark';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 it('GPUTranspose transposes square, rectangular, and partial tiles', async () => {

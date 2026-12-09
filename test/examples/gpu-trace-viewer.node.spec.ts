@@ -175,7 +175,7 @@ it('trace viewer URL presets are device-qualified and shareable', () => {
 
   replacement = '';
   updateTraceViewerURLPreset(
-    {pathname: '/docs/api-reference/experimental/gpu-trace', search: '', hash: ''},
+    {pathname: '/docs/packages/graph/gpu-trace', search: '', hash: ''},
     {
       replaceState: () => {
         replacement = 'changed';

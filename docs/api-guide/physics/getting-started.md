@@ -18,7 +18,7 @@ This guide uses **WebGPU**, an existing luma.gl `device`, and three layers:
 - **`SceneRenderer`:** receives the camera, lights and target. It manages PBR models,
   batches compatible meshes and binds their evaluated transforms.
 
-For device setup, see [GPU initialization](/docs/api-guide/gpu/gpu-initialization).
+For device setup, see [GPU initialization](/docs/api-guide/gpu#create-a-device).
 
 ## 1. Describe the scene
 
@@ -26,8 +26,9 @@ Use `SceneMeshNode` for meshes managed by the shared PBR renderer. Nodes share o
 engine geometry; a material describes appearance rather than a custom shader.
 
 ```ts
-import {CubeGeometry, GroupNode} from '@luma.gl/engine';
-import {SceneMeshNode, SceneRenderer} from '@luma.gl/anari';
+import {CubeGeometry} from '@luma.gl/engine/api';
+import {GroupNode} from '@luma.gl/engine/scenegraph';
+import {SceneMeshNode, SceneRenderer} from '@luma.gl/anari/api';
 import {PhysicsController} from '@luma.gl/engine/physics';
 import {Matrix4} from '@math.gl/core/matrix';
 
@@ -199,9 +200,9 @@ them. Destroying a renderer does not destroy the physics world whose buffers it 
 - [Scenes and glTF](./scenes-and-gltf.md) explains authored versus evaluated transforms,
   animation ownership, imports and explicit geometry rebuilds.
 - [Joints and mechanisms](./joints-and-mechanisms.md) connects objects into pendulums and driven mechanisms.
-- [SceneRenderer](/docs/api-reference/anari/scene-renderer) documents spot shadows, GPU transform
+- [SceneRenderer](/docs/packages/anari/api/scene-renderer) documents spot shadows, GPU transform
   sources, depth passes and rendering boundaries.
-- [PhysicsController](/docs/api-reference/engine/physics-controller) lists controller commands and lifecycle rules.
+- [PhysicsController](/docs/packages/engine/physics/physics-controller) lists controller commands and lifecycle rules.
 
 ## When to use the lower-level world API
 

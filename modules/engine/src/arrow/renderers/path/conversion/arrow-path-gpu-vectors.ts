@@ -2,9 +2,12 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device, type ShaderLayout} from '@luma.gl/core';
-import {type VertexList} from '@luma.gl/graph/gpu-data';
-import {planGeneratedBufferBatches, type GeneratedBufferBatch} from '@luma.gl/graph/gpu-tables';
+import {Buffer, type Device, type ShaderLayout} from '@luma.gl/core/api';
+import {
+  type VertexList,
+  planGeneratedBufferBatches,
+  type GeneratedBufferBatch
+} from '@luma.gl/graph/api';
 import {
   Bool,
   BufferType,
@@ -30,14 +33,14 @@ import {
   getArrowDataBufferSource,
   getArrowVariableLengthAttributeDataBufferSource,
   getArrowVectorBufferSource
-} from '@luma.gl/graph/_internal/arrow';
+} from '@luma.gl/graph/arrow/adapters';
 import {makeArrowFixedSizeListVector} from '@luma.gl/graph/arrow';
 import {closeArrowPaths} from '../transforms/close-arrow-paths';
 import {type ArrowTemporalColumnType} from '@luma.gl/graph/arrow';
 import {
   isInstanceArrowType,
   isVariableLengthAttributeArrowType
-} from '@luma.gl/graph/_internal/arrow';
+} from '@luma.gl/graph/arrow/adapters';
 import {type NumericArrowType} from '@luma.gl/graph/arrow';
 import {type ArrowVertexFormatOptions} from '@luma.gl/graph/arrow';
 import type {

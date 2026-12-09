@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Texture} from '@luma.gl/core';
-import type {ShaderPass, CompositeShaderPass} from '@luma.gl/shaders';
+import type {EffectDefinition} from '../../../api/passes/effect-renderer';
+import type {Texture} from '@luma.gl/core/api';
+import type {FullscreenEffectModule} from '../../../api/passes/fullscreen-effect-module';
 
 export type DepthAwareBlurProps = {
   direction?: [number, number];
@@ -76,27 +77,29 @@ export const depthAwareBlur = {
     spatialSigma: {value: 3, min: 0.1, softMax: 8}
   },
   passes: [{sampler: true}]
-} as const satisfies ShaderPass<
+} as const satisfies FullscreenEffectModule<
   DepthAwareBlurProps & DepthAwareBlurBindings,
   DepthAwareBlurUniforms,
   DepthAwareBlurBindings
 >;
 
-export const depthAwareBlurCompositeShaderPass = {
+export const depthAwareBlurEffect = {
   name: 'depthAwareBlurCompositeShaderPass',
-  renderTargets: {depthAwareBlurScratch: {}},
-  steps: [
+  resources: {depthAwareBlurScratch: {}},
+  passes: [
     {
+      kind: 'fullscreen',
       shaderPass: depthAwareBlur,
       inputs: {sourceTexture: 'previous'},
       output: 'depthAwareBlurScratch',
       uniforms: {direction: [1, 0]}
     },
     {
+      kind: 'fullscreen',
       shaderPass: depthAwareBlur,
       inputs: {sourceTexture: 'depthAwareBlurScratch'},
       output: 'previous',
       uniforms: {direction: [0, 1]}
     }
   ]
-} satisfies CompositeShaderPass<'depthAwareBlurScratch'>;
+} as const satisfies EffectDefinition<'depthAwareBlurScratch'>;

@@ -2,14 +2,19 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPULZByteBatchDecompressor} from '../../gpu-core/gpu-lz-byte-batch-decompressor';
+import {createTransientView} from '../../gpu-core/graph-data-view-utils';
 import {
-  GPUCommandGraph,
-  GPULZByteBatchDecompressor,
-  createTransientView,
-  type GraphBufferHandle,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-core';
+  gpuCommandGraphContribution,
+  type GPUCommandGraphContribution,
+  type GPUCommandGraphContributor
+} from '../../gpu-core/gpu-command-node';
+import {
+  type GPUCommandGraph,
+  type GPUGraphBufferHandle,
+  type GPUGraphDataView
+} from '../../gpu-core/gpu-command-graph';
 import {GPULZ4RawDecompressor} from '../compression/gpu-lz4-raw-decompressor';
 import {GPUSnappyDecompressor} from '../compression/gpu-snappy-decompressor';
 import {GPUParquetBitPackedDecoder} from './gpu-parquet-bit-packed-decoder';
@@ -39,7 +44,7 @@ import type {
 /** Decoded fixed-width or boolean values for one GPU page. */
 export type GPUParquetFixedPageValues = Readonly<{
   layout: 'packed-bytes' | 'uint32';
-  values: GraphDataView<'uint32'>;
+  values: GPUGraphDataView<'uint32'>;
   valueCount: number;
   byteLength: number;
 }>;
@@ -47,8 +52,8 @@ export type GPUParquetFixedPageValues = Readonly<{
 /** Split-word INT64 values produced by the portable uint64 decoder. */
 export type GPUParquetInt64PageValues = Readonly<{
   layout: 'split-uint64';
-  low: GraphDataView<'uint32'>;
-  high: GraphDataView<'uint32'>;
+  low: GPUGraphDataView<'uint32'>;
+  high: GPUGraphDataView<'uint32'>;
   valueCount: number;
   byteLength: number;
 }>;
@@ -56,9 +61,9 @@ export type GPUParquetInt64PageValues = Readonly<{
 /** Packed bytes plus row metadata for one variable-width page. */
 export type GPUParquetByteArrayPageValues = Readonly<{
   layout: 'byte-array';
-  values: GraphDataView<'uint32'>;
-  lengths: GraphDataView<'uint32'>;
-  offsets: GraphDataView<'uint32'>;
+  values: GPUGraphDataView<'uint32'>;
+  lengths: GPUGraphDataView<'uint32'>;
+  offsets: GPUGraphDataView<'uint32'>;
   valueCount: number;
   byteLength: number;
 }>;
@@ -68,8 +73,8 @@ export type GPUParquetDecodedPage = Readonly<{
   mode: 'gpu';
   plan: GPUParquetDecodedPagePlan;
   values: GPUParquetFixedPageValues | GPUParquetInt64PageValues | GPUParquetByteArrayPageValues;
-  repetitionLevels?: GraphDataView<'uint32'>;
-  definitionLevels?: GraphDataView<'uint32'>;
+  repetitionLevels?: GPUGraphDataView<'uint32'>;
+  definitionLevels?: GPUGraphDataView<'uint32'>;
 }>;
 
 /** Mixed graph result preserving explicit CPU fallback pages in source order. */
@@ -78,11 +83,31 @@ export type GPUParquetEncodedPageBatch = Readonly<{
   pages: readonly (GPUParquetDecodedPage | CPUParquetPageFallbackPlan)[];
 }>;
 
+/** One encoded page batch with a caller-owned aligned upload. */
+export type GPUDecodeParquetPageBatchProps = Readonly<{
+  id: string;
+  plan: GPUParquetEncodedPageBatchPlan;
+  inputBuffer: Buffer;
+}>;
+
+/** Add decoded page views and explicit fallback entries to the enclosing command graph. */
+export const gpuDecodeParquetPageBatch = {
+  [gpuCommandGraphContribution]<Parameters>(
+    graph: GPUCommandGraph<Parameters>,
+    {id, plan, inputBuffer}: GPUDecodeParquetPageBatchProps
+  ): GPUCommandGraphContribution<GPUParquetEncodedPageBatch> {
+    return {
+      result: addGPUParquetEncodedPageBatchToGraph(graph, plan, inputBuffer, id),
+      destroy() {}
+    };
+  }
+} as const satisfies GPUCommandGraphContributor<void, GPUDecodeParquetPageBatchProps>;
+
 type GPUParquetGraphDictionary = Readonly<{
   plan: GPUParquetDictionaryPlan;
-  values: GraphDataView<'uint32'>;
-  lengths?: GraphDataView<'uint32'>;
-  offsets?: GraphDataView<'uint32'>;
+  values: GPUGraphDataView<'uint32'>;
+  lengths?: GPUGraphDataView<'uint32'>;
+  offsets?: GPUGraphDataView<'uint32'>;
 }>;
 
 /** Uploads the aligned bytes and descriptor arrays owned by one page-batch plan. */
@@ -108,11 +133,14 @@ export function createGPUParquetEncodedPageBatchInputBuffer(
 export function addGPUParquetEncodedPageBatchToGraph<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   plan: GPUParquetEncodedPageBatchPlan,
-  inputBuffer: Buffer
+  inputBuffer: Buffer,
+  id?: string
 ): GPUParquetEncodedPageBatch {
+  const batchId = id ?? graph.id;
+  const pagePrefix = id === undefined ? 'parquet' : `${id}-parquet`;
   const inputHandle = graph.importBuffer(
     {
-      id: `${graph.id}-parquet-page-batch-input`,
+      id: `${batchId}-parquet-page-batch-input`,
       byteLength: Math.max(plan.uploadData.byteLength, 4),
       usage: Buffer.STORAGE | Buffer.COPY_DST | Buffer.COPY_SRC
     },
@@ -124,7 +152,12 @@ export function addGPUParquetEncodedPageBatchToGraph<Parameters>(
     if (dictionaryPlan) {
       dictionaries.set(
         dictionaryPlan,
-        addDictionaryToGraph(graph, inputHandle, dictionaryPlan, columnIndex)
+        addDictionaryToGraph(
+          graph,
+          inputHandle,
+          dictionaryPlan,
+          `${pagePrefix}-${columnIndex}-dictionary`
+        )
       );
     }
   }
@@ -139,9 +172,10 @@ export function addGPUParquetEncodedPageBatchToGraph<Parameters>(
           graph,
           inputHandle,
           plan.uploadData.byteLength,
-          plan.lzByteStreamSplitBatch
+          plan.lzByteStreamSplitBatch,
+          batchId
         )
-      : new Map<number, GraphDataView<'uint32'>>();
+      : new Map<number, GPUGraphDataView<'uint32'>>();
   const pages = plan.pages.map((page, pageIndex) =>
     page.mode === 'cpu-fallback'
       ? page
@@ -150,7 +184,8 @@ export function addGPUParquetEncodedPageBatchToGraph<Parameters>(
           inputHandle,
           page,
           dictionaries,
-          batchedByteStreamSplitValues.get(pageIndex)
+          batchedByteStreamSplitValues.get(pageIndex),
+          `${pagePrefix}-${page.columnIndex}-${page.pageOrdinal}`
         )
   );
   return Object.freeze({inputBuffer, pages: Object.freeze(pages)});
@@ -171,10 +206,11 @@ function canUseLZByteStreamSplitBatch(
 
 function addLZByteStreamSplitBatchToGraph<Parameters>(
   graph: GPUCommandGraph<Parameters>,
-  inputHandle: GraphBufferHandle,
+  inputHandle: GPUGraphBufferHandle,
   uploadByteLength: number,
-  plan: GPUParquetLZByteStreamSplitBatchPlan
-): Map<number, GraphDataView<'uint32'>> {
+  plan: GPUParquetLZByteStreamSplitBatchPlan,
+  batchId: string
+): Map<number, GPUGraphDataView<'uint32'>> {
   const upload = graph.createDataView(inputHandle, {
     format: 'uint32',
     length: Math.ceil(uploadByteLength / Uint32Array.BYTES_PER_ELEMENT)
@@ -182,18 +218,18 @@ function addLZByteStreamSplitBatchToGraph<Parameters>(
   const jobs = createUploadView(graph, inputHandle, plan.jobs);
   const byteStreamSplit = createTransientPackedBytes(
     graph,
-    `${graph.id}-parquet-lz-byte-stream-split-input`,
+    `${batchId}-parquet-lz-byte-stream-split-input`,
     plan.outputByteLength
   );
   const output = createTransientPackedBytes(
     graph,
-    `${graph.id}-parquet-lz-byte-stream-split-output`,
+    `${batchId}-parquet-lz-byte-stream-split-output`,
     plan.outputByteLength,
     Buffer.STORAGE | Buffer.COPY_SRC
   );
   graph.add(
     new GPULZByteBatchDecompressor({
-      id: `${graph.id}-parquet-lz-byte-batch`,
+      id: `${batchId}-parquet-lz-byte-batch`,
       upload,
       jobs,
       output: byteStreamSplit,
@@ -203,7 +239,7 @@ function addLZByteStreamSplitBatchToGraph<Parameters>(
     })
   );
   new GPUParquetByteStreamSplitBatchDecoder({
-    id: `${graph.id}-parquet-byte-stream-split-batch`,
+    id: `${batchId}-parquet-byte-stream-split-batch`,
     input: byteStreamSplit,
     jobs,
     output,
@@ -212,7 +248,7 @@ function addLZByteStreamSplitBatchToGraph<Parameters>(
     maximumOutputWordCount: plan.maximumOutputWordCount
   }).addToGraph(graph);
 
-  const values = new Map<number, GraphDataView<'uint32'>>();
+  const values = new Map<number, GPUGraphDataView<'uint32'>>();
   for (let jobIndex = 0; jobIndex < plan.pageIndices.length; jobIndex++) {
     const outputSection = plan.outputs[jobIndex];
     values.set(
@@ -229,12 +265,12 @@ function addLZByteStreamSplitBatchToGraph<Parameters>(
 
 function addPageToGraph<Parameters>(
   graph: GPUCommandGraph<Parameters>,
-  inputHandle: GraphBufferHandle,
+  inputHandle: GPUGraphBufferHandle,
   plan: GPUParquetDecodedPagePlan,
   dictionaries: ReadonlyMap<GPUParquetDictionaryPlan, GPUParquetGraphDictionary>,
-  batchedByteStreamSplitValues: GraphDataView<'uint32'> | undefined
+  batchedByteStreamSplitValues: GPUGraphDataView<'uint32'> | undefined,
+  id: string
 ): GPUParquetDecodedPage {
-  const id = `parquet-${plan.columnIndex}-${plan.pageOrdinal}`;
   const encodedValues = createUploadView(graph, inputHandle, plan.encodedValues);
   const valueInput =
     batchedByteStreamSplitValues ??
@@ -260,11 +296,10 @@ function addPageToGraph<Parameters>(
 
 function addDictionaryToGraph<Parameters>(
   graph: GPUCommandGraph<Parameters>,
-  inputHandle: GraphBufferHandle,
+  inputHandle: GPUGraphBufferHandle,
   plan: GPUParquetDictionaryPlan,
-  columnIndex: number
+  id: string
 ): GPUParquetGraphDictionary {
-  const id = `parquet-${columnIndex}-dictionary`;
   const encodedValues = createUploadView(graph, inputHandle, plan.encodedValues);
   const input =
     plan.kind === 'fixed' && plan.compression
@@ -291,10 +326,10 @@ function addDictionaryToGraph<Parameters>(
 
 function addDecompressionToGraph<Parameters>(
   graph: GPUCommandGraph<Parameters>,
-  inputHandle: GraphBufferHandle,
+  inputHandle: GPUGraphBufferHandle,
   plan: GPUParquetCompressionPlan,
   id: string
-): GraphDataView<'uint32'> {
+): GPUGraphDataView<'uint32'> {
   const input = createUploadView(graph, inputHandle, plan.input);
   const descriptors = createUploadView(graph, inputHandle, plan.descriptors);
   const output = createTransientPackedBytes(
@@ -329,10 +364,10 @@ function addDecompressionToGraph<Parameters>(
 
 function addLevelToGraph<Parameters>(
   graph: GPUCommandGraph<Parameters>,
-  inputHandle: GraphBufferHandle,
+  inputHandle: GPUGraphBufferHandle,
   plan: GPUParquetLevelPlan,
   id: string
-): GraphDataView<'uint32'> {
+): GPUGraphDataView<'uint32'> {
   const input = createUploadView(graph, inputHandle, plan.input);
   const output = createTransientResultView(graph, `${id}-output`, plan.valueCount);
   if (plan.encoding === 'RLE') {
@@ -362,8 +397,8 @@ function addLevelToGraph<Parameters>(
 
 function addValuesToGraph<Parameters>(
   graph: GPUCommandGraph<Parameters>,
-  inputHandle: GraphBufferHandle,
-  input: GraphDataView<'uint32'>,
+  inputHandle: GPUGraphBufferHandle,
+  input: GPUGraphDataView<'uint32'>,
   plan: GPUParquetValuePlan,
   id: string,
   dictionaries: ReadonlyMap<GPUParquetDictionaryPlan, GPUParquetGraphDictionary>
@@ -675,9 +710,9 @@ function addValuesToGraph<Parameters>(
 
 function createUploadView<Parameters>(
   graph: GPUCommandGraph<Parameters>,
-  inputHandle: GraphBufferHandle,
+  inputHandle: GPUGraphBufferHandle,
   section: GPUParquetUploadSection
-): GraphDataView<'uint32'> {
+): GPUGraphDataView<'uint32'> {
   return graph.createDataView(inputHandle, {
     format: 'uint32',
     length: Math.ceil(section.byteLength / Uint32Array.BYTES_PER_ELEMENT),
@@ -690,7 +725,7 @@ function createTransientPackedBytes<Parameters>(
   id: string,
   byteLength: number,
   usage = Buffer.STORAGE
-): GraphDataView<'uint32'> {
+): GPUGraphDataView<'uint32'> {
   return createTransientView(
     graph,
     id,
@@ -704,6 +739,6 @@ function createTransientResultView<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   id: string,
   length: number
-): GraphDataView<'uint32'> {
+): GPUGraphDataView<'uint32'> {
   return createTransientView(graph, id, 'uint32', length, Buffer.STORAGE | Buffer.COPY_SRC);
 }

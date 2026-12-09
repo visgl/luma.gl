@@ -2,6 +2,81 @@
 
 Reusable deck.gl layers for geographic rendering that consume caller-owned GPU buffers.
 
+## Materialized Cartesian points
+
+Use `GPUMaterializedPointLayer` to draw borrowed local `float32x2` positions and a
+row-aligned `uint32` validity mask. A `GPUH3ProjectedPointSource` can produce those vectors
+directly from resident split-uint64 H3 IDs. The source keeps the projected buffers across
+updates. The layer reuses them for color rendering and picking.
+
+```ts
+import {GPUH3ProjectedPointSource, GPUMaterializedPointLayer} from '@deck.gl-community/gpu-layers';
+
+const source = new GPUH3ProjectedPointSource(device, {
+  cells, // GPUVector<'uint32x2'> with little-endian H3 IDs
+  transform // ProjectionRenderTransform prepared for longitude/latitude input
+});
+source.updateChunks(); // Initial projection in source chunk order.
+
+const layer = new GPUMaterializedPointLayer({
+  id: 'h3-centers',
+  positions: source.positions,
+  validity: source.validity,
+  transform: source.transform,
+  getSourcePosition, // Optional CPU lookup for the picked row, for example from its H3 ID.
+  pickable: true
+});
+
+// After a GPU producer updates the resident H3 buffer for chunk 1:
+source.updateChunks([1]);
+deck.redraw('H3 chunk updated');
+```
+
+Submit producer writes on the same device before calling `updateChunks`. Only the listed
+nonempty chunks run H3 decoding and projection. Camera changes within the same frame and
+picks need no source update. A pick returns global row and physical chunk identity. Supplying
+both `transform` and `getSourcePosition` adds CPU projection metadata for the selected row.
+
+The H3 source snapshots topology and the render frame. Create a replacement source when either
+changes. Its inputs remain caller-owned. Detach the layer and let queued work finish before
+destroying the source. The layer owns its draw model and leaves the position and validity
+vectors with their owner. Pairing is opt-in via `groupChunks: true` and requires at least nine
+storage bindings. A one-chunk update always uses a single projection dispatch.
+
+## Materialized H3 points on a map
+
+Use `GPUH3MapPointSource` with `GPUMaterializedMapPointLayer` in a Deck `MapView`:
+
+```ts
+import {GPUH3MapPointSource, GPUMaterializedMapPointLayer} from '@deck.gl-community/gpu-layers';
+
+const source = new GPUH3MapPointSource(device, {
+  cells, // resident little-endian H3 IDs in GPUVector<'uint32x2'>
+  bounds: [-122.42, 37.78, -122.38, 37.82]
+});
+source.updateChunks();
+
+const layer = new GPUMaterializedMapPointLayer({
+  id: 'h3-map-centers',
+  source,
+  getSourcePosition, // Optional longitude/latitude lookup for the picked row.
+  pickable: true
+});
+```
+
+Supply an ordered longitude/latitude region within one Web Mercator world. H3 centers outside
+the region are masked. A region spanning the antimeridian needs separate sources. The source
+projects to EPSG:3857 and stores offsets from the region midpoint in Deck common units. Deck
+applies its viewport rebasing during drawing and picking, so zoom, bearing, and pan reuse the
+buffers. The map layer draws points at ground level in a Web Mercator viewport. The H3 producer
+uses float32 longitude/latitude centers, which limit high-zoom positional precision.
+
+Pick information includes global row and physical chunk identity. Deck's `coordinate` is the
+picked geographic screen location. If supplied, `getSourcePosition` adds reference longitude/latitude,
+EPSG:3857 coordinates and the origin-relative common position for the selected row. The source
+uses the same explicit dirty-chunk updates and ownership rules as materialized Cartesian points.
+Pairing requires an explicit `groupChunks: true` on the source.
+
 ## Inline CRS-projected points
 
 `GPUProjectedPointLayer` renders raw binary64 coordinate pairs (`GPUVector<'uint32x4'>`) through a
@@ -14,7 +89,7 @@ axis order and signed unit scales. Map/globe viewports, model matrices, extra co
 altitude transforms are intentionally unsupported. The caller's `getSourcePosition(rowIndex)` CPU
 mirror provides exact retained-transform picking metadata without reading the input buffers back.
 
-See [GPU Project](https://luma.gl/docs/api-reference/experimental/gpu-project#inline-cartesian-rendering-and-cpu-picking)
+See [GPU Project](https://luma.gl/docs/packages/graph/gpu-project#inline-cartesian-rendering-and-cpu-picking)
 for the frame, validity, invalidation and ownership contracts. This is interoperability coverage,
 not a native projection optimization or a claim of GPU speedup.
 
@@ -158,3 +233,65 @@ deduplication remain common infrastructure rather than being reimplemented in th
 ## Visual effects
 
 The Deck visual effects and Wind Atlas are maintained in the [deck.gl-community examples gallery](https://visgl.github.io/deck.gl-community/examples).
+
+### Resident XY tables and paths
+
+Use `GPUTableMapPointSource` when a resident table already contains XY coordinates. The
+column holds two little-endian binary64 coordinates in each packed `uint32x4` row.
+An optional `uint32` input validity column masks invalid source rows. Supply bounds
+and a stable local origin in the source CRS, using its XY convention. Use one bounded,
+non-wrapping Web Mercator region per source.
+
+```ts
+const frame = {
+  from: 'EPSG:32610',
+  bounds: [551500, 4183500, 553000, 4184600] as const,
+  sourceOrigin: [552000, 4183900] as const,
+  tolerance: 0.05
+};
+const start = new GPUTableMapPointSource(device, {
+  ...frame, id: 'start', table, positions: 'startXY'
+});
+const end = new GPUTableMapPointSource(device, {
+  ...frame, id: 'end', table, positions: 'endXY'
+});
+start.updateChunks();
+end.updateChunks();
+
+const points = new GPUMaterializedMapPointLayer({id: 'points', source: start, pickable: true});
+const paths = new GPUMaterializedMapLineLayer({id: 'paths', start, end, pickable: true});
+```
+
+Each path row describes one straight segment. A segment disappears from drawing and
+picking when either endpoint is invalid. Picks report the original table row, physical
+batch index, and row within that batch. Pre-segment longer paths and supply `getFeatureIndex(segmentRow)` to attach the original
+feature index to a pick.
+
+### Materialized projection contract
+
+`MaterializedProjectionSource` is the shared owner contract for Cartesian H3, map H3,
+and resident XY sources. `MaterializedMapProjectionSource` adds a fixed Web Mercator
+anchor. Layers consume the borrowed `MaterializedProjectionOutput` or the existing
+`MaterializedMapPointSource` draw shape. Pick metadata may use the fixed CPU transform
+for a selected row when the caller supplies that row's original coordinates.
+
+- **Ownership and topology.** Sources borrow input storage and own projected vectors and
+  compute resources. Physical chunk indices, including empty chunks, remain stable. Build
+  a new source to replace buffers, change chunk boundaries or change the render frame.
+- **Precision and validity.** Origin-relative positions are `float32x2` in render units.
+  H3 uses GPU-computed float32 cell centers. The table path accepts packed binary64 XY.
+  The chunk-aligned `uint32` mask defines validity. A zero mask leaves the position
+  unspecified and suppresses rendering and picking.
+- **Submission and reuse.** Submit producer writes to the same device before calling
+  `updateChunks()`. Initialize populated output before drawing. Omit indices to update
+  all nonempty chunks. Duplicate indices coalesce, empty selections submit nothing, and
+  an invalid index rejects the entire request. Outputs retain their descriptors and buffers
+  across updates. Camera changes and picks reuse these outputs.
+- **Destruction.** Detach consumers and finish queued work before calling `destroy()`.
+  Repeated destruction is safe. Updates after destruction throw. The caller releases the
+  borrowed inputs when they are no longer in use.
+
+Resident XY projection emits one dispatch per selected nonempty batch. H3 may pair
+adjacent dirty chunks when explicitly enabled on an adapter with at least nine storage
+bindings. Inline projection stays deferred. H3 cell-center generation belongs to
+`@luma.gl/graph/gpu-h3`. The Deck H3 sources compose it with coordinate projection.

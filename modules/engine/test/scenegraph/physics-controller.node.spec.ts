@@ -9,14 +9,15 @@ import {
   CubeGeometry,
   PlaneGeometry,
   SphereGeometry,
-  GroupNode,
-  ScenegraphNode,
   Model,
-  ModelNode,
   GPUVectorGeometry
-} from '@luma.gl/engine';
+} from '@luma.gl/engine/api';
+import {GroupNode, ScenegraphNode, ModelNode} from '@luma.gl/engine/scenegraph';
 import {PhysicsController, PhysicsGeometryNode} from '@luma.gl/engine/physics';
-import {makePhysicsControllerScene} from '../../src/graph/physics/physics-controller-geometry';
+import {
+  makePhysicsControllerScene,
+  makeArticulationCollidersFromScenegraph
+} from '../../src/graph/physics/physics-controller-geometry';
 import type {PhysicsBodyOptions} from '@luma.gl/engine/physics';
 
 test('physics paths resolve once to stable references and reject ambiguity before GPU setup', async () => {
@@ -149,6 +150,8 @@ test('physics cooking rejects detached, empty, cyclic and unsupported geometry a
   expect(() =>
     makePhysicsControllerScene(scene, new Map([[new ScenegraphNode(), {}]]), {})
   ).toThrow('outside');
+  // Intentionally form a cycle in traversal without forming an ownership cycle.
+  scene.transferOwnershipTo(null);
   scene.add(scene);
   expect(() => makePhysicsControllerScene(scene, new Map([[node, {}]]), {})).toThrow();
 });
@@ -271,7 +274,7 @@ test('mixed CPU and GPU-only compound bodies reject incomplete inference', () =>
 });
 
 test('shared GeometryNode keeps source geometry and bounds available for collider inference', async () => {
-  const {GeometryNode} = await import('@luma.gl/engine');
+  const {GeometryNode} = await import('@luma.gl/engine/scenegraph');
   const geometry = new CubeGeometry();
   const node = new GeometryNode({id: 'shared', geometry, scale: [2, 3, 4]});
   expect(node.geometry).toBe(geometry);
@@ -302,4 +305,22 @@ test('a controller cannot replace or detach another producer on its scene', asyn
     await physics.destroy();
     device.destroy();
   }
+});
+
+test('cooks link-local collision geometry from paths and nested link nodes', () => {
+  const palm = new PhysicsGeometryNode({
+    id: 'palm',
+    geometry: new CubeGeometry(),
+    matrix: new Matrix4().translate([0.4, 0, 0]).scale([0.1, 0.3, 0.05])
+  });
+  const finger = new ScenegraphNode({id: 'finger'});
+  const wrist = new GroupNode({id: 'wrist', children: [palm, finger]});
+  const scene = new GroupNode({children: [wrist]});
+  const shapes = makeArticulationCollidersFromScenegraph(scene, [
+    {node: '/wrist', link: 'wrist'},
+    {node: finger, link: 'finger', collider: {type: 'sphere', radius: 0.1}}
+  ]);
+  expect(shapes).toHaveLength(2);
+  expect(shapes[0]).toMatchObject({link: 'wrist', shape: {type: 'box'}, position: [0.4, 0, 0]});
+  expect(shapes[1]).toMatchObject({link: 'finger', shape: {type: 'sphere', radius: 0.1}});
 });

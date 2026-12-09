@@ -132,6 +132,20 @@ for (const getDevice of [getWebGPUTestDevice, getWebGLTestDevice]) {
     expect(submit).not.toHaveBeenCalled();
     submit.mockRestore();
     device.submit();
+    const previousScope = renderer.ownedResources[0];
+    const createFramebuffer = vi.spyOn(device, 'createFramebuffer').mockImplementationOnce(() => {
+      throw new Error('framebuffer allocation failed');
+    });
+    try {
+      expect(() => renderer.setProps({quality: 'cinematic'})).toThrow(
+        'framebuffer allocation failed'
+      );
+      expect(renderer.props.quality).toBe('low');
+      expect(renderer.ownedResources).toEqual([previousScope]);
+      expect(firstProps.directionalShadowTexture.destroyed).toBe(false);
+    } finally {
+      createFramebuffer.mockRestore();
+    }
     renderer.setProps({quality: 'cinematic'});
     const rebuiltProps = renderer.render(options);
     expect(rebuiltProps.directionalShadowTexture, 'quality cascade change rebuilds maps').not.toBe(

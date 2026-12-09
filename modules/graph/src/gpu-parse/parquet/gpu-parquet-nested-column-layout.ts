@@ -2,22 +2,24 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Binding} from '@luma.gl/core';
-import {Kernel} from '../../execution/compute/kernel';
+import {Buffer} from '@luma.gl/core/api';
 import {
   GPUCommandGraph,
-  GPUFlagOffsets,
-  GPUSegmentOffsets,
-  GraphVectorView,
+  GPUGraphVectorView,
+  type GPUGraphDataView
+} from '../../gpu-core/gpu-command-graph';
+import {GPUFlagOffsets} from '../../gpu-core/gpu-flag-offsets';
+import {GPUSegmentOffsets} from '../../gpu-core/gpu-segment-offsets';
+import {
   createTransientView as createGraphTransientView,
-  getBoundedDispatchLayout,
-  getBoundedInvocationIndexSource,
-  getViewBinding,
   getViewElementOffset,
   validateMatchingVectorTopology,
-  validatePackedUint32View,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-core';
+  validatePackedUint32View
+} from '../../gpu-core/graph-data-view-utils';
+import {
+  getBoundedDispatchLayout,
+  getBoundedInvocationIndexSource
+} from '../../gpu-core/gpu-dispatch-utils';
 
 const WORKGROUP_SIZE = 256;
 
@@ -26,7 +28,7 @@ function createTransientView<Parameters>(
   id: string,
   format: 'uint32',
   length: number
-): GraphDataView<'uint32'> {
+): GPUGraphDataView<'uint32'> {
   return createGraphTransientView(graph, id, format, length, Buffer.STORAGE | Buffer.COPY_SRC);
 }
 
@@ -44,9 +46,9 @@ export type GPUParquetNestedColumnDepth = Readonly<{
 export type GPUParquetNestedColumnLayoutProps = {
   id?: string;
   /** Decoded definition-level chunks, normally one chunk per Parquet data page. */
-  definitionLevels: GraphVectorView<'uint32'>;
+  definitionLevels: GPUGraphVectorView<'uint32'>;
   /** Repetition-level chunks with the same page topology as `definitionLevels`. */
-  repetitionLevels: GraphVectorView<'uint32'>;
+  repetitionLevels: GPUGraphVectorView<'uint32'>;
   /** Definition level at which the leaf owns a physical value. */
   maxDefinitionLevel: number;
   /** Ordered schema depths, from the root/scalar row depth toward the leaf. */
@@ -56,25 +58,25 @@ export type GPUParquetNestedColumnLayoutProps = {
 /** GPU-resident layout streams for one requested nesting depth. */
 export type GPUParquetNestedColumnDepthLayout = Readonly<{
   name: string;
-  elementFlags: GraphVectorView<'uint32'>;
-  elementOffsets: GraphVectorView<'uint32'>;
-  rowStartFlags: GraphVectorView<'uint32'>;
-  rowIndices: GraphVectorView<'uint32'>;
-  listOffsets: GraphVectorView<'uint32'>;
+  elementFlags: GPUGraphVectorView<'uint32'>;
+  elementOffsets: GPUGraphVectorView<'uint32'>;
+  rowStartFlags: GPUGraphVectorView<'uint32'>;
+  rowIndices: GPUGraphVectorView<'uint32'>;
+  listOffsets: GPUGraphVectorView<'uint32'>;
   /** One scalar count for the complete chunked column. */
-  elementCounts: GraphVectorView<'uint32'>;
+  elementCounts: GPUGraphVectorView<'uint32'>;
   /** One scalar count for the complete chunked column. */
-  rowCounts: GraphVectorView<'uint32'>;
+  rowCounts: GPUGraphVectorView<'uint32'>;
 }>;
 
 /** Chunk-preserving result returned while the graph is still mutable. */
 export type GPUParquetNestedColumnLayoutResult = Readonly<{
   /** Leaf presence flags aligned with encoded level slots. */
-  validity: GraphVectorView<'uint32'>;
+  validity: GPUGraphVectorView<'uint32'>;
   /** Page-local exclusive physical-value indices aligned with encoded level slots. */
-  valueOffsets: GraphVectorView<'uint32'>;
+  valueOffsets: GPUGraphVectorView<'uint32'>;
   /** One non-null value count per input page chunk, including empty chunks. */
-  nonNullValueCounts: GraphVectorView<'uint32'>;
+  nonNullValueCounts: GPUGraphVectorView<'uint32'>;
   /** One result for every requested schema depth, in input order. */
   depths: readonly GPUParquetNestedColumnDepthLayout[];
 }>;
@@ -82,7 +84,7 @@ export type GPUParquetNestedColumnLayoutResult = Readonly<{
 /**
  * Materializes a required, optional, list, or nested-list Parquet column without CPU readback.
  *
- * The operation preserves the input `GraphVectorView` page topology for slot-aligned streams.
+ * The operation preserves the input `GPUGraphVectorView` page topology for slot-aligned streams.
  * Leaf value offsets and counts restart for each page so that they index the page-sized decoded
  * value chunks emitted by Parquet readers. Each requested schema depth instead receives one global
  * list-offset stream, so a repeated row that begins on one page and continues on the next remains
@@ -251,11 +253,11 @@ export class GPUParquetNestedColumnLayout {
 
 type ClassifyPassProps = {
   id: string;
-  definitionLevels: GraphDataView<'uint32'>;
-  repetitionLevels: GraphDataView<'uint32'>;
-  validity?: GraphDataView<'uint32'>;
-  elementFlags: GraphDataView<'uint32'>;
-  rowStartFlags: GraphDataView<'uint32'>;
+  definitionLevels: GPUGraphDataView<'uint32'>;
+  repetitionLevels: GPUGraphDataView<'uint32'>;
+  validity?: GPUGraphDataView<'uint32'>;
+  elementFlags: GPUGraphDataView<'uint32'>;
+  rowStartFlags: GPUGraphDataView<'uint32'>;
   maxDefinitionLevel: number;
   elementDefinitionLevel: number;
   rowDefinitionLevel: number;
@@ -325,7 +327,8 @@ fn main(
     {name: 'rowStartFlags', view: props.rowStartFlags, usage: 'storage-write' as const}
   ];
   const workgroupCount = Math.ceil(length / WORKGROUP_SIZE);
-  graph.addComputePass({
+  graph.add({
+    command: 'dispatch',
     id: props.id,
     workload: {
       operation: 'GPUParquetNestedColumnClassify',
@@ -335,46 +338,18 @@ fn main(
       readByteLength: length * 8,
       writeByteLength: length * (props.validity ? 12 : 8)
     },
-    resources: resources.map(resource => ({buffer: resource.view, usage: resource.usage})),
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {
-        id: props.id,
-        source,
-        shaderLayout: {
-          bindings: resources.map((resource, location) => ({
-            name: resource.name,
-            type: resource.usage === 'storage-read' ? 'read-only-storage' : 'storage',
-            group: 0,
-            location
-          }))
-        }
-      });
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const bindings: Record<string, Binding> = {};
-          for (const resource of resources) {
-            bindings[resource.name] = getViewBinding(resource.view, getBuffer);
-          }
-          const kernelBindings = bindings;
-          kernel.dispatch(computePass, {
-            bindings: kernelBindings,
-            x: dispatchLayout.x,
-            y: dispatchLayout.y,
-            z: dispatchLayout.z
-          });
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
+    source,
+    workgroups: [dispatchLayout.x, dispatchLayout.y, dispatchLayout.z],
+    bindings: resources.map(({name, view, usage}) => ({name, buffer: view, usage}))
   });
 }
 
 function makeVector(
   id: string,
-  data: readonly GraphDataView<'uint32'>[]
-): GraphVectorView<'uint32'> {
+  data: readonly GPUGraphDataView<'uint32'>[]
+): GPUGraphVectorView<'uint32'> {
   const length = data.reduce((sum, chunk) => sum + chunk.length, 0);
-  return new GraphVectorView({
+  return new GPUGraphVectorView({
     id,
     name: id,
     format: 'uint32',
@@ -390,8 +365,8 @@ function makeVector(
 function createOutputVector<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   id: string,
-  template: GraphVectorView<'uint32'>
-): GraphVectorView<'uint32'> {
+  template: GPUGraphVectorView<'uint32'>
+): GPUGraphVectorView<'uint32'> {
   const chunks = template.data.map((chunk, chunkIndex) =>
     createTransientView(graph, `${id}-chunk-${chunkIndex}`, 'uint32', chunk.length)
   );

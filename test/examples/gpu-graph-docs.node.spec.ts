@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs';
 import {describe, expect, test} from 'vitest';
 
 const graphOverviewDocumentation = readFileSync(
-  new URL('../../docs/api-reference/experimental/gpu-graph.md', import.meta.url),
+  new URL('../../docs/packages/graph/gpu-graph-algorithms/README.md', import.meta.url),
   'utf8'
 );
 const graphOperationsDocumentation = [
@@ -19,7 +19,7 @@ const graphOperationsDocumentation = [
 ]
   .map(fileName =>
     readFileSync(
-      new URL(`../../docs/api-reference/experimental/${fileName}`, import.meta.url),
+      new URL(`../../docs/packages/graph/gpu-graph-algorithms/${fileName}`, import.meta.url),
       'utf8'
     )
   )
@@ -30,7 +30,7 @@ const packageDocumentation = readFileSync(
   'utf8'
 );
 const experimentalOverview = readFileSync(
-  new URL('../../docs/api-reference/experimental/README.md', import.meta.url),
+  new URL('../../docs/packages/experimental/README.md', import.meta.url),
   'utf8'
 );
 const capabilitiesDocumentation = readFileSync(
@@ -59,18 +59,20 @@ describe('GPU Graph GPU-resident graph analytics documentation', () => {
   test('publishes one canonical guide in the package sidebar, overview, and tabs', () => {
     expect(graphDocumentation).toContain('# GPU Graph');
     expect(graphDocumentation).toContain('<ExperimentalDocsTabs active="gpu-graph" />');
-    expect(sidebar.match(/"api-reference\/experimental\/gpu-graph"[,\]\s]/gu)).toHaveLength(1);
+    expect(sidebar.match(/"packages\/graph\/gpu-graph-algorithms\/README"[,\]\s]/gu)).toHaveLength(
+      1
+    );
     expect(sidebar).toMatch(
-      /"label": "@luma.gl\/graph\/gpu-graph-algorithms"[\s\S]*?"api-reference\/experimental\/gpu-graph"/u
+      /"label": "\/gpu-graph-algorithms"[\s\S]*?"packages\/graph\/gpu-graph-algorithms\/README"/u
     );
     expect(experimentalTabs).toContain("| 'gpu-graph'");
-    expect(experimentalTabs).toContain("href: '/docs/api-reference/experimental/gpu-graph'");
+    expect(experimentalTabs).toContain("href: '/docs/packages/graph/gpu-graph-algorithms'");
     expect(experimentalOverview).toContain('### GPU Core and GPU analytics');
     expect(experimentalOverview).toContain(
-      '| [`@luma.gl/graph/gpu-graph-algorithms`](/docs/api-reference/experimental/gpu-graph) |'
+      '| [`@luma.gl/graph/gpu-graph-algorithms`](/docs/packages/graph/gpu-graph-algorithms) |'
     );
-    expect(experimentalOverview).toContain('/docs/api-reference/experimental/gpu-graph');
-    expect(packageDocumentation).toContain('/docs/api-reference/experimental/gpu-graph');
+    expect(experimentalOverview).toContain('/docs/packages/graph/gpu-graph-algorithms');
+    expect(packageDocumentation).toContain('/docs/packages/graph/gpu-graph-algorithms');
   });
 
   test('embeds an honest full-population GPU explorer and explains its practical interactions', () => {
@@ -114,7 +116,7 @@ describe('GPU Graph GPU-resident graph analytics documentation', () => {
     expect(graphExplorerExample).toContain('**Reset layout**');
     expect(graphExplorerExample).toContain('**Hold Shift and drag**');
     expect(graphExplorerExample).toContain('nonempty, empty, and nonempty');
-    expect(graphExplorerExample).toContain('/docs/api-reference/experimental/gpu-graph');
+    expect(graphExplorerExample).toContain('/docs/packages/graph/gpu-graph-algorithms');
 
     for (const documentation of [graphDocumentation, graphExplorerExample]) {
       expect(documentation).toContain('**Label-propagation communities**');
@@ -193,7 +195,7 @@ describe('GPU Graph GPU-resident graph analytics documentation', () => {
     expect(graphDocumentation).toContain('label-propagation communities');
     expect(graphDocumentation).toContain('six Graphalytics workload families');
     expect(graphDocumentation).toContain('not\nmillion-vertex benchmarks');
-    expect(graphDocumentation).toContain("from '@luma.gl/graph/gpu-graph-algorithms-benchmarks';");
+    expect(graphDocumentation).toContain("from '@luma.gl/graph/gpu-graph-algorithms/benchmarks';");
     expect(graphDocumentation).toContain('makeGPUGraphAlgorithmsBenchmarkDataset');
     expect(graphDocumentation).toContain('await runGPUGraphAlgorithmsBenchmark(device, {');
   });
@@ -249,14 +251,14 @@ describe('GPU Graph GPU-resident graph analytics documentation', () => {
       'GPUGraphAlgorithmsData',
       'GPUGraphAlgorithmsTopology',
       'GPUGraphAlgorithmsDegree',
-      'GPUGraphAlgorithmsCoreNumber',
-      'GPUGraphAlgorithmsLocalClusteringCoefficient',
+      'gpuCoreNumber',
+      'gpuLocalClusteringCoefficient',
       'GPUGraphAlgorithmsBreadthFirstSearch',
       'GPUGraphAlgorithmsSingleSourceShortestPath',
       'GPUGraphAlgorithmsConnectedComponents',
       'GPUGraphAlgorithmsLabelPropagation',
-      'GPUGraphAlgorithmsModularityOptimization',
-      'GPUGraphAlgorithmsModularity',
+      'gpuOptimizeModularity',
+      'gpuModularity',
       'GPUGraphAlgorithmsPageRank',
       'GPUGraphAlgorithmsForceLayout',
       'GPUGraphAlgorithmsSpatialForceLayout'
@@ -266,17 +268,17 @@ describe('GPU Graph GPU-resident graph analytics documentation', () => {
 
     expect(packageDocumentation).toContain('compressed adjacency');
     expect(packageDocumentation).toContain('vertex-degree queries');
-    expect(packageDocumentation).toContain('GPUGraphAlgorithmsCoreNumber');
+    expect(packageDocumentation).toContain('gpuCoreNumber');
     expect(packageDocumentation).toContain('breadth-first shortest paths');
     expect(packageDocumentation).toContain('nonnegative weighted single-source routes');
     expect(packageDocumentation).toContain('GPUGraphAlgorithmsSingleSourceShortestPath');
     expect(packageDocumentation).toContain('local clustering coefficients');
-    expect(packageDocumentation).toContain('GPUGraphAlgorithmsLocalClusteringCoefficient');
+    expect(packageDocumentation).toContain('gpuLocalClusteringCoefficient');
     expect(packageDocumentation).toContain('weakly connected components');
     expect(packageDocumentation).toContain('deterministic label-propagation communities');
     expect(packageDocumentation).toContain('GPUGraphAlgorithmsLabelPropagation');
-    expect(packageDocumentation).toContain('GPUGraphAlgorithmsModularityOptimization');
-    expect(packageDocumentation).toContain('GPUGraphAlgorithmsModularity');
+    expect(packageDocumentation).toContain('gpuOptimizeModularity');
+    expect(packageDocumentation).toContain('gpuModularity');
     expect(packageDocumentation).toContain('normalized PageRank');
     expect(packageDocumentation).toContain('progressive exact force-directed layout');
     expect(packageDocumentation).toContain('GPUGraphAlgorithmsSpatialForceLayout');
@@ -287,9 +289,9 @@ describe('GPU Graph GPU-resident graph analytics documentation', () => {
     expect(packageDocumentation).toContain('## Durable cores and community quality');
     expect(packageDocumentation).toContain('flat-grid approximation');
     expect(graphDocumentation).toContain("from '@luma.gl/graph/gpu-graph-algorithms';");
-    expect(graphDocumentation).toContain('topology.addToGraph(workflow);');
-    expect(graphDocumentation).toContain('const compiled = workflow.compile();');
-    expect(graphDocumentation).toContain('compiled.encode(encoder, {parameters: undefined});');
+    expect(graphDocumentation).toContain('workflow.add(gpuGraphTopology, {');
+    expect(graphDocumentation).toContain('using compiledGraph = workflow.compile();');
+    expect(graphDocumentation).toContain('compiledGraph.encode(encoder, {parameters: undefined});');
     expect(graphDocumentation).toContain('device.submit(encoder.finish());');
   });
 
@@ -350,7 +352,7 @@ describe('GPU Graph GPU-resident graph analytics documentation', () => {
 
   test('explains singleton refinement, weighted rounding limits, and bounded modularity optimization', () => {
     expect(graphDocumentation).toContain(
-      '## Improve weighted community partitions with GPUGraphAlgorithmsModularityOptimization'
+      '## Improve weighted community partitions with gpuOptimizeModularity'
     );
     expect(graphDocumentation).toContain(
       'social grouping should reflect actual interaction strength'
@@ -358,7 +360,7 @@ describe('GPU Graph GPU-resident graph analytics documentation', () => {
     expect(graphDocumentation).toContain('fraud ring');
     expect(graphDocumentation).toContain('weighted service');
     expect(graphDocumentation).toContain('Three community questions are related but distinct');
-    expect(graphDocumentation).toContain('new GPUGraphAlgorithmsModularityOptimization({');
+    expect(graphDocumentation).toContain('workflow.add(gpuOptimizeModularity, {');
     expect(graphDocumentation).toContain('output: improvedCommunityIds');
     expect(graphDocumentation).toContain('modularity: optimizedModularity');
     expect(graphDocumentation).toContain('initialCommunities: proposedCommunityIds');
@@ -407,7 +409,7 @@ describe('GPU Graph GPU-resident graph analytics documentation', () => {
     expect(graphDocumentation).toContain('an invalid warm-start label');
     expect(graphDocumentation).toContain('Every output label then becomes `0xffffffff`');
     expect(graphDocumentation).toContain('validity zero, and convergence one');
-    expect(graphDocumentation).toContain('final `GPUGraphAlgorithmsModularity` scoring');
+    expect(graphDocumentation).toContain('final `gpuModularity` scoring');
     expect(graphDocumentation).toContain('`O(K × (V + E + sum(degree²)))`');
     expect(graphDocumentation).toContain('`O(V + E)` graph-owned packed scratch');
     expect(graphDocumentation).toContain('linear per-round community occupancy and vacancy checks');
@@ -433,9 +435,7 @@ describe('GPU Graph GPU-resident graph analytics documentation', () => {
   });
 
   test('explains bounded simple-weak core decomposition, useful backbones, and exactness limits', () => {
-    expect(graphDocumentation).toContain(
-      '## Find durable network backbones with GPUGraphAlgorithmsCoreNumber'
-    );
+    expect(graphDocumentation).toContain('## Find durable network backbones with gpuCoreNumber');
     expect(graphDocumentation).toContain('many fragile spokes');
     expect(graphDocumentation).toContain('100 followers');
     expect(graphDocumentation).toContain('core number one');
@@ -443,7 +443,7 @@ describe('GPU Graph GPU-resident graph analytics documentation', () => {
     expect(graphDocumentation).toContain('core number three');
     expect(graphDocumentation).toContain('resilient social backbones');
     expect(graphDocumentation).toContain('tightly sustained fraud rings');
-    expect(graphDocumentation).toContain('new GPUGraphAlgorithmsCoreNumber({');
+    expect(graphDocumentation).toContain('workflow.add(gpuCoreNumber, {');
     expect(graphDocumentation).toContain('output: coreNumbers');
     expect(graphDocumentation).toContain('converged: coresConverged');
     expect(graphDocumentation).toContain('degeneracy: maximumCoreNumber');
@@ -472,13 +472,11 @@ describe('GPU Graph GPU-resident graph analytics documentation', () => {
   });
 
   test('explains weighted directed partition modularity without claiming community optimization', () => {
-    expect(graphDocumentation).toContain(
-      '## Evaluate community quality with GPUGraphAlgorithmsModularity'
-    );
+    expect(graphDocumentation).toContain('## Evaluate community quality with gpuModularity');
     expect(graphDocumentation).toContain('degree-matched random network');
     expect(graphDocumentation).toContain('compare rival social-network groupings');
     expect(graphDocumentation).toContain('fraud ring concentrates transaction weight');
-    expect(graphDocumentation).toContain('new GPUGraphAlgorithmsModularity({');
+    expect(graphDocumentation).toContain('workflow.add(gpuModularity, {');
     expect(graphDocumentation).toContain('communities: communityIds');
     expect(graphDocumentation).toContain('output: modularityScore');
     expect(graphDocumentation).toContain('resolution: 1');
@@ -506,11 +504,11 @@ describe('GPU Graph GPU-resident graph analytics documentation', () => {
 
   test('explains unique weak-neighborhood triangles and honest local clustering complexity', () => {
     expect(graphDocumentation).toContain(
-      '## Measure neighborhood density with GPUGraphAlgorithmsLocalClusteringCoefficient'
+      '## Measure neighborhood density with gpuLocalClusteringCoefficient'
     );
     expect(graphDocumentation).toContain('tightly connected friend circle');
     expect(graphDocumentation).toContain('mutually connected transaction accounts');
-    expect(graphDocumentation).toContain('new GPUGraphAlgorithmsLocalClusteringCoefficient({');
+    expect(graphDocumentation).toContain('workflow.add(gpuLocalClusteringCoefficient, {');
     expect(graphDocumentation).toContain('output: clusteringCoefficients');
     expect(graphDocumentation).toContain('triangles: incidentTriangleCounts');
     expect(graphDocumentation).toContain("GPUVector<'float32'>");
@@ -568,8 +566,8 @@ describe('GPU Graph GPU-resident graph analytics documentation', () => {
     expect(graphDocumentation).toContain('partially relaxed routes');
     expect(graphDocumentation).toContain('`O(K × (V + E))`');
     expect(graphDocumentation).toContain('`O(V)` graph-owned scratch');
-    expect(graphDocumentation).toContain('new GPUGraphAlgorithmsLocalClusteringCoefficient({');
-    expect(graphDocumentation).toContain('}).addToGraph(workflow);');
+    expect(graphDocumentation).toContain('workflow.add(gpuLocalClusteringCoefficient, {');
+    expect(graphDocumentation).toContain('workflow.add(gpuShortestPath, {');
     expect(graphDocumentation).not.toContain(
       'Choose another tool when the application needs weighted shortest paths'
     );
@@ -669,7 +667,7 @@ describe('GPU Graph GPU-resident graph analytics documentation', () => {
     );
     expect(graphDocumentation).toContain('does not approximate pairwise interactions');
     expect(graphDocumentation).toContain('ForceAtlas2 or Barnes–Hut');
-    expect(graphDocumentation).toContain('new GPUGraphAlgorithmsForceLayout({');
+    expect(graphDocumentation).toContain('workflow.add(gpuStepForceLayout, {');
   });
 
   test('explains optional spatial approximation, practical use cases, and honest scaling', () => {
@@ -695,7 +693,7 @@ describe('GPU Graph GPU-resident graph analytics documentation', () => {
     expect(graphDocumentation).toContain('Barnes–Hut, ForceAtlas2');
     expect(graphDocumentation).toContain('not guarantee subquadratic complexity');
     expect(graphDocumentation).toContain('`Θ(V × G + P + E)`');
-    expect(graphDocumentation).toContain('`Θ(V + G)` caller-owned grid storage');
+    expect(graphDocumentation).toContain('`Θ(V + G)` spatial grid storage');
     expect(graphDocumentation).toContain('worst case can return to `Θ(V² + E)`');
     expect(graphDocumentation).toContain('without floating-point atomics');
   });
@@ -717,14 +715,12 @@ describe('GPU Graph GPU-resident graph analytics documentation', () => {
     expect(graphDocumentation).toContain('expand automatically');
     expect(graphDocumentation).toContain('`count` smaller than `vertexCount`');
     expect(graphDocumentation).toContain('it preserves every existing position and clears all');
+    expect(graphDocumentation).toContain('intentionally ignored by this unweighted');
+    expect(graphDocumentation).toContain('workflow.add(gpuStepForceLayout, {');
     expect(graphDocumentation).toContain(
-      'existing edge-weight columns remain intentionally unused'
+      "workflow.getContribution<GPUStepForceLayoutResult>('layout')"
     );
-    expect(graphDocumentation).toContain('new GPUGraphAlgorithmsSpatialForceLayout({');
-    expect(graphDocumentation).toContain('spatialLayout.addToGraph(workflow);');
-    expect(graphDocumentation).toContain(
-      'Replace the spatial contributor with `layout.addToGraph(workflow)`'
-    );
+    expect(graphDocumentation).toContain('omit `spatial` to use exact');
   });
 
   test('preserves independent MIT ownership and accurate NVIDIA RAPIDS inspiration', () => {

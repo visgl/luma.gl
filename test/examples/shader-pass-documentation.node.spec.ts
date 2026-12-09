@@ -18,8 +18,8 @@ type EffectDocumentation = {
   backend: 'portable' | 'webgpu' | 'mixed';
 };
 
-const DOCS_DIRECTORY = path.join(process.cwd(), 'docs/api-reference/shaders/shader-passes');
-const SHADER_PASS_DOCUMENT_PREFIX = 'api-reference/shaders/shader-passes/';
+const DOCS_DIRECTORY = path.join(process.cwd(), 'docs/packages/engine/effects/passes');
+const SHADER_PASS_DOCUMENT_PREFIX = 'packages/engine/effects/passes/';
 
 const EFFECT_DOCUMENTATION = {
   'brightness-contrast': {
@@ -53,7 +53,7 @@ const EFFECT_DOCUMENTATION = {
     backend: 'portable'
   },
   'hdr-auto-exposure': {
-    exportName: 'createHDRAutoExposureCompositeShaderPass',
+    exportName: 'hdrAutoExposure',
     exampleName: 'DeferredRenderingExample',
     backend: 'webgpu'
   },
@@ -89,58 +89,58 @@ const EFFECT_DOCUMENTATION = {
     backend: 'webgpu'
   },
   persistence: {
-    exportName: 'persistenceEffect',
+    exportName: 'persistence',
     exampleName: 'PersistenceExample',
     backend: 'portable'
   },
   fxaa: {exportName: 'fxaa', exampleName: 'AntialiasingExample', backend: 'portable'},
   'temporal-antialiasing': {
-    exportName: 'createTAACompositeShaderPass',
+    exportName: 'taa',
     exampleName: 'AdvancedEffectsExample',
     backend: 'webgpu'
   },
   'camera-reprojection-antialiasing': {
-    exportName: 'createCameraReprojectionTAACompositeShaderPass',
+    exportName: 'cameraReprojectionTaa',
     exampleName: 'ANARIPlaygroundExample',
     backend: 'webgpu'
   },
   'motion-blur': {
-    exportName: 'createMotionBlurCompositeShaderPass',
+    exportName: 'motionBlur',
     exampleName: 'AdvancedEffectsExample',
     backend: 'webgpu'
   },
   ssao: {
-    exportName: 'createSSAOCompositeShaderPass',
+    exportName: 'ssaoEffect',
     exampleName: 'AdvancedEffectsExample',
     backend: 'webgpu'
   },
   gtao: {
-    exportName: 'createGTAOCompositeShaderPass',
+    exportName: 'gtao',
     exampleName: 'DeferredRenderingExample',
     backend: 'webgpu'
   },
   'screen-space-global-illumination': {
-    exportName: 'createSSGICompositeShaderPass',
+    exportName: 'ssgi',
     exampleName: 'DeferredRenderingExample',
     backend: 'webgpu'
   },
   'screen-space-reflections': {
-    exportName: 'createSSRCompositeShaderPass',
+    exportName: 'ssr',
     exampleName: 'DeferredRenderingExample',
     backend: 'webgpu'
   },
   outlines: {
-    exportName: 'createOutlineCompositeShaderPass',
+    exportName: 'outlines',
     exampleName: 'AdvancedEffectsExample',
     backend: 'webgpu'
   },
   'volumetric-fog': {
-    exportName: 'createVolumetricFogCompositeShaderPass',
+    exportName: 'volumetricFog',
     exampleName: 'AdvancedEffectsExample',
     backend: 'webgpu'
   },
   'clustered-volumetric-lighting': {
-    exportName: 'createClusteredVolumetricLightingCompositeShaderPass',
+    exportName: 'clusteredVolumetricLighting',
     exampleName: 'DeferredRenderingExample',
     backend: 'webgpu'
   },
@@ -217,7 +217,7 @@ describe('shader-pass reference documentation', () => {
     const tableOfContents = JSON.parse(
       readFileSync(path.join(process.cwd(), 'docs/table-of-contents.json'), 'utf8')
     ) as SidebarEntry[];
-    const shaderPassCatalog = findCategory(tableOfContents, 'Shader Pass Catalog');
+    const shaderPassCatalog = findCategory(tableOfContents, '/effects');
 
     expect(shaderPassCatalog).toBeDefined();
     if (!shaderPassCatalog) {

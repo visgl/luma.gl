@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type Buffer, type Device, type Framebuffer, Texture} from '@luma.gl/core';
+import {type Buffer, type Device, type Framebuffer, Texture} from '@luma.gl/core/api';
 import {
   AnimationLoopTemplate,
   CubeGeometry,
@@ -10,17 +10,17 @@ import {
   Model,
   OrbitControls,
   ShaderInputs,
-  ShaderPassRenderer,
+  EffectRenderer,
   TruncatedConeGeometry,
   type AnimationProps
-} from '@luma.gl/engine';
-import {createBloomCompositeShaderPass, toneMapping} from '@luma.gl/engine/effects';
+} from '@luma.gl/engine/api';
+import {hdrBloom, toneMappingEffect} from '@luma.gl/engine/effects';
 import {
   spectralCaustics,
   SpectralCausticsRenderer,
   type SpectralCausticsProps
-} from '@luma.gl/anari';
-import type {ShaderModule} from '@luma.gl/shaders';
+} from '@luma.gl/anari/api';
+import type {ShaderModule} from '@luma.gl/shaders/api';
 import {Matrix4, radians} from '@math.gl/core/matrix';
 import {type NumberArray3} from '@math.gl/core/types';
 
@@ -177,7 +177,7 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
   readonly receiverModel: Model;
   readonly architecture: ArchitectureModel;
   readonly lightBeamModel: Model;
-  readonly postprocessingRenderer: ShaderPassRenderer;
+  readonly postprocessingRenderer: EffectRenderer;
   orbitControls: OrbitControls | null = null;
   sceneTarget: SceneTarget;
 
@@ -273,10 +273,10 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
         blendAlphaDstFactor: 'one'
       }
     });
-    this.postprocessingRenderer = new ShaderPassRenderer(device, {
-      shaderPasses: [
-        createBloomCompositeShaderPass({colorFormat: 'rgba16float', resolutionScale: 0.72}),
-        toneMapping
+    this.postprocessingRenderer = new EffectRenderer(device, {
+      effects: [
+        {effect: hdrBloom, options: {colorFormat: 'rgba16float', resolutionScale: 0.72}},
+        toneMappingEffect
       ],
       colorFormat: 'rgba16float'
     });

@@ -1,0 +1,41 @@
+import {Info} from '@site/src/react-luma';
+
+# DeviceInfo
+
+Use `device.info` to identify the GPU, driver, and shader language reported for a `Device`.
+
+## Usage
+
+```typescript
+const {gpu, renderer, shadingLanguage} = device.info;
+console.log({gpu, renderer, shadingLanguage});
+```
+
+## Fields and Values
+
+<div className="device-profile-table device-info-table">
+
+| Field | WebGPU<br />core-max | WebGPU<br />core | WebGPU<br />compat | WebGPU<br />compat-max | WebGL2 | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `type` | <Info d="webgpu-core-max" f="type" /> | <Info d="webgpu-core" f="type" /> | <Info d="webgpu-compatibility" f="type" /> | <Info d="webgpu-compatibility-max" f="type" /> | <Info d="webgl" f="type" /> | Device backend |
+| `featureLevel` | <Info d="webgpu-core-max" f="featureLevel" /> | <Info d="webgpu-core" f="featureLevel" /> | <Info d="webgpu-compatibility" f="featureLevel" /> | <Info d="webgpu-compatibility-max" f="featureLevel" /> | <Info d="webgl" f="featureLevel" /> | WebGPU feature level |
+| `vendor` | <Info d="webgpu-core-max" f="vendor" /> | <Info d="webgpu-core" f="vendor" /> | <Info d="webgpu-compatibility" f="vendor" /> | <Info d="webgpu-compatibility-max" f="vendor" /> | <Info d="webgl" f="vendor" /> | GPU vendor |
+| `renderer` | <Info d="webgpu-core-max" f="renderer" /> | <Info d="webgpu-core" f="renderer" /> | <Info d="webgpu-compatibility" f="renderer" /> | <Info d="webgpu-compatibility-max" f="renderer" /> | <Info d="webgl" f="renderer" /> | Renderer name |
+| `version` | <Info d="webgpu-core-max" f="version" /> | <Info d="webgpu-core" f="version" /> | <Info d="webgpu-compatibility" f="version" /> | <Info d="webgpu-compatibility-max" f="version" /> | <Info d="webgl" f="version" /> | Driver version |
+| `gpu` | <Info d="webgpu-core-max" f="gpu" /> | <Info d="webgpu-core" f="gpu" /> | <Info d="webgpu-compatibility" f="gpu" /> | <Info d="webgpu-compatibility-max" f="gpu" /> | <Info d="webgl" f="gpu" /> | GPU family |
+| `gpuType` | <Info d="webgpu-core-max" f="gpuType" /> | <Info d="webgpu-core" f="gpuType" /> | <Info d="webgpu-compatibility" f="gpuType" /> | <Info d="webgpu-compatibility-max" f="gpuType" /> | <Info d="webgl" f="gpuType" /> | Discrete, integrated, or CPU |
+| `gpuBackend` | <Info d="webgpu-core-max" f="gpuBackend" /> | <Info d="webgpu-core" f="gpuBackend" /> | <Info d="webgpu-compatibility" f="gpuBackend" /> | <Info d="webgpu-compatibility-max" f="gpuBackend" /> | <Info d="webgl" f="gpuBackend" /> | Graphics API |
+| `gpuArchitecture` | <Info d="webgpu-core-max" f="gpuArchitecture" /> | <Info d="webgpu-core" f="gpuArchitecture" /> | <Info d="webgpu-compatibility" f="gpuArchitecture" /> | <Info d="webgpu-compatibility-max" f="gpuArchitecture" /> | <Info d="webgl" f="gpuArchitecture" /> | GPU architecture |
+| `subgroupMinSize` | <Info d="webgpu-core-max" f="subgroupMinSize" /> | <Info d="webgpu-core" f="subgroupMinSize" /> | <Info d="webgpu-compatibility" f="subgroupMinSize" /> | <Info d="webgpu-compatibility-max" f="subgroupMinSize" /> | <Info d="webgl" f="subgroupMinSize" /> | Minimum subgroup size |
+| `subgroupMaxSize` | <Info d="webgpu-core-max" f="subgroupMaxSize" /> | <Info d="webgpu-core" f="subgroupMaxSize" /> | <Info d="webgpu-compatibility" f="subgroupMaxSize" /> | <Info d="webgpu-compatibility-max" f="subgroupMaxSize" /> | <Info d="webgl" f="subgroupMaxSize" /> | Maximum subgroup size |
+| `shadingLanguage` | <Info d="webgpu-core-max" f="shadingLanguage" /> | <Info d="webgpu-core" f="shadingLanguage" /> | <Info d="webgpu-compatibility" f="shadingLanguage" /> | <Info d="webgpu-compatibility-max" f="shadingLanguage" /> | <Info d="webgl" f="shadingLanguage" /> | Shader language |
+| `shadingLanguageVersion` | <Info d="webgpu-core-max" f="shadingLanguageVersion" /> | <Info d="webgpu-core" f="shadingLanguageVersion" /> | <Info d="webgpu-compatibility" f="shadingLanguageVersion" /> | <Info d="webgpu-compatibility-max" f="shadingLanguageVersion" /> | <Info d="webgl" f="shadingLanguageVersion" /> | Shader language version |
+
+</div>
+
+## Remarks
+
+- The table reads device information from your current browser. The reported fields can vary by browser, GPU, and backend.
+- `N/A` indicates that the browser did not report a value or the device profile is unavailable.
+- Shader language versions use integers. For example, GLSL 3.00 is `300` and WGSL 1.00 is `100`.
+- In Chrome, `chrome://flags/#enable-webgpu-developer-features` can expose additional WebGPU adapter details. [Chrome adapter information](https://developer.chrome.com/blog/new-in-webgpu-120#adapter_information_updates)

@@ -28,9 +28,9 @@ Each raster `frame.render()` performs the following work:
 
 The ANARI adapter does not own a second shader or material pipeline. It translates retained
 objects into the format-independent
-[`SceneRenderer`](/docs/api-reference/anari/scene-renderer),
-[`DeferredSceneRenderer`](/docs/api-reference/anari/deferred-scene-renderer), or
-`RayTracingSceneRenderer` descriptors from `@luma.gl/anari`. The shared forward runtime uses
+[`SceneRenderer`](/docs/packages/anari/api/scene-renderer),
+[`DeferredSceneRenderer`](/docs/packages/anari/api/deferred-scene-renderer), or
+`RayTracingSceneRenderer` descriptors from `@luma.gl/anari/api`. The shared forward runtime uses
 WGSL shaders on WebGPU and equivalent GLSL shaders on WebGL 2. The WebGPU deferred path resolves
 compatible opaque scenes through the same retained object graph and falls back to forward rendering
 for unsupported scene features. The WebGPU ray-tracing path instead uses command-graph compute,
@@ -49,7 +49,7 @@ frame.setParameter('renderer', raymarch).commitParameters();
 ```
 
 Runtime factories are lazy and device-owned. See
-[registering renderer runtimes](/docs/api-reference/anari/anari-device#registering-renderer-runtimes)
+[registering renderer runtimes](/docs/packages/anari/api/anari-device#registering-renderer-runtimes)
 for the runtime contract and ownership details.
 
 ### Ray-tracing technique background and tradeoffs
@@ -177,7 +177,7 @@ visibility, and Fresnel terms while retaining immediate ambient and emissive con
 renderer paths interpret the retained scene's directional-light vector as incoming light; the
 forward raster boundary adapts that vector to its shader module's outgoing convention without
 mutating shared scene lights. Multiple retained ambient lights are also combined consistently
-across forward, deferred, and ray-traced rendering. The [ray material path](/docs/api-reference/anari/ray-tracing-renderer#material-support)
+across forward, deferred, and ray-traced rendering. The [ray material path](/docs/packages/anari/raytrace/ray-tracing-renderer#material-support)
 also evaluates retained textures and alpha cutouts. Diffuse transport samples cosine-weighted
 secondary rays. PBR transport adds GGX reflection and smooth dielectric continuation.
 
@@ -268,5 +268,5 @@ associated instance buffers.
 ## Related pages
 
 - [Declarative ANARI rendering](/docs/api-guide/engine/anari-rendering)
-- [ANARI API reference](/docs/api-reference/anari)
+- [ANARI API reference](/docs/packages/anari)
 - [Engine programming](/docs/api-guide/engine)

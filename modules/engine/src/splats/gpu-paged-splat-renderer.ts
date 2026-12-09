@@ -8,25 +8,24 @@ import {
   type Binding,
   type CommandEncoder,
   type Device,
-  type Framebuffer,
   type RenderPass,
   type RenderPipeline,
   type RenderPipelineParameters,
-  type TextureFormatColor,
-  type TextureFormatDepthStencil,
   type ShaderLayout
-} from '@luma.gl/core';
-import {Computation, Model} from '@luma.gl/engine';
+} from '@luma.gl/core/api';
+import {Computation, Model} from '@luma.gl/engine/api';
 import {
   DrawCommandBuffer,
   GPUCommandGraph,
   GPUCommandGraphEncoding,
-  GPUSort,
   type CompiledGPUCommandGraph,
+  type GPUCommandGraphExecution,
+  type GPUGraphFrame,
   type GPUCommandGraphStats,
-  type GraphBufferHandle,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-core';
+  type GPUGraphBufferHandle,
+  type GPUGraphDataView
+} from '@luma.gl/graph/api';
+import {GPUSort} from '@luma.gl/graph/gpu-primitives';
 import type {GPUSplatGraphRendererProps} from './gpu-splat-graph-renderer';
 import {
   GPU_SPLAT_GRAPH_UNIFORM_BYTE_LENGTH,
@@ -41,6 +40,8 @@ import {
   GPU_PAGED_SPLAT_RENDER_SHADER,
   GPU_PAGED_SPLAT_RENDER_SHADER_LAYOUT
 } from './gpu-paged-splat-shaders';
+import {SplatFrameRecording, writeSplatBuffer} from './splat-frame-recording';
+import {bindSplatPipeline} from './splat-render-pipeline';
 import {GPUSplatData} from './splat-data';
 import type {SplatSemanticFilter, SplatSemanticSelection} from './splat-filter';
 import type {SplatResidencyBounds} from './splat-residency';
@@ -160,10 +161,10 @@ type SourceSegment = PlannedSourceSegment & {
   projectedRecordBuffer: Buffer;
   uniformBuffer: Buffer;
   featureUniformBuffer: Buffer;
-  graphUniforms: GraphBufferHandle;
-  graphFeatureUniforms: GraphBufferHandle;
-  graphActiveRows: GraphBufferHandle;
-  graphProjectedRecords: GraphBufferHandle;
+  graphUniforms: GPUGraphBufferHandle;
+  graphFeatureUniforms: GPUGraphBufferHandle;
+  graphActiveRows: GPUGraphBufferHandle;
+  graphProjectedRecords: GPUGraphBufferHandle;
 };
 
 type OutputSegment = {
@@ -171,7 +172,7 @@ type OutputSegment = {
   globalRowOffset: number;
   rowCount: number;
   projectedRecordBuffer: Buffer;
-  graphProjectedRecords: GraphBufferHandle;
+  graphProjectedRecords: GPUGraphBufferHandle;
 };
 
 const SOURCE_COLUMNS = [
@@ -242,7 +243,6 @@ export class GPUPagedSplatRenderer {
   private readonly outputSegments: OutputSegment[] = [];
   private readonly pageRevisions = new Map<string, number>();
   private plannedSegments: PlannedSourceSegment[] = [];
-  private includeRenderPass = true;
   /** Pipeline variants retained for the current graph model. */
   private readonly hostPipelines = new Map<string, RenderPipeline>();
   private model?: Model;
@@ -254,7 +254,10 @@ export class GPUPagedSplatRenderer {
   private semanticSelectionCapacity = 0;
   private globalSortCapacity = 0;
   private requiresGraphRebuild = true;
+  private readonly frameRecording = new SplatFrameRecording();
   private requiresEncoding = true;
+  private pendingPresentation?: GPUCommandGraphExecution;
+  private hasPreparedContent = false;
   private hasPresentedContent = false;
   private hasExplicitToneMapping = false;
   private isDestroyed = false;
@@ -277,7 +280,7 @@ export class GPUPagedSplatRenderer {
       modelViewProjectionMatrix: toPagedSplatMatrix(props.modelViewProjectionMatrix),
       viewportSize: [...(props.viewportSize ?? [1, 1])],
       cameraPosition: [...(props.cameraPosition ?? [0, 0, 0])],
-      sphericalHarmonicsDegree: props.sphericalHarmonicsDegree ?? 3,
+      sphericalHarmonicsDegree: props.sphericalHarmonicsDegree ?? 4,
       ...(props.semanticFilter ? {semanticFilter: props.semanticFilter} : {}),
       sortMode: 'global',
       alphaCutoff: props.alphaCutoff ?? props.opacityThreshold ?? 1 / 255,
@@ -349,6 +352,7 @@ export class GPUPagedSplatRenderer {
    * contents. Camera-only updates do not copy or reupload unchanged active-row indirection.
    */
   setFrontier(pages: readonly GPUPagedSplatPage[]): void {
+    this.frameRecording.assertIdle();
     if (this.isDestroyed) {
       throw new Error('Cannot update a destroyed paged Gaussian splat renderer');
     }
@@ -422,6 +426,7 @@ export class GPUPagedSplatRenderer {
 
   /** Updates borrowed pages, camera matrices, sparse semantic selections, or display uniforms. */
   setProps(props: Partial<GPUPagedSplatRendererProps>): void {
+    this.frameRecording.assertIdle();
     if (props.pages) {
       this.setFrontier(props.pages);
     } else if (props.data !== undefined) {
@@ -501,16 +506,16 @@ export class GPUPagedSplatRenderer {
   }
 
   /** Encodes sparse projection, exact cross-page ordering, segmented gather, and one render pass. */
-  encode(commandEncoder: CommandEncoder): GPUCommandGraphEncoding | undefined {
-    return this.encodeFrame(commandEncoder, true);
+  encode(target: CommandEncoder | GPUGraphFrame): GPUCommandGraphEncoding | undefined {
+    return this.recordFrame(target, true);
   }
 
   /**
    * Prepares globally ordered splats without opening or clearing a render pass.
    * Call before the host begins its render pass, then call {@link draw} inside that pass.
    */
-  prepare(commandEncoder: CommandEncoder): GPUCommandGraphEncoding | undefined {
-    return this.encodeFrame(commandEncoder, false);
+  prepare(target: CommandEncoder | GPUGraphFrame): GPUCommandGraphEncoding | undefined {
+    return this.recordFrame(target, false);
   }
 
   /**
@@ -518,50 +523,15 @@ export class GPUPagedSplatRenderer {
    * Pipeline overrides apply only to this draw. Attachment formats and samples come from the pass.
    */
   draw(renderPass: RenderPass, parameters?: RenderPipelineParameters): void {
-    if (this.isDestroyed || !this.hasPresentedContent || !this.model) {
+    if (
+      this.isDestroyed ||
+      !this.hasPreparedContent ||
+      !this.model ||
+      !this.plannedSegments.some(segment => segment.activeRowCount > 0)
+    ) {
       return;
     }
-    const framebuffer =
-      (renderPass as RenderPass & {framebuffer?: Framebuffer}).framebuffer ??
-      renderPass.props.framebuffer;
-    const colorAttachmentFormats = framebuffer?.colorAttachments.map(attachment =>
-      attachment ? (attachment.texture.format as TextureFormatColor) : null
-    ) ?? [this.device.preferredColorFormat];
-    const depthStencilAttachmentFormat = framebuffer?.depthStencilAttachment?.texture.format as
-      | TextureFormatDepthStencil
-      | undefined;
-    const resolvedParameters: RenderPipelineParameters = {
-      ...this.model.pipeline.props.parameters,
-      ...parameters,
-      sampleCount: framebuffer?.props.samples ?? 1
-    };
-    if (depthStencilAttachmentFormat) {
-      resolvedParameters.depthFormat = depthStencilAttachmentFormat;
-    }
-    for (const key of Object.keys(resolvedParameters) as (keyof RenderPipelineParameters)[]) {
-      if (
-        (!depthStencilAttachmentFormat && /^(depth|stencil)/.test(key)) ||
-        (resolvedParameters.blend === false && key !== 'blend' && key.startsWith('blend'))
-      ) {
-        delete resolvedParameters[key];
-      }
-    }
-    const key = JSON.stringify([
-      colorAttachmentFormats,
-      depthStencilAttachmentFormat,
-      resolvedParameters
-    ]);
-    let pipeline = this.hostPipelines.get(key);
-    if (!pipeline) {
-      pipeline = this.model.pipelineFactory.createRenderPipeline({
-        ...this.model.pipeline.props,
-        colorAttachmentFormats,
-        depthStencilAttachmentFormat,
-        parameters: resolvedParameters
-      });
-      this.hostPipelines.set(key, pipeline);
-    }
-    renderPass.setPipeline(pipeline);
+    bindSplatPipeline(this.device, this.model, renderPass, this.hostPipelines, parameters);
     renderPass.setVertexArray(this.model.vertexArray);
     for (const segment of this.outputSegments) {
       renderPass.setBindings({
@@ -572,35 +542,55 @@ export class GPUPagedSplatRenderer {
     }
   }
 
-  private encodeFrame(
-    commandEncoder: CommandEncoder,
+  private recordFrame(
+    target: CommandEncoder | GPUGraphFrame,
     includeRenderPass: boolean
   ): GPUCommandGraphEncoding | undefined {
-    if (this.isDestroyed) {
-      return undefined;
-    }
-    if (this.includeRenderPass !== includeRenderPass) {
-      this.includeRenderPass = includeRenderPass;
-      this.requiresGraphRebuild = true;
-      this.requiresEncoding = true;
-    }
+    if (this.isDestroyed) return undefined;
+    const previousGraph = this.compiledGraph;
+    const previousEncoding = this.lastEncoding;
+    const wasPrepared = this.hasPreparedContent;
+    const wasPresented = this.hasPresentedContent;
+    return this.frameRecording.record(
+      target,
+      this.device,
+      () => {
+        // An interrupted execution cannot resume. Rebuild its commands on retry.
+        const retainedGraph = previousGraph === this.compiledGraph;
+        this.lastEncoding = retainedGraph ? previousEncoding : undefined;
+        this.hasPreparedContent = retainedGraph && wasPrepared;
+        this.hasPresentedContent = wasPresented;
+        this.pendingPresentation = undefined;
+        this.requiresEncoding = true;
+        for (const segment of this.sourceSegments) segment.activeRowsDirty = true;
+      },
+      (encoder, uploadEncoder) => this.encodeFrame(encoder, includeRenderPass, uploadEncoder)
+    );
+  }
+
+  private encodeFrame(
+    commandEncoder: CommandEncoder,
+    includeRenderPass: boolean,
+    uploadEncoder?: CommandEncoder
+  ): GPUCommandGraphEncoding | undefined {
     const activeRowCount = this.plannedSegments.reduce(
       (totalRowCount, segment) => totalRowCount + segment.activeRowCount,
       0
     );
     if (activeRowCount === 0) {
-      if (!includeRenderPass) {
-        this.hasPresentedContent = false;
-        this.requiresEncoding = false;
+      if (this.hasPreparedContent) {
+        writeSplatBuffer(
+          this.drawCommands.buffer,
+          new Uint32Array([0]),
+          uploadEncoder,
+          this.drawCommands.getInstanceCountByteOffset(0)
+        );
+      }
+      this.hasPreparedContent = false;
+      this.pendingPresentation = undefined;
+      if (!includeRenderPass || !this.hasPresentedContent) {
         return undefined;
       }
-      if (!this.requiresEncoding || !this.hasPresentedContent) {
-        return undefined;
-      }
-      this.drawCommands.buffer.write(
-        new Uint32Array([0]),
-        this.drawCommands.getInstanceCountByteOffset(0)
-      );
       const renderPass = commandEncoder.beginRenderPass({
         id: 'paged-gaussian-splat-clear-pass',
         clearColor: this.clearColor,
@@ -632,7 +622,13 @@ export class GPUPagedSplatRenderer {
       }
     }
     if (!this.requiresEncoding) {
-      return undefined;
+      if (!includeRenderPass || !this.pendingPresentation) return undefined;
+      this.lastEncoding = this.pendingPresentation.encodeNext(commandEncoder, {
+        parameters: undefined
+      }).encoding;
+      this.pendingPresentation = undefined;
+      this.hasPresentedContent = true;
+      return this.lastEncoding;
     }
     if (this.requiresGraphRebuild) {
       this.rebuildGraph();
@@ -640,11 +636,21 @@ export class GPUPagedSplatRenderer {
     if (!this.compiledGraph) {
       return undefined;
     }
-    this.writeSourceUniforms();
-    // The graph's optional presentation pass calls draw() during encoding.
-    this.hasPresentedContent = true;
-    this.lastEncoding = this.compiledGraph.encode(commandEncoder, {parameters: undefined});
-    this.hasPresentedContent = true;
+    this.writeSourceUniforms(uploadEncoder);
+    this.hasPreparedContent = true;
+    this.pendingPresentation = undefined;
+    const options = {parameters: undefined};
+    if (includeRenderPass) {
+      this.lastEncoding = this.compiledGraph.encode(commandEncoder, options);
+      this.hasPresentedContent = true;
+    } else {
+      const execution = this.compiledGraph.createExecution(
+        {maximumInvocationCount: Number.MAX_SAFE_INTEGER},
+        {breakBeforeNode: 'paged-gaussian-segmented-render'}
+      );
+      this.lastEncoding = execution.encodeNext(commandEncoder, options).encoding;
+      this.pendingPresentation = execution;
+    }
     this.requiresEncoding = false;
     return this.lastEncoding;
   }
@@ -695,6 +701,7 @@ export class GPUPagedSplatRenderer {
     if (this.isDestroyed) {
       return;
     }
+    this.frameRecording.assertIdle();
     this.releaseCompiledGraph();
     this.drawCommands.destroy();
     this.pages.length = 0;
@@ -860,9 +867,9 @@ export class GPUPagedSplatRenderer {
 
   private addInitializationPass(
     graph: GPUCommandGraph,
-    values: GraphDataView<'uint32'>,
-    depthKeys: GraphDataView<'uint32'>,
-    drawCommands: GraphBufferHandle
+    values: GPUGraphDataView<'uint32'>,
+    depthKeys: GPUGraphDataView<'uint32'>,
+    drawCommands: GPUGraphBufferHandle
   ): void {
     const dispatch = getPagedDispatch(this.globalSortCapacity, this.device);
     const shader = /* wgsl */ `
@@ -914,7 +921,7 @@ fn main(@builtin(global_invocation_id) invocation: vec3<u32>) {
   private addProjectionPass(
     graph: GPUCommandGraph,
     segment: SourceSegment,
-    depthKeys: GraphDataView<'uint32'>
+    depthKeys: GPUGraphDataView<'uint32'>
   ): void {
     const sourceHandles = this.importSourceBuffers(graph, segment);
     graph.addComputePass({
@@ -974,9 +981,9 @@ fn main(@builtin(global_invocation_id) invocation: vec3<u32>) {
   private addFeaturePass(
     graph: GPUCommandGraph,
     segment: SourceSegment,
-    depthKeys: GraphDataView<'uint32'>,
-    drawCommands: GraphBufferHandle,
-    semanticSelections: GraphBufferHandle
+    depthKeys: GPUGraphDataView<'uint32'>,
+    drawCommands: GPUGraphBufferHandle,
+    semanticSelections: GPUGraphBufferHandle
   ): void {
     const sourceHandles = this.importFeatureBuffers(graph, segment);
     graph.addComputePass({
@@ -1038,8 +1045,8 @@ fn main(@builtin(global_invocation_id) invocation: vec3<u32>) {
 
   private addInversePermutationPass(
     graph: GPUCommandGraph,
-    sortedIndices: GraphDataView<'uint32'>,
-    inverseIndices: GraphDataView<'uint32'>
+    sortedIndices: GPUGraphDataView<'uint32'>,
+    inverseIndices: GPUGraphDataView<'uint32'>
   ): void {
     const dispatch = getPagedDispatch(this.globalSortCapacity, this.device);
     const shader = /* wgsl */ `
@@ -1084,7 +1091,7 @@ fn main(@builtin(global_invocation_id) invocation: vec3<u32>) {
     graph: GPUCommandGraph,
     sourceSegment: SourceSegment,
     outputSegment: OutputSegment,
-    inverseIndices: GraphDataView<'uint32'>
+    inverseIndices: GPUGraphDataView<'uint32'>
   ): void {
     const shader = /* wgsl */ `
 struct ProjectedSplat {
@@ -1165,7 +1172,7 @@ fn main(@builtin(global_invocation_id) invocation: vec3<u32>) {
   private addSegmentDrawCountPass(
     graph: GPUCommandGraph,
     segment: OutputSegment,
-    drawCommands: GraphBufferHandle
+    drawCommands: GPUGraphBufferHandle
   ): void {
     const shader = /* wgsl */ `
 const SEGMENT_OFFSET: u32 = ${segment.globalRowOffset}u;
@@ -1205,7 +1212,7 @@ fn main() {
     });
   }
 
-  private addRenderPass(graph: GPUCommandGraph, drawCommands: GraphBufferHandle): void {
+  private addRenderPass(graph: GPUCommandGraph, drawCommands: GPUGraphBufferHandle): void {
     const firstUniform = this.sourceSegments[0].graphUniforms;
     const firstUniformBuffer = this.sourceSegments[0].uniformBuffer;
     const firstOutput = this.outputSegments[0];
@@ -1233,9 +1240,6 @@ fn main() {
         blendAlphaDstFactor: 'one-minus-src-alpha'
       }
     });
-    if (!this.includeRenderPass) {
-      return;
-    }
     graph.addRenderPass({
       id: 'paged-gaussian-segmented-render',
       resources: [
@@ -1261,8 +1265,8 @@ fn main() {
   private importSourceBuffers(
     graph: GPUCommandGraph,
     segment: SourceSegment
-  ): Record<(typeof SOURCE_COLUMNS)[number]['name'], GraphBufferHandle> {
-    const handles = {} as Record<(typeof SOURCE_COLUMNS)[number]['name'], GraphBufferHandle>;
+  ): Record<(typeof SOURCE_COLUMNS)[number]['name'], GPUGraphBufferHandle> {
+    const handles = {} as Record<(typeof SOURCE_COLUMNS)[number]['name'], GPUGraphBufferHandle>;
     for (const {name, rowByteLength} of SOURCE_COLUMNS) {
       const buffer = segment.page.data[name].data[0].buffer;
       handles[name] = graph.importBuffer(
@@ -1281,9 +1285,9 @@ fn main() {
     graph: GPUCommandGraph,
     segment: SourceSegment
   ): {
-    positions: GraphBufferHandle;
-    sphericalHarmonics: GraphBufferHandle;
-    semanticIds: GraphBufferHandle;
+    positions: GPUGraphBufferHandle;
+    sphericalHarmonics: GPUGraphBufferHandle;
+    semanticIds: GPUGraphBufferHandle;
   } {
     const positions = graph.importBuffer(
       {
@@ -1333,13 +1337,13 @@ fn main() {
     return {buffer, offset: byteOffset, size: byteLength};
   }
 
-  private writeSourceUniforms(): void {
-    if (this.semanticSelectionValues.length > 0) {
-      this.semanticSelectionBuffer?.write(this.semanticSelectionValues);
+  private writeSourceUniforms(uploadEncoder?: CommandEncoder): void {
+    if (this.semanticSelectionValues.length > 0 && this.semanticSelectionBuffer) {
+      writeSplatBuffer(this.semanticSelectionBuffer, this.semanticSelectionValues, uploadEncoder);
     }
     for (const segment of this.sourceSegments) {
       if (segment.activeRows && segment.activeRowsDirty) {
-        segment.activeRowBuffer.write(segment.activeRows);
+        writeSplatBuffer(segment.activeRowBuffer, segment.activeRows, uploadEncoder);
       }
       segment.activeRowsDirty = false;
       const uniformData = new ArrayBuffer(GPU_SPLAT_GRAPH_UNIFORM_BYTE_LENGTH);
@@ -1369,7 +1373,7 @@ fn main() {
         (hasFloatColor ? 1 : 0) | (this.props.lodOpacity ? 2 : 0) | (encodeLinearColor ? 4 : 0);
       integerValues[30] = segment.activeRows ? 1 : 0;
       integerValues[31] = segment.sourceRowOffset;
-      segment.uniformBuffer.write(new Uint8Array(uniformData));
+      writeSplatBuffer(segment.uniformBuffer, new Uint8Array(uniformData), uploadEncoder);
 
       const featureData = new ArrayBuffer(PAGED_FEATURE_UNIFORM_BYTE_LENGTH);
       const featureFloatValues = new Float32Array(featureData);
@@ -1394,7 +1398,7 @@ fn main() {
           : 0;
       featureIntegerValues[10] = this.props.semanticFilter ? 1 : 0;
       featureFloatValues.set(segment.page.colorScale ?? [1, 1, 1], 12);
-      segment.featureUniformBuffer.write(new Uint8Array(featureData));
+      writeSplatBuffer(segment.featureUniformBuffer, new Uint8Array(featureData), uploadEncoder);
     }
   }
 
@@ -1545,7 +1549,7 @@ fn main() {
     return buffer;
   }
 
-  private importOwnedBuffer(graph: GPUCommandGraph, buffer: Buffer): GraphBufferHandle {
+  private importOwnedBuffer(graph: GPUCommandGraph, buffer: Buffer): GPUGraphBufferHandle {
     return graph.importBuffer(
       {id: buffer.id, byteLength: buffer.byteLength, usage: buffer.usage},
       buffer
@@ -1556,11 +1560,13 @@ fn main() {
     graph: GPUCommandGraph,
     buffer: Buffer,
     length: number
-  ): GraphDataView<'uint32'> {
+  ): GPUGraphDataView<'uint32'> {
     return graph.createDataView(this.importOwnedBuffer(graph, buffer), {format: 'uint32', length});
   }
 
   private releaseCompiledGraph(): void {
+    this.hasPreparedContent = false;
+    this.pendingPresentation = undefined;
     this.compiledGraph?.destroy();
     this.compiledGraph = undefined;
     this.lastEncoding = undefined;

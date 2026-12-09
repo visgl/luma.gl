@@ -5,7 +5,7 @@
 /// <reference lib="es2025.float16" preserve="true" />
 
 import type {GLTF, GLTFAccessor} from './gltf-json-schema';
-import type {ExternalImage, TextureFormat, TypedArray} from '@luma.gl/core';
+import type {ExternalImage, TextureFormat, TypedArray} from '@luma.gl/core/api';
 
 /** Numeric storage accepted by resolved glTF accessors, including loader extensions. */
 export type GLTFTypedArray =
@@ -24,16 +24,23 @@ export type GLTFTypedArray =
 
 /** Resolved byte range; offsets are relative to the supplied ArrayBuffer. */
 export type GLTFExternalBuffer = {
+  /** Array buffer. */
   arrayBuffer: ArrayBuffer;
+  /** Byte offset from the start of the containing buffer or view. */
   byteOffset: number;
+  /** Length of the covered byte range. */
   byteLength: number;
 };
 
 /** One mip level as produced by loaders.gl compressed texture parsers */
 export type CompressedMipLevel = {
+  /** Data. */
   data: TypedArray;
+  /** Width of the resource or region. */
   width: number;
+  /** Height of the resource or region. */
   height: number;
+  /** Texture format when supplied. */
   textureFormat?: TextureFormat;
 };
 
@@ -45,10 +52,15 @@ export type CompressedMipLevel = {
  * - Top-level `width`/`height` may be undefined
  */
 export type CompressedImageDataArray = {
+  /** Compressed. */
   compressed: true;
+  /** Whether mipmaps applies. */
   mipmaps?: boolean;
+  /** Width of the resource or region. */
   width?: number;
+  /** Height of the resource or region. */
   height?: number;
+  /** Data. */
   data: CompressedMipLevel[];
 };
 
@@ -57,9 +69,13 @@ export type CompressedImageDataArray = {
  * Kept for forward compatibility.
  */
 export type CompressedImageMipmapArray = {
+  /** Compressed. */
   compressed: true;
+  /** Width of the resource or region. */
   width?: number;
+  /** Height of the resource or region. */
   height?: number;
+  /** Mipmaps. */
   mipmaps: CompressedMipLevel[];
 };
 
@@ -71,12 +87,19 @@ export type GLTFImageData =
   | ExternalImage
   | CompressedImage
   | {
+      /** Data. */
       data: ArrayBufferView;
+      /** Whether compressed applies. */
       compressed?: boolean;
+      /** Whether mipmaps applies. */
       mipmaps?: boolean;
+      /** Height of the resource or region. */
       height?: number;
+      /** Width of the resource or region. */
       width?: number;
+      /** Components when supplied. */
       components?: number;
+      /** Media type of the encoded payload. */
       mimeType?: string;
     };
 
@@ -85,13 +108,21 @@ export type GLTFImageData =
  * Resources are borrowed; postprocessing does not fetch or destroy them.
  */
 export type GLTFWithBuffers = {
+  /** JSON. */
   json: GLTF & {
     /** Optional materialized accessor storage supplied by a decoder. */
-    accessors?: (GLTFAccessor & {value?: GLTFTypedArray})[];
+    accessors?: (GLTFAccessor & {
+      /** Value associated with this entry. */
+      value?: GLTFTypedArray;
+    })[];
   };
+  /** Buffers. */
   buffers: GLTFExternalBuffer[];
+  /** Images when supplied. */
   images?: (GLTFImageData | null)[];
+  /** Binary when supplied. */
   binary?: ArrayBuffer;
+  /** Base URI when supplied. */
   baseUri?: string;
   /** Decoded glTF 2.1 dependencies, indexed by the source externalAssets array. */
   externalAssets?: Array<GLTFWithBuffers | null>;
@@ -119,6 +150,13 @@ export type GLTFGaussianSplatDescriptor = {
 
 /** Loader-derived index runs for KHR_mesh_primitive_restart. */
 export type GLTFPrimitiveRestartData = {
+  /** Index of the restart. */
   readonly restartIndex: number;
-  readonly ranges: readonly {readonly offset: number; readonly count: number}[];
+  /** Ranges. */
+  readonly ranges: readonly {
+    /** Offset. */
+    readonly offset: number;
+    /** Count. */
+    readonly count: number;
+  }[];
 };

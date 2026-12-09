@@ -3,9 +3,10 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it} from 'vitest';
-import {Buffer} from '@luma.gl/core';
-import {GPUCommandGraph, GPUScatter} from '@luma.gl/graph/gpu-core';
-import {GPUData} from '@luma.gl/graph/gpu-data';
+import {Buffer} from '@luma.gl/core/api';
+import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
+import {GPUScatter} from '../../src/gpu-core/gpu-scatter';
+import {GPUData} from '@luma.gl/graph/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 it('GPUScatter scatters fixed-width float rows and ignores invalid destinations', async () => {
@@ -25,15 +26,15 @@ it('GPUScatter scatters fixed-width float rows and ignores invalid destinations'
   const graph = new GPUCommandGraph(device, {id: 'scatter-graph'});
   const source = graph.importGPUData(
     'source',
-    new GPUData({buffer: sourceBuffer, format: 'float32x3', length: 3, ownsBuffer: false})
+    new GPUData({buffer: sourceBuffer, bufferOwnership: 'borrow', format: 'float32x3', length: 3})
   );
   const indices = graph.importGPUData(
     'indices',
-    new GPUData({buffer: indicesBuffer, format: 'uint32', length: 3, ownsBuffer: false})
+    new GPUData({buffer: indicesBuffer, bufferOwnership: 'borrow', format: 'uint32', length: 3})
   );
   const output = graph.importGPUData(
     'output',
-    new GPUData({buffer: outputBuffer, format: 'float32x3', length: 4, ownsBuffer: false})
+    new GPUData({buffer: outputBuffer, bufferOwnership: 'borrow', format: 'float32x3', length: 4})
   );
 
   graph.add(new GPUScatter({source, indices, output}));
@@ -69,11 +70,11 @@ it('GPUScatter rejects duplicate-buffer output aliases', async () => {
   const graph = new GPUCommandGraph(device, {id: 'scatter-validation'});
   const data = graph.importGPUData(
     'data',
-    new GPUData({buffer: dataBuffer, format: 'uint32', length: 2, ownsBuffer: false})
+    new GPUData({buffer: dataBuffer, bufferOwnership: 'borrow', format: 'uint32', length: 2})
   );
   const indices = graph.importGPUData(
     'indices',
-    new GPUData({buffer: indexBuffer, format: 'uint32', length: 2, ownsBuffer: false})
+    new GPUData({buffer: indexBuffer, bufferOwnership: 'borrow', format: 'uint32', length: 2})
   );
 
   expect(() => new GPUScatter({source: data, indices, output: data})).toThrow(/separate buffer/);

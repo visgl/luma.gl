@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import * as graphRootModule from '@luma.gl/graph';
+import * as graphAuthoringModule from '@luma.gl/graph/api';
 import {
   and,
   column,
@@ -14,7 +14,7 @@ import {
   parameter,
   type GPUExpressionNode
 } from '@luma.gl/graph/gpu-dataframe';
-import {GPUTable} from '@luma.gl/graph/gpu-tables';
+import {GPUTable} from '@luma.gl/graph/api';
 import {describe, expect, expectTypeOf, test} from 'vitest';
 
 describe('luDF immutable expression construction', () => {
@@ -26,8 +26,8 @@ describe('luDF immutable expression construction', () => {
     expect(typeof or).toBe('function');
     expect(typeof not).toBe('function');
     expect(typeof GPUExpression).toBe('function');
-    expect('GPUExpression' in graphRootModule).toBe(false);
-    expect('column' in graphRootModule).toBe(false);
+    expect('GPUExpression' in graphAuthoringModule).toBe(false);
+    expect('column' in graphAuthoringModule).toBe(false);
   });
 
   test('builds immutable column, literal, and reusable parameter nodes', () => {
@@ -80,7 +80,7 @@ describe('luDF immutable expression construction', () => {
       ]
     });
     const source = new GPUDataFrame({table});
-    const planned = source.filter(predicate).select(['category']);
+    const planned = source.query().filter(predicate).select(['category']);
 
     mutableColumn.name = 'unknown-after-validation';
     mutableThreshold.value = 1000;
@@ -104,7 +104,7 @@ describe('luDF immutable expression construction', () => {
     expect(Object.isFrozen(predicate.node.operand.right)).toBe(true);
     expect(Object.isFrozen(mutableColumn)).toBe(false);
     expect(Object.isFrozen(mutableThreshold)).toBe(false);
-    expect(() => source.filter(predicate)).not.toThrow();
+    expect(() => source.query().filter(predicate)).not.toThrow();
 
     source.destroy();
     table.destroy();

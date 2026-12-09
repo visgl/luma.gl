@@ -7,11 +7,10 @@ import {
   convertArrowPathToGPUVectors,
   type PreparedArrowPathGPUVectors
 } from '@luma.gl/engine/arrow';
-import type {CommandEncoder, Device, RenderPass} from '@luma.gl/core';
-import {type GPUVector} from '@luma.gl/graph/gpu-data';
-import {GPURenderable} from '@luma.gl/graph/gpu-tables';
+import type {CommandEncoder, Device, RenderPass} from '@luma.gl/core/api';
+import {type GPUVector, GPURenderable} from '@luma.gl/graph/api';
 import {PathAttributeModel} from '@luma.gl/engine/models';
-import type {ShaderInputs} from '@luma.gl/engine';
+import type {ShaderInputs} from '@luma.gl/engine/api';
 import {
   createFloat64PrecisionShaderInputs,
   FS_GLSL,

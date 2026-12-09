@@ -5,15 +5,15 @@
 import {load} from '@loaders.gl/core';
 import {GLTFLoader} from '@loaders.gl/scene/gltf';
 import {type GLTFPostprocessed, postProcessGLTF} from '@luma.gl/engine/gltf';
-import {Device, log, RenderPass} from '@luma.gl/core';
+import {Device, log, RenderPass} from '@luma.gl/core/api';
 import {
   AnimationLoopTemplate,
   AnimationProps,
   type Model,
-  ModelNode,
   OrbitControls
-} from '@luma.gl/engine';
-import {Light, LightingProps, type PBRMaterialUniforms} from '@luma.gl/shaders';
+} from '@luma.gl/engine/api';
+import {ModelNode, orderDrawsByBlend} from '@luma.gl/engine/scenegraph';
+import {Light, LightingProps, type PBRMaterialUniforms} from '@luma.gl/shaders/modules';
 import {
   createGLTFAnimatedCrowd,
   createScenegraphsFromGLTF,
@@ -672,10 +672,18 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
       return;
     }
 
-    const drawnModels: Model[] = [];
-    this.scenegraphsFromGLTF.scenes[0].traverse((node, {worldMatrix: modelMatrix}) => {
-      const {model} = node as ModelNode;
+    const draws: {model: Model; modelMatrix: Matrix4}[] = [];
+    this.scenegraphsFromGLTF.scenes[0].traverse((node, {worldMatrix}) => {
+      if (node instanceof ModelNode) {
+        draws.push({model: node.model, modelMatrix: worldMatrix});
+      }
+    });
 
+    const drawnModels: Model[] = [];
+    for (const {model, modelMatrix} of orderDrawsByBlend(
+      draws,
+      draw => draw.model.parameters.blend
+    )) {
       const modelViewProjectionMatrix = new Matrix4(projectionMatrix)
         .multiplyRight(viewMatrix)
         .multiplyRight(modelMatrix);
@@ -706,7 +714,7 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
         drawnModels.push(model);
       }
       this.publishReferenceRenderStage(`drew-model:${model.id}`);
-    });
+    }
     this.publishReferenceRenderStage('ending-render-pass');
     renderPass.end();
     this.publishReferenceRenderStage('render-pass-ended');

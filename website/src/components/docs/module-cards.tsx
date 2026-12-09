@@ -49,38 +49,34 @@ const DOCUMENTATION_MODULES: Record<DocumentationModuleGroup, readonly Documenta
     },
     {
       name: 'graph/gpu-simple-graph',
-      reference: 'graph/gpu-evaluation',
+      reference: 'graph/gpu-simple-graph/gpu-evaluation',
       description: 'GPU data primitives and immediate compute operations without CPU readback.',
       image: 'experimental/gpu-data-analysis'
     },
     {
       name: 'engine/effects',
-      reference: 'effects',
       description: 'Build post-processing pipelines with composable image and lighting effects.',
       image: 'showcase/postprocessing'
     },
     {
-      name: 'gltf',
+      name: 'engine/gltf',
       description: 'Load glTF assets, materials, lights, skins, and animations.',
       image: 'gltf/asset-studio'
     },
     {
       name: 'graph/arrow',
-      reference: 'arrow',
       description: 'Convert Arrow vectors, tables and rendering data through optional /arrow subpaths.',
       image: 'arrow/arrow-points',
       status: 'Experimental'
     },
     {
       name: 'engine/splats',
-      reference: 'splats',
       description: 'Stream, sort, and render Gaussian splat scenes.',
       image: 'showcase/gaussian-splats',
       status: 'Experimental'
     },
     {
       name: 'core/test-utils',
-      reference: 'test-utils',
       description: 'Create test devices and inspect resource ownership with the null backend.',
       image: 'tutorials/hello-triangle'
     }
@@ -121,7 +117,7 @@ export function DocumentationModuleCards({
         <li className={styles.item} key={documentationModule.name}>
           <Link
             className={styles.card}
-            to={`/docs/api-reference/${documentationModule.reference ?? documentationModule.name}`}
+            to={`/docs/packages/${documentationModule.reference ?? documentationModule.name}`}
           >
             <img
               className={styles.image}

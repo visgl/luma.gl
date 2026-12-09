@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it} from 'vitest';
-import {Resource, DeviceResource} from '@luma.gl/core';
+import {Resource, DeviceResource, UniformStore} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 
 class TestResource extends Resource {
@@ -31,7 +31,7 @@ it('Resource transfers exclusive ownership and exposes only snapshots', () => {
   const first = new TestResource();
   const second = new TestResource();
   const child = new TestResource();
-  expect(child.owner).toBe(null);
+  expect(child.owner).toBeUndefined();
   expect(child.transferOwnershipTo(first)).toBe(child);
   child.transferOwnershipTo(first);
   expect(first.ownedResources).toEqual([child]);
@@ -48,13 +48,40 @@ it('Resource transfers exclusive ownership and exposes only snapshots', () => {
   child.destroy();
 });
 
+it('Resource destroys only resources it directly owns when replacing a child', () => {
+  class ReplacingResource extends TestResource {
+    destroyChild(resource: Resource): void {
+      this.destroyResourceIfOwned(resource);
+    }
+  }
+
+  using owner = new ReplacingResource();
+  using otherOwner = new TestResource();
+  using callerManaged = new TestResource().transferOwnershipTo(null);
+  using adoptable = new TestResource();
+  const owned = new TestResource().transferOwnershipTo(owner);
+  const otherOwned = new TestResource().transferOwnershipTo(otherOwner);
+
+  owner.destroyChild(callerManaged);
+  owner.destroyChild(adoptable);
+  owner.destroyChild(otherOwned);
+  owner.destroyChild(owned);
+
+  expect(owned.destroyed).toBe(true);
+  expect(owner.ownedResources).toEqual([]);
+  expect(callerManaged.destroyed).toBe(false);
+  expect(adoptable.destroyed).toBe(false);
+  expect(otherOwned.destroyed).toBe(false);
+  expect(otherOwned.owner).toBe(otherOwner);
+});
+
 it('Resource rejects cycles and dead endpoints without changing ownership', () => {
   const root = new TestResource();
   const child = new TestResource().transferOwnershipTo(root);
   const grandchild = new TestResource().transferOwnershipTo(child);
   expect(() => root.transferOwnershipTo(root)).toThrow();
   expect(() => root.transferOwnershipTo(grandchild)).toThrow();
-  expect(root.owner).toBe(null);
+  expect(root.owner).toBeUndefined();
   expect(child.owner).toBe(root);
   const dead = new TestResource();
   dead.destroy();
@@ -128,27 +155,6 @@ it('Resource continues cleanup after failures and rejects transfers during teard
   spare.destroy();
 });
 
-it('Resource attachment compatibility methods respect exclusive ownership', () => {
-  const first = new TestResource();
-  const second = new TestResource();
-  const child = new TestResource();
-  first.attachResource(child);
-  second.attachResource(child);
-  first.detachResource(child);
-  first.destroyAttachedResource(child);
-  expect(child.owner).toBe(second);
-  expect(child.destroyed).toBe(false);
-  second.detachResource(child);
-  expect(child.owner).toBe(null);
-  second.attachResource(child);
-  second.destroyAttachedResources();
-  expect(second.destroyed).toBe(false);
-  expect(child.destroyed).toBe(true);
-  expect(second.ownedResources).toEqual([]);
-  first.destroy();
-  second.destroy();
-});
-
 it('DeviceResource participates in device-free ownership and balances statistics', () => {
   const device = new NullDevice({});
   const counts = device.statsManager.getStats('GPU Resource Counts');
@@ -203,41 +209,83 @@ it('DeviceResource finalizes statistics when native cleanup fails', () => {
   device.destroy();
 });
 
-it.each([
-  false,
-  true
-])('Resource defers parent destruction during child-only cleanup (failure: %s)', fail => {
-  const events: string[] = [];
-  const parent = new TestResource('parent', events);
-  const child = new TestResource(
-    'child',
-    events,
-    () => {
-      parent.destroy();
-      parent.destroy();
-      expect(parent.destroyed).toBe(false);
-      expect(events).not.toContain('destroy:parent');
-    },
-    () => {
-      expect(parent.destroyed).toBe(false);
-      if (fail) throw new Error('child cleanup failed');
-    }
-  ).transferOwnershipTo(parent);
-  const sibling = new TestResource('sibling', events).transferOwnershipTo(parent);
-  if (fail) {
-    expect(() => parent.destroyAttachedResources()).toThrow(AggregateError);
-  } else {
-    parent.destroyAttachedResources();
-  }
-  expect(events).toEqual([
-    'before:child',
-    'destroy:child',
-    'before:sibling',
-    'destroy:sibling',
-    'before:parent',
-    'destroy:parent'
-  ]);
-  expect([parent, child, sibling].every(resource => resource.destroyed)).toBe(true);
-  expect(parent.ownedResources).toEqual([]);
-  expect(() => parent.destroy()).not.toThrow();
+it('distinguishes adoptable and explicitly caller-managed resources', () => {
+  class Scope extends Resource {}
+  const scope = new Scope();
+  const resource = new Scope({owner: null});
+  expect(scope.owner).toBeUndefined();
+  expect(resource.owner).toBeNull();
+  resource.transferOwnershipTo(scope);
+  expect(scope.ownedResources).toEqual([resource]);
+  resource.transferOwnershipTo(undefined);
+  expect(resource.owner).toBeUndefined();
+  expect(scope.ownedResources).toEqual([]);
+  resource.destroy();
+  scope.destroy();
+});
+
+it('cleans up cloned attachments when the destination owner is unavailable', () => {
+  using device = new NullDevice({});
+  using texture = device.createTexture({width: 1, height: 1});
+  using source = device.createFramebuffer({colorAttachments: [texture]});
+  // The null backend does not populate native attachment views.
+  source.colorAttachments = [texture.view];
+  const owner = new TestResource();
+  owner.destroy();
+  const counts = device.statsManager.getStats('GPU Resource Counts').get('Resources Active');
+  const before = counts.count;
+  expect(() => source.clone({owner})).toThrow();
+  expect(counts.count).toBe(before);
+  expect(source.colorAttachments[0].texture.destroyed).toBe(false);
+});
+
+it('adopts only live resources whose owner is undefined', () => {
+  using first = new TestResource();
+  using second = new TestResource();
+  using callerManaged = new TestResource().transferOwnershipTo(null);
+  const child = new TestResource();
+  expect(first.adopt(child)).toBe(child);
+  expect(first.adopt(child)).toBe(child);
+  second.adopt(child);
+  second.adopt(callerManaged);
+  expect(child.owner).toBe(first);
+  expect(callerManaged.owner).toBeNull();
+  expect(second.ownedResources).toHaveLength(0);
+  first.releaseOwnershipOf(child);
+  second.adopt(child);
+  expect(child.owner).toBeNull();
+  child.transferOwnershipTo(undefined);
+  second.adopt(child);
+  expect(child.owner).toBe(second);
+  second.destroy();
+  expect(child.destroyed).toBe(true);
+  expect(() => first.adopt(child)).toThrow();
+});
+
+it('publishes factory owners and creates independently adoptable texture clones', () => {
+  using device = new NullDevice({});
+  using scope = new TestResource();
+  const texture = device.createTexture({width: 1, height: 1, owner: scope});
+  using copy = texture.clone();
+  using sampler = device.createSampler({owner: null});
+  expect(texture.owner).toBe(scope);
+  expect(copy.owner).toBeUndefined();
+  expect(sampler.owner).toBeNull();
+  scope.destroy();
+  expect(texture.destroyed).toBe(true);
+  expect(copy.destroyed).toBe(false);
+});
+
+it('destroys the uniform store and its managed buffers with their owner', () => {
+  using device = new NullDevice({});
+  const parent = new TestResource();
+  const store = new UniformStore(device, {frame: {uniformTypes: {time: 'f32'}}}, {owner: parent});
+  const managed = store.getManagedUniformBuffer('frame');
+  using standalone = store.createUniformBuffer('frame');
+  expect(managed.owner).toBe(store);
+  expect(store.getManagedUniformBuffer('frame')).toBe(managed);
+  parent.destroy();
+  expect(store.destroyed).toBe(true);
+  expect(managed.destroyed).toBe(true);
+  expect(standalone.destroyed).toBe(false);
 });

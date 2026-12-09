@@ -12,20 +12,22 @@ export type {
   ClusteredLightGridProps,
   ClusteredLightGridEncodeOptions,
   ClusteredLightGridBindings,
-  ClusteredLightGridShaderPassUniforms
+  ClusteredLightGridUniforms
 } from '@luma.gl/engine/lighting';
+import type {EffectDefinition} from '@luma.gl/engine/api';
 import {DEFAULT_CLUSTER_DIMENSIONS, DEFAULT_MAX_LIGHTS_PER_CLUSTER} from '@luma.gl/engine/lighting';
 import type {
   ClusteredLightGridBindings,
-  ClusteredLightGridShaderPassUniforms
+  ClusteredLightGridUniforms
 } from '@luma.gl/engine/lighting';
-import type {Buffer} from '@luma.gl/core';
+import type {Buffer} from '@luma.gl/core/api';
 import type {NumberArray3, NumberArray16} from '@math.gl/core/types';
-import {clusteredLightGrid, type ShaderPass, type CompositeShaderPass} from '@luma.gl/shaders';
+import {clusteredLightGrid} from '@luma.gl/shaders';
+import type {ShaderModule} from '@luma.gl/shaders';
 
 const IDENTITY_MATRIX: NumberArray16 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 
-type ClusteredDeferredLightingUniforms = ClusteredLightGridShaderPassUniforms & {
+type ClusteredDeferredLightingUniforms = ClusteredLightGridUniforms & {
   inverseProjectionMatrix: Readonly<NumberArray16>;
   ambientColor: Readonly<NumberArray3>;
   directionalLightDirectionView: Readonly<NumberArray3>;
@@ -34,10 +36,10 @@ type ClusteredDeferredLightingUniforms = ClusteredLightGridShaderPassUniforms & 
 };
 
 type ClusteredDeferredLightingBindings = ClusteredLightGridBindings & {
-  depthTexture?: import('@luma.gl/core').Texture;
-  normalTexture?: import('@luma.gl/core').Texture;
-  baseColorMetallicTexture?: import('@luma.gl/core').Texture;
-  emissiveOcclusionTexture?: import('@luma.gl/core').Texture;
+  depthTexture?: import('@luma.gl/core/api').Texture;
+  normalTexture?: import('@luma.gl/core/api').Texture;
+  baseColorMetallicTexture?: import('@luma.gl/core/api').Texture;
+  emissiveOcclusionTexture?: import('@luma.gl/core/api').Texture;
   pointLights?: Buffer;
 };
 
@@ -325,24 +327,24 @@ fn clusteredDeferredLighting_sampleColor(
     pointLightCount: {value: 0, private: true},
     clusterNearPlane: {value: 0.1, private: true},
     clusterFarPlane: {value: 100, private: true}
-  },
-  passes: [{sampler: true}]
-} as const satisfies ShaderPass<
+  }
+} as const satisfies ShaderModule<
   ClusteredDeferredLightingProps,
   ClusteredDeferredLightingUniforms,
   ClusteredDeferredLightingBindings
 >;
 
 /** Creates a fullscreen clustered deferred-lighting step for the previous color chain. */
-export function createClusteredDeferredLightingCompositeShaderPass(): CompositeShaderPass {
-  return {
-    name: 'clusteredDeferredLightingCompositeShaderPass',
-    steps: [
-      {
-        shaderPass: clusteredDeferredLighting,
-        inputs: {sourceTexture: 'previous'},
-        output: 'previous'
-      }
-    ]
-  };
-}
+/** Resolves the scene buffers with the clusteredDeferredLighting shader. */
+export const clusteredDeferredLightingEffect = {
+  name: 'clusteredDeferredLightingCompositeShaderPass',
+  resources: {},
+  passes: [
+    {
+      kind: 'sample',
+      module: clusteredDeferredLighting,
+      inputs: {sourceTexture: 'previous'},
+      output: 'previous'
+    }
+  ]
+} as const satisfies EffectDefinition<never>;

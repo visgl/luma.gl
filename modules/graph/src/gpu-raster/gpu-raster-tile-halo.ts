@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Binding, BindingDeclaration} from '@luma.gl/core';
-import {Kernel} from '../execution/compute/kernel';
-import type {GPUCommandGraph, GraphDataView, GraphResourceUse} from '@luma.gl/graph/gpu-core';
-import {getViewBinding, getViewElementOffset} from '@luma.gl/graph/gpu-core';
+import {graphDispose} from '../utils/graph-dispose';
+import type {RasterDispatchBinding} from './raster-dispatch';
+import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
+import {getViewElementOffset} from '../gpu-core/graph-data-view-utils';
 import {
   GPURasterTileCache,
   GPURasterTileLease,
@@ -79,8 +79,8 @@ export type GPURasterTileHaloFillProps<
   id?: string;
   pixelBounds: GPURasterPixelBounds;
   sources: readonly GPURasterTileHaloSource<Format>[];
-  output: GraphDataView<Format>;
-  outputValidity: GraphDataView<'uint32'>;
+  output: GPUGraphDataView<Format>;
+  outputValidity: GPUGraphDataView<'uint32'>;
 };
 
 /** Explicit packed extraction of exactly one caller-owned half-open processed tile core. */
@@ -91,8 +91,8 @@ export type GPURasterTileCoreExtractProps<
   availablePixelBounds: GPURasterPixelBounds;
   corePixelBounds: GPURasterPixelBounds;
   input: GPURasterBufferBand<Format>;
-  output: GraphDataView<Format>;
-  outputValidity: GraphDataView<'uint32'>;
+  output: GPUGraphDataView<Format>;
+  outputValidity: GPUGraphDataView<'uint32'>;
 };
 
 type RasterTransfer<Format extends GPURasterScalarFormat> = {
@@ -105,8 +105,8 @@ type RasterTransfer<Format extends GPURasterScalarFormat> = {
   destinationOrigin: readonly [number, number];
   width: number;
   height: number;
-  output: GraphDataView<Format>;
-  outputValidity: GraphDataView<'uint32'>;
+  output: GPUGraphDataView<Format>;
+  outputValidity: GPUGraphDataView<'uint32'>;
 };
 
 /**
@@ -207,6 +207,11 @@ export class GPURasterTileHaloLease {
     this.tiles = Object.freeze([...tiles]);
   }
 
+  /** Releases this object at scope exit. */
+  [graphDispose](): void {
+    this.release();
+  }
+
   /** Releases unencoded or already-completed core and neighbor pins exactly once. */
   release(): void {
     if (this.releasePromise) return;
@@ -233,8 +238,8 @@ export class GPURasterTileHaloFill<Format extends GPURasterScalarFormat = GPURas
   readonly id: string;
   readonly pixelBounds: GPURasterPixelBounds;
   readonly sources: readonly GPURasterTileHaloSource<Format>[];
-  readonly output: GraphDataView<Format>;
-  readonly outputValidity: GraphDataView<'uint32'>;
+  readonly output: GPUGraphDataView<Format>;
+  readonly outputValidity: GPUGraphDataView<'uint32'>;
   readonly width: number;
   readonly height: number;
 
@@ -335,8 +340,8 @@ export class GPURasterTileCoreExtract<
   readonly availablePixelBounds: GPURasterPixelBounds;
   readonly corePixelBounds: GPURasterPixelBounds;
   readonly input: GPURasterBufferBand<Format>;
-  readonly output: GraphDataView<Format>;
-  readonly outputValidity: GraphDataView<'uint32'>;
+  readonly output: GPUGraphDataView<Format>;
+  readonly outputValidity: GPUGraphDataView<'uint32'>;
   readonly width: number;
   readonly height: number;
 
@@ -497,51 +502,25 @@ function addRasterTransferPass<Parameters, Format extends GPURasterScalarFormat>
     transfer.height,
     transfer.id
   );
-  const resources: GraphResourceUse[] = [
-    {buffer: transfer.source.storage.values, usage: 'storage-read'},
-    {buffer: transfer.output, usage: 'storage-write'},
-    {buffer: transfer.outputValidity, usage: 'storage-write'}
+  const bindings: RasterDispatchBinding[] = [
+    {name: 'sourceValues', buffer: transfer.source.storage.values, usage: 'storage-read'},
+    {name: 'outputValues', buffer: transfer.output, usage: 'storage-write'},
+    {name: 'outputValidity', buffer: transfer.outputValidity, usage: 'storage-write'}
   ];
   if (transfer.source.validity) {
-    resources.push({buffer: transfer.source.validity, usage: 'storage-read'});
+    bindings.push({
+      name: 'sourceValidity',
+      buffer: transfer.source.validity,
+      usage: 'storage-read'
+    });
   }
 
-  graph.addComputePass({
+  graph.add({
     id: transfer.id,
-    resources,
-    compile: ({device}) => {
-      const bindings: BindingDeclaration[] = [
-        {name: 'sourceValues', type: 'read-only-storage', group: 0, location: 0},
-        {name: 'outputValues', type: 'storage', group: 0, location: 1},
-        {name: 'outputValidity', type: 'storage', group: 0, location: 2}
-      ];
-      if (transfer.source.validity) {
-        bindings.push({name: 'sourceValidity', type: 'read-only-storage', group: 0, location: 3});
-      }
-      const kernel = new Kernel(device, {
-        id: transfer.id,
-        source: makeTransferShader(transfer),
-        shaderLayout: {bindings}
-      });
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const resolvedBindings: Record<string, Binding> = {
-            sourceValues: getViewBinding(transfer.source.storage.values, getBuffer),
-            outputValues: getViewBinding(transfer.output, getBuffer),
-            outputValidity: getViewBinding(transfer.outputValidity, getBuffer)
-          };
-          if (transfer.source.validity) {
-            resolvedBindings['sourceValidity'] = getViewBinding(
-              transfer.source.validity,
-              getBuffer
-            );
-          }
-          const kernelBindings = resolvedBindings;
-          kernel.dispatch(computePass, {bindings: kernelBindings, x: dispatch[0], y: dispatch[1]});
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
+    command: 'dispatch',
+    workgroups: [dispatch[0], dispatch[1], 1],
+    source: makeTransferShader(transfer),
+    bindings
   });
 }
 
@@ -588,8 +567,8 @@ fn main(@builtin(global_invocation_id) globalId: vec3<u32>) {
 
 function assertSeparateTransferBuffers(
   input: GPURasterBufferBand,
-  output: GraphDataView,
-  outputValidity: GraphDataView<'uint32'>,
+  output: GPUGraphDataView,
+  outputValidity: GPUGraphDataView<'uint32'>,
   label: string
 ): void {
   if (

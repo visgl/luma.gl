@@ -2,27 +2,43 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUOperationContract} from './gpu-operation-contract';
-import type {GPUOperation, GPUOperationMetadata} from './gpu-operation';
+import {defineGPUGraphOperationFromClass} from './gpu-operation-definition';
+import type {GPUGraphOperationContract} from './gpu-operation-contract';
+import type {GPUGraphOperationInstance, GPUGraphOperationMetadata} from './gpu-operation';
 import type {GPUGraphVector} from './gpu-graph-value';
 import type {GPUSpMVRowStatistics, GPUSpMVStrategyId} from './gpu-spmv-strategy';
 
 /** Backend-independent CSR sparse matrix resource assembled from logical program vectors. */
 export class GPUGraphCSRMatrix {
+  /** Logical identifier for the compressed sparse-row matrix. */
   readonly id: string;
+  /** Number of matrix rows and results produced by a matrix-vector multiply. */
   readonly rows: number;
+  /** Number of matrix columns and required elements in the input vector. */
   readonly columns: number;
+  /** CSR row starts followed by the terminal offset. Requires `rows + 1` entries. */
   readonly rowOffsets: GPUGraphVector<'uint32'>;
+  /** Zero-based column index for each nonzero value, in matching order. */
   readonly columnIndices: GPUGraphVector<'uint32'>;
+  /** Nonzero float32 values in the same order as the column indices. */
   readonly values: GPUGraphVector<'float32'>;
+  /** Optional row distribution statistics supplied to backend strategy selection. */
   readonly statistics?: GPUSpMVRowStatistics;
+  /** Validates and captures the logical dimensions and aligned CSR vectors for a sparse matrix. */
   constructor(props: {
+    /** Logical identifier for this compressed sparse-row matrix. */
     id: string;
+    /** Number of rows represented by the CSR structure. */
     rows: number;
+    /** Number of columns addressed by the nonzero entries. */
     columns: number;
+    /** Row starts plus the final offset. Requires `rows + 1` entries. */
     rowOffsets: GPUGraphVector<'uint32'>;
+    /** Column IDs aligned one-to-one with `values`. */
     columnIndices: GPUGraphVector<'uint32'>;
+    /** Nonzero float32 entries aligned with `columnIndices`. */
     values: GPUGraphVector<'float32'>;
+    /** Optional row statistics used to pick a backend strategy. */
     statistics?: GPUSpMVRowStatistics;
   }) {
     this.id = props.id;
@@ -39,9 +55,20 @@ export class GPUGraphCSRMatrix {
   }
 }
 
+/** Matrix, input, and destination for {@link gpuSparseMatVec}. */
+export type GPUSparseMatVecProps = {
+  id?: string;
+  matrix: GPUGraphCSRMatrix;
+  vector: GPUGraphVector<'float32'>;
+  output: GPUGraphVector<'float32'>;
+  /** Optional benchmark/debug hint, not portable semantics. */
+  strategy?: GPUSpMVStrategyId;
+};
+
 /** Semantic `output = matrix * vector`. Strategy selection belongs to the backend compiler. */
-export class GPUGraphSpMV implements GPUOperation {
-  get contract(): GPUOperationContract {
+export class GPUGraphSpMV implements GPUGraphOperationInstance {
+  /** Logical reads of CSR arrays and input vector and the write of one result per matrix row. */
+  get contract(): GPUGraphOperationContract {
     const {matrix, vector, output} = this.props;
     return {
       values: [
@@ -53,18 +80,16 @@ export class GPUGraphSpMV implements GPUOperation {
       ]
     };
   }
+  /** Discriminator used to select the sparse matrix-vector lowering. */
   readonly type = 'spmv';
+  /** ID of this sparse matrix-vector operation occurrence. */
   readonly id: string;
-  readonly metadata: GPUOperationMetadata;
+  /** Diagnostic workload describing rows, columns, and known nonzero count. */
+  readonly metadata: GPUGraphOperationMetadata;
+  /** @deprecated Use `graph.add(gpuSparseMatVec, props)`. */
   constructor(
-    readonly props: {
-      id?: string;
-      matrix: GPUGraphCSRMatrix;
-      vector: GPUGraphVector<'float32'>;
-      output: GPUGraphVector<'float32'>;
-      /** Optional benchmark/debug hint, not portable semantics. */
-      strategy?: GPUSpMVStrategyId;
-    }
+    /** Configured matrix, input vector, output vector, and strategy hint for this occurrence. */
+    readonly props: GPUSparseMatVecProps
   ) {
     this.id = props.id ?? 'gpu-spmv';
     if (props.vector.length !== props.matrix.columns)
@@ -80,3 +105,6 @@ export class GPUGraphSpMV implements GPUOperation {
     });
   }
 }
+
+/** Describe sparse matrix-vector multiplication over a CSR matrix. */
+export const gpuSparseMatVec = defineGPUGraphOperationFromClass('spmv', GPUGraphSpMV);
