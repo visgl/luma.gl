@@ -22,3 +22,5 @@ shadow-map resources or implement terrain/volume shadowing. The
 caller supplies world-space camera rays, composites over the sky, and arranges foreground
 occlusion. `CloudLayer` in the deck.gl adapter provides this integration for perspective
 flat-map views. Cloud render cost scales with visible sky area.
+
+Set `ambientColor` for full daylight ambient illumination and `sunColor` for direct illumination in scene-linear RGB. The premultiplied result can be composited in an HDR target before applying scene exposure.

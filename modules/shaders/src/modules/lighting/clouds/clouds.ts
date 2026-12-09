@@ -21,6 +21,8 @@ export type CloudUniforms = {
   velocity: [number, number];
   /** Direction toward the sun in east/north/up coordinates; nonzero. */
   sunDirection: [number, number, number];
+  /** Linear ambient illumination at full daylight. */
+  ambientColor: [number, number, number];
   /** Linear sunlight tint. */
   sunColor: [number, number, number];
 };
@@ -35,6 +37,7 @@ const DEFAULT_UNIFORMS: CloudUniforms = {
   time: 0,
   velocity: [14, 4],
   sunDirection: [0, 0.8, 0.6],
+  ambientColor: [0.28, 0.34, 0.42],
   sunColor: [1, 0.95, 0.85]
 };
 
@@ -54,6 +57,7 @@ export const clouds = {
     time: 'f32',
     velocity: 'vec2<f32>',
     sunDirection: 'vec3<f32>',
+    ambientColor: 'vec3<f32>',
     sunColor: 'vec3<f32>'
   },
   defaultUniforms: DEFAULT_UNIFORMS,
@@ -70,6 +74,7 @@ layout(std140) uniform cloudsUniforms {
   float time;
   vec2 velocity;
   vec3 sunDirection;
+  vec3 ambientColor;
   vec3 sunColor;
 } clouds;
 // Shared normalized density field for planar slabs and spherical shells.
@@ -88,7 +93,7 @@ float clouds_getDensity(vec3 position) {
   return clouds_getDensityAt(vec3((position.xy - clouds.velocity * clouds.time) / max(clouds.scale, 1.0), height * 0.8), height);
 }
 vec3 clouds_getLighting(float density, float sunDensity, float daylight, float silver) {
-  vec3 ambient = mix(vec3(0.035, 0.05, 0.085), vec3(0.28, 0.34, 0.42), daylight);
+  vec3 ambient = mix(vec3(0.035, 0.05, 0.085), clouds.ambientColor, daylight);
   float sunlight = exp(-(density + sunDensity) * 2.0);
   return ambient + clouds.sunColor * daylight * sunlight * (0.5 + silver * 0.3);
 }
@@ -146,6 +151,7 @@ struct cloudsUniforms {
   time: f32,
   velocity: vec2f,
   sunDirection: vec3f,
+  ambientColor: vec3f,
   sunColor: vec3f,
 };
 @group(3) @binding(auto) var<uniform> clouds: cloudsUniforms;
@@ -165,7 +171,7 @@ fn clouds_getDensity(position: vec3f) -> f32 {
   return clouds_getDensityAt(vec3f((position.xy - clouds.velocity * clouds.time) / max(clouds.scale, 1.0), height * 0.8), height);
 }
 fn clouds_getLighting(density: f32, sunDensity: f32, daylight: f32, silver: f32) -> vec3f {
-  let ambient = mix(vec3f(0.035, 0.05, 0.085), vec3f(0.28, 0.34, 0.42), daylight);
+  let ambient = mix(vec3f(0.035, 0.05, 0.085), clouds.ambientColor, daylight);
   let sunlight = exp(-(density + sunDensity) * 2.0);
   return ambient + clouds.sunColor * daylight * sunlight * (0.5 + silver * 0.3);
 }
