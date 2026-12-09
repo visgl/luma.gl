@@ -26,7 +26,7 @@ const DEFAULT_UNIFORMS: AtmosphereUniforms = {
   haze: 1,
   rayleigh: 1,
   planetRadius: 6371000,
-  exposure: 1,
+  exposure: 3,
   groundColor: [0.18, 0.17, 0.14]
 };
 
@@ -95,21 +95,31 @@ AtmosphereSample atmosphere_getScattering(vec3 camera, vec3 direction, float dis
   float rayleighPhase = 0.0596831 * (1.0 + cosine * cosine);
   float asymmetry = 0.76;
   float miePhase = (1.0 - asymmetry * asymmetry) / (12.566371 * pow(max(1.0 + asymmetry * asymmetry - 2.0 * asymmetry * cosine, 0.001), 1.5));
-  float stepLength = (end - start) / 12.0;
+  // Cluster samples near the lower end of the atmospheric path.
+  bool descending = dot(origin, direction) + (start + end) * 0.5 < 0.0;
   vec2 opticalDepth = vec2(0.0);
   vec3 radiance = vec3(0.0);
   for (int sampleIndex = 0; sampleIndex < 12; sampleIndex++) {
-    vec3 position = origin + direction * (start + (float(sampleIndex) + 0.5) * stepLength);
+    float fraction = float(sampleIndex) / 12.0;
+    float nextFraction = float(sampleIndex + 1) / 12.0;
+    float lower = descending ? fraction * (2.0 - fraction) : fraction * fraction;
+    float upper = descending ? nextFraction * (2.0 - nextFraction) : nextFraction * nextFraction;
+    float stepLength = (end - start) * (upper - lower);
+    vec3 position = origin + direction * (mix(start, end, (lower + upper) * 0.5));
     vec2 density = atmosphere_getDensity(position);
     vec2 centerDepth = opticalDepth + density * stepLength * 0.5;
     opticalDepth += density * stepLength;
     vec2 solarGround = atmosphere_intersectSphere(position, sunlight, atmosphere.planetRadius);
     if (solarGround.x > 0.0) continue;
     float solarDistance = max(atmosphere_intersectSphere(position, sunlight, atmosphere.planetRadius + 100000.0).y, 0.0);
-    float solarStep = solarDistance / 4.0;
+    // Quadratically spaced sunlight intervals resolve the dense lower atmosphere.
     vec2 solarDepth = vec2(0.0);
     for (int solarIndex = 0; solarIndex < 4; solarIndex++) {
-      solarDepth += atmosphere_getDensity(position + sunlight * ((float(solarIndex) + 0.5) * solarStep)) * solarStep;
+      float solarFraction = float(solarIndex) / 4.0;
+      float nextSolarFraction = float(solarIndex + 1) / 4.0;
+      float solarStart = solarDistance * solarFraction * solarFraction;
+      float solarEnd = solarDistance * nextSolarFraction * nextSolarFraction;
+      solarDepth += atmosphere_getDensity(position + sunlight * ((solarStart + solarEnd) * 0.5)) * (solarEnd - solarStart);
     }
     vec3 attenuation = exp(-rayleigh * (centerDepth.x + solarDepth.x) - mie * (centerDepth.y + solarDepth.y));
     radiance += attenuation * (rayleigh * density.x * rayleighPhase + mie * density.y * miePhase) * stepLength;
@@ -192,21 +202,31 @@ fn atmosphere_getScattering(camera: vec3f,
   var rayleighPhase: f32 = 0.0596831 * (1.0 + cosine * cosine);
   var asymmetry: f32 = 0.76;
   var miePhase: f32 = (1.0 - asymmetry * asymmetry) / (12.566371 * pow(max(1.0 + asymmetry * asymmetry - 2.0 * asymmetry * cosine, 0.001), 1.5));
-  var stepLength: f32 = (end - start) / 12.0;
+  // Cluster samples near the lower end of the atmospheric path.
+  let descending = dot(origin, direction) + (start + end) * 0.5 < 0.0;
   var opticalDepth: vec2f = vec2f(0.0);
   var radiance: vec3f = vec3f(0.0);
   for (var sampleIndex: i32 = 0; sampleIndex < 12; sampleIndex++) {
-    var position: vec3f = origin + direction * (start + (f32(sampleIndex) + 0.5) * stepLength);
+    let fraction = f32(sampleIndex) / 12.0;
+    let nextFraction = f32(sampleIndex + 1) / 12.0;
+    let lower = select(fraction * fraction, fraction * (2.0 - fraction), descending);
+    let upper = select(nextFraction * nextFraction, nextFraction * (2.0 - nextFraction), descending);
+    let stepLength = (end - start) * (upper - lower);
+    var position: vec3f = origin + direction * (mix(start, end, (lower + upper) * 0.5));
     var density: vec2f = atmosphere_getDensity(position);
     var centerDepth: vec2f = opticalDepth + density * stepLength * 0.5;
     opticalDepth += density * stepLength;
     var solarGround: vec2f = atmosphere_intersectSphere(position, sunlight, atmosphere.planetRadius);
     if (solarGround.x > 0.0) { continue; }
     var solarDistance: f32 = max(atmosphere_intersectSphere(position, sunlight, atmosphere.planetRadius + 100000.0).y, 0.0);
-    var solarStep: f32 = solarDistance / 4.0;
+    // Quadratically spaced sunlight intervals resolve the dense lower atmosphere.
     var solarDepth: vec2f = vec2f(0.0);
     for (var solarIndex: i32 = 0; solarIndex < 4; solarIndex++) {
-      solarDepth += atmosphere_getDensity(position + sunlight * ((f32(solarIndex) + 0.5) * solarStep)) * solarStep;
+      let solarFraction = f32(solarIndex) / 4.0;
+      let nextSolarFraction = f32(solarIndex + 1) / 4.0;
+      let solarStart = solarDistance * solarFraction * solarFraction;
+      let solarEnd = solarDistance * nextSolarFraction * nextSolarFraction;
+      solarDepth += atmosphere_getDensity(position + sunlight * ((solarStart + solarEnd) * 0.5)) * (solarEnd - solarStart);
     }
     var attenuation: vec3f = exp(-rayleigh * (centerDepth.x + solarDepth.x) - mie * (centerDepth.y + solarDepth.y));
     radiance += attenuation * (rayleigh * density.x * rayleighPhase + mie * density.y * miePhase) * stepLength;
