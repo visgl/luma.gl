@@ -161,26 +161,44 @@ export class GPUTableModel extends Model {
    *
    * Batches with zero rows are skipped, because their empty storage chunks would produce
    * zero-size bindings that WebGPU rejects. The table and its batches are not modified.
-   * The table-level attributes and bindings are restored before returning.
+   * The table-level attributes, bindings and scoped draw options are restored before returning.
    */
   override drawBatches<Inputs extends GPUVectorModelInputs = GPUVectorModelInputs>(
     renderPass: RenderPass,
-    options: GPUVectorModelDrawBatchesOptions<Inputs>
+    options: GPUVectorModelDrawBatchesOptions<Inputs>,
+    drawOptions?: ModelDrawOptions
   ): boolean;
-  override drawBatches(renderPass: RenderPass, options?: GPUTableModelDrawBatchesOptions): boolean;
+  override drawBatches(
+    renderPass: RenderPass,
+    options?: GPUTableModelDrawBatchesOptions,
+    drawOptions?: ModelDrawOptions
+  ): boolean;
   override drawBatches<Inputs extends GPUVectorModelInputs = GPUVectorModelInputs>(
     renderPass: RenderPass,
-    options: GPUTableModelDrawBatchesOptions | GPUVectorModelDrawBatchesOptions<Inputs> = {}
+    options: GPUTableModelDrawBatchesOptions | GPUVectorModelDrawBatchesOptions<Inputs> = {},
+    drawOptions?: ModelDrawOptions
   ): boolean {
     if ('vectors' in options) {
       const drawingTableBatches = this.drawingTableBatches;
       this.drawingTableBatches = true;
       try {
-        return super.drawBatches(renderPass, options);
+        return super.drawBatches(renderPass, options, drawOptions);
       } finally {
         this.drawingTableBatches = drawingTableBatches;
       }
     }
+    return drawOptions
+      ? this._withDrawParameters(renderPass, drawOptions, () =>
+          this.drawTableBatches(renderPass, options)
+        )
+      : this.drawTableBatches(renderPass, options);
+  }
+
+  /** Draws the bound table's batches while the caller's options are in scope. */
+  private drawTableBatches(
+    renderPass: RenderPass,
+    options: GPUTableModelDrawBatchesOptions
+  ): boolean {
     const table = this.table;
     if (!(table instanceof GPUTable)) {
       throw new Error('GPUTableModel.drawBatches() requires a GPUTable');

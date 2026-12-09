@@ -5,7 +5,7 @@
 import type {Buffer, RenderPass, RenderPipelineParameters} from '@luma.gl/core/api';
 import {Matrix4} from '@math.gl/core/matrix';
 import type {NumericArray} from '@math.gl/core/types';
-import {Model} from '@luma.gl/engine/api';
+import {Model, type ModelDrawOptions} from '@luma.gl/engine/api';
 import type {ScenegraphBounds, ScenegraphNode} from '@luma.gl/engine/scenegraph';
 
 /** Resolves glTF winding for built-in and application-owned scenegraph draw loops. */
@@ -35,9 +35,15 @@ export class GLTFPrimitiveModel extends Model {
     return super.draw(pass, options);
   }
 
-  override drawIndirect(pass: RenderPass, buffer: Buffer, byteOffset = 0): boolean {
+  /** Updates the primitive's winding before recording an indirect draw. */
+  override drawIndirect(
+    pass: RenderPass,
+    buffer: Buffer,
+    byteOffset = 0,
+    options?: ModelDrawOptions
+  ): boolean {
     this.updateWinding();
-    return super.drawIndirect(pass, buffer, byteOffset);
+    return super.drawIndirect(pass, buffer, byteOffset, options);
   }
 
   /** Reverse the caller’s front-face convention while preserving its other pipeline parameters. */
