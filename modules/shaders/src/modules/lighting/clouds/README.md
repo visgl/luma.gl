@@ -10,6 +10,8 @@ controls extinction per metre. Set `time` in seconds and `velocity` in east/nort
 second. The shader adds gradual shape evolution independently of advection. `sunDirection`
 points toward the sun; `sunColor` is linear RGB. The direction must be nonzero.
 
+Set `ambientColor` and `nightAmbientColor` for daylight and nighttime ambient illumination and `sunColor` for direct illumination in scene-linear RGB. The premultiplied result can be composited in an HDR target before applying scene exposure.
+
 A fixed 64-sample march integrates density through the slab, with approximate local sunlight
 attenuation and a forward-scattering highlight. The horizon fades at long distances. There
 are no cloud shadow maps, temporal accumulation, or atmospheric multiple scattering.
@@ -22,5 +24,3 @@ shadow-map resources or implement terrain/volume shadowing. The
 caller supplies world-space camera rays, composites over the sky, and arranges foreground
 occlusion. `CloudLayer` in the deck.gl adapter provides this integration for perspective
 flat-map views. Cloud render cost scales with visible sky area.
-
-Set `ambientColor` for full daylight ambient illumination and `sunColor` for direct illumination in scene-linear RGB. The premultiplied result can be composited in an HDR target before applying scene exposure.
