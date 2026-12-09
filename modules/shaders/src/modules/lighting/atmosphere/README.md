@@ -23,3 +23,5 @@ celestial layers for disks; this module provides the scattering halo.
 `AtmosphereLayer` supplies shared perspective camera rays, far depth, picking exclusion and
 premultiplied opacity for deck.gl flat maps on WebGPU and WebGL2. Draw it before SunLayer,
 MoonLayer, CloudLayer and opaque scene layers. Orthographic and globe views are skipped.
+
+The view integration concentrates samples toward the lower endpoint and the sunlight integration concentrates samples near each scattering point. The default exposure multiplier is 3 for daylight. Set it explicitly to 1 to use the previous exposure.
