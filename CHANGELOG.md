@@ -2,6 +2,14 @@
 
 ## v10.0
 
+### v10.0.3
+
+- Normalize WebGPU depth bias for model topologies.
+- Share inverse-transpose normal transformations across shaders.
+- Fix Safari rendering in handheld effects examples and inline docs.
+- Scope Model draw options to batch and indirect draws. Use `renderPassParameters` in place of the legacy draw `parameters` option.
+- Cover WebGPU vertex uploads from unaligned source views.
+
 ### v10.0.2
 
 - Draw opaque glTF primitives before blended primitives and fix WebGL uniform block binding on drivers that return incorrect indices.
