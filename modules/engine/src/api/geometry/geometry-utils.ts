@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {BufferLayout, VertexFormat} from '@luma.gl/core/api';
-import {vertexFormatDecoder} from '@luma.gl/core/api';
+import {dataTypeDecoder, vertexFormatDecoder} from '@luma.gl/core/api';
 import type {TypedArray} from '@math.gl/core/types';
 import type {Geometry as MathGeometry} from '@math.gl/geometry/primitives';
 import {computeVertexTangents} from '@math.gl/geometry/processing';
@@ -88,6 +88,8 @@ type InterleavedAttribute = {
   format: VertexFormat;
   byteOffset: number;
   byteLength: number;
+  /** Value written to the W component when a three-component row is packed as four. */
+  wComponentValue?: number;
 };
 
 /**
@@ -128,7 +130,9 @@ export function makeInterleavedGeometry(
       throw new Error(`Attribute ${sourceName} is missing a size`);
     }
 
-    const format = vertexFormatDecoder.getVertexFormatFromAttribute(value, size, normalized);
+    const sourceFormat = vertexFormatDecoder.getVertexFormatFromAttribute(value, size, normalized);
+    const sourceFormatInfo = vertexFormatDecoder.getVertexFormatInfo(sourceFormat);
+    const format = getPackedVertexFormat(sourceFormat);
     const vertexFormatInfo = vertexFormatDecoder.getVertexFormatInfo(format);
 
     byteOffset = alignTo(byteOffset, minAttributeAlignment);
@@ -139,7 +143,8 @@ export function makeInterleavedGeometry(
       size,
       format,
       byteOffset,
-      byteLength: vertexFormatInfo.byteLength
+      byteLength: vertexFormatInfo.byteLength,
+      wComponentValue: sourceFormatInfo.webglOnly ? getWComponentValue(sourceFormat) : undefined
     });
     byteOffset += vertexFormatInfo.byteLength;
     const sourceVertexCount = value.length / size;
@@ -240,7 +245,32 @@ function writeInterleavedAttribute(
     for (let componentIndex = 0; componentIndex < attribute.size; componentIndex++) {
       target[targetIndex + componentIndex] = source[sourceIndex + componentIndex];
     }
+    if (attribute.wComponentValue !== undefined) {
+      target[targetIndex + attribute.size] = attribute.wComponentValue;
+    }
   }
+}
+
+/**
+ * WebGPU has no three-component 8- or 16-bit vertex formats, so pack those rows as four
+ * components. A shader that reads three components ignores W, so WebGL draws are unchanged.
+ */
+function getPackedVertexFormat(format: VertexFormat): VertexFormat {
+  const vertexFormatInfo = vertexFormatDecoder.getVertexFormatInfo(format);
+  if (!vertexFormatInfo.webglOnly) {
+    return format;
+  }
+  const dataTypeInfo = dataTypeDecoder.getDataTypeInfo(vertexFormatInfo.type);
+  return vertexFormatDecoder.makeVertexFormat(dataTypeInfo.signedType, 4, dataTypeInfo.normalized);
+}
+
+/** Returns one in the source encoding, matching WebGL's default W for a three-component attribute. */
+function getWComponentValue(format: VertexFormat): number {
+  const vertexFormatInfo = vertexFormatDecoder.getVertexFormatInfo(format);
+  const dataTypeInfo = dataTypeDecoder.getDataTypeInfo(vertexFormatInfo.type);
+  return dataTypeInfo.normalized
+    ? 2 ** (dataTypeInfo.byteLength * 8 - Number(dataTypeInfo.signed)) - 1
+    : 1;
 }
 
 function alignTo(byteOffset: number, alignment: number): number {
