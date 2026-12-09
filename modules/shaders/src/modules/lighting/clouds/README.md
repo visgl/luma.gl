@@ -22,3 +22,5 @@ shadow-map resources or implement terrain/volume shadowing. The
 caller supplies world-space camera rays, composites over the sky, and arranges foreground
 occlusion. `CloudLayer` in the deck.gl adapter provides this integration for perspective
 flat-map views. Cloud render cost scales with visible sky area.
+
+Use `clouds_getColorToDistance(camera, normalizedRayDirection, distanceLimit)` to composite clouds in front of opaque geometry. Reconstruct the surface position from scene depth and pass its distance from the camera in metres along the ray. The existing `clouds_getColor` uses the full 20 km range. The ambient and direct lighting include a diffuse fill approximation for sunlit dense cloud.
