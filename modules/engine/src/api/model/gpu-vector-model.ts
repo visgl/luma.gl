@@ -1479,12 +1479,11 @@ export class GPUVectorModel extends Resource {
     this.indexVector = null;
     const resolvedIndexBuffer =
       indexBuffer instanceof DynamicBuffer ? indexBuffer.buffer : indexBuffer;
-    this.indexBuffer = resolvedIndexBuffer;
     this._dynamicIndexBufferSource =
       indexBuffer instanceof DynamicBuffer
         ? {source: indexBuffer, generation: indexBuffer.generation}
         : null;
-    this.vertexArray.setIndexBuffer(resolvedIndexBuffer);
+    this.bindIndexBuffer(resolvedIndexBuffer);
     this.setNeedsRedraw('indexBuffer');
   }
 
@@ -1742,8 +1741,30 @@ export class GPUVectorModel extends Resource {
     return this.pipeline;
   }
 
-  /** Resolves WebGPU depth state for the pass and topology before pipeline lookup. */
+  private bindIndexBuffer(buffer: Buffer | null): void {
+    if (this.usesWebGPUStripTopology() && buffer?.indexType !== this.indexBuffer?.indexType) {
+      this._setPipelineNeedsUpdate('stripIndexFormat');
+    }
+    this.indexBuffer = buffer;
+    this.vertexArray.setIndexBuffer(buffer);
+  }
+
+  private usesWebGPUStripTopology(): boolean {
+    return (
+      this.device.type === 'webgpu' &&
+      (this.topology === 'line-strip' || this.topology === 'triangle-strip')
+    );
+  }
+
+  /** Resolves attachment and primitive state before pipeline lookup. */
   private _getPipelineParameters(parameters = this._getDrawParameters()): RenderPipelineParameters {
+    const stripIndexFormat = this.indexBuffer?.indexType;
+    if (
+      this.usesWebGPUStripTopology() &&
+      (stripIndexFormat === 'uint16' || stripIndexFormat === 'uint32')
+    ) {
+      parameters = {...parameters, stripIndexFormat};
+    }
     const depthFormat = this._depthStencilAttachmentFormat;
     if (depthFormat === false) {
       // A color-only pass needs a descriptor without any depth or stencil state.
@@ -1968,8 +1989,7 @@ export class GPUVectorModel extends Resource {
       this._dynamicIndexBufferSource.generation !== this._dynamicIndexBufferSource.source.generation
     ) {
       const resolvedIndexBuffer = this._dynamicIndexBufferSource.source.buffer;
-      this.indexBuffer = resolvedIndexBuffer;
-      this.vertexArray.setIndexBuffer(resolvedIndexBuffer);
+      this.bindIndexBuffer(resolvedIndexBuffer);
       this._dynamicIndexBufferSource.generation = this._dynamicIndexBufferSource.source.generation;
       this.setNeedsRedraw('dynamic index buffer');
     }
