@@ -710,12 +710,22 @@ export class GPUVectorModel extends Resource {
    * selects the indexed (20-byte) or non-indexed (16-byte) layout. The record supplies all
    * counts and offsets for this call. Subsequent direct draws use the model's own counts.
    * @param byteOffset Four-byte-aligned start of the record in a buffer with INDIRECT usage.
+   * @param options Draw-scoped pipeline and render-pass overrides.
    * @returns Whether the draw completed using the same readiness rules as draw().
    */
-  drawIndirect(renderPass: RenderPass, buffer: Buffer, byteOffset = 0): boolean {
+  drawIndirect(
+    renderPass: RenderPass,
+    buffer: Buffer,
+    byteOffset = 0,
+    options?: ModelDrawOptions
+  ): boolean {
     // Indirect commands require WebGPU and a buffer created for indirect use.
     assert(this.device.type === 'webgpu' && (buffer.usage & Buffer.INDIRECT) !== 0);
-    return this._draw(renderPass, buffer, byteOffset);
+    return options
+      ? this._withDrawParameters(renderPass, options, () =>
+          this._draw(renderPass, buffer, byteOffset)
+        )
+      : this._draw(renderPass, buffer, byteOffset);
   }
 
   private _draw(renderPass: RenderPass, indirectBuffer?: Buffer, byteOffset = 0): boolean {
@@ -1118,9 +1128,23 @@ export class GPUVectorModel extends Resource {
    * Each batch uses a separate aligned slot for managed shader-input uniforms set by
    * `onBatch`. Slots are reused on each call: submit previous draws before changing their
    * values or growing the allocation. Explicit buffers remain caller-managed. Vector
-   * lengths and physical chunk boundaries must match.
+   * lengths and physical chunk boundaries must match. Draw options apply to all batches
+   * and are restored after the call, including when an `onBatch` callback throws.
    */
   drawBatches<Inputs extends GPUVectorModelInputs = GPUVectorModelInputs>(
+    renderPass: RenderPass,
+    batches: GPUVectorModelDrawBatchesOptions<Inputs>,
+    options?: ModelDrawOptions
+  ): boolean {
+    return options
+      ? this._withDrawParameters(renderPass, options, () =>
+          this.drawExplicitBatches(renderPass, batches)
+        )
+      : this.drawExplicitBatches(renderPass, batches);
+  }
+
+  /** Issues the aligned vector draws while the caller's options are in scope. */
+  private drawExplicitBatches<Inputs extends GPUVectorModelInputs>(
     renderPass: RenderPass,
     {vectors, onBatch}: GPUVectorModelDrawBatchesOptions<Inputs>
   ): boolean {

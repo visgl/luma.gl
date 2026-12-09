@@ -93,19 +93,25 @@ for (const backend of ['webgl', 'webgpu'] as const) {
       for (let callIndex = 0; callIndex < 2; callIndex++) {
         const encoder = device.createCommandEncoder();
         const pass = encoder.beginRenderPass({framebuffer, clearColor: [0, 0, 0, 0]});
+        const originalParameters = model.parameters;
         expect(
-          model.drawBatches(pass, {
-            vectors: {positions},
-            onBatch: ({rowIndexOffset, rowCount, batchIndex}) => {
-              rows.push(rowIndexOffset);
-              expect(rowCount).toBe(3);
-              model.shaderInputs.setProps({
-                batch: {color: colors[callIndex * 2 + batchIndex]},
-                batchStyle: {opacity: batchIndex === 0 ? 0.5 : 1}
-              });
-            }
-          })
+          model.drawBatches(
+            pass,
+            {
+              vectors: {positions},
+              onBatch: ({rowIndexOffset, rowCount, batchIndex}) => {
+                rows.push(rowIndexOffset);
+                expect(rowCount).toBe(3);
+                model.shaderInputs.setProps({
+                  batch: {color: colors[callIndex * 2 + batchIndex]},
+                  batchStyle: {opacity: batchIndex === 0 ? 0.5 : 1}
+                });
+              }
+            },
+            callIndex === 0 ? {pipelineParameters: {colorMask: 0x9}} : undefined
+          )
         ).toBe(true);
+        expect(model.parameters).toBe(originalParameters);
         expect(model.bindings.batchUniforms).toBe(originalBinding);
         pass.end();
         // Canonical uniforms can change without overwriting this call's batch slots.
@@ -121,7 +127,7 @@ for (const backend of ['webgl', 'webgpu'] as const) {
         texture.readBuffer({width: 2, height: 1}, readback);
         const bytes = await readback.readAsync();
         expect(Array.from(new Uint8Array(bytes.buffer, bytes.byteOffset, 8))).toEqual(
-          callIndex === 0 ? [128, 0, 0, 255, 0, 255, 0, 255] : [0, 0, 128, 255, 255, 255, 0, 255]
+          callIndex === 0 ? [128, 0, 0, 255, 0, 0, 0, 255] : [0, 0, 128, 255, 255, 255, 0, 255]
         );
         readback.destroy();
       }
@@ -195,14 +201,24 @@ it('preserves external buffers and restores state after a batch callback error',
   );
   expect(model.bindings.batchUniforms).toBe(externalBuffer);
   model.setBindings({batchUniforms: managedBuffer});
+  const originalPassParameters = pass.getParameters();
+  const originalModelParameters = model.parameters;
+  const scissorRect: [number, number, number, number] = [0, 0, 1, 1];
   expect(() =>
-    model.drawBatches(pass, {
-      vectors: {positions},
-      onBatch: ({batchIndex}) => {
-        if (batchIndex === 1) throw new Error('callback failed');
-      }
-    })
+    model.drawBatches(
+      pass,
+      {
+        vectors: {positions},
+        onBatch: ({batchIndex}) => {
+          expect(pass.getParameters().scissorRect).toEqual(scissorRect);
+          if (batchIndex === 1) throw new Error('callback failed');
+        }
+      },
+      {pipelineParameters: {colorMask: 0x9}, renderPassParameters: {scissorRect}}
+    )
   ).toThrow('callback failed');
+  expect(pass.getParameters()).toEqual(originalPassParameters);
+  expect(model.parameters).toBe(originalModelParameters);
   expect(model.bindings.batchUniforms).toBe(managedBuffer);
   expect(model.vertexCount).toBe(3);
   expect(model.isInstanced).toBe(false);
