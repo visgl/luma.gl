@@ -29,24 +29,35 @@ import {
   SHADOW_CASTER_FRAGMENT_GLSL
 } from './shadow-glsl';
 
+/** Near clip distance of the preview camera. */
 const NEAR_PLANE = 0.1;
+/** Far clip distance of the preview camera. */
 const FAR_PLANE = 150;
+/** Maximum number of directional cascade draws recorded per frame. */
 const DIRECTIONAL_VIEW_COUNT = 4;
+/** Number of components per instance position. */
 const INSTANCE_COMPONENTS = 3;
+/** Background values for shaded color, view normals, and directional-only light. */
 const CONTACT_CLEAR_COLORS = [
   new Float32Array([0.003, 0.005, 0.009, 1]),
   new Float32Array([0.5, 0.5, 1, 1]),
   new Float32Array([0, 0, 0, 0])
 ];
+/** Quality presets offered by the example controls. */
 export const SHADOW_QUALITIES = ['low', 'balanced', 'cinematic'] as const;
+/** Display modes offered by the full shadow example. */
 export const DEBUG_VIEWS = ['Beauty', 'Visibility', 'Cascades', 'Cascade comparison'] as const;
+/** Orbit center for the main shadow scene. */
 export const SHADOW_SCENE_TARGET: [number, number, number] = [0, 1.8, 0];
 /** Camera target keeps the sphere’s ground contact centered during orbit. */
 export const CONTACT_SCENE_TARGET: [number, number, number] = [0, 1.4, 0];
 
+/** Supported directional shadow quality preset. */
 export type ShadowQuality = (typeof SHADOW_QUALITIES)[number];
+/** Display mode used by the scene shader. */
 export type DebugView = (typeof DEBUG_VIEWS)[number];
 
+/** Creates a divider with an accessible description tailored to the two views being compared. */
 export function createShadowComparisonSplitter(
   canvas: HTMLCanvasElement,
   container: HTMLElement | undefined,
@@ -65,6 +76,7 @@ export function createShadowComparisonSplitter(
   });
 }
 
+/** Receiver camera, light, and display state shared by the scene shaders. */
 type SceneUniforms = {
   viewProjectionMatrix: Matrix4;
   viewMatrix: Matrix4;
@@ -73,16 +85,19 @@ type SceneUniforms = {
   cascadeDividerPixel: number;
 };
 
+/** Per-cascade view accepted by a depth-only caster model. */
 type ShadowCasterUniforms = {
   viewProjectionMatrix: Matrix4;
 };
 
+/** Instance attributes owned by the scene and borrowed by the caster models. */
 type SceneBuffers = {
   positions: Buffer;
   scales: Buffer;
   colors: Buffer;
 };
 
+/** Shader module describing the captured receiver uniforms. */
 const sceneUniforms: ShaderModule<SceneUniforms> = {
   name: 'shadowMapScene',
   uniformTypes: {
@@ -94,19 +109,25 @@ const sceneUniforms: ShaderModule<SceneUniforms> = {
   }
 };
 
+/** Shader module describing a single light-space camera. */
 const shadowCasterUniforms: ShaderModule<ShadowCasterUniforms> = {
   name: 'shadowMapCaster',
   uniformTypes: {viewProjectionMatrix: 'mat4x4<f32>'}
 };
 
+/** Shader variants for the shaded scene, contact capture, and depth-only draws. */
 const {SCENE_SHADER, CONTACT_SCENE_SHADER, SHADOW_CASTER_SHADER} = getShaderSources();
 
 /** One instanced scene keeps the quality comparison focused on shadow-map behavior. */
 class ShadowMapScene {
+  /** Opaque receiver model that renders the example geometry. */
   readonly model: Model;
+  /** Shared buffers released with the receiver model. */
   readonly buffers: SceneBuffers;
+  /** Number of visible instances submitted by each scene draw. */
   readonly instanceCount: number;
 
+  /** Builds a receiver model with the output layout for the selected scene. */
   constructor(device: Device, geometry: Geometry, contactRefinement: boolean) {
     const instances = contactRefinement
       ? {
@@ -151,14 +172,17 @@ class ShadowMapScene {
     });
   }
 
+  /** Updates the receiver camera and display parameters. */
   setSceneUniforms(uniforms: SceneUniforms): void {
     this.model.shaderInputs.setProps({shadowMapScene: uniforms});
   }
 
+  /** Binds shadow maps for the next receiver draw. */
   setShadowProps(props: ShadowShaderProps): void {
     this.model.shaderInputs.setProps({shadow: props});
   }
 
+  /** Disposes the receiver model and the instance buffers it owns. */
   destroy(): void {
     this.model.destroy();
     for (const buffer of Object.values(this.buffers)) {
@@ -172,8 +196,10 @@ class ShadowMapScene {
  * The scene buffers are borrowed from the visible model.
  */
 class ShadowMapCasterModels {
+  /** Depth-only model instances, one for each directional cascade. */
   readonly models: Model[];
 
+  /** Creates depth-only models that borrow the receiver’s instance buffers. */
   constructor(device: Device, geometry: Geometry, buffers: SceneBuffers, instanceCount: number) {
     this.models = Array.from({length: DIRECTIONAL_VIEW_COUNT}, (_, viewIndex) => {
       return new Model(device, {
@@ -199,6 +225,7 @@ class ShadowMapCasterModels {
     });
   }
 
+  /** Draws the casters into one open light-space pass. */
   draw(view: ShadowRenderView): void {
     const model = this.models[view.cascadeIndex || 0];
     model.shaderInputs.setProps({
@@ -208,6 +235,7 @@ class ShadowMapCasterModels {
     model.draw(view.renderPass);
   }
 
+  /** Disposes the caster models and leaves their borrowed instance buffers to the scene. */
   destroy(): void {
     for (const model of this.models) {
       model.destroy();
@@ -215,12 +243,44 @@ class ShadowMapCasterModels {
   }
 }
 
+/** Camera, output, and comparison options for a single scene draw. */
+export type DirectionalShadowSceneDrawOptions = {
+  /** Width divided by height of the destination framebuffer. */
+  aspect: number;
+  /** Fraction of the view occupied by shaded color to the left of the cascade divider. */
+  cascadeSplit?: number;
+  /** Fraction of the view that keeps the unrefined lighting to the left of the contact divider. */
+  contactSplit?: number;
+  /** Determines whether the main shadow scene shows beauty, visibility, or cascade colors. */
+  debugView: DebugView;
+  /** World-space camera location. */
+  eye: NumberArray3;
+  /** Borrowed destination. Required for contact refinement. Other views default to the device canvas. */
+  framebuffer?: Framebuffer;
+  /** Directional light angular radius in radians. */
+  sourceAngularRadius: number;
+  /** Time in seconds used by the animated directional light in the main scene. */
+  sunTime: number;
+};
+
+/** Owns the GPU resources for one orbitable scene and its directional-shadow passes. */
 export class DirectionalShadowScene {
+  /** Receiver geometry and shared instance buffers. */
   private readonly scene: ShadowMapScene;
+  /** Directional shadow-map allocator and pass scheduler. */
   private readonly shadowRenderer: ShadowMapRenderer;
+  /** Per-cascade depth-only models that borrow the scene’s instance buffers. */
   private readonly shadowCasters: ShadowMapCasterModels;
+  /** WebGPU-only contact effect and its offscreen targets, when enabled. */
   private readonly contactRefinement: ContactRefinement | null;
 
+  /**
+   * Creates a scene on a borrowed device.
+   *
+   * @param device - Device used to allocate and record the scene resources.
+   * @param quality - Initial directional shadow quality preset.
+   * @param contactRefinement - Use the sphere scene and contact comparison. Requires WebGPU and an explicit destination framebuffer for each draw.
+   */
   constructor(
     private readonly device: Device,
     quality: ShadowQuality,
@@ -240,10 +300,16 @@ export class DirectionalShadowScene {
     this.contactRefinement = contactRefinement ? new ContactRefinement(device) : null;
   }
 
+  /** Changes the directional map quality for subsequent draws. */
   setQuality(quality: ShadowQuality): void {
     this.shadowRenderer.setProps({quality});
   }
 
+  /**
+   * Records the shadow maps, receiver shading, and optional contact comparison.
+   *
+   * The caller supplies and presents the destination framebuffer and submits the device.
+   */
   draw({
     aspect,
     cascadeSplit = 0.5,
@@ -253,16 +319,7 @@ export class DirectionalShadowScene {
     framebuffer,
     sourceAngularRadius,
     sunTime
-  }: {
-    aspect: number;
-    cascadeSplit?: number;
-    contactSplit?: number;
-    debugView: DebugView;
-    eye: NumberArray3;
-    framebuffer?: Framebuffer;
-    sourceAngularRadius: number;
-    sunTime: number;
-  }): void {
+  }: DirectionalShadowSceneDrawOptions): void {
     const sunDirection = this.contactRefinement
       ? normalize3([-0.8, 0.65, -0.25])
       : normalize3([
@@ -338,6 +395,7 @@ export class DirectionalShadowScene {
     }
   }
 
+  /** Releases all resources owned by the scene, including the contact effect when present. */
   destroy(): void {
     this.contactRefinement?.destroy();
     this.shadowCasters.destroy();
@@ -388,6 +446,7 @@ function makeContactSceneGeometry(): Geometry {
   });
 }
 
+/** Builds the block, fence, and stair instances of the main shadow study. */
 function makeSceneInstances(): {
   positions: Float32Array;
   scales: Float32Array;
@@ -449,6 +508,7 @@ function makeSceneInstances(): {
   };
 }
 
+/** Maps the example’s view names onto the receiver shader’s display modes. */
 function getDebugMode(debugView: DebugView): number {
   switch (debugView) {
     case 'Visibility':
@@ -460,12 +520,15 @@ function getDebugMode(debugView: DebugView): number {
   }
 }
 
+/** Normalizes a nonzero light direction. */
 function normalize3(vector: NumberArray3): NumberArray3 {
   const length = Math.hypot(vector[0], vector[1], vector[2]);
   return [vector[0] / length, vector[1] / length, vector[2] / length];
 }
 
+/** Builds the WGSL receiver and caster variants for the two scenes. */
 function getShaderSources() {
+  /** Builds shared vertex and lighting code with the selected source of material colors. */
   const getVertexShader = (withVertexColors: boolean) => /* wgsl */ `
 struct ShadowMapSceneUniforms {
   viewProjectionMatrix: mat4x4f,

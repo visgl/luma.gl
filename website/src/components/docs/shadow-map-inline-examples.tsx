@@ -11,13 +11,19 @@ import {
   type InlineGPUExampleRendererContext
 } from './inline-gpu-example';
 
+/** Selects the shadow concept and initial camera for a compact preview. */
 type ShadowExample = 'softness' | 'cascades' | 'quality' | 'contact';
+/** Values read by an inline shadow scene on every requested draw. */
 type ShadowExampleSettings = {
+  /** Concept demonstrated by this scene. */
   example: ShadowExample;
+  /** Directional shadow map quality preset. */
   quality: ShadowQuality;
+  /** Directional light radius in radians. */
   sourceAngularRadius: number;
 };
 
+/** Starting world-space eye positions tuned for each concept. */
 const CAMERA_POSITIONS: Record<ShadowExample, NumberArray3> = {
   softness: [-13, 17, 29],
   cascades: [16, 13, 31],
@@ -25,6 +31,7 @@ const CAMERA_POSITIONS: Record<ShadowExample, NumberArray3> = {
   contact: [3.5, 3.3, 8]
 };
 
+/** Loads the shadow scene and constructs a renderer with orbit and, where appropriate, a comparison divider. */
 async function loadShadowRenderer(): Promise<
   (context: InlineGPUExampleRendererContext<ShadowExampleSettings>) =>
     InlineGPUExampleRenderer<ShadowExampleSettings>
@@ -60,16 +67,19 @@ async function loadShadowRenderer(): Promise<
     });
     canvas.style.touchAction = 'pan-y';
 
+    /** Redraws the example while a pointer is dragging the orbit camera. */
     const updateOrbit = (event: PointerEvent) => {
       if (event.buttons || event.pointerType === 'touch') {
         requestDraw();
       }
     };
+    /** Redraws only when the orbit controls consume a modified scroll gesture. */
     const updateZoom = (event: WheelEvent) => {
       if (event.defaultPrevented) {
         requestDraw();
       }
     };
+    /** Applies keyboard orbit movement and requests a frame. */
     const handleOrbitKey = (event: KeyboardEvent) => {
       switch (event.key) {
         case 'ArrowLeft':
@@ -106,6 +116,7 @@ async function loadShadowRenderer(): Promise<
       : null;
 
     return {
+      /** Applies changed settings and records the scene into the preview framebuffer. */
       draw(settings, framebuffer, aspect) {
         if (settings.quality !== currentQuality) {
           scene.setQuality(settings.quality);
@@ -123,6 +134,7 @@ async function loadShadowRenderer(): Promise<
           sunTime: 0.7
         });
       },
+      /** Detaches input handlers and releases the orbit, divider, and scene resources. */
       destroy() {
         canvas.removeEventListener('pointermove', updateOrbit);
         canvas.removeEventListener('keydown', handleOrbitKey);
@@ -135,6 +147,7 @@ async function loadShadowRenderer(): Promise<
   };
 }
 
+/** Accessible label for each compact preview. */
 const LABELS: Record<ShadowExample, string> = {
   softness: 'Directional shadow softness',
   cascades: 'Directional shadow cascades',
@@ -142,6 +155,7 @@ const LABELS: Record<ShadowExample, string> = {
   contact: 'Contact shadow refinement'
 };
 
+/** Pairs one shadow concept’s live canvas with its code and settings. */
 export function ShadowMapInlineExample({example}: {example: ShadowExample}): React.JSX.Element {
   const [sourceAngularRadius, setSourceAngularRadius] = useState(0.012);
   const [quality, setQuality] = useState<ShadowQuality>('balanced');

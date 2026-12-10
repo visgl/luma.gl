@@ -24,6 +24,7 @@ import {
   type ShadowQuality
 } from './shadow-scene';
 
+/** Settings exposed by the full example panel. */
 type ShadowMapSettings = {
   quality: ShadowQuality;
   debugView: DebugView;
@@ -32,6 +33,7 @@ type ShadowMapSettings = {
   autoOrbitCamera: boolean;
 };
 
+/** Initial quality, comparison mode, and animation settings. */
 const DEFAULT_SETTINGS: ShadowMapSettings = {
   quality: 'balanced',
   debugView: 'Cascade comparison',
@@ -42,16 +44,25 @@ const DEFAULT_SETTINGS: ShadowMapSettings = {
 
 /** Study scene for directional shadow-map resolution, filtering, and cascades. */
 export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
+  /** Host document markup for the example’s settings and Source panels. */
   static info = makeExamplePanelHostHtml();
 
+  /** GPU resources used by the full shadow scene. */
   readonly scene: DirectionalShadowScene;
+  /** Settings, overview, and Source tabs mounted in the example header. */
   readonly panels: ExamplePanelManager;
+  /** Binds the current example settings to the controls. */
   readonly settingsPanel: ExampleSettingsPanelManager;
+  /** Pointer-driven orbit controls, available for browser canvases. */
   orbitControls: OrbitControls | null = null;
+  /** Owns the full view’s draggable cascade divider. */
+  /** Retains the divider position when switching display modes. */
   private cascadeSplitter: ComparisonSplitter | null = null;
   private cascadeSplit = 0.5;
+  /** Current values supplied by the settings panel. */
   settings: ShadowMapSettings = {...DEFAULT_SETTINGS};
 
+  /** Creates the scene and mounts its settings panel on the borrowed device. */
   constructor({device}: AnimationProps) {
     super();
     this.scene = new DirectionalShadowScene(device, this.settings.quality);
@@ -65,6 +76,7 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     this.panels.mount();
   }
 
+  /** Attaches orbit and comparison gestures to the canvas. */
   override async onInitialize({canvas}: AnimationProps): Promise<void> {
     if (canvas instanceof HTMLCanvasElement) {
       this.orbitControls = new OrbitControls(canvas, {
@@ -91,6 +103,7 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     }
   }
 
+  /** Advances the controls and records the scene when its canvas is visible. */
   onRender({device, aspect, tick, time}: AnimationProps): void {
     if (!device.getDefaultCanvasContext().isVisible) {
       return;
@@ -107,6 +120,7 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     });
   }
 
+  /** Detaches panel and canvas behavior and releases scene GPU resources. */
   onFinalize(): void {
     this.settingsPanel.finalize();
     this.panels.finalize();
@@ -115,6 +129,7 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     this.scene.destroy();
   }
 
+  /** Builds the Settings and Overview panels followed by the website Source panel. */
   private makePanel(): Panel {
     return makeExampleTabbedPanel({
       id: 'shadow-map-quality-tabs',
@@ -131,6 +146,7 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     });
   }
 
+  /** Applies panel updates to the scene, camera, and divider visibility. */
   private readonly handleSettingsChange = (nextSettings: Record<string, unknown>): void => {
     this.settings = {...this.settings, ...(nextSettings as ShadowMapSettings)};
     this.scene.setQuality(this.settings.quality);
@@ -139,6 +155,7 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
   };
 }
 
+/** Defines the settings and their limits for the full shadow study. */
 function makeSettingsSchema(): SettingsSchema {
   return {
     title: 'Settings',

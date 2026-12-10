@@ -5,8 +5,10 @@
 import React from 'react';
 import {LumaExample, type LumaExampleProps} from '../../react-luma/components/luma-example';
 
+/** Loads the full shadow scene only when the website needs to render it. */
 const loadShadowMapApp = () => import('../../../../examples/experimental/shadow-map/app');
 
+/** Renders the full scene inline or as a standalone website example using the shared controls. */
 export function ShadowMapExample(props: Omit<LumaExampleProps, 'config'>): React.JSX.Element {
   return (
     <LumaExample

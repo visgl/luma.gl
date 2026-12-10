@@ -10,11 +10,13 @@ import type {ShaderModule} from '@luma.gl/shaders/api';
 import {Matrix4} from '@math.gl/core/matrix';
 import type {NumberArray3} from '@math.gl/core/types';
 
+/** Uniform module for the normalized contact comparison divider. */
 const contactComparison = {
   name: 'contactComparison',
   uniformTypes: {split: 'f32'}
 } as const satisfies ShaderModule<{split: number}>;
 
+/** Selects the original or refined color at matching destination pixels. */
 const CONTACT_COMPARISON_SHADER = /* wgsl */ `
 struct ContactComparisonUniforms { split: f32 };
 @group(0) @binding(auto) var<uniform> contactComparison: ContactComparisonUniforms;
