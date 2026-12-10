@@ -14,7 +14,8 @@
   --luma-infobox-text: #e7ece9;
   --luma-infobox-muted: #8293a2;
   --luma-infobox-heading: #8fb4e7;
-  --luma-infobox-accent: #86cbbd;
+  /* Follows the website theme accent when one is applied, so a panel has one accent colour. */
+  --luma-infobox-accent: var(--luma-example-accent, #86cbbd);
   box-sizing: border-box;
   padding: 12px;
   color: var(--luma-infobox-text);
@@ -22,8 +23,9 @@
   border: 1px solid var(--luma-infobox-border);
   border-radius: 8px;
   box-shadow: 0 12px 30px #0004;
-  backdrop-filter: blur(14px) saturate(145%);
+  /* Prefixed first: the website CSS minifier drops an unprefixed declaration that comes before it. */
   -webkit-backdrop-filter: blur(14px) saturate(145%);
+  backdrop-filter: blur(14px) saturate(145%);
   color-scheme: dark;
   font: 13px/1.45 system-ui, sans-serif;
   scrollbar-width: thin;
@@ -40,7 +42,7 @@
   --luma-infobox-text: #111;
   --luma-infobox-muted: #596579;
   --luma-infobox-heading: #365b86;
-  --luma-infobox-accent: #167565;
+  --luma-infobox-accent: var(--luma-example-accent, #167565);
   color-scheme: light;
 }
 
@@ -109,6 +111,33 @@
   border: 1px solid var(--luma-infobox-control-border);
   border-radius: 4px;
   font: inherit;
+}
+/* Controls that examples add as plain HTML outside a control card. Zero specificity, so
+   example styles and the inline styles of panel components win. */
+:where(.luma-example-infobox) :where(button, input, select, textarea) {
+  font-family: inherit;
+  font-size: inherit;
+}
+:where(.luma-example-infobox) :where(select, button, input[type='color']) {
+  padding: 4px 6px;
+  background: var(--luma-infobox-control);
+  color: inherit;
+  border: 1px solid var(--luma-infobox-control-border);
+  border-radius: 4px;
+}
+:where(.luma-example-infobox) :where(button) {
+  padding: 4px 8px;
+  cursor: pointer;
+}
+:where(.luma-example-infobox input[type='file'])::file-selector-button {
+  margin-right: 8px;
+  padding: 4px 8px;
+  background: var(--luma-infobox-control);
+  color: inherit;
+  border: 1px solid var(--luma-infobox-control-border);
+  border-radius: 4px;
+  font: inherit;
+  cursor: pointer;
 }
 .luma-example-infobox .control-card select {
   box-sizing: border-box;
@@ -181,18 +210,21 @@
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 15%), 0 1px 1px rgb(0 0 0 / 35%);
   cursor: pointer;
 }
-.luma-example-infobox input[type='radio']::before {
+.luma-example-infobox input:is([type='checkbox'], [type='radio'])::before {
   content: '';
   width: 8px;
   height: 8px;
   background: var(--luma-infobox-control);
   transform: scale(0);
 }
+.luma-example-infobox input[type='checkbox']::before {
+  clip-path: polygon(13% 48%, 0 62%, 38% 100%, 100% 20%, 86% 8%, 37% 72%);
+}
 .luma-example-infobox input:is([type='checkbox'], [type='radio']):checked {
   border-color: var(--luma-infobox-accent);
   background: var(--luma-infobox-accent);
 }
-.luma-example-infobox input[type='radio']:checked::before {
+.luma-example-infobox input:is([type='checkbox'], [type='radio']):checked::before {
   transform: scale(1);
 }
 .luma-example-infobox input[type='radio'] {
