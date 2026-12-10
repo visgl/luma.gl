@@ -1,0 +1,67 @@
+.example {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+  margin-block: 1rem 1.5rem;
+}
+
+.preview {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: clip;
+  border-radius: var(--ifm-code-border-radius);
+  background: #080b13;
+}
+
+.preview canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.preview canvas:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -3px;
+}
+
+.status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  color: white;
+  text-align: center;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.controls label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.controls input[type='range'] {
+  width: 7rem;
+  max-width: 100%;
+}
+
+.code {
+  min-width: 0;
+}
+
+.code:has(.controls) > :first-child {
+  margin-bottom: 0;
+}

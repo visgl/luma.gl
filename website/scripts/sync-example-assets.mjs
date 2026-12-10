@@ -42,6 +42,11 @@ const SKIPPED_EXAMPLE_DIRECTORIES = new Set([
   path.join('showcase', 'scene')
 ]);
 const EXAMPLE_SOURCE_FILE_NAMES = new Set(['app.ts', 'app.tsx', 'index.html', 'package.json']);
+const ADDITIONAL_EXAMPLE_SOURCE_PATHS = new Set([
+  path.join('experimental', 'shadow-map', 'shadow-scene.ts'),
+  path.join('experimental', 'shadow-map', 'shadow-glsl.ts'),
+  path.join('experimental', 'shadow-map', 'contact-refinement.ts')
+]);
 
 function syncExampleAssets() {
   mkdirSync(outputDirectory, {recursive: true});
@@ -67,11 +72,16 @@ function syncExampleAssets() {
       }
 
       const extension = path.extname(entry.name).toLowerCase();
-      if (!ASSET_EXTENSIONS.has(extension) && !EXAMPLE_SOURCE_FILE_NAMES.has(entry.name)) {
+      const sourcePath = path.relative(examplesDirectory, entryPath);
+      if (
+        !ASSET_EXTENSIONS.has(extension) &&
+        !EXAMPLE_SOURCE_FILE_NAMES.has(entry.name) &&
+        !ADDITIONAL_EXAMPLE_SOURCE_PATHS.has(sourcePath)
+      ) {
         continue;
       }
 
-      const relativePath = getWebsiteAssetPath(path.relative(examplesDirectory, entryPath));
+      const relativePath = getWebsiteAssetPath(sourcePath);
       const destinationPath = path.join(outputDirectory, relativePath);
       assetPaths.add(relativePath);
 
