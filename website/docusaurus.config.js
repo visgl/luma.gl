@@ -479,7 +479,15 @@ module.exports = {
     }
   ],
   future: {
-    v4: true,
+    // `v4: true` without `useCssCascadeLayers`. The browserslist target includes browsers
+    // without `@layer`, so the layers are polyfilled per file and Infima outranks site CSS.
+    v4: {
+      removeLegacyPostBuildHeadAttribute: true,
+      useCssCascadeLayers: false,
+      siteStorageNamespacing: true,
+      fasterByDefault: true,
+      mdx1CompatDisabledByDefault: true
+    },
     faster: true
   },
   markdown: {
