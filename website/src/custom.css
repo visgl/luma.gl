@@ -4712,11 +4712,17 @@ html.docs-wrapper main:has(.theme-doc-markdown) {
   }
 }
 
-@media (max-width: 996px) {
-  .theme-doc-toc-mobile {
-    display: none;
+/* Keep a table of contents on screen when the right column is hidden. */
+@media screen {
+  @container luma-doc-content (max-width: 64rem) {
+    .theme-doc-toc-mobile {
+      /* Override the theme stylesheet’s desktop rule after cascade-layer compilation. */
+      display: block !important;
+    }
   }
+}
 
+@media (max-width: 996px) {
   .theme-doc-markdown > h1,
   .theme-doc-markdown > header h1 {
     font-size: 1.8rem !important;
