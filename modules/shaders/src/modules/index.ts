@@ -199,6 +199,7 @@ export type {
   ContactTraceUniforms,
   ContactBlurUniforms,
   ContactShadowBindings,
+  ContactCompositeBindings,
   ContactShadowProps
 } from './lighting/contact-shadow/contact-shadow';
 
