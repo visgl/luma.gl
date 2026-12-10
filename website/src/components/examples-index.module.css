@@ -112,6 +112,16 @@
   text-overflow: ellipsis;
 }
 
+/* Forced colours remove gradient backgrounds, so the drawn caret is gone: use the native one. */
+@media (forced-colors: active) {
+  .catalogControls select {
+    /* Prefixed first: the website CSS minifier drops an unprefixed declaration that comes before it. */
+    -webkit-appearance: auto;
+    appearance: auto;
+    background-image: none;
+  }
+}
+
 .catalogControls input:focus-visible,
 .catalogControls select:focus-visible {
   border-color: var(--ifm-color-primary);
