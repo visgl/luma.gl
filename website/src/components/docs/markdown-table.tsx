@@ -27,8 +27,10 @@ export function MarkdownTable({
     if (!wrapper || typeof ResizeObserver === 'undefined') {
       return undefined;
     }
+    // Both widths are rounded to whole pixels, so a table that overflows by a fraction of a pixel
+    // reports a difference of 1 with nothing to scroll to.
     const resizeObserver = new ResizeObserver(() =>
-      setIsScrollable(wrapper.scrollWidth > wrapper.clientWidth)
+      setIsScrollable(wrapper.scrollWidth - wrapper.clientWidth > 1)
     );
     // The table can outgrow a wrapper that keeps its size, so watch both.
     resizeObserver.observe(wrapper);
