@@ -161,6 +161,8 @@ it('setDeviceParameters#blending applies factors without an operation', async ()
 
   resetGLParameters(device.gl);
   try {
+    // Start from another equation, so the checks below show the operation defaulting to 'add'.
+    device.gl.blendEquation(GL.MAX);
     setDeviceParameters(device, {
       blend: true,
       blendColorSrcFactor: 'one',
