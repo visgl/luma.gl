@@ -6,13 +6,14 @@
 
 /* You can override the default Infima variables here. */
 :root {
-  --ifm-color-primary: #25c2a0;
-  --ifm-color-primary-dark: rgb(33, 175, 144);
-  --ifm-color-primary-darker: rgb(31, 165, 136);
-  --ifm-color-primary-darkest: rgb(26, 136, 112);
-  --ifm-color-primary-light: rgb(70, 203, 174);
-  --ifm-color-primary-lighter: rgb(102, 212, 189);
-  --ifm-color-primary-lightest: rgb(146, 224, 208);
+  /* Infima's default blue, which light theme renders with today. */
+  --ifm-color-primary: #3578e5;
+  --ifm-color-primary-dark: rgb(48, 108, 206);
+  --ifm-color-primary-darker: rgb(45, 102, 195);
+  --ifm-color-primary-darkest: rgb(37, 84, 160);
+  --ifm-color-primary-light: rgb(83, 140, 233);
+  --ifm-color-primary-lighter: rgb(114, 161, 237);
+  --ifm-color-primary-lightest: rgb(154, 188, 242);
   --ifm-color-white: #ffffff;
   --ifm-color-gray-200: #f7fafc;
   --ifm-color-gray-300: #ecf2f7;
@@ -4331,7 +4332,7 @@ html[data-theme="dark"] .markdown .luma-onboarding {
 }
 
 .foundation-adjacency a.is-current {
-  color: var(--ifm-color-primary-contrast-foreground);
+  color: #071625;
   background: var(--ifm-color-primary);
   border-color: var(--ifm-color-primary);
 }
@@ -4352,9 +4353,18 @@ html[data-theme="dark"] .markdown .luma-onboarding {
 }
 
 .foundation-journey button[aria-selected='true'] {
-  color: var(--ifm-color-primary-contrast-foreground);
+  color: #071625;
   background: var(--ifm-color-primary);
   border-color: var(--ifm-color-primary);
+}
+
+/* Light theme's blue is too dark for the dark label and too light for a white one (both under
+ * 4.5:1), so selected labels there are white on a darker blue. */
+html[data-theme="light"] .foundation-adjacency a.is-current,
+html[data-theme="light"] .foundation-journey button[aria-selected='true'] {
+  color: #ffffff;
+  background: var(--ifm-color-primary-darker);
+  border-color: var(--ifm-color-primary-darker);
 }
 
 .foundation-journey [role='tabpanel'] {
