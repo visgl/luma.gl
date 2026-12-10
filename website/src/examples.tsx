@@ -75,7 +75,6 @@ const loadFluidFoundryApp = () => import('../../examples/experimental/fluid-foun
 const loadSpectralCausticsApp = () => import('../../examples/experimental/spectral-caustics/app');
 const loadVolumetricFireForgeApp = () => import('../../examples/experimental/volumetric-fire-forge/app');
 const loadVirtualGeometryCanyonApp = () => import('../../examples/experimental/virtual-geometry-canyon/app');
-const loadShadowMapApp = () => import('../../examples/experimental/shadow-map/app');
 const loadABufferApp = () => import('../../examples/experimental/a-buffer/app');
 const loadGLTFApp = () => import('../../examples/gltf/asset-studio/app');
 const loadGaussianSplatsApp = () => import('../../examples/showcase/gaussian-splats/app');
@@ -1770,17 +1769,7 @@ export const VirtualGeometryCanyonExample: React.FC<WebsiteExampleProps> = props
   />
 );
 
-export const ShadowMapExample: React.FC<WebsiteExampleProps> = props => (
-  <LumaExample
-    id="shadow-map"
-    title="Effects: Shadow Map Quality"
-    directory="experimental"
-    loadTemplate={loadShadowMapApp}
-    config={exampleConfig}
-    devices={['webgpu']}
-    {...props}
-  />
-);
+export {ShadowMapExample} from './components/docs/shadow-map-example';
 
 export const OITExample: React.FC<WebsiteExampleProps> = props => (
   <LumaExample

@@ -248,7 +248,10 @@ function ExampleSourcePanelContent({
     }
 
     const abortController = new AbortController();
-    void fetchCurrentExampleSource(sourcePaths, abortController.signal)
+    const configuredBasePath = sourcePanelRef.current
+      ?.closest('[data-example-source-base-url]')
+      ?.getAttribute('data-example-source-base-url');
+    void fetchCurrentExampleSource(sourcePaths, abortController.signal, configuredBasePath)
       .then(file => setSourceResult(file))
       .catch(error => {
         if (!abortController.signal.aborted) {
@@ -363,10 +366,13 @@ function getCurrentExampleSourcePaths(): string[] {
 
 async function fetchCurrentExampleSource(
   sourcePaths: readonly string[],
-  signal: AbortSignal
+  signal: AbortSignal,
+  configuredBasePath?: string | null
 ): Promise<{path: string; source: string}> {
   const examplesPathIndex = window.location.pathname.indexOf(EXAMPLES_PATH_PREFIX);
-  const websiteBasePath = window.location.pathname.slice(0, examplesPathIndex + 1);
+  const websiteBasePath =
+    configuredBasePath ??
+    (examplesPathIndex < 0 ? '/' : window.location.pathname.slice(0, examplesPathIndex + 1));
 
   for (const sourcePath of sourcePaths) {
     const response = await fetch(`${websiteBasePath}example-assets/${sourcePath}`, {signal});
