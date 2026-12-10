@@ -1438,6 +1438,45 @@ main .container {
   min-width: 0;
 }
 
+/* Equal columns get too narrow on small screens and words break inside the word: five or more
+ * columns below the desktop breakpoint, four on a phone. Size those columns by content there and
+ * let the wrapper scroll sideways. */
+@media (max-width: 996px) {
+  .markdown .docs-markdown-table:has(.docs-markdown-table__table th:nth-child(5)) {
+    --docs-table-layout: auto;
+  }
+
+  .markdown
+    .docs-markdown-table:has(.docs-markdown-table__table th:nth-child(5))
+    .docs-markdown-table__table {
+    min-width: 44rem;
+  }
+
+  .markdown
+    .docs-markdown-table:has(.docs-markdown-table__table th:nth-child(5))
+    :is(th, td, th code, td code) {
+    overflow-wrap: break-word;
+  }
+}
+
+@media (max-width: 480px) {
+  .markdown .docs-markdown-table:has(.docs-markdown-table__table th:nth-child(4)) {
+    --docs-table-layout: auto;
+  }
+
+  .markdown
+    .docs-markdown-table:has(.docs-markdown-table__table th:nth-child(4))
+    .docs-markdown-table__table {
+    min-width: 44rem;
+  }
+
+  .markdown
+    .docs-markdown-table:has(.docs-markdown-table__table th:nth-child(4))
+    :is(th, td, th code, td code) {
+    overflow-wrap: break-word;
+  }
+}
+
 .markdown
   .docs-markdown-table:has(.docs-markdown-table__table th:nth-child(2)):not(
     :has(.docs-markdown-table__table th:nth-child(3))
