@@ -114,7 +114,10 @@
 }
 /* Controls that examples add as plain HTML outside a control card. Zero specificity, so
    example styles and the inline styles of panel components win. */
-:where(.luma-example-infobox) :where(button, input, select, textarea) {
+/* Inline-styled buttons and inputs are panel components and info box chrome. Their glyphs, such as
+   dropdown carets, are sized for the default control font. */
+:where(.luma-example-infobox)
+  :where(select, button:not([style]), input:not([style]), textarea:not([style])) {
   font-family: inherit;
   font-size: inherit;
 }
