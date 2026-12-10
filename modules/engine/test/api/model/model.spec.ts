@@ -1419,6 +1419,140 @@ for (const backend of ['webgl', 'webgpu'] as const) {
   });
 }
 
+for (const backend of ['webgl', 'webgpu'] as const) {
+  it(
+    'Model#draw places default pipeline parameters below the model on ' + backend,
+    async context => {
+      const [device] = await getTestDevices([backend]);
+      if (!device) return context.skip('No ' + backend + ' test device');
+      using model = new Model(device, {
+        id: 'default-draw-parameters',
+        ...(backend === 'webgpu'
+          ? {source: DUMMY_WGSL, vertexEntryPoint: 'vertexMain', fragmentEntryPoint: 'fragmentMain'}
+          : {vs: DUMMY_VS, fs: DUMMY_FS}),
+        vertexCount: 3,
+        parameters: {cullMode: 'front', frontFace: undefined}
+      });
+      using renderPass = device.beginRenderPass({clearColor: [0, 0, 0, 0]});
+      const setPipeline = vi.spyOn(renderPass, 'setPipeline');
+      const draw = vi.spyOn(renderPass, 'draw');
+      const baseParameters = model.parameters;
+      expect(model.draw(renderPass)).toBe(true);
+      const basePipeline = model.pipeline;
+      /** Fixed state of the most recent draw: the pipeline variant on WebGPU, draw state on WebGL. */
+      const getDrawnParameters = () =>
+        backend === 'webgpu'
+          ? setPipeline.mock.lastCall?.[0].props.parameters
+          : draw.mock.lastCall?.[0].parameters;
+      const defaultPipelineParameters = {
+        cullMode: 'back',
+        frontFace: 'cw',
+        blend: true,
+        colorMask: 0x1
+      } as const;
+
+      // Defaults alone: fill unspecified and undefined keys, and lose to the model's own values.
+      expect(model.draw(renderPass, {defaultPipelineParameters})).toBe(true);
+      expect(getDrawnParameters()).toMatchObject({
+        cullMode: 'front',
+        frontFace: 'cw',
+        blend: true,
+        colorMask: 0x1
+      });
+      expect(model.parameters).toBe(baseParameters);
+      expect(model.pipeline).toBe(basePipeline);
+      if (backend === 'webgpu') {
+        const variant = setPipeline.mock.lastCall?.[0];
+        expect(variant).not.toBe(basePipeline);
+        expect(model.draw(renderPass, {defaultPipelineParameters})).toBe(true);
+        expect(setPipeline.mock.lastCall?.[0]).toBe(variant);
+      } else {
+        expect(setPipeline.mock.lastCall?.[0]).toBe(basePipeline);
+      }
+
+      // Overrides win over both the model and the defaults.
+      expect(
+        model.draw(renderPass, {
+          defaultPipelineParameters,
+          pipelineParameters: {cullMode: 'none', colorMask: 0x3}
+        })
+      ).toBe(true);
+      expect(getDrawnParameters()).toMatchObject({
+        cullMode: 'none',
+        frontFace: 'cw',
+        blend: true,
+        colorMask: 0x3
+      });
+
+      // Defaults are restored when the draw throws, and the next draw uses the model's state.
+      draw.mockImplementationOnce(() => {
+        throw new Error('draw failed');
+      });
+      expect(() => model.draw(renderPass, {defaultPipelineParameters})).toThrow('draw failed');
+      expect(model.draw(renderPass)).toBe(true);
+      expect(model.parameters).toBe(baseParameters);
+      expect(setPipeline.mock.lastCall?.[0]).toBe(basePipeline);
+      expect(getDrawnParameters()).toMatchObject({cullMode: 'front'});
+      for (const key of ['blend', 'colorMask']) {
+        expect(getDrawnParameters()).not.toHaveProperty(key);
+      }
+      expect(getDrawnParameters()?.frontFace).toBeUndefined();
+      renderPass.end();
+      device.submit();
+    }
+  );
+}
+
+it('Model omits default point and line depth bias before WebGPU pipeline lookup', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  using framebuffer = device.createFramebuffer({
+    width: 4,
+    height: 4,
+    colorAttachments: ['rgba8unorm'],
+    depthStencilAttachment: 'depth24plus'
+  });
+  using renderPass = device.beginRenderPass({framebuffer});
+  const setPipeline = vi.spyOn(renderPass, 'setPipeline');
+  const defaultBias = {depthBias: 4, depthBiasSlopeScale: 2, depthBiasClamp: 2};
+
+  for (const topology of ['point-list', 'line-list', 'line-strip', 'triangle-list'] as const) {
+    using model = new Model(device, {
+      source: DUMMY_WGSL,
+      topology,
+      vertexCount: 3,
+      depthStencilAttachmentFormat: 'depth24plus',
+      parameters: {depthBiasSlopeScale: 1}
+    });
+    expect(model.draw(renderPass)).toBe(true);
+    const basePipeline = setPipeline.mock.lastCall?.[0];
+    expect(
+      model.draw(renderPass, {
+        defaultPipelineParameters: {depthCompare: 'less-equal', ...defaultBias}
+      })
+    ).toBe(true);
+    const drawPipeline = setPipeline.mock.lastCall?.[0];
+    expect(drawPipeline).not.toBe(basePipeline);
+    expect(drawPipeline?.props.parameters?.depthCompare).toBe('less-equal');
+
+    if (topology.startsWith('triangle')) {
+      // Each bias component is filled on its own: the model keeps its slope scale.
+      expect(drawPipeline?.props.parameters).toMatchObject({
+        ...defaultBias,
+        depthBiasSlopeScale: 1
+      });
+    } else {
+      for (const key of Object.keys(defaultBias)) {
+        expect(drawPipeline?.props.parameters).not.toHaveProperty(key);
+      }
+    }
+  }
+  renderPass.end();
+  device.submit();
+});
+
 it('Model omits point and line depth bias before WebGPU pipeline lookup', async ({skip}) => {
   const device = await getWebGPUTestDevice();
   if (!device) return skip();

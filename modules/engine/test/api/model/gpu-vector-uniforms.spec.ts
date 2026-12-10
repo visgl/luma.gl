@@ -231,3 +231,71 @@ it('preserves external buffers and restores state after a batch callback error',
   externalBuffer.destroy();
   buffer.destroy();
 });
+
+it('scopes default pipeline parameters across batches and nested draws', async ({skip}) => {
+  const device = await getWebGPUTestDevice('core');
+  if (!device) return skip();
+  const buffer = device.createBuffer({data: new Float32Array([-1, -1, 3, -1, -1, 3])});
+  const positions = new GPUVector({
+    type: 'data',
+    format: 'float32x2',
+    data: [0, 1].map(
+      () => new GPUData({buffer, bufferOwnership: 'borrow', format: 'float32x2', length: 3})
+    )
+  });
+  const model = new Model(device, {
+    ...shaders,
+    shaderInputs: new ShaderInputs({batch: batchModule, batchStyle: styleModule}),
+    bufferLayout: [{name: 'positions', format: 'float32x2', stepMode: 'vertex'}],
+    attributes: {positions: buffer},
+    isInstanced: false,
+    vertexCount: 3,
+    parameters: {cullMode: 'front'}
+  });
+  const framebuffer = device.createFramebuffer({
+    width: 1,
+    height: 1,
+    colorAttachments: ['rgba8unorm']
+  });
+  const encoder = device.createCommandEncoder();
+  const pass = encoder.beginRenderPass({framebuffer});
+  const setPipeline = vi.spyOn(pass, 'setPipeline');
+  /** Fixed state of the most recent draw. */
+  const getDrawnParameters = () => setPipeline.mock.lastCall?.[0].props.parameters;
+  const nestedParameters: unknown[] = [];
+  const batchParameters: unknown[] = [];
+  expect(
+    model.drawBatches(
+      pass,
+      {
+        vectors: {positions},
+        onBatch: ({batchIndex}) => {
+          if (batchIndex > 0) batchParameters.push(getDrawnParameters());
+          // The inner defaults win, and an `undefined` inner default keeps the outer one.
+          model.draw(pass, {
+            defaultPipelineParameters: {colorMask: 0x3, blend: undefined, cullMode: 'back'}
+          });
+          nestedParameters.push(getDrawnParameters());
+        }
+      },
+      {defaultPipelineParameters: {colorMask: 0x9, blend: true}}
+    )
+  ).toBe(true);
+  batchParameters.push(getDrawnParameters());
+  expect(nestedParameters).toHaveLength(2);
+  for (const parameters of nestedParameters) {
+    expect(parameters).toMatchObject({colorMask: 0x3, blend: true, cullMode: 'front'});
+  }
+  // Each batch draws with the outer defaults again after the nested draw returns.
+  expect(batchParameters).toHaveLength(2);
+  for (const parameters of batchParameters) {
+    expect(parameters).toMatchObject({colorMask: 0x9, blend: true, cullMode: 'front'});
+  }
+  expect(model.draw(pass)).toBe(true);
+  expect(getDrawnParameters()).not.toHaveProperty('colorMask');
+  pass.end();
+  encoder.destroy();
+  framebuffer.destroy();
+  model.destroy();
+  buffer.destroy();
+});

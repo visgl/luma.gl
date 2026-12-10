@@ -143,13 +143,13 @@ changing the slots they reference. Explicit external buffer bindings remain call
 The callback's shader-input values remain set after the call; temporary buffer bindings,
 attributes, and draw counts are restored, including when a callback throws.
 The optional third argument accepts the same `ModelDrawOptions` as `draw()`.
-Fixed and dynamic overrides apply across the batch call, including its callbacks, and
-the previous state is restored on return or error.
+Fixed defaults, fixed overrides and dynamic overrides apply across the batch call,
+including its callbacks, and the previous state is restored on return or error.
 
 ### `ArrowPolygonRenderer.draw()`
 
 Pass the viewport aspect ratio and any optional `ModelDrawOptions` fields in one object.
-Overrides apply across all polygon batches in the current call. A separate
+Defaults and overrides apply across all polygon batches in the current call. A separate
 `renderer.pick()` call uses its own picking configuration.
 
 ```typescript
@@ -309,11 +309,23 @@ even when drawing throws or resources are unavailable.
 `options.pipelineParameters` accepts fixed overrides such as blend enable and
 culling, applied over the model's effective parameters. WebGPU selects a pipeline
 variant. For WebGPU point and line models, pipeline selection omits depth bias,
-slope scale, and clamp. WebGL applies the overrides as draw state. Both options
-apply across all of the draw's internal batches.
+slope scale, and clamp. WebGL applies the overrides as draw state.
+
+`options.defaultPipelineParameters` accepts fixed state that applies only where the
+model's effective parameters leave a key unspecified or `undefined`. The order of
+precedence is `defaultPipelineParameters`, then the model's parameters, then
+`pipelineParameters`. Each key is resolved on its own, so a model that sets only
+`depthBiasSlopeScale` still takes a default `depthBias`. Defaults select a WebGPU
+pipeline variant and follow the same point and line depth bias rule as overrides.
+WebGL applies the defaults as draw state, so they take precedence over state set on
+the device or render pass. A mirrored glTF primitive sets its own `frontFace`, so a
+default `frontFace` does not apply to it.
+
+All three options apply across all of the draw's internal batches.
 
 ```typescript
 model.draw(renderPass, {
+  defaultPipelineParameters: {depthWriteEnabled: true, depthCompare: 'less-equal'},
   pipelineParameters: {cullMode: 'back', blend: false},
   renderPassParameters: {scissorRect: [0, 0, 256, 256]}
 });

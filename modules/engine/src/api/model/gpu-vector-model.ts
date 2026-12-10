@@ -112,9 +112,17 @@ type ModelBuffer = Buffer | DynamicBuffer;
 /** Shader layout subset needed while resolving texture binding sources. */
 export type AnyShaderLayout = Pick<ShaderLayout | ComputeShaderLayout, 'bindings'>;
 
-/** Per-draw overrides shared by Model and GPUVectorModel. */
+/** Per-draw defaults and overrides shared by Model and GPUVectorModel. */
 export type ModelDrawOptions = {
-  /** Fixed pipeline state scoped to this draw and its internal batches. */
+  /**
+   * Fixed pipeline state scoped to this draw and its internal batches, used only for keys that
+   * the model's own parameters leave unspecified or `undefined`.
+   */
+  defaultPipelineParameters?: RenderPipelineParameters;
+  /**
+   * Fixed pipeline state scoped to this draw and its internal batches, applied over the model's
+   * own parameters and `defaultPipelineParameters`.
+   */
   pipelineParameters?: RenderPipelineParameters;
   /** Dynamic render-pass state scoped to this draw and its internal batches. */
   renderPassParameters?: RenderPassParameters;
@@ -308,6 +316,9 @@ export class GPUVectorModel extends Resource {
 
   /** Fixed overrides active only within the current draw scope. */
   private _drawPipelineOverrides?: RenderPipelineParameters;
+
+  /** Fixed defaults below the model's parameters, active only within the current draw scope. */
+  private _drawPipelineDefaults?: RenderPipelineParameters;
 
   /** The primitive topology */
   topology: PrimitiveTopology;
@@ -674,7 +685,8 @@ export class GPUVectorModel extends Resource {
   /**
    * Issue one draw call.
    * @param renderPass - render pass to draw into
-   * @param options - Optional dynamic pass state and fixed pipeline overrides for this draw.
+   * @param options - Optional dynamic pass state and fixed pipeline defaults and overrides for
+   * this draw.
    * @returns `true` if the draw call was executed, `false` if resources were not ready.
    */
   draw(renderPass: RenderPass, options?: ModelDrawOptions): boolean {
@@ -683,15 +695,25 @@ export class GPUVectorModel extends Resource {
       : this._draw(renderPass);
   }
 
-  /** Applies draw overrides around the complete model batch, including failure paths. */
+  /**
+   * Applies draw defaults and overrides around the complete model batch, including failure paths.
+   */
   protected _withDrawParameters<T>(
     renderPass: RenderPass,
-    {pipelineParameters, renderPassParameters}: ModelDrawOptions,
+    {defaultPipelineParameters, pipelineParameters, renderPassParameters}: ModelDrawOptions,
     draw: () => T
   ): T {
+    const previousDefaults = this._drawPipelineDefaults;
     const previousOverrides = this._drawPipelineOverrides;
     const previousPassParameters = renderPassParameters && renderPass.getParameters();
     try {
+      if (defaultPipelineParameters) {
+        // An inner scope's defaults win over an outer scope's, except where they are `undefined`.
+        this._drawPipelineDefaults = mergeDefaultParameters(
+          previousDefaults,
+          defaultPipelineParameters
+        );
+      }
       if (pipelineParameters) {
         this._drawPipelineOverrides = previousOverrides
           ? {...previousOverrides, ...pipelineParameters}
@@ -700,6 +722,7 @@ export class GPUVectorModel extends Resource {
       if (renderPassParameters) renderPass.setParameters(renderPassParameters);
       return draw();
     } finally {
+      this._drawPipelineDefaults = previousDefaults;
       this._drawPipelineOverrides = previousOverrides;
       if (previousPassParameters) renderPass.setParameters(previousPassParameters);
     }
@@ -710,7 +733,7 @@ export class GPUVectorModel extends Resource {
    * selects the indexed (20-byte) or non-indexed (16-byte) layout. The record supplies all
    * counts and offsets for this call. Subsequent direct draws use the model's own counts.
    * @param byteOffset Four-byte-aligned start of the record in a buffer with INDIRECT usage.
-   * @param options Draw-scoped pipeline and render-pass overrides.
+   * @param options Draw-scoped pipeline defaults, pipeline overrides and render-pass overrides.
    * @returns Whether the draw completed using the same readiness rules as draw().
    */
   drawIndirect(
@@ -791,10 +814,16 @@ export class GPUVectorModel extends Resource {
       // Application can call GPUVectorModel.predraw() to avoid this.
       this.pipeline = this._updatePipeline();
       pipelineErrored = this.pipeline.isErrored;
-      const drawParameters = this._drawPipelineOverrides
-        ? {...this._getDrawParameters(), ...this._drawPipelineOverrides}
+      const hasDrawScopedParameters = Boolean(
+        this._drawPipelineDefaults || this._drawPipelineOverrides
+      );
+      const drawParameters = hasDrawScopedParameters
+        ? {
+            ...mergeDefaultParameters(this._drawPipelineDefaults, this._getDrawParameters()),
+            ...this._drawPipelineOverrides
+          }
         : this._getDrawParameters();
-      if (!pipelineErrored && this.device.type === 'webgpu' && this._drawPipelineOverrides) {
+      if (!pipelineErrored && this.device.type === 'webgpu' && hasDrawScopedParameters) {
         pipelineVariant = this.pipelineFactory.createRenderPipeline({
           ...this.pipeline.props,
           parameters: this._getPipelineParameters(drawParameters)
@@ -2145,4 +2174,22 @@ function asDepthStencilAttachmentFormat(
 
 function isDepthStencilAttachmentFormat(format: string): format is TextureFormatDepthStencil {
   return DEPTH_STENCIL_ATTACHMENT_FORMATS.includes(format as TextureFormatDepthStencil);
+}
+
+/**
+ * Fills keys that `parameters` leaves unspecified or `undefined` from `defaultParameters`.
+ * @param defaultParameters Draw-scoped defaults, if any.
+ * @param parameters The model's effective parameters, which win over the defaults.
+ * @returns `parameters` itself when there are no defaults, otherwise a new merged object.
+ */
+function mergeDefaultParameters(
+  defaultParameters: RenderPipelineParameters | undefined,
+  parameters: RenderPipelineParameters
+): RenderPipelineParameters {
+  if (!defaultParameters) return parameters;
+  const mergedParameters: Record<string, unknown> = {...defaultParameters};
+  for (const [key, value] of Object.entries(parameters)) {
+    if (value !== undefined) mergedParameters[key] = value;
+  }
+  return mergedParameters;
 }
