@@ -1342,6 +1342,12 @@ main .container {
   border-radius: 8px;
 }
 
+/* The wrapper takes keyboard focus while its table overflows. */
+.markdown .docs-markdown-table:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 2px;
+}
+
 /* Override Infima's high-specificity table defaults. The wrapper owns the frame and scrolling. */
 .markdown .docs-markdown-table__table {
   display: table !important;
