@@ -59,6 +59,12 @@ const EXAMPLE_PANEL_STYLE = `
   color: var(--luma-example-text, rgb(226, 232, 240));
   color-scheme: dark;
 }
+[${EXAMPLE_PANEL_HOST_ATTRIBUTE}] [data-setting-row-for] input[type='range'] {
+  min-width: 0 !important;
+}
+[${EXAMPLE_PANEL_HOST_ATTRIBUTE}] [data-setting-row-for] input[type='range'] + input[type='number'] {
+  width: 60px !important;
+}
 [${EXAMPLE_SETTINGS_PANEL_ATTRIBUTE}] [data-setting-row-for] > label,
 [${EXAMPLE_SETTINGS_PANEL_ATTRIBUTE}] [data-setting-row-for] button,
 [${EXAMPLE_SETTINGS_PANEL_ATTRIBUTE}] [data-setting-row-for] input[type='number'],
