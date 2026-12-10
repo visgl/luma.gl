@@ -278,6 +278,8 @@ export const ExamplePage: FC<ExamplePageProps> = (props: ExamplePageProps) => {
   const embeddedHeight = props.embeddedHeight ?? 420;
   const embeddedStyle: CSSProperties | undefined = props.embedded
     ? {
+        // The stylesheet sets the width, including the full-bleed width on phones.
+        width: undefined,
         height: embeddedHeight,
         minHeight: embeddedHeight === 'auto' ? 0 : embeddedHeight
       }

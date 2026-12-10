@@ -2358,7 +2358,7 @@ export const TextureTesterExample: React.FC<WebsiteExampleProps> = ({
         presentationDeviceError ? 'unsupported' : errorMessage ? 'failed' : TextureTesterApp ? 'running' : 'loading'
       }
       style={{
-        width: '100%',
+        width: props.embedded ? undefined : '100%',
         height: props.embedded ? 'auto' : '100%',
         overflowX: 'hidden',
         overflowY: props.embedded ? 'visible' : 'auto',
