@@ -121,7 +121,7 @@ export type ModelDrawOptions = {
   defaultPipelineParameters?: RenderPipelineParameters;
   /**
    * Fixed pipeline state scoped to this draw and its internal batches, applied over the model's
-   * own parameters and `defaultPipelineParameters`.
+   * own parameters and `defaultPipelineParameters`. A key set to `undefined` is unspecified.
    */
   pipelineParameters?: RenderPipelineParameters;
   /** Dynamic render-pass state scoped to this draw and its internal batches. */
@@ -709,15 +709,13 @@ export class GPUVectorModel extends Resource {
     try {
       if (defaultPipelineParameters) {
         // An inner scope's defaults win over an outer scope's, except where they are `undefined`.
-        this._drawPipelineDefaults = mergeDefaultParameters(
+        this._drawPipelineDefaults = mergeDefinedParameters(
           previousDefaults,
           defaultPipelineParameters
         );
       }
       if (pipelineParameters) {
-        this._drawPipelineOverrides = previousOverrides
-          ? {...previousOverrides, ...pipelineParameters}
-          : pipelineParameters;
+        this._drawPipelineOverrides = mergeDefinedParameters(previousOverrides, pipelineParameters);
       }
       if (renderPassParameters) renderPass.setParameters(renderPassParameters);
       return draw();
@@ -818,10 +816,10 @@ export class GPUVectorModel extends Resource {
         this._drawPipelineDefaults || this._drawPipelineOverrides
       );
       const drawParameters = hasDrawScopedParameters
-        ? {
-            ...mergeDefaultParameters(this._drawPipelineDefaults, this._getDrawParameters()),
-            ...this._drawPipelineOverrides
-          }
+        ? mergeDefinedParameters(
+            mergeDefinedParameters(this._drawPipelineDefaults, this._getDrawParameters()),
+            this._drawPipelineOverrides
+          )
         : this._getDrawParameters();
       if (!pipelineErrored && this.device.type === 'webgpu' && hasDrawScopedParameters) {
         pipelineVariant = this.pipelineFactory.createRenderPipeline({
@@ -2177,17 +2175,19 @@ function isDepthStencilAttachmentFormat(format: string): format is TextureFormat
 }
 
 /**
- * Fills keys that `parameters` leaves unspecified or `undefined` from `defaultParameters`.
- * @param defaultParameters Draw-scoped defaults, if any.
- * @param parameters The model's effective parameters, which win over the defaults.
- * @returns `parameters` itself when there are no defaults, otherwise a new merged object.
+ * Layers `parameters` over `baseParameters`. A key that `parameters` leaves unspecified or
+ * `undefined` keeps its value from `baseParameters`.
+ * @param baseParameters Lower-precedence parameters, if any.
+ * @param parameters Higher-precedence parameters, if any.
+ * @returns The other argument itself when one is missing, otherwise a new merged object.
  */
-function mergeDefaultParameters(
-  defaultParameters: RenderPipelineParameters | undefined,
-  parameters: RenderPipelineParameters
+function mergeDefinedParameters(
+  baseParameters: RenderPipelineParameters | undefined,
+  parameters: RenderPipelineParameters | undefined
 ): RenderPipelineParameters {
-  if (!defaultParameters) return parameters;
-  const mergedParameters: Record<string, unknown> = {...defaultParameters};
+  if (!baseParameters) return parameters || {};
+  if (!parameters) return baseParameters;
+  const mergedParameters: Record<string, unknown> = {...baseParameters};
   for (const [key, value] of Object.entries(parameters)) {
     if (value !== undefined) mergedParameters[key] = value;
   }

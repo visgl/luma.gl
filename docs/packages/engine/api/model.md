@@ -315,7 +315,8 @@ slope scale, and clamp. WebGL applies the overrides as draw state.
 model's effective parameters leave a key unspecified or `undefined`. The order of
 precedence is `defaultPipelineParameters`, then the model's parameters, then
 `pipelineParameters`. Each key is resolved on its own, so a model that sets only
-`depthBiasSlopeScale` still takes a default `depthBias`. Defaults select a WebGPU
+`depthBiasSlopeScale` still takes a default `depthBias`. A key set to `undefined` in
+`pipelineParameters` is unspecified in the same way and leaves the lower value in place. Defaults select a WebGPU
 pipeline variant and follow the same point and line depth bias rule as overrides.
 WebGL applies the defaults as draw state, so they take precedence over state set on
 the device or render pass. A mirrored glTF primitive sets its own `frontFace`, so a

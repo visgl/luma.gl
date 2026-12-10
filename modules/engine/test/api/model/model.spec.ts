@@ -1484,6 +1484,20 @@ for (const backend of ['webgl', 'webgpu'] as const) {
         colorMask: 0x3
       });
 
+      // An `undefined` override is unspecified: the model's value and the default stay in place.
+      expect(
+        model.draw(renderPass, {
+          defaultPipelineParameters,
+          pipelineParameters: {cullMode: undefined, blend: undefined, colorMask: 0x3}
+        })
+      ).toBe(true);
+      expect(getDrawnParameters()).toMatchObject({
+        cullMode: 'front',
+        frontFace: 'cw',
+        blend: true,
+        colorMask: 0x3
+      });
+
       // Defaults are restored when the draw throws, and the next draw uses the model's state.
       draw.mockImplementationOnce(() => {
         throw new Error('draw failed');
