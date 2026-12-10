@@ -4358,6 +4358,15 @@ html[data-theme="dark"] .markdown .luma-onboarding {
   border-color: var(--ifm-color-primary);
 }
 
+/* Light theme's blue is too dark for the dark label and too light for a white one (both under
+ * 4.5:1), so selected labels there are white on a darker blue. */
+html[data-theme="light"] .foundation-adjacency a.is-current,
+html[data-theme="light"] .foundation-journey button[aria-selected='true'] {
+  color: #ffffff;
+  background: var(--ifm-color-primary-darker);
+  border-color: var(--ifm-color-primary-darker);
+}
+
 .foundation-journey [role='tabpanel'] {
   padding: 1rem;
 }
