@@ -12,7 +12,7 @@ Configuration for an accessible, independently styled canvas comparison divider.
 
 > `optional` **accentColor?**: `string`
 
-Defined in: [modules/engine/src/api/controls/comparison-splitter.ts:20](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/comparison-splitter.ts#L20)
+Defined in: [modules/engine/src/api/controls/comparison-splitter.ts:22](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/comparison-splitter.ts#L22)
 
 CSS color applied independently to this divider's line, handle, and glow.
 
@@ -32,9 +32,29 @@ Canvas whose client rectangle determines the divider's visible bounds.
 
 > `optional` **container?**: `HTMLElement`
 
-Defined in: [modules/engine/src/api/controls/comparison-splitter.ts:24](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/comparison-splitter.ts#L24)
+Defined in: [modules/engine/src/api/controls/comparison-splitter.ts:26](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/comparison-splitter.ts#L26)
 
 Optional positioned host; defaults to a fixed overlay in the canvas document body.
+
+***
+
+### formatValueText?[​](#formatvaluetext "Direct link to formatValueText?")
+
+> `optional` **formatValueText?**: (`value`) => `string`
+
+Defined in: [modules/engine/src/api/controls/comparison-splitter.ts:20](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/comparison-splitter.ts#L20)
+
+Formats the accessible value for the normalized divider position.
+
+#### Parameters[​](#parameters "Direct link to Parameters")
+
+##### value[​](#value "Direct link to value")
+
+`number`
+
+#### Returns[​](#returns "Direct link to Returns")
+
+`string`
 
 ***
 
@@ -42,7 +62,7 @@ Optional positioned host; defaults to a fixed overlay in the canvas document bod
 
 > `optional` **handleColor?**: `string`
 
-Defined in: [modules/engine/src/api/controls/comparison-splitter.ts:22](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/comparison-splitter.ts#L22)
+Defined in: [modules/engine/src/api/controls/comparison-splitter.ts:24](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/comparison-splitter.ts#L24)
 
 CSS background color applied independently to this divider's handle.
 
@@ -76,13 +96,13 @@ Defined in: [modules/engine/src/api/controls/comparison-splitter.ts:14](https://
 
 Called immediately while a pointer or keyboard interaction moves the divider.
 
-#### Parameters[​](#parameters "Direct link to Parameters")
+#### Parameters[​](#parameters-1 "Direct link to Parameters")
 
-##### value[​](#value "Direct link to value")
+##### value[​](#value-1 "Direct link to value")
 
 `number`
 
-#### Returns[​](#returns "Direct link to Returns")
+#### Returns[​](#returns-1 "Direct link to Returns")
 
 `void`
 
@@ -96,19 +116,19 @@ Defined in: [modules/engine/src/api/controls/comparison-splitter.ts:16](https://
 
 Called once when a pointer interaction ends or a keyboard move is applied.
 
-#### Parameters[​](#parameters-1 "Direct link to Parameters")
+#### Parameters[​](#parameters-2 "Direct link to Parameters")
 
-##### value[​](#value-1 "Direct link to value")
+##### value[​](#value-2 "Direct link to value")
 
 `number`
 
-#### Returns[​](#returns-1 "Direct link to Returns")
+#### Returns[​](#returns-2 "Direct link to Returns")
 
 `void`
 
 ***
 
-### value[​](#value-2 "Direct link to value")
+### value[​](#value-3 "Direct link to value")
 
 > **value**: `number`
 

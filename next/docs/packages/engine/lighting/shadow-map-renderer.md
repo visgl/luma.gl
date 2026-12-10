@@ -2,6 +2,132 @@
 
 `ShadowMapRenderer` from `@luma.gl/engine/lighting` owns shadow-map resources and records caller-supplied depth draws for directional, spot, and point lights. It works with WebGPU and WebGL2. The `shadow` shader module from `@luma.gl/shaders` provides receiver sampling.
 
+Drag the scene to orbit. Hold Command (Ctrl on Windows or Linux) while scrolling over any preview to zoom. Drag the divider to compare the shaded scene on the left with cascade colors on the right. Both sides follow the same camera and light.
+
+Effects: Shadow Map
+
+InfoSource
+
+Mobile quality
+
+GitHub
+
+```
+// Loading source…
+```
+
+0.0
+
+<!-- -->
+
+s
+
+Scroll to move the page
+
+## Shadow softness[​](#shadow-softness "Direct link to Shadow softness")
+
+Increase the directional light's angular radius and watch the shadows widen away from the blocks while staying sharper near their bases. The radius is in radians. Drag any of the smaller scenes or focus its canvas and use the arrow keys to orbit.
+
+Loading WebGPU preview…
+
+```
+const sun = {
+
+  direction: sunDirection,
+
+  sourceAngularRadius: 0.012
+
+};
+
+
+
+// Pass to renderer.render():
+
+// directionalLights: [sun]
+```
+
+Sun radius0.0120.012
+
+<!-- -->
+
+rad
+
+## Quality presets[​](#quality-presets "Direct link to Quality presets")
+
+Switch presets and look at the thin fence and the gaps in its shadow. Higher presets use larger maps and more samples for the blocker search and filter.
+
+Loading WebGPU preview…
+
+```
+const renderer = new ShadowMapRenderer(
+
+  device,
+
+  {quality: 'balanced'}
+
+);
+```
+
+QualityBalanced (balanced)
+
+| Quality     | Cascades | Directional | Spot | Point face | Blocker/filter | Contact scale/steps |
+| ----------- | -------- | ----------- | ---- | ---------- | -------------- | ------------------- |
+| `low`       | 3        | 1024        | 512  | 256        | 8 / 12         | 0.5 / 12            |
+| `balanced`  | 4        | 1536        | 1024 | 512        | 16 / 24        | 0.75 / 24           |
+| `cinematic` | 4        | 2048        | 2048 | 1024       | 24 / 48        | 1.0 / 40            |
+
+## Contact refinement[​](#contact-refinement "Direct link to Contact refinement")
+
+Drag the divider to reveal contact refinement on the right. Both sides use the same shadow maps. Look where the sphere touches the ground. Contact refinement darkens that small area so the sphere looks planted.
+
+Loading WebGPU preview…
+
+```
+const renderer = new EffectRenderer(
+
+  device,
+
+  {effects: [{
+
+    effect: contactShadows,
+
+    options: {quality: 'cinematic'}
+
+  }]}
+
+);
+```
+
+`contactShadows` from `@luma.gl/engine/lighting` runs a depth ray-march, two depth/normal-aware bilateral passes, and a composite. Bind camera depth, view-space normals, projection matrices, the primary directional-light vector, and a texture containing that light's already-shadowed direct contribution. The composite subtracts only the occluded directional direct term, preserving ambient and emissive lighting. Run contact refinement immediately after scene shading and before SSAO, SSR, fog, outlines, TAA, and motion blur.
+
+## Cascade coverage[​](#cascade-coverage "Direct link to Cascade coverage")
+
+Directional shadows divide the camera's depth range into cascades. Each cascade has a fitted shadow map, so nearby geometry gets a denser share of shadow texels. Drag the divider to see which cascade covers each part of the scene. The [`ComparisonSplitter`](https://luma.gl/next/docs/packages/engine/api/controls/comparison-splitter.md) provides the divider while the fragment shader selects the view for each pixel.
+
+Loading WebGPU preview…
+
+```
+let viewDepth = -viewPosition.z;
+
+let cascade =
+
+  shadow_getDirectionalCascadeIndex(
+
+    viewDepth
+
+  );
+
+
+
+if (position.x >= dividerPixel) {
+
+  return cascadeColors[cascade];
+
+}
+```
+
+## Usage[​](#usage "Direct link to Usage")
+
 ```
 import {ShadowMapRenderer} from '@luma.gl/engine/lighting';
 
@@ -88,4 +214,4 @@ Include `shadow` in the receiver model's modules and pass the returned props to 
 
 Supply positive camera-space distance as `viewDepth` for directional cascade selection. Apply each factor to the corresponding direct-light contribution. Environment lighting and emission should retain their own contributions. The module uses bind group 2 on WebGPU, depth texture arrays and comparison sampling, with cube arrays for point lights. WebGL2 uses depth arrays, manual comparisons, and six array layers per point light.
 
-Use [PBR shadows](https://luma.gl/next/docs/packages/engine/lighting/pbr-shadows.md) for a shared depth-only caster and standalone PBR receiver integration. Contact shadows, scene traversal, and automatic caster selection are outside this API.
+Use [PBR shadows](https://luma.gl/next/docs/packages/engine/lighting/pbr-shadows.md) for a shared depth-only caster and standalone PBR receiver integration. Scene traversal and automatic caster selection are handled by the application.

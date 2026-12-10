@@ -1,6 +1,6 @@
 # Class: OrbitControls
 
-Defined in: [modules/engine/src/api/controls/orbit-controls.ts:66](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L66)
+Defined in: [modules/engine/src/api/controls/orbit-controls.ts:69](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L69)
 
 Pointer orbit, optional pinch roll, wheel and pinch zoom, and automatic rotation controls.
 
@@ -12,7 +12,7 @@ Call [update](#update) once per frame with an animation-loop timestamp in millis
 
 > **new OrbitControls**(`canvas`, `props?`): `OrbitControls`
 
-Defined in: [modules/engine/src/api/controls/orbit-controls.ts:83](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L83)
+Defined in: [modules/engine/src/api/controls/orbit-controls.ts:86](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L86)
 
 #### Parameters[​](#parameters "Direct link to Parameters")
 
@@ -34,7 +34,7 @@ Defined in: [modules/engine/src/api/controls/orbit-controls.ts:83](https://githu
 
 > `readonly` **canvas**: `HTMLCanvasElement`
 
-Defined in: [modules/engine/src/api/controls/orbit-controls.ts:67](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L67)
+Defined in: [modules/engine/src/api/controls/orbit-controls.ts:70](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L70)
 
 ***
 
@@ -42,7 +42,7 @@ Defined in: [modules/engine/src/api/controls/orbit-controls.ts:67](https://githu
 
 > **distance**: `number`
 
-Defined in: [modules/engine/src/api/controls/orbit-controls.ts:72](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L72)
+Defined in: [modules/engine/src/api/controls/orbit-controls.ts:75](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L75)
 
 ***
 
@@ -50,7 +50,7 @@ Defined in: [modules/engine/src/api/controls/orbit-controls.ts:72](https://githu
 
 > **pitch**: `number`
 
-Defined in: [modules/engine/src/api/controls/orbit-controls.ts:70](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L70)
+Defined in: [modules/engine/src/api/controls/orbit-controls.ts:73](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L73)
 
 ***
 
@@ -58,7 +58,7 @@ Defined in: [modules/engine/src/api/controls/orbit-controls.ts:70](https://githu
 
 > `readonly` **props**: `ResolvedOrbitControlsProps`
 
-Defined in: [modules/engine/src/api/controls/orbit-controls.ts:68](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L68)
+Defined in: [modules/engine/src/api/controls/orbit-controls.ts:71](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L71)
 
 ***
 
@@ -66,7 +66,7 @@ Defined in: [modules/engine/src/api/controls/orbit-controls.ts:68](https://githu
 
 > **roll**: `number`
 
-Defined in: [modules/engine/src/api/controls/orbit-controls.ts:71](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L71)
+Defined in: [modules/engine/src/api/controls/orbit-controls.ts:74](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L74)
 
 ***
 
@@ -74,7 +74,7 @@ Defined in: [modules/engine/src/api/controls/orbit-controls.ts:71](https://githu
 
 > **yaw**: `number`
 
-Defined in: [modules/engine/src/api/controls/orbit-controls.ts:69](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L69)
+Defined in: [modules/engine/src/api/controls/orbit-controls.ts:72](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L72)
 
 ## Methods[​](#methods "Direct link to Methods")
 
@@ -82,7 +82,7 @@ Defined in: [modules/engine/src/api/controls/orbit-controls.ts:69](https://githu
 
 > **destroy**(): `void`
 
-Defined in: [modules/engine/src/api/controls/orbit-controls.ts:209](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L209)
+Defined in: [modules/engine/src/api/controls/orbit-controls.ts:212](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L212)
 
 #### Returns[​](#returns-1 "Direct link to Returns")
 
@@ -94,7 +94,7 @@ Defined in: [modules/engine/src/api/controls/orbit-controls.ts:209](https://gith
 
 > **getEyePosition**(): [`OrbitPosition`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/OrbitPosition.md)
 
-Defined in: [modules/engine/src/api/controls/orbit-controls.ts:124](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L124)
+Defined in: [modules/engine/src/api/controls/orbit-controls.ts:127](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L127)
 
 Returns the current camera eye around the configured target.
 
@@ -108,7 +108,7 @@ Returns the current camera eye around the configured target.
 
 > **getUpDirection**(): [`OrbitPosition`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/OrbitPosition.md)
 
-Defined in: [modules/engine/src/api/controls/orbit-controls.ts:134](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L134)
+Defined in: [modules/engine/src/api/controls/orbit-controls.ts:137](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L137)
 
 Returns the camera up direction after applying pitch and optional two-finger roll.
 
@@ -122,7 +122,7 @@ Returns the camera up direction after applying pitch and optional two-finger rol
 
 > **reset**(): `void`
 
-Defined in: [modules/engine/src/api/controls/orbit-controls.ts:198](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L198)
+Defined in: [modules/engine/src/api/controls/orbit-controls.ts:201](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L201)
 
 Restores the configured starting orbit, roll, and zoom.
 
@@ -136,7 +136,7 @@ Restores the configured starting orbit, roll, and zoom.
 
 > **setAutoRotate**(`autoRotate`): `void`
 
-Defined in: [modules/engine/src/api/controls/orbit-controls.ts:162](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L162)
+Defined in: [modules/engine/src/api/controls/orbit-controls.ts:165](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L165)
 
 Enables or pauses automatic rotation without losing the current manual angle.
 
@@ -156,7 +156,7 @@ Enables or pauses automatic rotation without losing the current manual angle.
 
 > **setProps**(`props`): `void`
 
-Defined in: [modules/engine/src/api/controls/orbit-controls.ts:167](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L167)
+Defined in: [modules/engine/src/api/controls/orbit-controls.ts:170](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L170)
 
 Updates orbit configuration and applies supplied camera state immediately.
 
@@ -176,7 +176,7 @@ Updates orbit configuration and applies supplied camera state immediately.
 
 > **update**(`timeMilliseconds`): `void`
 
-Defined in: [modules/engine/src/api/controls/orbit-controls.ts:107](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L107)
+Defined in: [modules/engine/src/api/controls/orbit-controls.ts:110](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L110)
 
 Advances optional auto-rotation using an animation-loop timestamp in milliseconds.
 
