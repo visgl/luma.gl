@@ -47,7 +47,8 @@ test('GPU Graph guides and public examples type-check with strict bindings', () 
     'gpu-graph-state',
     'gpu-graph-textures',
     'gpu-graph-values',
-    'gpu-graph-cookbook'
+    'gpu-graph-cookbook',
+    'gpu-control-flow-operation'
   ]) {
     const path = resolve('docs/packages/graph/api', page + '.md');
     const text = readFileSync(path, 'utf8');
@@ -61,6 +62,10 @@ test('GPU Graph guides and public examples type-check with strict bindings', () 
        import type {GPUGraphOperationInstance, GPUGraphOperationContract} from '@luma.gl/graph/api';
        import {GPUGraphCompiler} from '@luma.gl/graph/api';
      `;
+      if (page === 'gpu-control-flow-operation' && index < 3) {
+        context += "import {GPUGraph,gpuScalarLiteral} from '@luma.gl/graph/api';\n";
+        if (index === 1) context += blocks[0];
+      }
       if (page === 'gpu-graph' && index === 1) context += blocks[0];
       if (page === 'gpu-graph-textures' && index === 3) context += blocks[2];
       if (code.includes('scope.add(updateEstimate'))

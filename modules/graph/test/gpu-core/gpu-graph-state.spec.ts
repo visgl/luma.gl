@@ -5,11 +5,19 @@
 import {expect, test, vi} from 'vitest';
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUGraph, gpuCopy, gpuExpression, GPUData, GPUVector} from '@luma.gl/graph/api';
+import {
+  GPUGraph,
+  type GPUSubgraph,
+  gpuCopy,
+  gpuExpression,
+  GPUData,
+  GPUVector
+} from '@luma.gl/graph/api';
 
 function makeVector(device: Device) {
   return new GPUVector({
     type: 'data',
+    name: 'positions',
     format: 'float32x2',
     ownsData: true,
     data: [[1, 2, 3, 4], [], [5, 6]].map(
@@ -157,5 +165,168 @@ test('borrowed state reset preserves integer bits and byte offsets', async ({ski
     compiled.destroy();
     source.destroy();
     destination.destroy();
+  }
+});
+
+test('expression plans rebind chunks, scalar values and targets while outputs remain independent', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUGraph({
+    inputs: {
+      values: {type: 'vector', format: 'float32x2'},
+      scale: {type: 'scalar', format: 'float32'}
+    }
+  });
+  graph
+    .add(gpuExpression, {output: 'scaled', expression: 'values * scale'})
+    .add(gpuExpression, {output: 'result', expression: 'scaled + values'});
+  const compiled = graph.compile(device, {
+    outputs: {result: {type: 'vector', format: 'float32x2'}}
+  });
+  const values = makeVector(device);
+  const result = makeVector(device);
+  try {
+    const first = await compiled.runWithReport({inputs: {values, scale: 2}});
+    try {
+      expect(first.report.commandGraphCompilationCount).toBe(1);
+      const next = await compiled.runWithReport({
+        inputs: {values: first.outputs.result, scale: 3},
+        outputTargets: {result}
+      });
+      expect(next.report.commandGraphCompilationCount).toBe(0);
+      expect(next.outputs.result).toBe(result);
+      expect(await read(result)).toEqual([12, 24, 36, 48, 60, 72]);
+      expect(await read(first.outputs.result)).toEqual([3, 6, 9, 12, 15, 18]);
+      const one = compiled.prepare({inputs: {values, scale: 1}});
+      const two = compiled.prepare({inputs: {values, scale: 4}});
+      try {
+        expect(one.cacheStatus).toBe('hit');
+        expect(two.cacheStatus).toBe('miss');
+        const encoder = device.createCommandEncoder();
+        try {
+          one.encode(encoder);
+          two.encode(encoder);
+          device.submit(encoder.finish());
+        } finally {
+          encoder.destroy();
+        }
+        expect(await read(one.outputs.result)).toEqual([2, 4, 6, 8, 10, 12]);
+        expect(await read(two.outputs.result)).toEqual([5, 10, 15, 20, 25, 30]);
+      } finally {
+        one.destroy();
+        two.destroy();
+        one.outputs.result.destroy();
+        two.outputs.result.destroy();
+      }
+      compiled.clearCache();
+    } finally {
+      first.outputs.result.destroy();
+    }
+  } finally {
+    compiled.destroy();
+    values.destroy();
+    result.destroy();
+  }
+});
+
+test('fixed loops infer expression shapes once and advance persistent state each iteration', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUGraph();
+  graph.addState('positions', {type: 'vector', format: 'float32x2'});
+  graph.loop({maximumIterations: 3}, body =>
+    body
+      .add(gpuExpression, {output: 'next', expression: 'positions * 2'})
+      .add(gpuCopy, {input: 'next', target: 'positions'})
+  );
+  const compiled = graph.compile(device, {outputs: []});
+  const positions = makeVector(device);
+  try {
+    await compiled.run({state: {positions}});
+    expect(await read(positions)).toEqual([8, 16, 24, 32, 40, 48]);
+  } finally {
+    compiled.destroy();
+    positions.destroy();
+  }
+});
+
+test('conditional expression preserves initialized target when skipped', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUGraph();
+  const value = graph.addInput('enabled', {type: 'scalar', format: 'uint32'});
+  graph.addInput('positions', {type: 'vector', format: 'float32x2'});
+  graph.if({id: 'condition', source: 'gpu', value}, body =>
+    body.add(gpuExpression, {output: 'result', expression: 'positions * 2'})
+  );
+  const compiled = graph.compile(device, {outputs: ['result']});
+  const positions = makeVector(device);
+  const result = makeVector(device);
+  try {
+    await expect(compiled.run({inputs: {positions, enabled: 0}})).rejects.toThrow(/initialized/);
+    for (const enabled of [0, 1, 0]) {
+      await compiled.run({inputs: {positions, enabled}, outputTargets: {result}});
+      if (enabled === 1) expect(await read(result)).toEqual([2, 4, 6, 8, 10, 12]);
+    }
+    expect(await read(result)).toEqual([2, 4, 6, 8, 10, 12]);
+  } finally {
+    compiled.destroy();
+    result.destroy();
+    positions.destroy();
+  }
+});
+
+test('subgraphs inline with private names and recompile only after a layout change', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const affine: GPUSubgraph<{source: string; result: string}> = (scope, ports) => {
+    const scaled = scope.localName('scaled');
+    return scope
+      .add(gpuExpression, {output: scaled, expression: ports.source + ' * 2'})
+      .add(gpuExpression, {output: ports.result, expression: scaled + ' + 1'});
+  };
+  const graph = new GPUGraph({inputs: {values: {type: 'vector', format: 'float32x2'}}});
+  graph
+    .addSubgraph('first', affine, {source: 'values', result: 'next'})
+    .addSubgraph('second', affine, {source: 'next', result: 'result'});
+  const compiled = graph.compile(device, {
+    outputs: {result: {type: 'vector', format: 'float32x2'}}
+  });
+  const values = makeVector(device);
+  const subset = new GPUVector({
+    type: 'data',
+    name: 'subset',
+    format: 'float32x2',
+    data: [values.data[0]],
+    ownsData: false
+  });
+  try {
+    expect(compiled.inspect().hierarchy?.map(operation => operation.id)).toEqual([
+      'first',
+      'second'
+    ]);
+    for (const input of [values, subset, subset]) {
+      const {outputs, report} = await compiled.runWithReport({inputs: {values: input}});
+      try {
+        expect((await read(outputs.result)).slice(0, 4)).toEqual([7, 11, 15, 19]);
+        expect(report.submissionCount).toBe(1);
+      } finally {
+        outputs.result.destroy();
+      }
+    }
+    const execution = compiled.prepare({inputs: {values}});
+    expect(execution.cacheStatus).toBe('layout-change');
+    execution.destroy();
+    execution.outputs.result.destroy();
+  } finally {
+    compiled.destroy();
+    subset.destroy();
+    values.destroy();
   }
 });

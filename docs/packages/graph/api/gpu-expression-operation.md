@@ -93,7 +93,7 @@ equality and conditional value selection. Parsing successfully in math.gl does n
 
 Compilation rejects undeclared identifiers, incompatible formats, duplicate expression
 writers, forward references to expression outputs, and unsupported syntax. Add producers
-before their consumers. Expressions nested inside conditional or loop composites are not yet supported. Runtime checks enforce the supplied device, formats, declared lengths,
+before their consumers. WebGPU supports [expressions in loops and conditions](./gpu-control-flow-operation.md#expressions-and-fullscreen-passes). Runtime checks enforce the supplied device, formats, declared lengths,
 and relationships between input dimensions.
 
 ## Typed rows and component-wise execution

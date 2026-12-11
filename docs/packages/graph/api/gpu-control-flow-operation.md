@@ -71,6 +71,72 @@ iterations that must execute before the predicate is tested. Omit the predicate
 to execute the bounded body a fixed number of times. For a convergence loop, update
 the predicate's scalar inside the body so the next iteration can see the new result.
 
+## Expressions and fullscreen passes
+
+| WebGPU operation | Fixed-count loop | Conditional or zero-minimum predicated loop |
+| --- | --- | --- |
+| Vector expression | Infer the result shape from the inputs | Supply an initialized vector target |
+| Scalar expression | Available to later operations | Use a vector target or an explicit scalar operation instead |
+| Fullscreen draw | Infer the color attachment from its descriptor | Supply an initialized color target |
+| Arbitrary copies | Supported | No general GPU predicate for copy commands |
+| CPU callback | Unsupported | Unsupported |
+
+This matrix applies to the reusable WebGPU `GPUGraph`. Keep CPU callbacks and CPU
+bindings outside control flow. `GPUSimpleGraph` does not implement these scopes.
+
+### Carry state through fixed iterations
+
+A fixed loop always executes at least once. Write a fresh intermediate, then copy it
+into mutable state for the next iteration. The following loop multiplies every position
+by eight and retains the original chunk layout.
+
+```ts
+import {GPUGraph, gpuCopy, gpuExpression} from '@luma.gl/graph/api';
+
+const graph = new GPUGraph();
+graph.addState('positions', {type: 'vector', format: 'float32x2'});
+graph.loop({id: 'integrate', maximumIterations: 3}, body =>
+  body.add(gpuExpression, {output: 'next', expression: 'positions * 2'})
+      .add(gpuCopy, {input: 'next', target: 'positions'})
+);
+const compiled = graph.compile(device, {outputs: []});
+try {
+  await compiled.run({state: {positions: initialPositions}});
+} finally {
+  compiled.destroy();
+}
+```
+
+### Preserve a result when the branch is skipped
+
+Select the guarded result and pass its initialized destination on every run. With
+`enabled: 0`, the application sees the original destination values. A nonzero flag
+writes doubled values. The source and destination must use distinct storage.
+
+```ts
+import {GPUGraph, gpuExpression} from '@luma.gl/graph/api';
+
+const graph = new GPUGraph();
+const flag = graph.addInput('enabled', {type: 'scalar', format: 'uint32'});
+graph.addInput('values', {type: 'vector', format: 'float32'});
+graph.if({id: 'update', source: 'gpu', value: flag}, body =>
+  body.add(gpuExpression, {output: 'result', expression: 'values * 2'})
+);
+const compiled = graph.compile(device, {
+  outputs: {result: {type: 'vector', format: 'float32'}}
+});
+try {
+  await compiled.run({inputs: {values, enabled: 0}, outputTargets: {result: destinationVector}});
+} finally {
+  compiled.destroy();
+}
+```
+
+For a guarded [fullscreen pass](./gpu-fullscreen-draw-operation.md#conditional-rendering)
+use the same target pattern with a renderable texture. The generated shader discards
+fragments when any enclosing predicate is false. A loop with `minimumIterations: 1`
+initializes its output before testing the guard unless an outer branch can skip the loop.
+
 ## Lowering and inspection
 
 On WebGPU, fixed-count loops expand into a bounded sequence of commands. For an

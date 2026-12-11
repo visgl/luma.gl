@@ -24,6 +24,15 @@ import {
   type GPUGraphConfiguredOperation
 } from './gpu-operation-definition';
 
+/**
+ * Reusable graph fragment. Each insertion supplies a fresh scope and the application's names
+ * for its public ports. Bind state explicitly by passing the same state name to each instance.
+ */
+export type GPUSubgraph<Ports extends {[Name in keyof Ports]: string}> = (
+  scope: GPUGraphScope,
+  ports: Readonly<Ports>
+) => GPUGraphScope;
+
 /** Options for a GPU conditional scope. */
 export type GPUGraphIfOptions = Omit<GPUIfProps, 'predicate' | 'body'>;
 
@@ -114,6 +123,27 @@ export class GPUGraphScope {
     this.assertOperationLike(operation);
     this.addOperationLike(operation);
     return this;
+  }
+
+  /** Create a stable expression identifier private to this scope's namespace. */
+  localName(name: string): string {
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) throw new Error(`Invalid local name ${name}`);
+    return `_graph_${this.prefix.replaceAll('-', '_')}${name}`;
+  }
+
+  /** Instantiate a named, typed fragment inline. No device or submission boundary is introduced. */
+  addSubgraph<Ports extends {[Name in keyof Ports]: string}>(
+    id: string,
+    build: GPUSubgraph<Ports>,
+    ports: NoInfer<Ports>
+  ): this {
+    const scope = this.createScope({id});
+    try {
+      if (build(scope, ports) !== scope) throw new Error(`${id} must return its own scope`);
+      return this.add(scope);
+    } finally {
+      scope.sealed = true;
+    }
   }
 
   /** Add a GPU-conditional body and continue authoring the enclosing scope. */

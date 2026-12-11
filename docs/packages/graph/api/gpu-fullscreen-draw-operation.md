@@ -123,13 +123,19 @@ GPUGraph supports prepared mixed numeric/texture programs. SimpleGraph's synchro
 supports texture copies and shader passes with supplied scalar parameters; a graph containing
 numeric evaluator operations uses asynchronous `run()`.
 
+## Conditional rendering
+
+A fullscreen operation inside a WebGPU condition loads the existing attachment. The generated
+shader receives the enclosing predicates as additional uniform fields and discards fragments
+when any guard is zero. A false condition still records a render pass. Its cost differs from a
+compute operation skipped by indirect dispatch. The target must already contain the pixels
+that should survive a skipped draw. See [conditional results](./gpu-control-flow-operation.md#expressions-and-fullscreen-passes).
+
 ## Scope
 
 This operation is WebGPU-only. The evaluator API and existing numeric WebGL execution remain
 unchanged. It does not adapt Engine effect definitions or
-engine effects yet. Separately supplied effects, scoped composition, automatic cross-effect
-sharing, texture pooling, temporal state, blending, depth attachments, multisampling, integer
-textures, and control-flow nesting are separate work.
+engine effects yet. Blending, depth attachments, multisampling and integer textures remain outside this operation.
 
 CPU callback/residency scheduling currently supports numeric programs only. A graph combining
 texture passes with CPU operations, CPUVector input bindings, or CPU output locations is rejected;

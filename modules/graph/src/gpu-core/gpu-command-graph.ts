@@ -836,6 +836,15 @@ export class GPUCommandGraphBuilder<Parameters = void> {
     id: string,
     vector: GPUVectorLike<T>
   ): GPUGraphVectorView<T> {
+    return this.createVectorImport(id, vector);
+  }
+
+  /** Build a reusable vector layout without retaining caller buffers. Requires distinct buffers. @internal */
+  createVectorImport<T extends GPUVectorFormat>(
+    id: string,
+    vector: GPUVectorLike<T>,
+    slotUsage?: number
+  ): GPUGraphVectorView<T> {
     if (vector.bufferLayout) {
       throw new Error(`GPUCommandGraph import "${id}" does not accept interleaved GPUVector data`);
     }
@@ -852,6 +861,20 @@ export class GPUCommandGraphBuilder<Parameters = void> {
         throw new Error(`GPUCommandGraph import "${id}" requires matching GPUVector chunk formats`);
       }
       const chunkId = vector.data.length === 1 ? id : `${id}-chunk-${chunkIndex}`;
+      if (slotUsage) {
+        const handle = this.importBuffer({
+          id: chunkId,
+          byteLength: Math.max(4, getGPUDataEndByteOffset(chunk)),
+          usage: slotUsage
+        });
+        return this.createDataView(handle, {
+          format: chunk.format,
+          length: chunk.length,
+          byteOffset: chunk.byteOffset,
+          byteStride: chunk.byteStride,
+          rowByteLength: chunk.rowByteLength
+        });
+      }
       return this.importGPUDataView(chunkId, chunk);
     });
     return new GPUGraphVectorView({

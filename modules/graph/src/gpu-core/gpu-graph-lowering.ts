@@ -40,6 +40,8 @@ export type GPUGraphOperationLoweringDecision = {
 };
 /** Compiler services used to resolve logical values and emit commands for one operation. */
 export type GPUGraphOperationLoweringContext<Parameters = void> = {
+  /** Transfer enclosing guards to the built-in fragment shader for one draw. @internal */
+  [lowerGuardedFullscreen]?: (draw: (predicates: readonly string[]) => void) => void;
   /** Target command graph. Add commands here so their dependencies are recorded. */
   graph: GPUCommandGraph<Parameters>;
   /** Backend features available to this lowering. */
@@ -85,3 +87,6 @@ export type GPUGraphOperationLowering<
   /** Emits the concrete commands for one occurrence using the supplied context. */
   lower(operation: Operation, context: GPUGraphOperationLoweringContext<Parameters>): void;
 }>;
+
+/** Compiler-private handshake for shader-side predicates. @internal */
+export const lowerGuardedFullscreen = Symbol();
