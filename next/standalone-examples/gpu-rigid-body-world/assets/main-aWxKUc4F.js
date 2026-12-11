@@ -1,4 +1,4 @@
-import{A as e,F as t,L as n,R as r,S as i,T as a,b as o,c as s,d as c,f as l,g as u,l as d,m as f,o as p,p as m,s as h,t as ee,u as g,w as _,x as v,y,z as b}from"./gpu-rigid-body-world-DpJp8gjm.js";import{B as x,L as S,w as C,z as w}from"./wgsl-interface-scan-BD_8wBk9.js";import{a as te,c as T,i as ne,l as E,o as D,s as O,t as re}from"./robot-arm-scene-CdL8812I.js";var k={name:`pbrEnvironmentFilter`,bindingLayout:[{name:`pbrEnvironmentFilter`,group:0},{name:`pbrEnvironmentSource`,group:0}],fs:`layout(std140) uniform pbrEnvironmentFilterUniforms {
+import{A as e,F as t,L as n,R as r,S as i,T as a,b as o,c as s,d as c,f as l,g as u,l as d,m as f,o as p,p as m,s as h,t as ee,u as g,w as _,x as v,y,z as b}from"./gpu-rigid-body-world-6yZj6u6k.js";import{B as x,L as S,w as C,z as w}from"./wgsl-interface-scan-BD_8wBk9.js";import{a as te,c as T,i as ne,l as E,o as D,s as O,t as re}from"./robot-arm-scene-Zmc5vjVN.js";var k={name:`pbrEnvironmentFilter`,bindingLayout:[{name:`pbrEnvironmentFilter`,group:0},{name:`pbrEnvironmentSource`,group:0}],fs:`layout(std140) uniform pbrEnvironmentFilterUniforms {
   int face;
   float roughness;
   int mode;
