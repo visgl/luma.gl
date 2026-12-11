@@ -784,8 +784,28 @@ export type GPUCommandGraphCapabilities = {
   maxComputeWorkgroupsPerDimension: number;
 };
 
+/** Inclusive command indices in the scheduled node order. */
+export type GPUCommandGraphResourceLifetime = {
+  /** Logical handle name. */
+  id: string;
+  /** Underlying resource kind. */
+  kind: 'buffer' | 'texture';
+  /** Declared capacity or estimated texture size. */
+  byteLength: number;
+  /** Physical transient slot shared by disjoint intervals. Absent on imports. */
+  allocation?: string;
+  /** Earliest scheduled use, including operation retention. */
+  firstUse: number;
+  /** Latest scheduled use, including operation retention. */
+  lastUse: number;
+};
+
 /** Resource-allocation and scheduling statistics for one compiled graph. */
 export type GPUCommandGraphStats = {
+  /** Resources referenced by scheduled nodes. */
+  resourceLifetimes?: readonly GPUCommandGraphResourceLifetime[];
+  /** Maximum simultaneous logical transient bytes, excluding imports. */
+  peakLiveTransientBytes?: number;
   /** Stable topological node order used for encoding. */
   nodeOrder: string[];
   /** Number of imported logical buffer handles. */

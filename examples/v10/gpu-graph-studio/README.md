@@ -12,6 +12,19 @@ Use a WebGPU browser on localhost or HTTPS. Studio runs the selected graph on yo
 4. Enable **CPU result** and run. Check **Plan** for the terminal readback. The renderer uploads that result separately for display. Switch to **CPU quantization** to see a callback split the graph into two GPU stages.
 5. Open **Values** and choose **Read 16 values** for a materialized result. This requests a separate sample from the first chunk or four RGBA pixels from an image. A CPU result is sampled from existing host memory.
 
+## Compare separate and fused execution
+
+Reset **Interference**, then open **Memory**. The timeline shows one row per resource.
+Blue bars mark imports. Green bars show transient storage. The numbers on the right
+are inclusive command numbers starting at one. Hover over a row for the first and last
+command names. Matching slot labels identify storage shared over time.
+
+Enable **Fuse expressions** and run again. The two private intermediate bars disappear.
+In **Commands**, follow the decisions from `wave` through `field` to the final shader.
+Selecting any fused operation opens the same shader in **WGSL**. Enable **Keep
+intermediates** and run to see why those boundaries now remain. Compare **Run ×10**
+with the same output settings when evaluating the effect on timing.
+
 ## Reading the inspector
 
 - **Plan** shows the scheduled stages and observed transfers. **Commands** maps lowered commands back to operation paths. Multiple chunks may generate several commands for one expression.

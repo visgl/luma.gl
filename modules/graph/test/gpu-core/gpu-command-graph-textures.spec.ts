@@ -791,6 +791,25 @@ it('GPUCommandGraph tracks texture subresources and reuses compatible transients
     compile: () => ({encode: () => {}})
   });
   const reused = reuseGraph.compile();
+  expect(reused.stats.peakLiveTransientBytes).toBe(256);
+  expect(reused.stats.resourceLifetimes).toEqual([
+    {
+      id: 'first',
+      kind: 'texture',
+      allocation: 'texture-0',
+      byteLength: 256,
+      firstUse: 0,
+      lastUse: 1
+    },
+    {
+      id: 'second',
+      kind: 'texture',
+      allocation: 'texture-0',
+      byteLength: 256,
+      firstUse: 2,
+      lastUse: 3
+    }
+  ]);
   expect(reused.stats.logicalTransientTextureCount, 'two logical textures are tracked').toBe(2);
   expect(reused.stats.physicalTransientTextureCount, 'compatible lifetimes share texture').toBe(1);
   expect(reused.stats.logicalTextureCount, 'logical texture count includes both transients').toBe(

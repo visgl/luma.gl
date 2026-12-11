@@ -334,7 +334,11 @@ export class GPUGraphCompiler<Parameters = void> {
                 data: 'buffer' in binding ? [binding] : binding
               };
         resolved = parameters
-          ? graph.createVectorImport(vector.id, source, Buffer.STORAGE)
+          ? graph.createVectorImport(
+              vector.id,
+              source,
+              Buffer.STORAGE | (transferUsages.get(vector.id) ?? 0)
+            )
           : graph.importGPUVector(vector.id, source);
         if (resolved.format !== vector.format || resolved.length !== vector.length) {
           throw new Error(`${vector.id} binding format and length must match its logical vector`);
@@ -412,7 +416,7 @@ export class GPUGraphCompiler<Parameters = void> {
       const handle =
         existing ??
         (texture.external
-          ? graph.importTexture(descriptor, binding)
+          ? graph.importTexture(descriptor, parameters ? undefined : binding)
           : graph.createTransientTexture(descriptor));
       if (allocation !== undefined) allocations.set(allocation, handle);
       textures.set(texture.id, handle);

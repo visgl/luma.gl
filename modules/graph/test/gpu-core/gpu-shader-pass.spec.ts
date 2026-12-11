@@ -404,3 +404,45 @@ test('nested fullscreen guards preserve the previous attachment and take new sca
     compiled.destroy();
   }
 });
+
+test('rebinds texture inputs and independent outputs on a fullscreen cache hit', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUGraph();
+  graph.addInput('image', {type: 'texture', format: 'rgba8unorm'});
+  graph.add(gpuDrawFullscreen, {
+    id: 'sample',
+    inputs: {sourceImage: 'image'},
+    output: 'result',
+    outputDescriptor: {type: 'texture', format: 'rgba8unorm', extent: {like: 'image'}},
+    fragmentSource: 'fn shade(uv:vec2f)->vec4f{return textureLoad(sourceImage,vec2i(0),0);}'
+  });
+  const compiled = graph.compile<{result: Texture}>(device, {outputs: ['result']});
+  const first = makeImage(device);
+  const second = device.createTexture({
+    width: 2,
+    height: 2,
+    format: 'rgba8unorm',
+    data: new Uint8Array(16).fill(123),
+    usage: Texture.SAMPLE | Texture.COPY_DST | Texture.COPY_SRC
+  });
+  try {
+    const original = await compiled.run({inputs: {image: first}});
+    try {
+      const {outputs, report} = await compiled.runWithReport({inputs: {image: second}});
+      try {
+        expect(report.commandGraphCompilationCount).toBe(0);
+        expect(await readPixel(outputs.result)).toEqual([123, 123, 123, 123]);
+        expect(await readPixel(original.result)).toEqual([40, 80, 120, 255]);
+      } finally {
+        outputs.result.destroy();
+      }
+    } finally {
+      original.result.destroy();
+    }
+  } finally {
+    compiled.destroy();
+    first.destroy();
+    second.destroy();
+  }
+});

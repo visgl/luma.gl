@@ -15,8 +15,21 @@ import type {
   GPUCommandGraphTimingReport
 } from './gpu-command-graph';
 
+/** Decision for a pair of numeric expressions in a GPU region. */
+export type GPUGraphFusionDecision = {
+  /** Source operation ID. */
+  producer: string;
+  /** Downstream operation ID. */
+  consumer: string;
+  /** Whether the source is inlined into the consumer. */
+  fused: boolean;
+  /** Eligibility or blocking constraint. */
+  reason: string;
+};
 /** Logical plan before invocation-dependent CPU inputs and shapes are known. */
 export type GPUGraphExecutionPlan = {
+  /** Pairwise compiler decisions for this stage. */
+  fusion?: readonly GPUGraphFusionDecision[];
   /** Authored scopes, before inlining subgraphs. */
   hierarchy?: readonly GPUGraphOperationTree[];
   /** Scheduling operations with logical access names. */
@@ -35,6 +48,10 @@ export type GPUGraphExecutionPlan = {
 export type GPUGraphPreparedPlan = {
   /** Hit reuses an idle specialization. Bypass means an unsupported layout or operation. */
   cacheStatus?: 'hit' | 'miss' | 'layout-change' | 'bypass';
+  /** Why this executable was reused, rebuilt or bypassed. */
+  cacheReason?: string;
+  /** Actual stage fusion decisions, including mixed graph regions. */
+  fusion?: readonly GPUGraphFusionDecision[];
   /** Logical origins and backend choices. */
   lowering: GPUGraphLoweringReport;
   /** Logical and physical transient allocation estimates. */

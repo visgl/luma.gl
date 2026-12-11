@@ -1,0 +1,189 @@
+// luma.gl
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
+
+import {expect, test} from 'vitest';
+import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
+import {GPUGraph, gpuExpression, GPUVector, GPUData, CPUVector} from '@luma.gl/graph/api';
+import {Buffer, type Device} from '@luma.gl/core/api';
+
+/** Distinct buffers let a hit exercise real input replacement. */
+function makeInput(device: Device, length: number, value: number) {
+  return new GPUVector({
+    type: 'data',
+    format: 'float32',
+    name: 'rows',
+    ownsData: true,
+    data: [
+      new GPUData({
+        format: 'float32',
+        length,
+        buffer: device.createBuffer({
+          usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST,
+          data: new Float32Array(length).fill(value)
+        })
+      })
+    ]
+  });
+}
+
+/** A chain with two private intermediate results. */
+function makeProgram() {
+  const graph = new GPUGraph();
+  graph.addInput('rows', {type: 'vector', format: 'float32'});
+  graph.addInput('scale', {type: 'scalar', format: 'float32'});
+  graph.add(gpuExpression, {id: 'double', output: 'middle', expression: 'rows * scale'});
+  graph.add(gpuExpression, {id: 'increment', output: 'next', expression: 'middle + 1'});
+  graph.add(gpuExpression, {id: 'halve', output: 'result', expression: 'next * 0.5'});
+  return graph;
+}
+
+test('fusion eliminates scratch and dispatches while selected outputs remain observable', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const rows = makeInput(device, 128, 3);
+  try {
+    for (const fuseExpressions of [false, true]) {
+      for (const pin of [false, true]) {
+        const compiled = makeProgram().compile<Record<string, GPUVector>>(device, {
+          outputs: pin ? ['middle', 'result'] : ['result'],
+          fuseExpressions
+        });
+        try {
+          const {outputs, report} = await compiled.runWithReport({inputs: {rows, scale: 2}});
+          try {
+            const stage = report.stages[0];
+            if (stage.location !== 'gpu') throw new Error('Expected GPU execution');
+            expect(stage.lowering.nodes.filter(node => node.nodeType === 'compute')).toHaveLength(
+              fuseExpressions ? (pin ? 2 : 1) : 3
+            );
+            expect(stage.fusion?.filter(pair => pair.fused)).toHaveLength(
+              fuseExpressions ? (pin ? 1 : 2) : 0
+            );
+            if (pin && fuseExpressions) expect(stage.fusion?.[0].reason).toMatch(/selected/);
+            const bytes = await outputs.result.data[0].buffer.readAsync(0, 4);
+            expect(new Float32Array(bytes.buffer, bytes.byteOffset, 1)[0]).toBe(3.5);
+            const intervals = stage.memory.resourceLifetimes!;
+            expect(intervals.some(resource => resource.id === 'middle')).toBe(
+              pin || !fuseExpressions
+            );
+            expect(intervals.some(resource => resource.id === 'next')).toBe(!fuseExpressions);
+            const live = stage.memory.nodeOrder.map((_, index) =>
+              intervals
+                .filter(
+                  range => range.allocation && range.firstUse <= index && index <= range.lastUse
+                )
+                .reduce((total, range) => total + range.byteLength, 0)
+            );
+            expect(stage.memory.peakLiveTransientBytes).toBe(Math.max(...live));
+          } finally {
+            for (const value of Object.values(outputs)) value.destroy();
+          }
+        } finally {
+          compiled.destroy();
+        }
+      }
+    }
+  } finally {
+    rows.destroy();
+  }
+});
+
+test('bounded idle cache respects recency, disabled reuse and explicit eviction', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  for (const maxCachedExecutables of [0, 2]) {
+    const compiled = makeProgram().compile<Record<string, GPUVector>>(device, {
+      outputs: ['result'],
+      fuseExpressions: true,
+      maxCachedExecutables
+    });
+    try {
+      for (const [index, length] of [4, 8, 4, 12, 8, 8].entries()) {
+        if (index === 5) compiled.clearCache();
+        const rows = makeInput(device, length, index);
+        try {
+          const {outputs, report} = await compiled.runWithReport({
+            inputs: {rows, scale: index + 1}
+          });
+          try {
+            const stage = report.stages[0];
+            if (stage.location !== 'gpu') throw new Error('Expected GPU stage');
+            expect(stage.cacheStatus).toBe(
+              maxCachedExecutables === 0
+                ? 'bypass'
+                : index === 2
+                  ? 'hit'
+                  : index === 0 || index === 5
+                    ? 'miss'
+                    : 'layout-change'
+            );
+            expect(stage.cacheReason).toBeTruthy();
+            const bytes = await outputs.result.data[0].buffer.readAsync(0, 4);
+            expect(new Float32Array(bytes.buffer, bytes.byteOffset, 1)[0]).toBe(
+              (index * (index + 1) + 1) * 0.5
+            );
+          } finally {
+            outputs.result.destroy();
+          }
+        } finally {
+          rows.destroy();
+        }
+      }
+    } finally {
+      compiled.destroy();
+    }
+  }
+});
+
+test('CPU result keeps a single terminal readback with fusion', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const rows = makeInput(device, 8, 4);
+  const compiled = makeProgram().compile<Record<string, CPUVector>>(device, {
+    outputs: ['result'],
+    outputLocations: {result: 'cpu'},
+    fuseExpressions: true
+  });
+  try {
+    const {outputs, report} = await compiled.runWithReport({inputs: {rows, scale: 3}});
+    expect(report.cpuReadbackCount).toBe(1);
+    expect(
+      report.stages
+        .flatMap(stage => (stage.location === 'gpu' ? (stage.fusion ?? []) : []))
+        .filter(pair => pair.fused)
+    ).toHaveLength(2);
+    expect(new Float32Array(outputs.result.data[0].buffer)[0]).toBe(6.5);
+  } finally {
+    rows.destroy();
+    compiled.destroy();
+  }
+});
+
+test('fusion preserves repeated reads and fan-out', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  for (const fanOut of [false, true]) {
+    const graph = new GPUGraph();
+    graph.addInput('rows', {type: 'vector', format: 'float32'});
+    graph.add(gpuExpression, {output: 'first', expression: 'rows * 2'});
+    graph.add(gpuExpression, {
+      output: 'second',
+      expression: fanOut ? 'first + 1' : 'first * first'
+    });
+    if (fanOut) graph.add(gpuExpression, {output: 'third', expression: 'first + 3'});
+    const compiled = graph.compile(device, {fuseExpressions: true});
+    try {
+      expect(compiled.inspect().fusion?.[0]).toMatchObject({
+        fused: false,
+        reason: fanOut ? 'Multiple consumers' : 'Repeated reference'
+      });
+    } finally {
+      compiled.destroy();
+    }
+  }
+});

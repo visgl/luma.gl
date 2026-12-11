@@ -91,6 +91,11 @@ it('GPUCommandGraph compiles dependencies and reuses transient buffers', async (
   expect(compiled.stats.logicalBufferCount, 'reports all logical buffers').toBe(2);
   expect(compiled.stats.importedBufferCount, 'reports no imported buffers').toBe(0);
   expect(compiled.stats.physicalTransientBufferCount, 'reuses one physical allocation').toBe(1);
+  expect(compiled.stats.peakLiveTransientBytes).toBe(128);
+  expect(compiled.stats.resourceLifetimes).toEqual([
+    {id: 'first', kind: 'buffer', allocation: 'buffer-0', byteLength: 64, firstUse: 0, lastUse: 0},
+    {id: 'second', kind: 'buffer', allocation: 'buffer-0', byteLength: 128, firstUse: 1, lastUse: 2}
+  ]);
   expect(compiled.stats.logicalTransientBytes, 'reports logical bytes').toBe(192);
   expect(compiled.stats.logicalBufferBytes, 'reports total logical buffer bytes').toBe(192);
   expect(compiled.stats.physicalTransientBytes, 'reports physical bytes').toBe(128);

@@ -87,6 +87,10 @@ export type GPUGraphCompileOptions<
 > = {
   /** Resolved operation contracts carried between compiler phases. @internal */
   [compiledOperationContracts]?: GPUGraphOperationContracts;
+  /** Inline compatible single-use float32 expressions. Defaults to false. */
+  fuseExpressions?: boolean;
+  /** Number of idle shape specializations retained per GPU stage. Zero disables reuse. Defaults to one. */
+  maxCachedExecutables?: number;
   /** Additional backend lowerers registered for custom operation discriminators. */
   lowerings?: readonly GPUGraphOperationLowering[];
   /** Names or checked value descriptors selecting results exposed to callers. */
