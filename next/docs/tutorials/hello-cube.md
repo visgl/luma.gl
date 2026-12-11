@@ -24,7 +24,7 @@ A `DynamicTexture` begins loading the image immediately. The model binds it by n
 
 The model-view-projection matrix changes every frame as the cube rotates. `UniformStore` maintains the typed CPU values and the corresponding managed GPU uniform buffer. The frame performs three steps:
 
-1. Recalculate the matrix for the current aspect ratio and animation tick.
+1. Recalculate the matrix for the current aspect ratio and animation time.
 2. Call `setUniforms` with the new value.
 3. Draw the model in a pass with color and depth attachments.
 

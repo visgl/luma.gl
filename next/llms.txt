@@ -1571,6 +1571,12 @@ Why GPU Debugging can be hard
 
 - [Debugging and profiling](https://luma.gl/next/docs/developer-guide/debugging.md): Why GPU Debugging can be hard
 
+#### example-projects
+
+The website asset sync script traces local TypeScript imports from each example's
+
+- [Publishing example source](https://luma.gl/next/docs/developer-guide/example-projects.md): The website asset sync script traces local TypeScript imports from each example's
+
 #### installing
 
 When you are ready to turn an idea into your own application, this guide takes you from
