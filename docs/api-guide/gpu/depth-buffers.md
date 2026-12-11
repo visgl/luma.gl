@@ -1,3 +1,4 @@
+import {DepthInlineExample} from '@site/src/components/docs/depth-inline-example';
 import {BufferAtlas} from '@site/src/components/docs/buffer-atlas';
 import {GpuGuideDocsTabs} from '@site/src/components/docs/gpu-guide-docs-tabs';
 
@@ -40,6 +41,18 @@ device.submit();
 ```
 
 Clearing to 1 starts each sample at the far end of the range. A closer fragment passes the comparison and replaces the stored value. The pipeline defaults (`depthWriteEnabled: false`, `depthCompare: 'always'`) require explicit configuration for opaque occlusion. Reuse the framebuffer across frames and destroy it when finished.
+
+### Compare draw order and depth testing
+
+The two discs intersect. On the left, the last disc drawn covers the overlap. On the right,
+each fragment has to pass the depth test. Drag the divider across the intersection, then
+reverse the draw order. The nearer surface should still win on the right.
+
+<DepthInlineExample />
+
+Turn off **Write depth**. The first disc now leaves the cleared depth of 1 untouched, so
+the second disc passes everywhere it covers. Both sides follow draw order again.
+Drag either side to orbit both views. Hold Command or Ctrl while scrolling to zoom.
 
 ## From projection to stored depth
 
@@ -106,6 +119,17 @@ For an opaque pass followed by transparent geometry, draw opaque surfaces with d
 ## Reverse-Z
 
 Perspective depth concentrates precision near the camera. Two distant surfaces can round to the same stored value and flicker as the camera moves. Moving the near plane farther from the eye improves conventional precision. For large depth ranges, a reversed projection paired with floating-point storage places distant depths close to zero, where representable floats are closer together.
+
+The gold chevrons sit 0.05 units in front of a blue panel about 1,000 units away.
+Both views use `depth32float` and draw the chevrons first. On the left, conventional
+depth can round both surfaces to the same value. The panel wins ties and erases
+parts of the pattern. On the right, reverse-Z keeps the two depths distinct.
+
+<DepthInlineExample precision />
+
+Orbit the panel to see where the pattern breaks up. Move the near plane out toward
+100 to recover detail on the left. Moving it too far in a real scene would also clip
+nearby objects.
 
 | Setting | Conventional | Reverse-Z |
 | --- | --- | --- |
