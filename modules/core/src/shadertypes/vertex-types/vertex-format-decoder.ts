@@ -112,9 +112,8 @@ export class VertexFormatDecoder {
 
       case 'uint8':
       case 'sint8':
-        // WebGPU does not support 3-component 8 bit formats.
         if (components === 3) {
-          throw new Error(`size: ${components}`);
+          return `${dataType}x3-webgl`;
         }
         return components === 1 ? dataType : `${dataType}x${components}`;
 

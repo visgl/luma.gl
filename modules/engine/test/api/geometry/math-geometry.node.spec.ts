@@ -302,26 +302,40 @@ test('interleaving packs normalized three-component 8- and 16-bit attributes as 
   device.destroy();
 });
 
-test('interleaving packs integer three-component 16-bit attributes as x4 with W = 1', () => {
+test.each([
+  {ArrayType: Uint8Array, format: 'uint8x4'},
+  {ArrayType: Int8Array, format: 'sint8x4'},
+  {ArrayType: Uint16Array, format: 'uint16x4'},
+  {ArrayType: Int16Array, format: 'sint16x4'}
+] as const)('interleaving pads integer three-component attributes to $format', ({
+  ArrayType,
+  format
+}) => {
   const geometry = new MathGeometry({
     topology: 'point-list',
     attributes: {
       POSITION: {size: 3, value: new Float32Array([0, 0, 0, 0, 0, 0])},
-      TEXCOORD_0: {size: 3, value: new Uint16Array([1, 2, 3, 4, 5, 6])}
+      TEXCOORD_0: {size: 3, value: new ArrayType([1, 2, 3, 4, 5, 6])}
     }
   });
 
   const interleaved = makeInterleavedGeometry(geometry, {padThreeComponentVertexFormats: true});
-  const textureCoordinates = interleaved.bufferLayout[0].attributes?.find(
+  const layout = interleaved.bufferLayout[0];
+  const textureCoordinates = layout.attributes?.find(
     attribute => attribute.attribute === 'texCoords'
   );
-  expect(textureCoordinates).toEqual({attribute: 'texCoords', format: 'uint16x4', byteOffset: 12});
+  expect(textureCoordinates).toEqual({attribute: 'texCoords', format, byteOffset: 12});
 
-  const bytes = interleaved.attributes['geometry'].value as Uint8Array;
-  const dataView = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  expect(dataView.getUint16(12 + 6, true)).toBe(1);
-  expect(dataView.getUint16(20 + 12 + 6, true)).toBe(1);
-  expect(Array.from(new Uint16Array(bytes.buffer, bytes.byteOffset + 32, 3))).toEqual([4, 5, 6]);
+  const bytes = interleaved.attributes.geometry.value as Uint8Array;
+  const values = new ArrayType(
+    bytes.buffer,
+    bytes.byteOffset,
+    bytes.byteLength / ArrayType.BYTES_PER_ELEMENT
+  );
+  const firstRow = 12 / ArrayType.BYTES_PER_ELEMENT;
+  const secondRow = (layout.byteStride! + 12) / ArrayType.BYTES_PER_ELEMENT;
+  expect(Array.from(values.slice(firstRow, firstRow + 4))).toEqual([1, 2, 3, 1]);
+  expect(Array.from(values.slice(secondRow, secondRow + 4))).toEqual([4, 5, 6, 1]);
 });
 
 test('explicit padding aligns x4 attributes and the vertex stride to four bytes', () => {
