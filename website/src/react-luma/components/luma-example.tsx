@@ -123,6 +123,8 @@ export type LumaExampleProps = React.PropsWithChildren<
     container?: string;
     panel?: boolean;
     showHeader?: boolean;
+    /** Whether the website header includes its default info box. */
+    showInfoBox?: boolean;
     showStats?: boolean;
     devices?: DeviceTabSelection[];
     requiredDeviceLimits?: Partial<
@@ -204,6 +206,8 @@ export type ExampleStageProps = React.PropsWithChildren<{
 type ExampleHeaderProps = React.PropsWithChildren<
   ExampleInfoProps & {
     headerControlsHostId?: string;
+    /** Whether to render the default info box alongside the backend controls. */
+    showInfoBox?: boolean;
     infoBoxAppearance?: InfoBoxAppearance;
     infoBoxExtraTabs?: {id: string; label: string; hostId?: string}[];
     devices?: DeviceTabSelection[];
@@ -479,23 +483,32 @@ export const ExamplePage: FC<ExamplePageProps> = (props: ExamplePageProps) => {
 
 export const ExampleHeader: FC<ExampleHeaderProps> = (props: ExampleHeaderProps) => {
   return (
-    <div data-luma-example-header="" style={{...EXAMPLE_HEADER_STYLE, ...props.style}}>
-      <InfoBox
-        id={props.id}
-        title={props.title}
-        subtitle={props.subtitle}
-        directory={props.directory}
-        sourceDirectory={props.sourceDirectory}
-        sourceFiles={props.sourceFiles}
-        sourcePath={props.sourcePath}
-        stackBlitz={props.stackBlitz}
-        appearance={props.infoBoxAppearance}
-        headerControlsHostId={props.headerControlsHostId}
-        extraTabs={props.infoBoxExtraTabs}
-        style={{pointerEvents: 'auto'}}
-      >
-        {props.children}
-      </InfoBox>
+    <div
+      data-luma-example-header=""
+      style={{
+        ...EXAMPLE_HEADER_STYLE,
+        ...(props.showInfoBox === false ? {justifyContent: 'flex-end'} : {}),
+        ...props.style
+      }}
+    >
+      {props.showInfoBox !== false ? (
+        <InfoBox
+          id={props.id}
+          title={props.title}
+          subtitle={props.subtitle}
+          directory={props.directory}
+          sourceDirectory={props.sourceDirectory}
+          sourceFiles={props.sourceFiles}
+          sourcePath={props.sourcePath}
+          stackBlitz={props.stackBlitz}
+          appearance={props.infoBoxAppearance}
+          headerControlsHostId={props.headerControlsHostId}
+          extraTabs={props.infoBoxExtraTabs}
+          style={{pointerEvents: 'auto'}}
+        >
+          {props.children}
+        </InfoBox>
+      ) : null}
       <DeviceTabs
         appearance={props.infoBoxAppearance}
         devices={props.devices}
@@ -927,6 +940,7 @@ export const LumaExample: FC<LumaExampleProps> = (props: LumaExampleProps) => {
           stackBlitz={props.stackBlitz}
           infoBoxAppearance={props.infoBoxAppearance}
           infoBoxExtraTabs={props.infoBoxExtraTabs}
+          showInfoBox={props.showInfoBox}
           devices={declaredDevices}
         >
           {props.children}
@@ -961,6 +975,7 @@ export const LumaExample: FC<LumaExampleProps> = (props: LumaExampleProps) => {
         <div
           key={effectiveDeviceType || deviceType}
           data-luma-example-canvas-host=""
+          data-example-source-base-url={websiteBaseUrl}
           ref={canvasContainerRef}
           style={{
             ...EXAMPLE_CANVAS_STYLE,

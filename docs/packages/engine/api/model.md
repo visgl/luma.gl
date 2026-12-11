@@ -302,6 +302,10 @@ bindings, and vertex array on that pass before issuing the draw. Returns
 `false` when required resources, such as unresolved texture binding sources,
 are not ready yet.
 
+On WebGPU, the model uses the pass's attachment formats and, when
+`parameters.sampleCount` is unset, the managed framebuffer's sample count. An
+explicit `parameters.sampleCount` must match the actual render attachments.
+
 `options.renderPassParameters` accepts dynamic state such as viewport, scissor
 rectangle, blend constant, and stencil reference. The prior pass state is restored
 even when drawing throws or resources are unavailable.

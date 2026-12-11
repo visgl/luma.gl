@@ -37,6 +37,22 @@
   },
   {
     "type": "category",
+    "label": "Guides",
+    "items": [
+      "api-guide/luma-layers",
+      {
+        "type": "doc",
+        "id": "api-guide/antialiasing",
+        "label": "Antialiasing"
+      }
+    ],
+    "link": {
+      "type": "doc",
+      "id": "api-guide/README"
+    }
+  },
+  {
+    "type": "category",
     "label": "@luma.gl/core",
     "items": [
       {
@@ -52,8 +68,7 @@
           "api-guide/gpu/gpu-textures",
           "api-guide/gpu/gpu-commands",
           "api-guide/gpu/depth-buffers",
-          "api-guide/gpu/stencil-buffers",
-          "api-guide/gpu/gpu-antialiasing"
+          "api-guide/gpu/stencil-buffers"
         ]
       },
       {

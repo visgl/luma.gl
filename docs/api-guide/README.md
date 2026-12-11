@@ -22,6 +22,9 @@ layer that expresses the work clearly, then move down only when the application 
 Start with [How luma.gl fits together](/docs/api-guide/luma-layers) for one small rendered
 application viewed through each layer and concrete guidance on when to move up or down.
 
+For canvas, offscreen, and shader-effect approaches to smoothing edges and reducing shimmer, see
+[Antialiasing and Multisampling](./antialiasing.mdx).
+
 ## Engine
 
 The engine API provides higher-level classes like `Model`, `AnimationLoop`, `BufferTransform`,

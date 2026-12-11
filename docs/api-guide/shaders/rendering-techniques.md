@@ -253,7 +253,7 @@ alongside its own complete pipeline.
   concern.
 
 For backend-specific constraints and combined ordering, see
-[Antialiasing and Multisampling](/docs/api-guide/gpu/gpu-antialiasing).
+[Antialiasing and Multisampling](/docs/api-guide/antialiasing).
 
 ## Compose by Contract, Not by Visual Name
 

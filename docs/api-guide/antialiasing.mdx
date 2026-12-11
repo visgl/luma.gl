@@ -1,109 +1,86 @@
+import {AntialiasingInlineExample} from '@site/src/components/docs/antialiasing-inline-example';
 import {GpuGuideDocsTabs} from '@site/src/components/docs/gpu-guide-docs-tabs';
 import {AntialiasingExample} from '@site/src/examples';
 
 # Antialiasing and Multisampling
 
-<GpuGuideDocsTabs group="rendering" active="antialiasing" />
+<GpuGuideDocsTabs group="attachments" active="antialiasing" />
 
 Aliasing is not one problem with one switch. A jagged triangle edge, a shimmering checkerboard,
 an alpha-cutout leaf, a noisy shadow boundary, and a depth-aware postprocess halo come from
 different sampling problems and need different fixes.
 
-Start by identifying which artifact is aliasing:
-
-| Artifact | First technique to try | Why |
-| --- | --- | --- |
-| Geometry edges on a WebGL canvas | Request `webgl.antialias` | The browser can antialias the default drawing buffer. |
-| Geometry edges in an offscreen pass | MSAA or supersampling | Offscreen color and depth attachments need their own sampling strategy. |
-| A final image with isolated jagged edges | FXAA | A single postprocess pass smooths contrast edges without changing scene rendering. |
-| Motion shimmer or subpixel geometry | TAA | Jitter, history, velocity, and depth accumulate information across frames. |
-| Minified or oblique textures | Mipmaps and anisotropy | Texture filters address texel-frequency aliasing, not polygon coverage. |
-| Alpha-cutout edges | Alpha-to-coverage or analytic coverage | A binary `discard` creates hard coverage edges. |
-| Depth and shadow edges | Matching multisampled depth, depth-aware filtering, or PCF | Visibility and shadow maps alias independently from final color. |
-
 ## Where Antialiasing Fits
 
 <style>{`
   .docs-antialiasing-flow {
+    --ifm-list-item-margin: 0;
     display: grid;
-    gap: 12px;
-    margin: 18px 0;
-  }
-  .docs-antialiasing-flow__row {
-    align-items: center;
-    display: grid;
-    gap: 8px;
+    gap: 28px;
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    list-style: none;
+    margin: 18px 0;
+    padding: 0;
   }
-  .docs-antialiasing-flow__node {
+  .docs-antialiasing-flow > li {
     background: var(--ifm-color-emphasis-100);
     border: 1px solid var(--ifm-color-emphasis-300);
     border-radius: 8px;
-    min-height: 54px;
-    padding: 10px;
-    text-align: center;
-  }
-  .docs-antialiasing-flow__node--accent {
-    border-color: var(--ifm-color-primary);
+    margin: 0;
+    padding: 12px;
+    position: relative;
   }
   .docs-antialiasing-flow__arrow {
     color: var(--ifm-color-primary);
-    font-size: 20px;
-    text-align: center;
+    left: -23px;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
   }
-  .docs-antialiasing-flow__caption {
-    color: var(--ifm-color-emphasis-700);
-    font-size: 0.9em;
-    margin: 0;
-  }
-  @media (max-width: 700px) {
-    .docs-antialiasing-flow__row {
+  @media (max-width: 996px) {
+    .docs-antialiasing-flow {
       grid-template-columns: 1fr;
     }
     .docs-antialiasing-flow__arrow {
-      transform: rotate(90deg);
+      left: 50%;
+      top: -25px;
+      transform: translateX(-50%) rotate(90deg);
     }
   }
 `}</style>
 
-<div className="docs-antialiasing-flow" role="figure" aria-label="Antialiasing render flow">
-  <div className="docs-antialiasing-flow__row">
-    <div className="docs-antialiasing-flow__node">Geometry, alpha cutouts, textures</div>
-    <div className="docs-antialiasing-flow__arrow" aria-hidden="true">→</div>
-    <div className="docs-antialiasing-flow__node docs-antialiasing-flow__node--accent">
-      Raster coverage<br /><code>MSAA</code> or supersampling
-    </div>
-    <div className="docs-antialiasing-flow__arrow" aria-hidden="true">→</div>
-  </div>
-  <div className="docs-antialiasing-flow__row">
-    <div className="docs-antialiasing-flow__node">Resolved color texture</div>
-    <div className="docs-antialiasing-flow__arrow" aria-hidden="true">→</div>
-    <div className="docs-antialiasing-flow__node docs-antialiasing-flow__node--accent">
-      Postprocess<br /><code>FXAA</code> or <code>TAA</code>
-    </div>
-    <div className="docs-antialiasing-flow__arrow" aria-hidden="true">→</div>
-  </div>
-  <div className="docs-antialiasing-flow__row">
-    <div className="docs-antialiasing-flow__node">Canvas presentation</div>
-    <div className="docs-antialiasing-flow__arrow" aria-hidden="true">←</div>
-    <div className="docs-antialiasing-flow__node">Sampleable depth, normals, velocity, shadows</div>
-    <div className="docs-antialiasing-flow__arrow" aria-hidden="true">←</div>
-  </div>
-  <p className="docs-antialiasing-flow__caption">
-    {'Depth participates in scene visibility during rasterization, then often becomes a separate ' +
-      'sampled input for later effects.'}
-  </p>
-</div>
+<ol className="docs-antialiasing-flow" role="list" aria-label="Render pipeline stages">
+  <li>
+    <strong>Draw the scene</strong><br />
+    Filter textures with mipmaps. Use MSAA or supersampling for geometry edges.
+  </li>
+  <li>
+    <span className="docs-antialiasing-flow__arrow" aria-hidden="true">→</span>
+    <strong>Resolve color</strong><br />
+    Combine MSAA samples into a single-sample color image.
+  </li>
+  <li>
+    <span className="docs-antialiasing-flow__arrow" aria-hidden="true">→</span>
+    <strong>Postprocess</strong><br />
+    Apply FXAA to color, or use TAA with frame history, depth, and motion.
+  </li>
+  <li>
+    <span className="docs-antialiasing-flow__arrow" aria-hidden="true">→</span>
+    <strong>Present</strong><br />
+    Display the resulting image on the canvas.
+  </li>
+</ol>
 
-The best result is often a combination: correct device-pixel resolution, mipmapped textures,
-coverage antialiasing for geometry, then a postprocess pass only where it adds value.
+Depth tests during rasterization determine which surfaces are visible. Depth-aware effects sample
+their own depth input during postprocessing.
 
 ## Try Common Techniques
 
 The comparison below keeps the before side as the single-sample baseline and applies the selected
-technique on the after side. Drag the divider to inspect the transition. It intentionally uses
-techniques available through the portable luma.gl
-API. Canvas antialiasing, offscreen MSAA, and TAA are explained in later sections.
+technique on the after side. Drag the divider to compare the two renders, or drag the image to
+pan. Use the Zoom setting or Ctrl/Command + scroll to zoom. The scroll gesture zooms around the
+pointer. Double-click the image to reset the view. The example uses techniques available through
+the portable luma.gl API. Canvas antialiasing, offscreen MSAA, and TAA are explained below.
 
 <AntialiasingExample embedded showStats={false} />
 
@@ -120,7 +97,9 @@ portable and handles geometry, shader, and texture detail together, but it scale
 and fragment-shader cost with the number of rendered pixels. Use it as a quality fallback or for
 small targets rather than as the default for a large scene.
 
-## WebGL Canvas Antialiasing
+## Canvas Antialiasing
+
+### WebGL Canvas Antialiasing
 
 WebGL exposes `antialias` as a context-creation attribute:
 
@@ -145,6 +124,37 @@ The request does not antialias textures attached to application-created framebuf
 specification describes `antialias` as a best-effort drawing-buffer request, not a requirement.
 See the [WebGL context attributes specification](https://registry.khronos.org/webgl/specs/latest/1.0/).
 
+### WebGPU Canvas Antialiasing
+
+To enable MSAA for geometry drawn directly to a WebGPU canvas, opt in with `samples: 4`. The default is `1`.
+
+```ts
+const device = await luma.createDevice({
+  adapters: [webgpuAdapter],
+  createCanvasContext: {samples: 4}
+});
+```
+
+With four samples, the canvas context allocates multisampled color and depth textures at the
+drawing buffer size. Each pass resolves color into the current single-sample canvas texture when
+it ends. Attachment storage grows with the number of device pixels, so the cost is higher on a
+high-DPI canvas.
+
+Set the sample count at the render target. The pipeline must match that target for every draw.
+
+- **Drawing with a `Model`.** Leave `parameters.sampleCount` unset for the canvas framebuffer.
+  The model selects a pipeline with the framebuffer's sample count. An explicit
+  `parameters.sampleCount` must match the actual render attachments.
+- **Drawing with a pipeline created by `device.createRenderPipeline()`.** Set
+  `parameters.sampleCount: 4` for the four-sample canvas, and use a one-sample pipeline for a
+  one-sample pass. Keep distinct pipeline variants if you draw into both.
+- **Rendering offscreen.** Configure the offscreen framebuffer separately. Use that path when
+  later passes need to sample scene color or depth. Canvas MSAA resolves color for presentation.
+  Its multisampled depth is used for depth testing during rendering. Effects that need
+  single-sample depth require a separate sampleable depth texture.
+
+See [`CanvasContextProps.samples`](/docs/packages/core/api/canvas-context#samples-1--4) for API details.
+
 ## Explicit Multisampling
 
 Multisample antialiasing stores more than one coverage/depth/color sample per pixel during
@@ -152,11 +162,17 @@ rasterization, then resolves those samples into a normal single-sample image. It
 polygon and alpha-to-coverage edges without running the fragment shader once for every
 supersampled pixel.
 
+Rotate the spokes and drag the divider across a sloping edge. The left side tests
+one position per pixel. On the right, four samples let a partially covered pixel
+take on an intermediate color. Both images are magnified to make the pixels visible.
+
+<AntialiasingInlineExample />
+
 ### Render an antialiased offscreen image
 
-Set `samples: 4` on the framebuffer and `sampleCount: 4` on each pipeline that draws into
-it. This example assumes backend-appropriate vertex and fragment shaders. It uses ordinary
-depth testing for opaque geometry.
+Set `samples: 4` on the framebuffer. For a pipeline you create directly, also set
+`sampleCount: 4` on that pipeline. A WebGPU `Model` can inherit the sample count from a managed
+framebuffer. This example uses a directly created pipeline and depth testing for opaque geometry.
 
 ```ts
 const colorTexture = device.createTexture({
@@ -214,7 +230,8 @@ four-sample renderbuffer support for each attachment format. WebGPU uses multisa
 textures and native color resolve targets. Its explicit texture-sample and render-pass
 `resolveTargets` API is also available when the application manages the attachments.
 
-Canvas antialiasing is separate. `webgl.antialias` applies to the default drawing buffer.
+Canvas antialiasing is separate. `webgl.antialias` applies to the WebGL default drawing buffer,
+and `samples` on a WebGPU canvas context applies to its canvas framebuffers.
 Both backends can present the resolved offscreen color texture in a later canvas pass.
 
 ## Depth, Stencil, and Shadows
@@ -245,6 +262,13 @@ Alpha testing with `discard` creates a hard coverage edge. With multisampling en
 `sampleAlphaToCoverageEnabled` can convert fragment alpha into a sample coverage mask, which is
 often useful for foliage, fences, and similar cutouts. It is not a replacement for correct
 transparency ordering or blending, and it does little without multiple samples.
+
+Both sides below use 4× MSAA. The left side discards fragments below an alpha
+threshold, so each pixel inside a quad passes or fails as a whole. The right side
+uses alpha to cover a fraction of the samples. Rotate the petals slowly to see
+how their silhouettes change.
+
+<AntialiasingInlineExample cutout />
 
 For analytic shapes such as circles, lines, and signed-distance-field text, shader-computed
 coverage with a smooth transition can be more precise than postprocessing. Prefer geometry or
@@ -277,7 +301,22 @@ See [GPU Textures](/docs/api-guide/gpu/gpu-textures#mipmaps) and
 [`Sampler`](/docs/packages/core/api/resources/sampler) for the concrete luma.gl texture and
 sampler settings.
 
-## Practical Recipes
+## Antialiasing Cookbook
+
+Start by identifying which artifact is aliasing:
+
+| Artifact | First technique to try | Why |
+| --- | --- | --- |
+| Geometry edges on a WebGL canvas | Request `webgl.antialias` | The browser can antialias the default drawing buffer. |
+| Geometry edges on a WebGPU canvas | Set `samples: 4` on the canvas context | Canvas framebuffers draw into multisampled textures and resolve into the canvas. |
+| Geometry edges in an offscreen pass | MSAA or supersampling | Offscreen color and depth attachments need their own sampling strategy. |
+| A final image with isolated jagged edges | FXAA | A single postprocess pass smooths contrast edges without changing scene rendering. |
+| Motion shimmer or subpixel geometry | TAA | Jitter, history, velocity, and depth accumulate information across frames. |
+| Minified or oblique textures | Mipmaps and anisotropy | Texture filters address texel-frequency aliasing, not polygon coverage. |
+| Alpha-cutout edges | Alpha-to-coverage or analytic coverage | A binary `discard` creates hard coverage edges. |
+| Depth and shadow edges | Matching multisampled depth, depth-aware filtering, or PCF | Visibility and shadow maps alias independently from final color. |
+
+### Combine Techniques
 
 | Situation | Recommended stack |
 | --- | --- |

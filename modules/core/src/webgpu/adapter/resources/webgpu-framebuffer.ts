@@ -4,6 +4,7 @@
 
 import type {FramebufferProps} from '../../../api/index';
 import {Framebuffer, Texture} from '../../../api/index';
+import type {TextureFormatDepthStencil} from '../../../shadertypes/texture-types/texture-formats';
 import {WebGPUDevice} from '../webgpu-device';
 import {WebGPUTextureView} from './webgpu-texture-view';
 
@@ -65,6 +66,21 @@ export class WebGPUFramebuffer extends Framebuffer {
     this.props.width = this.width;
     this.props.height = this.height;
     this.props.colorAttachments = [colorAttachment.texture];
-    this.props.depthStencilAttachment = depthStencilAttachment?.texture || null;
+    const depthTexture = depthStencilAttachment?.texture;
+    // The live depth view is borrowed from the context. A managed MSAA clone needs its format
+    // so the new framebuffer can allocate and own a separate depth attachment.
+    this.props.depthStencilAttachment =
+      this.props.samples === 4
+        ? ((depthTexture?.format as TextureFormatDepthStencil | undefined) ?? null)
+        : (depthTexture ?? null);
+
+    // A multisampled canvas framebuffer replaces its private color texture when the canvas resizes.
+    const multisampledColor = this.multisampledColors[0]?.texture;
+    if (
+      multisampledColor &&
+      (multisampledColor.width !== this.width || multisampledColor.height !== this.height)
+    ) {
+      this.updateAttachments();
+    }
   }
 }

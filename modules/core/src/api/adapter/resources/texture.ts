@@ -327,6 +327,12 @@ export abstract class Texture extends DeviceResource<Omit<TextureProps, 'owner'>
     const sampler = this.sampler;
     return this.device.createTexture({
       ...this.props,
+      // A clone owns new storage even if the source wraps an external texture or view.
+      handle: undefined,
+      _isHandleBorrowed: false,
+      view: this.props.view
+        ? {...this.props.view, handle: undefined, _isHandleBorrowed: false}
+        : undefined,
       sampler: sampler?.owner === this ? sampler.props : sampler,
       ...size
     });

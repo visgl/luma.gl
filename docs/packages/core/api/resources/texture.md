@@ -119,7 +119,7 @@ model.draw({
 | `depth?` | `number` | `1` | Depth or array layer count for 3D textures and texture arrays. |
 | `usage?` | `number` | `Texture.SAMPLE \| Texture.RENDER \| Texture.COPY_DST` | Bit mask that declares how the texture will be used. See [Usage](#usage). |
 | `mipLevels?` | `number` | `1` | Number of mip levels allocated for the texture. |
-| `samples?` | `number` | backend default | WebGPU sample count for a true multisampled render attachment. WebGL textures remain single-sampled; see [Antialiasing and Multisampling](/docs/api-guide/gpu/gpu-antialiasing). |
+| `samples?` | `number` | backend default | WebGPU sample count for a true multisampled render attachment. WebGL textures remain single-sampled; see [Antialiasing and Multisampling](/docs/api-guide/antialiasing). |
 | `sampler?` | `Sampler \| SamplerProps` | `{}` | Sampler instance or creation props. An instance with an undefined owner is adopted. |
 | `view?` | `TextureViewProps` | backend default | Props used when creating the default texture view. |
 
@@ -132,7 +132,7 @@ Usage expresses two things: the texture type and which operations can be perform
 `Texture.samples` does not provide a portable “render, resolve, then sample” workflow today.
 WebGL ignores it when allocating textures, and WebGPU multisampled textures need a compatible
 pipeline and explicit resolve path. See
-[Antialiasing and Multisampling](/docs/api-guide/gpu/gpu-antialiasing) and
+[Antialiasing and Multisampling](/docs/api-guide/antialiasing) and
 [RFC #2741](https://github.com/visgl/luma.gl/issues/2741).
 
 :::

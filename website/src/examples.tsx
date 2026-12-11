@@ -1633,6 +1633,7 @@ export const AntialiasingExample: React.FC<WebsiteExampleProps> = props => (
     directory="experimental"
     loadTemplate={loadAntialiasingApp}
     config={exampleConfig}
+    showInfoBox={!props.embedded}
     {...props}
   />
 );

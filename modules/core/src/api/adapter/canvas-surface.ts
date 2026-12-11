@@ -48,6 +48,12 @@ export type CanvasContextProps = {
   colorFormat?: 'rgba8unorm' | 'bgra8unorm' | 'rgba16float';
   /** Whether WebGPU presentation preserves colors brighter than SDR white. */
   toneMapping?: 'standard' | 'extended';
+  /**
+   * Samples per pixel in the framebuffers that a WebGPU context returns. With `4`, draws go to
+   * multisampled color and depth textures, and each render pass resolves color into the canvas.
+   * WebGL ignores this prop. Use `DeviceProps.webgl.antialias` instead.
+   */
+  samples?: 1 | 4;
   /** Whether to track position changes. Calls this.device.onPositionChange */
   trackPosition?: boolean;
 };
@@ -92,6 +98,7 @@ export abstract class CanvasSurface {
     colorSpace: 'srgb',
     colorFormat: undefined!,
     toneMapping: 'standard',
+    samples: 1,
     trackPosition: false
   };
 

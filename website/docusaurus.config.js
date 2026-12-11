@@ -48,6 +48,7 @@ const config = getDocusaurusConfig({
       '@docusaurus/plugin-client-redirects',
       {
         redirects: [
+          {from: '/docs/api-guide/gpu/gpu-antialiasing', to: '/docs/api-guide/antialiasing'},
           // Keep reference URLs used by deck.gl and loaders.gl.
           {from: '/docs/api-reference/core/device', to: '/docs/packages/core/api/device'},
           {from: '/docs/api-reference/core/canvas-context', to: '/docs/packages/core/api/canvas-context'},

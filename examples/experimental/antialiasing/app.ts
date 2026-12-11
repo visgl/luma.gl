@@ -14,9 +14,17 @@ import {
   EffectRenderer
 } from '@luma.gl/engine/api';
 import {DynamicTexture} from '@luma.gl/graph/api';
-import {ComparisonSplitter} from '@luma.gl/engine/api';
+import {ComparisonSplitter, FlatController, type FlatViewState} from '@luma.gl/engine/api';
 import type {ShaderModule} from '@luma.gl/shaders/api';
-import {type Panel, type SettingsSchema, type SettingsState} from '@deck.gl-community/panels';
+import {
+  applyPanelTheme,
+  BoxPanelContainer,
+  type Panel,
+  PanelManager,
+  PANEL_THEME_SLEEK_DARK,
+  type SettingsSchema,
+  type SettingsState
+} from '@deck.gl-community/panels';
 import {
   ExamplePanelManager,
   ExampleSettingsPanelManager,
@@ -51,6 +59,7 @@ type AppUniforms = {
   time: number;
   viewMode: number;
   zoom: number;
+  viewCenter: [number, number];
 };
 
 type ComparisonUniforms = {
@@ -84,12 +93,18 @@ const DEFAULT_SETTINGS: AntialiasingSettings = {
   split: 0.5
 };
 
+/** Clip-space extents that fit the scene at the initial zoom. Controller Y increases down. */
+const INITIAL_VIEW: FlatViewState = {xMin: -1, xMax: 1, yMin: -1, yMax: 1};
+/** Room to pan around the scene and zoom out to half size. */
+const VIEW_BOUNDS: FlatViewState = {xMin: -2, xMax: 2, yMin: -2, yMax: 2};
+
 const appShaderModule = {
   name: 'app',
   uniformTypes: {
     time: 'f32',
     viewMode: 'f32',
-    zoom: 'f32'
+    zoom: 'f32',
+    viewCenter: 'vec2<f32>'
   }
 } as const satisfies ShaderModule<AppUniforms>;
 
@@ -120,8 +135,13 @@ export default class AntialiasingAnimationLoopTemplate extends AnimationLoopTemp
   private readonly linearSampler: Sampler;
   private readonly checkerTextures: Record<TextureSamplingMode, DynamicTexture>;
   private readonly settingsPanel: ExampleSettingsPanelManager;
-  private readonly panels: ExamplePanelManager;
+  /** The embedded dock or standalone example's existing panel host. */
+  private readonly panels: Pick<ExamplePanelManager, 'setPanel' | 'finalize'>;
   private readonly comparisonSplitter: ComparisonSplitter | null;
+  /** One orthographic controller for both sides of the comparison. */
+  private readonly viewController: FlatController | null;
+  /** Shared scene bounds for the baseline and technique renders. */
+  private view = INITIAL_VIEW;
 
   private settings: AntialiasingSettings = {...DEFAULT_SETTINGS};
   private baselineTarget: RenderTarget | null = null;
@@ -172,14 +192,16 @@ export default class AntialiasingAnimationLoopTemplate extends AnimationLoopTemp
       settings: makeSettingsState(this.settings),
       onSettingsChange: this.handleSettingsChange
     });
-    this.panels = new ExamplePanelManager({panel: this.makePanel()});
-    this.panels.mount();
     const canvas = device.getDefaultCanvasContext().canvas;
+    this.panels = this.mountPanels(canvas);
     this.comparisonSplitter =
       canvas instanceof HTMLCanvasElement
         ? new ComparisonSplitter({
             canvas,
             id: 'antialiasing-comparison-splitter',
+            container: canvas.closest('[data-luma-embedded-example]')
+              ? (canvas.parentElement ?? undefined)
+              : undefined,
             value: this.settings.split,
             accentColor: '#ffdb33',
             onChange: split => {
@@ -187,6 +209,18 @@ export default class AntialiasingAnimationLoopTemplate extends AnimationLoopTemp
             }
           })
         : null;
+    this.viewController =
+      canvas instanceof HTMLCanvasElement
+        ? new FlatController(canvas, {
+            getView: () => this.view,
+            getBounds: () => VIEW_BOUNDS,
+            zoomAxes: 'xy',
+            wheelZoomRequiresModifier: true,
+            minimumXRange: 0.5,
+            onViewChange: this.handleViewChange
+          })
+        : null;
+    this.viewController?.canvas.addEventListener('dblclick', this.resetView);
   }
 
   onFinalize(): void {
@@ -203,6 +237,8 @@ export default class AntialiasingAnimationLoopTemplate extends AnimationLoopTemp
     this.settingsPanel.finalize();
     this.panels.finalize();
     this.comparisonSplitter?.destroy();
+    this.viewController?.canvas.removeEventListener('dblclick', this.resetView);
+    this.viewController?.destroy();
   }
 
   onRender({device, width, height, tick}: AnimationProps): void {
@@ -220,11 +256,17 @@ export default class AntialiasingAnimationLoopTemplate extends AnimationLoopTemp
     if (this.settings.animate) {
       this.frozenTime = tick / 1000;
     }
+    // WebGPU samples the comparison texture from the top, opposite ClipSpace's UV origin.
+    const verticalDirection = device.type === 'webgpu' ? 1 : -1;
     this.uniformStore.setUniforms({
       app: {
         time: this.frozenTime,
         viewMode: this.settings.output === 'Depth visualization' ? 1 : 0,
-        zoom: this.settings.zoom
+        zoom: this.settings.zoom,
+        viewCenter: [
+          (this.view.xMin + this.view.xMax) / 2,
+          (verticalDirection * (this.view.yMin + this.view.yMax)) / 2
+        ]
       }
     });
     this.sceneModel.setBindings({checkerTexture});
@@ -328,31 +370,83 @@ export default class AntialiasingAnimationLoopTemplate extends AnimationLoopTemp
     this.supersampledTarget = null;
   }
 
+  /** Mounts the community box around the existing canvas in the embedded guide. */
+  private mountPanels(
+    canvas: HTMLCanvasElement | OffscreenCanvas
+  ): Pick<ExamplePanelManager, 'setPanel' | 'finalize'> {
+    const panel = this.makePanel();
+    const htmlCanvas = canvas instanceof HTMLCanvasElement ? canvas : null;
+    const canvasHost = htmlCanvas?.parentElement;
+    if (htmlCanvas && canvasHost?.closest('[data-luma-embedded-example]')) {
+      const narrowCanvas = canvasHost.clientWidth < 520;
+      applyPanelTheme(canvasHost, PANEL_THEME_SLEEK_DARK);
+      const box = new BoxPanelContainer({
+        id: 'antialiasing-info-box',
+        title: 'Antialiasing Techniques',
+        placement: narrowCanvas ? 'bottom-left' : 'top-left',
+        side: narrowCanvas ? 'bottom' : 'left',
+        pinnable: true,
+        collapsible: true,
+        defaultPinned: true,
+        defaultOpen: !narrowCanvas,
+        offsetPx: 12,
+        widthPx: Math.min(280, Math.floor(canvasHost.clientWidth * 0.65)),
+        heightPx: 220,
+        panel
+      });
+      const manager = new PanelManager({
+        parentElement: canvasHost,
+        contentElement: htmlCanvas,
+        components: [box]
+      });
+      return {
+        setPanel: nextPanel => box.setProps({panel: nextPanel}),
+        finalize: () => manager.finalize()
+      };
+    }
+    const manager = new ExamplePanelManager({panel});
+    manager.mount();
+    return manager;
+  }
+
+  /** Keeps controls first and groups the comparison notes with the technique background. */
   private makePanel(): Panel {
     return makeExampleTabbedPanel({
       id: 'antialiasing-tabs',
       title: 'Antialiasing Techniques',
+      sourcePaths: ['experimental/antialiasing/app.ts'],
       panels: [
+        this.settingsPanel.makePanel(),
         makeHtmlCustomPanel({
           id: 'antialiasing-description',
           title: 'Overview',
-          html: makeAntialiasingDescriptionHtml({
-            technique: this.settings.technique,
-            requestedSupersampleScale: getSupersampleScale(this.settings.technique),
-            effectiveSupersampleScale: this.effectiveSupersampleScale
-          })
-        }),
-        this.settingsPanel.makePanel(),
-        makeHtmlCustomPanel({
-          id: 'antialiasing-background',
-          title: 'Background',
-          html: ANTIALIASING_BACKGROUND_HTML
+          html:
+            makeAntialiasingDescriptionHtml({
+              technique: this.settings.technique,
+              requestedSupersampleScale: getSupersampleScale(this.settings.technique),
+              effectiveSupersampleScale: this.effectiveSupersampleScale
+            }) + ANTIALIASING_BACKGROUND_HTML
         })
       ]
     });
   }
 
+  /** Updates camera state and keeps the existing Zoom field in sync with wheel zoom. */
+  private readonly handleViewChange = (view: FlatViewState): void => {
+    this.view = view;
+    const zoom = clampZoom(2 / (view.xMax - view.xMin));
+    if (Math.abs(zoom - this.settings.zoom) > 1e-9) {
+      this.settings.zoom = zoom;
+      this.settingsPanel.setSettings(makeSettingsState(this.settings));
+      this.panels.setPanel(this.makePanel());
+    }
+  };
+
+  /** Restores the original scene framing without moving the comparison divider. */
+  private readonly resetView = (): void => this.handleViewChange(INITIAL_VIEW);
+
   private readonly handleSettingsChange = (settings: SettingsState): void => {
+    const previousZoom = this.settings.zoom;
     this.settings = {
       technique: isTechnique(settings.technique) ? settings.technique : this.settings.technique,
       textureSampling: isTextureSamplingMode(settings.textureSampling)
@@ -363,7 +457,24 @@ export default class AntialiasingAnimationLoopTemplate extends AnimationLoopTemp
       zoom: typeof settings.zoom === 'number' ? clampZoom(settings.zoom) : this.settings.zoom,
       split: this.settings.split
     };
-    this.comparisonSplitter?.setValue(this.settings.split);
+    if (this.settings.zoom !== previousZoom) {
+      const halfSpan = 1 / this.settings.zoom;
+      const centerLimit = VIEW_BOUNDS.xMax - halfSpan;
+      const centerX = Math.max(
+        -centerLimit,
+        Math.min(centerLimit, (this.view.xMin + this.view.xMax) / 2)
+      );
+      const centerY = Math.max(
+        -centerLimit,
+        Math.min(centerLimit, (this.view.yMin + this.view.yMax) / 2)
+      );
+      this.view = {
+        xMin: centerX - halfSpan,
+        xMax: centerX + halfSpan,
+        yMin: centerY - halfSpan,
+        yMax: centerY + halfSpan
+      };
+    }
     this.panels.setPanel(this.makePanel());
   };
 }
@@ -527,9 +638,9 @@ function makeSceneGeometry(): Geometry {
     texCoords,
     kinds,
     [
-      [-0.98, -0.78, 0.78],
-      [-0.1, 0.82, 0.78],
-      [0.0, -0.78, 0.78]
+      [-0.92, -0.78, 0.78],
+      [0.2, 0.82, 0.78],
+      [0.94, -0.78, 0.78]
     ],
     0
   );
@@ -538,31 +649,9 @@ function makeSceneGeometry(): Geometry {
     texCoords,
     kinds,
     [
-      [-0.84, -0.62, 0.24],
-      [-0.28, 0.64, 0.24],
-      [-0.06, -0.62, 0.24]
-    ],
-    1
-  );
-  appendTriangle(
-    positions,
-    texCoords,
-    kinds,
-    [
-      [0.02, -0.78, 0.78],
-      [0.9, 0.82, 0.78],
-      [1.0, -0.78, 0.78]
-    ],
-    0
-  );
-  appendTriangle(
-    positions,
-    texCoords,
-    kinds,
-    [
-      [0.16, -0.62, 0.24],
-      [0.72, 0.64, 0.24],
-      [0.94, -0.62, 0.24]
+      [-0.72, -0.62, 0.24],
+      [-0.08, 0.64, 0.24],
+      [0.56, -0.62, 0.24]
     ],
     1
   );
@@ -589,10 +678,10 @@ function makeSceneGeometry(): Geometry {
     texCoords,
     kinds,
     [
-      [-0.94, 0.12, 0.12],
-      [-0.34, 0.12, 0.12],
-      [-0.28, 0.74, 0.12],
-      [-0.88, 0.74, 0.12]
+      [-0.5, 0.12, 0.12],
+      [0.54, 0.12, 0.12],
+      [0.62, 0.74, 0.12],
+      [-0.42, 0.74, 0.12]
     ],
     [
       [0, 0],
@@ -602,25 +691,6 @@ function makeSceneGeometry(): Geometry {
     ],
     4
   );
-  appendQuad(
-    positions,
-    texCoords,
-    kinds,
-    [
-      [0.06, 0.12, 0.12],
-      [0.66, 0.12, 0.12],
-      [0.72, 0.74, 0.12],
-      [0.12, 0.74, 0.12]
-    ],
-    [
-      [0, 0],
-      [5, 0],
-      [5, 2],
-      [0, 2]
-    ],
-    4
-  );
-
   for (let lineIndex = 0; lineIndex < 7; lineIndex++) {
     const lineOffset = (lineIndex - 3) * 0.045;
     appendThinLine(
@@ -628,15 +698,6 @@ function makeSceneGeometry(): Geometry {
       texCoords,
       kinds,
       [-0.94, -0.2 + lineOffset, 0.04],
-      [-0.06, 0.1 + lineOffset, 0.04],
-      0.008,
-      2
-    );
-    appendThinLine(
-      positions,
-      texCoords,
-      kinds,
-      [0.06, -0.2 + lineOffset, 0.04],
       [0.94, 0.1 + lineOffset, 0.04],
       0.008,
       2
@@ -748,7 +809,7 @@ function getSupportedSupersampleScale(
 
 function makeSettingsSchema(): SettingsSchema {
   return {
-    title: 'Antialiasing',
+    title: 'Settings',
     sections: [
       {
         id: 'comparison',
@@ -818,6 +879,7 @@ struct AppUniforms {
   time: f32,
   viewMode: f32,
   zoom: f32,
+  viewCenter: vec2<f32>,
 };
 
 @group(0) @binding(auto) var<uniform> app: AppUniforms;
@@ -842,11 +904,9 @@ fn vertexMain(inputs: VertexInputs) -> VertexOutputs {
     sin(app.time * 1.1 + inputs.kinds * 2.7) * 0.025,
     cos(app.time * 0.8 + inputs.kinds * 1.9) * 0.018
   );
-  let halfCenter = select(0.5, -0.5, inputs.positions.x < 0.0);
-  let center = vec2<f32>(halfCenter, 0.0);
   var outputs: VertexOutputs;
   outputs.position = vec4<f32>(
-    center + (inputs.positions.xy + offset - center) * app.zoom,
+    (inputs.positions.xy + offset - app.viewCenter) * app.zoom,
     inputs.positions.z,
     1.0
   );
@@ -897,6 +957,7 @@ uniform appUniforms {
   float time;
   float viewMode;
   float zoom;
+  vec2 viewCenter;
 } app;
 
 out vec2 uv;
@@ -907,9 +968,7 @@ void main(void) {
     sin(app.time * 1.1 + kinds * 2.7) * 0.025,
     cos(app.time * 0.8 + kinds * 1.9) * 0.018
   );
-  float halfCenter = positions.x < 0.0 ? -0.5 : 0.5;
-  vec2 center = vec2(halfCenter, 0.0);
-  gl_Position = vec4(center + (positions.xy + offset - center) * app.zoom, positions.z, 1.0);
+  gl_Position = vec4((positions.xy + offset - app.viewCenter) * app.zoom, positions.z, 1.0);
   uv = texCoords;
   kind = kinds;
 }
@@ -924,6 +983,7 @@ uniform appUniforms {
   float time;
   float viewMode;
   float zoom;
+  vec2 viewCenter;
 } app;
 
 in vec2 uv;
