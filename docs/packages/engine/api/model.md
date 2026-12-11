@@ -130,6 +130,20 @@ device.submit(encoder.finish());
 
 This matches the proposed GPU layers' per-batch style-buffer pattern. It is not an immutable snapshot across multiple calls before submission. Keep the model alive while pending commands or reusable render bundles reference its buffers. Re-record or stop replaying bundles before changing the slots they reference. Explicit external buffer bindings remain caller-managed. The callback's shader-input values remain set after the call; temporary buffer bindings, attributes, and draw counts are restored, including when a callback throws. The optional third argument accepts the same `ModelDrawOptions` as `draw()`. Fixed and dynamic overrides apply across the batch call, including its callbacks, and the previous state is restored on return or error.
 
+### `ArrowPolygonRenderer.draw()`[​](#arrowpolygonrendererdraw "Direct link to arrowpolygonrendererdraw")
+
+Pass the viewport aspect ratio and any optional `ModelDrawOptions` fields in one object. Overrides apply across all polygon batches in the current call. A separate `renderer.pick()` call uses its own picking configuration.
+
+```
+renderer.draw(renderPass, {
+
+  aspect: width / height,
+
+  pipelineParameters: {depthWriteEnabled: false}
+
+});
+```
+
 ## Usage[​](#usage "Direct link to Usage")
 
 ```

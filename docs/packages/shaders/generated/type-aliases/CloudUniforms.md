@@ -16,6 +16,16 @@ Bottom and thickness of the cloud slab, in metres above the coordinate origin.
 
 ***
 
+### ambientColor[​](#ambientcolor "Direct link to ambientColor")
+
+> **ambientColor**: \[`number`, `number`, `number`]
+
+Defined in: [modules/lighting/clouds/clouds.ts:25](https://github.com/visgl/luma.gl/blob/master/modules/shaders/src/modules/lighting/clouds/clouds.ts#L25)
+
+Linear ambient illumination at full daylight.
+
+***
+
 ### cover[​](#cover "Direct link to cover")
 
 > **cover**: `number`
@@ -36,6 +46,16 @@ Extinction coefficient, in inverse metres.
 
 ***
 
+### nightAmbientColor[​](#nightambientcolor "Direct link to nightAmbientColor")
+
+> **nightAmbientColor**: \[`number`, `number`, `number`]
+
+Defined in: [modules/lighting/clouds/clouds.ts:27](https://github.com/visgl/luma.gl/blob/master/modules/shaders/src/modules/lighting/clouds/clouds.ts#L27)
+
+Linear ambient illumination at night.
+
+***
+
 ### scale[​](#scale "Direct link to scale")
 
 > **scale**: `number`
@@ -50,7 +70,7 @@ Horizontal size of cloud formations, in metres.
 
 > **sunColor**: \[`number`, `number`, `number`]
 
-Defined in: [modules/lighting/clouds/clouds.ts:25](https://github.com/visgl/luma.gl/blob/master/modules/shaders/src/modules/lighting/clouds/clouds.ts#L25)
+Defined in: [modules/lighting/clouds/clouds.ts:29](https://github.com/visgl/luma.gl/blob/master/modules/shaders/src/modules/lighting/clouds/clouds.ts#L29)
 
 Linear sunlight tint.
 

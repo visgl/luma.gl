@@ -113,6 +113,8 @@ type OrbitControlsProps = {
 
   enableZoom?: boolean;
 
+  wheelZoomRequiresModifier?: boolean;
+
   enablePan?: boolean;
 
   panModifier?: 'shift' | 'meta' | 'ctrl' | 'alt';
@@ -128,29 +130,30 @@ type OrbitControlsProps = {
 };
 ```
 
-| Property             | Default               | Description                                                                                                                                 |
-| -------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `target`             | `[0, 0, 0]`           | World-space point around which the camera rotates.                                                                                          |
-| `distance`           | `10`                  | Initial distance from the orbit target, in world-space units.                                                                               |
-| `yaw`                | `0`                   | Initial horizontal orbit angle in radians.                                                                                                  |
-| `pitch`              | `0.25`                | Initial vertical orbit angle in radians.                                                                                                    |
-| `roll`               | `0`                   | Initial rotation of the camera up axis around the viewing direction, in radians.                                                            |
-| `minDistance`        | `1`                   | Minimum distance from the target.                                                                                                           |
-| `maxDistance`        | `100`                 | Maximum distance from the target.                                                                                                           |
-| `minPitch`           | `-Math.PI / 2 + 0.01` | Lowest allowed pitch angle in radians.                                                                                                      |
-| `maxPitch`           | `Math.PI / 2 - 0.01`  | Highest allowed pitch angle in radians.                                                                                                     |
-| `rotateSpeed`        | `0.006`               | Horizontal rotation applied per CSS pixel of pointer movement, in radians.                                                                  |
-| `pitchSpeed`         | `rotateSpeed`         | Optional vertical rotation applied per CSS pixel. Negative values invert the vertical drag direction.                                       |
-| `zoomSpeed`          | `0.001`               | Exponential wheel-zoom sensitivity.                                                                                                         |
-| `enabled`            | `true`                | Whether pointer, touch, wheel, and automatic camera interactions are active.                                                                |
-| `enableRotate`       | `false`               | Whether a two-finger twist can rotate the camera up axis. Orbiting remains enabled when this is `false`.                                    |
-| `enableZoom`         | `true`                | Whether mouse-wheel and two-finger pinch gestures can change the camera distance.                                                           |
-| `enablePan`          | `false`               | Whether modifier-dragging and two-finger touch movement can pan the orbit target.                                                           |
-| `panModifier`        | `'shift'`             | Mouse pan modifier: `'shift'`, `'meta'` (Command on macOS), `'ctrl'`, or `'alt'`.                                                           |
-| `panSpeed`           | `0.0018`              | Target movement per CSS pixel, scaled by the current camera distance.                                                                       |
-| `autoRotate`         | `false`               | Whether `update()` automatically advances the horizontal angle.                                                                             |
-| `autoRotateSpeed`    | `0.1`                 | Automatic horizontal rotation speed in radians per second.                                                                                  |
-| `onInteractionStart` | `undefined`           | Optional callback invoked when a pointer, touch, or wheel interaction begins. Adding a second finger does not start a separate interaction. |
+| Property                    | Default               | Description                                                                                                                                 |
+| --------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `target`                    | `[0, 0, 0]`           | World-space point around which the camera rotates.                                                                                          |
+| `distance`                  | `10`                  | Initial distance from the orbit target, in world-space units.                                                                               |
+| `yaw`                       | `0`                   | Initial horizontal orbit angle in radians.                                                                                                  |
+| `pitch`                     | `0.25`                | Initial vertical orbit angle in radians.                                                                                                    |
+| `roll`                      | `0`                   | Initial rotation of the camera up axis around the viewing direction, in radians.                                                            |
+| `minDistance`               | `1`                   | Minimum distance from the target.                                                                                                           |
+| `maxDistance`               | `100`                 | Maximum distance from the target.                                                                                                           |
+| `minPitch`                  | `-Math.PI / 2 + 0.01` | Lowest allowed pitch angle in radians.                                                                                                      |
+| `maxPitch`                  | `Math.PI / 2 - 0.01`  | Highest allowed pitch angle in radians.                                                                                                     |
+| `rotateSpeed`               | `0.006`               | Horizontal rotation applied per CSS pixel of pointer movement, in radians.                                                                  |
+| `pitchSpeed`                | `rotateSpeed`         | Optional vertical rotation applied per CSS pixel. Negative values invert the vertical drag direction.                                       |
+| `zoomSpeed`                 | `0.001`               | Exponential wheel-zoom sensitivity.                                                                                                         |
+| `enabled`                   | `true`                | Whether pointer, touch, wheel, and automatic camera interactions are active.                                                                |
+| `enableRotate`              | `false`               | Whether a two-finger twist can rotate the camera up axis. Orbiting remains enabled when this is `false`.                                    |
+| `enableZoom`                | `true`                | Whether mouse-wheel and two-finger pinch gestures can change the camera distance.                                                           |
+| `wheelZoomRequiresModifier` | `false`               | Require Command or Ctrl for wheel zoom so ordinary scrolling can pass through to the page.                                                  |
+| `enablePan`                 | `false`               | Whether modifier-dragging and two-finger touch movement can pan the orbit target.                                                           |
+| `panModifier`               | `'shift'`             | Mouse pan modifier: `'shift'`, `'meta'` (Command on macOS), `'ctrl'`, or `'alt'`.                                                           |
+| `panSpeed`                  | `0.0018`              | Target movement per CSS pixel, scaled by the current camera distance.                                                                       |
+| `autoRotate`                | `false`               | Whether `update()` automatically advances the horizontal angle.                                                                             |
+| `autoRotateSpeed`           | `0.1`                 | Automatic horizontal rotation speed in radians per second.                                                                                  |
+| `onInteractionStart`        | `undefined`           | Optional callback invoked when a pointer, touch, or wheel interaction begins. Adding a second finger does not start a separate interaction. |
 
 ## Properties[​](#properties "Direct link to Properties")
 

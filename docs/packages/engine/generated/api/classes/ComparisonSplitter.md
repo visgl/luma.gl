@@ -1,6 +1,6 @@
 # Class: ComparisonSplitter
 
-Defined in: [modules/engine/src/api/controls/comparison-splitter.ts:31](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/comparison-splitter.ts#L31)
+Defined in: [modules/engine/src/api/controls/comparison-splitter.ts:33](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/comparison-splitter.ts#L33)
 
 Accessible, self-contained DOM divider for comparing two views of one canvas.
 
@@ -10,7 +10,7 @@ Accessible, self-contained DOM divider for comparing two views of one canvas.
 
 > **new ComparisonSplitter**(`__namedParameters`): `ComparisonSplitter`
 
-Defined in: [modules/engine/src/api/controls/comparison-splitter.ts:46](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/comparison-splitter.ts#L46)
+Defined in: [modules/engine/src/api/controls/comparison-splitter.ts:50](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/comparison-splitter.ts#L50)
 
 #### Parameters[​](#parameters "Direct link to Parameters")
 
@@ -28,7 +28,7 @@ Defined in: [modules/engine/src/api/controls/comparison-splitter.ts:46](https://
 
 > `readonly` **element**: `HTMLDivElement`
 
-Defined in: [modules/engine/src/api/controls/comparison-splitter.ts:33](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/comparison-splitter.ts#L33)
+Defined in: [modules/engine/src/api/controls/comparison-splitter.ts:35](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/comparison-splitter.ts#L35)
 
 Focusable DOM separator. Its children and inline styles are owned by this instance.
 
@@ -38,7 +38,7 @@ Focusable DOM separator. Its children and inline styles are owned by this instan
 
 > **destroy**(): `void`
 
-Defined in: [modules/engine/src/api/controls/comparison-splitter.ts:132](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/comparison-splitter.ts#L132)
+Defined in: [modules/engine/src/api/controls/comparison-splitter.ts:138](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/comparison-splitter.ts#L138)
 
 Releases pointer capture, removes interaction handlers, and detaches this divider.
 
@@ -52,7 +52,7 @@ Releases pointer capture, removes interaction handlers, and detaches this divide
 
 > **setValue**(`value`): `void`
 
-Defined in: [modules/engine/src/api/controls/comparison-splitter.ts:151](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/comparison-splitter.ts#L151)
+Defined in: [modules/engine/src/api/controls/comparison-splitter.ts:157](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/comparison-splitter.ts#L157)
 
 Updates the normalized divider position without firing interaction callbacks.
 
@@ -72,7 +72,7 @@ Updates the normalized divider position without firing interaction callbacks.
 
 > **setVisible**(`visible`): `void`
 
-Defined in: [modules/engine/src/api/controls/comparison-splitter.ts:156](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/comparison-splitter.ts#L156)
+Defined in: [modules/engine/src/api/controls/comparison-splitter.ts:162](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/comparison-splitter.ts#L162)
 
 Hides or shows the divider while preserving its normalized position.
 
@@ -92,7 +92,7 @@ Hides or shows the divider while preserving its normalized position.
 
 > **updateLayout**(): `void`
 
-Defined in: [modules/engine/src/api/controls/comparison-splitter.ts:162](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/comparison-splitter.ts#L162)
+Defined in: [modules/engine/src/api/controls/comparison-splitter.ts:168](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/comparison-splitter.ts#L168)
 
 Repositions the divider after the canvas or optional host moves, scrolls, or resizes.
 

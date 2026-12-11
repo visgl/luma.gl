@@ -621,7 +621,7 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Class: BackgroundTextureModel](https://luma.gl/docs/packages/engine/generated/api/classes/BackgroundTextureModel.md): Defined in88
 - [Class: BufferTransform](https://luma.gl/docs/packages/engine/generated/api/classes/BufferTransform.md): Defined in50
 - [Class: ClipSpace](https://luma.gl/docs/packages/engine/generated/api/classes/ClipSpace.md): Defined in67
-- [Class: ComparisonSplitter](https://luma.gl/docs/packages/engine/generated/api/classes/ComparisonSplitter.md): Defined in31
+- [Class: ComparisonSplitter](https://luma.gl/docs/packages/engine/generated/api/classes/ComparisonSplitter.md): Defined in33
 - [Class: Computation](https://luma.gl/docs/packages/engine/generated/api/classes/Computation.md): Defined in81
 - [Class: ConeGeometry](https://luma.gl/docs/packages/engine/generated/api/classes/ConeGeometry.md): Defined in132
 - [Class: CubeGeometry](https://luma.gl/docs/packages/engine/generated/api/classes/CubeGeometry.md): Defined in43
@@ -644,7 +644,7 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Class: LegacyPickingManager](https://luma.gl/docs/packages/engine/generated/api/classes/LegacyPickingManager.md): Defined in13
 - [Class: MixerAnimationClip](https://luma.gl/docs/packages/engine/generated/api/classes/MixerAnimationClip.md): Defined in104
 - [Class: Model](https://luma.gl/docs/packages/engine/generated/api/classes/Model.md): Defined in34
-- [Class: OrbitControls](https://luma.gl/docs/packages/engine/generated/api/classes/OrbitControls.md): Defined in66
+- [Class: OrbitControls](https://luma.gl/docs/packages/engine/generated/api/classes/OrbitControls.md): Defined in69
 - [Class: PickingManager](https://luma.gl/docs/packages/engine/generated/api/classes/PickingManager.md): Defined in105
 - [Class: PlaneGeometry](https://luma.gl/docs/packages/engine/generated/api/classes/PlaneGeometry.md): Defined in156
 - [Class: PointLightModel](https://luma.gl/docs/packages/engine/generated/api/classes/PointLightModel.md): Defined in21

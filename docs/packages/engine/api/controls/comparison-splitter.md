@@ -56,17 +56,18 @@ The application decides how to render the comparison. For example, a fullscreen 
 
 ## Options[​](#options "Direct link to Options")
 
-| Option        | Type                      | Description                                                                                            |
-| ------------- | ------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `canvas`      | `HTMLCanvasElement`       | Canvas whose visible bounds position and size the divider.                                             |
-| `value`       | `number`                  | Initial normalized horizontal split. Values are clamped to `[0, 1]`.                                   |
-| `onChange`    | `(value: number) => void` | Runs immediately for every pointer or keyboard position change.                                        |
-| `onCommit`    | `(value: number) => void` | Optional callback when a pointer interaction ends or a keyboard movement is applied.                   |
-| `id`          | `string`                  | Optional DOM identifier for application-level styling, automation, or accessibility.                   |
-| `label`       | `string`                  | Accessible separator label. Defaults to `Before and after comparison`.                                 |
-| `accentColor` | `string`                  | CSS color for this instance's divider line, handle border, and glow. Defaults to cyan.                 |
-| `handleColor` | `string`                  | CSS background color for this instance's drag handle.                                                  |
-| `container`   | `HTMLElement`             | Optional positioned host element. Without one, the divider is fixed within the canvas document's body. |
+| Option            | Type                        | Description                                                                                                     |
+| ----------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `canvas`          | `HTMLCanvasElement`         | Canvas whose visible bounds position and size the divider.                                                      |
+| `value`           | `number`                    | Initial normalized horizontal split. Values are clamped to `[0, 1]`.                                            |
+| `onChange`        | `(value: number) => void`   | Runs immediately for every pointer or keyboard position change.                                                 |
+| `onCommit`        | `(value: number) => void`   | Optional callback when a pointer interaction ends or a keyboard movement is applied.                            |
+| `id`              | `string`                    | Optional DOM identifier for application-level styling, automation, or accessibility.                            |
+| `label`           | `string`                    | Accessible separator label. Defaults to `Before and after comparison`.                                          |
+| `formatValueText` | `(value: number) => string` | Describes the divider position to assistive technology. Defaults to the percentage on the left, labeled before. |
+| `accentColor`     | `string`                    | CSS color for this instance's divider line, handle border, and glow. Defaults to cyan.                          |
+| `handleColor`     | `string`                    | CSS background color for this instance's drag handle.                                                           |
+| `container`       | `HTMLElement`               | Optional positioned host element. Without one, the divider is fixed within the canvas document's body.          |
 
 Each instance owns its appearance. Multiple splitters can coexist without shared style elements, global CSS selectors, or generated identifier collisions:
 

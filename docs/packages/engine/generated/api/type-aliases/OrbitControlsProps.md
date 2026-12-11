@@ -10,7 +10,7 @@ Defined in: [modules/engine/src/api/controls/orbit-controls.ts:7](https://github
 
 > `optional` **autoRotate?**: `boolean`
 
-Defined in: [modules/engine/src/api/controls/orbit-controls.ts:27](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L27)
+Defined in: [modules/engine/src/api/controls/orbit-controls.ts:29](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L29)
 
 ***
 
@@ -18,7 +18,7 @@ Defined in: [modules/engine/src/api/controls/orbit-controls.ts:27](https://githu
 
 > `optional` **autoRotateSpeed?**: `number`
 
-Defined in: [modules/engine/src/api/controls/orbit-controls.ts:28](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L28)
+Defined in: [modules/engine/src/api/controls/orbit-controls.ts:30](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L30)
 
 ***
 
@@ -42,7 +42,7 @@ Defined in: [modules/engine/src/api/controls/orbit-controls.ts:20](https://githu
 
 > `optional` **enablePan?**: `boolean`
 
-Defined in: [modules/engine/src/api/controls/orbit-controls.ts:23](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L23)
+Defined in: [modules/engine/src/api/controls/orbit-controls.ts:25](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L25)
 
 ***
 
@@ -98,7 +98,7 @@ Defined in: [modules/engine/src/api/controls/orbit-controls.ts:15](https://githu
 
 > `optional` **onInteractionStart?**: () => `void`
 
-Defined in: [modules/engine/src/api/controls/orbit-controls.ts:29](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L29)
+Defined in: [modules/engine/src/api/controls/orbit-controls.ts:31](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L31)
 
 #### Returns[​](#returns "Direct link to Returns")
 
@@ -110,7 +110,7 @@ Defined in: [modules/engine/src/api/controls/orbit-controls.ts:29](https://githu
 
 > `optional` **panModifier?**: `"shift"` | `"meta"` | `"ctrl"` | `"alt"`
 
-Defined in: [modules/engine/src/api/controls/orbit-controls.ts:25](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L25)
+Defined in: [modules/engine/src/api/controls/orbit-controls.ts:27](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L27)
 
 Modifier for mouse panning when enablePan is true. Meta is Command on macOS.
 
@@ -120,7 +120,7 @@ Modifier for mouse panning when enablePan is true. Meta is Command on macOS.
 
 > `optional` **panSpeed?**: `number`
 
-Defined in: [modules/engine/src/api/controls/orbit-controls.ts:26](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L26)
+Defined in: [modules/engine/src/api/controls/orbit-controls.ts:28](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L28)
 
 ***
 
@@ -161,6 +161,16 @@ Defined in: [modules/engine/src/api/controls/orbit-controls.ts:17](https://githu
 > `optional` **target?**: `Readonly`<[`OrbitPosition`](https://luma.gl/docs/packages/engine/generated/api/type-aliases/OrbitPosition.md)>
 
 Defined in: [modules/engine/src/api/controls/orbit-controls.ts:8](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L8)
+
+***
+
+### wheelZoomRequiresModifier?[​](#wheelzoomrequiresmodifier "Direct link to wheelZoomRequiresModifier?")
+
+> `optional` **wheelZoomRequiresModifier?**: `boolean`
+
+Defined in: [modules/engine/src/api/controls/orbit-controls.ts:24](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/controls/orbit-controls.ts#L24)
+
+Require Command or Ctrl for wheel zoom. Two-finger touch zoom still works.
 
 ***
 

@@ -37,3 +37,13 @@ Defined in: [modules/engine/src/api/geometry/geometry-utils.ts:80](https://githu
 Minimum byte alignment for each packed attribute and for the final byte stride.
 
 Defaults to 4 bytes, matching WebGPU and WebGL vertex-buffer alignment constraints.
+
+***
+
+### padThreeComponentVertexFormats?[​](#padthreecomponentvertexformats "Direct link to padThreeComponentVertexFormats?")
+
+> `optional` **padThreeComponentVertexFormats?**: `boolean`
+
+Defined in: [modules/engine/src/api/geometry/geometry-utils.ts:86](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/geometry/geometry-utils.ts#L86)
+
+Packs WebGL-only three-component formats as four components with W set to one. Uses four-byte-aligned attribute offsets and strides. Defaults to false.
