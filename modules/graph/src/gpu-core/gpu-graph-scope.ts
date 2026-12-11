@@ -128,7 +128,7 @@ export class GPUGraphScope {
   /** Create a stable expression identifier private to this scope's namespace. */
   localName(name: string): string {
     if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) throw new Error(`Invalid local name ${name}`);
-    return `_graph_${this.prefix.replaceAll('-', '_')}${name}`;
+    return `_graph_${this.prefix.length}_${this.prefix.replaceAll('-', '_')}${name}`;
   }
 
   /** Instantiate a named, typed fragment inline. No device or submission boundary is introduced. */

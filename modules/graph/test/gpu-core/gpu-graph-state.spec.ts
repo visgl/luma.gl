@@ -8,6 +8,7 @@ import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
   GPUGraph,
   type GPUSubgraph,
+  gpuScalarLiteral,
   gpuCopy,
   gpuExpression,
   GPUData,
@@ -328,5 +329,32 @@ test('subgraphs inline with private names and recompile only after a layout chan
     compiled.destroy();
     subset.destroy();
     values.destroy();
+  }
+});
+
+test('branch-local scalar writes do not initialize later reads', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUGraph();
+  const value = graph.addInput('enabled', {type: 'scalar', format: 'uint32'});
+  graph.addInput('positions', {type: 'vector', format: 'float32x2'});
+  const scale = graph.compiler.scalar('scale', 'float32');
+  graph.if({id: 'condition', source: 'gpu', value}, body =>
+    body
+      .add(gpuScalarLiteral, {output: scale, value: 2})
+      .add(gpuExpression, {output: 'field', expression: 'positions * scale'})
+  );
+  graph.add(gpuExpression, {output: 'result', expression: 'positions * scale'});
+  const compiled = graph.compile(device, {outputs: ['field', 'result']});
+  const positions = makeVector(device);
+  const field = makeVector(device);
+  try {
+    await expect(
+      compiled.run({inputs: {positions, enabled: 0}, outputTargets: {field}})
+    ).rejects.toThrow(/binding scale/);
+  } finally {
+    field.destroy();
+    positions.destroy();
+    compiled.destroy();
   }
 });

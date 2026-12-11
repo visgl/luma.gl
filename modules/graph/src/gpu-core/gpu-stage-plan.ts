@@ -16,6 +16,8 @@ export type GPUGraphStage =
       operations: GPUGraphStep[];
       /** External reads and results from preceding regions. */
       inputs: string[];
+      /** Every write, including temporary values whose shape constraints must survive. */
+      writes: string[];
       /** Selected values and values needed after this region. */
       outputs: string[];
     };
@@ -30,7 +32,7 @@ export function planGPUStages(program: GPUExpressionProgram): GPUGraphStage[] {
     }
     const previous = stages.at(-1);
     if (previous && !(previous instanceof GPUCPUOperation)) previous.operations.push(operation);
-    else stages.push({operations: [operation], inputs: [], outputs: []});
+    else stages.push({operations: [operation], inputs: [], writes: [], outputs: []});
   }
   // Compute live-outs backwards. Only host consumers and selected results need handles.
   const live = new Set(program.outputs);
@@ -55,7 +57,8 @@ export function planGPUStages(program: GPUExpressionProgram): GPUGraphStage[] {
         if (use.access !== 'read') produced.add(getGPUOperationValueName(use.value));
     }
     stage.inputs = [...inputs];
-    stage.outputs = [...produced].filter(name => live.has(name));
+    stage.writes = [...produced];
+    stage.outputs = stage.writes.filter(name => live.has(name));
     for (const name of produced) live.delete(name);
     for (const name of inputs) live.add(name);
   }

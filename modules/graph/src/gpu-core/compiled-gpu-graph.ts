@@ -100,7 +100,10 @@ export class CompiledGPUGraph<
   private readonly compiler: GPUGraphCompiler;
   private readonly kernels = new Map<GPUExpressionOperation, GPUExpressionKernel>();
   /** Predicate variants are shared across unrolled iterations with identical guards. */
-  private readonly guardedPasses = new Map<string, GPUShaderPassKernel>();
+  private readonly guardedPasses = new Map<
+    GPUFullscreenDrawOperation,
+    Map<string, GPUShaderPassKernel>
+  >();
   private readonly shaderPasses = new Map<GPUFullscreenDrawOperation, GPUShaderPassKernel>();
   private destroyed = false;
   private runningCPU = false;
@@ -130,11 +133,16 @@ export class CompiledGPUGraph<
         lower: (operation: GPUFullscreenDrawOperation, context) =>
           context[lowerGuardedFullscreen]!(predicates => {
             if (!predicates.length) return this.shaderPasses.get(operation)!.lower(context);
-            const key = JSON.stringify([operation.output, ...predicates]);
-            let kernel = this.guardedPasses.get(key);
+            let variants = this.guardedPasses.get(operation);
+            if (!variants) {
+              variants = new Map();
+              this.guardedPasses.set(operation, variants);
+            }
+            const key = JSON.stringify(predicates);
+            let kernel = variants.get(key);
             if (!kernel) {
               kernel = new GPUShaderPassKernel(this.device, operation, this.program, predicates);
-              this.guardedPasses.set(key, kernel);
+              variants.set(key, kernel);
             }
             kernel.lower(context);
           })
@@ -555,7 +563,8 @@ export class CompiledGPUGraph<
     this.cpuExecution?.destroy();
     for (const kernel of this.shaderPasses.values()) kernel.destroy();
     this.shaderPasses.clear();
-    for (const kernel of this.guardedPasses.values()) kernel.destroy();
+    for (const variants of this.guardedPasses.values())
+      for (const kernel of variants.values()) kernel.destroy();
     this.guardedPasses.clear();
     for (const kernel of this.kernels.values()) kernel.destroy();
     this.kernels.clear();

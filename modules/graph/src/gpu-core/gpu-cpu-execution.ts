@@ -85,7 +85,8 @@ export class GPUCPUExecution {
         const {operations, inputs, outputs} = stage;
         const graph = new GPUGraph();
         for (const name of inputs) addInput(graph, name);
-        for (const name of outputs) {
+        for (const name of stage.writes) {
+          if (inputs.includes(name)) continue;
           const vector = program.vectors.find(value => value.id === name);
           if (vector)
             graph.addDeclaration(

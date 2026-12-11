@@ -220,3 +220,26 @@ test('explicit uploads and CPU barriers agree with the observed stage plan', asy
     compiled.destroy();
   }
 });
+
+test('mixed execution preserves constraints on internal vectors', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  for (const length of [2, 3]) {
+    const graph = new GPUGraph({inputs: {values: {type: 'vector', format: 'float32'}}});
+    graph.compiler.vector('middle', 'float32', length, {chunkLengths: length === 3 ? [1, 2] : [2]});
+    graph.add(gpuExpression, {output: 'middle', expression: 'values * 2'});
+    graph.add(gpuExpression, {output: 'result', expression: 'middle + 1'});
+    const compiled = graph.compile(device, {outputs: ['result'], outputLocations: {result: 'cpu'}});
+    const values = new CPUVector({
+      format: 'float32',
+      data: [
+        new CPUData({format: 'float32', length: 3, buffer: new Float32Array([1, 2, 3]).buffer})
+      ]
+    });
+    try {
+      await expect(compiled.run({inputs: {values}})).rejects.toThrow();
+    } finally {
+      compiled.destroy();
+    }
+  }
+});

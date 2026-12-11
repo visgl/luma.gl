@@ -388,10 +388,15 @@ test('nested fullscreen guards preserve the previous attachment and take new sca
       [1, 1, 255],
       [0, 0, 255]
     ]) {
-      await compiled.run({
+      const {report} = await compiled.runWithReport({
         inputs: {outer: outerValue, inner: innerValue, gain: outerValue},
         outputTargets: {result}
       });
+      const nodes = report.stages.flatMap(stage =>
+        stage.location === 'gpu' ? stage.lowering.nodes : []
+      );
+      expect(nodes.filter(node => node.nodeType === 'render')).toHaveLength(2);
+      expect(new Set(nodes.map(node => node.nodeId)).size).toBe(nodes.length);
       expect((await readPixel(result))[0]).toBe(expected);
     }
   } finally {
