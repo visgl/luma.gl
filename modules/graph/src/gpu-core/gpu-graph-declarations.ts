@@ -41,7 +41,7 @@ export class GPUGraphOperationContracts {
 
 /** Resolve operation-owned logical results without modifying the authored graph. @internal */
 export function resolveGPUGraphDeclarations(
-  source: GPUGraph,
+  source: Pick<GPUGraph, 'clone'>,
   contracts = new GPUGraphOperationContracts()
 ): GPUGraph {
   const program = source.clone();

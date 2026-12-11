@@ -144,12 +144,21 @@ it('Model#drawIndirect reads indexed records at an offset', async () => {
   });
 
   const renderPass = device.beginRenderPass({framebuffer, clearColor: [0, 0, 0, 0]});
-  model.drawIndirect(renderPass, drawRecords, 20);
+  const original = renderPass.getParameters();
+  const authored = model.parameters;
+  expect(
+    model.drawIndirect(renderPass, drawRecords, 20, {
+      pipelineParameters: {colorMask: 0x1},
+      renderPassParameters: {scissorRect: [1, 0, 2, 1]}
+    })
+  ).toBe(true);
+  expect(renderPass.getParameters()).toEqual(original);
+  expect(model.parameters).toBe(authored);
   renderPass.end();
   device.submit();
 
   expect(await readRedChannel(texture), 'indexed indirect draw used the GPU count').toEqual([
-    255, 255, 255, 0
+    0, 255, 255, 0
   ]);
   const words = await readWords(drawRecords);
   expect(

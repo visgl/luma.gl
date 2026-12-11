@@ -2,9 +2,23 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {CompositeLayer, type Layer, type LayerProps} from '@deck.gl/core';
-import {RecordBatch, Table} from 'apache-arrow';
-import {ArrowScatterplotLayer, type ArrowScatterplotLayerProps} from './arrow-scatterplot-layer';
+import {
+  CompositeLayer,
+  type Color,
+  type GetPickingInfoParams,
+  type Layer,
+  type LayerProps
+} from '@deck.gl/core';
+import {
+  type FixedSizeList,
+  type Float32,
+  RecordBatch,
+  Table,
+  type Uint8,
+  type Vector
+} from 'apache-arrow';
+import {ScatterplotLayer, type ScatterplotLayerProps} from '@deck.gl/layers';
+import {getArrowVectorByPath} from '@luma.gl/graph/arrow';
 import {ArrowPathLayer, type ArrowPathLayerProps} from './arrow-path-layer';
 import {
   ArrowSolidPolygonLayer,
@@ -26,10 +40,12 @@ export type GeoArrowLayerProps = Omit<LayerProps, 'data'> & {
   /** Explicit native encoding when extension metadata is absent. */
   geometryType?: GeoArrowLayerGeometryType;
   /** Point radius column or constant. */
-  getRadius?: ArrowScatterplotLayerProps['getRadius'];
+  getRadius?: number | string | Vector<Float32>;
   /** Point fill or polygon fill color. */
   getFillColor?:
-    | ArrowScatterplotLayerProps['getFillColor']
+    | Color
+    | string
+    | Vector<FixedSizeList<Uint8>>
     | ArrowSolidPolygonLayerProps['getFillColor'];
   /** Linestring color. */
   getColor?: ArrowPathLayerProps['color'];
@@ -44,6 +60,24 @@ export type GeoArrowLayerProps = Omit<LayerProps, 'data'> & {
 /** Selects an Arrow core layer from GeoArrow field metadata without materializing GeoJSON. */
 export class GeoArrowLayer extends CompositeLayer<GeoArrowLayerProps> {
   static override layerName = 'GeoArrowLayer';
+
+  override getPickingInfo(parameters: GetPickingInfoParams) {
+    const info = super.getPickingInfo(parameters);
+    if (info.index >= 0 && parameters.sourceLayer instanceof ScatterplotLayer) {
+      const {data} = this.props;
+      const batches = data instanceof Table ? data.batches : [data];
+      let batchRowIndex = info.index;
+      for (const [batchIndex, batch] of batches.entries()) {
+        if (batchRowIndex < batch.numRows) {
+          return Object.assign(info, {
+            gpuVector: {rowIndex: info.index, batchIndex, batchRowIndex}
+          });
+        }
+        batchRowIndex -= batch.numRows;
+      }
+    }
+    return info;
+  }
 
   override renderLayers(): Layer {
     const {
@@ -61,14 +95,20 @@ export class GeoArrowLayer extends CompositeLayer<GeoArrowLayerProps> {
     const geometry = resolveGeoArrowGeometry(data, getGeometry, geometryType);
     switch (geometry.geometryType) {
       case 'geoarrow.point':
-        return new ArrowScatterplotLayer({
+        return new ScatterplotLayer<unknown>({
           ...layerProps,
           id: `${this.props.id}-points`,
-          data,
-          getPosition: geometry.columnName,
-          getRadius,
-          getFillColor: getFillColor as ArrowScatterplotLayerProps['getFillColor']
-        } as ArrowScatterplotLayerProps);
+          data: data instanceof Table ? data : new Table([data]),
+          getPosition: getArrowVectorByPath(data, geometry.columnName),
+          radiusUnits: 'pixels',
+          getRadius:
+            typeof getRadius === 'string'
+              ? getArrowVectorByPath(data, getRadius)
+              : (getRadius ?? 1),
+          getFillColor: (typeof getFillColor === 'string'
+            ? getArrowVectorByPath(data, getFillColor)
+            : getFillColor) as ScatterplotLayerProps['getFillColor']
+        }) as Layer;
       case 'geoarrow.linestring':
         return new ArrowPathLayer({
           ...layerProps,

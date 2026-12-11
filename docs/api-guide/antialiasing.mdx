@@ -1,3 +1,4 @@
+import {AntialiasingInlineExample} from '@site/src/components/docs/antialiasing-inline-example';
 import {GpuGuideDocsTabs} from '@site/src/components/docs/gpu-guide-docs-tabs';
 import {AntialiasingExample} from '@site/src/examples';
 
@@ -161,6 +162,12 @@ rasterization, then resolves those samples into a normal single-sample image. It
 polygon and alpha-to-coverage edges without running the fragment shader once for every
 supersampled pixel.
 
+Rotate the spokes and drag the divider across a sloping edge. The left side tests
+one position per pixel. On the right, four samples let a partially covered pixel
+take on an intermediate color. Both images are magnified to make the pixels visible.
+
+<AntialiasingInlineExample />
+
 ### Render an antialiased offscreen image
 
 Set `samples: 4` on the framebuffer. For a pipeline you create directly, also set
@@ -255,6 +262,13 @@ Alpha testing with `discard` creates a hard coverage edge. With multisampling en
 `sampleAlphaToCoverageEnabled` can convert fragment alpha into a sample coverage mask, which is
 often useful for foliage, fences, and similar cutouts. It is not a replacement for correct
 transparency ordering or blending, and it does little without multiple samples.
+
+Both sides below use 4× MSAA. The left side discards fragments below an alpha
+threshold, so each pixel inside a quad passes or fails as a whole. The right side
+uses alpha to cover a fraction of the samples. Rotate the petals slowly to see
+how their silhouettes change.
+
+<AntialiasingInlineExample cutout />
 
 For analytic shapes such as circles, lines, and signed-distance-field text, shader-computed
 coverage with a smooth transition can be more precise than postprocessing. Prefer geometry or

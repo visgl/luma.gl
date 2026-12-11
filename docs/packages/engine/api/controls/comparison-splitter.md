@@ -48,6 +48,7 @@ scissored render passes can use the same value as their viewport boundary.
 | `onCommit` | `(value: number) => void` | Optional callback when a pointer interaction ends or a keyboard movement is applied. |
 | `id` | `string` | Optional DOM identifier for application-level styling, automation, or accessibility. |
 | `label` | `string` | Accessible separator label. Defaults to `Before and after comparison`. |
+| `formatValueText` | `(value: number) => string` | Describes the divider position to assistive technology. Defaults to the percentage on the left, labeled before. |
 | `accentColor` | `string` | CSS color for this instance's divider line, handle border, and glow. Defaults to cyan. |
 | `handleColor` | `string` | CSS background color for this instance's drag handle. |
 | `container` | `HTMLElement` | Optional positioned host element. Without one, the divider is fixed within the canvas document's body. |

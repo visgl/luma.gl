@@ -21,6 +21,10 @@ export type CloudUniforms = {
   velocity: [number, number];
   /** Direction toward the sun in east/north/up coordinates; nonzero. */
   sunDirection: [number, number, number];
+  /** Linear ambient illumination at full daylight. */
+  ambientColor: [number, number, number];
+  /** Linear ambient illumination at night. */
+  nightAmbientColor: [number, number, number];
   /** Linear sunlight tint. */
   sunColor: [number, number, number];
 };
@@ -35,6 +39,8 @@ const DEFAULT_UNIFORMS: CloudUniforms = {
   time: 0,
   velocity: [14, 4],
   sunDirection: [0, 0.8, 0.6],
+  ambientColor: [0.28, 0.34, 0.42],
+  nightAmbientColor: [0.035, 0.05, 0.085],
   sunColor: [1, 0.95, 0.85]
 };
 
@@ -54,6 +60,8 @@ export const clouds = {
     time: 'f32',
     velocity: 'vec2<f32>',
     sunDirection: 'vec3<f32>',
+    ambientColor: 'vec3<f32>',
+    nightAmbientColor: 'vec3<f32>',
     sunColor: 'vec3<f32>'
   },
   defaultUniforms: DEFAULT_UNIFORMS,
@@ -70,6 +78,8 @@ layout(std140) uniform cloudsUniforms {
   float time;
   vec2 velocity;
   vec3 sunDirection;
+  vec3 ambientColor;
+  vec3 nightAmbientColor;
   vec3 sunColor;
 } clouds;
 // Shared normalized density field for planar slabs and spherical shells.
@@ -88,9 +98,11 @@ float clouds_getDensity(vec3 position) {
   return clouds_getDensityAt(vec3((position.xy - clouds.velocity * clouds.time) / max(clouds.scale, 1.0), height * 0.8), height);
 }
 vec3 clouds_getLighting(float density, float sunDensity, float daylight, float silver) {
-  vec3 ambient = mix(vec3(0.035, 0.05, 0.085), vec3(0.28, 0.34, 0.42), daylight);
+  vec3 ambient = mix(clouds.nightAmbientColor, clouds.ambientColor, daylight);
   float sunlight = exp(-(density + sunDensity) * 2.0);
-  return ambient + clouds.sunColor * daylight * sunlight * (0.5 + silver * 0.3);
+  // Approximate diffuse fill from nearby illuminated droplets, strongest on exposed faces.
+  float diffuse = (1.0 - sunlight) * exp(-sunDensity) * 0.8;
+  return ambient + clouds.sunColor * daylight * (diffuse + sunlight * (0.5 + silver * 0.3));
 }
 
 // Beer-Lambert extinction toward the sun through the same density used for sky rendering.
@@ -109,12 +121,19 @@ float clouds_getTransmittance(vec3 position) {
   return exp(-opticalDepth * max(clouds.density, 0.0));
 }
 
-vec4 clouds_getColor(vec3 camera, vec3 rayDirection) {
-  if (clouds.cover <= 0.0 || clouds.density <= 0.0 || abs(rayDirection.z) < 0.0001) return vec4(0.0);
-  float bottom = (clouds.altitude - camera.z) / rayDirection.z;
-  float top = (clouds.altitude + max(clouds.thickness, 1.0) - camera.z) / rayDirection.z;
-  float start = max(min(bottom, top), 0.0);
-  float end = min(max(bottom, top), 20000.0);
+vec4 clouds_getColorToDistance(vec3 camera, vec3 rayDirection, float distanceLimit) {
+  if (clouds.cover <= 0.0 || clouds.density <= 0.0 || distanceLimit <= 0.0) { return vec4(0.0); }
+  float ceiling = clouds.altitude + max(clouds.thickness, 1.0);
+  float start = 0.0;
+  float end = min(distanceLimit, 20000.0);
+  if (rayDirection.z == 0.0) {
+    if (camera.z <= clouds.altitude || camera.z >= ceiling) { return vec4(0.0); }
+  } else {
+    float bottom = (clouds.altitude - camera.z) / rayDirection.z;
+    float top = (ceiling - camera.z) / rayDirection.z;
+    start = max(min(bottom, top), 0.0);
+    end = min(max(bottom, top), end);
+  }
   if (end <= start) return vec4(0.0);
   float jitter = valueNoise_hash(rayDirection.xy * 4096.0);
   float stepLength = (end - start) / 64.0;
@@ -135,6 +154,9 @@ vec4 clouds_getColor(vec3 camera, vec3 rayDirection) {
   float distanceFade = 1.0 - smoothstep(10000.0, 20000.0, start);
   return vec4(radiance, 1.0 - transmittance) * distanceFade;
 }
+vec4 clouds_getColor(vec3 camera, vec3 rayDirection) {
+  return clouds_getColorToDistance(camera, rayDirection, 20000.0);
+}
 `,
   source: /* wgsl */ `
 struct cloudsUniforms {
@@ -146,6 +168,8 @@ struct cloudsUniforms {
   time: f32,
   velocity: vec2f,
   sunDirection: vec3f,
+  ambientColor: vec3f,
+  nightAmbientColor: vec3f,
   sunColor: vec3f,
 };
 @group(3) @binding(auto) var<uniform> clouds: cloudsUniforms;
@@ -165,9 +189,11 @@ fn clouds_getDensity(position: vec3f) -> f32 {
   return clouds_getDensityAt(vec3f((position.xy - clouds.velocity * clouds.time) / max(clouds.scale, 1.0), height * 0.8), height);
 }
 fn clouds_getLighting(density: f32, sunDensity: f32, daylight: f32, silver: f32) -> vec3f {
-  let ambient = mix(vec3f(0.035, 0.05, 0.085), vec3f(0.28, 0.34, 0.42), daylight);
+  let ambient = mix(clouds.nightAmbientColor, clouds.ambientColor, daylight);
   let sunlight = exp(-(density + sunDensity) * 2.0);
-  return ambient + clouds.sunColor * daylight * sunlight * (0.5 + silver * 0.3);
+  // Approximate diffuse fill from nearby illuminated droplets, strongest on exposed faces.
+  let diffuse = (1.0 - sunlight) * exp(-sunDensity) * 0.8;
+  return ambient + clouds.sunColor * daylight * (diffuse + sunlight * (0.5 + silver * 0.3));
 }
 
 // Beer-Lambert extinction toward the sun through the same density used for sky rendering.
@@ -186,12 +212,19 @@ fn clouds_getTransmittance(position: vec3f) -> f32 {
   return exp(-opticalDepth * max(clouds.density, 0.0));
 }
 
-fn clouds_getColor(camera: vec3f, rayDirection: vec3f) -> vec4f {
-  if (clouds.cover <= 0.0 || clouds.density <= 0.0 || abs(rayDirection.z) < 0.0001) { return vec4f(0.0); }
-  let bottom = (clouds.altitude - camera.z) / rayDirection.z;
-  let top = (clouds.altitude + max(clouds.thickness, 1.0) - camera.z) / rayDirection.z;
-  let start = max(min(bottom, top), 0.0);
-  let end = min(max(bottom, top), 20000.0);
+fn clouds_getColorToDistance(camera: vec3f, rayDirection: vec3f, distanceLimit: f32) -> vec4f {
+  if (clouds.cover <= 0.0 || clouds.density <= 0.0 || distanceLimit <= 0.0) { return vec4f(0.0); }
+  let ceiling = clouds.altitude + max(clouds.thickness, 1.0);
+  var start = 0.0;
+  var end = min(distanceLimit, 20000.0);
+  if (rayDirection.z == 0.0) {
+    if (camera.z <= clouds.altitude || camera.z >= ceiling) { return vec4f(0.0); }
+  } else {
+    let bottom = (clouds.altitude - camera.z) / rayDirection.z;
+    let top = (ceiling - camera.z) / rayDirection.z;
+    start = max(min(bottom, top), 0.0);
+    end = min(max(bottom, top), end);
+  }
   if (end <= start) { return vec4f(0.0); }
   let jitter = valueNoise_hash(rayDirection.xy * 4096.0);
   let stepLength = (end - start) / 64.0;
@@ -211,6 +244,9 @@ fn clouds_getColor(camera: vec3f, rayDirection: vec3f) -> vec4f {
   }
   let distanceFade = 1.0 - smoothstep(10000.0, 20000.0, start);
   return vec4f(radiance, 1.0 - transmittance) * distanceFade;
+}
+fn clouds_getColor(camera: vec3f, rayDirection: vec3f) -> vec4f {
+  return clouds_getColorToDistance(camera, rayDirection, 20000.0);
 }
 `
 } as const satisfies ShaderModule<CloudProps, CloudUniforms>;

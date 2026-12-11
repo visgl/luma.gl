@@ -59,6 +59,12 @@ const EXAMPLE_PANEL_STYLE = `
   color: var(--luma-example-text, rgb(226, 232, 240));
   color-scheme: dark;
 }
+[${EXAMPLE_PANEL_HOST_ATTRIBUTE}] [data-setting-row-for] input[type='range'] {
+  min-width: 0 !important;
+}
+[${EXAMPLE_PANEL_HOST_ATTRIBUTE}] [data-setting-row-for] input[type='range'] + input[type='number'] {
+  width: 60px !important;
+}
 [${EXAMPLE_SETTINGS_PANEL_ATTRIBUTE}] [data-setting-row-for] > label,
 [${EXAMPLE_SETTINGS_PANEL_ATTRIBUTE}] [data-setting-row-for] button,
 [${EXAMPLE_SETTINGS_PANEL_ATTRIBUTE}] [data-setting-row-for] input[type='number'],
@@ -248,10 +254,10 @@ function ExampleSourcePanelContent({
     }
 
     const abortController = new AbortController();
-    const assetsBase = sourcePanelRef.current?.closest<HTMLElement>(
-      '[data-luma-example-assets-base]'
-    )?.dataset.lumaExampleAssetsBase;
-    void fetchCurrentExampleSource(sourcePaths, abortController.signal, assetsBase)
+    const configuredBasePath = sourcePanelRef.current
+      ?.closest('[data-example-source-base-url]')
+      ?.getAttribute('data-example-source-base-url');
+    void fetchCurrentExampleSource(sourcePaths, abortController.signal, configuredBasePath)
       .then(file => setSourceResult(file))
       .catch(error => {
         if (!abortController.signal.aborted) {
@@ -364,18 +370,18 @@ function getCurrentExampleSourcePaths(): string[] {
   return [`${sourceDirectory}/app.ts`, `${sourceDirectory}/app.tsx`];
 }
 
-/** Loads example source from the website asset directory, including embedded examples. */
 async function fetchCurrentExampleSource(
   sourcePaths: readonly string[],
   signal: AbortSignal,
-  assetsBase?: string
+  configuredBasePath?: string | null
 ): Promise<{path: string; source: string}> {
   const examplesPathIndex = window.location.pathname.indexOf(EXAMPLES_PATH_PREFIX);
-  const websiteBasePath = window.location.pathname.slice(0, examplesPathIndex + 1);
+  const websiteBasePath =
+    configuredBasePath ??
+    (examplesPathIndex < 0 ? '/' : window.location.pathname.slice(0, examplesPathIndex + 1));
 
-  const sourceBase = assetsBase ?? `${websiteBasePath}example-assets/`;
   for (const sourcePath of sourcePaths) {
-    const response = await fetch(`${sourceBase}${sourcePath}`, {signal});
+    const response = await fetch(`${websiteBasePath}example-assets/${sourcePath}`, {signal});
     if (response.ok) {
       return {path: sourcePath, source: await response.text()};
     }

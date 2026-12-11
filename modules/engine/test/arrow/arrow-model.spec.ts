@@ -267,6 +267,9 @@ it('GPUTableModel.drawBatches draws preserved converted Arrow table batches', ()
   });
   const renderPass = device.getDefaultRenderPass();
   const previousPipeline = model.pipeline;
+  const previousPassParameters = renderPass.getParameters();
+  const previousModelParameters = model.parameters;
+  const scissorRect: [number, number, number, number] = [0, 0, 1, 1];
   const previousBufferLayout = model.bufferLayout;
   const positionsBuffers = table.batches.map(batch =>
     getConcreteTestBuffer(batch.gpuData.positions.buffer)
@@ -276,8 +279,10 @@ it('GPUTableModel.drawBatches draws preserved converted Arrow table batches', ()
     buffer?: unknown;
   }[] = [];
   const draw = renderPass.draw.bind(renderPass);
+  const scopedParameters: unknown[] = [];
 
   renderPass.draw = options => {
+    scopedParameters.push([renderPass.getParameters().scissorRect, options.parameters?.colorMask]);
     const positionsBinding = renderPass.vertexArray?.attributes[0];
     drawCalls.push({
       instanceCount: options.instanceCount,
@@ -286,9 +291,23 @@ it('GPUTableModel.drawBatches draws preserved converted Arrow table batches', ()
     return draw(options);
   };
 
-  expect(Boolean(model.drawBatches(renderPass)), 'draws every retained Arrow record batch').toBe(
-    true
-  );
+  expect(
+    model.drawBatches(
+      renderPass,
+      {},
+      {
+        pipelineParameters: {colorMask: 0x1},
+        renderPassParameters: {scissorRect}
+      }
+    ),
+    'draws every retained Arrow record batch'
+  ).toBe(true);
+  expect(scopedParameters).toEqual([
+    [scissorRect, 0x1],
+    [scissorRect, 0x1]
+  ]);
+  expect(renderPass.getParameters()).toEqual(previousPassParameters);
+  expect(model.parameters).toBe(previousModelParameters);
   expect(
     drawCalls.map(drawCall => drawCall.instanceCount),
     'uses each batch row count as the draw instance count'

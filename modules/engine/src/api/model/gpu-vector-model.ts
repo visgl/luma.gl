@@ -712,12 +712,22 @@ export class GPUVectorModel extends Resource {
    * selects the indexed (20-byte) or non-indexed (16-byte) layout. The record supplies all
    * counts and offsets for this call. Subsequent direct draws use the model's own counts.
    * @param byteOffset Four-byte-aligned start of the record in a buffer with INDIRECT usage.
+   * @param options Draw-scoped pipeline and render-pass overrides.
    * @returns Whether the draw completed using the same readiness rules as draw().
    */
-  drawIndirect(renderPass: RenderPass, buffer: Buffer, byteOffset = 0): boolean {
+  drawIndirect(
+    renderPass: RenderPass,
+    buffer: Buffer,
+    byteOffset = 0,
+    options?: ModelDrawOptions
+  ): boolean {
     // Indirect commands require WebGPU and a buffer created for indirect use.
     assert(this.device.type === 'webgpu' && (buffer.usage & Buffer.INDIRECT) !== 0);
-    return this._draw(renderPass, buffer, byteOffset);
+    return options
+      ? this._withDrawParameters(renderPass, options, () =>
+          this._draw(renderPass, buffer, byteOffset)
+        )
+      : this._draw(renderPass, buffer, byteOffset);
   }
 
   private _draw(renderPass: RenderPass, indirectBuffer?: Buffer, byteOffset = 0): boolean {
@@ -1120,9 +1130,23 @@ export class GPUVectorModel extends Resource {
    * Each batch uses a separate aligned slot for managed shader-input uniforms set by
    * `onBatch`. Slots are reused on each call: submit previous draws before changing their
    * values or growing the allocation. Explicit buffers remain caller-managed. Vector
-   * lengths and physical chunk boundaries must match.
+   * lengths and physical chunk boundaries must match. Draw options apply to all batches
+   * and are restored after the call, including when an `onBatch` callback throws.
    */
   drawBatches<Inputs extends GPUVectorModelInputs = GPUVectorModelInputs>(
+    renderPass: RenderPass,
+    batches: GPUVectorModelDrawBatchesOptions<Inputs>,
+    options?: ModelDrawOptions
+  ): boolean {
+    return options
+      ? this._withDrawParameters(renderPass, options, () =>
+          this.drawExplicitBatches(renderPass, batches)
+        )
+      : this.drawExplicitBatches(renderPass, batches);
+  }
+
+  /** Issues the aligned vector draws while the caller's options are in scope. */
+  private drawExplicitBatches<Inputs extends GPUVectorModelInputs>(
     renderPass: RenderPass,
     {vectors, onBatch}: GPUVectorModelDrawBatchesOptions<Inputs>
   ): boolean {
@@ -1457,12 +1481,11 @@ export class GPUVectorModel extends Resource {
     this.indexVector = null;
     const resolvedIndexBuffer =
       indexBuffer instanceof DynamicBuffer ? indexBuffer.buffer : indexBuffer;
-    this.indexBuffer = resolvedIndexBuffer;
     this._dynamicIndexBufferSource =
       indexBuffer instanceof DynamicBuffer
         ? {source: indexBuffer, generation: indexBuffer.generation}
         : null;
-    this.vertexArray.setIndexBuffer(resolvedIndexBuffer);
+    this.bindIndexBuffer(resolvedIndexBuffer);
     this.setNeedsRedraw('indexBuffer');
   }
 
@@ -1720,8 +1743,32 @@ export class GPUVectorModel extends Resource {
     return this.pipeline;
   }
 
-  /** Resolves pass-dependent WebGPU depth and sample state before a pipeline lookup. */
+  /** Binds indices and invalidates WebGPU strip pipelines when the index type changes. */
+  private bindIndexBuffer(buffer: Buffer | null): void {
+    if (this.usesWebGPUStripTopology() && buffer?.indexType !== this.indexBuffer?.indexType) {
+      this._setPipelineNeedsUpdate('stripIndexFormat');
+    }
+    this.indexBuffer = buffer;
+    this.vertexArray.setIndexBuffer(buffer);
+  }
+
+  /** Reports whether the active topology uses WebGPU strip index format state. */
+  private usesWebGPUStripTopology(): boolean {
+    return (
+      this.device.type === 'webgpu' &&
+      (this.topology === 'line-strip' || this.topology === 'triangle-strip')
+    );
+  }
+
+  /** Resolves attachment and primitive state before pipeline lookup. */
   private _getPipelineParameters(parameters = this._getDrawParameters()): RenderPipelineParameters {
+    const stripIndexFormat = this.indexBuffer?.indexType;
+    if (
+      this.usesWebGPUStripTopology() &&
+      (stripIndexFormat === 'uint16' || stripIndexFormat === 'uint32')
+    ) {
+      parameters = {...parameters, stripIndexFormat};
+    }
     // A pipeline must match the sample count of its framebuffer. An explicit sampleCount wins.
     if (this._sampleCount !== 1 && parameters.sampleCount === undefined) {
       parameters = {...parameters, sampleCount: this._sampleCount};
@@ -1749,10 +1796,22 @@ export class GPUVectorModel extends Resource {
       } = parameters;
       return colorParameters;
     }
-    // Resolve an explicit override here. Core also receives the concrete attachment format.
-    return depthFormat && parameters.depthFormat && depthFormat !== parameters.depthFormat
-      ? {...parameters, depthFormat}
-      : parameters;
+    // Core also receives the concrete attachment format.
+    const overrideDepthFormat =
+      depthFormat && parameters.depthFormat && depthFormat !== parameters.depthFormat;
+    if (
+      this.device.type === 'webgpu' &&
+      !this.topology.startsWith('triangle') &&
+      ('depthBias' in parameters ||
+        'depthBiasSlopeScale' in parameters ||
+        'depthBiasClamp' in parameters)
+    ) {
+      // WebGPU requires zero depth bias on point and line pipelines.
+      const {depthBias, depthBiasSlopeScale, depthBiasClamp, ...unbiasedParameters} = parameters;
+      if (overrideDepthFormat) unbiasedParameters.depthFormat = depthFormat;
+      return unbiasedParameters;
+    }
+    return overrideDepthFormat ? {...parameters, depthFormat} : parameters;
   }
 
   private _preparePipelineUpdate(): {
@@ -1938,8 +1997,7 @@ export class GPUVectorModel extends Resource {
       this._dynamicIndexBufferSource.generation !== this._dynamicIndexBufferSource.source.generation
     ) {
       const resolvedIndexBuffer = this._dynamicIndexBufferSource.source.buffer;
-      this.indexBuffer = resolvedIndexBuffer;
-      this.vertexArray.setIndexBuffer(resolvedIndexBuffer);
+      this.bindIndexBuffer(resolvedIndexBuffer);
       this._dynamicIndexBufferSource.generation = this._dynamicIndexBufferSource.source.generation;
       this.setNeedsRedraw('dynamic index buffer');
     }

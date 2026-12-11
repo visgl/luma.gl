@@ -116,15 +116,12 @@ it('WebGPU canvas and presentation contexts resize and clone multisampled frameb
 async function createWebGPUDevice(
   createCanvasContext: CanvasContextProps
 ): Promise<WebGPUDevice | null> {
-  try {
-    return (await luma.createDevice({
-      type: 'webgpu',
-      adapters: [webgpuAdapter],
-      createCanvasContext
-    })) as WebGPUDevice;
-  } catch {
-    return null;
-  }
+  if (!(await getWebGPUTestDevice())) return null;
+  return (await luma.createDevice({
+    type: 'webgpu',
+    adapters: [webgpuAdapter],
+    createCanvasContext
+  })) as WebGPUDevice;
 }
 
 /** Clears the framebuffer and draws the half-pixel triangle with a four-sample pipeline. */

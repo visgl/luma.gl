@@ -29,6 +29,8 @@ export type FlatControllerProps = {
   zoomSpeed?: number;
   /** Axes to scale together around the pointer. Defaults to horizontal timeline zoom. */
   zoomAxes?: 'x' | 'xy';
+  /** Reserve unmodified scroll gestures for the page. Hold Ctrl or Command to zoom. */
+  wheelZoomRequiresModifier?: boolean;
 };
 
 export type RectangleSelection = FlatViewState & {
@@ -73,7 +75,7 @@ export class FlatController {
     this.previousCursor = canvas.style.cursor;
     this.previousTouchAction = canvas.style.touchAction;
     canvas.style.cursor = 'grab';
-    canvas.style.touchAction = 'none';
+    canvas.style.touchAction = props.wheelZoomRequiresModifier ? 'pan-y' : 'none';
     canvas.addEventListener('pointerdown', this.handlePointerDown);
     canvas.addEventListener('pointermove', this.handlePointerMove);
     canvas.addEventListener('pointerup', this.handlePointerUp);
@@ -178,6 +180,7 @@ export class FlatController {
   };
 
   private readonly handleWheel = (event: WheelEvent): void => {
+    if (this.props.wheelZoomRequiresModifier && !event.ctrlKey && !event.metaKey) return;
     event.preventDefault();
     const view = this.props.getView();
     const bounds = this.props.getBounds();

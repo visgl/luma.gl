@@ -138,7 +138,17 @@ export type {
   GPUGraphOperationContractContext
 } from '../gpu-core/gpu-operation-contract';
 
-export {CompiledGPUGraph, PreparedGPUGraphExecution} from '../gpu-core/compiled-gpu-graph';
+export type {
+  GPUGraphExecutionPlan,
+  GPUGraphPreparedPlan,
+  GPUGraphExecutionReport,
+  GPUGraphTransfer
+} from '../gpu-core/gpu-execution-report';
+export {
+  type GPUGraphBindingsFor,
+  CompiledGPUGraph,
+  PreparedGPUGraphExecution
+} from '../gpu-core/compiled-gpu-graph';
 
 export {cpuCallback} from '../gpu-core/gpu-cpu-operation';
 export type {GPUCPUArray, GPUCPUVector, GPUCPUResult} from '../gpu-core/gpu-cpu-operation';

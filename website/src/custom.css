@@ -6,13 +6,14 @@
 
 /* You can override the default Infima variables here. */
 :root {
-  --ifm-color-primary: #25c2a0;
-  --ifm-color-primary-dark: rgb(33, 175, 144);
-  --ifm-color-primary-darker: rgb(31, 165, 136);
-  --ifm-color-primary-darkest: rgb(26, 136, 112);
-  --ifm-color-primary-light: rgb(70, 203, 174);
-  --ifm-color-primary-lighter: rgb(102, 212, 189);
-  --ifm-color-primary-lightest: rgb(146, 224, 208);
+  /* Infima's default blue, which light theme renders with today. */
+  --ifm-color-primary: #3578e5;
+  --ifm-color-primary-dark: rgb(48, 108, 206);
+  --ifm-color-primary-darker: rgb(45, 102, 195);
+  --ifm-color-primary-darkest: rgb(37, 84, 160);
+  --ifm-color-primary-light: rgb(83, 140, 233);
+  --ifm-color-primary-lighter: rgb(114, 161, 237);
+  --ifm-color-primary-lightest: rgb(154, 188, 242);
   --ifm-color-white: #ffffff;
   --ifm-color-gray-200: #f7fafc;
   --ifm-color-gray-300: #ecf2f7;
@@ -1342,6 +1343,12 @@ main .container {
   border-radius: 8px;
 }
 
+/* The wrapper takes keyboard focus while its table overflows. */
+.markdown .docs-markdown-table:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 2px;
+}
+
 /* Override Infima's high-specificity table defaults. The wrapper owns the frame and scrolling. */
 .markdown .docs-markdown-table__table {
   display: table !important;
@@ -1436,6 +1443,45 @@ main .container {
   table-layout: var(--docs-table-layout, fixed);
   width: 100%;
   min-width: 0;
+}
+
+/* Equal columns get too narrow on small screens and words break inside the word: five or more
+ * columns below the desktop breakpoint, four on a phone. Size those columns by content there and
+ * let the wrapper scroll sideways. */
+@media (max-width: 996px) {
+  .markdown .docs-markdown-table:has(.docs-markdown-table__table th:nth-child(5)) {
+    --docs-table-layout: auto;
+  }
+
+  .markdown
+    .docs-markdown-table:has(.docs-markdown-table__table th:nth-child(5))
+    .docs-markdown-table__table {
+    min-width: 44rem;
+  }
+
+  .markdown
+    .docs-markdown-table:has(.docs-markdown-table__table th:nth-child(5))
+    :is(th, td, th code, td code) {
+    overflow-wrap: break-word;
+  }
+}
+
+@media (max-width: 480px) {
+  .markdown .docs-markdown-table:has(.docs-markdown-table__table th:nth-child(4)) {
+    --docs-table-layout: auto;
+  }
+
+  .markdown
+    .docs-markdown-table:has(.docs-markdown-table__table th:nth-child(4))
+    .docs-markdown-table__table {
+    min-width: 44rem;
+  }
+
+  .markdown
+    .docs-markdown-table:has(.docs-markdown-table__table th:nth-child(4))
+    :is(th, td, th code, td code) {
+    overflow-wrap: break-word;
+  }
 }
 
 .markdown
@@ -4331,7 +4377,7 @@ html[data-theme="dark"] .markdown .luma-onboarding {
 }
 
 .foundation-adjacency a.is-current {
-  color: var(--ifm-color-primary-contrast-foreground);
+  color: #071625;
   background: var(--ifm-color-primary);
   border-color: var(--ifm-color-primary);
 }
@@ -4352,9 +4398,18 @@ html[data-theme="dark"] .markdown .luma-onboarding {
 }
 
 .foundation-journey button[aria-selected='true'] {
-  color: var(--ifm-color-primary-contrast-foreground);
+  color: #071625;
   background: var(--ifm-color-primary);
   border-color: var(--ifm-color-primary);
+}
+
+/* Light theme's blue is too dark for the dark label and too light for a white one (both under
+ * 4.5:1), so selected labels there are white on a darker blue. */
+html[data-theme="light"] .foundation-adjacency a.is-current,
+html[data-theme="light"] .foundation-journey button[aria-selected='true'] {
+  color: #ffffff;
+  background: var(--ifm-color-primary-darker);
+  border-color: var(--ifm-color-primary-darker);
 }
 
 .foundation-journey [role='tabpanel'] {
@@ -4712,11 +4767,17 @@ html.docs-wrapper main:has(.theme-doc-markdown) {
   }
 }
 
-@media (max-width: 996px) {
-  .theme-doc-toc-mobile {
-    display: none;
+/* Keep a table of contents on screen when the right column is hidden. */
+@media screen {
+  @container luma-doc-content (max-width: 64rem) {
+    .theme-doc-toc-mobile {
+      /* Override the theme stylesheet’s desktop rule after cascade-layer compilation. */
+      display: block !important;
+    }
   }
+}
 
+@media (max-width: 996px) {
   .theme-doc-markdown > h1,
   .theme-doc-markdown > header h1 {
     font-size: 1.8rem !important;

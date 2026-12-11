@@ -150,8 +150,14 @@ interleavedGeometry.attributes.geometry; // packed Uint8Array
 interleavedGeometry.bufferLayout; // maps positions and texCoords into the packed buffer
 ```
 
-Calling `makeInterleavedGeometry()` on an already interleaved geometry with the same buffer name is idempotent
-and returns the original instance.
+Pass `{padThreeComponentVertexFormats: true}` to pack WebGL-only three-component 8- and 16-bit
+attributes into four-component formats. The fourth component represents one in the source encoding,
+and attribute offsets and row strides are aligned to four bytes. This option defaults to false.
+Use it when preparing CPU geometry for WebGPU or when you want the same packed layout on both backends.
+
+Call the helper on the original CPU geometry before passing the result to `Model` or
+`makeGPUGeometry()`. Calling `makeInterleavedGeometry()` on an already interleaved geometry
+with the same buffer name returns the original instance.
 
 ## Remarks
 

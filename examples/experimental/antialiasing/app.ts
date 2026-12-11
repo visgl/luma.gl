@@ -215,6 +215,7 @@ export default class AntialiasingAnimationLoopTemplate extends AnimationLoopTemp
             getView: () => this.view,
             getBounds: () => VIEW_BOUNDS,
             zoomAxes: 'xy',
+            wheelZoomRequiresModifier: true,
             minimumXRange: 0.5,
             onViewChange: this.handleViewChange
           })

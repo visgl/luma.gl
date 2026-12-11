@@ -282,6 +282,8 @@ export const ExamplePage: FC<ExamplePageProps> = (props: ExamplePageProps) => {
   const embeddedHeight = props.embeddedHeight ?? 420;
   const embeddedStyle: CSSProperties | undefined = props.embedded
     ? {
+        // The stylesheet sets the width, including the full-bleed width on phones.
+        width: undefined,
         height: embeddedHeight,
         minHeight: embeddedHeight === 'auto' ? 0 : embeddedHeight
       }
@@ -973,7 +975,7 @@ export const LumaExample: FC<LumaExampleProps> = (props: LumaExampleProps) => {
         <div
           key={effectiveDeviceType || deviceType}
           data-luma-example-canvas-host=""
-          data-luma-example-assets-base={`${websiteBaseUrl}example-assets/`}
+          data-example-source-base-url={websiteBaseUrl}
           ref={canvasContainerRef}
           style={{
             ...EXAMPLE_CANVAS_STYLE,

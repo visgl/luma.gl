@@ -99,7 +99,11 @@ export type GPUGraphCompileOptions<
           ? 'gpu'
           : Location
         : never
-      : Location;
+      : Selection extends readonly string[]
+        ? Name extends Selection[number]
+          ? Location
+          : never
+        : Location;
   };
 };
 

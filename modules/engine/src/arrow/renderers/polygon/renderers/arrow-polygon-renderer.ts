@@ -4,6 +4,7 @@
 
 import type {CommandEncoder, Device, RenderPass} from '@luma.gl/core/api';
 import type {
+  ModelDrawOptions,
   ModelProps,
   PickingManager,
   PickInfo,
@@ -188,23 +189,32 @@ export class ArrowPolygonRenderer {
     this.pickingModel?.predraw(commandEncoder);
   }
 
-  draw(renderPass: RenderPass, props: {aspect: number}): void {
+  /**
+   * Draws the prepared polygons with optional pipeline and render-pass overrides.
+   * @param renderPass Active render pass for these polygons.
+   * @param options Viewport aspect ratio for the built-in shader and overrides for all batches in this call.
+   */
+  draw(renderPass: RenderPass, options: ModelDrawOptions & {aspect: number}): void {
     if (!this.props.modelProps?.vs) {
       this.shaderInputs.setProps({
         polygonViewport: {
           center: this.props.center ?? DEFAULT_POLYGON_RENDERER_CENTER,
           scale: this.props.scale ?? DEFAULT_POLYGON_RENDERER_SCALE,
-          aspect: props.aspect
+          aspect: options.aspect
         }
       });
     }
-    this.model?.drawBatches(renderPass, {
-      onBatch: (_batch, batchIndex) => {
-        if (!this.props.modelProps?.vs) {
-          this.shaderInputs.setProps({picking: {batchIndex}});
+    this.model?.drawBatches(
+      renderPass,
+      {
+        onBatch: (_batch, batchIndex) => {
+          if (!this.props.modelProps?.vs) {
+            this.shaderInputs.setProps({picking: {batchIndex}});
+          }
         }
-      }
-    });
+      },
+      options
+    );
   }
 
   pick(mousePosition: number[] | null | undefined, options: PickingShouldPickOptions = {}): void {

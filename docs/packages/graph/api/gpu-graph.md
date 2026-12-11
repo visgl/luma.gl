@@ -17,6 +17,47 @@ Here the named output `doubled` connects the two operations. The
 [getting started guide](/docs/packages/graph/api/getting-started)
 shows how to compile the graph, supply a vector, and read back the result.
 
+## Choosing an API
+
+| Task | API |
+| --- | --- |
+| Describe operations and dependencies | `GPUGraph` |
+| Run with different bindings | `CompiledGPUGraph.run()` |
+| Append commands to your own encoder | `PreparedGPUGraphExecution.encode()` |
+| Retain mutable vectors between runs | `GPUGraphState` |
+| Inspect backend lowering with explicit declarations | `GPUGraphCompiler` |
+| Schedule individual passes and copies | `GPUCommandGraph` |
+| Run the portable expression subset on WebGL | `GPUSimpleGraph` |
+
+## Typed inputs
+
+For a fixed set of inputs, declare them together so TypeScript checks the names and formats
+on `run()`, `runWithReport()` and `prepare()`. Declare mutable vectors in the optional
+`state` map alongside `inputs`. Use the imperative methods below for dynamically assembled
+schemas. TypeScript cannot track later mutations of the declaration maps.
+
+```ts
+const pipeline = new GPUGraph({
+  inputs: {
+    values: {type: 'vector', format: 'float32'},
+    scale: {type: 'scalar', format: 'float32'}
+  }
+});
+pipeline.add(gpuExpression, {output: 'scaled', expression: 'values * scale'});
+const compiled = pipeline.compile(device, {
+  outputs: {scaled: {type: 'vector', format: 'float32'}}
+});
+try {
+  const {scaled} = await compiled.run({inputs: {values: samples, scale: 2}});
+  scaled.destroy();
+} finally {
+  compiled.destroy();
+}
+```
+
+Use a result descriptor to check the format and infer the handle. A list of names alone
+selects keys but cannot determine the format of a dynamically authored expression.
+
 ## Inputs
 
 Declare a named input with `graph.addInput(name, descriptor)`. In the example above, `graph.addInput('values', {type: 'vector', format: 'float32'})` tells the graph to expect a vector of 32-bit floats. Operations can then refer to it by the name `values`.
@@ -24,7 +65,7 @@ Declare a named input with `graph.addInput(name, descriptor)`. In the example ab
 Supply the actual data when you run the compiled graph. Here `samples` is a `GPUVector` supplied by the application.
 
 ```ts
-const compiledGraph = graph.compile(device, {outputs: ['result']});
+const compiledGraph = graph.compile(device, {outputs: {result: {type: 'vector', format: 'float32'}}});
 const {result} = await compiledGraph.run({inputs: {values: samples}});
 ```
 

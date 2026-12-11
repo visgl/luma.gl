@@ -1418,3 +1418,80 @@ for (const backend of ['webgl', 'webgpu'] as const) {
     device.submit();
   });
 }
+
+it('Model omits point and line depth bias before WebGPU pipeline lookup', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  using framebuffer = device.createFramebuffer({
+    width: 4,
+    height: 4,
+    colorAttachments: ['rgba8unorm'],
+    depthStencilAttachment: 'depth24plus'
+  });
+  using renderPass = device.beginRenderPass({framebuffer});
+  const setPipeline = vi.spyOn(renderPass, 'setPipeline');
+  const baseBias = {depthBias: 2, depthBiasSlopeScale: 1, depthBiasClamp: 1};
+  const drawBias = {depthBias: 4, depthBiasSlopeScale: 2, depthBiasClamp: 2};
+
+  for (const topology of [
+    'point-list',
+    'line-list',
+    'line-strip',
+    'triangle-list',
+    'triangle-strip'
+  ] as const) {
+    using model = new Model(device, {
+      source: DUMMY_WGSL,
+      topology,
+      vertexCount: 3,
+      depthStencilAttachmentFormat: 'depth24plus',
+      parameters: {depthCompare: 'less-equal', ...baseBias}
+    });
+    const originalParameters = model.parameters;
+    expect(model.draw(renderPass)).toBe(true);
+    const basePipeline = setPipeline.mock.lastCall?.[0];
+    expect(model.draw(renderPass, {pipelineParameters: drawBias})).toBe(true);
+    const drawPipeline = setPipeline.mock.lastCall?.[0];
+    expect(model.parameters).toBe(originalParameters);
+    expect(model.parameters).toMatchObject(baseBias);
+    expect(drawPipeline?.props.parameters?.depthCompare).toBe('less-equal');
+
+    if (topology.startsWith('triangle')) {
+      expect(basePipeline?.props.parameters).toMatchObject(baseBias);
+      expect(drawPipeline?.props.parameters).toMatchObject(drawBias);
+    } else {
+      expect(drawPipeline).toBe(basePipeline);
+      for (const key of Object.keys(drawBias)) {
+        expect(drawPipeline?.props.parameters).not.toHaveProperty(key);
+      }
+    }
+  }
+  renderPass.end();
+  device.submit();
+});
+
+it('Model selects the indexed strip format when the index buffer changes', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  using framebuffer = device.createFramebuffer({
+    width: 4,
+    height: 4,
+    colorAttachments: ['rgba8unorm']
+  });
+  using shortIndices = device.createBuffer({
+    data: new Uint16Array([0, 1, 2, 0]),
+    usage: Buffer.INDEX
+  });
+  using longIndices = device.createBuffer({data: new Uint32Array([0, 1, 2]), usage: Buffer.INDEX});
+  using pass = device.beginRenderPass({framebuffer});
+  for (const topology of ['line-strip', 'triangle-strip'] as const) {
+    using model = new Model(device, {source: DUMMY_WGSL, topology, vertexCount: 3});
+    for (const buffer of [shortIndices, longIndices, shortIndices, null]) {
+      model.setIndexBuffer(buffer);
+      expect(model.draw(pass)).toBe(true);
+      expect(model.pipeline.props.parameters?.stripIndexFormat).toBe(buffer?.indexType);
+    }
+  }
+  pass.end();
+  device.submit();
+});

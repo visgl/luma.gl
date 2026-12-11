@@ -12,6 +12,32 @@ import {
 } from '@luma.gl/engine/api';
 
 describe('FlatController', () => {
+  test('preserves page scrolling and accepts Ctrl or Command for opt-in wheel zoom', () => {
+    const canvas = Object.assign(new EventTarget(), {
+      style: {cursor: '', touchAction: 'auto'},
+      getBoundingClientRect: () => ({left: 0, top: 0, width: 100, height: 100})
+    }) as unknown as HTMLCanvasElement;
+    const bounds = {xMin: 0, xMax: 100, yMin: 0, yMax: 100};
+    let changes = 0;
+    const controller = new FlatController(canvas, {
+      getView: () => bounds,
+      getBounds: () => bounds,
+      onViewChange: () => changes++,
+      wheelZoomRequiresModifier: true
+    });
+    expect(canvas.style.touchAction).toBe('pan-y');
+    expect(canvas.dispatchEvent(makeWheelEvent(50, -100))).toBe(true);
+    expect(changes).toBe(0);
+    for (const modifier of ['ctrlKey', 'metaKey']) {
+      const event = makeWheelEvent(50, -100);
+      Object.defineProperty(event, modifier, {value: true});
+      expect(canvas.dispatchEvent(event)).toBe(false);
+    }
+    expect(changes).toBe(2);
+    controller.destroy();
+    expect(canvas.style.touchAction).toBe('auto');
+  });
+
   test('pans with the content under the pointer and separates hover from click picking', () => {
     const canvasTarget = new EventTarget();
     const canvas = Object.assign(canvasTarget, {
