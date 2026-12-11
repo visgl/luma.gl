@@ -18,7 +18,10 @@ const POINT_WGSL = /* WGSL */ `
 }
 `;
 
-it('Model matches the sample count of a multisampled canvas on WebGPU', async () => {
+it.each([
+  false,
+  true
+])('Model matches a multisampled WebGPU canvas with alpha-to-coverage %s', async sampleAlphaToCoverageEnabled => {
   const device = await getWebGPUTestDevice();
   if (!device) return;
   const reportedErrors = vi.spyOn(device, 'reportError');
@@ -31,9 +34,11 @@ it('Model matches the sample count of a multisampled canvas on WebGPU', async ()
     source: POINT_WGSL,
     topology: 'point-list',
     vertexCount: 1,
-    parameters: {depthWriteEnabled: true, depthCompare: 'less-equal'}
+    parameters: {depthWriteEnabled: true, depthCompare: 'less-equal', sampleAlphaToCoverageEnabled}
   });
   try {
+    // Initial pipeline creation must be valid even before the first pass supplies its sample count.
+    if (sampleAlphaToCoverageEnabled) expect(model.pipeline.props.parameters?.sampleCount).toBe(4);
     const renderPass = device.beginRenderPass({
       framebuffer: canvasContext.getCurrentFramebuffer(),
       clearColor: [0, 0, 0, 1],

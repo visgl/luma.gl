@@ -32,11 +32,11 @@ model.setParameters({
   sampleAlphaToCoverageEnabled: true
 });`
           : `// Left: 1 sample. Right: 4 samples.
-const target = device.createFramebuffer({
-  width, height,
-  samples: 4,
-  colorAttachments: ['rgba8unorm']
-});
+const target =
+  device.createFramebuffer({
+    width, height, samples: 4,
+    colorAttachments: [color]
+  });
 
 // Model matches the pass.
 const pass = device.beginRenderPass({
