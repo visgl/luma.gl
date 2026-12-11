@@ -75,7 +75,7 @@ reverse order.
 
 ```ts
 {
-  using program = graph.compile(device, {outputs: ['result']});
+  using program = graph.compile(device, {outputs: {result: {type: 'vector', format: 'float32'}}});
   using execution = program.prepare({inputs: {values, scale: 3}});
   using result = execution.outputs.result;
 

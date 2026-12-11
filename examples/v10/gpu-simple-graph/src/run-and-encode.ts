@@ -16,6 +16,7 @@ export async function runAndEncode(device: Device) {
   const compiled = graph.compile(device, {outputs: {result: {type: 'vector', format: 'float32'}}});
   try {
     const values = new GPUVector({
+      name: 'values',
       type: 'data',
       format: 'float32',
       ownsData: true,

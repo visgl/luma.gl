@@ -1,0 +1,90 @@
+// luma.gl
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
+
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import ts from 'typescript';
+import {expect, test} from 'vitest';
+
+// Each fragment has its own module scope. Supply only objects introduced in surrounding prose.
+const fixtures = `
+import type {Device, Texture} from '@luma.gl/core/api';
+import type {GPUVector, GPUData, GPUGraphBindings, GPUGraphPredicate} from '@luma.gl/graph/api';
+import {GPUGraphCompiler} from '@luma.gl/graph/api';
+declare global {
+const device: Device;
+const graph: import('@luma.gl/graph/api').GPUGraph;
+const compiledGraph: import('@luma.gl/graph/api').CompiledGPUGraph<{lengths:typeof values; result:typeof values}>;
+const encoder: import('@luma.gl/core/api').CommandEncoder;
+const program: import('@luma.gl/graph/api').GPUGraph;
+const positions: typeof initialPositions;
+const values: GPUVector<'float32'>, samples: typeof values, destinationVector: typeof values;
+const batches: typeof values[];
+const positionsVector: GPUVector<'float32x3'>;
+const initialPositions: GPUVector<'float32x2'>;
+const keys: GPUVector<'uint32'>, selection: typeof keys, weights: typeof values;
+const sourceTexture: Texture, destinationTexture: Texture;
+const bindings: GPUGraphBindings, compiler: GPUGraphCompiler;
+const batch0: GPUData<'float32'>, batch1: typeof batch0, inputChunks: (typeof batch0)[];
+const keepGoing: GPUGraphPredicate;
+function addDownstreamCommands(encoder: import('@luma.gl/core/api').CommandEncoder, result: typeof values): void;
+}
+`;
+
+test('GPU Graph guides and public examples type-check with strict bindings', () => {
+  const config = ts.readConfigFile('tsconfig.type-tests.json', ts.sys.readFile);
+  const {options, fileNames} = ts.parseJsonConfigFileContent(config.config, ts.sys, process.cwd(), {
+    noEmit: true,
+    noUnusedLocals: false,
+    skipLibCheck: true
+  });
+  const sources = new Map<string, string>([[resolve('graph-guide-fixtures.d.ts'), fixtures]]);
+  for (const page of [
+    'getting-started',
+    'gpu-graph',
+    'gpu-graph-compilation',
+    'gpu-graph-state',
+    'gpu-graph-textures',
+    'gpu-graph-values',
+    'gpu-graph-cookbook'
+  ]) {
+    const path = resolve('docs/packages/graph/api', page + '.md');
+    const text = readFileSync(path, 'utf8');
+    const blocks = Array.from(
+      text.matchAll(/^```(?:ts|typescript)\n([\s\S]*?)^```/gm),
+      match => match[1]
+    );
+    expect(blocks.length).toBeGreaterThan(0);
+    for (const [index, code] of blocks.entries()) {
+      let context = `export {};
+       import type {GPUGraphOperationInstance, GPUGraphOperationContract} from '@luma.gl/graph/api';
+       import {GPUGraphCompiler} from '@luma.gl/graph/api';
+     `;
+      if (page === 'gpu-graph' && index === 1) context += blocks[0];
+      if (page === 'gpu-graph-textures' && index === 3) context += blocks[2];
+      if (code.includes('scope.add(updateEstimate'))
+        context +=
+          "import {gpuCopy as updateEstimate} from '@luma.gl/graph/api'; declare const props:{input:string; output:string};\n";
+      sources.set(path + '.' + (index + 1) + '.ts', context + code);
+    }
+  }
+  const host = ts.createCompilerHost(options);
+  const readFile = host.readFile;
+  host.readFile = path => sources.get(path) ?? readFile(path);
+  const examples = ['run-and-encode', 'declarative-expression', 'color-adjustment'].map(name =>
+    resolve('examples/v10/gpu-simple-graph/src', name + '.ts')
+  );
+  const roots = [
+    ...sources.keys(),
+    ...examples,
+    ...fileNames.filter(path => path.endsWith('gpu-result-selection.node.spec.ts'))
+  ];
+  const program = ts.createProgram(roots, options, host);
+  const diagnostics = roots.flatMap(path => {
+    const file = program.getSourceFile(path);
+    if (!file) throw new Error(path);
+    return [...program.getSyntacticDiagnostics(file), ...program.getSemanticDiagnostics(file)];
+  });
+  expect(ts.formatDiagnostics(diagnostics, host)).toBe('');
+}, 60000);

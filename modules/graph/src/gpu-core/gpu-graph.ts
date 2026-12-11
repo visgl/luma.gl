@@ -33,7 +33,16 @@ import {
 import {GPUGraphScope} from './gpu-graph-scope';
 
 /** Backend-independent semantic GPU program. */
-export class GPUGraph extends GPUGraphScope {
+export class GPUGraph<
+  const Inputs extends Record<string, GPUGraphValueDescriptor> = Record<
+    string,
+    GPUGraphValueDescriptor
+  >,
+  const State extends Record<string, GPUGraphVectorDescriptor> = Record<
+    string,
+    GPUGraphVectorDescriptor
+  >
+> extends GPUGraphScope {
   private readonly programScalars = new Map<string, GPUGraphScalar>();
   private readonly programVectors = new Map<string, GPUGraphVector>();
   private readonly programTextures = new Map<string, GPUGraphTexture>();
@@ -49,9 +58,17 @@ export class GPUGraph extends GPUGraphScope {
     props: {
       /** Program identifier used in diagnostics. Defaults to `gpu-program`. */
       id?: string;
+      /** Fixed input schema. Use addInput instead for dynamically constructed programs. */
+      inputs?: Inputs;
+      /** Mutable vectors required on each invocation. */
+      state?: State;
     } = {}
   ) {
     super(props.id ?? 'gpu-program');
+    for (const [name, descriptor] of Object.entries(props.inputs ?? {}))
+      this.addDeclaration(name, descriptor, 'input');
+    for (const [name, descriptor] of Object.entries(props.state ?? {}))
+      this.addDeclaration(name, descriptor, 'state');
   }
   /** @deprecated Use `graph.compiler.vector(...)`. Kept for Deck alpha.3 on the 10.0 patch line. */
   vector<T extends GPUGraphVectorFormat>(
@@ -69,7 +86,7 @@ export class GPUGraph extends GPUGraphScope {
    * @group Application declarations
    */
   addInput<T extends GPUGraphScalarFormat>(
-    id: string,
+    id: string extends keyof Inputs ? string : never,
     descriptor: GPUGraphScalarDescriptor<T>
   ): GPUGraphScalar<T>;
   /**
@@ -77,7 +94,7 @@ export class GPUGraph extends GPUGraphScope {
    * @group Application declarations
    */
   addInput<T extends GPUGraphVectorFormat>(
-    id: string,
+    id: string extends keyof Inputs ? string : never,
     descriptor: GPUGraphVectorDescriptor<T>
   ): GPUGraphVector<T>;
   /**
@@ -85,7 +102,7 @@ export class GPUGraph extends GPUGraphScope {
    * @group Application declarations
    */
   addInput<Format extends TextureFormat>(
-    id: string,
+    id: string extends keyof Inputs ? string : never,
     descriptor: GPUGraphTextureDescriptor<Format>
   ): GPUGraphTexture<Format>;
   addInput(
@@ -99,7 +116,7 @@ export class GPUGraph extends GPUGraphScope {
    * @group Application declarations
    */
   addState<T extends GPUGraphVectorFormat>(
-    id: string,
+    id: string extends keyof State ? string : never,
     descriptor: GPUGraphVectorDescriptor<T>
   ): GPUGraphVector<T> {
     if (descriptor.type !== 'vector') throw new Error('Graph state requires vector storage');
@@ -150,7 +167,7 @@ export class GPUGraph extends GPUGraphScope {
   >(
     device: Device,
     options?: GPUGraphCompileOptions<Selection, Locations>
-  ): CompiledGPUGraph<SelectedOutputs<Outputs, Selection, Locations>>;
+  ): CompiledGPUGraph<SelectedOutputs<Outputs, Selection, Locations>, Inputs, State>;
   compile(device: Device, options: GPUGraphCompileOptions = {}): CompiledGPUGraph<GPUGraphOutputs> {
     return new CompiledGPUGraph<GPUGraphOutputs>(device, this, options);
   }
