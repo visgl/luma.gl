@@ -482,14 +482,16 @@ export function createPBRModel(device: Device, options: CreatePBRModelOptions): 
     ...modelOptions
   } = options;
   if (instanceMatrices) {
+    const columnNames = [0, 1, 2, 3].map(column => `instanceModelMatrixCol${column}`);
     // Explicit instance layouts and the packed matrix shorthand are mutually exclusive.
     assert(
       !options.attributes?.['instanceMatrices'] &&
+        !columnNames.some(name => options.attributes?.[name]) &&
         !options.bufferLayout?.some(
           layout =>
             layout.name === 'instanceMatrices' ||
-            layout.name.startsWith('instanceModelMatrixCol') ||
-            layout.attributes?.some(({attribute}) => attribute.startsWith('instanceModelMatrixCol'))
+            columnNames.includes(layout.name) ||
+            layout.attributes?.some(({attribute}) => columnNames.includes(attribute))
         )
     );
     modelOptions.attributes = {...options.attributes, instanceMatrices: instanceMatrices.buffer};
@@ -499,8 +501,8 @@ export function createPBRModel(device: Device, options: CreatePBRModelOptions): 
         name: 'instanceMatrices',
         byteStride: 64,
         stepMode: 'instance',
-        attributes: [0, 1, 2, 3].map(column => ({
-          attribute: `instanceModelMatrixCol${column}`,
+        attributes: columnNames.map((attribute, column) => ({
+          attribute,
           format: 'float32x4' as const,
           byteOffset: column * 16
         }))

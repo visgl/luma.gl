@@ -84,3 +84,27 @@ test('PBR projection preserves its inputs and applies inverse transpose to norma
   expect(viewProjection.equals(new Matrix4().translate([1, 2, 3]))).toBe(true);
   expect(model.equals(new Matrix4().scale([2, 4, -1]))).toBe(true);
 });
+
+test('packed instance matrices exclude manual column bindings', async () => {
+  const device = await getNullTestDevice();
+  const material = createPBRMaterial(device);
+  const buffer = device.createBuffer({byteLength: 64});
+  try {
+    for (const attribute of [
+      'instanceMatrices',
+      'instanceModelMatrixCol0',
+      'instanceModelMatrixCol3'
+    ]) {
+      expect(() =>
+        createPBRModel(device, {
+          material,
+          instanceMatrices: {buffer, count: 1},
+          attributes: {[attribute]: buffer}
+        })
+      ).toThrow();
+    }
+  } finally {
+    buffer.destroy();
+    material.destroy();
+  }
+});
