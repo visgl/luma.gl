@@ -32,7 +32,10 @@ graph
     output: 'groups', groupCount: 100, operation: 'sum'
   })
   .add(gpuReduce, {input: 'groups', output: 'domain', operation: 'extent'});
-const compiledGraph = graph.compile(device, {outputs: ['groups', 'domain']});
+const compiledGraph = graph.compile(device, {outputs: {
+  groups: {type: 'vector', format: 'float32'},
+  domain: {type: 'vector', format: 'float32'}
+}});
 const result = await compiledGraph.run({inputs: {keys, weights, selection}});
 // Both outputs are GPUVectors. Readback is explicit.
 result.groups.destroy();

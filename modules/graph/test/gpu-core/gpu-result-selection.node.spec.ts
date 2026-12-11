@@ -225,3 +225,56 @@ export function checkConfiguredOperationTypes(graph: GPUGraph) {
   // @ts-expect-error Expression props do not take an extra argument.
   graph.add(gpuExpression, {expression: 'x + 1', output: 'y'}, {});
 }
+
+export function checkFixedSchema(
+  device: Device,
+  values: GPUVector<'float32'>,
+  wrong: GPUVector<'uint32'>,
+  host: CPUVector<'float32'>,
+  image: Texture
+) {
+  const graph = new GPUGraph({
+    inputs: {
+      values: {type: 'vector', format: 'float32'},
+      scale: {type: 'scalar', format: 'float32'}
+    }
+  });
+  graph.add(gpuExpression, {output: 'result', expression: 'values * scale'});
+  const compiled = graph.compile(device, {outputs: {result: {type: 'vector', format: 'float32'}}});
+  // @ts-expect-error Constructor schemas cannot silently grow after inference.
+  graph.addInput('offset', {type: 'scalar', format: 'float32'});
+  graph.compile(device, {
+    outputs: ['result'],
+    // @ts-expect-error Location keys must be selected.
+    outputLocations: {other: 'cpu'}
+  });
+  const inputs = {values, scale: 2};
+  compiled.run({inputs, outputTargets: {result: values}});
+  compiled.runWithReport({inputs: {values: host, scale: 2}});
+  compiled.prepare({inputs});
+  // @ts-expect-error Structured bindings are required.
+  compiled.run(inputs);
+  // @ts-expect-error Unknown input.
+  compiled.run({inputs: {...inputs, extra: values}});
+  // @ts-expect-error Missing scalar.
+  compiled.runWithReport({inputs: {values}});
+  // @ts-expect-error Scalar values must be numbers.
+  compiled.prepare({inputs: {values, scale: '2'}});
+  // @ts-expect-error Wrong format.
+  compiled.run({inputs: {values: wrong, scale: 2}});
+  // @ts-expect-error CPU input requires async execution.
+  compiled.prepare({inputs: {values: host, scale: 2}});
+  // @ts-expect-error Target format must match.
+  compiled.run({inputs, outputTargets: {result: wrong}});
+  const stateful = new GPUGraph({
+    inputs: {image: {type: 'texture', format: 'rgba8unorm'}},
+    state: {positions: {type: 'vector', format: 'float32'}}
+  }).compile(device);
+  stateful.prepare({inputs: {image}, state: {positions: values}});
+  // @ts-expect-error State is required.
+  stateful.run({inputs: {image}});
+  // @ts-expect-error State format must match.
+  stateful.createState({positions: wrong});
+  // @ts-expect-error A vector cannot bind a texture.
+  stateful.run({inputs: {image: values}, state: {positions: values}});
+}

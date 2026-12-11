@@ -20,7 +20,7 @@ export type GPUGraphCompilationSummary = {
   vectorCount: number;
   /** Number of logical vectors that refer to externally supplied storage. */
   externalVectorCount: number;
-  /** Number of CPU readbacks accounted for by the lowering summary. */
+  /** GPU lowering excludes scheduler transfers. Use CompiledGPUGraph.runWithReport for readbacks. */
   cpuReadbackCount: number;
   /** Backend that produced the graph. */
   backend: string;

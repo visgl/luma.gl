@@ -217,7 +217,7 @@ const copyContract: GPUGraphOperationContract = {
 };
 ```
 
-Import `GPUGraphOperationContract` as a type from `@luma.gl/graph`. Output inference receives no
+Import `GPUGraphOperationContract` as a type from `@luma.gl/graph/api`. Output inference receives no
 GPU data or device and must not allocate resources or have side effects. It may run more than
 once during compilation. The operation's lowering uses the resolved names through
 `context.resolveVector()` or `context.resolveScalar()` as before.
@@ -301,6 +301,13 @@ per compiled graph, and destroying it while a callback is pending is rejected.
 Selected results belong to the caller. Failures release invocation-owned intermediates,
 preserve borrowed inputs, and allow subsequent runs. GPU-only programs retain their existing
 preparation, transient allocation, and encoding behavior.
+
+## Cleanup for dynamic results
+
+A CPU vector borrows JavaScript arrays and requires no explicit release. For a dynamically
+selected result that the graph allocated for you, narrow the handle before cleanup with
+`if ('destroy' in result) result.destroy()`. Do this after the last GPU use. Borrowed inputs,
+state and caller-supplied targets keep their original ownership even when returned as results.
 
 ## CPUVector bindings and lazy transfers
 

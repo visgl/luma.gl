@@ -2,7 +2,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUVector, GPUGraph, cpuCallback, gpuExpression} from '@luma.gl/graph/api';
+import {
+  CPUData,
+  CPUVector,
+  type GPUVector,
+  GPUGraph,
+  cpuCallback,
+  gpuExpression
+} from '@luma.gl/graph/api';
 import {expect, test} from 'vitest';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
@@ -41,7 +48,10 @@ test('GPUGraph CPU outputs resolve shapes per run and retain caller-owned result
     expect(() => compiled.prepare({inputs: {count: 2}})).toThrow(
       'CPU operations require asynchronous run()'
     );
-    const first = await compiled.run({inputs: {count: 2}});
+    const {outputs: first, report} = await compiled.runWithReport({inputs: {count: 2}});
+    expect(report.stages.map(stage => stage.location)).toEqual(['cpu', 'gpu', 'gpu', 'gpu']);
+    expect(report.transfers.map(transfer => transfer.bytes)).toEqual([16, 8]);
+    expect(report.cpuReadbackCount).toBe(0);
     try {
       await expect(compiled.run({inputs: {count: 7}})).rejects.toThrow('CPU failure');
       const second = await compiled.run({inputs: {count: 3}});
@@ -110,6 +120,60 @@ test('CPU output residency is captured at compile time', async ({skip}) => {
     outputLocations.result = 'gpu';
     expect(compiled.supportsCallerOwnedEncoding).toBe(false);
     expect(() => compiled.prepare({inputs: {scale: 2}})).toThrow();
+  } finally {
+    compiled.destroy();
+  }
+});
+
+test('reports intermediate scalar and terminal readbacks separately', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUGraph({inputs: {scale: {type: 'scalar', format: 'float32'}}});
+  graph.add(gpuExpression, {output: 'first', expression: 'scale * 2'});
+  graph.add(gpuExpression, {output: 'result', expression: 'first + 1'});
+  const compiled = graph.compile(device, {
+    outputs: {result: {type: 'scalar', format: 'float32'}},
+    outputLocations: {result: 'cpu'}
+  });
+  try {
+    const {outputs, report} = await compiled.runWithReport({inputs: {scale: 2}}, {gpuTiming: true});
+    expect(outputs.result.length).toBe(1);
+    expect(report.submissionCount).toBe(2);
+    expect(report.transfers).toEqual([
+      {name: 'first', direction: 'readback', bytes: 4, reason: 'Stage scalar'},
+      {name: 'result', direction: 'readback', bytes: 4, reason: 'CPU output'}
+    ]);
+  } finally {
+    compiled.destroy();
+  }
+});
+
+test('vector pipeline reports one upload and one terminal readback for CPU bindings', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUGraph({inputs: {values: {type: 'vector', format: 'float32'}}});
+  graph.add(gpuExpression, {output: 'doubled', expression: 'values * 2'});
+  graph.add(gpuExpression, {output: 'result', expression: 'doubled + 1'});
+  const compiled = graph.compile(device, {
+    outputs: {result: {type: 'vector', format: 'float32'}},
+    outputLocations: {result: 'cpu'}
+  });
+  const values = new CPUVector({
+    format: 'float32',
+    data: [new CPUData({format: 'float32', length: 3, buffer: new Float32Array([1, 2, 3]).buffer})]
+  });
+  try {
+    const plan = compiled.inspect();
+    expect(plan.stages).toHaveLength(2);
+    expect(plan.transfers).toEqual([{name: 'result', direction: 'readback', reason: 'CPU output'}]);
+    const {outputs, report} = await compiled.runWithReport({inputs: {values}});
+    expect(report.commandGraphCompilationCount).toBe(3);
+    expect(report.uploadCount).toBe(1);
+    expect(report.cpuReadbackCount).toBe(1);
+    expect(report.transfers.map(transfer => transfer.bytes)).toEqual([12, 12]);
+    expect(Array.from(new Float32Array(outputs.result.data[0].buffer))).toEqual([3, 5, 7]);
   } finally {
     compiled.destroy();
   }

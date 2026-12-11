@@ -243,3 +243,38 @@ test('using releases owned graph resources on exceptions and preserves borrowed 
     device.destroy();
   }
 });
+
+test('inspection and reports separate planned work from submissions and transfers', async () => {
+  const {device, input, compiled} = setup();
+  try {
+    const submit = vi.spyOn(device, 'submit');
+    expect(compiled.inspect().operations[1]).toMatchObject({
+      reads: ['scratch'],
+      writes: ['result']
+    });
+    expect(compiled.explain()).toContain('scratch, result');
+    const execution = compiled.prepare({inputs: {input}});
+    expect(execution.inspect().memory.nodeOrder).toEqual(['scratch', 'result']);
+    expect(submit).not.toHaveBeenCalled();
+    execution.destroy();
+    execution.outputs.result.destroy();
+    const {outputs, report} = await compiled.runWithReport({inputs: {input}});
+    try {
+      expect(report.submissionCount).toBe(1);
+      expect(report.cpuReadbackCount).toBe(0);
+      expect(report.stages[0]).toMatchObject({location: 'gpu', encoding: {nodeCount: 2}});
+      expect(JSON.parse(JSON.stringify(report))).toMatchObject({submissionCount: 1});
+      expect(submit).toHaveBeenCalledTimes(1);
+    } finally {
+      outputs.result.destroy();
+    }
+    await expect(compiled.run({inputs: {input, typo: input}})).rejects.toThrow(/typo/);
+    await expect(compiled.run({inputs: {input}, outputTargets: {typo: input}})).rejects.toThrow(
+      /typo/
+    );
+  } finally {
+    compiled.destroy();
+    input.destroy();
+    device.destroy();
+  }
+});
