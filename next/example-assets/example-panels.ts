@@ -133,7 +133,14 @@ export function renderExamplePanel(hostElement: HTMLElement, panel: Panel | null
       }
     });
     if (!mounted) {
-      const container = new BoxPanelContainer({title, panel: content, collapsible: true});
+      // Leave the scene visible on narrow screens until the user opens its controls.
+      const container = new BoxPanelContainer({
+        title,
+        panel: content,
+        collapsible: true,
+        defaultOpen:
+          !hostElement.hasAttribute('data-collapse-on-small-screens') || window.innerWidth >= 1024
+      });
       const resize = () => container.onViewportChange();
       mounted = {container, resize};
       standalonePanelContainers.set(hostElement, mounted);

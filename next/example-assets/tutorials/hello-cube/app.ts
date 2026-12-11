@@ -4,22 +4,17 @@
 
 import {source} from './wgsl';
 import {vertexShader, fragmentShader} from './glsl';
-import type {NumberArray, VariableShaderType} from '@luma.gl/core/api';
-import {Texture, UniformStore} from '@luma.gl/core/api';
+import {Texture} from '@luma.gl/core/api';
 import type {AnimationProps} from '@luma.gl/engine/api';
-import {AnimationLoopTemplate, Model, CubeGeometry, loadImageBitmap} from '@luma.gl/engine/api';
+import {
+  AnimationLoopTemplate,
+  Model,
+  CubeGeometry,
+  ShaderInputs,
+  loadImageBitmap
+} from '@luma.gl/engine/api';
 import {DynamicTexture} from '@luma.gl/graph/api';
 import {Matrix4} from '@math.gl/core/matrix';
-
-type AppUniforms = {
-  modelViewProjectionMatrix: NumberArray;
-};
-
-const app: {uniformTypes: Record<keyof AppUniforms, VariableShaderType>} = {
-  uniformTypes: {
-    modelViewProjectionMatrix: 'mat4x4<f32>'
-  }
-};
 
 /** Camera position in world space. */
 const eyePosition = [0, 0, 4];
@@ -34,13 +29,14 @@ export default class App extends AnimationLoopTemplate {
   readonly model: Model;
   /** Image sampled on each face. */
   readonly texture: DynamicTexture;
-  /** Managed transform buffer. */
-  readonly uniformStore: UniformStore<{app: AppUniforms}>;
+  /** Model-managed uniforms keyed by the shader block name. */
+  readonly shaderInputs = new ShaderInputs<{app: {modelViewProjectionMatrix: Matrix4}}>({
+    app: {name: 'app', uniformTypes: {modelViewProjectionMatrix: 'mat4x4<f32>'}}
+  });
 
   /** Create persistent GPU resources once. */
   constructor({device}: AnimationProps) {
     super();
-    this.uniformStore = new UniformStore(device, {app});
 
     this.texture = new DynamicTexture(device, {
       usage: Texture.TEXTURE | Texture.RENDER_ATTACHMENT | Texture.COPY_DST,
@@ -59,8 +55,8 @@ export default class App extends AnimationLoopTemplate {
       vs: vertexShader,
       fs: fragmentShader,
       geometry: new CubeGeometry({indices: false}),
+      shaderInputs: this.shaderInputs,
       bindings: {
-        app: this.uniformStore.getManagedUniformBuffer('app'),
         uTexture: this.texture
       },
       parameters: {
@@ -73,7 +69,6 @@ export default class App extends AnimationLoopTemplate {
   /** Release resources owned by this example. */
   override onFinalize() {
     this.model.destroy();
-    this.uniformStore.destroy();
     this.texture.destroy();
   }
 
@@ -85,7 +80,7 @@ export default class App extends AnimationLoopTemplate {
       .rotateX(0.45 + 0.15 * Math.sin(time / 1000))
       .rotateY(0.65 + time * 0.00045);
 
-    this.uniformStore.setUniforms({
+    this.shaderInputs.setProps({
       app: {modelViewProjectionMatrix: this.modelViewProjectionMatrix}
     });
 

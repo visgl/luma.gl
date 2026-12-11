@@ -12,6 +12,7 @@ import {
   type Model,
   type Geometry
 } from '@luma.gl/engine/api';
+import {getPBRProjectionProps} from '../../pbr-projection';
 import {
   createPBRModel,
   createPBRSurfaceModel,
@@ -240,9 +241,9 @@ export default class PBRShadowExample extends AnimationLoopTemplate {
     if (canvas instanceof HTMLCanvasElement)
       this.controls = new OrbitControls(canvas, {
         target: [0, 0.5, 0],
-        distance: 12,
+        distance: 10,
         yaw: 0.55,
-        pitch: 0.45,
+        pitch: 0.36,
         minDistance: 5,
         maxDistance: 25,
         enableRotate: true,
@@ -274,7 +275,7 @@ export default class PBRShadowExample extends AnimationLoopTemplate {
       .rotateY(this.angle)
       .rotateX(0.25)
       .scale([0.8, 0.8, 0.8]);
-    const camera = this.controls?.getEyePosition() ?? [6, 6, 10];
+    const camera: [number, number, number] = this.controls?.getEyePosition() ?? [6, 6, 10];
     const view = new Matrix4().lookAt({
       eye: camera,
       center: this.controls?.props.target ?? [0, 0.5, 0],
@@ -361,6 +362,7 @@ export default class PBRShadowExample extends AnimationLoopTemplate {
     if (device.type === 'webgpu')
       projection.multiplyLeft(new Matrix4([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 1]));
     const [width, height] = canvasContext.getDrawingBufferSize();
+    const viewProjectionMatrix = new Matrix4(projection).multiplyRight(view);
     const useContacts =
       this.receiveShadows && this.lightType === 'directional' && this.shadowMode !== 'maps';
     let contactTexture = this.unoccluded;
@@ -369,14 +371,7 @@ export default class PBRShadowExample extends AnimationLoopTemplate {
       this.surfacePass.resize({width, height});
       for (const surface of this.surfaces) {
         surface.surfaceModel.shaderInputs.setProps({
-          pbrProjection: {
-            modelMatrix: surface.matrix,
-            normalMatrix: new Matrix4(surface.matrix).invert().transpose(),
-            modelViewProjectionMatrix: new Matrix4(projection)
-              .multiplyRight(view)
-              .multiplyRight(surface.matrix),
-            camera
-          },
+          pbrProjection: getPBRProjectionProps(surface.matrix, viewProjectionMatrix, camera),
           pbrSurface: {viewMatrix: view}
         });
       }
@@ -415,14 +410,7 @@ export default class PBRShadowExample extends AnimationLoopTemplate {
     const pass = device.beginRenderPass({clearColor: [0.025, 0.035, 0.055, 1], clearDepth: 1});
     for (const surface of this.surfaces) {
       surface.model.shaderInputs.setProps({
-        pbrProjection: {
-          modelMatrix: surface.matrix,
-          normalMatrix: new Matrix4(surface.matrix).invert().transpose(),
-          modelViewProjectionMatrix: new Matrix4(projection)
-            .multiplyRight(view)
-            .multiplyRight(surface.matrix),
-          camera
-        },
+        pbrProjection: getPBRProjectionProps(surface.matrix, viewProjectionMatrix, camera),
         lighting: {lights, useByteColors: false},
         shadow: shadowProps,
         pbrShadow: {
