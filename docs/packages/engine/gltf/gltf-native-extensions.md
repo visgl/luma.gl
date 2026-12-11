@@ -111,7 +111,8 @@ for (const variant of scenegraphs.variants.variants) {
 **Material-layout constraint:** selection updates existing material and pipeline state; it does not
 rebuild an existing model's shader feature layout. Alternate materials should remain compatible with
 the primitive's original shader specialization, particularly when introducing a previously absent
-texture or alpha-cutoff define.
+texture or alpha-cutoff define. A primitive with a `BLEND` variant is compiled without the
+opaque alpha define, so its opaque variants write the material's alpha.
 
 ## Mesh GPU instancing
 

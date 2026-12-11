@@ -658,6 +658,7 @@ function parseMaterial(
 
   switch (material.alphaMode || 'OPAQUE') {
     case 'OPAQUE':
+      parsedMaterial.defines['ALPHA_OPAQUE'] = true;
       break;
     case 'MASK': {
       const {alphaCutoff = 0.5} = material;

@@ -481,6 +481,8 @@ describe('standards-native glTF extension runtime', () => {
       expect(target.userData['gltfTransmissionFramebuffer']).toBe(true);
       expect(target.model.fs).toMatch(/^#define USE_MATERIAL_EXTENSIONS\b/m);
       expect(target.model.fs).toMatch(/^#define USE_TRANSMISSION_FRAMEBUFFER\b/m);
+      // No variant blends, so the shader ignores the material's alpha.
+      expect(target.model.fs).toMatch(/^#define ALPHA_OPAQUE\b/m);
       expect(getTransmissionFactor()).toBe(0);
       scenegraphs.variants.selectVariant('Glass');
       expect(getTransmissionFactor()).toBeCloseTo(0.8);
@@ -528,6 +530,8 @@ describe('standards-native glTF extension runtime', () => {
       const originalModel = target!.model;
       const originalMaterial = target!.model.material;
       expect(scenegraphs.variants.names).toEqual(['Emerald', 'Unmapped']);
+      // The blended variant shares this shader and needs the material's alpha.
+      expect(target!.model.fs).not.toMatch(/^#define ALPHA_OPAQUE\b/m);
 
       scenegraphs.variants.selectVariant('Emerald');
       expect(target!.model).toBe(originalModel);

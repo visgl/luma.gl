@@ -1408,6 +1408,14 @@ fn pbr_filterColorWithViewAndShadows(vertexColor: vec4f, viewDirection: vec3f, s
   if (baseColor.a < pbrMaterial.alphaCutoff) {
     discard;
   }
+  // glTF MASK: a fragment that passes the cutoff is opaque. The caller's vertex color alpha stays.
+  if (pbrMaterial.alphaCutoffEnabled != 0) {
+    baseColor.a = vertexColor.a;
+  }
+  #endif
+  #ifdef ALPHA_OPAQUE
+  // glTF OPAQUE: the material's alpha is ignored. The caller's vertex color alpha stays.
+  baseColor.a = vertexColor.a;
   #endif
 
   var color = vec3<f32>(0.0, 0.0, 0.0);

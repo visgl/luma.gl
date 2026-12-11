@@ -374,6 +374,7 @@ export const pbrMaterial = {
     HAS_MULTISCATTERCOLORMAP: false,
     USE_MATERIAL_EXTENSIONS: false,
     ALPHA_CUTOFF: false,
+    ALPHA_OPAQUE: false,
     USE_IBL: false,
     PBR_DEBUG: false
   },

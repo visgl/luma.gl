@@ -647,6 +647,11 @@ function createNodeForGLTFPrimitive({
     parsedPPBRMaterial.defines['USE_TRANSMISSION_FRAMEBUFFER'] = true;
   }
 
+  if (variantMaterials.some(material => material?.alphaMode === 'BLEND')) {
+    // Variants share the primitive's shader, and a blended variant needs the material's alpha.
+    delete parsedPPBRMaterial.defines['ALPHA_OPAQUE'];
+  }
+
   // Morph targets can update the model's vertex storage. Only immutable geometry is shared.
   let gpuGeometry: GPUGeometry | undefined;
   if (options.geometryOwner && !morphTargetState && options.modelOptions?.geometry === undefined) {
