@@ -8,11 +8,12 @@ extends 100 km above it. This is a local tangent-frame renderer, rather than a g
 `atmosphere_getSkyColor(camera, normalizedDirection)` returns exposure-mapped sky RGB.
 `atmosphere_getColor(color, position, camera)` applies atmospheric extinction and in-scattering
 to geometry, preserving alpha. `color` is display color from 0 to 1 with straight alpha, and
-values outside that range are clamped. The function takes the color back to linear light with the
-inverse of the exposure curve, attenuates it, adds the scattered light and applies the curve once,
-so the result stays in display range. As the path grows opaque the result approaches the
-exposure-mapped scattered light of that path, and bright channels fade last. For linear or HDR
-color, use `atmosphere_getScattering`.
+values outside that range are clamped. The function multiplies the color by the transmittance and
+adds the scattered light under the exposure curve, so the result is
+`color * transmittance + (1 - color * transmittance) * (1 - exp(-radiance * exposure))` and stays
+in display range. A path with no scattered light returns `color * transmittance`. As the path
+grows opaque the result approaches the exposure-mapped scattered light of that path. For linear
+or HDR color, use `atmosphere_getScattering`.
 `exposure` weighs the scattered light against the surface in `atmosphere_getColor`. The default
 suits the sky, and sunlit surfaces toward the sun usually stay more readable with a lower value,
 between 0.75 and 1.5. Models that do not share a `ShaderInputs` hold their own module uniforms,

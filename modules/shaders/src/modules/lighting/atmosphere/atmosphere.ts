@@ -152,12 +152,11 @@ vec4 atmosphere_getColor(vec4 color, vec3 position, vec3 camera) {
   float distance = length(difference);
   if (distance < 0.001 || atmosphere.enabled < 0.5) return color;
   AtmosphereSample scatteringSample = atmosphere_getScattering(camera, difference / distance, distance);
-  // Tone map once, after the sum. The exposure curve is 1 - exp(-x), so its inverse takes the
-  // surface back to linear light, and attenuating that by the transmittance is a power of the
-  // remaining darkness. The result stays in display range and approaches the tone-mapped scattered
-  // light of the path as the transmittance goes to zero. The floor of one 8-bit step sets how much
-  // light a channel at 1 stands for, so that white surfaces still fade.
-  vec3 darkness = pow(clamp(vec3(1.0) - color.rgb, vec3(0.004), vec3(1.0)), scatteringSample.transmittance);
+  // Extinction dims the display color, so a path with no scattered light returns
+  // color * transmittance. The exposure curve is 1 - exp(-x), so adding the scattered light under
+  // that curve multiplies the remaining darkness by exp(-radiance * exposure). The result stays in
+  // display range and approaches the tone-mapped scattered light as the transmittance goes to zero.
+  vec3 darkness = vec3(1.0) - clamp(color.rgb, vec3(0.0), vec3(1.0)) * scatteringSample.transmittance;
   return vec4(vec3(1.0) - darkness * exp(-scatteringSample.radiance * atmosphere.exposure), color.a);
 }
 `,
@@ -271,12 +270,11 @@ fn atmosphere_getColor(color: vec4f,
   var distance: f32 = length(difference);
   if (distance < 0.001 || atmosphere.enabled < 0.5) { return color; }
   var scatteringSample: AtmosphereSample = atmosphere_getScattering(camera, difference / distance, distance);
-  // Tone map once, after the sum. The exposure curve is 1 - exp(-x), so its inverse takes the
-  // surface back to linear light, and attenuating that by the transmittance is a power of the
-  // remaining darkness. The result stays in display range and approaches the tone-mapped scattered
-  // light of the path as the transmittance goes to zero. The floor of one 8-bit step sets how much
-  // light a channel at 1 stands for, so that white surfaces still fade.
-  let darkness = pow(clamp(vec3f(1.0) - color.rgb, vec3f(0.004), vec3f(1.0)), scatteringSample.transmittance);
+  // Extinction dims the display color, so a path with no scattered light returns
+  // color * transmittance. The exposure curve is 1 - exp(-x), so adding the scattered light under
+  // that curve multiplies the remaining darkness by exp(-radiance * exposure). The result stays in
+  // display range and approaches the tone-mapped scattered light as the transmittance goes to zero.
+  let darkness = vec3f(1.0) - clamp(color.rgb, vec3f(0.0), vec3f(1.0)) * scatteringSample.transmittance;
   return vec4f(vec3f(1.0) - darkness * exp(-scatteringSample.radiance * atmosphere.exposure), color.a);
 }
 `

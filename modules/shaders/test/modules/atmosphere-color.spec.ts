@@ -10,7 +10,11 @@ import {makeShaderModuleRenderer} from './render-shader-module';
 /** Surface color passed to `atmosphere_getColor` by both fragment shaders. */
 const SURFACE = [0.35, 0.4, 0.25, 0.5];
 /** Expected color 15 km toward the sun at exposure 1, so that neither shader language drifts. */
-const TOWARD_SUN_15_KM = [0.7555, 0.7587, 0.6801];
+const TOWARD_SUN_15_KM = [0.7506, 0.7511, 0.6768];
+/** Transmittance of the 15 km path, which is what a white surface returns with no sunlight. */
+const TRANSMITTANCE_15_KM = [0.7182, 0.6425, 0.4839];
+/** Transmittance of the 30 km path. */
+const TRANSMITTANCE_30_KM = [0.5196, 0.416, 0.2363];
 
 for (const backend of ['webgpu', 'webgl'] as const) {
   test(`aerial perspective stays in display range on ${backend}`, async context => {
@@ -54,15 +58,26 @@ for (const backend of ['webgpu', 'webgl'] as const) {
         }
       }
 
-      // With no sunlight the air only dims the surface, more over a longer path.
-      renderer.model.shaderInputs.setProps({atmosphere: {sunIntensity: 0}});
-      const unlit = await renderer.read();
-      for (let channel = 0; channel < 3; channel++) {
-        expect(unlit[channel]).toBeLessThan(SURFACE[channel]);
-        expect(unlit[4 + channel]).toBeLessThan(unlit[channel]);
-        expect(unlit[4 + channel]).toBeGreaterThan(0);
-        // A white surface fades too.
-        expect(unlit[20 + channel]).toBeLessThan(0.99);
+      // With no sunlight there is no scattered light, so the result is color * transmittance at
+      // either exposure.
+      for (const exposure of [3, 1]) {
+        renderer.model.shaderInputs.setProps({atmosphere: {sunIntensity: 0, exposure}});
+        const unlit = await renderer.read();
+        for (let channel = 0; channel < 3; channel++) {
+          expect(unlit[20 + channel]).toBeCloseTo(TRANSMITTANCE_15_KM[channel], 3);
+          expect(unlit[channel]).toBeCloseTo(SURFACE[channel] * TRANSMITTANCE_15_KM[channel], 3);
+          expect(unlit[4 + channel]).toBeCloseTo(
+            SURFACE[channel] * TRANSMITTANCE_30_KM[channel],
+            3
+          );
+          // The direction to the sun does not matter without sunlight.
+          expect(unlit[8 + channel]).toBeCloseTo(unlit[channel], 6);
+          expect(unlit[12 + channel]).toBeCloseTo(SURFACE[channel], 3);
+          expect(unlit[16 + channel]).toBe(0);
+        }
+        for (const offset of [0, 4, 8, 12, 20]) {
+          expect(unlit[offset + 3]).toBeCloseTo(SURFACE[3], 6);
+        }
       }
 
       renderer.model.shaderInputs.setProps({atmosphere: {enabled: 0}});
