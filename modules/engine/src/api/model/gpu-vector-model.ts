@@ -1741,6 +1741,7 @@ export class GPUVectorModel extends Resource {
     return this.pipeline;
   }
 
+  /** Binds indices and invalidates WebGPU strip pipelines when the index type changes. */
   private bindIndexBuffer(buffer: Buffer | null): void {
     if (this.usesWebGPUStripTopology() && buffer?.indexType !== this.indexBuffer?.indexType) {
       this._setPipelineNeedsUpdate('stripIndexFormat');
@@ -1749,6 +1750,7 @@ export class GPUVectorModel extends Resource {
     this.vertexArray.setIndexBuffer(buffer);
   }
 
+  /** Reports whether the active topology uses WebGPU strip index format state. */
   private usesWebGPUStripTopology(): boolean {
     return (
       this.device.type === 'webgpu' &&

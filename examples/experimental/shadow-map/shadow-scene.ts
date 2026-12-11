@@ -279,17 +279,18 @@ export class DirectionalShadowScene {
    *
    * @param device - Device used to allocate and record the scene resources.
    * @param quality - Initial directional shadow quality preset.
-   * @param contactRefinement - Use the sphere scene and contact comparison. Requires WebGPU and an explicit destination framebuffer for each draw.
+   * @param contactRefinement - Use the sphere scene and contact comparison on WebGPU. Contact draws require an explicit destination framebuffer.
    */
   constructor(
     private readonly device: Device,
     quality: ShadowQuality,
     contactRefinement = false
   ) {
-    const geometry = contactRefinement
+    const useContactRefinement = contactRefinement && device.type === 'webgpu';
+    const geometry = useContactRefinement
       ? makeContactSceneGeometry()
       : new CubeGeometry({indices: true});
-    this.scene = new ShadowMapScene(device, geometry, contactRefinement);
+    this.scene = new ShadowMapScene(device, geometry, useContactRefinement);
     this.shadowRenderer = new ShadowMapRenderer(device, {quality});
     this.shadowCasters = new ShadowMapCasterModels(
       device,
@@ -297,7 +298,7 @@ export class DirectionalShadowScene {
       this.scene.buffers,
       this.scene.instanceCount
     );
-    this.contactRefinement = contactRefinement ? new ContactRefinement(device) : null;
+    this.contactRefinement = useContactRefinement ? new ContactRefinement(device) : null;
   }
 
   /** Changes the directional map quality for subsequent draws. */
@@ -526,10 +527,9 @@ function normalize3(vector: NumberArray3): NumberArray3 {
   return [vector[0] / length, vector[1] / length, vector[2] / length];
 }
 
-/** Builds the WGSL receiver and caster variants for the two scenes. */
-function getShaderSources() {
-  /** Builds shared vertex and lighting code with the selected source of material colors. */
-  const getVertexShader = (withVertexColors: boolean) => /* wgsl */ `
+/** Builds shared vertex and lighting code with the selected source of material colors. */
+function getVertexShader(withVertexColors: boolean): string {
+  return /* wgsl */ `
 struct ShadowMapSceneUniforms {
   viewProjectionMatrix: mat4x4f,
   viewMatrix: mat4x4f,
@@ -578,7 +578,10 @@ fn getAmbientLight(inputs: FragmentInputs) -> vec3f {
   return inputs.color * (0.07 + 0.09 * up) + vec3f(0.08, 0.11, 0.16) * up;
 }
 `;
+}
 
+/** Builds the WGSL receiver and caster variants for the two scenes. */
+function getShaderSources() {
   const SCENE_SHADER =
     getVertexShader(false) +
     /* wgsl */ `
