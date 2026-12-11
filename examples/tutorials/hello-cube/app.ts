@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {source} from './wgsl';
-import {vs, fs} from './glsl';
+import {vertexShader, fragmentShader} from './glsl';
 import type {NumberArray, VariableShaderType} from '@luma.gl/core/api';
 import {Texture, UniformStore} from '@luma.gl/core/api';
 import type {AnimationProps} from '@luma.gl/engine/api';
@@ -21,15 +21,23 @@ const app: {uniformTypes: Record<keyof AppUniforms, VariableShaderType>} = {
   }
 };
 
+/** Camera position in world space. */
 const eyePosition = [0, 0, 4];
 
+/** Animate a textured cube with a matrix uniform. */
 export default class App extends AnimationLoopTemplate {
+  /** Transform from cube coordinates to clip space. */
   readonly modelViewProjectionMatrix = new Matrix4();
+  /** World-to-camera transform. */
   readonly viewMatrix = new Matrix4().lookAt({eye: eyePosition});
+  /** The reusable draw configuration. */
   readonly model: Model;
+  /** Image sampled on each face. */
   readonly texture: DynamicTexture;
+  /** Managed transform buffer. */
   readonly uniformStore: UniformStore<{app: AppUniforms}>;
 
+  /** Create persistent GPU resources once. */
   constructor({device}: AnimationProps) {
     super();
     this.uniformStore = new UniformStore(device, {app});
@@ -48,8 +56,8 @@ export default class App extends AnimationLoopTemplate {
     this.model = new Model(device, {
       id: 'rotating-cube',
       source,
-      vs,
-      fs,
+      vs: vertexShader,
+      fs: fragmentShader,
       geometry: new CubeGeometry({indices: false}),
       bindings: {
         app: this.uniformStore.getManagedUniformBuffer('app'),
@@ -62,12 +70,14 @@ export default class App extends AnimationLoopTemplate {
     });
   }
 
+  /** Release resources owned by this example. */
   override onFinalize() {
     this.model.destroy();
     this.uniformStore.destroy();
     this.texture.destroy();
   }
 
+  /** Encode one frame for the animation loop. */
   override onRender({device, aspect, time}: AnimationProps) {
     this.modelViewProjectionMatrix
       .perspective({fovy: Math.PI / 3, aspect})

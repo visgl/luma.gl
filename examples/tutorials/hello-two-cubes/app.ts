@@ -3,18 +3,24 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {source} from './wgsl';
-import {vs, fs} from './glsl';
+import {vertexShader, fragmentShader} from './glsl';
 import {Buffer} from '@luma.gl/core/api';
 import {AnimationLoopTemplate, type AnimationProps, Model, CubeGeometry} from '@luma.gl/engine/api';
 import {Matrix4} from '@math.gl/core/matrix';
 
+/** Storage required for the matrix uniforms. */
 const UNIFORM_BUFFER_SIZE = 4 * 16; // 4x4 matrix
 
+/** Draw one model twice with distinct transforms. */
 export default class App extends AnimationLoopTemplate {
+  /** Cube geometry shared by all instances. */
   readonly cubeModel: Model;
+  /** Transform for the left draw. */
   readonly leftBuffer: Buffer;
+  /** Transform for the right draw. */
   readonly rightBuffer: Buffer;
 
+  /** Create persistent GPU resources once. */
   constructor({device}: AnimationProps) {
     super();
 
@@ -33,8 +39,8 @@ export default class App extends AnimationLoopTemplate {
     this.cubeModel = new Model(device, {
       id: 'cube',
       source,
-      vs,
-      fs,
+      vs: vertexShader,
+      fs: fragmentShader,
       geometry: new CubeGeometry({indices: false}),
       parameters: {
         depthWriteEnabled: true, // Fragment closest to the camera is rendered in front.
@@ -48,12 +54,14 @@ export default class App extends AnimationLoopTemplate {
     });
   }
 
+  /** Release resources owned by this example. */
   override onFinalize() {
     this.cubeModel.destroy();
     this.leftBuffer.destroy();
     this.rightBuffer.destroy();
   }
 
+  /** Encode one frame for the animation loop. */
   override onRender({device, aspect, time}: AnimationProps): void {
     const projectionMatrix = new Matrix4();
     const viewMatrix = new Matrix4();

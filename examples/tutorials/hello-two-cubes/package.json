@@ -10,9 +10,9 @@
   "dependencies": {
     "@luma.gl/core": "10.0.4",
     "@luma.gl/engine": "10.0.4",
+    "@luma.gl/graph": "10.0.4",
     "@luma.gl/shaders": "10.0.4",
-    "@math.gl/core": "^5.0.6",
-    "@luma.gl/graph": "10.0.4"
+    "@math.gl/core": "^5.0.6"
   },
   "devDependencies": {
     "typescript": "^6.0.3",

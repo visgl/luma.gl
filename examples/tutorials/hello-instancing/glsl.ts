@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-export const vs = /* glsl */ `\
+/** Transform vertex inputs into clip space. */
+export const vertexShader = /* glsl */ `\
 #version 300 es
 in vec2 position;
 in vec3 instanceColor;
@@ -15,7 +16,8 @@ void main() {
 }
 `;
 
-export const fs = /* glsl */ `\
+/** Compute the color written at each fragment. */
+export const fragmentShader = /* glsl */ `\
 #version 300 es
 precision highp float;
 in vec3 color;

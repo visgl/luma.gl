@@ -3,14 +3,18 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {source} from './wgsl';
-import {vs, fs} from './glsl';
+import {vertexShader, fragmentShader} from './glsl';
 import {Buffer} from '@luma.gl/core/api';
 import {AnimationLoopTemplate, type AnimationProps, Model} from '@luma.gl/engine/api';
 
+/** Interpolate colors from an interleaved vertex buffer. */
 export default class App extends AnimationLoopTemplate {
+  /** The reusable draw configuration. */
   readonly model: Model;
+  /** Positions and colors stored in vertex order. */
   readonly interleavedBuffer: Buffer;
 
+  /** Create persistent GPU resources once. */
   constructor({device}: AnimationProps) {
     super();
 
@@ -28,8 +32,8 @@ export default class App extends AnimationLoopTemplate {
     this.model = new Model(device, {
       id: 'triangle',
       source,
-      vs,
-      fs,
+      vs: vertexShader,
+      fs: fragmentShader,
       bufferLayout: [
         {
           name: 'vertexData',
@@ -47,11 +51,13 @@ export default class App extends AnimationLoopTemplate {
     });
   }
 
+  /** Release resources owned by this example. */
   override onFinalize() {
     this.model.destroy();
     this.interleavedBuffer.destroy();
   }
 
+  /** Encode one frame for the animation loop. */
   override onRender({device}: AnimationProps): void {
     const renderPass = device.beginRenderPass({clearColor: [0.961, 0.961, 0.961, 1]});
     this.model.draw(renderPass);

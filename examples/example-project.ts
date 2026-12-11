@@ -2,12 +2,17 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+/** A published text file with a path relative to the example root. */
 export type ExampleSourceFile = {path: string; source: string};
+/** Ordered example sources and binary assets for the editor. */
 export type ExampleProject = {
+  /** The entry point precedes shaders and support files. */
   files: ExampleSourceFile[];
+  /** Base64 data keyed by project-relative filename. */
   assets: Record<string, string>;
 };
 
+/** Fetch the manifest or a curated file list, rejecting incomplete projects. */
 export async function loadExampleProject(
   baseUrl: string,
   directory: string,
@@ -33,6 +38,7 @@ export async function loadExampleProject(
   return {files, assets};
 }
 
+/** Show the current backend when a lesson supplies both shader variants. */
 export function getVisibleSourceFiles(files: ExampleSourceFile[], webgl: boolean) {
   const otherShader = webgl ? 'wgsl.ts' : 'glsl.ts';
   return files.some(file => file.path === (webgl ? 'glsl.ts' : 'wgsl.ts'))

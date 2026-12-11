@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+/** WebGPU vertex and fragment entry points. */
 export const source = /* wgsl */ `\
 struct VertexInputs {
   @location(0) position: vec2<f32>,

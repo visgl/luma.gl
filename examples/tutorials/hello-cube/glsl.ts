@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-export const vs = /* glsl */ `\
+/** Transform vertex inputs into clip space. */
+export const vertexShader = /* glsl */ `\
 #version 300 es
 #define SHADER_NAME cube-vs
 
@@ -21,7 +22,8 @@ void main() {
 }
 `;
 
-export const fs = /* glsl */ `\
+/** Compute the color written at each fragment. */
+export const fragmentShader = /* glsl */ `\
 #version 300 es
 #define SHADER_NAME cube-fs
 precision highp float;
