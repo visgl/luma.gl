@@ -28,7 +28,7 @@ const CAMERA_POSITIONS: Record<ShadowExample, NumberArray3> = {
   softness: [-13, 17, 29],
   cascades: [16, 13, 31],
   quality: [-12, 13, 14],
-  contact: [3.5, 3.3, 8]
+  contact: [-3, 3.6, 7]
 };
 
 /** Loads the shadow scene and constructs a renderer with orbit and, where appropriate, a comparison divider. */
