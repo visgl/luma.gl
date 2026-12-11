@@ -15090,10 +15090,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "luma.gl-examples-hello-cube@workspace:examples/tutorials/hello-cube"
   dependencies:
-    "@luma.gl/core": "npm:10.0.0"
-    "@luma.gl/engine": "npm:10.0.0"
-    "@luma.gl/graph": "npm:10.0.0"
-    "@luma.gl/shaders": "npm:10.0.0"
+    "@luma.gl/core": "npm:10.0.4"
+    "@luma.gl/engine": "npm:10.0.4"
+    "@luma.gl/graph": "npm:10.0.4"
+    "@luma.gl/shaders": "npm:10.0.4"
     "@math.gl/core": "npm:^5.0.6"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.0.0"
@@ -15119,9 +15119,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "luma.gl-examples-hello-instancing-high@workspace:examples/tutorials/hello-instancing"
   dependencies:
-    "@luma.gl/core": "npm:10.0.0"
-    "@luma.gl/engine": "npm:10.0.0"
-    "@luma.gl/shaders": "npm:10.0.0"
+    "@luma.gl/core": "npm:10.0.4"
+    "@luma.gl/engine": "npm:10.0.4"
+    "@luma.gl/graph": "npm:10.0.4"
+    "@luma.gl/shaders": "npm:10.0.4"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.0.0"
   languageName: unknown
@@ -15149,9 +15150,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "luma.gl-examples-hello-triangle@workspace:examples/tutorials/hello-triangle-geometry"
   dependencies:
-    "@luma.gl/core": "npm:10.0.0"
-    "@luma.gl/engine": "npm:10.0.0"
-    "@luma.gl/shaders": "npm:10.0.0"
+    "@luma.gl/core": "npm:10.0.4"
+    "@luma.gl/engine": "npm:10.0.4"
+    "@luma.gl/graph": "npm:10.0.4"
+    "@luma.gl/shaders": "npm:10.0.4"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.0.0"
   languageName: unknown
@@ -15721,9 +15723,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "luma.gl-examples-webgpu-hello-triangle@workspace:examples/tutorials/hello-triangle"
   dependencies:
-    "@luma.gl/core": "npm:10.0.0"
-    "@luma.gl/engine": "npm:10.0.0"
-    "@luma.gl/shaders": "npm:10.0.0"
+    "@luma.gl/core": "npm:10.0.4"
+    "@luma.gl/engine": "npm:10.0.4"
+    "@luma.gl/graph": "npm:10.0.4"
+    "@luma.gl/shaders": "npm:10.0.4"
     "@math.gl/core": "npm:^5.0.6"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.0.0"
@@ -15734,9 +15737,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "luma.gl-examples-webgpu-instance-uniforms@workspace:examples/tutorials/hello-instanced-cubes"
   dependencies:
-    "@luma.gl/core": "npm:10.0.0"
-    "@luma.gl/engine": "npm:10.0.0"
-    "@luma.gl/shaders": "npm:10.0.0"
+    "@luma.gl/core": "npm:10.0.4"
+    "@luma.gl/engine": "npm:10.0.4"
+    "@luma.gl/graph": "npm:10.0.4"
+    "@luma.gl/shaders": "npm:10.0.4"
     "@math.gl/core": "npm:^5.0.6"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.0.0"
@@ -15747,9 +15751,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "luma.gl-examples-webgpu-two-cubes@workspace:examples/tutorials/hello-two-cubes"
   dependencies:
-    "@luma.gl/core": "npm:10.0.0"
-    "@luma.gl/engine": "npm:10.0.0"
-    "@luma.gl/shaders": "npm:10.0.0"
+    "@luma.gl/core": "npm:10.0.4"
+    "@luma.gl/engine": "npm:10.0.4"
+    "@luma.gl/graph": "npm:10.0.4"
+    "@luma.gl/shaders": "npm:10.0.4"
     "@math.gl/core": "npm:^5.0.6"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.0.0"

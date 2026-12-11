@@ -1,3 +1,9 @@
+import {
+  loadExampleProject,
+  getVisibleSourceFiles,
+  makeEditorProject,
+  type ExampleProject
+} from './example-project';
 import './example-infobox.css';
 import React, {CSSProperties, useEffect, useRef, useState} from 'react';
 import {PanelContainer, type Panel, type PanelPlacement} from '@deck.gl-community/panels';
@@ -58,6 +64,7 @@ export type InfoBoxProps = React.PropsWithChildren<
 
 export type InfoBoxViewProps = InfoBoxProps & {
   websiteBaseUrl: string;
+  webgl?: boolean;
   renderSource?: (source: string, language: string) => React.ReactNode;
 };
 
@@ -79,11 +86,6 @@ type InfoBoxResizeState = {
   startY: number;
   startWidth: number;
   startHeight: number;
-};
-
-type ExampleSourceFile = {
-  path: string;
-  source: string;
 };
 
 /** Panel-framework mount for the website InfoBox chrome and panel content. */
@@ -145,7 +147,7 @@ export function InfoBoxView(props: InfoBoxViewProps) {
   const [infoBoxSizeBounds, setInfoBoxSizeBounds] = useState<InfoBoxSizeBounds | null>(null);
   const [sourceResult, setSourceResult] = useState<{
     key: string;
-    files?: ExampleSourceFile[];
+    project?: ExampleProject;
     error?: string;
   } | null>(null);
   const infoBoxRef = useRef<HTMLDivElement | null>(null);
@@ -176,9 +178,14 @@ export function InfoBoxView(props: InfoBoxViewProps) {
     }
 
     const abortController = new AbortController();
-    void fetchExampleSources(props.websiteBaseUrl, sourcePaths, abortController.signal)
-      .then(files => {
-        setSourceResult({key: sourcePathsKey, files});
+    void loadExampleProject(
+      props.websiteBaseUrl + 'example-assets/',
+      sourcePaths[0],
+      abortController.signal,
+      sourcePaths.length > 1 ? sourcePaths.slice(1) : undefined
+    )
+      .then(project => {
+        setSourceResult({key: sourcePathsKey, project});
       })
       .catch(error => {
         if (!abortController.signal.aborted) {
@@ -330,9 +337,12 @@ export function InfoBoxView(props: InfoBoxViewProps) {
     event.preventDefault();
   };
 
+  const visibleFiles = getVisibleSourceFiles(
+    currentSourceResult?.project?.files ?? [],
+    Boolean(props.webgl)
+  );
   const activeSourceFile =
-    currentSourceResult?.files?.find(file => file.path === activeSourcePath) ||
-    currentSourceResult?.files?.[0];
+    visibleFiles.find(file => file.path === activeSourcePath) || visibleFiles[0];
   const showGithub = Boolean(sourceUrl && (activeSourcePath === null || !sourcePaths.length));
   const sourceContent = !sourcePaths.length ? null : currentSourceResult?.error ? (
     <p
@@ -561,9 +571,9 @@ export function InfoBoxView(props: InfoBoxViewProps) {
               colorScheme: appearance === 'cinematic' ? 'dark' : 'light'
             }}
           >
-            {currentSourceResult?.files?.length || sourceUrl ? (
+            {visibleFiles.length || sourceUrl ? (
               <div role="tablist" aria-label="Example source files" className="luma-source-tabs">
-                {currentSourceResult?.files?.map(file => (
+                {visibleFiles.map(file => (
                   <button
                     key={file.path}
                     type="button"
@@ -571,7 +581,7 @@ export function InfoBoxView(props: InfoBoxViewProps) {
                     aria-selected={!showGithub && file.path === activeSourceFile?.path}
                     onClick={() => setActiveSourcePath(file.path)}
                   >
-                    {file.path.split('/').at(-1)}
+                    {file.path}
                   </button>
                 ))}
                 {sourceUrl && (
@@ -584,12 +594,13 @@ export function InfoBoxView(props: InfoBoxViewProps) {
                     GitHub
                   </button>
                 )}
-                {props.stackBlitz && currentSourceResult?.files?.length ? (
+                {props.stackBlitz &&
+                currentSourceResult?.project?.files.some(file => file.path === 'package.json') ? (
                   <button
                     data-luma-example-chrome-action=""
                     type="button"
                     onClick={() =>
-                      void openExampleInStackBlitz(title, currentSourceResult.files || [])
+                      void openExampleInStackBlitz(title, currentSourceResult.project!)
                     }
                     style={{
                       background: `color-mix(in srgb, var(--luma-example-accent, ${theme.accent}) 18%, var(--luma-example-surface, ${theme.surface}))`,
@@ -726,35 +737,14 @@ function getExampleSourceUrl(props: ExampleInfoProps): string | null {
 }
 
 function getExampleSourcePaths(props: ExampleInfoProps): string[] {
-  if (props.sourceFiles && props.sourceFiles.length > 0) {
-    const sourceRoot = getExampleSourceRoot(props);
-    return sourceRoot ? props.sourceFiles.map(file => `${sourceRoot}/${file}`) : props.sourceFiles;
+  const root = getExampleSourceRoot(props);
+  if (!root) return [];
+  if (props.sourceFiles?.length) return [root, ...props.sourceFiles];
+  if (/\.(?:[cm]?[jt]sx?)$/.test(root)) {
+    const split = root.lastIndexOf('/');
+    return [root.slice(0, split), root.slice(split + 1)];
   }
-
-  if (props.sourcePath) {
-    const sourcePath = props.sourcePath.replace(/^\/?examples\//, '').replace(/^\//, '');
-    if (/\.(?:[cm]?[jt]sx?)$/.test(sourcePath)) {
-      return [sourcePath];
-    }
-    return [
-      `${sourcePath}/app.ts`,
-      `${sourcePath}/app.tsx`,
-      `${sourcePath}/index.html`,
-      `${sourcePath}/package.json`
-    ];
-  }
-
-  if (props.id && (props.sourceDirectory || props.directory)) {
-    const sourceDirectory = props.sourceDirectory || props.directory;
-    return [
-      `${sourceDirectory}/${props.id}/app.ts`,
-      `${sourceDirectory}/${props.id}/app.tsx`,
-      `${sourceDirectory}/${props.id}/index.html`,
-      `${sourceDirectory}/${props.id}/package.json`
-    ];
-  }
-
-  return [];
+  return [root];
 }
 
 function getExampleSourceRoot(props: ExampleInfoProps): string | null {
@@ -767,25 +757,6 @@ function getExampleSourceRoot(props: ExampleInfoProps): string | null {
   return null;
 }
 
-async function fetchExampleSources(
-  websiteBaseUrl: string,
-  sourcePaths: readonly string[],
-  signal: AbortSignal
-): Promise<ExampleSourceFile[]> {
-  const sourceFiles: ExampleSourceFile[] = [];
-  for (const sourcePath of sourcePaths) {
-    const response = await fetch(`${websiteBaseUrl}example-assets/${sourcePath}`, {signal});
-    if (response.ok) {
-      sourceFiles.push({path: sourcePath, source: await response.text()});
-    }
-  }
-
-  if (sourceFiles.length === 0) {
-    throw new Error('Unable to load source code.');
-  }
-  return sourceFiles;
-}
-
 function getSourceLanguage(path?: string): string {
   if (path?.endsWith('.tsx')) return 'tsx';
   if (path?.endsWith('.html')) return 'html';
@@ -793,14 +764,9 @@ function getSourceLanguage(path?: string): string {
   return 'typescript';
 }
 
-async function openExampleInStackBlitz(
-  title: string,
-  sourceFiles: ExampleSourceFile[]
-): Promise<void> {
+async function openExampleInStackBlitz(title: string, project: ExampleProject): Promise<void> {
   const {default: sdk} = await import('@stackblitz/sdk');
-  const files = Object.fromEntries(
-    sourceFiles.map(file => [file.path.split('/').at(-1) || file.path, file.source])
-  );
+  const {files, openFile} = makeEditorProject(project);
   await sdk.openProject(
     {
       title: `luma.gl: ${title}`,
@@ -810,7 +776,7 @@ async function openExampleInStackBlitz(
     },
     {
       newWindow: true,
-      openFile: files['app.tsx'] ? 'app.tsx' : 'app.ts',
+      openFile,
       startScript: 'start'
     }
   );
