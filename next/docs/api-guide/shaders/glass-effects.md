@@ -4,6 +4,84 @@
 
 Glass combines transmission, reflection, absorption, surface roughness, and translucent fragment ordering. The experimental optical materials package these visual behaviors as reusable WGSL and GLSL shader modules, while transparency renderers remain responsible for compositing.
 
+## Refraction[​](#refraction "Direct link to Refraction")
+
+Light bends as it enters glass at an angle. The [`glassMaterial`](https://luma.gl/next/docs/packages/engine/materials/glass-material.md) shader approximates this effect by sampling a captured image of the scene at a displaced position. `refractionStrength` scales the displacement independently of glass thickness.
+
+Drag the divider across the sphere. On the left, each strip lines up with the background. On the right, refraction bends the strips near the rim.
+
+Loading WebGPU preview…
+
+```
+// Left: refractionStrength = 0
+
+// Right: adjustable glass
+
+model.shaderInputs.setProps({
+
+  glassMaterial: {
+
+    sceneColorTexture,
+
+    viewportSize: [width, height],
+
+    indexOfRefraction: 1.5,
+
+    thickness: 1.6,
+
+    refractionStrength: 1.35,
+
+    dispersion: 0,
+
+    iridescenceStrength: 0
+
+  }
+
+});
+```
+
+Refraction strength1.351.35
+
+Drag either side to orbit both views. Hold Command (Ctrl on Windows or Linux) while scrolling to zoom. Set the slider to zero to match the reference.
+
+## Chromatic Dispersion[​](#chromatic-dispersion "Direct link to Chromatic Dispersion")
+
+Glass bends blue light more than red light. With dispersion disabled on the left, all three color channels sample the same position. On the right, they sample slightly different positions. Look for colored fringes along the edges of the white strips.
+
+Loading WebGPU preview…
+
+```
+// Left: dispersion = 0
+
+// Right: adjustable glass
+
+model.shaderInputs.setProps({
+
+  glassMaterial: {
+
+    sceneColorTexture,
+
+    viewportSize: [width, height],
+
+    indexOfRefraction: 1.5,
+
+    thickness: 1.6,
+
+    refractionStrength: 1,
+
+    dispersion: 4.00,
+
+    iridescenceStrength: 0
+
+  }
+
+});
+```
+
+Dispersion44.00
+
+The right side starts with exaggerated dispersion so the fringes are easy to see. Try `0.33` for a subtler effect typical of crown glass. The shader follows `KHR_materials_dispersion`, where `dispersion` equals `20 / Abbe number`. Red uses the lowest index of refraction, green retains the material index, and blue uses the highest. The volume extension refracts each channel at both entry and exit surfaces.
+
 ## Optical Building Blocks[​](#optical-building-blocks "Direct link to Optical Building Blocks")
 
 | Effect                     | Implementation                                                                                                             | Visible result                                                                                 |
@@ -118,9 +196,7 @@ let color = glassMaterial_getColor(
 
 `inputs.position` must be the fragment's built-in framebuffer position. Keep `viewportSize` in physical pixels and update it whenever the scene-color texture is resized.
 
-`refractionStrength` controls the lens displacement independently of material thickness. The refracted ray is projected into the current camera basis, so links and other background geometry remain correctly distorted as the camera orbits. Transmission coverage is kept high enough that the displaced scene remains visible instead of being overwhelmed by the original background during translucent compositing.
-
-The `dispersion` value follows `KHR_materials_dispersion`: it represents `20 / Abbe number`, not an arbitrary pixel offset. Crown glass is approximately `0.33`; larger values increase the wavelength-dependent index spread. The red channel receives the lowest index of refraction, the green channel retains the authored material index, and the blue channel receives the highest. The volume extension refracts each channel at both the entry and exit surfaces.
+The shader projects the refracted ray into the camera basis so the distortion follows the view as you orbit. These previews display the resulting RGB color directly because it already includes the captured background. When compositing multiple surfaces, the material also supplies alpha to control how much of the displaced scene remains visible.
 
 ## Relationship to Physically Based Materials[​](#relationship-to-physically-based-materials "Direct link to Relationship to Physically Based Materials")
 
