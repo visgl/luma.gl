@@ -5,7 +5,7 @@
 import {lowerGPUUpload, lowerGPUCopy, lowerGPUTextureCopy} from './gpu-transfer-lowering';
 import {GPUUploadOperation, GPUCopyOperation} from './gpu-transfer-operation';
 import {GPUCommandOperation} from './gpu-command-operation';
-import type {GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
+import {lowerGuardedFullscreen, type GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
 import {BoundGraphOperation} from './gpu-operation-definition';
 import {GPUGraphGroupAggregation, GPUGraphReduction} from './gpu-semantic-aggregation-operation';
 import {GPUGroupAggregation} from './gpu-group-aggregation';
@@ -78,6 +78,8 @@ import type {GPUGraphScalar, GPUGraphVector} from './gpu-graph-value';
 import type {GPUGraph} from './gpu-graph';
 /** Identifies storage shared only by the invocation's private texture planner. @internal */
 export const invocationTextureAllocations = Symbol();
+/** Mutable scalar values held exclusively by a leased expression executable. @internal */
+export const invocationParameters = Symbol();
 
 /** Check device-known operation requirements before allocating reusable kernels. @internal */
 export function validateWebGPUOperations<Parameters>(
@@ -125,6 +127,8 @@ function resolveWebGPULowerer<Parameters>(
 
 /** External values supplied to the low-level graph compiler by declaration ID. */
 export type GPUGraphBindings = {
+  /** @internal */
+  [invocationParameters]?: Record<string, number>;
   /** @internal */
   [invocationTextureAllocations]?: ReadonlyMap<string, string>;
   /** @internal */
@@ -272,6 +276,7 @@ export class GPUGraphCompiler<Parameters = void> {
     const graph = new GPUCommandLoweringGraph<Parameters>(this.device, {
       id: `${program.id}-commands`
     });
+    const parameters = bindings[invocationParameters];
     const scalars = new Map<string, GPUScalar>();
     for (const scalar of program.scalars)
       scalars.set(scalar.id, createGPUScalar(graph, scalar.id, scalar.format));
@@ -289,15 +294,23 @@ export class GPUGraphCompiler<Parameters = void> {
               : scalar.format === 'uint32'
                 ? new Uint32Array([value])
                 : new Int32Array([value]);
-          const buffer = device.createBuffer({data, usage: Buffer.COPY_SRC});
+          const buffer = device.createBuffer({
+            data,
+            usage: Buffer.COPY_SRC | (parameters ? Buffer.COPY_DST : 0)
+          });
           return {
-            encode: ({commandEncoder, getBuffer}) =>
+            encode: ({commandEncoder, getBuffer}) => {
+              if (parameters && !Object.is(data[0], parameters[name])) {
+                data[0] = parameters[name];
+                buffer.write(data);
+              }
               commandEncoder.copyBufferToBuffer({
                 sourceBuffer: buffer,
                 destinationBuffer: getBuffer(view),
                 destinationOffset: view.byteOffset,
                 size: 4
-              }),
+              });
+            },
             destroy: () => buffer.destroy()
           };
         }
@@ -320,7 +333,9 @@ export class GPUGraphCompiler<Parameters = void> {
                 length: vector.length,
                 data: 'buffer' in binding ? [binding] : binding
               };
-        resolved = graph.importGPUVector(vector.id, source);
+        resolved = parameters
+          ? graph.createVectorImport(vector.id, source, Buffer.STORAGE)
+          : graph.importGPUVector(vector.id, source);
         if (resolved.format !== vector.format || resolved.length !== vector.length) {
           throw new Error(`${vector.id} binding format and length must match its logical vector`);
         }
@@ -659,6 +674,15 @@ export class GPUGraphCompiler<Parameters = void> {
               : lowerer)(operation, {
               graph,
               capabilities: this.capabilities,
+              [lowerGuardedFullscreen]: draw => {
+                const predicates = state.predicates;
+                state.predicates = [];
+                try {
+                  draw(predicates.map(predicate => predicate.value.id));
+                } finally {
+                  state.predicates = predicates;
+                }
+              },
               lower: child => this.lower(graph, child, state),
               lowerConditional: (predicate, child) => {
                 state.predicates.push(predicate);

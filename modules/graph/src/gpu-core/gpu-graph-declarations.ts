@@ -106,7 +106,11 @@ export function resolveGPUGraphDeclarations(
         if (existing?.role === 'input' || existing?.role === 'state')
           throw new Error(`Operation result conflicts with ${existing.role} ${name}`);
         if (!existing) {
-          if (conditional)
+          if (
+            conditional &&
+            operation.type !== 'expression' &&
+            operation.type !== 'fullscreen-draw'
+          )
             throw new Error('Operation results inside control flow require explicit declarations');
           const shape = contract.values.find(
             use => getGPUOperationValueName(use.value) === name && use.access === 'write'

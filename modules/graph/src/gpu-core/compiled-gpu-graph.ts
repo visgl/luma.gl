@@ -5,7 +5,7 @@
 import {graphDispose} from '../utils/graph-dispose';
 import {compiledOperationContracts} from './gpu-graph-declarations';
 import type {GPUGraphCompileOptions} from './gpu-result-selection';
-import {assert, type CommandEncoder, type Device} from '@luma.gl/core/api';
+import {Buffer, assert, type CommandEncoder, type Device} from '@luma.gl/core/api';
 import {CPUVector, GPUVector, getGPUVectorFormatInfo} from '../api/data';
 import {
   getTextureBindingInfo,
@@ -17,9 +17,10 @@ import type {CompiledGPUCommandGraph} from './gpu-command-graph';
 import {
   GPUGraphCompiler,
   invocationTextureAllocations,
+  invocationParameters,
   validateWebGPUOperations
 } from './gpu-graph-compiler';
-import type {GPUGraphOperationLowering} from './gpu-graph-lowering';
+import {lowerGuardedFullscreen, type GPUGraphOperationLowering} from './gpu-graph-lowering';
 import {
   GPUGraphState,
   type GPUGraphStateBindings,
@@ -47,16 +48,25 @@ import type {GPUCommandGraphEncoding} from './gpu-command-graph';
 import type {QuerySet} from '@luma.gl/core/api';
 import {GPUCPUExecution} from './gpu-cpu-execution';
 
+import {
+  getExpressionBindings,
+  type GPUExpressionExecutable,
+  type GPUExpressionBindings
+} from './gpu-expression-cache';
 import type {GPUGraphValueDescriptor, GPUGraphVectorDescriptor} from './gpu-graph-value';
 
+/** Logical names mapped to input descriptors. */
 type InputSchema = Record<string, GPUGraphValueDescriptor>;
+/** Mutable vector declarations indexed by state name. */
 type StateSchema = Record<string, GPUGraphVectorDescriptor>;
+/** Runtime binding for a declared input, excluding host vectors for synchronous preparation. */
 type InputBinding<Descriptor, AllowCPU> =
   Descriptor extends GPUGraphVectorDescriptor<infer Format>
     ? GPUVector<Format> | (AllowCPU extends true ? CPUVector<Format> : never)
     : Descriptor extends {type: 'scalar'}
       ? number
       : GPUGraphTextureBinding;
+/** Caller-owned state with known row formats where available. */
 type StateBindings<State extends StateSchema> = string extends keyof State
   ? GPUGraphStateBindings
   : {[Name in keyof State]: GPUVector<State[Name]['format']>};
@@ -83,10 +93,17 @@ export class CompiledGPUGraph<
   Inputs extends InputSchema = InputSchema,
   State extends StateSchema = StateSchema
 > {
+  /** At most one idle executable. Outstanding preparations lease separate scratch. */
+  private cached?: GPUExpressionExecutable;
   private readonly program: GPUExpressionProgram;
   private readonly stageLowerings: readonly GPUGraphOperationLowering[];
   private readonly compiler: GPUGraphCompiler;
   private readonly kernels = new Map<GPUExpressionOperation, GPUExpressionKernel>();
+  /** Predicate variants are shared across unrolled iterations with identical guards. */
+  private readonly guardedPasses = new Map<
+    GPUFullscreenDrawOperation,
+    Map<string, GPUShaderPassKernel>
+  >();
   private readonly shaderPasses = new Map<GPUFullscreenDrawOperation, GPUShaderPassKernel>();
   private destroyed = false;
   private runningCPU = false;
@@ -114,7 +131,21 @@ export class CompiledGPUGraph<
       {
         type: 'fullscreen-draw',
         lower: (operation: GPUFullscreenDrawOperation, context) =>
-          this.shaderPasses.get(operation)!.lower(context)
+          context[lowerGuardedFullscreen]!(predicates => {
+            if (!predicates.length) return this.shaderPasses.get(operation)!.lower(context);
+            let variants = this.guardedPasses.get(operation);
+            if (!variants) {
+              variants = new Map();
+              this.guardedPasses.set(operation, variants);
+            }
+            const key = JSON.stringify(predicates);
+            let kernel = variants.get(key);
+            if (!kernel) {
+              kernel = new GPUShaderPassKernel(this.device, operation, this.program, predicates);
+              variants.set(key, kernel);
+            }
+            kernel.lower(context);
+          })
       },
       {
         type: 'expression',
@@ -144,7 +175,7 @@ export class CompiledGPUGraph<
     try {
       for (const plan of this.program.expressions)
         this.kernels.set(plan.operation, new GPUExpressionKernel(device, this.program, plan));
-      for (const operation of this.program.operations)
+      for (const operation of this.program.bindingOperations)
         if (operation instanceof GPUFullscreenDrawOperation)
           this.shaderPasses.set(
             operation,
@@ -269,7 +300,7 @@ export class CompiledGPUGraph<
     }
     const start = report ? performance.now() : 0;
     const execution = this.prepareResolved(supplied, resolved);
-    if (report) report.commandGraphCompilationCount++;
+    if (report && execution.cacheStatus !== 'hit') report.commandGraphCompilationCount++;
     let querySet: QuerySet | undefined;
     let encoder: CommandEncoder | undefined;
     try {
@@ -287,7 +318,9 @@ export class CompiledGPUGraph<
       if (report) {
         report.submissionCount++;
         const timings =
-          querySet && encoding.canReadGPUTimings ? await encoding.readTimings() : undefined;
+          querySet && encoding.canReadGPUTimings
+            ? await encoding.readTimings().catch(() => undefined)
+            : undefined;
         report.stages.push({
           location: 'gpu',
           ...execution.inspect(),
@@ -295,7 +328,7 @@ export class CompiledGPUGraph<
           encoding: encoding.stats,
           timings
         });
-        for (const operation of this.program.operations) {
+        for (const operation of this.program.bindingOperations) {
           if (operation instanceof GPUUploadOperation)
             report.transfers.push({
               name: operation.output,
@@ -354,6 +387,18 @@ export class CompiledGPUGraph<
     try {
       for (const kernel of this.shaderPasses.values())
         kernel.validateTextures(invocation.textures!.values);
+      const slots = this.stageLowerings.length ? undefined : getExpressionBindings(invocation);
+      if (slots && this.cached?.key === slots.key) {
+        const entry = this.cached;
+        this.cached = undefined;
+        executable = entry.executable;
+        for (const name of Object.keys(entry.parameters)) {
+          const value = bindings[name];
+          assert(typeof value === 'number');
+          entry.parameters[name] = value;
+        }
+        return this.leaseExecutable(invocation, entry, slots, 'hit', releaseState);
+      }
       const resolved = new GPUGraph();
       for (const scalar of this.program.scalars) resolved.compiler.scalar(scalar.id, scalar.format);
       const vectors: Record<string, GPUVector> = Object.create(null);
@@ -410,6 +455,7 @@ export class CompiledGPUGraph<
         vectors,
         scalars,
         textures,
+        [invocationParameters]: slots ? scalars : undefined,
         [invocationTextureAllocations]: invocation.textures!.allocationNames,
         [compiledOperationContracts]: this.program.operationContracts
       });
@@ -417,8 +463,11 @@ export class CompiledGPUGraph<
         const target = invocation.values.get(scalar.id);
         if (!(target instanceof GPUVector)) continue;
         const source = compilation.scalars.get(scalar.id)!.view;
-        const destination = compilation.graph.importGPUVector(`${scalar.id}-result`, target)
-          .data[0];
+        const destination = compilation.graph.createVectorImport(
+          `${scalar.id}-result`,
+          target,
+          slots ? Buffer.COPY_DST : undefined
+        ).data[0];
         compilation.graph.addCopyPass({
           id: `${scalar.id}-result-copy`,
           resources: [
@@ -438,6 +487,14 @@ export class CompiledGPUGraph<
         });
       }
       executable = compilation.graph.compile();
+      if (slots)
+        return this.leaseExecutable(
+          invocation,
+          {key: slots.key, parameters: scalars, executable, lowering: compilation.lowering},
+          slots,
+          this.cached ? 'layout-change' : 'miss',
+          releaseState
+        );
       return new PreparedGPUGraphExecution<Outputs>(
         this.device,
         invocation,
@@ -456,6 +513,40 @@ export class CompiledGPUGraph<
     }
   }
 
+  /** Return a specialization to the idle slot only when the caller relinquishes scratch. */
+  private leaseExecutable(
+    invocation: GPUExpressionInvocation,
+    entry: GPUExpressionExecutable,
+    slots: GPUExpressionBindings,
+    status: GPUGraphPreparedPlan['cacheStatus'],
+    releaseState?: () => void
+  ): PreparedGPUGraphExecution<Outputs> {
+    return new PreparedGPUGraphExecution<Outputs>(
+      this.device,
+      invocation,
+      entry.executable,
+      entry.lowering,
+      () => assert(!this.destroyed),
+      releaseState,
+      status,
+      slots.buffers,
+      () => {
+        if (this.destroyed) entry.executable.destroy();
+        else {
+          this.cached?.executable.destroy();
+          this.cached = entry;
+        }
+      }
+    );
+  }
+
+  /** Release the idle specialization without affecting outstanding preparations or outputs. */
+  clearCache(): void {
+    this.cached?.executable.destroy();
+    this.cached = undefined;
+    this.cpuExecution?.clearCache();
+  }
+
   /** Releases this object at scope exit. */
   [graphDispose](): void {
     this.destroy();
@@ -468,9 +559,13 @@ export class CompiledGPUGraph<
   destroy(): void {
     // CPU callbacks may still be awaiting input readback or producing output arrays.
     assert(!this.runningCPU);
+    this.clearCache();
     this.cpuExecution?.destroy();
     for (const kernel of this.shaderPasses.values()) kernel.destroy();
     this.shaderPasses.clear();
+    for (const variants of this.guardedPasses.values())
+      for (const kernel of variants.values()) kernel.destroy();
+    this.guardedPasses.clear();
     for (const kernel of this.kernels.values()) kernel.destroy();
     this.kernels.clear();
     this.destroyed = true;
@@ -490,7 +585,11 @@ export class PreparedGPUGraphExecution<Outputs extends GPUGraphOutputs = GPUGrap
     private readonly executable: CompiledGPUCommandGraph,
     private readonly lowering: GPUGraphPreparedPlan['lowering'],
     private readonly checkProgram: () => void,
-    private readonly releaseState?: () => void
+    private readonly releaseState?: () => void,
+    /** How this execution obtained its command graph. */
+    readonly cacheStatus: GPUGraphPreparedPlan['cacheStatus'] = 'bypass',
+    private readonly buffers?: GPUExpressionBindings['buffers'],
+    private readonly recycle?: () => void
   ) {
     this.outputs = invocation.getOutputs<Outputs>();
   }
@@ -498,6 +597,7 @@ export class PreparedGPUGraphExecution<Outputs extends GPUGraphOutputs = GPUGrap
   /** Inspect resolved commands and resource estimates without submitting work. */
   inspect(): GPUGraphPreparedPlan {
     return {
+      cacheStatus: this.cacheStatus,
       lowering: this.lowering,
       memory: {...this.executable.stats, nodeOrder: [...this.executable.stats.nodeOrder]}
     };
@@ -510,7 +610,7 @@ export class PreparedGPUGraphExecution<Outputs extends GPUGraphOutputs = GPUGrap
     this.checkProgram();
     // A partial encoding cannot be retried. Discard the caller's encoder on failure.
     this.encoded = true;
-    return this.executable.encode(commandEncoder, {parameters: undefined});
+    return this.executable.encode(commandEncoder, {parameters: undefined, buffers: this.buffers});
   }
 
   /** Releases this object at scope exit. */
@@ -523,7 +623,8 @@ export class PreparedGPUGraphExecution<Outputs extends GPUGraphOutputs = GPUGrap
     if (this.destroyed) return;
     this.destroyed = true;
     try {
-      this.executable.destroy();
+      if (this.recycle) this.recycle();
+      else this.executable.destroy();
     } finally {
       try {
         this.invocation.finish();

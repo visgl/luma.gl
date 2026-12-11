@@ -103,6 +103,31 @@ try {
 }
 ```
 
+## Stage boundaries
+
+A stage is a contiguous sequence of GPU operations or one CPU callback. The scheduler walks
+backwards from the selected outputs to find the values needed beyond each GPU stage.
+It keeps other intermediate values private to that stage. Two expressions can share a
+submission while still issuing separate dispatches.
+
+| Authored work | GPU regions | Data movement |
+| --- | --- | --- |
+| GPU vector → scale → offset → GPU result | 1 | None |
+| GPU vector → scale → offset → CPU result | 1 | Read the final value once |
+| GPU vector → scale → CPU callback → offset | 2 | Read the callback input and upload its returned rows |
+| CPU vector → scale → offset → CPU result | 1 | Upload before the region and read the result afterwards |
+| GPU vector → scale → offset, both results selected on GPU | 1 | Keep two independent GPU results |
+
+These counts exclude separate upload commands. An explicit `gpuUpload` appears in the
+logical plan. Implicit uploads depend on the supplied bindings. A callback can change the
+number of rows, so the next GPU stage resolves its shape after the callback returns.
+The executor preserves callback order and does not move GPU operations across a callback,
+even if a later operation is independent.
+
+Use [execution reports](./gpu-graph-compilation.md#inspect-a-plan-and-measure-a-run) to
+distinguish the authored schedule from actual submissions. A readback counts once per
+logical value, even when several consumers share that CPU copy.
+
 ### Mixed execution and branches
 
 ```text

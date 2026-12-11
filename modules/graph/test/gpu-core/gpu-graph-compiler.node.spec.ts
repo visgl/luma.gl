@@ -153,3 +153,10 @@ function createWebGPUDevice(id: string): NullDevice {
   Object.defineProperty(device, 'type', {value: 'webgpu'});
   return device;
 }
+
+test('local names cannot impersonate nested scope paths', () => {
+  const graph = new GPUGraph();
+  const parent = graph.createScope();
+  const child = parent.createScope();
+  expect(parent.localName('scope_0_result')).not.toBe(child.localName('result'));
+});

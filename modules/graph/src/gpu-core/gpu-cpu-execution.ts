@@ -13,6 +13,7 @@ import {gpuUpload} from './gpu-transfer-operation';
 import type {GPUGraphOperationContracts} from './gpu-graph-declarations';
 import type {GPUGraphExecutionBindings} from './gpu-expression-plan';
 
+import {planGPUStages} from './gpu-stage-plan';
 import type {GPUGraphExecutionReport} from './gpu-execution-report';
 
 /** Backend-specific GPU stage; CPU scheduling is shared by both graph executors. */
@@ -22,6 +23,8 @@ export type GPUCPUStage = {
     bindings: Pick<GPUGraphExecutionBindings, 'inputs'>,
     options: {gpuTiming?: boolean}
   ): Promise<{outputs: Record<string, GPUVector>; report: GPUGraphExecutionReport}>;
+  /** Release any idle command graphs owned by the backend. */
+  clearCache?(): void;
   destroy(): void;
 };
 export type GPUCPUStageCompiler = (
@@ -45,6 +48,13 @@ export class GPUCPUExecution {
     readonly program: GPUExpressionProgram,
     private readonly compileStage: GPUCPUStageCompiler
   ) {
+    if (
+      program.operations.some(
+        operation =>
+          'type' in operation && (operation.type === 'loop' || operation.type === 'conditional')
+      )
+    )
+      throw new Error('Control flow requires GPU-resident execution');
     // Initial support is for pure numeric, operation-owned results.
     assert(!program.textures.length && !program.vectors.some(value => value.role === 'state'));
     const declarations = [...program.scalars, ...program.vectors];
@@ -67,22 +77,16 @@ export class GPUCPUExecution {
         );
     };
     try {
-      for (const operation of program.operations) {
-        if (operation instanceof GPUCPUOperation) {
-          this.stages.push(operation);
+      for (const stage of planGPUStages(program)) {
+        if (stage instanceof GPUCPUOperation) {
+          this.stages.push(stage);
           continue;
         }
-        const contract = program.operationContracts.get(operation);
-        assert(contract);
-        const inputs = contract.values
-          .filter(use => use.access !== 'write')
-          .map(use => (typeof use.value === 'string' ? use.value : use.value.id));
-        const outputs = contract.values
-          .filter(use => use.access !== 'read')
-          .map(use => (typeof use.value === 'string' ? use.value : use.value.id));
+        const {operations, inputs, outputs} = stage;
         const graph = new GPUGraph();
-        for (const name of new Set(inputs)) addInput(graph, name);
-        for (const name of new Set(outputs)) {
+        for (const name of inputs) addInput(graph, name);
+        for (const name of stage.writes) {
+          if (inputs.includes(name)) continue;
           const vector = program.vectors.find(value => value.id === name);
           if (vector)
             graph.addDeclaration(
@@ -94,7 +98,7 @@ export class GPUCPUExecution {
               'value'
             );
         }
-        graph.add(operation);
+        graph.add(operations);
         this.stages.push({
           graph: compileStage(graph, outputs, program.operationContracts),
           inputs
@@ -114,18 +118,6 @@ export class GPUCPUExecution {
   ): Promise<Record<string, GPUVector | CPUVector>> {
     for (const [name, location] of Object.entries(locations))
       assert(this.program.outputs.includes(name) && (location === 'cpu' || location === 'gpu'));
-    const runStage = async (
-      stage: GPUCPUStage,
-      supplied: Pick<GPUGraphExecutionBindings, 'inputs'>
-    ) => {
-      if (!report || !stage.runWithReport) return stage.run(supplied);
-      const result = await stage.runWithReport(supplied, {gpuTiming});
-      report.commandGraphCompilationCount += result.report.commandGraphCompilationCount;
-      report.submissionCount += result.report.submissionCount;
-      report.stages.push(...result.report.stages);
-      report.transfers.push(...result.report.transfers);
-      return result.outputs;
-    };
     const cpu = new Map<string, CPUVector>();
     for (const declaration of [...this.program.vectors, ...this.program.scalars].filter(
       value => value.role === 'input'
@@ -209,7 +201,7 @@ export class GPUCPUExecution {
       });
       const compiled = this.compileStage(graph);
       try {
-        const result = (await runStage(compiled, {}))[name];
+        const result = (await runStage(report, gpuTiming, compiled, {}))[name];
         owned.add(result);
         values[name] = result;
         return result;
@@ -276,7 +268,7 @@ export class GPUCPUExecution {
                 : (await ensureCPU(name, 'Stage scalar')).pack()[0]
               : await ensureGPU(name);
           }
-          results = await runStage(stage.graph, {inputs});
+          results = await runStage(report, gpuTiming, stage.graph, {inputs});
         }
         for (const [name, value] of Object.entries(results)) {
           cpu.delete(name);
@@ -297,6 +289,12 @@ export class GPUCPUExecution {
     } finally {
       for (const value of owned) value.destroy();
     }
+  }
+
+  /** Release idle GPU specializations across the mixed schedule. */
+  clearCache(): void {
+    for (const stage of this.stages)
+      if (!(stage instanceof GPUCPUOperation)) stage.graph.clearCache?.();
   }
 
   destroy(): void {
@@ -387,4 +385,20 @@ function getCPUView(vector: CPUVector): GPUCPUVector {
       return values;
     }
   };
+}
+
+/** Merge a backend stage report into the enclosing scheduler report. */
+async function runStage(
+  report: GPUGraphExecutionReport | undefined,
+  gpuTiming: boolean | undefined,
+  stage: GPUCPUStage,
+  supplied: Pick<GPUGraphExecutionBindings, 'inputs'>
+) {
+  if (!report || !stage.runWithReport) return stage.run(supplied);
+  const result = await stage.runWithReport(supplied, {gpuTiming});
+  report.commandGraphCompilationCount += result.report.commandGraphCompilationCount;
+  report.submissionCount += result.report.submissionCount;
+  report.stages.push(...result.report.stages);
+  report.transfers.push(...result.report.transfers);
+  return result.outputs;
 }
