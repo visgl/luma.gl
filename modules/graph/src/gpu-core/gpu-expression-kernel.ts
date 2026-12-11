@@ -260,6 +260,7 @@ fn main(@builtin(workgroup_id) workgroup: vec3u, @builtin(num_workgroups) dimens
       operationId: this.plan.operation.id,
       operationType: 'expression',
       lowering: 'webgpu-expression',
+      shaderSource: this.kernel.source,
       reason: 'shape-independent expression shader with execution-time chunk dimensions'
     });
   }
