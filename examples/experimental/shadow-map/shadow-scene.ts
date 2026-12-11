@@ -322,7 +322,7 @@ export class DirectionalShadowScene {
     sunTime
   }: DirectionalShadowSceneDrawOptions): void {
     const sunDirection = this.contactRefinement
-      ? normalize3([-0.8, 0.65, -0.25])
+      ? normalize3([-0.8, 1, -0.65])
       : normalize3([
           -0.48 + Math.sin(sunTime * 0.7) * 0.35,
           0.78,
@@ -348,10 +348,11 @@ export class DirectionalShadowScene {
       cascadeSplitLambda: 0.62,
       cascadeBlendFraction: 0.12,
       farFadeFraction: 0.08,
-      normalBias: this.contactRefinement ? 0.18 : 0.04,
+      normalBias: this.contactRefinement ? 0.25 : 0.04,
       depthBias: 2,
       depthBiasSlopeScale: 2,
-      strength: 1
+      // Keep the map shadow light enough to show the additional contact occlusion.
+      strength: this.contactRefinement ? 0.5 : 1
     };
     const shadowProps = this.shadowRenderer.render({
       camera: {
@@ -426,7 +427,24 @@ function makeContactSceneGeometry(): Geometry {
     colors.set([0.32, 0.56, 0.74], component);
   }
 
-  positions.set([-24, 0, -24, -24, 0, 24, 24, 0, 24, 24, 0, -24], spherePositions.length);
+  const groundExtent = 96;
+  positions.set(
+    [
+      -groundExtent,
+      0,
+      -groundExtent,
+      -groundExtent,
+      0,
+      groundExtent,
+      groundExtent,
+      0,
+      groundExtent,
+      groundExtent,
+      0,
+      -groundExtent
+    ],
+    spherePositions.length
+  );
   for (let component = spherePositions.length; component < positions.length; component += 3) {
     normals.set([0, 1, 0], component);
     colors.set([0.53, 0.56, 0.61], component);

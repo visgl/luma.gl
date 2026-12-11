@@ -28,7 +28,7 @@ const CAMERA_POSITIONS: Record<ShadowExample, NumberArray3> = {
   softness: [-13, 17, 29],
   cascades: [16, 13, 31],
   quality: [-12, 13, 14],
-  contact: [3.5, 3.3, 8]
+  contact: [-3, 3.6, 7]
 };
 
 /** Loads the shadow scene and constructs a renderer with orbit and, where appropriate, a comparison divider. */
@@ -60,7 +60,8 @@ async function loadShadowRenderer(): Promise<
       yaw: Math.atan2(cameraX, cameraZ),
       pitch: Math.atan2(height, Math.hypot(cameraX, cameraZ)),
       minDistance: compareContact ? 5 : 12,
-      maxDistance: 80,
+      // Keep the sphere in view and the contact ground within the camera far plane.
+      maxDistance: compareContact ? 14 : 80,
       minPitch: 0.08,
       maxPitch: 1.2,
       wheelZoomRequiresModifier: true

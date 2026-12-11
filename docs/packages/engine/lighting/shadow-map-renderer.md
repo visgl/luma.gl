@@ -36,9 +36,9 @@ maps and more samples for the blocker search and filter.
 
 ## Contact refinement
 
-Drag the divider to reveal contact refinement on the right. Both sides use the same shadow maps.
-Look where the sphere touches the ground. Contact refinement darkens that small area so the sphere
-looks planted.
+Drag the divider across the base of the sphere to compare the shadow map alone on the left with
+contact refinement on the right. Both sides use the same shadow map. The contact pass adds a
+darker patch directly under the sphere.
 
 <ShadowMapInlineExample example="contact" />
 
