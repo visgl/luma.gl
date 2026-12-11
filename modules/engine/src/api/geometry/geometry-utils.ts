@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {BufferLayout, VertexFormat} from '@luma.gl/core/api';
-import {vertexFormatDecoder} from '@luma.gl/core/api';
+import {dataTypeDecoder, vertexFormatDecoder} from '@luma.gl/core/api';
 import type {TypedArray} from '@math.gl/core/types';
 import type {Geometry as MathGeometry} from '@math.gl/geometry/primitives';
 import {computeVertexTangents} from '@math.gl/geometry/processing';
@@ -78,6 +78,12 @@ export type MakeInterleavedGeometryOptions = {
    * Defaults to 4 bytes, matching WebGPU and WebGL vertex-buffer alignment constraints.
    */
   minAttributeAlignment?: number;
+
+  /**
+   * Packs WebGL-only three-component formats as four components with W set to one.
+   * Uses four-byte-aligned attribute offsets and strides. Defaults to false.
+   */
+  padThreeComponentVertexFormats?: boolean;
 };
 
 type InterleavedAttribute = {
@@ -88,6 +94,8 @@ type InterleavedAttribute = {
   format: VertexFormat;
   byteOffset: number;
   byteLength: number;
+  /** Value written to the W component when a three-component row is packed as four. */
+  wComponentValue?: number;
 };
 
 /**
@@ -107,7 +115,10 @@ export function makeInterleavedGeometry(
     return geometry;
   }
 
-  const minAttributeAlignment = options.minAttributeAlignment || 4;
+  const requestedAlignment = options.minAttributeAlignment || 4;
+  const minAttributeAlignment = options.padThreeComponentVertexFormats
+    ? alignTo(requestedAlignment, 4)
+    : requestedAlignment;
   const sourceAttributes = getInterleavedSourceAttributes(geometry, options.attributes);
   const interleavedAttributes: InterleavedAttribute[] = [];
   let byteOffset = 0;
@@ -128,8 +139,22 @@ export function makeInterleavedGeometry(
       throw new Error(`Attribute ${sourceName} is missing a size`);
     }
 
-    const format = vertexFormatDecoder.getVertexFormatFromAttribute(value, size, normalized);
-    const vertexFormatInfo = vertexFormatDecoder.getVertexFormatInfo(format);
+    let format = vertexFormatDecoder.getVertexFormatFromAttribute(value, size, normalized);
+    const formatInfo = vertexFormatDecoder.getVertexFormatInfo(format);
+    let {byteLength} = formatInfo;
+    let wComponentValue: number | undefined;
+    if (options.padThreeComponentVertexFormats && formatInfo.webglOnly) {
+      const dataTypeInfo = dataTypeDecoder.getDataTypeInfo(formatInfo.type);
+      format = vertexFormatDecoder.makeVertexFormat(
+        dataTypeInfo.signedType,
+        4,
+        dataTypeInfo.normalized
+      );
+      byteLength = dataTypeInfo.byteLength * 4;
+      wComponentValue = dataTypeInfo.normalized
+        ? 2 ** (dataTypeInfo.byteLength * 8 - Number(dataTypeInfo.signed)) - 1
+        : 1;
+    }
 
     byteOffset = alignTo(byteOffset, minAttributeAlignment);
     interleavedAttributes.push({
@@ -139,9 +164,10 @@ export function makeInterleavedGeometry(
       size,
       format,
       byteOffset,
-      byteLength: vertexFormatInfo.byteLength
+      byteLength,
+      wComponentValue
     });
-    byteOffset += vertexFormatInfo.byteLength;
+    byteOffset += byteLength;
     const sourceVertexCount = value.length / size;
     if (!Number.isInteger(sourceVertexCount)) {
       throw new Error(`Attribute ${sourceName} length is not divisible by size`);
@@ -233,6 +259,19 @@ function writeInterleavedAttribute(
   const source = attribute.value as any;
   const elementOffset = attribute.byteOffset / bytesPerElement;
   const elementStride = byteStride / bytesPerElement;
+
+  const {wComponentValue} = attribute;
+  if (wComponentValue !== undefined) {
+    for (let vertexIndex = 0; vertexIndex < vertexCount; vertexIndex++) {
+      const sourceIndex = vertexIndex * 3;
+      const targetIndex = vertexIndex * elementStride + elementOffset;
+      target[targetIndex] = source[sourceIndex];
+      target[targetIndex + 1] = source[sourceIndex + 1];
+      target[targetIndex + 2] = source[sourceIndex + 2];
+      target[targetIndex + 3] = wComponentValue;
+    }
+    return;
+  }
 
   for (let vertexIndex = 0; vertexIndex < vertexCount; vertexIndex++) {
     const sourceIndex = vertexIndex * attribute.size;
