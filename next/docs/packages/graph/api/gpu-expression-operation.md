@@ -99,7 +99,7 @@ graph.add(gpuExpression, {
 
 Supported expressions contain declared identifiers, finite numeric literals, parentheses, unary negation, binary `+`, `-`, `*`, `/`, `>`, and the function calls described below. Operators act elementwise; scalars broadcast to vector rows. Execution-sized vector outputs require a vector input; inferred constant rows have length one. Scalar expressions produce a one-row output vector with the declared numeric format. Use `equalAll` and `select` for equality and conditional value selection. Parsing successfully in math.gl does not imply support by the GPU compiler.
 
-Compilation rejects undeclared identifiers, incompatible formats, duplicate expression writers, forward references to expression outputs, and unsupported syntax. Add producers before their consumers. Expressions nested inside conditional or loop composites are not yet supported. Runtime checks enforce the supplied device, formats, declared lengths, and relationships between input dimensions.
+Compilation rejects undeclared identifiers, incompatible formats, duplicate expression writers, forward references to expression outputs, and unsupported syntax. Add producers before their consumers. WebGPU supports [expressions in loops and conditions](https://luma.gl/next/docs/packages/graph/api/gpu-control-flow-operation.md#expressions-and-fullscreen-passes). Runtime checks enforce the supplied device, formats, declared lengths, and relationships between input dimensions.
 
 ## Typed rows and component-wise execution[​](#typed-rows-and-component-wise-execution "Direct link to Typed rows and component-wise execution")
 
