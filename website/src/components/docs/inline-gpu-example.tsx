@@ -136,6 +136,7 @@ export function InlineGPUExample<Settings>({
           return;
         }
 
+        const depthFormat = depthStencilFormat ?? device.preferredDepthFormat;
         presentationContext = device.createPresentationContext({
           canvas,
           autoResize: false,
@@ -161,7 +162,7 @@ export function InlineGPUExample<Settings>({
               const height = Math.round(canvas.clientHeight * pixelRatio);
               presentationContext.setDrawingBufferSize(width, height);
               const framebuffer = presentationContext.getCurrentFramebuffer({
-                depthStencilFormat: depthStencilFormat ?? device.preferredDepthFormat
+                depthStencilFormat: depthFormat === 'depth16' ? 'depth16unorm' : depthFormat
               });
               renderer.draw(settingsRef.current, framebuffer, width / height);
               presentationContext.present();
