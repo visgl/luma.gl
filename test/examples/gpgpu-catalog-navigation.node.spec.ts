@@ -27,6 +27,7 @@ const GENERAL_PURPOSE_GPU_EXAMPLE_IDENTIFIERS = [
   'experimental/gpt-2',
   'v10/gpgpu',
   'v10/gpu-simple-graph',
+  'v10/gpu-graph-studio',
   'experimental/gpu-frustum-culling',
   'experimental/gpu-trace-viewer',
   'experimental/gpu-trace-scene',
@@ -218,6 +219,7 @@ describe('GPGPU example catalog navigation', () => {
     expect(readCategoryIdentifiers(nestedCategories[0])).toEqual([
       'v10/gpgpu',
       'v10/gpu-simple-graph',
+      'v10/gpu-graph-studio',
       'experimental/gpu-frustum-culling',
       'experimental/gpu-trace-viewer',
       'experimental/gpu-graph-explorer',

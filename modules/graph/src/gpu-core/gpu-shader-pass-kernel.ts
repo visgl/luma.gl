@@ -190,6 +190,13 @@ export class GPUShaderPassKernel {
         lowering: 'fragment-discard',
         reason: 'Load the existing color target and discard fragments when a guard is zero'
       });
+    context.recordDecision({
+      operationId: operation.id,
+      operationType: operation.type,
+      lowering: 'fullscreen-render-pass',
+      reason: 'One fullscreen triangle samples the declared textures',
+      shaderSource: this.kernel.fragmentSource
+    });
     context.graph.add({
       command: 'drawFullscreen',
       id: operation.id,
