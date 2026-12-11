@@ -263,7 +263,17 @@ test('interleaving packs normalized three-component 8- and 16-bit attributes as 
     }
   });
 
-  const interleaved = makeInterleavedGeometry(geometry);
+  const original = makeInterleavedGeometry(geometry);
+  expect(original.bufferLayout[0].attributes?.map(attribute => attribute.format)).toEqual([
+    'float32x3',
+    'snorm8x3-webgl',
+    'unorm16x3-webgl'
+  ]);
+  const originalBytes = original.attributes.geometry.value as Uint8Array;
+  expect(originalBytes[15]).toBe(0);
+  expect(new DataView(originalBytes.buffer, originalBytes.byteOffset).getUint16(22, true)).toBe(0);
+
+  const interleaved = makeInterleavedGeometry(geometry, {padThreeComponentVertexFormats: true});
   const bufferLayout = interleaved.bufferLayout[0];
   expect(bufferLayout.byteStride).toBe(24);
   expect(bufferLayout.attributes).toEqual([
@@ -285,7 +295,7 @@ test('interleaving packs normalized three-component 8- and 16-bit attributes as 
   expect(Array.from(new Uint16Array(bytes.buffer, bytes.byteOffset + 40, 3))).toEqual([4, 5, 6]);
 
   const device = new NullDevice({});
-  const gpuGeometry = makeGPUGeometry(device, geometry);
+  const gpuGeometry = makeGPUGeometry(device, interleaved);
   const formats = gpuGeometry.bufferLayout[0].attributes?.map(attribute => attribute.format);
   expect(formats?.filter(format => format.endsWith('-webgl'))).toEqual([]);
   gpuGeometry.destroy();
@@ -301,7 +311,7 @@ test('interleaving packs integer three-component 16-bit attributes as x4 with W 
     }
   });
 
-  const interleaved = makeInterleavedGeometry(geometry);
+  const interleaved = makeInterleavedGeometry(geometry, {padThreeComponentVertexFormats: true});
   const textureCoordinates = interleaved.bufferLayout[0].attributes?.find(
     attribute => attribute.attribute === 'texCoords'
   );
@@ -314,18 +324,20 @@ test('interleaving packs integer three-component 16-bit attributes as x4 with W 
   expect(Array.from(new Uint16Array(bytes.buffer, bytes.byteOffset + 32, 3))).toEqual([4, 5, 6]);
 });
 
-test('interleaving with minAttributeAlignment below 4 makes room for the packed W', () => {
+test('explicit padding aligns x4 attributes and the vertex stride to four bytes', () => {
   const geometry = new MathGeometry({
     topology: 'point-list',
     attributes: {
       POSITION: {size: 3, value: new Float32Array([0, 0, 0])},
-      NORMAL: {size: 3, value: new Int8Array([0, 127, 0]), normalized: true},
-      TEXCOORD_0: {size: 2, value: new Float32Array([0, 1])}
+      TEXCOORD_0: {size: 2, value: new Uint8Array([0, 255]), normalized: true},
+      NORMAL: {size: 3, value: new Int8Array([0, 127, 0]), normalized: true}
     }
   });
 
-  const bufferLayout = makeInterleavedGeometry(geometry, {minAttributeAlignment: 1})
-    .bufferLayout[0];
-  expect(bufferLayout.byteStride).toBe(24);
+  const bufferLayout = makeInterleavedGeometry(geometry, {
+    minAttributeAlignment: 1,
+    padThreeComponentVertexFormats: true
+  }).bufferLayout[0];
+  expect(bufferLayout.byteStride).toBe(20);
   expect(bufferLayout.attributes?.map(attribute => attribute.byteOffset)).toEqual([0, 12, 16]);
 });
