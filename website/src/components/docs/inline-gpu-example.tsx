@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import CodeBlock from '@theme/CodeBlock';
-import type {Device, Framebuffer, PresentationContext} from '@luma.gl/core/api';
+import type {Device, Framebuffer, PresentationContext, TextureFormatDepthStencil} from '@luma.gl/core/api';
 import React, {type ReactNode, useEffect, useRef, useState} from 'react';
 import {
   canCreateDeviceType,
@@ -43,6 +43,8 @@ type InlineGPUExampleProps<Settings> = {
   controls?: ReactNode;
   /** Accessible interaction instructions appended to the canvas label. */
   canvasInstructions?: string;
+  /** Overrides the device default for examples that demonstrate a specific depth format. */
+  depthStencilFormat?: TextureFormatDepthStencil;
   /** Values passed to the renderer on its next draw. */
   settings: Settings;
   /** Stable loader for the renderer factory, called when the preview becomes visible. */
@@ -66,6 +68,7 @@ export function InlineGPUExample<Settings>({
   language = 'typescript',
   controls,
   canvasInstructions,
+  depthStencilFormat,
   settings,
   loadRenderer
 }: InlineGPUExampleProps<Settings>): React.JSX.Element {
@@ -133,6 +136,7 @@ export function InlineGPUExample<Settings>({
           return;
         }
 
+        const depthFormat = depthStencilFormat ?? device.preferredDepthFormat;
         presentationContext = device.createPresentationContext({
           canvas,
           autoResize: false,
@@ -158,7 +162,7 @@ export function InlineGPUExample<Settings>({
               const height = Math.round(canvas.clientHeight * pixelRatio);
               presentationContext.setDrawingBufferSize(width, height);
               const framebuffer = presentationContext.getCurrentFramebuffer({
-                depthStencilFormat: device.preferredDepthFormat
+                depthStencilFormat: depthFormat === 'depth16' ? 'depth16unorm' : depthFormat
               });
               renderer.draw(settingsRef.current, framebuffer, width / height);
               presentationContext.present();
@@ -201,7 +205,7 @@ export function InlineGPUExample<Settings>({
       intersectionObserver.disconnect();
       releaseResources();
     };
-  }, [loadRenderer]);
+  }, [depthStencilFormat, loadRenderer]);
 
   const statusMessage =
     status === 'loading'
