@@ -33,7 +33,7 @@ export function getExampleProject(examplesDirectory, directory) {
 
 /** Walk each local dependency once, including cycles and shared modules. */
 function visitSource(filename, context) {
-  const {files, root, examplesDirectory} = context;
+  const {files, root} = context;
   const relative = path.relative(root, filename).split(path.sep).join('/');
   if (files.has(relative)) return;
   files.add(relative);
@@ -42,7 +42,12 @@ function visitSource(filename, context) {
     return;
   }
   if (!/\.[jt]sx?$/.test(filename)) return;
-  const source = readFileSync(filename, 'utf8');
+  visitImports(readFileSync(filename, 'utf8'), filename, context);
+}
+
+/** Follow imports from either a module file or an inline module script. */
+function visitImports(source, filename, context) {
+  const {examplesDirectory} = context;
   for (const {fileName} of typescript.preProcessFile(source, true, true).importedFiles) {
     if (!fileName.startsWith('.')) continue;
     const base = path.resolve(path.dirname(filename), fileName.split('?')[0]);
@@ -56,13 +61,23 @@ function visitSource(filename, context) {
 
 /** Resolve local module entry points using Vite's project-relative URL convention. */
 function visitScripts(html, context) {
-  for (const [, attributes] of html.matchAll(/<script\b([^>]*)>/gi)) {
+  for (const [, attributes] of html.matchAll(/<link\b([^>]*)>/gi)) {
+    if (!/\brel\s*=\s*["']stylesheet["']/i.test(attributes)) continue;
+    const stylesheet = attributes.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1];
+    if (stylesheet?.startsWith('.')) visitEntry(stylesheet, context);
+  }
+  for (const [, attributes, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
     if (!/\btype\s*=\s*["']module["']/i.test(attributes)) continue;
     const source = attributes.match(/\bsrc\s*=\s*["']([^"']+)["']/i)?.[1];
-    if (!source || /^(?:[a-z]+:|\/\/)/i.test(source)) continue;
-    const filename = path.resolve(context.root, source.split(/[?#]/)[0].replace(/^\//, ''));
-    if (path.relative(context.examplesDirectory, filename).startsWith('..')) continue;
-    if (!isFile(filename)) throw new Error(`Missing module entry ${source} in ${context.root}`);
-    visitSource(filename, context);
+    if (!source) visitImports(body, path.join(context.root, 'index.html'), context);
+    else if (!/^(?:[a-z]+:|\/\/)/i.test(source)) visitEntry(source, context);
   }
+}
+
+/** Resolve an HTML reference confined to the example source tree. */
+function visitEntry(source, context) {
+  const filename = path.resolve(context.root, source.split(/[?#]/)[0].replace(/^\//, ''));
+  if (path.relative(context.examplesDirectory, filename).startsWith('..')) return;
+  if (!isFile(filename)) throw new Error(`Missing module entry ${source} in ${context.root}`);
+  visitSource(filename, context);
 }

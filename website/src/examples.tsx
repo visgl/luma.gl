@@ -2641,7 +2641,10 @@ export const LightingExample: React.FC = props => (
     showStats={false}
     stackBlitz
     {...props}
-  />
+  >
+    <p>Compare direct light with studio reflections. Adjust roughness to widen the highlight, then change metallic to tint it.</p>
+    <Link to="/docs/packages/engine/lighting/pbr-model">PBR model API</Link>
+  </LumaExample>
 );
 
 export const HelloGLTFExample: React.FC = props => (

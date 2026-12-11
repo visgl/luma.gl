@@ -77,3 +77,10 @@ test('resolves the React HTML entry relative to its Vite project root', () => {
   expect(files).toContain('main.tsx');
   expect(files.filter((file: string) => file === 'app.tsx')).toHaveLength(1);
 });
+
+test('exports the inline module dependencies and styles of the environment example', () => {
+  const {files} = getExampleProject(path.resolve('examples'), 'api/prefiltered-environment');
+  expect(files).toContain('../../example-support.ts');
+  expect(files).toContain('../../example-infobox.css');
+  expect(files).toContain('../../pbr-projection.ts');
+});

@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {AnimationLoopTemplate, AnimationProps, OrbitControls} from '@luma.gl/engine/api';
-import {createStudioEnvironment} from './studio-environment';
+import {createStudioEnvironment} from '../lighting/studio-environment';
 import type {PrefilteredEnvironment} from '@luma.gl/engine/lighting';
 import type {Spinner3DModel} from '@luma.gl/engine/models';
 import {Device, log, type RenderPass} from '@luma.gl/core/api';
@@ -69,7 +69,10 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
   constructor({device}: AnimationProps, viewerOptions: GLTFViewerOptions = {}) {
     super();
     this.device = device;
-    this.viewerOptions = viewerOptions;
+    this.viewerOptions = {
+      studioLighting: !viewerOptions.modelUrl && !viewerOptions.asset,
+      ...viewerOptions
+    };
 
     const canvas = this.device.getDefaultCanvasContext().canvas as HTMLCanvasElement;
     this.originalCanvasOpacity = canvas.style.opacity;
