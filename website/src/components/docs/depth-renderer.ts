@@ -86,36 +86,43 @@ export function createDepthRenderer({
   initialSettings
 }: InlineGPUExampleRendererContext<DepthSettings>): InlineGPUExampleRenderer<DepthSettings> {
   const {precision} = initialSettings;
-  const distance = precision ? 1000 : 3.35;
-  const orbit = new OrbitControls(canvas, {
-    yaw: precision ? 0.18 : 0,
-    pitch: 0.14,
-    distance,
-    minDistance: distance * 0.65,
-    maxDistance: distance * 2,
-    minPitch: -0.8,
-    maxPitch: 0.8,
-    wheelZoomRequiresModifier: true
-  });
-  const releaseOrbit = bindInlineOrbitControls(canvas, orbit, requestDraw);
-  let split = 0.5;
-  const splitter = new ComparisonSplitter({
-    canvas,
-    container: canvas.parentElement ?? undefined,
-    value: split,
-    label: precision ? 'Compare projections' : 'Compare depth tests',
-    formatValueText: value =>
-      Math.round((1 - value) * 100) + (precision ? '% reverse-Z' : '% depth tested'),
-    onChange(value) {
-      split = value;
-      requestDraw();
-    }
-  });
-  const sides = [false, true].map(right => {
-    const reverseZ = right && precision;
-    const models = [false, true].map(
-      gold =>
-        new Model(device, {
+  const cleanup: (() => void)[] = [];
+  function destroy() {
+    while (cleanup.length) cleanup.pop()?.();
+  }
+
+  try {
+    const distance = precision ? 1000 : 3.35;
+    const orbit = new OrbitControls(canvas, {
+      yaw: precision ? 0.18 : 0,
+      pitch: 0.14,
+      distance,
+      minDistance: distance * 0.65,
+      maxDistance: distance * 2,
+      minPitch: -0.8,
+      maxPitch: 0.8,
+      wheelZoomRequiresModifier: true
+    });
+    const releaseOrbit = bindInlineOrbitControls(canvas, orbit, requestDraw);
+    cleanup.push(releaseOrbit);
+    let split = 0.5;
+    const splitter = new ComparisonSplitter({
+      canvas,
+      container: canvas.parentElement ?? undefined,
+      value: split,
+      label: precision ? 'Compare projections' : 'Compare depth tests',
+      formatValueText: value =>
+        Math.round((1 - value) * 100) + (precision ? '% reverse-Z' : '% depth tested'),
+      onChange(value) {
+        split = value;
+        requestDraw();
+      }
+    });
+    cleanup.push(() => splitter.destroy());
+    const sides = [false, true].map(right => {
+      const reverseZ = right && precision;
+      const models = [false, true].map(gold => {
+        const model = new Model(device, {
           source: SOURCE,
           modules: [camera],
           topology: 'triangle-strip',
@@ -130,51 +137,51 @@ export function createDepthRenderer({
             depthWriteEnabled: true,
             depthCompare: reverseZ ? 'greater-equal' : precision || right ? 'less-equal' : 'always'
           }
-        })
-    );
-    return {right, reverseZ, models};
-  });
-
-  return {
-    draw({near, reverseOrder, writeDepth}, framebuffer, aspect) {
-      splitter.updateLayout();
-      // Keep the painted side of the panel facing the viewer.
-      if (precision) orbit.setProps({yaw: Math.max(-1, Math.min(1, orbit.yaw))});
-      const view = new Matrix4().lookAt({
-        eye: orbit.getEyePosition(),
-        center: [0, 0, 0],
-        up: orbit.getUpDirection()
-      });
-      const {width, height} = framebuffer;
-      const divider = Math.round(width * split);
-      for (const {right, reverseZ, models} of sides) {
-        const span = right ? width - divider : divider;
-        if (!span) continue;
-        for (const model of models) {
-          model.setParameters({...model.parameters, depthWriteEnabled: writeDepth});
-          model.shaderInputs.setProps({camera: {view, aspect, nearPlane: near}});
-          model.predraw(device.commandEncoder);
-        }
-        const pass = device.beginRenderPass({
-          framebuffer,
-          clearColor: right && divider > 0 ? false : [0.035, 0.055, 0.1, 1],
-          clearDepth: reverseZ ? 0 : 1
         });
-        pass.setParameters({scissorRect: [right ? divider : 0, 0, span, height]});
-        // Draw paint first so the panel overwrites it wherever depths tie.
-        const [blue, gold] = models;
-        for (const model of precision || reverseOrder ? [gold, blue] : [blue, gold]) {
-          model.draw(pass);
+        cleanup.push(() => model.destroy());
+        return model;
+      });
+      return {right, reverseZ, models};
+    });
+
+    return {
+      draw({near, reverseOrder, writeDepth}, framebuffer, aspect) {
+        splitter.updateLayout();
+        // Keep the painted side of the panel facing the viewer.
+        if (precision) orbit.setProps({yaw: Math.max(-1, Math.min(1, orbit.yaw))});
+        const view = new Matrix4().lookAt({
+          eye: orbit.getEyePosition(),
+          center: [0, 0, 0],
+          up: orbit.getUpDirection()
+        });
+        const {width, height} = framebuffer;
+        const divider = Math.round(width * split);
+        for (const {right, reverseZ, models} of sides) {
+          const span = right ? width - divider : divider;
+          if (!span) continue;
+          for (const model of models) {
+            model.setParameters({...model.parameters, depthWriteEnabled: writeDepth});
+            model.shaderInputs.setProps({camera: {view, aspect, nearPlane: near}});
+            model.predraw(device.commandEncoder);
+          }
+          const pass = device.beginRenderPass({
+            framebuffer,
+            clearColor: right && divider > 0 ? false : [0.035, 0.055, 0.1, 1],
+            clearDepth: reverseZ ? 0 : 1
+          });
+          pass.setParameters({scissorRect: [right ? divider : 0, 0, span, height]});
+          // Draw paint first so the panel overwrites it wherever depths tie.
+          const [blue, gold] = models;
+          for (const model of precision || reverseOrder ? [gold, blue] : [blue, gold]) {
+            model.draw(pass);
+          }
+          pass.end();
         }
-        pass.end();
-      }
-    },
-    destroy() {
-      splitter.destroy();
-      releaseOrbit();
-      for (const {models} of sides) {
-        for (const model of models) model.destroy();
-      }
-    }
-  };
+      },
+      destroy
+    };
+  } catch (error) {
+    destroy();
+    throw error;
+  }
 }
