@@ -68,6 +68,8 @@ export type PBRMaterialUniforms = {
 
   alphaCutoffEnabled?: boolean;
   alphaCutoff?: number; // #ifdef ALPHA_CUTOFF
+  /** Preserve base-color alpha for a blended glTF material variant. */
+  alphaBlendEnabled?: boolean;
 
   // IBL
   IBLenabled?: boolean;
@@ -212,6 +214,7 @@ export const pbrMaterial = {
 
     alphaCutoffEnabled: false,
     alphaCutoff: 0.5,
+    alphaBlendEnabled: false,
 
     IBLenabled: false,
     scaleIBLAmbient: [1, 1],
@@ -375,6 +378,7 @@ export const pbrMaterial = {
     USE_MATERIAL_EXTENSIONS: false,
     ALPHA_CUTOFF: false,
     ALPHA_OPAQUE: false,
+    ALPHA_VARIANTS: false,
     USE_IBL: false,
     PBR_DEBUG: false
   },
@@ -401,6 +405,7 @@ export const pbrMaterial = {
 
     alphaCutoffEnabled: 'i32',
     alphaCutoff: 'f32', // #ifdef ALPHA_CUTOFF
+    alphaBlendEnabled: 'i32',
 
     specularColorFactor: 'vec3<f32>',
     specularIntensityFactor: 'f32',

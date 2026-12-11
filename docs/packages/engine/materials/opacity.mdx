@@ -67,14 +67,15 @@ Render blended geometry after opaque geometry and sort it from back to front; bl
 | Parameter | Default | Description |
 | --- | --- | --- |
 | `baseColorFactor` | `[1, 1, 1, 1]` | Alpha multiplies texture and vertex alpha. |
-| `alphaCutoffEnabled` | `false` | With `ALPHA_CUTOFF`, fragments that pass the cutoff ignore base-color alpha, as glTF `MASK` requires. The discard needs only the define. |
+| `alphaCutoffEnabled` | `false` | With `ALPHA_CUTOFF`, fragments that pass the cutoff ignore base-color alpha, as glTF `MASK` requires. With mixed glTF variants this flag also enables the discard for the active mask. |
+| `alphaBlendEnabled` | `false` | Preserves base-color alpha for the active `BLEND` material in a mixed-mode variant shader. |
 | `alphaCutoff` | `0.5` | Discard fragments below this alpha threshold when ALPHA_CUTOFF is defined. |
 
 </div>
 
 ### Model render state
 
-`Model.parameters` controls blending and depth writes. `Model.defines.ALPHA_CUTOFF` compiles alpha rejection into the shader. Fragments that pass keep the material's alpha unless the material sets `alphaCutoffEnabled`. `Model.defines.ALPHA_OPAQUE` makes the shader ignore the material's alpha. Otherwise the shader writes the material's alpha unchanged. Alpha blending is distinct from [light transmission](/docs/packages/engine/materials/transmission), which models light passing through a dielectric.
+`Model.parameters` controls blending and depth writes. `Model.defines.ALPHA_CUTOFF` compiles alpha rejection into the shader. Fragments that pass keep the material's alpha unless the material sets `alphaCutoffEnabled`. `Model.defines.ALPHA_OPAQUE` makes the shader ignore the material's alpha. For primitives with mixed glTF alpha modes, `ALPHA_VARIANTS` selects the active material's coverage rules at draw time. Alpha blending is distinct from [light transmission](/docs/packages/engine/materials/transmission), which models light passing through a dielectric.
 
 See [Using PBR materials](/docs/api-guide/engine/materials#using-pbr-materials) for material setup.
 

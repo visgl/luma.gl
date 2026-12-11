@@ -530,7 +530,7 @@ describe('standards-native glTF extension runtime', () => {
       const originalModel = target!.model;
       const originalMaterial = target!.model.material;
       expect(scenegraphs.variants.names).toEqual(['Emerald', 'Unmapped']);
-      // The blended variant shares this shader and needs the material's alpha.
+      expect(target!.model.fs).toMatch(/^#define ALPHA_VARIANTS\b/m);
       expect(target!.model.fs).not.toMatch(/^#define ALPHA_OPAQUE\b/m);
 
       scenegraphs.variants.selectVariant('Emerald');

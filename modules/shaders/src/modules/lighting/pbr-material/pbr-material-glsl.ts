@@ -83,6 +83,7 @@ layout(std140) uniform pbrMaterialUniforms {
   
   bool alphaCutoffEnabled;
   float alphaCutoff; // #ifdef ALPHA_CUTOFF
+  bool alphaBlendEnabled;
 
   vec3 specularColorFactor;
   float specularIntensityFactor;
@@ -1102,6 +1103,17 @@ vec3 calculateFinalColor(PBRInfo pbrInfo, vec3 lightColor) {
 // Visibility for the first four spotlights; environment and other lights are unaffected.
 float pbr_ambientVisibility = 1.0;
 
+#ifdef ALPHA_CUTOFF
+void pbr_applyAlphaCutoff(float alpha) {
+#ifdef ALPHA_VARIANTS
+  // A shared variant shader must also accept materials that do not use a mask.
+  if (pbrMaterial.alphaCutoffEnabled && alpha < pbrMaterial.alphaCutoff) {discard;}
+#else
+  if (alpha < pbrMaterial.alphaCutoff) {discard;}
+#endif
+}
+#endif
+
 /**
  * Evaluates PBR with explicit view and environment coordinates and light visibility.
  * @param vertexColor - Linear vertex color multiplied into the base color.
@@ -1176,13 +1188,19 @@ vec4 pbr_filterColorWithViewAndShadows(vec4 vertexColor, vec3 viewDirection, mat
   vec4 baseColor = pbr_sampleBaseColorMap() * pbrMaterial.baseColorFactor * vertexColor;
 
 #ifdef ALPHA_CUTOFF
-  if (baseColor.a < pbrMaterial.alphaCutoff) {
-    discard;
+  pbr_applyAlphaCutoff(baseColor.a);
+#endif
+#ifdef ALPHA_VARIANTS
+  // OPAQUE and surviving MASK fragments retain only the caller's opacity.
+  if (!pbrMaterial.alphaBlendEnabled) {
+    baseColor.a = vertexColor.a;
   }
-  // glTF MASK: a fragment that passes the cutoff is opaque. The caller's vertex color alpha stays.
+#else
+#ifdef ALPHA_CUTOFF
   if (pbrMaterial.alphaCutoffEnabled) {
     baseColor.a = vertexColor.a;
   }
+#endif
 #endif
 #ifdef ALPHA_OPAQUE
   // glTF OPAQUE: the material's alpha is ignored. The caller's vertex color alpha stays.
@@ -1807,8 +1825,7 @@ vec3 indirectBaseColor = color;
 // Depth-only passes use the same base-color alpha, vertex color and UV transform.
 void pbr_discardMaskedFragment(vec4 vertexColor) {
 #ifdef ALPHA_CUTOFF
-  float alpha = pbrMaterial.baseColorFactor.a * vertexColor.a * pbr_sampleBaseColorMap().a;
-  if (alpha < pbrMaterial.alphaCutoff) {discard;}
+  pbr_applyAlphaCutoff(pbrMaterial.baseColorFactor.a * vertexColor.a * pbr_sampleBaseColorMap().a);
 #endif
 }
 

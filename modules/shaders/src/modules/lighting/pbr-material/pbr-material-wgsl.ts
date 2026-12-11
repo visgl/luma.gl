@@ -39,6 +39,7 @@ uniform pbrMaterialUniforms {
   
   bool alphaCutoffEnabled;
   float alphaCutoff; // #ifdef ALPHA_CUTOFF
+  bool alphaBlendEnabled;
 
   vec3 specularColorFactor;
   float specularIntensityFactor;
@@ -236,6 +237,7 @@ struct pbrMaterialUniforms {
   
   alphaCutoffEnabled: i32,
   alphaCutoff: f32, // #ifdef ALPHA_CUTOFF
+  alphaBlendEnabled: i32,
 
   specularColorFactor: vec3f,
   specularIntensityFactor: f32,
@@ -1332,6 +1334,17 @@ fn calculateFinalColor(pbrInfo: PBRInfo, lightColor: vec3<f32>) -> vec3<f32> {
 // Visibility for the first four spotlights; environment and other lights are unaffected.
 var<private> pbr_ambientVisibility: f32 = 1.0;
 
+#ifdef ALPHA_CUTOFF
+fn pbr_applyAlphaCutoff(alpha: f32) {
+#ifdef ALPHA_VARIANTS
+  // A shared variant shader must also accept materials that do not use a mask.
+  if (pbrMaterial.alphaCutoffEnabled != 0 && alpha < pbrMaterial.alphaCutoff) {discard;}
+#else
+  if (alpha < pbrMaterial.alphaCutoff) {discard;}
+#endif
+}
+#endif
+
 /**
  * Evaluates PBR with explicit view and environment coordinates and light visibility.
  * @param vertexColor - Linear vertex color multiplied into the base color.
@@ -1405,15 +1418,21 @@ fn pbr_filterColorWithViewAndShadows(vertexColor: vec4f, viewDirection: vec3f, s
   var baseColor: vec4<f32> = pbr_sampleBaseColorMap() * pbrMaterial.baseColorFactor * vertexColor;
 
   #ifdef ALPHA_CUTOFF
-  if (baseColor.a < pbrMaterial.alphaCutoff) {
-    discard;
+  pbr_applyAlphaCutoff(baseColor.a);
+#endif
+#ifdef ALPHA_VARIANTS
+  // OPAQUE and surviving MASK fragments retain only the caller's opacity.
+  if (pbrMaterial.alphaBlendEnabled == 0) {
+    baseColor.a = vertexColor.a;
   }
-  // glTF MASK: a fragment that passes the cutoff is opaque. The caller's vertex color alpha stays.
+#else
+#ifdef ALPHA_CUTOFF
   if (pbrMaterial.alphaCutoffEnabled != 0) {
     baseColor.a = vertexColor.a;
   }
-  #endif
-  #ifdef ALPHA_OPAQUE
+#endif
+#endif
+#ifdef ALPHA_OPAQUE
   // glTF OPAQUE: the material's alpha is ignored. The caller's vertex color alpha stays.
   baseColor.a = vertexColor.a;
   #endif
@@ -2115,8 +2134,7 @@ fn pbr_filterColorWithViewAndShadows(vertexColor: vec4f, viewDirection: vec3f, s
 // Depth-only passes use the same base-color alpha, vertex color and UV transform.
 fn pbr_discardMaskedFragment(vertexColor: vec4f) {
 #ifdef ALPHA_CUTOFF
-  let alpha = pbrMaterial.baseColorFactor.a * vertexColor.a * pbr_sampleBaseColorMap().a;
-  if (alpha < pbrMaterial.alphaCutoff) {discard;}
+  pbr_applyAlphaCutoff(pbrMaterial.baseColorFactor.a * vertexColor.a * pbr_sampleBaseColorMap().a);
 #endif
 }
 

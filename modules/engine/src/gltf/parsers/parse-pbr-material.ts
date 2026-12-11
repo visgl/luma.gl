@@ -668,6 +668,7 @@ function parseMaterial(
       break;
     }
     case 'BLEND':
+      parsedMaterial.uniforms.alphaBlendEnabled = true;
       log.warn('glTF BLEND alphaMode might not work well because it requires mesh sorting')();
       applyAlphaBlendParameters(parsedMaterial);
 
