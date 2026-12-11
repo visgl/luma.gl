@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, test} from 'vitest';
+import {userEvent} from 'vitest/browser';
 import {createLightingControls} from '../../examples/tutorials/lighting/app-ui';
 
 test('lighting settings follow input and native reset independently for each canvas', async () => {
@@ -20,9 +21,9 @@ test('lighting settings follow input and native reset independently for each can
     expect(settings.reflections).toBe(false);
     expect(second.settings).toEqual(defaults);
 
-    element.reset();
-    await Promise.resolve();
-    expect(settings).toEqual(defaults);
+    await userEvent.click(element.querySelector<HTMLButtonElement>('button[type="reset"]')!);
+    await expect.poll(() => settings).toEqual(defaults);
+    expect(roughness.value).toBe('0.26');
   } finally {
     element.remove();
   }

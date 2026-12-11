@@ -61,7 +61,7 @@ export function createTutorialControls(
   form.onsubmit = event => event.preventDefault();
   form.oninput = () => updateSettings(new FormData(form));
   // The reset event runs before the browser restores the original values.
-  form.addEventListener('reset', () => queueMicrotask(() => updateSettings(new FormData(form))));
+  form.addEventListener('reset', () => setTimeout(() => updateSettings(new FormData(form)), 0));
   updateSettings(new FormData(form));
   return form;
 }
