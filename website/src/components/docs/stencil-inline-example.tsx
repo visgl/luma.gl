@@ -43,15 +43,20 @@ export function StencilInlineExample({bits = false}: {bits?: boolean}): React.JS
   const [offset, setOffset] = useState(bits ? 0.4 : -0.25);
   const {readMask, reference} = options[choice];
   const showMask = !bits && choice === 1;
-  const code = `// Write ${bits ? 'each bit separately' : 'the circle without color'}
-pass.setParameters({stencilReference: 0x01});
-circle.draw(pass);${
-    bits
-      ? `
-pass.setParameters({stencilReference: 0x80});
-selection.draw(pass);`
-      : ''
-  }
+  const code = `const masks = [
+  {model: circle, bit: 0x01}${bits ? ',\n  {model: selection, bit: 0x80}' : ''}
+];
+for (const {model, bit} of masks) {
+  model.setParameters({
+    colorMask: 0,
+    stencilPassOperation: 'replace',
+    stencilWriteMask: bit
+  });
+  pass.setParameters({
+    stencilReference: bit
+  });
+  model.draw(pass);
+}
 
 // Test the stored bits
 content.setParameters({
@@ -59,7 +64,9 @@ content.setParameters({
   stencilReadMask: ${hex(readMask)},
   stencilWriteMask: 0
 });
-pass.setParameters({stencilReference: ${hex(reference)}});
+pass.setParameters({
+  stencilReference: ${hex(reference)}
+});
 content.draw(pass);`;
 
   return (

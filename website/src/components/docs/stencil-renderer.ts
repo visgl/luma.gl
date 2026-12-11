@@ -35,8 +35,8 @@ fn fragmentMain(inputs: FragmentInputs) -> @location(0) vec4f {
 #if BITS
   if (abs(selection) < width) { return vec4f(1, 0.75, 0.18, 1); }
 #endif
-  if (abs(circle) < width) { return vec4f(0.31, 0.94, 1, 1); }
-  discard;
+  if (abs(circle) >= width) { discard; }
+  return vec4f(0.31, 0.94, 1, 1);
 #else
   // The GPU stencil test alone determines which parts of the content appear.
 #if BITS
