@@ -34,10 +34,13 @@ export class GPUShaderPassKernel {
   constructor(
     readonly device: Device,
     readonly operation: GPUFullscreenDrawOperation,
-    program: Pick<GPUExpressionProgram, 'textures' | 'scalars'>
+    program: Pick<GPUExpressionProgram, 'textures' | 'scalars'>,
+    /** Enclosing uint32 scalars copied into the generated uniform block. */
+    private readonly predicates: readonly string[] = []
   ) {
     assert(device.type === 'webgpu');
-    this.parameterFormats = Object.values(operation.parameters).map(name => {
+    const guardNames = predicates.map((_, index) => 'GraphShaderPassGuard' + index);
+    this.parameterFormats = [...Object.values(operation.parameters), ...predicates].map(name => {
       const scalar = program.scalars.find(value => value.id === name);
       assert(scalar);
       return scalar.format;
@@ -87,7 +90,7 @@ export class GPUShaderPassKernel {
     if (this.parameterFormats.length) {
       shaderBindings.push({name: 'parameters', location: binding, group: 0, type: 'uniform'});
       declarations.push(
-        `struct GraphShaderPassParameters {${Object.keys(operation.parameters)
+        `struct GraphShaderPassParameters {${[...Object.keys(operation.parameters), ...guardNames]
           .map((name, index) => `${name}: ${getGPUScalarWGSLType(this.parameterFormats[index])}`)
           .join(
             ','
@@ -100,6 +103,7 @@ export class GPUShaderPassKernel {
         vertexSource: fullscreenVertexWGSL,
         fragmentSource: `${declarations.join('\n')}\n${operation.fragmentSource}\n
 @fragment fn fragmentMain(@location(0) textureCoordinates: vec2<f32>) -> @location(0) vec4<f32> {
+  ${guardNames.map(name => `if (parameters.${name} == 0u) { discard; }`).join('\n')}
   return shade(textureCoordinates);
 }`,
         vertexEntryPoint: 'vertexMain',
@@ -155,7 +159,7 @@ export class GPUShaderPassKernel {
         })
       : undefined;
     if (parameters) {
-      const sources = Object.values(operation.parameters).map(
+      const sources = [...Object.values(operation.parameters), ...this.predicates].map(
         name => context.resolveScalar(name).view
       );
       context.graph.addCopyPass({
@@ -179,6 +183,13 @@ export class GPUShaderPassKernel {
         })
       });
     }
+    if (this.predicates.length)
+      context.recordDecision({
+        operationId: operation.id,
+        operationType: operation.type,
+        lowering: 'fragment-discard',
+        reason: 'Load the existing color target and discard fragments when a guard is zero'
+      });
     context.graph.add({
       command: 'drawFullscreen',
       id: operation.id,
@@ -190,7 +201,7 @@ export class GPUShaderPassKernel {
         uniforms: parameters ? {parameters: {source: parameters}} : {}
       },
       attachments: {colorAttachments: [output]},
-      pass: {clearColor: [0, 0, 0, 0], clearDepth: false},
+      pass: {clearColor: this.predicates.length ? false : [0, 0, 0, 0], clearDepth: false},
       pipeline: this.kernel.pipeline
     });
   }

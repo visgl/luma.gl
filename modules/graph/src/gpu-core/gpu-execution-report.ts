@@ -3,6 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {GPUExpressionProgram} from './gpu-expression-plan';
+import {GPUUploadOperation} from './gpu-transfer-operation';
+import {planGPUStages} from './gpu-stage-plan';
 import {GPUCPUOperation} from './gpu-cpu-operation';
 import {getGPUOperationTree, type GPUGraphOperationTree} from './gpu-operation';
 import {getGPUOperationValueName} from './gpu-operation-contract';
@@ -15,45 +17,70 @@ import type {
 
 /** Logical plan before invocation-dependent CPU inputs and shapes are known. */
 export type GPUGraphExecutionPlan = {
+  /** Authored scopes, before inlining subgraphs. */
+  hierarchy?: readonly GPUGraphOperationTree[];
+  /** Scheduling operations with logical access names. */
   operations: (GPUGraphOperationTree & {reads: string[]; writes: string[]})[];
+  /** Declared input, state and result formats. */
   values: {name: string; kind: string; format: string; role?: string}[];
+  /** Ordered regions and the reasons for their placement. */
   stages: {location: 'cpu' | 'gpu'; operations: string[]; reason: string}[];
   /** Required residency changes assuming GPU vector inputs and host scalar inputs. */
   transfers: Omit<GPUGraphTransfer, 'bytes'>[];
+  /** Requested result names and residency. */
   outputs: {name: string; location: 'cpu' | 'gpu'}[];
 };
 
 /** Resolved commands and allocation statistics for one prepared GPU stage. */
 export type GPUGraphPreparedPlan = {
+  /** Hit reuses an idle specialization. Bypass means an unsupported layout or operation. */
+  cacheStatus?: 'hit' | 'miss' | 'layout-change' | 'bypass';
+  /** Logical origins and backend choices. */
   lowering: GPUGraphLoweringReport;
+  /** Logical and physical transient allocation estimates. */
   memory: GPUCommandGraphStats;
 };
 
 /** One scheduler transfer. Bytes exclude alignment padding beyond the requested range. */
 export type GPUGraphTransfer = {
+  /** Logical value crossing a residency boundary. */
   name: string;
+  /** Host to device or device to host. */
   direction: 'upload' | 'readback';
+  /** Total requested byte ranges over the chunks. */
   bytes: number;
+  /** Consumer or explicit transfer that required the copy. */
   reason: string;
 };
 
-/** Observed invocation. Each submitted GPU stage compiles its own command graph today. */
+/** Observed invocation. Cache hits submit without command graph compilation. */
 export type GPUGraphExecutionReport = {
+  /** Static schedule assuming device-resident vector inputs. */
   plan: GPUGraphExecutionPlan;
+  /** Actual callbacks and GPU submissions in execution order. */
   stages: (
     | {location: 'cpu'; operation: string; elapsedMilliseconds: number}
     | (GPUGraphPreparedPlan & {
         location: 'gpu';
+        /** CPU time spent binding and preparing this stage. */
         preparationMilliseconds: number;
+        /** Per-node CPU encoding measurements. */
         encoding: GPUCommandGraphEncodingStats;
+        /** Optional timestamp results, absent when the device cannot return them. */
         timings?: GPUCommandGraphTimingReport;
       })
   )[];
+  /** Observed data movement, excluding user-managed reads. */
   transfers: GPUGraphTransfer[];
+  /** Submitted command graphs, including scheduler uploads. */
   submissionCount: number;
+  /** Fresh command graph compilations, excluding reused executables. */
   commandGraphCompilationCount: number;
+  /** Logical vector readbacks. Multiple chunks count once. */
   cpuReadbackCount: number;
+  /** Explicit and scheduler-created vector uploads. */
   uploadCount: number;
+  /** Wall time through return, including any requested timestamp reads. */
   elapsedMilliseconds: number;
 };
 
@@ -71,14 +98,15 @@ export function inspectExecutionPlan(program: GPUExpressionProgram): GPUGraphExe
         .map(use => getGPUOperationValueName(use.value))
     };
   });
+  const regions = program.requiresCPUExecution ? planGPUStages(program) : [];
   const stages: GPUGraphExecutionPlan['stages'] = program.requiresCPUExecution
-    ? operations.map((operation, index) =>
-        program.operations[index] instanceof GPUCPUOperation
-          ? {location: 'cpu', operations: [operation.id], reason: 'CPU callback'}
+    ? regions.map(stage =>
+        stage instanceof GPUCPUOperation
+          ? {location: 'cpu', operations: [stage.id], reason: 'CPU callback'}
           : {
               location: 'gpu',
-              operations: [operation.id],
-              reason: 'Mixed scheduler resolves each operation independently'
+              operations: stage.operations.map(operation => getGPUOperationTree(operation).id),
+              reason: 'Contiguous GPU operations between host boundaries'
             }
       )
     : [
@@ -89,40 +117,40 @@ export function inspectExecutionPlan(program: GPUExpressionProgram): GPUGraphExe
         }
       ];
   const transfers: GPUGraphExecutionPlan['transfers'] = [];
+  if (!program.requiresCPUExecution) collectUploads(program.operations, transfers);
   if (program.requiresCPUExecution) {
     const host = new Set(
       program.scalars.filter(value => value.role === 'input').map(value => value.id)
     );
     const device = new Set(
-      program.vectors.filter(value => value.role === 'input').map(value => value.id)
+      program.vectors.filter(value => value.role !== 'value').map(value => value.id)
     );
-    const ensureLocation = (name: string, cpu: boolean, reason: string) => {
-      const available = cpu ? host : device;
-      if (available.has(name)) return;
-      available.add(name);
-      transfers.push({name, direction: cpu ? 'readback' : 'upload', reason});
-    };
-    operations.forEach((operation, index) => {
-      const cpu = stages[index].location === 'cpu';
-      for (const name of operation.reads) {
+    regions.forEach(stage => {
+      const cpu = stage instanceof GPUCPUOperation;
+      for (const name of cpu ? Object.values(stage.inputs) : stage.inputs) {
         const scalar = program.scalars.some(value => value.id === name);
         ensureLocation(
+          transfers,
+          host,
+          device,
           name,
           cpu || scalar,
           cpu ? 'CPU callback' : scalar ? 'Stage scalar' : 'GPU input'
         );
       }
-      for (const name of operation.writes) {
+      if (!cpu) collectUploads(stage.operations, transfers);
+      for (const name of cpu ? Object.keys(stage.outputs) : stage.outputs) {
         (cpu ? device : host).delete(name);
         (cpu ? host : device).add(name);
       }
     });
     for (const name of program.outputs) {
       const cpu = program.outputLocations[name] === 'cpu';
-      ensureLocation(name, cpu, cpu ? 'CPU output' : 'GPU output');
+      ensureLocation(transfers, host, device, name, cpu, cpu ? 'CPU output' : 'GPU output');
     }
   }
   return {
+    hierarchy: program.hierarchy,
     transfers,
     operations,
     stages,
@@ -136,4 +164,29 @@ export function inspectExecutionPlan(program: GPUExpressionProgram): GPUGraphExe
     ),
     outputs: program.outputs.map(name => ({name, location: program.outputLocations[name] ?? 'gpu'}))
   };
+}
+
+/** Record an actual data dependency only once per resident copy. */
+function ensureLocation(
+  transfers: GPUGraphExecutionPlan['transfers'],
+  host: Set<string>,
+  device: Set<string>,
+  name: string,
+  cpu: boolean,
+  reason: string
+): void {
+  const available = cpu ? host : device;
+  if (available.has(name)) return;
+  available.add(name);
+  transfers.push({name, direction: cpu ? 'readback' : 'upload', reason});
+}
+
+/** Explicit upload operations are visible even in a single GPU region. */
+function collectUploads(
+  operations: GPUExpressionProgram['operations'],
+  transfers: GPUGraphExecutionPlan['transfers']
+): void {
+  for (const operation of operations)
+    if (operation instanceof GPUUploadOperation)
+      transfers.push({name: operation.output, direction: 'upload', reason: 'Vector upload'});
 }

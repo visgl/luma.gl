@@ -349,3 +349,58 @@ for (const simple of [false, true]) {
     }
   });
 }
+
+test('nested fullscreen guards preserve the previous attachment and take new scalar parameters', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUGraph();
+  const outer = graph.addInput('outer', {type: 'scalar', format: 'uint32'});
+  const inner = graph.addInput('inner', {type: 'scalar', format: 'uint32'});
+  graph.addInput('gain', {type: 'scalar', format: 'float32'});
+  graph.if({id: 'outer-condition', source: 'gpu', value: outer}, scope =>
+    scope.loop(
+      {maximumIterations: 2, predicate: {id: 'inner-condition', source: 'gpu', value: inner}},
+      body =>
+        body.add(gpuDrawFullscreen, {
+          inputs: {},
+          parameters: {gain: 'gain'},
+          output: 'result',
+          outputDescriptor: {type: 'texture', format: 'rgba8unorm', extent: {width: 1, height: 1}},
+          fragmentSource:
+            'fn shade(uv: vec2<f32>) -> vec4<f32> { return vec4<f32>(parameters.gain,0,0,1); }'
+        })
+    )
+  );
+  const compiled = graph.compile(device, {outputs: ['result']});
+  const result = device.createTexture({
+    format: 'rgba8unorm',
+    width: 1,
+    height: 1,
+    data: new Uint8Array([21, 12, 0, 255]),
+    usage: Texture.COPY_DST | Texture.COPY_SRC | Texture.RENDER
+  });
+  try {
+    for (const [outerValue, innerValue, expected] of [
+      [0, 1, 21],
+      [1, 0, 21],
+      [1, 1, 255],
+      [0, 0, 255]
+    ]) {
+      const {report} = await compiled.runWithReport({
+        inputs: {outer: outerValue, inner: innerValue, gain: outerValue},
+        outputTargets: {result}
+      });
+      const nodes = report.stages.flatMap(stage =>
+        stage.location === 'gpu' ? stage.lowering.nodes : []
+      );
+      expect(nodes.filter(node => node.nodeType === 'render')).toHaveLength(2);
+      expect(new Set(nodes.map(node => node.nodeId)).size).toBe(nodes.length);
+      expect((await readPixel(result))[0]).toBe(expected);
+    }
+  } finally {
+    result.destroy();
+    compiled.destroy();
+  }
+});

@@ -28,7 +28,7 @@ import {
   isGPUGraphOperationInstance,
   type GPUGraphStep
 } from './gpu-operation';
-import {GPULoopOperation} from './gpu-control-flow-operation';
+import {GPUConditionalOperation, GPULoopOperation} from './gpu-control-flow-operation';
 import {
   GPUExpressionOperation,
   parseGPUExpression,
@@ -108,7 +108,16 @@ export class GPUExpressionProgram {
   readonly requiresCPUExecution: boolean;
   /** Output residency captured at compilation. */
   readonly outputLocations: Readonly<Record<string, 'cpu' | 'gpu'>>;
+  /** Original scope hierarchy for developer tools. */
+  readonly hierarchy: GPUGraph['operationTree'];
+  /** Semantic operations, retaining loop and branch boundaries for lowering. */
   readonly operations: readonly GPUGraphStep[];
+  /** Visit a loop body once for shape inference and resource validation. */
+  readonly bindingOperations: readonly GPUGraphStep[];
+  /** Scalar reads satisfied by guaranteed writes in the same or an enclosing region. */
+  private readonly initializedScalars: Set<string>[] = [];
+  /** Destinations that can retain previous contents on a skipped write. */
+  private readonly guardedOutputs = new Set<string>();
   readonly outputs: readonly string[];
   readonly scalars: readonly GPUGraphScalar[];
   readonly vectors: readonly GPUGraphVector[];
@@ -121,32 +130,22 @@ export class GPUExpressionProgram {
     this.scalars = program.scalars;
     this.vectors = program.vectors;
     this.textures = program.textures;
+    this.hierarchy = program.operationTree;
+    this.operations = program.operations.flatMap(flattenGroups);
     const operations: GPUGraphStep[] = [];
-    const flatten = (operation: GPUGraphStep): void => {
-      if (operation instanceof GPUCompositeOperation && operation.type === 'composite')
-        operation.operations.forEach(flatten);
-      else {
-        if (operation instanceof GPUCompositeOperation) {
-          const containsShaderPass = (child: GPUGraphStep): boolean =>
-            child instanceof GPUFullscreenDrawOperation ||
-            (child instanceof GPUCompositeOperation && child.operations.some(containsShaderPass));
-          if (operation.operations.some(containsShaderPass))
-            throw new Error('Shader-pass operations inside control flow are not supported');
-          const containsExpression = (child: GPUGraphStep): boolean =>
-            child instanceof GPUExpressionOperation ||
-            (child instanceof GPUCompositeOperation && child.operations.some(containsExpression));
-          if (operation.operations.some(containsExpression))
-            throw new Error('Expression operations inside control flow are not supported');
-        }
-        operations.push(operation);
-      }
-    };
-    program.operations.forEach(flatten);
-    this.operations = operations;
+    const scalarScopeEnds: number[] = [];
+    for (const operation of this.operations)
+      planRegion(operation, this.guardedOutputs, false, operations, scalarScopeEnds);
+    this.bindingOperations = operations;
     this.outputLocations = Object.freeze({...options.outputLocations});
     this.requiresCPUExecution =
       operations.some(operation => operation instanceof GPUCPUOperation) ||
       Object.values(this.outputLocations).includes('cpu');
+    if (
+      this.requiresCPUExecution &&
+      this.operations.some(operation => operation instanceof GPUCompositeOperation)
+    )
+      throw new Error('Control flow requires GPU-resident execution');
     const declarations = new Map(
       [...this.scalars, ...this.vectors, ...this.textures].map(value => [value.id, value])
     );
@@ -154,11 +153,10 @@ export class GPUExpressionProgram {
       (operation): operation is GPUExpressionOperation =>
         operation instanceof GPUExpressionOperation
     );
-    const scalarProducers = new Set<string>();
-    const precedingScalarProducers = new Map<GPUExpressionOperation, ReadonlySet<string>>();
-    for (const operation of operations) {
-      if (operation instanceof GPUExpressionOperation)
-        precedingScalarProducers.set(operation, new Set(scalarProducers));
+    const scalarProducers = new Map<string, number>();
+    for (const [index, operation] of operations.entries()) {
+      const initialized = new Set<string>();
+      this.initializedScalars.push(initialized);
       if (!isGPUGraphOperationInstance(operation)) continue;
       try {
         const contract = getPlanningContract(operation, this.scalars, this.operationContracts);
@@ -168,8 +166,16 @@ export class GPUExpressionProgram {
         this.contracts.set(operation, contract);
         for (const use of contract.values) {
           const name = getGPUOperationValueName(use.value);
+          if (use.access !== 'write' && (scalarProducers.get(name) ?? 0) > index)
+            initialized.add(name);
+        }
+        for (const use of contract.values) {
+          const name = getGPUOperationValueName(use.value);
           if (use.access !== 'read' && this.scalars.some(value => value.id === name))
-            scalarProducers.add(name);
+            scalarProducers.set(
+              name,
+              Math.max(scalarProducers.get(name) ?? 0, scalarScopeEnds[index] ?? Infinity)
+            );
         }
       } catch (error) {
         throw new Error(
@@ -192,7 +198,7 @@ export class GPUExpressionProgram {
       )
     );
     const expressionPlans: GPUExpressionPlan[] = [];
-    for (const operation of operations) {
+    for (const [index, operation] of operations.entries()) {
       const contract = this.contracts.get(operation);
       if (!(operation instanceof GPUExpressionOperation)) {
         for (const use of contract?.values ?? []) {
@@ -249,10 +255,14 @@ export class GPUExpressionProgram {
         if (output.format !== format)
           throw new Error('Expression result type must match its output declaration');
         available.add(operation.output);
-        const gpuScalarInputs = references.filter(name =>
-          precedingScalarProducers.get(operation)!.has(name)
-        );
-        expressionPlans.push({operation, expression, format, formats, references, gpuScalarInputs});
+        expressionPlans.push({
+          operation,
+          expression,
+          format,
+          formats,
+          references,
+          gpuScalarInputs: references.filter(name => this.initializedScalars[index].has(name))
+        });
       } catch (error) {
         if (error instanceof Error)
           throw new Error(`${operation.id}: ${error.message}`, {cause: error});
@@ -294,9 +304,14 @@ export class GPUExpressionProgram {
       )
         throw new Error(`Invalid output location for ${name}`);
     }
+    for (const name of this.guardedOutputs) {
+      if (this.scalars.some(value => value.id === name) || !this.outputs.includes(name))
+        throw new Error(`Guarded result ${name} requires a selected vector or texture target`);
+    }
     // Only these built-ins fully initialize their output and expose every texture access.
     if (
       this.textures.length &&
+      !this.operations.some(operation => operation instanceof GPUCompositeOperation) &&
       operations.every(
         operation =>
           operation instanceof GPUCopyOperation || operation instanceof GPUFullscreenDrawOperation
@@ -409,6 +424,9 @@ export class GPUExpressionProgram {
     options: GPUGraphRunOptions = {},
     deferIntermediateStorage = false
   ): GPUExpressionInvocation {
+    for (const name of this.guardedOutputs)
+      if (!options.outputTargets?.[name])
+        throw new Error(`Missing initialized output target for ${name}`);
     const textures = new GPUTextureInvocation(
       device,
       this.textures,
@@ -472,7 +490,7 @@ export class GPUExpressionProgram {
           .map(use => getGPUOperationValueName(use.value))
       )
     );
-    const availableScalars = new Set<string>();
+
     const readVectors = new Set<string>();
     try {
       for (const [name, binding] of Object.entries(bindings)) {
@@ -496,7 +514,7 @@ export class GPUExpressionProgram {
         } else throw new Error(`Undeclared binding ${name}`);
         values.set(name, binding as GPUVector | number);
       }
-      for (const operation of this.operations) {
+      for (const [index, operation] of this.bindingOperations.entries()) {
         if (operation instanceof GPUCopyOperation && textures.values.has(operation.input))
           validateTextureCopy(
             textures.values.get(operation.input)!,
@@ -516,16 +534,11 @@ export class GPUExpressionProgram {
               !values.has(name) &&
               !textures.values.has(name) &&
               !transientVectors.has(name) &&
-              !availableScalars.has(name)
+              !this.initializedScalars[index].has(name)
             )
               throw new Error(
                 `Missing ${use.access === 'read-write' ? 'read-write' : 'execution'} binding ${name}`
               );
-          }
-          for (const use of contract?.values ?? []) {
-            const name = getGPUOperationValueName(use.value);
-            if (use.access !== 'read' && this.scalars.some(scalar => scalar.id === name))
-              availableScalars.add(name);
           }
           for (const feature of contract?.requiredFeatures ?? [])
             if (!device.features.has(feature)) throw new Error(`Operation requires ${feature}`);
@@ -595,6 +608,7 @@ export class GPUExpressionProgram {
           if (shape && this.vectors.some(vector => vector.id === name)) vectorInputs.push(shape);
         }
         const declaration = this.vectors.find(value => value.id === plan.operation.output);
+
         const template = vectorInputs[0];
         const chunkLengths = declaration
           ? (template?.chunkLengths ??
@@ -675,6 +689,54 @@ export class GPUExpressionProgram {
       throw error;
     }
   }
+}
+
+/** Flatten authoring scopes while keeping control-flow nodes for command lowering. */
+function flattenGroups(operation: GPUGraphStep): GPUGraphStep[] {
+  return operation instanceof GPUCompositeOperation && operation.type === 'composite'
+    ? operation.operations.flatMap(flattenGroups)
+    : [operation];
+}
+
+/** Inspect nested bodies for operations that need shape or texture planning. */
+function requiresRegionPlanning(operation: GPUGraphStep): boolean {
+  return (
+    operation instanceof GPUExpressionOperation ||
+    operation instanceof GPUFullscreenDrawOperation ||
+    operation instanceof GPUCPUOperation ||
+    (operation instanceof GPUCompositeOperation &&
+      operation.operations.some(requiresRegionPlanning))
+  );
+}
+
+/** A conditional write needs initialized storage. Fixed loops execute at least once. */
+function planRegion(
+  operation: GPUGraphStep,
+  guardedOutputs: Set<string>,
+  guarded: boolean,
+  operations: GPUGraphStep[],
+  scalarScopeEnds: number[]
+): void {
+  if (operation instanceof GPUCompositeOperation && requiresRegionPlanning(operation)) {
+    const conditional =
+      operation instanceof GPUConditionalOperation ||
+      (operation instanceof GPULoopOperation &&
+        Boolean(operation.predicate) &&
+        operation.minimumIterations === 0);
+    const first = operations.length;
+    for (const child of operation.operations)
+      planRegion(child, guardedOutputs, guarded || conditional, operations, scalarScopeEnds);
+    if (conditional)
+      for (let index = first; index < operations.length; index++)
+        scalarScopeEnds[index] ??= operations.length;
+    return;
+  }
+  if (
+    guarded &&
+    (operation instanceof GPUExpressionOperation || operation instanceof GPUFullscreenDrawOperation)
+  )
+    guardedOutputs.add(operation.output);
+  operations.push(operation);
 }
 
 /** Fixed-count loops guarantee scalar writes; conditional bodies do not. */

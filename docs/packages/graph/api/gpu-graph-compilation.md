@@ -53,13 +53,90 @@ read value. Application reads after the run and transfers inside custom callback
 outside the scheduler's view. The low-level compilation inspector covers GPU commands
 only and cannot count these scheduler readbacks.
 
-Each GPU stage currently compiles a command graph and submits it once. A mixed program
-schedules GPU operations individually. Inspect each stage's encoding statistics for actual
+For two expressions over a GPU vector, selecting a CPU result gives one GPU stage,
+one submission and one terminal readback. The intermediate stays on the device. A CPU
+callback between the expressions would split the stage. A CPU input can add a separate
+upload submission. See [stage boundaries](./data-flow.md#stage-boundaries) for examples.
+
+ Inspect each stage's encoding statistics for actual
 node and pass counts. Memory estimates describe that stage's allocations and cannot be
 summed to obtain peak process memory. Elapsed time measures host time through return.
 Pass `{gpuTiming: true}` as the second argument to `runWithReport` to request timestamp
 queries where supported. This can separate passes and wait for GPU completion.
 Ordinary `run()` never requests profiling.
+
+## Reusing an executable
+
+Semantic compilation checks declarations and creates expression kernels. The first invocation
+supplies concrete vector shapes. WebGPU then lowers the program, compiles the commands and
+allocates scratch. Subsequent compatible invocations can reuse that work. Each run still records
+commands into a fresh encoder and returns independent results unless you supply output targets.
+
+| Change between invocations | What to expect |
+| --- | --- |
+| Different scalar, same input names and layout | Update the parameter data on the device |
+| New input buffer or output target with compatible views | Rebind the current buffers at encode time |
+| Different length, chunk boundaries, row layout or byte offset | Build a new specialization |
+| Another prepared invocation still holds the only specialization | Allocate independent scratch |
+| Custom lowering, shared physical buffer, dynamic buffer, textures or control flow | Use ordinary per-invocation lowering |
+| Different device | Compile a new graph for that device |
+
+The cache applies to straight-line built-in WebGPU expression stages, including eligible
+regions on either side of a CPU callback. Each compiled stage keeps at most one idle
+specialization. Switching back and forth between shapes can therefore cause repeated
+compilation. When that matters, keep separate compiled programs for the frequently used shapes.
+
+```ts
+const compiledGraph = graph.compile(device, {
+  outputs: {result: {type: 'vector', format: 'float32'}}
+});
+try {
+  for (const values of batches) {
+    const {outputs, report} = await compiledGraph.runWithReport({inputs: {values}});
+    try {
+      for (const stage of report.stages) {
+        if (stage.location === 'gpu') {
+          console.log(stage.cacheStatus, stage.preparationMilliseconds);
+        }
+      }
+    } finally {
+      outputs.result.destroy();
+    }
+  }
+  compiledGraph.clearCache();
+} finally {
+  compiledGraph.destroy();
+}
+```
+
+Read `cacheStatus` on a prepared execution or GPU stage. A **miss** means there was no idle
+entry. A **hit** reuses a compatible one. **layout-change** means the idle entry had a
+different shape or view layout. **bypass** means the stage uses ordinary lowering.
+`report.commandGraphCompilationCount` counts actual compilations across the entire run.
+A hit can reduce that count to zero while `report.submissionCount` remains one.
+
+### Resource lifetimes
+
+1. Bind the current inputs and optional targets with `prepare()`.
+2. Call `encode()` once. Keep the prepared execution alive until you submit the work or abandon the encoder.
+3. Call `execution.destroy()` to return eligible scratch to the cache. This leaves the selected results alive.
+4. Destroy graph-allocated results when their consumers finish. The application keeps ownership of borrowed targets.
+5. Use `compiledGraph.clearCache()` to release idle storage under memory pressure. Active executions retain their scratch. `compiledGraph.destroy()` also frees kernels and prevents further encoding.
+
+### Measuring preparation
+
+Run the opt-in benchmark from the repository root.
+
+```sh
+LUMA_TEST_BROWSER_BENCHMARKS=true yarn vitest run --project headless modules/graph/test/gpu-core/gpu-expression-reuse-benchmark.spec.ts --reporter=verbose --silent=false
+```
+
+It compares a cleared cache with a warm one for 1,024 and 262,144 rows. Both paths reuse
+the same kernels and output target, vary a scalar and verify a read-back value after each
+submission. The reported median covers 30 batches after five warmups. Each batch times
+20 prepare and release cycles, including cache eviction for the cold path.
+GPU work and verification reads fall outside this interval. The test asserts compilation
+counts and correctness without imposing a machine-specific timing threshold.
 
 ## From operations to WebGPU commands
 

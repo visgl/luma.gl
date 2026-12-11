@@ -107,6 +107,32 @@ For example, a `float32` scalar named `scale` can multiply every row of a vector
 
 GPU operations can also write GPU-resident scalars. For example, a solver can write a `uint32` flag after each iteration and let the GPU use it to decide whether to continue, without reading the flag back to JavaScript.
 
+## Typed subgraphs
+
+Package a sequence as a `GPUSubgraph` and bind its ports at each insertion. The builder
+runs once per insertion. `scope.localName()` gives each instance its own intermediate
+identifier. Use names that are valid expression identifiers when interpolating ports into
+expressions. Pass the same state name explicitly when two instances should share state.
+
+```ts
+import {GPUGraph, gpuExpression, type GPUSubgraph} from '@luma.gl/graph/api';
+
+const affine: GPUSubgraph<{source: string; result: string}> = (scope, ports) => {
+  const scaled = scope.localName('scaled');
+  return scope
+    .add(gpuExpression, {output: scaled, expression: ports.source + ' * 2'})
+    .add(gpuExpression, {output: ports.result, expression: scaled + ' + 1'});
+};
+
+const pipeline = new GPUGraph({inputs: {values: {type: 'vector', format: 'float32'}}});
+pipeline.addSubgraph('first', affine, {source: 'values', result: 'next'});
+pipeline.addSubgraph('second', affine, {source: 'next', result: 'result'});
+```
+
+The result is `4 * values + 3`. Inspect `compiled.inspect().hierarchy` to see the two
+instances. The scheduler can execute all four expressions in one GPU stage. Port types
+check the mapping keys. Compilation checks the referenced values and expression formats.
+
 ## Reusable scopes
 
 Use `graph.createScope()` to build a named group of operations. Pass the scope to `graph.add(scope)` to capture its current steps, or use it as the body of `graph.if()` or `graph.loop()`.

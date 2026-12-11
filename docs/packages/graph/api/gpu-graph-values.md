@@ -127,9 +127,10 @@ accumulation when required.
 Borrowed inputs, mutable state, caller-owned targets, and selected outputs never enter this
 pool. Selected results keep independent storage even when another operation consumes them.
 Legacy explicit result declarations, control-flow graphs, scalars, and SimpleGraph retain their
-existing allocation behavior. Each prepared execution owns a separate pool: concurrently
-prepared invocations cannot reuse one another's storage. No expression fusion or cross-run
-pooling is introduced. Destroy the prepared execution after submission to release its scratch.
+existing allocation behavior. Concurrent preparations always have separate scratch.
+After submission, destroying a prepared execution can return its scratch to the
+[compiled expression cache](./gpu-graph-compilation.md#reusing-an-executable).
+Call `compiledGraph.clearCache()` to free idle scratch. Neither operation releases your results.
 
 ## Caller-owned encoding
 
@@ -273,8 +274,9 @@ preserves exact chunk boundaries; `{length, chunkLengths?}` specifies fixed dime
 [Compaction](gpu-compaction-operation.md) supports capacity/count pairs with a separate GPU
 logical count. Exact-size allocation after readback and staged execution are not automatic. If dimensions cannot be determined from a
 contract, declaration, or supplied target, preparation fails instead of guessing a capacity.
-New operation-defined results inside conditionals/loops are also deferred; existing explicit
-control-flow declarations remain supported.
+Fixed loops can infer expression and fullscreen results. If a guard can skip a write,
+supply an initialized output target so the previous contents remain defined. See
+[control flow](./gpu-control-flow-operation.md#expressions-and-fullscreen-passes).
 
 Use `graph.compile(device).run(...)` for runtime-sized results. The lower-level
 `GPUGraphCompiler.compile(graph, bindings)` still requires concrete vector dimensions.
@@ -295,7 +297,7 @@ handles readback and uploads; it does not lower CPU work to a GPU command node.
 This initial implementation supports straight-line numeric graphs with `addInput()` and
 operation-owned vector results. Textures, state, output targets, and caller-controlled
 `prepare()`/encoding are unsupported. GPU stages and CPU stages execute in authored order;
-intermediates are retained until the invocation finishes. CPU-to-CPU chains retain CPU results without transfers. Only one CPU-containing invocation may run at a time
+only values needed outside a GPU region escape it. CPU-to-CPU chains retain CPU results without transfers. Only one CPU-containing invocation may run at a time
 per compiled graph, and destroying it while a callback is pending is rejected.
 
 Selected results belong to the caller. Failures release invocation-owned intermediates,

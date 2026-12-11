@@ -329,7 +329,8 @@ export {GPUGraphScope} from '../gpu-core/gpu-graph-scope';
 export type {
   GPUGraphIfOptions,
   GPUGraphLoopOptions,
-  GPUGraphScopeOptions
+  GPUGraphScopeOptions,
+  GPUSubgraph
 } from '../gpu-core/gpu-graph-scope';
 
 export {
