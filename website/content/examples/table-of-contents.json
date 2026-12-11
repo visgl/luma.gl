@@ -139,6 +139,7 @@
         "items": [
           "v10/gpgpu",
           "v10/gpu-simple-graph",
+          "v10/gpu-graph-studio",
           "experimental/gpu-frustum-culling",
           "experimental/gpu-trace-viewer",
           "experimental/gpu-graph-explorer",

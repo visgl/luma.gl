@@ -37,6 +37,8 @@ export type GPUGraphOperationLoweringDecision = {
   lowering: string;
   /** Explanation of the capabilities, inputs, or constraints behind the choice. */
   reason: string;
+  /** Generated WGSL for this operation, when provided by its lowering. */
+  shaderSource?: string;
 };
 /** Compiler services used to resolve logical values and emit commands for one operation. */
 export type GPUGraphOperationLoweringContext<Parameters = void> = {
