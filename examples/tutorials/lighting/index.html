@@ -1,25 +1,12 @@
 <!doctype html>
-<head>
-  <style>
-    body {
-      background: black;
-      margin: 0;
-    }
+<style>canvas { width: 100vw !important; height: 100vh !important; display: block; }</style>
+<body style="margin: 0">
+  <script type="module">
+    import {makeAnimationLoop} from '@luma.gl/engine/api';
+    import {webgpuAdapter} from '@luma.gl/core/webgpu';
+    import {webgl2Adapter} from '@luma.gl/core/webgl';
+    import App from './app.ts';
 
-    canvas {
-      height: 100% !important;
-      width: 100% !important;
-      transition: opacity 1s ease-in-out;
-    }
-  </style>
-</head>
-<script type="module">
-  import {webgpuAdapter} from '@luma.gl/core/webgpu';
-  import {webgl2Adapter} from '@luma.gl/core/webgl';
-  import {makeAnimationLoop} from '@luma.gl/engine/api';
-  import AnimationLoopTemplate from './app.ts';
-
-  const animationLoop = makeAnimationLoop(AnimationLoopTemplate, {adapters: [webgpuAdapter, webgl2Adapter]});
-  animationLoop.start();</script>
-<body>
+    makeAnimationLoop(App, {adapters: [webgpuAdapter, webgl2Adapter]}).start();
+  </script>
 </body>

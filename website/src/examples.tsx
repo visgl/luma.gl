@@ -1,3 +1,4 @@
+import Link from '@docusaurus/Link';
 //
 
 import React, {useEffect, useMemo, useRef, useState, useSyncExternalStore} from 'react';
@@ -2559,7 +2560,10 @@ export const HelloTriangleExample: React.FC = props => (
     showStats={false}
     stackBlitz
     {...props}
-  />
+  >
+    <p>Draw three vertices using the vertex index, without a vertex buffer.</p>
+    <Link to="/docs/packages/engine/api/model">Model API</Link>
+  </LumaExample>
 );
 
 function getExampleDeviceType(device: {type: string}): 'webgl' | 'webgpu' {
@@ -2575,7 +2579,10 @@ export const HelloTriangleGeometryExample: React.FC = props => (
     showStats={false}
     stackBlitz
     {...props}
-  />
+  >
+    <p>Interleave position and color in one buffer. The GPU interpolates the colors across the triangle.</p>
+    <Link to="/docs/packages/engine/api/model">Model API</Link>
+  </LumaExample>
 );
 
 export const HelloCubeExample: React.FC = props => (
@@ -2587,31 +2594,42 @@ export const HelloCubeExample: React.FC = props => (
     showStats={false}
     stackBlitz
     {...props}
-  />
+  >
+    <p>Rotate textured geometry by updating a matrix uniform each frame.</p>
+    <Link to="/docs/packages/engine/api/model">Model API</Link>
+  </LumaExample>
 );
 
 export const InstancedCubesExample: React.FC = props => (
   <LumaExample
     id="instanced-cubes"
     directory="tutorials"
+    sourcePath="examples/tutorials/hello-instanced-cubes"
     loadTemplate={loadInstancedCubesApp}
     config={exampleConfig}
     showStats={false}
     stackBlitz
     {...props}
-  />
+  >
+    <p>Index sixteen matrices in a single uniform buffer with the instance index.</p>
+    <Link to="/docs/packages/engine/api/model">Model API</Link>
+  </LumaExample>
 );
 
 export const TwoCubesExample: React.FC = props => (
   <LumaExample
     id="two-cubes"
     directory="tutorials"
+    sourcePath="examples/tutorials/hello-two-cubes"
     loadTemplate={loadTwoCubesApp}
     config={exampleConfig}
     showStats={false}
     stackBlitz
     {...props}
-  />
+  >
+    <p>Bind a different matrix buffer for each draw of the same model.</p>
+    <Link to="/docs/packages/engine/api/model">Model API</Link>
+  </LumaExample>
 );
 
 export const LightingExample: React.FC = props => (
@@ -2623,7 +2641,10 @@ export const LightingExample: React.FC = props => (
     showStats={false}
     stackBlitz
     {...props}
-  />
+  >
+    <p>Compare direct light with studio reflections. Adjust roughness to widen the highlight, then change metallic to tint it.</p>
+    <Link to="/docs/packages/engine/lighting/pbr-model">PBR model API</Link>
+  </LumaExample>
 );
 
 export const HelloGLTFExample: React.FC = props => (
@@ -2647,7 +2668,10 @@ export const HelloInstancingExample: React.FC = props => (
     showStats={false}
     stackBlitz
     {...props}
-  />
+  >
+    <p>Step through colors and offsets once per instance, reusing the same three vertices.</p>
+    <Link to="/docs/packages/engine/api/model">Model API</Link>
+  </LumaExample>
 );
 
 export const ShaderInjectionExample: React.FC = props => (

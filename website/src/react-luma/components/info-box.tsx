@@ -1,3 +1,4 @@
+import {useStore} from '../store/device-store';
 import React, {useRef} from 'react';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import CodeBlock from '@theme/CodeBlock';
@@ -14,6 +15,7 @@ export const InfoBox: React.FC<InfoBoxProps> = props => {
   const infoBoxProps = {
     ...props,
     websiteBaseUrl,
+    webgl: useStore(store => store.deviceType === 'webgl'),
     renderSource: (source: string, language: string) => <CodeBlock language={language}>{source}</CodeBlock>
   };
   containerRef.current ||= new InfoBoxPanelContainer(infoBoxProps);

@@ -344,8 +344,8 @@ export default class LightmapExample extends AnimationLoopTemplate {
     if (!(canvasContext.canvas instanceof HTMLCanvasElement)) return;
     this.controls ??= new OrbitControls(canvasContext.canvas, {
       target: [0, 1, 0],
-      distance: 10,
-      yaw: 0.55,
+      distance: 8.5,
+      yaw: 0.4,
       pitch: 0.35,
       minDistance: 4,
       maxDistance: 18,

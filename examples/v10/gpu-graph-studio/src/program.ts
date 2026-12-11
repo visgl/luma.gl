@@ -181,6 +181,16 @@ export class StudioProgram {
       outputLocations: cpu ? {result: 'cpu'} : {}
     });
     try {
+      if (scenario !== 'texture') {
+        for (const {name, kind, format} of this.compiled.inspect().values) {
+          if (
+            ['wave', 'field', 'result'].includes(name) &&
+            (kind !== 'vector' || format !== 'float32')
+          ) {
+            throw new Error(name + ' must produce one float32 per row for the Studio preview.');
+          }
+        }
+      }
       const length = side * side;
       const radius = new Float32Array(length);
       const axis = new Float32Array(length);

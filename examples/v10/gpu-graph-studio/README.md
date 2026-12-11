@@ -4,7 +4,7 @@ From the repository root, run `yarn install` and `yarn vite examples/v10/gpu-gra
 
 ## Try a graph
 
-Use a WebGPU browser on localhost or HTTPS. Studio runs the selected graph on your device. The default grid contains 16,384 rows, one for each point. Height and color both encode the selected value.
+Use a WebGPU browser on localhost or HTTPS. Studio runs the selected graph on your device. The default grid contains 16,384 rows, one for each point. Height and color both encode the selected value. Each edited expression must return one float32 per row. Integer masks and multi-component results cannot be displayed.
 
 1. Start with **Interference**. Change `14` to `6` in `wave` and press **Run**. The rings spread apart. Select **wave** and open **WGSL** to see the compute shader behind that expression.
 2. Enable **Keep intermediates** and run again. Select **wave**, **field** and **result** below the preview. Keeping these outputs alive can change memory reuse. Without this option, the preview stays on the final result.

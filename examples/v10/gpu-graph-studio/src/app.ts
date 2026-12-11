@@ -313,6 +313,7 @@ export function mountStudio(root: HTMLElement) {
     device = await luma.createDevice({
       adapters: [webgpuAdapter],
       type: 'webgpu',
+      optionalFeatures: ['timestamp-query'],
       createCanvasContext: {
         canvas,
         width: 1100,
@@ -321,6 +322,10 @@ export function mountStudio(root: HTMLElement) {
         useDevicePixels: false
       }
     });
+    if (!device.features.has('timestamp-query')) {
+      input('profile').disabled = true;
+      input('profile').closest('label')?.append(' (unavailable)');
+    }
     if (!disposed) await execute();
   });
   return () => {
