@@ -72,7 +72,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:388](https://githu
 
 > **\_lastLogTime**: `number` = `0`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1894](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1894)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1896](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1896)
 
 Throttle draw call logging
 
@@ -82,7 +82,7 @@ Throttle draw call logging
 
 > **\_logOpen**: `boolean` = `false`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1895](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1895)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1897](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1897)
 
 ***
 
@@ -468,7 +468,7 @@ Check that bindings are loaded. Returns id of first binding that is still loadin
 
 > **\_getAttributeDebugTable**(): `Record`<`string`, `Record`<`string`, `unknown`>>
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1946](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1946)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1948](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1948)
 
 #### Returns[​](#returns-6 "Direct link to Returns")
 
@@ -556,7 +556,7 @@ Get the timestamp of the latest updated bound GPU memory resource (buffer/textur
 
 > **\_getBufferOrConstantValues**(`attribute`, `dataType`): `string`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1974](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1974)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1976](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1976)
 
 #### Parameters[​](#parameters-4 "Direct link to Parameters")
 
@@ -578,7 +578,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1974](https://gith
 
 > **\_logDrawCallEnd**(): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1910](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1910)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1912](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1912)
 
 #### Returns[​](#returns-12 "Direct link to Returns")
 
@@ -590,7 +590,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1910](https://gith
 
 > **\_logDrawCallStart**(): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1897](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1897)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1899](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1899)
 
 #### Returns[​](#returns-13 "Direct link to Returns")
 
@@ -602,7 +602,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1897](https://gith
 
 > **\_logFramebuffer**(`renderPass`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1931](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1931)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1933](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1933)
 
 #### Parameters[​](#parameters-5 "Direct link to Parameters")
 
