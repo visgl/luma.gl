@@ -2717,7 +2717,7 @@ export const SlangParticlesExample: React.FC = props => (
 export const SlangShadersExample: React.FC = props => (
   <LumaExample
     id="slang-shaders"
-    infoBoxExtraTabs={[{id: 'settings', label: 'Settings'}, {id: 'shaders', label: 'Shaders'}]}
+    infoBoxExtraTabs={[{id: 'shaders', label: 'Shaders'}]}
     directory="tutorials"
     loadTemplate={loadSlangShadersApp}
     config={exampleConfig}
