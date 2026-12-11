@@ -6,6 +6,7 @@ import type {Buffer, Device, RenderPass, TextureFormatColor} from '@luma.gl/core
 import {GroupNode, ModelNode} from '@luma.gl/engine/scenegraph';
 import type {DynamicTexture} from '@luma.gl/graph/api';
 import type {Geometry} from '@luma.gl/engine/api';
+import {getPBRProjectionProps} from './pbr-projection';
 import {createPBRModel} from '@luma.gl/engine/lighting';
 import {createPBRMaterial} from '@luma.gl/engine/materials';
 import type {PBRMaterialUniforms} from '@luma.gl/shaders/modules';
@@ -84,12 +85,7 @@ export function drawPBRScene(
       node.model.shaderInputs.setProps({
         lighting,
         pbrScene: {outputEncoding: 1},
-        pbrProjection: {
-          camera,
-          modelMatrix,
-          normalMatrix: new Matrix4(modelMatrix).invert().transpose(),
-          modelViewProjectionMatrix: new Matrix4(viewProjectionMatrix).multiplyRight(modelMatrix)
-        }
+        pbrProjection: getPBRProjectionProps(modelMatrix, viewProjectionMatrix, camera)
       });
       node.draw(renderPass);
     }
