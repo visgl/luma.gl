@@ -2,91 +2,84 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {DynamicTexture} from '@luma.gl/graph/api';
-import type {AnimationProps} from '@luma.gl/engine/api';
-import type {ModelNode} from '@luma.gl/engine/scenegraph';
-import {AnimationLoopTemplate, CubeGeometry, loadImageBitmap} from '@luma.gl/engine/api';
-import {GroupNode} from '@luma.gl/engine/scenegraph';
-import type {LightingProps, PBRProjectionProps} from '@luma.gl/shaders/modules';
+import {
+  AnimationLoopTemplate,
+  SphereGeometry,
+  type AnimationProps,
+  type Model
+} from '@luma.gl/engine/api';
+import {
+  createPBRModel,
+  getPBREnvironmentBindings,
+  getPBREnvironmentUniforms,
+  type PrefilteredEnvironment
+} from '@luma.gl/engine/lighting';
+import {createPBRMaterial, type PBRMaterial} from '@luma.gl/engine/materials';
 import {Matrix4} from '@math.gl/core/matrix';
-import {createPBRMesh, drawPBRScene} from '../../pbr-scene';
-import {LIGHTING_INFO_HTML} from './app-ui';
+import {createStudioEnvironment} from './studio-environment';
+import {createLightingControls, getLights} from './app-ui';
 
-const camera: PBRProjectionProps['camera'] = [0, 0, 5];
-const lighting: LightingProps = {
-  useByteColors: false,
-  lights: [
-    {type: 'ambient', color: [1, 1, 1], intensity: 0.15},
-    {
-      type: 'spot',
-      color: [1, 0.47, 0.04],
-      position: [2, 4, 3],
-      direction: [-2, -4, -3],
-      innerConeAngle: 0.2,
-      outerConeAngle: 0.55
-    },
-    {
-      type: 'spot',
-      color: [0, 1, 0.04],
-      position: [-2, 1, 3],
-      direction: [2, -1, -3],
-      innerConeAngle: 0.2,
-      outerConeAngle: 0.5
-    },
-    {
-      type: 'spot',
-      color: [0.31, 0.63, 1],
-      position: [-3, -2, 2],
-      direction: [3, 2, -2],
-      innerConeAngle: 0.2,
-      outerConeAngle: 0.6
-    },
-    {
-      type: 'spot',
-      color: [1, 0.31, 0.71],
-      position: [3, -3, 2],
-      direction: [-3, 3, -2],
-      innerConeAngle: 0.25,
-      outerConeAngle: 0.7
-    },
-    {type: 'directional', color: [1, 1, 0.86], direction: [-1, -0.5, -1]}
-  ]
-};
+/** Compare direct illumination and reflections on the same curved surface. */
+export default class Lighting extends AnimationLoopTemplate {
+  /** Prefiltered reflections shared by all material settings. */
+  readonly environment: PrefilteredEnvironment;
+  /** Surface properties updated without rebuilding the model. */
+  readonly material: PBRMaterial;
+  /** Sphere with a continuous range of surface normals. */
+  readonly sphere: Model;
+  /** Independent controls for this canvas, including inline docs previews. */
+  readonly controls = createLightingControls();
 
-export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
-  static info = LIGHTING_INFO_HTML;
-
-  readonly cube: ModelNode;
-  readonly scene: GroupNode;
-  readonly texture: DynamicTexture;
-  readonly viewMatrix = new Matrix4().lookAt({eye: camera});
-  readonly viewProjectionMatrix = new Matrix4();
-
+  /** Create one shader specialization for all lighting presets. */
   constructor({device}: AnimationProps) {
     super();
-    this.texture = new DynamicTexture(device, {data: loadImageBitmap('vis-logo.png')});
-    this.cube = createPBRMesh(
-      device,
-      new CubeGeometry(),
-      {metallicRoughnessValues: [0, 0.35]},
-      {baseColorTexture: this.texture}
-    );
-    this.scene = new GroupNode({children: [this.cube]});
+    this.environment = createStudioEnvironment(device);
+    this.material = createPBRMaterial(device, {
+      uniforms: {baseColorFactor: [0.9, 0.31, 0.09, 1], IBLenabled: true}
+    });
+    this.sphere = createPBRModel(device, {
+      geometry: new SphereGeometry({nlat: 64, nlong: 96}),
+      material: this.material,
+      defines: {USE_LIGHTS: true, USE_IBL: true, USE_SCENE_ENVIRONMENT: true, USE_TEX_LOD: true},
+      bindings: getPBREnvironmentBindings(this.environment.textures),
+      parameters: {depthWriteEnabled: true, depthCompare: 'less-equal'}
+    });
   }
 
+  /** Keep the controls beside the canvas in standalone and embedded examples. */
+  override async onInitialize({canvas}: AnimationProps): Promise<void> {
+    if (canvas instanceof HTMLCanvasElement) canvas.parentElement?.append(this.controls.element);
+  }
+
+  /** Hold the camera still so each change is attributable to lighting or material. */
+  override onRender({aspect, device, time}: AnimationProps): void {
+    const {settings} = this.controls;
+    const camera: [number, number, number] = [0, 0, 3.8 / Math.min(1, aspect)];
+    const projection = new Matrix4().perspective({fovy: Math.PI / 4, aspect, near: 0.1, far: 100});
+    const view = new Matrix4().lookAt({eye: camera});
+    this.material.setProps({
+      pbrMaterial: {metallicRoughnessValues: [settings.metallic, settings.roughness]}
+    });
+    this.sphere.shaderInputs.setProps({
+      pbrProjection: {camera, modelViewProjectionMatrix: projection.multiplyRight(view)},
+      lighting: {lights: getLights(settings.preset, time), useByteColors: false},
+      pbrScene: {
+        ...getPBREnvironmentUniforms(this.environment.textures),
+        environmentIntensity: settings.reflections ? 0.85 : 0,
+        toneMapMode: 2,
+        outputEncoding: 1
+      }
+    });
+    const pass = device.beginRenderPass({clearColor: [0.035, 0.055, 0.105, 1], clearDepth: 1});
+    this.sphere.draw(pass);
+    pass.end();
+  }
+
+  /** Dispose consumers before their borrowed material and textures. */
   override onFinalize(): void {
-    this.scene.destroy();
-    this.texture.destroy();
-  }
-
-  override onRender({device, aspect, tick}: AnimationProps): void {
-    this.cube.setMatrixComponents({rotation: [tick * 0.01, tick * 0.013, 0]});
-    this.viewProjectionMatrix
-      .perspective({fovy: Math.PI / 3, aspect})
-      .multiplyRight(this.viewMatrix);
-
-    const renderPass = device.beginRenderPass({clearColor: [0, 0, 0, 1], clearDepth: 1});
-    drawPBRScene(this.scene, renderPass, this.viewProjectionMatrix, camera, lighting);
-    renderPass.end();
+    this.controls.element.remove();
+    this.sphere.destroy();
+    this.material.destroy();
+    this.environment.destroy();
   }
 }

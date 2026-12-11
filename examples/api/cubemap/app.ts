@@ -20,6 +20,8 @@ import type {ShaderModule} from '@luma.gl/shaders/api';
 export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
   static info = CUBEMAP_INFO_HTML;
 
+  readonly cubeTexture: DynamicTexture;
+  readonly prismTexture: DynamicTexture;
   cube: RoomCube;
   prism: Prism;
 
@@ -34,7 +36,7 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
   constructor({device}: AnimationProps) {
     super();
 
-    const cubeTexture = new DynamicTexture(device, {
+    this.cubeTexture = new DynamicTexture(device, {
       dimension: 'cube',
       mipmaps: true,
       // @ts-ignore
@@ -53,7 +55,7 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
       }
     });
 
-    const prismTexture = new DynamicTexture(device, {
+    this.prismTexture = new DynamicTexture(device, {
       data: loadImageBitmap('vis-logo.png'),
       mipmaps: true,
       sampler: {
@@ -67,7 +69,7 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
       shaderInputs: this.roomShaderInputs,
       instanceCount: 1,
       bindings: {
-        cubeTexture
+        cubeTexture: this.cubeTexture
       },
       parameters: {
         depthWriteEnabled: true,
@@ -79,8 +81,8 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
       shaderInputs: this.prismShaderInputs,
       instanceCount: 1,
       bindings: {
-        prismTexture,
-        cubeTexture
+        prismTexture: this.prismTexture,
+        cubeTexture: this.cubeTexture
       },
       parameters: {
         depthWriteEnabled: true,
@@ -92,21 +94,18 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
   onFinalize(): void {
     this.prism.destroy();
     this.cube.destroy();
+    this.cubeTexture.destroy();
+    this.prismTexture.destroy();
   }
 
-  onRender({device, aspect, tick}: AnimationProps): void {
-    // const eyePosition = [5, -3, 5];
-
-    const radius = 7.0;
-    const speed = 0.01; // radians per tick (adjust for desired speed)
-    const angle = tick * speed;
-
-    // Simple horizontal rotation around origin
-    const eyeX = -Math.abs(Math.cos(angle)) * radius;
-    const eyeZ = -Math.abs(Math.sin(angle)) * radius;
-    const eyeY = -Math.abs(Math.sin(angle)) * radius * 2; // keep constant height
-
-    const eyePosition: [number, number, number] = [eyeX, eyeY, eyeZ];
+  onRender({device, aspect, time}: AnimationProps): void {
+    const angle = Math.PI / 4 + time * 0.00025;
+    const radius = 6 / Math.min(1, aspect);
+    const eyePosition: [number, number, number] = [
+      Math.cos(angle) * radius,
+      2.3,
+      Math.sin(angle) * radius
+    ];
 
     const view = new Matrix4().lookAt({eye: eyePosition});
     const projection = new Matrix4().perspective({
@@ -135,7 +134,7 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
         eyePosition,
         viewMatrix: view,
         projectionMatrix: projection,
-        modelMatrix: new Matrix4() // s.rotateX(tick * 0.01).rotateY(tick * 0.013)
+        modelMatrix: new Matrix4()
       }
     });
     this.prism.draw(renderPass);
