@@ -43,21 +43,8 @@ export function StencilInlineExample({bits = false}: {bits?: boolean}): React.JS
   const [offset, setOffset] = useState(bits ? 0.4 : -0.25);
   const {readMask, reference} = options[choice];
   const showMask = !bits && choice === 1;
-  const code = `const masks = [
-  {model: circle, bit: 0x01}${bits ? ',\n  {model: selection, bit: 0x80}' : ''}
-];
-for (const {model, bit} of masks) {
-  model.setParameters({
-    colorMask: 0,
-    stencilPassOperation: 'replace',
-    stencilWriteMask: bit
-  });
-  pass.setParameters({
-    stencilReference: bit
-  });
-  model.draw(pass);
-}
-
+  const code = `// Cyan circle writes bit 0 (0x01).
+${bits ? '// Gold circle writes bit 7 (0x80).' : showMask ? '// Draw white across the whole canvas.' : '// Draw the red rectangle.'}
 // Test the stored bits
 content.setParameters({
   stencilCompare: 'equal',
