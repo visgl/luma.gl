@@ -17,7 +17,7 @@
     "apache-arrow": "^17.0.0"
   },
   "devDependencies": {
-    "@types/node": "^22.15.2",
+    "@types/node": "^24.0.3",
     "typescript": "^6.0.3",
     "vite": "^8.0.0"
   }
