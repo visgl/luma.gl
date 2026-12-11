@@ -50,10 +50,13 @@ test('keeps shared imports and nested files with matching names distinct', () =>
       {path: 'app.ts', source: "import '../../helper';"},
       {path: '../../helper.ts', source: 'shared'},
       {path: 'local/helper.ts', source: 'local'},
-      {path: 'package.json', source: '{"scripts":{"start":"vite"}}'}
+      {path: 'package.json', source: '{"scripts":{"start":"vite","build":"vite build"}}'}
     ]
   });
   expect(openFile).toBe('examples/tutorial/app.ts');
+  const {scripts} = JSON.parse(files['package.json']);
+  expect(scripts.start).toBe('cd examples/tutorial/ && vite');
+  expect(scripts.build).toBe('cd examples/tutorial/ && vite build');
   expect(files['helper.ts']).toBe('shared');
   expect(files['examples/tutorial/local/helper.ts']).toBe('local');
 });
@@ -67,4 +70,10 @@ test('a missing source file cannot silently produce a partial export', async () 
   } finally {
     mock.mockRestore();
   }
+});
+
+test('resolves the React HTML entry relative to its Vite project root', () => {
+  const {files} = getExampleProject(path.resolve('examples'), 'integrations/hello-react');
+  expect(files).toContain('main.tsx');
+  expect(files.filter((file: string) => file === 'app.tsx')).toHaveLength(1);
 });

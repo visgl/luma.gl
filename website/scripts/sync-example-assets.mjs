@@ -63,7 +63,7 @@ function syncExampleAssets() {
     for (const entry of readdirSync(path.join(examplesDirectory, group.name), {withFileTypes: true})) {
       const directory = path.join(group.name, entry.name);
       if (!entry.isDirectory() || SKIPPED_EXAMPLE_DIRECTORIES.has(directory)) continue;
-      if (!['app.ts', 'app.tsx'].some(name => statSync(path.join(examplesDirectory, directory, name), {throwIfNoEntry: false})?.isFile())) continue;
+      if (!['app.ts', 'app.tsx', 'index.html'].some(name => statSync(path.join(examplesDirectory, directory, name), {throwIfNoEntry: false})?.isFile())) continue;
       const project = getExampleProject(examplesDirectory, directory);
       for (const filename of project.files) projectFiles.add(path.join(directory, filename));
       const manifest = path.join(directory, 'source-manifest.json');

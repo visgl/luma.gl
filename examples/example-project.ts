@@ -56,7 +56,36 @@ export function makeEditorProject({files, assets}: ExampleProject) {
     project[file.path === 'package.json' ? 'package.json' : path] = file.source;
   }
   const metadata = JSON.parse(project['package.json']);
-  if (nested) metadata.scripts.start = `vite ${root}`;
+  // Older tutorial workspaces used the repository tsconfig and pre-subpath versions.
+  for (const name of Object.keys(metadata.dependencies ?? {})) {
+    if (name.startsWith('@luma.gl/') && metadata.dependencies[name] === '10.0.0') {
+      metadata.dependencies[name] = '10.0.4';
+    }
+  }
+  if (!project[root + 'tsconfig.json'] && metadata.scripts.build === 'tsc && vite build') {
+    project[root + 'tsconfig.json'] = JSON.stringify(
+      {
+        compilerOptions: {
+          target: 'ES2022',
+          module: 'ESNext',
+          moduleResolution: 'bundler',
+          noEmit: true,
+          skipLibCheck: true,
+          jsx: 'react-jsx'
+        },
+        include: ['**/*.ts', '**/*.tsx']
+      },
+      null,
+      2
+    );
+  }
+  if (nested) {
+    // Resolve index.html and TypeScript entry points from the same directory.
+    for (const script of ['start', 'build', 'serve']) {
+      if (metadata.scripts[script])
+        metadata.scripts[script] = `cd ${root} && ${metadata.scripts[script]}`;
+    }
+  }
   // The editor accepts only UTF-8 text. Restore declared binary files before starting Vite.
   if (Object.keys(assets).length) {
     project['restore-assets.mjs'] = `import {mkdirSync, writeFileSync} from 'node:fs';
