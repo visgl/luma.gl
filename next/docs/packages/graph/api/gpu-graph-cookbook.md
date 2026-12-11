@@ -43,7 +43,13 @@ graph
 
   .add(gpuReduce, {input: 'groups', output: 'domain', operation: 'extent'});
 
-const compiledGraph = graph.compile(device, {outputs: ['groups', 'domain']});
+const compiledGraph = graph.compile(device, {outputs: {
+
+  groups: {type: 'vector', format: 'float32'},
+
+  domain: {type: 'vector', format: 'float32'}
+
+}});
 
 const result = await compiledGraph.run({inputs: {keys, weights, selection}});
 

@@ -71,7 +71,7 @@ Compiled graphs, prepared executions, state, and owned vectors support `Symbol.d
 ```
 {
 
-  using program = graph.compile(device, {outputs: ['result']});
+  using program = graph.compile(device, {outputs: {result: {type: 'vector', format: 'float32'}}});
 
   using execution = program.prepare({inputs: {values, scale: 3}});
 
