@@ -60,7 +60,8 @@ async function loadShadowRenderer(): Promise<
       yaw: Math.atan2(cameraX, cameraZ),
       pitch: Math.atan2(height, Math.hypot(cameraX, cameraZ)),
       minDistance: compareContact ? 5 : 12,
-      maxDistance: 80,
+      // Keep the sphere in view and the contact ground within the camera far plane.
+      maxDistance: compareContact ? 14 : 80,
       minPitch: 0.08,
       maxPitch: 1.2,
       wheelZoomRequiresModifier: true
