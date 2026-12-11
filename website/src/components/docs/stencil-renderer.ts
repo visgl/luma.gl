@@ -1,0 +1,127 @@
+// luma.gl
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
+
+import {ClipSpace} from '@luma.gl/engine/api';
+import type {InlineGPUExampleRenderer, InlineGPUExampleRendererContext} from './inline-gpu-example';
+import type {StencilSettings} from './stencil-inline-example';
+
+const shapes = {
+  name: 'shapes',
+  uniformTypes: {aspect: 'f32', center: 'f32', offset: 'f32', showMask: 'f32'}
+} as const;
+
+const SHAPES = /* wgsl */ `
+struct ShapeUniforms {
+  aspect: f32,
+  center: f32,
+  offset: f32,
+  showMask: f32
+};
+@group(0) @binding(auto) var<uniform> shapes: ShapeUniforms;
+
+@fragment
+fn fragmentMain(inputs: FragmentInputs) -> @location(0) vec4f {
+  let point = inputs.position * vec2f(shapes.aspect, 1);
+  let radius = 0.65;
+  let circle = length(point - vec2f(shapes.center, 0)) - radius;
+  let selection = length(point - vec2f(shapes.offset, 0)) - radius;
+#if MASK
+  if (circle > 0.0) { discard; }
+  return vec4f(0);
+#else
+#if OUTLINES
+  let width = 1.3 * fwidth(point.x);
+#if BITS
+  if (abs(selection) < width) { return vec4f(1, 0.75, 0.18, 1); }
+#endif
+  if (abs(circle) < width) { return vec4f(0.31, 0.94, 1, 1); }
+  discard;
+#else
+  // The GPU stencil test alone determines which parts of the content appear.
+#if BITS
+  let stripe = smoothstep(-0.2, 0.2, sin(32.0 * (point.x + point.y)));
+  return vec4f(mix(vec3f(0.82, 0.32, 0.08), vec3f(1, 0.59, 0.16), stripe), 1);
+#else
+  if (shapes.showMask > 0.5) { return vec4f(0.82, 0.98, 1, 1); }
+  if (abs(point.x) > 0.94 || abs(point.y) > 0.43) { discard; }
+  return vec4f(0.96, 0.14 + 0.14 * point.y, 0.2, 1);
+#endif
+#endif
+#endif
+}
+`;
+
+/** Write one or two circular masks, test them, then draw guide outlines in color only. */
+export function createStencilRenderer({
+  device,
+  initialSettings: {bits}
+}: InlineGPUExampleRendererContext<StencilSettings>): InlineGPUExampleRenderer<StencilSettings> {
+  const models: ClipSpace[] = [];
+  function destroy() {
+    for (const model of models) model.destroy();
+  }
+
+  function createShape(writeMask: number, outlines = false) {
+    const model = new ClipSpace(device, {
+      source: SHAPES,
+      modules: [shapes],
+      defines: {MASK: Number(Boolean(writeMask)), OUTLINES: Number(outlines), BITS: Number(bits)},
+      parameters: {
+        depthFormat: 'depth24plus-stencil8',
+        depthWriteEnabled: false,
+        colorMask: writeMask ? 0 : 0xf,
+        stencilCompare: writeMask || outlines ? 'always' : 'equal',
+        stencilPassOperation: writeMask ? 'replace' : 'keep',
+        stencilWriteMask: writeMask
+      }
+    });
+    models.push(model);
+    return model;
+  }
+
+  try {
+    const circle = createShape(0x01);
+    const selection = bits ? createShape(0x80) : undefined;
+    const content = createShape(0);
+    const outlines = createShape(0, true);
+
+    return {
+      draw({offset, showMask, readMask, reference}, framebuffer, aspect) {
+        const center = bits ? -0.35 : offset;
+        content.setParameters({...content.parameters, stencilReadMask: readMask});
+        for (const model of models) {
+          model.shaderInputs.setProps({
+            shapes: {
+              aspect,
+              center: model === selection ? offset : center,
+              offset,
+              showMask: Number(showMask)
+            }
+          });
+          model.predraw(device.commandEncoder);
+        }
+        const pass = device.beginRenderPass({
+          framebuffer,
+          clearColor: bits ? [0.04, 0.085, 0.16, 1] : [0.04, 0.22, 0.51, 1],
+          clearDepth: 1,
+          clearStencil: 0
+        });
+        pass.setParameters({stencilReference: 0x01});
+        circle.draw(pass);
+        if (selection) {
+          pass.setParameters({stencilReference: 0x80});
+          selection.draw(pass);
+        }
+        pass.setParameters({stencilReference: reference});
+        content.draw(pass);
+        outlines.draw(pass);
+        pass.end();
+      },
+      destroy
+    };
+  } catch (error) {
+    destroy();
+    throw error;
+  }
+}

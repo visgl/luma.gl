@@ -1,3 +1,4 @@
+import {StencilInlineExample} from '@site/src/components/docs/stencil-inline-example';
 import {BufferAtlas} from '@site/src/components/docs/buffer-atlas';
 import {GpuGuideDocsTabs} from '@site/src/components/docs/gpu-guide-docs-tabs';
 
@@ -21,6 +22,16 @@ Imagine a blue image and a red rectangle that should show only through a circula
 First draw the circle into stencil, replacing the initial zero with one wherever the circle
 covers a sample. Then draw the rectangle with a comparison that accepts only samples marked
 one. The circle draw leaves the blue image intact.
+
+Move the cyan circle across the rectangle. Choose **Unclipped rectangle** to see the
+whole draw, then **Show mask** to see where stencil contains one. Switch between
+**Inside circle** and **Outside circle** to change which samples pass. The cyan
+outline is a guide drawn after the test.
+
+<StencilInlineExample />
+
+The unclipped view sets the read mask to zero, so both sides of the equality test
+become zero. The other views read bit zero and compare it with one or zero.
 
 The example assumes two prepared draws. `maskShaders` and `contentShaders` supply the
 backend-appropriate `vs` and `fs`, and each draw has a compatible vertex setup. The snippets
@@ -112,6 +123,16 @@ To read just the selection bit, use `stencilReference: 0x80`, `stencilReadMask: 
 `stencilCompare: 'equal'`. A stored sample of `0x81` passes, even though its clip bit is also
 set. Use a draw with `'zero'` and a write mask of `0x80` to clear only the selection bit. A
 pass-start clear initializes the whole stencil aspect.
+
+The cyan circle writes `0x01` and the gold circle writes `0x80`. Each draw updates
+only its own bit. Move the gold circle and watch the striped area where both bits
+are set (`0x81`).
+
+<StencilInlineExample bits />
+
+Compare **Selection bit** with **Selection only**. Both use the reference `0x80`.
+Reading just the selection bit includes the overlap. Reading both bits rejects
+the overlap because `0x81` differs from `0x80`.
 
 Set masks independently. The read mask controls which bits enter the comparison. The write
 mask controls which bits an operation may update. A read mask of zero makes both comparison
