@@ -1,4 +1,5 @@
-import {cpSync, mkdirSync, readdirSync, rmSync, statSync} from 'node:fs';
+import {cpSync, writeFileSync, mkdirSync, readdirSync, rmSync, statSync} from 'node:fs';
+import {getExampleProject} from './example-project.mjs';
 import {createRequire} from 'node:module';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -56,6 +57,22 @@ function syncExampleAssets() {
   let removedAssetCount = 0;
   const assetPaths = new Set();
 
+  const projectFiles = new Set();
+  for (const group of readdirSync(examplesDirectory, {withFileTypes: true})) {
+    if (!group.isDirectory() || SKIPPED_DIRECTORY_NAMES.has(group.name)) continue;
+    for (const entry of readdirSync(path.join(examplesDirectory, group.name), {withFileTypes: true})) {
+      const directory = path.join(group.name, entry.name);
+      if (!entry.isDirectory() || SKIPPED_EXAMPLE_DIRECTORIES.has(directory)) continue;
+      if (!['app.ts', 'app.tsx'].some(name => statSync(path.join(examplesDirectory, directory, name), {throwIfNoEntry: false})?.isFile())) continue;
+      const project = getExampleProject(examplesDirectory, directory);
+      for (const filename of project.files) projectFiles.add(path.join(directory, filename));
+      const manifest = path.join(directory, 'source-manifest.json');
+      assetPaths.add(manifest);
+      mkdirSync(path.join(outputDirectory, directory), {recursive: true});
+      writeFileSync(path.join(outputDirectory, manifest), JSON.stringify(project));
+    }
+  }
+
   const walkDirectory = currentDirectory => {
     for (const entry of readdirSync(currentDirectory, {withFileTypes: true})) {
       if (SKIPPED_DIRECTORY_NAMES.has(entry.name)) {
@@ -76,6 +93,7 @@ function syncExampleAssets() {
       if (
         !ASSET_EXTENSIONS.has(extension) &&
         !EXAMPLE_SOURCE_FILE_NAMES.has(entry.name) &&
+        !projectFiles.has(sourcePath) &&
         !ADDITIONAL_EXAMPLE_SOURCE_PATHS.has(sourcePath)
       ) {
         continue;
