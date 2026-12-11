@@ -2,9 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {luma, type Device} from '@luma.gl/core/api';
-import {webgpuAdapter} from '@luma.gl/core/webgpu';
-import {beforeAll, afterAll, expect, test} from 'vitest';
+import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
+import {expect, test} from 'vitest';
 import {
   StudioProgram,
   scenarios,
@@ -12,31 +11,13 @@ import {
 } from '../../examples/v10/gpu-graph-studio/src/program';
 import {renderField} from '../../examples/v10/gpu-graph-studio/src/renderer';
 
-// A dedicated canvas and device keep presentation independent of other browser suites.
-let device: Device | undefined;
-beforeAll(async () => {
-  if (!navigator.gpu || !(await navigator.gpu.requestAdapter())) return;
-  device = await luma.createDevice({
-    adapters: [webgpuAdapter],
-    type: 'webgpu',
-    optionalFeatures: ['timestamp-query'],
-    createCanvasContext: {
-      canvas: document.createElement('canvas'),
-      width: 1100,
-      height: 660,
-      autoResize: false,
-      useDevicePixels: false
-    }
-  });
-});
-afterAll(() => device?.destroy());
-
-test('Studio rejects integer masks before interpreting the result as float32', ({skip}) => {
+test('Studio rejects integer masks before interpreting the result as float32', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
   if (!device) return skip();
-  const current = device;
+
   expect(
     () =>
-      new StudioProgram(current, {
+      new StudioProgram(device, {
         scenario: 'waves',
         side: 64,
         chunks: 1,
@@ -49,6 +30,7 @@ test('Studio rejects integer masks before interpreting the result as float32', (
 
 for (const scenario of Object.keys(scenarios) as Scenario[]) {
   test('GPU Graph Studio renders and inspects ' + scenario, async ({skip}) => {
+    const device = await getWebGPUTestDevice();
     if (!device) return skip();
     const program = new StudioProgram(device, {
       scenario,
@@ -72,7 +54,18 @@ for (const scenario of Object.keys(scenarios) as Scenario[]) {
       ).toBe(true);
       const result = program.view('result');
       if (!result) throw new Error('Missing output');
-      renderField(device, result, 64, scenario === 'instances');
+      // Exercise the full draw without requiring a shared canvas image on headless Linux.
+      const target = device.createFramebuffer({
+        width: 1100,
+        height: 660,
+        colorAttachments: ['rgba8unorm'],
+        depthStencilAttachment: 'depth24plus'
+      });
+      try {
+        renderField(device, result, 64, scenario === 'instances', target);
+      } finally {
+        target.destroy();
+      }
       const values = await program.sample('result');
       expect(values).toHaveLength(16);
       expect(values.every(Number.isFinite)).toBe(true);

@@ -50,13 +50,14 @@ export function renderField(
   device: Device,
   value: GPUVector | Texture,
   side: number,
-  columns: boolean
+  columns: boolean,
+  framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer()
 ) {
   const encoder = device.createCommandEncoder();
   const models: Model[] = [];
   try {
     const pass = encoder.beginRenderPass({
-      framebuffer: device.getDefaultCanvasContext().getCurrentFramebuffer(),
+      framebuffer,
       clearColor: [0.029, 0.049, 0.087, 1],
       clearDepth: 1
     });
