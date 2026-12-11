@@ -2,6 +2,13 @@
 
 ## v10.0
 
+### v10.0.4
+
+- Fix WebGPU indexed strip draws when index formats change, and opt in to padding three-component vertex formats.
+- Forward draw options through ArrowPolygonRenderer and apply WebGL blend factors when the blend operation is omitted.
+- Improve atmospheric radiance, daylight exposure, and cloud depth clipping.
+- Export ContactCompositeBindings and improve mobile documentation and examples.
+
 ### v10.0.3
 
 - Normalize WebGPU depth bias for model topologies.
