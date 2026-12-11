@@ -60,6 +60,40 @@ device.submit();
 
 Clearing to 1 starts each sample at the far end of the range. A closer fragment passes the comparison and replaces the stored value. The pipeline defaults (`depthWriteEnabled: false`, `depthCompare: 'always'`) require explicit configuration for opaque occlusion. Reuse the framebuffer across frames and destroy it when finished.
 
+### Compare draw order and depth testing[​](#compare-draw-order-and-depth-testing "Direct link to Compare draw order and depth testing")
+
+The two discs intersect. On the left, the last disc drawn covers the overlap. On the right, each fragment has to pass the depth test. Drag the divider across the intersection, then reverse the draw order. The nearer surface should still win on the right.
+
+Loading WebGPU preview…
+
+```
+// Left: always pass
+
+// Right: test against stored depth
+
+for (const model of [blue, gold]) {
+
+  model.setParameters({
+
+    depthFormat: 'depth32float',
+
+    depthCompare: right
+
+      ? 'less-equal' : 'always',
+
+    depthWriteEnabled: true
+
+  });
+
+  model.draw(pass);
+
+}
+```
+
+\[ ]Reverse draw order\[x]Write depth
+
+Turn off **Write depth**. The first disc now leaves the cleared depth of 1 untouched, so the second disc passes everywhere it covers. Both sides follow draw order again. Drag either side to orbit both views. Hold Command or Ctrl while scrolling to zoom.
+
 ## From projection to stored depth[​](#from-projection-to-stored-depth "Direct link to From projection to stored depth")
 
 1. The vertex shader outputs homogeneous clip coordinates. WebGL normally clips Z between `-w` and `w`. WebGPU clips between zero and `w`. WebGL with `clipDepthMode: 'zero-to-one'` uses the latter convention.
@@ -122,6 +156,42 @@ For an opaque pass followed by transparent geometry, draw opaque surfaces with d
 ## Reverse-Z[​](#reverse-z "Direct link to Reverse-Z")
 
 Perspective depth concentrates precision near the camera. Two distant surfaces can round to the same stored value and flicker as the camera moves. Moving the near plane farther from the eye improves conventional precision. For large depth ranges, a reversed projection paired with floating-point storage places distant depths close to zero, where representable floats are closer together.
+
+The gold chevrons sit 0.05 units in front of a blue panel about 1,000 units away. Both views use `depth32float` and draw the chevrons first. On the left, conventional depth can round both surfaces to the same value. The panel wins ties and erases parts of the pattern. On the right, reverse-Z keeps the two depths distinct.
+
+Loading WebGPU preview…
+
+```
+// Left: 1 - near / distance
+
+// Right: near / distance
+
+const near = 0.1;
+
+model.setParameters({
+
+  depthFormat: 'depth32float',
+
+  depthWriteEnabled: true,
+
+  depthCompare: reverseZ
+
+    ? 'greater-equal' : 'less-equal'
+
+});
+
+const pass = device.beginRenderPass({
+
+  framebuffer,
+
+  clearDepth: reverseZ ? 0 : 1
+
+});
+```
+
+Near plane-10.1
+
+Orbit the panel to see where the pattern breaks up. Move the near plane out toward 100 to recover detail on the left. Moving it too far in a real scene would also clip nearby objects.
 
 | Setting                        | Conventional                 | Reverse-Z                    |
 | ------------------------------ | ---------------------------- | ---------------------------- |
