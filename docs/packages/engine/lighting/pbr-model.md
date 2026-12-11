@@ -40,6 +40,8 @@ Model upload adapts them to shader-facing attribute names. Supply explicit featu
 for GPU geometry whose buffer binding keys do not expose the source attribute semantics.
 Explicit caller defines override inference.
 
+## getPBRProjectionProps(modelMatrix, viewProjectionMatrix, camera)
+
 Use `getPBRProjectionProps` from `@luma.gl/engine/lighting` with math.gl
 `Matrix4` transforms. Compose the view-projection matrix once per camera. The helper
 borrows the model matrix and camera and creates the two derived matrices.
@@ -59,7 +61,11 @@ You can also supply the four uniforms directly through `model.shaderInputs`:
 - `camera`: world-space camera position.
 
 Use the backend's clip-depth convention: [-1, 1] for WebGL, [0, 1] for WebGPU.
-The factory does not convert supplied projection matrices. Transforms must be nonsingular. Instancing uses `HAS_INSTANCING` and four per-instance
+The factory does not convert supplied projection matrices. Transforms must be nonsingular.
+
+## Instancing and skinning
+
+Instancing uses `HAS_INSTANCING` and four per-instance
 `float32x4` attributes named `instanceModelMatrixCol0` through `instanceModelMatrixCol3`.
 Instance transforms are applied before the model transform, including their inverse-transpose
 normal transforms. Reflected model, instance, and skin transforms also preserve tangent-frame

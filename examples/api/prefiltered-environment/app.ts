@@ -10,9 +10,9 @@ import {
   type AnimationProps
 } from '@luma.gl/engine/api';
 import {Matrix4} from '@math.gl/core/matrix';
+import {getPBRProjectionProps} from '../../pbr-projection';
 import {
   createPBRModel,
-  getPBRProjectionProps,
   createPrefilteredEnvironment,
   getPBREnvironmentBindings,
   getPBREnvironmentUniforms,

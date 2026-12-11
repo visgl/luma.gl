@@ -12,9 +12,9 @@ import {
   type Model,
   type Geometry
 } from '@luma.gl/engine/api';
+import {getPBRProjectionProps} from '../../pbr-projection';
 import {
   createPBRModel,
-  getPBRProjectionProps,
   createPBRSurfaceModel,
   PBRSurfacePass,
   ContactShadowPass,
@@ -275,7 +275,7 @@ export default class PBRShadowExample extends AnimationLoopTemplate {
       .rotateY(this.angle)
       .rotateX(0.25)
       .scale([0.8, 0.8, 0.8]);
-    const camera = this.controls?.getEyePosition() ?? [6, 6, 10];
+    const camera: [number, number, number] = this.controls?.getEyePosition() ?? [6, 6, 10];
     const view = new Matrix4().lookAt({
       eye: camera,
       center: this.controls?.props.target ?? [0, 0.5, 0],

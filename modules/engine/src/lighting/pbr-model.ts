@@ -450,7 +450,7 @@ export function getPBRProjectionProps(
     modelMatrix,
     normalMatrix: new Matrix4(modelMatrix).invert().transpose(),
     modelViewProjectionMatrix: new Matrix4(viewProjectionMatrix).multiplyRight(modelMatrix)
-  };
+  } satisfies PBRProjectionProps;
 }
 
 /** Model properties accepted by the shared physically based model factory. */
@@ -458,7 +458,12 @@ export type CreatePBRModelOptions = ModelProps & {
   /** Shared PBR material that owns the canonical material binding group. */
   material: Material;
   /** Borrowed, tightly packed column-major float32 matrices, one per instance. */
-  instanceMatrices?: {buffer: Buffer; count: number};
+  instanceMatrices?: {
+    /** Vertex buffer borrowed for the lifetime of the model. */
+    buffer: Buffer;
+    /** Number of packed transforms to draw. */
+    count: number;
+  };
   /** Include shadow sampling for directional, point and spot direct lights. */
   receiveShadows?: boolean;
   /** Include screen-space visibility for the first directional light. */
@@ -480,7 +485,12 @@ export function createPBRModel(device: Device, options: CreatePBRModelOptions): 
     // Explicit instance layouts and the packed matrix shorthand are mutually exclusive.
     assert(
       !options.attributes?.['instanceMatrices'] &&
-        !options.bufferLayout?.some(layout => layout.name === 'instanceMatrices')
+        !options.bufferLayout?.some(
+          layout =>
+            layout.name === 'instanceMatrices' ||
+            layout.name.startsWith('instanceModelMatrixCol') ||
+            layout.attributes?.some(({attribute}) => attribute.startsWith('instanceModelMatrixCol'))
+        )
     );
     modelOptions.attributes = {...options.attributes, instanceMatrices: instanceMatrices.buffer};
     modelOptions.bufferLayout = [

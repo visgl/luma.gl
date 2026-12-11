@@ -20,7 +20,9 @@ import type {ShaderModule} from '@luma.gl/shaders/api';
 export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
   static info = CUBEMAP_INFO_HTML;
 
+  /** Environment owned by the loop and shared by the room and reflective prism. */
   readonly cubeTexture: DynamicTexture;
+  /** Surface color map owned by the loop and released after the prism. */
   readonly prismTexture: DynamicTexture;
   cube: RoomCube;
   prism: Prism;

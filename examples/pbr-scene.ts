@@ -6,7 +6,8 @@ import type {Buffer, Device, RenderPass, TextureFormatColor} from '@luma.gl/core
 import {GroupNode, ModelNode} from '@luma.gl/engine/scenegraph';
 import type {DynamicTexture} from '@luma.gl/graph/api';
 import type {Geometry} from '@luma.gl/engine/api';
-import {createPBRModel, getPBRProjectionProps} from '@luma.gl/engine/lighting';
+import {getPBRProjectionProps} from './pbr-projection';
+import {createPBRModel} from '@luma.gl/engine/lighting';
 import {createPBRMaterial} from '@luma.gl/engine/materials';
 import type {PBRMaterialUniforms} from '@luma.gl/shaders/modules';
 import type {LightingProps, PBRProjectionProps} from '@luma.gl/shaders/modules';
@@ -35,8 +36,25 @@ export function createPBRMesh(
     geometry,
     material,
     colorAttachmentFormats: colorAttachmentFormat ? [colorAttachmentFormat] : undefined,
-    instanceMatrices: instances,
+    ...(instances && {
+      attributes: {instanceMatrices: instances.buffer},
+      bufferLayout: [
+        {
+          name: 'instanceMatrices',
+          byteStride: 64,
+          stepMode: 'instance',
+          attributes: [0, 1, 2, 3].map(column => ({
+            attribute: `instanceModelMatrixCol${column}`,
+            format: 'float32x4' as const,
+            byteOffset: column * 16
+          }))
+        }
+      ],
+      instanceCount: instances.count,
+      isInstanced: true
+    }),
     defines: {
+      HAS_INSTANCING: Boolean(instances),
       MANUAL_SRGB: true,
       USE_LIGHTS: true
     },
