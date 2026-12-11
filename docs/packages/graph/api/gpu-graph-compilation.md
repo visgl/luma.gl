@@ -8,7 +8,7 @@ You can describe a [GPU Graph](./gpu-graph.md) before you have a device. Once yo
 For the graph in the overview, `result` is the selected output and `values` is a caller-supplied GPU vector.
 
 ```ts
-const compiledGraph = graph.compile(device, {outputs: ['result']});
+const compiledGraph = graph.compile(device, {outputs: {result: {type: 'vector', format: 'float32'}}});
 try {
   for (const values of batches) {
     const {result} = await compiledGraph.run({inputs: {values}});
@@ -24,6 +24,42 @@ try {
 ```
 
 The graph manages intermediate storage. Each run accepts new bindings and returns the selected outputs. See [inputs, results, and state](./gpu-graph-values.md) for output targets and ownership.
+
+## Inspect a plan and measure a run
+
+`compiledGraph.inspect()` describes logical operations, their reads and writes, planned
+stages and selected output locations. `explain()` formats that plan for a log.
+The plan assumes GPU inputs. A CPU vector supplied at execution can change the schedule.
+For caller-owned encoding, `execution.inspect()` on a prepared invocation adds resolved
+lowering decisions, command paths and memory estimates without submitting work.
+
+```ts
+const compiledGraph = graph.compile(device, {
+  outputs: {result: {type: 'vector', format: 'float32'}},
+  outputLocations: {result: 'cpu'}
+});
+try {
+  console.log(compiledGraph.explain());
+  const {outputs, report} = await compiledGraph.runWithReport({inputs: {values}});
+  console.log(outputs.result.length, report.stages, report.transfers);
+} finally {
+  compiledGraph.destroy();
+}
+```
+
+The report counts logical vector transfers. A multi-chunk readback counts once and
+includes the requested byte ranges across chunks. CPU callbacks can reuse a previously
+read value. Application reads after the run and transfers inside custom callbacks are
+outside the scheduler's view. The low-level compilation inspector covers GPU commands
+only and cannot count these scheduler readbacks.
+
+Each GPU stage currently compiles a command graph and submits it once. A mixed program
+schedules GPU operations individually. Inspect each stage's encoding statistics for actual
+node and pass counts. Memory estimates describe that stage's allocations and cannot be
+summed to obtain peak process memory. Elapsed time measures host time through return.
+Pass `{gpuTiming: true}` as the second argument to `runWithReport` to request timestamp
+queries where supported. This can separate passes and wait for GPU completion.
+Ordinary `run()` never requests profiling.
 
 ## From operations to WebGPU commands
 
@@ -64,7 +100,7 @@ const output = graph.compiler.vector('output', 'float32', input.length, {
 const compilation = new GPUGraphCompiler(device).compile(graph, {
   vectors: {input: [batch0, batch1]} // Existing GPUData chunks; no upload or concatenation.
 });
-const chunks = compilation.vectors.get(input.id).chunks;
+const chunks = compilation.vectors.get(input.id)!.chunks;
 // Each descriptor has offset (logical rows), length, and data (a physical GPUGraphDataView).
 ```
 

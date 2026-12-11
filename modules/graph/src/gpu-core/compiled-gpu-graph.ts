@@ -6,7 +6,7 @@ import {graphDispose} from '../utils/graph-dispose';
 import {compiledOperationContracts} from './gpu-graph-declarations';
 import type {GPUGraphCompileOptions} from './gpu-result-selection';
 import {assert, type CommandEncoder, type Device} from '@luma.gl/core/api';
-import {CPUVector, GPUVector} from '../api/data';
+import {CPUVector, GPUVector, getGPUVectorFormatInfo} from '../api/data';
 import {
   getTextureBindingInfo,
   type GPUGraphTextureBinding,
@@ -36,10 +36,53 @@ import {
 import {GPUExpressionKernel} from './gpu-expression-kernel';
 import {GPUFullscreenDrawOperation} from './gpu-fullscreen-draw-operation';
 import {GPUShaderPassKernel} from './gpu-shader-pass-kernel';
+import {
+  inspectExecutionPlan,
+  type GPUGraphExecutionReport,
+  type GPUGraphPreparedPlan,
+  type GPUGraphExecutionPlan
+} from './gpu-execution-report';
+import {GPUUploadOperation} from './gpu-transfer-operation';
+import type {GPUCommandGraphEncoding} from './gpu-command-graph';
+import type {QuerySet} from '@luma.gl/core/api';
 import {GPUCPUExecution} from './gpu-cpu-execution';
 
+import type {GPUGraphValueDescriptor, GPUGraphVectorDescriptor} from './gpu-graph-value';
+
+type InputSchema = Record<string, GPUGraphValueDescriptor>;
+type StateSchema = Record<string, GPUGraphVectorDescriptor>;
+type InputBinding<Descriptor, AllowCPU> =
+  Descriptor extends GPUGraphVectorDescriptor<infer Format>
+    ? GPUVector<Format> | (AllowCPU extends true ? CPUVector<Format> : never)
+    : Descriptor extends {type: 'scalar'}
+      ? number
+      : GPUGraphTextureBinding;
+type StateBindings<State extends StateSchema> = string extends keyof State
+  ? GPUGraphStateBindings
+  : {[Name in keyof State]: GPUVector<State[Name]['format']>};
+
+/** Structured bindings for fixed declarations, with the legacy overload for dynamic graphs. */
+export type GPUGraphBindingsFor<
+  Outputs extends GPUGraphOutputs,
+  Inputs extends InputSchema,
+  State extends StateSchema,
+  AllowCPU extends boolean = true
+> = string extends keyof Inputs & keyof State
+  ? GPUGraphRunBindings | GPUGraphExecutionBindings<Outputs>
+  : GPUGraphRunOptions<Outputs> &
+      (string extends keyof Inputs
+        ? {inputs?: GPUGraphRunBindings}
+        : {inputs: {[Name in keyof Inputs]: InputBinding<Inputs[Name], AllowCPU>}}) &
+      (string extends keyof State
+        ? {state?: GPUGraphStateBindings | GPUGraphState}
+        : {state: StateBindings<State> | GPUGraphState});
+
 /** Reusable WebGPU program. Returned output vectors belong to the caller. */
-export class CompiledGPUGraph<Outputs extends GPUGraphOutputs = GPUGraphOutputs> {
+export class CompiledGPUGraph<
+  Outputs extends GPUGraphOutputs = GPUGraphOutputs,
+  Inputs extends InputSchema = InputSchema,
+  State extends StateSchema = StateSchema
+> {
   private readonly program: GPUExpressionProgram;
   private readonly stageLowerings: readonly GPUGraphOperationLowering[];
   private readonly compiler: GPUGraphCompiler;
@@ -59,7 +102,7 @@ export class CompiledGPUGraph<Outputs extends GPUGraphOutputs = GPUGraphOutputs>
    */
   constructor(
     readonly device: Device,
-    source: GPUGraph,
+    source: Pick<GPUGraph, 'clone'>,
     options: GPUGraphCompileOptions = {},
     lowerings?: readonly GPUGraphOperationLowering[]
   ) {
@@ -114,7 +157,7 @@ export class CompiledGPUGraph<Outputs extends GPUGraphOutputs = GPUGraphOutputs>
   }
 
   /** Bind borrowed state by default, or allocate independent copies explicitly. */
-  createState(bindings: GPUGraphStateBindings, options: GPUGraphStateOptions = {}): GPUGraphState {
+  createState(bindings: StateBindings<State>, options: GPUGraphStateOptions = {}): GPUGraphState {
     // State creation requires a live compiled program; its lifetime is independent afterward.
     assert(!this.destroyed);
     return new GPUGraphState(
@@ -130,9 +173,64 @@ export class CompiledGPUGraph<Outputs extends GPUGraphOutputs = GPUGraphOutputs>
    * Resolves one invocation's inputs and state, executes the program, and returns its selected
    * outputs.
    */
-  async run(
-    supplied: GPUGraphRunBindings | GPUGraphExecutionBindings<Outputs>,
+  run(
+    supplied: GPUGraphBindingsFor<Outputs, Inputs, State>,
     options: GPUGraphRunOptions<Outputs> = {}
+  ): Promise<Outputs> {
+    return this.execute(supplied, options);
+  }
+
+  /** Inspect logical stages without allocating or binding resources. */
+  inspect(): GPUGraphExecutionPlan {
+    return inspectExecutionPlan(this.program);
+  }
+
+  /** Format the logical plan for logging. */
+  explain(): string {
+    const plan = this.inspect();
+    return [
+      ...plan.stages.map(
+        (stage, index) =>
+          `Stage ${index} ${stage.location.toUpperCase()} — ${stage.operations.join(', ')} (${stage.reason})`
+      ),
+      ...plan.transfers.map(
+        transfer => `${transfer.direction} ${transfer.name} (${transfer.reason})`
+      ),
+      ...plan.outputs.map(output => `${output.name} → ${output.location.toUpperCase()}`)
+    ].join('\n');
+  }
+
+  /** Collect per-invocation diagnostics. GPU timing can introduce synchronization. */
+  async runWithReport(
+    supplied: GPUGraphBindingsFor<Outputs, Inputs, State>,
+    options: GPUGraphRunOptions<Outputs> & {gpuTiming?: boolean} = {}
+  ): Promise<{outputs: Outputs; report: GPUGraphExecutionReport}> {
+    const start = performance.now();
+    const report: GPUGraphExecutionReport = {
+      plan: this.inspect(),
+      stages: [],
+      transfers: [],
+      submissionCount: 0,
+      commandGraphCompilationCount: 0,
+      cpuReadbackCount: 0,
+      uploadCount: 0,
+      elapsedMilliseconds: 0
+    };
+    const {gpuTiming, ...runOptions} = options;
+    const outputs = await this.execute(supplied, runOptions, report, gpuTiming);
+    report.elapsedMilliseconds = performance.now() - start;
+    report.cpuReadbackCount = report.transfers.filter(
+      transfer => transfer.direction === 'readback'
+    ).length;
+    report.uploadCount = report.transfers.length - report.cpuReadbackCount;
+    return {outputs, report};
+  }
+
+  private async execute(
+    supplied: GPUGraphBindingsFor<Outputs, Inputs, State>,
+    options: GPUGraphRunOptions<Outputs>,
+    report?: GPUGraphExecutionReport,
+    gpuTiming?: boolean
   ): Promise<Outputs> {
     assert(!this.destroyed && !this.runningCPU);
     const resolved = this.program.resolveBindings(supplied, options);
@@ -161,18 +259,54 @@ export class CompiledGPUGraph<Outputs extends GPUGraphOutputs = GPUGraphOutputs>
       try {
         return (await this.cpuExecution.run(
           resolved.bindings,
-          this.program.outputLocations
+          this.program.outputLocations,
+          report,
+          gpuTiming
         )) as Outputs;
       } finally {
         this.runningCPU = false;
       }
     }
+    const start = report ? performance.now() : 0;
     const execution = this.prepareResolved(supplied, resolved);
+    if (report) report.commandGraphCompilationCount++;
+    let querySet: QuerySet | undefined;
     let encoder: CommandEncoder | undefined;
     try {
-      encoder = this.device.createCommandEncoder();
-      execution.encode(encoder);
+      const preparationMilliseconds = report ? performance.now() - start : 0;
+      if (gpuTiming && this.device.features.has('timestamp-query')) {
+        const count = execution.inspect().memory.nodeOrder.length * 2;
+        if (count && count <= 4096)
+          querySet = this.device.createQuerySet({type: 'timestamp', count});
+      }
+      encoder = this.device.createCommandEncoder(
+        querySet ? {timeProfilingQuerySet: querySet} : undefined
+      );
+      const encoding = execution.encode(encoder);
       this.device.submit(encoder.finish());
+      if (report) {
+        report.submissionCount++;
+        const timings =
+          querySet && encoding.canReadGPUTimings ? await encoding.readTimings() : undefined;
+        report.stages.push({
+          location: 'gpu',
+          ...execution.inspect(),
+          preparationMilliseconds,
+          encoding: encoding.stats,
+          timings
+        });
+        for (const operation of this.program.operations) {
+          if (operation instanceof GPUUploadOperation)
+            report.transfers.push({
+              name: operation.output,
+              direction: 'upload',
+              reason: 'Vector upload',
+              bytes:
+                operation.chunkLengths.reduce((sum, length) => sum + length, 0) *
+                getGPUVectorFormatInfo(operation.format).byteLength
+            });
+        }
+      }
       return execution.outputs;
     } catch (error) {
       execution.discard();
@@ -180,12 +314,13 @@ export class CompiledGPUGraph<Outputs extends GPUGraphOutputs = GPUGraphOutputs>
     } finally {
       execution.destroy();
       encoder?.destroy();
+      querySet?.destroy();
     }
   }
 
   /** Bind one invocation without encoding or submitting commands. */
   prepare(
-    supplied: GPUGraphRunBindings | GPUGraphExecutionBindings<Outputs>,
+    supplied: GPUGraphBindingsFor<Outputs, Inputs, State, false>,
     options: GPUGraphRunOptions<Outputs> = {}
   ): PreparedGPUGraphExecution<Outputs> {
     // A destroyed compiled program cannot encode further work.
@@ -307,6 +442,7 @@ export class CompiledGPUGraph<Outputs extends GPUGraphOutputs = GPUGraphOutputs>
         this.device,
         invocation,
         executable,
+        compilation.lowering,
         () => {
           // Keep the compiled program alive until encoding and submission have completed.
           assert(!this.destroyed);
@@ -352,20 +488,29 @@ export class PreparedGPUGraphExecution<Outputs extends GPUGraphOutputs = GPUGrap
     private readonly device: Device,
     private readonly invocation: GPUExpressionInvocation,
     private readonly executable: CompiledGPUCommandGraph,
+    private readonly lowering: GPUGraphPreparedPlan['lowering'],
     private readonly checkProgram: () => void,
     private readonly releaseState?: () => void
   ) {
     this.outputs = invocation.getOutputs<Outputs>();
   }
 
+  /** Inspect resolved commands and resource estimates without submitting work. */
+  inspect(): GPUGraphPreparedPlan {
+    return {
+      lowering: this.lowering,
+      memory: {...this.executable.stats, nodeOrder: [...this.executable.stats.nodeOrder]}
+    };
+  }
+
   /** Append commands once to a caller-owned encoder; never finish or submit it. */
-  encode(commandEncoder: CommandEncoder): void {
+  encode(commandEncoder: CommandEncoder): GPUCommandGraphEncoding {
     // An execution is single-use, and its encoder must belong to the same device.
     assert(!this.destroyed && !this.encoded && commandEncoder.device === this.device);
     this.checkProgram();
     // A partial encoding cannot be retried. Discard the caller's encoder on failure.
     this.encoded = true;
-    this.executable.encode(commandEncoder, {parameters: undefined});
+    return this.executable.encode(commandEncoder, {parameters: undefined});
   }
 
   /** Releases this object at scope exit. */

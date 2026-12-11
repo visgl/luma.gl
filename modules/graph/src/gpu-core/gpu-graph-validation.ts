@@ -34,12 +34,13 @@ export type GPUGraphValidationReport = {
 };
 /** Validates semantic structure and required external bindings before WebGPU graph allocation/lowering. */
 export function validateGPUGraph(
-  program: GPUGraph,
+  source: Pick<GPUGraph, 'clone'>,
   bindings: GPUGraphBindings = {}
 ): GPUGraphValidationReport {
   const contracts = new GPUGraphOperationContracts();
+  let program: GPUGraph;
   try {
-    program = resolveGPUGraphDeclarations(program, contracts);
+    program = resolveGPUGraphDeclarations(source, contracts);
   } catch (error) {
     return {
       valid: false,

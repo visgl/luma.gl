@@ -16,7 +16,7 @@ import {
   type GPUGraphTextureBinding,
   type GPUGraphOutputs
 } from './gpu-texture-plan';
-import type {GPUGraphTexture} from './gpu-graph-value';
+import {GPUGraphTexture} from './gpu-graph-value';
 import {
   compiledOperationContracts,
   GPUGraphOperationContracts,
@@ -100,7 +100,7 @@ export type GPUExpressionVectorShape = {
 /** Snapshot of declarations and checked expressions; contains no bound resources. @internal */
 export class GPUExpressionProgram {
   readonly operationContracts: GPUGraphOperationContracts;
-  private readonly contracts = new Map<GPUGraphStep, GPUGraphOperationContract>();
+  readonly contracts = new Map<GPUGraphStep, GPUGraphOperationContract>();
   private readonly textureLifetimes = new Map<string, {first: number; last: number}>();
   private readonly resultNames: ReadonlySet<string>;
   readonly expressions: readonly GPUExpressionPlan[];
@@ -114,10 +114,10 @@ export class GPUExpressionProgram {
   readonly vectors: readonly GPUGraphVector[];
   readonly textures: readonly GPUGraphTexture[];
 
-  constructor(program: GPUGraph, options: GPUGraphCompileOptions = {}) {
+  constructor(source: Pick<GPUGraph, 'clone'>, options: GPUGraphCompileOptions = {}) {
     this.operationContracts =
       options[compiledOperationContracts] ?? new GPUGraphOperationContracts();
-    program = resolveGPUGraphDeclarations(program, this.operationContracts);
+    const program = resolveGPUGraphDeclarations(source, this.operationContracts);
     this.scalars = program.scalars;
     this.vectors = program.vectors;
     this.textures = program.textures;
@@ -286,6 +286,14 @@ export class GPUExpressionProgram {
           ? [...this.resultNames].filter(name => !consumed.has(name))
           : expressions.map(operation => operation.output)))
     ];
+    for (const [name, location] of Object.entries(this.outputLocations)) {
+      if (
+        !this.outputs.includes(name) ||
+        (location !== 'cpu' && location !== 'gpu') ||
+        (location === 'cpu' && declarations.get(name) instanceof GPUGraphTexture)
+      )
+        throw new Error(`Invalid output location for ${name}`);
+    }
     // Only these built-ins fully initialize their output and expose every texture access.
     if (
       this.textures.length &&
@@ -326,6 +334,8 @@ export class GPUExpressionProgram {
     options: GPUGraphRunOptions = {}
   ): {bindings: GPUGraphRunBindings; options: GPUGraphRunOptions} {
     const declarations = [...this.scalars, ...this.vectors, ...this.textures];
+    for (const key of Object.keys(options))
+      if (key !== 'outputTargets') throw new Error(`Unknown execution option ${key}`);
     const explicit = declarations.some(value => value.role === 'input' || value.role === 'state');
     const grouped =
       explicit ||
@@ -342,6 +352,8 @@ export class GPUExpressionProgram {
       for (const name of Object.keys(supplied))
         if (declarations.find(value => value.id === name)?.role === 'value')
           throw new Error(`Use outputTargets for graph result ${name}`);
+      for (const name of Object.keys(options.outputTargets ?? {}))
+        if (!this.outputs.includes(name)) throw new Error(`Invalid graph output target ${name}`);
       return {bindings: supplied as GPUGraphRunBindings, options};
     }
     for (const name of Object.keys(supplied))
@@ -359,6 +371,15 @@ export class GPUExpressionProgram {
           : execution.state
       ]
     ] as const) {
+      if (
+        group !== undefined &&
+        (!group ||
+          typeof group !== 'object' ||
+          Array.isArray(group) ||
+          group instanceof GPUVector ||
+          group instanceof CPUVector)
+      )
+        throw new Error(`Invalid ${role} bindings`);
       for (const [name, value] of Object.entries(group ?? {})) {
         const declaration = declarations.find(value => value.id === name);
         const bindingRole = declaration?.role ?? (this.resultNames.has(name) ? 'value' : 'input');

@@ -226,11 +226,14 @@ export class GPUGraphCompiler<Parameters = void> {
    * Validates the declarations and bindings, resolves resource declarations, and lowers the program
    * into a command graph.
    */
-  compile(program: GPUGraph, bindings: GPUGraphBindings = {}): GPUGraphCompilation<Parameters> {
+  compile(
+    source: Pick<GPUGraph, 'clone'>,
+    bindings: GPUGraphBindings = {}
+  ): GPUGraphCompilation<Parameters> {
     this.definitionIndex = 0;
     this.aggregationIndex = 0;
     // Bound external partitions must be available when resolving shape-inheriting results.
-    program = program.clone();
+    let program = source.clone();
     for (const vector of program.vectors) {
       const binding = bindings.vectors?.[vector.id];
       if (!vector.external || !binding || vector.chunkLengths) continue;

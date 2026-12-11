@@ -13,9 +13,15 @@ import {gpuUpload} from './gpu-transfer-operation';
 import type {GPUGraphOperationContracts} from './gpu-graph-declarations';
 import type {GPUGraphExecutionBindings} from './gpu-expression-plan';
 
+import type {GPUGraphExecutionReport} from './gpu-execution-report';
+
 /** Backend-specific GPU stage; CPU scheduling is shared by both graph executors. */
 export type GPUCPUStage = {
   run(bindings: Pick<GPUGraphExecutionBindings, 'inputs'>): Promise<Record<string, GPUVector>>;
+  runWithReport?(
+    bindings: Pick<GPUGraphExecutionBindings, 'inputs'>,
+    options: {gpuTiming?: boolean}
+  ): Promise<{outputs: Record<string, GPUVector>; report: GPUGraphExecutionReport}>;
   destroy(): void;
 };
 export type GPUCPUStageCompiler = (
@@ -102,10 +108,24 @@ export class GPUCPUExecution {
 
   async run(
     bindings: GPUGraphRunBindings,
-    locations: Readonly<Record<string, 'cpu' | 'gpu'>> = {}
+    locations: Readonly<Record<string, 'cpu' | 'gpu'>> = {},
+    report?: GPUGraphExecutionReport,
+    gpuTiming?: boolean
   ): Promise<Record<string, GPUVector | CPUVector>> {
     for (const [name, location] of Object.entries(locations))
       assert(this.program.outputs.includes(name) && (location === 'cpu' || location === 'gpu'));
+    const runStage = async (
+      stage: GPUCPUStage,
+      supplied: Pick<GPUGraphExecutionBindings, 'inputs'>
+    ) => {
+      if (!report || !stage.runWithReport) return stage.run(supplied);
+      const result = await stage.runWithReport(supplied, {gpuTiming});
+      report.commandGraphCompilationCount += result.report.commandGraphCompilationCount;
+      report.submissionCount += result.report.submissionCount;
+      report.stages.push(...result.report.stages);
+      report.transfers.push(...result.report.transfers);
+      return result.outputs;
+    };
     const cpu = new Map<string, CPUVector>();
     for (const declaration of [...this.program.vectors, ...this.program.scalars].filter(
       value => value.role === 'input'
@@ -150,12 +170,25 @@ export class GPUCPUExecution {
     }
     const values: Record<string, GPUGraphRunBindings[string]> = {...bindings};
     const owned = new Set<GPUVector>();
-    const ensureCPU = async (name: string): Promise<GPUCPUVector> => {
+    const ensureCPU = async (name: string, reason: string): Promise<GPUCPUVector> => {
       let value = cpu.get(name);
       if (!value) {
         const gpu = values[name];
         assert(gpu instanceof GPUVector);
         const read = await readCPUVector(gpu);
+        if (report) {
+          const width = getGPUVectorFormatInfo(read.format).byteLength;
+          report.transfers.push({
+            name,
+            reason,
+            direction: 'readback',
+            bytes: gpu.data.reduce(
+              (total, chunk) =>
+                total + (chunk.length ? (chunk.length - 1) * chunk.byteStride + width : 0),
+              0
+            )
+          });
+        }
         value = makeCPUVector(
           read.format,
           read.chunks.map(chunk => chunk.values)
@@ -167,7 +200,7 @@ export class GPUCPUExecution {
     const ensureGPU = async (name: string): Promise<GPUVector> => {
       const existing = values[name];
       if (existing instanceof GPUVector) return existing;
-      const view = await ensureCPU(name);
+      const view = await ensureCPU(name, 'Upload source');
       const graph = new GPUGraph();
       graph.add(gpuUpload, {
         output: name,
@@ -176,7 +209,7 @@ export class GPUCPUExecution {
       });
       const compiled = this.compileStage(graph);
       try {
-        const result = (await compiled.run({}))[name];
+        const result = (await runStage(compiled, {}))[name];
         owned.add(result);
         values[name] = result;
         return result;
@@ -191,14 +224,21 @@ export class GPUCPUExecution {
           const inputs: Record<string, GPUCPUVector | number> = Object.create(null);
           for (const [localName, name] of Object.entries(stage.inputs)) {
             const value = values[name];
-            const cpuValue = typeof value === 'number' ? value : await ensureCPU(name);
+            const cpuValue =
+              typeof value === 'number' ? value : await ensureCPU(name, 'CPU callback');
             inputs[localName] =
               typeof cpuValue !== 'number' &&
               this.program.scalars.some(scalar => scalar.id === name)
                 ? cpuValue.pack()[0]
                 : cpuValue;
           }
+          const start = report ? performance.now() : 0;
           const outputs = await stage.execute({inputs});
+          report?.stages.push({
+            location: 'cpu',
+            operation: stage.id,
+            elapsedMilliseconds: performance.now() - start
+          });
           assert(Object.keys(outputs).length === Object.keys(stage.outputs).length);
           for (const name of Object.keys(stage.outputs)) {
             // The resolved declaration includes explicit compiler constraints.
@@ -233,10 +273,10 @@ export class GPUCPUExecution {
             inputs[name] = this.program.scalars.some(scalar => scalar.id === name)
               ? typeof value === 'number'
                 ? value
-                : (await ensureCPU(name)).pack()[0]
+                : (await ensureCPU(name, 'Stage scalar')).pack()[0]
               : await ensureGPU(name);
           }
-          results = await stage.graph.run({inputs});
+          results = await runStage(stage.graph, {inputs});
         }
         for (const [name, value] of Object.entries(results)) {
           cpu.delete(name);
@@ -247,7 +287,7 @@ export class GPUCPUExecution {
       const outputs: Record<string, GPUVector | CPUVector> = Object.create(null);
       for (const name of this.program.outputs) {
         if (locations[name] === 'cpu') {
-          await ensureCPU(name);
+          await ensureCPU(name, 'CPU output');
           outputs[name] = cpu.get(name)!;
         } else outputs[name] = await ensureGPU(name);
       }
