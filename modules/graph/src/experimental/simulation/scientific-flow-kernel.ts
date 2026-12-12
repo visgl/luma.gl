@@ -13,7 +13,7 @@ import type {
   GPUGraphTextureHandle
 } from '../../api/graph/commands/gpu-command-graph';
 import type {Device} from '@luma.gl/core/api';
-import {Kernel} from '../../execution/compute/kernel';
+import {Kernel} from '../../kernels/kernel';
 import {SCIENTIFIC_FLOW_SAMPLING} from './scientific-flow-sampling-shaders';
 
 /** Build the same RK kernel for controller uniforms or named graph scalar inputs. @internal */

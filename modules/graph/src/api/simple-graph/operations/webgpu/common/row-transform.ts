@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, SignedDataType} from '@luma.gl/core/api';
-import {Kernel} from '../../../../../execution/compute/kernel';
-import {getPlatformInfo} from '../../../../../execution/utils/get-platform-info';
+import {Kernel} from '../../../../../kernels/kernel';
+import {getPlatformInfo} from '../../../../../kernels/get-platform-info';
 import {WGSLShaderAssembler} from '@luma.gl/shaders/wgsl';
 import {type ShaderModule} from '@luma.gl/shaders';
 import type {GPUEvaluationScope} from '../../../operation/gpu-evaluation-scope';

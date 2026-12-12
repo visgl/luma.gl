@@ -9,7 +9,7 @@ on:
       - 'modules/graph/src/gpu-primitives/**'
       - 'modules/graph/src/gpu-spatial-index/**'
       - 'modules/core/src/**'
-      - 'modules/graph/src/execution/**'
+      - 'modules/graph/src/kernels/**'
       - 'modules/graph/src/api/**'
       - 'modules/graph/src/utils/**'
       - 'examples/experimental/physics-stress/matched-fixtures.ts'

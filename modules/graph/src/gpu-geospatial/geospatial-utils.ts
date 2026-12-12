@@ -6,8 +6,8 @@
 import {UniformStore, type Binding, type Buffer, type Device} from '@luma.gl/core/api';
 import {assembleComputeKernel} from '../utils/assemble-compute-kernel';
 import {getDispatchBufferBindings} from '../api/graph/commands/gpu-declarative-command';
-import {Kernel} from '../execution/compute/kernel';
-import {getPlatformInfo} from '../execution/utils/get-platform-info';
+import {Kernel} from '../kernels/kernel';
+import {getPlatformInfo} from '../kernels/get-platform-info';
 import {DynamicBuffer} from '../api/dynamic-resources/index';
 import {fp64arithmetic, type ShaderModule} from '@luma.gl/shaders';
 import {WGSLShaderAssembler} from '@luma.gl/shaders/wgsl';

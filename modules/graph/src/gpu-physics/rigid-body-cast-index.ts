@@ -9,7 +9,7 @@ import {
   type CompiledGPUCommandGraph,
   type GPUGraphBufferHandle
 } from '../api/graph/commands/gpu-command-graph';
-import {Kernel} from '../execution/compute/kernel';
+import {Kernel} from '../kernels/kernel';
 import {getRigidBodyBatchCastShader} from './rigid-body-queries';
 import {
   normalizeRigidBodyRotation,

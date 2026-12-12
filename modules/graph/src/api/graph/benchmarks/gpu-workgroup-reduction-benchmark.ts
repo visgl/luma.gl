@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type Device} from '@luma.gl/core/api';
-import {Kernel} from '../../../execution/compute/kernel';
+import {Kernel} from '../../../kernels/kernel';
 import {type CompiledGPUCommandGraph, GPUCommandGraph} from '../commands/gpu-command-graph';
 import {
   summarizeGPUWorkgroupScanBenchmarkSamples,

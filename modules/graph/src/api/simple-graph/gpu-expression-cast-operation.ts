@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {assert, type Buffer, type Device} from '@luma.gl/core/api';
-import {Kernel} from '../../execution/compute/kernel';
+import {Kernel} from '../../kernels/kernel';
 import {GPUDataEvaluator} from './operation/gpu-data-evaluator';
 import {Operation, type OperationHandlerResult} from './operation/operation';
 import type {GPUEvaluationScope} from './operation/gpu-evaluation-scope';

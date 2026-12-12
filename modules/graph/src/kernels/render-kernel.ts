@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {graphDispose} from '../../utils/graph-dispose';
+import {graphDispose} from '../utils/graph-dispose';
 import type {
   Binding,
   RenderPass,

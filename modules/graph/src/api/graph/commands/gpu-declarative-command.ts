@@ -10,7 +10,7 @@ import {
   type Device,
   type Sampler
 } from '@luma.gl/core/api';
-import {Kernel} from '../../../execution/compute/kernel';
+import {Kernel} from '../../../kernels/kernel';
 import {
   setGPUComputeDispatchWorkgroups,
   type GPUComputeDispatchWorkgroups

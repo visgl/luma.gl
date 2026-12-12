@@ -4,7 +4,7 @@
 
 import {graphDispose} from '../../utils/graph-dispose';
 import {Buffer, type Device, type Framebuffer, type VertexArray, Texture} from '@luma.gl/core/api';
-import {RenderKernel} from '../../execution/compute/render-kernel';
+import {RenderKernel} from '../../kernels/render-kernel';
 import {assert} from '@luma.gl/core/api';
 import {validateFlowParticleField, type FlowParticleField} from './flow-particle-field';
 import {

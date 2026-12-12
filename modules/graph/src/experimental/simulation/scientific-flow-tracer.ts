@@ -4,7 +4,7 @@
 
 import {graphDispose} from '../../utils/graph-dispose';
 import {assert, Buffer, Texture, type Device, type QuerySet} from '@luma.gl/core/api';
-import {Kernel} from '../../execution/compute/kernel';
+import {Kernel} from '../../kernels/kernel';
 import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,

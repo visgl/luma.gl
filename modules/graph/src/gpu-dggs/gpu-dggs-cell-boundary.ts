@@ -6,7 +6,7 @@ import {createGPUComputeCommandNode} from '../api/graph/commands/gpu-command-nod
 import {setGPUComputeDispatchWorkgroups} from '../api/graph/commands/gpu-command-dispatch-metadata';
 import {assert, Buffer} from '@luma.gl/core/api';
 import {dggs} from '@luma.gl/shaders';
-import {Kernel} from '../execution/compute/kernel';
+import {Kernel} from '../kernels/kernel';
 import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
 import {
   createTransientView,

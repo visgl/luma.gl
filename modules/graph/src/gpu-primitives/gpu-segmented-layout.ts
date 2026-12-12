@@ -7,7 +7,7 @@ import {
   createGPUComputeCommandNode
 } from '../api/graph/commands/gpu-command-node';
 import {type Binding} from '@luma.gl/core/api';
-import {Kernel} from '../execution/compute/kernel';
+import {Kernel} from '../kernels/kernel';
 import {GPUCommandGraph, type GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
 import {
   getBoundedDispatchLayout,

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Kernel} from '../../../../execution/compute/kernel';
+import {Kernel} from '../../../../kernels/kernel';
 import {OperationHandler} from '../../operation/operation';
 import {getWebGPUDispatchLayout, getWebGPUDispatchRowIndex} from './common/dispatch';
 

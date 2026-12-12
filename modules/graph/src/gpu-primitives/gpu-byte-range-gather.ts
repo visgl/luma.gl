@@ -7,7 +7,7 @@ import {
   createGPUComputeCommandNode
 } from '../api/graph/commands/gpu-command-node';
 import type {Binding} from '@luma.gl/core/api';
-import {Kernel} from '../execution/compute/kernel';
+import {Kernel} from '../kernels/kernel';
 import {getGPUVectorChunks} from '../api/data/gpu-vector-chunks';
 import {
   GPUCommandGraph,

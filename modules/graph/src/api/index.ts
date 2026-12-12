@@ -475,19 +475,19 @@ export type {
   KernelProps,
   KernelDispatchOptions,
   KernelDispatchIndirectOptions
-} from '../execution/compute/kernel';
+} from '../kernels/kernel';
 
-export {Kernel} from '../execution/compute/kernel';
+export {Kernel} from '../kernels/kernel';
 
-export {RenderKernel} from '../execution/compute/render-kernel';
+export {RenderKernel} from '../kernels/render-kernel';
 
 export type {
   RenderKernelProps,
   RenderKernelDrawOptions,
   RenderKernelIndirectDrawOptions
-} from '../execution/compute/render-kernel';
+} from '../kernels/render-kernel';
 
-export {getPlatformInfo} from '../execution/utils/get-platform-info';
+export {getPlatformInfo} from '../kernels/get-platform-info';
 
 export {DispatchCommandBuffer} from './graph/commands/dispatch-command-buffer';
 

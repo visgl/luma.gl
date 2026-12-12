@@ -4,7 +4,7 @@
 
 import {graphDispose} from '../../utils/graph-dispose';
 import {type Binding, type ComputePass, Device} from '@luma.gl/core/api';
-import {Kernel, type KernelProps} from '../../execution/compute/kernel';
+import {Kernel, type KernelProps} from '../../kernels/kernel';
 import {DynamicBuffer} from '../dynamic-resources/index';
 import {isFixedSizeListGPUVectorFormat} from '../data/gpu-vector-format';
 import {type GPUData} from '../data/gpu-data';

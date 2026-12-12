@@ -14,8 +14,8 @@ import {
 } from '@luma.gl/core/api';
 import {getPassthroughFS, type ShaderModule} from '@luma.gl/shaders';
 import {GLSLShaderAssembler} from '@luma.gl/shaders/glsl';
-import {RenderKernel} from '../../../../../execution/compute/render-kernel';
-import {getPlatformInfo} from '../../../../../execution/utils/get-platform-info';
+import {RenderKernel} from '../../../../../kernels/render-kernel';
+import {getPlatformInfo} from '../../../../../kernels/get-platform-info';
 
 type TransformKernelProps = {
   vs: string;

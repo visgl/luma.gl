@@ -11,7 +11,7 @@ const PHYSICS_PATH_PREFIXES = [
   'examples/experimental/gpu-rigid-body-world/',
   'modules/core/',
   'modules/engine/',
-  'modules/graph/src/execution/',
+  'modules/graph/src/kernels/',
   'modules/graph/src/gpu-primitives/',
   'modules/graph/src/gpu-spatial-index/',
   'modules/graph/src/api/',

@@ -14,7 +14,7 @@ import {
   type VertexArray
 } from '@luma.gl/core/api';
 import {GPUVector} from '../../data/gpu-vector';
-import {RenderKernel} from '../../../execution/compute/render-kernel';
+import {RenderKernel} from '../../../kernels/render-kernel';
 import type {GPUFullscreenDrawOperation} from './gpu-fullscreen-draw-operation';
 import type {GPUExpressionProgram} from '../compiler/gpu-expression-plan';
 import type {GPUGraphOperationLoweringContext} from '../compiler/gpu-graph-lowering';

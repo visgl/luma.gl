@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type Binding, type Device} from '@luma.gl/core/api';
-import {Kernel} from '../../../execution/compute/kernel';
+import {Kernel} from '../../../kernels/kernel';
 import {
   getGPUExpressionFormat,
   getGPUExpressionRowInfo,

@@ -9,7 +9,7 @@ import {GPUIterationBatch} from '../../../src/api/graph/execution/gpu-iteration-
 import {createGPUComputeCommandNode} from '../../../src/api/graph/commands/gpu-command-node';
 import {setGPUComputeDispatchWorkgroups} from '../../../src/api/graph/commands/gpu-command-dispatch-metadata';
 import {GPUData} from '@luma.gl/graph/api';
-import {Kernel} from '../../../src/execution/compute/kernel';
+import {Kernel} from '../../../src/kernels/kernel';
 import {
   getViewBinding,
   getViewElementOffset

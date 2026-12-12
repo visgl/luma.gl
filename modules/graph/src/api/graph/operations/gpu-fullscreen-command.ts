@@ -11,7 +11,7 @@ import {
   type TextureFormatDepthStencil
 } from '@luma.gl/core/api';
 import {scanWGSLInterface} from '@luma.gl/core/wgsl';
-import {RenderKernel} from '../../../execution/compute/render-kernel';
+import {RenderKernel} from '../../../kernels/render-kernel';
 import type {
   GPUCommandGraphRenderNode,
   GPUGraphTextureView

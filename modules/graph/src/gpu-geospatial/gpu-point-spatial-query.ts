@@ -6,7 +6,7 @@
 import {GPU_GRID_COORDINATE_WGSL} from './gpu-grid-coordinate';
 import {type Binding, Buffer} from '@luma.gl/core/api';
 import {assembleComputeKernel} from '../utils/assemble-compute-kernel';
-import {Kernel} from '../execution/compute/kernel';
+import {Kernel} from '../kernels/kernel';
 import {DynamicBuffer} from '../api/dynamic-resources/index';
 import {
   GPUCommandGraph,

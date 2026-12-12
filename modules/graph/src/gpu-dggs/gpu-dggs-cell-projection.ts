@@ -5,7 +5,7 @@
 import {createGPUComputeCommandNode} from '../api/graph/commands/gpu-command-node';
 import {setGPUComputeDispatchWorkgroups} from '../api/graph/commands/gpu-command-dispatch-metadata';
 import {assert, Buffer, type Binding} from '@luma.gl/core/api';
-import {Kernel} from '../execution/compute/kernel';
+import {Kernel} from '../kernels/kernel';
 import {dggs} from '@luma.gl/shaders';
 import {GPUCommandGraph, type GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
 import {gpuCommand} from '../api/graph/operations/gpu-command-operation';

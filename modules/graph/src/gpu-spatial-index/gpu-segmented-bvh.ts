@@ -7,7 +7,7 @@ import {
   createGPUComputeCommandNode
 } from '../api/graph/commands/gpu-command-node';
 import type {Binding} from '@luma.gl/core/api';
-import {Kernel} from '../execution/compute/kernel';
+import {Kernel} from '../kernels/kernel';
 import type {GPUBVHBoundsView} from './gpu-bvh';
 import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
 import {
