@@ -13,7 +13,7 @@ import {
   GPUVector,
   getGPUVectorFormatInfo
 } from '@luma.gl/graph/api';
-import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
+import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 
 const arrayTypes = {float32: Float32Array, sint32: Int32Array, uint32: Uint32Array};
 function createVector(

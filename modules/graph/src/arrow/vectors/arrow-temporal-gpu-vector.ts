@@ -4,7 +4,7 @@
 
 import {Buffer, type Binding, type Device, type ShaderLayout} from '@luma.gl/core/api';
 import {createArrowComputeKernel} from '../gpu/arrow-compute-kernel';
-import {DynamicBuffer} from '../../api/dynamic-resources/index';
+import {DynamicBuffer} from '../../api/dynamic-resources/dynamic-buffer';
 import {GPUData} from '../../api/data/gpu-data';
 import {GPUVector} from '../../api/data/gpu-vector';
 import {

@@ -16,8 +16,6 @@ Import GPU data, vectors, tables, graph operations, diagnostics, and kernels fro
 - `gpu-vector-search`
 - `gpu-sfm`
 - `gpu-dggs`
-- `gpu-h3`
-- `gpu-a5`
 - `gpu-physics`
 - `gpu-geometry`
 - `gpu-pointcloud`
@@ -34,21 +32,21 @@ Import GPU data, vectors, tables, graph operations, diagnostics, and kernels fro
 - `gpu-spatial-index`
 - `gpu-volume`
 
-GPU data primitives, record batches, and tables live in `@luma.gl/graph/api`. Evaluators and immediate expression operations live alongside GPUSimpleGraph in `@luma.gl/graph/gpu-simple-graph`. Graph algorithms use the separate `gpu-graph-algorithms` subpath.
+GPU data primitives, record batches, and tables live in `@luma.gl/graph/api`. Evaluators and immediate expression operations live in `@luma.gl/graph/gpgpu`. Graph algorithms use the separate `gpu-graph-algorithms` subpath.
 
 `GPUGraph` describes application operations and logical values. `GPUGraphCompiler`
 lowers those operations to a `GPUCommandGraph`, which schedules concrete GPU passes
-and resources. `CompiledGPUCommandGraph` encodes the resulting commands. The existing
-compiler remains WebGPU-only; `GPUSimpleGraph` is the separate portable evaluator API.
+and resources. `CompiledGPUCommandGraph` encodes the resulting commands. WebGPU and WebGL 2 use the same compiler.
+See [backend support](../../docs/packages/graph/api/README.md#backend-support) for the operations available on each device.
 
 ## Other entry points
 
-- `/arrow` and `/arrow/adapters` provide Arrow integration.
-- `/gpu-simple-graph` exposes graph adapters and the evaluator runtime. Use
-  `/gpu-simple-graph/cpu`, `/gpu-simple-graph/webgl` or `/gpu-simple-graph/webgpu`
+- `/arrow` provides Arrow integration.
+- `/api/simple-graph` exposes adapters for applications. Library modules must stay independent of these adapters.
+- `/gpgpu` exposes the evaluator runtime. Use
+  `/gpgpu/cpu`, `/gpgpu/webgl` or `/gpgpu/webgpu`
   for explicit backend imports.
-- `/gpu-project-crs`, `/gpu-project-geoarrow` and `/gpu-project-graph` expose projection integrations.
-- `/gpu-dggs/benchmarks`, `/gpu-graph-algorithms/benchmarks` and `/gpu-project/benchmarks` expose benchmarks.
+- `/gpu-project-crs` and `/gpu-project-geoarrow` expose projection integrations.
 
 ## Package layering
 

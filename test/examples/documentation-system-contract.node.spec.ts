@@ -223,7 +223,7 @@ describe('documentation system contracts', () => {
       'packages/core/README.md',
       'packages/engine/README.md',
       'packages/shaders/README.md',
-      'packages/graph/gpu-simple-graph/gpu-evaluation.md',
+      'packages/graph/gpgpu/README.md',
       'packages/graph/api/tables.mdx',
       'packages/engine/gltf/README.md',
       'packages/core/test-utils/README.md'

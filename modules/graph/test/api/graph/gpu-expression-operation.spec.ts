@@ -12,7 +12,7 @@ import {
   GPUGraphDotProduct
 } from '../../../src/api/graph/operations/gpu-semantic-vector-operation';
 import {GPUGraphScalarLiteral} from '../../../src/api/graph/operations/gpu-semantic-state-operation';
-import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
+import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 
 function makeVector(device: Device, values: number[][], prefixLength = 0): GPUVector<'float32'> {
   return new GPUVector({

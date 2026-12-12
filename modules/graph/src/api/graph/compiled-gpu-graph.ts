@@ -143,8 +143,7 @@ export class CompiledGPUGraph<
     if (device.type === 'webgl') {
       if (this.program.textures.length)
         throw new Error('GPUGraph texture execution requires WebGPU');
-      if (this.program.requiresCPUExecution || this.program.scalars.length)
-        throw new Error('GPUGraph host stages and scalars require WebGPU');
+      if (this.program.scalars.length) throw new Error('GPUGraph scalars require WebGPU');
     }
     this.stageLowerings = lowerings ?? options.lowerings ?? [];
     this.fuseExpressions = options.fuseExpressions ?? false;

@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {assert, Buffer} from '@luma.gl/core/api';
-import {DynamicBuffer} from '../api/dynamic-resources/index';
+import {DynamicBuffer} from '../api/dynamic-resources/dynamic-buffer';
 import type {GPUVector} from '../api/data/gpu-vector';
 import type {
   GPUCommandGraph,

@@ -4,7 +4,7 @@
 
 import {expect, it, vi} from 'vitest';
 import {Buffer, Texture} from '@luma.gl/core/api';
-import {GPUDataEvaluator, GPUEvaluationScope} from '@luma.gl/graph/gpu-simple-graph';
+import {GPUDataEvaluator, GPUEvaluationScope} from '@luma.gl/graph/gpgpu';
 import {GPUData, type GPUVector} from '@luma.gl/graph/api';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPURenderOperation} from '../../../src/api/graph/operations/gpu-render-operation';
@@ -12,7 +12,7 @@ import {
   GPUSimpleGraph,
   GPUSimpleGraphValue,
   simpleGraphOperations
-} from '@luma.gl/graph/gpu-simple-graph';
+} from '@luma.gl/graph/api/simple-graph';
 
 for (const [backend, getDevice] of [
   ['webgl', getWebGLTestDevice],

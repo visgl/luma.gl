@@ -68,6 +68,7 @@ assert.equal('GPUScan' in graphApi, false);
 for (const [entry, names] of [
   ['gpu-primitives', ['GPUScanUint64', 'GPUUint32Gather', 'GPUByteRangeGather', 'GPUHashIndex', 'GPUHashJoin']],
   ['api', ['GPURecordBatch', 'GPUTable', 'GPUBatchHashJoin']],
+  ['gpu-dggs', ['GPUH3CellBoundaryOffsets', 'GPUH3CompactCellBoundary', 'GPUDGGSCellProjection']],
   ['gpu-parse', ['GPULZByteDecompressor', 'GPULZByteBatchDecompressor']]
 ]) {
   const commonJS = require(`@luma.gl/graph/${entry}`);
@@ -84,10 +85,12 @@ for (const name of ['GPU_LZ_BYTE_DESCRIPTOR_WORDS', 'GPU_LZ_BYTE_BATCH_JOB_WORDS
 const graphEsm = await import('@luma.gl/graph/api');
 for (const load of [specifier => require(specifier), specifier => import(specifier)]) {
   const api = await load('@luma.gl/graph/api');
-  const resources = await load('@luma.gl/graph/_internal/dynamic-resources');
-  assert.equal(resources.DynamicBuffer, api.DynamicBuffer);
-  assert.equal(resources.DynamicTexture, api.DynamicTexture);
-  assert.equal(typeof resources.resolveBufferBindingSource, 'function');
+  assert.equal(typeof api._resolveBufferBindingSource, 'function');
+  assert.equal(typeof api._isTextureBindingSource, 'function');
+  const arrow = await load('@luma.gl/graph/arrow');
+  assert.equal(typeof arrow.getArrowVectorBufferSource, 'function');
+  assert.equal(typeof arrow.getRequiredArrowGPUVectorDataType, 'function');
+  assert.equal(typeof arrow.tessellateArrowPolygons, 'function');
 }
 const graphImplementations = new URL('api/graph/', graphDistributionDirectory);
 for (const file of await readdir(graphImplementations, {recursive: true})) {
@@ -317,22 +320,22 @@ assert(!('getDefaultShaderAssembler' in shadersApi.ShaderAssembler));
 process.stdout.write('Verified standalone shader contracts and core CommonJS identity.\n');
 
 // SimpleGraph and evaluator exports retain one implementation per module format.
-const simpleGraphApi = require('../modules/graph/dist/api/simple-graph/index.cjs');
-const simpleGraphEsm = await import('../modules/graph/dist/api/simple-graph/index.js');
+const evaluatorEntry = require('@luma.gl/graph/gpgpu');
+const evaluatorEntryEsm = await import('@luma.gl/graph/gpgpu');
 for (const [file, name] of [
   ['gpu-data-evaluator', 'GPUDataEvaluator'],
   ['gpu-vector-evaluator', 'GPUVectorEvaluator'],
   ['gpu-evaluation-scope', 'GPUEvaluationScope'],
   ['backend-registry', 'backendRegistry']
 ]) {
-  const evaluatorApi = require(`../modules/graph/dist/api/gpgpu/${file}.cjs`);
-  const evaluatorEsm = await import(`../modules/graph/dist/api/gpgpu/${file}.js`);
+  const evaluatorApi = require(`../modules/graph/dist/gpgpu/${file}.cjs`);
+  const evaluatorEsm = await import(`../modules/graph/dist/gpgpu/${file}.js`);
   assert.ok(evaluatorApi[name] && evaluatorEsm[name]);
-  assert.equal(simpleGraphApi[name], evaluatorApi[name]);
-  assert.equal(simpleGraphEsm[name], evaluatorEsm[name]);
+  assert.equal(evaluatorEntry[name], evaluatorApi[name]);
+  assert.equal(evaluatorEntryEsm[name], evaluatorEsm[name]);
 }
 for (const backend of ['cpu', 'webgl', 'webgpu']) {
-  const entry = `@luma.gl/graph/gpu-simple-graph/${backend}`;
+  const entry = `@luma.gl/graph/gpgpu/${backend}`;
   assert.equal(typeof require(entry).interleave, 'function');
   assert.equal(typeof (await import(entry)).interleave, 'function');
 }
@@ -362,8 +365,6 @@ for (const entry of [graphApi, graphEsm]) {
 const graphExportMoves = [
   ['api', 'gpu-graph-algorithms', ['GPUGraphTraversal']],
   ['gpu-project-crs', 'gpu-project', ['ProjectionPlanningError']],
-  ['gpu-dggs', 'gpu-h3', ['GPUH3CellBoundaryOffsets', 'GPUH3CompactCellBoundary']],
-  ['arrow', 'arrow/adapters', ['getArrowVectorBufferSource', 'getRequiredArrowGPUVectorDataType']],
   ['arrow', 'gpu-project-geoarrow', ['projectCPUVector']],
   ['gpu-project-geoarrow', 'arrow', ['tessellateCPUVectorPolygons', 'tessellateGeoArrowColumnToCPUVectors']],
   ['gpu-project-crs', 'gpu-project/benchmarks', ['createCRSProjectionCPUBenchmarks']]
@@ -389,12 +390,21 @@ for (const specifier of [
   '@luma.gl/graph/gpu-tables',
   '@luma.gl/graph/gpu-scene',
   '@luma.gl/graph/gpu-models',
+  '@luma.gl/graph/gpu-h3',
+  '@luma.gl/graph/gpu-a5',
+  '@luma.gl/graph/gpu-simple-graph',
+  '@luma.gl/graph/arrow/adapters',
+  '@luma.gl/graph/_internal/dynamic-resources',
+  '@luma.gl/graph/gpu-simple-graph/cpu',
+  '@luma.gl/graph/gpu-simple-graph/webgl',
+  '@luma.gl/graph/gpu-simple-graph/webgpu',
   '@luma.gl/graph/gpu-simple-graph-webgpu',
   '@luma.gl/graph/experimental-simulation',
   '@luma.gl/graph/execution',
   '@luma.gl/graph/geospatial',
   '@luma.gl/graph/gpu-simple-graph-cpu',
   '@luma.gl/graph/gpu-project/graph',
+  '@luma.gl/graph/gpu-project-graph',
   '@luma.gl/engine/text-fonts',
   '@luma.gl/engine/controls',
   '@luma.gl/engine/tables',

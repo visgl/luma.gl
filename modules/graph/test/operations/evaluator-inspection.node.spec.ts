@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it, vi} from 'vitest';
-import {GPUDataEvaluator, GPUVectorEvaluator, add, swizzle} from '@luma.gl/graph/gpu-simple-graph';
+import {GPUDataEvaluator, GPUVectorEvaluator, add, swizzle} from '@luma.gl/graph/gpgpu';
 
 it('inspects shared dependencies and ordered chunks without evaluation or CPU payloads', () => {
   const input = GPUDataEvaluator.fromArray(new Float32Array([1, 2, 3, 4]), {size: 2});

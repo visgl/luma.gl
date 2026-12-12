@@ -4,7 +4,7 @@
 
 import type {Device} from '@luma.gl/core/api';
 import {GPUGraph, type GPUDrawFullscreenProps, gpuDrawFullscreen} from '@luma.gl/graph/api';
-import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
+import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 
 /** The same color-adjustment operation runs through either WebGPU graph executor. */
 export function compileColorAdjustment(device: Device, useSimpleGraph = false) {

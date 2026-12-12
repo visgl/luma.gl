@@ -24,7 +24,7 @@ For standalone compute or render work, this entry also exports [kernels and exec
 
 Choose a device before calling `graph.compile(device)`. GPUGraph uses the device you pass.
 A missing implementation fails compilation. The graph never switches devices or inserts a CPU
-fallback. This table covers GPUGraph. [GPUSimpleGraph](../gpu-simple-graph/README.md) has its
+fallback. This table covers GPUGraph. [GPUSimpleGraph](./simple-graph.md) has its
 own evaluator and coverage.
 
 ✅ Supported · ⚠️ Limited to the cases in Comments · ❌ Unsupported · 🖥️ Runs on the CPU
@@ -46,9 +46,9 @@ own evaluator and coverage.
 | [`gpuScalarLiteral`](./gpu-operation.md#compiler-operations) | ✅ | ❌ | Writes a constant into scalar storage. |
 | [`gpuCommand`](./gpu-operation.md#compiler-operations) | ✅ | ❌ | Supplies explicit command nodes. |
 | [`gpuRender`](./gpu-operation.md#compiler-operations) | ✅ | ❌ | Contributes explicit render passes. |
-| [`cpuCallback`](./data-flow.md#stage-boundaries) | 🖥️ | ❌ | Introduces a CPU stage and any transfers needed for its inputs or outputs. |
+| [`cpuCallback`](./data-flow.md#stage-boundaries) | 🖥️ | 🖥️ | Transfers data at CPU/GPU boundaries. WebGL 2 supports vector callbacks only. |
 
-For WebGL 2, use GPU-resident vector inputs or explicit uploads. Draws execute while encoding,
+For GPU-only execution on WebGL 2, use GPU-resident vector inputs or explicit uploads. Draws execute while encoding,
 so abandoning an encoder cannot undo a draw.
 
 ## Diagnostics
@@ -56,3 +56,7 @@ so abandoning an encoder cannot undo a draw.
 Import [diagnostics](./diagnostics.md) from the same `@luma.gl/graph/api` entry point.
 Use `inspectGPUGraphCompilation` to inspect a compiled graph, `GPUCommandGraphInspector`
 to observe command encodings, and `GPUBufferCapture` to capture buffers.
+
+## Evaluator adapters
+
+Use [`@luma.gl/graph/api/simple-graph`](simple-graph.md) for graph adapters over [lazy evaluators](../gpgpu/README.md).

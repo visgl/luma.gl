@@ -18,7 +18,7 @@ import type {
 } from './arrow-path-gpu-vectors';
 import {convertArrowPathFloat64ToGPUVector} from '../transforms/gpu-path-float64-deltas';
 import {makeGPUVectorFromArrow} from '@luma.gl/graph/arrow';
-import {isVariableLengthAttributeArrowType} from '@luma.gl/graph/arrow/adapters';
+import {isVariableLengthAttributeArrowType} from '@luma.gl/graph/arrow';
 import type {PathStorageInputProps} from '@luma.gl/engine/models';
 import {convertArrowTemporalToGPUVector} from '@luma.gl/graph/arrow';
 export {

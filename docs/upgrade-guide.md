@@ -5,7 +5,12 @@
 | Removed import or export | Replacement |
 | --- | --- |
 | `@luma.gl/graph/experimental-simulation` | `@luma.gl/graph/gpu-simulation` |
-| `@luma.gl/graph/gpu-simple-graph-webgpu` | `@luma.gl/graph/gpu-simple-graph/webgpu` |
+| `@luma.gl/graph/gpu-simple-graph` | Use `@luma.gl/graph/api/simple-graph` for adapters and `@luma.gl/graph/gpgpu` for evaluators and operations. |
+| `@luma.gl/graph/gpu-simple-graph-webgpu` and backend subpaths under `gpu-simple-graph` | Use `@luma.gl/graph/gpgpu/webgpu`, `/gpgpu/webgl` or `/gpgpu/cpu`. |
+| `@luma.gl/graph/arrow/adapters` | `@luma.gl/graph/arrow` |
+| `@luma.gl/graph/_internal/dynamic-resources` | Engine imports underscore-prefixed binding helpers from `@luma.gl/graph/api`. |
+| `@luma.gl/graph/gpu-a5` and `@luma.gl/graph/gpu-h3` | Use `gpuDGGSCellProjection` from `@luma.gl/graph/gpu-dggs` with `family: 'a5'` or `family: 'h3'`. H3-specific operations also live there. |
+| `@luma.gl/graph/gpu-project-graph` | Import `CoordinateProjectionGraph` and its types from `@luma.gl/graph/gpu-project`. |
 | `gpuGraph` descriptor helpers from `@luma.gl/graph/api` | Pass scalar, vector and texture descriptors directly to the graph. |
 | `GPUGraphGroupAggregation` from `@luma.gl/graph/api` | Use `graph.add(gpuGroupAggregate, props)`. |
 

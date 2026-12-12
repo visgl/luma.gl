@@ -3,9 +3,9 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {assert} from '@luma.gl/core/api';
-import {GPUDataEvaluator} from '../gpgpu/gpu-data-evaluator';
-import {GPUVectorEvaluator} from '../gpgpu/gpu-vector-evaluator';
-import {add, subtract, multiply, divide, sqrt} from '../gpgpu/operations/arithmetic';
+import {GPUDataEvaluator} from '../../gpgpu/gpu-data-evaluator';
+import {GPUVectorEvaluator} from '../../gpgpu/gpu-vector-evaluator';
+import {add, subtract, multiply, divide, sqrt} from '../../gpgpu/operations/arithmetic';
 import {GPUGraphScalarLiteral} from '../graph/operations/gpu-semantic-state-operation';
 import {GPUGraphScalarOperation} from '../graph/operations/gpu-semantic-scalar-operation';
 import {GPUGraphVectorMADD} from '../graph/operations/gpu-semantic-vector-operation';

@@ -11,7 +11,7 @@ import {
   type BufferLayout,
   type VertexFormat
 } from '@luma.gl/core/api';
-import {DynamicBuffer} from '../dynamic-resources/index';
+import {DynamicBuffer} from '../dynamic-resources/dynamic-buffer';
 import {
   type GPUField,
   type GPUSchema,

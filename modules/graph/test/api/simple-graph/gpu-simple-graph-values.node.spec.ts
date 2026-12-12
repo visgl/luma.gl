@@ -3,13 +3,13 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it, vi} from 'vitest';
-import {GPUDataEvaluator, GPUVectorEvaluator} from '@luma.gl/graph/gpu-simple-graph';
+import {GPUDataEvaluator, GPUVectorEvaluator} from '@luma.gl/graph/gpgpu';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {
   GPUSimpleGraph,
   GPUSimpleGraphValue,
   simpleGraphOperations
-} from '@luma.gl/graph/gpu-simple-graph';
+} from '@luma.gl/graph/api/simple-graph';
 import {
   createExpressionEvaluator,
   evaluateExpression

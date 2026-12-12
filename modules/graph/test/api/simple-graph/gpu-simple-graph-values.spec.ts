@@ -5,14 +5,14 @@
 import {evaluateSimpleGraphExpression} from '../../../../../examples/v10/gpgpu/src/simple-graph-expression';
 import {expect, it} from 'vitest';
 import {Buffer} from '@luma.gl/core/api';
-import {GPUDataEvaluator} from '@luma.gl/graph/gpu-simple-graph';
+import {GPUDataEvaluator} from '@luma.gl/graph/gpgpu';
 import {GPUData} from '@luma.gl/graph/api';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
   GPUSimpleGraph,
   GPUSimpleGraphValue,
   simpleGraphOperations
-} from '@luma.gl/graph/gpu-simple-graph';
+} from '@luma.gl/graph/api/simple-graph';
 
 for (const [backend, getDevice] of [
   ['webgl', getWebGLTestDevice],

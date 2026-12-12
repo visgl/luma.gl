@@ -1,15 +1,13 @@
 # GPUSimpleGraph
 
-A thin evaluator-backed executor using GPUGraphStep metadata and composite grouping. Import it from `@luma.gl/graph/gpu-simple-graph`.
+A thin evaluator-backed executor using GPUGraphStep metadata and composite grouping. Import it from `@luma.gl/graph/api/simple-graph`.
 
 New code uses `GPUSimpleGraphValue` and `simpleGraphOperations` to author expressions.
 The compiled graph owns the internal evaluators and their dependencies. The existing
 GPGPU algorithms, shaders, fusion, and evaluation implementation are reused unchanged.
 
 ```typescript
-import {
-  GPUSimpleGraph, GPUSimpleGraphValue, simpleGraphOperations
-} from '@luma.gl/graph/gpu-simple-graph';
+import {GPUSimpleGraph, GPUSimpleGraphValue, simpleGraphOperations} from '@luma.gl/graph/api/simple-graph';
 
 const input = GPUSimpleGraphValue.upload(new Float32Array([1, 2, 3]));
 const output = simpleGraphOperations.multiply(input, 2);
@@ -27,12 +25,12 @@ caller-owned evaluators. No GPGPU APIs are removed in this first phase.
 
 ## Implementation
 
-The [evaluator runtime](../gpgpu/) owns data and vector evaluators, operation handlers,
+The [evaluator runtime](../../gpgpu/) owns data and vector evaluators, operation handlers,
 evaluation scopes and the backend registry. It loads the CPU handlers eagerly and the
 WebGL and WebGPU handlers on demand. It has no dependency on SimpleGraph or GPUGraph.
 
 This directory adapts graph values, expressions and transfers to those evaluators.
-The package entry point continues to export both APIs. Internal adapters import the
+Import evaluators from `@luma.gl/graph/gpgpu`. Internal adapters import the
 evaluator implementations directly.
 
 ## Existing semantic operations
@@ -96,7 +94,7 @@ expressions, use the existing `cleanEvaluate` helper after the **final** graph r
 intermediate buffers while preserving every result still in use:
 
 ```typescript
-import {cleanEvaluate} from '@luma.gl/graph/gpu-simple-graph';
+import {cleanEvaluate} from '@luma.gl/graph/gpgpu';
 
 // All retained roots must be listed, including roots used outside this graph.
 // These roots are already materialized by the final run.
@@ -120,4 +118,4 @@ WebGPU graphs support caller-controlled submission through `run({scope})`; dynam
 
 Snapshots borrow evaluator objects rather than cloning their computation. Treat the evaluator dependencies as immutable after compilation. Concurrent runs over shared evaluators remain unsupported. There is no indirect execution or render command support. Scoped execution cancels all recorded work on failure.
 
-See the [SimpleGraph reference](/docs/packages/graph/gpu-simple-graph) for declarative upload/copy operations, borrowed output targets, inspection, and scoped execution.
+See the [SimpleGraph reference](/docs/packages/graph/api/simple-graph) for declarative upload/copy operations, borrowed output targets, inspection, and scoped execution.

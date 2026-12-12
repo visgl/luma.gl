@@ -115,10 +115,6 @@ validation, and performance for each family.
 - [GPU Dataframe](../gpu-dataframe/README.md) analyzes columnar records rather than graph topology.
 - [GPU Trace](../gpu-trace/README.md) adds trace-specific dependency and hierarchy semantics.
 
-## Related imports
-
-- [`@luma.gl/graph/gpu-graph-algorithms/benchmarks`](./benchmarks/README.md) Run and compare the workloads used to measure this GPU operation family.
-
 ## Reuse a topology for structural metrics and partition scoring
 
 Build the topology once. Core numbers and local clustering both project the edges onto distinct

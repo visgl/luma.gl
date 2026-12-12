@@ -299,7 +299,7 @@ Use `graph.compile(device).run(...)` for runtime-sized results. The lower-level
 
 ## CPU operations and execution-sized results
 
-`GPUGraph` accepts the same `GPUCPUOperation` as [SimpleGraph](../gpu-simple-graph/README.md#cpu-callbacks-and-dynamically-sized-results).
+`GPUGraph` accepts the same `GPUCPUOperation` as [SimpleGraph](./simple-graph.md#cpu-callbacks-and-dynamically-sized-results).
 Callbacks return typed arrays (or explicit chunks), and execution allocates and uploads
 GPUVectors using the returned row counts. Multiple outputs can have different lengths,
 and lengths may change between runs without recompiling the authored graph.
@@ -386,7 +386,7 @@ internally. Full geometry nesting remains in GeoArrow descriptors rather than CP
 
 ## Layer-facing coordinate projection graph
 
-`CoordinateProjectionGraph` from `@luma.gl/graph/gpu-project-graph` is a reusable point
+`CoordinateProjectionGraph` from `@luma.gl/graph/gpu-project` is a reusable point
 coordinate pipeline. Construct it with a device and `{format: 'float32x2' | 'float32x3',
 projection}` using a prepared math.gl transform. `run(cpuVectorOrGPUVector)` borrows its input
 and returns `{positions, destroy()}`. Every invocation owns an independent projected GPUVector;

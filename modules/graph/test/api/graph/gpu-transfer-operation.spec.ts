@@ -20,7 +20,7 @@ import {
   GPUConditionalOperation,
   GPULoopOperation
 } from '../../../src/api/graph/operations/gpu-control-flow-operation';
-import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
+import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 
 async function read(vector: GPUVector): Promise<number[]> {
   return (

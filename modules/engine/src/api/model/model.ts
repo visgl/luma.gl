@@ -15,7 +15,7 @@ import {GPUGeometry, makeGPUGeometry} from '../geometry/gpu-geometry';
 import {Material} from '../../materials/material';
 import {GPUVectorGeometry} from '../geometry/gpu-vector-geometry';
 import {makeGPUVectorGeometryFromGPUGeometry} from '../geometry/gpu-vector-geometry-adapter';
-import {isTextureBindingSource} from '@luma.gl/graph/_internal/dynamic-resources';
+import {_isTextureBindingSource as isTextureBindingSource} from '@luma.gl/graph/api';
 
 /** Properties for the high-level rendering model. */
 export type ModelProps = Omit<GPUVectorModelProps, 'geometry'> & {

@@ -8,7 +8,7 @@ import {assembleComputeKernel} from '../utils/assemble-compute-kernel';
 import {getDispatchBufferBindings} from '../api/graph/commands/gpu-declarative-command';
 import {Kernel} from '../kernels/kernel';
 import {getPlatformInfo} from '../kernels/get-platform-info';
-import {DynamicBuffer} from '../api/dynamic-resources/index';
+import {DynamicBuffer} from '../api/dynamic-resources/dynamic-buffer';
 import {fp64arithmetic, type ShaderModule} from '@luma.gl/shaders';
 import {WGSLShaderAssembler} from '@luma.gl/shaders/wgsl';
 import type {GPUVectorFormat} from '../api/data/gpu-vector-format';

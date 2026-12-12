@@ -6,7 +6,7 @@
 import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
 import {gpuCommand} from '../api/graph/operations/gpu-command-operation';
 import {assert, type Buffer} from '@luma.gl/core/api';
-import {DynamicBuffer} from '../api/dynamic-resources/index';
+import {DynamicBuffer} from '../api/dynamic-resources/dynamic-buffer';
 import type {GPUData} from '../api/data/gpu-data';
 import type {GPUVector} from '../api/data/gpu-vector';
 import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';

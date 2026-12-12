@@ -4,14 +4,8 @@
 
 import {GPUCompositeOperation} from '../../../src/api/graph/gpu-operation';
 import {describe, expect, it, vi} from 'vitest';
-import {
-  GPUDataEvaluator,
-  GPUVectorEvaluator,
-  add,
-  multiply,
-  sqrt
-} from '@luma.gl/graph/gpu-simple-graph';
-import {GPUSimpleGraph, GPUSimpleGraphOperation} from '@luma.gl/graph/gpu-simple-graph';
+import {GPUDataEvaluator, GPUVectorEvaluator, add, multiply, sqrt} from '@luma.gl/graph/gpgpu';
+import {GPUSimpleGraph, GPUSimpleGraphOperation} from '@luma.gl/graph/api/simple-graph';
 import {GPURenderOperation} from '../../../src/api/graph/operations/gpu-render-operation';
 import {GPUGraph} from '../../../src/api/graph/gpu-graph';
 import {GPUGraphScalarLiteral} from '../../../src/api/graph/operations/gpu-semantic-state-operation';

@@ -82,8 +82,8 @@ const EXPECTED_FRAMEWORK_MODULES = [
   {
     id: 'gpgpu',
     title: 'GPGPU',
-    packageName: '@luma.gl/graph/gpu-simple-graph',
-    documentationPath: 'docs/packages/graph/gpu-simple-graph/gpu-evaluation',
+    packageName: '@luma.gl/graph/gpgpu',
+    documentationPath: 'docs/packages/graph/gpgpu',
     capabilities: ['GPU graphs', 'Compute modules', 'Zero readback'],
     descriptions: [/compute modules and rendering/i, /GPU-native pipeline/i]
   }

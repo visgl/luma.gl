@@ -21,7 +21,7 @@ import {
   type GPUVector
 } from '@luma.gl/graph/api';
 
-import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
+import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 import {GPUExpressionProgram} from '../../../src/api/graph/compiler/gpu-expression-plan';
 
 test('graph entries accept both semantic steps and explicit command producers', () => {

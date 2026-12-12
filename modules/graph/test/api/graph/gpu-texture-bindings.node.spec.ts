@@ -6,7 +6,7 @@ import {expect, test, vi} from 'vitest';
 import {Texture, TextureView} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {GPUGraph, gpuCopy, gpuExpression} from '@luma.gl/graph/api';
-import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
+import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 
 function makeDevice() {
   const device = new NullDevice({});

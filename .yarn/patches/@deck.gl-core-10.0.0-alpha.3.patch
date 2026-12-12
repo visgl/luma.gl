@@ -310,9 +310,10 @@ index 6013fa7f347b0ac21a876b4b35b161fc99dd536f..984e2b0583cceb37dc3d1f1c79d79ef3
  var Attribute = class extends DataColumn {
    constructor(device, opts) {
 @@ -12540,3 +12550,3 @@
- var import_gpu_simple_graph = require("@luma.gl/graph/gpu-simple-graph");
+-var import_gpu_simple_graph = require("@luma.gl/graph/gpu-simple-graph");
++var import_gpu_simple_graph = require("@luma.gl/graph/gpgpu");
 -var import_gpu_simple_graph_webgpu = require("@luma.gl/graph/gpu-simple-graph-webgpu");
-+var import_gpu_simple_graph_webgpu = require("@luma.gl/graph/gpu-simple-graph/webgpu");
++var import_gpu_simple_graph_webgpu = require("@luma.gl/graph/gpgpu/webgpu");
  var AttributeBufferGroups = class {
 @@ -13452,7 +13462,7 @@ var AttributeTransitionManager = class {
  };
@@ -645,23 +646,26 @@ diff --git a/dist/lib/attribute/attribute-buffer-groups.js b/dist/lib/attribute/
 --- a/dist/lib/attribute/attribute-buffer-groups.js
 +++ b/dist/lib/attribute/attribute-buffer-groups.js
 @@ -5,3 +5,3 @@
- import { backendRegistry, cleanEvaluateSync, GPUDataEvaluator, interleave as interleaveTables } from '@luma.gl/graph/gpu-simple-graph';
+-import { backendRegistry, cleanEvaluateSync, GPUDataEvaluator, interleave as interleaveTables } from '@luma.gl/graph/gpu-simple-graph';
++import { backendRegistry, cleanEvaluateSync, GPUDataEvaluator, interleave as interleaveTables } from '@luma.gl/graph/gpgpu';
 -import { interleave as webgpuInterleave } from '@luma.gl/graph/gpu-simple-graph-webgpu';
-+import { interleave as webgpuInterleave } from '@luma.gl/graph/gpu-simple-graph/webgpu';
++import { interleave as webgpuInterleave } from '@luma.gl/graph/gpgpu/webgpu';
  /**
 diff --git a/dist.webgl-only/lib/attribute/attribute-buffer-groups.js b/dist.webgl-only/lib/attribute/attribute-buffer-groups.js
 --- a/dist.webgl-only/lib/attribute/attribute-buffer-groups.js
 +++ b/dist.webgl-only/lib/attribute/attribute-buffer-groups.js
 @@ -5,3 +5,3 @@
- import { backendRegistry, cleanEvaluateSync, GPUDataEvaluator, interleave as interleaveTables } from '@luma.gl/graph/gpu-simple-graph';
+-import { backendRegistry, cleanEvaluateSync, GPUDataEvaluator, interleave as interleaveTables } from '@luma.gl/graph/gpu-simple-graph';
++import { backendRegistry, cleanEvaluateSync, GPUDataEvaluator, interleave as interleaveTables } from '@luma.gl/graph/gpgpu';
 -import { interleave as webgpuInterleave } from '@luma.gl/graph/gpu-simple-graph-webgpu';
-+import { interleave as webgpuInterleave } from '@luma.gl/graph/gpu-simple-graph/webgpu';
++import { interleave as webgpuInterleave } from '@luma.gl/graph/gpgpu/webgpu';
  /**
 diff --git a/src/lib/attribute/attribute-buffer-groups.ts b/src/lib/attribute/attribute-buffer-groups.ts
 --- a/src/lib/attribute/attribute-buffer-groups.ts
 +++ b/src/lib/attribute/attribute-buffer-groups.ts
 @@ -14,3 +14,3 @@
- } from '@luma.gl/graph/gpu-simple-graph';
+-} from '@luma.gl/graph/gpu-simple-graph';
++} from '@luma.gl/graph/gpgpu';
 -import {interleave as webgpuInterleave} from '@luma.gl/graph/gpu-simple-graph-webgpu';
-+import {interleave as webgpuInterleave} from '@luma.gl/graph/gpu-simple-graph/webgpu';
++import {interleave as webgpuInterleave} from '@luma.gl/graph/gpgpu/webgpu';
  import type {BufferAttributeLayout, BufferLayout, Device} from '@luma.gl/core';

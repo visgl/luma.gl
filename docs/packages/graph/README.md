@@ -33,11 +33,11 @@ These are the imports used for each task in this guide.
 | Dispatch a standalone compute or render kernel | [`/api`](api/kernels.md) | `Kernel`, `RenderKernel` |
 | Use a built-in numerical primitive | `/gpu-primitives` | `GPUMatVec` and `GPUMatMul` |
 | Supply storage or convert Arrow data | [`/api`](api/README.md), [`/arrow`](arrow/README.mdx) | `GPUData` and `GPUVector` hold chunks. Describe input formats with plain objects. |
-| Run portable operations or build a lazy evaluator recipe | [`/gpu-simple-graph`](gpu-simple-graph/README.md#choose-an-authoring-mode) | Choose an authoring mode first. The CPU, WebGL and WebGPU backend entries are for explicit backend setup. |
+| Evaluate lazy data or vector operations | [`/gpgpu`](gpgpu/README.md) | Load a backend on demand. |
+| Build an evaluator-backed graph | [`/api/simple-graph`](api/simple-graph.md#choose-an-authoring-mode) | Choose an authoring mode first. The CPU, WebGL and WebGPU backend entries are for explicit backend setup. |
 | Analyze vertices and edges | `/gpu-graph-algorithms` | Graph topology and analytics. Other domain entries are listed below. |
 
-Benchmark drivers use the owning library’s `/benchmarks` entry. Import flow and fluid simulations from `/gpu-simulation` and path or polygon models from `@luma.gl/engine/models`.
-The `/_internal/*` paths support implementation sharing within the repository.
+Import flow and fluid simulations from `/gpu-simulation` and path or polygon models from `@luma.gl/engine/models`.
 
 ## Learn in this order
 
@@ -64,7 +64,7 @@ These are related layers, not interchangeable APIs. Full `GPUGraph` execution cu
 WebGPU. SimpleGraph supports prepared texture-copy/shader-pass programs on WebGPU; numeric
 evaluator programs use asynchronous `run()`. It does not support full-graph custom lowerings or
 mutable state. Its evaluator recipes also have different result ownership; see its
-[mode comparison](gpu-simple-graph/README.md#choose-an-authoring-mode).
+[mode comparison](api/simple-graph.md#choose-an-authoring-mode).
 
 ## How the layers fit
 
@@ -91,13 +91,13 @@ the graph package does not imply every algorithm accepts the reusable expression
 
 | Subpath | Capability |
 | --- | --- |
-| [`gpu-simple-graph`](/docs/packages/graph/gpu-simple-graph) | Portable evaluator-backed composition, upload/copy, scoped runs, and output storage |
+| [`api/simple-graph`](/docs/packages/graph/api/simple-graph) | Portable evaluator-backed composition, upload/copy, scoped runs, and output storage |
 |  `gpu-primitives` | Standalone buffer algorithms, including scan, sort, and reduction |
 | `gpu-graph-algorithms` | Graph topology, analytics, and layouts |
 | `gpu-parse` | Encoded columnar page decoding |
 | [`gpu-sfm`](./gpu-sfm/README.md) | Calibrated two-view structure from motion |
 | `gpu-vector-search` | Similarity search and clustering |
-| `gpu-dggs`, `gpu-h3`, `gpu-a5`, `gpu-spatial-index`, `gpu-geospatial`, `gpu-project` | Spatial indexing and coordinate processing |
+| `gpu-dggs`, `gpu-spatial-index`, `gpu-geospatial`, `gpu-project` | Spatial indexing and coordinate processing |
 | `gpu-physics`, `gpu-geometry`, `gpu-pointcloud`, `gpu-timeseries` | Physics and domain computations |
 | `@luma.gl/graph/api`, `gpu-dataframe`, `gpu-sql`, `gpu-crossfilter` | Tables, queries, and selection |
 | `gpu-raster`, `gpu-volume` | Raster and volume processing |

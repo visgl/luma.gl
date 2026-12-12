@@ -72,16 +72,6 @@
       "import": "./dist/gpu-dggs/benchmarks.js",
       "require": "./dist/gpu-dggs/benchmarks.cjs"
     },
-    "./gpu-h3": {
-      "types": "./dist/gpu-h3/index.d.ts",
-      "import": "./dist/gpu-h3/index.js",
-      "require": "./dist/gpu-h3/index.cjs"
-    },
-    "./gpu-a5": {
-      "types": "./dist/gpu-a5/index.d.ts",
-      "import": "./dist/gpu-a5/index.js",
-      "require": "./dist/gpu-a5/index.cjs"
-    },
     "./gpu-physics": {
       "types": "./dist/gpu-physics/index.d.ts",
       "import": "./dist/gpu-physics/index.js",
@@ -127,11 +117,6 @@
       "import": "./dist/gpu-project/geoarrow.js",
       "require": "./dist/gpu-project/geoarrow.cjs"
     },
-    "./gpu-project-graph": {
-      "types": "./dist/gpu-project/graph.d.ts",
-      "import": "./dist/gpu-project/graph.js",
-      "require": "./dist/gpu-project/graph.cjs"
-    },
     "./gpu-project-crs": {
       "types": "./dist/gpu-project/crs.d.ts",
       "import": "./dist/gpu-project/crs.js",
@@ -167,35 +152,35 @@
       "import": "./dist/gpu-effects/index.js",
       "require": "./dist/gpu-effects/index.cjs"
     },
-    "./gpu-simple-graph": {
+    "./api/simple-graph": {
       "types": "./dist/api/simple-graph/index.d.ts",
       "import": "./dist/api/simple-graph/index.js",
       "require": "./dist/api/simple-graph/index.cjs"
+    },
+    "./gpgpu": {
+      "types": "./dist/gpgpu/index.d.ts",
+      "import": "./dist/gpgpu/index.js",
+      "require": "./dist/gpgpu/index.cjs"
     },
     "./arrow": {
       "types": "./dist/arrow/index.d.ts",
       "import": "./dist/arrow/index.js",
       "require": "./dist/arrow/index.cjs"
     },
-    "./arrow/adapters": {
-      "types": "./dist/arrow/adapters.d.ts",
-      "import": "./dist/arrow/adapters.js",
-      "require": "./dist/arrow/adapters.cjs"
+    "./gpgpu/cpu": {
+      "types": "./dist/gpgpu/operations/cpu/index.d.ts",
+      "import": "./dist/gpgpu/operations/cpu/index.js",
+      "require": "./dist/gpgpu/operations/cpu/index.cjs"
     },
-    "./gpu-simple-graph/cpu": {
-      "types": "./dist/api/gpgpu/operations/cpu/index.d.ts",
-      "import": "./dist/api/gpgpu/operations/cpu/index.js",
-      "require": "./dist/api/gpgpu/operations/cpu/index.cjs"
+    "./gpgpu/webgl": {
+      "types": "./dist/gpgpu/operations/webgl/index.d.ts",
+      "import": "./dist/gpgpu/operations/webgl/index.js",
+      "require": "./dist/gpgpu/operations/webgl/index.cjs"
     },
-    "./gpu-simple-graph/webgl": {
-      "types": "./dist/api/gpgpu/operations/webgl/index.d.ts",
-      "import": "./dist/api/gpgpu/operations/webgl/index.js",
-      "require": "./dist/api/gpgpu/operations/webgl/index.cjs"
-    },
-    "./gpu-simple-graph/webgpu": {
-      "types": "./dist/api/gpgpu/operations/webgpu/index.d.ts",
-      "import": "./dist/api/gpgpu/operations/webgpu/index.js",
-      "require": "./dist/api/gpgpu/operations/webgpu/index.cjs"
+    "./gpgpu/webgpu": {
+      "types": "./dist/gpgpu/operations/webgpu/index.d.ts",
+      "import": "./dist/gpgpu/operations/webgpu/index.js",
+      "require": "./dist/gpgpu/operations/webgpu/index.cjs"
     },
     "./gpu-geospatial": {
       "types": "./dist/gpu-geospatial/index.d.ts",
@@ -211,11 +196,6 @@
       "types": "./dist/gpu-spatial-index/index.d.ts",
       "import": "./dist/gpu-spatial-index/index.js",
       "require": "./dist/gpu-spatial-index/index.cjs"
-    },
-    "./_internal/dynamic-resources": {
-      "types": "./dist/api/dynamic-resources/index.d.ts",
-      "import": "./dist/api/dynamic-resources/index.js",
-      "require": "./dist/api/dynamic-resources/index.cjs"
     }
   },
   "peerDependencies": {

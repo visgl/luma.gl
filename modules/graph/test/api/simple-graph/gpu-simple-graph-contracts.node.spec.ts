@@ -8,7 +8,7 @@ import typescript from 'typescript';
 import {Buffer} from '@luma.gl/core/api';
 import {GPUData} from '@luma.gl/graph/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {GPUSimpleGraph, GPUSimpleGraphValue} from '@luma.gl/graph/gpu-simple-graph';
+import {GPUSimpleGraph, GPUSimpleGraphValue} from '@luma.gl/graph/api/simple-graph';
 import {GPUGraph} from '../../../src/api/graph/gpu-graph';
 import {GPUGraphScalarLiteral} from '../../../src/api/graph/operations/gpu-semantic-state-operation';
 import {GPUGraphVectorMADD} from '../../../src/api/graph/operations/gpu-semantic-vector-operation';

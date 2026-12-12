@@ -4,7 +4,7 @@
 
 import type {Device} from '@luma.gl/core/api';
 import {GPUGraph, type GPUExpressionProps, gpuExpression} from '@luma.gl/graph/api';
-import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
+import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 
 /** Compile once, then call run({inputs: {positions, scale, offset}}) for each batch of GPUVectors. */
 export function compilePositionExpression(device: Device, useSimpleGraph = true) {

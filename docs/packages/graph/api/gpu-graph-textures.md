@@ -15,7 +15,7 @@ operations on WebGPU; its evaluator API is unchanged.
 import {GPUGraph, gpuCopy} from '@luma.gl/graph/api';
 
 const graph = new GPUGraph();
-// Alternatively: new GPUSimpleGraph(), imported from @luma.gl/graph/gpu-simple-graph.
+// Alternatively: new GPUSimpleGraph(), imported from @luma.gl/graph/api/simple-graph.
 graph.addInput('image', {type: 'texture', format: 'rgba8unorm'});
 graph.add(gpuCopy, {input: 'image', output: 'result'});
 

@@ -16,13 +16,12 @@ const config = {
   },
 
   aliases: {
-    '@luma.gl/graph/_internal/dynamic-resources': join(packageRoot, 'modules/graph/src/api/dynamic-resources'),
-    '@luma.gl/graph/gpu-simple-graph/cpu': join(packageRoot, 'modules/graph/src/api/gpgpu/operations/cpu'),
-    '@luma.gl/graph/gpu-simple-graph/webgl': join(packageRoot, 'modules/graph/src/api/gpgpu/operations/webgl'),
-    '@luma.gl/graph/gpu-simple-graph/webgpu': join(packageRoot, 'modules/graph/src/api/gpgpu/operations/webgpu'),
-    '@luma.gl/graph/gpu-simple-graph': join(packageRoot, 'modules/graph/src/api/simple-graph'),
+    '@luma.gl/graph/gpgpu/cpu': join(packageRoot, 'modules/graph/src/gpgpu/operations/cpu'),
+    '@luma.gl/graph/gpgpu/webgl': join(packageRoot, 'modules/graph/src/gpgpu/operations/webgl'),
+    '@luma.gl/graph/gpgpu/webgpu': join(packageRoot, 'modules/graph/src/gpgpu/operations/webgpu'),
+    '@luma.gl/graph/api/simple-graph': join(packageRoot, 'modules/graph/src/api/simple-graph'),
+    '@luma.gl/graph/gpgpu': join(packageRoot, 'modules/graph/src/gpgpu'),
 
-    '@luma.gl/graph/arrow/adapters': join(packageRoot, 'modules/graph/src/arrow/adapters.ts'),
     '@luma.gl/graph/arrow': join(packageRoot, 'modules/graph/src/arrow/index.ts'),
     '@luma.gl/engine/arrow': join(packageRoot, 'modules/engine/src/arrow/index.ts'),
     '@luma.gl/core/test-utils': join(packageRoot, 'modules/core/src/test-utils'),

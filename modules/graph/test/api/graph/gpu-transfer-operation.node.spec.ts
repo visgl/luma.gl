@@ -15,7 +15,7 @@ import {
 import {GPUGraphCompiler} from '../../../src/api/graph/compiler/gpu-graph-compiler';
 import {NullDevice} from '@luma.gl/core/test-utils';
 
-import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
+import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 import {GPUExpressionProgram} from '../../../src/api/graph/compiler/gpu-expression-plan';
 
 test('upload snapshots typed rows and copy preserves empty chunks', () => {

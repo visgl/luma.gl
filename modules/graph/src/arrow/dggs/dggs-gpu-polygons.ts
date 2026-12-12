@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type Device} from '@luma.gl/core/api';
-import {createArrowComputeKernel} from '@luma.gl/graph/arrow/adapters';
-import {DynamicBuffer} from '../../api/dynamic-resources/index';
+import {createArrowComputeKernel} from '../gpu/arrow-compute-kernel';
+import {DynamicBuffer} from '../../api/dynamic-resources/dynamic-buffer';
 import {dggs} from '@luma.gl/shaders';
 import {GPUCommandGraph} from '../../api/graph/commands/gpu-command-graph';
 import {
@@ -28,8 +28,8 @@ import {
   Utf8,
   Vector
 } from 'apache-arrow';
-import {makeGPUVectorFromArrow} from '@luma.gl/graph/arrow';
-import {getArrowUtf8DataBufferSource} from '@luma.gl/graph/arrow/adapters';
+import {makeGPUVectorFromArrow} from '../gpu/arrow-gpu-vector-adapters';
+import {getArrowUtf8DataBufferSource} from '../gpu/arrow-gpu-data';
 
 type DggsCellPathCoordinateType = List<FixedSizeList<Float32>>;
 export type DggsCellPathCoordinateFormat = 'float32' | 'fp64-split';

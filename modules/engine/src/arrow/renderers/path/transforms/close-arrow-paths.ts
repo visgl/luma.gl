@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type Binding, type Device, type ShaderLayout} from '@luma.gl/core/api';
-import {createArrowComputeKernel} from '@luma.gl/graph/arrow/adapters';
+import {createArrowComputeKernel} from '@luma.gl/graph/arrow';
 import {DynamicBuffer} from '@luma.gl/graph/api';
 import {
   GPUData,
@@ -15,10 +15,10 @@ import {Bool, BufferType, Data, DataType, FixedSizeList, Float32, List, Vector} 
 import {
   getArrowVariableLengthAttributeDataBufferSource,
   getRequiredArrowGPUVectorDataType
-} from '@luma.gl/graph/arrow/adapters';
+} from '@luma.gl/graph/arrow';
 
 import {makeGPUVectorFromArrow, readArrowGPUVectorAsync} from '@luma.gl/graph/arrow';
-import {isVariableLengthAttributeArrowType} from '@luma.gl/graph/arrow/adapters';
+import {isVariableLengthAttributeArrowType} from '@luma.gl/graph/arrow';
 
 type ArrowPathCoordinateType = List<FixedSizeList<Float32>>;
 

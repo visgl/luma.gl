@@ -5,8 +5,8 @@
 import {expect, test} from 'vitest';
 import {Buffer} from '@luma.gl/core/api';
 import {DynamicBuffer} from '@luma.gl/graph/api';
-import {add, backendRegistry, GPUDataEvaluator} from '@luma.gl/graph/gpu-simple-graph';
-import * as cpuBackend from '@luma.gl/graph/gpu-simple-graph/cpu';
+import {add, backendRegistry, GPUDataEvaluator} from '@luma.gl/graph/gpgpu';
+import * as cpuBackend from '@luma.gl/graph/gpgpu/cpu';
 import {GPUData, GPUDataView} from '@luma.gl/graph/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 

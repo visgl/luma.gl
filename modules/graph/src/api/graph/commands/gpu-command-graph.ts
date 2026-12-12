@@ -18,7 +18,8 @@ import {
   type TextureFormat,
   type TextureView
 } from '@luma.gl/core/api';
-import {DynamicBuffer, DynamicTexture} from '../../dynamic-resources/index';
+import {DynamicBuffer} from '../../dynamic-resources/dynamic-buffer';
+import {DynamicTexture} from '../../dynamic-resources/dynamic-texture';
 import {type GPUData} from '../../data/gpu-data';
 import {type GPUVectorLike} from '../../data/gpu-vector-like';
 import {

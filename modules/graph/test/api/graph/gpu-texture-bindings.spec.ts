@@ -13,7 +13,7 @@ import {
   gpuExpression,
   type GPUGraphOperationLowering
 } from '@luma.gl/graph/api';
-import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
+import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 
 function makeTexture(device: Device, width: number, value?: number) {
   return device.createTexture({

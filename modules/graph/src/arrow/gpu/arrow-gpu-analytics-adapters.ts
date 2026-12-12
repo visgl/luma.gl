@@ -34,7 +34,7 @@ import {
   getArrowGPUDataReadbackMetadata,
   type GPUDataReadbackMetadata
 } from './arrow-gpu-data';
-import {makeGPUDataFromArrowData} from '@luma.gl/graph/arrow';
+import {makeGPUDataFromArrowData} from './arrow-gpu-vector-adapters';
 
 /** Supported scalar and categorical index formats. */
 type GPUAnalyticsScalarFormat = 'float32' | 'sint32' | 'uint32';

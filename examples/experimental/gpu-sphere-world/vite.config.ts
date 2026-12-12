@@ -3,11 +3,11 @@ import {defineConfig} from 'vite';
 export default defineConfig({
   resolve: {
     alias: {
-      '@luma.gl/graph/_internal/dynamic-resources': `${__dirname}/../../../modules/graph/src/api/dynamic-resources`,
-      '@luma.gl/graph/gpu-simple-graph/cpu': `${__dirname}/../../../modules/graph/src/api/gpgpu/operations/cpu`,
-      '@luma.gl/graph/gpu-simple-graph/webgl': `${__dirname}/../../../modules/graph/src/api/gpgpu/operations/webgl`,
-      '@luma.gl/graph/gpu-simple-graph/webgpu': `${__dirname}/../../../modules/graph/src/api/gpgpu/operations/webgpu`,
-      '@luma.gl/graph/gpu-simple-graph': `${__dirname}/../../../modules/graph/src/api/simple-graph`,
+      '@luma.gl/graph/gpgpu/cpu': `${__dirname}/../../../modules/graph/src/gpgpu/operations/cpu`,
+      '@luma.gl/graph/gpgpu/webgl': `${__dirname}/../../../modules/graph/src/gpgpu/operations/webgl`,
+      '@luma.gl/graph/gpgpu/webgpu': `${__dirname}/../../../modules/graph/src/gpgpu/operations/webgpu`,
+      '@luma.gl/graph/api/simple-graph': `${__dirname}/../../../modules/graph/src/api/simple-graph`,
+      '@luma.gl/graph/gpgpu': `${__dirname}/../../../modules/graph/src/gpgpu`,
 
       '@luma.gl/engine/models': `${__dirname}/../../../modules/engine/src/models`,
       '@luma.gl/engine/physics': `${__dirname}/../../../modules/engine/src/graph/physics`,

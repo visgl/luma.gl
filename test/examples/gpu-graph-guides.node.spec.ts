@@ -42,6 +42,7 @@ test('GPU Graph guides and public examples type-check with strict bindings', () 
   });
   const sources = new Map<string, string>([[resolve('graph-guide-fixtures.d.ts'), fixtures]]);
   for (const page of [
+    '../gpgpu/README',
     'getting-started',
     'gpu-graph',
     'gpu-graph-compilation',
@@ -53,7 +54,9 @@ test('GPU Graph guides and public examples type-check with strict bindings', () 
     'gpu-control-flow-operation'
   ]) {
     const path = resolve('docs/packages/graph/api', page + '.md');
-    const text = readFileSync(path, 'utf8');
+    // The GPGPU introduction has self-contained examples before the detailed API reference.
+    const source = readFileSync(path, 'utf8');
+    const text = page === '../gpgpu/README' ? source.split('## Operations')[0] : source;
     const blocks = Array.from(
       text.matchAll(/^```(?:ts|typescript)\n([\s\S]*?)^```/gm),
       match => match[1]
@@ -119,6 +122,10 @@ test('the backend support table covers every exported graph operation exactly on
     const reference = readFileSync(resolve('docs/packages/graph/api', file), 'utf8');
     if (anchor) expect(reference.toLowerCase().replaceAll(' ', '-')).toContain('##-' + anchor);
     const definition = Reflect.get(graphApi, name);
-    expect(webgl !== '❌').toBe(typeof definition.lowerWebGL === 'function');
+    if (definition.type === 'cpu') {
+      expect(webgl).toBe('🖥️');
+    } else {
+      expect(webgl !== '❌').toBe(typeof definition.lowerWebGL === 'function');
+    }
   }
 });

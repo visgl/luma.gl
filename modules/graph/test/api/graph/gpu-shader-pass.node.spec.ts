@@ -5,7 +5,7 @@
 import {expect, test, vi} from 'vitest';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {GPUGraph, cpuCallback, gpuDrawFullscreen} from '@luma.gl/graph/api';
-import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
+import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 
 const fragmentSource =
   'fn shade(textureCoordinates: vec2<f32>) -> vec4<f32> {return vec4<f32>(1.0);}';

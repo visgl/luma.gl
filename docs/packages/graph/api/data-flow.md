@@ -68,9 +68,7 @@ Request a CPU output explicitly. Otherwise the final result is uploaded because 
 is the default result representation.
 
 ```typescript
-import {CPUData, CPUVector, cpuCallback} from '@luma.gl/graph/api';
-
-import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
+import {CPUData, CPUVector, GPUGraph, cpuCallback} from '@luma.gl/graph/api';
 
 const source = new CPUVector({
   name: 'measurements',
@@ -79,7 +77,7 @@ const source = new CPUVector({
     buffer: new Float32Array([1, 2, 3]), format: 'float32', length: 3
   })]
 });
-const graph = new GPUSimpleGraph();
+const graph = new GPUGraph();
 graph.addInput('source', {type: 'vector', format: 'float32'});
 graph.add(cpuCallback, {
   id: 'double', inputs: {values: 'source'},
@@ -188,10 +186,10 @@ scheduling remain explicit math.gl/application concerns.
 ## Layer-facing point preparation
 
 `CoordinateProjectionGraph` provides a reusable boundary for Arrow-enabled and GPUVector-native
-layers. It selects GPUGraph on WebGPU and GPUSimpleGraph on other supported devices.
+layers. It uses GPUGraph on WebGPU and WebGL 2. The supplied `projectFlat` callback runs on the CPU. GPU inputs require readback and the graph uploads the projected positions.
 
 ```typescript
-import {CoordinateProjectionGraph} from '@luma.gl/graph/gpu-project-graph';
+import {CoordinateProjectionGraph} from '@luma.gl/graph/gpu-project';
 import {projectArrowCoordinates} from '@luma.gl/graph/arrow';
 import {projectionEngine} from '@math.gl/geospatial/projection';
 
@@ -250,5 +248,5 @@ branches, and one upload for a CPU input feeding multiple GPU consumers. Adapter
 nullable slices, chunks, offsets, Float16, projection and polygon tessellation. Layer preparation
 tests read both returned buffers after graph destruction to verify independent ownership.
 
-See [inputs/results/state](gpu-graph-values.md), [SimpleGraph](../gpu-simple-graph/README.md), and
+See [inputs/results/state](gpu-graph-values.md), [SimpleGraph](./simple-graph.md), and
 [upload/copy operations](gpu-transfer-operations.md) for the underlying execution contracts.

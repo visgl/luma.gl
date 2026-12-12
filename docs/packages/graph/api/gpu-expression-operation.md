@@ -29,7 +29,7 @@ See [Graph inputs, results, and state](gpu-graph-values.md) for the shared owner
 
 ```typescript
 import {GPUGraph, gpuExpression} from '@luma.gl/graph/api';
-import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
+import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 
 const graph = device.type === 'webgpu' ? new GPUGraph() : new GPUSimpleGraph();
 graph.addInput('positions', {type: 'vector', format: 'float32'});

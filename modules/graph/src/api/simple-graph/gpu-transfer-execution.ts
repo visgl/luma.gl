@@ -5,7 +5,7 @@
 import {Buffer, type Device} from '@luma.gl/core/api';
 import type {GPUVector} from '../data/gpu-vector';
 import {GPUCopyOperation, GPUUploadOperation} from '../graph/operations/gpu-transfer-operation';
-import type {GPUEvaluationScope} from '../gpgpu/gpu-evaluation-scope';
+import type {GPUEvaluationScope} from '../../gpgpu/gpu-evaluation-scope';
 
 /** SimpleGraph transfer execution; evaluator APIs and caching are unchanged. @internal */
 export function executeGPUTransfer(

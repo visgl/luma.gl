@@ -7,7 +7,7 @@ import {
   compileExpression,
   validateExpression,
   type ExpressionOperations
-} from '../../src/api/gpgpu/utils/expression';
+} from '../../src/gpgpu/utils/expression';
 
 type TestOp = 'add' | 'divide';
 

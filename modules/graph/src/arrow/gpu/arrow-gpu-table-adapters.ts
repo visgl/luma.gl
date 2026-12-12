@@ -20,25 +20,22 @@ import {
   Vector,
   makeData
 } from 'apache-arrow';
-import {getArrowFieldByPath} from '@luma.gl/graph/arrow/adapters';
-import {getArrowVectorByPath} from '@luma.gl/graph/arrow';
-import {getArrowBufferLayout, type ArrowVertexFormatOptions} from '@luma.gl/graph/arrow';
-import {getArrowFixedSizeListRowValidity} from '@luma.gl/graph/arrow/adapters';
+import {getArrowFieldByPath} from '../arrow-utils/arrow-paths';
+import {getArrowVectorByPath} from '../arrow-utils/arrow-paths';
+import {getArrowBufferLayout, type ArrowVertexFormatOptions} from './arrow-shader-layout';
+import {getArrowFixedSizeListRowValidity} from './arrow-gpu-data';
+import {isInstanceArrowType, isVariableLengthAttributeArrowType} from '../arrow-utils/arrow-types';
+import {type NumericArrowType} from '../arrow-utils/arrow-types';
+import {getArrowMatrixVectorInfo} from '../vectors/arrow-matrix-vector';
 import {
-  isInstanceArrowType,
-  isVariableLengthAttributeArrowType
-} from '@luma.gl/graph/arrow/adapters';
-import {type NumericArrowType} from '@luma.gl/graph/arrow';
-import {getArrowMatrixVectorInfo} from '@luma.gl/graph/arrow';
-import {
-  ArrowGPUDataProps,
+  type ArrowGPUDataProps,
   getSignedArrowDataType,
   isArrowUtf8DictionaryType,
   isStorageFixedSizeListArrowType,
   getGPUVectorFormatForArrowType,
   isCanonicalFloat32ArrowMatrixInfo
-} from '@luma.gl/graph/arrow/adapters';
-import {makeGPUDataFromArrowData} from '@luma.gl/graph/arrow';
+} from './arrow-gpu-vector-adapters';
+import {makeGPUDataFromArrowData} from './arrow-gpu-vector-adapters';
 
 /** Caller-selected row-validity storage sibling for one fixed-size-list Arrow column. */
 export type ArrowGPUValidityColumn =

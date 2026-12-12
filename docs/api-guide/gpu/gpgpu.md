@@ -14,7 +14,8 @@ Start with [Getting started with graphs](/docs/packages/graph/api/getting-starte
 | Entry point | What it provides |
 | --- | --- |
 | [`/api`](/docs/packages/graph/api) | Buffer-backed vectors and tables, graph operations, compilation, and execution. |
-| [`/gpu-simple-graph`](/docs/packages/graph/gpu-simple-graph) | Portable expression graphs and [lazy data and vector evaluators](/docs/packages/graph/gpu-simple-graph/gpu-evaluation). |
+| [`/api/simple-graph`](/docs/packages/graph/api/simple-graph) | Portable expression graphs. |
+| [`/gpgpu`](/docs/packages/graph/gpgpu) | [Lazy data and vector evaluators](/docs/packages/graph/gpgpu). |
 | [`/arrow`](/docs/packages/graph/arrow) | Adapters for moving Apache Arrow data into and out of GPU storage. |
 
 [GPU Graph Modules](/docs/packages/graph/compute-libraries) provide operations for tasks such as reductions, SQL queries, raster processing, and physics simulation. The [GPU Graph Cookbook](/docs/packages/graph/api/gpu-graph-cookbook) shows how to combine operations in an application.

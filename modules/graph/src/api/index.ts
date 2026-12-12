@@ -516,12 +516,29 @@ export type {
   GPUSubgraph
 } from './graph/gpu-graph-scope';
 
+// Underscored exports share binding implementations with engine.
 export {
-  DynamicBuffer,
+  isBufferRangeBinding as _isBufferRangeBinding,
+  isDynamicBufferRange as _isDynamicBufferRange,
+  getDynamicBufferFromBinding as _getDynamicBufferFromBinding,
+  resolveBufferBindingSource as _resolveBufferBindingSource,
+  resolveDynamicBufferRangeBinding as _resolveDynamicBufferRangeBinding,
+  resolveBufferRangeBinding as _resolveBufferRangeBinding,
+  type DynamicBufferDebugProps as _DynamicBufferDebugProps,
   type DynamicBufferProps,
-  DynamicTexture,
-  type DynamicTextureProps
-} from './dynamic-resources/index';
+  type BufferBindingSource as _BufferBindingSource,
+  type DynamicBufferRange as _DynamicBufferRange,
+  type BufferRangeBinding as _BufferRangeBinding,
+  DynamicBuffer
+} from './dynamic-resources/dynamic-buffer';
+export {type DynamicTextureProps, DynamicTexture} from './dynamic-resources/dynamic-texture';
+export {
+  isTextureBindingSource as _isTextureBindingSource,
+  isTextureBindingLayout as _isTextureBindingLayout,
+  getTextureBindingLayout as _getTextureBindingLayout,
+  type TextureBindingLayout as _TextureBindingLayout,
+  type TextureBindingSource as _TextureBindingSource
+} from './dynamic-resources/texture-binding-source';
 
 export {
   GPUGraphExecutable,

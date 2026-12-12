@@ -2,17 +2,13 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {GPUA5CellBoundary} from '@luma.gl/graph/gpu-a5';
 import {ArrowDggsPolygonRenderer} from '../../../../examples/arrow/arrow-dggs-polygons/arrow-dggs-polygon-renderer';
-import {
-  GPUH3CellBoundary,
-  GPUH3CellBoundaryOffsets,
-  GPUH3CompactCellBoundary
-} from '@luma.gl/graph/gpu-h3';
 import {Texture, Buffer} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
   GPUDGGSCellBoundary,
+  GPUH3CellBoundaryOffsets,
+  GPUH3CompactCellBoundary,
   getDGGSCellBoundaryCapacity,
   gpuDGGSCellBoundary,
   gpuDGGSCellProjection,
@@ -394,14 +390,10 @@ it('decodes all five resident boundary families with sliced buffers and per-cell
       /output lengths/
     );
     const props = {cells, vertices, counts, wordOrder} as const;
-    if (h3) new GPUH3CellBoundary(props).addToGraph(graph);
-    else if (a5) new GPUA5CellBoundary(props).addToGraph(graph);
-    else {
-      graph.add(gpuDGGSCellBoundary, {id: family, family, ...props});
-      const result = graph.getContribution<GPUDGGSCellBoundaryResult>(family);
-      expect(result.vertices).toBe(vertices);
-      expect(result.counts).toBe(counts);
-    }
+    graph.add(gpuDGGSCellBoundary, {id: family, family, ...props});
+    const result = graph.getContribution<GPUDGGSCellBoundaryResult>(family);
+    expect(result.vertices).toBe(vertices);
+    expect(result.counts).toBe(counts);
     const compact = h3 ? addCompactH3TestPasses(graph, cells, keys) : undefined;
     const compiled = graph.compile();
     try {

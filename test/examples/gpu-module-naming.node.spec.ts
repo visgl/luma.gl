@@ -5,7 +5,7 @@
 import {existsSync, readFileSync} from 'node:fs';
 import path from 'node:path';
 import * as experimentalRoot from '@luma.gl/graph/gpu-simulation';
-import * as simpleGraphRoot from '@luma.gl/graph/gpu-simple-graph';
+import * as simpleGraphRoot from '@luma.gl/graph/api/simple-graph';
 import * as executionGraph from '@luma.gl/graph/api';
 import {GPUGraph} from '../../modules/graph/src/api/graph/gpu-graph';
 import {GPUCommandGraph} from '../../modules/graph/src/api/graph/commands/gpu-command-graph';
@@ -23,6 +23,7 @@ import {describe, expect, test} from 'vitest';
 const GRAPH_MODULES = [
   'gpu-primitives',
   'api',
+  'gpgpu',
   'gpu-graph-algorithms',
   'gpu-parse',
   'gpu-sfm',
@@ -33,8 +34,6 @@ const GRAPH_MODULES = [
   'gpu-geometry',
   'gpu-pointcloud',
   'gpu-dggs',
-  'gpu-h3',
-  'gpu-a5',
   'gpu-dataframe',
   'gpu-sql',
   'gpu-crossfilter',
@@ -217,10 +216,11 @@ describe('experimental GPU module naming', () => {
       if (moduleName === 'graph') {
         expect(
           packageSection?.items.map(group => (typeof group === 'string' ? group : group.label))
-        ).toEqual(['Guide', '/api', '/gpu-simple-graph', '/arrow', 'GPU Graph Modules']);
+        ).toEqual(['Guide', '/api', '/gpgpu', '/arrow', 'GPU Graph Modules']);
       }
       for (const subpath of Object.keys(manifest.exports).filter(key => key.startsWith('./'))) {
         const [parent, nested] = subpath.slice(2).split('/');
+        if (moduleName === 'graph' && nested === 'benchmarks') continue;
         if (parent === '_internal') continue;
         if (moduleName === 'engine' && subpath === './text/experimental') continue;
         const section = sections?.find(

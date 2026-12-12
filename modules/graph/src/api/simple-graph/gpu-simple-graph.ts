@@ -27,10 +27,10 @@ import type {
   GPUGraphVector
 } from '../graph/gpu-graph-value';
 import {CompiledGPUSimpleExpressionGraph} from './compiled-gpu-expression-graph';
-import {GPUDataEvaluator, type GPUDataEvaluatorTargetBuffer} from '../gpgpu/gpu-data-evaluator';
-import {GPUVectorEvaluator} from '../gpgpu/gpu-vector-evaluator';
-import {inspectEvaluators as getGPUDataEvaluatorInspection} from '../gpgpu/gpu-evaluator-inspection';
-import {type GPUEvaluationScope} from '../gpgpu/gpu-evaluation-scope';
+import {GPUDataEvaluator, type GPUDataEvaluatorTargetBuffer} from '../../gpgpu/gpu-data-evaluator';
+import {GPUVectorEvaluator} from '../../gpgpu/gpu-vector-evaluator';
+import {inspectEvaluators as getGPUDataEvaluatorInspection} from '../../gpgpu/gpu-evaluator-inspection';
+import {type GPUEvaluationScope} from '../../gpgpu/gpu-evaluation-scope';
 import type {GPUVector} from '../data/gpu-vector';
 import type {GPUVectorFormat} from '../data/gpu-vector-format';
 

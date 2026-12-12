@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {Buffer, BufferLayout} from '@luma.gl/core/api';
-import type {DynamicBuffer} from '../dynamic-resources/index';
+import type {DynamicBuffer} from '../dynamic-resources/dynamic-buffer';
 import type {GPUData} from './gpu-data';
 import type {GPUVector} from './gpu-vector';
 

@@ -11,6 +11,8 @@ import {
 import {GPUCommandGraphInspector as CoreInspector} from '../src/api/graph/diagnostics/gpu-command-graph-inspector';
 import {GPUScene} from '../src/api/scene/gpu-scene';
 import {GPUVisibilityWorkflow} from '../src/api/scene/gpu-visibility-workflow';
+import * as gpgpu from '@luma.gl/graph/gpgpu';
+import * as simpleGraph from '@luma.gl/graph/api/simple-graph';
 import * as graph from '@luma.gl/graph/api';
 import {GPUGraph} from '../src/api/graph/gpu-graph';
 import {GPUGraphCompiler} from '../src/api/graph/compiler/gpu-graph-compiler';
@@ -25,6 +27,16 @@ import {gpuCopy} from '../src/api/graph/operations/gpu-transfer-operation';
 import {gpuScalarArithmetic} from '../src/api/graph/operations/gpu-semantic-scalar-operation';
 
 describe('GPU Graph package entry points', () => {
+  it('separates evaluator APIs from graph adapters', () => {
+    expect(gpgpu.GPUDataEvaluator).toBeTypeOf('function');
+    expect(gpgpu.GPUVectorEvaluator).toBeTypeOf('function');
+    expect(gpgpu).not.toHaveProperty('GPUSimpleGraph');
+    expect(simpleGraph.GPUSimpleGraph).toBeTypeOf('function');
+    for (const name of Object.keys(gpgpu)) expect(simpleGraph).not.toHaveProperty(name);
+    expect(graph).not.toHaveProperty('resolveBufferBindingSource');
+    expect(graph._resolveBufferBindingSource).toBeTypeOf('function');
+  });
+
   it('shares scheduler, resource handles, and diagnostics across entry points', () => {
     expect(GPUCommandGraph).toBe(CoreGPUGraph);
     expect(GPUGraphDataView).toBe(CoreGraphDataView);

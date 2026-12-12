@@ -4,9 +4,9 @@
 
 import {assert, type Buffer, type Device} from '@luma.gl/core/api';
 import {Kernel} from '../../kernels/kernel';
-import {GPUDataEvaluator} from '../gpgpu/gpu-data-evaluator';
-import {Operation, type OperationHandlerResult} from '../gpgpu/operation';
-import type {GPUEvaluationScope} from '../gpgpu/gpu-evaluation-scope';
+import {GPUDataEvaluator} from '../../gpgpu/gpu-data-evaluator';
+import {Operation, type OperationHandlerResult} from '../../gpgpu/operation';
+import type {GPUEvaluationScope} from '../../gpgpu/gpu-evaluation-scope';
 import type {
   GPUExpressionFormat,
   GPUExpressionOperation
@@ -53,7 +53,7 @@ export class GPUExpressionCastOperation extends Operation<{input: GPUDataEvaluat
     await input.evaluate(device, {scope});
     const sourceFormat = input.type as GPUExpressionFormat;
     if (device.type === 'webgl') {
-      const {runRowTransform} = await import('../gpgpu/operations/webgl/common/row-transform');
+      const {runRowTransform} = await import('../../gpgpu/operations/webgl/common/row-transform');
       runRowTransform({
         module: {name: 'expressionCast', vs: GPU_EXPRESSION_CAST_GLSL},
         inputs: {sourceValue: input},

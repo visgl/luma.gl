@@ -491,6 +491,7 @@
             }
           },
           "packages/graph/api/gpu-command-graph",
+          "packages/graph/api/simple-graph",
           {
             "type": "category",
             "label": "Kernels and execution",
@@ -507,19 +508,9 @@
         ]
       },
       {
-        "type": "category",
-        "label": "/gpu-simple-graph",
-        "link": {
-          "type": "doc",
-          "id": "packages/graph/gpu-simple-graph/README"
-        },
-        "items": [
-          "packages/graph/gpu-simple-graph/gpu-evaluation",
-          "packages/graph/gpu-simple-graph/gpu-data-evaluator",
-          "packages/graph/gpu-simple-graph/operations",
-          "packages/graph/gpu-simple-graph/clean-evaluate",
-          "packages/graph/gpu-simple-graph/custom-operation"
-        ]
+        "type": "doc",
+        "label": "/gpgpu",
+        "id": "packages/graph/gpgpu/README"
       },
       {
         "type": "category",
@@ -717,11 +708,6 @@
           },
           {
             "type": "doc",
-            "id": "packages/graph/gpu-a5/README",
-            "label": "/gpu-a5"
-          },
-          {
-            "type": "doc",
             "id": "packages/graph/gpu-crossfilter/README",
             "label": "/gpu-crossfilter"
           },
@@ -778,11 +764,6 @@
           },
           {
             "type": "doc",
-            "id": "packages/graph/gpu-h3/README",
-            "label": "/gpu-h3"
-          },
-          {
-            "type": "doc",
             "id": "packages/graph/gpu-parse/README",
             "label": "/gpu-parse"
           },
@@ -818,11 +799,6 @@
             "type": "doc",
             "label": "/gpu-project-geoarrow",
             "id": "packages/graph/gpu-project-geoarrow/README"
-          },
-          {
-            "type": "doc",
-            "label": "/gpu-project-graph",
-            "id": "packages/graph/gpu-project-graph/README"
           },
           {
             "type": "category",

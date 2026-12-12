@@ -5,7 +5,7 @@
 import {expect, it, vi} from 'vitest';
 import {Buffer, Texture, type Device} from '@luma.gl/core/api';
 import {Model} from '@luma.gl/engine/api';
-import {GPUEvaluationScope, backendRegistry} from '@luma.gl/graph/gpu-simple-graph';
+import {GPUEvaluationScope, backendRegistry} from '@luma.gl/graph/gpgpu';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPUCommandGraph} from '../../../src/api/graph/commands/gpu-command-graph';
 import {GPURenderOperation} from '../../../src/api/graph/operations/gpu-render-operation';
@@ -16,7 +16,7 @@ import {
   GPUSimpleGraph,
   GPUSimpleGraphValue,
   simpleGraphOperations
-} from '@luma.gl/graph/gpu-simple-graph';
+} from '@luma.gl/graph/api/simple-graph';
 
 function makeOperation(output: Texture, destroy: () => void): GPURenderOperation {
   return new GPURenderOperation({
@@ -318,7 +318,7 @@ void main() { result = vec4(color, 0., 0., 1.); }`,
     const compiled = graph.compile({outputTargets: {colors: {buffer: colors}}});
     try {
       if (backend === 'webgl') {
-        await backendRegistry.add('webgl', import('@luma.gl/graph/gpu-simple-graph/webgl'));
+        await backendRegistry.add('webgl', import('@luma.gl/graph/gpgpu/webgl'));
         compiled.runSync();
       } else {
         const scope = new GPUEvaluationScope(device);

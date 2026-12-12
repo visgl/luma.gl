@@ -7,7 +7,6 @@ import {graphDispose} from '../utils/graph-dispose';
 import {assert, type Device} from '@luma.gl/core/api';
 import {CPUVector} from '../api/data/cpu-vector';
 import {GPUVector} from '../api/data/gpu-vector';
-import {GPUSimpleGraph} from '../api/simple-graph/gpu-simple-graph';
 import {GPUGraph} from '../api/graph/gpu-graph';
 import type {CPUProjectionOperationProps} from './cpu-projection-operation';
 import {gpuProjectCoordinates} from './gpu-project-coordinates';
@@ -31,18 +30,15 @@ export class CoordinateProjectionGraph {
 
   constructor(device: Device, props: CoordinateProjectionGraphProps) {
     this.format = props.format;
-    const graph = device.type === 'webgpu' ? new GPUGraph() : new GPUSimpleGraph();
+    const graph = new GPUGraph();
     graph.addInput('source', {type: 'vector', format: props.format});
-    const operation = gpuProjectCoordinates.configure({
+    graph.add(gpuProjectCoordinates, {
       id: 'project-coordinates',
       input: 'source',
       output: 'positions',
       format: props.format,
       projection: props.projection
     });
-    // SimpleGraph and GPUGraph have different add() overloads.
-    if (graph instanceof GPUSimpleGraph) graph.add(operation);
-    else graph.add(operation);
     this.graph = graph.compile(device, {
       outputs: {positions: {type: 'vector', format: props.format}}
     });

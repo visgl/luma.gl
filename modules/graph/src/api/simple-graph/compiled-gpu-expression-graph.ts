@@ -6,17 +6,15 @@ import {graphDispose} from '../../utils/graph-dispose';
 import {compiledOperationContracts} from '../graph/compiler/gpu-graph-declarations';
 import type {GPUGraphCompileOptions} from '../graph/execution/gpu-result-selection';
 import {Buffer, assert, type Device, type CommandEncoder} from '@luma.gl/core/api';
-import {
-  GPUDataEvaluator,
-  GPUEvaluationScope,
-  swizzle,
-  interleave
-} from '@luma.gl/graph/gpu-simple-graph';
+import {GPUDataEvaluator} from '../../gpgpu/gpu-data-evaluator';
+import {GPUEvaluationScope} from '../../gpgpu/gpu-evaluation-scope';
+import {swizzle} from '../../gpgpu/operations/swizzle';
+import {interleave} from '../../gpgpu/operations/interleave';
 import {
   ArithmeticOperation,
   type ArithmeticOp,
   type ArithmeticArgument
-} from '../gpgpu/operations/arithmetic-operation';
+} from '../../gpgpu/operations/arithmetic-operation';
 import {CPUVector} from '../data/cpu-vector';
 import {GPUVector} from '../data/gpu-vector';
 import type {GPUGraph} from '../graph/gpu-graph';
