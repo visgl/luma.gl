@@ -1,7 +1,13 @@
+import {PickingInlineExample} from '@site/src/components/docs/picking-inline-example';
+
 # GPU picking
 
 GPU picking renders object identities into an offscreen framebuffer, then reads the identity
 under the pointer. A visible render uses that identity to highlight the selected object.
+
+Move the pointer, tap a tile or use the arrow keys. The white ring marks the sample point. Drag the divider to reveal RGB identifiers on the left and the selected tile in gold on the right. This WebGPU example reads the ID texture directly in the display shader.
+
+<PickingInlineExample />
 
 For new applications, import the picking helpers from `@luma.gl/engine`. The legacy
 `picking` module in `@luma.gl/shaders/modules` uses an application-supplied color API; see
