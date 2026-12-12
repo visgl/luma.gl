@@ -31,7 +31,7 @@ per row. Supply the scalar `scale` as a JavaScript number.
 ## 2. Compile once, supply data per execution
 
 Compile once. For this example, `values` is a caller-owned `GPUVector` with one chunk
-containing three float32 rows: `[1, 2, 3]`. The [executable walkthrough](https://github.com/visgl/luma.gl/blob/master/examples/v10/gpu-simple-graph/src/run-and-encode.ts)
+containing three float32 rows: `[1, 2, 3]`. The [executable walkthrough](https://github.com/visgl/luma.gl/blob/master/examples/v10/gpu-graph-calculator/src/run-and-encode.ts)
 includes the upload, readback, and cleanup on failure.
 
 ```typescript
@@ -148,7 +148,7 @@ and publish any attached history together.
 ## Where to go next
 
 - [Graph inputs, results, and state](gpu-graph-values.md): declarations, execution bindings, ownership, and sizing.
-- [Expression syntax](gpu-expression-operation.md): the built-in expression operation shared with SimpleGraph.
+- [Expression syntax](gpu-expression-operation.md): the built-in expression operation.
 - [Graph operation definitions and contracts](gpu-operation.md): define a logical operation and supply its lowering.
 - [Command-graph concepts](/docs/packages/graph/api/concepts): passes, hazards, transient resources, and scheduling beneath the operation API.
 - [Evaluator operations](../gpgpu/README.md#operations): the separate lazy evaluator API, including operations outside the shared expression subset.

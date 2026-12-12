@@ -14,7 +14,6 @@ import {
 } from '@luma.gl/graph/api';
 
 import {GPULoopOperation} from '../../../src/api/graph/operations/gpu-control-flow-operation';
-import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 
 test('compile reports missing WebGPU lowerings before running custom operations', async ({
   skip
@@ -103,73 +102,71 @@ for (const [backend, getDevice] of [
   ['webgl', getWebGLTestDevice],
   ['webgpu', getWebGPUTestDevice]
 ] as const) {
-  for (const kind of ['simple', 'full'] as const) {
-    test(`${kind} infers scalar results and constant typed rows on ${backend}`, async ({skip}) => {
-      const device = await getDevice();
-      if (!device) return skip();
-      const graph = kind === 'simple' ? new GPUSimpleGraph() : new GPUGraph();
-      graph.addInput('scale', {type: 'scalar', format: 'float32'});
-      graph
-        .add(gpuExpression, {output: 'computed', expression: 'scale * 2'})
-        .add(gpuExpression, {output: 'row', expression: 'vec3(scale, computed, 1)'});
-      const compiled = graph.compile<Record<string, GPUVector>>(device);
+  test(`infers scalar results and constant typed rows on ${backend}`, async ({skip}) => {
+    const device = await getDevice();
+    if (!device) return skip();
+    const graph = new GPUGraph();
+    graph.addInput('scale', {type: 'scalar', format: 'float32'});
+    graph
+      .add(gpuExpression, {output: 'computed', expression: 'scale * 2'})
+      .add(gpuExpression, {output: 'row', expression: 'vec3(scale, computed, 1)'});
+    const compiled = graph.compile<Record<string, GPUVector>>(device);
+    try {
+      const results = await compiled.run({inputs: {scale: 3}});
       try {
-        const results = await compiled.run({inputs: {scale: 3}});
+        expect(results.row.format).toBe('float32x3');
+        expect(results.row.length).toBe(1);
+        expect(await readVector(results.row)).toEqual([3, 6, 1]);
+      } finally {
+        results.row.destroy();
+      }
+    } finally {
+      compiled.destroy();
+    }
+  });
+  test(`operation-defined results execute on ${backend}`, async ({skip}) => {
+    const device = await getDevice();
+    if (!device) return skip();
+    const graph = new GPUGraph();
+    graph.addInput('input', {type: 'vector', format: 'float32'});
+    graph.addInput('factor', {type: 'scalar', format: 'float32'});
+    graph
+      .add(gpuExpression, {output: 'scratch', expression: 'input * factor'})
+      .add(gpuExpression, {output: 'result', expression: 'scratch + 1'});
+    const compiled = graph.compile<Record<string, GPUVector>>(device);
+    try {
+      for (const chunks of [[[1, 2], [], [3]], [[4]], [[]], []]) {
+        const input = makeVector(device, chunks, 1);
+        const target = makeVector(
+          device,
+          chunks.map(chunk => chunk.map(() => 0))
+        );
         try {
-          expect(results.row.format).toBe('float32x3');
-          expect(results.row.length).toBe(1);
-          expect(await readVector(results.row)).toEqual([3, 6, 1]);
-        } finally {
-          results.row.destroy();
-        }
-      } finally {
-        compiled.destroy();
-      }
-    });
-    test(`${kind} operation-defined results execute on ${backend}`, async ({skip}) => {
-      const device = await getDevice();
-      if (!device) return skip();
-      const graph = kind === 'simple' ? new GPUSimpleGraph() : new GPUGraph();
-      graph.addInput('input', {type: 'vector', format: 'float32'});
-      graph.addInput('factor', {type: 'scalar', format: 'float32'});
-      graph
-        .add(gpuExpression, {output: 'scratch', expression: 'input * factor'})
-        .add(gpuExpression, {output: 'result', expression: 'scratch + 1'});
-      const compiled = graph.compile<Record<string, GPUVector>>(device);
-      try {
-        for (const chunks of [[[1, 2], [], [3]], [[4]], [[]], []]) {
-          const input = makeVector(device, chunks, 1);
-          const target = makeVector(
-            device,
-            chunks.map(chunk => chunk.map(() => 0))
+          const outputs = await compiled.run({inputs: {input, factor: 2}});
+          expect(Object.keys(outputs)).toEqual(['result']);
+          expect(await readVector(outputs.result)).toEqual(
+            chunks.flat().map(value => value * 2 + 1)
           );
-          try {
-            const outputs = await compiled.run({inputs: {input, factor: 2}});
-            expect(Object.keys(outputs)).toEqual(['result']);
-            expect(await readVector(outputs.result)).toEqual(
-              chunks.flat().map(value => value * 2 + 1)
-            );
-            expect(outputs.result.data.map(chunk => chunk.length)).toEqual(
-              chunks.map(chunk => chunk.length)
-            );
-            outputs.result.destroy();
-            const targeted = await compiled.run({
-              inputs: {input, factor: 3},
-              outputTargets: {result: target}
-            });
-            expect(targeted.result).toBe(target);
-            expect(await readVector(target)).toEqual(chunks.flat().map(value => value * 3 + 1));
-            expect(await readVector(input)).toEqual(chunks.flat());
-          } finally {
-            input.destroy();
-            target.destroy();
-          }
+          expect(outputs.result.data.map(chunk => chunk.length)).toEqual(
+            chunks.map(chunk => chunk.length)
+          );
+          outputs.result.destroy();
+          const targeted = await compiled.run({
+            inputs: {input, factor: 3},
+            outputTargets: {result: target}
+          });
+          expect(targeted.result).toBe(target);
+          expect(await readVector(target)).toEqual(chunks.flat().map(value => value * 3 + 1));
+          expect(await readVector(input)).toEqual(chunks.flat());
+        } finally {
+          input.destroy();
+          target.destroy();
         }
-      } finally {
-        compiled.destroy();
       }
-    });
-  }
+    } finally {
+      compiled.destroy();
+    }
+  });
 }
 
 test('borrowed state persists across runs while operation-owned scratch is private', async ({

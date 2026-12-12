@@ -5,7 +5,7 @@
 | Removed import or export | Replacement |
 | --- | --- |
 | `@luma.gl/graph/experimental-simulation` | `@luma.gl/graph/gpu-simulation` |
-| `@luma.gl/graph/gpu-simple-graph` | Use `@luma.gl/graph/api/simple-graph` for adapters and `@luma.gl/graph/gpgpu` for evaluators and operations. |
+| `@luma.gl/graph/api/simple-graph` and `@luma.gl/graph/gpu-simple-graph` | Use `GPUGraph` from `@luma.gl/graph/api` for graphs and `@luma.gl/graph/gpgpu` for evaluators and operations. |
 | `@luma.gl/graph/gpu-simple-graph-webgpu` and backend subpaths under `gpu-simple-graph` | Use `@luma.gl/graph/gpgpu/webgpu`, `/gpgpu/webgl` or `/gpgpu/cpu`. |
 | `@luma.gl/graph/arrow/adapters` | `@luma.gl/graph/arrow` |
 | `@luma.gl/graph/_internal/dynamic-resources` | Engine imports underscore-prefixed binding helpers from `@luma.gl/graph/api`. |
@@ -65,7 +65,7 @@ Use the operation's `lowerWebGPU` or `lowerWebGL` field or inspect the execution
 ## GPU Graph invocation names
 
 Replace `compiled.prepare(bindings)` with `compiled.createInvocation(bindings)` on compiled
-GPU Graph and SimpleGraph programs. Rename `PreparedGPUGraphExecution` to `GPUGraphInvocation`
+GPU Graph programs. Rename `PreparedGPUGraphExecution` to `GPUGraphInvocation`
 and `GPUGraphPreparedPlan` to `GPUGraphInvocationPlan`. Encoding is still single-use and
 the caller keeps allocated results after destroying the invocation.
 

@@ -213,7 +213,7 @@ export class GPUShaderPassKernel {
     });
   }
 
-  /** SimpleGraph owns only per-invocation framebuffer/uniform wrappers, never bound textures. */
+  /** GPUGraph owns only per-invocation framebuffer/uniform wrappers, never bound textures. */
   prepare(
     textures: ReadonlyMap<string, GPUGraphTextureBinding>,
     values: ReadonlyMap<string, GPUVector | number>

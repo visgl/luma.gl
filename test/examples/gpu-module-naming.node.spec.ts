@@ -5,7 +5,6 @@
 import {existsSync, readFileSync} from 'node:fs';
 import path from 'node:path';
 import * as experimentalRoot from '@luma.gl/graph/gpu-simulation';
-import * as simpleGraphRoot from '@luma.gl/graph/api/simple-graph';
 import * as executionGraph from '@luma.gl/graph/api';
 import {GPUGraph} from '../../modules/graph/src/api/graph/gpu-graph';
 import {GPUCommandGraph} from '../../modules/graph/src/api/graph/commands/gpu-command-graph';
@@ -164,9 +163,6 @@ describe('experimental GPU module naming', () => {
     expect(gpuCrossfilter.GPUCrossfilter).toBeTypeOf('function');
     expect(gpuTrace.GPUTraceScene).toBeTypeOf('function');
 
-    for (const exportName of ['GPUData', 'GPUCommandGraph', 'GPUGraphAlgorithmsData']) {
-      expect(exportName in simpleGraphRoot, exportName).toBe(false);
-    }
     for (const exportName of ['GPURecordBatch', 'GPUTable', 'PathStorageModel']) {
       expect(exportName in experimentalRoot, exportName).toBe(false);
     }

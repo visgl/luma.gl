@@ -173,6 +173,8 @@ export {GPUHashJoin} from './gpu-hash-join';
 export type {GPUHashJoinProps, GPUHashJoinStats} from './gpu-hash-join';
 
 export {
+  gpuInterleave,
+  type GPUInterleaveProps,
   gpuSequence,
   gpuGather,
   gpuSegmentMap,

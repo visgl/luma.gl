@@ -340,6 +340,6 @@ views, imported and transient ownership, hazard tracking, history, resizing, and
 `GPUGraph.compile(device)` returns a `CompiledGPUGraph` whose `run(bindings)` accepts new
 GPUVectors and scalar values, including new vector lengths, on each execution.
 See the [expression operation reference](/docs/packages/graph/api/gpu-expression-operation)
-for declarations, supported operators, output ownership, and SimpleGraph compatibility.
+for declarations, supported operators, output ownership,.
 
-`GPUCPUOperation` describes shared CPU callbacks with dynamic vector results. Both GPUGraph and [GPUSimpleGraph](/docs/packages/graph/api/simple-graph#cpu-callbacks-and-dynamically-sized-results) execute these callbacks through asynchronous `run()`.
+`GPUCPUOperation` describes shared CPU callbacks with dynamic vector results. GPUGraph executes these callbacks through asynchronous `run()`.

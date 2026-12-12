@@ -13,7 +13,6 @@ and whether the computation is a single transformation or a reusable multi-pass 
 | Start with | Use it when |
 | --- | --- |
 | [`GPUGraph`](/docs/packages/graph/api/getting-started) | You want named runtime inputs, operation-defined outputs, and compiler-managed intermediate storage on WebGPU, with convenient or caller-owned submission. |
-| [`GPUSimpleGraph` expressions](/docs/packages/graph/api/simple-graph) | You want the shared `GPUExpressionOperation` subset on WebGL and WebGPU, with new inputs on each execution. |
 | [`@luma.gl/graph/gpgpu`](/docs/packages/graph/gpgpu) | You want portable, composable data operations that run on CPU, WebGL, or WebGPU. |
 | [`GPUCommandGraph`](/docs/packages/graph/api/gpu-command-graph) | You are building a WebGPU-only, multi-pass workflow and need explicit control over resources, command encoding, and temporary memory. |
 | [`Computation`](/docs/packages/engine/api/compute/computation) | You want to write and dispatch one custom WebGPU compute shader directly. |

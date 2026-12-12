@@ -4,6 +4,6 @@
 
 import {initializeGPGPUShowcase, type GPGPUShowcaseProps} from '../../gpgpu/src/app';
 
-export function initializeGPUSimpleGraphShowcase(props: GPGPUShowcaseProps = {}) {
-  return initializeGPGPUShowcase({...props, useSimpleGraph: true});
+export function initializeGPUGraphCalculator(props: GPGPUShowcaseProps = {}) {
+  return initializeGPGPUShowcase({...props, useCompiledGraph: true});
 }

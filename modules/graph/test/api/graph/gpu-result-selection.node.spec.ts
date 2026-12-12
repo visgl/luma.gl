@@ -21,7 +21,6 @@ import {
   type GPUVector
 } from '@luma.gl/graph/api';
 
-import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 import {GPUExpressionProgram} from '../../../src/api/graph/compiler/gpu-expression-plan';
 
 test('graph entries accept both semantic steps and explicit command producers', () => {
@@ -104,7 +103,7 @@ test('graph.add configures definitions with no required arguments and preserves 
 });
 
 // Type-checked by tsconfig.type-tests.json. No device is required to test inference.
-export function checkSelectionTypes(graph: GPUGraph | GPUSimpleGraph, device: Device) {
+export function checkSelectionTypes(graph: GPUGraph, device: Device) {
   const compiled = graph.compile(device, {
     outputs: {
       positions: {type: 'vector', format: 'float32x2'},
@@ -123,7 +122,7 @@ export function checkSelectionTypes(graph: GPUGraph | GPUSimpleGraph, device: De
 
 /** Exercise default inference through the shared public compile, run and createInvocation signatures. */
 export function checkUncheckedSelectionTypes(
-  graph: GPUGraph | GPUSimpleGraph,
+  graph: GPUGraph,
   device: Device,
   names: string[],
   possibleNames: readonly ('positions' | 'image')[],
@@ -158,11 +157,12 @@ export function checkUncheckedSelectionTypes(
 
 test('each compilation captures one operation contract and supports retrying a selection', () => {
   const device = new NullDevice({});
-  const graph = new GPUSimpleGraph();
-  graph.addInput('value', {type: 'scalar', format: 'float32'});
-  const operation = gpuExpression.configure({
+  Object.defineProperty(device, 'type', {value: 'webgpu'});
+  const graph = new GPUGraph();
+  const operation = gpuUpload.configure({
     output: 'scaled',
-    expression: 'value * 2'
+    format: 'float32',
+    data: new Float32Array([2])
   });
   const contract = vi.spyOn(operation, 'contract', 'get');
   graph.add(operation);
@@ -183,7 +183,7 @@ test('each compilation captures one operation contract and supports retrying a s
 });
 
 export function checkTargetTypes(
-  graph: GPUGraph | GPUSimpleGraph,
+  graph: GPUGraph,
   device: Device,
   vector: GPUVector<'float32'>,
   host: CPUVector<'float32'>,

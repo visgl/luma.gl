@@ -692,7 +692,7 @@ type GPUCommandGraphContributionEntry = {
  * The graph compiles resource hazards, transient lifetimes, and node resources,
  * but encoding and submission remain controlled by the application.
  */
-/** @internal Shared resource planner and executor builder used by SimpleGraph render passes. */
+/** @internal Shared resource planner and executor builder used by GPUGraph render passes. */
 export class GPUCommandGraphBuilder<Parameters = void> {
   /** Device that owns compilation and transient resources. */
   readonly device: Device;
@@ -2875,7 +2875,7 @@ function isDefaultGraphTextureView(view: GPUGraphTextureView): boolean {
   );
 }
 
-/** WebGPU command graph. SimpleGraph reuses its resource planner for portable render passes. */
+/** WebGPU command graph. GPUGraph reuses its resource planner for portable render passes. */
 export class GPUCommandGraph<Parameters = void> extends GPUCommandGraphBuilder<Parameters> {
   /**
    * Creates an empty execution graph for a WebGPU device, with an optional ID and kernel

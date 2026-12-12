@@ -34,7 +34,6 @@ These are the imports used for each task in this guide.
 | Use a built-in numerical primitive | `/gpu-primitives` | `GPUMatVec` and `GPUMatMul` |
 | Supply storage or convert Arrow data | [`/api`](api/README.md), [`/arrow`](arrow/README.mdx) | `GPUData` and `GPUVector` hold chunks. Describe input formats with plain objects. |
 | Evaluate lazy data or vector operations | [`/gpgpu`](gpgpu/README.md) | Load a backend on demand. |
-| Build an evaluator-backed graph | [`/api/simple-graph`](api/simple-graph.md#choose-an-authoring-mode) | Choose an authoring mode first. The CPU, WebGL and WebGPU backend entries are for explicit backend setup. |
 | Analyze vertices and edges | `/gpu-graph-algorithms` | Graph topology and analytics. Other domain entries are listed below. |
 
 Import flow and fluid simulations from `/gpu-simulation` and path or polygon models from `@luma.gl/engine/models`.
@@ -56,15 +55,9 @@ Read [CPU and GPU data flow](api/data-flow.md) for residency, transfer diagrams,
 | Interface | Use it for | Execution |
 | --- | --- | --- |
 | `GPUGraph` | Named inputs/state and operation-defined results, including custom WebGPU operations | `compile(device)`, then `run(bindings)` or `createInvocation(bindings)` and caller-owned encoding |
-| `GPUSimpleGraph` reusable operations | Shared numeric operations; texture copies and shader passes on WebGPU | `compile(device)`, then `run({inputs, outputTargets})`; texture-only programs also support `createInvocation()` |
-| `GPUSimpleGraph` evaluator recipes | Lazy uploads and evaluator operations beyond the shared expression subset | `new GPUSimpleGraph(device)`, then `compile()` and `run()` |
 | `GPUCommandGraph` | Explicit compute, render, and copy passes, textures, and advanced scheduling | Compile fixed resource descriptors, encode into a caller-owned encoder, submit explicitly |
 
-These are related layers, not interchangeable APIs. Full `GPUGraph` execution currently requires
-WebGPU. SimpleGraph supports prepared texture-copy/shader-pass programs on WebGPU; numeric
-evaluator programs use asynchronous `run()`. It does not support full-graph custom lowerings or
-mutable state. Its evaluator recipes also have different result ownership; see its
-[mode comparison](api/simple-graph.md#choose-an-authoring-mode).
+See the [backend matrix](api/README.md#backend-support) for operation support on WebGPU and WebGL 2.
 
 ## How the layers fit
 
@@ -91,7 +84,6 @@ the graph package does not imply every algorithm accepts the reusable expression
 
 | Subpath | Capability |
 | --- | --- |
-| [`api/simple-graph`](/docs/packages/graph/api/simple-graph) | Portable evaluator-backed composition, upload/copy, scoped runs, and output storage |
 |  `gpu-primitives` | Standalone buffer algorithms, including scan, sort, and reduction |
 | `gpu-graph-algorithms` | Graph topology, analytics, and layouts |
 | `gpu-parse` | Encoded columnar page decoding |

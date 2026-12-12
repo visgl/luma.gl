@@ -5,7 +5,6 @@
 import {expect, test, vi} from 'vitest';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {GPUGraph, cpuCallback, gpuDrawFullscreen} from '@luma.gl/graph/api';
-import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 
 const fragmentSource =
   'fn shade(textureCoordinates: vec2<f32>) -> vec4<f32> {return vec4<f32>(1.0);}';
@@ -67,72 +66,59 @@ test('shader-pass contracts reject unsupported output topology and ambiguous bin
   ).toThrow();
 });
 
-for (const simple of [false, true]) {
-  test(`shader-pass declaration errors are detected before backend compilation (${simple})`, () => {
-    const device = new NullDevice({});
-    Object.defineProperty(device, 'type', {value: 'webgpu'});
-    try {
-      const graph = simple ? new GPUSimpleGraph() : new GPUGraph();
-      graph.addInput('image', {type: 'vector', format: 'float32'});
-      graph.add(gpuDrawFullscreen, {
-        fragmentSource,
-        inputs: {imageTexture: 'image'},
-        output: 'result',
-        outputDescriptor
-      });
-      expect(() => graph.compile(device)).toThrow();
-      const parameters = simple ? new GPUSimpleGraph() : new GPUGraph();
-      parameters.addInput('gain', {type: 'vector', format: 'float32'});
-      parameters.add(gpuDrawFullscreen, {
-        fragmentSource,
-        inputs: {},
-        parameters: {gain: 'gain'},
-        output: 'result',
-        outputDescriptor
-      });
-      expect(() => parameters.compile(device)).toThrow();
-    } finally {
-      device.destroy();
-    }
-  });
-}
-
-test('SimpleGraph shader passes reject WebGL without changing evaluator execution', () => {
+test(`shader-pass declaration errors are detected before backend compilation`, () => {
   const device = new NullDevice({});
-  Object.defineProperty(device, 'type', {value: 'webgl'});
-  const graph = new GPUSimpleGraph();
-  graph.add(gpuDrawFullscreen, {fragmentSource, inputs: {}, output: 'result', outputDescriptor});
-  expect(() => graph.compile(device)).toThrow('texture execution requires WebGPU');
-  device.destroy();
+  Object.defineProperty(device, 'type', {value: 'webgpu'});
+  try {
+    const graph = new GPUGraph();
+    graph.addInput('image', {type: 'vector', format: 'float32'});
+    graph.add(gpuDrawFullscreen, {
+      fragmentSource,
+      inputs: {imageTexture: 'image'},
+      output: 'result',
+      outputDescriptor
+    });
+    expect(() => graph.compile(device)).toThrow();
+    const parameters = new GPUGraph();
+    parameters.addInput('gain', {type: 'vector', format: 'float32'});
+    parameters.add(gpuDrawFullscreen, {
+      fragmentSource,
+      inputs: {},
+      parameters: {gain: 'gain'},
+      output: 'result',
+      outputDescriptor
+    });
+    expect(() => parameters.compile(device)).toThrow();
+  } finally {
+    device.destroy();
+  }
 });
 
-for (const simple of [false, true]) {
-  test(`CPU callback/texture mixtures retain their numeric-only boundary (${simple})`, () => {
-    const device = new NullDevice({});
-    Object.defineProperty(device, 'type', {value: 'webgpu'});
-    const allocate = vi.spyOn(device, 'createBuffer');
-    const render = vi.spyOn(device, 'createRenderPipeline');
-    try {
-      const graph = simple ? new GPUSimpleGraph() : new GPUGraph();
-      graph.add(cpuCallback, {
-        id: 'cpu',
-        inputs: {},
-        outputs: {values: {type: 'vector', format: 'float32'}},
-        execute: () => ({values: new Float32Array([1])})
-      });
-      graph.add(gpuDrawFullscreen, {
-        fragmentSource,
-        inputs: {},
-        output: 'result',
-        outputDescriptor
-      });
-      expect(() => graph.compile(device)).toThrow();
-      expect(allocate).not.toHaveBeenCalled();
-      expect(render).not.toHaveBeenCalled();
-    } finally {
-      allocate.mockRestore();
-      render.mockRestore();
-      device.destroy();
-    }
-  });
-}
+test(`CPU callback/texture mixtures retain their numeric-only boundary`, () => {
+  const device = new NullDevice({});
+  Object.defineProperty(device, 'type', {value: 'webgpu'});
+  const allocate = vi.spyOn(device, 'createBuffer');
+  const render = vi.spyOn(device, 'createRenderPipeline');
+  try {
+    const graph = new GPUGraph();
+    graph.add(cpuCallback, {
+      id: 'cpu',
+      inputs: {},
+      outputs: {values: {type: 'vector', format: 'float32'}},
+      execute: () => ({values: new Float32Array([1])})
+    });
+    graph.add(gpuDrawFullscreen, {
+      fragmentSource,
+      inputs: {},
+      output: 'result',
+      outputDescriptor
+    });
+    expect(() => graph.compile(device)).toThrow();
+    expect(allocate).not.toHaveBeenCalled();
+    expect(render).not.toHaveBeenCalled();
+  } finally {
+    allocate.mockRestore();
+    render.mockRestore();
+    device.destroy();
+  }
+});

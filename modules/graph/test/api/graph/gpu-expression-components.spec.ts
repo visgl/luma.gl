@@ -13,7 +13,6 @@ import {
   GPUVector,
   getGPUVectorFormatInfo
 } from '@luma.gl/graph/api';
-import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 
 const arrayTypes = {float32: Float32Array, sint32: Int32Array, uint32: Uint32Array};
 function makeVector(device: Device, format: GPUGraphVectorFormat, chunks: number[][]): GPUVector {
@@ -53,13 +52,12 @@ async function readVector(vector: GPUVector): Promise<number[]> {
     )
   ).flat();
 }
-for (const backend of ['webgl-full', 'webgl-simple', 'webgpu-simple', 'webgpu-full'] as const) {
-  const getDevice = backend.startsWith('webgl') ? getWebGLTestDevice : getWebGPUTestDevice;
-  const makeGraph = () => (backend.endsWith('full') ? new GPUGraph() : new GPUSimpleGraph());
+for (const backend of ['webgl', 'webgpu'] as const) {
+  const getDevice = backend === 'webgl' ? getWebGLTestDevice : getWebGPUTestDevice;
   test(`${backend} composes component expressions with chunks, offsets and reusable bindings`, async () => {
     const device = await getDevice();
     if (!device) return;
-    const graph = makeGraph();
+    const graph = new GPUGraph();
     graph.compiler.vector('positions', 'float32x3');
     graph.compiler.vector('weights', 'float32');
     graph.compiler.scalar('scale', 'float32');
@@ -169,7 +167,7 @@ for (const backend of ['webgl-full', 'webgl-simple', 'webgpu-simple', 'webgpu-fu
             {outputTargets: {contiguous: target}}
           );
           try {
-            if (backend !== 'webgl-simple') expect(submit).toHaveBeenCalledTimes(1);
+            expect(submit).toHaveBeenCalledTimes(1);
             expect(results.contiguous).toBe(target);
             for (const entry of cases) {
               expect(await readVector(results[entry.name]), entry.expression).toEqual(
@@ -207,7 +205,7 @@ for (const backend of ['webgl-full', 'webgl-simple', 'webgpu-simple', 'webgpu-fu
   test(`${backend} constructs exact integer rows and preserves results after destruction`, async () => {
     const device = await getDevice();
     if (!device) return;
-    const graph = makeGraph();
+    const graph = new GPUGraph();
     graph.compiler.vector('ids', 'uint32x2');
     graph.compiler.scalar('last', 'uint32');
     graph.compiler.vector('output', 'uint32x4');
@@ -228,7 +226,7 @@ for (const backend of ['webgl-full', 'webgl-simple', 'webgpu-simple', 'webgpu-fu
   test(`${backend} extracts scalars from constant constructors`, async () => {
     const device = await getDevice();
     if (!device) return;
-    const graph = makeGraph();
+    const graph = new GPUGraph();
     graph.compiler.scalar('scale', 'float32');
     graph.compiler.scalar('output', 'float32');
     graph.add(gpuExpression, {output: 'output', expression: 'vec3(1, scale, 3).y'});

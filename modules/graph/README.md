@@ -42,7 +42,6 @@ See [backend support](../../docs/packages/graph/api/README.md#backend-support) f
 ## Other entry points
 
 - `/arrow` provides Arrow integration.
-- `/api/simple-graph` exposes adapters for applications. Library modules must stay independent of these adapters.
 - `/gpgpu` exposes the evaluator runtime. Use
   `/gpgpu/cpu`, `/gpgpu/webgl` or `/gpgpu/webgpu`
   for explicit backend imports.
@@ -51,9 +50,7 @@ See [backend support](../../docs/packages/graph/api/README.md#backend-support) f
 ## Package layering
 
 Engine depends on graph; graph depends on core and shaders.
-Graph never imports engine, including in public resource types. Both GPUGraph
-and GPUSimpleGraph use the shared graph execution/resource primitives. GPUGraph remains
-WebGPU-focused; this layering does not add WebGL algorithm fallbacks.
+Graph never imports engine, including in public resource types. GPUGraph selects the lowering for the compiling device.
 
 Engine-specific integration is available through `@luma.gl/engine/physics` (scenegraph
 physics), `@luma.gl/engine/api` (table models and geometry), and

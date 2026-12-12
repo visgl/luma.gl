@@ -82,7 +82,7 @@ the predicate's scalar inside the body so the next iteration can see the new res
 | CPU callback | Unsupported | Unsupported |
 
 This matrix applies to the reusable WebGPU `GPUGraph`. Keep CPU callbacks and CPU
-bindings outside control flow. `GPUSimpleGraph` does not implement these scopes.
+bindings outside control flow.
 
 ### Carry state through fixed iterations
 

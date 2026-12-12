@@ -7,7 +7,6 @@ import {Buffer, type Device} from '@luma.gl/core/api';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPUData, GPUVector, GPUGraph, gpuExpression} from '@luma.gl/graph/api';
 
-import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 import type {GPUExpressionFormat} from '../../../src/api/graph/expressions/gpu-expression-operation';
 
 const arrays = {float32: Float32Array, sint32: Int32Array, uint32: Uint32Array};
@@ -52,14 +51,13 @@ async function readVector(vector: GPUVector): Promise<number[]> {
   ).flat();
 }
 
-for (const backend of ['webgl-full', 'webgl-simple', 'webgpu-simple', 'webgpu-full'] as const) {
-  const getDevice = backend.startsWith('webgl') ? getWebGLTestDevice : getWebGPUTestDevice;
-  const makeGraph = () => (backend.endsWith('full') ? new GPUGraph() : new GPUSimpleGraph());
+for (const backend of ['webgl', 'webgpu'] as const) {
+  const getDevice = backend === 'webgl' ? getWebGLTestDevice : getWebGPUTestDevice;
   test(`${backend} accepts finite scalar bindings that overflow float32`, async () => {
     const device = await getDevice();
     if (!device) return;
     const createShader = vi.spyOn(device, 'createShader');
-    const graph = makeGraph();
+    const graph = new GPUGraph();
     graph.compiler.scalar('input', 'float32');
     graph.compiler.scalar('output', 'float32');
     graph.add(gpuExpression, {output: 'output', expression: 'abs(input)'});
@@ -90,7 +88,7 @@ for (const backend of ['webgl-full', 'webgl-simple', 'webgpu-simple', 'webgpu-fu
       'pow(1.00000001, 100000000)',
       'uint32(pow(input, 100000000))'
     ]) {
-      const graph = makeGraph();
+      const graph = new GPUGraph();
       graph.compiler.scalar('input', 'float32');
       graph.compiler.scalar('output', expression.startsWith('uint32') ? 'uint32' : 'float32');
       graph.add(gpuExpression, {output: 'output', expression});
@@ -122,7 +120,7 @@ for (const backend of ['webgl-full', 'webgl-simple', 'webgpu-simple', 'webgpu-fu
       ['sqrt(abs(input * -scale)) + sin(input)', value => Math.sqrt(value * 2) + Math.sin(value)]
     ];
     for (const [expression, expected] of cases) {
-      const graph = makeGraph();
+      const graph = new GPUGraph();
       graph.compiler.vector('input', 'float32');
       graph.compiler.scalar('scale', 'float32');
       graph.compiler.vector('output', 'float32');
@@ -134,7 +132,7 @@ for (const backend of ['webgl-full', 'webgl-simple', 'webgpu-simple', 'webgpu-fu
           const submit = vi.spyOn(device, 'submit');
           try {
             const result = await compiled.run({input, scale: 2});
-            if (backend !== 'webgl-simple') expect(submit).toHaveBeenCalledTimes(1);
+            expect(submit).toHaveBeenCalledTimes(1);
             try {
               const actual = await readVector(result.output);
               // Transcendental accuracy varies across native GPU and SwiftShader backends.
@@ -162,7 +160,7 @@ for (const backend of ['webgl-full', 'webgl-simple', 'webgpu-simple', 'webgpu-fu
     const device = await getDevice();
     if (!device) return;
     for (const format of ['sint32', 'uint32'] as const) {
-      const graph = makeGraph();
+      const graph = new GPUGraph();
       graph.compiler.vector('input', 'float32');
       graph.compiler.vector('output', format);
       graph.add(gpuExpression, {output: 'output', expression: `${format}(input)`});
@@ -172,7 +170,7 @@ for (const backend of ['webgl-full', 'webgl-simple', 'webgpu-simple', 'webgpu-fu
       const submit = vi.spyOn(device, 'submit');
       try {
         const result = await compiled.run({input});
-        if (backend !== 'webgl-simple') expect(submit).toHaveBeenCalledTimes(1);
+        expect(submit).toHaveBeenCalledTimes(1);
         try {
           expect(result.output.format).toBe(format);
           const minimum = format === 'uint32' ? 0 : -2147483648;
@@ -194,7 +192,7 @@ for (const backend of ['webgl-full', 'webgl-simple', 'webgpu-simple', 'webgpu-fu
   test(`${backend} configures integer rounding per expression without changing other casts`, async () => {
     const device = await getDevice();
     if (!device) return;
-    const graph = makeGraph();
+    const graph = new GPUGraph();
     graph.compiler.vector('input', 'float32');
     graph.compiler.scalar('scalar', 'float32');
     graph.compiler.scalar('scalarResult', 'sint32');
@@ -285,7 +283,7 @@ for (const backend of ['webgl-full', 'webgl-simple', 'webgpu-simple', 'webgpu-fu
     const device = await getDevice();
     if (!device) return;
     for (const outputFormat of ['float32', 'sint32', 'uint32'] as const) {
-      const graph = makeGraph();
+      const graph = new GPUGraph();
       graph.compiler.vector('input', 'uint32');
       graph.compiler.vector('output', outputFormat);
       graph.compiler.scalar('constant', 'uint32');
@@ -319,11 +317,9 @@ for (const backend of ['webgl-full', 'webgl-simple', 'webgpu-simple', 'webgpu-fu
   });
 }
 
-for (const backend of ['webgl-full', 'webgl-simple', 'webgpu-simple', 'webgpu-full'] as const) {
+for (const backend of ['webgl', 'webgpu'] as const) {
   test(`${backend} composes nested casts and clamps signed-to-unsigned conversions`, async () => {
-    const device = await (backend.startsWith('webgl')
-      ? getWebGLTestDevice()
-      : getWebGPUTestDevice());
+    const device = await (backend === 'webgl' ? getWebGLTestDevice() : getWebGPUTestDevice());
     if (!device) return;
     const cases: {
       inputFormat: GPUExpressionFormat;
@@ -348,7 +344,7 @@ for (const backend of ['webgl-full', 'webgl-simple', 'webgpu-simple', 'webgpu-fu
       }
     ];
     for (const {inputFormat, outputFormat, expression, values, expected} of cases) {
-      const graph = backend.endsWith('full') ? new GPUGraph() : new GPUSimpleGraph();
+      const graph = new GPUGraph();
       graph.compiler.vector('input', inputFormat);
       graph.compiler.vector('output', outputFormat);
       graph.add(gpuExpression, {output: 'output', expression});
@@ -357,7 +353,7 @@ for (const backend of ['webgl-full', 'webgl-simple', 'webgpu-simple', 'webgpu-fu
       const submit = vi.spyOn(device, 'submit');
       try {
         const result = await compiled.run({input});
-        if (backend !== 'webgl-simple') expect(submit).toHaveBeenCalledTimes(1);
+        expect(submit).toHaveBeenCalledTimes(1);
         try {
           const actual = await readVector(result.output);
           if (outputFormat === 'float32')

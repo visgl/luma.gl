@@ -285,7 +285,7 @@ describe('live example catalog metadata', () => {
     for (const {id, categories, metadata} of LIVE_EXAMPLES) {
       const expectedBackends = WEBGL_ONLY_EXAMPLES.has(id)
         ? ['webgl2']
-        : id === 'v10/gpu-simple-graph'
+        : id === 'v10/gpu-graph-calculator'
           ? ['webgpu', 'webgl2']
           : ['WebGPU', 'GPGPU', 'Physics'].includes(categories[0]) ||
               categories[0].startsWith('GPU Graph Layers') ||

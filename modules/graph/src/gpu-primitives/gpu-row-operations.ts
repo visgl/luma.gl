@@ -545,3 +545,91 @@ export const gpuExtent = {
     };
   }
 } as const;
+
+/** Pack float columns into one row, including rows wider than four components. */
+export type GPUInterleaveProps = {
+  /** Optional operation identifier. */
+  id?: string;
+  /** Float columns with equal row counts, in component order. */
+  inputs: readonly string[];
+  /** Name of the packed output. */
+  output: string;
+};
+
+/** Pack the columns of equal-length float vectors, preserving the first input partition. */
+export const gpuInterleave = {
+  type: 'interleave',
+  lowerWebGL,
+  lowerWebGPU,
+  configure({inputs, output, id = output + '-interleave'}: GPUInterleaveProps): RowStep {
+    assert(inputs.length > 0);
+    const names = [...new Set(inputs)];
+    const slots = inputs.map(input => names.indexOf(input));
+    return {
+      id,
+      type: 'interleave',
+      backendLowerings: gpuInterleave,
+      inputs: names,
+      output,
+      contract: {
+        outputs: ({getValue}) => {
+          const columns = names.map(name => {
+            const column = getValue(name);
+            assert(
+              column.type === 'vector' &&
+                isGPUExpressionRowFormat(column.format) &&
+                column.format.startsWith('float32')
+            );
+            return getGPUExpressionRowInfo(column.format).components;
+          });
+          const width = slots.reduce((sum, slot) => sum + columns[slot], 0);
+          return {
+            [output]: valueDescriptors.vector(
+              width === 1
+                ? 'float32'
+                : width === 2
+                  ? 'float32x2'
+                  : width === 3
+                    ? 'float32x3'
+                    : width === 4
+                      ? 'float32x4'
+                      : `fixed-size-list<float32,${width}>`
+            )
+          };
+        },
+        values: [
+          ...names.map(value => ({value, access: 'read' as const, bufferUsage: Buffer.COPY_SRC})),
+          {value: output, access: 'write', shape: {like: names[0]}, bufferUsage: Buffer.COPY_DST}
+        ]
+      },
+      build(graph, sources, destination, run) {
+        assert(sources.every(source => source.length === destination.length));
+        const width = destination.rowByteLength / 4;
+        const words = graph.createDataView(destination.buffer, {
+          format: 'uint32',
+          length: destination.length * width
+        });
+        let offset = 0;
+        const lanes = slots.map(slot => {
+          const count = sources[slot].rowByteLength / 4;
+          const index = `(row/${width}u)*${count}u+row%${width}u-${offset}u`;
+          offset += count;
+          return {slot, index, end: offset};
+        });
+        const glsl = lanes
+          .map(
+            ({slot, index, end}) =>
+              `if(row%${width}u<${end}u){resultValue=read${slot}(${index});return;}`
+          )
+          .join('\n');
+        const wgsl = lanes
+          .map(
+            ({slot, index, end}) =>
+              `if(row%${width}u<${end}u){result[row]=source${slot}[${index}];return;}`
+          )
+          .join('\n');
+        run(sources, words, glsl, wgsl);
+      }
+    };
+  }
+} as const;

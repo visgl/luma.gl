@@ -24,8 +24,7 @@ For standalone compute or render work, this entry also exports [kernels and exec
 
 Choose a device before calling `graph.compile(device)`. GPUGraph uses the device you pass.
 A missing implementation fails compilation. The graph never switches devices or inserts a CPU
-fallback. This table covers GPUGraph. [GPUSimpleGraph](./simple-graph.md) has its
-own evaluator and coverage.
+fallback.
 
 ✅ Supported · ⚠️ Limited to the cases in Comments · ❌ Unsupported · 🖥️ Runs on the CPU
 
@@ -59,6 +58,4 @@ Import [diagnostics](./diagnostics.md) from the same `@luma.gl/graph/api` entry 
 Use `inspectGPUGraphCompilation` to inspect a compiled graph, `GPUCommandGraphInspector`
 to observe command encodings, and `GPUBufferCapture` to capture buffers.
 
-## Evaluator adapters
-
-Use [`@luma.gl/graph/api/simple-graph`](simple-graph.md) for graph adapters over [lazy evaluators](../gpgpu/README.md).
+For lazy column evaluation, see [GPGPU](../gpgpu/README.md).

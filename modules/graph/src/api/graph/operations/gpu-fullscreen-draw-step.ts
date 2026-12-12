@@ -24,7 +24,7 @@ export type GPUDrawFullscreenProps = {
   outputDescriptor: GPUGraphTextureDescriptor<TextureFormatColor>;
 };
 
-/** One fullscreen WGSL draw, shared by GPUGraph and WebGPU SimpleGraph. */
+/** One fullscreen WGSL draw, shared by GPUGraph. */
 export abstract class GPUFullscreenDrawStep implements GPUGraphStep {
   /** @internal Definition associated with this step. */
   abstract readonly definition: typeof gpuDrawFullscreen;

@@ -319,7 +319,7 @@ assert.equal(coreScanners.scanWGSLInterface, shaderScanners.scanWGSLInterface);
 assert(!('getDefaultShaderAssembler' in shadersApi.ShaderAssembler));
 process.stdout.write('Verified standalone shader contracts and core CommonJS identity.\n');
 
-// SimpleGraph and evaluator exports retain one implementation per module format.
+// Graph evaluator exports retain one implementation per module format.
 const evaluatorEntry = require('@luma.gl/graph/gpgpu');
 const evaluatorEntryEsm = await import('@luma.gl/graph/gpgpu');
 for (const [file, name] of [
@@ -345,7 +345,7 @@ for (const load of [specifier => require(specifier), specifier => import(specifi
   assert.equal(typeof simulation.gpuAdvectParticles, 'object');
   assert.equal(typeof simulation.SpectralOceanSimulation, 'function');
 }
-process.stdout.write('Verified SimpleGraph evaluator identity and backend entries.\n');
+process.stdout.write('Verified GPGPU evaluator identity and backend entries.\n');
 
 for (const entry of [graphApi, graphEsm]) {
   for (const name of [
@@ -392,6 +392,7 @@ for (const specifier of [
   '@luma.gl/graph/gpu-models',
   '@luma.gl/graph/gpu-h3',
   '@luma.gl/graph/gpu-a5',
+  '@luma.gl/graph/api/simple-graph',
   '@luma.gl/graph/gpu-simple-graph',
   '@luma.gl/graph/arrow/adapters',
   '@luma.gl/graph/_internal/dynamic-resources',

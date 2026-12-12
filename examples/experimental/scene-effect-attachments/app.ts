@@ -331,7 +331,7 @@ export default class SceneEffectsExample extends AnimationLoopTemplate {
     };
   }
 
-  /** Captures borrowed textures and runs fragment effects through SimpleGraph. */
+  /** Captures borrowed textures and runs fragment effects through GPUGraph. */
   private createPortablePipeline(width: number, height: number): ScenePipeline {
     const device = this.device;
     const props = {width, height, usage: Texture.RENDER | Texture.SAMPLE};

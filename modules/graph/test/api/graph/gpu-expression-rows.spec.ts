@@ -13,7 +13,6 @@ import {
   GPUVector,
   getGPUVectorFormatInfo
 } from '@luma.gl/graph/api';
-import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 
 const arrayTypes = {float32: Float32Array, sint32: Int32Array, uint32: Uint32Array};
 function createVector(
@@ -57,14 +56,13 @@ async function readVector(vector: GPUVector): Promise<number[]> {
   );
   return chunks.flat();
 }
-for (const backend of ['webgl-full', 'webgl-simple', 'webgpu-simple', 'webgpu-full'] as const) {
-  const getDevice = backend.startsWith('webgl') ? getWebGLTestDevice : getWebGPUTestDevice;
-  const makeGraph = () => (backend.endsWith('full') ? new GPUGraph() : new GPUSimpleGraph());
+for (const backend of ['webgl', 'webgpu'] as const) {
+  const getDevice = backend === 'webgl' ? getWebGLTestDevice : getWebGPUTestDevice;
   for (const width of [2, 3, 4] as const) {
     test(`${backend} executes packed width-${width} math, broadcasting and casts repeatedly`, async () => {
       const device = await getDevice();
       if (!device) return;
-      const graph = makeGraph();
+      const graph = new GPUGraph();
       graph.compiler.vector('input', `float32x${width}`);
       graph.compiler.vector('weights', 'float32');
       graph.compiler.scalar('scale', 'float32');
@@ -109,7 +107,7 @@ for (const backend of ['webgl-full', 'webgl-simple', 'webgpu-simple', 'webgpu-fu
               {outputTargets: {integers: target}}
             );
             try {
-              if (backend !== 'webgl-simple') expect(submit).toHaveBeenCalledTimes(1);
+              expect(submit).toHaveBeenCalledTimes(1);
               const actual = await readVector(results.output);
               actual.forEach((value, index) =>
                 expect(value).toBeCloseTo(Math.sqrt(Math.abs(values[index] * 2 + 2)), 3)
@@ -149,7 +147,7 @@ for (const backend of ['webgl-full', 'webgl-simple', 'webgpu-simple', 'webgpu-fu
   test(`${backend} preserves exact multi-component uint32 values through integer casts`, async () => {
     const device = await getDevice();
     if (!device) return;
-    const graph = makeGraph();
+    const graph = new GPUGraph();
     graph.compiler.vector('input', 'uint32x3');
     graph.compiler.vector('signed', 'sint32x3');
     graph.compiler.vector('float', 'float32x3');

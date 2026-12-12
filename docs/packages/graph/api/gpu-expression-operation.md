@@ -2,7 +2,7 @@
 # gpuExpression
 
 `gpuExpression` describes a numeric expression over named graph declarations.
-Both `GPUGraph` and `GPUSimpleGraph` accept it through `graph.add()`. Expressions are parsed
+`GPUGraph` accepts it through `graph.add()`. Expressions are parsed
 with `@math.gl/sql/expressions`; its JavaScript evaluator is not used to execute GPU work.
 **Backend support.** Both WebGPU and WebGL 2 support the numeric expressions below.
 WebGL 2 compiles each expression into a transform-feedback program. Each distinct input
@@ -231,8 +231,6 @@ JavaScript equivalence.
 Numeric casts do not add normalized or packed storage formats to expression graphs.
 The existing `castData` evaluator retains its separate physical-format conversion and
 rounding behavior. Pure arithmetic/function expressions retain evaluator fusion.
-Casts introduce explicit conversion stages on SimpleGraph; WebGPU stages share its
-single evaluation scope, and WebGL uses GPU transform feedback without CPU readback.
 
 ## Row math, equality, and selection
 
@@ -315,9 +313,7 @@ Component-wise example: `select(vec3(0, -2, 0.5), vec3(10), vec3(20))` produces
 `vec3(20, 10, 10)`. Selecting integer branches preserves their type and precision;
 use `uint32(0)` instead of the float32 literal `0` for an integer fallback.
 
-On SimpleGraph, row functions use existing evaluator handlers. Condition normalization
-happens before branch-type conversion. Row operations can introduce intermediate GPU passes;
-WebGPU still submits once. Full GPUGraph compiles the functions into each expression's shader.
+GPUGraph compiles row functions into the expression shader.
 
 ## Errors and unsupported syntax
 
@@ -388,21 +384,13 @@ Resource preparation and command-graph lowering happen per run. Existing non-exp
 operations may still specialize their shaders for concrete dimensions. For reusable
 texture programs see [Graph texture values](gpu-graph-textures.md).
 
-SimpleGraph lowers the same expression subset through the existing arithmetic evaluators.
-WebGPU execution uses one evaluation scope; WebGL retains the existing evaluator submission
-behavior. Backend shader caches remain responsible for SimpleGraph shader reuse.
-
 ## Compiled program objects
 
 `GPUGraph.compile(device)` returns `CompiledGPUGraph`.
-`GPUSimpleGraph.compile(device)` returns `CompiledGPUSimpleExpressionGraph`.
-Both expose `run(bindings, options)` and `destroy()`. Destroying a compiled program releases
+It exposes `run(bindings)` and `destroy()`. Destroying a compiled program releases
 its retained compilation resources, not the caller's inputs or returned outputs.
 
 ## Existing evaluator APIs
 
 `GPUDataEvaluator`, `GPUVectorEvaluator`, their operation functions, and direct evaluation
-remain unchanged. Legacy `new GPUSimpleGraph(device).compile(options)` graphs also retain
-their existing caching, scope, and result-ownership behavior. The new declaration-based path
-uses `new GPUSimpleGraph()` and `compile(device, options)`; do not mix its operations with
-legacy evaluator adapters in one builder.
+remain unchanged.

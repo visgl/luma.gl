@@ -1464,4 +1464,4 @@ const result = await projected.readValue();
 
 ## When to use GPU Graph
 
-Stay with evaluator functions for calculations on arrays and columns. Choose [GPUGraph](../api/getting-started.md) when you want to compile a reusable program with named bindings, combine CPU callbacks and GPU passes, or inspect execution and resource use. Applications that already have evaluator recipes can also use [SimpleGraph adapters](../api/simple-graph.md).
+Stay with evaluator functions for calculations on arrays and columns. Choose [GPUGraph](../api/getting-started.md) when you want to compile a reusable program with named bindings, combine CPU callbacks and GPU passes, or inspect execution and resource use.

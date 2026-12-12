@@ -267,8 +267,7 @@ Inspect the stage's `lowering.decisions` to see what ran. Lowering callbacks sho
 capturing mutable configuration. Method callbacks retain their receiver; freezing the set
 and callback identities does not freeze callback-owned closures or class instance state.
 
-Custom lowerings are a full-GPUGraph extension. SimpleGraph continues to accept its existing
-expression subset and reports an error if passed custom lowerings.
+Use custom lowerings to add device-specific functionality.
 
 ## Capabilities and compatibility
 

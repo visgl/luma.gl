@@ -9,7 +9,7 @@ Use `SceneEffectAttachments` to pass scene color, depth, normals, motion, select
   <SceneEffectsExample />
 </ClientOnlyLiveExample>
 
-The WebGPU example captures linear HDR color, view-space normals, roughness, and depth in a single scene pass at 75% of display resolution. The graph applies SSAO and HDR bloom, then tone mapping, sRGB encoding, grading, FXAA, and dithering. The WebGL example draws the same scene into a framebuffer and uses a fragment-only stack in `GPUSimpleGraph`. Both examples present the result at canvas resolution.
+The WebGPU example captures linear HDR color, view-space normals, roughness, and depth in a single scene pass at 75% of display resolution. The graph applies SSAO and HDR bloom, then tone mapping, sRGB encoding, grading, FXAA, and dithering. The WebGL example draws the same scene into a framebuffer and uses a fragment-only stack in `GPUGraph`. Both examples present the result at canvas resolution.
 
 ## Attachment semantics
 
@@ -85,11 +85,11 @@ graph.add<SceneEffects>(gpuEffects, {
 });
 ```
 
-With named `GPUGraph`, use the graph's resource names as the attachment values. With `GPUSimpleGraph`, pass borrowed textures to `createEffectRenderOperation` and add the result with `graph.addRenderOperation`. Select fragment effects with implementations for both backends, such as sepia, FXAA, or simple bloom. A fragment implementation written only in WGSL still needs WebGPU. The [declarative effects guide](./declarative-effects.md) covers effect definitions and compute-to-fragment selection.
+With named `GPUGraph`, use the graph's resource names as the attachment values. For WebGL 2, pass borrowed textures to `createEffectRenderOperation` and add the result with `graph.add`. Select fragment effects with implementations for both backends, such as sepia, FXAA, or simple bloom. A fragment implementation written only in WGSL still needs WebGPU. The [declarative effects guide](./declarative-effects.md) covers effect definitions and compute-to-fragment selection.
 
 ## Backend support
 
-| Effect or mode | Required scene inputs | WebGPU command graph | WebGL SimpleGraph |
+| Effect or mode | Required scene inputs | WebGPU command graph | WebGL GPUGraph |
 | --- | --- | --- | --- |
 | Sepia, FXAA, output dithering | Color | Yes | Yes |
 | Simple bloom | Color | Fragment | Fragment |
