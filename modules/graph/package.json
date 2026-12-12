@@ -152,11 +152,6 @@
       "import": "./dist/gpu-effects/index.js",
       "require": "./dist/gpu-effects/index.cjs"
     },
-    "./api/simple-graph": {
-      "types": "./dist/api/simple-graph/index.d.ts",
-      "import": "./dist/api/simple-graph/index.js",
-      "require": "./dist/api/simple-graph/index.cjs"
-    },
     "./gpgpu": {
       "types": "./dist/gpgpu/index.d.ts",
       "import": "./dist/gpgpu/index.js",

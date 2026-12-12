@@ -125,7 +125,6 @@ const SHARED_COMPILER_OPTIONS = {
     '@luma.gl/graph/gpgpu/cpu': [join(repoRoot, 'modules/graph/dist/gpgpu/operations/cpu/index.d.ts')],
     '@luma.gl/graph/gpgpu/webgl': [join(repoRoot, 'modules/graph/dist/gpgpu/operations/webgl/index.d.ts')],
     '@luma.gl/graph/gpgpu/webgpu': [join(repoRoot, 'modules/graph/dist/gpgpu/operations/webgpu/index.d.ts')],
-    '@luma.gl/graph/api/simple-graph': [join(repoRoot, 'modules/graph/dist/api/simple-graph/index.d.ts')],
     '@luma.gl/graph/gpgpu': [join(repoRoot, 'modules/graph/dist/gpgpu/index.d.ts')],
     '@luma.gl/graph/*': [join(repoRoot, 'modules/graph/dist/*')],
     '@luma.gl/engine/splats': [join(repoRoot, 'modules/engine/src/splats/index.ts')],

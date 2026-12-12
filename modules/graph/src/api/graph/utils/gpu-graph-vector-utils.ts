@@ -61,7 +61,7 @@ export function validateVector(
     if (
       getDataBuffer(chunk).destroyed ||
       chunk.buffer.device !== device ||
-      (fixedSizeList
+      (fixedSizeList || device.type === 'webgl'
         ? chunk.byteStride < rowByteLength || chunk.byteStride % 4 !== 0
         : chunk.byteStride !== rowByteLength) ||
       chunk.byteOffset % 4 !== 0 ||

@@ -14,7 +14,6 @@ const alias = {
   '@luma.gl/graph/gpgpu/cpu': `${__dirname}/../../../modules/graph/src/gpgpu/operations/cpu`,
   '@luma.gl/graph/gpgpu/webgl': `${__dirname}/../../../modules/graph/src/gpgpu/operations/webgl`,
   '@luma.gl/graph/gpgpu/webgpu': `${__dirname}/../../../modules/graph/src/gpgpu/operations/webgpu`,
-  '@luma.gl/graph/api/simple-graph': `${__dirname}/../../../modules/graph/src/api/simple-graph`,
   '@luma.gl/graph/gpgpu': `${__dirname}/../../../modules/graph/src/gpgpu`,
   '@luma.gl/graph': `${__dirname}/../../../modules/graph/src`,
   '@luma.gl/core/webgl-constants': `${__dirname}/../../../modules/core/src/webgl-constants`,

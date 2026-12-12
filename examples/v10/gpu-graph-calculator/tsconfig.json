@@ -30,7 +30,6 @@
       "@luma.gl/graph/gpgpu/webgl": ["../../../modules/graph/src/gpgpu/operations/webgl/index.ts"],
       "@luma.gl/graph/gpgpu/webgpu": ["../../../modules/graph/src/gpgpu/operations/webgpu/index.ts"],
       "@luma.gl/graph/*": ["../../../modules/graph/src/*"],
-      "@luma.gl/graph/api/simple-graph": ["../../../modules/graph/src/api/simple-graph/index.ts"],
       "@luma.gl/graph/gpgpu": ["../../../modules/graph/src/gpgpu/index.ts"],
       "@luma.gl/graph/*": ["../../../modules/graph/src/*"],
       "@luma.gl/shaders": ["../../../modules/shaders/src/index.ts"],

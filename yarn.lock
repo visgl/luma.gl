@@ -15671,6 +15671,22 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"luma.gl-examples-v10-gpu-graph-calculator@workspace:examples/v10/gpu-graph-calculator":
+  version: 0.0.0-use.local
+  resolution: "luma.gl-examples-v10-gpu-graph-calculator@workspace:examples/v10/gpu-graph-calculator"
+  dependencies:
+    "@luma.gl/core": "npm:10.0.0"
+    "@luma.gl/engine": "npm:10.0.0"
+    "@luma.gl/graph": "npm:10.0.0"
+    "@luma.gl/shaders": "npm:10.0.0"
+    "@tanstack/virtual-core": "npm:^3.16.0"
+    acorn: "npm:^8.16.0"
+    apache-arrow: "npm:^17.0.0"
+    typescript: "npm:^6.0.3"
+    vite: "npm:^8.0.0"
+  languageName: unknown
+  linkType: soft
+
 "luma.gl-examples-v10-gpu-graph-studio@workspace:examples/v10/gpu-graph-studio":
   version: 0.0.0-use.local
   resolution: "luma.gl-examples-v10-gpu-graph-studio@workspace:examples/v10/gpu-graph-studio"
@@ -15680,22 +15696,6 @@ __metadata:
     "@luma.gl/graph": "npm:10.0.0"
     "@luma.gl/shaders": "npm:10.0.0"
     "@types/node": "npm:^24.0.3"
-    acorn: "npm:^8.16.0"
-    apache-arrow: "npm:^17.0.0"
-    typescript: "npm:^6.0.3"
-    vite: "npm:^8.0.0"
-  languageName: unknown
-  linkType: soft
-
-"luma.gl-examples-v10-gpu-simple-graph@workspace:examples/v10/gpu-simple-graph":
-  version: 0.0.0-use.local
-  resolution: "luma.gl-examples-v10-gpu-simple-graph@workspace:examples/v10/gpu-simple-graph"
-  dependencies:
-    "@luma.gl/core": "npm:10.0.4"
-    "@luma.gl/engine": "npm:10.0.4"
-    "@luma.gl/graph": "npm:10.0.4"
-    "@luma.gl/shaders": "npm:10.0.4"
-    "@tanstack/virtual-core": "npm:^3.16.0"
     acorn: "npm:^8.16.0"
     apache-arrow: "npm:^17.0.0"
     typescript: "npm:^6.0.3"

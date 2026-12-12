@@ -72,7 +72,7 @@ for tracing a result to device commands.
 
 ## Select results and optionally supply storage
 
-Both `GPUGraph` and the reusable `GPUSimpleGraph` accept a map of result names to
+`GPUGraph` accepts a map of result names to
 expected descriptors. Compilation checks each name, kind and format against the resolved
 declarations. Supply just the kind and format. The operation and execution bindings
 determine the shape.
@@ -141,7 +141,7 @@ accumulation when required.
 
 Borrowed inputs, mutable state, caller-owned targets, and selected outputs never enter this
 pool. Selected results keep independent storage even when another operation consumes them.
-Legacy explicit result declarations, control-flow graphs, scalars, and SimpleGraph retain their
+Legacy explicit result declarations, control-flow graphs and scalars retain their
 existing allocation behavior. Concurrent preparations always have separate scratch.
 After submission, destroying a prepared execution can return its scratch to the
 [compiled expression cache](./gpu-graph-compilation.md#reusing-an-executable).
@@ -157,8 +157,6 @@ with either path. Binding validation and resource lifetime rules apply to both.
 | Compiled program | Caller-owned encoding |
 | --- | --- |
 | WebGPU `GPUGraph` | Supported when all stages and requested outputs are GPU-resident |
-| Reusable `GPUSimpleGraph` | Supported on WebGPU for texture-copy and fullscreen shader-pass programs |
-| Evaluator-backed `GPUSimpleGraph` | Use `run()`; evaluator scopes have their own submission API |
 
 
 `compiledGraph.createInvocation(bindings)` binds one invocation, resolves dimensions, and allocates its
@@ -278,10 +276,6 @@ caller-owned encoding examples.
 
 ## Backend and allocation boundaries
 
-`GPUSimpleGraph` supports the same `addInput`, inferred expression results, and grouped input
-bindings on WebGL and WebGPU. Its reusable expression path rejects state declarations and
-custom lowerings explicitly. Its existing evaluator-backed APIs remain unchanged.
-
 Graph preparation supports fixed sizes and sizes derived from execution bindings or preceding
 operation results whose dimensions are already known to the CPU. `shape: {like: input}`
 preserves exact chunk boundaries; `{length, chunkLengths?}` specifies fixed dimensions.
@@ -299,7 +293,7 @@ Use `graph.compile(device).run(...)` for runtime-sized results. The lower-level
 
 ## CPU operations and execution-sized results
 
-`GPUGraph` accepts the same `GPUCPUOperation` as [SimpleGraph](./simple-graph.md#cpu-callbacks-and-dynamically-sized-results).
+Use `cpuCallback` for explicitly scheduled CPU work.
 Callbacks return typed arrays (or explicit chunks), and execution allocates and uploads
 GPUVectors using the returned row counts. Multiple outputs can have different lengths,
 and lengths may change between runs without recompiling the authored graph.
@@ -328,7 +322,7 @@ state and caller-supplied targets keep their original ownership even when return
 
 ## CPUVector bindings and lazy transfers
 
-Reusable numeric GPUGraph and GPUSimpleGraph programs accept `CPUVector` inputs alongside
+Reusable numeric GPUGraph programs accept `CPUVector` inputs alongside
 GPUVector inputs. Declarations keep the same vector format and shape contract.
 Select the expected descriptor in `outputs` and set `outputLocations: {result: 'cpu'}` to
 infer a CPUVector of that format. Omitted numeric output locations return GPUVectors.

@@ -15,7 +15,6 @@ import {
 import {GPUGraphCompiler} from '../../../src/api/graph/compiler/gpu-graph-compiler';
 import {NullDevice} from '@luma.gl/core/test-utils';
 
-import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 import {GPUExpressionProgram} from '../../../src/api/graph/compiler/gpu-expression-plan';
 
 test('upload snapshots typed rows and copy preserves empty chunks', () => {
@@ -75,16 +74,6 @@ test('compaction declares capacity and GPU count independently', () => {
   expect(program.outputs).toEqual(['selected', 'count']);
   expect(program.scalars.find(value => value.id === 'count')?.format).toBe('uint32');
   expect(program.vectors.find(value => value.id === 'selected')?.length).toBeUndefined();
-  const simple = new GPUSimpleGraph();
-  simple.addInput('input', {type: 'vector', format: 'uint32'});
-  simple.addInput('flags', {type: 'vector', format: 'uint32'});
-  simple.add(gpuCompact, {input: 'input', flags: 'flags', output: 'selected', count: 'count'});
-  const device = new NullDevice({});
-  try {
-    expect(() => simple.compile(device)).toThrow('SimpleGraph declarative execution supports');
-  } finally {
-    device.destroy();
-  }
 });
 
 test('direct compiler inherits bound partitions through copy chains and adds transfer usage', () => {

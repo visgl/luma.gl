@@ -26,14 +26,6 @@ for (const {name} of modules.filter(entry => entry.isDirectory())) {
       const path = resolve(directory, folder, file);
       const source = await readFile(path, 'utf8');
       for (const [, specifier] of source.matchAll(/(?:\bfrom\s*|\bimport\s*|\b(?:import|require)\s*\(\s*)['"`]([^'"`]+)['"`]/g)) {
-        // Only applications and tests consume the SimpleGraph adapters.
-        if (name !== 'graph' || !file.replaceAll('\\', '/').startsWith('api/simple-graph/')) {
-          const target = specifier.startsWith('.') ? resolve(dirname(path), specifier).replaceAll('\\', '/') : specifier;
-          assert(
-            !/(?:^@luma\.gl\/graph|\/modules\/graph\/(?:src|dist))\/api\/simple-graph(?:\/|$)/.test(target),
-            `${path} imports ${specifier}`
-          );
-        }
         for (const dependency of dependencies) {
           assert(
             specifier !== `@luma.gl/${dependency}` && !specifier.startsWith(`@luma.gl/${dependency}/`),
@@ -48,4 +40,4 @@ for (const {name} of modules.filter(entry => entry.isDirectory())) {
     }
   }
 }
-console.log('Verified package boundaries and application-only SimpleGraph imports.');
+console.log('Verified package boundaries.');

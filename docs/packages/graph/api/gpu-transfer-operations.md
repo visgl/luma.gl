@@ -1,14 +1,13 @@
 
 # Upload and copy operations
 
-`gpuUpload` and `gpuCopy` use the same descriptions in `GPUGraph` and
-reusable `GPUSimpleGraph`. They compose with expressions in program order and define their
+`gpuUpload` and `gpuCopy` compose with expressions in program order and define their
 own results. Import them from `@luma.gl/graph`.
 
 ```typescript
 import {GPUGraph, gpuUpload, gpuCopy, gpuExpression} from '@luma.gl/graph/api';
 
-const graph = new GPUGraph(); // Or new GPUSimpleGraph() for WebGL/WebGPU.
+const graph = new GPUGraph();
 graph
   .add(gpuUpload, {
     output: 'positions',
@@ -71,7 +70,7 @@ count remains a separate graph value; select it explicitly if the caller needs i
 ## Texture copies
 
 On WebGPU, the same `graph.add(gpuCopy, {input, output})` also copies named texture values in
-GPUGraph and reusable SimpleGraph. It preserves format, extent, and selected mip/layer ranges,
+GPUGraph. It preserves format, extent, and selected mip/layer ranges,
 without sampling or conversion. See [texture bindings](gpu-graph-textures.md) for declarations,
 caller-owned encoding, and output ownership. Vector copy behavior is unchanged.
 
@@ -86,10 +85,6 @@ chunk lengths and must not alias inputs or other results. Unselected results are
 are encoded in order on the caller's encoder. Keep the prepared execution alive through
 submission, then destroy it to release staging and scratch. `run()` handles that lifecycle.
 
-Reusable SimpleGraph executes the same descriptions on WebGL or WebGPU. Its existing
-`GPUSimpleGraphUploadOperation`, `GPUSimpleGraphCopyOperation`, and evaluator recipe APIs
-retain their existing lazy evaluation, caching, and ownership behavior. These new shared
-operations belong to the reusable `compile(device)` interface.
 
 ## Copying concrete row views
 

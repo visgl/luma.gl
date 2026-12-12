@@ -397,7 +397,6 @@ module.exports = {
             '@luma.gl/graph/gpgpu/cpu': path.resolve(__dirname, '../modules/graph/src/gpgpu/operations/cpu'),
             '@luma.gl/graph/gpgpu/webgl': path.resolve(__dirname, '../modules/graph/src/gpgpu/operations/webgl'),
             '@luma.gl/graph/gpgpu/webgpu': path.resolve(__dirname, '../modules/graph/src/gpgpu/operations/webgpu'),
-            '@luma.gl/graph/api/simple-graph': path.resolve(__dirname, '../modules/graph/src/api/simple-graph'),
             '@luma.gl/graph/gpgpu': path.resolve(__dirname, '../modules/graph/src/gpgpu'),
             '@luma.gl/graph/arrow': path.resolve(__dirname, '../modules/graph/src/arrow'),
             '@luma.gl/engine/arrow': path.resolve(__dirname, '../modules/engine/src/arrow'),

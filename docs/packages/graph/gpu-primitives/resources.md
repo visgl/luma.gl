@@ -175,14 +175,14 @@ and [texture history](/docs/packages/graph/gpu-primitives/gpu-texture-history).
 ## Portable render primitives
 
 `GPURenderOperation` packages a factory of ordinary render nodes for both WebGPU
-`GPUCommandGraph` / `GPUGraph` and WebGL-capable `GPUSimpleGraph`. Its
+`GPUCommandGraph` / `GPUGraph`. Its
 `GPURenderOperationResources` interface exposes the same buffer imports, texture
 imports, transient textures, and texture views described above. Each compilation
 creates independent handles and executable state. Declare resource reads and
 writes on each node; the containing graph owns scheduling, framebuffers, and
 transient textures, while imported resources remain borrowed.
 
-See [SimpleGraph shared render operations](../api/simple-graph.md#shared-render-operations)
+See [render operations](../api/gpu-operation.md#compiler-operations)
 for the portable execution contract and an example.
 
 ### Declarative render bindings
@@ -191,5 +191,5 @@ Render nodes may declare `inputs: new GPURenderInputs(...)` to map typed graph d
 views to attributes, buffer ranges to storage bindings, whole buffers to uniform bindings,
 and texture views to sampled bindings. The node derives dependency accesses from that same plan. Physical resources
 are resolved during encoding, preserving imported-resource replacement and transient
-allocation. See [declarative render inputs](/docs/packages/graph/api/simple-graph#declarative-render-inputs)
-for the shared SimpleGraph/GPUGraph API and ownership rules.
+allocation. See [declarative render inputs](/docs/packages/graph/api/gpu-operation#compiler-operations)
+for the GPUGraph API and ownership rules.

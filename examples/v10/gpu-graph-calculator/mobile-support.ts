@@ -5,7 +5,7 @@
 import type {ExampleSupportDefinition} from '../../example-support';
 
 const exampleSupport = {
-  id: 'v10/gpu-simple-graph',
+  id: 'v10/gpu-graph-calculator',
   mobileMode: 'reduced',
   mobileProfile: 'large-data',
   requirements: {backends: ['webgpu', 'webgl2']}

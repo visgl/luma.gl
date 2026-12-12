@@ -75,6 +75,8 @@ export type GPUGraphOperationValueUse = {
    * validation.
    */
   access: 'read' | 'write' | 'read-write';
+  /** Additional buffer usage flags for imported and transient vectors. */
+  bufferUsage?: number;
   /** Required texture access; drives allocation usage and binding validation. */
   textureUsage?: GPUGraphTextureUsage;
   /** Vector outputs only. Omitted shapes use the output declaration or supplied storage. */

@@ -32,9 +32,6 @@ export default defineConfig(({mode}) => ({
       '@luma.gl/graph/gpgpu/webgpu': fileURLToPath(
         new URL('../../../modules/graph/src/gpgpu/operations/webgpu', import.meta.url)
       ),
-      '@luma.gl/graph/api/simple-graph': fileURLToPath(
-        new URL('../../../modules/graph/src/api/simple-graph', import.meta.url)
-      ),
       '@luma.gl/graph/gpgpu': fileURLToPath(
         new URL('../../../modules/graph/src/gpgpu', import.meta.url)
       ),

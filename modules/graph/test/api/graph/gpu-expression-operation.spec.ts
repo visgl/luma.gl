@@ -12,7 +12,6 @@ import {
   GPUGraphDotProduct
 } from '../../../src/api/graph/operations/gpu-semantic-vector-operation';
 import {GPUGraphScalarLiteral} from '../../../src/api/graph/operations/gpu-semantic-state-operation';
-import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 
 function makeVector(device: Device, values: number[][], prefixLength = 0): GPUVector<'float32'> {
   return new GPUVector({
@@ -53,62 +52,59 @@ for (const [backend, getDevice] of [
   ['webgl', getWebGLTestDevice],
   ['webgpu', getWebGPUTestDevice]
 ] as const) {
-  for (const kind of ['simple', 'full'] as const) {
-    if (backend === 'webgl' && kind === 'full') continue;
-    test(`${kind} expression graph rebinds values and chunk lengths on ${backend}`, async () => {
-      const device = await getDevice();
-      if (!device) return;
-      const graph = kind === 'simple' ? new GPUSimpleGraph() : new GPUGraph();
-      graph.compiler.vector('positions', 'float32');
-      graph.compiler.scalar('scale', 'float32');
-      graph.compiler.vector('offset', 'float32');
-      graph.compiler.vector('transformed', 'float32');
-      graph.compiler.vector('output', 'float32');
-      graph.add(gpuExpression, {
-        output: 'transformed',
-        expression: 'positions * scale + offset'
-      });
-      graph.add(gpuExpression, {output: 'output', expression: '-transformed / 2 - 1'});
-      const compiled = graph.compile<{output: GPUVector}>(device, {outputs: ['output']});
-      expect(compiled.supportsCallerOwnedEncoding).toBe(kind === 'full');
-      const createShader = vi.spyOn(device, 'createShader');
-      try {
-        for (const chunks of [[[1, 2], [], [3]], [[4], [5, 6, 7]], [[]], []]) {
-          const positions = makeVector(device, chunks, 1);
-          const offset = makeVector(
-            device,
-            chunks.map(chunk => chunk.map(() => 10))
-          );
-          const target = makeVector(
-            device,
-            chunks.map(chunk => chunk.map(() => 0))
-          );
-          try {
-            const outputs = await compiled.run(
-              {positions, offset, scale: 2},
-              {outputTargets: {output: target}}
-            );
-            expect(outputs.output).toBe(target);
-            expect(outputs.output.data.map(chunk => chunk.length)).toEqual(
-              chunks.map(chunk => chunk.length)
-            );
-            expect(await readVector(outputs.output)).toEqual(
-              chunks.flat().map(value => -(value * 2 + 10) / 2 - 1)
-            );
-            expect(await readVector(positions)).toEqual(chunks.flat());
-          } finally {
-            positions.destroy();
-            offset.destroy();
-            target.destroy();
-          }
-        }
-        if (kind === 'full') expect(createShader).not.toHaveBeenCalled();
-      } finally {
-        createShader.mockRestore();
-        compiled.destroy();
-      }
+  test(`expression graph rebinds values and chunk lengths on ${backend}`, async () => {
+    const device = await getDevice();
+    if (!device) return;
+    const graph = new GPUGraph();
+    graph.compiler.vector('positions', 'float32');
+    graph.compiler.scalar('scale', 'float32');
+    graph.compiler.vector('offset', 'float32');
+    graph.compiler.vector('transformed', 'float32');
+    graph.compiler.vector('output', 'float32');
+    graph.add(gpuExpression, {
+      output: 'transformed',
+      expression: 'positions * scale + offset'
     });
-  }
+    graph.add(gpuExpression, {output: 'output', expression: '-transformed / 2 - 1'});
+    const compiled = graph.compile<{output: GPUVector}>(device, {outputs: ['output']});
+    expect(compiled.supportsCallerOwnedEncoding).toBe(true);
+    const createShader = vi.spyOn(device, 'createShader');
+    try {
+      for (const chunks of [[[1, 2], [], [3]], [[4], [5, 6, 7]], [[]], []]) {
+        const positions = makeVector(device, chunks, 1);
+        const offset = makeVector(
+          device,
+          chunks.map(chunk => chunk.map(() => 10))
+        );
+        const target = makeVector(
+          device,
+          chunks.map(chunk => chunk.map(() => 0))
+        );
+        try {
+          const outputs = await compiled.run(
+            {positions, offset, scale: 2},
+            {outputTargets: {output: target}}
+          );
+          expect(outputs.output).toBe(target);
+          expect(outputs.output.data.map(chunk => chunk.length)).toEqual(
+            chunks.map(chunk => chunk.length)
+          );
+          expect(await readVector(outputs.output)).toEqual(
+            chunks.flat().map(value => -(value * 2 + 10) / 2 - 1)
+          );
+          expect(await readVector(positions)).toEqual(chunks.flat());
+        } finally {
+          positions.destroy();
+          offset.destroy();
+          target.destroy();
+        }
+      }
+      expect(createShader).not.toHaveBeenCalled();
+    } finally {
+      createShader.mockRestore();
+      compiled.destroy();
+    }
+  });
 }
 
 test('expression output feeds a full-graph WebGPU operation in the same submission', async () => {
@@ -137,79 +133,75 @@ test('expression output feeds a full-graph WebGPU operation in the same submissi
   }
 });
 
-for (const kind of ['simple', 'full'] as const) {
-  test(`${kind} expression binding failures preserve caller resources and allow another run`, async () => {
-    const device = await getWebGPUTestDevice();
-    if (!device) return;
-    const graph = kind === 'simple' ? new GPUSimpleGraph() : new GPUGraph();
-    graph.compiler.vector('input', 'float32', {length: 3});
-    graph.compiler.vector('offset', 'float32');
-    graph.compiler.scalar('scale', 'float32');
-    graph.compiler.scalar('factor', 'float32');
-    graph.compiler.vector('output', 'float32');
-    graph.add(gpuExpression, {output: 'factor', expression: 'scale + 1'});
-    graph.add(gpuExpression, {output: 'output', expression: 'input * factor + offset'});
-    const compiled = graph.compile<Record<'factor' | 'output', GPUVector>>(device, {
-      outputs: ['factor', 'output']
-    });
-    const input = makeVector(device, [[1], [2, 3]]);
-    const wrongLength = makeVector(device, [[1, 2]]);
-    const wrongChunks = makeVector(device, [[1, 2, 3]]);
-    const offset = makeVector(device, [[10], [20, 30]]);
-    try {
-      await expect(compiled.run({input: wrongLength, scale: 2, offset})).rejects.toThrow();
-      await expect(compiled.run({input, scale: 2, offset: wrongChunks})).rejects.toThrow('chunk');
-      await expect(compiled.run({input, offset})).rejects.toThrow('Missing');
-      await expect(
-        compiled.run({input, offset, scale: 2}, {outputTargets: {output: input}})
-      ).rejects.toThrow('alias');
-      const result = await compiled.run({input, offset, scale: 2});
-      compiled.destroy();
-      try {
-        expect(await readVector(result.factor)).toEqual([3]);
-        expect(await readVector(result.output)).toEqual([13, 26, 39]);
-        expect(await readVector(input)).toEqual([1, 2, 3]);
-      } finally {
-        result.factor.destroy();
-        result.output.destroy();
-      }
-    } finally {
-      compiled.destroy();
-      input.destroy();
-      offset.destroy();
-      wrongLength.destroy();
-      wrongChunks.destroy();
-    }
+test(`expression binding failures preserve caller resources and allow another run`, async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const graph = new GPUGraph();
+  graph.compiler.vector('input', 'float32', {length: 3});
+  graph.compiler.vector('offset', 'float32');
+  graph.compiler.scalar('scale', 'float32');
+  graph.compiler.scalar('factor', 'float32');
+  graph.compiler.vector('output', 'float32');
+  graph.add(gpuExpression, {output: 'factor', expression: 'scale + 1'});
+  graph.add(gpuExpression, {output: 'output', expression: 'input * factor + offset'});
+  const compiled = graph.compile<Record<'factor' | 'output', GPUVector>>(device, {
+    outputs: ['factor', 'output']
   });
-}
+  const input = makeVector(device, [[1], [2, 3]]);
+  const wrongLength = makeVector(device, [[1, 2]]);
+  const wrongChunks = makeVector(device, [[1, 2, 3]]);
+  const offset = makeVector(device, [[10], [20, 30]]);
+  try {
+    await expect(compiled.run({input: wrongLength, scale: 2, offset})).rejects.toThrow();
+    await expect(compiled.run({input, scale: 2, offset: wrongChunks})).rejects.toThrow('chunk');
+    await expect(compiled.run({input, offset})).rejects.toThrow('Missing');
+    await expect(
+      compiled.run({input, offset, scale: 2}, {outputTargets: {output: input}})
+    ).rejects.toThrow('alias');
+    const result = await compiled.run({input, offset, scale: 2});
+    compiled.destroy();
+    try {
+      expect(await readVector(result.factor)).toEqual([3]);
+      expect(await readVector(result.output)).toEqual([13, 26, 39]);
+      expect(await readVector(input)).toEqual([1, 2, 3]);
+    } finally {
+      result.factor.destroy();
+      result.output.destroy();
+    }
+  } finally {
+    compiled.destroy();
+    input.destroy();
+    offset.destroy();
+    wrongLength.destroy();
+    wrongChunks.destroy();
+  }
+});
 
-for (const kind of ['simple', 'full'] as const) {
-  test(`${kind} expressions preserve negative zero`, async () => {
-    const device = await getWebGPUTestDevice();
-    if (!device) return;
-    const graph = kind === 'simple' ? new GPUSimpleGraph() : new GPUGraph();
-    graph.compiler.vector('input', 'float32');
-    graph.compiler.vector('output', 'float32');
-    graph.add(gpuExpression, {output: 'output', expression: '-input'});
-    const compiled = graph.compile<Record<string, GPUVector>>(device);
-    const input = makeVector(device, [[0, 1]]);
+test(`expressions preserve negative zero`, async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const graph = new GPUGraph();
+  graph.compiler.vector('input', 'float32');
+  graph.compiler.vector('output', 'float32');
+  graph.add(gpuExpression, {output: 'output', expression: '-input'});
+  const compiled = graph.compile<Record<string, GPUVector>>(device);
+  const input = makeVector(device, [[0, 1]]);
+  try {
+    const result = await compiled.run({input});
     try {
-      const result = await compiled.run({input});
-      try {
-        expect(await readVector(result.output)).toEqual([-0, -1]);
-      } finally {
-        result.output.destroy();
-      }
+      expect(await readVector(result.output)).toEqual([-0, -1]);
     } finally {
-      input.destroy();
-      compiled.destroy();
+      result.output.destroy();
     }
-  });
-}
+  } finally {
+    input.destroy();
+    compiled.destroy();
+  }
+});
 
 test('WebGL scalar output targets preserve prefix bytes and their requested offset', async () => {
   const device = await getWebGLTestDevice();
-  const graph = new GPUSimpleGraph();
+  const graph = new GPUGraph();
   graph.compiler.scalar('scale', 'float32');
   graph.compiler.scalar('output', 'float32');
   graph.add(gpuExpression, {output: 'output', expression: 'scale + 1'});
@@ -298,70 +290,68 @@ for (const fixed of [false, true]) {
   });
 }
 
-for (const kind of ['simple', 'full'] as const) {
-  test(`${kind} rejects overlapping writable output chunks before submission`, async () => {
-    const device = await getWebGPUTestDevice();
-    if (!device) return;
-    const graph = kind === 'simple' ? new GPUSimpleGraph() : new GPUGraph();
-    graph.compiler.vector('input', 'float32');
-    graph.compiler.vector('output', 'float32');
-    graph.add(gpuExpression, {output: 'output', expression: 'input + 1'});
-    const compiled = graph.compile(device);
-    const input = makeVector(device, [
-      [1, 2],
-      [3, 4]
-    ]);
-    const buffer = device.createBuffer({
-      data: new Float32Array([-9, -9]),
-      usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
-    });
-    const target = new GPUVector({
-      type: 'data',
-      name: 'overlap',
-      format: 'float32',
-      data: [
-        new GPUData({buffer, bufferOwnership: 'borrow', format: 'float32', length: 2}),
-        new GPUData({buffer, bufferOwnership: 'borrow', format: 'float32', length: 2})
-      ]
-    });
-    const submit = vi.spyOn(device, 'submit');
-    try {
-      await expect(compiled.run({input}, {outputTargets: {output: target}})).rejects.toThrow(
-        'overlapping'
-      );
-      expect(submit).not.toHaveBeenCalled();
-      expect(await readVector(target)).toEqual([-9, -9, -9, -9]);
-    } finally {
-      submit.mockRestore();
-      compiled.destroy();
-      input.destroy();
-      target.destroy();
-      buffer.destroy();
-    }
+test(`rejects overlapping writable output chunks before submission`, async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const graph = new GPUGraph();
+  graph.compiler.vector('input', 'float32');
+  graph.compiler.vector('output', 'float32');
+  graph.add(gpuExpression, {output: 'output', expression: 'input + 1'});
+  const compiled = graph.compile(device);
+  const input = makeVector(device, [
+    [1, 2],
+    [3, 4]
+  ]);
+  const buffer = device.createBuffer({
+    data: new Float32Array([-9, -9]),
+    usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
   });
+  const target = new GPUVector({
+    type: 'data',
+    name: 'overlap',
+    format: 'float32',
+    data: [
+      new GPUData({buffer, bufferOwnership: 'borrow', format: 'float32', length: 2}),
+      new GPUData({buffer, bufferOwnership: 'borrow', format: 'float32', length: 2})
+    ]
+  });
+  const submit = vi.spyOn(device, 'submit');
+  try {
+    await expect(compiled.run({input}, {outputTargets: {output: target}})).rejects.toThrow(
+      'overlapping'
+    );
+    expect(submit).not.toHaveBeenCalled();
+    expect(await readVector(target)).toEqual([-9, -9, -9, -9]);
+  } finally {
+    submit.mockRestore();
+    compiled.destroy();
+    input.destroy();
+    target.destroy();
+    buffer.destroy();
+  }
+});
 
-  test(`${kind} accepts large float32 literals without integer-token overflow`, async () => {
-    const device = await getWebGPUTestDevice();
-    if (!device) return;
-    const graph = kind === 'simple' ? new GPUSimpleGraph() : new GPUGraph();
-    graph.compiler.vector('input', 'float32');
-    graph.compiler.vector('output', 'float32');
-    graph.add(gpuExpression, {output: 'output', expression: 'input + 100000000000000000000'});
-    const compiled = graph.compile<Record<string, GPUVector>>(device);
-    const input = makeVector(device, [[0, 1]]);
+test(`accepts large float32 literals without integer-token overflow`, async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const graph = new GPUGraph();
+  graph.compiler.vector('input', 'float32');
+  graph.compiler.vector('output', 'float32');
+  graph.add(gpuExpression, {output: 'output', expression: 'input + 100000000000000000000'});
+  const compiled = graph.compile<Record<string, GPUVector>>(device);
+  const input = makeVector(device, [[0, 1]]);
+  try {
+    const result = await compiled.run({input});
     try {
-      const result = await compiled.run({input});
-      try {
-        expect(await readVector(result.output)).toEqual([Math.fround(1e20), Math.fround(1e20)]);
-      } finally {
-        result.output.destroy();
-      }
+      expect(await readVector(result.output)).toEqual([Math.fround(1e20), Math.fround(1e20)]);
     } finally {
-      input.destroy();
-      compiled.destroy();
+      result.output.destroy();
     }
-  });
-}
+  } finally {
+    input.destroy();
+    compiled.destroy();
+  }
+});
 
 test('full graph validates inferred MADD target shape before creating an encoder', async () => {
   const device = await getWebGPUTestDevice();
@@ -399,14 +389,12 @@ test('full graph validates inferred MADD target shape before creating an encoder
   }
 });
 
-for (const backend of ['webgl-simple', 'webgpu-simple', 'webgpu-full'] as const) {
+for (const backend of ['webgl', 'webgpu'] as const) {
   test(`${backend} binds exponential integer literals and scalars without invalid shader tokens`, async () => {
-    const device = await (backend === 'webgl-simple'
-      ? getWebGLTestDevice()
-      : getWebGPUTestDevice());
+    const device = await (backend === 'webgl' ? getWebGLTestDevice() : getWebGPUTestDevice());
     if (!device) return;
     for (const expression of ['input + 1e21', 'input - 1e21', 'input + scale']) {
-      const graph = backend === 'webgpu-full' ? new GPUGraph() : new GPUSimpleGraph();
+      const graph = new GPUGraph();
       graph.compiler.vector('input', 'float32');
       graph.compiler.scalar('scale', 'float32');
       graph.compiler.vector('output', 'float32');

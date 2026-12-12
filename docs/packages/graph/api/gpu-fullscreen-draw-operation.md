@@ -2,7 +2,7 @@
 # gpuDrawFullscreen
 
 `gpuDrawFullscreen` draws one fullscreen triangle into an operation-owned texture.
-It uses the same description in `GPUGraph` and WebGPU `GPUSimpleGraph`, including named inputs,
+It supports WebGPU in `GPUGraph`, including named inputs,
 scalar parameters, output targets, and caller-owned encoding. No engine model is required.
 
 Start with [texture values and execution bindings](gpu-graph-textures.md) for texture ownership
@@ -12,9 +12,8 @@ and selected-view rules.
 
 ```typescript
 import {GPUGraph, gpuDrawFullscreen} from '@luma.gl/graph/api';
-import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 
-const graph = useSimpleGraph ? new GPUSimpleGraph() : new GPUGraph();
+const graph = new GPUGraph();
 graph.addInput('image', {type: 'texture', format: 'rgba8unorm'});
 graph.addInput('gain', {type: 'scalar', format: 'float32'});
 graph.add(gpuDrawFullscreen, {
@@ -41,7 +40,7 @@ result.destroy();
 compiledGraph.destroy();
 ```
 
-The executable example is `examples/v10/gpu-simple-graph/src/color-adjustment.ts`.
+The executable example is `examples/v10/gpu-graph-calculator/src/color-adjustment.ts`.
 The image and gain can change on every invocation without changing the authored graph.
 
 ## Description
@@ -94,7 +93,7 @@ without readback. Each invocation has independent parameter storage.
 
 GPUGraph lowers parameter transfers to a copy pass and emits a
 [declarative fullscreen draw](gpu-command-graph.md#declare-a-fullscreen-draw) for rendering.
-Both nodes declare their dependencies through graph handles. SimpleGraph encodes the same transfers and render kernel through its own execution scope.
+Both nodes declare their dependencies through graph handles.
 Shader passes can be interleaved with expressions and copies in `run()`.
 
 ## Caller-owned encoding
@@ -119,9 +118,7 @@ temporary buffers and framebuffer wrappers. Selected outputs remain caller-owned
 abandon the encoder before destroying the execution and release its selected outputs explicitly.
 `run()` cleans up allocated outputs if encoding or submission fails.
 
-GPUGraph supports prepared mixed numeric/texture programs. SimpleGraph's synchronous `createInvocation()`
-supports texture copies and shader passes with supplied scalar parameters; a graph containing
-numeric evaluator operations uses asynchronous `run()`.
+GPUGraph supports mixed numeric and texture programs on WebGPU.
 
 ## Conditional rendering
 

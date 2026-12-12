@@ -5,19 +5,13 @@
 import {expect, it, vi} from 'vitest';
 import {Buffer, Texture, type Device} from '@luma.gl/core/api';
 import {Model} from '@luma.gl/engine/api';
-import {GPUEvaluationScope, backendRegistry} from '@luma.gl/graph/gpgpu';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPUCommandGraph} from '../../../src/api/graph/commands/gpu-command-graph';
 import {GPURenderOperation} from '../../../src/api/graph/operations/gpu-render-operation';
 import {GPURenderInputs} from '../../../src/api/graph/execution/gpu-render-inputs';
 import {GPUGraph} from '../../../src/api/graph/gpu-graph';
 import {GPUGraphCompiler} from '../../../src/api/graph/compiler/gpu-graph-compiler';
-import {
-  GPUSimpleGraph,
-  GPUSimpleGraphValue,
-  simpleGraphOperations
-} from '@luma.gl/graph/api/simple-graph';
-
+import {gpuUpload, gpuExpression} from '@luma.gl/graph/api';
 function makeOperation(output: Texture, destroy: () => void): GPURenderOperation {
   return new GPURenderOperation({
     id: 'two-passes',
@@ -129,69 +123,52 @@ for (const [backend, getDevice] of [
   ['webgl', getWebGLTestDevice],
   ['webgpu', getWebGPUTestDevice]
 ] as const) {
-  it(`shares render textures and executes ordered passes on ${backend}`, async ({skip}) => {
+  it(`reuses compiled GPUGraph render passes across frames on ${backend}`, async ({skip}) => {
     const device = await getDevice();
     if (!device) return skip();
     const output = makeTarget(device);
     const destroy = vi.fn();
-    const graph = new GPUSimpleGraph(device);
-    graph.add(makeOperation(output, destroy));
-    const compiled = graph.compile();
+    const operation = makeOperation(output, destroy);
+    const program = new GPUGraph();
+    program.add(operation);
+    const compilation = new GPUGraphCompiler(device).compile(program);
+    const compiled = compilation.graph.compile();
     try {
-      expect(compiled.renderGraph?.preflight.nodes.map(node => node.id)).toEqual([
-        'clear',
-        'sample'
-      ]);
-      expect(compiled.renderGraph?.stats.logicalTextureCount).toBe(2);
-      if (backend === 'webgl') {
-        expect(() => new GPUCommandGraph(device)).toThrow(/WebGPU/);
-        compiled.runSync();
-      } else {
-        const scope = new GPUEvaluationScope(device);
-        const submit = vi.spyOn(device, 'submit');
-        await compiled.run({scope});
-        expect(submit).not.toHaveBeenCalled();
-        expect(() => compiled.destroy()).toThrow();
-        scope.submit();
-        expect(submit).toHaveBeenCalledTimes(1);
-        submit.mockRestore();
+      expect(compilation.lowering.nodes.map(node => node.nodeId)).toEqual(['clear', 'sample']);
+      for (let frame = 0; frame < 2; frame++) {
+        const encoder = device.createCommandEncoder();
+        try {
+          compiled.encode(encoder, {parameters: undefined});
+          device.submit(encoder.finish());
+          expect(await readFirstPixel(output)).toEqual([255, 0, 0, 255]);
+          expect(destroy).not.toHaveBeenCalled();
+        } finally {
+          encoder.destroy();
+        }
       }
-      expect(await readFirstPixel(output)).toEqual([255, 0, 0, 255]);
-      await compiled.run();
+    } finally {
+      compiled.destroy();
+      output.destroy();
+    }
+    expect(destroy).toHaveBeenCalledTimes(1);
+  });
+
+  it(`runs a compiled render-only GPUGraph on ${backend}`, async ({skip}) => {
+    const device = await getDevice();
+    if (!device) return skip();
+    const output = makeTarget(device);
+    const graph = new GPUGraph();
+    graph.add(makeOperation(output, vi.fn()));
+    const compiled = graph.compile(device, {outputs: []});
+    try {
+      await compiled.run({});
       expect(await readFirstPixel(output)).toEqual([255, 0, 0, 255]);
     } finally {
       compiled.destroy();
-      compiled.destroy();
-      expect(destroy).toHaveBeenCalledTimes(1);
-      expect(output.destroyed).toBe(false);
       output.destroy();
     }
   });
 }
-
-it('lowers the same render primitive into separate full graph nodes through GPUGraph', async ({
-  skip
-}) => {
-  const device = await getWebGPUTestDevice();
-  if (!device) return skip();
-  const output = makeTarget(device);
-  const destroy = vi.fn();
-  const operation = makeOperation(output, destroy);
-  const program = new GPUGraph();
-  program.add(operation);
-  const compilation = new GPUGraphCompiler(device).compile(program);
-  const compiled = compilation.graph.compile();
-  try {
-    expect(compilation.lowering.nodes.map(node => node.nodeId)).toEqual(['clear', 'sample']);
-    const encoder = device.createCommandEncoder();
-    compiled.encode(encoder, {parameters: undefined});
-    device.submit(encoder.finish());
-    expect(await readFirstPixel(output)).toEqual([255, 0, 0, 255]);
-  } finally {
-    compiled.destroy();
-    output.destroy();
-  }
-});
 
 it('rejects sampled WebGL subresource views instead of silently sampling the full texture', async ({
   skip
@@ -202,7 +179,7 @@ it('rejects sampled WebGL subresource views instead of silently sampling the ful
     {baseMipLevel: 1, mipLevelCount: 1},
     {baseMipLevel: 0, mipLevelCount: 1}
   ]) {
-    const graph = new GPUSimpleGraph(device);
+    const graph = new GPUGraph();
     graph.add(
       new GPURenderOperation({
         id: 'mip',
@@ -226,7 +203,7 @@ it('rejects sampled WebGL subresource views instead of silently sampling the ful
         }
       })
     );
-    expect(() => graph.compile()).toThrow(/full-resource view/);
+    expect(() => new GPUGraphCompiler(device).compile(graph)).toThrow(/full-resource view/);
   }
 });
 
@@ -234,34 +211,24 @@ for (const [backend, getDevice] of [
   ['webgl', getWebGLTestDevice],
   ['webgpu', getWebGPUTestDevice]
 ] as const) {
-  it(`draws from evaluator output targets in order on ${backend}`, async ({skip}) => {
+  it(`draws from expression results in order on ${backend}`, async ({skip}) => {
     const device = await getDevice();
     if (!device) return skip();
     const output = makeTarget(device);
-    const colors = device.createBuffer({
-      byteLength: 12,
-      usage: Buffer.VERTEX | Buffer.COPY_DST | Buffer.COPY_SRC
+    const graph = new GPUGraph();
+    graph.add(gpuUpload, {
+      output: 'intensity',
+      format: 'float32',
+      data: new Float32Array([0.5, 0.5, 0.5])
     });
-    const graph = new GPUSimpleGraph(device);
-    graph.addValue(
-      'colors',
-      simpleGraphOperations.multiply(
-        GPUSimpleGraphValue.upload(new Float32Array([0.5, 0.5, 0.5])),
-        2
-      )
-    );
+    graph.add(gpuExpression, {output: 'colors', expression: 'intensity * 2'});
     graph.add(
       new GPURenderOperation({
         id: 'draw-colors',
-        createNodes: resources => {
-          const buffer = resources.importBuffer(
-            {id: 'colors', byteLength: 12, usage: Buffer.VERTEX},
-            colors
-          );
+        vectors: ['colors'],
+        createNodes: (resources, vectors) => {
           const inputs = new GPURenderInputs({
-            attributes: {
-              colorValue: {source: resources.createDataView(buffer, {format: 'float32', length: 3})}
-            }
+            attributes: {colorValue: {source: vectors.colors.data[0]}}
           });
           const texture = resources.importTexture(
             {id: 'target', format: 'rgba8unorm', width: 4, height: 4, usage: Texture.RENDER},
@@ -315,24 +282,13 @@ void main() { result = vec4(color, 0., 0., 1.); }`,
         }
       })
     );
-    const compiled = graph.compile({outputTargets: {colors: {buffer: colors}}});
+    const compiled = graph.compile(device, {outputs: []});
     try {
-      if (backend === 'webgl') {
-        await backendRegistry.add('webgl', import('@luma.gl/graph/gpgpu/webgl'));
-        compiled.runSync();
-      } else {
-        const scope = new GPUEvaluationScope(device);
-        const submit = vi.spyOn(device, 'submit');
-        await compiled.run({scope});
-        expect(submit).not.toHaveBeenCalled();
-        scope.submit();
-        expect(submit).toHaveBeenCalledTimes(1);
-        submit.mockRestore();
-      }
+      const {report} = await compiled.runWithReport({});
+      expect(report.cpuReadbackCount).toBe(0);
       expect(await readFirstPixel(output)).toEqual([255, 0, 0, 255]);
     } finally {
       compiled.destroy();
-      colors.destroy();
       output.destroy();
     }
   });
@@ -409,15 +365,6 @@ it('binds a graph storage buffer in a WebGPU render pass', async ({skip}) => {
       expect(await readFirstPixel(output)).toEqual([255, 0, 0, 255]);
     } finally {
       compiled.destroy();
-    }
-    const simple = new GPUSimpleGraph(device);
-    simple.add(operation);
-    const compiledSimple = simple.compile();
-    try {
-      await compiledSimple.run();
-      expect(await readFirstPixel(output)).toEqual([255, 0, 0, 255]);
-    } finally {
-      compiledSimple.destroy();
     }
   } finally {
     values.destroy();

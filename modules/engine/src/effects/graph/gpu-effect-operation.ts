@@ -237,7 +237,7 @@ function getEffectNodes(
   });
 }
 
-/** Borrowed textures for a portable SimpleGraph effect stack. */
+/** Borrowed textures for a portable GPUGraph effect stack. */
 export type EffectRenderOperationProps<Options extends readonly unknown[]> = Pick<
   GPUEffectOperationProps<Options>,
   'uniforms' | 'flipY'

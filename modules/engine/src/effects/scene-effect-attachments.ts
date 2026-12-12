@@ -5,7 +5,7 @@
 /**
  * Named scene textures consumed by fullscreen effects.
  *
- * Use borrowed textures with EffectRenderer or GPUSimpleGraph, graph texture
+ * Use borrowed textures with EffectRenderer or GPUGraph, graph texture
  * views with GPUCommandGraph, and logical texture names with GPUGraph.
  * Destructure color as the input and pass the remaining properties as bindings.
  * Supply the optional fields required by the selected effect stack.

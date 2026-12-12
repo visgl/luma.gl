@@ -4,7 +4,7 @@
 
 import {expect, test} from 'vitest';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {runAndEncode} from '../../../../../examples/v10/gpu-simple-graph/src/run-and-encode';
+import {runAndEncode} from '../../../../../examples/v10/gpu-graph-calculator/src/run-and-encode';
 
 test('getting started: reuse a graph and copy its second result in the caller encoder', async ({
   skip

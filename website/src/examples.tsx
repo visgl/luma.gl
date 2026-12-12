@@ -1122,14 +1122,14 @@ export const ArrowDggsPolygonsExample: React.FC = props => (
   />
 );
 
-export const GPGPUExample: React.FC<{useSimpleGraph?: boolean}> = ({useSimpleGraph = false}) => {
+export const GPGPUExample: React.FC<{useCompiledGraph?: boolean}> = ({useCompiledGraph = false}) => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isRunning, setIsRunning] = useState(false);
   const deviceType = useStore(store => store.deviceType);
   const device = useStore(store => store.device);
 
   useEffect(() => {
-    if ((!deviceType?.startsWith('webgpu-') && !(useSimpleGraph && deviceType === 'webgl')) || !device) {
+    if ((!deviceType?.startsWith('webgpu-') && !(useCompiledGraph && deviceType === 'webgl')) || !device) {
       return;
     }
 
@@ -1141,7 +1141,7 @@ export const GPGPUExample: React.FC<{useSimpleGraph?: boolean}> = ({useSimpleGra
       start: async () => {
         const {initializeGPGPUShowcase} = await loadGPGPUShowcaseExample();
         if (!isCancelled) {
-          handle = initializeGPGPUShowcase({device, useSimpleGraph});
+          handle = initializeGPGPUShowcase({device, useCompiledGraph});
           setIsRunning(true);
         }
       },
@@ -1163,7 +1163,7 @@ export const GPGPUExample: React.FC<{useSimpleGraph?: boolean}> = ({useSimpleGra
       isCancelled = true;
       stopExclusiveExample();
     };
-  }, [deviceType, device, useSimpleGraph]);
+  }, [deviceType, device, useCompiledGraph]);
 
   return (
     <ExamplePage
@@ -1171,16 +1171,16 @@ export const GPGPUExample: React.FC<{useSimpleGraph?: boolean}> = ({useSimpleGra
       style={{background: '#f7f8fb', overflow: 'hidden'}}
     >
       <main id="app" className="gpgpu-showcase">
-        <DeviceTabs devices={useSimpleGraph ? ['webgpu', 'webgl2'] : ['webgpu']} style={{marginBottom: 16}} />
-        <h1>{useSimpleGraph ? 'GPU Simple Graph' : 'GPU column evaluator'}</h1>
+        <DeviceTabs devices={useCompiledGraph ? ['webgpu', 'webgl2'] : ['webgpu']} style={{marginBottom: 16}} />
+        <h1>{useCompiledGraph ? 'GPU Graph calculator' : 'GPU column evaluator'}</h1>
         <p className="subtitle">
-          {useSimpleGraph
+          {useCompiledGraph
             ? 'Follow a column from Arrow through a compiled graph. Change the expression to build a new graph.'
             : 'Run an expression on Arrow columns with GPUDataEvaluator. Compare the highlighted output with the source rows.'}
         </p>
 
-        {useSimpleGraph && (
-          <div className="graph-flow" aria-label="SimpleGraph stages">
+        {useCompiledGraph && (
+          <div className="graph-flow" aria-label="GPUGraph stages">
             <span>Arrow inputs</span> → <span>Expression</span> → <span>Compile</span> → <span>Run</span> → <span>Output</span>
           </div>
         )}
@@ -1249,7 +1249,7 @@ export const GPGPUExample: React.FC<{useSimpleGraph?: boolean}> = ({useSimpleGra
   );
 };
 
-export const GPUSimpleGraphExample: React.FC = () => <GPGPUExample useSimpleGraph />;
+export const GPUGraphCalculatorExample: React.FC = () => <GPGPUExample useCompiledGraph />;
 
 /** Docusaurus wrapper for the graph-native paired GPU sort example. */
 export const GPUSortExample: React.FC<WebsiteExampleProps> = ({embeddedHeight, ...props}) => {

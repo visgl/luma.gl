@@ -83,7 +83,7 @@ test('GPU Graph guides and public examples type-check with strict bindings', () 
   const readFile = host.readFile;
   host.readFile = path => sources.get(path) ?? readFile(path);
   const examples = ['run-and-encode', 'declarative-expression', 'color-adjustment'].map(name =>
-    resolve('examples/v10/gpu-simple-graph/src', name + '.ts')
+    resolve('examples/v10/gpu-graph-calculator/src', name + '.ts')
   );
   const roots = [
     ...sources.keys(),

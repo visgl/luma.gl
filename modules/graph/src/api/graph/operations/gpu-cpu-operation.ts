@@ -27,7 +27,7 @@ export type CPUCallbackProps = {
   }): Record<string, GPUCPUResult> | Promise<Record<string, GPUCPUResult>>;
 };
 
-/** Shared CPU operation intent. Executed by reusable, unscoped GPUGraph and GPUSimpleGraph. */
+/** Shared CPU operation intent. Executed by reusable, unscoped GPUGraph. */
 export class GPUCPUOperation implements GPUGraphStep {
   readonly type = 'cpu';
   readonly id: string;

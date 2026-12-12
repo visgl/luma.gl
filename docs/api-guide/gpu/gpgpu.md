@@ -14,7 +14,6 @@ Start with [Getting started with graphs](/docs/packages/graph/api/getting-starte
 | Entry point | What it provides |
 | --- | --- |
 | [`/api`](/docs/packages/graph/api) | Buffer-backed vectors and tables, graph operations, compilation, and execution. |
-| [`/api/simple-graph`](/docs/packages/graph/api/simple-graph) | Portable expression graphs. |
 | [`/gpgpu`](/docs/packages/graph/gpgpu) | [Lazy data and vector evaluators](/docs/packages/graph/gpgpu). |
 | [`/arrow`](/docs/packages/graph/arrow) | Adapters for moving Apache Arrow data into and out of GPU storage. |
 
