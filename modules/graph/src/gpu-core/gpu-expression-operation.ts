@@ -331,18 +331,37 @@ export const gpuExpression = {
           if (value.type === 'texture') throw new Error('Numeric expressions cannot read textures');
           if (!isGPUExpressionRowFormat(value.format))
             throw new Error(`Unsupported expression format for "${name}"`);
-          return {name, type: value.type, format: value.format};
+          return {
+            name,
+            type: value.type,
+            format: value.format,
+            shape: value.type === 'vector' ? value : undefined
+          };
         });
         const format = getGPUExpressionFormat(
           expression,
           new Map(inputs.map(({name, format}) => [name, format]))
         );
-        const vector = inputs.some(({type}) => type === 'vector');
+        const shapes = inputs.flatMap(input => (input.shape ? [input.shape] : []));
+        const length = shapes.find(shape => shape.length !== undefined)?.length;
+        const chunkLengths = shapes.find(shape => shape.chunkLengths)?.chunkLengths;
+        for (const shape of shapes) {
+          if (length !== undefined && shape.length !== undefined && shape.length !== length)
+            throw new Error('Expression requires matching vector lengths');
+          if (
+            chunkLengths &&
+            shape.chunkLengths &&
+            (shape.chunkLengths.length !== chunkLengths.length ||
+              shape.chunkLengths.some((count, index) => count !== chunkLengths[index]))
+          )
+            throw new Error('Expression requires matching vector chunk boundaries');
+        }
+        const vector = shapes.length > 0;
         // A multi-component constant is a one-row vector, not a scalar.
         return {
           [props.output]:
             vector || !isGPUExpressionFormat(format)
-              ? valueDescriptors.vector(format, vector ? {} : {length: 1})
+              ? valueDescriptors.vector(format, vector ? {length, chunkLengths} : {length: 1})
               : valueDescriptors.scalar(format)
         };
       },

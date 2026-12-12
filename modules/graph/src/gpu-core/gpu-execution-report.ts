@@ -35,7 +35,14 @@ export type GPUGraphExecutionPlan = {
   /** Scheduling operations with logical access names. */
   operations: (GPUGraphOperationTree & {reads: string[]; writes: string[]})[];
   /** Declared input, state and result formats. */
-  values: {name: string; kind: string; format: string; role?: string}[];
+  values: {
+    name: string;
+    kind: string;
+    format: string;
+    role?: string;
+    length?: number;
+    chunkLengths?: readonly number[];
+  }[];
   /** Ordered regions and the reasons for their placement. */
   stages: {location: 'cpu' | 'gpu'; operations: string[]; reason: string}[];
   /** Required residency changes assuming GPU vector inputs and host scalar inputs. */
@@ -176,7 +183,11 @@ export function inspectExecutionPlan(program: GPUExpressionProgram): GPUGraphExe
         name: value.id,
         kind: ['scalar', 'vector', 'texture'][index],
         format: value.format,
-        role: value.role
+        role: value.role,
+        ...('length' in value && value.length !== undefined ? {length: value.length} : {}),
+        ...('chunkLengths' in value && value.chunkLengths
+          ? {chunkLengths: [...value.chunkLengths]}
+          : {})
       }))
     ),
     outputs: program.outputs.map(name => ({name, location: program.outputLocations[name] ?? 'gpu'}))
