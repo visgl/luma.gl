@@ -2,20 +2,23 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import type {Device} from '@luma.gl/core/api';
 import {ClipSpace} from '@luma.gl/engine/api';
 import type {InlineGPUExampleRenderer, InlineGPUExampleRendererContext} from './inline-gpu-example';
 import type {StencilSettings} from './stencil-inline-example';
 
+/** Shared screen-space geometry parameters. */
 const shapes = {
   name: 'shapes',
-  uniformTypes: {aspect: 'f32', center: 'f32', offset: 'f32', showMask: 'f32'}
+  uniformTypes: {aspect: 'f32', center: 'vec2<f32>', offset: 'vec2<f32>', showMask: 'f32'}
 } as const;
 
+/** Fragment stages for writing, testing and outlining circular masks. */
 const SHAPES = /* wgsl */ `
 struct ShapeUniforms {
   aspect: f32,
-  center: f32,
-  offset: f32,
+  center: vec2f,
+  offset: vec2f,
   showMask: f32
 };
 @group(0) @binding(auto) var<uniform> shapes: ShapeUniforms;
@@ -24,8 +27,8 @@ struct ShapeUniforms {
 fn fragmentMain(inputs: FragmentInputs) -> @location(0) vec4f {
   let point = inputs.position * vec2f(shapes.aspect, 1);
   let radius = 0.65;
-  let circle = length(point - vec2f(shapes.center, 0)) - radius;
-  let selection = length(point - vec2f(shapes.offset, 0)) - radius;
+  let circle = length(point - shapes.center) - radius;
+  let selection = length(point - shapes.offset) - radius;
 #if MASK
   if (circle > 0.0) { discard; }
   return vec4f(0);
@@ -52,43 +55,141 @@ fn fragmentMain(inputs: FragmentInputs) -> @location(0) vec4f {
 }
 `;
 
+/** Release all shapes, including partially built previews. */
+function destroyShapes(models: ClipSpace[]) {
+  for (const model of models) model.destroy();
+}
+
+/** Create a stencil writer, reader or outline and register it for cleanup. */
+function createShape(
+  device: Device,
+  models: ClipSpace[],
+  bits: boolean,
+  writeMask: number,
+  outlines = false
+) {
+  const model = new ClipSpace(device, {
+    source: SHAPES,
+    modules: [shapes],
+    defines: {MASK: Number(Boolean(writeMask)), OUTLINES: Number(outlines), BITS: Number(bits)},
+    parameters: {
+      depthFormat: 'depth24plus-stencil8',
+      depthWriteEnabled: false,
+      colorMask: writeMask ? 0 : 0xf,
+      stencilCompare: writeMask || outlines ? 'always' : 'equal',
+      stencilPassOperation: writeMask ? 'replace' : 'keep',
+      stencilWriteMask: writeMask
+    }
+  });
+  models.push(model);
+  return model;
+}
+
+/** Convert client coordinates to the same aspect-corrected space as the shader. */
+function getPointer(canvas: HTMLCanvasElement, event: PointerEvent): [number, number] {
+  const {left, top, width, height} = canvas.getBoundingClientRect();
+  return [(2 * (event.clientX - left) - width) / height, 1 - (2 * (event.clientY - top)) / height];
+}
+
+/** Select the nearest visible mask and preserve the grab offset inside it. */
+function beginMaskDrag(canvas: HTMLCanvasElement, event: PointerEvent, settings: StencilSettings) {
+  const [horizontal, vertical] = getPointer(canvas, event);
+  const {centers} = settings.getMasks();
+  const distances = centers.map(([left, top]) => Math.hypot(left - horizontal, top - vertical));
+  const index = settings.bits && distances[1] < distances[0] ? 1 : 0;
+  const inside = distances[index] <= 0.65;
+  const [left, top] = centers[index];
+  const offsetX = inside ? left - horizontal : 0;
+  const offsetY = inside ? top - vertical : 0;
+  canvas.setPointerCapture(event.pointerId);
+  canvas.style.cursor = 'grabbing';
+  settings.move(index, horizontal + offsetX, vertical + offsetY);
+  return {index, offsetX, offsetY};
+}
+
+/** Apply keyboard input against the latest mask positions. */
+function handleMaskKey(event: KeyboardEvent, settings: StencilSettings) {
+  const {centers, active} = settings.getMasks();
+  const [horizontal, vertical] = centers[active];
+  const stepX = Number(event.key === 'ArrowRight') - Number(event.key === 'ArrowLeft');
+  const stepY = Number(event.key === 'ArrowUp') - Number(event.key === 'ArrowDown');
+  if (stepX || stepY) {
+    settings.move(active, horizontal + 0.05 * stepX, vertical + 0.05 * stepY);
+  } else if (event.key === ' ' && settings.bits) {
+    if (!event.repeat) {
+      settings.move(1 - active, ...centers[1 - active]);
+    }
+  } else {
+    return;
+  }
+  event.preventDefault();
+}
+
+/** Capture two-dimensional gestures only on the canvas and restore styles on teardown. */
+function bindMaskControls(canvas: HTMLCanvasElement, settings: StencilSettings): () => void {
+  const controller = new AbortController();
+  const {signal} = controller;
+  const {cursor, touchAction} = canvas.style;
+  let drag: ReturnType<typeof beginMaskDrag> | null = null;
+  canvas.style.cursor = 'grab';
+  canvas.style.touchAction = 'none';
+  canvas.addEventListener(
+    'pointerdown',
+    event => {
+      if (event.isPrimary && event.button === 0) drag = beginMaskDrag(canvas, event, settings);
+    },
+    {signal}
+  );
+  canvas.addEventListener(
+    'pointermove',
+    event => {
+      if (!drag || !canvas.hasPointerCapture(event.pointerId)) return;
+      const [horizontal, vertical] = getPointer(canvas, event);
+      settings.move(drag.index, horizontal + drag.offsetX, vertical + drag.offsetY);
+    },
+    {signal}
+  );
+  canvas.addEventListener(
+    'lostpointercapture',
+    () => {
+      drag = null;
+      canvas.style.cursor = 'grab';
+    },
+    {signal}
+  );
+  canvas.addEventListener('keydown', event => handleMaskKey(event, settings), {signal});
+  return () => {
+    controller.abort();
+    canvas.style.cursor = cursor;
+    canvas.style.touchAction = touchAction;
+  };
+}
+
 /** Write one or two circular masks, test them, then draw guide outlines in color only. */
 export function createStencilRenderer({
   device,
-  initialSettings: {bits}
+  canvas,
+  initialSettings
 }: InlineGPUExampleRendererContext<StencilSettings>): InlineGPUExampleRenderer<StencilSettings> {
+  const {bits} = initialSettings;
+
   const models: ClipSpace[] = [];
-  function destroy() {
-    for (const model of models) model.destroy();
-  }
-
-  function createShape(writeMask: number, outlines = false) {
-    const model = new ClipSpace(device, {
-      source: SHAPES,
-      modules: [shapes],
-      defines: {MASK: Number(Boolean(writeMask)), OUTLINES: Number(outlines), BITS: Number(bits)},
-      parameters: {
-        depthFormat: 'depth24plus-stencil8',
-        depthWriteEnabled: false,
-        colorMask: writeMask ? 0 : 0xf,
-        stencilCompare: writeMask || outlines ? 'always' : 'equal',
-        stencilPassOperation: writeMask ? 'replace' : 'keep',
-        stencilWriteMask: writeMask
-      }
-    });
-    models.push(model);
-    return model;
-  }
-
   try {
-    const circle = createShape(0x01);
-    const selection = bits ? createShape(0x80) : undefined;
-    const content = createShape(0);
-    const outlines = createShape(0, true);
+    const circle = createShape(device, models, bits, 0x01);
+    const selection = bits ? createShape(device, models, bits, 0x80) : undefined;
+    const content = createShape(device, models, bits, 0);
+    const outlines = createShape(device, models, bits, 0, true);
 
+    const unbind = bindMaskControls(canvas, initialSettings);
     return {
-      draw({offset, showMask, readMask, reference}, framebuffer, aspect) {
-        const center = bits ? -0.35 : offset;
+      /** Write the masks, draw accepted fragments and outline the circles. */
+      draw(settings, framebuffer, aspect) {
+        const {
+          centers: [center, offset],
+          showMask,
+          readMask,
+          reference
+        } = settings;
         content.setParameters({...content.parameters, stencilReadMask: readMask});
         for (const model of models) {
           model.shaderInputs.setProps({
@@ -118,10 +219,14 @@ export function createStencilRenderer({
         outlines.draw(pass);
         pass.end();
       },
-      destroy
+      /** Release all models owned by this comparison. */
+      destroy() {
+        unbind();
+        destroyShapes(models);
+      }
     };
   } catch (error) {
-    destroy();
+    destroyShapes(models);
     throw error;
   }
 }
