@@ -5,6 +5,7 @@
 import {addGPUCommandNodes} from '../../../src/api/graph/commands/gpu-command-node';
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {Kernel, GPUData, GPUVector} from '@luma.gl/graph/api';
+import {DispatchCommandBuffer} from '../../../src/api/graph/commands/dispatch-command-buffer';
 import {DrawCommandBuffer} from '../../../src/api/graph/commands/draw-command-buffer';
 import {
   GPUCommandGraph,
@@ -85,6 +86,16 @@ it('GPUVisibilityWorkflow composes predicates and publishes indirect-ready resul
     })
   );
   const count = graph.importGPUData('visible-count', drawCommands.getInstanceCountData(0));
+  const commands = new DispatchCommandBuffer(device, {capacity: 2});
+  const record = graph.importGPUData('work', commands.getCommandData(1));
+  const counter = device.createBuffer({
+    byteLength: 4,
+    usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
+  });
+  const invocations = graph.importBuffer(
+    {id: 'invocations', byteLength: 4, usage: counter.usage},
+    counter
+  );
   const workflow = new GPUVisibilityWorkflow({
     id: 'objects',
     predicates: [
@@ -96,12 +107,24 @@ it('GPUVisibilityWorkflow composes predicates and publishes indirect-ready resul
     output,
     outputMask,
     count,
-    firstSourceIndex: 40
+    firstSourceIndex: 40,
+    dispatch: {record, rowsPerWorkgroup: 3}
   });
   graph.add(workflow);
+  graph.add({
+    command: 'dispatchIndirect',
+    id: 'process-visible',
+    buffer: record.buffer,
+    byteOffset: record.byteOffset,
+    source: `@group(0) @binding(0) var<storage,read_write> invocations:atomic<u32>;
+    @compute @workgroup_size(3) fn main(){atomicAdd(&invocations,1u);}`,
+    bindings: [{name: 'invocations', buffer: invocations, usage: 'storage-read-write'}]
+  });
   const compiled = graph.compile();
 
   await encodeAndSubmit(device, compiled, 'visibility-first');
+  expect(await readUint32(counter, 1)).toEqual([3]);
+  expect(await readUint32(commands.buffer, 6)).toEqual([0, 0, 0, 1, 1, 1]);
   expect(await readUint32(outputBuffer, 2), 'stable generated IDs preserve order').toEqual([
     42, 45
   ]);
@@ -115,6 +138,8 @@ it('GPUVisibilityWorkflow composes predicates and publishes indirect-ready resul
 
   predicateBuffers.selection.write(Uint32Array.from({length: 8}, () => 1));
   await encodeAndSubmit(device, compiled, 'visibility-updated');
+  expect(await readUint32(counter, 1)).toEqual([9]);
+  expect(await readUint32(commands.buffer, 6)).toEqual([0, 0, 0, 2, 1, 1]);
   expect(
     await readUint32(outputBuffer, 4),
     'predicate data updates without graph recompilation'
@@ -135,7 +160,14 @@ it('GPUVisibilityWorkflow composes predicates and publishes indirect-ready resul
     'workflow owns scan and stable compaction'
   ).toBe(true);
 
+  predicateBuffers.selection.write(new Uint32Array(8));
+  await encodeAndSubmit(device, compiled, 'visibility-empty');
+  expect(await readUint32(counter, 1)).toEqual([9]);
+  expect(await readUint32(commands.buffer, 6)).toEqual([0, 0, 0, 0, 1, 1]);
+  expect(await readDrawCount(drawCommands)).toBe(0);
   compiled.destroy();
+  commands.destroy();
+  counter.destroy();
   for (const buffer of Object.values(predicateBuffers)) buffer.destroy();
   outputBuffer.destroy();
   outputMaskBuffer.destroy();

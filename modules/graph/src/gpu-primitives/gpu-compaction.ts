@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {Buffer} from '@luma.gl/core/api';
 import {type GPUCommandGraphNode} from '../api/graph/commands/gpu-command-node';
 import {
   lowerDispatchCommand,
@@ -43,6 +44,8 @@ export type GPUCompactionProps = {
   output: GPUCompactionInput;
   /** Caller-owned view whose first row receives the accepted value count. */
   count: GPUGraphDataView<'uint32'>;
+  /** Optionally publish [ceil(count / rowsPerWorkgroup), 1, 1] in a separate indirect buffer. */
+  dispatch?: {record: GPUGraphDataView<'uint32'>; rowsPerWorkgroup: number};
 };
 
 /**
@@ -63,6 +66,7 @@ export class GPUCompaction {
   readonly output: GPUCompactionInput;
   /** Caller-owned accepted-count destination. */
   readonly count: GPUGraphDataView<'uint32'>;
+  readonly dispatch?: GPUCompactionProps['dispatch'];
 
   /**
    * Creates and validates a stable compaction description.
@@ -76,6 +80,24 @@ export class GPUCompaction {
     this.flags = props.flags;
     this.output = props.output;
     this.count = props.count;
+    if (props.dispatch) {
+      const {record, rowsPerWorkgroup} = props.dispatch;
+      validatePackedUint32View(record, this.id);
+      if (
+        record.length !== 3 ||
+        !(record.buffer.usage & Buffer.INDIRECT) ||
+        !(record.buffer.usage & Buffer.STORAGE) ||
+        record.buffer === this.count.buffer ||
+        [this.input, this.flags, this.output].some(input =>
+          getCompactionChunks(input).some(chunk => chunk.buffer === record.buffer)
+        ) ||
+        !Number.isSafeInteger(rowsPerWorkgroup) ||
+        rowsPerWorkgroup < 1 ||
+        rowsPerWorkgroup > 0xffffffff
+      )
+        throw new Error('Invalid compaction dispatch record or row count');
+      this.dispatch = {record, rowsPerWorkgroup};
+    }
     validateCompactionInput(this.input, `${this.id} input`);
     validateCompactionInput(this.flags, `${this.id} flags`);
     validateCompactionInput(this.output, `${this.id} output`);
@@ -124,15 +146,22 @@ export function getGPUCompactionCommandNodesWithDispatchLimit<Parameters>(
     ...getCompactionChunks(compaction.input),
     ...getCompactionChunks(compaction.flags),
     ...getCompactionChunks(compaction.output),
-    compaction.count
+    compaction.count,
+    ...(compaction.dispatch ? [compaction.dispatch.record] : [])
   ]) {
     if (view.buffer.graph !== graph) {
       throw new Error(`${compaction.id} views must belong to the target graph`);
     }
   }
 
+  if (
+    compaction.dispatch &&
+    Math.ceil(compaction.input.length / compaction.dispatch.rowsPerWorkgroup) >
+      maxComputeWorkgroupsPerDimension
+  )
+    throw new Error('Compaction indirect dispatch exceeds device limit');
   if (compaction.input.length === 0) {
-    nodes.push(...addClearCountPass(graph, compaction.id, compaction.count));
+    nodes.push(...addClearCountPass(graph, compaction.id, compaction.count, compaction.dispatch));
     return nodes;
   }
 
@@ -194,6 +223,7 @@ export function getGPUCompactionCommandNodesWithDispatchLimit<Parameters>(
       offsets,
       compaction.output,
       compaction.count,
+      compaction.dispatch,
       maxComputeWorkgroupsPerDimension
     )
   );
@@ -205,7 +235,8 @@ export function getGPUCompactionCommandNodesWithDispatchLimit<Parameters>(
 function addClearCountPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   id: string,
-  count: GPUGraphDataView<'uint32'>
+  count: GPUGraphDataView<'uint32'>,
+  dispatch: GPUCompactionProps['dispatch']
 ): readonly GPUCommandGraphNode<Parameters>[] {
   return [
     lowerDispatchCommand({
@@ -213,9 +244,15 @@ function addClearCountPass<Parameters>(
       id: `${id}-clear-count`,
       source: `const COUNT_OFFSET: u32 = ${getViewElementOffset(count)}u;
 @group(0) @binding(0) var<storage, read_write> outputCount: array<u32>;
-@compute @workgroup_size(1) fn main() { outputCount[COUNT_OFFSET] = 0u; }`,
+${dispatch ? '@group(0) @binding(1) var<storage, read_write> indirectArgs: array<u32>;' : ''}
+@compute @workgroup_size(1) fn main() { outputCount[COUNT_OFFSET] = 0u; ${dispatch ? writeDispatch(dispatch, '0u') : ''} }`,
       workgroups: [1, 1, 1],
-      bindings: [{name: 'outputCount', buffer: count, usage: 'storage-write'}]
+      bindings: [
+        {name: 'outputCount', buffer: count, usage: 'storage-write'},
+        ...(dispatch
+          ? [{name: 'indirectArgs', buffer: dispatch.record, usage: 'storage-write'} as const]
+          : [])
+      ]
     })
   ];
 }
@@ -229,6 +266,7 @@ function addScatterPasses<Parameters>(
   offsets: GPUCompactionInput,
   output: GPUCompactionInput,
   count: GPUGraphDataView<'uint32'>,
+  dispatch: GPUCompactionProps['dispatch'],
   maxComputeWorkgroupsPerDimension: number
 ): readonly GPUCommandGraphNode<Parameters>[] {
   const nodes: GPUCommandGraphNode<Parameters>[] = [];
@@ -267,6 +305,7 @@ function addScatterPasses<Parameters>(
             outputStart,
             outputEnd,
             count: writesCount ? count : undefined,
+            dispatch: writesCount ? dispatch : undefined,
             dispatchLayout: getBoundedDispatchLayout(
               'GPUCompaction',
               inputChunks[inputChunkIndex].length,
@@ -283,6 +322,18 @@ function addScatterPasses<Parameters>(
   return nodes;
 }
 
+/** Use quotient and remainder to avoid overflow at the uint32 boundary. */
+function writeDispatch(
+  {record, rowsPerWorkgroup}: NonNullable<GPUCompactionProps['dispatch']>,
+  value: string
+) {
+  const offset = getViewElementOffset(record);
+  return `let accepted = ${value};
+    indirectArgs[${offset}u] = accepted / ${rowsPerWorkgroup}u + select(0u,1u,accepted % ${rowsPerWorkgroup}u != 0u);
+    indirectArgs[${offset + 1}u] = 1u;
+    indirectArgs[${offset + 2}u] = 1u;`;
+}
+
 /** Scatters one input chunk into one logical output range and optionally writes the total count. */
 function addScatterPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
@@ -295,6 +346,7 @@ function addScatterPass<Parameters>(
     outputStart: number;
     outputEnd: number;
     count?: GPUGraphDataView<'uint32'>;
+    dispatch?: GPUCompactionProps['dispatch'];
     dispatchLayout: GPUBoundedDispatchLayout;
   }
 ): readonly GPUCommandGraphNode<Parameters>[] {
@@ -305,6 +357,7 @@ function addScatterPass<Parameters>(
   const countWrite = props.count
     ? `if (index == ELEMENT_COUNT - 1u) {
     outputCount[COUNT_OFFSET] = outputIndex + flag;
+    ${props.dispatch ? writeDispatch(props.dispatch, 'outputIndex + flag') : ''}
   }`
     : '';
   const source = /* wgsl */ `
@@ -321,6 +374,7 @@ ${props.count ? `const COUNT_OFFSET: u32 = ${getViewElementOffset(props.count)}u
 @group(0) @binding(2) var<storage, read> offsets: array<u32>;
 @group(0) @binding(3) var<storage, read_write> outputValues: array<u32>;
 ${countBinding}
+${props.dispatch ? '@group(0) @binding(5) var<storage, read_write> indirectArgs: array<u32>;' : ''}
 
 @compute @workgroup_size(${COMPACTION_WORKGROUP_SIZE}) fn main(
   @builtin(local_invocation_index) localInvocationIndex: u32,
@@ -344,14 +398,18 @@ ${countBinding}
         {buffer: props.flags, usage: 'storage-read'},
         {buffer: props.offsets, usage: 'storage-read'},
         {buffer: props.output, usage: 'storage-write'},
-        ...(props.count ? [{buffer: props.count, usage: 'storage-write'} as const] : [])
+        ...(props.count ? [{buffer: props.count, usage: 'storage-write'} as const] : []),
+        ...(props.dispatch
+          ? [{buffer: props.dispatch.record, usage: 'storage-write'} as const]
+          : [])
       ],
       bindings: {
         inputValues: props.input,
         flags: props.flags,
         offsets: props.offsets,
         outputValues: props.output,
-        ...(props.count ? {outputCount: props.count} : {})
+        ...(props.count ? {outputCount: props.count} : {}),
+        ...(props.dispatch ? {indirectArgs: props.dispatch.record} : {})
       },
       dispatchLayout: props.dispatchLayout
     })
