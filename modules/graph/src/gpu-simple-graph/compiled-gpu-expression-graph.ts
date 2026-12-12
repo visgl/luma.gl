@@ -51,7 +51,7 @@ export class CompiledGPUSimpleExpressionGraph<Outputs extends GPUGraphOutputs = 
   private readonly program: GPUExpressionProgram;
   private readonly shaderPasses = new Map<GPUFullscreenDrawOperation, GPUShaderPassKernel>();
   private cpuExecution?: GPUCPUExecution;
-  /** Whether this program accepts prepare() with GPU-resident bindings and a caller's encoder. */
+  /** Whether this program accepts createInvocation() with GPU-resident bindings and a caller's encoder. */
   readonly supportsCallerOwnedEncoding: boolean;
   private running = false;
   private destroyed = false;
@@ -116,14 +116,14 @@ export class CompiledGPUSimpleExpressionGraph<Outputs extends GPUGraphOutputs = 
   }
 
   /** Prepare straight-line texture copies and shader passes without submitting work. */
-  prepare(
+  createInvocation(
     supplied: GPUGraphRunBindings | GPUGraphExecutionBindings<Outputs>,
     options: GPUGraphRunOptions<Outputs> = {}
   ) {
     assert(!this.destroyed && !this.running);
     if (!this.supportsCallerOwnedEncoding)
       throw new Error(
-        'SimpleGraph prepare currently supports texture-copy and shader-pass programs only'
+        'SimpleGraph createInvocation currently supports texture-copy and shader-pass programs only'
       );
     const resolved = this.program.resolveBindings(supplied, options);
     const invocation = this.program.prepare(this.device, resolved.bindings, resolved.options);

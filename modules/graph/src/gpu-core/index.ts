@@ -663,7 +663,7 @@ export type {GPURenderOperationResources} from './gpu-render-operation';
 
 export {gpuExpression} from './gpu-expression-operation';
 export type {GPUExpressionProps, GPUExpressionAST} from './gpu-expression-operation';
-export {CompiledGPUGraph, PreparedGPUGraphExecution} from './compiled-gpu-graph';
+export {CompiledGPUGraph, GPUGraphInvocation} from './compiled-gpu-graph';
 export type {GPUGraphRunBindings, GPUGraphRunOptions} from './gpu-expression-plan';
 
 export type {
@@ -740,3 +740,10 @@ export type {
 
 export {GPUGraphScope} from './gpu-graph-scope';
 export type {GPUGraphIfOptions, GPUGraphLoopOptions, GPUGraphScopeOptions} from './gpu-graph-scope';
+
+export {
+  GPUGraphExecutable,
+  type GPUGraphExecutableStats,
+  type GPUGraphParameterUpdates,
+  type GPUGraphResourceUpdates
+} from './gpu-graph-executable';

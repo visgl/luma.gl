@@ -373,6 +373,7 @@
               "packages/graph/api/gpu-graph-state",
               "packages/graph/api/gpu-graph-textures",
               "packages/graph/api/gpu-graph-compilation",
+              "packages/graph/api/gpu-graph-executable",
               "packages/graph/api/debugging",
               {
                 "type": "category",

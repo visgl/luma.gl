@@ -85,7 +85,7 @@ another named value's backing texture, even through disjoint views.
 
 Parameters use existing scalar declarations: `float32`, `sint32`, or `uint32`. The shader reads
 them as `parameters.field`, with corresponding WGSL `f32`, `i32`, or `u32` types. Supply input
-scalars in `run({inputs: ...})` or `prepare({inputs: ...})`.
+scalars in `run({inputs: ...})` or `createInvocation({inputs: ...})`.
 
 A parameter may also reference a scalar produced by an earlier operation. For example, add
 `graph.add(gpuExpression, {output: 'effectiveGain', expression: 'gain * 2'})` before the pass,
@@ -100,7 +100,7 @@ Shader passes can be interleaved with expressions and copies in `run()`.
 ## Caller-owned encoding
 
 ```typescript
-const execution = compiledGraph.prepare({inputs: {image: sourceTexture, gain: 0.75}});
+const execution = compiledGraph.createInvocation({inputs: {image: sourceTexture, gain: 0.75}});
 const encoder = device.createCommandEncoder();
 try {
   execution.encode(encoder);
@@ -119,7 +119,7 @@ temporary buffers and framebuffer wrappers. Selected outputs remain caller-owned
 abandon the encoder before destroying the execution and release its selected outputs explicitly.
 `run()` cleans up allocated outputs if encoding or submission fails.
 
-GPUGraph supports prepared mixed numeric/texture programs. SimpleGraph's synchronous `prepare()`
+GPUGraph supports prepared mixed numeric/texture programs. SimpleGraph's synchronous `createInvocation()`
 supports texture copies and shader passes with supplied scalar parameters; a graph containing
 numeric evaluator operations uses asynchronous `run()`.
 

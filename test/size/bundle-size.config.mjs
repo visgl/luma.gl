@@ -4,6 +4,14 @@
  */
 export const BUNDLE_SIZE_FIXTURES = [
   {
+    name:'gpu-graph-expression',
+    label:'GPU Graph single expression',
+    entry:'test/size/gpu-graph-expression.ts',
+    external:[],
+    maximum:{minified:365000,gzip:104000,brotli:93000},
+    targetGzip:75000
+  },
+  {
     name: 'wgsl-inspect',
     label: 'WGSL declaration inspector',
     entry: 'test/size/wgsl-inspect.ts',

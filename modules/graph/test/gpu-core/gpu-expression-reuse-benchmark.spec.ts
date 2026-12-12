@@ -67,7 +67,7 @@ test('measure command compilation versus warm expression preparation', async ({s
             const start = performance.now();
             for (let sample = 0; sample < 20; sample++) {
               if (!reuse) compiled.clearCache();
-              const execution = compiled.prepare({
+              const execution = compiled.createInvocation({
                 inputs: {values, scale},
                 outputTargets: {result}
               });

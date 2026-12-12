@@ -27,7 +27,7 @@ to declare external inputs, add a
 Expressions and shared [upload/copy operations](../api/gpu-transfer-operations.md) infer their results; callers need not declare intermediates.
 On WebGPU, reusable programs also support [texture bindings](../api/gpu-graph-textures.md) and
 [fullscreen shader passes](../api/gpu-fullscreen-draw-operation.md). Texture-copy/shader-pass programs
-report `compiledGraph.supportsCallerOwnedEncoding === true` and support synchronous `prepare()`; mixed evaluator programs use `run()`.
+report `compiledGraph.supportsCallerOwnedEncoding === true` and support synchronous `createInvocation()`; mixed evaluator programs use `run()`.
 Supply actual inputs with `compiledGraph.run({inputs})`. Vector lengths can change between runs.
 See [Graph inputs, results, and state](../api/gpu-graph-values.md); use `GPUGraph.addState()` when a program needs persistent mutable vectors.
 The expression reference documents the shared interface with `GPUGraph`, supported syntax,
@@ -363,7 +363,7 @@ The executor awaits the callback and retains CPU results until a GPU consumer or
 workers through promises; closures are not automatically moved to workers. CPU-to-CPU chains retain their results in CPU memory without GPU transfers.
 
 CPU boundaries submit preceding GPU work before readback. These programs do not support
-`prepare()`, caller-controlled scopes, textures, state, or `outputTargets`. Use `addInput()`
+`createInvocation()`, caller-controlled scopes, textures, state, or `outputTargets`. Use `addInput()`
 for external inputs. Every authored operation executes in order on each run, without caching.
 Selected results transfer to the caller; intermediates are released after the run, including
 on failure. Inputs remain borrowed. A failed callback does not prevent a later run.

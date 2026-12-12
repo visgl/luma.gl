@@ -80,7 +80,7 @@ test('prepared executions retain scratch, borrow encoders, and preserve outputs'
   const {device, input, compiled} = setup();
   const createBuffer = vi.spyOn(device, 'createBuffer');
   const submit = vi.spyOn(device, 'submit');
-  const execution = compiled.prepare({inputs: {input}});
+  const execution = compiled.createInvocation({inputs: {input}});
   const buffers = createBuffer.mock.results.map(result => result.value);
   const outputBuffer = execution.outputs.result.data[0].buffer;
   expect(buffers.length).toBeGreaterThan(1);
@@ -114,7 +114,7 @@ test('prepared executions retain scratch, borrow encoders, and preserve outputs'
 
 test('cancellation preserves allocated outputs and rejects destroyed programs or foreign encoders', () => {
   const {device, input, compiled} = setup();
-  const execution = compiled.prepare({inputs: {input}});
+  const execution = compiled.createInvocation({inputs: {input}});
   const otherDevice = new NullDevice({});
   const foreignEncoder = otherDevice.createCommandEncoder();
   expect(() => execution.encode(foreignEncoder)).toThrow();
@@ -123,7 +123,7 @@ test('cancellation preserves allocated outputs and rejects destroyed programs or
   expect(() => execution.encode(encoder)).toThrow();
   execution.destroy();
   expect(execution.outputs.result.data[0].buffer.destroyed).toBe(false);
-  expect(() => compiled.prepare({inputs: {input}})).toThrow();
+  expect(() => compiled.createInvocation({inputs: {input}})).toThrow();
   execution.outputs.result.destroy();
   encoder.destroy();
   foreignEncoder.destroy();
@@ -171,7 +171,7 @@ for (const failure of ['createCommandEncoder', 'submit'] as const) {
 
 test('failed encoding is not retried and explicit cleanup preserves outputs', () => {
   const {device, input, compiled} = setup();
-  const execution = compiled.prepare({inputs: {input}});
+  const execution = compiled.createInvocation({inputs: {input}});
   const encoder = device.createCommandEncoder();
   const begin = vi.spyOn(encoder, 'copyBufferToBuffer').mockImplementation(() => {
     throw new Error('encode failure');
@@ -195,7 +195,7 @@ test('preparation failure releases allocations and preserves borrowed input', ()
     throw new Error('lowering failure');
   });
   try {
-    expect(() => compiled.prepare({inputs: {input}})).toThrow('lowering failure');
+    expect(() => compiled.createInvocation({inputs: {input}})).toThrow('lowering failure');
     expect(createBuffer.mock.results.length).toBeGreaterThan(0);
     expect(createBuffer.mock.results.every(result => result.value.destroyed)).toBe(true);
     expect(input.data[0].buffer.destroyed).toBe(false);
@@ -216,11 +216,11 @@ test('using releases owned graph resources on exceptions and preserves borrowed 
   try {
     expect(() => {
       using program = compiled;
-      using execution = program.prepare({inputs: {input}});
+      using execution = program.createInvocation({inputs: {input}});
       published = execution.outputs.result;
       throw failure;
     }).toThrow(failure);
-    expect(() => compiled.prepare({inputs: {input}})).toThrow();
+    expect(() => compiled.createInvocation({inputs: {input}})).toThrow();
     const result = published!;
     const outputBuffer = result.data[0].buffer;
     const scratch = createBuffer.mock.results
@@ -253,7 +253,7 @@ test('inspection and reports separate planned work from submissions and transfer
       writes: ['result']
     });
     expect(compiled.explain()).toContain('scratch, result');
-    const execution = compiled.prepare({inputs: {input}});
+    const execution = compiled.createInvocation({inputs: {input}});
     expect(execution.inspect().memory.nodeOrder).toEqual(['scratch', 'result']);
     expect(submit).not.toHaveBeenCalled();
     execution.destroy();

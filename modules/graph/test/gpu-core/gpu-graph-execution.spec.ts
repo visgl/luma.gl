@@ -34,8 +34,8 @@ test('two prepared graphs feed rendering in one caller-owned submission', async 
     .add(gpuExpression, {output: 'result', expression: 'input * factor'});
   const compiled = graph.compile<Record<string, GPUVector>>(device);
   const submit = vi.spyOn(device, 'submit');
-  const first = compiled.prepare({inputs: {input, scale: 1}});
-  const second = compiled.prepare({inputs: {input: first.outputs.result, scale: 0.5}});
+  const first = compiled.createInvocation({inputs: {input, scale: 1}});
+  const second = compiled.createInvocation({inputs: {input: first.outputs.result, scale: 0.5}});
   const texture = device.createTexture({
     width: 1,
     height: 1,

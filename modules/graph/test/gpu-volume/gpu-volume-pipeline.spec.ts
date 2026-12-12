@@ -108,7 +108,7 @@ it('composes named volume operations without losing nodata or submitting between
   });
   const submit = vi.spyOn(device, 'submit');
   try {
-    const execution = compiled.prepare({inputs: input});
+    const execution = compiled.createInvocation({inputs: input});
     const {counts, maximum, labelValidity, converged, overflow} = execution.outputs;
     const outputs = [counts, maximum, labelValidity, converged, overflow];
     try {

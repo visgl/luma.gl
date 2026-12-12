@@ -66,7 +66,7 @@ it.for([
   const readback = device.createBuffer({byteLength: 24, usage: Buffer.COPY_DST | Buffer.MAP_READ});
   try {
     expect(compiled.supportsCallerOwnedEncoding).toBe(true);
-    const execution = compiled.prepare({inputs: {positions: input}});
+    const execution = compiled.createInvocation({inputs: {positions: input}});
     try {
       expect(execution.outputs.x.data.map(chunk => chunk.length)).toEqual([2, 1]);
       expect(execution.outputs.validity.data.map(chunk => chunk.length)).toEqual([2, 1]);

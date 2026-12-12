@@ -94,7 +94,7 @@ for (const simple of [false, true]) {
     });
     const allocate = vi.spyOn(device, 'createTexture');
     try {
-      expect(() => compiled.prepare({inputs: {image, gain: 1}})).toThrow();
+      expect(() => compiled.createInvocation({inputs: {image, gain: 1}})).toThrow();
       expect(allocate.mock.results.every(entry => entry.value.destroyed)).toBe(true);
       expect(image.destroyed).toBe(false);
     } finally {
@@ -206,8 +206,8 @@ for (const simple of [false, true]) {
     const compiled = compileColorAdjustment(device, simple);
     const image = makeImage(device);
     const submit = vi.spyOn(device, 'submit');
-    const first = compiled.prepare({inputs: {image, gain: 0.5}});
-    const second = compiled.prepare({inputs: {image, gain: 1}});
+    const first = compiled.createInvocation({inputs: {image, gain: 0.5}});
+    const second = compiled.createInvocation({inputs: {image, gain: 1}});
     const encoder = device.createCommandEncoder();
     try {
       expect(submit).not.toHaveBeenCalled();
@@ -444,5 +444,42 @@ test('rebinds texture inputs and independent outputs on a fullscreen cache hit',
     compiled.destroy();
     first.destroy();
     second.destroy();
+  }
+});
+
+test('persistent draw retains texture outputs and validates substitutions', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUGraph();
+  graph.addInput('image', {type: 'texture', format: 'rgba8unorm'});
+  graph.addInput('gain', {type: 'scalar', format: 'float32'});
+  graph.add(gpuDrawFullscreen, {
+    inputs: {sourceImage: 'image'},
+    parameters: {gain: 'gain'},
+    output: 'result',
+    outputDescriptor: {type: 'texture', format: 'rgba8unorm', extent: {like: 'image'}},
+    fragmentSource:
+      'fn shade(uv:vec2f)->vec4f{return textureLoad(sourceImage,vec2i(0),0)*parameters.gain;}'
+  });
+  const compiled = graph.compile<{result: Texture}>(device);
+  const image = makeImage(device);
+  const replacement = makeImage(device);
+  const wrong = makeImage(device, 4);
+  const executable = compiled.instantiate({inputs: {image, gain: 1}});
+  try {
+    executable.execute();
+    expect(await readPixel(executable.outputs.result)).toEqual([40, 80, 120, 255]);
+    expect(() => executable.rebind({inputs: {image: wrong}})).toThrow();
+    executable.rebind({inputs: {image: replacement}});
+    image.destroy();
+    executable.execute({gain: 0.5});
+    expect((await readPixel(executable.outputs.result)).slice(0, 3)).toEqual([20, 40, 60]);
+    expect(executable.getStats().residentOutputBytes).toBe(16);
+  } finally {
+    executable.destroy();
+    compiled.destroy();
+    image.destroy();
+    replacement.destroy();
+    wrong.destroy();
   }
 });

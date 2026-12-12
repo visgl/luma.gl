@@ -359,7 +359,7 @@ const results = await compiledGraph.run({inputs: {dataset, queries, sourceIds, d
 
 The result buffers are sized from the query row count at execution. IDs and scores contain
 `k` consecutive slots per query, and counts give the number of populated slots. A later
-operation can consume the named outputs in the same graph. Use `prepare({inputs})` for
+operation can consume the named outputs in the same graph. Use `createInvocation({inputs})` for
 caller-owned encoding. Supply a GPU validity vector for nullable embedding columns.
 
 ## Encode an exact nearest-neighbor search

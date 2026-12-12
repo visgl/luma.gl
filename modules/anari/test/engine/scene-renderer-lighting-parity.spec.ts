@@ -400,7 +400,7 @@ it('composes ray tracing and independently supplied effects in a graph frame', a
   try {
     for (const shouldSubmit of [false, true]) {
       const frame = new GPUGraphFrame(device.createCommandEncoder());
-      const execution = compiled.prepare({
+      const execution = compiled.createInvocation({
         inputs: {rayColor: source.color},
         outputTargets: {present: destination}
       });

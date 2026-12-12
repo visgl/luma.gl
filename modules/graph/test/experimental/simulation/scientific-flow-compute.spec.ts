@@ -312,7 +312,7 @@ for (const temporal of [false, true]) {
     try {
       let source = particles;
       for (const seconds of [1 / 64, 1 / 128]) {
-        const execution = program.prepare({
+        const execution = program.createInvocation({
           inputs: {
             particles: source,
             wind,

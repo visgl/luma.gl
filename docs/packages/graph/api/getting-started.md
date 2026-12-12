@@ -76,7 +76,7 @@ reverse order.
 ```ts
 {
   using program = graph.compile(device, {outputs: {result: {type: 'vector', format: 'float32'}}});
-  using execution = program.prepare({inputs: {values, scale: 3}});
+  using execution = program.createInvocation({inputs: {values, scale: 3}});
   using result = execution.outputs.result;
 
   execution.encode(encoder);
@@ -106,7 +106,7 @@ When accepting a compiled graph from another component, check
 import {Buffer} from '@luma.gl/core/api';
 
 const readback = device.createBuffer({byteLength: 12, usage: Buffer.MAP_READ | Buffer.COPY_DST});
-const execution = compiledGraph.prepare({inputs: {values, scale: 3}});
+const execution = compiledGraph.createInvocation({inputs: {values, scale: 3}});
 const encoder = device.createCommandEncoder();
 execution.encode(encoder);
 const chunk = execution.outputs.result.data[0];

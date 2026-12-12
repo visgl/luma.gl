@@ -100,8 +100,8 @@ test('caller encoder orders initialization, execution, reset and execution with 
   const encoder = device.createCommandEncoder();
   const submit = vi.spyOn(device, 'submit');
   const state = compiled.createState({positions: initial}, {copy: true, commandEncoder: encoder});
-  const first = compiled.prepare({inputs: {factor: 2}, state});
-  const second = compiled.prepare({inputs: {factor: 3}, state});
+  const first = compiled.createInvocation({inputs: {factor: 2}, state});
+  const second = compiled.createInvocation({inputs: {factor: 3}, state});
   try {
     first.encode(encoder);
     state.encodeReset(encoder, {positions: initial});
@@ -200,8 +200,8 @@ test('expression plans rebind chunks, scalar values and targets while outputs re
       expect(next.outputs.result).toBe(result);
       expect(await read(result)).toEqual([12, 24, 36, 48, 60, 72]);
       expect(await read(first.outputs.result)).toEqual([3, 6, 9, 12, 15, 18]);
-      const one = compiled.prepare({inputs: {values, scale: 1}});
-      const two = compiled.prepare({inputs: {values, scale: 4}});
+      const one = compiled.createInvocation({inputs: {values, scale: 1}});
+      const two = compiled.createInvocation({inputs: {values, scale: 4}});
       try {
         expect(one.cacheStatus).toBe('hit');
         expect(two.cacheStatus).toBe('miss');
@@ -321,7 +321,7 @@ test('subgraphs inline with private names and recompile only after a layout chan
         outputs.result.destroy();
       }
     }
-    const execution = compiled.prepare({inputs: {values}});
+    const execution = compiled.createInvocation({inputs: {values}});
     expect(execution.cacheStatus).toBe('layout-change');
     execution.destroy();
     execution.outputs.result.destroy();
@@ -356,5 +356,34 @@ test('branch-local scalar writes do not initialize later reads', async ({skip}) 
     field.destroy();
     positions.destroy();
     compiled.destroy();
+  }
+});
+
+test('executable holds state across fixed loops and chunk boundaries', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const initial = makeVector(device);
+  const graph = new GPUGraph();
+  graph.addInput('factor', {type: 'scalar', format: 'float32'});
+  graph.addState('positions', {type: 'vector', format: 'float32x2'});
+  graph.loop({maximumIterations: 2, id: 'advance'}, scope =>
+    scope
+      .add(gpuExpression, {output: 'next', expression: 'positions * factor'})
+      .add(gpuCopy, {input: 'next', target: 'positions'})
+  );
+  const compiled = graph.compile(device, {outputs: ['positions']});
+  const state = compiled.createState({positions: initial}, {copy: true});
+  const executable = compiled.instantiate({inputs: {factor: 2}, state});
+  try {
+    expect(() => state.destroy()).toThrow();
+    executable.execute();
+    executable.execute({factor: 3});
+    expect(await read(state.values.positions)).toEqual([36, 72, 108, 144, 180, 216]);
+    expect(executable.outputs.positions).toBe(state.values.positions);
+  } finally {
+    executable.destroy();
+    state.destroy();
+    compiled.destroy();
+    initial.destroy();
   }
 });

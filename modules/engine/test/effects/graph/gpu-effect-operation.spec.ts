@@ -78,7 +78,7 @@ it.each([
   const compiled = program.compile<{result: Texture}>(device, {
     lowerings: [effectOperationLowering]
   });
-  const execution = compiled.prepare({inputs: {image: source}});
+  const execution = compiled.createInvocation({inputs: {image: source}});
   const encoder = device.createCommandEncoder();
   const layout = execution.outputs.result.computeMemoryLayout();
   const expected = device.createBuffer({
@@ -244,7 +244,7 @@ it('keeps HDR intermediates and occurrence texture overrides in renderer and gra
       const compiled = graph.compile<{result: Texture}>(device, {
         lowerings: [effectOperationLowering]
       });
-      const execution = compiled.prepare({
+      const execution = compiled.createInvocation({
         inputs: {color: sourceTexture, highlight: highlightTexture}
       });
       const encoder = device.createCommandEncoder();
