@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {markRebindable} from '../compiler/gpu-graph-lowering';
 import {assert} from '@luma.gl/core/api';
 import {GPUDotProductScalar} from '../../../gpu-primitives/gpu-dot-product-scalar';
 import {GPUVectorScalarMADD} from '../../../gpu-primitives/gpu-elementwise-scalar';
@@ -51,6 +52,7 @@ export class GPUGraphVectorMADD implements GPUGraphStep {
       output: GPUGraphVector<'float32'>;
     }
   ) {
+    markRebindable(this);
     this.id = props.id ?? 'gpu-vector-madd';
     if (
       [props.input.length, props.addend.length, props.output.length]
@@ -101,6 +103,7 @@ export class GPUGraphDotProduct implements GPUGraphStep {
       output: GPUGraphScalar<'float32'>;
     }
   ) {
+    markRebindable(this);
     this.id = props.id ?? 'gpu-dot-product';
     if (
       props.left.length !== undefined &&
@@ -135,10 +138,12 @@ export const gpuMultiplyAdd = {
     if (typeof input === 'string') {
       // Named bindings and compiler handles are separate authoring forms.
       assert(typeof scale === 'string' && typeof addend === 'string' && typeof output === 'string');
-      return createPortOperation(
-        gpuMultiplyAdd,
-        {input, scale, addend, output},
-        id ?? `${output}-vector-madd`
+      return markRebindable(
+        createPortOperation(
+          gpuMultiplyAdd,
+          {input, scale, addend, output},
+          id ?? `${output}-vector-madd`
+        )
       );
     }
     assert(typeof scale !== 'string' && typeof addend !== 'string' && typeof output !== 'string');
@@ -186,10 +191,8 @@ export const gpuDotProduct = {
     if (typeof left === 'string') {
       // Named bindings and compiler handles are separate authoring forms.
       assert(typeof right === 'string' && typeof output === 'string');
-      return createPortOperation(
-        gpuDotProduct,
-        {left, right, output},
-        id ?? `${output}-dot-product`
+      return markRebindable(
+        createPortOperation(gpuDotProduct, {left, right, output}, id ?? `${output}-dot-product`)
       );
     }
     assert(typeof right !== 'string' && typeof output !== 'string');

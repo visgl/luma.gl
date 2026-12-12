@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {markRebindable} from '../compiler/gpu-graph-lowering';
 import {lowerGPUUpload, lowerGPUCopy} from './gpu-transfer-lowering';
 import {assert} from '@luma.gl/core/api';
 import {getGPUVectorFormatInfo} from '../../data/gpu-vector-format';
@@ -36,6 +37,7 @@ export class GPUUploadOperation implements GPUGraphStep {
 
   /** @deprecated Use `graph.add(gpuUpload, props)`. */
   constructor(props: GPUUploadProps) {
+    markRebindable(this);
     this.id = props.id ?? `${props.output}-upload`;
     this.output = props.output;
     this.format = props.format;
@@ -94,6 +96,7 @@ export class GPUCopyOperation implements GPUGraphStep {
   constructor(props: GPUCopyProps) {
     this.output = props.output ?? props.target!;
     this.target = props.target;
+    markRebindable(this);
     this.id = props.id ?? `${this.output}-copy`;
     this.input = props.input;
     // Copy either produces a result or writes an existing target, never both or itself.

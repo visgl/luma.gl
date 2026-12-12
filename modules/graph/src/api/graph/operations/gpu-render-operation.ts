@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {markRebindable} from '../compiler/gpu-graph-lowering';
 import type {GPUGraphOperationLoweringContext} from '../compiler/gpu-graph-lowering';
 import {Buffer} from '@luma.gl/core/api';
 import type {GPUCommandGraph, GPUGraphVectorView} from '../commands/gpu-command-graph';
@@ -23,6 +24,8 @@ export type GPURenderProps<Parameters = unknown> = {
   id: string;
   /** Named graph vectors read as vertex attributes by these passes. */
   vectors?: readonly string[];
+  /** Opt in to reusing compiled nodes. Captured resources must remain valid until cache eviction or executable destruction. */
+  reusable?: boolean;
   createNodes: (
     graph: GPURenderOperationResources<Parameters>,
     vectors: Readonly<Record<string, GPUGraphVectorView>>
@@ -61,6 +64,7 @@ export class GPURenderOperation<Parameters = unknown> {
   /** @deprecated Use `graph.add(gpuRender, props)`. */
   constructor(props: GPURenderProps<Parameters>) {
     this.id = props.id;
+    if (props.reusable === true) markRebindable(this);
     this.vectors = props.vectors?.slice() ?? [];
     this.createNodes = props.createNodes;
   }
