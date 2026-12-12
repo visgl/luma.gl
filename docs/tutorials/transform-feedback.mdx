@@ -1,155 +1,103 @@
-import {DeviceTabs} from '@site/src/react-luma';
 import {TransformFeedbackExample} from '@site/src/examples';
+import {ExampleSource} from '@site/src/components/docs/example-source';
 import {TutorialDocsTabs} from '@site/src/components/docs/tutorial-docs-tabs';
 
-# Transform Feedback
+# Transform feedback
 
 <TutorialDocsTabs group="transforms" active="transform-feedback" />
 
-This tutorial demonstrates animating geometry using transform feedback via the `BufferTransform` class. A compute shader rotates triangle vertices on the GPU each frame.
+**Transform feedback** is a WebGL 2-specific feature that writes a vertex shader’s outputs to a buffer.
+You can use it to animate thousands of particles without sending their positions back and forth
+between JavaScript and the GPU.
 
-<DeviceTabs />
+Move **Wind** to the left to reverse the current. The particles turn gradually as their velocity
+changes. Faster particles turn gold. Choose **Pause**, then **Step** to advance one frame at a time.
+
 <TransformFeedbackExample embedded showHeader={false} showStats={false} />
 
-It is assumed you've set up your development environment as described in [Setup](/docs/tutorials).
+## Update a particle
 
-Transform feedback allows us to capture vertex shader results from one pass and use them in subsequent passes. It is a powerful tool that can be used to set up massively parallelized animations or data transformations. Note that transform feedback can only be used with WebGL 2.
+A particle’s **state** is the information needed to move it forward one step.
+Here each of the 4,096 particles has a position and a velocity. The shader reads both
+from one row of four numbers.
 
-Two buffers store the triangle's positions. `BufferTransform` runs a small
-vertex shader that multiplies each position by a rotation matrix and writes the
-result into the alternate buffer. After the transform step the buffers swap and
-the scene is rendered with the updated positions.
-
-The complete source for this example is shown below:
-
-```typescript
-// luma.gl
-// SPDX-License-Identifier: MIT
-// Copyright (c) vis.gl contributors
-
-import {Buffer} from '@luma.gl/core/api';
-import {
-  AnimationLoopTemplate,
-  AnimationProps,
-  Model,
-  Swap,
-  BufferTransform,
-  makeAnimationLoop
-} from '@luma.gl/engine/api';
-
-const transformVs = /* glsl */ `\
-#version 300 es
-#define SIN2 0.03489949
-#define COS2 0.99939082
-
-mat2 rotation = mat2(
-  COS2, SIN2,
-  -SIN2, COS2
-);
-
-in vec2 oldPositions;
-out vec2 newPositions;
-
-void main() {
-  newPositions = rotation * oldPositions;
-}
-`;
-
-const renderVs = /* glsl */ `\
-#version 300 es
-
-in vec2 position;
-in vec3 color;
-out vec3 vColor;
-
-void main() {
-    vColor = color;
-    gl_Position = vec4(position, 0.0, 1.0);
-}
-`;
-
-const renderFs = /* glsl */ `\
-#version 300 es
-precision highp float;
-
-in vec3 vColor;
-out vec4 fragColor;
-
-void main() {
-    fragColor = vec4(vColor, 1.0);
-}
-`;
-
-class AppAnimationLoopTemplate extends AnimationLoopTemplate {
-  transform: BufferTransform;
-  model: Model;
-
-  positionBuffers: Swap<Buffer>;
-  colorBuffer: Buffer;
-
-  constructor({device, animationLoop}: AnimationProps) {
-    super();
-
-    if (device.type !== 'webgl') {
-      throw new Error('This demo is only implemented for WebGL2');
-    }
-
-    this.positionBuffers = new Swap({
-      current: device.createBuffer(new Float32Array([-0.5, -0.5, 0.5, -0.5, 0.0, 0.5])),
-      next: device.createBuffer(new Float32Array(6))
-    });
-
-    this.colorBuffer = device.createBuffer(
-      new Float32Array([1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0])
-    );
-
-    this.transform = new BufferTransform(device, {
-      vs: transformVs,
-      bufferLayout: [{name: 'oldPositions', format: 'float32x2'}],
-      outputs: ['newPositions'],
-      vertexCount: 3
-    });
-
-    this.model = new Model(device, {
-      vs: renderVs,
-      fs: renderFs,
-      attributes: {color: this.colorBuffer},
-      bufferLayout: [
-        {name: 'position', format: 'float32x2'},
-        {name: 'color', format: 'float32x3'}
-      ],
-      vertexCount: 3
-    });
-  }
-
-  onFinalize() {
-    this.transform.destroy();
-    this.model.destroy();
-    this.positionBuffers.destroy();
-    this.colorBuffer.destroy();
-  }
-
-  onRender({device}) {
-    // Run a rotation step
-    this.transform.run({
-      inputBuffers: {oldPositions: this.positionBuffers.current},
-      outputBuffers: {newPositions: this.positionBuffers.next}
-    });
-    this.positionBuffers.swap();
-
-    // Render with the latest positions
-    const renderPass = device.beginRenderPass({clearColor: [0, 0, 0, 1]});
-    this.model.setAttributes({position: this.positionBuffers.current});
-    this.model.draw(renderPass);
-    renderPass.end();
-  }
-}
-
-const animationLoop = makeAnimationLoop(AppAnimationLoopTemplate, {
-  adapters: [webgl2Adapter]
-});
-animationLoop.start();
+```glsl
+vec2 position = particle.xy;
+vec2 velocity = particle.zw;
 ```
 
-Keeping the rotation logic in a transform feedback pass avoids CPU involvement
-and lets the triangle animate smoothly as GPU buffers swap each frame.
+The wind changes the current. Each particle’s velocity moves a little closer to that
+current on every step. That’s why the particles take time to turn when you reverse the wind.
+
+```glsl
+velocity = mix(velocity, current, 1.0 - exp(-4.0 * flow.seconds));
+position += velocity * flow.seconds;
+position = mod(position + 1.0, 2.0) - 1.0;
+nextParticle = vec4(position, velocity);
+```
+
+The third line wraps particles around the edges so they stay visible. The final line
+packs the updated position and velocity into a single output called `nextParticle`.
+
+## Capture the new state
+
+`BufferTransform` runs the vertex shader once per input row and captures the outputs you name.
+Here `float32x4` describes the four numbers in each row, and `outputs` tells WebGL 2 to save
+`nextParticle`.
+
+```ts
+this.transform = new BufferTransform(device, {
+  vs: updateShader,
+  modules: [{name: 'flow', uniformTypes: {wind: 'f32', time: 'f32', seconds: 'f32'}}],
+  bufferLayout: [{name: 'particle', format: 'float32x4'}],
+  outputs: ['nextParticle'],
+  vertexCount: PARTICLE_COUNT
+});
+```
+
+JavaScript supplies the same wind and timing values to every particle. The individual
+positions and velocities stay on the GPU.
+
+## Swap the buffers
+
+**Buffer swapping** exchanges the roles of two buffers after each update.
+WebGL 2 needs different buffers for the input and output of a transform feedback pass.
+Swapping lets the next step reuse the result without copying any rows.
+
+| Step | Read from | Write to | Draw from |
+| --- | --- | --- | --- |
+| 1 | A | B | B |
+| 2 | B | A | A |
+
+```ts
+this.transform.run({
+  inputBuffers: {particle: this.particles.current},
+  outputBuffers: {nextParticle: this.particles.next}
+});
+this.particles.swap();
+```
+
+## Draw the particles
+
+A **point list** draws one point for each row in the current buffer.
+The draw shader uses the first two numbers to place each point and the last two to
+calculate its speed, which determines its size and color.
+
+```ts
+this.model.setAttributes({particle: this.particles.current});
+this.model.draw(pass);
+```
+
+## When to use transform feedback
+
+Transform feedback works well when each input row produces one independent output row.
+That makes it a good fit for particles moving through a shared current.
+For a simulation where particles need to write to arbitrary cells in a shared grid,
+consider [WebGPU compute shaders](/docs/api-guide/gpu/gpgpu).
+
+## Complete example
+
+The runnable example combines the update and draw passes in one animation loop.
+Open `app.ts` to see how it creates the two buffers and releases them when the example closes.
+
+<ExampleSource example="tutorials/transform-feedback" />

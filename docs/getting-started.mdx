@@ -7,11 +7,13 @@ import {HelloTriangleExample} from '@site/src/examples';
 
 # Getting started
 
-Draw a red triangle using one `Model` and a render pass. The example supplies WGSL for
-WebGPU and GLSL ES 3.00 for WebGL 2, sharing the application lifecycle across both backends.
-You need basic TypeScript knowledge and a browser supporting at least one backend.
+A draw call tells the GPU to render geometry with a set of shaders. Here a single `Model` draws a red triangle. Try the example, then run it locally and change the color.
+
+<HelloTriangleExample embedded showHeader={false} showStats={false} />
 
 ## Create a project
+
+A Vite project gives you a TypeScript entry point and a local development server. Create one for the triangle and install the two luma.gl packages it uses.
 
 ```bash
 npm create vite@latest luma-demo -- --template vanilla-ts
@@ -24,7 +26,9 @@ for other package managers and smaller installations.
 
 ## Render the triangle
 
-Replace `src/main.ts` with:
+A render pass groups draws that write to the same target. This pass draws the triangle to the canvas using WGSL on WebGPU or GLSL on WebGL 2.
+
+Replace `src/main.ts` with the following program.
 
 ```ts
 import {luma} from '@luma.gl/core/api';
@@ -119,9 +123,9 @@ Keep Vite's `index.html` with its `<div id="app"></div>` and
 npm run dev
 ```
 
-<HelloTriangleExample embedded showHeader={false} showStats={false} />
-
 ## Follow the frame
+
+A frame is one update of the image on the canvas. Follow the triangle from device creation through its first draw, then see what happens when the application closes.
 
 1. `luma.createDevice()` selects a supported backend and creates the canvas context.
 2. The model selects backend-appropriate shaders. Its vertex shader uses the vertex index,
@@ -136,6 +140,8 @@ the error explicitly; supplying both adapters does not retry a failed WebGPU cre
 
 ## Troubleshoot
 
+A blank canvas can result from a setup error or a failed draw. If the page loads but the triangle is missing, check the browser console for a device or shader error.
+
 - **Blank page:** check the browser console, the `app` element, and the module script path.
 - **Shader error:** check the source for the selected backend; portability requires both shader languages.
 - **WebGPU unavailable:** serve over HTTPS or localhost and check browser support. WebGL 2 can
@@ -143,7 +149,7 @@ the error explicitly; supplying both adapters does not retry a failed WebGPU cre
 
 ## Next steps
 
-Continue with the [Tutorials](/docs/tutorials) to add geometry, lighting, and GPU-driven updates. For a specific task:
+The [tutorials](/docs/tutorials) introduce one rendering technique at a time. Try [Hello Cube](/docs/tutorials/hello-cube) to add depth and textures to your first draw.
 
 - [Create GPU resources](/docs/api-guide/gpu/resource-ownership#create-a-resource) to store vertex data or upload a texture.
 - [Compose shaders](/docs/api-guide/shaders/shader-assembly) to share a shader function across models.

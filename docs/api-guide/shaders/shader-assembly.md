@@ -4,50 +4,27 @@ import {ShaderLevelDocsTabs} from '@site/src/components/docs/shader-level-docs-t
 
 <ShaderLevelDocsTabs active="shader-assembly" />
 
-A core luma.gl principle is that applications remain in full control of their
-shaders. Unlike traditional 3D engines that often generate shaders on an
-application's behalf, luma.gl lets applications define the main shader control
-flow, including:
-
-- Entry points, i.e. the shader **main** functions
-- Attributes
-- Inter-stage variables (varyings)
+**Shader assembly** combines your shader source with reusable modules and plugins before compilation. Use it when two models need the same color calculation but supply different colors.
 
 ## Shader Composition
 
-Applications can provide complete WGSL or GLSL shaders, but a more typical use
-case is to build shaders by composing reusable shader code. Shader assembly is
-textual composition around application-owned shader source.
+A [shader module](/docs/packages/shaders/api/shader-module) groups code and its inputs. In the [color module tutorial](/docs/tutorials/shader-modules), two models use the same module. Each gets its own `ShaderInputs` so you can change one model without affecting the other.
 
-`@luma.gl/shaders` adds reusable source and extension code before `Model`,
-`Computation`, or a lower-level pipeline compiles the final shader.
+```ts
+import {ShaderInputs} from '@luma.gl/engine/api';
 
-## Assembly Pieces
+// Use the color module defined in the tutorial.
+const first = new ShaderInputs({color});
+const second = new ShaderInputs({color});
+first.setProps({color: {hsv: [0.58, 0.9, 1], phase: 0}});
+second.setProps({color: {hsv: [0.04, 0.95, 1], phase: Math.PI}});
+```
 
-| Piece | Owns | Use it for | Reference |
-| --- | --- | --- | --- |
-| Application shader source | The shader entry points and primary flow. | The WGSL `source` string or GLSL `vs`/`fs` strings supplied by the application. | [`Model`](/docs/packages/engine/api/model) |
-| `ShaderInputs` | Module props, uniforms, and bindings after assembly. | Updating typed module props and explicit resource bindings after source assembly. | [`ShaderInputs`](/docs/packages/engine/api/shader-inputs) |
-| `ShaderModule` | Reusable WGSL/GLSL source, uniform descriptors, bindings, and dependencies. | Importing a static shader library such as picking, lighting, projection, or a helper library. | [`ShaderModule`](/docs/packages/shaders/api/shader-module) |
-| `ShaderPlugin` | A reusable primary module, defines, shader-facing vertex inputs, varyings, injection targets, and injections resolved for one shader language. | Attaching a dynamic, optional shader extension to a `Model` or `Computation`. | [`ShaderPlugin`](/docs/packages/shaders/api/shader-plugin) |
-| Shader dependency | Module ordering. | Bringing required modules in before a module that calls them. | [`ShaderModule.dependencies`](/docs/packages/shaders/api/shader-module#fields) |
-| Define | Conditional source selection. | Backend or feature switches evaluated before assembly. | [`WGSL Support`](/docs/api-guide/shaders/wgsl-bindings) |
-| Callable injection target | A named callback emitted by the assembler and called by base shader source. | A deliberate extension point such as `OFFSET_POSITION` or `FILTER_COLOR`. | [`ShaderAssembler`](/docs/packages/shaders/api/shader-assembler#injection-targets-and-injections) |
-| Injection | Ordered source inserted at a callable or built-in target. | Adding declarations or small flow changes without copying the base shader. | [`ShaderAssembler`](/docs/packages/shaders/api/shader-assembler#injection-targets-and-injections) |
-
-## Assembly Flow
-
-| Step | What happens |
-| --- | --- |
-| 1. Author base source | Write unified WGSL for WebGPU, GLSL stage strings for WebGL 2, or both. |
-| 2. Attach modules and plugins | Pass `modules` and `plugins` to `Model` or `Computation`, or call `ShaderAssembler` directly. |
-| 3. Resolve composition | Plugin injection sources are selected for the active shader language, modules are deduplicated by name, and module dependencies are ordered before their consumers. |
-| 4. Apply defines | Platform, module, plugin, and application defines select active source before final assembly. |
-| 5. Assemble source | Module source is prepended, callable targets are emitted, and ordered injections are applied. |
-| 6. Relocate WGSL bindings | Assembled WGSL rewrites `@binding(auto)` declarations to concrete binding numbers. |
-| 7. Compile and bind | The engine reflects the assembled source, creates shaders and pipelines, and uses `ShaderInputs` plus explicit bindings at draw or dispatch time. |
+Pass each set of inputs to the corresponding model as `shaderInputs`. Your shader still defines its entry points, attributes and values passed between stages.
 
 ## Choosing The Primitive
+
+A shader plugin adds optional behavior to a model or computation. Choose a module for shared functions and a plugin for a feature such as optional clipping.
 
 | Need | Prefer |
 | --- | --- |
@@ -77,7 +54,7 @@ and attribute management.
 
 ## Injection Targets
 
-Callable targets are named functions; built-in targets identify locations in the source. Base shaders should declare callable targets when callers need a stable semantic extension point. Use built-in targets for smaller structural additions.
+An injection target marks where a plugin can add shader code. For example, a vertex shader can call `OFFSET_POSITION` so a plugin can shift a triangle before drawing it. Use a callable target for a named function or a built-in target for a specific location in the source.
 
 | Target | Meaning |
 | --- | --- |
@@ -94,3 +71,32 @@ For exact descriptor fields and examples, use the
 [`ShaderPlugin`](/docs/packages/shaders/api/shader-plugin), and
 [`ShaderAssembler`](/docs/packages/shaders/api/shader-assembler) reference
 pages.
+
+## Assembly Flow
+
+The assembler resolves module dependencies before compiling a shader. Follow these steps to trace how a module reaches the finished program.
+
+| Step | What happens |
+| --- | --- |
+| 1. Author base source | Write unified WGSL for WebGPU, GLSL stage strings for WebGL 2, or both. |
+| 2. Attach modules and plugins | Pass `modules` and `plugins` to `Model` or `Computation`, or call `ShaderAssembler` directly. |
+| 3. Resolve composition | Plugin injection sources are selected for the active shader language, modules are deduplicated by name, and module dependencies are ordered before their consumers. |
+| 4. Apply defines | Platform, module, plugin, and application defines select active source before final assembly. |
+| 5. Assemble source | Module source is prepended, callable targets are emitted, and ordered injections are applied. |
+| 6. Relocate WGSL bindings | Assembled WGSL rewrites `@binding(auto)` declarations to concrete binding numbers. |
+| 7. Compile and bind | The engine reflects the assembled source, creates shaders and pipelines, and uses `ShaderInputs` plus explicit bindings at draw or dispatch time. |
+
+## Assembly Pieces
+
+Assembly combines application code with the declarations it needs. Use this list to identify where a missing binding or function belongs.
+
+| Piece | Owns | Use it for | Reference |
+| --- | --- | --- | --- |
+| Application shader source | The shader entry points and primary flow. | The WGSL `source` string or GLSL `vs`/`fs` strings supplied by the application. | [`Model`](/docs/packages/engine/api/model) |
+| `ShaderInputs` | Module props, uniforms, and bindings after assembly. | Updating typed module props and explicit resource bindings after source assembly. | [`ShaderInputs`](/docs/packages/engine/api/shader-inputs) |
+| `ShaderModule` | Reusable WGSL/GLSL source, uniform descriptors, bindings, and dependencies. | Importing a static shader library such as picking, lighting, projection, or a helper library. | [`ShaderModule`](/docs/packages/shaders/api/shader-module) |
+| `ShaderPlugin` | A reusable primary module, defines, shader-facing vertex inputs, varyings, injection targets, and injections resolved for one shader language. | Attaching a dynamic, optional shader extension to a `Model` or `Computation`. | [`ShaderPlugin`](/docs/packages/shaders/api/shader-plugin) |
+| Shader dependency | Module ordering. | Bringing required modules in before a module that calls them. | [`ShaderModule.dependencies`](/docs/packages/shaders/api/shader-module#fields) |
+| Define | Conditional source selection. | Backend or feature switches evaluated before assembly. | [`WGSL Support`](/docs/api-guide/shaders/wgsl-bindings) |
+| Callable injection target | A named callback emitted by the assembler and called by base shader source. | A deliberate extension point such as `OFFSET_POSITION` or `FILTER_COLOR`. | [`ShaderAssembler`](/docs/packages/shaders/api/shader-assembler#injection-targets-and-injections) |
+| Injection | Ordered source inserted at a callable or built-in target. | Adding declarations or small flow changes without copying the base shader. | [`ShaderAssembler`](/docs/packages/shaders/api/shader-assembler#injection-targets-and-injections) |

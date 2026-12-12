@@ -2,23 +2,28 @@ import {PickingInlineExample} from '@site/src/components/docs/picking-inline-exa
 
 # GPU picking
 
-GPU picking renders object identities into an offscreen framebuffer, then reads the identity
-under the pointer. A visible render uses that identity to highlight the selected object.
+**GPU picking** identifies the object under a pointer by rendering object IDs into an offscreen image. Use it to highlight one building in a city even when many buildings share a single draw call.
 
-Move the pointer, tap a tile or use the arrow keys. The white ring marks the sample point. Drag the divider to reveal RGB identifiers on the left and the selected tile in gold on the right. This WebGPU example reads the ID texture directly in the display shader.
+Move the pointer, tap a tile or use the arrow keys. The white ring marks the sample point. Drag the divider to reveal the ID colors on the left and the selected tile in gold on the right. Move into a gap to clear the highlight.
 
 <PickingInlineExample />
 
-For new applications, import the picking helpers from `@luma.gl/engine`. The legacy
-`picking` module in `@luma.gl/shaders/modules` uses an application-supplied color API; see
-[legacy picking](/docs/packages/shaders/modules/picking).
-These instructions describe the current engine API, not every earlier v9 release.
+The WebGPU preview reads the ID texture directly in the display shader. The engine example below uses a picking manager to make the selection available to JavaScript.
 
 ## Usage
 
-This complete WebGL 2 example uses `colorPicking` with `mode: 'color'`. Given an existing
-WebGL device, it draws one triangle with object index `0`. The model and manager share
-`ShaderInputs`, so picking and highlighting uniforms reach the model.
+`colorPicking` encodes object IDs as colors for a WebGL 2 picking pass. Start by adding the module to the model’s shader inputs.
+
+```ts
+import {ShaderInputs, colorPicking} from '@luma.gl/engine/api';
+
+const shaderInputs = new ShaderInputs({picking: colorPicking});
+```
+
+The full WebGL 2 example below draws one triangle with object index `0`. The model and manager share `ShaderInputs` so selecting the triangle updates the visible draw.
+
+<details>
+<summary>Draw and pick a triangle with WebGL 2</summary>
 
 ```ts
 import {Model, PickingManager, ShaderInputs, colorPicking} from '@luma.gl/engine/api';
@@ -83,7 +88,9 @@ drawVisible();
 // model.destroy();
 ```
 
-For a pointer event, calculate coordinates using the canvas bounding rectangle:
+</details>
+
+For a pointer event, pass canvas-relative coordinates in CSS pixels to the picking manager. Compute them from the canvas bounding rectangle as
 `[event.clientX - rectangle.left, event.clientY - rectangle.top]`.
 The manager converts CSS pixels to device pixels and handles the backend's vertical
 orientation. Do not multiply by the device pixel ratio or flip Y yourself.
@@ -93,6 +100,8 @@ WebGL and WebGPU. Its [source](https://github.com/visgl/luma.gl/blob/master/exam
 also shows how to schedule readback after the animation loop submits the picking pass.
 
 ## Object identity and highlighting
+
+An object ID is a number shared by the vertices of one selectable object. Give two buildings distinct IDs so selecting one leaves the other unchanged.
 
 - `picking_setObjectIndex(...)` identifies the object in a GLSL vertex shader. With
   `indexMode: 'attribute'`, supply your own nonnegative integer identity. With the default
@@ -114,7 +123,7 @@ encoded output afterward, including its alpha channel.
 
 ## Choosing a backend
 
-Use matching shader modules and manager modes:
+A picking backend defines how IDs are stored and read. Match the manager mode to the shader module so a click decodes the same ID the shader wrote.
 
 - `colorPicking` with `mode: 'color'` uses a color attachment and encoded identities.
 - The unified engine `picking` module uses color picking for GLSL/WebGL and integer index
@@ -130,3 +139,5 @@ Readback can synchronize CPU and GPU work. Use `shouldPick(mousePosition)` to sk
 pointer positions in a static scene, and `{force: true}` when the geometry or camera changes
 under a stationary pointer. GPU picking finds the visible object at a pixel; retrieving
 occluded objects requires additional passes or a separate CPU geometry query.
+
+For older applications, see [legacy picking](/docs/packages/shaders/modules/picking) for the application-supplied color API.
