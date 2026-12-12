@@ -28,6 +28,8 @@ export type GPUGraphFusionDecision = {
 };
 /** Logical plan before invocation-dependent CPU inputs and shapes are known. */
 export type GPUGraphExecutionPlan = {
+  /** Private result elimination, sharing and scheduling decisions. */
+  optimizations?: readonly string[];
   /** Local idle command cache. Excludes active leases, persistent executables and child stages. */
   cache?: {
     /** Maximum number of idle layouts. */

@@ -7,12 +7,13 @@ import {
   traceGPUGraphOperation,
   GPUGraph,
   gpuExpression,
+  gpuRender,
   GPUVector,
   GPUData,
   CPUVector
 } from '@luma.gl/graph/api';
 import {expect, test} from 'vitest';
-import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
+import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {Buffer, type Device} from '@luma.gl/core/api';
 
 /** Distinct buffers let a hit exercise real input replacement. */
@@ -27,7 +28,7 @@ function makeInput(device: Device, length: number, value: number) {
         format: 'float32',
         length,
         buffer: device.createBuffer({
-          usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST,
+          usage: Buffer.VERTEX | Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST,
           data: new Float32Array(length).fill(value)
         })
       })
@@ -78,7 +79,7 @@ test('fusion eliminates scratch and dispatches while selected outputs remain obs
             if (pin && fuseExpressions)
               expect(explainGPUGraph(report)).toMatch(/Separate.*selected/);
             if (pin && fuseExpressions) expect(stage.fusion?.[0].reason).toMatch(/selected/);
-            const bytes = await outputs.result.data[0].buffer.readAsync(0, 4);
+            const bytes = await outputs['result'].data[0].buffer.readAsync(0, 4);
             expect(new Float32Array(bytes.buffer, bytes.byteOffset, 1)[0]).toBe(3.5);
             const intervals = stage.memory.resourceLifetimes!;
             expect(intervals.some(resource => resource.id === 'middle')).toBe(
@@ -138,12 +139,12 @@ test('bounded idle cache respects recency, disabled reuse and explicit eviction'
                     : 'layout-change'
             );
             expect(stage.cacheReason).toBeTruthy();
-            const bytes = await outputs.result.data[0].buffer.readAsync(0, 4);
+            const bytes = await outputs['result'].data[0].buffer.readAsync(0, 4);
             expect(new Float32Array(bytes.buffer, bytes.byteOffset, 1)[0]).toBe(
               (index * (index + 1) + 1) * 0.5
             );
           } finally {
-            outputs.result.destroy();
+            outputs['result'].destroy();
           }
         } finally {
           rows.destroy();
@@ -177,7 +178,7 @@ test('CPU result keeps a single terminal readback with fusion', async ({skip}) =
         .flatMap(stage => (stage.location === 'gpu' ? (stage.fusion ?? []) : []))
         .filter(pair => pair.fused)
     ).toHaveLength(2);
-    expect(new Float32Array(outputs.result.data[0].buffer)[0]).toBe(6.5);
+    expect(new Float32Array(outputs['result'].data[0].buffer)[0]).toBe(6.5);
   } finally {
     rows.destroy();
     compiled.destroy();
@@ -205,5 +206,151 @@ test('fusion preserves repeated reads and fan-out', async ({skip}) => {
     } finally {
       compiled.destroy();
     }
+  }
+});
+
+for (const [backend, getDevice] of [
+  ['webgl', getWebGLTestDevice],
+  ['webgpu', getWebGPUTestDevice]
+] as const) {
+  test(
+    backend + ' drops unused branches and shares equivalent private expressions',
+    async ({skip}) => {
+      const device = await getDevice();
+      if (!device) return skip();
+      const graph = new GPUGraph({inputs: {rows: {type: 'vector', format: 'float32'}}});
+      for (const [output, expression] of [
+        ['first', 'rows * 2'],
+        ['unused', 'rows + 1'],
+        ['discard', 'unused + 3'],
+        ['second', 'rows*2'],
+        ['result', 'first + second']
+      ])
+        graph.add(gpuExpression, {id: output, output, expression});
+      const rows = makeInput(device, 16, 3);
+      try {
+        for (const fuseExpressions of [false, true]) {
+          const compiled = graph.compile<Record<string, GPUVector>>(device, {
+            outputs: ['result'],
+            fuseExpressions
+          });
+          try {
+            expect(compiled.inspect().optimizations).toEqual([
+              'Unused result · discard',
+              'Unused result · unused',
+              'Shared result · second → first'
+            ]);
+            const {outputs, report} = await compiled.runWithReport({inputs: {rows}});
+            try {
+              const stage = report.stages[0];
+              if (stage.location !== 'gpu') throw new Error('Expected GPU execution');
+              expect(stage.memory.resourceLifetimes?.map(resource => resource.id)).not.toEqual(
+                expect.arrayContaining(['second'])
+              );
+              const bytes = await outputs['result'].data[0].buffer.readAsync();
+              expect(Array.from(new Float32Array(bytes.buffer, bytes.byteOffset, 16))).toEqual(
+                Array(16).fill(12)
+              );
+            } finally {
+              outputs['result'].destroy();
+            }
+          } finally {
+            compiled.destroy();
+          }
+        }
+      } finally {
+        rows.destroy();
+      }
+    }
+  );
+
+  test(backend + ' finishes independent branches before opening more scratch', async ({skip}) => {
+    const device = await getDevice();
+    if (!device) return skip();
+    const graph = new GPUGraph({inputs: {rows: {type: 'vector', format: 'float32'}}});
+    for (const [output, expression] of [
+      ['first', 'rows * 2'],
+      ['second', 'rows + 1'],
+      ['left', 'first + 3'],
+      ['right', 'second * 4']
+    ])
+      graph.add(gpuExpression, {id: output, output, expression});
+    const compiled = graph.compile<Record<string, GPUVector>>(device, {outputs: ['left', 'right']});
+    const rows = makeInput(device, 16, 3);
+    try {
+      expect(compiled.explain()).toContain('first → left → second → right');
+      const outputs = await compiled.run({inputs: {rows}});
+      try {
+        for (const [name, expected] of [
+          ['left', 9],
+          ['right', 16]
+        ] as const) {
+          const bytes = await outputs[name].data[0].buffer.readAsync();
+          expect(new Float32Array(bytes.buffer, bytes.byteOffset, 1)[0]).toBe(expected);
+        }
+      } finally {
+        outputs['left'].destroy();
+        outputs['right'].destroy();
+      }
+    } finally {
+      compiled.destroy();
+      rows.destroy();
+    }
+  });
+}
+
+test('a vector consumed only inside a fixed loop stays live', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = makeProgram();
+  let resolvedInput = false;
+  graph.loop({maximumIterations: 2}, body =>
+    body.add(gpuRender, {
+      id: 'draw',
+      vectors: ['next'],
+      createNodes: (_resources, vectors) => {
+        resolvedInput = Boolean(vectors['next']);
+        return [];
+      }
+    })
+  );
+  const compiled = graph.compile<{middle: GPUVector}>(device, {outputs: ['middle']});
+  const rows = makeInput(device, 16, 3);
+  try {
+    const outputs = await compiled.run({inputs: {rows, scale: 2}});
+    outputs.middle.destroy();
+    expect(resolvedInput).toBe(true);
+    expect(compiled.inspect().optimizations).toBeUndefined();
+  } finally {
+    compiled.destroy();
+    rows.destroy();
+  }
+});
+
+test('a render callback remains observable alongside a dead expression', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  let calls = 0;
+  const graph = makeProgram();
+  graph.add(gpuRender, {
+    id: 'present',
+    createNodes: () => {
+      calls++;
+      return [];
+    }
+  });
+  const compiled = graph.compile<Record<string, GPUVector>>(device, {outputs: ['middle']});
+  const rows = makeInput(device, 16, 3);
+  try {
+    expect(compiled.inspect().optimizations).toEqual([
+      'Unused result · halve',
+      'Unused result · increment'
+    ]);
+    const outputs = await compiled.run({inputs: {rows, scale: 2}});
+    outputs['middle'].destroy();
+    expect(calls).toBe(1);
+  } finally {
+    compiled.destroy();
+    rows.destroy();
   }
 });
