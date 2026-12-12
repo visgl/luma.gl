@@ -12,3 +12,7 @@ sidebar_custom_props:
 import {GPUSimpleGraphExample} from '@site/src/examples';
 
 <GPUSimpleGraphExample />
+
+### Read the graph
+
+Try **Scale coordinates**, then **Coordinate length**. Compare the output column widths and types. The [graph implementation](https://github.com/visgl/luma.gl/blob/master/examples/v10/gpgpu/src/simple-graph-expression.ts) registers the inputs, adds the expression as a named output, compiles and runs it. The table borrows the result buffer until the next expression replaces it.

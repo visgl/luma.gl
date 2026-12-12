@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {explainGPUGraph} from '@luma.gl/graph/api/diagnostics';
 import {
   gpuUpload,
   CPUData,
@@ -173,6 +174,8 @@ test('vector pipeline reports one upload and one terminal readback for CPU bindi
     expect(report.uploadCount).toBe(1);
     expect(report.cpuReadbackCount).toBe(1);
     expect(report.transfers.map(transfer => transfer.bytes)).toEqual([12, 12]);
+    expect(explainGPUGraph(plan)).toContain('readback result · CPU output');
+    expect(explainGPUGraph(report)).toContain('readback result · 12 B · CPU output');
     expect(Array.from(new Float32Array(outputs.result.data[0].buffer))).toEqual([3, 5, 7]);
   } finally {
     compiled.destroy();

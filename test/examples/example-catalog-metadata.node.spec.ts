@@ -49,6 +49,7 @@ const WEBGL_ONLY_EXAMPLES = new Set([
   'deck/gltf-interactivity',
   'integrations/external-context',
   'integrations/react-strict-mode',
+  'tutorials/shader-injection',
   'tutorials/transform-feedback',
   'tutorials/transform'
 ]);

@@ -22,6 +22,21 @@ import {
 import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
 import {GPUExpressionProgram} from '../../src/gpu-core/gpu-expression-plan';
 
+test('expression chains preserve known lengths and chunk boundaries', () => {
+  const layout = {type: 'vector', format: 'float32', length: 3, chunkLengths: [1, 2]} as const;
+  const graph = new GPUGraph({inputs: {source: layout}});
+  graph.add(gpuExpression, {output: 'mid', expression: 'source + 1'});
+  graph.add(gpuExpression, {output: 'result', expression: 'mid * 2'});
+  const program = new GPUExpressionProgram(graph, {outputs: {result: layout}});
+  expect(program.vectors.find(value => value.id === 'result')).toMatchObject({
+    length: 3,
+    chunkLengths: [1, 2]
+  });
+  expect(
+    () => new GPUExpressionProgram(graph, {outputs: {result: {...layout, chunkLengths: [2, 1]}}})
+  ).toThrow(/result/);
+});
+
 test('checked output selection validates resolved results', () => {
   const graph = new GPUGraph();
   graph.addInput('source', {type: 'vector', format: 'float32x2'});
@@ -38,7 +53,7 @@ test('checked output selection validates resolved results', () => {
     {missing: lengths},
     {lengths: {type: 'scalar', format: 'float32'} as const},
     {lengths: {type: 'vector', format: 'uint32'} as const},
-    // @ts-expect-error Selected outputs accept kind and format only.
+    // This dynamic input cannot prove a two-row result at compile time.
     {lengths: {type: 'vector', format: 'float32', length: 2} as const}
   ];
   for (const outputs of mismatches) {
@@ -288,6 +303,21 @@ export function checkFixedSchema(
     inputs: {image: {type: 'texture', format: 'rgba8unorm'}},
     state: {positions: {type: 'vector', format: 'float32'}}
   }).compile(device);
+  const instance = stateful.createState({positions: values});
+  expectTypeOf(instance.values.positions).toEqualTypeOf<GPUVector<'float32'>>();
+  // @ts-expect-error Reset must match the state format.
+  instance.reset({positions: wrong});
+  const layout = {type: 'vector', format: 'float32', length: 3} as const;
+  const shaped = new GPUGraph({inputs: {source: layout}});
+  const selected = shaped
+    .compile(device, {outputs: ['source']})
+    .createInvocation({inputs: {source: values}});
+  expectTypeOf(selected.outputs.source.length).toEqualTypeOf<3>();
+  shaped.add(gpuExpression, {expression: 'source * 2', output: 'twice'});
+  const result = shaped
+    .compile(device, {outputs: {twice: layout}})
+    .instantiate({inputs: {source: values}, outputTargets: {twice: values}});
+  expectTypeOf(result.outputs.twice.length).toEqualTypeOf<3>();
   stateful.createInvocation({inputs: {image}, state: {positions: values}});
   // @ts-expect-error State is required.
   stateful.run({inputs: {image}});

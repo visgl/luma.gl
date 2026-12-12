@@ -25,6 +25,7 @@ import {makeHtmlCustomPanel} from '../../examples/example-panels';
 import type {RigidBodyScene} from '../../examples/experimental/gpu-rigid-body-world/scenes';
 import type {GPUSortExampleHandle} from '../../examples/experimental/gpu-sort/src/app';
 import type {GPUDataAnalysisExampleHandle} from '../../examples/experimental/gpu-data-analysis/src/app';
+import './gpgpu-example.css';
 import type {GPGPUShowcaseHandle} from '../../examples/v10/gpgpu/src/app';
 import type {ExternalWebGLContextHandle} from '../../examples/integrations/external-context/app';
 import type {GaussianSplatSourceCatalogEntry} from '../../examples/showcase/gaussian-splats/local-loaders';
@@ -626,211 +627,7 @@ export const ArrowRenderingDocsExample: React.FC = () => {
   );
 };
 
-const GPGPU_EXAMPLE_STYLE = `
-  .gpgpu-showcase {
-    box-sizing: border-box;
-    min-height: 100%;
-    padding: 22px;
-    background: #f7f8fb;
-    color: #16202f;
-    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  }
 
-  .gpgpu-showcase * {
-    box-sizing: border-box;
-  }
-
-  .gpgpu-showcase h1 {
-    margin: 0;
-    font-size: 24px;
-    line-height: 1.2;
-    font-weight: 720;
-  }
-
-  .gpgpu-showcase .subtitle {
-    max-width: 860px;
-    margin: 8px 0 18px;
-    color: #5b6678;
-    font-size: 14px;
-    line-height: 1.45;
-  }
-
-  .gpgpu-showcase .metadata-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(140px, 1fr));
-    gap: 10px;
-    margin-bottom: 16px;
-  }
-
-  .gpgpu-showcase .metric {
-    border: 1px solid #d9dee8;
-    border-radius: 8px;
-    background: #fff;
-    padding: 10px 12px;
-  }
-
-  .gpgpu-showcase .metric span,
-  .gpgpu-showcase .header-cell small,
-  .gpgpu-showcase .expression-note,
-  .gpgpu-showcase .status {
-    color: #697386;
-    font-size: 12px;
-  }
-
-  .gpgpu-showcase .metric strong {
-    display: block;
-    margin-top: 3px;
-    font-size: 16px;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .gpgpu-showcase .expression-panel {
-    display: grid;
-    gap: 8px;
-    margin-bottom: 16px;
-  }
-
-  .gpgpu-showcase .expression-panel label {
-    font-size: 13px;
-    font-weight: 680;
-  }
-
-  .gpgpu-showcase .expression-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 108px auto;
-    gap: 8px;
-  }
-
-  .gpgpu-showcase .expression-row input,
-  .gpgpu-showcase .expression-row select,
-  .gpgpu-showcase .expression-row button {
-    border: 1px solid #cfd6e2;
-    border-radius: 8px;
-    background: #fff;
-    color: inherit;
-    font: 14px/1.4 ui-monospace, "SFMono-Regular", Consolas, monospace;
-    padding: 9px 10px;
-  }
-
-  .gpgpu-showcase .expression-row input,
-  .gpgpu-showcase .expression-row select {
-    min-width: 0;
-    width: 100%;
-  }
-
-  .gpgpu-showcase .expression-row button {
-    min-width: 76px;
-    background: #eef2f7;
-    color: #7b8494;
-  }
-
-  .gpgpu-showcase .table-panel {
-    min-width: 0;
-    border: 1px solid #d9dee8;
-    border-radius: 8px;
-    overflow: hidden;
-    background: #fff;
-  }
-
-  .gpgpu-showcase .table-row-grid {
-    display: grid;
-    grid-template-columns: var(
-      --table-grid-template,
-      112px minmax(300px, 1.2fr) minmax(120px, 0.45fr) minmax(320px, 1.25fr)
-    );
-  }
-
-  .gpgpu-showcase .table-header-clip {
-    border-bottom: 1px solid #d9dee8;
-    background: #f2f5f9;
-    overflow: hidden;
-  }
-
-  .gpgpu-showcase .table-header {
-    will-change: transform;
-  }
-
-  .gpgpu-showcase .header-cell,
-  .gpgpu-showcase .table-cell {
-    min-width: 0;
-    border-right: 1px solid #e4e8f0;
-    padding: 8px 10px;
-  }
-
-  .gpgpu-showcase .header-cell:last-child,
-  .gpgpu-showcase .table-cell:last-child {
-    border-right: 0;
-  }
-
-  .gpgpu-showcase .header-cell span {
-    display: block;
-    font-size: 13px;
-    font-weight: 720;
-  }
-
-  .gpgpu-showcase .header-cell small {
-    display: block;
-    margin-top: 2px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .gpgpu-showcase .table-scroll {
-    height: calc(100vh - 380px);
-    min-height: 360px;
-    overflow: auto;
-    position: relative;
-    contain: strict;
-  }
-
-  .gpgpu-showcase .row-layer {
-    position: relative;
-  }
-
-  .gpgpu-showcase .data-row {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 34px;
-  }
-
-  .gpgpu-showcase .data-row .table-cell {
-    height: 34px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    border-bottom: 1px solid #edf0f5;
-    font: 12px/33px ui-monospace, "SFMono-Regular", Consolas, monospace;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .gpgpu-showcase .row-index {
-    color: #596579;
-    background: #fbfcfe;
-  }
-
-  .gpgpu-showcase .status {
-    border-top: 1px solid #d9dee8;
-    padding: 8px 10px;
-    min-height: 30px;
-  }
-
-  @media (max-width: 760px) {
-    .gpgpu-showcase {
-      padding: 14px;
-    }
-
-    .gpgpu-showcase .metadata-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .gpgpu-showcase .table-row-grid {
-      grid-template-columns: var(--table-grid-template, 96px 260px 120px 280px);
-    }
-  }
-`;
 
 // Showcase Examples
 
@@ -1373,16 +1170,20 @@ export const GPGPUExample: React.FC<{useSimpleGraph?: boolean}> = ({useSimpleGra
       runtimeState={errorMessage ? 'failed' : isRunning ? 'running' : 'loading'}
       style={{background: '#f7f8fb', overflow: 'hidden'}}
     >
-      <style>{GPGPU_EXAMPLE_STYLE}</style>
       <main id="app" className="gpgpu-showcase">
         <DeviceTabs devices={useSimpleGraph ? ['webgpu', 'webgl2'] : ['webgpu']} style={{marginBottom: 16}} />
-        <h1>{useSimpleGraph ? '@luma.gl/graph SimpleGraph showcase' : '@luma.gl/graph/gpu-simple-graph evaluator showcase'}</h1>
+        <h1>{useSimpleGraph ? 'GPU Simple Graph' : 'GPU column evaluator'}</h1>
         <p className="subtitle">
           {useSimpleGraph
-            ? 'Arrow-backed inputs and expression outputs are composed as SimpleGraph operations and evaluated on WebGPU or WebGL2.'
-            : 'Arrow-backed source columns are extracted as typed-array views and wrapped in GPUDataEvaluator inputs.'}
+            ? 'Follow a column from Arrow through a compiled graph. Change the expression to build a new graph.'
+            : 'Run an expression on Arrow columns with GPUDataEvaluator. Compare the highlighted output with the source rows.'}
         </p>
 
+        {useSimpleGraph && (
+          <div className="graph-flow" aria-label="SimpleGraph stages">
+            <span>Arrow inputs</span> → <span>Expression</span> → <span>Compile</span> → <span>Run</span> → <span>Output</span>
+          </div>
+        )}
         <div className="metadata-grid">
           <div className="metric">
             <span>Rows</span>
@@ -2678,6 +2479,7 @@ export const ShaderInjectionExample: React.FC = props => (
   <LumaExample
     id="shader-injection"
     directory="tutorials"
+    devices={['webgl2']}
     loadTemplate={loadShaderInjectionApp}
     config={exampleConfig}
     showStats={false}

@@ -131,11 +131,7 @@ function resolveWebGPULowerer<Parameters>(
         context: GPUGraphOperationLoweringContext<Parameters>
       ) => lower(context, operation.bindings, loweringId);
   }
-  const configured: ConfiguredLowerings<GPUGraphOperationInstance> | undefined = (
-    operation as GPUGraphOperationInstance & {
-      [operationLowerings]?: ConfiguredLowerings<GPUGraphOperationInstance>;
-    }
-  )[operationLowerings];
+  const configured = getConfiguredLowerings(operation);
   const implementation = configured?.[backend];
   if (implementation)
     return (
@@ -154,6 +150,31 @@ function resolveWebGPULowerer<Parameters>(
   if (!lowerer && !isGPUGraphCommandProducer(operation))
     throw new Error(`GPUGraph operation "${operation.id}" has no WebGPU lowering`);
   return lowerer;
+}
+
+/**
+ * The step provides the implementation for its own concrete type. Erase that type only here,
+ * where the compiler always passes the original occurrence back to its implementation.
+ */
+function getConfiguredLowerings(operation: GPUGraphOperationInstance) {
+  const configured: ConfiguredLowerings<GPUGraphOperationInstance> | undefined = (
+    operation as GPUGraphOperationInstance & {
+      [operationLowerings]?: ConfiguredLowerings<GPUGraphOperationInstance>;
+    }
+  )[operationLowerings];
+  return configured;
+}
+
+/** Preserve compiler inspection and duplicate registration checks without importing kernels. */
+function lowerConfiguredStep<Parameters>(
+  operation: GPUGraphOperationInstance,
+  context: GPUGraphOperationLoweringContext<Parameters>
+): void {
+  const implementations = getConfiguredLowerings(operation);
+  const lower =
+    context.capabilities.backend === 'webgl' ? implementations?.webgl : implementations?.webgpu;
+  if (!lower) throw new Error('Missing implementation for ' + operation.id);
+  lower(operation, context, operation.id);
 }
 
 /** External values supplied to the low-level graph compiler by declaration ID. */
@@ -513,6 +534,15 @@ export class GPUGraphCompiler<Parameters = void> {
   }
   protected createCoreLowerings(): GPUGraphOperationLowering<Parameters>[] {
     return [
+      ...[
+        'vector-upload',
+        'vector-copy',
+        'group-aggregation',
+        'reduction',
+        'vector-madd',
+        'dot-product',
+        'spmv'
+      ].map(type => ({type, lower: lowerConfiguredStep<Parameters>})),
       {
         type: 'command-operation',
         lower: (operation: GPUCommandOperation<Parameters>, context) => operation.lower(context)

@@ -93,7 +93,7 @@ export type ExampleDisplayProps = {
 export type ExampleRuntimeState = 'loading' | 'running' | 'unsupported' | 'failed';
 
 type WebsiteAnimationLoopTemplate = AnimationLoopTemplate & {
-  /** Embedded examples can keep the first-frame indicator active while their content loads. */
+  /** Examples can keep the first-frame indicator active while their content loads. */
   readonly firstFrameStatus?: 'loading' | 'ready' | Error;
   /** A submitted in-canvas loading visual can take over from the CSS overlay. */
   readonly loadingVisualDrawn?: boolean;
@@ -779,13 +779,13 @@ export const LumaExample: FC<LumaExampleProps> = (props: LumaExampleProps) => {
           autoResizeViewport: true,
           autoResizeDrawingBuffer: true,
           onAfterRender: (animationProps, template: WebsiteAnimationLoopTemplate | null) => {
-            if (!isCancelled && props.embedded && template?.loadingVisualDrawn !== undefined) {
+            if (!isCancelled && template?.loadingVisualDrawn !== undefined) {
               setLoadingVisualDrawn(template.loadingVisualDrawn);
             }
-            if (!isCancelled && props.embedded && template?.firstFrameStatus instanceof Error) {
+            if (!isCancelled && template?.firstFrameStatus instanceof Error) {
               throw template.firstFrameStatus;
             }
-            if (!isCancelled && (!props.embedded || template?.firstFrameStatus !== 'loading')) {
+            if (!isCancelled && template?.firstFrameStatus !== 'loading') {
               setHasRendered(true);
             }
             return captureController?.onAfterRender(animationProps);

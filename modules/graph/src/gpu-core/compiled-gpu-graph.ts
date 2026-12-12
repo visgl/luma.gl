@@ -89,7 +89,7 @@ export type GPUGraphBindingsFor<
         : {inputs: {[Name in keyof Inputs]: InputBinding<Inputs[Name], AllowCPU>}}) &
       (string extends keyof State
         ? {state?: GPUGraphStateBindings | GPUGraphState}
-        : {state: StateBindings<State> | GPUGraphState});
+        : {state: StateBindings<State> | GPUGraphState<StateBindings<State>>});
 
 /** Reusable WebGPU program. Returned output vectors belong to the caller. */
 export class CompiledGPUGraph<
@@ -233,7 +233,10 @@ export class CompiledGPUGraph<
   }
 
   /** Bind borrowed state by default, or allocate independent copies explicitly. */
-  createState(bindings: StateBindings<State>, options: GPUGraphStateOptions = {}): GPUGraphState {
+  createState(
+    bindings: StateBindings<State>,
+    options: GPUGraphStateOptions = {}
+  ): GPUGraphState<StateBindings<State>> {
     // State creation requires a live compiled program; its lifetime is independent afterward.
     assert(!this.destroyed);
     return new GPUGraphState(
