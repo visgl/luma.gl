@@ -62,6 +62,7 @@ export function getExpressionBindings(
   const seen = new Set<Buffer>();
   /** Shape and offset metadata only. Physical identities are rebound at encode time. */
   const layout: unknown[] = [];
+  for (const descriptor of invocation.textures?.transient.values() ?? []) layout.push(descriptor);
   for (const [name, original] of invocation.textures?.values ?? []) {
     const texture = replacements?.get(name) ?? original;
     if (!(texture instanceof Texture)) return 'Texture subresource view';

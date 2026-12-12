@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import type {NormalizedGraphTextureDescriptor} from '../commands/gpu-command-graph-types';
 import type {CPUVector} from '../../data/cpu-vector';
 import {assert, Texture, TextureView, type Device, type TextureViewProps} from '@luma.gl/core/api';
 import type {GPUVector} from '../../data/gpu-vector';
@@ -108,7 +109,11 @@ const TEXTURE_USAGE: Record<GPUGraphTextureUsage, number> = {
 /** Per-invocation texture allocation and ownership, shared by independent executors. @internal */
 export class GPUTextureInvocation {
   readonly values = new Map<string, GPUGraphTextureBinding>();
-  readonly allocationNames = new Map<string, string>();
+  readonly transient = new Map<string, NormalizedGraphTextureDescriptor>();
+  getInfo(name: string) {
+    const binding = this.values.get(name);
+    return binding ? getTextureBindingInfo(binding) : this.transient.get(name);
+  }
   private readonly owned = new Set<Texture>();
   constructor(
     device: Device,
@@ -116,10 +121,8 @@ export class GPUTextureInvocation {
     contracts: readonly GPUGraphOperationContract[],
     bindings: Readonly<Record<string, GPUVector | CPUVector | number | GPUGraphTextureBinding>>,
     targets: Readonly<Partial<Record<string, GPUGraphOutput>>>,
-    lifetimes: ReadonlyMap<string, {first: number; last: number}>
+    privateNames: ReadonlySet<string>
   ) {
-    const slots: {name: string; texture: Texture; intervals: {first: number; last: number}[]}[] =
-      [];
     const usages = new Map<string, number>();
     const writable = new Set<string>();
     for (const contract of contracts)
@@ -156,9 +159,9 @@ export class GPUTextureInvocation {
             samples: declaration.samples
           };
           const extent = descriptor.extent;
-          const template = extent && 'like' in extent ? this.values.get(extent.like) : undefined;
-          if (extent && 'like' in extent && !template) continue;
-          const source = template ? getTextureBindingInfo(template) : undefined;
+          const source = extent && 'like' in extent ? this.getInfo(extent.like) : undefined;
+          if (extent && 'like' in extent && !source) continue;
+
           const scale = extent && 'like' in extent ? (extent.scale ?? [1, 1]) : [1, 1];
           assert(scale.every(value => Number.isFinite(value) && value > 0));
           const width = source
@@ -196,39 +199,26 @@ export class GPUTextureInvocation {
               Number.isSafeInteger(width) && width > 0 && Number.isSafeInteger(height) && height > 0
             );
             const requiredUsage = usage | (samples === 1 ? Texture.COPY_SRC : 0) | Texture.SAMPLE;
-            const lifetime = lifetimes.get(declaration.id);
-            const slot =
-              lifetime &&
-              slots.find(
-                ({texture, intervals}) =>
-                  texture.format === descriptor.format &&
-                  texture.dimension === dimension &&
-                  texture.width === width &&
-                  texture.height === height &&
-                  texture.depth === (depth ?? 1) &&
-                  texture.mipLevels === mipLevels &&
-                  texture.samples === samples &&
-                  (texture.props.usage & requiredUsage) === requiredUsage &&
-                  intervals.every(({first, last}) => last < lifetime.first || lifetime.last < first)
-              );
-            const texture =
-              slot?.texture ??
-              device.createTexture({
-                id: declaration.id,
-                format: descriptor.format,
-                dimension,
-                width,
-                height,
-                depth: depth ?? 1,
-                mipLevels,
-                samples,
-                usage: requiredUsage
-              });
-            if (lifetime) {
-              if (slot) slot.intervals.push(lifetime);
-              else slots.push({name: declaration.id, texture, intervals: [lifetime]});
-              this.allocationNames.set(declaration.id, slot?.name ?? declaration.id);
+            const allocation = {
+              id: declaration.id,
+              format: descriptor.format,
+              dimension,
+              width,
+              height,
+              depth: depth ?? 1,
+              mipLevels,
+              samples,
+              usage: requiredUsage
+            };
+            if (privateNames.has(declaration.id)) {
+              // Command compilation owns private storage. No physical allocations
+              // during shape validation or a compatible executable cache hit.
+              this.transient.set(declaration.id, allocation);
+              pending.delete(declaration);
+              progress = true;
+              continue;
             }
+            const texture = device.createTexture(allocation);
             this.owned.add(texture);
             binding = texture;
           }
@@ -254,16 +244,12 @@ export class GPUTextureInvocation {
         }
         assert(progress); // Missing or cyclic texture extent dependency.
       }
-      // Only disjoint planner-owned lifetimes can share writable storage.
+      // Imported and returned bindings must remain distinct.
       for (const name of writable) {
+        if (this.transient.has(name)) continue;
         const texture = getTextureBindingInfo(this.values.get(name)!).texture;
         for (const [otherName, value] of this.values)
-          assert(
-            name === otherName ||
-              getTextureBindingInfo(value).texture !== texture ||
-              (this.allocationNames.has(name) &&
-                this.allocationNames.get(name) === this.allocationNames.get(otherName))
-          );
+          assert(name === otherName || getTextureBindingInfo(value).texture !== texture);
       }
     } catch (error) {
       this.destroy();

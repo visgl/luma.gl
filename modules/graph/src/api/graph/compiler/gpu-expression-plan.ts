@@ -125,7 +125,7 @@ export class GPUExpressionProgram {
   /** Required usages for replaceable slots. Direct imports may need fewer flags for a specific layout. */
   readonly slotUsages = new Map<string, number>();
   readonly contracts = new Map<GPUGraphEntry, GPUGraphOperationContract>();
-  private readonly textureLifetimes = new Map<string, {first: number; last: number}>();
+  private readonly transientTextures = new Set<string>();
   private readonly resultNames: ReadonlySet<string>;
   readonly expressions: readonly GPUExpressionPlan[];
   /** CPU callbacks and requested readbacks require asynchronous execution on every invocation. */
@@ -348,30 +348,35 @@ export class GPUExpressionProgram {
       if (this.scalars.some(value => value.id === name) || !this.outputs.includes(name))
         throw new Error(`Guarded result ${name} requires a selected vector or texture target`);
     }
-    // Only these built-ins fully initialize their output and expose every texture access.
+    // A texture may share command scratch only if all uses are visible and
+    // its producer fully initializes it. Unrelated vector work is independent.
     if (
       this.textures.length &&
-      !this.operations.some(operation => operation instanceof GPUCompositeOperation) &&
-      operations.every(
-        operation =>
-          operation instanceof GPUCopyOperation || operation instanceof GPUFullscreenDrawStep
-      )
+      !this.operations.some(operation => operation instanceof GPUCompositeOperation)
     ) {
-      const privateNames = new Set(
+      const selected = new Set(this.outputs);
+      const candidates = new Set(
         this.textures
-          .filter(texture => texture.role === 'value' && !this.outputs.includes(texture.id))
+          .filter(texture => texture.role === 'value' && !selected.has(texture.id))
           .map(texture => texture.id)
       );
-      operations.forEach((operation, index) => {
-        for (const use of this.contracts.get(operation)!.values) {
-          const name = getGPUOperationValueName(use.value);
-          if (!privateNames.has(name)) continue;
-          const lifetime = this.textureLifetimes.get(name);
-          if (lifetime) lifetime.last = index;
-          else if (use.access === 'write')
-            this.textureLifetimes.set(name, {first: index, last: index});
+      for (const operation of operations) {
+        const contract = this.contracts.get(operation);
+        if (!contract) {
+          this.transientTextures.clear();
+          break;
         }
-      });
+        const safe =
+          operation instanceof GPUCopyOperation || operation instanceof GPUFullscreenDrawStep;
+        for (const use of contract.values) {
+          const name = getGPUOperationValueName(use.value);
+          if (!candidates.has(name)) continue;
+          if (!safe || (!this.transientTextures.has(name) && use.access !== 'write')) {
+            candidates.delete(name);
+            this.transientTextures.delete(name);
+          } else this.transientTextures.add(name);
+        }
+      }
     }
     for (const name of this.outputs) {
       if (!declarations.has(name)) throw new Error(`Undeclared output ${name}`);
@@ -463,7 +468,8 @@ export class GPUExpressionProgram {
     bindings: GPUGraphRunBindings,
     options: GPUGraphRunOptions = {},
     deferIntermediateStorage = false,
-    omitted?: ReadonlySet<string>
+    omitted?: ReadonlySet<string>,
+    deferTextureStorage = false
   ): GPUExpressionInvocation {
     for (const name of this.guardedOutputs)
       if (!options.outputTargets?.[name])
@@ -474,7 +480,7 @@ export class GPUExpressionProgram {
       [...this.contracts.values()],
       bindings,
       options.outputTargets ?? {},
-      this.textureLifetimes
+      deferTextureStorage ? this.transientTextures : new Set()
     );
     const values = new Map<string, GPUVector | number>();
     const owned = new Set<GPUVector>();
@@ -556,11 +562,10 @@ export class GPUExpressionProgram {
         values.set(name, binding as GPUVector | number);
       }
       for (const [index, operation] of this.bindingOperations.entries()) {
-        if (operation instanceof GPUCopyOperation && textures.values.has(operation.input))
-          validateTextureCopy(
-            textures.values.get(operation.input)!,
-            textures.values.get(operation.output)!
-          );
+        if (operation instanceof GPUCopyOperation) {
+          const source = textures.getInfo(operation.input);
+          if (source) validateTextureCopy(source, textures.getInfo(operation.output)!);
+        }
         for (const use of this.contracts.get(operation)?.values ?? []) {
           const name = getGPUOperationValueName(use.value);
           if (use.access !== 'write' && values.get(name) instanceof GPUVector)
@@ -574,6 +579,7 @@ export class GPUExpressionProgram {
               use.access !== 'write' &&
               !values.has(name) &&
               !textures.values.has(name) &&
+              !textures.transient.has(name) &&
               !transientVectors.has(name) &&
               !this.initializedScalars[index].has(name)
             )

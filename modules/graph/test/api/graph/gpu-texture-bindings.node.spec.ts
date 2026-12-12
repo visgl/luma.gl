@@ -49,7 +49,11 @@ test(`texture declarations and preparation are allocation/submission independent
   device.submit(encoder.finish());
   execution.destroy();
   execution.destroy();
-  expect(created.find(texture => texture !== execution.outputs.result)!.destroyed).toBe(true);
+  const scratch = created.find(texture => texture !== execution.outputs.result)!;
+  expect(scratch.destroyed).toBe(false);
+  expect(compiled.inspect().cache).toMatchObject({idle: 1, transientBytes: 64});
+  compiled.clearCache();
+  expect(scratch.destroyed).toBe(true);
   expect(execution.outputs.result.destroyed).toBe(false);
   expect(input.destroyed).toBe(false);
   execution.outputs.result.destroy();
@@ -61,7 +65,7 @@ test(`texture declarations and preparation are allocation/submission independent
 
 test(`texture targets stay borrowed and invalid targets release allocations`, () => {
   const device = makeDevice();
-  const compiled = makeGraph().compile<{result: Texture}>(device);
+  const compiled = makeGraph().compile<{result: Texture}>(device, {maxCachedTransientBytes: 0});
   const input = makeTexture(device);
   const target = makeTexture(device);
   const allocate = vi.spyOn(device, 'createTexture');
@@ -77,7 +81,7 @@ test(`texture targets stay borrowed and invalid targets release allocations`, ()
   expect(() =>
     compiled.createInvocation({inputs: {image: input}, outputTargets: {result: input}})
   ).toThrow();
-  expect(allocate.mock.results.every(result => result.value.destroyed)).toBe(true);
+  expect(allocate).not.toHaveBeenCalled();
   expect(() =>
     compiled.createInvocation({inputs: {image: input}, outputTargets: {image: target}})
   ).toThrow('Invalid graph output target');
