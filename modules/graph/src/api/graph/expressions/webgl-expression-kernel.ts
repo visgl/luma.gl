@@ -17,6 +17,12 @@ function emitArithmetic(expression: GPUExpression, id: string): string {
       return Math.fround(expression.value).toExponential(9);
     case 'negate':
       return '(-' + emitArithmetic(expression.argument, id) + ')';
+    case 'call':
+      if (['abs', 'sqrt', 'pow', 'sin', 'cos', 'tan', 'exp', 'log'].includes(expression.name)) {
+        const argumentSources = expression.arguments.map(argument => emitArithmetic(argument, id));
+        return `${expression.name}(${argumentSources.join(', ')})`;
+      }
+      break;
     case 'binary':
       if (expression.operator !== '>')
         return (

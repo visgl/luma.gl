@@ -6,6 +6,7 @@ import {expect, test} from 'vitest';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {Buffer} from '@luma.gl/core/api';
 import {
+  type GPUGraphExecutionReport,
   type GPUGraphOperation,
   GPUData,
   GPUVector,
@@ -72,6 +73,55 @@ test('WebGL rejects unsupported definitions before allocating GPU resources', as
   expect(() => graph.compile(device)).toThrow(/total.*WebGL/);
 });
 
+function expectNativeWebGLExpression(report: GPUGraphExecutionReport): void {
+  expect(report.cpuReadbackCount).toBe(0);
+  expect(
+    report.stages.some(
+      stage =>
+        stage.location === 'gpu' &&
+        stage.lowering.decisions.some(decision => decision.lowering === 'webgl-transform-feedback')
+    )
+  ).toBe(true);
+}
+
+for (const [expression, evaluate] of [
+  ['abs(source - 1)', (value: number) => Math.abs(value - 1)],
+  ['sqrt(abs(source - 1))', (value: number) => Math.sqrt(Math.abs(value - 1))],
+  ['pow(source, 2.5)', (value: number) => Math.pow(value, 2.5)],
+  ['sin(source)', Math.sin],
+  ['cos(source)', Math.cos],
+  ['tan(source)', Math.tan],
+  ['exp(source)', Math.exp],
+  ['log(source)', Math.log]
+] as const) {
+  test(`WebGL evaluates ${expression} with transform feedback`, async ({skip}) => {
+    const device = await getWebGLTestDevice();
+    if (!device) return skip();
+    const source = new Float32Array([0.25, 0.5, 1, 2]);
+    const graph = new GPUGraph();
+    graph.add(gpuUpload, {output: 'source', format: 'float32', data: source});
+    graph.add(gpuExpression, {output: 'result', expression});
+    const compiled = graph.compile(device, {
+      outputs: {result: {type: 'vector', format: 'float32'}}
+    });
+    try {
+      const {outputs, report} = await compiled.runWithReport({});
+      try {
+        expectNativeWebGLExpression(report);
+        const bytes = await outputs.result.data[0].buffer.readAsync(0, source.byteLength);
+        const actual = new Float32Array(bytes.buffer, bytes.byteOffset, source.length);
+        source.forEach((value, index) => {
+          expect(actual[index]).toBeCloseTo(evaluate(value), 4);
+        });
+      } finally {
+        outputs.result.destroy();
+      }
+    } finally {
+      compiled.destroy();
+    }
+  });
+}
+
 test('WebGL schedules copies around a native transform feedback expression', async ({skip}) => {
   const device = await getWebGLTestDevice();
   if (!device) return skip();
@@ -85,15 +135,7 @@ test('WebGL schedules copies around a native transform feedback expression', asy
     try {
       const bytes = await outputs.result.data[0].buffer.readAsync(0, 12);
       expect(Array.from(new Float32Array(bytes.buffer, bytes.byteOffset, 3))).toEqual([3, -3, 7]);
-      expect(
-        report.stages.some(
-          stage =>
-            stage.location === 'gpu' &&
-            stage.lowering.decisions.some(
-              decision => decision.lowering === 'webgl-transform-feedback'
-            )
-        )
-      ).toBe(true);
+      expectNativeWebGLExpression(report);
     } finally {
       outputs.result.destroy();
     }
@@ -136,6 +178,7 @@ test('WebGL rebinds both ends of cached vector expressions without retaining cal
             value * 2,
             (value + 1) * 2
           ]);
+          expectNativeWebGLExpression(report);
           expect(report.commandGraphCompilationCount).toBe(value === 1 ? 1 : 0);
         } finally {
           outputs.scaled.destroy();
@@ -161,8 +204,8 @@ test('fixed ports select the supplied backend without a global registry', async 
       throw new Error('Unexpected WebGPU dispatch');
     },
     lowerWebGL(context, bindings, id) {
-      const source = context.resolveVector(bindings.source).data[0];
-      const destination = context.resolveVector(bindings.result).data[0];
+      const source = context.resolveVector(bindings['source']).data[0];
+      const destination = context.resolveVector(bindings['result']).data[0];
       context.graph.add({command: 'copyRows', id, source, destination});
     }
   } as const satisfies GPUGraphOperation;

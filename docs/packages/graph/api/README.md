@@ -33,7 +33,7 @@ own evaluator and coverage.
 | --- | :---: | :---: | --- |
 | [`gpuUpload`](./gpu-transfer-operations.md#upload) | ✅ | ✅ | Uploads packed vector chunks without merging them. |
 | [`gpuCopy`](./gpu-transfer-operations.md#copy) | ✅ | ⚠️ | WebGL supports vectors. Graph texture copies require WebGPU to preserve mip and layer selection. |
-| [`gpuExpression`](./gpu-expression-operation.md) | ✅ | ⚠️ | WebGL accepts one float32 vector, numeric literals, negation and basic arithmetic. |
+| [`gpuExpression`](./gpu-expression-operation.md) | ✅ | ⚠️ | WebGL accepts one float32 vector, literals, arithmetic, `abs`, `sqrt`, `pow`, `sin`, `cos`, `tan`, `exp` and `log`. |
 | [`gpuDrawFullscreen`](./gpu-fullscreen-draw-operation.md) | ✅ | ❌ | Runs a WGSL fragment shader over textures. |
 | [`gpuCompact`](./gpu-compaction-operation.md) | ✅ | ❌ | Compacts unsigned 32-bit values. |
 | [`gpuMultiplyAdd`](./gpu-operation.md#compiler-operations) | ✅ | ❌ | Multiplies a float32 vector by a scalar and adds a vector. |
