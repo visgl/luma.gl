@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import type {operationLowerings, ConfiguredLowerings} from './gpu-operation-definition';
 import type {GPUCommandGraphEntry} from './gpu-command-node';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
 import type {GPUCommandGraph} from './gpu-command-graph';
@@ -50,6 +51,8 @@ export type GPUGraphOperationMetadata = {
  * through GPUGraphCompiler. Concrete primitives construct execution nodes explicitly.
  */
 export interface GPUGraphOperationInstance {
+  /** @internal Implementations shared by every occurrence of the configured definition. */
+  readonly [operationLowerings]?: ConfiguredLowerings<GPUGraphOperationInstance>;
   /** Identifier for this configured occurrence in the semantic graph. */
   readonly id: string;
   /** Stable discriminator used to select this operation's backend lowering. */

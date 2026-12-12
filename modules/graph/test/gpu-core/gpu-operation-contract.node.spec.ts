@@ -267,17 +267,46 @@ test('lowering inputs augment core implementations and are snapshotted without m
   try {
     const compiler = new GPUGraphCompiler(device, lowerings);
     expect(compiler.lowerings.map(lowering => lowering.type)).toContain('custom');
-    expect(compiler.lowerings.map(lowering => lowering.type)).toContain('dot-product');
+    expect(compiler.lowerings.map(lowering => lowering.type)).not.toContain('dot-product');
     lowerings.push({type: 'later', lower: () => {}});
     custom.type = 'changed';
     expect(compiler.lowerings.map(lowering => lowering.type)).toContain('custom');
     expect(compiler.lowerings.map(lowering => lowering.type)).not.toContain('later');
     expect(Object.isFrozen(compiler.lowerings)).toBe(true);
     expect(compiler.lowerings.every(Object.isFrozen)).toBe(true);
-    expect(() => new GPUGraphCompiler(device, [{type: 'dot-product', lower: () => {}}])).toThrow(
+    expect(() => new GPUGraphCompiler(device, [{type: 'conditional', lower: () => {}}])).toThrow(
       'Duplicate'
     );
     expect(() => new GPUGraphCompiler(device, [custom, custom])).toThrow('Duplicate');
+  } finally {
+    device.destroy();
+  }
+});
+
+test('operation-owned lowerings take precedence over compiler extensions with the same name', () => {
+  const device = new NullDevice({});
+  Object.defineProperty(device, 'type', {value: 'webgpu'});
+  Object.defineProperty(device, 'limits', {
+    value: {
+      ...device.limits,
+      maxStorageBufferBindingSize: 1024,
+      maxComputeWorkgroupsPerDimension: 65535
+    }
+  });
+  const lower = vi.fn();
+  try {
+    const compiler = new GPUGraphCompiler(device, [{type: 'dot-product', lower}]);
+    const graph = new GPUGraph();
+    const input = graph.compiler.vector('input', 'float32', 4);
+    const output = graph.compiler.scalar('output', 'float32');
+    graph.add(new GPUGraphDotProduct({left: input, right: input, output}));
+    const compilation = compiler.compile(graph);
+    expect(
+      compilation.lowering.decisions.some(
+        decision => decision.lowering === 'webgpu-hierarchical-dot'
+      )
+    ).toBe(true);
+    expect(lower).not.toHaveBeenCalled();
   } finally {
     device.destroy();
   }

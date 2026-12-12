@@ -7,11 +7,7 @@ import {lowerGPUTextureCopy} from './gpu-transfer-lowering';
 import {GPUUploadOperation, GPUCopyOperation} from './gpu-transfer-operation';
 import {GPUCommandOperation} from './gpu-command-operation';
 import {lowerGuardedFullscreen, type GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
-import {
-  BoundGraphOperation,
-  operationLowerings,
-  type ConfiguredLowerings
-} from './gpu-operation-definition';
+import {BoundGraphOperation, operationLowerings} from './gpu-operation-definition';
 
 import type {TextureFormat} from '@luma.gl/core/api';
 import {getTextureBindingInfo, getBoundTextureViewProps} from './gpu-texture-plan';
@@ -79,20 +75,20 @@ export const invocationParameters = Symbol();
 export const executableParameters = Symbol();
 
 /** Check device-known operation requirements before allocating reusable kernels. @internal */
-export function validateWebGPUOperations<Parameters>(
+export function validateBackendOperations<Parameters>(
   operations: readonly GPUGraphStep[],
   compiler: GPUGraphCompiler<Parameters>,
   contracts: GPUGraphOperationContracts
 ): void {
   for (const operation of operations) {
     if (operation instanceof GPUCompositeOperation && operation.type === 'composite') {
-      validateWebGPUOperations(operation.operations, compiler, contracts);
+      validateBackendOperations(operation.operations, compiler, contracts);
       continue;
     }
     if (isGPUGraphOperationInstance(operation)) {
-      resolveWebGPULowerer(operation, compiler, contracts);
+      resolveOperationLowerer(operation, compiler, contracts);
       if (operation instanceof GPUConditionalOperation || operation instanceof GPULoopOperation)
-        validateWebGPUOperations(operation.operations, compiler, contracts);
+        validateBackendOperations(operation.operations, compiler, contracts);
     }
   }
 }
@@ -101,7 +97,7 @@ export function validateWebGPUOperations<Parameters>(
  * Check required device features and find the lowering for a semantic operation.
  * Returns undefined when a concrete producer can emit its own command nodes.
  */
-function resolveWebGPULowerer<Parameters>(
+function resolveOperationLowerer<Parameters>(
   operation: GPUGraphOperationInstance,
   compiler: GPUGraphCompiler<Parameters>,
   contracts: GPUGraphOperationContracts,
@@ -131,7 +127,7 @@ function resolveWebGPULowerer<Parameters>(
         context: GPUGraphOperationLoweringContext<Parameters>
       ) => lower(context, operation.bindings, loweringId);
   }
-  const configured = getConfiguredLowerings(operation);
+  const configured = operation[operationLowerings];
   const implementation = configured?.[backend];
   if (implementation)
     return (
@@ -150,31 +146,6 @@ function resolveWebGPULowerer<Parameters>(
   if (!lowerer && !isGPUGraphCommandProducer(operation))
     throw new Error(`GPUGraph operation "${operation.id}" has no WebGPU lowering`);
   return lowerer;
-}
-
-/**
- * The step provides the implementation for its own concrete type. Erase that type only here,
- * where the compiler always passes the original occurrence back to its implementation.
- */
-function getConfiguredLowerings(operation: GPUGraphOperationInstance) {
-  const configured: ConfiguredLowerings<GPUGraphOperationInstance> | undefined = (
-    operation as GPUGraphOperationInstance & {
-      [operationLowerings]?: ConfiguredLowerings<GPUGraphOperationInstance>;
-    }
-  )[operationLowerings];
-  return configured;
-}
-
-/** Preserve compiler inspection and duplicate registration checks without importing kernels. */
-function lowerConfiguredStep<Parameters>(
-  operation: GPUGraphOperationInstance,
-  context: GPUGraphOperationLoweringContext<Parameters>
-): void {
-  const implementations = getConfiguredLowerings(operation);
-  const lower =
-    context.capabilities.backend === 'webgl' ? implementations?.webgl : implementations?.webgpu;
-  if (!lower) throw new Error('Missing implementation for ' + operation.id);
-  lower(operation, context, operation.id);
 }
 
 /** External values supplied to the low-level graph compiler by declaration ID. */
@@ -254,7 +225,7 @@ export class GPUGraphCompiler<Parameters = void> {
   readonly device: Device;
   /** Graph features available on the selected backend. */
   readonly capabilities: GPUGraphBackendCapabilities;
-  /** Immutable list of built-in and supplied lowerers registered for this compiler. */
+  /** Compiler-level defaults and extensions. Operation-owned implementations are resolved directly. */
   readonly lowerings: readonly GPUGraphOperationLowering<Parameters>[];
   private definitionIndex = 0;
 
@@ -534,15 +505,6 @@ export class GPUGraphCompiler<Parameters = void> {
   }
   protected createCoreLowerings(): GPUGraphOperationLowering<Parameters>[] {
     return [
-      ...[
-        'vector-upload',
-        'vector-copy',
-        'group-aggregation',
-        'reduction',
-        'vector-madd',
-        'dot-product',
-        'spmv'
-      ].map(type => ({type, lower: lowerConfiguredStep<Parameters>})),
       {
         type: 'command-operation',
         lower: (operation: GPUCommandOperation<Parameters>, context) => operation.lower(context)
@@ -657,7 +619,7 @@ export class GPUGraphCompiler<Parameters = void> {
         return;
       }
       if (isGPUGraphOperationInstance(operation)) {
-        const lowerer = resolveWebGPULowerer(
+        const lowerer = resolveOperationLowerer(
           operation,
           this,
           state.contracts,

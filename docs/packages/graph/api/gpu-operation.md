@@ -243,8 +243,10 @@ The same readonly descriptor array can be supplied to `new GPUGraphCompiler(devi
 Compose extension sets with ordinary array spread: `[...applicationLowerings, copyRowsLowering]`.
 There is no registration step or shared global state. The compiler snapshots and freezes the
 array and each descriptor. Later changes to the source array or descriptors do not affect it.
-Duplicate type names, including collisions with built-in operations, are rejected. To change
-implementations, construct a new compiler with a new set. Lowering callbacks should avoid
+The compiler rejects duplicate types in its registered defaults and extensions.
+An operation with its own lowering takes precedence over an extension with the same name.
+These operation-owned implementations do not appear in `compiler.lowerings`.
+Inspect the stage's `lowering.decisions` to see what ran. Lowering callbacks should avoid
 capturing mutable configuration. Method callbacks retain their receiver; freezing the set
 and callback identities does not freeze callback-owned closures or class instance state.
 

@@ -1,5 +1,13 @@
 # Upgrading
 
+## GPU Graph lowering inspection
+
+`GPUGraphCompiler.lowerings` lists compiler defaults and registered extensions. It no longer
+enumerates implementations supplied by operation definitions, including copy, upload, reduction,
+group aggregation, multiply-add, dot product and sparse matrix multiplication. An extension
+with the same name can now be registered, but cannot override a definition's implementation.
+Use the operation's `lower` field or inspect the execution report for the selected implementation.
+
 ## GPU Graph invocation names
 
 Replace `compiled.prepare(bindings)` with `compiled.createInvocation(bindings)` on compiled

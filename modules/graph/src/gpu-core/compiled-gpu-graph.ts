@@ -21,7 +21,7 @@ import {
   invocationTextureAllocations,
   invocationParameters,
   executableParameters,
-  validateWebGPUOperations
+  validateBackendOperations
 } from './gpu-graph-compiler';
 import {lowerGuardedFullscreen, type GPUGraphOperationLowering} from './gpu-graph-lowering';
 import {
@@ -205,7 +205,7 @@ export class CompiledGPUGraph<
       );
       return;
     }
-    validateWebGPUOperations(
+    validateBackendOperations(
       this.program.operations,
       this.compiler,
       this.program.operationContracts
