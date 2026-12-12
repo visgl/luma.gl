@@ -12,6 +12,7 @@ import type {
   GPUCommandGraphPreflightReport,
   GPUCommandGraphCompileOptions,
   GPUCommandGraphRenderExecutable,
+  GPUCommandGraphResourceLifetime,
   GPUCommandGraphStats,
   GPUCommandGraphResourceSummary,
   GPUGraphBufferHandle,
@@ -131,8 +132,13 @@ export function compileGPUCommandGraph<Parameters>(
   props: GPUCommandGraphCompilerProps<Parameters>
 ): GPUCommandGraphCompilation<Parameters> {
   const nodeOrder = getNodeOrder(props.nodes);
-  const bufferPlan = getBufferTransientAllocationPlan(nodeOrder, props.buffers.values());
-  const texturePlan = getTextureTransientAllocationPlan(nodeOrder, props.textures.values());
+  const intervals: GPUCommandGraphResourceLifetime[] = [];
+  const bufferPlan = getBufferTransientAllocationPlan(nodeOrder, props.buffers.values(), intervals);
+  const texturePlan = getTextureTransientAllocationPlan(
+    nodeOrder,
+    props.textures.values(),
+    intervals
+  );
   const transientBuffers = new Map<GPUGraphBufferHandle, Buffer>();
   const transientTextures = new Map<GPUGraphTextureHandle, Texture>();
 
@@ -181,7 +187,8 @@ export function compileGPUCommandGraph<Parameters>(
     transientBuffers,
     transientTextures,
     bufferPlan,
-    texturePlan
+    texturePlan,
+    intervals
   );
 }
 
@@ -198,8 +205,13 @@ export async function compileGPUCommandGraphAsync<Parameters>(
   props: GPUCommandGraphCompilerProps<Parameters>
 ): Promise<GPUCommandGraphCompilation<Parameters>> {
   const nodeOrder = getNodeOrder(props.nodes);
-  const bufferPlan = getBufferTransientAllocationPlan(nodeOrder, props.buffers.values());
-  const texturePlan = getTextureTransientAllocationPlan(nodeOrder, props.textures.values());
+  const intervals: GPUCommandGraphResourceLifetime[] = [];
+  const bufferPlan = getBufferTransientAllocationPlan(nodeOrder, props.buffers.values(), intervals);
+  const texturePlan = getTextureTransientAllocationPlan(
+    nodeOrder,
+    props.textures.values(),
+    intervals
+  );
   const transientBuffers = new Map<GPUGraphBufferHandle, Buffer>();
   const transientTextures = new Map<GPUGraphTextureHandle, Texture>();
 
@@ -261,7 +273,8 @@ export async function compileGPUCommandGraphAsync<Parameters>(
       transientBuffers,
       transientTextures,
       bufferPlan,
-      texturePlan
+      texturePlan,
+      intervals
     );
   } catch (error) {
     for (const allocation of bufferPlan) {
@@ -281,7 +294,8 @@ function finishGPUCommandGraphCompilation<Parameters>(
   transientBuffers: Map<GPUGraphBufferHandle, Buffer>,
   transientTextures: Map<GPUGraphTextureHandle, Texture>,
   bufferPlan: BufferTransientAllocation[],
-  texturePlan: TextureTransientAllocation[]
+  texturePlan: TextureTransientAllocation[],
+  intervals: GPUCommandGraphResourceLifetime[]
 ): GPUCommandGraphCompilation<Parameters> {
   const logicalBuffers = Array.from(props.buffers.values());
   const importedBuffers = logicalBuffers.filter(buffer => !buffer.transient);
@@ -328,7 +342,24 @@ function finishGPUCommandGraphCompilation<Parameters>(
     0,
     logicalTransientTextureBytes - physicalTransientTextureBytes
   );
+  // An interval ending at command i overlaps an interval starting at i.
+  const changes = new Float64Array(nodeOrder.length + 1);
+  for (const interval of intervals) {
+    if (interval.allocation) {
+      changes[interval.firstUse] += interval.byteLength;
+      changes[interval.lastUse + 1] -= interval.byteLength;
+    }
+    Object.freeze(interval);
+  }
+  let peakLiveTransientBytes = 0;
+  let liveBytes = 0;
+  for (const change of changes) {
+    liveBytes += change;
+    peakLiveTransientBytes = Math.max(peakLiveTransientBytes, liveBytes);
+  }
   const stats: GPUCommandGraphStats = {
+    resourceLifetimes: Object.freeze(intervals),
+    peakLiveTransientBytes,
     nodeOrder: nodeOrder.map(node => node.id),
     importedBufferCount: importedBuffers.length,
     importedBufferBytes,
@@ -825,7 +856,8 @@ function intervalsOverlap(
  */
 function getBufferTransientAllocationPlan<Parameters>(
   nodes: GPUCommandGraphNode<Parameters>[],
-  buffers: Iterable<GPUGraphBufferHandle>
+  buffers: Iterable<GPUGraphBufferHandle>,
+  intervals: GPUCommandGraphResourceLifetime[]
 ): BufferTransientAllocation[] {
   const lifetimes = getResourceLifetimes(nodes, resource =>
     isGraphBufferUse(resource) ? getBufferHandle(resource.buffer) : null
@@ -905,6 +937,7 @@ function getBufferTransientAllocationPlan<Parameters>(
     allocation.handles.push(buffer);
     active.push(candidate);
   }
+  appendResourceLifetimes(intervals, 'buffer', lifetimes, allocations, handle => handle.byteLength);
   return allocations;
 }
 
@@ -914,7 +947,8 @@ function getBufferTransientAllocationPlan<Parameters>(
  */
 function getTextureTransientAllocationPlan<Parameters>(
   nodes: GPUCommandGraphNode<Parameters>[],
-  textures: Iterable<GPUGraphTextureHandle>
+  textures: Iterable<GPUGraphTextureHandle>,
+  intervals: GPUCommandGraphResourceLifetime[]
 ): TextureTransientAllocation[] {
   const lifetimes = getResourceLifetimes(nodes, resource =>
     isGraphTextureUse(resource) ? getTextureHandle(resource.texture) : null
@@ -952,10 +986,34 @@ function getTextureTransientAllocationPlan<Parameters>(
     allocation.lastUse = lifetime.lastUse;
     allocation.handles.push(texture);
   }
+  appendResourceLifetimes(intervals, 'texture', lifetimes, allocations, getTextureByteLength);
   return allocations;
 }
 
-/** Returns inclusive first/last scheduled use indices for each referenced transient resource. */
+/** Capture allocator decisions using stable stage-local slot names without retaining device objects. */
+function appendResourceLifetimes<Handle extends {id: string}>(
+  intervals: GPUCommandGraphResourceLifetime[],
+  kind: GPUCommandGraphResourceLifetime['kind'],
+  lifetimes: ReadonlyMap<Handle, {firstUse: number; lastUse: number}>,
+  allocations: readonly {handles: readonly Handle[]}[],
+  size: (handle: Handle) => number
+): void {
+  const slots = new Map<Handle, string>();
+  allocations.forEach((allocation, index) => {
+    const name = kind + '-' + index;
+    for (const handle of allocation.handles) slots.set(handle, name);
+  });
+  for (const [handle, range] of lifetimes)
+    intervals.push({
+      id: handle.id,
+      kind,
+      byteLength: size(handle),
+      allocation: slots.get(handle),
+      ...range
+    });
+}
+
+/** Returns inclusive first/last scheduled use indices for each referenced resource. */
 function getResourceLifetimes<Parameters, Resource extends object>(
   nodes: GPUCommandGraphNode<Parameters>[],
   getResource: (resource: GPUGraphResourceUse) => Resource | null
@@ -964,7 +1022,7 @@ function getResourceLifetimes<Parameters, Resource extends object>(
   nodes.forEach((node, nodeIndex) => {
     for (const resourceUse of node.resources ?? []) {
       const resource = getResource(resourceUse);
-      if (!resource || !('transient' in resource) || !resource.transient) {
+      if (!resource) {
         continue;
       }
       const lifetime = lifetimes.get(resource);

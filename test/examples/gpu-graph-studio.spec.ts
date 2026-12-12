@@ -44,7 +44,7 @@ for (const scenario of Object.keys(scenarios) as Scenario[]) {
       await program.run(1, 0, false);
       const report = await program.run(1, 0.2, false);
       expect(report.cpuReadbackCount).toBe(scenario === 'mixed' ? 2 : 0);
-      if (scenario === 'waves') expect(report.commandGraphCompilationCount).toBe(0);
+      if (scenario !== 'mixed') expect(report.commandGraphCompilationCount).toBe(0);
       expect(
         report.stages.some(
           stage =>

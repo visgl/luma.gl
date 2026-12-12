@@ -80,38 +80,82 @@ export function inspectPanel(
       return;
     }
     const label = 'GPU ' + (index + 1);
+    let physicalOperation = selected;
+    for (const pair of stage.fusion ?? []) {
+      const active = physicalOperation === pair.producer || physicalOperation === pair.consumer;
+      if (tab === 'Plan' || tab === 'Commands')
+        row(
+          pair.fused ? 'Fused' : 'Separate',
+          pair.producer + ' → ' + pair.consumer + ' · ' + pair.reason,
+          active
+        );
+      if (pair.fused && physicalOperation === pair.producer) physicalOperation = pair.consumer;
+    }
     if (tab === 'Commands') {
+      if (stage.cacheReason) row('Cache', stage.cacheReason);
       row(label, stage.cacheStatus + '  ·  ' + stage.lowering.nodes.length + ' commands');
       for (const node of stage.lowering.nodes)
         row(
           node.nodeType,
           node.operationPath.join(' → ') + '  ·  ' + node.nodeId,
-          node.operationPath.includes(selected)
+          node.operationPath.includes(physicalOperation)
         );
       for (const decision of stage.lowering.decisions)
         row(
           decision.operationId,
           decision.lowering + '  ·  ' + decision.reason,
-          decision.operationId === selected
+          decision.operationId === physicalOperation
         );
     }
     if (tab === 'Memory') {
       const memory = stage.memory;
       row(label + ' · logical', bytes(memory.logicalResourceBytes) + ' total');
+      const logical = memory.logicalTransientBytes + memory.logicalTransientTextureBytes;
       row(
         'Transient',
-        bytes(memory.logicalTransientBytes) +
-          ' logical  ·  ' +
+        bytes(logical) +
+          ' logical · ' +
           bytes(memory.physicalTransientResourceBytes) +
-          ' physical  ·  ' +
-          bytes(memory.reusedTransientBytes) +
+          ' physical · ' +
+          bytes(memory.reusedTransientBytes + memory.reusedTransientTextureBytes) +
           ' reused'
       );
-      const meter = document.createElement('meter');
-      meter.max = Math.max(1, memory.logicalTransientBytes);
-      meter.value = memory.physicalTransientResourceBytes;
-      meter.setAttribute('aria-label', 'Physical fraction of logical transient bytes');
-      panel.append(meter);
+      if (memory.peakLiveTransientBytes !== undefined)
+        row(
+          'Peak live',
+          bytes(memory.peakLiveTransientBytes) +
+            ' transient · ' +
+            memory.nodeOrder.length +
+            ' commands'
+        );
+      const timeline = document.createElement('div');
+      timeline.className = 'lifetimes';
+      const count = memory.nodeOrder.length;
+      for (const interval of memory.resourceLifetimes ?? []) {
+        const line = document.createElement('div');
+        const title = document.createElement('span');
+        title.textContent = interval.id + ' · ' + bytes(interval.byteLength);
+        const track = document.createElement('div');
+        const range = document.createElement('span');
+        range.style.marginLeft = (100 * interval.firstUse) / count + '%';
+        range.style.width = (100 * (interval.lastUse - interval.firstUse + 1)) / count + '%';
+        range.className = interval.allocation ? 'scratch' : 'imported';
+        track.append(range);
+        const summary = document.createElement('span');
+        summary.textContent =
+          (interval.allocation ?? 'import') +
+          ' · ' +
+          (interval.firstUse + 1) +
+          '–' +
+          (interval.lastUse + 1);
+        line.title =
+          memory.nodeOrder[interval.firstUse] + ' → ' + memory.nodeOrder[interval.lastUse];
+        if (interval.id === selected || interval.id.startsWith(selected + '-chunk-'))
+          line.className = 'selected';
+        line.append(title, track, summary);
+        timeline.append(line);
+      }
+      panel.append(timeline);
     }
     if (tab === 'Timing') {
       row(
@@ -130,7 +174,7 @@ export function inspectPanel(
     }
     if (tab === 'WGSL')
       for (const decision of stage.lowering.decisions) {
-        if (decision.operationId === selected && decision.shaderSource)
+        if (decision.operationId === physicalOperation && decision.shaderSource)
           shaders.add(decision.shaderSource);
       }
   });
