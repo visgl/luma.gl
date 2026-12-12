@@ -1533,7 +1533,7 @@ export default class GPUTraceViewerAnimationLoopTemplate extends AnimationLoopTe
       }
       const compileStarted = performance.now();
       resources.renderBundle = this.createRenderBundle(resources);
-      resources.compiled = this.createGraph(resources, dataset);
+      resources.compiled = this.createGraph(resources);
       const picking = this.createPickingGraph(resources);
       resources.pickingCompiled = picking.compiled;
       resources.pickingReadbackIdentifier = picking.readbackIdentifier;
@@ -2948,10 +2948,23 @@ export default class GPUTraceViewerAnimationLoopTemplate extends AnimationLoopTe
     return graph.compile();
   }
 
+  /** Register the view passes in dependency order. Only the compiled graph runs per frame. */
   private createGraph(
-    resources: TraceGraphResources,
-    dataset: TraceDatasetData
+    resources: TraceGraphResources
   ): CompiledGPUCommandGraph<TraceViewParameters> {
+    const context = this.createViewGraphContext(resources);
+    this.addTemporalIndexAndLayout(context);
+    this.addFocusTraversal(context);
+    this.addSpanVisibility(context);
+    this.addLabelsDensityAndPicking(context);
+    this.addSpanCompaction(context);
+    this.addDependencyVisibility(context);
+    this.addDependencyPicking(context);
+    this.addTraceRendering(context);
+    return context.graph.compile();
+  }
+
+  private createViewGraphContext(resources: TraceGraphResources) {
     const graph = new GPUCommandGraph<TraceViewParameters>(this.device, {
       id: TRACE_GRAPH_ID,
       autotuner: this.graphAutotuner
@@ -3170,21 +3183,14 @@ export default class GPUTraceViewerAnimationLoopTemplate extends AnimationLoopTe
       pickResult: importTraceBuffer(graph, 'pick-result', resources.pickResult),
       drawCommands: importTraceBuffer(graph, 'draw-commands', resources.drawCommands.buffer)
     };
-    const spanVisibility = makeTraceGraphVector(
-      'trace-span-visibility',
-      handles.spanChunks.map(chunk =>
-        graph.createDataView(chunk.visibility, {
-          format: 'uint32',
-          length: Math.ceil(chunk.spanCount / 32)
-        })
-      )
-    );
-    const visibleSpanIds = makeTraceGraphVector(
-      'trace-visible-span-ids',
-      handles.spanChunks.map(chunk =>
-        graph.createDataView(chunk.visibleIds, {format: 'uint32', length: chunk.spanCount})
-      )
-    );
+    return {graph, resources, handles};
+  }
+
+  private addTemporalIndexAndLayout({
+    graph,
+    resources,
+    handles
+  }: ReturnType<GPUTraceViewerAnimationLoopTemplate['createViewGraphContext']>): void {
     const processChunkLengths = [1, TRACE_PROCESS_COUNT - 1];
     const threadChunkLengths = [
       TRACE_THREADS_PER_PROCESS + 1,
@@ -3358,7 +3364,13 @@ export default class GPUTraceViewerAnimationLoopTemplate extends AnimationLoopTe
         collapsedParentHeight: 1 + TRACE_THREAD_GAP_LANE_COUNT
       })
     );
+  }
 
+  private addFocusTraversal({
+    graph,
+    resources,
+    handles
+  }: ReturnType<GPUTraceViewerAnimationLoopTemplate['createViewGraphContext']>): void {
     const focusFrontiers = [0, 1].map(index =>
       graph.createTransientBuffer({
         id: `trace-focus-frontier-${index}`,
@@ -3476,7 +3488,13 @@ export default class GPUTraceViewerAnimationLoopTemplate extends AnimationLoopTe
       });
       currentFrontierIndex = nextFrontierIndex;
     }
+  }
 
+  private addSpanVisibility({
+    graph,
+    resources,
+    handles
+  }: ReturnType<GPUTraceViewerAnimationLoopTemplate['createViewGraphContext']>): void {
     addTraceComputePass(graph, {
       id: 'trace-clear-pick',
       source: getPickClearShader(),
@@ -3649,6 +3667,13 @@ export default class GPUTraceViewerAnimationLoopTemplate extends AnimationLoopTe
         });
       }
     }
+  }
+
+  private addLabelsDensityAndPicking({
+    graph,
+    resources,
+    handles
+  }: ReturnType<GPUTraceViewerAnimationLoopTemplate['createViewGraphContext']>): void {
     addTraceComputePass(graph, {
       id: 'trace-clear-span-labels',
       source: getTraceLabelClearShader(resources.labelDrawCommandIndex),
@@ -3733,6 +3758,28 @@ export default class GPUTraceViewerAnimationLoopTemplate extends AnimationLoopTe
         workgroupSize: 1
       });
     }
+  }
+
+  private addSpanCompaction({
+    graph,
+    resources,
+    handles
+  }: ReturnType<GPUTraceViewerAnimationLoopTemplate['createViewGraphContext']>): void {
+    const spanVisibility = makeTraceGraphVector(
+      'trace-span-visibility',
+      handles.spanChunks.map(chunk =>
+        graph.createDataView(chunk.visibility, {
+          format: 'uint32',
+          length: Math.ceil(chunk.spanCount / 32)
+        })
+      )
+    );
+    const visibleSpanIds = makeTraceGraphVector(
+      'trace-visible-span-ids',
+      handles.spanChunks.map(chunk =>
+        graph.createDataView(chunk.visibleIds, {format: 'uint32', length: chunk.spanCount})
+      )
+    );
     const visibleSpanCountBuffer = graph.createTransientBuffer({
       id: 'trace-visible-span-count',
       byteLength: UINT32_BYTE_LENGTH,
@@ -3775,35 +3822,13 @@ export default class GPUTraceViewerAnimationLoopTemplate extends AnimationLoopTe
       ],
       length: resources.spanDraws.length
     });
-    const renderResources: GPUGraphBufferUse[] = [
-      ...handles.spanChunks.flatMap(chunk => [
-        {buffer: chunk.spans, usage: 'storage-read'} as const,
-        {buffer: chunk.uniforms, usage: 'uniform'} as const
-      ]),
-      ...handles.spanChunks.map(chunk => ({
-        buffer: chunk.visibleIds,
-        usage: 'storage-read' as const
-      })),
-      ...handles.dependencyChunks.flatMap(chunk => [
-        {buffer: chunk.dependencies, usage: 'storage-read'} as const,
-        {buffer: chunk.uniforms, usage: 'uniform'} as const,
-        {buffer: chunk.endpointPositions, usage: 'storage-read'} as const,
-        {buffer: chunk.visibleIds, usage: 'storage-read'} as const
-      ]),
-      {buffer: handles.reachedSpans, usage: 'storage-read'},
-      {buffer: handles.densityBins, usage: 'storage-read'},
-      {buffer: handles.labelGlyphs, usage: 'storage-read'},
-      {buffer: handles.threadOffsets, usage: 'storage-read'},
-      {buffer: handles.threadStates, usage: 'storage-read'},
-      {buffer: handles.labelDictionaryGlyphRanges, usage: 'storage-read'},
-      {buffer: handles.labelDictionaryGlyphRecords, usage: 'storage-read'},
-      {buffer: handles.labelGlyphFrames, usage: 'storage-read'},
-      {buffer: handles.labelStyleUniforms, usage: 'uniform'},
-      {buffer: handles.temporalIndex, usage: 'storage-read'},
-      {buffer: handles.uniforms, usage: 'uniform'},
-      {buffer: handles.drawCommands, usage: 'indirect'}
-    ];
+  }
 
+  private addDependencyVisibility({
+    graph,
+    resources,
+    handles
+  }: ReturnType<GPUTraceViewerAnimationLoopTemplate['createViewGraphContext']>): void {
     for (const dependencyChunk of handles.dependencyChunks) {
       const endpointRoutingProps = {
         dependencyCount: dependencyChunk.dependencyCount,
@@ -4049,7 +4074,12 @@ export default class GPUTraceViewerAnimationLoopTemplate extends AnimationLoopTe
         length: Math.max(maximumCandidateDependencyCount, 1)
       });
     }
+  }
 
+  private addDependencyPicking({
+    graph,
+    handles
+  }: ReturnType<GPUTraceViewerAnimationLoopTemplate['createViewGraphContext']>): void {
     for (const chunk of handles.dependencyChunks) {
       addTraceComputePass(graph, {
         id: `trace-pick-dependency-${chunk.chunkIndex}`,
@@ -4080,6 +4110,41 @@ export default class GPUTraceViewerAnimationLoopTemplate extends AnimationLoopTe
         workgroupSize: 1
       });
     }
+  }
+
+  private addTraceRendering({
+    graph,
+    resources,
+    handles
+  }: ReturnType<GPUTraceViewerAnimationLoopTemplate['createViewGraphContext']>): void {
+    const renderResources: GPUGraphBufferUse[] = [
+      ...handles.spanChunks.flatMap(chunk => [
+        {buffer: chunk.spans, usage: 'storage-read'} as const,
+        {buffer: chunk.uniforms, usage: 'uniform'} as const
+      ]),
+      ...handles.spanChunks.map(chunk => ({
+        buffer: chunk.visibleIds,
+        usage: 'storage-read' as const
+      })),
+      ...handles.dependencyChunks.flatMap(chunk => [
+        {buffer: chunk.dependencies, usage: 'storage-read'} as const,
+        {buffer: chunk.uniforms, usage: 'uniform'} as const,
+        {buffer: chunk.endpointPositions, usage: 'storage-read'} as const,
+        {buffer: chunk.visibleIds, usage: 'storage-read'} as const
+      ]),
+      {buffer: handles.reachedSpans, usage: 'storage-read'},
+      {buffer: handles.densityBins, usage: 'storage-read'},
+      {buffer: handles.labelGlyphs, usage: 'storage-read'},
+      {buffer: handles.threadOffsets, usage: 'storage-read'},
+      {buffer: handles.threadStates, usage: 'storage-read'},
+      {buffer: handles.labelDictionaryGlyphRanges, usage: 'storage-read'},
+      {buffer: handles.labelDictionaryGlyphRecords, usage: 'storage-read'},
+      {buffer: handles.labelGlyphFrames, usage: 'storage-read'},
+      {buffer: handles.labelStyleUniforms, usage: 'uniform'},
+      {buffer: handles.temporalIndex, usage: 'storage-read'},
+      {buffer: handles.uniforms, usage: 'uniform'},
+      {buffer: handles.drawCommands, usage: 'indirect'}
+    ];
 
     graph.addRenderPass({
       id: 'render-hierarchical-trace',
@@ -4144,7 +4209,6 @@ export default class GPUTraceViewerAnimationLoopTemplate extends AnimationLoopTe
         }
       })
     });
-    return graph.compile();
   }
 
   /** Renders visible exact spans and dependencies into one canonical integer picking target. */

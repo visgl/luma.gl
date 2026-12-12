@@ -251,6 +251,8 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     };
     const panel = makeExampleTabbedPanel({
       id: 'audio-tabs',
+      // The floating audio controls live outside the gallery info box.
+      sourcePaths: ['gltf/audio/app.ts'],
       title: '',
       theme: 'dark',
       panels: [

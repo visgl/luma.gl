@@ -59,7 +59,7 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     };
   }>;
 
-  constructor({device, animationLoop}: AnimationProps) {
+  constructor({device}: AnimationProps) {
     super();
 
     if (device.type !== 'webgl') {
@@ -84,48 +84,31 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
 
     this.uniformBuffer1 = this.uniformStore.createUniformBuffer('app', {
       app: {
-        color: [1, 0, 0]
+        color: [1, 0.36, 0.22]
       }
     });
-
-    const uniformBufferData = this.uniformStore.getUniformBufferData('app');
-    this.uniformBuffer1.write(uniformBufferData);
 
     this.uniformBuffer2 = this.uniformStore.createUniformBuffer('app', {
       app: {
-        color: [0, 0, 1]
+        color: [0.12, 0.74, 1]
       }
     });
 
-    this.model1 = new Model(device, {
-      vs,
-      fs,
-      shaderAssembler,
-      plugins: [offsetLeftPlugin],
-      bufferLayout: [{name: 'position', format: 'float32x2'}],
-      attributes: {
-        position: this.positionBuffer
-      },
-      vertexCount: 3,
-      bindings: {
-        app: this.uniformBuffer1
-      }
-    });
+    // Both draws use the same geometry and injection target. Only the plugin and color differ.
+    const createTriangle = (plugin: ShaderPlugin, colorBuffer: Buffer) =>
+      new Model(device, {
+        vs,
+        fs,
+        shaderAssembler,
+        plugins: [plugin],
+        bufferLayout: [{name: 'position', format: 'float32x2'}],
+        attributes: {position: this.positionBuffer},
+        vertexCount: 3,
+        bindings: {app: colorBuffer}
+      });
 
-    this.model2 = new Model(device, {
-      vs,
-      fs,
-      shaderAssembler,
-      plugins: [offsetRightPlugin],
-      bufferLayout: [{name: 'position', format: 'float32x2'}],
-      vertexCount: 3,
-      attributes: {
-        position: this.positionBuffer
-      },
-      bindings: {
-        app: this.uniformBuffer2
-      }
-    });
+    this.model1 = createTriangle(offsetLeftPlugin, this.uniformBuffer1);
+    this.model2 = createTriangle(offsetRightPlugin, this.uniformBuffer2);
   }
 
   onFinalize() {
@@ -138,7 +121,7 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
   }
 
   onRender({device}: AnimationProps) {
-    const renderPass = device.beginRenderPass({clearColor: [0, 0, 0, 1]});
+    const renderPass = device.beginRenderPass({clearColor: [0.014, 0.024, 0.052, 1]});
     this.model1.draw(renderPass);
     this.model2.draw(renderPass);
     renderPass.end();
