@@ -8,7 +8,7 @@ import type {
   GPUGraphBufferUsage,
   GPUGraphDataView
 } from '../gpu-core/gpu-command-graph';
-import {GPUScan} from '../gpu-core/gpu-scan';
+import {GPUScan} from '../gpu-primitives/gpu-scan';
 import {createTransientView, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
 import {
   assertRasterStorageBindingFits,

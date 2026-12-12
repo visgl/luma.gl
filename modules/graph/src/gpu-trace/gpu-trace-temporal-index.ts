@@ -19,8 +19,8 @@ import {
   validatePackedUint32View,
   validatePackedView
 } from '../gpu-core/graph-data-view-utils';
-import {GPUScan} from '../gpu-core/gpu-scan';
-import {GPUVisibilityWorkflow} from '../gpu-core/gpu-visibility-workflow';
+import {GPUScan} from '../gpu-primitives/gpu-scan';
+import {GPUVisibilityWorkflow} from '../gpu-scene/gpu-visibility-workflow';
 
 const TEMPORAL_INDEX_WORKGROUP_SIZE = 256;
 const UINT32_BYTE_LENGTH = Uint32Array.BYTES_PER_ELEMENT;

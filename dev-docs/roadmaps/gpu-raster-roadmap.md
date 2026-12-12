@@ -135,13 +135,13 @@ Official cuCIM references:
 | Imported/transient graph textures | `gpu-command-graph.ts`; `gpu-command-graph-types.ts`                                     | Borrow input/output textures and declare graph-owned intermediate textures.                   |
 | Texture graph integration tests   | `modules/graph/test/gpu-core/gpu-command-graph-textures.spec.ts`                   | Existing coverage proves storage-texture compute followed by sampled rendering.               |
 | Typed packed buffer views         | `gpu-command-graph-types.ts`; `graph-data-view-utils.ts`                                 | Existing analysis primitives consume buffers, so texture bridges must be explicit.            |
-| Hierarchical reduction            | `modules/graph/src/gpu-core/gpu-reduction.ts`                                      | Reuse `sum`, `min`, `max`, and `extent` with their additive validity-mask option.             |
-| Masked scalar histogram           | `modules/graph/src/gpu-core/gpu-histogram.ts`                                      | Reuse equal-width/irregular histograms, but provide explicit valid-pixel domains.             |
-| Unsigned scans                    | `modules/graph/src/gpu-core/gpu-scan.ts`                                           | Reuse for cumulative distributions, dense labels, and contour offsets.                        |
+| Hierarchical reduction            | `modules/graph/src/gpu-primitives/gpu-reduction.ts`                                      | Reuse `sum`, `min`, `max`, and `extent` with their additive validity-mask option.             |
+| Masked scalar histogram           | `modules/graph/src/gpu-primitives/gpu-histogram.ts`                                      | Reuse equal-width/irregular histograms, but provide explicit valid-pixel domains.             |
+| Unsigned scans                    | `modules/graph/src/gpu-primitives/gpu-scan.ts`                                           | Reuse for cumulative distributions, dense labels, and contour offsets.                        |
 | Bounded multidimensional dispatch | `modules/graph/src/gpu-core/gpu-dispatch-utils.ts`                                 | Reuse existing 3D planning/index helpers; `GPUScan` already uses them correctly.              |
-| Unsigned compaction               | `modules/graph/src/gpu-core/gpu-compaction.ts`                                     | Reuse only for `uint32` IDs; float values and vertices require typed scatter.                 |
-| Grouped statistics                | `modules/graph/src/gpu-core/gpu-group-aggregation.ts`                              | Reuse dense label keys with masked count, sum, min, max, and mean.                            |
-| Two-dimensional complex FFT       | `modules/graph/src/gpu-core/gpu-fft2d.ts`                                          | Reuse bounded power-of-two transforms after designing an explicit graph-native adapter.       |
+| Unsigned compaction               | `modules/graph/src/gpu-primitives/gpu-compaction.ts`                                     | Reuse only for `uint32` IDs; float values and vertices require typed scatter.                 |
+| Grouped statistics                | `modules/graph/src/gpu-primitives/gpu-group-aggregation.ts`                              | Reuse dense label keys with masked count, sum, min, max, and mean.                            |
+| Two-dimensional complex FFT       | `modules/graph/src/gpu-primitives/gpu-fft2d.ts`                                          | Reuse bounded power-of-two transforms after designing an explicit graph-native adapter.       |
 | Indirect drawing                  | `modules/graph/src/gpu-core/draw-command-buffer.ts`                                | Write capacity-clamped segment counts directly into indirect draw records.                    |
 | Indirect compute                  | `modules/engine/src/api/compute/computation.ts`                                              | Predeclared iterative passes may receive GPU-generated zero-work dispatches.                  |
 | Existing subpath verification     | `scripts/verify-experimental-geospatial-package.mjs`                                     | Generalize or extend built ESM/CommonJS/declaration and root-isolation checks.                |
@@ -154,7 +154,7 @@ Paths in the existing-location column's GPU primitive references are relative to
 
 `GPUHistogram({mask, domain: 'auto'})` deliberately computes its domain from the entire input,
 then applies the mask only while counting. This behavior is explicitly covered by
-`modules/graph/test/gpu-core/gpu-histogram-mask.spec.ts` and supports stable linked
+`modules/graph/test/gpu-primitives/gpu-histogram-mask.spec.ts` and supports stable linked
 dashboard ranges. A finite nodata sentinel therefore corrupts a raster-specific automatic range
 unless GPURaster computes a separate masked extent and passes it as an explicit GPU domain.
 
@@ -1490,8 +1490,8 @@ later tranches.
 
 - `modules/experimental/package.json`: conditional `./gpu-raster` subpath.
 - `modules/experimental/test/index.ts`: browser/headless raster test registration.
-- `modules/graph/src/gpu-core/gpu-reduction.ts`: separately reviewed opt-in masks.
-- `modules/graph/test/gpu-core/`: masked reduction and dispatch-limit regressions.
+- `modules/graph/src/gpu-primitives/gpu-reduction.ts`: separately reviewed opt-in masks.
+- `modules/graph/test/gpu-primitives/`: masked reduction and dispatch-limit regressions.
 - `scripts/verify-experimental-geospatial-package.mjs`: generalize optional subpath verification,
   or introduce an equivalently scoped additional verifier.
 - `package.json`: expose an explicit built-package verification command without changing

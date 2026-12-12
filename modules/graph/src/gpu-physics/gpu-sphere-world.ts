@@ -21,8 +21,8 @@ import {GPUData} from '../api/gpu-data';
 import type {GPUGraphCommandProducer} from '../gpu-core/gpu-operation';
 import {setGPUComputeDispatchWorkgroups} from '../gpu-core/gpu-command-dispatch-metadata';
 import {type GPUCommandGraphNode, createGPUComputeCommandNode} from '../gpu-core/gpu-command-node';
-import {GPUSort} from '../gpu-core/gpu-sort';
-import {GPUScan} from '../gpu-core/gpu-scan';
+import {GPUSort} from '../gpu-primitives/gpu-sort';
+import {GPUScan} from '../gpu-primitives/gpu-scan';
 import {createTransientView, getViewBinding} from '../gpu-core/graph-data-view-utils';
 import {
   getSphereWorldShaderHeader,

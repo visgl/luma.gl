@@ -17,7 +17,7 @@ import {
 import {alignGraphVectorViews, getGraphVectorData} from '../gpu-core/graph-vector-view-utils';
 import {type GPUGraphOperation} from '../gpu-core/gpu-operation-definition';
 import {createTransientView} from '../gpu-core/graph-data-view-utils';
-import {validateChunkViews} from '../gpu-core/gpu-chunk-utils';
+import {validateChunkViews} from '../gpu-core/utils/gpu-chunk-utils';
 import {getSpatialOperationNodes} from '../utils/gpu-spatial-operation';
 
 export type GPUPointCloudVoxelDownsampleProps = {

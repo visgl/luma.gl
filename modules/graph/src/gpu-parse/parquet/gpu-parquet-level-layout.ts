@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {GPUCommandGraph, type GPUGraphDataView} from '../../gpu-core/gpu-command-graph';
-import {GPUSegmentedLayout} from '../../gpu-core/gpu-segmented-layout';
+import {GPUSegmentedLayout} from '../../gpu-primitives/gpu-segmented-layout';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource

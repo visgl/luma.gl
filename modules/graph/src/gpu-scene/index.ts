@@ -6,28 +6,28 @@ export {
   GPUIndexPickingTarget,
   INDEX_PICKING_READBACK_BYTE_LENGTH,
   decodeGPUIndexPickInfo
-} from '../gpu-core/gpu-index-picking-target';
+} from './gpu-index-picking-target';
 
-export {GPUScene, GPU_SCENE_INVALID_REFERENCE} from '../gpu-core/gpu-scene';
+export {GPUScene, GPU_SCENE_INVALID_REFERENCE} from './gpu-scene';
 
-export {GPUSceneDrawGeneration} from '../gpu-core/gpu-scene-draw-generation';
+export {GPUSceneDrawGeneration} from './gpu-scene-draw-generation';
 
-export type {GPUSceneRecord} from '../gpu-core/gpu-scene';
+export type {GPUSceneRecord} from './gpu-scene';
 
-export {GPUSceneResourceGroups} from '../gpu-core/gpu-scene-resource-groups';
+export {GPUSceneResourceGroups} from './gpu-scene-resource-groups';
 
-export {GPUVirtualGeometrySelection} from '../gpu-core/gpu-virtual-geometry-selection';
+export {GPUVirtualGeometrySelection} from './gpu-virtual-geometry-selection';
 
-export {GPUVisibilityWorkflow} from '../gpu-core/gpu-visibility-workflow';
+export {GPUVisibilityWorkflow} from './gpu-visibility-workflow';
 
-export type {GPUVisibilityWorkflowProps} from '../gpu-core/gpu-visibility-workflow';
+export type {GPUVisibilityWorkflowProps} from './gpu-visibility-workflow';
 
-export type {GPUVirtualGeometrySelectionProps} from '../gpu-core/gpu-virtual-geometry-selection';
+export type {GPUVirtualGeometrySelectionProps} from './gpu-virtual-geometry-selection';
 
-export type {GPUSceneProps} from '../gpu-core/gpu-scene';
+export type {GPUSceneProps} from './gpu-scene';
 
-export type {GPUSceneDrawGenerationProps} from '../gpu-core/gpu-scene-draw-generation';
+export type {GPUSceneDrawGenerationProps} from './gpu-scene-draw-generation';
 
-export type {GPUSceneResourceGroupsProps} from '../gpu-core/gpu-scene-resource-groups';
+export type {GPUSceneResourceGroupsProps} from './gpu-scene-resource-groups';
 
-export type {GPUIndexPickingTargetProps} from '../gpu-core/gpu-index-picking-target';
+export type {GPUIndexPickingTargetProps} from './gpu-index-picking-target';

@@ -18,7 +18,7 @@ import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
 } from '../gpu-core/gpu-dispatch-utils';
-import {GPUHashIndex} from '../gpu-core/gpu-hash-index';
+import {GPUHashIndex} from '../gpu-primitives/gpu-hash-index';
 import {gpuCommand, type GPUCommandContext} from '../gpu-core/gpu-command-operation';
 import {
   gpuCommandGraphContribution,

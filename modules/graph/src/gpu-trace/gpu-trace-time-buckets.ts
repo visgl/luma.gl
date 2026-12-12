@@ -9,7 +9,7 @@ import {
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
 } from '../gpu-core/gpu-command-node';
-import {validateChunkViews} from '../gpu-core/gpu-chunk-utils';
+import {validateChunkViews} from '../gpu-core/utils/gpu-chunk-utils';
 import {gpuCommand, type GPUCommandContext} from '../gpu-core/gpu-command-operation';
 import {type GPUGraphOperation} from '../gpu-core/gpu-operation-definition';
 import {lowerDispatchCommand, getDispatchBufferBindings} from '../gpu-core/gpu-declarative-command';

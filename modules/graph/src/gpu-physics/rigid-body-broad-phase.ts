@@ -10,7 +10,7 @@ import {
   type GPUGraphDataView
 } from '../gpu-core/gpu-command-graph';
 import {createGPUComputeCommandNode, type GPUCommandGraphNode} from '../gpu-core/gpu-command-node';
-import {GPUSort} from '../gpu-core/gpu-sort';
+import {GPUSort} from '../gpu-primitives/gpu-sort';
 import {
   createTransientView,
   doGraphDataViewsOverlap,

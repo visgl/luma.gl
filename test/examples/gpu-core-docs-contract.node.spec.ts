@@ -239,22 +239,19 @@ describe('GPU module documentation contract', () => {
 
   test('mentions every exported GPU module operation in its documentation family', () => {
     const contracts = [
-      {
-        source: 'modules/graph/src/gpu-core/index.ts',
+      ...[
+        'gpu-core',
+        'gpu-primitives',
+        'gpu-scene',
+        'gpu-spatial-index',
+        'gpu-geospatial',
+        'gpu-trace',
+        'gpu-dataframe',
+        'gpu-graph-algorithms'
+      ].map(moduleName => ({
+        source: `modules/graph/src/${moduleName}/index.ts`,
         documentation: 'docs/packages/graph'
-      },
-      {
-        source: 'modules/graph/src/gpu-trace/index.ts',
-        documentation: 'docs/packages/graph'
-      },
-      {
-        source: 'modules/graph/src/gpu-dataframe/index.ts',
-        documentation: 'docs/packages/graph'
-      },
-      {
-        source: 'modules/graph/src/gpu-graph-algorithms/index.ts',
-        documentation: 'docs/packages/graph'
-      },
+      })),
       {
         source: 'modules/graph/src/gpu-raster/index.ts',
         documentation: 'docs/packages/graph/gpu-raster'

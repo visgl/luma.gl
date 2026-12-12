@@ -19,6 +19,21 @@ describe('GPU Graph package entry points', () => {
     expect(GPUCommandGraphInspector).toBe(CoreInspector);
   });
 
+  it('keeps domain implementations out of the core exports', () => {
+    for (const name of [
+      'GPUGraphTraversal',
+      'GPUScan',
+      'GPUSort',
+      'GPUScene',
+      'GPULZByteDecompressor',
+      'GPUBVH',
+      'GPUGridIndex'
+    ]) {
+      expect(coreGraph).not.toHaveProperty(name);
+      expect(graph).not.toHaveProperty(name);
+    }
+  });
+
   it('shares semantic authoring constructors and distinguishes command execution', () => {
     expect(graph.GPUGraph).toBe(coreGraph.GPUGraph);
     expect(graph.GPUGraphCompiler).toBe(coreGraph.GPUGraphCompiler);

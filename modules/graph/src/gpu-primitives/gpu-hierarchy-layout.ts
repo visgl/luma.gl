@@ -10,7 +10,7 @@ import {
   GPUGraphVectorView,
   type GPUGraphDataView
 } from '../gpu-core/gpu-command-graph';
-import {GPUScan} from '../gpu-core/gpu-scan';
+import {GPUScan} from './gpu-scan';
 import {
   getViewBinding,
   getViewElementOffset,
@@ -18,7 +18,7 @@ import {
 } from '../gpu-core/graph-data-view-utils';
 
 import {alignGraphVectorViews} from '../gpu-core/graph-vector-view-utils';
-import {validateChunkViews} from '../gpu-core/gpu-chunk-utils';
+import {validateChunkViews} from '../gpu-core/utils/gpu-chunk-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource

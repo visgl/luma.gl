@@ -16,7 +16,7 @@ import {
   type GPUGraphBufferUse,
   type GPUGraphDataView
 } from '../gpu-core/gpu-command-graph';
-import {GPUGroupAggregation} from '../gpu-core/gpu-group-aggregation';
+import {GPUGroupAggregation} from '../gpu-primitives/gpu-group-aggregation';
 import {
   GPU_CLUSTERING_WORKGROUP_SIZE,
   addGPUClusteringComputationPass,

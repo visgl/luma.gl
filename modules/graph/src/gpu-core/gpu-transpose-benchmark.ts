@@ -11,7 +11,7 @@ import {
 } from './gpu-command-graph';
 import {getBoundedDispatchLayout, getBoundedInvocationIndexSource} from './gpu-dispatch-utils';
 import {getViewBinding, getViewElementOffset} from './graph-data-view-utils';
-import {GPUTranspose, makeGPUTransposeStats} from './gpu-transpose';
+import {GPUTranspose, makeGPUTransposeStats} from '../gpu-primitives/gpu-transpose';
 import {
   summarizeGPUWorkgroupScanBenchmarkSamples,
   type GPUWorkgroupScanBenchmarkDistribution

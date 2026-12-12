@@ -4,7 +4,12 @@
 
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {type CompiledGPUCommandGraph, GPUCommandGraph} from './gpu-command-graph';
-import {getGPUFFT1DSupport, GPUFFT1D, makeGPUFFT1DStats, type GPUFFT1DStrategy} from './gpu-fft1d';
+import {
+  getGPUFFT1DSupport,
+  GPUFFT1D,
+  makeGPUFFT1DStats,
+  type GPUFFT1DStrategy
+} from '../gpu-primitives/gpu-fft1d';
 import {
   summarizeGPUWorkgroupScanBenchmarkSamples,
   type GPUWorkgroupScanBenchmarkDistribution

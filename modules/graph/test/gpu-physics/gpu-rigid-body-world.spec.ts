@@ -9,7 +9,7 @@ import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {waitForSubmittedPhysicsWork} from './physics-test-utils';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {GPUGraphFrame} from '../../src/gpu-core/gpu-graph-frame-history';
-import {GPUGather} from '../../src/gpu-core/gpu-gather';
+import {GPUGather} from '../../src/gpu-primitives/gpu-gather';
 import {createTransientView, getViewBinding} from '../../src/gpu-core/graph-data-view-utils';
 import {
   GPURigidBodyWorld,

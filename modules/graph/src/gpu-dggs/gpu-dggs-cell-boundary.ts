@@ -25,7 +25,7 @@ import {
 } from '../gpu-core/gpu-command-node';
 import {gpuCommand} from '../gpu-core/gpu-command-operation';
 import {type GPUGraphOperation} from '../gpu-core/gpu-operation-definition';
-import {GPUScan} from '../gpu-core/gpu-scan';
+import {GPUScan} from '../gpu-primitives/gpu-scan';
 import type {DGGSCellFamily, DGGSCellWordOrder} from './gpu-dggs-cell-projection';
 
 /** Boundary dispatch workgroup width. */

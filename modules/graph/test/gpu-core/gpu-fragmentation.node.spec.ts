@@ -9,9 +9,9 @@ import {
   GPUGraphVectorView,
   type GPUGraphBufferHandle
 } from '../../src/gpu-core/gpu-command-graph';
-import {getGraphDataRange, validateChunkViews} from '../../src/gpu-core/gpu-chunk-utils';
-import {GPUAdaptiveSpMV} from '../../src/gpu-core/gpu-adaptive-spmv';
-import {GPUGather} from '../../src/gpu-core/gpu-gather';
+import {getGraphDataRange, validateChunkViews} from '../../src/gpu-core/utils/gpu-chunk-utils';
+import {GPUAdaptiveSpMV} from '../../src/gpu-primitives/gpu-adaptive-spmv';
+import {GPUGather} from '../../src/gpu-primitives/gpu-gather';
 import {expect, test} from 'vitest';
 
 function makeGraph() {

@@ -10,8 +10,8 @@ import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution
 } from '../gpu-core/gpu-command-node';
-import {GPUScan} from '../gpu-core/gpu-scan';
-import {GPUScanUint64} from '../gpu-core/gpu-uint64-scan';
+import {GPUScan} from '../gpu-primitives/gpu-scan';
+import {GPUScanUint64} from '../gpu-primitives/gpu-uint64-scan';
 import {createTransientView, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
 import {
   type CompiledGPUCommandGraph,

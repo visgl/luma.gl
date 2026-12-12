@@ -9,7 +9,7 @@ import {
   GPUConvolution,
   makeGPUConvolutionStats,
   type GPUConvolutionStrategy
-} from './gpu-convolution';
+} from '../gpu-primitives/gpu-convolution';
 import {
   summarizeGPUWorkgroupScanBenchmarkSamples,
   type GPUWorkgroupScanBenchmarkDistribution

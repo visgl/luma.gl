@@ -10,10 +10,10 @@ import {
   GPUScene,
   GPU_SCENE_RECORD_BYTE_LENGTH,
   type GPUSceneRecord
-} from '../../src/gpu-core/gpu-scene';
-import {GPUSceneDrawGeneration} from '../../src/gpu-core/gpu-scene-draw-generation';
-import {GPUSceneResourceGroups} from '../../src/gpu-core/gpu-scene-resource-groups';
-import {GPUVisibilityWorkflow} from '../../src/gpu-core/gpu-visibility-workflow';
+} from '../../src/gpu-scene/gpu-scene';
+import {GPUSceneDrawGeneration} from '../../src/gpu-scene/gpu-scene-draw-generation';
+import {GPUSceneResourceGroups} from '../../src/gpu-scene/gpu-scene-resource-groups';
+import {GPUVisibilityWorkflow} from '../../src/gpu-scene/gpu-visibility-workflow';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
   GPUData,

@@ -226,8 +226,6 @@ export {GPUGraphFrame, GPUGraphFrameHistory} from '../gpu-core/gpu-graph-frame-h
 
 export type {GPUGraphFrameHistoryTexture} from '../gpu-core/gpu-graph-frame-history';
 
-export {GPUGraphTraversal} from '../gpu-core/gpu-graph-traversal';
-
 export {gpuDotProduct, gpuMultiplyAdd} from '../gpu-core/gpu-semantic-vector-operation';
 
 export type {GPUIncrementalBatch} from '../gpu-core/gpu-incremental-execution';
@@ -270,8 +268,6 @@ export {gpuRender} from '../gpu-core/gpu-render-operation';
 export type {GPURenderProps} from '../gpu-core/gpu-render-operation';
 
 export type {GPUTextureHistoryProps} from '../gpu-core/gpu-texture-history';
-
-export type {GPUGraphTraversalProps} from '../gpu-core/gpu-graph-traversal';
 
 export type {GPUIncrementalExecutionProps} from '../gpu-core/gpu-incremental-execution';
 

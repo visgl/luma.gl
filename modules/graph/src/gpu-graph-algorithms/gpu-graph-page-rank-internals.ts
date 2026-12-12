@@ -15,7 +15,7 @@ import {
   getBoundedInvocationIndexSource
 } from '../gpu-core/gpu-dispatch-utils';
 import {createTransientView, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
-import {getGPUReductionStrategy} from '../gpu-core/gpu-reduction';
+import {getGPUReductionStrategy} from '../gpu-primitives/gpu-reduction';
 import type {GPUGraphAlgorithmsPageRank} from './gpu-graph-page-rank';
 
 const PAGE_RANK_WORKGROUP_SIZE = 256;

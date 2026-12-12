@@ -13,12 +13,12 @@ import {GPUGridBinning} from '../../src/gpu-geospatial/gpu-grid-binning';
 import {
   GPUGroupAggregation,
   type GPUGroupAggregationOperation
-} from '../../src/gpu-core/gpu-group-aggregation';
-import {GPUHistogram} from '../../src/gpu-core/gpu-histogram';
-import {GPUReduction, type GPUReductionOperation} from '../../src/gpu-core/gpu-reduction';
+} from '../../src/gpu-primitives/gpu-group-aggregation';
+import {GPUHistogram} from '../../src/gpu-primitives/gpu-histogram';
+import {GPUReduction, type GPUReductionOperation} from '../../src/gpu-primitives/gpu-reduction';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPUData, GPUVector, type GPUVectorFormat} from '@luma.gl/graph/api';
-import {getGPUGroupAggregationDispatchLayout} from '../../src/gpu-core/gpu-group-aggregation';
+import {getGPUGroupAggregationDispatchLayout} from '../../src/gpu-primitives/gpu-group-aggregation';
 
 it('GPUReduction handles operations, formats, hierarchy, and invalid floats', async () => {
   const device = await getWebGPUTestDevice();

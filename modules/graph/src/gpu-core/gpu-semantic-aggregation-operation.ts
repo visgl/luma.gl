@@ -2,16 +2,16 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {GPUReduction} from './gpu-reduction';
-import {GPUGroupAggregation} from './gpu-group-aggregation';
+import {GPUReduction} from '../gpu-primitives/gpu-reduction';
+import {GPUGroupAggregation} from '../gpu-primitives/gpu-group-aggregation';
 import type {GPUGraphVectorView} from './gpu-command-graph';
 import type {GPUGraphOperationLoweringContext} from './compiler/gpu-graph-lowering';
 import {assert} from '@luma.gl/core/api';
 import {valueDescriptors, type GPUGraphVector} from './gpu-graph-value';
 import type {GPUGraphStep} from './gpu-operation';
 import {getGPUOperationValueName, type GPUGraphOperationContract} from './gpu-operation-contract';
-import type {GPUGroupAggregationOperation} from './gpu-group-aggregation';
-import type {GPUReductionOperation} from './gpu-reduction';
+import type {GPUGroupAggregationOperation} from '../gpu-primitives/gpu-group-aggregation';
+import type {GPUReductionOperation} from '../gpu-primitives/gpu-reduction';
 
 type ScalarFormat = 'uint32' | 'sint32' | 'float32';
 

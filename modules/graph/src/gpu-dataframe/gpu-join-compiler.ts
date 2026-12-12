@@ -5,7 +5,7 @@
 
 import {assert, Buffer, type Device} from '@luma.gl/core/api';
 import {GPUData, GPUVector, type GPUTable, type GPUTypeMap} from '../api/data';
-import {GPUBatchHashIndex} from '../gpu-core/gpu-batch-hash-index';
+import {GPUBatchHashIndex} from '../gpu-primitives/gpu-batch-hash-index';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution
@@ -21,9 +21,9 @@ import {
   GPU_HASH_INDEX_EMPTY_KEY,
   GPU_HASH_INDEX_STATISTICS_LENGTH,
   GPU_HASH_QUERY_STATISTICS_LENGTH
-} from '../gpu-core/gpu-hash-index';
-import {GPUMask} from '../gpu-core/gpu-mask';
-import {GPUScan} from '../gpu-core/gpu-scan';
+} from '../gpu-primitives/gpu-hash-index';
+import {GPUMask} from '../gpu-primitives/gpu-mask';
+import {GPUScan} from '../gpu-primitives/gpu-scan';
 import {
   createTransientVectorView,
   createTransientView,

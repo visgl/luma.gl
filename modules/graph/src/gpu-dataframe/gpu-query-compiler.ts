@@ -41,8 +41,8 @@ import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
 } from '../gpu-core/gpu-dispatch-utils';
-import {GPUScan} from '../gpu-core/gpu-scan';
-import {GPUVisibilityWorkflow} from '../gpu-core/gpu-visibility-workflow';
+import {GPUScan} from '../gpu-primitives/gpu-scan';
+import {GPUVisibilityWorkflow} from '../gpu-scene/gpu-visibility-workflow';
 import {createTransientView, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
 import {
   GPUDataFrame,

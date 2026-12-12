@@ -4,7 +4,7 @@
 
 import type {DrawCommandBufferView} from '../gpu-core/draw-command-buffer';
 import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
-import {GPUScan} from '../gpu-core/gpu-scan';
+import {GPUScan} from '../gpu-primitives/gpu-scan';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,

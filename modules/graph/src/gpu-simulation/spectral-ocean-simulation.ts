@@ -12,7 +12,7 @@ import {
   GPUFFT2D,
   type GPUFFT2DStats,
   makeGPUFFT2DStats
-} from '../gpu-core/gpu-fft2d';
+} from '../gpu-primitives/gpu-fft2d';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,

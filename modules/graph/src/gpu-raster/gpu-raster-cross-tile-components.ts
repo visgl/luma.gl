@@ -4,8 +4,8 @@
 
 import {addRasterDispatch, type RasterStorageBinding} from './raster-dispatch';
 import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
-import {GPUScan} from '../gpu-core/gpu-scan';
-import {GPUSort} from '../gpu-core/gpu-sort';
+import {GPUScan} from '../gpu-primitives/gpu-scan';
+import {GPUSort} from '../gpu-primitives/gpu-sort';
 import {
   createTransientView,
   getViewElementOffset,

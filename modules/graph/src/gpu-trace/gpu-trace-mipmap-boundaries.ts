@@ -4,7 +4,7 @@
 
 import {Buffer} from '@luma.gl/core/api';
 import {getDispatchBufferBindings} from '../gpu-core/gpu-declarative-command';
-import {GPUGallopingSearch} from '../gpu-core/gpu-galloping-search';
+import {GPUGallopingSearch} from '../gpu-primitives/gpu-galloping-search';
 import {
   GPUCommandGraph,
   type GPUGraphBufferUse,

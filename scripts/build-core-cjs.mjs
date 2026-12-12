@@ -353,6 +353,7 @@ for (const entry of [graphApi, graphEsm]) {
 
 // Verify the migration paths and prevent the old exports from returning.
 const graphExportMoves = [
+  ['api', 'gpu-graph-algorithms', ['GPUGraphTraversal']],
   ['gpu-project-crs', 'gpu-project', ['ProjectionPlanningError']],
   ['gpu-dggs', 'gpu-h3', ['GPUH3CellBoundaryOffsets', 'GPUH3CompactCellBoundary']],
   ['arrow', 'arrow/adapters', ['getArrowVectorBufferSource', 'getRequiredArrowGPUVectorDataType']],

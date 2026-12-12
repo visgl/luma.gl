@@ -15,22 +15,22 @@ import {
 import {DispatchCommandBuffer} from '../../src/gpu-core/dispatch-command-buffer';
 import {DrawCommandBuffer} from '../../src/gpu-core/draw-command-buffer';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
-import {GPUCompaction} from '../../src/gpu-core/gpu-compaction';
-import {GPUScan} from '../../src/gpu-core/gpu-scan';
-import {GPUTextSelection} from '../../src/gpu-core/gpu-text-selection';
+import {GPUCompaction} from '../../src/gpu-primitives/gpu-compaction';
+import {GPUScan} from '../../src/gpu-primitives/gpu-scan';
+import {GPUTextSelection} from '../../src/gpu-primitives/gpu-text-selection';
 import {GPUData, GPUVector} from '@luma.gl/graph/api';
 import {getNullTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
 } from '../../src/gpu-core/gpu-dispatch-utils';
-import {getGPUReductionStrategy} from '../../src/gpu-core/gpu-reduction';
+import {getGPUReductionStrategy} from '../../src/gpu-primitives/gpu-reduction';
 import {
   getGPUScanCommandNodesWithDispatchLimit,
   getGPUScanDispatchLayout,
   getGPUScanInvocationIndexSource,
   getGPUScanStrategy
-} from '../../src/gpu-core/gpu-scan';
+} from '../../src/gpu-primitives/gpu-scan';
 
 it('GPUCommandGraph compiles dependencies and reuses transient buffers', async () => {
   const device = await getWebGPUTestDevice();

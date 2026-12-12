@@ -14,14 +14,18 @@ import {
   type GPUCommandGraphNodeProducer,
   addGPUCommandNodes
 } from '../../src/gpu-core/gpu-command-node';
-import {GPUScan} from '../../src/gpu-core/gpu-scan';
+import {GPUScan} from '../../src/gpu-primitives/gpu-scan';
 import {createTransientView} from '../../src/gpu-core/graph-data-view-utils';
 
-test('core primitives expose no graph-mutation compatibility hook', () => {
-  const directory = new URL('../../src/gpu-core/', import.meta.url);
-  for (const file of readdirSync(directory, {recursive: true}).filter(file =>
-    file.endsWith('.ts')
-  )) {
+test.each([
+  'gpu-core',
+  'gpu-primitives',
+  'gpu-scene',
+  'gpu-spatial-index'
+])('%s exposes no graph-mutation compatibility hook', moduleName => {
+  const directory = new URL(`../../src/${moduleName}/`, import.meta.url);
+  for (const file of readdirSync(directory, {recursive: true})) {
+    if (!file.endsWith('.ts')) continue;
     expect(readFileSync(new URL(file, directory), 'utf8'), file).not.toContain('addToGraph');
   }
 });

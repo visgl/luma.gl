@@ -24,8 +24,8 @@ import {
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
 } from '../gpu-core/gpu-command-node';
-import {GPUScan} from '../gpu-core/gpu-scan';
-import {GPUSort} from '../gpu-core/gpu-sort';
+import {GPUScan} from '../gpu-primitives/gpu-scan';
+import {GPUSort} from '../gpu-primitives/gpu-sort';
 
 const LANE_INDEX_WORKGROUP_SIZE = 256;
 const UINT32_BYTE_LENGTH = Uint32Array.BYTES_PER_ELEMENT;

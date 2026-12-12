@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {GPUCommandGraph, type GPUGraphDataView} from '../../gpu-core/gpu-command-graph';
-import {GPUScan} from '../../gpu-core/gpu-scan';
+import {GPUScan} from '../../gpu-primitives/gpu-scan';
 import {createTransientView} from '../../gpu-core/graph-data-view-utils';
 import {GPUParquetDeltaBinaryPackedUnpacker} from './gpu-parquet-delta-binary-packed-unpacker';
 

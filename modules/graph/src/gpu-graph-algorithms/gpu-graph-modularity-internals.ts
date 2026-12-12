@@ -19,7 +19,7 @@ import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
 } from '../gpu-core/gpu-dispatch-utils';
-import {GPUReduction} from '../gpu-core/gpu-reduction';
+import {GPUReduction} from '../gpu-primitives/gpu-reduction';
 import {createTransientView, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
 import type {GPUGraphAlgorithmsModularity} from './gpu-graph-modularity';
 

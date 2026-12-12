@@ -15,12 +15,12 @@ import {GPUGraph} from '../../src/gpu-core/gpu-graph';
 import {gpuExpression} from '../../src/gpu-core/gpu-expression-operation';
 import {gpuGroupAggregate} from '../../src/gpu-core/gpu-semantic-aggregation-operation';
 import {gpuScalarLiteral} from '../../src/gpu-core/gpu-semantic-state-operation';
-import {GPUSceneDrawGeneration} from '../../src/gpu-core/gpu-scene-draw-generation';
-import {GPUSceneResourceGroups} from '../../src/gpu-core/gpu-scene-resource-groups';
+import {GPUSceneDrawGeneration} from '../../src/gpu-scene/gpu-scene-draw-generation';
+import {GPUSceneResourceGroups} from '../../src/gpu-scene/gpu-scene-resource-groups';
 import {
   GPU_SCENE_INVALID_REFERENCE,
   GPU_SCENE_RECORD_BYTE_LENGTH
-} from '../../src/gpu-core/gpu-scene';
+} from '../../src/gpu-scene/gpu-scene';
 import {
   GPUTraceAggregation,
   gpuTraceAnomalyScoring,

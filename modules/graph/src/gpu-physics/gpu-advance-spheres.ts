@@ -5,7 +5,7 @@
 import type {GPUGraphOperation} from '../gpu-core/gpu-operation-definition';
 import {alignGraphVectorViews} from '../gpu-core/graph-vector-view-utils';
 import {getViewElementOffset, validatePackedView} from '../gpu-core/graph-data-view-utils';
-import {createChunkNode, validateChunkViews} from '../gpu-core/gpu-chunk-utils';
+import {createChunkNode, validateChunkViews} from '../gpu-core/utils/gpu-chunk-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource

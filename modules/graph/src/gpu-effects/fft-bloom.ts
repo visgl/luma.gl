@@ -15,7 +15,7 @@ import {
   type Device
 } from '@luma.gl/core/api';
 
-import {getGPUFFT2DSupport, GPUFFT2D, makeGPUFFT2DStats} from '../gpu-core/gpu-fft2d';
+import {getGPUFFT2DSupport, GPUFFT2D, makeGPUFFT2DStats} from '../gpu-primitives/gpu-fft2d';
 import {
   GPUCommandGraph,
   type GPUGraphTextureHandle,

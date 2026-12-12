@@ -20,7 +20,7 @@ import {
   getGPUShaderSubgroupStrategy,
   getSubgroupBallotHelpersWGSL,
   getSubgroupCoalescedAtomicAddWGSL
-} from '../gpu-core/gpu-subgroup-utils';
+} from '../gpu-core/utils/gpu-subgroup-utils';
 
 import {getGraphVectorData} from '../gpu-core/graph-vector-view-utils';
 import {

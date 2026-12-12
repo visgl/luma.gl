@@ -5,7 +5,7 @@
 import type {RasterDispatchBinding} from './raster-dispatch';
 import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
 import {createTransientView, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
-import {GPUReduction} from '../gpu-core/gpu-reduction';
+import {GPUReduction} from '../gpu-primitives/gpu-reduction';
 import {getRasterDeviceLimits} from './raster-device-limits';
 import {
   assertRasterStorageBindingFits,

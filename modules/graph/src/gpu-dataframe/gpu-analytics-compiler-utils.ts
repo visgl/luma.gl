@@ -23,7 +23,7 @@ import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
 } from '../gpu-core/gpu-dispatch-utils';
-import {GPUMask} from '../gpu-core/gpu-mask';
+import {GPUMask} from '../gpu-primitives/gpu-mask';
 import {createTransientVectorView, createTransientView} from '../gpu-core/graph-data-view-utils';
 import type {GPUDataFrame} from './gpu-data-frame';
 import type {

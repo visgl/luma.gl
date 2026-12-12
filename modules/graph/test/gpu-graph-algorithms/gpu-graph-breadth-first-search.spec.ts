@@ -4,7 +4,7 @@
 
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
-import {GPUCompaction} from '../../src/gpu-core/gpu-compaction';
+import {GPUCompaction} from '../../src/gpu-primitives/gpu-compaction';
 import {
   GPUGraphAlgorithmsData,
   gpuGraphTopology,

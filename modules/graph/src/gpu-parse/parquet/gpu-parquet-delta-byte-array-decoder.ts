@@ -4,7 +4,7 @@
 
 import type {Device} from '@luma.gl/core/api';
 import {GPUCommandGraph, type GPUGraphDataView} from '../../gpu-core/gpu-command-graph';
-import {GPUScan} from '../../gpu-core/gpu-scan';
+import {GPUScan} from '../../gpu-primitives/gpu-scan';
 import {
   createTransientView,
   getViewElementOffset,

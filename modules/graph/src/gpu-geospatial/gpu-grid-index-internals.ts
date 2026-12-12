@@ -12,15 +12,22 @@ import {
   type GPUBoundedDispatchLayout
 } from '../gpu-core/gpu-dispatch-utils';
 import type {GPUGridIndex} from './gpu-grid-index';
-import {GPUScan, getGPUScanCommandNodesWithDispatchLimit} from '../gpu-core/gpu-scan';
-import {GPUScatter, getGPUScatterCommandNodesWithDispatchLimit} from '../gpu-core/gpu-scatter';
+import {GPUScan, getGPUScanCommandNodesWithDispatchLimit} from '../gpu-primitives/gpu-scan';
+import {
+  GPUScatter,
+  getGPUScatterCommandNodesWithDispatchLimit
+} from '../gpu-primitives/gpu-scatter';
 import {
   createTransientView,
   createTransientVectorView,
   getViewElementOffset
 } from '../gpu-core/graph-data-view-utils';
 import {getGraphVectorData} from '../gpu-core/graph-vector-view-utils';
-import {getGraphDataRange, createChunkNode, validateChunkViews} from '../gpu-core/gpu-chunk-utils';
+import {
+  getGraphDataRange,
+  createChunkNode,
+  validateChunkViews
+} from '../gpu-core/utils/gpu-chunk-utils';
 
 const GRID_INDEX_WORKGROUP_SIZE = 256;
 

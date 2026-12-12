@@ -8,7 +8,7 @@ import type {
   GPUGraphBufferUsage,
   GPUGraphDataView
 } from '../gpu-core/gpu-command-graph';
-import {GPUGroupAggregation} from '../gpu-core/gpu-group-aggregation';
+import {GPUGroupAggregation} from '../gpu-primitives/gpu-group-aggregation';
 import {
   createTransientView,
   getViewElementOffset,

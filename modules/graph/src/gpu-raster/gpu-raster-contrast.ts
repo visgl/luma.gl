@@ -10,7 +10,7 @@ import {
   validatePackedUint32View,
   validatePackedView
 } from '../gpu-core/graph-data-view-utils';
-import {GPUScan} from '../gpu-core/gpu-scan';
+import {GPUScan} from '../gpu-primitives/gpu-scan';
 import {
   assertRasterStorageBindingFits,
   getRasterDispatchSize,

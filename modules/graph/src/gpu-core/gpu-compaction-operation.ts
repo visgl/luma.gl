@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {GPUCompaction} from './gpu-compaction';
+import {GPUCompaction} from '../gpu-primitives/gpu-compaction';
 import type {GPUGraphOperationLoweringContext} from './compiler/gpu-graph-lowering';
 import {BoundGraphOperation, type GPUGraphOperation} from './gpu-operation-definition';
 

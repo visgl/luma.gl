@@ -33,7 +33,7 @@ import {GPUScalarDispatchGate} from '../gpu-scalar-dispatch-gate';
 import {createGPUScalar, type GPUScalar} from '../gpu-scalar';
 import {GPUScalarCompute} from '../gpu-scalar-operation';
 import {GPUScalarLiteral} from '../gpu-scalar-literal';
-import {GPUPredicateConjunction} from '../gpu-predicate-conjunction';
+import {GPUPredicateConjunction} from './gpu-predicate-conjunction';
 import {GPUGraphScalarOperation} from '../gpu-semantic-scalar-operation';
 import {GPUGraphScalarLiteral} from '../gpu-semantic-state-operation';
 

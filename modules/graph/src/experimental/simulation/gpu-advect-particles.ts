@@ -6,7 +6,7 @@ import {assert} from '@luma.gl/core/api';
 import {gpuCommand} from '../../gpu-core/gpu-command-operation';
 import {type GPUGraphOperation} from '../../gpu-core/gpu-operation-definition';
 import {alignGraphVectorViews} from '../../gpu-core/graph-vector-view-utils';
-import {validateChunkViews} from '../../gpu-core/gpu-chunk-utils';
+import {validateChunkViews} from '../../gpu-core/utils/gpu-chunk-utils';
 import {
   validatePackedView,
   getViewBinding,

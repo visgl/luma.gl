@@ -8,7 +8,7 @@ import {
   getGPUShaderSubgroupStrategy,
   getSubgroupBallotHelpersWGSL,
   getSubgroupCoalescedAtomicAddWGSL
-} from '../../src/gpu-core/gpu-subgroup-utils';
+} from '../../src/gpu-core/utils/gpu-subgroup-utils';
 
 describe('GPU subgroup shader utilities', () => {
   test('requires only the capabilities used by each shader path', () => {

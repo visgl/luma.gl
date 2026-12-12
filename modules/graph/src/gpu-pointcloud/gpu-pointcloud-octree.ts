@@ -10,10 +10,10 @@ import {
   type GPUCommandGraphContributor,
   type GPUCommandGraphNode
 } from '../gpu-core/gpu-command-node';
-import {GPUSort} from '../gpu-core/gpu-sort';
-import {GPUScan} from '../gpu-core/gpu-scan';
+import {GPUSort} from '../gpu-primitives/gpu-sort';
+import {GPUScan} from '../gpu-primitives/gpu-scan';
 import {createTransientView, validatePackedView} from '../gpu-core/graph-data-view-utils';
-import {validateChunkViews} from '../gpu-core/gpu-chunk-utils';
+import {validateChunkViews} from '../gpu-core/utils/gpu-chunk-utils';
 import {getSpatialOperationNodes} from '../utils/gpu-spatial-operation';
 
 /** uint32 words per node: prefix, level, parent, firstChild, childMask, offset, count, subtreeCount. */

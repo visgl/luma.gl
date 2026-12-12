@@ -5,7 +5,7 @@
 
 import {GPUVector, type GPUField, type GPUTypeMap} from '../api/data';
 import {type GPUCommandGraph, type GPUGraphDataView} from '../gpu-core/gpu-command-graph';
-import {GPUHistogram} from '../gpu-core/gpu-histogram';
+import {GPUHistogram} from '../gpu-primitives/gpu-histogram';
 import {getViewElementOffset} from '../gpu-core/graph-data-view-utils';
 import {
   LU_ANALYTICS_WORKGROUP_SIZE,

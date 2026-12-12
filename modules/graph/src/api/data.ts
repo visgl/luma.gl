@@ -164,13 +164,16 @@ export {
   type GeneratedBufferBatchPlannerProps
 } from '../gpu-tables/utils/generated-buffer-batches';
 
-export {GPUBatchHashIndex} from '../gpu-core/gpu-batch-hash-index';
+export {GPUBatchHashIndex} from '../gpu-primitives/gpu-batch-hash-index';
 
-export {GPUBatchSort} from '../gpu-core/gpu-batch-sort';
+export {GPUBatchSort} from '../gpu-primitives/gpu-batch-sort';
 
-export type {GPUBatchSortProps} from '../gpu-core/gpu-batch-sort';
+export type {GPUBatchSortProps} from '../gpu-primitives/gpu-batch-sort';
 
-export type {GPUBatchHashIndexProps} from '../gpu-core/gpu-batch-hash-index';
+export type {GPUBatchHashIndexProps} from '../gpu-primitives/gpu-batch-hash-index';
 
-export {GPUBatchHashJoin} from '../gpu-core/gpu-batch-hash-join';
-export type {GPUBatchHashJoinProps, GPUBatchHashJoinStats} from '../gpu-core/gpu-batch-hash-join';
+export {GPUBatchHashJoin} from '../gpu-primitives/gpu-batch-hash-join';
+export type {
+  GPUBatchHashJoinProps,
+  GPUBatchHashJoinStats
+} from '../gpu-primitives/gpu-batch-hash-join';

@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {assert} from '@luma.gl/core/api';
-import {GPUDotProductScalar} from './gpu-dot-product-scalar';
-import {GPUVectorScalarMADD} from './gpu-elementwise-scalar';
+import {GPUDotProductScalar} from '../gpu-primitives/gpu-dot-product-scalar';
+import {GPUVectorScalarMADD} from '../gpu-primitives/gpu-elementwise-scalar';
 import {createPortOperation, type GPUGraphOperation} from './gpu-operation-definition';
 import type {GPUGraphOperationLoweringContext} from './compiler/gpu-graph-lowering';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';

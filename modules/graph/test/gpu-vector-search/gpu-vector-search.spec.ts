@@ -19,7 +19,7 @@ import {
 } from '../../src/gpu-core/gpu-command-graph';
 import {GPUGraph} from '../../src/gpu-core/gpu-graph';
 import {gpuExpression} from '../../src/gpu-core/gpu-expression-operation';
-import {GPUHashIndex} from '../../src/gpu-core/gpu-hash-index';
+import {GPUHashIndex} from '../../src/gpu-primitives/gpu-hash-index';
 import {getWebGPUTestDevice, NullDevice} from '@luma.gl/core/test-utils';
 import * as arrow from 'apache-arrow';
 import {

@@ -1,5 +1,9 @@
 # Upgrading
 
+## GPU graph traversal
+
+Import `GPUGraphTraversal` and `GPUGraphTraversalProps` from `@luma.gl/graph/gpu-graph-algorithms` instead of `@luma.gl/graph/api`.
+
 ## GPU Graph diagnostics
 
 Import graph inspectors, execution diagnostics, capture and tuning helpers from `@luma.gl/graph/api`.

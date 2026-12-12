@@ -17,14 +17,14 @@ import {
 import {
   GPUGroupAggregation,
   type GPUGroupAggregationOperation
-} from '../gpu-core/gpu-group-aggregation';
+} from '../gpu-primitives/gpu-group-aggregation';
 import {
   GPUHistogram,
   type GPUHistogramDomain,
   type GPUHistogramEdges
-} from '../gpu-core/gpu-histogram';
-import {GPUMask} from '../gpu-core/gpu-mask';
-import {GPUVisibilityWorkflow} from '../gpu-core/gpu-visibility-workflow';
+} from '../gpu-primitives/gpu-histogram';
+import {GPUMask} from '../gpu-primitives/gpu-mask';
+import {GPUVisibilityWorkflow} from '../gpu-scene/gpu-visibility-workflow';
 import {createTransientView} from '../gpu-core/graph-data-view-utils';
 import {
   GPUCrossfilterSelection,

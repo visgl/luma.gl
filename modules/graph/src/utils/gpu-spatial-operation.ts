@@ -9,7 +9,7 @@ import type {
   GPUGraphDataView,
   GPUGraphVectorView
 } from '../gpu-core/gpu-command-graph';
-import {createChunkNode, validateChunkViews} from '../gpu-core/gpu-chunk-utils';
+import {createChunkNode, validateChunkViews} from '../gpu-core/utils/gpu-chunk-utils';
 import {
   getViewElementOffset,
   getViewBindingRange,

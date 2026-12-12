@@ -19,13 +19,17 @@ import {
   validatePackedView
 } from '../gpu-core/graph-data-view-utils';
 
-import {createChunkNode, getGraphDataRange, validateChunkViews} from '../gpu-core/gpu-chunk-utils';
+import {
+  createChunkNode,
+  getGraphDataRange,
+  validateChunkViews
+} from '../gpu-core/utils/gpu-chunk-utils';
 import {alignGraphVectorViews, getGraphVectorData} from '../gpu-core/graph-vector-view-utils';
 import {
   getGPUGridIndexDispatchLayout,
   getGPUGridIndexInvocationIndexSource
 } from './gpu-grid-index-internals';
-import {GPUScatter} from '../gpu-core/gpu-scatter';
+import {GPUScatter} from '../gpu-primitives/gpu-scatter';
 
 /** Storage and domain contract consumed by {@link GPUGridIndexQuery}. */
 export type GPUGridIndexView = {

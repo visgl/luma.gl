@@ -8,8 +8,8 @@ import {
   GPUGraphVectorView,
   type GPUGraphDataView
 } from '../../gpu-core/gpu-command-graph';
-import {GPUFlagOffsets} from '../../gpu-core/gpu-flag-offsets';
-import {GPUSegmentOffsets} from '../../gpu-core/gpu-segment-offsets';
+import {GPUFlagOffsets} from '../../gpu-primitives/gpu-flag-offsets';
+import {GPUSegmentOffsets} from '../../gpu-primitives/gpu-segment-offsets';
 import {
   createTransientView as createGraphTransientView,
   getViewElementOffset,

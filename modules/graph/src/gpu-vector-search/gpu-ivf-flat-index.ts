@@ -17,7 +17,7 @@ import {
   type GPUGraphBufferUse,
   type GPUGraphDataView
 } from '../gpu-core/gpu-command-graph';
-import {GPUScan} from '../gpu-core/gpu-scan';
+import {GPUScan} from '../gpu-primitives/gpu-scan';
 import {
   GPU_CLUSTERING_WORKGROUP_SIZE,
   addGPUClusteringComputationPass,

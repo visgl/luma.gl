@@ -17,8 +17,12 @@ import {
 } from '../gpu-core/graph-data-view-utils';
 
 import {getGraphVectorData, alignGraphVectorViews} from '../gpu-core/graph-vector-view-utils';
-import {getGraphDataRange, createChunkNode, validateChunkViews} from '../gpu-core/gpu-chunk-utils';
-import {GPUUint32Gather} from '../gpu-core/gpu-uint32-gather';
+import {
+  getGraphDataRange,
+  createChunkNode,
+  validateChunkViews
+} from '../gpu-core/utils/gpu-chunk-utils';
+import {GPUUint32Gather} from './gpu-uint32-gather';
 import {createTransientVectorView} from '../gpu-core/graph-data-view-utils';
 import {
   getBoundedDispatchLayout,

@@ -18,14 +18,14 @@ import {
   type GPUGraphDataView,
   type GPUGraphBufferUse
 } from '../gpu-core/gpu-command-graph';
-import {GPUGroupAggregation} from '../gpu-core/gpu-group-aggregation';
-import {GPUGather} from '../gpu-core/gpu-gather';
-import {GPUReduction} from '../gpu-core/gpu-reduction';
-import {GPUScan} from '../gpu-core/gpu-scan';
-import {GPUSort} from '../gpu-core/gpu-sort';
+import {GPUGroupAggregation} from '../gpu-primitives/gpu-group-aggregation';
+import {GPUGather} from '../gpu-primitives/gpu-gather';
+import {GPUReduction} from '../gpu-primitives/gpu-reduction';
+import {GPUScan} from '../gpu-primitives/gpu-scan';
+import {GPUSort} from '../gpu-primitives/gpu-sort';
 import {createTransientView} from '../gpu-core/graph-data-view-utils';
-import {GPUMask} from '../gpu-core/gpu-mask';
-import {GPUVisibilityWorkflow} from '../gpu-core/gpu-visibility-workflow';
+import {GPUMask} from '../gpu-primitives/gpu-mask';
+import {GPUVisibilityWorkflow} from '../gpu-scene/gpu-visibility-workflow';
 import {
   createTransientVectorView,
   getViewElementOffset,

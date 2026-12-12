@@ -10,7 +10,11 @@ import type {
   GPUGraphDataView,
   GPUGraphVectorView
 } from '../gpu-core/gpu-command-graph';
-import {createChunkNode, getChunkDispatch, validateChunkViews} from '../gpu-core/gpu-chunk-utils';
+import {
+  createChunkNode,
+  getChunkDispatch,
+  validateChunkViews
+} from '../gpu-core/utils/gpu-chunk-utils';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,

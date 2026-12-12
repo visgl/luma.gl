@@ -92,7 +92,7 @@ pass the existing `distances`, `predecessors`, and `mask` destinations to keep t
 | Family | Operations |
 | --- | --- |
 | Graph and topology | `GPUGraphAlgorithmsData`, `GPUGraphAlgorithmsTopology`, `GPUGraphAlgorithmsDegree` |
-| Traversal and paths | `GPUGraphAlgorithmsBreadthFirstSearch`, `GPUGraphAlgorithmsSingleSourceShortestPath` |
+| Traversal and paths | [`GPUGraphTraversal`](../gpu-primitives/gpu-graph-traversal.md), `GPUGraphAlgorithmsBreadthFirstSearch`, `GPUGraphAlgorithmsSingleSourceShortestPath` |
 | Connectivity and communities | `GPUGraphAlgorithmsConnectedComponents`, `gpuCoreNumber`, `GPUGraphAlgorithmsLabelPropagation`, `gpuOptimizeModularity` |
 | Metrics and ranking | `gpuLocalClusteringCoefficient`, `gpuModularity`, `GPUGraphAlgorithmsPageRank` |
 | Layout | `GPUGraphAlgorithmsForceLayout`, `GPUGraphAlgorithmsSpatialForceLayout` |

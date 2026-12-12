@@ -19,7 +19,7 @@ import {
   decodeGPUIndexPickRegion,
   GPUIndexPickingTarget,
   INDEX_PICKING_READBACK_BYTE_LENGTH
-} from '../../src/gpu-core/gpu-index-picking-target';
+} from '../../src/gpu-scene/gpu-index-picking-target';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {GPUReadbackRing} from '../../src/gpu-core/gpu-readback-ring';
 import {getNullTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';

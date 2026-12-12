@@ -11,7 +11,7 @@ import {
   getGraphDataRange,
   getChunkDispatch,
   validateChunkViews
-} from '../../src/gpu-core/gpu-chunk-utils';
+} from '../../src/gpu-core/utils/gpu-chunk-utils';
 
 test('logical ranges borrow whole chunks, preserve format metadata and never allocate', () => {
   const device = new NullDevice({});

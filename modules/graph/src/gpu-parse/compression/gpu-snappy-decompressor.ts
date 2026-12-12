@@ -2,10 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {
-  GPULZByteDecompressor,
-  GPU_LZ_BYTE_WORKGROUP_SIZE
-} from '../../gpu-core/gpu-lz-byte-decompressor';
+import {GPULZByteDecompressor, GPU_LZ_BYTE_WORKGROUP_SIZE} from './gpu-lz-byte-decompressor';
 import {type GPUCommandGraph, type GPUGraphDataView} from '../../gpu-core/gpu-command-graph';
 
 export const GPU_SNAPPY_WORKGROUP_SIZE = GPU_LZ_BYTE_WORKGROUP_SIZE;

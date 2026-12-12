@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
-import {GPUSort} from '../gpu-core/gpu-sort';
+import {GPUSort} from '../gpu-primitives/gpu-sort';
 import {createTransientView} from '../gpu-core/graph-data-view-utils';
 import {type GPUCommandGraph, type GPUGraphDataView} from '../gpu-core/gpu-command-graph';
 import {addGPUAnalyticsWordPass} from './gpu-analytics-compiler-utils';

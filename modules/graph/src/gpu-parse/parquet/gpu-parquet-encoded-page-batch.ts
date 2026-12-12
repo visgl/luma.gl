@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type Device} from '@luma.gl/core/api';
-import {GPULZByteBatchDecompressor} from '../../gpu-core/gpu-lz-byte-batch-decompressor';
+import {GPULZByteBatchDecompressor} from '../compression/gpu-lz-byte-batch-decompressor';
 import {createTransientView} from '../../gpu-core/graph-data-view-utils';
 import {
   gpuCommandGraphContribution,

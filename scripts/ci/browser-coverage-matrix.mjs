@@ -13,6 +13,8 @@ const PHYSICS_PATH_PREFIXES = [
   'modules/engine/',
   'modules/graph/src/execution/',
   'modules/graph/src/gpu-core/',
+  'modules/graph/src/gpu-primitives/',
+  'modules/graph/src/gpu-spatial-index/',
   'modules/graph/src/api/',
   'modules/graph/src/gpu-physics/',
   'modules/graph/src/utils/',

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {GPUVectorScalarMADD} from '../../src/gpu-core/gpu-elementwise-scalar';
+import {GPUVectorScalarMADD} from '../../src/gpu-primitives/gpu-elementwise-scalar';
 import {createGPUScalar} from '../../src/gpu-core/gpu-scalar';
 import {alignGraphVectorViews} from '../../src/gpu-core/graph-vector-view-utils';
 import {expect, test, vi} from 'vitest';
@@ -11,7 +11,7 @@ import {NullDevice} from '@luma.gl/core/test-utils';
 import {GPUData, GPUVector, type GPUVectorLike} from '@luma.gl/graph/api';
 import {GPUGraph} from '../../src/gpu-core/gpu-graph';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
-import {createGPUConjugateGradientGraph} from '../../src/gpu-core/gpu-conjugate-gradient-program';
+import {createGPUConjugateGradientGraph} from '../../src/gpu-primitives/gpu-conjugate-gradient-program';
 import {GPUGraphCompiler} from '../../src/gpu-core/compiler/gpu-graph-compiler';
 import {
   GPUGraphVectorMADD,

@@ -7,7 +7,7 @@ import {
   GPU_LZ_BYTE_WORKGROUP_SIZE,
   getGPULZByteDecompressorShaderSource,
   type GPULZByteDecompressorProps
-} from '../../gpu-core/gpu-lz-byte-decompressor';
+} from './gpu-lz-byte-decompressor';
 import {type GPUBoundedDispatchLayout} from '../../gpu-core/gpu-dispatch-utils';
 import {type GPUCommandGraph, type GPUGraphDataView} from '../../gpu-core/gpu-command-graph';
 

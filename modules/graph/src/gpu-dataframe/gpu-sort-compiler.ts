@@ -4,7 +4,7 @@
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
 import type {GPUTypeMap} from '../api/data';
-import {GPUBatchSort} from '../gpu-core/gpu-batch-sort';
+import {GPUBatchSort} from '../gpu-primitives/gpu-batch-sort';
 import {
   type GPUCommandGraph,
   type GPUGraphBufferUse,

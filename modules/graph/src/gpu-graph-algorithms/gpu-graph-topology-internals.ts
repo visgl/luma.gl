@@ -18,7 +18,7 @@ import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
 } from '../gpu-core/gpu-dispatch-utils';
-import {getGPUScanCommandNodesWithDispatchLimit, GPUScan} from '../gpu-core/gpu-scan';
+import {getGPUScanCommandNodesWithDispatchLimit, GPUScan} from '../gpu-primitives/gpu-scan';
 import {createTransientView, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
 import type {GPUGraphAlgorithmsAdjacency, GPUGraphAlgorithmsTopology} from './gpu-graph-topology';
 

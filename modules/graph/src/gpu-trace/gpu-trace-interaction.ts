@@ -10,11 +10,14 @@ import {
   type GPUGraphBufferUse,
   type GPUGraphDataView
 } from '../gpu-core/gpu-command-graph';
-import {GPUGraphTraversal, type GPUGraphTraversalDirection} from '../gpu-core/gpu-graph-traversal';
+import {
+  GPUGraphTraversal,
+  type GPUGraphTraversalDirection
+} from '../gpu-graph-algorithms/gpu-graph-traversal';
 import {GPUHierarchyLayout} from '../gpu-primitives/gpu-hierarchy-layout';
-import {GPUSceneDrawGeneration} from '../gpu-core/gpu-scene-draw-generation';
+import {GPUSceneDrawGeneration} from '../gpu-scene/gpu-scene-draw-generation';
 import type {GPUTraceSceneView} from './gpu-trace-scene';
-import {GPUVisibilityWorkflow} from '../gpu-core/gpu-visibility-workflow';
+import {GPUVisibilityWorkflow} from '../gpu-scene/gpu-visibility-workflow';
 import {
   doGraphDataViewsOverlap,
   getViewElementOffset,

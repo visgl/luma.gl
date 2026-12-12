@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {GPUAdaptiveSpMV} from './gpu-adaptive-spmv';
+import {GPUAdaptiveSpMV} from '../gpu-primitives/gpu-adaptive-spmv';
 import type {GPUGraphOperationLoweringContext} from './compiler/gpu-graph-lowering';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
 import type {GPUGraphStep, GPUGraphOperationMetadata} from './gpu-operation';
 import type {GPUGraphVector} from './gpu-graph-value';
-import type {GPUSpMVRowStatistics, GPUSpMVStrategyId} from './gpu-spmv-strategy';
+import type {GPUSpMVRowStatistics, GPUSpMVStrategyId} from '../gpu-primitives/gpu-spmv-strategy';
 
 /** Backend-independent CSR sparse matrix resource assembled from logical program vectors. */
 export class GPUGraphCSRMatrix {

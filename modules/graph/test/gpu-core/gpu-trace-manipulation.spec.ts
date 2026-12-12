@@ -10,13 +10,13 @@ import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {
   GPUGraphTraversal,
   type GPUGraphTraversalDirection
-} from '../../src/gpu-core/gpu-graph-traversal';
+} from '../../src/gpu-graph-algorithms/gpu-graph-traversal';
 import {GPUHierarchyLayout} from '../../src/gpu-primitives/gpu-hierarchy-layout';
-import {GPUMask, type GPUMaskOperation} from '../../src/gpu-core/gpu-mask';
+import {GPUMask, type GPUMaskOperation} from '../../src/gpu-primitives/gpu-mask';
 
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it, vi} from 'vitest';
-import {getGPUGraphTraversalCommandNodesWithDispatchLimit} from '../../src/gpu-core/gpu-graph-traversal';
+import {getGPUGraphTraversalCommandNodesWithDispatchLimit} from '../../src/gpu-graph-algorithms/gpu-graph-traversal';
 
 it('GPUMask composes canonical GPU selection masks', async () => {
   const device = await getWebGPUTestDevice();

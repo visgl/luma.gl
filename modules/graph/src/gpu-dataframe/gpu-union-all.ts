@@ -11,7 +11,7 @@ import {
   type GPUField,
   type GPUTypeMap
 } from '../api/data';
-import {GPUVisibilityWorkflow} from '../gpu-core/gpu-visibility-workflow';
+import {GPUVisibilityWorkflow} from '../gpu-scene/gpu-visibility-workflow';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContributor

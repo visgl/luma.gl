@@ -5,7 +5,7 @@
 import {Buffer} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {GPUCommandGraph, GPUGraphVectorView} from '../../src/gpu-core/gpu-command-graph';
-import {getGraphDataRange, validateChunkViews} from '../../src/gpu-core/gpu-chunk-utils';
+import {getGraphDataRange, validateChunkViews} from '../../src/gpu-core/utils/gpu-chunk-utils';
 import {expect, test} from 'vitest';
 
 // Opt-in planning evidence; wall time is reported, never a correctness threshold.
