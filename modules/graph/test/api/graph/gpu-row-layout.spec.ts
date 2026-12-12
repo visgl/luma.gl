@@ -127,6 +127,48 @@ for (const [backend, getDevice] of [
     }
   });
 
+  test(backend + ' stages only the copy-only sequence partition', async ({skip}) => {
+    const device = await getDevice();
+    if (!device) return skip();
+    const chunkLengths = [2, 0, 3];
+    const result = new GPUVector({
+      type: 'data',
+      name: 'result',
+      format: 'sint32',
+      ownsData: true,
+      data: chunkLengths.map(
+        (length, index) =>
+          new GPUData({
+            length,
+            format: 'sint32',
+            buffer: device.createBuffer({
+              byteLength: Math.max(1, length) * 4,
+              usage: Buffer.COPY_SRC | Buffer.COPY_DST | (index === 2 ? 0 : Buffer.STORAGE)
+            })
+          })
+      )
+    });
+    const graph = new GPUGraph();
+    graph.add(gpuSequence, {output: 'result', length: 5, chunkLengths, start: 17, step: -3});
+    const compiled = graph.compile(device, {outputs: {result: {type: 'vector', format: 'sint32'}}});
+    try {
+      const {counts} = await captureGraphWork(device, () =>
+        compiled.run({outputTargets: {result}})
+      );
+      expect(counts).toMatchObject({copyCommands: 1, deviceCopyBytes: 12});
+      const values = [];
+      for (const chunk of result.data) {
+        if (!chunk.length) continue;
+        const bytes = await chunk.buffer.readAsync();
+        values.push(...new Int32Array(bytes.buffer, bytes.byteOffset, chunk.length));
+      }
+      expect(values).toEqual([17, 14, 11, 8, 5]);
+    } finally {
+      compiled.destroy();
+      result.destroy();
+    }
+  });
+
   test(backend + ' generates each sequence partition directly', async ({skip}) => {
     const device = await getDevice();
     if (!device) return skip();
@@ -203,42 +245,45 @@ for (const [backend, getDevice] of [
   );
 }
 
-test('WebGPU stages copy-only offset inputs and dense output targets through storage', async ({
-  skip
-}) => {
-  const device = await getWebGPUTestDevice();
-  if (!device) return skip();
-  const values = column(device, [[11, 22, 33]], 2, Buffer.COPY_SRC | Buffer.COPY_DST);
-  const indices = column(device, [[2, 0, 1]]);
-  const result = new GPUVector({
-    name: 'result',
-    format: 'uint32',
-    type: 'data',
-    ownsData: true,
-    data: [
-      new GPUData({
-        format: 'uint32',
-        length: 3,
-        buffer: device.createBuffer({byteLength: 12, usage: Buffer.COPY_SRC | Buffer.COPY_DST})
-      })
-    ]
-  });
-  const graph = new GPUGraph({
-    inputs: {
-      values: {type: 'vector', format: 'uint32'},
-      indices: {type: 'vector', format: 'uint32'}
+for (const [backend, getDevice] of [
+  ['webgl', getWebGLTestDevice],
+  ['webgpu', getWebGPUTestDevice]
+] as const) {
+  test(backend + ' writes dense copy-only targets through storage', async ({skip}) => {
+    const device = await getDevice();
+    if (!device) return skip();
+    const values = column(device, [[11, 22, 33]], 2, Buffer.COPY_SRC | Buffer.COPY_DST);
+    const indices = column(device, [[2, 0, 1]]);
+    const result = new GPUVector({
+      name: 'result',
+      format: 'uint32',
+      type: 'data',
+      ownsData: true,
+      data: [
+        new GPUData({
+          format: 'uint32',
+          length: 3,
+          buffer: device.createBuffer({byteLength: 12, usage: Buffer.COPY_SRC | Buffer.COPY_DST})
+        })
+      ]
+    });
+    const graph = new GPUGraph({
+      inputs: {
+        values: {type: 'vector', format: 'uint32'},
+        indices: {type: 'vector', format: 'uint32'}
+      }
+    });
+    graph.add(gpuGather, {input: 'values', indices: 'indices', output: 'result'});
+    const compiled = graph.compile(device, {outputs: {result: {type: 'vector', format: 'uint32'}}});
+    try {
+      const outputs = await compiled.run({inputs: {values, indices}, outputTargets: {result}});
+      expect(outputs.result).toBe(result);
+      expect(await readWords(result)).toEqual([33, 11, 22]);
+    } finally {
+      compiled.destroy();
+      values.destroy();
+      indices.destroy();
+      result.destroy();
     }
   });
-  graph.add(gpuGather, {input: 'values', indices: 'indices', output: 'result'});
-  const compiled = graph.compile(device, {outputs: {result: {type: 'vector', format: 'uint32'}}});
-  try {
-    const outputs = await compiled.run({inputs: {values, indices}, outputTargets: {result}});
-    expect(outputs.result).toBe(result);
-    expect(await readWords(result)).toEqual([33, 11, 22]);
-  } finally {
-    compiled.destroy();
-    values.destroy();
-    indices.destroy();
-    result.destroy();
-  }
-});
+}

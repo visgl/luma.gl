@@ -131,30 +131,39 @@ function packRows<Parameters>(
   context: GPUGraphOperationLoweringContext<Parameters>,
   id: string,
   vector: GPUGraphVectorView,
-  write: boolean
+  write: boolean,
+  partition?: number
 ) {
   const {graph} = context;
+  const data = partition === undefined ? vector.data : [vector.data[partition]];
+  const length = partition === undefined ? vector.length : data[0].length;
   const {limits, type} = graph.device;
-  const [first] = vector.data;
-  const size = vector.rowByteLength * Math.max(1, vector.length);
+  const size = vector.rowByteLength * Math.max(1, length);
   if (type === 'webgpu' && size > limits.maxStorageBufferBindingSize)
     throw new Error(
       `${id} requires a ${size}-byte storage binding, exceeding maxStorageBufferBindingSize (${limits.maxStorageBufferBindingSize})`
     );
   if (size > limits.maxBufferSize)
     throw new Error(id + ' requires a contiguous working range of ' + size + ' bytes');
-  if (vector.data.length === 1) {
-    const dense = first.byteStride === first.rowByteLength;
-    if (dense && !first.byteOffset && (type === 'webgl' || first.buffer.usage & Buffer.STORAGE))
-      return first;
-    if (!write && fitsRowInput(graph, first)) return first;
+  if (data.length === 1) {
+    const [view] = data;
+    // Both compute and transform feedback declare storage-write on their destination.
+    if (
+      write
+        ? !view.byteOffset &&
+          view.byteStride === view.rowByteLength &&
+          view.buffer.usage & Buffer.STORAGE
+        : fitsRowInput(graph, view)
+    )
+      return view;
   }
-  const cache = context[packedRowInputs];
+  // The cache key describes a complete vector, never a single partition.
+  const cache = partition === undefined ? context[packedRowInputs] : undefined;
   const previous = !write && cache?.get(vector);
   if (previous) return previous;
-  const packed = createTransientView(graph, id, vector.format, vector.length, SCRATCH_USAGE);
+  const packed = createTransientView(graph, id, vector.format, length, SCRATCH_USAGE);
   if (!write) {
-    copyChunks(graph, id, vector, packed, false);
+    copyChunks(graph, id, data, packed, false);
     cache?.set(vector, packed);
   }
   return packed;
@@ -162,12 +171,12 @@ function packRows<Parameters>(
 function copyChunks<Parameters>(
   graph: GPUCommandGraph<Parameters>,
   id: string,
-  vector: GPUGraphVectorView,
+  chunks: readonly GPUGraphDataView[],
   packed: GPUGraphDataView,
   write: boolean
 ) {
   let offset = 0;
-  for (const [index, chunk] of vector.data.entries()) {
+  for (const [index, chunk] of chunks.entries()) {
     if (!chunk.length) continue;
     const span = graph.createDataView(packed.buffer, {
       format: packed.format,
@@ -205,45 +214,28 @@ function lowerRows<Parameters>(
       shaderSource
     });
   };
-  // Sequence partitions are independent. Preserve global indices even across empty chunks.
-  const directOutput = result.data.every(
-    chunk =>
-      !chunk.byteOffset &&
-      chunk.byteStride === chunk.rowByteLength &&
-      (webgl ||
-        (Boolean(chunk.buffer.usage & Buffer.STORAGE) &&
-          rowSpan(chunk) <= graph.device.limits.maxStorageBufferBindingSize))
-  );
-  if (operation.type === 'sequence' && directOutput) {
-    let rowOffset = 0;
-    for (const chunk of result.data) {
-      if (chunk.length) operation.build(graph, [], chunk, run, rowOffset);
-      rowOffset += chunk.length;
-    }
-    return;
-  }
   const vectors = operation.inputs.map(name => context.resolveVector(name));
-  // Matching partitions can run separately without forming a global working range.
+  // Keep independent chunks local even when just one partition needs staging.
   if (
-    operation.partitioned &&
-    directOutput &&
     result.data.length > 1 &&
+    (operation.type === 'sequence' || operation.partitioned) &&
     vectors.every(
       vector =>
         vector.data.length === result.data.length &&
-        vector.data.every(
-          (chunk, index) => chunk.length === result.data[index].length && fitsRowInput(graph, chunk)
-        )
+        vector.data.every((chunk, index) => chunk.length === result.data[index].length)
     )
   ) {
+    let rowOffset = 0;
     for (const [index, chunk] of result.data.entries()) {
-      if (chunk.length)
-        operation.build(
-          graph,
-          vectors.map(vector => vector.data[index]),
-          chunk,
-          run
-        );
+      if (!chunk.length) continue;
+      const id = operation.id + '-partition-' + index;
+      const inputs = vectors.map((vector, slot) =>
+        packRows(context, id + '-input-' + slot, vector, false, index)
+      );
+      const output = packRows(context, id + '-result', result, true, index);
+      operation.build(graph, inputs, output, run, rowOffset);
+      if (output !== chunk) copyChunks(graph, id, [chunk], output, true);
+      rowOffset += chunk.length;
     }
     return;
   }
@@ -252,7 +244,7 @@ function lowerRows<Parameters>(
   );
   const output = packRows(context, operation.id + '-result', result, true);
   operation.build(graph, inputs, output, run);
-  if (output !== result.data[0]) copyChunks(graph, operation.id, result, output, true);
+  if (output !== result.data[0]) copyChunks(graph, operation.id, result.data, output, true);
 }
 function lowerWebGL<Parameters>(
   operation: RowStep,

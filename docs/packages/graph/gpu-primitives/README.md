@@ -74,8 +74,9 @@ channels. Use vector constructors to interleave components, for example
 `vec3(position.xy, height)`. Arithmetic broadcasts one component and requires equal
 widths otherwise.
 
-Sequence generation writes directly to packed output partitions. Interleaving can
-process matching partitions independently when no column is broadcast. Global random
+Sequence generation writes directly to packed storage partitions. Interleaving can
+process matching partitions independently when no column is broadcast. Only partitions
+that require staging, such as copy-only outputs, use temporary buffers. Global random
 access requires a contiguous working range. The graph packs fragmented inputs once per
 unchanged range during an unguarded invocation. Writing through any view of a source
 buffer invalidates that packed copy.
