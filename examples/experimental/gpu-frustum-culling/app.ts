@@ -15,9 +15,7 @@ import {
   decodeGPUIndexPickInfo,
   GPUIndexPickingTarget,
   GPUVisibilityWorkflow,
-  INDEX_PICKING_READBACK_BYTE_LENGTH
-} from '@luma.gl/graph/gpu-scene';
-import {
+  INDEX_PICKING_READBACK_BYTE_LENGTH,
   DrawCommandBuffer,
   GPUReadbackRing,
   type GPUReadbackTicket,

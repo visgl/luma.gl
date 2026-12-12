@@ -2,172 +2,172 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-export {GPUAdaptiveSpMV} from '../gpu-core/gpu-adaptive-spmv';
+export {GPUAdaptiveSpMV} from './gpu-adaptive-spmv';
 
-export {GPUAncestorProjection} from '../gpu-core/gpu-ancestor-projection';
+export {GPUAncestorProjection} from './gpu-ancestor-projection';
 
-export {GPUChunkedIndexedScatter} from '../gpu-core/gpu-chunked-indexed-scatter';
+export {GPUChunkedIndexedScatter} from './gpu-chunked-indexed-scatter';
 
-export {GPUCompaction} from '../gpu-core/gpu-compaction';
+export {GPUCompaction} from './gpu-compaction';
 
-export {GPUConvolution} from '../gpu-core/gpu-convolution';
+export {GPUConvolution} from './gpu-convolution';
 
-export {GPUElementwise} from '../gpu-core/gpu-elementwise';
+export {GPUElementwise} from './gpu-elementwise';
 
-export {GPUFFT1D} from '../gpu-core/gpu-fft1d';
+export {GPUFFT1D} from './gpu-fft1d';
 
-export {GPUFFT2D, makeGPUFFT2DStats} from '../gpu-core/gpu-fft2d';
+export {GPUFFT2D, makeGPUFFT2DStats} from './gpu-fft2d';
 
-export {GPUFiniteDifference3D} from '../gpu-core/gpu-finite-difference-3d';
+export {GPUFiniteDifference3D} from './gpu-finite-difference-3d';
 
-export {GPUFlagOffsets} from '../gpu-core/gpu-flag-offsets';
+export {GPUFlagOffsets} from './gpu-flag-offsets';
 
-export {GPUGather} from '../gpu-core/gpu-gather';
+export {GPUGather} from './gpu-gather';
 
-export {GPUGridAggregation} from '../gpu-core/gpu-grid-aggregation';
+export {GPUGridAggregation} from './gpu-grid-aggregation';
 
-export {GPUGroupAggregation} from '../gpu-core/gpu-group-aggregation';
+export {GPUGroupAggregation} from './gpu-group-aggregation';
 
-export {GPUHierarchyLayout} from '../gpu-core/gpu-hierarchy-layout';
+export {GPUHierarchyLayout} from './gpu-hierarchy-layout';
 
-export {GPUHistogram} from '../gpu-core/gpu-histogram';
+export {GPUHistogram} from './gpu-histogram';
 
 export {
   GPUIndexedRangeCompaction,
   GPUPartitionedIndexedRangeCompaction
-} from '../gpu-core/gpu-indexed-range-compaction';
+} from './gpu-indexed-range-compaction';
 
-export {GPUJacobiPCG} from '../gpu-core/gpu-pcg';
+export {GPUJacobiPCG} from './gpu-pcg';
 
-export {GPUMask} from '../gpu-core/gpu-mask';
+export {GPUMask} from './gpu-mask';
 
-export {GPUMatMul} from '../gpu-core/gpu-matmul';
+export {GPUMatMul} from './gpu-matmul';
 
-export {GPUMatVec} from '../gpu-core/gpu-matvec';
+export {GPUMatVec} from './gpu-matvec';
 
-export {GPUReduction} from '../gpu-core/gpu-reduction';
+export {GPUReduction} from './gpu-reduction';
 
-export type {GPUReductionMask} from '../gpu-core/gpu-reduction';
+export type {GPUReductionMask} from './gpu-reduction';
 
-export {GPUScan} from '../gpu-core/gpu-scan';
+export {GPUScan} from './gpu-scan';
 
-export {GPUScatter} from '../gpu-core/gpu-scatter';
+export {GPUScatter} from './gpu-scatter';
 
-export {GPUSegmentOffsets} from '../gpu-core/gpu-segment-offsets';
+export {GPUSegmentOffsets} from './gpu-segment-offsets';
 
-export {GPUSegmentedLayout} from '../gpu-core/gpu-segmented-layout';
+export {GPUSegmentedLayout} from './gpu-segmented-layout';
 
-export {GPUSegmentedReduction} from '../gpu-core/gpu-segmented-reduction';
+export {GPUSegmentedReduction} from './gpu-segmented-reduction';
 
-export {GPUSegmentedScan} from '../gpu-core/gpu-segmented-scan';
+export {GPUSegmentedScan} from './gpu-segmented-scan';
 
-export {GPUSegmentedSort} from '../gpu-core/gpu-segmented-sort';
+export {GPUSegmentedSort} from './gpu-segmented-sort';
 
-export {GPUSort} from '../gpu-core/gpu-sort';
+export {GPUSort} from './gpu-sort';
 
-export type {GPUSortAlgorithm, GPUSortDirection} from '../gpu-core/gpu-sort';
+export type {GPUSortAlgorithm, GPUSortDirection} from './gpu-sort';
 
-export type {GPUSortSegment} from '../gpu-core/gpu-segmented-sort';
+export type {GPUSortSegment} from './gpu-segmented-sort';
 
-export {GPUTextSelection} from '../gpu-core/gpu-text-selection';
+export {GPUTextSelection} from './gpu-text-selection';
 
-export {GPUTranspose} from '../gpu-core/gpu-transpose';
+export {GPUTranspose} from './gpu-transpose';
 
-export {GPU_HASH_INDEX_STATISTICS_LENGTH} from '../gpu-core/gpu-hash-index';
+export {GPU_HASH_INDEX_STATISTICS_LENGTH} from './gpu-hash-index';
 
-export type {GPUMatVecProps} from '../gpu-core/gpu-matvec';
+export type {GPUMatVecProps} from './gpu-matvec';
 
-export type {GPUMatMulProps} from '../gpu-core/gpu-matmul';
+export type {GPUMatMulProps} from './gpu-matmul';
 
-export type {GPUScanProps} from '../gpu-core/gpu-scan';
+export type {GPUScanProps} from './gpu-scan';
 
-export type {GPUGatherProps} from '../gpu-core/gpu-gather';
+export type {GPUGatherProps} from './gpu-gather';
 
-export type {GPUScatterProps} from '../gpu-core/gpu-scatter';
+export type {GPUScatterProps} from './gpu-scatter';
 
-export type {GPUSegmentedScanProps} from '../gpu-core/gpu-segmented-scan';
+export type {GPUSegmentedScanProps} from './gpu-segmented-scan';
 
-export type {GPUSegmentedReductionProps} from '../gpu-core/gpu-segmented-reduction';
+export type {GPUSegmentedReductionProps} from './gpu-segmented-reduction';
 
-export type {GPUSegmentedSortProps} from '../gpu-core/gpu-segmented-sort';
+export type {GPUSegmentedSortProps} from './gpu-segmented-sort';
 
-export type {GPUCompactionProps} from '../gpu-core/gpu-compaction';
+export type {GPUCompactionProps} from './gpu-compaction';
 
-export type {GPUFlagOffsetsProps} from '../gpu-core/gpu-flag-offsets';
+export type {GPUFlagOffsetsProps} from './gpu-flag-offsets';
 
-export type {GPUSegmentOffsetsProps} from '../gpu-core/gpu-segment-offsets';
+export type {GPUSegmentOffsetsProps} from './gpu-segment-offsets';
 
-export type {GPUSegmentedLayoutProps} from '../gpu-core/gpu-segmented-layout';
+export type {GPUSegmentedLayoutProps} from './gpu-segmented-layout';
 
 export type {
   GPUIndexedRangeCompactionProps,
   GPUIndexedRangeCompactionResult,
   GPUPartitionedIndexedRangeCompactionProps,
   GPUPartitionedIndexedRangeCompactionResult
-} from '../gpu-core/gpu-indexed-range-compaction';
+} from './gpu-indexed-range-compaction';
 
 export type {
   GPUChunkedIndexedScatterProps,
   GPUChunkedIndexedScatterResult
-} from '../gpu-core/gpu-chunked-indexed-scatter';
+} from './gpu-chunked-indexed-scatter';
 
-export type {GPUTextSelectionProps} from '../gpu-core/gpu-text-selection';
+export type {GPUTextSelectionProps} from './gpu-text-selection';
 
-export type {GPUMaskProps} from '../gpu-core/gpu-mask';
+export type {GPUMaskProps} from './gpu-mask';
 
-export type {GPUHierarchyLayoutProps} from '../gpu-core/gpu-hierarchy-layout';
+export type {GPUHierarchyLayoutProps} from './gpu-hierarchy-layout';
 
-export type {GPUAncestorProjectionProps} from '../gpu-core/gpu-ancestor-projection';
+export type {GPUAncestorProjectionProps} from './gpu-ancestor-projection';
 
-export type {GPUSortProps} from '../gpu-core/gpu-sort';
+export type {GPUSortProps} from './gpu-sort';
 
-export type {GPUReductionProps} from '../gpu-core/gpu-reduction';
+export type {GPUReductionProps} from './gpu-reduction';
 
-export type {GPUFFT2DProps} from '../gpu-core/gpu-fft2d';
+export type {GPUFFT2DProps} from './gpu-fft2d';
 
-export type {GPUTransposeProps} from '../gpu-core/gpu-transpose';
+export type {GPUTransposeProps} from './gpu-transpose';
 
-export type {GPUFFT1DProps} from '../gpu-core/gpu-fft1d';
+export type {GPUFFT1DProps} from './gpu-fft1d';
 
-export type {GPUConvolutionProps} from '../gpu-core/gpu-convolution';
+export type {GPUConvolutionProps} from './gpu-convolution';
 
-export type {GPUElementwiseProps} from '../gpu-core/gpu-elementwise';
+export type {GPUElementwiseProps} from './gpu-elementwise';
 
-export type {GPUFiniteDifference3DProps} from '../gpu-core/gpu-finite-difference-3d';
+export type {GPUFiniteDifference3DProps} from './gpu-finite-difference-3d';
 
-export type {GPUHistogramProps} from '../gpu-core/gpu-histogram';
+export type {GPUHistogramProps} from './gpu-histogram';
 
-export type {GPUGridAggregationProps} from '../gpu-core/gpu-grid-aggregation';
+export type {GPUGridAggregationProps} from './gpu-grid-aggregation';
 
-export type {GPUGroupAggregationProps} from '../gpu-core/gpu-group-aggregation';
+export type {GPUGroupAggregationProps} from './gpu-group-aggregation';
 
-export type {GPUAdaptiveSpMVProps} from '../gpu-core/gpu-adaptive-spmv';
+export type {GPUAdaptiveSpMVProps} from './gpu-adaptive-spmv';
 
-export type {GPUJacobiPCGProps, GPUJacobiPCGResult} from '../gpu-core/gpu-pcg';
+export type {GPUJacobiPCGProps, GPUJacobiPCGResult} from './gpu-pcg';
 
-export {GPUFiniteDifference2D} from '../gpu-core/gpu-finite-difference-2d';
-export type {GPUFiniteDifference2DProps} from '../gpu-core/gpu-finite-difference-2d';
-export {GPUGallopingSearch} from '../gpu-core/gpu-galloping-search';
-export {GPURunLengthEncode, GPUUnique} from '../gpu-core/gpu-run-length-encode';
-export type {GPURunLengthEncodeProps} from '../gpu-core/gpu-run-length-encode';
+export {GPUFiniteDifference2D} from './gpu-finite-difference-2d';
+export type {GPUFiniteDifference2DProps} from './gpu-finite-difference-2d';
+export {GPUGallopingSearch} from './gpu-galloping-search';
+export {GPURunLengthEncode, GPUUnique} from './gpu-run-length-encode';
+export type {GPURunLengthEncodeProps} from './gpu-run-length-encode';
 
-export {GPUScanUint64} from '../gpu-core/gpu-uint64-scan';
-export type {GPUScanUint64Props} from '../gpu-core/gpu-uint64-scan';
-export {GPUUint32Gather} from '../gpu-core/gpu-uint32-gather';
-export type {GPUUint32GatherProps} from '../gpu-core/gpu-uint32-gather';
-export {GPUByteRangeGather} from '../gpu-core/gpu-byte-range-gather';
-export type {GPUByteRangeGatherProps} from '../gpu-core/gpu-byte-range-gather';
+export {GPUScanUint64} from './gpu-uint64-scan';
+export type {GPUScanUint64Props} from './gpu-uint64-scan';
+export {GPUUint32Gather} from './gpu-uint32-gather';
+export type {GPUUint32GatherProps} from './gpu-uint32-gather';
+export {GPUByteRangeGather} from './gpu-byte-range-gather';
+export type {GPUByteRangeGatherProps} from './gpu-byte-range-gather';
 export {
   GPUHashIndex,
   GPUHashIndexQuery,
   GPU_HASH_INDEX_EMPTY_KEY,
   GPU_HASH_QUERY_STATISTICS_LENGTH
-} from '../gpu-core/gpu-hash-index';
+} from './gpu-hash-index';
 export type {
   GPUHashIndexProps,
   GPUHashIndexQueryProps,
   GPUHashIndexStats,
   GPUHashIndexView
-} from '../gpu-core/gpu-hash-index';
-export {GPUHashJoin} from '../gpu-core/gpu-hash-join';
-export type {GPUHashJoinProps, GPUHashJoinStats} from '../gpu-core/gpu-hash-join';
+} from './gpu-hash-index';
+export {GPUHashJoin} from './gpu-hash-join';
+export type {GPUHashJoinProps, GPUHashJoinStats} from './gpu-hash-join';

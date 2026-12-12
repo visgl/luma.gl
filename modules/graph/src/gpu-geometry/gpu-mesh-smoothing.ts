@@ -3,13 +3,13 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {assert, Buffer} from '@luma.gl/core/api';
-import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
-import {createTransientView} from '../gpu-core/graph-data-view-utils';
+import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
+import {createTransientView} from '../api/graph/utils/graph-data-view-utils';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../gpu-core/gpu-command-node';
+} from '../api/graph/commands/gpu-command-node';
 import {getSpatialOperationNodes} from '../utils/gpu-spatial-operation';
 
 export type GPUMeshSmoothingProps = {

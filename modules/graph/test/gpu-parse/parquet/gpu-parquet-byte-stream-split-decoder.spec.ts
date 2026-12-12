@@ -5,7 +5,7 @@ import {expect, it} from 'vitest';
 
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {GPUParquetByteStreamSplitDecoder} from '@luma.gl/graph/gpu-parse';
-import {GPUCommandGraph} from '../../../src/gpu-core/gpu-command-graph';
+import {GPUCommandGraph} from '../../../src/api/graph/commands/gpu-command-graph';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 it('GPUParquetByteStreamSplitDecoder restores fixed-width physical bytes', async () => {

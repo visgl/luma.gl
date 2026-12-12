@@ -3,8 +3,11 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {describe, expect, test, vi} from 'vitest';
-import {GPUCommandGraphInspector} from '@luma.gl/graph/api/diagnostics';
-import {type GPUCommandGraphCapabilities, type GPUCommandGraphStats} from '@luma.gl/graph/api';
+import {
+  GPUCommandGraphInspector,
+  type GPUCommandGraphCapabilities,
+  type GPUCommandGraphStats
+} from '@luma.gl/graph/api';
 import {GPUCommandGraphInspectorPanel} from '../../examples/gpu-command-graph-inspector-panel';
 
 const EMPTY_GRAPH_STATS: GPUCommandGraphStats = {

@@ -3,21 +3,21 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuGraph.
 
-import {GPU_GRID_COORDINATE_WGSL} from '../gpu-core/gpu-grid-coordinate';
-import {addGPUCommandNodes} from '../gpu-core/gpu-command-node';
+import {GPU_GRID_COORDINATE_WGSL} from '../gpu-geospatial/gpu-grid-coordinate';
+import {addGPUCommandNodes} from '../api/graph/commands/gpu-command-node';
 import {
   getGraphAlgorithmDispatch,
   type GraphAlgorithmBinding
 } from './gpu-graph-algorithm-dispatch';
-import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
+import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
 import {
   type GPUBoundedDispatchLayout,
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../gpu-core/gpu-dispatch-utils';
-import {GPUGridIndex} from '../gpu-core/gpu-grid-index';
-import {getGPUGridIndexCommandNodesWithDispatchLimit} from '../gpu-core/gpu-grid-index-internals';
-import {createTransientView, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
+} from '../api/graph/commands/gpu-dispatch-utils';
+import {GPUGridIndex} from '../gpu-geospatial/gpu-grid-index';
+import {getGPUGridIndexCommandNodesWithDispatchLimit} from '../gpu-geospatial/gpu-grid-index-internals';
+import {createTransientView, getViewElementOffset} from '../api/graph/utils/graph-data-view-utils';
 import type {GPUGraphAlgorithmsSpatialForceLayout} from './gpu-graph-spatial-force-layout';
 
 const SPATIAL_FORCE_WORKGROUP_SIZE = 256;

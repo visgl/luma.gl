@@ -5,7 +5,7 @@
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {GPUCommandGraph, GPUData, GPUVector} from '@luma.gl/graph/api';
 
-import {GPUH3CellProjection} from '@luma.gl/graph/gpu-h3';
+import {gpuDGGSCellProjection} from '@luma.gl/graph/gpu-dggs';
 import {GPUProjectionProgram, type CompiledProjection} from '@luma.gl/graph/gpu-project';
 import type {ProjectionRenderTransform} from '@luma.gl/graph/gpu-project-crs';
 import type {MaterializedProjectionSource} from './materialized-projection-source';
@@ -140,12 +140,13 @@ export class GPUH3ProjectedPointSource implements MaterializedProjectionSource {
     const centers = importChunks('h3-centers', 'float32x2', this.centers);
     const validity = importChunks('h3-validity', 'uint32', this.centerValidity);
     indices.forEach((index, offset) => {
-      new GPUH3CellProjection({
+      graph.add(gpuDGGSCellProjection, {
+        family: 'h3',
         id: `h3-centers-${index}`,
         cells: graph.importGPUData(`h3-cells-${index}`, this.cells[index]),
         output: centers.data[offset],
         validity: validity.data[offset]
-      }).addToGraph(graph);
+      });
     });
     const program = new GPUProjectionProgram({
       id: `h3-projection-${key}`,

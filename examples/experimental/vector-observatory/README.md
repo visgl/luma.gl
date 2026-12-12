@@ -109,7 +109,7 @@ change the sampled field and are not pure integrator comparisons.
 Reproduce the same sweep without the UI:
 
 ```bash
-LUMA_TEST_BROWSER_BENCHMARKS=true yarn test-headless --no-coverage --silent=false modules/graph/test/experimental/simulation/scientific-flow-gfs-benchmark.spec.ts
+LUMA_TEST_BROWSER_BENCHMARKS=true yarn test-headless --no-coverage --silent=false modules/graph/test/gpu-simulation/scientific-flow-gfs-benchmark.spec.ts
 ```
 
 A local Apple/Metal run found 0.64 m maximum hourly error at the baseline settings,

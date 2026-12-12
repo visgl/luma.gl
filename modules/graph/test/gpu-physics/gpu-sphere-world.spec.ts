@@ -4,7 +4,7 @@
 
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
+import {GPUCommandGraph} from '../../src/api/graph/commands/gpu-command-graph';
 import {
   GPUSphereWorld,
   decodeGPUSphereWorldDiagnostics,

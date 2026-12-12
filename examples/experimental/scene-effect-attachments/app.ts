@@ -36,7 +36,7 @@ import {
   type SceneEffectAttachments
 } from '@luma.gl/engine/effects';
 import {GPUCommandGraph, type GPUGraphTextureView} from '@luma.gl/graph/api';
-import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
+import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 import {pbrMaterial, PBR_TONE_MAP_MODE, type LightingProps} from '@luma.gl/shaders/modules';
 import {Matrix4} from '@math.gl/core/matrix';
 import type {NumberArray3} from '@math.gl/core/types';

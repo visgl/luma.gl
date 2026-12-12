@@ -15,8 +15,6 @@ export type ExperimentalDocsTabId =
   | 'gpu-project'
   | 'geospatial'
   | 'gpu-dggs'
-  | 'gpu-h3'
-  | 'gpu-a5'
   | 'gpu-raster'
   | 'gpu-raster-concepts'
   | 'gpu-raster-operations'
@@ -139,9 +137,7 @@ export const EXPERIMENTAL_DOCS_TAB_GROUPS: readonly DocsTabGroup<ExperimentalDoc
     tabs: [
       {id: 'gpu-project', label: 'Projection', href: '/docs/packages/graph/gpu-project'},
       {id: 'geospatial', label: 'Geospatial Kernels', href: '/docs/packages/graph/gpu-geospatial'},
-      {id: 'gpu-dggs', label: 'DGGS', href: '/docs/packages/graph/gpu-dggs'},
-      {id: 'gpu-h3', label: 'H3', href: '/docs/packages/graph/gpu-h3'},
-      {id: 'gpu-a5', label: 'A5', href: '/docs/packages/graph/gpu-a5'}
+      {id: 'gpu-dggs', label: 'DGGS', href: '/docs/packages/graph/gpu-dggs'}
     ]
   },
   {

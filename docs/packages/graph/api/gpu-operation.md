@@ -4,7 +4,7 @@ sidebar_label: Operation definitions and contracts
 
 # Graph operation definitions and contracts
 
-A `GPUGraphOperationInstance` describes logical work. Its contract identifies graph values it reads and
+A `GPUGraphStep` describes logical work. Its contract identifies graph values it reads and
 writes and how vector output dimensions are determined. A supplied lowering turns the
 operation into command-graph passes. Contracts do not execute work or own GPU storage.
 
@@ -14,6 +14,41 @@ to graph execution, start with [Getting started](getting-started.md).
 
 Built-in [upload/copy](gpu-transfer-operations.md) and [compaction](gpu-compaction-operation.md)
 operations already provide these contracts and their backend lowerings.
+
+## Backend-specific lowerings
+
+Keep the definition a plain object. For configurable operations, `graph.add(operation, props)`
+calls `operation.configure(props)` once to capture a semantic step. Its TypeScript signature
+determines the arguments accepted by `graph.add`. The method runs before device selection,
+so it should only capture the configuration. Fixed-port definitions can omit it.
+
+A lowering translates the step into commands for the selected device.
+For fixed ports, define `lowerWebGPU(context, bindings, id)` and optionally
+`lowerWebGL(context, bindings, id)` directly on the operation. Type the complete object with
+`satisfies GPUGraphOperation`. Omit `lowerWebGL` when the operation needs compute.
+Each function receives the lowering context, logical port bindings and occurrence ID.
+
+Import implementations directly in the operation module. A shared implementation works for
+buffer copies because both devices can encode the same buffer command. A WebGL arithmetic
+expression instead emits a render pass with transform feedback. The compiler tracks hazards,
+ownership and command order in both cases. Keeping imports on each definition lets bundlers
+discard unused operations. A dual-backend definition can retain both of its implementations.
+
+## Compiler operations
+
+The following operations require WebGPU. WebGL 2 has no lowering for them.
+See the [backend support table](./README.md#backend-support) for the complete API list.
+
+- `gpuMultiplyAdd` supports float32 broadcast.
+- `gpuDotProduct` supports float32 reduction.
+- `gpuGroupAggregate` supports dense unsigned keys.
+- `gpuReduce` supports numeric reductions.
+- `gpuSparseMatVec` supports cSR matrices.
+- `gpuScalarArithmetic` supports scalar arithmetic.
+- `gpuScalarCompare` supports scalar comparisons.
+- `gpuScalarLiteral` supports scalar constants.
+- `gpuCommand` supports explicit command producers.
+- `gpuRender` supports explicit render passes.
 
 ## Define a WebGPU operation
 
@@ -33,7 +68,7 @@ const selectRows = {
     output: {...rows, capacityLike: 'input'},
     count: {type: 'scalar', format: 'uint32'}
   },
-  lower(context, ports, id) {
+  lowerWebGPU(context, ports, id) {
     context.graph.add(new GPUCompaction({
       id,
       input: context.resolveVector<'uint32'>(ports.input),
@@ -66,15 +101,27 @@ graph.add(refinement);
 ```
 
 In an `if` or `loop` body, use the same `scope.add(definition, props)` signature.
-Configuration-dependent operations can use `defineGPUGraphOperation(type, create)` to define
-a typed callback that creates a semantic operation when added to a scope.
+For configuration-dependent operations, use `configure` to capture a semantic step.
+
+```ts
+import {gpuExpression, type GPUGraphOperation} from '@luma.gl/graph/api';
+
+const doubleValues = {
+  type: 'double-values',
+  configure({input, output}: {input: string; output: string}) {
+    return gpuExpression.configure({output, expression: input + ' * 2'});
+  }
+} satisfies GPUGraphOperation;
+
+graph.add(doubleValues, {input: 'values', output: 'doubled'});
+```
 
 ## Contract types
 
 ```typescript
-import {GPUGraph, type GPUGraphOperationInstance, type GPUGraphOperationContract, type GPUGraphOperationLowering} from '@luma.gl/graph/api';
+import {GPUGraph, type GPUGraphStep, type GPUGraphOperationContract, type GPUGraphOperationLowering} from '@luma.gl/graph/api';
 
-class CopyRows implements GPUGraphOperationInstance {
+class CopyRows implements GPUGraphStep {
   readonly type = 'copy-rows';
   readonly contract: GPUGraphOperationContract;
 
@@ -212,8 +259,10 @@ The same readonly descriptor array can be supplied to `new GPUGraphCompiler(devi
 Compose extension sets with ordinary array spread: `[...applicationLowerings, copyRowsLowering]`.
 There is no registration step or shared global state. The compiler snapshots and freezes the
 array and each descriptor. Later changes to the source array or descriptors do not affect it.
-Duplicate type names, including collisions with built-in operations, are rejected. To change
-implementations, construct a new compiler with a new set. Lowering callbacks should avoid
+The compiler rejects duplicate types in its registered defaults and extensions.
+An operation with its own lowering takes precedence over an extension with the same name.
+These operation-owned implementations do not appear in `compiler.lowerings`.
+Inspect the stage's `lowering.decisions` to see what ran. Lowering callbacks should avoid
 capturing mutable configuration. Method callbacks retain their receiver; freezing the set
 and callback identities does not freeze callback-owned closures or class instance state.
 
@@ -233,8 +282,7 @@ and evaluator APIs are unchanged.
 
 Contracts remain optional for compatibility with existing command producers and unmigrated
 operations. Such operations do not gain automatic reusable-output planning merely by being
-accepted by the command compiler. Texture references can be described and validated, but
-reusable `GPUGraph.compile(device).run()` texture bindings are currently unsupported.
+accepted by the command compiler. See [graph textures](./gpu-graph-textures.md) for supported WebGPU texture bindings.
 
 Each compilation reads an operation's contract once and shares it across declaration
 resolution, validation, and lowering. A new compilation captures the contract again.

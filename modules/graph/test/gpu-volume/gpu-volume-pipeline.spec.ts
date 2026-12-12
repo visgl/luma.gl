@@ -3,9 +3,12 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, Texture, type Device, type VertexFormat} from '@luma.gl/core/api';
-import {GPUCommandGraph, type GPUGraphDataView} from '../../src/gpu-core/gpu-command-graph';
-import {GPUGraph} from '../../src/gpu-core/gpu-graph';
-import {gpuScalarLiteral} from '../../src/gpu-core/gpu-semantic-state-operation';
+import {
+  GPUCommandGraph,
+  type GPUGraphDataView
+} from '../../src/api/graph/commands/gpu-command-graph';
+import {GPUGraph} from '../../src/api/graph/gpu-graph';
+import {gpuScalarLiteral} from '../../src/api/graph/operations/gpu-semantic-state-operation';
 import {GPUVector} from '@luma.gl/graph/api';
 import {
   gpuVolumeConnectedComponents,
@@ -19,7 +22,7 @@ import {
 } from '@luma.gl/graph/gpu-volume';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it, vi} from 'vitest';
-import {resolveBufferBindingSource} from '@luma.gl/graph/_internal/dynamic-resources';
+import {_resolveBufferBindingSource as resolveBufferBindingSource} from '@luma.gl/graph/api';
 import {compileVolumeLabRegionSelection} from '../../../../examples/experimental/gpu-volume-lab/volume-lab-engine';
 import {VolumeLabRenderer} from '../../../../examples/experimental/gpu-volume-lab/volume-lab-renderer';
 

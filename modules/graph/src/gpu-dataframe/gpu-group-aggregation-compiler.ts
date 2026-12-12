@@ -4,33 +4,30 @@
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
 import {Buffer, type Device} from '@luma.gl/core/api';
-import {
-  GPUData,
-  GPUVector,
-  GPURecordBatch,
-  GPUTable,
-  type GPUField,
-  type GPUTypeMap
-} from '../api/data';
+import {GPUData} from '../api/data/gpu-data';
+import {GPUVector} from '../api/data/gpu-vector';
+import {GPURecordBatch} from '../api/tables/gpu-record-batch';
+import {GPUTable} from '../api/tables/gpu-table';
+import {type GPUField, type GPUTypeMap} from '../api/tables/gpu-schema';
 import {
   GPUGraphVectorView,
   type GPUCommandGraph,
   type GPUGraphDataView,
   type GPUGraphBufferUse
-} from '../gpu-core/gpu-command-graph';
-import {GPUGroupAggregation} from '../gpu-core/gpu-group-aggregation';
-import {GPUGather} from '../gpu-core/gpu-gather';
-import {GPUReduction} from '../gpu-core/gpu-reduction';
-import {GPUScan} from '../gpu-core/gpu-scan';
-import {GPUSort} from '../gpu-core/gpu-sort';
-import {createTransientView} from '../gpu-core/graph-data-view-utils';
-import {GPUMask} from '../gpu-core/gpu-mask';
-import {GPUVisibilityWorkflow} from '../gpu-core/gpu-visibility-workflow';
+} from '../api/graph/commands/gpu-command-graph';
+import {GPUGroupAggregation} from '../gpu-primitives/gpu-group-aggregation';
+import {GPUGather} from '../gpu-primitives/gpu-gather';
+import {GPUReduction} from '../gpu-primitives/gpu-reduction';
+import {GPUScan} from '../gpu-primitives/gpu-scan';
+import {GPUSort} from '../gpu-primitives/gpu-sort';
+import {createTransientView} from '../api/graph/utils/graph-data-view-utils';
+import {GPUMask} from '../gpu-primitives/gpu-mask';
+import {GPUVisibilityWorkflow} from '../api/scene/gpu-visibility-workflow';
 import {
   createTransientVectorView,
   getViewElementOffset,
   validatePackedUint32View
-} from '../gpu-core/graph-data-view-utils';
+} from '../api/graph/utils/graph-data-view-utils';
 import {
   LU_ANALYTICS_WORKGROUP_SIZE,
   type GPUAnalyticsScalarFormat,

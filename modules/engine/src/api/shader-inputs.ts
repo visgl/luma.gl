@@ -11,7 +11,7 @@ import {
   ShaderModuleUniformValue
 } from '@luma.gl/shaders';
 import {splitUniformsAndBindings} from './model/split-uniforms-and-bindings';
-import type {TextureBindingSource} from '@luma.gl/graph/_internal/dynamic-resources';
+import type {_TextureBindingSource as TextureBindingSource} from '@luma.gl/graph/api';
 
 /** Shader binding accepted by ShaderInputs, including deferred texture binding sources. */
 export type ShaderInputBinding = Binding | TextureBindingSource;

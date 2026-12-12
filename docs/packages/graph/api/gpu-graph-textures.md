@@ -15,7 +15,7 @@ operations on WebGPU; its evaluator API is unchanged.
 import {GPUGraph, gpuCopy} from '@luma.gl/graph/api';
 
 const graph = new GPUGraph();
-// Alternatively: new GPUSimpleGraph(), imported from @luma.gl/graph/gpu-simple-graph.
+// Alternatively: new GPUSimpleGraph(), imported from @luma.gl/graph/api/simple-graph.
 graph.addInput('image', {type: 'texture', format: 'rgba8unorm'});
 graph.add(gpuCopy, {input: 'image', output: 'result'});
 
@@ -79,11 +79,11 @@ const operation = {
       }
     }
   }
-} satisfies GPUGraphOperationInstance;
+} satisfies GPUGraphStep;
 graph.add(operation);
 ```
 
-Import `GPUGraphOperationInstance` from `@luma.gl/graph/api`. Supply a matching `GPUGraphOperationLowering` in
+Import `GPUGraphStep` from `@luma.gl/graph/api`. Supply a matching `GPUGraphOperationLowering` in
 `compile(device, {lowerings: [...]})`. Its lowering resolves named textures with
 `context.resolveTextureView('image')` and contributes render/compute/copy nodes with their actual
 resource uses. The operation contract and lowered resource accesses must agree; contracts do not

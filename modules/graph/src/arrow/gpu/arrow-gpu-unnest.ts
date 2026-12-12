@@ -4,13 +4,13 @@
 
 import {Buffer} from '@luma.gl/core/api';
 import {compareUTF8} from '@math.gl/core/utf8';
-import {GPUData} from '../../api/data';
+import {GPUData} from '../../api/data/gpu-data';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../../gpu-core/gpu-command-node';
-import {type GPUCommandGraph} from '../../gpu-core/gpu-command-graph';
+} from '../../api/graph/commands/gpu-command-node';
+import {type GPUCommandGraph} from '../../api/graph/commands/gpu-command-graph';
 import {
   DataType,
   Precision,

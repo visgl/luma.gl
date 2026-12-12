@@ -3,18 +3,15 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {assert, Buffer} from '@luma.gl/core/api';
-import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
-import {gpuCommand} from '../gpu-core/gpu-command-operation';
-import {
-  type GPUGraphOperation,
-  gpuGraphOperationConfiguration
-} from '../gpu-core/gpu-operation-definition';
-import {createTransientView} from '../gpu-core/graph-data-view-utils';
+import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
+import {gpuCommand} from '../api/graph/operations/gpu-command-operation';
+import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
+import {createTransientView} from '../api/graph/utils/graph-data-view-utils';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../gpu-core/gpu-command-node';
+} from '../api/graph/commands/gpu-command-node';
 import {getPackedSpatialView, getSpatialOperationNodes} from '../utils/gpu-spatial-operation';
 
 export type GPUMeshNormalsProps = {
@@ -123,14 +120,9 @@ export type GPUMeshFaceNormalsProps = {
 /** Computes triangle normals and derives their count from the packed triangle indices. */
 export const gpuMeshFaceNormals = {
   type: 'mesh-face-normals',
-  [gpuGraphOperationConfiguration]({
-    positions,
-    indices,
-    output,
-    areaWeighted
-  }: GPUMeshFaceNormalsProps) {
+  configure({positions, indices, output, areaWeighted}: GPUMeshFaceNormalsProps) {
     const id = output + '-mesh-face-normals';
-    return gpuCommand[gpuGraphOperationConfiguration]({
+    return gpuCommand.configure({
       id,
       ports: {positions, indices, output},
       contract: {
@@ -193,14 +185,9 @@ export type GPUMeshVertexNormalsOperationProps = {
 /** Computes vertex normals from the incident face normals and CSR row offsets. */
 export const gpuMeshVertexNormals = {
   type: 'mesh-vertex-normals',
-  [gpuGraphOperationConfiguration]({
-    faceNormals,
-    offsets,
-    faceIndices,
-    output
-  }: GPUMeshVertexNormalsOperationProps) {
+  configure({faceNormals, offsets, faceIndices, output}: GPUMeshVertexNormalsOperationProps) {
     const id = output + '-mesh-vertex-normals';
-    return gpuCommand[gpuGraphOperationConfiguration]({
+    return gpuCommand.configure({
       id,
       ports: {faceNormals, offsets, faceIndices, output},
       contract: {

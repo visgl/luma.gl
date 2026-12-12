@@ -3,30 +3,31 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {assert, Buffer} from '@luma.gl/core/api';
-import {DynamicBuffer} from '../api/dynamic-resources/index';
-import type {GPUVector} from '../api/data';
+import {DynamicBuffer} from '../api/dynamic-resources/dynamic-buffer';
+import type {GPUVector} from '../api/data/gpu-vector';
 import type {
   GPUCommandGraph,
   GPUGraphDataView,
   GPUGraphVectorView
-} from '../gpu-core/gpu-command-graph';
-import {createChunkNode, getChunkDispatch, validateChunkViews} from '../gpu-core/gpu-chunk-utils';
+} from '../api/graph/commands/gpu-command-graph';
+import {
+  createChunkNode,
+  getChunkDispatch,
+  validateChunkViews
+} from '../api/graph/utils/gpu-chunk-utils';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../gpu-core/gpu-command-node';
+} from '../api/graph/commands/gpu-command-node';
 import {
   createTransientView,
   getViewElementOffset,
   validateMatchingVectorTopology,
   validatePackedView
-} from '../gpu-core/graph-data-view-utils';
-import {gpuCommand} from '../gpu-core/gpu-command-operation';
-import {
-  type GPUGraphOperation,
-  gpuGraphOperationConfiguration
-} from '../gpu-core/gpu-operation-definition';
+} from '../api/graph/utils/graph-data-view-utils';
+import {gpuCommand} from '../api/graph/operations/gpu-command-operation';
+import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
 import {GPUTimeSeries, validateTimeSeriesVector} from './gpu-time-series';
 
 export type GPUTimeSeriesEnvelopeProps = {
@@ -295,7 +296,7 @@ export type GPUTimeSeriesEnvelopeContributionProps = Omit<
 /** Produce per-bin extrema, source identities, and valid/missing counts. */
 export const gpuTimeSeriesEnvelope = {
   type: 'time-series-envelope',
-  [gpuGraphOperationConfiguration]({
+  configure({
     values,
     validity,
     selection,
@@ -316,7 +317,7 @@ export const gpuTimeSeriesEnvelope = {
     const names = [...Object.values(inputs), ...Object.values(outputs)];
     assert(new Set(names).size === names.length);
     const id = output + '-time-series-envelope';
-    return gpuCommand[gpuGraphOperationConfiguration]({
+    return gpuCommand.configure({
       id,
       ports: {...inputs, ...outputs},
       contract: {

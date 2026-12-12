@@ -3,18 +3,15 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {assert, Buffer} from '@luma.gl/core/api';
-import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
-import {gpuCommand} from '../gpu-core/gpu-command-operation';
+import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
+import {gpuCommand} from '../api/graph/operations/gpu-command-operation';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../gpu-core/gpu-command-node';
-import {
-  type GPUGraphOperation,
-  gpuGraphOperationConfiguration
-} from '../gpu-core/gpu-operation-definition';
-import {createTransientView} from '../gpu-core/graph-data-view-utils';
+} from '../api/graph/commands/gpu-command-node';
+import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
+import {createTransientView} from '../api/graph/utils/graph-data-view-utils';
 import {getPackedSpatialView, getSpatialOperationNodes} from '../utils/gpu-spatial-operation';
 
 /** Packed views borrowed by a tangent-generation graph operation. */
@@ -152,7 +149,7 @@ export type GPUMeshTangentsResult = {
 /** Computes mesh tangents using named values or concrete command graph views. */
 export const gpuMeshTangents = {
   type: 'mesh-tangents',
-  [gpuGraphOperationConfiguration]({
+  configure({
     positions,
     normals,
     textureCoordinates,
@@ -176,7 +173,7 @@ export const gpuMeshTangents = {
     const reads = new Set(inputs.map(([name]) => name));
     // The tangent destination is separate from the inputs.
     assert(!reads.has(output));
-    return gpuCommand[gpuGraphOperationConfiguration]({
+    return gpuCommand.configure({
       id,
       ports,
       contract: {

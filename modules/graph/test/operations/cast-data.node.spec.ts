@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import test from 'test/utils/vitest-tape';
-import {castData, backendRegistry, GPUDataEvaluator} from '@luma.gl/graph/gpu-simple-graph';
-import * as cpuBackend from '@luma.gl/graph/gpu-simple-graph/cpu';
+import {castData, backendRegistry, GPUDataEvaluator} from '@luma.gl/graph/gpgpu';
+import * as cpuBackend from '@luma.gl/graph/gpgpu/cpu';
 import {NullDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 backendRegistry.add('null', cpuBackend);

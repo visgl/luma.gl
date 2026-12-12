@@ -3,12 +3,12 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {Device} from '@luma.gl/core/api';
-import {GPUDataEvaluator} from '@luma.gl/graph/gpu-simple-graph';
+import {GPUDataEvaluator} from '@luma.gl/graph/gpgpu';
 import {
   GPUSimpleGraph,
   GPUSimpleGraphValue,
   simpleGraphOperations
-} from '@luma.gl/graph/gpu-simple-graph';
+} from '@luma.gl/graph/api/simple-graph';
 import {createExpressionEvaluator, type ExpressionInputs} from './expression';
 
 const parseGraphExpression = createExpressionEvaluator(

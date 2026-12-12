@@ -11,11 +11,11 @@ import {
 } from '@luma.gl/graph/api';
 import {type GPUTableModelProps} from '@luma.gl/engine/api';
 import {expandArrowVector} from '@luma.gl/graph/arrow';
-import {getArrowVectorBufferSource} from '@luma.gl/graph/arrow/adapters';
+import {getArrowVectorBufferSource} from '@luma.gl/graph/arrow';
 import {makeArrowFixedSizeListVector} from '@luma.gl/graph/arrow';
 import {makeGPUTableFromArrowTable} from '@luma.gl/graph/arrow';
 import {makeGPUVectorFromArrow} from '@luma.gl/graph/arrow';
-import {getRequiredArrowGPUVectorDataType} from '@luma.gl/graph/arrow/adapters';
+import {getRequiredArrowGPUVectorDataType} from '@luma.gl/graph/arrow';
 import {isNumericArrowType, type NumericArrowType} from '@luma.gl/graph/arrow';
 import {DynamicBuffer, DynamicTexture} from '@luma.gl/graph/api';
 import {

@@ -8,7 +8,7 @@ import {GPUScan} from '@luma.gl/graph/gpu-primitives';
 import {GPUDataFrame} from '@luma.gl/graph/gpu-dataframe';
 ```
 
-Import GPU data, vectors, tables, graph operations, and kernels from `/api`. Inspect compiled graphs with `/api/diagnostics`. Domain APIs have their own entry points.
+Import GPU data, vectors, tables, graph operations, diagnostics, and kernels from `/api`. Domain APIs have their own entry points.
 
 - `gpu-primitives`
 - `gpu-graph-algorithms`
@@ -16,8 +16,6 @@ Import GPU data, vectors, tables, graph operations, and kernels from `/api`. Ins
 - `gpu-vector-search`
 - `gpu-sfm`
 - `gpu-dggs`
-- `gpu-h3`
-- `gpu-a5`
 - `gpu-physics`
 - `gpu-geometry`
 - `gpu-pointcloud`
@@ -31,15 +29,24 @@ Import GPU data, vectors, tables, graph operations, and kernels from `/api`. Ins
 - `gpu-geospatial`
 - `gpu-simulation`
 - `gpu-effects`
-- `gpu-models`
+- `gpu-spatial-index`
 - `gpu-volume`
 
-GPU data primitives, record batches, and tables live in `@luma.gl/graph/api`. Evaluators and immediate expression operations live alongside GPUSimpleGraph in `@luma.gl/graph/gpu-simple-graph`. Graph algorithms use the separate `gpu-graph-algorithms` subpath.
+GPU data primitives, record batches, and tables live in `@luma.gl/graph/api`. Evaluators and immediate expression operations live in `@luma.gl/graph/gpgpu`. Graph algorithms use the separate `gpu-graph-algorithms` subpath.
 
 `GPUGraph` describes application operations and logical values. `GPUGraphCompiler`
 lowers those operations to a `GPUCommandGraph`, which schedules concrete GPU passes
-and resources. `CompiledGPUCommandGraph` encodes the resulting commands. The existing
-compiler remains WebGPU-only; `GPUSimpleGraph` is the separate portable evaluator API.
+and resources. `CompiledGPUCommandGraph` encodes the resulting commands. WebGPU and WebGL 2 use the same compiler.
+See [backend support](../../docs/packages/graph/api/README.md#backend-support) for the operations available on each device.
+
+## Other entry points
+
+- `/arrow` provides Arrow integration.
+- `/api/simple-graph` exposes adapters for applications. Library modules must stay independent of these adapters.
+- `/gpgpu` exposes the evaluator runtime. Use
+  `/gpgpu/cpu`, `/gpgpu/webgl` or `/gpgpu/webgpu`
+  for explicit backend imports.
+- `/gpu-project-crs` and `/gpu-project-geoarrow` expose projection integrations.
 
 ## Package layering
 

@@ -15,7 +15,7 @@ import {
 } from '@luma.gl/core/api';
 import {Model} from '@luma.gl/engine/api';
 import {DynamicBuffer} from '@luma.gl/graph/api';
-import {type TextureBindingSource} from '@luma.gl/graph/_internal/dynamic-resources';
+import {type _TextureBindingSource as TextureBindingSource} from '@luma.gl/graph/api';
 import {ShaderInputs} from '../../../src/api/shader-inputs';
 import {
   getNullTestDevice,

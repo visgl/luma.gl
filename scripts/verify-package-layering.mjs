@@ -9,7 +9,9 @@ import {fileURLToPath} from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const forbidden = {shaders: ['core', 'graph', 'engine'], core: ['graph', 'engine'], graph: ['engine']};
-for (const [name, dependencies] of Object.entries(forbidden)) {
+const modules = await readdir(resolve(root, 'modules'), {withFileTypes: true});
+for (const {name} of modules.filter(entry => entry.isDirectory())) {
+  const dependencies = forbidden[name] ?? [];
   const directory = resolve(root, 'modules', name);
   const manifest = JSON.parse(await readFile(resolve(directory, 'package.json'), 'utf8'));
   for (const dependency of dependencies) {
@@ -20,10 +22,18 @@ for (const [name, dependencies] of Object.entries(forbidden)) {
   // Check source, emitted JavaScript and public declarations, including type-only imports.
   for (const folder of ['src', 'dist']) {
     const files = await readdir(resolve(directory, folder), {recursive: true});
-    for (const file of files.filter(file => /\.(?:ts|js|cjs)$/.test(file))) {
+    for (const file of files.filter(file => /\.[cm]?[jt]sx?$/.test(file))) {
       const path = resolve(directory, folder, file);
       const source = await readFile(path, 'utf8');
-      for (const [, specifier] of source.matchAll(/(?:from\s*|(?:import|require)\s*\(\s*)['"]([^'"]+)['"]/g)) {
+      for (const [, specifier] of source.matchAll(/(?:\bfrom\s*|\bimport\s*|\b(?:import|require)\s*\(\s*)['"`]([^'"`]+)['"`]/g)) {
+        // Only applications and tests consume the SimpleGraph adapters.
+        if (name !== 'graph' || !file.replaceAll('\\', '/').startsWith('api/simple-graph/')) {
+          const target = specifier.startsWith('.') ? resolve(dirname(path), specifier).replaceAll('\\', '/') : specifier;
+          assert(
+            !/(?:^@luma\.gl\/graph|\/modules\/graph\/(?:src|dist))\/api\/simple-graph(?:\/|$)/.test(target),
+            `${path} imports ${specifier}`
+          );
+        }
         for (const dependency of dependencies) {
           assert(
             specifier !== `@luma.gl/${dependency}` && !specifier.startsWith(`@luma.gl/${dependency}/`),
@@ -38,4 +48,4 @@ for (const [name, dependencies] of Object.entries(forbidden)) {
     }
   }
 }
-console.log('Verified engine → graph → core → shaders package boundaries.');
+console.log('Verified package boundaries and application-only SimpleGraph imports.');

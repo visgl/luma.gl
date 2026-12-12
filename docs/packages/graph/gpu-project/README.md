@@ -23,6 +23,15 @@ Use GPU Project when many GPU-resident coordinates share a bounded source region
 will remain on the GPU. Use a direct CPU projection when the dataset is small, unbounded, or
 immediately needed by JavaScript.
 
+## Backend support
+
+| Operation | WebGPU | WebGL 2 | Comments |
+| --- | --- | --- | --- |
+| `gpuProjectCoordinates` with `program` | ✅ | ❌ | Executes a compiled projection in a compute shader. |
+| `gpuProjectCoordinates` with `projection` | 🖥️ | 🖥️ | Runs the supplied `projectFlat` function on CPU chunks. |
+
+For a reusable point pipeline, import [`CoordinateProjectionGraph`](../api/data-flow.md#layer-facing-point-preparation) from `@luma.gl/graph/gpu-project`. It uses `GPUGraph` on both backends. CPU inputs avoid readback. GPU inputs require readback before the callback. The graph uploads each projected chunk and returns caller-owned GPU positions.
+
 ## Compose a projection in GPUGraph
 
 Pass a prepared `CompiledProjection` to `gpuProjectCoordinates`. The operation preserves row and
@@ -1064,7 +1073,6 @@ is unambiguous.
 | `compileProjectionPlan()` | Samples and subdivides a bounded projection into adaptive patches |
 | `GPUProjection` | Adds local Float32 or fp64-backed double-single projection work to a caller-owned command graph |
 | `createWebMercatorProjection()` | Provides a zero-dependency WGS84-to-Web-Mercator provider |
-| Benchmark exports | Measure CPU and explicitly synchronized GPU projection paths |
 
 ## Limits and compatibility
 
@@ -1076,245 +1084,6 @@ is unambiguous.
   semantics.
 - Projection providers, plan compilation, assignment policy, submission, and fallback are
   application-owned.
-
-## Reuse the benchmark programmatically
-
-Benchmark infrastructure is isolated behind an optional package entry point:
-
-```ts
-import {createWebMercatorProjection} from '@luma.gl/graph/gpu-project';
-import {
-  runGPUProjectionBenchmark,
-  runProjectionBenchmark
-} from '@luma.gl/graph/gpu-project/benchmarks';
-
-const options = {
-  projection: createWebMercatorProjection(),
-  bounds: [-123, 37, -122, 38] as const,
-  degree: 2 as const,
-  tolerance: 0.03,
-  coordinateCount: 16_384,
-  warmupIterations: 2,
-  measuredIterations: 5
-};
-
-const cpuReport = runProjectionBenchmark(options);
-const gpuReport = await runGPUProjectionBenchmark(device, options);
-```
-
-### Native versus adaptive programs and inline versus materialized execution
-
-`runProjectionProgramBenchmark(device, options)` accepts caller-supplied coordinates, an independent
-absolute-coordinate `oracle(position) => {position, valid}`, and at least two named variants:
-`{id, createProgram, maximumError}`. `createProgram()` returns a deterministic `ProjectionProgram`
-and includes planning/fitting work in its measured interval. Use separate native-Float32 and
-adaptive-double-single factories; do not use a variant's own evaluator as its oracle.
-Factories using `planCRSProjection()` already compile internally; the separate program-compilation
-column measures an additional standalone rebuild, not a decomposition of that factory's latency.
-
-```ts
-const report = await runProjectionProgramBenchmark(device, {
-  coordinates: [[-122.4194, 37.7749], [-122.4194001, 37.7749001]],
-  oracle: position => {
-    const projected = independentProvider.project([...position]);
-    return {position: [projected[0], projected[1]], valid: true};
-  },
-  variants: [
-    {id: 'native', createProgram: createNativeProgram, maximumError: 20},
-    {id: 'adaptive', createProgram: createAdaptiveProgram, maximumError: 1e-5}
-  ],
-  warmupIterations: 2,
-  measuredIterations: 5
-});
-```
-
-Import this helper from `@luma.gl/graph/gpu-project/benchmarks`. All variants receive the
-same raw binary64 input rows and must share output precision; origin-relative output must also
-share its destination origin. Arithmetic metadata remains separate from output storage. Budgets
-are Euclidean destination-unit errors including native formula, fitting, and output rounding.
-Every row's validity and coordinates are checked before GPU warmups and again after timing;
-any mismatch throws instead of returning a throughput report. Include representative edge and
-invalid rows explicitly; passing finite samples is not a global accuracy guarantee.
-
-Each variant runs an identical axis-swap consumer in two modes: `inline` embeds the callable
-projection in that consumer, while `materialized` writes an intermediate coordinate/validity buffer
-through `GPUProjectionProgram`, then runs the consumer. This minimal consumer measures that extra
-storage/dispatch boundary, not an application's rendering cost. `consumerCount` (default `1`)
-creates independent consumers with separate outputs in one submission: inline mode repeats
-projection for each consumer, while materialized mode shares one projection result. Every
-consumer's output and validity are checked, and all output buffers are included in memory totals.
-This is within-submission reuse, not a cross-frame cache or an automatic execution policy.
-Reports include actual adaptive-stage patch counts, polynomial degrees, bounds and fitting
-tolerances, logical dispatch/projection counts, observed error,
-valid-row count, parameter/intermediate/total buffer bytes, CPU planning/program-compilation
-distributions, graph/pipeline setup time, first synchronized use, CPU encoding, fence-synchronized
-execution, and optional GPU timestamp durations. Buffer totals exclude driver/pipeline memory and
-temporary readback/query allocations. Uploads and readbacks are outside execution timings.
-First-use/setup measurements are cache-sensitive, not cold-compiler guarantees. Run with other
-GPU work idle, repeat on target devices, and compare accuracy budgets before interpreting speed.
-The report labels comparisons as `equal-error-budget` or `different-error-budgets`; this refers
-to the declared thresholds, not identical observed errors or a global guarantee. Throughput is
-source rows per second for the **whole consumer workload**, not multiplied by consumer count.
-
-`gpuTiming: false` disables optional GPU timestamps while retaining synchronized timing. Timestamp
-instrumentation prevents the command graph from coalescing compute passes, so instrumented and
-uninstrumented results must not be mixed when choosing an execution strategy. `timestampQueries`
-records whether timestamps were actually used. First use and warmup are uninstrumented.
-The GPU metric sums per-pass timestamp intervals; with independent consumers it must not be
-interpreted as elapsed GPU latency or substituted for synchronized workload time.
-
-### CPU provider comparison
-
-`oracleLabel` identifies the CPU implementation used by the oracle callback; it does not resolve
-or import a provider. `cpuProvider` records that label, and `cpuPaths` times two equivalent
-axis-swap workloads using that callback: `inline` projects separately for every consumer;
-`materialized` projects once, then copies the shared result to each consumer's output.
-CPU outputs are preallocated binary64 coordinate arrays plus uint32 validity. They have the same
-mathematical consumer contract as GPU results, but are **not the same memory encoding** as
-double-single limbs or origin-relative Float32 GPU output. All CPU outputs are checked against
-the captured reference before warmup and after timing. Reported CPU output/intermediate bytes
-exclude JavaScript source objects, reference snapshots and provider-internal allocations.
-
-`oracleTimeMilliseconds` remains a one-projection-per-row callback/checksum baseline, not a
-matched multi-consumer workload. Current sweeps use math.gl **5.0.0-alpha.13's TypeScript engine**,
-not a proj4js wrapper or the native C++ PROJ library. Provider construction and output allocation
-are outside CPU execution timing; callback/provider allocations and consumer writes are inside it.
-
-Pass `cpuVariants: createCRSProjectionCPUBenchmarks({projection, provider, isValid})`, importing
-the helper from `/gpu-project/benchmarks`, to compare the retained transform's `projectToSync`,
-`projectFlatSync`, and `ProjectionBuffer` contiguous, strided and column APIs. `provider` should
-include the actual package version. `isValid` must match the oracle's finite/domain predicate.
-All six API/layout baselines run both consumer modes. Their domain checks, batch input packing,
-scatter, zero/validity writes and consumers are timed. Reusable scalar output writes directly;
-flat input is packed into its reusable in-place output. Buffers are reused;
-`preparationTimeMilliseconds` and `scratchByteLength` record adapter preparation/allocation
-separately. Scratch bytes exclude opaque provider/bulk internals and JS objects.
-Coordinate failures propagate: partially committed bulk output never produces a successful report.
-Every path is checked against the independent captured oracle before and after timing.
-CPU variants may declare `maximumError` (absolute Euclidean destination units, default zero),
-also accepted by `createCRSProjectionCPUBenchmarks`. Reports include allowed/observed CPU error.
-Validity and invalid-row zeros remain exact. Timed execution must also reproduce its initial
-validated outputs exactly; an error budget does not permit an unstable provider.
-
-`cpuComparisons` retains API, layout and provider labels for each resident speedup, without assuming bulk
-is fastest. `residentSpeedupOverCPU` retains its original allocating-scalar baseline for backward
-compatibility. Reports also separate caller-measured CPU provider preparation, GPU resource
-allocation/upload enqueue, the remaining upload/compile fence wait, and validation readbacks.
-These overlapping setup phases are not isolated PCIe transfer measurements or an end-to-end
-latency model. Resident speedups exclude them.
-
-Each GPU path reports `encodeAndSynchronizedTimeMilliseconds`, the distribution of per-sample
-CPU encoding plus submission-to-fence time. `residentSpeedupOverCPU` divides the **matching CPU
-mode's median** by this GPU median (greater than one favors GPU; below one favors CPU). It is
-`null` if either median is below timer resolution. This excludes GPU upload/readback and all
-planning/compilation; it is not an end-to-end CPU-memory-to-CPU-memory speedup. CPU and GPU
-arithmetic differ, so the explicit accuracy budget still governs the comparison.
-
-The four reproducible fixtures cover Web Mercator, northern/southern UTM, and inverse UTM:
-
-```sh
-LUMA_TEST_BROWSER_BENCHMARKS=true VITE_GPU_PROJECT_BENCHMARK_ROWS=65536 \
-  yarn test-headless --no-coverage --silent=false --reporter=verbose \
-  modules/graph/test/gpu-project/projection-program-benchmark.spec.ts
-```
-
-The opt-in fixtures default to 32 rows; ordinary hardware tests retain the failure-gate and
-output-frame regressions. Software adapters skip these integer-fp64 GPU checks.
-The benchmark does not automatically select arithmetic or relax application tolerances.
-
-### Production table-consumer benchmarks
-
-`runProjectionTableBenchmark()` from the optional `/gpu-project/benchmarks` entry point compares
-the real `ProjectionTableTransform` CPU adapter with its `GPUProjectionTable` materialization:
-
-```typescript
-const report = await runProjectionTableBenchmark(device, {
-  transform, // a prepared ProjectionTableTransform; preparation is outside this runner
-  provider: '@math.gl/geospatial/projection 5.0.0-beta.1 TypeScript',
-  batches: [{positions: new Float64Array([-122.4, 37.8])}],
-  maximumError: 0.001, // destination units, including output encoding/rounding
-  warmupIterations: 2,
-  measuredIterations: 5
-});
-```
-
-The runner snapshots CPU input views, masks and provenance before its first await, preserves
-physical/empty batches and owns all benchmark GPU resources. It requires at least one source row.
-It uses the retained CPU transform as the reference; this tests the GPU approximation and table
-contract, not independent correctness of the provider's projection algorithm.
-
-| Path | Timed interval | Output |
-| --- | --- | --- |
-| CPU | `projectBatches`, including output allocation, domain/mask checks and metadata copies | Absolute binary64 CPU arrays plus validity |
-| `resident` | Graph encoding, submit and fence; already-uploaded input | GPU positions plus validity |
-| `upload-project` | Input/mask writes, encoding, submit and fence | GPU positions plus validity |
-| `round-trip` | Upload/project plus per-batch position/mask readback and absolute binary64 decoding/allocation | CPU arrays plus validity |
-
-Each GPU path reuses allocated resources and its compiled graph. Round-trip includes fresh readback
-staging costs but **excludes one-time setup**, so `roundTripSpeedupOverCPU` is a warmed, repeated-use
-CPU-resident comparison, not a cold end-to-end claim. `residentSpeedupOverCPU` separately reports
-CPU median / resident encode-submit-fence median for the scenario where **both inputs and outputs
-stay on GPU**. It excludes transfers/setup and is neither kernel-only nor CPU-memory end-to-end timing.
-The GPU's approximate values must meet `maximumError`; decoding into binary64 does not create
-binary64 arithmetic accuracy. Both double-single and origin-relative local-f32 outputs are supported.
-
-The report separates resource preparation/upload enqueue, graph compilation, remaining upload fence
-wait and first use. Provider preparation, fitting and WGSL generation happen before this runner;
-the sweep records that combined preparation separately. Buffer counts include empty-batch padding
-and one parameter buffer per nonempty batch, but exclude driver/pipeline objects and temporary
-readback staging. `cpuOutputByteLength` counts typed-array payloads, not metadata or peak heap usage.
-Plan bounds, degree, patch count, origin, encoding, device and measured error accompany the timings.
-
-Every CPU sample and GPU output before/after each path must pass validity/error checks; round-trip
-samples are also checked individually, including source identity and batch metadata. Checks occur
-outside timing. Provider failure, instability,
-nonfinite output, mask mismatch or a nonzero invalid payload rejects the report. Timestamp queries
-are disabled; normal graph pass coalescing is retained. Throughput counts all source rows, including
-masked/invalid ones. Zero-resolution medians produce `null` rates/speedups.
-
-Reproduce the UTM/Albers physical-batch sweep (same cubic double-single plan and 1 mm budget):
-
-```sh
-VITE_GPU_PROJECT_TABLE_ROWS=4096,65536 VITE_GPU_PROJECT_TABLE_BATCH_ROWS=4096,65536 \
-  yarn test-browser-benchmarks --silent=false --reporter=verbose \
-  modules/graph/test/gpu-project/projection-table-performance.spec.ts
-```
-
-This compares the current production CPU table adapter's reusable scalar API, not the fastest
-possible math.gl API. The separate program benchmark retains flat/bulk CPU baselines. Software
-adapters skip integer-fp64 hardware qualification. No backend-selection threshold is implied.
-
-Set `VITE_GPU_PROJECT_TABLE_LARGE=true` for a 4K, 16K, 64K, 256K, 1M and 4M requested-row sweep with
-65,536-row physical batches. Each case adds eleven probes; explicit row/batch environment settings
-override this preset. The flat generator avoids allocating millions of coordinate tuples. The
-schema-v2 report and [large-sweep evidence](https://github.com/visgl/luma.gl/blob/master/dev-docs/benchmarks/gpu-project-table-performance.md)
-distinguish sampled resident crossovers from round-trip near ties and record memory costs.
-
-### Multi-patch and consumer-reuse sweeps
-
-An additional opt-in suite compares degree-2 and degree-3 adaptive programs at the **same 1 mm
-output error budget**, using double-single arithmetic/output and binary64 input throughout.
-Local/regional UTM and regional Albers vary actual patch count; row and consumer sweeps expose
-scaling without conflating a Float32 precision reduction with a performance improvement.
-
-```sh
-LUMA_TEST_BROWSER_BENCHMARKS=true \
-  VITE_GPU_PROJECT_SWEEP_ROWS=1024,16384,65536 VITE_GPU_PROJECT_SWEEP_CONSUMERS=1,4 \
-  yarn test-headless --no-coverage --silent=false --reporter=verbose \
-  modules/graph/test/gpu-project/projection-performance.spec.ts
-```
-
-Rows are deterministic; each requested count adds nine valid boundary/seam probes and two invalid
-rows. Each path is validated before two warmups and after five measured submissions. Without
-`VITE_GPU_PROJECT_SWEEP_ROWS`, this opt-in suite uses 32 rows, no warmups, and one measured iteration
-for a quick correctness check. Set `VITE_GPU_PROJECT_SWEEP_GPU_TIMING=true` for a **separate** instrumented
-run. Reports prefixed `PROJECTION_PERFORMANCE_SWEEP` contain the complete JSON distributions,
-device description, patch counts, accuracy and memory results.
-
-Patch lookup scans linearly by default. Changing polynomial degree changes both patch count and
-evaluation cost: these measurements do not isolate routing time or prove an indexed lookup wins.
-The axis-swap consumers remain synthetic; production consumers and other GPU vendors are still
-required before selecting optimizations.
 
 ## Indexed routing and explicit domain partitions
 
@@ -1377,15 +1146,12 @@ providers, and pass the result as `inversePlan`. No inverse is inferred from for
 the canonical patch. It does not unwrap longitudes, densify projected curves, rebuild polygons,
 upload data or submit commands. Those operations remain caller-owned.
 
-## Fixed-arithmetic routing measurements and execution selection
+See [WebGPU Geospatial Kernels](/docs/packages/graph/gpu-geospatial),
+[GPU spatial query benchmarks](/docs/packages/graph/gpu-spatial-index/gpu-spatial-query-benchmark),
+and [GPU floating-point precision](/docs/api-guide/shaders/gpu-floating-point-precision) for related
+GPU execution and precision techniques.
 
-The optional `gpu-project/benchmarks` entry point exports `runProjectionRoutingBenchmark(device,
-options)`. Supply one double-single plan, coordinates, independent oracle and explicit error budget.
-It uses identical coefficients for scan/index full-program qualification, then times lookup-only
-shaders and verifies their selected IDs agree before/after measurement. Reports include index
-construction, packing, storage, pipeline compilation, CPU encoding, submit-to-fence time and optional
-GPU timestamps. Lookup-only timings include dispatch/output writes, not polynomial arithmetic.
-Never subtract independently measured medians to infer a latency breakdown.
+## Selecting an execution path
 
 `selectProjectionExecution({report, projection, device, environment, workloadKey, consumer,
 coordinateCount, consumerCount, maximumError, maximumBufferByteLength})` selects only a matching
@@ -1401,16 +1167,3 @@ The current report consumer is `axis-swap`: it cannot qualify real rendering. Ch
 updates automatically invalidate the cache signature. There is no interpolation across devices,
 row/patch counts or consumers, no universal crossover threshold, and no default routing change.
 Real-render qualification awaits the rendering adapter; external vendor captures remain pending.
-
-See [WebGPU Geospatial Kernels](/docs/packages/graph/gpu-geospatial),
-[GPU spatial query benchmarks](/docs/packages/graph/gpu-spatial-index/gpu-spatial-query-benchmark),
-and [GPU floating-point precision](/docs/api-guide/shaders/gpu-floating-point-precision) for related
-GPU execution and precision techniques.
-
-`CPUProjectionOperation` runs a prepared math.gl projection on CPU coordinate chunks in
-GPUGraph or GPUSimpleGraph, with executor-managed readback and upload. See
-[CPU coordinate projection](/docs/packages/graph/gpu-simple-graph#cpu-coordinate-projection).
-
-## Related imports
-
-- [`@luma.gl/graph/gpu-project/benchmarks`](benchmarks.md) Run and compare the workloads used to measure this GPU operation family.

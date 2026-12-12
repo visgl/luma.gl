@@ -4,18 +4,15 @@
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
 import {Buffer} from '@luma.gl/core/api';
-import {
-  getGPUVectorWGSLLayout,
-  type GPUVector,
-  type GPUVectorWGSLFormat,
-  type GPUTypeMap
-} from '../api/data';
-import {createTransientView, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
+import {getGPUVectorWGSLLayout, type GPUVectorWGSLFormat} from '../api/data/gpu-vector-wgsl-layout';
+import {type GPUVector} from '../api/data/gpu-vector';
+import {type GPUTypeMap} from '../api/tables/gpu-schema';
+import {createTransientView, getViewElementOffset} from '../api/graph/utils/graph-data-view-utils';
 import {
   type GPUCommandGraph,
   type GPUGraphDataView,
   type GPUGraphVectorView
-} from '../gpu-core/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {
   addGPUAnalyticsComputePass,
   getGPUAnalyticsInvocationIndexSource,

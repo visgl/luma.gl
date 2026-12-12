@@ -4,7 +4,10 @@
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuProj.
 
 import {Buffer, type Device} from '@luma.gl/core/api';
-import {GPUCommandGraph, type CompiledGPUCommandGraph} from '../gpu-core/gpu-command-graph';
+import {
+  GPUCommandGraph,
+  type CompiledGPUCommandGraph
+} from '../api/graph/commands/gpu-command-graph';
 import {
   addGeospatialPass,
   getGeospatialDispatchLayout,

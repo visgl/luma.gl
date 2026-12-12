@@ -110,6 +110,7 @@ if (failures.length > 0) {
 async function measureFixture(fixture) {
   const buildResult = await esbuild.build({
     entryPoints: [fixture.entry],
+    metafile: Boolean(fixture.excludeModules),
     bundle: true,
     external: fixture.external,
     format: 'esm',
@@ -125,6 +126,17 @@ async function measureFixture(fixture) {
     treeShaking: true,
     write: false
   });
+  // Count emitted bytes only. Re-export barrels can visit modules that are fully eliminated.
+  if (fixture.excludeModules) {
+    for (const output of Object.values(buildResult.metafile.outputs)) {
+      for (const [path, contribution] of Object.entries(output.inputs)) {
+        const name = path.split('/').pop().replace(/\.[jt]s$/, '');
+        if (contribution.bytesInOutput && fixture.excludeModules.includes(name)) {
+          throw new Error(fixture.name + ' retained ' + path);
+        }
+      }
+    }
+  }
   const contents = buildResult.outputFiles[0].contents;
 
   return {

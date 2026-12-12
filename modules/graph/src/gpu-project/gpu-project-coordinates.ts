@@ -5,23 +5,20 @@
 
 import {assert, Buffer} from '@luma.gl/core/api';
 import {isGraphVectorView, type GPURowView} from '../gpu-geospatial/geospatial-utils';
-import {getGPUVectorFormatInfo} from '../api/gpu-vector-format';
+import {getGPUVectorFormatInfo} from '../api/data/gpu-vector-format';
 import {
   GPUGraphVectorView,
   type GPUCommandGraph,
   type GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../gpu-core/gpu-command-node';
-import {createTransientView} from '../gpu-core/graph-data-view-utils';
-import {gpuCommand, type GPUCommandOperation} from '../gpu-core/gpu-command-operation';
-import {
-  type GPUGraphOperation,
-  gpuGraphOperationConfiguration
-} from '../gpu-core/gpu-operation-definition';
+} from '../api/graph/commands/gpu-command-node';
+import {createTransientView} from '../api/graph/utils/graph-data-view-utils';
+import {gpuCommand, type GPUCommandOperation} from '../api/graph/operations/gpu-command-operation';
+import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
 import {CPUProjectionOperation, type CPUProjectionOperationProps} from './cpu-projection-operation';
 import {GPUProjectionProgram} from './gpu-projection-program';
 import type {CompiledProjection, ProjectionInputFormat} from './projection-program';
@@ -89,7 +86,7 @@ function bindProjectCoordinates(
   const outputs = validity === undefined ? [output] : [output, validity];
   // Projection writes distinct rows and masks without mutating its inputs.
   assert(new Set([...inputs, ...outputs]).size === inputs.length + outputs.length);
-  return gpuCommand[gpuGraphOperationConfiguration]({
+  return gpuCommand.configure({
     id,
     ports: {
       input,
@@ -136,7 +133,7 @@ function bindProjectCoordinates(
 /** Project named coordinates or concrete views, preserving input row and chunk boundaries. */
 export const gpuProjectCoordinates = {
   type: 'project-coordinates',
-  [gpuGraphOperationConfiguration]: bindProjectCoordinates,
+  configure: bindProjectCoordinates,
   [gpuCommandGraphContribution]<Parameters>(
     graph: GPUCommandGraph<Parameters>,
     {

@@ -12,7 +12,7 @@ input data when running the compiled graph.
 | --- | --- | --- |
 | Describes work to add to a graph | A lower camel case `gpu` name for the GPU operation. Prefer a verb such as `compact`; a recognized algorithm name such as `connectedComponents` also works. | `graph.add(gpuExpression, props)`, `graph.add(gpuConnectedComponents, props)` |
 | Attaches work immediately | A verb describing the mutation, with the destination graph as an argument | `appendEffects(graph, props)` |
-| Represents an operation implementation | A PascalCase class or interface | `GPUGraphOperationInstance`, `GPUCommandOperation` |
+| Represents an operation implementation | A PascalCase class or interface | `GPUGraphStep`, `GPUCommandOperation` |
 | Holds device resources or persistent simulation state | A noun with an explicit lifecycle | `GPUVector`, `GPURigidBodyWorld` |
 
 A definition describes an operation independently of any particular use. Pass its
@@ -44,20 +44,21 @@ when the submitted frame completes.
 
 For fixed-port operations, the two-argument form accepts a `GPUGraphOperation` definition and a map of its
 port names to graph value names. TypeScript infers the required keys from the
-definition. The definition's `lower(context, bindings, id)` hook constructs
-WebGPU commands for each use. The compiler supplies an ID unique to that
+definition. The definition's `lowerWebGPU(context, bindings, id)` or `lowerWebGL(context, bindings, id)` hook constructs
+commands for the selected backend. The compiler supplies an ID unique to that
 lowering, including repeated iterations. Output ports can declare
 `capacityLike` to inherit an input vector's capacity and chunk boundaries.
 
-The single-argument form accepts a step or a nested array of steps.
+A `GPUGraphOperation` is a reusable definition. Each call to `graph.add(gpuExpression, props)`
+captures a separate `GPUGraphStep` with its own ID and configuration.
 
+The single-argument form accepts a `GPUGraphEntry` or a nested array of entries.
+Use `GPUGraphEntry` when handling either kind of value in `graph.operations`.
+All three types are exported from `@luma.gl/graph/api`.
 
-`GPUGraphStep` is the union of two independent interfaces. Both are exported from
-`@luma.gl/graph`. The graph configures each definition when you call `add`.
-
-| Step | What you supply | When to use it |
+| Entry type | What you supply | When to use it |
 | --- | --- | --- |
-| `GPUGraphOperationInstance` | An `id`, a semantic `type`, and optionally metadata and a resource contract | Add work with `graph.add(gpuExpression, props)` and let the compiler lower it. |
+| `GPUGraphStep` | An `id`, a semantic `type`, and optionally metadata and a resource contract | Add work with `graph.add(gpuExpression, props)` and let the compiler lower it. |
 | `GPUGraphCommandProducer` | `getCommandNodes(graph)` returning a list of `GPUCommandGraphEntry` values | Supply explicit commands or compose other producers. The method can use the target graph to declare scratch resources. |
 
 A producer with fixed children can omit the graph argument. Here a single authoring

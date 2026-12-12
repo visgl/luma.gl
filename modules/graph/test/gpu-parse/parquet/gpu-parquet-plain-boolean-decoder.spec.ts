@@ -16,7 +16,7 @@ import {
   type GPUDataFrameQueryContribution,
   type GPUDataFrameQueryParameters
 } from '@luma.gl/graph/gpu-dataframe';
-import {GPUCommandGraph} from '../../../src/gpu-core/gpu-command-graph';
+import {GPUCommandGraph} from '../../../src/api/graph/commands/gpu-command-graph';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 it('GPUParquetPlainBooleanDecoder expands booleans across word boundaries', async () => {

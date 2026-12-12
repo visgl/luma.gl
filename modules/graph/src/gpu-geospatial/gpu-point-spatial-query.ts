@@ -3,17 +3,17 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuSpatial.
 
-import {GPU_GRID_COORDINATE_WGSL} from '../gpu-core/gpu-grid-coordinate';
+import {GPU_GRID_COORDINATE_WGSL} from './gpu-grid-coordinate';
 import {type Binding, Buffer} from '@luma.gl/core/api';
 import {assembleComputeKernel} from '../utils/assemble-compute-kernel';
-import {Kernel} from '../execution/compute/kernel';
-import {DynamicBuffer} from '../api/dynamic-resources/index';
+import {Kernel} from '../kernels/kernel';
+import {DynamicBuffer} from '../api/dynamic-resources/dynamic-buffer';
 import {
   GPUCommandGraph,
   type GPUGraphBufferUse,
   type GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
-import type {GPUGridIndexBounds, GPUGridIndexSize} from '../gpu-core/gpu-grid-index';
+} from '../api/graph/commands/gpu-command-graph';
+import type {GPUGridIndexBounds, GPUGridIndexSize} from './gpu-grid-index';
 import {
   createTransientView,
   getViewBinding,
@@ -21,7 +21,7 @@ import {
   getViewElementOffset,
   validatePackedUint32View,
   validatePackedView
-} from '../gpu-core/graph-data-view-utils';
+} from '../api/graph/utils/graph-data-view-utils';
 import {
   GEOSPATIAL_INTEGER_FP64_ARITHMETIC_MODULE,
   type GeospatialDispatchLayout

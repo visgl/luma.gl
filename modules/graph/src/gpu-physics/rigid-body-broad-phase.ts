@@ -3,14 +3,17 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {type Binding} from '@luma.gl/core/api';
-import {Kernel} from '../execution/compute/kernel';
+import {Kernel} from '../kernels/kernel';
 import {
   type GPUCommandGraph,
   type GPUCommandGraphComputeExecutable,
   type GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
-import {createGPUComputeCommandNode, type GPUCommandGraphNode} from '../gpu-core/gpu-command-node';
-import {GPUSort} from '../gpu-core/gpu-sort';
+} from '../api/graph/commands/gpu-command-graph';
+import {
+  createGPUComputeCommandNode,
+  type GPUCommandGraphNode
+} from '../api/graph/commands/gpu-command-node';
+import {GPUSort} from '../gpu-primitives/gpu-sort';
 import {
   createTransientView,
   doGraphDataViewsOverlap,
@@ -18,7 +21,7 @@ import {
   getViewBindingRange,
   getViewElementOffset,
   validatePackedView
-} from '../gpu-core/graph-data-view-utils';
+} from '../api/graph/utils/graph-data-view-utils';
 
 export type GPURigidBodyBroadPhaseProps = {
   id?: string;

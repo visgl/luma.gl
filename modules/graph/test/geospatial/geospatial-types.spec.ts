@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expectTypeOf, test} from 'vitest';
-import type {GPUGraphDataView} from '../../src/gpu-core/gpu-command-graph';
+import type {GPUGraphDataView} from '../../src/api/graph/commands/gpu-command-graph';
 import type {
   GPUHaversineDistanceProps,
   GPUPairwisePointDistanceProps,

@@ -6,7 +6,7 @@ inputs, add operations, choose the results you want to keep, and compile. Each e
 actual data; operations define intermediate values and the graph manages their storage.
 
 Start with `GPUGraph` on a WebGPU device. For the shared expression subset on WebGL, use
-[`GPUSimpleGraph`](../gpu-simple-graph/README.md). A semantic operation is not automatically portable
+[`GPUSimpleGraph`](./simple-graph.md). A semantic operation is not automatically portable
 between the two implementations.
 
 ## 1. Describe the computation
@@ -153,7 +153,7 @@ and publish any attached history together.
 - [Expression syntax](gpu-expression-operation.md): the built-in expression operation shared with SimpleGraph.
 - [Graph operation definitions and contracts](gpu-operation.md): define a logical operation and supply its lowering.
 - [Command-graph concepts](/docs/packages/graph/api/concepts): passes, hazards, transient resources, and scheduling beneath the operation API.
-- [Evaluator operations](../gpu-simple-graph/operations.md): the separate lazy evaluator API, including operations outside the shared expression subset.
+- [Evaluator operations](../gpgpu/README.md#operations): the separate lazy evaluator API, including operations outside the shared expression subset.
 
 To see why operations need intermediate values, try the [interactive visibility pipeline](/docs/packages/graph/api/tutorial).
 Toggle a row and trace it from input to draw. The [compiler diagram](/docs/packages/graph/api/concepts)

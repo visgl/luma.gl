@@ -3,18 +3,15 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {assert} from '@luma.gl/core/api';
-import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
-import {gpuCommand} from '../gpu-core/gpu-command-operation';
+import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
+import {gpuCommand} from '../api/graph/operations/gpu-command-operation';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../gpu-core/gpu-command-node';
-import {createTransientView} from '../gpu-core/graph-data-view-utils';
-import {
-  type GPUGraphOperation,
-  gpuGraphOperationConfiguration
-} from '../gpu-core/gpu-operation-definition';
+} from '../api/graph/commands/gpu-command-node';
+import {createTransientView} from '../api/graph/utils/graph-data-view-utils';
+import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
 import {getSpatialOperationNodes} from '../utils/gpu-spatial-operation';
 
 export type GPUPointCloudRadiusFilterProps = {
@@ -103,7 +100,7 @@ export type GPUPointCloudRadiusFilterResult = {
 /** Count neighbors and select points in one packed cloud while preserving source row order. */
 export const gpuPointCloudRadiusFilter = {
   type: 'point-cloud-radius-filter',
-  [gpuGraphOperationConfiguration]({
+  configure({
     positions,
     validity,
     counts,
@@ -116,7 +113,7 @@ export const gpuPointCloudRadiusFilter = {
     const outputs = [counts, mask];
     // The two outputs must be distinct from each other and from the inputs.
     assert(new Set([...inputs, ...outputs]).size === inputs.length + outputs.length);
-    return gpuCommand[gpuGraphOperationConfiguration]({
+    return gpuCommand.configure({
       id,
       ports: {positions, counts, mask, ...(validity === undefined ? {} : {validity})},
       contract: {

@@ -9,7 +9,7 @@ import {
   getGPUParquetRleBitPackedShaderSource,
   parseParquetRleBitPackedRunPlan
 } from '@luma.gl/graph/gpu-parse';
-import {GPUCommandGraph} from '../../../src/gpu-core/gpu-command-graph';
+import {GPUCommandGraph} from '../../../src/api/graph/commands/gpu-command-graph';
 import {WgslReflect} from 'wgsl_reflect';
 
 it('parseParquetRleBitPackedRunPlan parses mixed runs and truncates the final group', () => {

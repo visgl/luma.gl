@@ -11,7 +11,7 @@ import {GFS_DURATION, GFS_FIXTURE} from './gfs-data';
 import {GFS_SWEEP, runGfsTrajectories, type GfsRun} from './gfs-run';
 import {GfsView} from './gfs-view';
 import earthUrl from '../../showcase/globe/earth.jpg';
-import mapboxLicense from '../../../modules/graph/test/experimental/simulation/fixtures/MAPBOX-LICENSE.txt?raw';
+import mapboxLicense from '../../../modules/graph/test/gpu-simulation/fixtures/MAPBOX-LICENSE.txt?raw';
 import runSource from './gfs-run.ts?raw';
 import './style.css';
 import './gfs-style.css';

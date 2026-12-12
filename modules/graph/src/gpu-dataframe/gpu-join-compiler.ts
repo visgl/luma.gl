@@ -4,31 +4,34 @@
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
 import {assert, Buffer, type Device} from '@luma.gl/core/api';
-import {GPUData, GPUVector, type GPUTable, type GPUTypeMap} from '../api/data';
-import {GPUBatchHashIndex} from '../gpu-core/gpu-batch-hash-index';
+import {GPUData} from '../api/data/gpu-data';
+import {GPUVector} from '../api/data/gpu-vector';
+import {type GPUTable} from '../api/tables/gpu-table';
+import {type GPUTypeMap} from '../api/tables/gpu-schema';
+import {GPUBatchHashIndex} from '../gpu-primitives/gpu-batch-hash-index';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution
-} from '../gpu-core/gpu-command-node';
+} from '../api/graph/commands/gpu-command-node';
 import {
   type GPUCommandGraph,
   type GPUGraphBufferUse,
   type GPUGraphDataView,
   GPUGraphVectorView
-} from '../gpu-core/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {
   GPUHashIndexQuery,
   GPU_HASH_INDEX_EMPTY_KEY,
   GPU_HASH_INDEX_STATISTICS_LENGTH,
   GPU_HASH_QUERY_STATISTICS_LENGTH
-} from '../gpu-core/gpu-hash-index';
-import {GPUMask} from '../gpu-core/gpu-mask';
-import {GPUScan} from '../gpu-core/gpu-scan';
+} from '../gpu-primitives/gpu-hash-index';
+import {GPUMask} from '../gpu-primitives/gpu-mask';
+import {GPUScan} from '../gpu-primitives/gpu-scan';
 import {
   createTransientVectorView,
   createTransientView,
   getViewElementOffset
-} from '../gpu-core/graph-data-view-utils';
+} from '../api/graph/utils/graph-data-view-utils';
 import {
   LU_ANALYTICS_WORKGROUP_SIZE,
   addGPUAnalyticsComputePass,

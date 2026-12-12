@@ -3,28 +3,25 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuGraph.
 
-import type {GPUCommandGraphNode} from '../gpu-core/gpu-command-node';
-import {
-  type GPUGraphOperation,
-  gpuGraphOperationConfiguration
-} from '../gpu-core/gpu-operation-definition';
-import {gpuCommand} from '../gpu-core/gpu-command-operation';
+import type {GPUCommandGraphNode} from '../api/graph/commands/gpu-command-node';
+import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
+import {gpuCommand} from '../api/graph/operations/gpu-command-operation';
 import {assert} from '@luma.gl/core/api';
-import {lowerDispatchCommand} from '../gpu-core/gpu-declarative-command';
+import {lowerDispatchCommand} from '../api/graph/commands/gpu-declarative-command';
 import {
   GPUGraphVectorView,
   type GPUCommandGraph,
   type GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {
   createTransientView,
   getViewElementOffset,
   validatePackedView
-} from '../gpu-core/graph-data-view-utils';
+} from '../api/graph/utils/graph-data-view-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../gpu-core/gpu-dispatch-utils';
+} from '../api/graph/commands/gpu-dispatch-utils';
 import {getModularityNodes} from './gpu-graph-modularity-internals';
 
 /** Existing CSR views and destinations for a modularity score inside a command graph. */
@@ -198,7 +195,7 @@ export type GPUModularityProps = {
 
 export const namedModularity = {
   type: 'command-operation',
-  [gpuGraphOperationConfiguration]({
+  configure({
     id,
     directed,
     resolution,
@@ -233,7 +230,7 @@ export const namedModularity = {
         outputNames.every(name => !inputNames.includes(name))
     );
     const operationId = id ?? output + '-modularity';
-    return gpuCommand[gpuGraphOperationConfiguration]({
+    return gpuCommand.configure({
       id: operationId,
       ports: {...inputs, ...outputs},
       contract: {

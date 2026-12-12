@@ -10,8 +10,7 @@ import {
   OrbitControls,
   type AnimationProps
 } from '@luma.gl/engine/api';
-import {DrawCommandBuffer, GPUCommandGraph} from '@luma.gl/graph/api';
-import {GPUCommandGraphInspector} from '@luma.gl/graph/api/diagnostics';
+import {DrawCommandBuffer, GPUCommandGraph, GPUCommandGraphInspector} from '@luma.gl/graph/api';
 import {
   gpuPointCloudOctree,
   GPU_POINT_CLOUD_OCTREE_NODE_STRIDE,

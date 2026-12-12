@@ -3,18 +3,16 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type Device, type Resource} from '@luma.gl/core/api';
+import {GPUData} from '../../api/data/gpu-data';
+import {GPUVector, type GPUVectorBufferProps} from '../../api/data/gpu-vector';
+import {getGPUVectorFormatInfo} from '../../api/data/gpu-vector-format';
+import {GPURecordBatch} from '../../api/tables/gpu-record-batch';
+import {GPUTable, type GPUTablePackBatchesOptions} from '../../api/tables/gpu-table';
 import {
-  GPUData,
-  GPUVector,
-  getGPUVectorFormatInfo,
-  type GPUVectorBufferProps,
-  GPURecordBatch,
-  GPUTable,
   isGPUTableIndexColumnName,
   type GPUField,
-  type GPUTablePackBatchesOptions,
   type GPUTypeMap
-} from '../../api/data';
+} from '../../api/tables/gpu-schema';
 import {
   DataType,
   Dictionary,
@@ -36,7 +34,7 @@ import {
   getArrowGPUDataReadbackMetadata,
   type GPUDataReadbackMetadata
 } from './arrow-gpu-data';
-import {makeGPUDataFromArrowData} from '@luma.gl/graph/arrow';
+import {makeGPUDataFromArrowData} from './arrow-gpu-vector-adapters';
 
 /** Supported scalar and categorical index formats. */
 type GPUAnalyticsScalarFormat = 'float32' | 'sint32' | 'uint32';

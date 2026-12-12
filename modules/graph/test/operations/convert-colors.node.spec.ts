@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type Device, type VertexFormat} from '@luma.gl/core/api';
-import {convertColorData, type ColorInputFormat} from '@luma.gl/graph/gpu-simple-graph';
+import {convertColorData, type ColorInputFormat} from '@luma.gl/graph/gpgpu';
 import {GPUData, GPUDataView} from '@luma.gl/graph/api';
 import type {TypedArray} from '@math.gl/core/types';
 import {beforeEach, describe, expect, test} from 'vitest';

@@ -3,7 +3,11 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {Device} from '@luma.gl/core/api';
-import {validateGPUInputVectors, type GPUInputSchema, type GPUInputVectors} from '../../api/data';
+import {
+  validateGPUInputVectors,
+  type GPUInputSchema,
+  type GPUInputVectors
+} from '../../api/bindings/gpu-input-schema';
 import type {RecordBatch, Table} from 'apache-arrow';
 
 /** Arrow table-like source accepted by generic Arrow input schemas. */

@@ -5,7 +5,6 @@
 import {defineConfig} from 'vite';
 
 const alias = {
-  '@luma.gl/graph/arrow/adapters': `${__dirname}/../../../modules/graph/src/arrow/adapters.ts`,
   '@luma.gl/graph/arrow': `${__dirname}/../../../modules/graph/src/arrow`,
   '@luma.gl/engine/arrow': `${__dirname}/../../../modules/engine/src/arrow`,
   '@luma.gl/core': `${__dirname}/../../../modules/core/src`,
@@ -18,10 +17,11 @@ const alias = {
   '@luma.gl/engine/effects': `${__dirname}/../../../modules/engine/src/effects`,
   '@luma.gl/engine': `${__dirname}/../../../modules/engine/src`,
   '@luma.gl/shaders': `${__dirname}/../../../modules/shaders/src`,
-  '@luma.gl/graph/gpu-simple-graph/cpu': `${__dirname}/../../../modules/graph/src/gpu-simple-graph/operations/cpu`,
-  '@luma.gl/graph/gpu-simple-graph/webgl': `${__dirname}/../../../modules/graph/src/gpu-simple-graph/operations/webgl`,
-  '@luma.gl/graph/gpu-simple-graph/webgpu': `${__dirname}/../../../modules/graph/src/gpu-simple-graph/operations/webgpu`,
-  '@luma.gl/graph/gpu-simple-graph': `${__dirname}/../../../modules/graph/src/gpu-simple-graph`,
+  '@luma.gl/graph/gpgpu/cpu': `${__dirname}/../../../modules/graph/src/gpgpu/operations/cpu`,
+  '@luma.gl/graph/gpgpu/webgl': `${__dirname}/../../../modules/graph/src/gpgpu/operations/webgl`,
+  '@luma.gl/graph/gpgpu/webgpu': `${__dirname}/../../../modules/graph/src/gpgpu/operations/webgpu`,
+  '@luma.gl/graph/api/simple-graph': `${__dirname}/../../../modules/graph/src/api/simple-graph`,
+  '@luma.gl/graph/gpgpu': `${__dirname}/../../../modules/graph/src/gpgpu`,
   '@luma.gl/graph': `${__dirname}/../../../modules/graph/src`,
   '@luma.gl/core/test-utils': `${__dirname}/../../../modules/core/src/test-utils`,
   '@luma.gl/engine/splats': `${__dirname}/../../../modules/engine/src/splats`,
