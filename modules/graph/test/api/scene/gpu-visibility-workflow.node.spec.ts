@@ -88,6 +88,35 @@ describe('bounded GPU visibility dispatch', () => {
     }
   });
 
+  test('validates indirect capacity and rejects out-of-range dispatch before encoding', () => {
+    const {device, graph, workflow} = createVisibilityGraphFixture(9);
+    try {
+      const handle = graph.createTransientBuffer({
+        id: 'dispatch',
+        byteLength: 12,
+        usage: Buffer.INDIRECT | Buffer.STORAGE
+      });
+      const record = graph.createDataView(handle, {format: 'uint32', length: 3});
+      const make = (rowsPerWorkgroup: number) =>
+        new GPUCompaction({
+          input: workflow.predicates[0].mask,
+          flags: workflow.predicates[1].mask,
+          output: workflow.output,
+          count: workflow.count,
+          dispatch: {record, rowsPerWorkgroup}
+        });
+      for (const size of [0, 1.5, 2 ** 32]) expect(() => make(size)).toThrow(/dispatch/);
+      expect(() => getGPUCompactionCommandNodesWithDispatchLimit(make(4), graph, 2)).toThrow(
+        /limit/
+      );
+      expect(
+        getGPUCompactionCommandNodesWithDispatchLimit(make(5), graph, 2).length
+      ).toBeGreaterThan(0);
+    } finally {
+      device.destroy();
+    }
+  });
+
   test('retains the existing single-workgroup clear-count path for empty compaction', () => {
     const device = new NullDevice({id: 'empty-compaction-node-device'});
     Object.defineProperty(device, 'type', {value: 'webgpu'});

@@ -167,9 +167,10 @@ export class GPUCommandGraphAutotuner {
         candidate,
         calibration,
         sampleCount: calibration?.workloadBucket === workloadBucket ? calibration.sampleCount : 0,
-        estimatedDurationMilliseconds: calibration
-          ? estimateDuration(calibration, request.workloadSize)
-          : undefined
+        estimatedDurationMilliseconds:
+          calibration && calibration.sampleCount >= this.minimumSampleCount
+            ? estimateDuration(calibration, request.workloadSize)
+            : undefined
       };
     });
     if (this.explorationEnabled) {
