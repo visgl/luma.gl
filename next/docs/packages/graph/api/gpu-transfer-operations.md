@@ -92,4 +92,6 @@ commandGraph.add({
 });
 ```
 
-Both views must have the same format, row width, and row count. Nonempty copies require distinct buffers with copy-source and copy-destination usage. Each encoded byte offset and copy size must be a multiple of four. Packed views use one copy. Strided views copy each row and preserve destination padding. An empty view encodes zero copies. The semantic `gpuCopy` operation uses this command for each nonempty vector chunk.
+Both views must have the same format, row width, and row count. Nonempty copies require distinct buffers with copy-source and copy-destination usage. Each encoded byte offset and copy size must be a multiple of four. Packed views use one copy. An empty view encodes zero copies. The semantic `gpuCopy` operation uses this command for each nonempty vector chunk.
+
+Strided copies preserve the raw bits of every component and leave destination padding intact. For 64 or more rows on WebGPU, the graph uses one compute dispatch when both buffers also have storage usage and both aligned binding ranges fit the device limit. Smaller copies, copy-only buffers, oversized bindings and WebGL 2 use one native copy per row. Check the node type and command count in the compiled command graph preflight report. Prefer packed targets for large WebGL 2 outputs.
