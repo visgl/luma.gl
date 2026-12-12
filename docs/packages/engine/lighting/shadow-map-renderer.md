@@ -70,15 +70,9 @@ const renderer = new ShadowMapRenderer(
 
 QualityBalanced (balanced)
 
-| Quality     | Cascades | Directional | Spot | Point face | Blocker/filter | Contact scale/steps |
-| ----------- | -------- | ----------- | ---- | ---------- | -------------- | ------------------- |
-| `low`       | 3        | 1024        | 512  | 256        | 8 / 12         | 0.5 / 12            |
-| `balanced`  | 4        | 1536        | 1024 | 512        | 16 / 24        | 0.75 / 24           |
-| `cinematic` | 4        | 2048        | 2048 | 1024       | 24 / 48        | 1.0 / 40            |
-
 ## Contact refinement[​](#contact-refinement "Direct link to Contact refinement")
 
-Drag the divider to reveal contact refinement on the right. Both sides use the same shadow maps. Look where the sphere touches the ground. Contact refinement darkens that small area so the sphere looks planted.
+Drag the divider across the base of the sphere to compare the shadow map alone on the left with contact refinement on the right. Both sides use the same shadow map. The contact pass adds a darker patch directly under the sphere.
 
 Loading WebGPU preview…
 
@@ -97,8 +91,6 @@ const renderer = new EffectRenderer(
 
 );
 ```
-
-`contactShadows` from `@luma.gl/engine/lighting` runs a depth ray-march, two depth/normal-aware bilateral passes, and a composite. Bind camera depth, view-space normals, projection matrices, the primary directional-light vector, and a texture containing that light's already-shadowed direct contribution. The composite subtracts only the occluded directional direct term, preserving ambient and emissive lighting. Run contact refinement immediately after scene shading and before SSAO, SSR, fog, outlines, TAA, and motion blur.
 
 ## Cascade coverage[​](#cascade-coverage "Direct link to Cascade coverage")
 
@@ -125,6 +117,18 @@ if (position.x >= dividerPixel) {
 
 }
 ```
+
+## Quality preset settings[​](#quality-preset-settings "Direct link to Quality preset settings")
+
+| Quality     | Cascades | Directional | Spot | Point face | Blocker/filter | Contact scale/steps |
+| ----------- | -------- | ----------- | ---- | ---------- | -------------- | ------------------- |
+| `low`       | 3        | 1024        | 512  | 256        | 8 / 12         | 0.5 / 12            |
+| `balanced`  | 4        | 1536        | 1024 | 512        | 16 / 24        | 0.75 / 24           |
+| `cinematic` | 4        | 2048        | 2048 | 1024       | 24 / 48        | 1.0 / 40            |
+
+## Configure contact refinement[​](#configure-contact-refinement "Direct link to Configure contact refinement")
+
+`contactShadows` from `@luma.gl/engine/lighting` runs a depth ray-march, two depth/normal-aware bilateral passes, and a composite. Bind camera depth, view-space normals, projection matrices, the primary directional-light vector, and a texture containing that light's already-shadowed direct contribution. The composite subtracts only the occluded directional direct term, preserving ambient and emissive lighting. Run contact refinement immediately after scene shading and before SSAO, SSR, fog, outlines, TAA, and motion blur.
 
 ## Usage[​](#usage "Direct link to Usage")
 

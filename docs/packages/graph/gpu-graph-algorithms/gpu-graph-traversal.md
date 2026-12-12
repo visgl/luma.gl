@@ -2,6 +2,8 @@
 
 [Overview](https://luma.gl/docs/packages/graph/gpu-graph-algorithms.md)[Operations](https://luma.gl/docs/packages/graph/gpu-graph-algorithms/gpu-graph-operations.md)[Topology](https://luma.gl/docs/packages/graph/gpu-graph-algorithms/gpu-graph-topology.md)[Traversal](https://luma.gl/docs/packages/graph/gpu-graph-algorithms/gpu-graph-traversal.md)[Connectivity](https://luma.gl/docs/packages/graph/gpu-graph-algorithms/gpu-graph-connectivity.md)[Metrics](https://luma.gl/docs/packages/graph/gpu-graph-algorithms/gpu-graph-metrics.md)[Layouts](https://luma.gl/docs/packages/graph/gpu-graph-algorithms/gpu-graph-layouts.md)
 
+For a reachability mask over existing CSR buffers, use [`GPUGraphTraversal`](https://luma.gl/docs/packages/graph/gpu-primitives/gpu-graph-traversal.md) from `@luma.gl/graph/gpu-graph-algorithms`. Use `GPUGraphAlgorithmsBreadthFirstSearch` when you need hop counts or predecessors.
+
 ## Follow unweighted paths with GPUGraphAlgorithmsBreadthFirstSearch[​](#follow-unweighted-paths-with-gpugraphalgorithmsbreadthfirstsearch "Direct link to Follow unweighted paths with GPUGraphAlgorithmsBreadthFirstSearch")
 
 **Question: Which entities can I reach within a chosen number of hops, and what shortest path gets me there?**

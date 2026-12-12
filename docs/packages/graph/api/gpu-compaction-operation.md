@@ -68,4 +68,4 @@ The standard [caller-owned encoding](https://luma.gl/docs/packages/graph/api/gpu
 
 ## Current scope[​](#current-scope "Direct link to Current scope")
 
-This operation supports `uint32` values on `GPUGraph` with WebGPU. It does not add compaction to SimpleGraph, general variable-sized vector metadata, automatic count-aware expression execution, or CPU-sized allocation from a GPU count. Other row formats and higher-level counted result abstractions can build on this explicit capacity/count contract.
+This operation supports `uint32` values on `GPUGraph` with WebGPU. It does not add general variable-sized vector metadata, automatic count-aware expression execution, or CPU-sized allocation from a GPU count. Other row formats and higher-level counted result abstractions can build on this explicit capacity/count contract.

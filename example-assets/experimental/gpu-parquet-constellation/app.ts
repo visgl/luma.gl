@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {ParquetSource} from '@loaders.gl/tables/parquet/bundled';
-import {Buffer, type Device, type Framebuffer} from '@luma.gl/core/api';
+import {Buffer, UniformStore, type Device, type Framebuffer} from '@luma.gl/core/api';
 import {AnimationLoopTemplate, Model} from '@luma.gl/engine/api';
 import {
   GPUCommandGraph,
@@ -32,7 +32,14 @@ const ROW_COUNT = 600_000;
 const PAGE_SIZE = 65_536;
 const WARMED_DECODE_SAMPLE_COUNT = 3;
 const UINT32_BYTE_LENGTH = Uint32Array.BYTES_PER_ELEMENT;
-const UNIFORM_BYTE_LENGTH = 8 * Float32Array.BYTES_PER_ELEMENT;
+/** Match the scalar fields in the WGSL constellation block in declaration order. */
+const constellationUniformTypes = {
+  time: 'f32',
+  aspect: 'f32',
+  pointScale: 'f32',
+  brightness: 'f32',
+  horizontalOffset: 'f32'
+} as const;
 const PARQUET_FIXTURES = {
   uncompressed: new URL('./data/constellation.parquet', import.meta.url),
   snappy: new URL('./data/constellation-snappy.parquet', import.meta.url),
@@ -111,7 +118,13 @@ export default class GPUParquetConstellationAnimationLoopTemplate extends Animat
 
   readonly device: Device;
   readonly model: Model;
+  /** Own the uniform buffer and pack named values for each draw. */
+  readonly uniformStore: UniformStore<{
+    uniforms: Record<keyof typeof constellationUniformTypes, number>;
+  }>;
   readonly uniformBuffer: Buffer;
+  /** Keep the gallery loading indicator until the first scene is encoded. */
+  firstFrameStatus: 'loading' | 'ready' | Error = 'loading';
 
   private scene: PreparedScene | null = null;
   private parquetBytes: ArrayBuffer | null = null;
@@ -141,11 +154,10 @@ export default class GPUParquetConstellationAnimationLoopTemplate extends Animat
       throw new Error('GPU Parquet Constellation requires WebGPU');
     }
     this.device = device;
-    this.uniformBuffer = device.createBuffer({
-      id: 'gpu-parquet-constellation-uniforms',
-      byteLength: UNIFORM_BYTE_LENGTH,
-      usage: Buffer.UNIFORM | Buffer.COPY_DST
+    this.uniformStore = new UniformStore(device, {
+      uniforms: {uniformTypes: constellationUniformTypes}
     });
+    this.uniformBuffer = this.uniformStore.getManagedUniformBuffer('uniforms');
     this.model = new Model(device, {
       id: 'gpu-parquet-constellation-stars',
       source: PARQUET_CONSTELLATION_SHADER,
@@ -191,9 +203,15 @@ export default class GPUParquetConstellationAnimationLoopTemplate extends Animat
       );
     }
     this.previousFrameTime = currentTime;
-    this.uniformBuffer.write(
-      new Float32Array([time / 1000, aspect, 2.15, 1.8, this.getHorizontalOffset(), 0, 0, 0])
-    );
+    this.uniformStore.setUniforms({
+      uniforms: {
+        time: time / 1000,
+        aspect,
+        pointScale: 2.15,
+        brightness: 1.8,
+        horizontalOffset: this.getHorizontalOffset()
+      }
+    });
 
     const scene = this.scene;
     if (!scene) {
@@ -205,6 +223,7 @@ export default class GPUParquetConstellationAnimationLoopTemplate extends Animat
       .getDefaultCanvasContext()
       .getCurrentFramebuffer({depthStencilFormat: false});
     scene.compiled.encode(device.commandEncoder, {parameters: {framebuffer}});
+    this.firstFrameStatus = 'ready';
   }
 
   override onFinalize(): void {
@@ -215,7 +234,7 @@ export default class GPUParquetConstellationAnimationLoopTemplate extends Animat
     this.cleanupControls?.();
     this.cleanupControls = null;
     this.model.destroy();
-    this.uniformBuffer.destroy();
+    this.uniformStore.destroy();
   }
 
   private async loadDataset(
@@ -243,6 +262,7 @@ export default class GPUParquetConstellationAnimationLoopTemplate extends Animat
       await this.prepareComparison(preparationVersion, abortController.signal);
     } catch (error) {
       if (preparationVersion === this.preparationVersion) {
+        if (!this.scene) this.firstFrameStatus = new Error(getErrorMessage(error));
         this.setStatus(getErrorMessage(error), true);
       }
     } finally {
@@ -297,6 +317,7 @@ export default class GPUParquetConstellationAnimationLoopTemplate extends Animat
   }
 
   private async prepareComparison(preparationVersion: number, signal: AbortSignal): Promise<void> {
+    if (this.decoderModeElement) this.decoderModeElement.value = 'cpu';
     await this.prepareMode('cpu', preparationVersion, signal);
     await waitForMilliseconds(250);
     signal.throwIfAborted();
@@ -387,24 +408,24 @@ export default class GPUParquetConstellationAnimationLoopTemplate extends Animat
         signal
       })) {
         const decodeExecutionMilliseconds = performance.now() - decodeStartedAt;
-        if (batch.length !== ROW_COUNT) {
-          throw new Error(`CPU decoder returned ${batch.length} of ${ROW_COUNT} rows`);
+        if (batch.numRows !== ROW_COUNT) {
+          throw new Error(`CPU decoder returned ${batch.numRows} of ${ROW_COUNT} rows`);
         }
         const buffers = {
           positionX: this.createColumnBuffer(
             'cpu-position-x',
-            getFloat32Column(batch.data, 'positionX')
+            getFloat32Column(batch, 'positionX')
           ),
           positionY: this.createColumnBuffer(
             'cpu-position-y',
-            getFloat32Column(batch.data, 'positionY')
+            getFloat32Column(batch, 'positionY')
           ),
-          radius: this.createColumnBuffer('cpu-radius', getFloat32Column(batch.data, 'radius')),
+          radius: this.createColumnBuffer('cpu-radius', getFloat32Column(batch, 'radius')),
           temperature: this.createColumnBuffer(
             'cpu-temperature',
-            getFloat32Column(batch.data, 'temperature')
+            getFloat32Column(batch, 'temperature')
           ),
-          sequence: this.createColumnBuffer('cpu-sequence', getUint32Column(batch.data, 'sequence'))
+          sequence: this.createColumnBuffer('cpu-sequence', getUint32Column(batch, 'sequence'))
         };
         try {
           return this.createPreparedScene(

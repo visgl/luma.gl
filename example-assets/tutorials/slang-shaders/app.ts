@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {createTutorialControls} from '../tutorial-controls';
 import {Buffer} from '@luma.gl/core/api';
 import {packSlangUniforms, type SlangTypeLayout} from '@luma.gl/slang/api';
 import {AnimationLoopTemplate, type AnimationProps, Model} from '@luma.gl/engine/api';
@@ -23,7 +24,7 @@ export default class SlangShadersExample extends AnimationLoopTemplate {
   readonly model: Model;
   readonly uniformBuffer: Buffer;
   private readonly sceneLayout: SlangTypeLayout;
-  private controls: HTMLDivElement | null = null;
+  private controls: HTMLFormElement | null = null;
   private shaderViewer: ReturnType<typeof createShaderViewer> | null = null;
   private canvas: HTMLCanvasElement | null = null;
   private previousTime = 0;
@@ -86,73 +87,39 @@ export default class SlangShadersExample extends AnimationLoopTemplate {
     const host = canvas.parentElement;
     if (!host) return;
     if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
-    this.controls = document.createElement('div');
-    this.controls.className = 'slang-sculpture-controls';
-    const infoBoxControls = canvas
-      .closest('[data-luma-example-page]')
-      ?.querySelector<HTMLElement>('[data-luma-example-extra-tab="settings"]');
     const infoBoxShaders = canvas
       .closest('[data-luma-example-page]')
       ?.querySelector<HTMLElement>('[data-luma-example-extra-tab="shaders"]');
-    if (infoBoxControls) this.controls.dataset.infoboxControls = '';
-    this.controls.innerHTML = `
-      <style>
-        .slang-sculpture-controls { position:absolute; left:24px; bottom:24px; z-index:2;
-          max-width:calc(100% - 48px); width:290px; box-sizing:border-box; color:#e6edf7;
-          font:13px/1.5 system-ui,sans-serif; background:rgba(10,17,29,.88);
-          border:1px solid #ffffff20; border-radius:16px; padding:18px 20px;
-          backdrop-filter:blur(16px); box-shadow:0 12px 40px #0005; }
-        .slang-sculpture-controls[data-infobox-controls] { position:static; max-width:none; width:100%;
-          padding:0; margin:0 0 16px; border:0; border-radius:0; background:transparent;
-          backdrop-filter:none; box-shadow:none; color:inherit; }
-        .slang-sculpture-controls[data-infobox-controls] h2,
-        .slang-sculpture-controls[data-infobox-controls] p,
-        .slang-sculpture-controls[data-infobox-controls] .eyebrow { display:none; }
-        .slang-sculpture-controls h2 { margin:4px 0 2px; font-size:21px; font-weight:500; }
-        .slang-sculpture-controls p { margin:0 0 16px; color:#9cabbd; }
-        .slang-sculpture-controls .eyebrow { color:#7edbdc; font-size:10px; letter-spacing:.15em; }
-        .slang-sculpture-controls label { display:flex; justify-content:space-between; gap:16px;
-          align-items:center; margin:10px 0; }
-        .slang-sculpture-controls input { width:145px; accent-color:#80dbde; }
-        .slang-sculpture-controls select, .slang-sculpture-controls button { color:#e6edf7;
-          background:#182535; border:1px solid #ffffff25; border-radius:6px; padding:5px 9px; }
-        .slang-sculpture-controls footer { display:flex; justify-content:space-between;
-          align-items:center; margin-top:16px; color:#8da2b7; font-size:11px; }
-        @media(max-width:600px) { .slang-sculpture-controls { left:12px; bottom:12px;
-          padding:12px 16px; width:250px; } .slang-sculpture-controls p { margin-bottom:8px; }
-          .slang-sculpture-controls label { gap:8px; }
-          .slang-sculpture-controls input { width:130px; } }
-      </style>
-      <span class="eyebrow">SLANG / ${device.info.type === 'webgpu' ? 'WEBGPU' : 'WEBGL 2'}</span>
-      <h2>Orbital sculpture</h2>
-      <p>Three rings. One glowing core.<br>Drag the scene to explore.</p>
-      <label>Output shader language <span>${device.info.shadingLanguage === 'wgsl' ? 'WGSL' : 'GLSL ES 300'}</span></label>
-      <label>Material <select aria-label="Material"><option value="0">Prismatic</option>
+    this.controls = createTutorialControls(
+      'Orbital sculpture',
+      `
+      <label>Material <select name="palette"><option value="0">Prismatic</option>
         <option value="1">Ember</option><option value="2">Glacier</option></select></label>
-      <label>Twist <input aria-label="Twist" type="range" min="0" max="0.75" step="0.01" value="0.35"></label>
-      <label>Exposure <input aria-label="Exposure" type="range" min="0.5" max="2.5" step="0.05" value="1.3"></label>
-      <label>Native grain <input aria-label="Native grain" type="range" min="0" max="0.15" step="0.005" value="0.035"></label>
-      <footer><button type="button" aria-expanded="false" data-action="shaders">Show shaders</button>
-        <button type="button" data-action="pause">Pause</button></footer>`;
-    this.controls.querySelector('select')!.addEventListener('change', event => {
-      this.palette = Number((event.target as HTMLSelectElement).value);
-    });
-    this.controls.querySelector('[aria-label="Twist"]')!.addEventListener('input', event => {
-      this.twist = Number((event.target as HTMLInputElement).value);
-    });
-    this.controls.querySelector('[aria-label="Exposure"]')!.addEventListener('input', event => {
-      this.exposure = Number((event.target as HTMLInputElement).value);
-    });
-    this.controls.querySelector('[aria-label="Native grain"]')!.addEventListener('input', event => {
-      this.grain = Number((event.target as HTMLInputElement).value);
-    });
-    this.controls.querySelector('[data-action="pause"]')!.addEventListener('click', event => {
+      <label>Twist <input name="twist" type="range" min="0" max="0.75" step="0.01" value="0.35"></label>
+      <label>Exposure <input name="exposure" type="range" min="0.5" max="2.5" step="0.05" value="1.3"></label>
+      <label>Native grain <input name="grain" type="range" min="0" max="0.15" step="0.005" value="0.035"></label>
+      <button type="button" aria-expanded="false" data-action="shaders">Show shaders</button>
+        <button type="button" data-action="pause">Pause</button>
+        <button type="reset">Reset</button>`,
+      values => {
+        this.palette = Number(values.get('palette'));
+        this.twist = Number(values.get('twist'));
+        this.exposure = Number(values.get('exposure'));
+        this.grain = Number(values.get('grain'));
+      }
+    );
+    const pauseButton = this.controls.querySelector<HTMLButtonElement>('[data-action="pause"]')!;
+    pauseButton.onclick = () => {
       this.paused = !this.paused;
-      (event.target as HTMLButtonElement).textContent = this.paused ? 'Play' : 'Pause';
-    });
+      pauseButton.textContent = this.paused ? 'Play' : 'Pause';
+    };
     if (infoBoxShaders)
       this.controls.querySelector<HTMLElement>('[data-action="shaders"]')!.hidden = true;
-    (infoBoxControls || host).append(this.controls);
+    this.controls.onreset = () => {
+      this.yaw = 0.45;
+      this.pitch = 0.28;
+    };
+    host.append(this.controls);
     this.shaderViewer = createShaderViewer(
       infoBoxShaders || host,
       [

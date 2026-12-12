@@ -1,16 +1,17 @@
 {
   "name": "luma.gl-examples-hello-triangle",
-  "version": "10.0.4",
+  "version": "10.0.5",
   "private": true,
   "scripts": {
     "start": "vite",
-    "build": "tsc && vite build",
+    "build": "tsc --noEmit --strict --skipLibCheck --moduleResolution bundler --module esnext --target es2022 app.ts && vite build",
     "serve": "vite preview"
   },
   "dependencies": {
-    "@luma.gl/core": "10.0.4",
-    "@luma.gl/engine": "10.0.4",
-    "@luma.gl/shaders": "10.0.4"
+    "@luma.gl/core": "10.0.5",
+    "@luma.gl/engine": "10.0.5",
+    "@luma.gl/graph": "10.0.5",
+    "@luma.gl/shaders": "10.0.5"
   },
   "devDependencies": {
     "typescript": "^6.0.3",

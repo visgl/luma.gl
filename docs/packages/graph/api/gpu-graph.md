@@ -18,6 +18,59 @@ graph.add(gpuExpression, {output: 'result', expression: 'doubled + 1'});
 
 Here the named output `doubled` connects the two operations. The [getting started guide](https://luma.gl/docs/packages/graph/api/getting-started.md) shows how to compile the graph, supply a vector, and read back the result.
 
+## Choosing an API[​](#choosing-an-api "Direct link to Choosing an API")
+
+| Task                                                | API                                                                                   |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Describe operations and dependencies                | `GPUGraph`                                                                            |
+| Repeat work with fixed shapes                       | [GPUGraphExecutable](https://luma.gl/docs/packages/graph/api/gpu-graph-executable.md) |
+| Run with different bindings                         | `CompiledGPUGraph.run()`                                                              |
+| Append commands to your own encoder                 | `GPUGraphInvocation.encode()`                                                         |
+| Retain mutable vectors between runs                 | `GPUGraphState`                                                                       |
+| Inspect backend lowering with explicit declarations | `GPUGraphCompiler`                                                                    |
+| Schedule individual passes and copies               | `GPUCommandGraph`                                                                     |
+| Run numeric expressions on WebGL 2                  | `GPUGraph`                                                                            |
+
+## Typed inputs[​](#typed-inputs "Direct link to Typed inputs")
+
+For a fixed set of inputs, declare them together so TypeScript checks the names and formats on `run()`, `runWithReport()` and `createInvocation()`. Declare mutable vectors in the optional `state` map alongside `inputs`. Use the imperative methods below for dynamically assembled schemas. TypeScript cannot track later mutations of the declaration maps.
+
+```
+const pipeline = new GPUGraph({
+
+  inputs: {
+
+    values: {type: 'vector', format: 'float32'},
+
+    scale: {type: 'scalar', format: 'float32'}
+
+  }
+
+});
+
+pipeline.add(gpuExpression, {output: 'scaled', expression: 'values * scale'});
+
+const compiled = pipeline.compile(device, {
+
+  outputs: {scaled: {type: 'vector', format: 'float32'}}
+
+});
+
+try {
+
+  const {scaled} = await compiled.run({inputs: {values: samples, scale: 2}});
+
+  scaled.destroy();
+
+} finally {
+
+  compiled.destroy();
+
+}
+```
+
+Use a result descriptor to check the format and infer the handle. A list of names alone selects keys but cannot determine the format of a dynamically authored expression.
+
 ## Inputs[​](#inputs "Direct link to Inputs")
 
 Declare a named input with `graph.addInput(name, descriptor)`. In the example above, `graph.addInput('values', {type: 'vector', format: 'float32'})` tells the graph to expect a vector of 32-bit floats. Operations can then refer to it by the name `values`.
@@ -25,7 +78,7 @@ Declare a named input with `graph.addInput(name, descriptor)`. In the example ab
 Supply the actual data when you run the compiled graph. Here `samples` is a `GPUVector` supplied by the application.
 
 ```
-const compiledGraph = graph.compile(device, {outputs: ['result']});
+const compiledGraph = graph.compile(device, {outputs: {result: {type: 'vector', format: 'float32'}}});
 
 const {result} = await compiledGraph.run({inputs: {values: samples}});
 ```
@@ -67,6 +120,38 @@ This declaration lets you supply `scale` as a JavaScript number when you run the
 For example, a `float32` scalar named `scale` can multiply every row of a vector in the expression `values * scale`.
 
 GPU operations can also write GPU-resident scalars. For example, a solver can write a `uint32` flag after each iteration and let the GPU use it to decide whether to continue, without reading the flag back to JavaScript.
+
+## Typed subgraphs[​](#typed-subgraphs "Direct link to Typed subgraphs")
+
+Package a sequence as a `GPUSubgraph` and bind its ports at each insertion. The builder runs once per insertion. `scope.localName()` gives each instance its own intermediate identifier. Use names that are valid expression identifiers when interpolating ports into expressions. Pass the same state name explicitly when two instances should share state.
+
+```
+import {GPUGraph, gpuExpression, type GPUSubgraph} from '@luma.gl/graph/api';
+
+
+
+const affine: GPUSubgraph<{source: string; result: string}> = (scope, ports) => {
+
+  const scaled = scope.localName('scaled');
+
+  return scope
+
+    .add(gpuExpression, {output: scaled, expression: ports.source + ' * 2'})
+
+    .add(gpuExpression, {output: ports.result, expression: scaled + ' + 1'});
+
+};
+
+
+
+const pipeline = new GPUGraph({inputs: {values: {type: 'vector', format: 'float32'}}});
+
+pipeline.addSubgraph('first', affine, {source: 'values', result: 'next'});
+
+pipeline.addSubgraph('second', affine, {source: 'next', result: 'result'});
+```
+
+The result is `4 * values + 3`. Inspect `compiled.inspect().hierarchy` to see the two instances. The scheduler can execute all four expressions in one GPU stage. Port types check the mapping keys. Compilation checks the referenced values and expression formats.
 
 ## Reusable scopes[​](#reusable-scopes "Direct link to Reusable scopes")
 

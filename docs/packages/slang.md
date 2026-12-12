@@ -20,7 +20,7 @@ The package explores a smaller compiler for web applications where download size
 
 Slang Shaders
 
-SettingsShadersInfoSource
+ShadersInfoSource
 
 Mobile
 

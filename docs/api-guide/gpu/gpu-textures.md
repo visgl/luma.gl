@@ -2,9 +2,103 @@
 
 [Bindings](https://luma.gl/docs/api-guide/gpu/gpu-bindings.md)[Attributes](https://luma.gl/docs/api-guide/gpu/gpu-attributes.md)[Uniforms](https://luma.gl/docs/api-guide/gpu/gpu-uniforms.md)[Textures](https://luma.gl/docs/api-guide/gpu/gpu-textures.md)[Tabular data](https://luma.gl/docs/api-guide/gpu/tabular-data-in-wgsl.md)
 
-Choose a texture's dimensions, format, and usage before allocating it. An image sampled by a fragment shader, an offscreen render target, and an array of data values can all use textures, but they have different format and filtering requirements. Check the [texture format reference](https://luma.gl/docs/packages/core/shadertypes/texture-formats.md) and device capabilities when selecting a format.
+A texture stores an image or other data. A sampler decides how the GPU reads it. Drag the dividers below to see how filtering changes the same surface up close, in the distance, and at a shallow angle.
+
+## Sampling[​](#sampling "Direct link to Sampling")
+
+All three comparisons use the same camera on both sides. Drag either side to orbit. Hold Command or Ctrl while scrolling to zoom.
+
+### Filtering[​](#filtering "Direct link to Filtering")
+
+When a texel covers several screen pixels, `magFilter` controls **magnification**. On the left, nearest filtering picks one texel. On the right, linear filtering blends the four neighbors around the sample position. Drag the divider across a corner of this 8 × 8 checkerboard to see the difference.
+
+Loading WebGPU preview…
+
+```
+// Right sampler
+
+const sampler = device.createSampler({
+
+  addressModeU: 'repeat',
+
+  addressModeV: 'repeat',
+
+  // Left: magFilter = 'nearest'
+
+  magFilter: 'linear'
+
+});
+```
+
+Repeats11.00
+
+Increase **Repeats** to fit more copies of the same texture on the plane.
+
+### Mipmaps[​](#mipmaps "Direct link to Mipmaps")
+
+A mipmap chain stores successively smaller versions of an image. In the distance, four neighboring texels from the original image may cover only a fraction of a pixel’s footprint. Sampling a smaller image averages more of the original area.
+
+On the left, the sampler is restricted to level zero. Watch for false bands as you move the camera. On the right, filtering across mip levels lets the distant checks settle into their average color.
+
+Loading WebGPU preview…
+
+```
+// Right sampler
+
+const sampler = device.createSampler({
+
+  addressModeU: 'repeat',
+
+  addressModeV: 'repeat',
+
+  // Left: lodMaxClamp = 0
+
+  minFilter: 'linear',
+
+  mipmapFilter: 'linear',
+
+  lodMaxClamp: 6
+
+});
+```
+
+Repeats44.00
+
+### Anisotropic filtering[​](#anisotropic-filtering "Direct link to Anisotropic filtering")
+
+At a shallow angle, a screen pixel can cover a long, narrow patch of texture. Trilinear filtering on the left can blur stripes that are still wide enough to see. On the right, anisotropic filtering takes samples along the longer direction to preserve detail across the stripes.
+
+Loading WebGPU preview…
+
+```
+// Right sampler
+
+const sampler = device.createSampler({
+
+  addressModeU: 'repeat',
+
+  addressModeV: 'repeat',
+
+  // Left: maxAnisotropy = 1
+
+  magFilter: 'linear',
+
+  minFilter: 'linear',
+
+  mipmapFilter: 'linear',
+
+  maxAnisotropy: 16
+
+});
+```
+
+Repeats33.00
+
+Raise the camera toward a top-down view to reduce the difference. The sampler’s `maxAnisotropy` sets an upper limit. The actual result depends on the GPU. On WebGPU, set all three filters to `'linear'` when requesting anisotropy above one.
 
 ## Allocate and upload[​](#allocate-and-upload "Direct link to Allocate and upload")
+
+Choose a texture's dimensions, format, and usage before allocating it. An image sampled by a fragment shader, an offscreen render target, and an array of data values can all use textures, but they have different format and filtering requirements. Check the [texture format reference](https://luma.gl/docs/packages/core/shadertypes/texture-formats.md) and device capabilities when selecting a format.
 
 Use a sampled texture for shader reads. Add render attachment usage if a pass will write into it. Recreate a size-dependent texture when its dimensions change. See [Commands, passes, and presentation](https://luma.gl/docs/api-guide/gpu/gpu-commands.md#draw-to-a-texture) for a framebuffer example.
 
@@ -30,7 +124,7 @@ const texture = device.createTexture({
 texture.copyExternalImage({image: bitmap});
 ```
 
-Choose a transfer method based on where the pixels live.
+For compressed image assets, check the device's supported formats before upload. Choose a transfer method based on where the pixels live.
 
 | Method                    | Description                                                                                                                    |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -92,87 +186,49 @@ Provide explicit layout fields when:
 
 When copying between buffers and textures on WebGPU, explicit row strides may need padding to 256-byte boundaries. Keep the logical image width separate from the padded buffer stride. Check the upload method's layout requirements before reusing a buffer prepared for another backend.
 
-## Sampling[​](#sampling "Direct link to Sampling")
+## Sampling in shaders[​](#sampling-in-shaders "Direct link to Sampling in shaders")
 
-A primary purpose of textures is to allow the GPU to read from them.
+Sampling reads a texture at coordinates supplied by a shader. For a 2D texture, normalized coordinates run from zero to one along each axis. The sampler decides how to handle coordinates outside that range and how to combine nearby texels.
 
-```
-  vec4 texel = sampler2D(texture)
-```
+In GLSL ES 3.00, a `sampler2D` uniform refers to the texture and sampler together.
 
 ```
+vec4 color = texture(imageTexture, uv);
 ```
 
-### Filtering[​](#filtering "Direct link to Filtering")
+In WGSL, pass the texture and sampler separately.
 
-Texture formats that are filterable which means that during sampling texel values can be interpolated by the GPU for better results.
+```
+let color = textureSample(imageTexture, imageSampler, uv);
+```
 
-Texture filtering solves texture minification and magnification aliasing. It is separate from polygon coverage antialiasing; see [Antialiasing and Multisampling](https://luma.gl/docs/api-guide/gpu/gpu-antialiasing.md) for how the techniques fit together. Sampling is a highly configuratble process that is specified using by binding a separate `Sampler` object for each texture.
+## Filter and mip level settings[​](#filter-and-mip-level-settings "Direct link to Filter and mip level settings")
 
-Sampling can be specified separately for
+When a pixel covers several texels, `minFilter` controls **minification** within each mip level. Linear filtering requires a filterable format. With transparent images, use premultiplied colors to avoid halos from transparent texels. [Polygon antialiasing](https://luma.gl/docs/api-guide/gpu/gpu-antialiasing.md) addresses a different problem at the edges of geometry.
 
-* magnification
-* minification
-
-The parameters used for sampling is specified in a sampler object.
-
-Notes:
-
-* Not all texture formats are filterable. For less common texture formats it is possible to query the device to determine if filtering is supported.
-* Filtering with transparent textures can result in undesirable artifacts (darkening and false color halos) unless you work in premultiplied colors.
-
-### Mipmaps[​](#mipmaps "Direct link to Mipmaps")
-
-To improve sampling quality further when sampling from a distance (`minFilter`), mipmap filtering can be used. Mipmaps are a pyramid of lower resolution images that are stored for each texture image and used by the GPU when the texture is sampled at a distance.
-
-Using mipmap filtering requires some extra setup. The texture being sampled must be created with the `mipLevels` property set to the appropriate number of mip levels, and each mip level must be initialized with a scaled down version of the mip level 0 image. Note that mip levels can be generated automatically by luma.gl, or each mip level can be set explicitly by the application.
+The [mipmap comparison](#mipmaps) uses a 64 × 64 image with seven levels down to 1 × 1. Allocate the levels with `mipLevels` and initialize each with `texture.writeData(data, {mipLevel})`. Allocating levels alone leaves the smaller images empty.
 
 On WebGPU, automatic mipmap generation is provided by `DynamicTexture`. For non-3D textures luma.gl uses a render path, and for 3D textures it uses a compute path. If the texture format does not support the required capabilities, mipmap generation throws when it is requested.
 
-Mipmap usage is controlled via `SamplerProps.mipmapFilter`:
+The sampler's `mipmapFilter` chooses how to combine levels.
 
-| `mipmapFilter` | `minFilter` | Description                                     | Linearity             | Speed   |
-| -------------- | ----------- | ----------------------------------------------- | --------------------- | ------- |
-| `none`         | `nearest`   | No filtering, no mipmaps                        | none                  | —       |
-| `none`         | `linear`    | Filtering, no mipmaps                           | bilinear              | slowest |
-| `nearest`      | `nearest`   | No filtering, sharp switching between mipmaps   | none                  | —       |
-| `nearest`      | `linear`    | No filtering, smooth transition between mipmaps | linear                | —       |
-| `linear`       | `nearest`   | Filtering, sharp switching between mipmaps      | bilinear with mipmaps | fastest |
-| `linear`       | `linear`    | Filtering, smooth transition between mipmaps    | trilinear             | —       |
-
-In addition, the `anisotropy` sampler property controls how many miplevels are used during sampling.
-
-Notes:
-
-* Enabling mipmap filtering not only improves visual quality, but can also improve performance. When a scaled down, lower resolution mip level is selected this reduces memory bandwidth requirements.
-* Linear filtering is considered "bilinear" because it is a linear filter that is applied in two directions, sequentially. First, a linear filter is applied along the image's x axis (width), and then a second filter is applied along the y axis (height).
-* Linear mipmap filtering is considered "trilinear" since it also interpolates linearly between mip levels.
+| Setting                   | Effect                                                                                       |
+| ------------------------- | -------------------------------------------------------------------------------------------- |
+| `minFilter: 'nearest'`    | Pick one texel within each selected level.                                                   |
+| `minFilter: 'linear'`     | Blend neighboring texels within each selected level (bilinear filtering).                    |
+| `mipmapFilter: 'nearest'` | Pick the nearest available level.                                                            |
+| `mipmapFilter: 'linear'`  | Blend two adjacent levels. Combined with linear minification this gives trilinear filtering. |
+| `lodMaxClamp: 0`          | Restrict sampling to the base level.                                                         |
 
 ## Video frames[​](#video-frames "Direct link to Video frames")
 
-Use copied sampling when the same shader must run on WebGL 2 and WebGPU. Use an external texture when the WebGPU shader accepts `texture_external` and the frame is consumed immediately. The example starts with a generated video; camera input is optional.
+Watch the generated video wrap around the cylinder. WebGL 2 copies each frame into a texture. WebGPU samples the video directly. Camera input is optional.
 
-Video Texture
+Loading interactive example…
 
-InfoSource
+### Choose a video texture[​](#choose-a-video-texture "Direct link to Choose a video texture")
 
-Use camera
-
-Mobile
-
-GitHub
-
-```
-// Loading source…
-```
-
-0.0
-
-<!-- -->
-
-s
-
-Scroll to move the page
+Use copied sampling when the same shader must run on WebGL 2 and WebGPU. Use an external texture when the WebGPU shader accepts `texture_external` and the frame is consumed immediately.
 
 | Need                                                    | luma.gl API                                                                               | Shader binding                           | Notes                                                              |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------ |
@@ -225,4 +281,44 @@ currentFrame?.close();
 
 Do not close the current frame immediately after `setSource()`. The frame must stay open through draw binding resolution; `VideoTexture` deliberately never calls `VideoFrame.close()` for you.
 
-See [VideoTexture](https://luma.gl/docs/packages/engine/api/video-texture.md) for the engine binding and [ExternalTexture](https://luma.gl/docs/packages/core/api/resources/external-texture.md) for native external sampling. For compressed image assets, check the device's supported formats before upload.
+See [VideoTexture](https://luma.gl/docs/packages/engine/api/video-texture.md) for the engine binding and [ExternalTexture](https://luma.gl/docs/packages/core/api/resources/external-texture.md) for native external sampling.
+
+## HTML-in-Canvas[​](#html-in-canvas "Direct link to HTML-in-Canvas")
+
+A browser can also paint a live HTML element into a texture. Drag the prism to rotate it and try the controls on its front face. Each face uses a panel laid out by the browser, so changes to the panel appear on the 3D surface.
+
+Loading interactive example…
+
+HTML-in-Canvas is experimental. The example shows a support notice if the browser or graphics backend lacks the required APIs. Check support before creating an `HTMLTexture` and attach the source element directly to the canvas.
+
+```
+import {HTMLTexture} from '@luma.gl/engine/api';
+
+
+
+if (HTMLTexture.isSupported(device, canvas)) {
+
+  HTMLTexture.configureCanvas(canvas);
+
+  canvas.appendChild(panel);
+
+  const texture = new HTMLTexture(device, {
+
+    canvas,
+
+    element: panel,
+
+    width: 640,
+
+    height: 640,
+
+    autoUpdate: true
+
+  });
+
+  model.setBindings({panelTexture: texture});
+
+}
+```
+
+When the panel is no longer in use, call `texture.destroy()` and `panel.remove()`. See the [HTML-in-Canvas guide](https://luma.gl/docs/api-guide/gpu/html-in-canvas.md) for paint events, texture updates, and how to keep pointer interaction aligned with the rendered panel.

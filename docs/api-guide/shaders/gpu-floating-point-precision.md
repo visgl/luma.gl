@@ -4,6 +4,36 @@
 
 "fp64" is often used to mean "more precision than `f32`," but the available techniques do not all implement the same number system. A pair of `f32` values, raw IEEE 754 binary64 bits, fixed-point integers, and native 64-bit floating point have different precision, range, rounding, and portability guarantees.
 
+Pan a grid of points spaced one unit apart. At large coordinates, adjacent points can round to the same float on the left. The right side subtracts a shared origin before converting to float32. Drag the divider across the grid, then reduce the origin to see the two sides agree.
+
+Loading WebGPU preview…
+
+```
+const origin = 2 ** 24;
+
+const camera = origin + 0.40;
+
+const point = origin + 1;
+
+
+
+// Left: convert before subtracting
+
+Math.fround(point) - Math.fround(camera)
+
+// = 0
+
+
+
+// Right: subtract in JavaScript first
+
+Math.fround(point - camera)
+
+// ≈ 0.60
+```
+
+Origin2416,777,216Pan0.40.40
+
 That distinction matters on WebGPU. Classic double-single arithmetic can be fast, but its correctness depends on individual `f32` rounding points that WGSL does not require a compiler to preserve. luma.gl therefore uses an integer-controlled double-single path automatically on Apple WebGPU adapters, while retaining the classic path where it is known to work.
 
 ## Live Mandelbrot And Compute Benchmark[​](#live-mandelbrot-and-compute-benchmark "Direct link to Live Mandelbrot And Compute Benchmark")

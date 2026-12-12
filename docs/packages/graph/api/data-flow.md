@@ -1,6 +1,6 @@
 # CPU and GPU data flow
 
-Reusable `GPUGraph` and `GPUSimpleGraph` programs separate a vector's logical format and shape from the location of its bytes. A numeric input can arrive as a `CPUVector` or `GPUVector`. CPU callbacks run against CPU snapshots; GPU operations run against GPU storage. Execution materializes the representation each consumer needs.
+Reusable `GPUGraph` programs separate a vector's logical format and shape from the location of its bytes. A numeric input can arrive as a `CPUVector` or `GPUVector`. CPU callbacks run against CPU snapshots; GPU operations run against GPU storage. Execution materializes the representation each consumer needs.
 
 The diagrams below show logical values and transfer boundaries. A box does not imply a separate allocation or a worker thread.
 
@@ -60,11 +60,7 @@ Caches belong to one invocation. Reusing a compiled program does not reuse data 
 Request a CPU output explicitly. Otherwise the final result is uploaded because GPUVector is the default result representation.
 
 ```
-import {CPUData, CPUVector, cpuCallback} from '@luma.gl/graph/api';
-
-
-
-import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
+import {CPUData, CPUVector, GPUGraph, cpuCallback} from '@luma.gl/graph/api';
 
 
 
@@ -82,7 +78,7 @@ const source = new CPUVector({
 
 });
 
-const graph = new GPUSimpleGraph();
+const graph = new GPUGraph();
 
 graph.addInput('source', {type: 'vector', format: 'float32'});
 
@@ -126,6 +122,22 @@ try {
 
 }
 ```
+
+## Stage boundaries[​](#stage-boundaries "Direct link to Stage boundaries")
+
+A stage is a contiguous sequence of GPU operations or one CPU callback. The scheduler walks backwards from the selected outputs to find the values needed beyond each GPU stage. It keeps other intermediate values private to that stage. Two expressions can share a submission while still issuing separate dispatches.
+
+| Authored work                                             | GPU regions | Data movement                                           |
+| --------------------------------------------------------- | ----------- | ------------------------------------------------------- |
+| GPU vector → scale → offset → GPU result                  | 1           | None                                                    |
+| GPU vector → scale → offset → CPU result                  | 1           | Read the final value once                               |
+| GPU vector → scale → CPU callback → offset                | 2           | Read the callback input and upload its returned rows    |
+| CPU vector → scale → offset → CPU result                  | 1           | Upload before the region and read the result afterwards |
+| GPU vector → scale → offset, both results selected on GPU | 1           | Keep two independent GPU results                        |
+
+These counts exclude separate upload commands. An explicit `gpuUpload` appears in the logical plan. Implicit uploads depend on the supplied bindings. A callback can change the number of rows, so the next GPU stage resolves its shape after the callback returns. The executor preserves callback order and does not move GPU operations across a callback, even if a later operation is independent.
+
+Use [execution reports](https://luma.gl/docs/packages/graph/api/gpu-graph-compilation.md#inspect-a-plan-and-measure-a-run) to distinguish the authored schedule from actual submissions. A readback counts once per logical value, even when several consumers share that CPU copy.
 
 ### Mixed execution and branches[​](#mixed-execution-and-branches "Direct link to Mixed execution and branches")
 
@@ -183,10 +195,10 @@ CPUVector ↔ math.gl GeoArrow descriptors → math.gl tessellation
 
 ## Layer-facing point preparation[​](#layer-facing-point-preparation "Direct link to Layer-facing point preparation")
 
-`CoordinateProjectionGraph` provides a reusable boundary for Arrow-enabled and GPUVector-native layers. It selects GPUGraph on WebGPU and GPUSimpleGraph on other supported devices.
+`CoordinateProjectionGraph` provides a reusable boundary for Arrow-enabled and GPUVector-native layers. It uses GPUGraph on WebGPU and WebGL 2. The supplied `projectFlat` callback runs on the CPU. GPU inputs require readback and the graph uploads the projected positions.
 
 ```
-import {CoordinateProjectionGraph} from '@luma.gl/graph/gpu-project-graph';
+import {CoordinateProjectionGraph} from '@luma.gl/graph/gpu-project';
 
 import {projectArrowCoordinates} from '@luma.gl/graph/arrow';
 
@@ -247,4 +259,4 @@ Portable graph CPU residency currently supports float32, sint32 and uint32 rows 
 
 Transfer-count tests assert no GPU allocation for CPU chains, one shared readback across CPU branches, and one upload for a CPU input feeding multiple GPU consumers. Adapter tests cover nullable slices, chunks, offsets, Float16, projection and polygon tessellation. Layer preparation tests read both returned buffers after graph destruction to verify independent ownership.
 
-See [inputs/results/state](https://luma.gl/docs/packages/graph/api/gpu-graph-values.md), [SimpleGraph](https://luma.gl/docs/packages/graph/gpu-simple-graph.md), and [upload/copy operations](https://luma.gl/docs/packages/graph/api/gpu-transfer-operations.md) for the underlying execution contracts.
+See [inputs/results/state](https://luma.gl/docs/packages/graph/api/gpu-graph-values.md) and [upload/copy operations](https://luma.gl/docs/packages/graph/api/gpu-transfer-operations.md) for the underlying execution contracts.

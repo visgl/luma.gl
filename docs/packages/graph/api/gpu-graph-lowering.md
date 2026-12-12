@@ -24,7 +24,7 @@
 ```
 GPUGraph
 
-  GPUGraphOperationInstance
+  GPUGraphStep
 
   Composite
 

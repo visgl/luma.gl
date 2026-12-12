@@ -93,10 +93,10 @@ export class ContactRefinement {
           projectionMatrix,
           inverseProjectionMatrix: new Matrix4(projectionMatrix).invert(),
           lightDirectionView,
-          maxDistance: 2.4,
-          thickness: 0.14
+          maxDistance: 1.65,
+          thickness: 0.42
         },
-        contactShadowComposite: {strength: 0.8}
+        contactShadowComposite: {strength: 1}
       }
     });
     if (!refinedColor) {

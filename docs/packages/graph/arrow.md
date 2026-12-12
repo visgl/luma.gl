@@ -101,6 +101,6 @@ The resulting table schema is `GPUSchema`, and each vector has a `GPUVector.form
 
 The move preserves source chunks, record batches, nullability, and source-row metadata. Upload helpers retain their existing ownership rules: converted data owns its uploaded buffers, borrowed chunks remain borrowed, and destroying aggregate vectors must not destroy borrowed data. Streaming adapters append independent batches; packing or merging remains an explicit caller decision. Readback remains asynchronous and explicit. `GPUVector.format` describes stored GPU bytes; Arrow type metadata supports conversion and readback rather than replacing the GPU format.
 
-## Related imports[​](#related-imports "Direct link to Related imports")
+## Adapter helpers[​](#adapter-helpers "Direct link to Adapter helpers")
 
-* [`@luma.gl/graph/arrow/adapters`](https://luma.gl/docs/packages/graph/arrow/adapters.md) Low-level integration helpers expose Arrow field lookup, validity buffers, and polygon tessellation to adapter authors. Applications can upload and read vectors through the parent [Arrow entry](https://luma.gl/docs/packages/graph/arrow.md).
+Import low-level helpers from `@luma.gl/graph/arrow` alongside the conversion APIs. Use `getArrowFieldByPath` for field lookup, `getArrowFixedSizeListRowValidity` for row validity, and `tessellateArrowPolygons` for polygon tessellation.

@@ -18,11 +18,87 @@ Survey lens
 
 <!-- -->
 
-Historical river (0) Lens position 0
+Historical river (0)
+
+<!-- -->
+
+Lens position0
 
 ## Clip a draw to a shape[​](#clip-a-draw-to-a-shape "Direct link to Clip a draw to a shape")
 
+Move the cyan circle across the rectangle. Choose **Unclipped rectangle** to see the whole draw, then **Show mask** to see where stencil contains one. Switch between **Inside circle** and **Outside circle** to change which samples pass. The cyan outline is a guide drawn after the test.
+
+Loading WebGPU preview…
+
+```
+// Cyan circle writes bit 0 (0x01).
+
+// Draw the red rectangle.
+
+// Test the stored bits
+
+content.setParameters({
+
+  stencilCompare: 'equal',
+
+  stencilReadMask: 0x01,
+
+  stencilWriteMask: 0
+
+});
+
+pass.setParameters({
+
+  stencilReference: 0x01
+
+});
+
+content.draw(pass);
+```
+
+Drag the circle or move it with the arrow keys.ViewInside circle (2)Circle position-0.25
+
+## Reserve bits for independent effects[​](#reserve-bits-for-independent-effects "Direct link to Reserve bits for independent effects")
+
+The cyan circle writes `0x01` and the gold circle writes `0x80`. Each draw updates only its own bit. Move the gold circle and watch the striped area where both bits are set (`0x81`).
+
+Loading WebGPU preview…
+
+```
+// Cyan circle writes bit 0 (0x01).
+
+// Gold circle writes bit 7 (0x80).
+
+// Test the stored bits
+
+content.setParameters({
+
+  stencilCompare: 'equal',
+
+  stencilReadMask: 0x81,
+
+  stencilWriteMask: 0
+
+});
+
+pass.setParameters({
+
+  stencilReference: 0x81
+
+});
+
+content.draw(pass);
+```
+
+Drag either circle. Space switches circles for the arrow keys.TestBoth bits (2)Gold position0.4
+
+Compare **Selection bit** with **Selection only**. Both use the reference `0x80`. Reading just the selection bit includes the overlap. Reading both bits rejects the overlap because `0x81` differs from `0x80`.
+
+## Write and test a circular mask[​](#write-and-test-a-circular-mask "Direct link to Write and test a circular mask")
+
 Imagine a blue image and a red rectangle that should show only through a circular opening. First draw the circle into stencil, replacing the initial zero with one wherever the circle covers a sample. Then draw the rectangle with a comparison that accepts only samples marked one. The circle draw leaves the blue image intact.
+
+The unclipped view sets the read mask to zero, so both sides of the equality test become zero. The other views read bit zero and compare it with one or zero.
 
 The example assumes two prepared draws. `maskShaders` and `contentShaders` supply the backend-appropriate `vs` and `fs`, and each draw has a compatible vertex setup. The snippets use shaders that generate vertices from the vertex index.
 
@@ -130,7 +206,7 @@ All three operations default to `'keep'`. Choose `'replace'` to use the referenc
 
 The depth defaults of `depthCompare: 'always'` and disabled depth writes suit a screen-space mask. For a mask that respects scene occlusion, use the same depth convention as the scene and choose the depth comparison accordingly. See [Depth buffers](https://luma.gl/docs/api-guide/gpu/depth-buffers.md).
 
-## Reserve bits for independent effects[​](#reserve-bits-for-independent-effects "Direct link to Reserve bits for independent effects")
+## Read and write masks[​](#read-and-write-masks "Direct link to Read and write masks")
 
 Partition the eight bits when several effects share one attachment. For example, reserve bit zero for a clip and bit seven for selection. To set the selection bit, use `stencilReference: 0x80`, `stencilWriteMask: 0x80`, and `stencilPassOperation: 'replace'` with an always-passing test. The remaining seven bits retain their previous values.
 

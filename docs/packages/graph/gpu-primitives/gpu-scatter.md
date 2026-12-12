@@ -27,7 +27,7 @@
 
 Scatter is the inverse data-movement primitive to gather. Gather answers “which source row should this output row read?” Scatter answers “where should this source row be written?” It is the natural building block for prefix-sum pipelines, sparse materialization, partitioning, indexed routing, and many graph algorithms that first compute destination offsets and then place payload rows.
 
-Several higher-level `gpu-core` algorithms already contain specialized scatter stages. A standalone primitive makes that operation reusable and gives command graphs one common contract for indexed row movement instead of duplicating format-specific kernels.
+Several higher-level `gpu-primitives` algorithms already contain specialized scatter stages. A standalone primitive makes that operation reusable and gives command graphs one common contract for indexed row movement instead of duplicating format-specific kernels.
 
 ## Concepts[​](#concepts "Direct link to Concepts")
 

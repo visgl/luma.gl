@@ -1,10 +1,38 @@
 # Graph operation definitions and contracts
 
-A `GPUGraphOperationInstance` describes logical work. Its contract identifies graph values it reads and writes and how vector output dimensions are determined. A supplied lowering turns the operation into command-graph passes. Contracts do not execute work or own GPU storage.
+A `GPUGraphStep` describes logical work. Its contract identifies graph values it reads and writes and how vector output dimensions are determined. A supplied lowering turns the operation into command-graph passes. Contracts do not execute work or own GPU storage.
 
 Operations can [define their own results](https://luma.gl/docs/packages/graph/api/gpu-graph-values.md#operation-defined-results), so applications declare external inputs and state rather than every intermediate. If you are new to graph execution, start with [Getting started](https://luma.gl/docs/packages/graph/api/getting-started.md).
 
 Built-in [upload/copy](https://luma.gl/docs/packages/graph/api/gpu-transfer-operations.md) and [compaction](https://luma.gl/docs/packages/graph/api/gpu-compaction-operation.md) operations already provide these contracts and their backend lowerings.
+
+## Backend-specific lowerings[​](#backend-specific-lowerings "Direct link to Backend-specific lowerings")
+
+Keep the definition a plain object. For configurable operations, `graph.add(operation, props)` calls `operation.configure(props)` once to capture a semantic step. Its TypeScript signature determines the arguments accepted by `graph.add`. The method runs before device selection, so it should only capture the configuration. Fixed-port definitions can omit it.
+
+A lowering translates the step into commands for the selected device. For fixed ports, define `lowerWebGPU(context, bindings, id)` and optionally `lowerWebGL(context, bindings, id)` directly on the operation. Type the complete object with `satisfies GPUGraphOperation`. Omit `lowerWebGL` when the operation needs compute. Each function receives the lowering context, logical port bindings and occurrence ID.
+
+Import implementations directly in the operation module. A shared implementation works for buffer copies because both devices can encode the same buffer command. A WebGL arithmetic expression instead emits a render pass with transform feedback. The compiler tracks hazards, ownership and command order in both cases. Keeping imports on each definition lets bundlers discard unused operations. A dual-backend definition can retain both of its implementations.
+
+## Compiler operations[​](#compiler-operations "Direct link to Compiler operations")
+
+`gpuRender` contributes ordered render passes on WebGPU and WebGL 2. Use `createInvocation()` to encode these passes alongside other commands before submission. WebGL draws execute during encoding.
+
+To draw a computed vector, list its name in `vectors` on `gpuRender`. The second argument to `createNodes(resources, vectors)` contains the resolved views. For example, `vectors.colors.data[0]` is the first chunk of the named `colors` output. Declare it as a vertex input on the render node. Use one draw per chunk for partitioned inputs. The graph keeps the buffer alive through the pass. Compile with `{outputs: []}` when the draw is the only observable result.
+
+For fixed attachments in an animation, compile the render passes once with `new GPUGraphCompiler(device).compile(graph).graph.compile()`. Call `compiled.encode(encoder, {parameters: undefined})` for each frame. Destroy the compiled commands when replacing the attachments or resizing. This keeps the pass renderers and temporary textures alive between frames.
+
+The following operations require WebGPU. WebGL 2 has no lowering for them. See the [backend support table](https://luma.gl/docs/packages/graph/api.md#backend-support) for the complete API list.
+
+* `gpuMultiplyAdd` supports float32 broadcast.
+* `gpuDotProduct` supports float32 reduction.
+* `gpuGroupAggregate` supports dense unsigned keys.
+* `gpuReduce` supports numeric reductions.
+* `gpuSparseMatVec` supports CSR matrices.
+* `gpuScalarArithmetic` supports scalar arithmetic.
+* `gpuScalarCompare` supports scalar comparisons.
+* `gpuScalarLiteral` supports scalar constants.
+* `gpuCommand` supports explicit command producers.
 
 ## Define a WebGPU operation[​](#define-a-webgpu-operation "Direct link to Define a WebGPU operation")
 
@@ -33,7 +61,7 @@ const selectRows = {
 
   },
 
-  lower(context, ports, id) {
+  lowerWebGPU(context, ports, id) {
 
     context.graph.add(new GPUCompaction({
 
@@ -78,16 +106,38 @@ const refinement = graph.createScope({id: 'refinement'}).add(selectRows, {
 graph.add(refinement);
 ```
 
-In an `if` or `loop` body, use the same `scope.add(definition, props)` signature. Configuration-dependent operations can use `defineGPUGraphOperation(type, create)` to define a typed callback that creates a semantic operation when added to a scope.
+In an `if` or `loop` body, use the same `scope.add(definition, props)` signature. For configuration-dependent operations, use `configure` to capture a semantic step.
+
+```
+import {gpuExpression, type GPUGraphOperation} from '@luma.gl/graph/api';
+
+
+
+const doubleValues = {
+
+  type: 'double-values',
+
+  configure({input, output}: {input: string; output: string}) {
+
+    return gpuExpression.configure({output, expression: input + ' * 2'});
+
+  }
+
+} satisfies GPUGraphOperation;
+
+
+
+graph.add(doubleValues, {input: 'values', output: 'doubled'});
+```
 
 ## Contract types[​](#contract-types "Direct link to Contract types")
 
 ```
-import {GPUGraph, type GPUGraphOperationInstance, type GPUGraphOperationContract, type GPUGraphOperationLowering} from '@luma.gl/graph/api';
+import {GPUGraph, type GPUGraphStep, type GPUGraphOperationContract, type GPUGraphOperationLowering} from '@luma.gl/graph/api';
 
 
 
-class CopyRows implements GPUGraphOperationInstance {
+class CopyRows implements GPUGraphStep {
 
   readonly type = 'copy-rows';
 
@@ -257,9 +307,9 @@ Here `inputVector` is an existing packed `GPUVector<'uint32x2'>`. The example re
 
 Lowering resolvers accept declaration objects or string names; for example, `context.resolveVector('input')` resolves the declared vector to its execution view.
 
-The same readonly descriptor array can be supplied to `new GPUGraphCompiler(device, lowerings)`. Compose extension sets with ordinary array spread: `[...applicationLowerings, copyRowsLowering]`. There is no registration step or shared global state. The compiler snapshots and freezes the array and each descriptor. Later changes to the source array or descriptors do not affect it. Duplicate type names, including collisions with built-in operations, are rejected. To change implementations, construct a new compiler with a new set. Lowering callbacks should avoid capturing mutable configuration. Method callbacks retain their receiver; freezing the set and callback identities does not freeze callback-owned closures or class instance state.
+The same readonly descriptor array can be supplied to `new GPUGraphCompiler(device, lowerings)`. Compose extension sets with ordinary array spread: `[...applicationLowerings, copyRowsLowering]`. There is no registration step or shared global state. The compiler snapshots and freezes the array and each descriptor. Later changes to the source array or descriptors do not affect it. The compiler rejects duplicate types in its registered defaults and extensions. An operation with its own lowering takes precedence over an extension with the same name. These operation-owned implementations do not appear in `compiler.lowerings`. Inspect the stage's `lowering.decisions` to see what ran. Lowering callbacks should avoid capturing mutable configuration. Method callbacks retain their receiver; freezing the set and callback identities does not freeze callback-owned closures or class instance state.
 
-Custom lowerings are a full-GPUGraph extension. SimpleGraph continues to accept its existing expression subset and reports an error if passed custom lowerings.
+Use custom lowerings to add device-specific functionality.
 
 ## Capabilities and compatibility[​](#capabilities-and-compatibility "Direct link to Capabilities and compatibility")
 
@@ -267,7 +317,7 @@ Custom lowerings are a full-GPUGraph extension. SimpleGraph continues to accept 
 
 Existing scalar literals, scalar arithmetic, vector MADD, dot products, SpMV, and expressions now publish contracts. Dot product demonstrates an existing algorithm whose scalar result can feed an expression without a class-specific producer check in the planner. Their kernels and evaluator APIs are unchanged.
 
-Contracts remain optional for compatibility with existing command producers and unmigrated operations. Such operations do not gain automatic reusable-output planning merely by being accepted by the command compiler. Texture references can be described and validated, but reusable `GPUGraph.compile(device).run()` texture bindings are currently unsupported.
+Contracts remain optional for compatibility with existing command producers and unmigrated operations. Such operations do not gain automatic reusable-output planning merely by being accepted by the command compiler. See [graph textures](https://luma.gl/docs/packages/graph/api/gpu-graph-textures.md) for supported WebGPU texture bindings.
 
 Each compilation reads an operation's contract once and shares it across declaration resolution, validation, and lowering. A new compilation captures the contract again. An output descriptor that inherits dimensions from an input still resolves against the bindings for each invocation.
 

@@ -14,7 +14,7 @@ Records commands onto a single backend command encoder and can finish them into 
 
 > **new CommandEncoder**(`device`, `props`): `CommandEncoder`
 
-Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:169](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L169)
+Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:171](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L171)
 
 #### Parameters[​](#parameters "Direct link to Parameters")
 
@@ -40,7 +40,7 @@ Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:169](http
 
 > `optional` **\_gpuTimeMs?**: `number`
 
-Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:167](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L167)
+Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:169](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L169)
 
 ***
 
@@ -118,7 +118,7 @@ User data object, reserved for the application
 
 > `static` **defaultProps**: `Required`<[`CommandEncoderProps`](https://luma.gl/docs/packages/core/generated/type-aliases/CommandEncoderProps.md)>
 
-Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:307](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L307)
+Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:309](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L309)
 
 Default properties for resource
 
@@ -134,7 +134,7 @@ Default properties for resource
 
 > **get** **\[toStringTag]**(): `string`
 
-Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:161](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L161)
+Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:163](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L163)
 
 ##### Returns[​](#returns-1 "Direct link to Returns")
 
@@ -298,7 +298,7 @@ Adopt a live child with an undefined owner. Caller-managed and already-owned chi
 
 > `abstract` **beginComputePass**(`props?`): [`ComputePass`](https://luma.gl/docs/packages/core/generated/classes/ComputePass.md)
 
-Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:186](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L186)
+Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:188](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L188)
 
 Create a ComputePass using the default CommandEncoder
 
@@ -318,7 +318,7 @@ Create a ComputePass using the default CommandEncoder
 
 > `abstract` **beginRenderPass**(`props?`): [`RenderPass`](https://luma.gl/docs/packages/core/generated/classes/RenderPass.md)
 
-Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:183](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L183)
+Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:185](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L185)
 
 Create a RenderPass using the default CommandEncoder
 
@@ -338,7 +338,7 @@ Create a RenderPass using the default CommandEncoder
 
 > `optional` **captureTimestampQuerySet**(`querySet`): [`TimestampQuerySnapshot`](https://luma.gl/docs/packages/core/generated/type-aliases/TimestampQuerySnapshot.md)
 
-Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:250](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L250)
+Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:252](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L252)
 
 WebGPU-only capture of this encoding's timestamp results, resolved before query reuse.
 
@@ -358,7 +358,7 @@ WebGPU-only capture of this encoding's timestamp results, resolved before query 
 
 > `abstract` **copyBufferToBuffer**(`options`): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:189](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L189)
+Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:191](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L191)
 
 Add a command that that copies data from a sub-region of a Buffer to a sub-region of another Buffer.
 
@@ -378,7 +378,7 @@ Add a command that that copies data from a sub-region of a Buffer to a sub-regio
 
 > `abstract` **copyBufferToTexture**(`options`): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:192](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L192)
+Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:194](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L194)
 
 Add a command that copies data from a sub-region of a GPUBuffer to a sub-region of one or multiple continuous texture subresources.
 
@@ -398,7 +398,7 @@ Add a command that copies data from a sub-region of a GPUBuffer to a sub-region 
 
 > `abstract` **copyTextureToBuffer**(`options`): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:195](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L195)
+Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:197](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L197)
 
 Add a command that copies data from a sub-region of one or multiple continuous texture subresources to a sub-region of a Buffer.
 
@@ -418,7 +418,7 @@ Add a command that copies data from a sub-region of one or multiple continuous t
 
 > `abstract` **copyTextureToTexture**(`options`): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:198](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L198)
+Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:200](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L200)
 
 Add a command that copies data from a sub-region of one or multiple contiguous texture subresources to another sub-region of one or multiple continuous texture subresources.
 
@@ -456,7 +456,7 @@ Destroy children before this resource. Subclasses implement hooks instead of ove
 
 > `abstract` **finish**(): [`CommandBuffer`](https://luma.gl/docs/packages/core/generated/classes/CommandBuffer.md)
 
-Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:180](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L180)
+Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:182](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L182)
 
 Completes recording and invalidates this encoder.
 
@@ -492,7 +492,7 @@ returns a map of overridden default props
 
 > **getTimeProfilingQuerySet**(): [`QuerySet`](https://luma.gl/docs/packages/core/generated/classes/QuerySet.md) | `null`
 
-Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:257](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L257)
+Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:259](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L259)
 
 #### Returns[​](#returns-19 "Direct link to Returns")
 
@@ -504,7 +504,7 @@ Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:257](http
 
 > **getTimeProfilingSlotCount**(): `number`
 
-Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:253](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L253)
+Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:255](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L255)
 
 Returns the number of query slots consumed by automatic pass profiling on this encoder.
 
@@ -518,7 +518,7 @@ Returns the number of query slots consumed by automatic pass profiling on this e
 
 > `abstract` **insertDebugMarker**(`markerLabel`): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:301](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L301)
+Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:303](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L303)
 
 Marks a point in a stream of commands with a label
 
@@ -538,7 +538,7 @@ Marks a point in a stream of commands with a label
 
 > `abstract` **popDebugGroup**(): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:299](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L299)
+Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:301](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L301)
 
 Ends the labeled debug group most recently started by pushDebugGroup()
 
@@ -552,7 +552,7 @@ Ends the labeled debug group most recently started by pushDebugGroup()
 
 > `abstract` **pushDebugGroup**(`groupLabel`): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:297](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L297)
+Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:299](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L299)
 
 Begins a labeled debug group containing subsequent commands
 
@@ -602,7 +602,7 @@ Return a direct child to caller-managed lifetime.
 
 > `abstract` **resolveQuerySet**(`querySet`, `destination`, `options?`): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:206](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L206)
+Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:208](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L208)
 
 Reads results from a query set into a GPU buffer. Values are 64 bits so byteLength must be querySet.props.count \* 8
 
@@ -640,7 +640,7 @@ Reads results from a query set into a GPU buffer. Values are 64 bits so byteLeng
 
 > **resolveTimeProfilingQuerySet**(): `Promise`<`void`>
 
-Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:223](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L223)
+Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:225](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L225)
 
 Reads all resolved timestamp pairs on the current profiler query set and caches the sum as milliseconds on this encoder.
 
@@ -744,7 +744,7 @@ Transfer exclusive ownership, use null for caller management, or undefined to al
 
 > `optional` **withTimeProfilingQuerySet**<`Result`>(`querySet`, `encode`): `Result`
 
-Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:217](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L217)
+Defined in: [modules/core/src/api/adapter/resources/command-encoder.ts:219](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/command-encoder.ts#L219)
 
 WebGPU-only scoped profiling. Use a fresh query set for each scope.
 

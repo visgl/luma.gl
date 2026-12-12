@@ -72,6 +72,8 @@ type PrismFace = {
 };
 
 type HTMLInCanvasElement = HTMLCanvasElement & {
+  /** Experimental canvas layout switch, reflected by layoutsubtree in supported browsers. */
+  layoutSubtree?: boolean;
   getElementTransform?: (element: Element, drawTransform: DOMMatrix) => DOMMatrix | null;
 };
 
@@ -108,6 +110,8 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
   });
   private readonly settingsPanel: ExampleSettingsPanelManager;
   private readonly canvas: HTMLInCanvasElement;
+  /** Restore the shared canvas before another embedded example reuses it. */
+  private readonly restoreCanvas: () => void;
   private readonly supported: boolean;
   private activeFaceId: PrismFaceId = 'info';
   private dragPointerId: number | null = null;
@@ -133,6 +137,16 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     activePrismByCanvas.get(this.canvas)?.deactivateForReplacement();
     activePrismByCanvas.set(this.canvas, this);
 
+    const {layoutSubtree, style} = this.canvas;
+    const layoutAttribute = this.canvas.getAttribute('layoutsubtree');
+    const {background, cursor, touchAction, overflow, position} = style;
+    this.restoreCanvas = () => {
+      Object.assign(style, {background, cursor, touchAction, overflow, position});
+      if (layoutSubtree === undefined) delete this.canvas.layoutSubtree;
+      else this.canvas.layoutSubtree = layoutSubtree;
+      if (layoutAttribute === null) this.canvas.removeAttribute('layoutsubtree');
+      else this.canvas.setAttribute('layoutsubtree', layoutAttribute);
+    };
     this.supported = HTMLTexture.isSupported(device, this.canvas);
     this.settingsPanel = new ExampleSettingsPanelManager({
       id: 'html-ui-prism-settings',
@@ -188,6 +202,7 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     this.canvas.removeEventListener('pointermove', this.handlePointerMove);
     this.canvas.removeEventListener('pointerup', this.handlePointerUp);
     this.canvas.removeEventListener('pointercancel', this.handlePointerUp);
+    this.restoreCanvas();
   }
 
   override onRender({aspect, device, time}: AnimationProps): void {

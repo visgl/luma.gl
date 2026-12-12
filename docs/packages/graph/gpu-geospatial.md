@@ -1,6 +1,6 @@
 # @luma.gl/graph/gpu-geospatial
 
-[Projection](https://luma.gl/docs/packages/graph/gpu-project.md)[Geospatial Kernels](https://luma.gl/docs/packages/graph/gpu-geospatial.md)[DGGS](https://luma.gl/docs/packages/graph/gpu-dggs.md)[H3](https://luma.gl/docs/packages/graph/gpu-h3.md)[A5](https://luma.gl/docs/packages/graph/gpu-a5.md)
+[Projection](https://luma.gl/docs/packages/graph/gpu-project.md)[Geospatial Kernels](https://luma.gl/docs/packages/graph/gpu-geospatial.md)[DGGS](https://luma.gl/docs/packages/graph/gpu-dggs.md)
 
 The `@luma.gl/graph/gpu-geospatial` entry point provides small, side-effect-free WebGPU algorithms that add compute nodes to a `GPUCommandGraph`. This first set includes fixed-output projection and distance kernels plus a flat grid index and point-query workflow:
 

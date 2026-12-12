@@ -61,11 +61,17 @@ graph.addInput('end', point);
 
 The descriptor contains format metadata. Each `addInput` gives that format a name in the graph, and each run supplies the two vectors independently. For images, see [texture values and execution bindings](https://luma.gl/docs/packages/graph/api/gpu-graph-textures.md).
 
-Compiler declarations such as `graph.compiler.vector(name, format, ...)` belong to [explicit compiler authoring](https://luma.gl/docs/packages/graph/api/gpu-graph-compilation.md#explicit-compiler-declarations). A vector's length and exact chunk boundaries normally come from execution bindings, so the same compiled graph can run on differently sized batches. Optional `{length, chunkLengths}` constraints are checked rather than used to repack inputs.
+Compiler declarations such as `graph.compiler.vector(name, format, ...)` belong to [explicit compiler authoring](https://luma.gl/docs/packages/graph/api/gpu-graph-compilation.md#explicit-compiler-declarations). A vector's length and exact chunk boundaries normally come from execution bindings, so the same compiled graph can run on differently sized batches. Optional `{length, chunkLengths}` constraints are checked without repacking inputs.
+
+### Fixed shapes and state[​](#fixed-shapes-and-state "Direct link to Fixed shapes and state")
+
+A row-wise expression preserves declared vector lengths and chunk boundaries across intermediate results. Inspect `compiled.inspect().values` to see which dimensions the compiler knows. For example, declare a vector with `{type: 'vector', format: 'float32', length: 3, chunkLengths: [1, 2]} as const` and select its doubled result with the same descriptor. TypeScript infers a result length of `3`. The compiler rejects conflicting shapes and any requested dimension it cannot prove. Omit shape constraints for variable-size inputs. Borrowed output targets still undergo binding validation.
+
+When a constructor schema names inputs or state, selecting those names with a literal output list retains their declared formats. Use checked descriptors for computed results. A state instance made by `compiled.createState(...)` carries the schema through `state.values`, `reset` and `encodeReset`. Dynamic dictionaries continue to use runtime validation. See [execution diagnostics](https://luma.gl/docs/packages/graph/api/diagnostics.md) for tracing a result to device commands.
 
 ## Select results and optionally supply storage[​](#select-results-and-optionally-supply-storage "Direct link to Select results and optionally supply storage")
 
-Both `GPUGraph` and the reusable `GPUSimpleGraph` accept a map of result names to expected descriptors. Compilation checks each name, kind and format against the resolved declarations. Supply just the kind and format. The operation and execution bindings determine the shape.
+`GPUGraph` accepts a map of result names to expected descriptors. Compilation checks each name, kind and format against the resolved declarations. Supply just the kind and format. The operation and execution bindings determine the shape.
 
 In the example above, TypeScript infers `results.lengths` as `GPUVector<'float32'>`. To return CPU rows from asynchronous execution, request their location by name:
 
@@ -115,26 +121,24 @@ For straight-line WebGPU `GPUGraph` executions, unselected operation-defined vec
 
 All logical inputs and outputs of an operation overlap for allocation purposes, including when its lowering emits multiple passes. Reuse does not imply in-place execution. Private command scratch retains its finer command-level lifetimes. Lowerings must declare actual physical reads and writes and resolve buffers through the encoding context; they must not cache a logical intermediate's physical storage for later use. Transient contents are unspecified until written; producers must initialize all elements that consumers read, including explicit clearing before accumulation when required.
 
-Borrowed inputs, mutable state, caller-owned targets, and selected outputs never enter this pool. Selected results keep independent storage even when another operation consumes them. Legacy explicit result declarations, control-flow graphs, scalars, and SimpleGraph retain their existing allocation behavior. Each prepared execution owns a separate pool: concurrently prepared invocations cannot reuse one another's storage. No expression fusion or cross-run pooling is introduced. Destroy the prepared execution after submission to release its scratch.
+Borrowed inputs, mutable state, caller-owned targets, and selected outputs never enter this pool. Selected results keep independent storage even when another operation consumes them. Legacy explicit result declarations, control-flow graphs and scalars retain their existing allocation behavior. Concurrent preparations always have separate scratch. After submission, destroying a prepared execution can return its scratch to the [compiled expression cache](https://luma.gl/docs/packages/graph/api/gpu-graph-compilation.md#reusing-an-executable). Call `compiledGraph.clearCache()` to free idle scratch. Neither operation releases your results.
 
 ## Caller-owned encoding[​](#caller-owned-encoding "Direct link to Caller-owned encoding")
 
-Read `compiledGraph.supportsCallerOwnedEncoding` to choose between `prepare()` and `run()`. This boolean describes the program and backend at compilation. An invocation that supplies a `CPUVector` input still requires asynchronous `run()`. JavaScript scalar inputs work with either path. Binding validation and resource lifetime rules apply to both.
+Read `compiledGraph.supportsCallerOwnedEncoding` to choose between `createInvocation()` and `run()`. This boolean describes the program and backend at compilation. An invocation that supplies a `CPUVector` input still requires asynchronous `run()`. JavaScript scalar inputs work with either path. Binding validation and resource lifetime rules apply to both.
 
-| Compiled program                  | Caller-owned encoding                                                    |
-| --------------------------------- | ------------------------------------------------------------------------ |
-| WebGPU `GPUGraph`                 | Supported when all stages and requested outputs are GPU-resident         |
-| Reusable `GPUSimpleGraph`         | Supported on WebGPU for texture-copy and fullscreen shader-pass programs |
-| Evaluator-backed `GPUSimpleGraph` | Use `run()`; evaluator scopes have their own submission API              |
+| Compiled program  | Caller-owned encoding                                            |
+| ----------------- | ---------------------------------------------------------------- |
+| WebGPU `GPUGraph` | Supported when all stages and requested outputs are GPU-resident |
 
-`compiledGraph.prepare(bindings)` binds one invocation, resolves dimensions, and allocates its results and scratch. It does not encode commands or submit work. Each prepared execution can be encoded once into a caller-owned encoder:
+`compiledGraph.createInvocation(bindings)` binds one invocation, resolves dimensions, and allocates its results and scratch. It does not encode commands or submit work. Each prepared execution can be encoded once into a caller-owned encoder:
 
 ```
 import type {CommandEncoder} from '@luma.gl/core/api';
 
 
 
-const execution = compiledGraph.prepare({
+const execution = compiledGraph.createInvocation({
 
   inputs: {positions: positionsVector, scale: 2}
 
@@ -213,7 +217,7 @@ const copyContract: GPUGraphOperationContract = {
 };
 ```
 
-Import `GPUGraphOperationContract` as a type from `@luma.gl/graph`. Output inference receives no GPU data or device and must not allocate resources or have side effects. It may run more than once during compilation. The operation's lowering uses the resolved names through `context.resolveVector()` or `context.resolveScalar()` as before.
+Import `GPUGraphOperationContract` as a type from `@luma.gl/graph/api`. Output inference receives no GPU data or device and must not allocate resources or have side effects. It may run more than once during compilation. The operation's lowering uses the resolved names through `context.resolveVector()` or `context.resolveScalar()` as before.
 
 Add producers before consumers. Produced results have a single writer. A missing producer, multiple writers, writes to inputs, and result names conflicting with inputs or state fail at compilation. Explicit compiler declarations such as `graph.compiler.vector()` accept flat execution bindings. Application declarations use grouped `inputs` and `state` bindings.
 
@@ -243,27 +247,29 @@ For independent owned copies and explicit reset/cleanup, use `compiledGraph.crea
 
 ## Backend and allocation boundaries[​](#backend-and-allocation-boundaries "Direct link to Backend and allocation boundaries")
 
-`GPUSimpleGraph` supports the same `addInput`, inferred expression results, and grouped input bindings on WebGL and WebGPU. Its reusable expression path rejects state declarations and custom lowerings explicitly. Its existing evaluator-backed APIs remain unchanged.
-
 Graph preparation supports fixed sizes and sizes derived from execution bindings or preceding operation results whose dimensions are already known to the CPU. `shape: {like: input}` preserves exact chunk boundaries; `{length, chunkLengths?}` specifies fixed dimensions.
 
-[Compaction](https://luma.gl/docs/packages/graph/api/gpu-compaction-operation.md) supports capacity/count pairs with a separate GPU logical count. Exact-size allocation after readback and staged execution are not automatic. If dimensions cannot be determined from a contract, declaration, or supplied target, preparation fails instead of guessing a capacity. New operation-defined results inside conditionals/loops are also deferred; existing explicit control-flow declarations remain supported.
+[Compaction](https://luma.gl/docs/packages/graph/api/gpu-compaction-operation.md) supports capacity/count pairs with a separate GPU logical count. Exact-size allocation after readback and staged execution are not automatic. If dimensions cannot be determined from a contract, declaration, or supplied target, preparation fails instead of guessing a capacity. Fixed loops can infer expression and fullscreen results. If a guard can skip a write, supply an initialized output target so the previous contents remain defined. See [control flow](https://luma.gl/docs/packages/graph/api/gpu-control-flow-operation.md#expressions-and-fullscreen-passes).
 
 Use `graph.compile(device).run(...)` for runtime-sized results. The lower-level `GPUGraphCompiler.compile(graph, bindings)` still requires concrete vector dimensions.
 
 ## CPU operations and execution-sized results[​](#cpu-operations-and-execution-sized-results "Direct link to CPU operations and execution-sized results")
 
-`GPUGraph` accepts the same `GPUCPUOperation` as [SimpleGraph](https://luma.gl/docs/packages/graph/gpu-simple-graph.md#cpu-callbacks-and-dynamically-sized-results). Callbacks return typed arrays (or explicit chunks), and execution allocates and uploads GPUVectors using the returned row counts. Multiple outputs can have different lengths, and lengths may change between runs without recompiling the authored graph.
+Use `cpuCallback` for explicitly scheduled CPU work. Callbacks return typed arrays (or explicit chunks), and execution allocates and uploads GPUVectors using the returned row counts. Multiple outputs can have different lengths, and lengths may change between runs without recompiling the authored graph.
 
 CPU-containing programs use asynchronous `compiledGraph.run()`. GPU stages use the native GPUGraph compiler and submit before a CPU callback reads their outputs. Downstream stages resolve their dimensions only after the callback completes. The shared CPU executor handles readback and uploads; it does not lower CPU work to a GPU command node.
 
-This initial implementation supports straight-line numeric graphs with `addInput()` and operation-owned vector results. Textures, state, output targets, and caller-controlled `prepare()`/encoding are unsupported. GPU stages and CPU stages execute in authored order; intermediates are retained until the invocation finishes. CPU-to-CPU chains retain CPU results without transfers. Only one CPU-containing invocation may run at a time per compiled graph, and destroying it while a callback is pending is rejected.
+This initial implementation supports straight-line numeric graphs with `addInput()` and operation-owned vector results. Textures, state, output targets, and caller-controlled `createInvocation()`/encoding are unsupported. GPU stages and CPU stages execute in authored order; only values needed outside a GPU region escape it. CPU-to-CPU chains retain CPU results without transfers. Only one CPU-containing invocation may run at a time per compiled graph, and destroying it while a callback is pending is rejected.
 
 Selected results belong to the caller. Failures release invocation-owned intermediates, preserve borrowed inputs, and allow subsequent runs. GPU-only programs retain their existing preparation, transient allocation, and encoding behavior.
 
+## Cleanup for dynamic results[​](#cleanup-for-dynamic-results "Direct link to Cleanup for dynamic results")
+
+A CPU vector borrows JavaScript arrays and requires no explicit release. For a dynamically selected result that the graph allocated for you, narrow the handle before cleanup with `if ('destroy' in result) result.destroy()`. Do this after the last GPU use. Borrowed inputs, state and caller-supplied targets keep their original ownership even when returned as results.
+
 ## CPUVector bindings and lazy transfers[​](#cpuvector-bindings-and-lazy-transfers "Direct link to CPUVector bindings and lazy transfers")
 
-Reusable numeric GPUGraph and GPUSimpleGraph programs accept `CPUVector` inputs alongside GPUVector inputs. Declarations keep the same vector format and shape contract. Select the expected descriptor in `outputs` and set `outputLocations: {result: 'cpu'}` to infer a CPUVector of that format. Omitted numeric output locations return GPUVectors.
+Reusable numeric GPUGraph programs accept `CPUVector` inputs alongside GPUVector inputs. Declarations keep the same vector format and shape contract. Select the expected descriptor in `outputs` and set `outputLocations: {result: 'cpu'}` to infer a CPUVector of that format. Omitted numeric output locations return GPUVectors.
 
 CPU callback results remain in CPU memory until a GPU consumer or GPU output needs them. GPU results are read back only for CPU consumers or CPU outputs. Each invocation caches both representations, sharing an upload or readback across branches. Caches do not survive a run. CPU input buffers are borrowed and must remain unchanged until the run settles. Callback input arrays remain read-only snapshots; array-returning callbacks remain compatible.
 
@@ -285,6 +291,6 @@ The CPU coordinate projection and descriptor adapters are available from `@luma.
 
 ## Layer-facing coordinate projection graph[​](#layer-facing-coordinate-projection-graph "Direct link to Layer-facing coordinate projection graph")
 
-`CoordinateProjectionGraph` from `@luma.gl/graph/gpu-project-graph` is a reusable point coordinate pipeline. Construct it with a device and `{format: 'float32x2' | 'float32x3', projection}` using a prepared math.gl transform. `run(cpuVectorOrGPUVector)` borrows its input and returns `{positions, destroy()}`. Every invocation owns an independent projected GPUVector; release it after rendering consumers finish. Destroying the compiled graph does not release previously returned results. The layer can reuse the graph for data updates, including changes in row count and chunking. Construct a new graph when its projection changes.
+`CoordinateProjectionGraph` from `@luma.gl/graph/gpu-project` is a reusable point coordinate pipeline. Construct it with a device and `{format: 'float32x2' | 'float32x3', projection}` using a prepared math.gl transform. `run(cpuVectorOrGPUVector)` borrows its input and returns `{positions, destroy()}`. Every invocation owns an independent projected GPUVector; release it after rendering consumers finish. Destroying the compiled graph does not release previously returned results. The layer can reuse the graph for data updates, including changes in row count and chunking. Construct a new graph when its projection changes.
 
 `projectArrowCoordinates(graph, arrowVector)` from `@luma.gl/graph/arrow` adapts Arrow coordinate chunks into this same graph. GPUVector-native layers call `graph.run()` directly. Both paths share CPU projection, lazy transfer, validation, and result ownership. This first layer-facing API supports non-null packed numeric point rows. Filter null points and expand/handle list geometry explicitly before this boundary; path/polygon graph operations remain follow-up work.

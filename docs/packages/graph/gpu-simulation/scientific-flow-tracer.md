@@ -164,7 +164,7 @@ Vector Observatory offers RK45, tolerance selection, accepted-step coloring, sta
 GPU tests cover analytic rotation and convergence, geographic units, temporal snapshot rotation, physical-hour requests, dispatch-budget independence, missing samples, domain exit, lifetime and numerical/tolerance failures. Run the opt-in accuracy/cost benchmark with:
 
 ```
-LUMA_TEST_BROWSER_BENCHMARKS=true yarn test-headless --no-coverage --silent=false modules/graph/test/experimental/simulation/scientific-flow-benchmark.spec.ts
+LUMA_TEST_BROWSER_BENCHMARKS=true yarn test-headless --no-coverage --silent=false modules/graph/test/gpu-simulation/scientific-flow-benchmark.spec.ts
 ```
 
 The benchmark compares 65,536 identical rotation trajectories over two seconds, requiring both fixed RK4 and adaptive RK45 to have final position error below `1e-5`. It records three measured samples after warmup, alternates execution order, and reports work counts and optional GPU timestamps. This controlled case is not a general speedup claim; heterogeneous trajectories and counter readback can change end-to-end cost substantially.
@@ -247,6 +247,6 @@ for (const snapshot of snapshots) {
 
 ### Archived wind qualification[​](#archived-wind-qualification "Direct link to Archived wind qualification")
 
-The offline GFS Atlantic fixture checks four six-hour releases at hourly horizons against an independent double-precision CPU RK4 reference. With a 1 m local RK45 tolerance and 300-second maximum step, every retained point must be within 5 m of the reference. Geographic conversion uses a bounded latitude cosine polynomial to avoid backend-dependent trigonometric drift. The reference's 15-second and 30-second integrations agree within 0.0013 m. This qualifies a pinned, 8-bit-quantized model-wind archive, not observations or unquantized GFS. See the [fixture provenance and reproduction guide](https://github.com/visgl/luma.gl/blob/master/modules/graph/test/experimental/simulation/fixtures/README.md).
+The offline GFS Atlantic fixture checks four six-hour releases at hourly horizons against an independent double-precision CPU RK4 reference. With a 1 m local RK45 tolerance and 300-second maximum step, every retained point must be within 5 m of the reference. Geographic conversion uses a bounded latitude cosine polynomial to avoid backend-dependent trigonometric drift. The reference's 15-second and 30-second integrations agree within 0.0013 m. This qualifies a pinned, 8-bit-quantized model-wind archive, not observations or unquantized GFS. See the [fixture provenance and reproduction guide](https://github.com/visgl/luma.gl/blob/master/modules/graph/test/gpu-simulation/fixtures/README.md).
 
 The [Vector Observatory GFS lab](https://github.com/visgl/luma.gl/tree/master/examples/experimental/vector-observatory#archived-gfs-trajectory-lab) visualizes the same archive and reference releases. It demonstrates bounded GPU history, explicit readback, common-horizon comparison and physical-coordinate CSV export. Its optional accuracy/cost sweep separates solver settings from changes to grid spacing and snapshot interpolation, with backend-tagged JSON results.

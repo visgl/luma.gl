@@ -38,11 +38,11 @@ Focused packages and optional engine subpaths for text, computation, effects, as
   [Render GPU text with font atlases and reusable layout helpers.](https://luma.gl/docs/packages/engine/text.md)
 
   [API reference →](https://luma.gl/docs/packages/engine/text.md)
-* [![](/images/examples/experimental/gpu-data-analysis.jpg)](https://luma.gl/docs/packages/graph/gpu-simple-graph/gpu-evaluation.md)
-  ### [@luma.gl/<!-- -->graph/gpu-simple-graph](https://luma.gl/docs/packages/graph/gpu-simple-graph/gpu-evaluation.md)
-  [GPU data primitives and immediate compute operations without CPU readback.](https://luma.gl/docs/packages/graph/gpu-simple-graph/gpu-evaluation.md)
+* [![](/images/examples/experimental/gpu-data-analysis.jpg)](https://luma.gl/docs/packages/graph/gpgpu.md)
+  ### [@luma.gl/<!-- -->graph/gpgpu](https://luma.gl/docs/packages/graph/gpgpu.md)
+  [GPU data primitives and immediate compute operations without CPU readback.](https://luma.gl/docs/packages/graph/gpgpu.md)
 
-  [API reference →](https://luma.gl/docs/packages/graph/gpu-simple-graph/gpu-evaluation.md)
+  [API reference →](https://luma.gl/docs/packages/graph/gpgpu.md)
 * [![](/images/examples/showcase/postprocessing.jpg)](https://luma.gl/docs/packages/engine/effects.md)
   ### [@luma.gl/<!-- -->engine/effects](https://luma.gl/docs/packages/engine/effects.md)
   [Build post-processing pipelines with composable image and lighting effects.](https://luma.gl/docs/packages/engine/effects.md)

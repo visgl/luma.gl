@@ -2,7 +2,7 @@
 
 [Modules](https://luma.gl/docs/tutorials/shader-modules.md)[Injection](https://luma.gl/docs/tutorials/shader-injection.md)[Plugins](https://luma.gl/docs/tutorials/shader-plugins.md)[Lighting](https://luma.gl/docs/tutorials/lighting.md)
 
-A textured cube uses a physically based material and luma.gl's ambient, directional, and spot lights. The lights stay fixed in world space as the cube rotates.
+The sphere stays still. Change one light or material property at a time and follow the bright highlights and the rectangular reflections of the studio lights.
 
 <!-- -->
 
@@ -14,44 +14,41 @@ s
 
 Scroll to move the page
 
-The cube is a `ModelNode` in a `GroupNode`. Its material comes from a `MaterialFactory` configured with the `pbrMaterial` shader module. The example binds the logo as a base-color texture and sets metallic and roughness values to describe a moderately glossy dielectric surface.
+## Read the highlights[​](#read-the-highlights "Direct link to Read the highlights")
 
-Set lights on the model's `ShaderInputs`. Positions and directions use world coordinates. Directional and spot light vectors point along the direction the light travels. Spotlight cone angles are in radians.
+1. Select **Key only** and disable **Reflections**. The warm directional light illuminates the left side. Increase **Roughness** to spread the highlight.
+2. Switch to **Key + rim**. Look along the right edge for the second light.
+3. Enable **Reflections**. A prefiltered environment supplies the broad softbox reflections. Smooth materials sample sharper levels of the reflection map.
+4. Raise **Metallic** to tint the reflected light with the base color. Select **Moving key + rim** to see which highlights follow the direct light.
+
+## Update the material[​](#update-the-material "Direct link to Update the material")
+
+The material stores metalness first and roughness second. Both are numbers between zero and one. Changing these values reuses the model and its shaders.
 
 ```
-model.shaderInputs.setProps({
+material.setProps({
 
-  lighting: {
-
-    useByteColors: false,
-
-    lights: [
-
-      {type: 'ambient', color: [1, 1, 1], intensity: 0.15},
-
-      {
-
-        type: 'spot',
-
-        color: [1, 0.47, 0.04],
-
-        position: [2, 4, 3],
-
-        direction: [-2, -4, -3],
-
-        innerConeAngle: 0.2,
-
-        outerConeAngle: 0.55
-
-      }
-
-    ]
-
-  }
+  pbrMaterial: {metallicRoughnessValues: [settings.metallic, settings.roughness]}
 
 });
 ```
 
-At draw time, scene traversal supplies the parent transform. Combine it with the mesh's local matrix to get the world transform, then pass that transform, its inverse transpose for normals, the camera position, and the model-view-projection matrix to `pbrProjection`. The shared PBR shader calculates the surface color on WebGL2 and WebGPU.
+## Update the lights[​](#update-the-lights "Direct link to Update the lights")
 
-[Lighting example source](https://github.com/visgl/luma.gl/tree/master/examples/tutorials/lighting)
+Directional vectors point along the direction the light travels. The [standalone PBR model](https://luma.gl/docs/packages/engine/lighting/pbr-model.md) takes world-space lights through `shaderInputs`. The sphere uses the identity model transform. Only the camera and view-projection matrix need updating.
+
+```
+sphere.shaderInputs.setProps({
+
+  lighting: {useByteColors: false, lights: getLights(settings.preset, time)}
+
+});
+```
+
+The model borrows its material and environment. Destroy the model first, then the material and the [prefiltered environment](https://luma.gl/docs/packages/engine/lighting/prefiltered-environment.md).
+
+**Runnable source**[View on GitHub](https://github.com/visgl/luma.gl/tree/master/examples/tutorials/lighting)
+
+```
+// Loading canonical example source…
+```

@@ -146,7 +146,9 @@ for (const variant of scenegraphs.variants.variants) {
 }
 ```
 
-**Material-layout constraint:** selection updates existing material and pipeline state; it does not rebuild an existing model's shader feature layout. Alternate materials should remain compatible with the primitive's original shader specialization, particularly when introducing a previously absent texture or alpha-cutoff define.
+Variants can switch between `OPAQUE`, `MASK`, and `BLEND`. The active material controls alpha coverage, blending, and depth writes. `resetVariant()` restores the original material and pipeline parameters. A primitive with mixed alpha modes shares one shader across variants.
+
+Other shader features still need a compatible layout. For example, selecting a variant cannot add a texture binding that the primitive's shader omitted.
 
 ## Mesh GPU instancing[​](#mesh-gpu-instancing "Direct link to Mesh GPU instancing")
 

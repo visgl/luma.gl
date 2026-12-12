@@ -75,7 +75,7 @@ Applications commonly add two first-class libraries above the portability layer:
 * [`@luma.gl/shaders`](https://luma.gl/docs/packages/shaders.md) assembles reusable WGSL and GLSL shader modules, plugins, and passes. It does not compile shaders or call WebGPU or WebGL itself, so it can be used with either the core API or the engine. See the [Shader API guide](https://luma.gl/docs/api-guide/shaders.md).
 * [`@luma.gl/engine`](https://luma.gl/docs/packages/engine.md) builds on `@luma.gl/core` and `@luma.gl/shaders` to provide `Model`, `AnimationLoop`, geometry, scenegraph, compute, and shader-pass rendering.
 
-Focused packages and subpaths such as `@luma.gl/engine/effects`, `@luma.gl/engine/gltf`, and `@luma.gl/graph/gpu-simple-graph` build on one or more of these layers. GPU tables live under `@luma.gl/graph/api`. These APIs are not automatically included by the engine root. See the [API overview](https://luma.gl/docs/api-guide.md) and [module catalog](https://luma.gl/docs/packages.md) for the complete package map.
+Focused packages and subpaths such as `@luma.gl/engine/effects`, `@luma.gl/engine/gltf`, and `@luma.gl/graph/gpgpu` build on one or more of these layers. GPU tables live under `@luma.gl/graph/api`. These APIs are not automatically included by the engine root. See the [API overview](https://luma.gl/docs/api-guide.md) and [module catalog](https://luma.gl/docs/packages.md) for the complete package map.
 
 ### Shader Source Bundling[​](#shader-source-bundling "Direct link to Shader Source Bundling")
 
@@ -139,7 +139,7 @@ Tree-shaking happens across the complete application graph. A source file or npm
 
 ### Dynamic Imports and Backend Chunks[​](#dynamic-imports-and-backend-chunks "Direct link to Dynamic Imports and Backend Chunks")
 
-`type: 'best-available'` selects among loaded adapters at runtime; it is not a build-time signal that lets a bundler remove a backend. luma.gl does contain literal dynamic imports in several places: the WebGL and WebGPU adapters import their concrete device implementations when `create()` runs, and `@luma.gl/graph/gpu-simple-graph` imports the operation backend that matches the first asynchronously evaluated device.
+`type: 'best-available'` selects among loaded adapters at runtime; it is not a build-time signal that lets a bundler remove a backend. luma.gl does contain literal dynamic imports in several places: the WebGL and WebGPU adapters import their concrete device implementations when `create()` runs, and `@luma.gl/graph/gpgpu` imports the operation backend that matches the first asynchronously evaluated device.
 
 A literal `import()` is a possible code-splitting boundary, not automatic code removal. With ESM code splitting enabled, a bundler can emit a separate chunk and fetch it on first use. A single-file build includes the same code in its initial artifact, while shared dependencies may be hoisted or preloaded even in a split build. An async chunk reduces total transfer only for users who never take the path that loads it.
 

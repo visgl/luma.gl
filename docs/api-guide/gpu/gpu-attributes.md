@@ -2,6 +2,52 @@
 
 [Bindings](https://luma.gl/docs/api-guide/gpu/gpu-bindings.md)[Attributes](https://luma.gl/docs/api-guide/gpu/gpu-attributes.md)[Uniforms](https://luma.gl/docs/api-guide/gpu/gpu-uniforms.md)[Textures](https://luma.gl/docs/api-guide/gpu/gpu-textures.md)[Tabular data](https://luma.gl/docs/api-guide/gpu/tabular-data-in-wgsl.md)
 
+Select a numbered vertex to see which two floats supply its position. The stride sets the distance between successive reads. The offset selects a pair within each record. Try doubling the stride to skip every other row.
+
+012
+
+**Byte****+<!-- -->0****+<!-- -->4****+<!-- -->8****+<!-- -->12****0**-0.75-0.5-0.50.75**16**00.750-0.75**32**0.75-0.50.750.5**48**-0.500.50**64**0.250.75-0.75-0.5
+
+Stride
+
+<!-- -->
+
+16 bytes (16)Offset
+
+<!-- -->
+
+0 bytes (0)
+
+Vertex
+
+<!-- -->
+
+1
+
+<!-- -->
+
+reads bytes
+
+<!-- -->
+
+16
+
+<!-- -->
+
+–
+
+<!-- -->
+
+23
+
+<!-- -->
+
+. Its first byte is
+
+<!-- -->
+
+`1 × 16 + 0 = 16`.
+
 info
 
 Note that while **attributes** is a structured and performant mechanism to provide columnar data to shaders that works on both WebGPU and WebGL, they are rather rigid and have a number of limitations. In WebGPU a more significantly more flexible approach is to use [storage buffers](https://luma.gl/docs/api-guide/gpu/gpu-memory-layouts.md#bind-shader-inputs).

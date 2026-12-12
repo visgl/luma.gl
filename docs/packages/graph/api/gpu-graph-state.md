@@ -106,9 +106,9 @@ const state = compiledGraph.createState(
 
 );
 
-const firstStep = compiledGraph.prepare({inputs: {factor: 2}, state});
+const firstStep = compiledGraph.createInvocation({inputs: {factor: 2}, state});
 
-const secondStep = compiledGraph.prepare({inputs: {factor: 3}, state});
+const secondStep = compiledGraph.createInvocation({inputs: {factor: 3}, state});
 
 try {
 
@@ -139,4 +139,4 @@ Keep initialization/reset sources, state, and prepared executions alive through 
 
 ## Scope[​](#scope "Direct link to Scope")
 
-State uses packed 32-bit numeric vectors, including multi-component rows. A single persistent GPU element is a vector with `{length: 1}`; host scalar inputs remain ordinary execution inputs. This API does not add texture state, implicit ping-pong buffers, automatic resizing, or in-place expression evaluation. Reusable `GPUSimpleGraph` does not support mutable state. Existing evaluator APIs are unchanged.
+State uses packed 32-bit numeric vectors, including multi-component rows. A single persistent GPU element is a vector with `{length: 1}`; host scalar inputs remain ordinary execution inputs. This API does not add texture state, implicit ping-pong buffers, automatic resizing, or in-place expression evaluation.

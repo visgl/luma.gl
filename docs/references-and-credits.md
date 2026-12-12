@@ -14,7 +14,7 @@ luma.gl began as an ES6 port of **Nicolas Garcia Belmonte's PhiloGL**, developed
 
 ## Package source inventory[​](#package-source-inventory "Direct link to Package source inventory")
 
-Every public package ships a `THIRD-PARTY-NOTICES.md` index, the repository license, and applicable full notices. The links below identify affected source, upstream terms, known revisions, and changes. Unknown historical revisions are marked explicitly rather than inferred from current upstream releases. The website also distributes [standalone example notices](https://luma.gl/assets/files/THIRD-PARTY-NOTICES-574db5928bc5ab8adfe45dffe559f7ed.txt).
+Every public package ships a `THIRD-PARTY-NOTICES.md` index, the repository license, and applicable full notices. The links below identify affected source, upstream terms, known revisions, and changes. Unknown historical revisions are marked explicitly rather than inferred from current upstream releases. The website also distributes [standalone example notices](https://luma.gl/assets/files/THIRD-PARTY-NOTICES-7a6dc5e1e50a5fccc9301e8a80feb96b.txt).
 
 | Package                                                                                                            | Contributions and foundations                                                                                                                                    |
 | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |

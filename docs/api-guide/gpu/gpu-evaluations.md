@@ -9,7 +9,7 @@ For named inputs rebound on each execution, see [reusable graph expressions](htt
 Given an existing `GPUVector` named `vector` and a luma.gl `device`:
 
 ```
-import {GPUDataEvaluator, GPUVectorEvaluator, add, cleanEvaluate} from '@luma.gl/graph/gpu-simple-graph';
+import {GPUDataEvaluator, GPUVectorEvaluator, add, cleanEvaluate} from '@luma.gl/graph/gpgpu';
 
 
 
@@ -40,7 +40,7 @@ This distinction lets you compose computations without silently combining stream
 
 ## Ownership and readback[​](#ownership-and-readback "Direct link to Ownership and readback")
 
-Evaluators borrow source GPU data. Destroying an evaluator does not destroy borrowed input chunks or buffers. Automatically allocated operation outputs are owned by their evaluators; follow the [evaluator ownership rules](https://luma.gl/docs/packages/graph/gpu-simple-graph/gpu-data-evaluator.md) when retaining outputs or supplying target buffers.
+Evaluators borrow source GPU data. Destroying an evaluator does not destroy borrowed input chunks or buffers. Automatically allocated operation outputs are owned by their evaluators; follow the [evaluator ownership rules](https://luma.gl/docs/packages/graph/gpgpu.md#evaluators) when retaining outputs or supplying target buffers.
 
 Keep results on the GPU between operations. Read them back only when the CPU needs their values.
 
@@ -50,6 +50,6 @@ Use vector evaluations when supported operations and expression composition expr
 
 ## Related APIs[​](#related-apis "Direct link to Related APIs")
 
-* [GPUVectorEvaluator reference](https://luma.gl/docs/packages/graph/gpu-simple-graph/gpu-data-evaluator.md#gpuvectorevaluator)
-* [Operation catalog](https://luma.gl/docs/packages/graph/gpu-simple-graph/operations.md)
-* [cleanEvaluate](https://luma.gl/docs/packages/graph/gpu-simple-graph/clean-evaluate.md)
+* [GPUVectorEvaluator reference](https://luma.gl/docs/packages/graph/gpgpu.md#evaluators)
+* [Operation catalog](https://luma.gl/docs/packages/graph/gpgpu.md#operations)
+* [cleanEvaluate](https://luma.gl/docs/packages/graph/gpgpu.md#cleanup)
