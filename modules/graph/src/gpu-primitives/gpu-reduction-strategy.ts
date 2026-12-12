@@ -4,7 +4,7 @@
 
 import type {Device} from '@luma.gl/core/api';
 import {getGPUShaderSubgroupStrategy} from '../api/graph/utils/gpu-subgroup-utils';
-import {selectGPUStrategy} from '../api/graph/gpu-strategy';
+import {selectGPUStrategy} from '../api/graph/compiler/gpu-strategy';
 
 export type GPUReductionStrategy = {
   workgroupSize: 64 | 128 | 256;

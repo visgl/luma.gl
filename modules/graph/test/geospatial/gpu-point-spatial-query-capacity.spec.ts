@@ -8,8 +8,8 @@ import {
   type CompiledGPUCommandGraph,
   GPUCommandGraph,
   type GPUGraphDataView
-} from '../../src/api/graph/gpu-command-graph';
-import {DrawCommandBuffer} from '../../src/api/graph/draw-command-buffer';
+} from '../../src/api/graph/commands/gpu-command-graph';
+import {DrawCommandBuffer} from '../../src/api/graph/commands/draw-command-buffer';
 import {GPUGridIndex} from '../../src/gpu-geospatial/gpu-grid-index';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it} from 'vitest';

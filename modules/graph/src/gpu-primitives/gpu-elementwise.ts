@@ -2,24 +2,27 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUCommandGraphNode} from '../api/graph/gpu-command-node';
-import {lowerDispatchCommand} from '../api/graph/gpu-declarative-command';
+import {type GPUCommandGraphNode} from '../api/graph/commands/gpu-command-node';
+import {lowerDispatchCommand} from '../api/graph/commands/gpu-declarative-command';
 import {
   GPUCommandGraph,
   type GPUGraphDataView,
   GPUGraphVectorView
-} from '../api/graph/gpu-command-graph';
-import {alignGraphVectorViews, getGraphVectorData} from '../api/graph/graph-vector-view-utils';
+} from '../api/graph/commands/gpu-command-graph';
+import {
+  alignGraphVectorViews,
+  getGraphVectorData
+} from '../api/graph/utils/graph-vector-view-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../api/graph/gpu-dispatch-utils';
+} from '../api/graph/commands/gpu-dispatch-utils';
 import {
   doGraphDataViewsOverlap,
   getViewElementOffset,
   validatePackedView,
   type GPUScalarFormat
-} from '../api/graph/graph-data-view-utils';
+} from '../api/graph/utils/graph-data-view-utils';
 
 const WORKGROUP_SIZE = 256;
 const SCALAR_FORMATS = ['uint32', 'sint32', 'float32'] as const;

@@ -2,20 +2,20 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {DrawCommandBufferView} from '../api/graph/draw-command-buffer';
-import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/gpu-command-graph';
+import type {DrawCommandBufferView} from '../api/graph/commands/draw-command-buffer';
+import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
 import {GPUScan} from '../gpu-primitives/gpu-scan';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../api/graph/gpu-command-node';
+} from '../api/graph/commands/gpu-command-node';
 import {
   createTransientView,
   getViewElementOffset,
   validatePackedUint32View,
   validatePackedView
-} from '../api/graph/graph-data-view-utils';
+} from '../api/graph/utils/graph-data-view-utils';
 import {
   assertRasterStorageBindingFits,
   getRasterDispatchSize,

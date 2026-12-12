@@ -4,11 +4,11 @@
 
 import {graphDispose} from '../utils/graph-dispose';
 import type {CommandEncoder} from '@luma.gl/core/api';
-import {GPUCommandGraph, type GPUGraphDataView} from '../api/graph/gpu-command-graph';
+import {GPUCommandGraph, type GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution
-} from '../api/graph/gpu-command-node';
+} from '../api/graph/commands/gpu-command-node';
 import type {GPUDataFrameBoundedRowCounts} from '../gpu-dataframe/gpu-analytics-compiler-utils';
 import type {Expression} from '@math.gl/sql/expressions';
 import {parseSQLSelectStatement} from '@math.gl/sql/parser';

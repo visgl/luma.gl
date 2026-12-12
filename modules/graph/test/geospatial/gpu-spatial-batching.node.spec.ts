@@ -7,9 +7,9 @@ import {NullDevice} from '@luma.gl/core/test-utils';
 import {GPUGridBinning} from '../../src/gpu-geospatial/gpu-grid-binning';
 import {GPUGridAggregation} from '../../src/gpu-primitives/gpu-grid-aggregation';
 import {GPUPointSpatialFilter} from '../../src/gpu-geospatial/gpu-point-spatial-filter';
-import {GPUGraphVectorView} from '../../src/api/graph/gpu-command-graph';
+import {GPUGraphVectorView} from '../../src/api/graph/commands/gpu-command-graph';
 import {BatchConformanceFixture} from '../api/graph/batch-conformance-utils';
-import {getViewBindingRange} from '../../src/api/graph/graph-data-view-utils';
+import {getViewBindingRange} from '../../src/api/graph/utils/graph-data-view-utils';
 
 for (const operation of ['binning', 'sum', 'min', 'max', 'mean', 'filter'] as const) {
   test(`spatial ${operation} borrows independently partitioned storage within binding limits`, () => {

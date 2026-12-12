@@ -30,7 +30,7 @@ import {
   type GPUCommandGraphComputeExecutable,
   type GPUGraphBufferHandle,
   type GPUGraphDataView
-} from '../api/graph/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {shiftRigidBodyBuffers} from './rigid-body-origin';
 import {type GPURigidBodyHeightField, packRigidBodyHeightField} from './rigid-body-height-field';
 import {getRigidBodyShapeProperties} from './rigid-body-shape-properties';
@@ -57,7 +57,7 @@ export type {
   GPURigidBodyCollider,
   GPURigidBodyMaterial
 } from './rigid-body-properties';
-import {addGPUCommandNodes} from '../api/graph/gpu-command-node';
+import {addGPUCommandNodes} from '../api/graph/commands/gpu-command-node';
 import {
   GPURigidBodyBroadPhase,
   decodeRigidBodyBroadPhaseDiagnostics

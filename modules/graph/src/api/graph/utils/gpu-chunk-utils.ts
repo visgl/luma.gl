@@ -2,17 +2,17 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {lowerDispatchCommand} from '../gpu-declarative-command';
+import {lowerDispatchCommand} from '../commands/gpu-declarative-command';
 import {getGPUVectorFormatInfo, type GPUVectorFormat} from '../../data/gpu-vector-format';
 import {
   type GPUCommandGraph,
   type GPUGraphDataView,
   GPUGraphVectorView
-} from '../gpu-command-graph';
-import {type GPUCommandGraphNode} from '../gpu-command-node';
-import {getGraphVectorData} from '../graph-vector-view-utils';
-import {getViewBindingRange} from '../graph-data-view-utils';
-import type {GPUBoundedDispatchLayout} from '../gpu-dispatch-utils';
+} from '../commands/gpu-command-graph';
+import {type GPUCommandGraphNode} from '../commands/gpu-command-node';
+import {getGraphVectorData} from './graph-vector-view-utils';
+import {getViewBindingRange} from './graph-data-view-utils';
+import type {GPUBoundedDispatchLayout} from '../commands/gpu-dispatch-utils';
 
 /** Borrows a logical interval, retaining whole chunks and their storage identities. @internal */
 export function getGraphDataRange<

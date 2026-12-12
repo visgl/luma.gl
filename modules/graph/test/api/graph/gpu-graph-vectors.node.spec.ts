@@ -3,23 +3,23 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {GPUVectorScalarMADD} from '../../../src/gpu-primitives/gpu-elementwise-scalar';
-import {createGPUScalar} from '../../../src/api/graph/gpu-scalar';
-import {alignGraphVectorViews} from '../../../src/api/graph/graph-vector-view-utils';
+import {createGPUScalar} from '../../../src/api/graph/scalars/gpu-scalar';
+import {alignGraphVectorViews} from '../../../src/api/graph/utils/graph-vector-view-utils';
 import {expect, test, vi} from 'vitest';
 import {Buffer} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {GPUData, GPUVector, type GPUVectorLike} from '@luma.gl/graph/api';
 import {GPUGraph} from '../../../src/api/graph/gpu-graph';
-import {GPUCommandGraph} from '../../../src/api/graph/gpu-command-graph';
+import {GPUCommandGraph} from '../../../src/api/graph/commands/gpu-command-graph';
 import {createGPUConjugateGradientGraph} from '../../../src/gpu-primitives/gpu-conjugate-gradient-program';
 import {GPUGraphCompiler} from '../../../src/api/graph/compiler/gpu-graph-compiler';
 import {
   GPUGraphVectorMADD,
   GPUGraphDotProduct,
   gpuDotProduct
-} from '../../../src/api/graph/gpu-semantic-vector-operation';
-import {gpuScalarLiteral} from '../../../src/api/graph/gpu-semantic-state-operation';
-import {GPUConditionalOperation} from '../../../src/api/graph/gpu-control-flow-operation';
+} from '../../../src/api/graph/operations/gpu-semantic-vector-operation';
+import {gpuScalarLiteral} from '../../../src/api/graph/operations/gpu-semantic-state-operation';
+import {GPUConditionalOperation} from '../../../src/api/graph/operations/gpu-control-flow-operation';
 
 function makeDevice() {
   const device = new NullDevice({});

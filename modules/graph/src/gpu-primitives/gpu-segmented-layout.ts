@@ -2,22 +2,28 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUCommandGraphNode, createGPUComputeCommandNode} from '../api/graph/gpu-command-node';
+import {
+  type GPUCommandGraphNode,
+  createGPUComputeCommandNode
+} from '../api/graph/commands/gpu-command-node';
 import {type Binding} from '@luma.gl/core/api';
 import {Kernel} from '../execution/compute/kernel';
-import {GPUCommandGraph, type GPUGraphDataView} from '../api/graph/gpu-command-graph';
+import {GPUCommandGraph, type GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../api/graph/gpu-dispatch-utils';
+} from '../api/graph/commands/gpu-dispatch-utils';
 import {GPUScan, type GPUScanInput} from './gpu-scan';
 import {
   getViewBinding,
   getViewElementOffset,
   getGraphDataPrefix,
   validatePackedUint32View
-} from '../api/graph/graph-data-view-utils';
-import {alignGraphVectorViews, getGraphVectorData} from '../api/graph/graph-vector-view-utils';
+} from '../api/graph/utils/graph-data-view-utils';
+import {
+  alignGraphVectorViews,
+  getGraphVectorData
+} from '../api/graph/utils/graph-vector-view-utils';
 
 const SEGMENTED_LAYOUT_WORKGROUP_SIZE = 256;
 

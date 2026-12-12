@@ -7,13 +7,16 @@ import {Kernel} from '../../execution/compute/kernel';
 import {GPUDataEvaluator} from './operation/gpu-data-evaluator';
 import {Operation, type OperationHandlerResult} from './operation/operation';
 import type {GPUEvaluationScope} from './operation/gpu-evaluation-scope';
-import type {GPUExpressionFormat, GPUExpressionOperation} from '../graph/gpu-expression-operation';
-import {makeGPUExpressionRowFormat} from '../graph/gpu-expression-operation';
+import type {
+  GPUExpressionFormat,
+  GPUExpressionOperation
+} from '../graph/expressions/gpu-expression-operation';
+import {makeGPUExpressionRowFormat} from '../graph/expressions/gpu-expression-operation';
 import {
   GPU_EXPRESSION_SHADER_TYPES,
   GPU_EXPRESSION_CAST_WGSL,
   getGPUExpressionCastWGSL
-} from '../graph/gpu-expression-cast';
+} from '../graph/expressions/gpu-expression-cast';
 
 /** Expression-only numeric casts; leaves the public castData evaluator unchanged. @internal */
 export class GPUExpressionCastOperation extends Operation<{input: GPUDataEvaluator}> {

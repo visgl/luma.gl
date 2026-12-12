@@ -6,16 +6,16 @@ import {readdirSync, readFileSync} from 'node:fs';
 import {expect, test, vi} from 'vitest';
 import type {GPUGraphCommandProducer} from '@luma.gl/graph/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {GPUCommandGraph} from '../../../src/api/graph/gpu-command-graph';
+import {GPUCommandGraph} from '../../../src/api/graph/commands/gpu-command-graph';
 import {GPUGraph} from '../../../src/api/graph/gpu-graph';
 import {GPUGraphCompiler} from '../../../src/api/graph/compiler/gpu-graph-compiler';
 import {
   type GPUCommandGraphEntry,
   type GPUCommandGraphNodeProducer,
   addGPUCommandNodes
-} from '../../../src/api/graph/gpu-command-node';
+} from '../../../src/api/graph/commands/gpu-command-node';
 import {GPUScan} from '../../../src/gpu-primitives/gpu-scan';
-import {createTransientView} from '../../../src/api/graph/graph-data-view-utils';
+import {createTransientView} from '../../../src/api/graph/utils/graph-data-view-utils';
 
 test.each([
   'api/graph',

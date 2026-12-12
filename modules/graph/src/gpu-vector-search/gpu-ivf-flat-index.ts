@@ -10,13 +10,13 @@ import {
   getViewElementOffset,
   validatePackedUint32View,
   validatePackedView
-} from '../api/graph/graph-data-view-utils';
+} from '../api/graph/utils/graph-data-view-utils';
 import {
   GPUGraphVectorView,
   type GPUCommandGraph,
   type GPUGraphBufferUse,
   type GPUGraphDataView
-} from '../api/graph/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {GPUScan} from '../gpu-primitives/gpu-scan';
 import {
   GPU_CLUSTERING_WORKGROUP_SIZE,

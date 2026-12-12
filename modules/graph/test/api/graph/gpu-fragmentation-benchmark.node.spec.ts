@@ -4,7 +4,10 @@
 
 import {Buffer} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {GPUCommandGraph, GPUGraphVectorView} from '../../../src/api/graph/gpu-command-graph';
+import {
+  GPUCommandGraph,
+  GPUGraphVectorView
+} from '../../../src/api/graph/commands/gpu-command-graph';
 import {getGraphDataRange, validateChunkViews} from '../../../src/api/graph/utils/gpu-chunk-utils';
 import {expect, test} from 'vitest';
 

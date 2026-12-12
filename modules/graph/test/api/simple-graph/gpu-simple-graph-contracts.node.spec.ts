@@ -10,9 +10,9 @@ import {GPUData} from '@luma.gl/graph/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {GPUSimpleGraph, GPUSimpleGraphValue} from '@luma.gl/graph/gpu-simple-graph';
 import {GPUGraph} from '../../../src/api/graph/gpu-graph';
-import {GPUGraphScalarLiteral} from '../../../src/api/graph/gpu-semantic-state-operation';
-import {GPUGraphVectorMADD} from '../../../src/api/graph/gpu-semantic-vector-operation';
-import {GPURenderOperation} from '../../../src/api/graph/gpu-render-operation';
+import {GPUGraphScalarLiteral} from '../../../src/api/graph/operations/gpu-semantic-state-operation';
+import {GPUGraphVectorMADD} from '../../../src/api/graph/operations/gpu-semantic-vector-operation';
+import {GPURenderOperation} from '../../../src/api/graph/operations/gpu-render-operation';
 
 it('checks render parameter requirements through direct, array, and composite additions', () => {
   const fixture = resolve('modules/graph/test/api/simple-graph/fixtures/parameters.type-test.ts');

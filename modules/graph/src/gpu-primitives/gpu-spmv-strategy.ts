@@ -4,7 +4,7 @@
 
 import type {Device} from '@luma.gl/core/api';
 import {getGPUShaderSubgroupStrategy} from '../api/graph/utils/gpu-subgroup-utils';
-import {selectGPUStrategy, type GPUStrategyDecision} from '../api/graph/gpu-strategy';
+import {selectGPUStrategy, type GPUStrategyDecision} from '../api/graph/compiler/gpu-strategy';
 
 export type GPUSpMVStrategyId = 'scalar-row' | 'subgroup-row' | 'workgroup-row' | 'long-row';
 

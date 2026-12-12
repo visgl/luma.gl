@@ -6,9 +6,9 @@ import {expect, test, vi} from 'vitest';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {GPUHashIndex, GPUHashIndexQuery} from '../../src/gpu-primitives/gpu-hash-index';
 import {GPUHashJoin} from '../../src/gpu-primitives/gpu-hash-join';
-import {GPUGraphVectorView} from '../../src/api/graph/gpu-command-graph';
+import {GPUGraphVectorView} from '../../src/api/graph/commands/gpu-command-graph';
 import {BatchConformanceFixture} from '../api/graph/batch-conformance-utils';
-import {getViewBindingRange} from '../../src/api/graph/graph-data-view-utils';
+import {getViewBindingRange} from '../../src/api/graph/utils/graph-data-view-utils';
 
 function setup() {
   const device = new NullDevice({});

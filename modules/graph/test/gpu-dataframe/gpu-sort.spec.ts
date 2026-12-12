@@ -5,8 +5,11 @@
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {webgpuAdapter} from '@luma.gl/core/webgpu';
 import {Kernel, GPUData, GPUVector, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
-import {getViewBinding, getViewElementOffset} from '../../src/api/graph/graph-data-view-utils';
-import {GPUCommandGraph} from '../../src/api/graph/gpu-command-graph';
+import {
+  getViewBinding,
+  getViewElementOffset
+} from '../../src/api/graph/utils/graph-data-view-utils';
+import {GPUCommandGraph} from '../../src/api/graph/commands/gpu-command-graph';
 import {
   GPUDataFrame,
   column,

@@ -6,7 +6,7 @@ import {Buffer, type Device} from '@luma.gl/core/api';
 import {Computation} from '@luma.gl/engine/api';
 import {Kernel, GPUData} from '@luma.gl/graph/api';
 
-import {GPUCommandGraph} from '../../../src/api/graph/gpu-command-graph';
+import {GPUCommandGraph} from '../../../src/api/graph/commands/gpu-command-graph';
 import {GPUElementwise} from '../../../src/gpu-primitives/gpu-elementwise';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, test, vi} from 'vitest';

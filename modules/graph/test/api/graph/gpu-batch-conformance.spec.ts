@@ -10,8 +10,8 @@ import {GPUGroupAggregation} from '../../../src/gpu-primitives/gpu-group-aggrega
 import {GPUScan} from '../../../src/gpu-primitives/gpu-scan';
 import {GPUVectorScalarMADD} from '../../../src/gpu-primitives/gpu-elementwise-scalar';
 import {GPUDotProductScalar} from '../../../src/gpu-primitives/gpu-dot-product-scalar';
-import {createGPUScalar} from '../../../src/api/graph/gpu-scalar';
-import {GPUScalarLiteral} from '../../../src/api/graph/gpu-scalar-literal';
+import {createGPUScalar} from '../../../src/api/graph/scalars/gpu-scalar';
+import {GPUScalarLiteral} from '../../../src/api/graph/scalars/gpu-scalar-literal';
 import {BATCH_PARTITIONS, BatchConformanceFixture} from './batch-conformance-utils';
 
 for (const partition of BATCH_PARTITIONS) {

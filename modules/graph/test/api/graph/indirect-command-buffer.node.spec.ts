@@ -4,8 +4,8 @@
 
 import {Buffer, type BufferProps, type Device} from '@luma.gl/core/api';
 import {describe, expect, test, vi} from 'vitest';
-import {DispatchCommandBuffer} from '../../../src/api/graph/dispatch-command-buffer';
-import {DrawCommandBuffer} from '../../../src/api/graph/draw-command-buffer';
+import {DispatchCommandBuffer} from '../../../src/api/graph/commands/dispatch-command-buffer';
+import {DrawCommandBuffer} from '../../../src/api/graph/commands/draw-command-buffer';
 
 const INDIRECT_BUFFER_USAGE = Buffer.STORAGE | Buffer.INDIRECT | Buffer.COPY_DST | Buffer.COPY_SRC;
 

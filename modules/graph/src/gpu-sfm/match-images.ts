@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type Device} from '@luma.gl/core/api';
-import {GPUCommandGraph, type GPUGraphBufferHandle} from '../api/graph/gpu-command-graph';
+import {GPUCommandGraph, type GPUGraphBufferHandle} from '../api/graph/commands/gpu-command-graph';
 import type {FeatureMatch} from './types';
 
 /** Controls the descriptor scales and search region in original image coordinates. */

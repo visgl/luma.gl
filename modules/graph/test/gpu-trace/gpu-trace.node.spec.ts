@@ -7,7 +7,10 @@ import {existsSync, readFileSync} from 'node:fs';
 import * as graphAuthoringModule from '@luma.gl/graph/api';
 import {GPUHierarchyLayout, GPUGallopingSearch} from '@luma.gl/graph/gpu-primitives';
 import {GPUGraphTraversal} from '@luma.gl/graph/gpu-graph-algorithms';
-import {GPUGraphBufferHandle, GPUGraphDataView} from '../../src/api/graph/gpu-command-graph';
+import {
+  GPUGraphBufferHandle,
+  GPUGraphDataView
+} from '../../src/api/graph/commands/gpu-command-graph';
 import * as traceModule from '@luma.gl/graph/gpu-trace';
 import {
   GPUTraceAnalyticsOutputLayout,

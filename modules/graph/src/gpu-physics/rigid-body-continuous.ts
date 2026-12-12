@@ -14,7 +14,7 @@ import type {
   GPUCommandGraph,
   GPUGraphBufferHandle,
   GPUCommandGraphComputeExecutable
-} from '../api/graph/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {RIGID_BODY_SUPPORT_SHADER} from './rigid-body-support-shaders';
 import {getConvexContinuousShader} from './rigid-body-convex-continuous-shader';
 import {RIGID_BODY_QUERY_GEOMETRY_SHADER} from './rigid-body-query-geometry';

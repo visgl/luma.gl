@@ -8,7 +8,7 @@ import {
   GPUCommandGraph,
   GPUGraphVectorView,
   type GPUGraphBufferHandle
-} from '../../../src/api/graph/gpu-command-graph';
+} from '../../../src/api/graph/commands/gpu-command-graph';
 import {getGraphDataRange, validateChunkViews} from '../../../src/api/graph/utils/gpu-chunk-utils';
 import {GPUAdaptiveSpMV} from '../../../src/gpu-primitives/gpu-adaptive-spmv';
 import {GPUGather} from '../../../src/gpu-primitives/gpu-gather';

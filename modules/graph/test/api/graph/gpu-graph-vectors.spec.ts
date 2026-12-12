@@ -8,9 +8,12 @@ import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPUData} from '@luma.gl/graph/api';
 import {GPUGraph} from '../../../src/api/graph/gpu-graph';
 import {GPUGraphCompiler} from '../../../src/api/graph/compiler/gpu-graph-compiler';
-import {gpuMultiplyAdd, gpuDotProduct} from '../../../src/api/graph/gpu-semantic-vector-operation';
-import {GPUGraphScalarLiteral} from '../../../src/api/graph/gpu-semantic-state-operation';
-import {GPUConditionalOperation} from '../../../src/api/graph/gpu-control-flow-operation';
+import {
+  gpuMultiplyAdd,
+  gpuDotProduct
+} from '../../../src/api/graph/operations/gpu-semantic-vector-operation';
+import {GPUGraphScalarLiteral} from '../../../src/api/graph/operations/gpu-semantic-state-operation';
+import {GPUConditionalOperation} from '../../../src/api/graph/operations/gpu-control-flow-operation';
 
 for (const enabled of [0, 1]) {
   test(`program MADD and dot respect GPU predicate ${enabled} across chunk boundaries`, async () => {

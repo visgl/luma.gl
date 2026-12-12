@@ -20,12 +20,12 @@ import {
   GPUCommandGraph,
   type GPUGraphTextureHandle,
   type CompiledGPUCommandGraph
-} from '../api/graph/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution
-} from '../api/graph/gpu-command-node';
-import {type GPUGraphFrame} from '../api/graph/gpu-graph-frame-history';
+} from '../api/graph/commands/gpu-command-node';
+import {type GPUGraphFrame} from '../api/graph/execution/gpu-graph-frame-history';
 import {
   FFT_BLOOM_COMPOSITE_SHADER,
   FFT_BLOOM_EXTRACT_SHADER,

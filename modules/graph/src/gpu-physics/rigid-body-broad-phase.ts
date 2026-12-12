@@ -8,8 +8,11 @@ import {
   type GPUCommandGraph,
   type GPUCommandGraphComputeExecutable,
   type GPUGraphDataView
-} from '../api/graph/gpu-command-graph';
-import {createGPUComputeCommandNode, type GPUCommandGraphNode} from '../api/graph/gpu-command-node';
+} from '../api/graph/commands/gpu-command-graph';
+import {
+  createGPUComputeCommandNode,
+  type GPUCommandGraphNode
+} from '../api/graph/commands/gpu-command-node';
 import {GPUSort} from '../gpu-primitives/gpu-sort';
 import {
   createTransientView,
@@ -18,7 +21,7 @@ import {
   getViewBindingRange,
   getViewElementOffset,
   validatePackedView
-} from '../api/graph/graph-data-view-utils';
+} from '../api/graph/utils/graph-data-view-utils';
 
 export type GPURigidBodyBroadPhaseProps = {
   id?: string;

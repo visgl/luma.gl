@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type Device} from '@luma.gl/core/api';
-import {GPUCommandGraph} from '../../src/api/graph/gpu-command-graph';
+import {GPUCommandGraph} from '../../src/api/graph/commands/gpu-command-graph';
 import {GPUGroupAggregation} from '../../src/gpu-primitives/gpu-group-aggregation';
 import {GPUData, GPUVector} from '@luma.gl/graph/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';

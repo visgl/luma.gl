@@ -3,12 +3,12 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {Device} from '@luma.gl/core/api';
-import {GPUCommandGraph, type GPUGraphDataView} from '../../api/graph/gpu-command-graph';
+import {GPUCommandGraph, type GPUGraphDataView} from '../../api/graph/commands/gpu-command-graph';
 import {GPU_LZ_BYTE_BATCH_JOB_WORDS} from '../compression/gpu-lz-byte-batch-decompressor';
 import {
   getViewElementOffset,
   validatePackedUint32View
-} from '../../api/graph/graph-data-view-utils';
+} from '../../api/graph/utils/graph-data-view-utils';
 
 /** Number of final output words restored by one workgroup. */
 export const GPU_PARQUET_BYTE_STREAM_SPLIT_BATCH_WORKGROUP_SIZE = 256;

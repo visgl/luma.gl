@@ -7,12 +7,12 @@ import {Buffer} from '@luma.gl/core/api';
 import {getGPUVectorWGSLLayout, type GPUVectorWGSLFormat} from '../api/data/gpu-vector-wgsl-layout';
 import {type GPUVector} from '../api/data/gpu-vector';
 import {type GPUTypeMap} from '../api/tables/gpu-schema';
-import {createTransientView, getViewElementOffset} from '../api/graph/graph-data-view-utils';
+import {createTransientView, getViewElementOffset} from '../api/graph/utils/graph-data-view-utils';
 import {
   type GPUCommandGraph,
   type GPUGraphDataView,
   type GPUGraphVectorView
-} from '../api/graph/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {
   addGPUAnalyticsComputePass,
   getGPUAnalyticsInvocationIndexSource,

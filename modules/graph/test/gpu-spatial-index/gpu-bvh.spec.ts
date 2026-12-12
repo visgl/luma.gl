@@ -9,7 +9,7 @@ import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
   type GPUGraphDataView
-} from '../../src/api/graph/gpu-command-graph';
+} from '../../src/api/graph/commands/gpu-command-graph';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {getGPUBVHDispatchLayout} from '../../src/gpu-spatial-index/gpu-bvh';
 

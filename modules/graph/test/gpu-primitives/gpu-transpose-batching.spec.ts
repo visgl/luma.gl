@@ -5,7 +5,10 @@
 import {expect, test} from 'vitest';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPUTranspose, type GPUTransposeFormat} from '../../src/gpu-primitives/gpu-transpose';
-import {GPUGraphVectorView, type GPUGraphDataView} from '../../src/api/graph/gpu-command-graph';
+import {
+  GPUGraphVectorView,
+  type GPUGraphDataView
+} from '../../src/api/graph/commands/gpu-command-graph';
 import {BATCH_PARTITIONS, BatchConformanceFixture} from '../api/graph/batch-conformance-utils';
 
 const cases = [

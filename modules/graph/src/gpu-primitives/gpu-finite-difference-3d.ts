@@ -2,17 +2,17 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUCommandGraphNode} from '../api/graph/gpu-command-node';
+import type {GPUCommandGraphNode} from '../api/graph/commands/gpu-command-node';
 import type {Device} from '@luma.gl/core/api';
 import {
   GPUCommandGraph,
   type GPUGraphDataView,
   type GPUGraphVectorView
-} from '../api/graph/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../api/graph/gpu-dispatch-utils';
+} from '../api/graph/commands/gpu-dispatch-utils';
 import {
   getFiniteDifferenceArrayOffset,
   getFiniteDifferenceStorageError,

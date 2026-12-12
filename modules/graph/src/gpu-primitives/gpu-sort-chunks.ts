@@ -2,16 +2,16 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUCommandGraph} from '../api/graph/gpu-command-graph';
-import type {GPUCommandGraphNode} from '../api/graph/gpu-command-node';
+import type {GPUCommandGraph} from '../api/graph/commands/gpu-command-graph';
+import type {GPUCommandGraphNode} from '../api/graph/commands/gpu-command-node';
 import {GPUSort, getGPUSortCommandNodesWithDispatchLimit} from './gpu-sort';
-import {alignGraphVectorViews} from '../api/graph/graph-vector-view-utils';
-import {createTransientView, getViewElementOffset} from '../api/graph/graph-data-view-utils';
+import {alignGraphVectorViews} from '../api/graph/utils/graph-vector-view-utils';
+import {createTransientView, getViewElementOffset} from '../api/graph/utils/graph-data-view-utils';
 import {createChunkNode} from '../api/graph/utils/gpu-chunk-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../api/graph/gpu-dispatch-utils';
+} from '../api/graph/commands/gpu-dispatch-utils';
 
 /** Stable global merge of independently sorted borrowed spans, without concatenation. @internal */
 export function getChunkedSortNodes<Parameters>(

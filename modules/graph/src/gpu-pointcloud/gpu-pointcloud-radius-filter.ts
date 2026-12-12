@@ -3,14 +3,14 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {assert} from '@luma.gl/core/api';
-import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/gpu-command-graph';
-import {gpuCommand} from '../api/graph/gpu-command-operation';
+import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
+import {gpuCommand} from '../api/graph/operations/gpu-command-operation';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../api/graph/gpu-command-node';
-import {createTransientView} from '../api/graph/graph-data-view-utils';
+} from '../api/graph/commands/gpu-command-node';
+import {createTransientView} from '../api/graph/utils/graph-data-view-utils';
 import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
 import {getSpatialOperationNodes} from '../utils/gpu-spatial-operation';
 

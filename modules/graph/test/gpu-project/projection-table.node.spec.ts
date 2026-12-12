@@ -6,7 +6,7 @@ import {expect, it, vi} from 'vitest';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {Buffer} from '@luma.gl/core/api';
 import {GPUData, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
-import {GPUCommandGraph} from '../../src/api/graph/gpu-command-graph';
+import {GPUCommandGraph} from '../../src/api/graph/commands/gpu-command-graph';
 import {
   findProjectionPatch,
   gpuProjectTable,

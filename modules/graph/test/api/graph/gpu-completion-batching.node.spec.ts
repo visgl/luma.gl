@@ -6,7 +6,7 @@ import {expect, test, vi} from 'vitest';
 import {Buffer} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {GPUData} from '@luma.gl/graph/api';
-import {GPUCommandGraph} from '../../../src/api/graph/gpu-command-graph';
+import {GPUCommandGraph} from '../../../src/api/graph/commands/gpu-command-graph';
 import {
   getGraphDataRange,
   getChunkDispatch,

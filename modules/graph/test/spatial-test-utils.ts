@@ -3,7 +3,10 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type Device} from '@luma.gl/core/api';
-import {GPUCommandGraph, type CompiledGPUCommandGraph} from '../src/api/graph/gpu-command-graph';
+import {
+  GPUCommandGraph,
+  type CompiledGPUCommandGraph
+} from '../src/api/graph/commands/gpu-command-graph';
 
 export function makeSpatialFixture(device: Device) {
   const graph = new GPUCommandGraph(device);

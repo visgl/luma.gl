@@ -8,7 +8,7 @@ import {GPUScan} from '../../../src/gpu-primitives/gpu-scan';
 import {GPUReduction} from '../../../src/gpu-primitives/gpu-reduction';
 import {GPUHistogram} from '../../../src/gpu-primitives/gpu-histogram';
 import {GPUGroupAggregation} from '../../../src/gpu-primitives/gpu-group-aggregation';
-import {alignGraphVectorViews} from '../../../src/api/graph/graph-vector-view-utils';
+import {alignGraphVectorViews} from '../../../src/api/graph/utils/graph-vector-view-utils';
 import {BatchConformanceFixture} from './batch-conformance-utils';
 
 test('heterogeneous alignment borrows source storage and preserves row layout', () => {

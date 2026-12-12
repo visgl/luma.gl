@@ -8,7 +8,7 @@ import {
   type GPUGraphPredicate,
   type GPUIfProps,
   type GPULoopProps
-} from './gpu-control-flow-operation';
+} from './operations/gpu-control-flow-operation';
 import {
   GPUCompositeOperation,
   type GPUGraphOperationMetadata,

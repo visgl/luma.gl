@@ -13,7 +13,7 @@ import {GPUHashJoin} from '../../src/gpu-primitives/gpu-hash-join';
 import {
   type GPUGraphDataView,
   type GPUGraphVectorView
-} from '../../src/api/graph/gpu-command-graph';
+} from '../../src/api/graph/commands/gpu-command-graph';
 import {BATCH_PARTITIONS, BatchConformanceFixture} from '../api/graph/batch-conformance-utils';
 
 const emptyKey = GPU_HASH_INDEX_EMPTY_KEY;

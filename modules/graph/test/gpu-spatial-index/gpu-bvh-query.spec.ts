@@ -10,7 +10,7 @@ import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
   type GPUGraphDataView
-} from '../../src/api/graph/gpu-command-graph';
+} from '../../src/api/graph/commands/gpu-command-graph';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 it('GPUBVHQuery traverses 2D bounds and clears reusable result masks', async () => {

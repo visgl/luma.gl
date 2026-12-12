@@ -13,8 +13,8 @@ import {
   gpuGroupAggregate,
   gpuReduce
 } from '@luma.gl/graph/api';
-import {GPUConditionalOperation} from '../../../src/api/graph/gpu-control-flow-operation';
-import {GPUGraphScalarLiteral} from '../../../src/api/graph/gpu-semantic-state-operation';
+import {GPUConditionalOperation} from '../../../src/api/graph/operations/gpu-control-flow-operation';
+import {GPUGraphScalarLiteral} from '../../../src/api/graph/operations/gpu-semantic-state-operation';
 
 for (const operation of ['count', 'sum', 'min', 'max', 'mean'] as const) {
   test(`semantic grouped ${operation} composes with extent across independent chunks`, async ({

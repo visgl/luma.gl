@@ -9,7 +9,7 @@ import {
   getGPULZ4RawShaderSource,
   parseLZ4RawDecompressionPlan
 } from '@luma.gl/graph/gpu-parse';
-import {GPUCommandGraph} from '../../../src/api/graph/gpu-command-graph';
+import {GPUCommandGraph} from '../../../src/api/graph/commands/gpu-command-graph';
 import {planGPULZByteDescriptors} from '../../../src/gpu-parse/compression/gpu-lz-byte-decompressor';
 import {WgslReflect} from 'wgsl_reflect';
 

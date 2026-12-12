@@ -3,9 +3,9 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {GPUGraphOperationLoweringContext} from './compiler/gpu-graph-lowering';
-import type {GPUCommandGraphEntry} from './gpu-command-node';
+import type {GPUCommandGraphEntry} from './commands/gpu-command-node';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
-import type {GPUCommandGraph} from './gpu-command-graph';
+import type {GPUCommandGraph} from './commands/gpu-command-graph';
 
 /** Builds command nodes using resources from the target command graph. */
 export interface GPUGraphCommandProducer {

@@ -6,8 +6,8 @@ import {Texture, type Device} from '@luma.gl/core/api';
 import {
   GPUCommandGraph,
   type GPUGraphTextureHandle
-} from '../../../src/api/graph/gpu-command-graph';
-import {GPUTextureHistory} from '../../../src/api/graph/gpu-texture-history';
+} from '../../../src/api/graph/commands/gpu-command-graph';
+import {GPUTextureHistory} from '../../../src/api/graph/execution/gpu-texture-history';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {describe, expect, test, vi} from 'vitest';
 

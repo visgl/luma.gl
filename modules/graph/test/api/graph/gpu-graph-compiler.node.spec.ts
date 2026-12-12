@@ -8,8 +8,8 @@ import {GPUGraphCompiler} from '../../../src/api/graph/compiler/gpu-graph-compil
 import {
   GPUGraphScalarLiteral,
   gpuScalarLiteral
-} from '../../../src/api/graph/gpu-semantic-state-operation';
-import {GPUGraphVectorMADD} from '../../../src/api/graph/gpu-semantic-vector-operation';
+} from '../../../src/api/graph/operations/gpu-semantic-state-operation';
+import {GPUGraphVectorMADD} from '../../../src/api/graph/operations/gpu-semantic-vector-operation';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {describe, expect, test} from 'vitest';
 

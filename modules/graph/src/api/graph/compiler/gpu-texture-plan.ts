@@ -8,7 +8,7 @@ import type {GPUVector} from '../../data/gpu-vector';
 import type {GPUGraphTexture, GPUGraphTextureDescriptor} from '../gpu-graph-value';
 import type {GPUGraphOperationContract} from '../gpu-operation-contract';
 import {getGPUOperationValueName} from '../gpu-operation-contract';
-import type {GPUGraphTextureUsage, GPUGraphTextureViewProps} from '../gpu-command-graph';
+import type {GPUGraphTextureUsage, GPUGraphTextureViewProps} from '../commands/gpu-command-graph';
 
 /** Caller-supplied texture or texture view bound to a logical graph value. */
 export type GPUGraphTextureBinding = Texture | TextureView;

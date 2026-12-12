@@ -4,8 +4,8 @@
 
 import {assert} from '@luma.gl/core/api';
 import type {GPUVectorFormat} from '../../data/gpu-vector-format';
-import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-command-graph';
-import {createGPUCopyCommandNode, type GPUCommandGraphNode} from '../gpu-command-node';
+import type {GPUCommandGraph, GPUGraphDataView} from '../commands/gpu-command-graph';
+import {createGPUCopyCommandNode, type GPUCommandGraphNode} from '../commands/gpu-command-node';
 
 export type GPUBufferCaptureProps<Format extends GPUVectorFormat = GPUVectorFormat> = {
   id: string;

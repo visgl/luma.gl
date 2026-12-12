@@ -5,8 +5,8 @@
 import {expect, it, vi} from 'vitest';
 import {Buffer, Texture} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {GPURenderInputs} from '../../../src/api/graph/gpu-render-inputs';
-import {GPUCommandGraphBuilder} from '../../../src/api/graph/gpu-command-graph';
+import {GPURenderInputs} from '../../../src/api/graph/execution/gpu-render-inputs';
+import {GPUCommandGraphBuilder} from '../../../src/api/graph/commands/gpu-command-graph';
 
 it('derives access and binds current resources while preserving attribute and storage ranges', () => {
   const device = new NullDevice({});

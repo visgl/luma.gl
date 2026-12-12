@@ -10,9 +10,9 @@ import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils'
 import {GPUDataEvaluator, add, multiply} from '@luma.gl/graph/gpu-simple-graph';
 import {GPUSimpleGraph, GPUSimpleGraphOperation} from '@luma.gl/graph/gpu-simple-graph';
 import {GPUGraph} from '../../../src/api/graph/gpu-graph';
-import {GPUGraphScalarLiteral} from '../../../src/api/graph/gpu-semantic-state-operation';
-import {GPUGraphScalarOperation} from '../../../src/api/graph/gpu-semantic-scalar-operation';
-import {GPUGraphVectorMADD} from '../../../src/api/graph/gpu-semantic-vector-operation';
+import {GPUGraphScalarLiteral} from '../../../src/api/graph/operations/gpu-semantic-state-operation';
+import {GPUGraphScalarOperation} from '../../../src/api/graph/operations/gpu-semantic-scalar-operation';
+import {GPUGraphVectorMADD} from '../../../src/api/graph/operations/gpu-semantic-vector-operation';
 import {GPUGraphCompiler} from '../../../src/api/graph/compiler/gpu-graph-compiler';
 
 for (const [backend, getDevice] of [

@@ -14,12 +14,12 @@ import {
   type GPUCommandGraphStats,
   type GPUGraphBufferHandle,
   type GPUGraphTextureView
-} from '../api/graph/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../api/graph/gpu-command-node';
+} from '../api/graph/commands/gpu-command-node';
 import {
   VOLUMETRIC_FIRE_COMBUSTION_ADVECTION_SHADER,
   VOLUMETRIC_FIRE_DIVERGENCE_PRESSURE_CLEAR_SHADER,

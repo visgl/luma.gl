@@ -9,8 +9,8 @@ import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../../api/graph/gpu-command-node';
-import {type GPUCommandGraph} from '../../api/graph/gpu-command-graph';
+} from '../../api/graph/commands/gpu-command-node';
+import {type GPUCommandGraph} from '../../api/graph/commands/gpu-command-graph';
 import {
   DataType,
   Precision,

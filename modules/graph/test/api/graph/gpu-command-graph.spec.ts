@@ -1,4 +1,4 @@
-import {addGPUCommandNodes} from '../../../src/api/graph/gpu-command-node';
+import {addGPUCommandNodes} from '../../../src/api/graph/commands/gpu-command-node';
 import {expect, it, vi} from 'vitest';
 // luma.gl
 // SPDX-License-Identifier: MIT
@@ -11,10 +11,10 @@ import {
   createTransientView,
   getViewBinding,
   getViewElementOffset
-} from '../../../src/api/graph/graph-data-view-utils';
-import {DispatchCommandBuffer} from '../../../src/api/graph/dispatch-command-buffer';
-import {DrawCommandBuffer} from '../../../src/api/graph/draw-command-buffer';
-import {GPUCommandGraph} from '../../../src/api/graph/gpu-command-graph';
+} from '../../../src/api/graph/utils/graph-data-view-utils';
+import {DispatchCommandBuffer} from '../../../src/api/graph/commands/dispatch-command-buffer';
+import {DrawCommandBuffer} from '../../../src/api/graph/commands/draw-command-buffer';
+import {GPUCommandGraph} from '../../../src/api/graph/commands/gpu-command-graph';
 import {GPUCompaction} from '../../../src/gpu-primitives/gpu-compaction';
 import {GPUScan} from '../../../src/gpu-primitives/gpu-scan';
 import {GPUTextSelection} from '../../../src/gpu-primitives/gpu-text-selection';
@@ -23,7 +23,7 @@ import {getNullTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../../../src/api/graph/gpu-dispatch-utils';
+} from '../../../src/api/graph/commands/gpu-dispatch-utils';
 import {getGPUReductionStrategy} from '../../../src/gpu-primitives/gpu-reduction';
 import {
   getGPUScanCommandNodesWithDispatchLimit,

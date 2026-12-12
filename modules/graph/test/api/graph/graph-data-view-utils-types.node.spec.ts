@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {VertexFormat} from '@luma.gl/core/api';
-import {createTransientView} from '../../../src/api/graph/graph-data-view-utils';
+import {createTransientView} from '../../../src/api/graph/utils/graph-data-view-utils';
 import {expectTypeOf, test} from 'vitest';
 
 test('createTransientView accepts fixed-width formats only', () => {

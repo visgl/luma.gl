@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUCommandGraph} from '../../src/api/graph/gpu-command-graph';
+import type {GPUCommandGraph} from '../../src/api/graph/commands/gpu-command-graph';
 import {
   addGPUCommandNode,
   addGPUCommandNodes,
   type GPUCommandGraphNodeProducer
-} from '../../src/api/graph/gpu-command-node';
-import type {GPUGraphDispatchNode} from '../../src/api/graph/gpu-declarative-command';
+} from '../../src/api/graph/commands/gpu-command-node';
+import type {GPUGraphDispatchNode} from '../../src/api/graph/commands/gpu-declarative-command';
 
 /** Exercise normal command lowering while recording the passes on a fixture's virtual device. */
 export function recordRasterCommand(

@@ -4,8 +4,11 @@
 
 import {Texture} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {GPUGraphFrame, GPUGraphFrameHistory} from '../../../src/api/graph/gpu-graph-frame-history';
-import {GPUTextureHistory} from '../../../src/api/graph/gpu-texture-history';
+import {
+  GPUGraphFrame,
+  GPUGraphFrameHistory
+} from '../../../src/api/graph/execution/gpu-graph-frame-history';
+import {GPUTextureHistory} from '../../../src/api/graph/execution/gpu-texture-history';
 import {expect, test, vi} from 'vitest';
 
 test('graph frames settle texture roles and CPU state together and retain invalidation on discard', () => {

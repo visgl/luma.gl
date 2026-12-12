@@ -6,7 +6,7 @@ import type {GPUGraph} from '../gpu-graph';
 import {GPUGraphOperationContracts, resolveGPUGraphDeclarations} from './gpu-graph-declarations';
 import {validateGPUOperationContract} from '../gpu-operation-contract';
 import {GPUCompositeOperation, isGPUGraphStep, type GPUGraphEntry} from '../gpu-operation';
-import {GPUConditionalOperation, GPULoopOperation} from '../gpu-control-flow-operation';
+import {GPUConditionalOperation, GPULoopOperation} from '../operations/gpu-control-flow-operation';
 import type {GPUGraphBindings} from './gpu-graph-compiler';
 /** One diagnostic attributed to the graph, a semantic operation, or a logical value. */
 export type GPUGraphValidationIssue = {

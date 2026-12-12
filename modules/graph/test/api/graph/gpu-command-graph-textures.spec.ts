@@ -20,8 +20,8 @@ import {
   GPUIndexPickingTarget,
   INDEX_PICKING_READBACK_BYTE_LENGTH
 } from '../../../src/api/scene/gpu-index-picking-target';
-import {GPUCommandGraph} from '../../../src/api/graph/gpu-command-graph';
-import {GPUReadbackRing} from '../../../src/api/graph/gpu-readback-ring';
+import {GPUCommandGraph} from '../../../src/api/graph/commands/gpu-command-graph';
+import {GPUReadbackRing} from '../../../src/api/graph/execution/gpu-readback-ring';
 import {getNullTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 /** Metadata-only external texture used to test graph contracts without importing browser video. */

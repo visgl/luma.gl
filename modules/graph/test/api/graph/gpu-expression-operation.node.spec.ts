@@ -6,7 +6,7 @@ import {expect, test} from 'vitest';
 import {parse} from '@math.gl/sql/expressions';
 import {GPUGraph, gpuExpression} from '@luma.gl/graph/api';
 import {GPUExpressionProgram} from '../../../src/api/graph/compiler/gpu-expression-plan';
-import {parseGPUExpression} from '../../../src/api/graph/gpu-expression-operation';
+import {parseGPUExpression} from '../../../src/api/graph/expressions/gpu-expression-operation';
 
 function makeProgram(expression: string | ReturnType<typeof parse> = 'positions * scale + offset') {
   const graph = new GPUGraph();

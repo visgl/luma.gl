@@ -6,10 +6,13 @@ import type {
   GPUCommandGraphNode,
   GPUCommandGraphRenderNode,
   GPUCommandGraphCopyNode
-} from '../gpu-command-node';
+} from '../commands/gpu-command-node';
 
 import type {Device} from '@luma.gl/core/api';
-import {GPUCommandGraphBuilder, type GPUCommandGraphComputeNode} from '../gpu-command-graph';
+import {
+  GPUCommandGraphBuilder,
+  type GPUCommandGraphComputeNode
+} from '../commands/gpu-command-graph';
 import type {GPUCommandGraphAutotuner} from '../diagnostics/gpu-command-graph-autotuner';
 
 export type GPUCommandGraphComputeLowering<Parameters = void> = (

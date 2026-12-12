@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUCommandGraphNode} from '../api/graph/gpu-command-node';
-import type {GPUCommandGraph} from '../api/graph/gpu-command-graph';
+import type {GPUCommandGraphNode} from '../api/graph/commands/gpu-command-node';
+import type {GPUCommandGraph} from '../api/graph/commands/gpu-command-graph';
 import {GPUGather, getGatherCommandNodes, type GPUGatherProps} from './gpu-gather';
 
 export type GPUUint32GatherProps = GPUGatherProps<'uint32'> & {

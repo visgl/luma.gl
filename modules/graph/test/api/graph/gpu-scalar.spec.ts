@@ -8,7 +8,7 @@ import {
   getGPUScalarWGSLLoad,
   getGPUScalarWGSLStore,
   getGPUValueArenaWGSLBinding
-} from '../../../src/api/graph/gpu-scalar';
+} from '../../../src/api/graph/scalars/gpu-scalar';
 
 describe('GPUScalar', () => {
   it('exports the scalar abstraction and WGSL access helpers', () => {

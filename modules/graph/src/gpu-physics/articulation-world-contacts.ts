@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer} from '@luma.gl/core/api';
-import type {GPUCommandGraph, GPUGraphBufferHandle} from '../api/graph/gpu-command-graph';
+import type {GPUCommandGraph, GPUGraphBufferHandle} from '../api/graph/commands/gpu-command-graph';
 import type {GPURigidBodyShape} from './rigid-body-properties';
 import type {GPUArticulationTree} from './gpu-articulation-tree';
 

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 import {expect, it} from 'vitest';
-import {GPUGraphFrame} from '../../../src/api/graph/gpu-graph-frame-history';
+import {GPUGraphFrame} from '../../../src/api/graph/execution/gpu-graph-frame-history';
 import {getTestDevice} from '@luma.gl/core/test-utils';
 import {SphericalFlowGraph, SphericalFlowField} from '../../../src/experimental/simulation/index';
 

@@ -2,32 +2,32 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUCommandGraphNode} from '../api/graph/gpu-command-node';
+import {type GPUCommandGraphNode} from '../api/graph/commands/gpu-command-node';
 import {
   lowerDispatchCommand,
   getDispatchBufferBindings
-} from '../api/graph/gpu-declarative-command';
+} from '../api/graph/commands/gpu-declarative-command';
 import {
   GPUCommandGraph,
   type GPUGraphBufferUse,
   type GPUGraphDataView,
   GPUGraphVectorView
-} from '../api/graph/gpu-command-graph';
-import {getGraphVectorData} from '../api/graph/graph-vector-view-utils';
+} from '../api/graph/commands/gpu-command-graph';
+import {getGraphVectorData} from '../api/graph/utils/graph-vector-view-utils';
 import {getChunkedSortNodes} from './gpu-sort-chunks';
-import {doGraphDataViewsOverlap} from '../api/graph/graph-data-view-utils';
+import {doGraphDataViewsOverlap} from '../api/graph/utils/graph-data-view-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource,
   type GPUBoundedDispatchLayout
-} from '../api/graph/gpu-dispatch-utils';
+} from '../api/graph/commands/gpu-dispatch-utils';
 import {getGPUScanCommandNodesWithDispatchLimit, GPUScan} from './gpu-scan';
 import {getGPUShaderSubgroupStrategy} from '../api/graph/utils/gpu-subgroup-utils';
 import {
   createTransientView,
   getViewElementOffset,
   validatePackedUint32View
-} from '../api/graph/graph-data-view-utils';
+} from '../api/graph/utils/graph-data-view-utils';
 
 const BITONIC_WORKGROUP_SIZE = 256;
 const RADIX_WORKGROUP_SIZE = 256;

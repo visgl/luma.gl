@@ -9,7 +9,7 @@ import {GPUMatMul} from '../../src/gpu-primitives/gpu-matmul';
 import {
   type GPUGraphDataView,
   type GPUGraphVectorView
-} from '../../src/api/graph/gpu-command-graph';
+} from '../../src/api/graph/commands/gpu-command-graph';
 import {BatchConformanceFixture} from '../api/graph/batch-conformance-utils';
 
 const shapes = [

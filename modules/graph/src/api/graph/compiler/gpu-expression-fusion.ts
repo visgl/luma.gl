@@ -6,7 +6,7 @@ import {
   GPUExpressionStep,
   getGPUExpressionReferences,
   type GPUExpression
-} from '../gpu-expression-step';
+} from '../expressions/gpu-expression-step';
 import type {GPUExpressionPlan, GPUExpressionProgram} from './gpu-expression-plan';
 import type {GPUGraphFusionDecision} from '../diagnostics/gpu-execution-report';
 

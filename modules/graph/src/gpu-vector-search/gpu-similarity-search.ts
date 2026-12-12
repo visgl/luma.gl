@@ -13,24 +13,24 @@ import {
   getViewElementOffset,
   validatePackedUint32View,
   validatePackedView
-} from '../api/graph/graph-data-view-utils';
+} from '../api/graph/utils/graph-data-view-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../api/graph/gpu-dispatch-utils';
+} from '../api/graph/commands/gpu-dispatch-utils';
 import {GPUHashIndex} from '../gpu-primitives/gpu-hash-index';
-import {gpuCommand, type GPUCommandContext} from '../api/graph/gpu-command-operation';
+import {gpuCommand, type GPUCommandContext} from '../api/graph/operations/gpu-command-operation';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../api/graph/gpu-command-node';
+} from '../api/graph/commands/gpu-command-node';
 import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
 import {
   type GPUCommandGraph,
   type GPUGraphDataView,
   type GPUGraphVectorView
-} from '../api/graph/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import type {
   GPUEmbeddingFilterMask,
   GPUEmbeddingMetric,

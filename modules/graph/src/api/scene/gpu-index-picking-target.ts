@@ -11,12 +11,12 @@ import {
   type GPUGraphDataView,
   type GPUGraphRenderPassAttachments,
   type GPUGraphTextureView
-} from '../graph/gpu-command-graph';
+} from '../graph/commands/gpu-command-graph';
 import {
   getViewBinding,
   getViewElementOffset,
   validatePackedUint32View
-} from '../graph/graph-data-view-utils';
+} from '../graph/utils/graph-data-view-utils';
 import {
   getGPUShaderSubgroupStrategy,
   getSubgroupBallotHelpersWGSL

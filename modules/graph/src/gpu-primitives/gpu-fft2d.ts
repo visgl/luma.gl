@@ -3,19 +3,19 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {Device} from '@luma.gl/core/api';
-import {lowerDispatchCommand} from '../api/graph/gpu-declarative-command';
+import {lowerDispatchCommand} from '../api/graph/commands/gpu-declarative-command';
 import {
   GPUCommandGraph,
   GPUGraphVectorView,
   type GPUGraphDataView
-} from '../api/graph/gpu-command-graph';
-import {type GPUCommandGraphNode} from '../api/graph/gpu-command-node';
+} from '../api/graph/commands/gpu-command-graph';
+import {type GPUCommandGraphNode} from '../api/graph/commands/gpu-command-node';
 import {
   createTransientView,
   getViewBindingRange,
   getGraphDataPrefix
-} from '../api/graph/graph-data-view-utils';
-import {getGraphVectorData} from '../api/graph/graph-vector-view-utils';
+} from '../api/graph/utils/graph-data-view-utils';
+import {getGraphVectorData} from '../api/graph/utils/graph-vector-view-utils';
 import {
   createChunkNode,
   getGraphDataRange,
@@ -24,7 +24,7 @@ import {
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../api/graph/gpu-dispatch-utils';
+} from '../api/graph/commands/gpu-dispatch-utils';
 import {
   GPU_FFT2D_PARAMETER_BYTE_LENGTH,
   GPU_FFT2D_SHADER,

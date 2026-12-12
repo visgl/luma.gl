@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {assert} from '@luma.gl/core/api';
-import {GPUCPUOperation} from '../gpu-cpu-operation';
+import {GPUCPUOperation} from '../operations/gpu-cpu-operation';
 import type {GPUExpressionProgram} from './gpu-expression-plan';
 import type {GPUGraphEntry} from '../gpu-operation';
 import {getGPUOperationValueName} from '../gpu-operation-contract';

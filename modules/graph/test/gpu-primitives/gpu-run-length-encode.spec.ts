@@ -4,7 +4,7 @@
 
 import {describe, expect, it} from 'vitest';
 import {Buffer} from '@luma.gl/core/api';
-import {GPUCommandGraph} from '../../src/api/graph/gpu-command-graph';
+import {GPUCommandGraph} from '../../src/api/graph/commands/gpu-command-graph';
 import {GPURunLengthEncode} from '../../src/gpu-primitives/gpu-run-length-encode';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 

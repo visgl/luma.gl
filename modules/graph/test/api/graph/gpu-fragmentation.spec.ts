@@ -5,9 +5,9 @@
 import {expect, test} from 'vitest';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPUAdaptiveSpMV} from '../../../src/gpu-primitives/gpu-adaptive-spmv';
-import {createGPUScalar} from '../../../src/api/graph/gpu-scalar';
-import {GPUScalarLiteral} from '../../../src/api/graph/gpu-scalar-literal';
-import {gateGPUCommandNodes} from '../../../src/api/graph/gpu-scalar-dispatch-gate';
+import {createGPUScalar} from '../../../src/api/graph/scalars/gpu-scalar';
+import {GPUScalarLiteral} from '../../../src/api/graph/scalars/gpu-scalar-literal';
+import {gateGPUCommandNodes} from '../../../src/api/graph/scalars/gpu-scalar-dispatch-gate';
 import {BatchConformanceFixture} from './batch-conformance-utils';
 
 for (const strategy of ['scalar-row', 'subgroup-row', 'workgroup-row', 'long-row'] as const) {

@@ -9,7 +9,7 @@ import {GPUFiniteDifference3D} from '../../src/gpu-primitives/gpu-finite-differe
 import {
   type GPUGraphDataView,
   type GPUGraphVectorView
-} from '../../src/api/graph/gpu-command-graph';
+} from '../../src/api/graph/commands/gpu-command-graph';
 import {BatchConformanceFixture} from '../api/graph/batch-conformance-utils';
 
 for (const dimensions of [2, 3] as const) {

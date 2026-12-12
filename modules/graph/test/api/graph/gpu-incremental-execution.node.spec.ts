@@ -7,7 +7,7 @@ import {GPUData} from '@luma.gl/graph/api';
 import {
   GPUIncrementalExecution,
   type GPUIncrementalBatch
-} from '../../../src/api/graph/gpu-incremental-execution';
+} from '../../../src/api/graph/execution/gpu-incremental-execution';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {expect, test, vi} from 'vitest';
 

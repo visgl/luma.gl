@@ -3,7 +3,7 @@ import {expect, it} from 'vitest';
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {runGPUWorkgroupReductionBenchmark} from '../../../src/api/graph/gpu-workgroup-reduction-benchmark';
+import {runGPUWorkgroupReductionBenchmark} from '../../../src/api/graph/benchmarks/gpu-workgroup-reduction-benchmark';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 it('runGPUWorkgroupReductionBenchmark compares graph-owned reductions', async () => {

@@ -5,9 +5,9 @@
 
 import {GPUVector} from '../api/data/gpu-vector';
 import {type GPUField, type GPUTypeMap} from '../api/tables/gpu-schema';
-import {type GPUCommandGraph, type GPUGraphDataView} from '../api/graph/gpu-command-graph';
+import {type GPUCommandGraph, type GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
 import {GPUHistogram} from '../gpu-primitives/gpu-histogram';
-import {getViewElementOffset} from '../api/graph/graph-data-view-utils';
+import {getViewElementOffset} from '../api/graph/utils/graph-data-view-utils';
 import {
   LU_ANALYTICS_WORKGROUP_SIZE,
   addGPUAnalyticsComputePass,

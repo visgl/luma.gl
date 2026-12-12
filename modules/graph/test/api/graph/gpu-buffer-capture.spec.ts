@@ -5,7 +5,7 @@
 import {expect, test} from 'vitest';
 import {Buffer} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUCommandGraph} from '../../../src/api/graph/gpu-command-graph';
+import {GPUCommandGraph} from '../../../src/api/graph/commands/gpu-command-graph';
 import {GPUBufferCapture} from '../../../src/api/graph/diagnostics/gpu-buffer-capture';
 
 test.each([4, 8])('capture preserves intermediate rows with byte stride %s', async byteStride => {

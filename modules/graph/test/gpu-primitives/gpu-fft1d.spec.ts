@@ -9,8 +9,8 @@ import {
   GPUFFT1D,
   type GPUFFT1DStrategy
 } from '../../src/gpu-primitives/gpu-fft1d';
-import {GPUCommandGraph} from '../../src/api/graph/gpu-command-graph';
-import {runGPUFFT1DBenchmark} from '../../src/api/graph/gpu-fft1d-benchmark';
+import {GPUCommandGraph} from '../../src/api/graph/commands/gpu-command-graph';
+import {runGPUFFT1DBenchmark} from '../../src/api/graph/benchmarks/gpu-fft1d-benchmark';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 it('GPUFFT1D matches a CPU DFT for independent packed batches', async () => {

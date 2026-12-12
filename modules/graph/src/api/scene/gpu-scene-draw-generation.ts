@@ -2,21 +2,24 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUCommandGraphNode} from '../graph/gpu-command-node';
+import {type GPUCommandGraphNode} from '../graph/commands/gpu-command-node';
 import {Buffer} from '@luma.gl/core/api';
-import {lowerDispatchCommand, getDispatchBufferBindings} from '../graph/gpu-declarative-command';
-import type {DrawCommandBufferView} from '../graph/draw-command-buffer';
+import {
+  lowerDispatchCommand,
+  getDispatchBufferBindings
+} from '../graph/commands/gpu-declarative-command';
+import type {DrawCommandBufferView} from '../graph/commands/draw-command-buffer';
 import {
   GPUCommandGraph,
   type GPUGraphBufferUse,
   type GPUGraphDataView
-} from '../graph/gpu-command-graph';
+} from '../graph/commands/gpu-command-graph';
 import {
   createTransientView,
   doGraphDataViewsOverlap,
   getViewElementOffset,
   validatePackedUint32View
-} from '../graph/graph-data-view-utils';
+} from '../graph/utils/graph-data-view-utils';
 import {GPU_SCENE_ACTIVE_FLAG, GPU_SCENE_INVALID_REFERENCE, type GPUSceneView} from './gpu-scene';
 import {
   getGPUShaderSubgroupStrategy,

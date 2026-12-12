@@ -5,7 +5,7 @@
 import {Geometry} from '@math.gl/geometry/primitives';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it} from 'vitest';
-import {GPUCommandGraph} from '../../src/api/graph/gpu-command-graph';
+import {GPUCommandGraph} from '../../src/api/graph/commands/gpu-command-graph';
 import {GPURigidBodyWorld, makeStaticTriangleMeshGeometry} from '../../src/gpu-physics';
 
 it('preserves terrain seams and omitted triangles across origin shifts', async context => {

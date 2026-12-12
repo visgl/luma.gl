@@ -9,8 +9,11 @@ import {
   type GPUCommandGraph,
   type GPUGraphBufferUse,
   type GPUGraphDataView
-} from '../api/graph/gpu-command-graph';
-import {createTransientVectorView, getViewElementOffset} from '../api/graph/graph-data-view-utils';
+} from '../api/graph/commands/gpu-command-graph';
+import {
+  createTransientVectorView,
+  getViewElementOffset
+} from '../api/graph/utils/graph-data-view-utils';
 import {
   LU_ANALYTICS_WORKGROUP_SIZE,
   addGPUAnalyticsComputePass,

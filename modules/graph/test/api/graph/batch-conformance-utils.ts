@@ -9,7 +9,7 @@ import {
   type GPUGraphBufferHandle,
   type GPUGraphDataView,
   type GPUGraphVectorView
-} from '../../../src/api/graph/gpu-command-graph';
+} from '../../../src/api/graph/commands/gpu-command-graph';
 
 /** Shared partition fixtures. Empty chunks retain their positions in the imported vector. */
 export const BATCH_PARTITIONS = [

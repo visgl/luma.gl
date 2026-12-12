@@ -8,7 +8,7 @@ import {projectionEngine} from '@math.gl/geospatial/projection';
 import {lngLatToEPSG3857 as projectWebMercator} from '@math.gl/geospatial/web-mercator';
 import * as graphAuthoringModule from '@luma.gl/graph/api';
 import * as projectionModule from '@luma.gl/graph/gpu-project';
-import type {GPUGraphDataView} from '../../src/api/graph/gpu-command-graph';
+import type {GPUGraphDataView} from '../../src/api/graph/commands/gpu-command-graph';
 import {
   compileProjectionPlan,
   createWebMercatorProjection,

@@ -8,8 +8,11 @@ import {
   getGPULZByteDecompressorShaderSource,
   type GPULZByteDecompressorProps
 } from './gpu-lz-byte-decompressor';
-import {type GPUBoundedDispatchLayout} from '../../api/graph/gpu-dispatch-utils';
-import {type GPUCommandGraph, type GPUGraphDataView} from '../../api/graph/gpu-command-graph';
+import {type GPUBoundedDispatchLayout} from '../../api/graph/commands/gpu-dispatch-utils';
+import {
+  type GPUCommandGraph,
+  type GPUGraphDataView
+} from '../../api/graph/commands/gpu-command-graph';
 
 export const GPU_LZ4_RAW_WORKGROUP_SIZE = GPU_LZ_BYTE_WORKGROUP_SIZE;
 

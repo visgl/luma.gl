@@ -8,7 +8,10 @@ import {
   type GPUVectorWGSLFormat as GPUExpressionNumericFormat
 } from '../api/data/gpu-vector-wgsl-layout';
 import {type GPUTypeMap} from '../api/tables/gpu-schema';
-import {getGPUExpressionCastWGSL, GPU_EXPRESSION_CAST_WGSL} from '../api/graph/gpu-expression-cast';
+import {
+  getGPUExpressionCastWGSL,
+  GPU_EXPRESSION_CAST_WGSL
+} from '../api/graph/expressions/gpu-expression-cast';
 import type {GPUDataFrame} from './gpu-data-frame';
 import type {GPUDataFrameDerivedColumn} from './gpu-data-frame-query';
 import {

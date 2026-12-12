@@ -4,8 +4,8 @@
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
 import type {GPUTypeMap} from '../api/tables/gpu-schema';
-import type {GPUGraphDataView, GPUGraphVectorView} from '../api/graph/gpu-command-graph';
-import {createTransientView, getViewElementOffset} from '../api/graph/graph-data-view-utils';
+import type {GPUGraphDataView, GPUGraphVectorView} from '../api/graph/commands/gpu-command-graph';
+import {createTransientView, getViewElementOffset} from '../api/graph/utils/graph-data-view-utils';
 import {
   addGPUAnalyticsComputePass,
   getGPUAnalyticsInvocationIndexSource,

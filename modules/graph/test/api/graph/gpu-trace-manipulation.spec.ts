@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {addGPUCommandNodes} from '../../../src/api/graph/gpu-command-node';
+import {addGPUCommandNodes} from '../../../src/api/graph/commands/gpu-command-node';
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {Kernel, GPUData, GPUVector} from '@luma.gl/graph/api';
 import {GPUAncestorProjection} from '../../../src/gpu-primitives/gpu-ancestor-projection';
-import {GPUCommandGraph} from '../../../src/api/graph/gpu-command-graph';
+import {GPUCommandGraph} from '../../../src/api/graph/commands/gpu-command-graph';
 import {
   GPUGraphTraversal,
   type GPUGraphTraversalDirection

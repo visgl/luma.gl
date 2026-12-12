@@ -4,7 +4,7 @@
 
 import {graphDispose} from '../../utils/graph-dispose';
 import {compiledOperationContracts} from '../graph/compiler/gpu-graph-declarations';
-import type {GPUGraphCompileOptions} from '../graph/gpu-result-selection';
+import type {GPUGraphCompileOptions} from '../graph/execution/gpu-result-selection';
 import {Buffer, assert, type Device, type CommandEncoder} from '@luma.gl/core/api';
 import {
   GPUDataEvaluator,
@@ -26,7 +26,7 @@ import {
   getGPUExpressionFormat,
   makeGPUExpressionRowFormat,
   type GPUExpression
-} from '../graph/gpu-expression-operation';
+} from '../graph/expressions/gpu-expression-operation';
 import {
   GPUExpressionProgram,
   type GPUGraphRunBindings,
@@ -34,18 +34,18 @@ import {
   type GPUGraphRunOptions
 } from '../graph/compiler/gpu-expression-plan';
 
-import {GPUUploadOperation, GPUCopyOperation} from '../graph/gpu-transfer-operation';
+import {GPUUploadOperation, GPUCopyOperation} from '../graph/operations/gpu-transfer-operation';
 import {executeGPUTransfer} from './gpu-transfer-execution';
-import {encodeTextureCopy} from '../graph/gpu-texture-copy';
+import {encodeTextureCopy} from '../graph/execution/gpu-texture-copy';
 import type {GPUGraphOutputs} from '../graph/compiler/gpu-texture-plan';
 
 import {GPUExpressionCastOperation} from './gpu-expression-cast-operation';
 import {GPUExpressionRowOperation} from './gpu-expression-row-operation';
-import {GPUFullscreenDrawOperation} from '../graph/gpu-fullscreen-draw-operation';
-import {GPUShaderPassKernel} from '../graph/gpu-shader-pass-kernel';
+import {GPUFullscreenDrawOperation} from '../graph/operations/gpu-fullscreen-draw-operation';
+import {GPUShaderPassKernel} from '../graph/operations/gpu-shader-pass-kernel';
 
-import {GPUCPUOperation} from '../graph/gpu-cpu-operation';
-import {GPUCPUExecution} from '../graph/gpu-cpu-execution';
+import {GPUCPUOperation} from '../graph/operations/gpu-cpu-operation';
+import {GPUCPUExecution} from '../graph/execution/gpu-cpu-execution';
 
 /** Reusable expression program implemented through the unchanged evaluator API. */
 export class CompiledGPUSimpleExpressionGraph<Outputs extends GPUGraphOutputs = GPUGraphOutputs> {

@@ -5,13 +5,13 @@
 
 import {graphDispose} from '../utils/graph-dispose';
 import {Buffer} from '@luma.gl/core/api';
-import {getViewElementOffset} from '../api/graph/graph-data-view-utils';
+import {getViewElementOffset} from '../api/graph/utils/graph-data-view-utils';
 import {
   type GPUCommandGraph,
   type GPUGraphDataView,
   type GPUGraphVectorView,
   type GPUGraphBufferUse
-} from '../api/graph/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {
   addGeospatialPass,
   assertGraphOwnership,

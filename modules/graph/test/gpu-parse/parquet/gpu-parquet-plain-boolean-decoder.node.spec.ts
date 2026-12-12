@@ -7,7 +7,7 @@ import {
   GPUParquetPlainBooleanDecoder,
   getGPUParquetPlainBooleanShaderSource
 } from '@luma.gl/graph/gpu-parse';
-import {GPUCommandGraph} from '../../../src/api/graph/gpu-command-graph';
+import {GPUCommandGraph} from '../../../src/api/graph/commands/gpu-command-graph';
 import {expect, it} from 'vitest';
 import {WgslReflect} from 'wgsl_reflect';
 

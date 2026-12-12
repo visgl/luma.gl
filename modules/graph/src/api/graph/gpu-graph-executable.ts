@@ -19,10 +19,13 @@ import type {
   GPUGraphRunBindings,
   GPUOutputTarget
 } from './compiler/gpu-expression-plan';
-import type {CompiledGPUCommandGraph, GPUCommandGraphEncoding} from './gpu-command-graph';
-import {getExpressionBindings, type GPUExpressionBindings} from './gpu-expression-cache';
-import type {GPUExecutableParameters} from './gpu-executable-parameters';
-import {validateVector} from './gpu-graph-vector-utils';
+import type {CompiledGPUCommandGraph, GPUCommandGraphEncoding} from './commands/gpu-command-graph';
+import {
+  getExpressionBindings,
+  type GPUExpressionBindings
+} from './expressions/gpu-expression-cache';
+import type {GPUExecutableParameters} from './execution/gpu-executable-parameters';
+import {validateVector} from './utils/gpu-graph-vector-utils';
 
 /** A patch only addresses declared host scalars. Dynamic graphs check names at runtime. */
 export type GPUGraphParameterUpdates<Inputs> = string extends keyof Inputs

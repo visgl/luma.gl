@@ -15,7 +15,7 @@ import {
   type GPUCommandGraphEncodingStats,
   type GPUCommandGraphStats,
   type GPUCommandGraphTimingReport
-} from '../../../src/api/graph/gpu-command-graph';
+} from '../../../src/api/graph/commands/gpu-command-graph';
 
 type ObservationParameters = {
   cpuTimeMilliseconds: number;

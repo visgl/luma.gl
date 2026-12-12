@@ -7,8 +7,8 @@ import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {Buffer, Texture} from '@luma.gl/core/api';
 import {Model} from '@luma.gl/engine/api';
 import {GPUGraph} from '../../src/api/graph/gpu-graph';
-import {GPURenderInputs} from '../../src/api/graph/gpu-render-inputs';
-import {type GPUGraphDataView} from '../../src/api/graph/gpu-command-graph';
+import {GPURenderInputs} from '../../src/api/graph/execution/gpu-render-inputs';
+import {type GPUGraphDataView} from '../../src/api/graph/commands/gpu-command-graph';
 import {GPUData, GPUVector} from '@luma.gl/graph/api';
 import {
   GPUMeshNormals,

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {GPUCommandGraph, type GPUGraphDataView} from '../../api/graph/gpu-command-graph';
+import {GPUCommandGraph, type GPUGraphDataView} from '../../api/graph/commands/gpu-command-graph';
 import {GPUScan} from '../../gpu-primitives/gpu-scan';
 import {GPUParquetDeltaBinaryPackedDecoder} from './gpu-parquet-delta-binary-packed-decoder';
 

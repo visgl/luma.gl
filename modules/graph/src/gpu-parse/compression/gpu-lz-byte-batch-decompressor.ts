@@ -5,11 +5,14 @@
 import {
   type GPUCommandGraphNode,
   createGPUComputeCommandNode
-} from '../../api/graph/gpu-command-node';
+} from '../../api/graph/commands/gpu-command-node';
 import type {Binding, Device} from '@luma.gl/core/api';
 import {Kernel} from '../../execution/compute/kernel';
-import {GPUCommandGraph, type GPUGraphDataView} from '../../api/graph/gpu-command-graph';
-import {getViewBinding, validatePackedUint32View} from '../../api/graph/graph-data-view-utils';
+import {GPUCommandGraph, type GPUGraphDataView} from '../../api/graph/commands/gpu-command-graph';
+import {
+  getViewBinding,
+  validatePackedUint32View
+} from '../../api/graph/utils/graph-data-view-utils';
 
 /** Words in `[inputByteOffset, descriptorWordOffset, outputByteOffset, outputByteLength,
  * descriptorCount, consumer0, consumer1, consumer2]`. */

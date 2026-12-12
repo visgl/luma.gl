@@ -6,7 +6,7 @@ import {Buffer, type Device} from '@luma.gl/core/api';
 import {createArrowComputeKernel} from '@luma.gl/graph/arrow/adapters';
 import {DynamicBuffer} from '../../api/dynamic-resources/index';
 import {dggs} from '@luma.gl/shaders';
-import {GPUCommandGraph} from '../../api/graph/gpu-command-graph';
+import {GPUCommandGraph} from '../../api/graph/commands/gpu-command-graph';
 import {
   gpuDGGSCellBoundary,
   GPUH3CellBoundaryOffsets,

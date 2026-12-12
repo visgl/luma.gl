@@ -3,10 +3,10 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {GPUGraphExecutable} from './gpu-graph-executable';
-import {GPUExecutableParameters} from './gpu-executable-parameters';
+import {GPUExecutableParameters} from './execution/gpu-executable-parameters';
 import {graphDispose} from '../../utils/graph-dispose';
 import {compiledOperationContracts} from './compiler/gpu-graph-declarations';
-import type {GPUGraphCompileOptions} from './gpu-result-selection';
+import type {GPUGraphCompileOptions} from './execution/gpu-result-selection';
 import {Buffer, assert, type CommandEncoder, type Device, type QuerySet} from '@luma.gl/core/api';
 import {CPUVector} from '../data/cpu-vector';
 import {GPUVector} from '../data/gpu-vector';
@@ -17,7 +17,7 @@ import {
   type GPUGraphOutputs
 } from './compiler/gpu-texture-plan';
 import {GPUGraph} from './gpu-graph';
-import type {CompiledGPUCommandGraph, GPUCommandGraphEncoding} from './gpu-command-graph';
+import type {CompiledGPUCommandGraph, GPUCommandGraphEncoding} from './commands/gpu-command-graph';
 import {
   GPUGraphCompiler,
   invocationTextureAllocations,
@@ -34,7 +34,7 @@ import {
   type GPUGraphStateBindings,
   type GPUGraphStateOptions
 } from './gpu-graph-state';
-import {GPUExpressionStep} from './gpu-expression-step';
+import {GPUExpressionStep} from './expressions/gpu-expression-step';
 import {
   GPUExpressionProgram,
   type GPUExpressionInvocation,
@@ -43,23 +43,23 @@ import {
   type GPUGraphRunOptions
 } from './compiler/gpu-expression-plan';
 import {planExpressionFusion} from './compiler/gpu-expression-fusion';
-import type {GPUExpressionKernel} from './gpu-expression-kernel';
-import {GPUFullscreenDrawStep} from './gpu-fullscreen-draw-step';
-import type {GPUShaderPassKernel} from './gpu-shader-pass-kernel';
+import type {GPUExpressionKernel} from './expressions/gpu-expression-kernel';
+import {GPUFullscreenDrawStep} from './operations/gpu-fullscreen-draw-step';
+import type {GPUShaderPassKernel} from './operations/gpu-shader-pass-kernel';
 import {
   inspectExecutionPlan,
   type GPUGraphExecutionReport,
   type GPUGraphInvocationPlan,
   type GPUGraphExecutionPlan
 } from './diagnostics/gpu-execution-report';
-import {GPUUploadOperation} from './gpu-transfer-operation';
-import {GPUCPUExecution} from './gpu-cpu-execution';
+import {GPUUploadOperation} from './operations/gpu-transfer-operation';
+import {GPUCPUExecution} from './execution/gpu-cpu-execution';
 
 import {
   getExpressionBindings,
   type GPUExpressionExecutable,
   type GPUExpressionBindings
-} from './gpu-expression-cache';
+} from './expressions/gpu-expression-cache';
 import type {GPUGraphValueDescriptor, GPUGraphVectorDescriptor} from './gpu-graph-value';
 
 /** Logical names mapped to input descriptors. */

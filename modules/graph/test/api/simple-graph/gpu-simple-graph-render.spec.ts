@@ -7,9 +7,9 @@ import {Buffer, Texture, type Device} from '@luma.gl/core/api';
 import {Model} from '@luma.gl/engine/api';
 import {GPUEvaluationScope, backendRegistry} from '@luma.gl/graph/gpu-simple-graph';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUCommandGraph} from '../../../src/api/graph/gpu-command-graph';
-import {GPURenderOperation} from '../../../src/api/graph/gpu-render-operation';
-import {GPURenderInputs} from '../../../src/api/graph/gpu-render-inputs';
+import {GPUCommandGraph} from '../../../src/api/graph/commands/gpu-command-graph';
+import {GPURenderOperation} from '../../../src/api/graph/operations/gpu-render-operation';
+import {GPURenderInputs} from '../../../src/api/graph/execution/gpu-render-inputs';
 import {GPUGraph} from '../../../src/api/graph/gpu-graph';
 import {GPUGraphCompiler} from '../../../src/api/graph/compiler/gpu-graph-compiler';
 import {

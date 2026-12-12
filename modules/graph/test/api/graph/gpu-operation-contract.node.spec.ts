@@ -19,10 +19,10 @@ import {
 import {
   GPUGraphDotProduct,
   GPUGraphVectorMADD
-} from '../../../src/api/graph/gpu-semantic-vector-operation';
-import {GPULoopOperation} from '../../../src/api/graph/gpu-control-flow-operation';
-import {GPUGraphScalarLiteral} from '../../../src/api/graph/gpu-semantic-state-operation';
-import {GPUGraphScalarOperation} from '../../../src/api/graph/gpu-semantic-scalar-operation';
+} from '../../../src/api/graph/operations/gpu-semantic-vector-operation';
+import {GPULoopOperation} from '../../../src/api/graph/operations/gpu-control-flow-operation';
+import {GPUGraphScalarLiteral} from '../../../src/api/graph/operations/gpu-semantic-state-operation';
+import {GPUGraphScalarOperation} from '../../../src/api/graph/operations/gpu-semantic-scalar-operation';
 
 import {GPUExpressionProgram} from '../../../src/api/graph/compiler/gpu-expression-plan';
 import {validateGPUOperationContract} from '../../../src/api/graph/gpu-operation-contract';

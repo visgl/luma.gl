@@ -10,7 +10,7 @@ import {
   parseGPUExpression,
   getGPUExpressionFormat,
   getGPUExpressionReferences
-} from '../../../src/api/graph/gpu-expression-operation';
+} from '../../../src/api/graph/expressions/gpu-expression-operation';
 
 const formats = new Map<string, GPUGraphVectorFormat>([
   ['positions', 'float32x3'],

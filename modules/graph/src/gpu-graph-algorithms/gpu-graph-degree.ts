@@ -4,12 +4,12 @@
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuGraph.
 
 import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
-import {gpuCommand} from '../api/graph/gpu-command-operation';
+import {gpuCommand} from '../api/graph/operations/gpu-command-operation';
 import {assert, type Buffer} from '@luma.gl/core/api';
 import {DynamicBuffer} from '../api/dynamic-resources/index';
 import type {GPUData} from '../api/data/gpu-data';
 import type {GPUVector} from '../api/data/gpu-vector';
-import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/gpu-command-graph';
+import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
 import {
   getDegreeNodes,
   addDegreeViews,

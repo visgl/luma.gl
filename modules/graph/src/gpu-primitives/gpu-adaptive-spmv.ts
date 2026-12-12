@@ -6,14 +6,17 @@ import {
   type GPUCommandGraph,
   type GPUGraphDataView,
   type GPUGraphVectorView
-} from '../api/graph/gpu-command-graph';
-import type {GPUCommandGraphNode} from '../api/graph/gpu-command-node';
+} from '../api/graph/commands/gpu-command-graph';
+import type {GPUCommandGraphNode} from '../api/graph/commands/gpu-command-node';
 import {
   createTransientView,
   getViewElementOffset,
   validatePackedView
-} from '../api/graph/graph-data-view-utils';
-import {alignGraphVectorViews, getGraphVectorData} from '../api/graph/graph-vector-view-utils';
+} from '../api/graph/utils/graph-data-view-utils';
+import {
+  alignGraphVectorViews,
+  getGraphVectorData
+} from '../api/graph/utils/graph-vector-view-utils';
 import {getGPUVectorChunks} from '../api/data/gpu-vector-chunks';
 import {GPUGather} from './gpu-gather';
 import {
@@ -22,7 +25,7 @@ import {
   getGraphDataRange,
   validateChunkViews
 } from '../api/graph/utils/gpu-chunk-utils';
-import {getBoundedInvocationIndexSource} from '../api/graph/gpu-dispatch-utils';
+import {getBoundedInvocationIndexSource} from '../api/graph/commands/gpu-dispatch-utils';
 import {
   selectGPUSpMVStrategy,
   type GPUSpMVRowStatistics,

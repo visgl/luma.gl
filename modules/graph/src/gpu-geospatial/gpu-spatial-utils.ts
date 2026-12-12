@@ -6,15 +6,18 @@
 import {
   lowerDispatchCommand,
   getDispatchBufferBindings
-} from '../api/graph/gpu-declarative-command';
-import {type GPUCommandGraphNode} from '../api/graph/gpu-command-node';
+} from '../api/graph/commands/gpu-declarative-command';
+import {type GPUCommandGraphNode} from '../api/graph/commands/gpu-command-node';
 import type {
   GPUCommandGraph,
   GPUGraphBufferUse,
   GPUGraphDataView
-} from '../api/graph/gpu-command-graph';
-import type {GPUBoundedDispatchLayout} from '../api/graph/gpu-dispatch-utils';
-import {doGraphDataViewsOverlap, getViewBindingRange} from '../api/graph/graph-data-view-utils';
+} from '../api/graph/commands/gpu-command-graph';
+import type {GPUBoundedDispatchLayout} from '../api/graph/commands/gpu-dispatch-utils';
+import {
+  doGraphDataViewsOverlap,
+  getViewBindingRange
+} from '../api/graph/utils/graph-data-view-utils';
 
 /** Validates writable spatial columns without changing their storage. @internal */
 export function validateSpatialWrites(

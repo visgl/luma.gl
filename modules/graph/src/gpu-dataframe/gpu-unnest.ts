@@ -10,13 +10,13 @@ import {type GPUVector} from '../api/data/gpu-vector';
 import {type GPUTable} from '../api/tables/gpu-table';
 import {type GPUField} from '../api/tables/gpu-schema';
 import {GPUScan} from '../gpu-primitives/gpu-scan';
-import {createTransientView, getViewElementOffset} from '../api/graph/graph-data-view-utils';
+import {createTransientView, getViewElementOffset} from '../api/graph/utils/graph-data-view-utils';
 import {
   type CompiledGPUCommandGraph,
   type GPUCommandGraph,
   type GPUGraphDataView
-} from '../api/graph/gpu-command-graph';
-import {type GPUCommandGraphContribution} from '../api/graph/gpu-command-node';
+} from '../api/graph/commands/gpu-command-graph';
+import {type GPUCommandGraphContribution} from '../api/graph/commands/gpu-command-node';
 import {
   getGPUDataFrameCountWord,
   type GPUDataFrameBoundedRowCounts,

@@ -7,13 +7,13 @@ import type {
   GPUCommandGraph,
   GPUGraphBufferUsage,
   GPUGraphDataView
-} from '../api/graph/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {GPUGroupAggregation} from '../gpu-primitives/gpu-group-aggregation';
 import {
   createTransientView,
   getViewElementOffset,
   validatePackedView
-} from '../api/graph/graph-data-view-utils';
+} from '../api/graph/utils/graph-data-view-utils';
 import {
   assertRasterStorageBindingFits,
   getRasterDispatchSize,

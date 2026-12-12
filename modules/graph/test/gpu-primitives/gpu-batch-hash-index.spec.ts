@@ -9,7 +9,7 @@ import {
   GPUCommandGraph,
   GPUGraphVectorView,
   type GPUGraphDataView
-} from '../../src/api/graph/gpu-command-graph';
+} from '../../src/api/graph/commands/gpu-command-graph';
 import {GPUHashIndexQuery, GPU_HASH_INDEX_EMPTY_KEY} from '../../src/gpu-primitives/gpu-hash-index';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 

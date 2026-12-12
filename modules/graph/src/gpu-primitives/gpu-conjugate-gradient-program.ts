@@ -3,10 +3,13 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {GPUGraph} from '../api/graph/gpu-graph';
-import {gpuScalarLiteral} from '../api/graph/gpu-semantic-state-operation';
-import {gpuScalarArithmetic, gpuScalarCompare} from '../api/graph/gpu-semantic-scalar-operation';
-import {gpuDotProduct, gpuMultiplyAdd} from '../api/graph/gpu-semantic-vector-operation';
-import {GPUGraphCSRMatrix, gpuSparseMatVec} from '../api/graph/gpu-semantic-spmv';
+import {gpuScalarLiteral} from '../api/graph/operations/gpu-semantic-state-operation';
+import {
+  gpuScalarArithmetic,
+  gpuScalarCompare
+} from '../api/graph/operations/gpu-semantic-scalar-operation';
+import {gpuDotProduct, gpuMultiplyAdd} from '../api/graph/operations/gpu-semantic-vector-operation';
+import {GPUGraphCSRMatrix, gpuSparseMatVec} from '../api/graph/operations/gpu-semantic-spmv';
 import type {GPUSpMVRowStatistics} from './gpu-spmv-strategy';
 
 /** Builds a complete backend-independent convergence-controlled conjugate-gradient graph. */

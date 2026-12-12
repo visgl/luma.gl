@@ -2,20 +2,20 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUCommandGraphNode} from '../api/graph/gpu-command-node';
+import {type GPUCommandGraphNode} from '../api/graph/commands/gpu-command-node';
 import type {Device} from '@luma.gl/core/api';
-import {lowerDispatchCommand} from '../api/graph/gpu-declarative-command';
+import {lowerDispatchCommand} from '../api/graph/commands/gpu-declarative-command';
 import {
   GPUCommandGraph,
   type GPUGraphDataView,
   GPUGraphVectorView
-} from '../api/graph/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {getGPUVectorChunks} from '../api/data/gpu-vector-chunks';
-import {getGraphVectorData} from '../api/graph/graph-vector-view-utils';
+import {getGraphVectorData} from '../api/graph/utils/graph-vector-view-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../api/graph/gpu-dispatch-utils';
+} from '../api/graph/commands/gpu-dispatch-utils';
 import {
   getGPUFFTLengthReason,
   GPU_FFT_COMMON_SHADER_SOURCE,
@@ -31,7 +31,7 @@ import {
   getGraphDataPrefix,
   doGraphDataViewsOverlap,
   getViewBindingRange
-} from '../api/graph/graph-data-view-utils';
+} from '../api/graph/utils/graph-data-view-utils';
 
 /** Smallest supported transform length. */
 export const GPU_FFT1D_MIN_LENGTH = GPU_FFT_MIN_LENGTH;

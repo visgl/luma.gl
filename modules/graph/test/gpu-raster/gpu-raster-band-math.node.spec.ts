@@ -8,7 +8,7 @@ import {
   GPUGraphDataView,
   type GPUCommandGraph,
   type GPUCommandGraphComputeNode
-} from '../../src/api/graph/gpu-command-graph';
+} from '../../src/api/graph/commands/gpu-command-graph';
 import {
   GPURasterBandMath,
   GPURasterNDVI,

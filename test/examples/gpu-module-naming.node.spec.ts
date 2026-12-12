@@ -8,7 +8,7 @@ import * as experimentalRoot from '@luma.gl/graph/gpu-simulation';
 import * as simpleGraphRoot from '@luma.gl/graph/gpu-simple-graph';
 import * as executionGraph from '@luma.gl/graph/api';
 import {GPUGraph} from '../../modules/graph/src/api/graph/gpu-graph';
-import {GPUCommandGraph} from '../../modules/graph/src/api/graph/gpu-command-graph';
+import {GPUCommandGraph} from '../../modules/graph/src/api/graph/commands/gpu-command-graph';
 import * as gpuCrossfilter from '@luma.gl/graph/gpu-crossfilter';
 import * as gpuDataframe from '@luma.gl/graph/gpu-dataframe';
 import * as gpuSQL from '@luma.gl/graph/gpu-sql';

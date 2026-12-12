@@ -5,8 +5,8 @@ import {expect, it} from 'vitest';
 
 import {Buffer, Texture, type Device} from '@luma.gl/core/api';
 import {Kernel} from '@luma.gl/graph/api';
-import {GPUCommandGraph} from '../../../src/api/graph/gpu-command-graph';
-import {GPUTextureHistory} from '../../../src/api/graph/gpu-texture-history';
+import {GPUCommandGraph} from '../../../src/api/graph/commands/gpu-command-graph';
+import {GPUTextureHistory} from '../../../src/api/graph/execution/gpu-texture-history';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 const HISTORY_TEXTURE_USAGE = Texture.SAMPLE | Texture.STORAGE | Texture.COPY_SRC;

@@ -5,7 +5,7 @@
 import {expect, test, vi} from 'vitest';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {GPUByteRangeGather} from '../../src/gpu-primitives/gpu-byte-range-gather';
-import {GPUGraphVectorView} from '../../src/api/graph/gpu-command-graph';
+import {GPUGraphVectorView} from '../../src/api/graph/commands/gpu-command-graph';
 import {BatchConformanceFixture} from '../api/graph/batch-conformance-utils';
 
 test('byte range gather validates every chunk and borrows storage without allocations', () => {

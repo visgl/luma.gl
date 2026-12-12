@@ -24,7 +24,7 @@ try {
       await Promise.all([
         import(`${root}/modules/core/src/api/index.ts`),
         import(`${root}/modules/core/src/webgpu/index.ts`),
-        import(`${root}/modules/graph/src/api/graph/gpu-command-graph.ts`),
+        import(`${root}/modules/graph/src/api/graph/commands/gpu-command-graph.ts`),
         import(`${root}/modules/graph/src/gpu-physics/gpu-rigid-body-world.ts`),
         import(`${root}/examples/experimental/gpu-rigid-body-world/mechanisms.ts`)
       ]);

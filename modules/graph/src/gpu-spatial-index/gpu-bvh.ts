@@ -2,22 +2,22 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUCommandGraphNode} from '../api/graph/gpu-command-node';
+import {type GPUCommandGraphNode} from '../api/graph/commands/gpu-command-node';
 import {
   lowerDispatchCommand,
   getDispatchBufferBindings
-} from '../api/graph/gpu-declarative-command';
+} from '../api/graph/commands/gpu-declarative-command';
 import {getGPUVectorFormatInfo} from '../api/data/gpu-vector-format';
 import type {
   GPUCommandGraph,
   GPUGraphBufferUse,
   GPUGraphDataView
-} from '../api/graph/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {
   getViewElementOffset,
   validatePackedUint32View,
   validatePackedView
-} from '../api/graph/graph-data-view-utils';
+} from '../api/graph/utils/graph-data-view-utils';
 
 const BVH_WORKGROUP_SIZE = 256;
 const MAXIMUM_FUSED_LEAF_CAPACITY = 128;

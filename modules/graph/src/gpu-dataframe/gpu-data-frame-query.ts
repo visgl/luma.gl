@@ -20,12 +20,12 @@ import {type GPUTypeMap} from '../api/tables/gpu-schema';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution
-} from '../api/graph/gpu-command-node';
+} from '../api/graph/commands/gpu-command-node';
 import {
   GPUCommandGraph,
   type GPUGraphDataView,
   type GPUGraphVectorView
-} from '../api/graph/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import type {GPUDataFrame} from './gpu-data-frame';
 import {
   GPUDataFrameAggregationQuery,

@@ -7,10 +7,10 @@ import {
   lowerDispatchCommand,
   type GPUGraphDispatchNode,
   type GPUGraphDispatchBufferBinding
-} from '../api/graph/gpu-declarative-command';
-import type {GPUGraphDataView} from '../api/graph/gpu-command-graph-types';
-import type {GPUBoundedDispatchLayout} from '../api/graph/gpu-dispatch-utils';
-import type {GPUCommandGraphComputeNode} from '../api/graph/gpu-command-node';
+} from '../api/graph/commands/gpu-declarative-command';
+import type {GPUGraphDataView} from '../api/graph/commands/gpu-command-graph-types';
+import type {GPUBoundedDispatchLayout} from '../api/graph/commands/gpu-dispatch-utils';
+import type {GPUCommandGraphComputeNode} from '../api/graph/commands/gpu-command-node';
 
 export type GraphAlgorithmBinding<View extends GPUGraphDataView = GPUGraphDataView> = {
   view: View;

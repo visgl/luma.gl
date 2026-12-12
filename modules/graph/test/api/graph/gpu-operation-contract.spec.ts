@@ -16,13 +16,13 @@ import {
   GPUData,
   GPUVector
 } from '@luma.gl/graph/api';
-import {GPUGraphScalarOperation} from '../../../src/api/graph/gpu-semantic-scalar-operation';
+import {GPUGraphScalarOperation} from '../../../src/api/graph/operations/gpu-semantic-scalar-operation';
 import {
   GPUGraphVectorMADD,
   GPUGraphDotProduct
-} from '../../../src/api/graph/gpu-semantic-vector-operation';
-import {GPULoopOperation} from '../../../src/api/graph/gpu-control-flow-operation';
-import {GPUGraphScalarLiteral} from '../../../src/api/graph/gpu-semantic-state-operation';
+} from '../../../src/api/graph/operations/gpu-semantic-vector-operation';
+import {GPULoopOperation} from '../../../src/api/graph/operations/gpu-control-flow-operation';
+import {GPUGraphScalarLiteral} from '../../../src/api/graph/operations/gpu-semantic-state-operation';
 
 class CustomCopy implements GPUGraphStep {
   readonly id = 'custom-copy';

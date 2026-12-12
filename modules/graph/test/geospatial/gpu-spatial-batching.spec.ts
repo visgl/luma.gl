@@ -10,7 +10,7 @@ import {GPUPointSpatialFilter} from '../../src/gpu-geospatial/gpu-point-spatial-
 import {
   type GPUGraphDataView,
   type GPUGraphVectorView
-} from '../../src/api/graph/gpu-command-graph';
+} from '../../src/api/graph/commands/gpu-command-graph';
 import {BATCH_PARTITIONS, BatchConformanceFixture} from '../api/graph/batch-conformance-utils';
 
 for (const featureLevel of ['core', 'core-max'] as const) {

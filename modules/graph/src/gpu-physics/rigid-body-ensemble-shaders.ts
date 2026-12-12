@@ -14,7 +14,7 @@ import type {
   GPUCommandGraph,
   GPUGraphBufferHandle,
   GPUCommandGraphComputeExecutable
-} from '../api/graph/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 
 /** Schedule only enabled, awake instances that have no latched local failure. */
 export function getEnsembleShader(

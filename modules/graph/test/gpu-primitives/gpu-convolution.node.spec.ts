@@ -10,7 +10,7 @@ import {
   GPU_CONVOLUTION_AUTO_DIRECT_KERNEL_AREA,
   makeGPUConvolutionStats
 } from '../../src/gpu-primitives/gpu-convolution';
-import {GPUCommandGraph} from '../../src/api/graph/gpu-command-graph';
+import {GPUCommandGraph} from '../../src/api/graph/commands/gpu-command-graph';
 import {WgslReflect} from 'wgsl_reflect';
 import {
   getGPUConvolutionDirectShaderSource,

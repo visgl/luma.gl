@@ -3,25 +3,25 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuGraph.
 
-import type {GPUCommandGraphNode} from '../api/graph/gpu-command-node';
+import type {GPUCommandGraphNode} from '../api/graph/commands/gpu-command-node';
 import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
-import {gpuCommand} from '../api/graph/gpu-command-operation';
+import {gpuCommand} from '../api/graph/operations/gpu-command-operation';
 import {assert} from '@luma.gl/core/api';
-import {lowerDispatchCommand} from '../api/graph/gpu-declarative-command';
+import {lowerDispatchCommand} from '../api/graph/commands/gpu-declarative-command';
 import {
   GPUGraphVectorView,
   type GPUCommandGraph,
   type GPUGraphDataView
-} from '../api/graph/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {
   createTransientView,
   getViewElementOffset,
   validatePackedView
-} from '../api/graph/graph-data-view-utils';
+} from '../api/graph/utils/graph-data-view-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../api/graph/gpu-dispatch-utils';
+} from '../api/graph/commands/gpu-dispatch-utils';
 import {getModularityNodes} from './gpu-graph-modularity-internals';
 
 /** Existing CSR views and destinations for a modularity score inside a command graph. */

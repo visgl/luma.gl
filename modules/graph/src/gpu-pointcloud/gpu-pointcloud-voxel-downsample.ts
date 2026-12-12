@@ -7,16 +7,19 @@ import type {
   GPUCommandGraph,
   GPUGraphDataView,
   GPUGraphVectorView
-} from '../api/graph/gpu-command-graph';
-import {gpuCommand} from '../api/graph/gpu-command-operation';
+} from '../api/graph/commands/gpu-command-graph';
+import {gpuCommand} from '../api/graph/operations/gpu-command-operation';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../api/graph/gpu-command-node';
-import {alignGraphVectorViews, getGraphVectorData} from '../api/graph/graph-vector-view-utils';
+} from '../api/graph/commands/gpu-command-node';
+import {
+  alignGraphVectorViews,
+  getGraphVectorData
+} from '../api/graph/utils/graph-vector-view-utils';
 import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
-import {createTransientView} from '../api/graph/graph-data-view-utils';
+import {createTransientView} from '../api/graph/utils/graph-data-view-utils';
 import {validateChunkViews} from '../api/graph/utils/gpu-chunk-utils';
 import {getSpatialOperationNodes} from '../utils/gpu-spatial-operation';
 

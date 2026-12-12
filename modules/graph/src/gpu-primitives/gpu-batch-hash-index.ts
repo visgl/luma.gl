@@ -2,17 +2,17 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUCommandGraphNode} from '../api/graph/gpu-command-node';
+import {type GPUCommandGraphNode} from '../api/graph/commands/gpu-command-node';
 import {
   GPUGraphVectorView,
   type GPUCommandGraph,
   type GPUGraphDataView
-} from '../api/graph/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {
   doGraphDataViewsOverlap,
   validateMatchingVectorTopology,
   validatePackedUint32View
-} from '../api/graph/graph-data-view-utils';
+} from '../api/graph/utils/graph-data-view-utils';
 import {
   getGPUHashIndexBuildBatchesCommandNodes,
   GPU_HASH_INDEX_STATISTICS_LENGTH,

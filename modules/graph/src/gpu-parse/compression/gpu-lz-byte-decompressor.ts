@@ -5,20 +5,20 @@
 import {
   type GPUCommandGraphNode,
   createGPUComputeCommandNode
-} from '../../api/graph/gpu-command-node';
+} from '../../api/graph/commands/gpu-command-node';
 import type {Binding, Device} from '@luma.gl/core/api';
 import {Kernel} from '../../execution/compute/kernel';
-import {GPUCommandGraph, type GPUGraphDataView} from '../../api/graph/gpu-command-graph';
+import {GPUCommandGraph, type GPUGraphDataView} from '../../api/graph/commands/gpu-command-graph';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource,
   type GPUBoundedDispatchLayout
-} from '../../api/graph/gpu-dispatch-utils';
+} from '../../api/graph/commands/gpu-dispatch-utils';
 import {
   getViewBinding,
   getViewElementOffset,
   validatePackedUint32View
-} from '../../api/graph/graph-data-view-utils';
+} from '../../api/graph/utils/graph-data-view-utils';
 
 export const GPU_LZ_BYTE_DESCRIPTOR_WORDS = 5;
 export const GPU_LZ_BYTE_WORKGROUP_SIZE = 256;

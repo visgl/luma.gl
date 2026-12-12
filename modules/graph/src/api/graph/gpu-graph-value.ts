@@ -8,7 +8,7 @@ import type {
   GPUGraphTextureAllocationDescriptor,
   GPUGraphTextureDimension,
   GPUGraphTextureViewProps
-} from './gpu-command-graph';
+} from './commands/gpu-command-graph';
 
 /** Scalar/vector formats portable across current Jarnevon execution backends. */
 export type GPUGraphScalarFormat = 'float32' | 'uint32' | 'sint32';

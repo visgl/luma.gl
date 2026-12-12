@@ -15,11 +15,11 @@ import {
   GPUVector
 } from '@luma.gl/graph/api';
 import {GPUGraphCompiler} from '../../../src/api/graph/compiler/gpu-graph-compiler';
-import {GPUGraphScalarLiteral} from '../../../src/api/graph/gpu-semantic-state-operation';
+import {GPUGraphScalarLiteral} from '../../../src/api/graph/operations/gpu-semantic-state-operation';
 import {
   GPUConditionalOperation,
   GPULoopOperation
-} from '../../../src/api/graph/gpu-control-flow-operation';
+} from '../../../src/api/graph/operations/gpu-control-flow-operation';
 import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
 
 async function read(vector: GPUVector): Promise<number[]> {

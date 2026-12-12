@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUCommandGraphNode} from '../api/graph/gpu-command-node';
-import {GPUGraphVectorView, type GPUCommandGraph} from '../api/graph/gpu-command-graph';
-import {validateMatchingVectorTopology} from '../api/graph/graph-data-view-utils';
+import {type GPUCommandGraphNode} from '../api/graph/commands/gpu-command-node';
+import {GPUGraphVectorView, type GPUCommandGraph} from '../api/graph/commands/gpu-command-graph';
+import {validateMatchingVectorTopology} from '../api/graph/utils/graph-data-view-utils';
 import {GPUSort, type GPUSortAlgorithm, type GPUSortDirection} from './gpu-sort';
 
 /** Properties for independent stable sorting of aligned GPU vector chunks. */

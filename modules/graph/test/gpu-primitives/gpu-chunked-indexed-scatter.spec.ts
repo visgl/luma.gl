@@ -1,4 +1,4 @@
-import {addGPUCommandNodes} from '../../src/api/graph/gpu-command-node';
+import {addGPUCommandNodes} from '../../src/api/graph/commands/gpu-command-node';
 import {expect, it} from 'vitest';
 // luma.gl
 // SPDX-License-Identifier: MIT
@@ -6,7 +6,7 @@ import {expect, it} from 'vitest';
 
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {GPUChunkedIndexedScatter} from '../../src/gpu-primitives/gpu-chunked-indexed-scatter';
-import {GPUCommandGraph} from '../../src/api/graph/gpu-command-graph';
+import {GPUCommandGraph} from '../../src/api/graph/commands/gpu-command-graph';
 import {GPUData} from '@luma.gl/graph/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 

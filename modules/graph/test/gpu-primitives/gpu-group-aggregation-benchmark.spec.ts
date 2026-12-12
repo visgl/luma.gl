@@ -3,9 +3,9 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type Device} from '@luma.gl/core/api';
-import {GPUCommandGraph, GPUGraphVectorView} from '../../src/api/graph/gpu-command-graph';
+import {GPUCommandGraph, GPUGraphVectorView} from '../../src/api/graph/commands/gpu-command-graph';
 import {GPUGroupAggregation} from '../../src/gpu-primitives/gpu-group-aggregation';
-import {summarizeGPUWorkgroupScanBenchmarkSamples as summarizeSamples} from '../../src/api/graph/gpu-workgroup-scan-benchmark';
+import {summarizeGPUWorkgroupScanBenchmarkSamples as summarizeSamples} from '../../src/api/graph/benchmarks/gpu-workgroup-scan-benchmark';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, test} from 'vitest';
 

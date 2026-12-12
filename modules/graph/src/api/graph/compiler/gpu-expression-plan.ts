@@ -6,12 +6,16 @@ import {Texture, TextureView, type Device} from '@luma.gl/core/api';
 import {CPUVector} from '../../data/cpu-vector';
 import {GPUVector} from '../../data/gpu-vector';
 import {GPUGraphState, type GPUGraphStateBindings} from '../gpu-graph-state';
-import {allocateVector, validateVector, validateWritableTarget} from '../gpu-graph-vector-utils';
+import {
+  allocateVector,
+  validateVector,
+  validateWritableTarget
+} from '../utils/gpu-graph-vector-utils';
 import type {GPUGraph} from '../gpu-graph';
-import {GPUCPUOperation} from '../gpu-cpu-operation';
-import {GPUCopyOperation} from '../gpu-transfer-operation';
-import {GPUFullscreenDrawStep} from '../gpu-fullscreen-draw-step';
-import {validateTextureCopy} from '../gpu-texture-copy';
+import {GPUCPUOperation} from '../operations/gpu-cpu-operation';
+import {GPUCopyOperation} from '../operations/gpu-transfer-operation';
+import {GPUFullscreenDrawStep} from '../operations/gpu-fullscreen-draw-step';
+import {validateTextureCopy} from '../execution/gpu-texture-copy';
 import {
   GPUTextureInvocation,
   type GPUGraphTextureBinding,
@@ -25,7 +29,7 @@ import {
 } from './gpu-graph-declarations';
 import {GPUGraphVector, type GPUGraphScalar, type GPUGraphVectorFormat} from '../gpu-graph-value';
 import {GPUCompositeOperation, isGPUGraphStep, type GPUGraphEntry} from '../gpu-operation';
-import {GPUConditionalOperation, GPULoopOperation} from '../gpu-control-flow-operation';
+import {GPUConditionalOperation, GPULoopOperation} from '../operations/gpu-control-flow-operation';
 import {
   GPUExpressionStep,
   parseGPUExpression,
@@ -35,7 +39,7 @@ import {
   type GPUExpressionRowFormat,
   isGPUExpressionRowFormat,
   getGPUExpressionFormat
-} from '../gpu-expression-step';
+} from '../expressions/gpu-expression-step';
 
 import {
   getOperationVectorChunkLengths,
@@ -44,7 +48,7 @@ import {
   type GPUGraphOperationContract
 } from '../gpu-operation-contract';
 
-import {selectGraphOutputs, type GPUGraphCompileOptions} from '../gpu-result-selection';
+import {selectGraphOutputs, type GPUGraphCompileOptions} from '../execution/gpu-result-selection';
 
 /**
  * Invocation inputs indexed by logical graph ID, including scalar numbers, vectors, and texture

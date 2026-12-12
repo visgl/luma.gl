@@ -5,7 +5,7 @@ import {expect, it} from 'vitest';
 
 import {Buffer} from '@luma.gl/core/api';
 import {GPUParquetByteArrayDictionaryDecoder} from '@luma.gl/graph/gpu-parse';
-import {GPUCommandGraph} from '../../../src/api/graph/gpu-command-graph';
+import {GPUCommandGraph} from '../../../src/api/graph/commands/gpu-command-graph';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 it('GPUParquetByteArrayDictionaryDecoder composes gathers and scan', async () => {

@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/gpu-command-graph';
-import type {GPUCommandGraphNode} from '../api/graph/gpu-command-node';
+import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
+import type {GPUCommandGraphNode} from '../api/graph/commands/gpu-command-node';
 import type {GPUGallopingSearch, GPUGallopingSearchFormat} from './gpu-galloping-search';
-import {getGraphVectorData} from '../api/graph/graph-vector-view-utils';
+import {getGraphVectorData} from '../api/graph/utils/graph-vector-view-utils';
 import {getGraphDataRange, createChunkNode} from '../api/graph/utils/gpu-chunk-utils';
-import {createTransientView, getViewElementOffset} from '../api/graph/graph-data-view-utils';
+import {createTransientView, getViewElementOffset} from '../api/graph/utils/graph-data-view-utils';
 import {GPUElementwise} from './gpu-elementwise';
 import {GPUGather} from './gpu-gather';
 import {GPUScatter} from './gpu-scatter';

@@ -12,12 +12,12 @@ import {
   sqrt
 } from '@luma.gl/graph/gpu-simple-graph';
 import {GPUSimpleGraph, GPUSimpleGraphOperation} from '@luma.gl/graph/gpu-simple-graph';
-import {GPURenderOperation} from '../../../src/api/graph/gpu-render-operation';
+import {GPURenderOperation} from '../../../src/api/graph/operations/gpu-render-operation';
 import {GPUGraph} from '../../../src/api/graph/gpu-graph';
-import {GPUGraphScalarLiteral} from '../../../src/api/graph/gpu-semantic-state-operation';
-import {GPUGraphScalarOperation} from '../../../src/api/graph/gpu-semantic-scalar-operation';
-import {GPUGraphVectorMADD} from '../../../src/api/graph/gpu-semantic-vector-operation';
-import {GPULoopOperation} from '../../../src/api/graph/gpu-control-flow-operation';
+import {GPUGraphScalarLiteral} from '../../../src/api/graph/operations/gpu-semantic-state-operation';
+import {GPUGraphScalarOperation} from '../../../src/api/graph/operations/gpu-semantic-scalar-operation';
+import {GPUGraphVectorMADD} from '../../../src/api/graph/operations/gpu-semantic-vector-operation';
+import {GPULoopOperation} from '../../../src/api/graph/operations/gpu-control-flow-operation';
 import {NullDevice} from '@luma.gl/core/test-utils';
 
 describe('GPUSimpleGraph prototype', () => {

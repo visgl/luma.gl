@@ -11,7 +11,7 @@ import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
   type GPUCommandGraphEncoding
-} from '../../api/graph/gpu-command-graph';
+} from '../../api/graph/commands/gpu-command-graph';
 import {
   MLS_MPM_FLUID_CLEAR_GRID_BINDINGS,
   MLS_MPM_FLUID_CLEAR_GRID_SHADER,

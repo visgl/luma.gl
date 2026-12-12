@@ -8,8 +8,8 @@ import {
   CompiledGPUCommandGraph,
   GPUCommandGraph,
   type GPUGraphDataView
-} from '../../../src/api/graph/gpu-command-graph';
-import {DrawCommandBuffer} from '../../../src/api/graph/draw-command-buffer';
+} from '../../../src/api/graph/commands/gpu-command-graph';
+import {DrawCommandBuffer} from '../../../src/api/graph/commands/draw-command-buffer';
 import {GPUScene, GPU_SCENE_INVALID_REFERENCE} from '../../../src/api/scene/gpu-scene';
 import {GPUSceneDrawGeneration} from '../../../src/api/scene/gpu-scene-draw-generation';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';

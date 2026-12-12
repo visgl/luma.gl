@@ -5,8 +5,8 @@
 import {type GPUVector} from '../api/data/gpu-vector';
 import {type GPUVectorWGSLFormat, getGPUVectorWGSLLayout} from '../api/data/gpu-vector-wgsl-layout';
 import {type GPUField} from '../api/tables/gpu-schema';
-import {getViewElementOffset} from '../api/graph/graph-data-view-utils';
-import {type GPUCommandGraph, type GPUGraphDataView} from '../api/graph/gpu-command-graph';
+import {getViewElementOffset} from '../api/graph/utils/graph-data-view-utils';
+import {type GPUCommandGraph, type GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
 import {
   addGPUAnalyticsWordPass,
   createGPUAnalyticsResultTable,

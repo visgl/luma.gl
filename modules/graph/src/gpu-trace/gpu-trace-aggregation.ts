@@ -6,7 +6,7 @@ import {
   GPUCommandGraph,
   GPUGraphDataView,
   GPUGraphVectorView
-} from '../api/graph/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {
   GPUGroupAggregation,
   type GPUGroupAggregationOperation

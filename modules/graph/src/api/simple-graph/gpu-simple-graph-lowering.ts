@@ -6,9 +6,9 @@ import {assert} from '@luma.gl/core/api';
 import {GPUDataEvaluator} from './operation/gpu-data-evaluator';
 import {GPUVectorEvaluator} from './operation/gpu-vector-evaluator';
 import {add, subtract, multiply, divide, sqrt} from './operations/arithmetic';
-import {GPUGraphScalarLiteral} from '../graph/gpu-semantic-state-operation';
-import {GPUGraphScalarOperation} from '../graph/gpu-semantic-scalar-operation';
-import {GPUGraphVectorMADD} from '../graph/gpu-semantic-vector-operation';
+import {GPUGraphScalarLiteral} from '../graph/operations/gpu-semantic-state-operation';
+import {GPUGraphScalarOperation} from '../graph/operations/gpu-semantic-scalar-operation';
+import {GPUGraphVectorMADD} from '../graph/operations/gpu-semantic-vector-operation';
 import {type GPUGraphBindings} from '../graph/compiler/gpu-graph-compiler';
 import {type GPUGraphVector} from '../graph/gpu-graph-value';
 import {

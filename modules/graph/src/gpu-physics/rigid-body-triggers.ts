@@ -14,7 +14,7 @@ import type {
   GPUCommandGraph,
   GPUGraphBufferHandle,
   GPUCommandGraphComputeExecutable
-} from '../api/graph/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import type {GPURigidBodyCollider} from './rigid-body-properties';
 import {RIGID_BODY_QUERY_GEOMETRY_SHADER} from './rigid-body-query-geometry';
 import {addRigidBodyEventCompaction} from './rigid-body-event-compaction';

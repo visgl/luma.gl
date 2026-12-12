@@ -11,7 +11,7 @@ import {
   getDataBuffer,
   validateVector,
   validateWritableTarget
-} from './gpu-graph-vector-utils';
+} from './utils/gpu-graph-vector-utils';
 
 /** GPU vectors indexed by the names of their persistent state declarations. */
 export type GPUGraphStateBindings = Readonly<Record<string, GPUVector>>;

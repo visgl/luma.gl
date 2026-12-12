@@ -15,7 +15,7 @@ try {
   const report=await page.evaluate(async root=>{
     const [{luma},{webgpuAdapter},{GPUCommandGraph},{makeArmContactTrial}]=await Promise.all([
       import(root+'/modules/core/src/api/index.ts'),import(root+'/modules/core/src/webgpu/index.ts'),
-      import(root+'/modules/graph/src/api/graph/gpu-command-graph.ts'),import('/robot-arm-contact.ts')]);
+      import(root+'/modules/graph/src/api/graph/commands/gpu-command-graph.ts'),import('/robot-arm-contact.ts')]);
     const device=await luma.createDevice({adapters:[webgpuAdapter],type:'webgpu'});
     const rows=[];
     try {

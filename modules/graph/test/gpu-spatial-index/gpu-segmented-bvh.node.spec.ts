@@ -2,9 +2,12 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {addGPUCommandNodes} from '../../src/api/graph/gpu-command-node';
+import {addGPUCommandNodes} from '../../src/api/graph/commands/gpu-command-node';
 import {Buffer} from '@luma.gl/core/api';
-import {GPUCommandGraph, type GPUGraphDataView} from '../../src/api/graph/gpu-command-graph';
+import {
+  GPUCommandGraph,
+  type GPUGraphDataView
+} from '../../src/api/graph/commands/gpu-command-graph';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {describe, expect, test, vi} from 'vitest';
 import {

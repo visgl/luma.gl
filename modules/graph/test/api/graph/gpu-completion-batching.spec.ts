@@ -16,10 +16,10 @@ import {GPUGallopingSearch} from '../../../src/gpu-primitives/gpu-galloping-sear
 import {GPUAdaptiveSpMV} from '../../../src/gpu-primitives/gpu-adaptive-spmv';
 import {GPUData} from '@luma.gl/graph/api';
 import {GPUGraph} from '../../../src/api/graph/gpu-graph';
-import {GPUGraphCSRMatrix, GPUGraphSpMV} from '../../../src/api/graph/gpu-semantic-spmv';
+import {GPUGraphCSRMatrix, GPUGraphSpMV} from '../../../src/api/graph/operations/gpu-semantic-spmv';
 import {GPUGraphCompiler} from '../../../src/api/graph/compiler/gpu-graph-compiler';
-import {GPUGraphScalarLiteral} from '../../../src/api/graph/gpu-semantic-state-operation';
-import {GPUConditionalOperation} from '../../../src/api/graph/gpu-control-flow-operation';
+import {GPUGraphScalarLiteral} from '../../../src/api/graph/operations/gpu-semantic-state-operation';
+import {GPUConditionalOperation} from '../../../src/api/graph/operations/gpu-control-flow-operation';
 import {BatchConformanceFixture} from './batch-conformance-utils';
 
 for (const strategy of ['scalar-row', 'subgroup-row', 'workgroup-row', 'long-row'] as const) {

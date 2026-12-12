@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {describe, expect, it} from 'vitest';
-import {GPUScalarCompute} from '../../../src/api/graph/gpu-scalar-operation';
+import {GPUScalarCompute} from '../../../src/api/graph/scalars/gpu-scalar-operation';
 
 describe('GPUScalarCompute', () => {
   it('exports scalar arithmetic and comparison operation', () => {

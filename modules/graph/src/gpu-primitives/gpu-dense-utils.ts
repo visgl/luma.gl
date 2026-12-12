@@ -2,22 +2,22 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {lowerDispatchCommand} from '../api/graph/gpu-declarative-command';
+import {lowerDispatchCommand} from '../api/graph/commands/gpu-declarative-command';
 import {getGPUVectorChunks} from '../api/data/gpu-vector-chunks';
 import type {
   GPUCommandGraph,
   GPUGraphDataView,
   GPUGraphVectorView
-} from '../api/graph/gpu-command-graph';
-import {type GPUCommandGraphNode} from '../api/graph/gpu-command-node';
-import {getGraphVectorData} from '../api/graph/graph-vector-view-utils';
+} from '../api/graph/commands/gpu-command-graph';
+import {type GPUCommandGraphNode} from '../api/graph/commands/gpu-command-node';
+import {getGraphVectorData} from '../api/graph/utils/graph-vector-view-utils';
 import {
   doGraphDataViewsOverlap,
   getGraphDataPrefix,
   getViewBindingRange,
   getViewElementOffset,
   validatePackedView
-} from '../api/graph/graph-data-view-utils';
+} from '../api/graph/utils/graph-data-view-utils';
 
 /** Packed dense operands retain their independent physical partitions. @internal */
 export type DenseView = GPUGraphDataView<'float32'> | GPUGraphVectorView<'float32'>;

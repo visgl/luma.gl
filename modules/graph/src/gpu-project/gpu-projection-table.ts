@@ -7,12 +7,12 @@ import {graphDispose} from '../utils/graph-dispose';
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {GPUData} from '../api/data/gpu-data';
 import {type GPUVector} from '../api/data/gpu-vector';
-import type {GPUCommandGraph, GPUGraphVectorView} from '../api/graph/gpu-command-graph';
+import type {GPUCommandGraph, GPUGraphVectorView} from '../api/graph/commands/gpu-command-graph';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../api/graph/gpu-command-node';
+} from '../api/graph/commands/gpu-command-node';
 import {GPURecordBatch} from '../api/tables/gpu-record-batch';
 import type {GPUField} from '../api/tables/gpu-schema';
 import {GPUTable} from '../api/tables/gpu-table';

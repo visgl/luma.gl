@@ -18,9 +18,12 @@ import {
   gpuDGGSCellProjection,
   type GPUDGGSCellBoundaryResult
 } from '@luma.gl/graph/gpu-dggs';
-import {GPUCommandGraph, type GPUGraphDataView} from '../../src/api/graph/gpu-command-graph';
+import {
+  GPUCommandGraph,
+  type GPUGraphDataView
+} from '../../src/api/graph/commands/gpu-command-graph';
 import {GPUGraph} from '../../src/api/graph/gpu-graph';
-import {gpuScalarLiteral} from '../../src/api/graph/gpu-semantic-state-operation';
+import {gpuScalarLiteral} from '../../src/api/graph/operations/gpu-semantic-state-operation';
 import {GPUData, GPUVector} from '@luma.gl/graph/api';
 import {
   compileProjectionProgram,

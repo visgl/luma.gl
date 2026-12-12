@@ -7,9 +7,9 @@ import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../api/graph/gpu-command-node';
-import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/gpu-command-graph';
-import {createTransientView} from '../api/graph/graph-data-view-utils';
+} from '../api/graph/commands/gpu-command-node';
+import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
+import {createTransientView} from '../api/graph/utils/graph-data-view-utils';
 import type {GPUGraphCommandProducer} from '../api/graph/gpu-operation';
 import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
 import {

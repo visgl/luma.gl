@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUValueArena, GPUValueFormat} from '../gpu-value-arena';
+import type {GPUValueArena, GPUValueFormat} from '../scalars/gpu-value-arena';
 
 export type GPUValueArenaSlotInfo = {
   id: string;

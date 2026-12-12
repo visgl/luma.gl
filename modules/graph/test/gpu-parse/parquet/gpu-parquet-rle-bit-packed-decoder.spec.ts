@@ -8,7 +8,7 @@ import {
   GPUParquetRleBitPackedDecoder,
   parseParquetRleBitPackedRunPlan
 } from '@luma.gl/graph/gpu-parse';
-import {GPUCommandGraph} from '../../../src/api/graph/gpu-command-graph';
+import {GPUCommandGraph} from '../../../src/api/graph/commands/gpu-command-graph';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 it('GPUParquetRleBitPackedDecoder expands mixed RLE and bit-packed runs', async () => {

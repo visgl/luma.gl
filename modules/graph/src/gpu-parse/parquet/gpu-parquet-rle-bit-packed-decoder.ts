@@ -3,16 +3,16 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {Device} from '@luma.gl/core/api';
-import {GPUCommandGraph, type GPUGraphDataView} from '../../api/graph/gpu-command-graph';
+import {GPUCommandGraph, type GPUGraphDataView} from '../../api/graph/commands/gpu-command-graph';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource,
   type GPUBoundedDispatchLayout
-} from '../../api/graph/gpu-dispatch-utils';
+} from '../../api/graph/commands/gpu-dispatch-utils';
 import {
   getViewElementOffset,
   validatePackedUint32View
-} from '../../api/graph/graph-data-view-utils';
+} from '../../api/graph/utils/graph-data-view-utils';
 import {PARQUET_RLE_RUN_DESCRIPTOR_WORDS} from './parquet-rle-bit-packed';
 
 /** Number of decoded values produced by one WebGPU workgroup. */

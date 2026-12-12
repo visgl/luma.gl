@@ -8,7 +8,7 @@ import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils'
 import {GPUData, GPUVector, GPUGraph, gpuExpression} from '@luma.gl/graph/api';
 
 import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
-import type {GPUExpressionFormat} from '../../../src/api/graph/gpu-expression-operation';
+import type {GPUExpressionFormat} from '../../../src/api/graph/expressions/gpu-expression-operation';
 
 const arrays = {float32: Float32Array, sint32: Int32Array, uint32: Uint32Array};
 function makeVector(

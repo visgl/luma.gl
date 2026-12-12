@@ -9,7 +9,7 @@ import type {
   GPUCommandGraph,
   GPUGraphDataView,
   GPUGraphVectorView
-} from '../api/graph/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {
   createChunkNode,
   getChunkDispatch,
@@ -19,14 +19,14 @@ import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../api/graph/gpu-command-node';
+} from '../api/graph/commands/gpu-command-node';
 import {
   createTransientView,
   getViewElementOffset,
   validateMatchingVectorTopology,
   validatePackedView
-} from '../api/graph/graph-data-view-utils';
-import {gpuCommand} from '../api/graph/gpu-command-operation';
+} from '../api/graph/utils/graph-data-view-utils';
+import {gpuCommand} from '../api/graph/operations/gpu-command-operation';
 import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
 import {GPUTimeSeries, validateTimeSeriesVector} from './gpu-time-series';
 

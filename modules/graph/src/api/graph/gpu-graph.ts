@@ -7,12 +7,12 @@ import type {
   GPUGraphCompileOptions,
   SelectedOutputs,
   OutputSelection
-} from './gpu-result-selection';
+} from './execution/gpu-result-selection';
 import type {Device} from '@luma.gl/core/api';
 import type {GPUGraphOutputs} from './compiler/gpu-texture-plan';
 
 import type {TextureFormat} from '@luma.gl/core/api';
-import type {GPUGraphTextureViewProps} from './gpu-command-graph';
+import type {GPUGraphTextureViewProps} from './commands/gpu-command-graph';
 
 import {getGPUOperationTree, type GPUGraphOperationTree} from './gpu-operation';
 import {

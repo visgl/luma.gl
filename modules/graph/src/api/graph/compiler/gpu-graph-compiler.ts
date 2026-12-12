@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {GPUExpressionStep} from '../gpu-expression-step';
-import {lowerGPUTextureCopy} from '../gpu-transfer-lowering';
-import {GPUUploadOperation, GPUCopyOperation} from '../gpu-transfer-operation';
-import {GPUCommandOperation} from '../gpu-command-operation';
+import {GPUExpressionStep} from '../expressions/gpu-expression-step';
+import {lowerGPUTextureCopy} from '../operations/gpu-transfer-lowering';
+import {GPUUploadOperation, GPUCopyOperation} from '../operations/gpu-transfer-operation';
+import {GPUCommandOperation} from '../operations/gpu-command-operation';
 import {
   lowerGuardedFullscreen,
   type GPUGraphOperationLoweringContext,
@@ -21,32 +21,32 @@ import type {
   GPUGraphBufferHandle,
   GPUGraphTextureHandle,
   GPUGraphImportedTexture
-} from '../gpu-command-graph';
+} from '../commands/gpu-command-graph';
 import {GPUGraphTextureViewRef, type GPUGraphTexture} from '../gpu-graph-value';
 
 import {getGPUVectorFormatInfo} from '../../data/gpu-vector-format';
 import {type GPUVectorInput} from '../../data/gpu-vector-like';
 import type {GPUGraphVectorFormat} from '../gpu-graph-value';
-import {type GPUCommandGraph, GPUGraphVectorView} from '../gpu-command-graph';
+import {type GPUCommandGraph, GPUGraphVectorView} from '../commands/gpu-command-graph';
 import {
   addGPUCommandNodes,
   type GPUCommandGraphNode,
   type GPUCommandGraphNodeProducer
-} from '../gpu-command-node';
+} from '../commands/gpu-command-node';
 import {GPUCommandLoweringGraph} from './gpu-command-graph-lowering-scope';
-import {createTransientView} from '../graph-data-view-utils';
-import {GPUScalarDispatchGate} from '../gpu-scalar-dispatch-gate';
-import {createGPUScalar, type GPUScalar} from '../gpu-scalar';
-import {GPUScalarCompute} from '../gpu-scalar-operation';
-import {GPUScalarLiteral} from '../gpu-scalar-literal';
+import {createTransientView} from '../utils/graph-data-view-utils';
+import {GPUScalarDispatchGate} from '../scalars/gpu-scalar-dispatch-gate';
+import {createGPUScalar, type GPUScalar} from '../scalars/gpu-scalar';
+import {GPUScalarCompute} from '../scalars/gpu-scalar-operation';
+import {GPUScalarLiteral} from '../scalars/gpu-scalar-literal';
 import {GPUPredicateConjunction} from './gpu-predicate-conjunction';
-import {GPUGraphScalarOperation} from '../gpu-semantic-scalar-operation';
-import {GPUGraphScalarLiteral} from '../gpu-semantic-state-operation';
+import {GPUGraphScalarOperation} from '../operations/gpu-semantic-scalar-operation';
+import {GPUGraphScalarLiteral} from '../operations/gpu-semantic-state-operation';
 
 import {
   setGPUComputeDispatchWorkgroups,
   getGPUComputeDispatchWorkgroups
-} from '../gpu-command-dispatch-metadata';
+} from '../commands/gpu-command-dispatch-metadata';
 import {
   GPUCompositeOperation,
   isGPUGraphCommandProducer,
@@ -59,7 +59,7 @@ import {
   GPUConditionalOperation,
   GPULoopOperation,
   type GPUGraphPredicate
-} from '../gpu-control-flow-operation';
+} from '../operations/gpu-control-flow-operation';
 import {
   compiledOperationContracts,
   GPUGraphOperationContracts,
@@ -138,7 +138,7 @@ export type GPUGraphBindings = {
   /** @internal */
   [invocationParameters]?: Record<string, number>;
   /** @internal */
-  [executableParameters]?: import('../gpu-executable-parameters').GPUExecutableParameters;
+  [executableParameters]?: import('../execution/gpu-executable-parameters').GPUExecutableParameters;
   /** @internal */
   [invocationTextureAllocations]?: ReadonlyMap<string, string>;
   /** @internal */

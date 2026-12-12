@@ -9,7 +9,7 @@ import {GPUExpressionProgram} from '../../../src/api/graph/compiler/gpu-expressi
 import {
   parseGPUExpression,
   getGPUExpressionReferences
-} from '../../../src/api/graph/gpu-expression-operation';
+} from '../../../src/api/graph/expressions/gpu-expression-operation';
 
 for (const expression of [
   'abs(x)',

@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {Buffer, CommandEncoder} from '@luma.gl/core/api';
-import {type GPUCommandGraphEncoding} from '../../api/graph/gpu-command-graph';
-import {GPUGraphFrame} from '../../api/graph/gpu-graph-frame-history';
+import {type GPUCommandGraphEncoding} from '../../api/graph/commands/gpu-command-graph';
+import {GPUGraphFrame} from '../../api/graph/execution/gpu-graph-frame-history';
 
 /** Particle buffers available to downstream work in the same frame. */
 export type FlowGraphStep = Readonly<{

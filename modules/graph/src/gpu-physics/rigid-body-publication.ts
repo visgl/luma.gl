@@ -14,8 +14,8 @@ import {normalizeRigidBodyRotation} from './rigid-body-properties';
 import type {
   GPUCommandGraph,
   GPUCommandGraphComputeExecutable
-} from '../api/graph/gpu-command-graph';
-import type {GPUGraphBufferHandle} from '../api/graph/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
+import type {GPUGraphBufferHandle} from '../api/graph/commands/gpu-command-graph';
 import type {GPURigidBody} from './rigid-body-properties';
 
 export type GPURigidBodyBounds = readonly [

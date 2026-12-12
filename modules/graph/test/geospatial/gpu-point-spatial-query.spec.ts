@@ -7,7 +7,7 @@ import {
   type CompiledGPUCommandGraph,
   GPUCommandGraph,
   type GPUGraphDataView
-} from '../../src/api/graph/gpu-command-graph';
+} from '../../src/api/graph/commands/gpu-command-graph';
 import {
   GPUGridIndex,
   type GPUGridIndexBounds,

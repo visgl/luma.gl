@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {lowerDispatchCommand} from '../gpu-declarative-command';
-import type {GPUCommandGraph} from '../gpu-command-graph';
-import {type GPUCommandGraphNode} from '../gpu-command-node';
+import {lowerDispatchCommand} from '../commands/gpu-declarative-command';
+import type {GPUCommandGraph} from '../commands/gpu-command-graph';
+import {type GPUCommandGraphNode} from '../commands/gpu-command-node';
 import {
   GPUScalar,
   getGPUScalarWGSLLoad,
   getGPUScalarWGSLStore,
   getGPUValueArenaWGSLBinding
-} from '../gpu-scalar';
+} from '../scalars/gpu-scalar';
 
 /** Computes logical AND across uint32 predicate scalars into one arena scalar. */
 export class GPUPredicateConjunction {

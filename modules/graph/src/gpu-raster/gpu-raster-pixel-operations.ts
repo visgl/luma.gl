@@ -7,14 +7,14 @@ import {
   gpuCommand,
   type GPUCommandContext,
   type GPUCommandProps
-} from '../api/graph/gpu-command-operation';
-import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/gpu-command-graph';
+} from '../api/graph/operations/gpu-command-operation';
+import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../api/graph/gpu-command-node';
-import {createTransientView} from '../api/graph/graph-data-view-utils';
+} from '../api/graph/commands/gpu-command-node';
+import {createTransientView} from '../api/graph/utils/graph-data-view-utils';
 import type {GPUGraphOperationContractContext} from '../api/graph/gpu-operation-contract';
 import type {GPUGraphValueDescriptor} from '../api/graph/gpu-graph-value';
 import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';

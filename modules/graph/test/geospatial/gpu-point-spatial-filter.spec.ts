@@ -8,7 +8,7 @@ import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
   type GPUGraphDataView
-} from '../../src/api/graph/gpu-command-graph';
+} from '../../src/api/graph/commands/gpu-command-graph';
 import {GPUGridIndex} from '../../src/gpu-geospatial/gpu-grid-index';
 import {GPUGridIndexQuery} from '../../src/gpu-geospatial/gpu-grid-index-query';
 import {

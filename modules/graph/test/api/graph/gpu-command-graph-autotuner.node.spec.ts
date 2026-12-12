@@ -10,7 +10,7 @@ import {
 import {
   type GPUCommandGraphPreflightReport,
   type GPUCommandGraphTimingReport
-} from '../../../src/api/graph/gpu-command-graph';
+} from '../../../src/api/graph/commands/gpu-command-graph';
 
 const ADAPTER: GPUCommandGraphAdapterIdentity = Object.freeze({
   key: 'test-adapter',

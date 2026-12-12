@@ -6,8 +6,8 @@ import {expect, test, vi} from 'vitest';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {GPUGather} from '../../src/gpu-primitives/gpu-gather';
 import {GPUUint32Gather} from '../../src/gpu-primitives/gpu-uint32-gather';
-import {GPUGraphVectorView} from '../../src/api/graph/gpu-command-graph';
-import {getGraphDataPrefix} from '../../src/api/graph/graph-data-view-utils';
+import {GPUGraphVectorView} from '../../src/api/graph/commands/gpu-command-graph';
+import {getGraphDataPrefix} from '../../src/api/graph/utils/graph-data-view-utils';
 import {BatchConformanceFixture} from '../api/graph/batch-conformance-utils';
 
 test('gather validates every chunk and lowers without allocating or copying buffers', () => {
