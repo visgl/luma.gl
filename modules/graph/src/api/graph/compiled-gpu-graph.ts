@@ -20,7 +20,6 @@ import {GPUGraph} from './gpu-graph';
 import type {CompiledGPUCommandGraph, GPUCommandGraphEncoding} from './commands/gpu-command-graph';
 import {
   GPUGraphCompiler,
-  invocationTextureAllocations,
   invocationParameters,
   executableParameters,
   validateBackendOperations
@@ -108,6 +107,7 @@ export class CompiledGPUGraph<
   private readonly fusion: ReturnType<typeof planExpressionFusion>;
   private readonly fuseExpressions: boolean;
   private readonly maxCachedExecutables: number;
+  private readonly maxCachedTransientBytes: number;
   private readonly program: GPUExpressionProgram;
   private readonly stageLowerings: readonly GPUGraphOperationLowering[];
   private readonly compiler: GPUGraphCompiler;
@@ -151,6 +151,9 @@ export class CompiledGPUGraph<
     this.maxCachedExecutables = options.maxCachedExecutables ?? 1;
     if (!Number.isSafeInteger(this.maxCachedExecutables) || this.maxCachedExecutables < 0)
       throw new Error('Invalid executable cache limit');
+    this.maxCachedTransientBytes = options.maxCachedTransientBytes ?? Number.MAX_SAFE_INTEGER;
+    if (!Number.isSafeInteger(this.maxCachedTransientBytes) || this.maxCachedTransientBytes < 0)
+      throw new Error('Invalid transient cache budget');
     this.fusion = planExpressionFusion(
       this.program,
       this.fuseExpressions,
@@ -201,6 +204,7 @@ export class CompiledGPUGraph<
               outputs,
               fuseExpressions: this.fuseExpressions,
               maxCachedExecutables: this.maxCachedExecutables,
+              maxCachedTransientBytes: this.maxCachedTransientBytes,
               [compiledOperationContracts]: contracts
             },
             lowerings ?? options.lowerings
@@ -350,6 +354,7 @@ export class CompiledGPUGraph<
               outputs,
               fuseExpressions: this.fuseExpressions,
               maxCachedExecutables: this.maxCachedExecutables,
+              maxCachedTransientBytes: this.maxCachedTransientBytes,
               [compiledOperationContracts]: contracts
             },
             this.stageLowerings
@@ -496,12 +501,13 @@ export class CompiledGPUGraph<
       bindings,
       options,
       true,
-      this.fusion.removed
+      this.fusion.removed,
+      !this.stageLowerings.length
     );
     let executable: CompiledGPUCommandGraph | undefined;
     try {
       for (const kernel of this.shaderPasses.values())
-        kernel.validateTextures(invocation.textures!.values);
+        kernel.validateTextures(invocation.textures!.values, invocation.textures!.transient);
       const candidate =
         !persistent && !this.maxCachedExecutables
           ? 'Cache disabled'
@@ -567,6 +573,11 @@ export class CompiledGPUGraph<
       }
       const textures: Record<string, GPUGraphTextureBinding> = Object.create(null);
       for (const texture of this.program.textures) {
+        const scratch = invocation.textures!.transient.get(texture.id);
+        if (scratch) {
+          resolved.compiler.texture(texture.id, {...scratch, external: false});
+          continue;
+        }
         const binding = invocation.textures!.values.get(texture.id)!;
         const info = getTextureBindingInfo(binding);
         resolved.compiler.texture(texture.id, {
@@ -591,7 +602,7 @@ export class CompiledGPUGraph<
         scalars,
         textures,
         [invocationParameters]: slots ? scalars : undefined,
-        [invocationTextureAllocations]: invocation.textures!.allocationNames,
+
         [compiledOperationContracts]: this.program.operationContracts
       });
       for (const scalar of this.program.scalars) {
@@ -686,14 +697,28 @@ export class CompiledGPUGraph<
       slots,
       () => {
         if (this.destroyed) entry.executable.destroy();
-        else {
+        else if (
+          entry.executable.stats.physicalTransientResourceBytes > this.maxCachedTransientBytes
+        ) {
+          // One oversize frame must not displace smaller useful specializations.
+          this.cacheCounters.capacityEvictions++;
+          entry.executable.destroy();
+        } else {
           if (Object.keys(slots.textures).length) entry.executable.releaseTextureBindings();
           this.cached.get(entry.key)?.executable.destroy();
           this.cached.delete(entry.key);
           this.cached.set(entry.key, entry);
-          if (this.cached.size > this.maxCachedExecutables) {
+          let total = 0;
+          if (this.maxCachedTransientBytes !== Number.MAX_SAFE_INTEGER)
+            for (const item of this.cached.values())
+              total += item.executable.stats.physicalTransientResourceBytes;
+          while (
+            this.cached.size > this.maxCachedExecutables ||
+            total > this.maxCachedTransientBytes
+          ) {
             this.cacheCounters.capacityEvictions++;
             const oldest = this.cached.values().next().value!;
+            total -= oldest.executable.stats.physicalTransientResourceBytes;
             this.cached.delete(oldest.key);
             oldest.executable.destroy();
           }

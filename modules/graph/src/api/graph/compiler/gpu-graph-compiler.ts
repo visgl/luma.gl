@@ -69,8 +69,7 @@ import {
 import {validateResolvedGraph, type GPUGraphValidationReport} from './gpu-graph-validation';
 import type {GPUGraphScalar, GPUGraphVector} from '../gpu-graph-value';
 import type {GPUGraph} from '../gpu-graph';
-/** Identifies storage shared only by the invocation's private texture planner. @internal */
-export const invocationTextureAllocations = Symbol();
+
 /** Mutable scalar values held exclusively by a leased expression executable. @internal */
 export const invocationParameters = Symbol();
 /** Shared parameter storage for one persistent instance. @internal */
@@ -140,8 +139,7 @@ export type GPUGraphBindings = {
   [invocationParameters]?: Record<string, number>;
   /** @internal */
   [executableParameters]?: import('../execution/gpu-executable-parameters').GPUExecutableParameters;
-  /** @internal */
-  [invocationTextureAllocations]?: ReadonlyMap<string, string>;
+
   /** @internal */
   [compiledOperationContracts]?: GPUGraphOperationContracts;
   /** CPU-supplied scalar inputs keyed by their logical graph IDs. */
@@ -435,7 +433,7 @@ export class GPUGraphCompiler<Parameters = void> {
       vectors.set(vector.id, resolved);
     }
     const textures = new Map<string, GPUGraphTextureHandle>();
-    const allocations = new Map<string, GPUGraphTextureHandle>();
+
     const textureViews = new Map<string, TextureView>();
     for (const texture of program.textures) {
       // Reusable declarations must have execution-resolved dimensions before low-level lowering.
@@ -461,14 +459,9 @@ export class GPUGraphCompiler<Parameters = void> {
           samples: binding.samples
         };
       }
-      const allocation = bindings[invocationTextureAllocations]?.get(texture.id);
-      const existing = allocation === undefined ? undefined : allocations.get(allocation);
-      const handle =
-        existing ??
-        (texture.external
-          ? graph.importTexture(descriptor, parameters ? undefined : binding)
-          : graph.createTransientTexture(descriptor));
-      if (allocation !== undefined) allocations.set(allocation, handle);
+      const handle = texture.external
+        ? graph.importTexture(descriptor, parameters ? undefined : binding)
+        : graph.createTransientTexture(descriptor);
       textures.set(texture.id, handle);
     }
     const state: LoweringState = {
