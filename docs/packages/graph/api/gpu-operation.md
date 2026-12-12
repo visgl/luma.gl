@@ -68,7 +68,9 @@ view for the resolved image. The following sequence uses WebGPU.
    the scene color directly and omit the resolve.
 
 Each attachment selects one layer and one mip level. The planner rejects duplicate
-attachments and overlapping shader reads of an attachment within a pass. Separate
+attachments and overlapping shader reads of writable attachments. WebGPU passes
+can sample a depth or stencil aspect when `getRenderPassProps` marks that aspect
+read-only on each encoding. Separate
 subresources remain available. Reusing the same ordered color and depth views
 lets different passes share one framebuffer. Each pass retains its own clear
 values and resolve targets. When a frame import switches to a new default view,

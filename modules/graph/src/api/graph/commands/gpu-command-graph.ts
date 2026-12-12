@@ -503,6 +503,11 @@ type CachedTextureView = {
   frameId?: number;
 };
 
+/** Deferred constraints for passes sampling their own depth or stencil aspect. */
+const requiresReadOnlyDepth = Symbol();
+/** Stencil can be sampled independently of depth. */
+const requiresReadOnlyStencil = Symbol();
+
 type CachedFramebuffer = {
   colorAttachments: TextureView[];
   depthStencilAttachment?: TextureView;
@@ -1129,11 +1134,27 @@ export class GPUCommandGraphBuilder<Parameters = void> {
         ]
       : [];
     const resources = [...(node.resources ?? []), ...(node.inputs?.getResourceUses() ?? [])];
+    let samplesDepth = false;
+    let samplesStencil = false;
     // Check logical ranges before creating pipelines or allocating scratch. A
     // different layer or mip of the same texture remains independently usable.
     for (const attachment of attachmentUses) {
       for (const resource of resources) {
         if (isGraphTextureUse(resource) && textureUsesOverlap(attachment, resource)) {
+          // Copies in prepare finish before the render pass opens.
+          if (resource.usage === 'copy-source' || resource.usage === 'copy-destination') continue;
+          if (
+            this.device.type === 'webgpu' &&
+            resource.usage === 'sampled' &&
+            attachment.texture === node.attachments?.depthStencilAttachment
+          ) {
+            // Read-only flags can vary per encoding. Check only the sampled aspects.
+            const format = textureFormatDecoder.getInfo(attachment.texture.format).attachment;
+            const aspect = 'aspect' in resource.texture ? resource.texture.aspect : 'all';
+            samplesDepth ||= format !== 'stencil' && aspect !== 'stencil-only';
+            samplesStencil ||= format !== 'depth' && aspect !== 'depth-only';
+            continue;
+          }
           throw new Error(
             `Render pass "${node.id}" overlaps attachment "${getTextureHandle(attachment.texture).id}" with ${resource.usage}`
           );
@@ -1141,11 +1162,14 @@ export class GPUCommandGraphBuilder<Parameters = void> {
       }
       resources.push(attachment);
     }
-    this.addNode({
+    const renderNode = {
       ...node,
       resources,
-      type: 'render'
-    });
+      type: 'render' as const,
+      [requiresReadOnlyDepth]: samplesDepth,
+      [requiresReadOnlyStencil]: samplesStencil
+    };
+    this.addNode(renderNode);
   }
 
   /**
@@ -2101,6 +2125,18 @@ export class CompiledGPUCommandGraph<Parameters = void> {
             const renderPassProps = renderExecutable.getRenderPassProps?.(baseContext) ?? {
               id: node.id
             };
+            if (
+              (requiresReadOnlyDepth in node &&
+                node[requiresReadOnlyDepth] &&
+                !renderPassProps.depthReadOnly) ||
+              (requiresReadOnlyStencil in node &&
+                node[requiresReadOnlyStencil] &&
+                !renderPassProps.stencilReadOnly)
+            ) {
+              throw new Error(
+                `Render pass "${node.id}" requires sampled attachment aspects to be read-only`
+              );
+            }
             if (node.attachments && renderPassProps.framebuffer !== undefined) {
               throw new Error(
                 `GPUCommandGraph render node "${node.id}" cannot supply framebuffer with graph attachments`

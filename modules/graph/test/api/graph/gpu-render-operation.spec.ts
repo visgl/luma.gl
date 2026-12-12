@@ -663,6 +663,88 @@ it('rejects feedback, duplicate attachments and format mismatches while preservi
   graph.compile().destroy();
 });
 
+it('allows prepare to copy into an attachment before a load pass', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUCommandGraph(device);
+  const descriptor = {format: 'rgba8unorm' as const, width: 4, height: 4};
+  const source = graph.createTransientTexture({
+    ...descriptor,
+    id: 'source',
+    usage: Texture.COPY_SRC
+  });
+  const target = graph.createTransientTexture({
+    ...descriptor,
+    id: 'target',
+    usage: Texture.RENDER | Texture.COPY_DST
+  });
+  graph.addRenderPass({
+    id: 'load',
+    attachments: {colorAttachments: [graph.createTextureView(target)]},
+    resources: [
+      {texture: source, usage: 'copy-source'},
+      {texture: target, usage: 'copy-destination'}
+    ],
+    compile: () => ({
+      prepare: ({commandEncoder, getTexture}) => {
+        commandEncoder.copyTextureToTexture({
+          sourceTexture: getTexture(source),
+          destinationTexture: getTexture(target),
+          width: 4,
+          height: 4
+        });
+      },
+      getRenderPassProps: () => ({clearColor: false}),
+      encode: () => {}
+    })
+  });
+  const executable = graph.compile();
+  const encoder = device.createCommandEncoder();
+  try {
+    executable.encode(encoder, {parameters: undefined});
+    device.submit(encoder.finish());
+  } finally {
+    encoder.destroy();
+    executable.destroy();
+  }
+});
+
+it('checks sampled depth against the read-only flag on each encoding', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUCommandGraph<boolean>(device);
+  const depth = graph.createTextureView(
+    graph.createTransientTexture({
+      id: 'depth',
+      width: 4,
+      height: 4,
+      format: 'depth32float',
+      usage: Texture.RENDER | Texture.SAMPLE
+    })
+  );
+  graph.addRenderPass({
+    id: 'sample-depth',
+    attachments: {colorAttachments: [], depthStencilAttachment: depth},
+    inputs: new GPURenderInputs({textures: {previous: {source: depth}}}),
+    compile: () => ({
+      getRenderPassProps: ({parameters}) => ({depthReadOnly: parameters}),
+      encode: () => {}
+    })
+  });
+  const executable = graph.compile();
+  const encoder = device.createCommandEncoder();
+  try {
+    executable.encode(encoder, {parameters: true});
+    expect(() => executable.encode(encoder, {parameters: false})).toThrow(
+      /sample-depth.*read-only/
+    );
+    device.submit(encoder.finish());
+  } finally {
+    encoder.destroy();
+    executable.destroy();
+  }
+});
+
 it('retires shared framebuffers when the default frame texture changes', async ({skip}) => {
   const device = await getWebGPUTestDevice();
   if (!device) return skip();
