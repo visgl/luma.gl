@@ -1,3 +1,4 @@
+import {PassInlineExample} from '@site/src/components/docs/pass-inline-example';
 import {DocumentationBadge, DocumentationBadges} from '@site/src/components/docs/documentation-badges';
 import {CoreDocsTabs} from '@site/src/components/docs/core-docs-tabs';
 
@@ -6,6 +7,10 @@ import {CoreDocsTabs} from '@site/src/components/docs/core-docs-tabs';
 <CoreDocsTabs group="commands" active="command-encoding" />
 
 A command encoder records ordered GPU work. Draw inside a render pass, dispatch inside a compute pass, and record transfers outside either pass. End each pass before using its results in the next one.
+
+The first pass draws a circle in front of the second pass’s diamond. Turn off **Keep color** while keeping depth. The invisible circle still blocks part of the diamond. Clear depth as well to reveal the whole diamond.
+
+<PassInlineExample />
 
 ## Draw to a canvas
 
