@@ -138,7 +138,7 @@ Semantic compilation checks declarations and creates expression kernels. The fir
 | Custom lowering, aliased resources, dynamic buffers, texture views or conditional execution | Use ordinary per-invocation lowering         |
 | Different device                                                                            | Compile a new graph for that device          |
 
-Built-in WebGPU expressions, fullscreen draws, compatible copies and fixed-count loops can reuse commands. State vectors and whole textures are rebound for each invocation. The cache does not own your inputs or selected outputs. Aliased texture allocations, subresource views and unsupported layouts take the ordinary lowering path.
+Expressions, fixed uploads, compatible copies, portable row operations, supported reductions, compaction, fullscreen draws and fixed-count loops can reuse commands. Explicit render callbacks opt in with [reusable](https://luma.gl/next/docs/packages/graph/api/gpu-graph-executable.md#reusing-render-nodes). State vectors and whole textures are rebound for each invocation. The cache does not own your inputs or selected outputs. Aliased texture allocations, subresource views and unsupported layouts take the ordinary lowering path.
 
 Each stage retains one idle specialization by default. Set `maxCachedExecutables` to two for workloads that alternate between two shapes. The least recently released entry is evicted first. The limit counts idle layouts per stage, excluding active preparations. Zero disables reuse. Larger limits can retain more scratch until `clearCache()` or destruction.
 
@@ -185,6 +185,8 @@ try {
 ```
 
 Read `cacheStatus` on a prepared execution or GPU stage. A **miss** means there was no idle entry. A **hit** reuses a compatible one. **layout-change** means no idle entry matched the new layout. Read `stage.cacheReason` for the matching rule or bypass reason. **bypass** means the stage uses ordinary lowering. `report.commandGraphCompilationCount` counts actual compilations across the entire run. A hit can reduce that count to zero while `report.submissionCount` remains one.
+
+`compiled.inspect().cache` reports the local idle cache capacity, idle layout count, physical transient bytes, cumulative hits, misses, bypasses and capacity evictions. Misses include layout changes. Clearing the cache releases idle storage and preserves counters. Active invocations and persistent instances own their storage separately. In a mixed program, each GPU region has its own cache. Use the stage reports to see which regions recompiled after a CPU callback changed the shape of its result.
 
 ### Resource lifetimes[​](#resource-lifetimes "Direct link to Resource lifetimes")
 
