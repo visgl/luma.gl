@@ -307,7 +307,7 @@ describe('optional GPU Graph deck.gl gallery and API guide', () => {
     expect(topics?.length).toBeGreaterThanOrEqual(2);
     expect(topics?.length).toBeLessThanOrEqual(5);
     expect(new Set(topics).size).toBe(topics?.length);
-    expect(getExampleThumbnailPath('deck/gpu-graph-explorer')).toBe('showcase/packet-spraying.jpg');
+    expect(getExampleThumbnailPath('deck/gpu-graph-explorer')).toBe('deck/gpu-graph-explorer.jpg');
     expect(apiGuide).toContain('/examples/deck/gpu-graph-explorer');
     expect(apiGuide).toContain("deck.gl's own command");
     expect(apiGuide).toContain('without concatenation, buffer copies, or per-frame graph readback');

@@ -262,10 +262,10 @@ describe('ExampleSettingsPanelManager', () => {
   });
 
   test.each([
-    ['cinematic', undefined],
-    ['light', undefined],
-    ['cinematic', ['gltf/features/app.ts']]
-  ] as const)('renders shared source code with the inherited %s visual theme', async (appearance, sourcePaths) => {
+    ['cinematic', undefined, undefined],
+    ['light', undefined, 'showcase/gaussian-splats/app.ts'],
+    ['cinematic', ['gltf/features/app.ts'], 'showcase/ignored']
+  ] as const)('renders shared source code with the inherited %s visual theme', async (appearance, sourcePaths, sourceRoot) => {
     const exampleWindow = window as Window & {website?: boolean};
     const previousWebsiteState = exampleWindow.website;
     const previousUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
@@ -277,6 +277,8 @@ describe('ExampleSettingsPanelManager', () => {
     exampleWindow.website = true;
     window.history.pushState(null, '', '/examples/showcase/persistence');
     document.body.innerHTML = `<section data-info-box-appearance="${appearance}">${makeExamplePanelHostHtml()}</section>`;
+
+    if (sourceRoot) document.querySelector('section')!.dataset.exampleSourceRoot = sourceRoot;
 
     try {
       panelManager = new ExamplePanelManager({
@@ -304,11 +306,11 @@ describe('ExampleSettingsPanelManager', () => {
       sourceButton.click();
 
       await vi.waitFor(() => {
-        if (sourcePaths)
-          expect(fetchMock).toHaveBeenCalledWith(
-            '/example-assets/gltf/features/app.ts',
-            expect.objectContaining({signal: expect.any(AbortSignal)})
-          );
+        const expectedPath = sourcePaths?.[0] ?? sourceRoot ?? 'showcase/persistence/app.ts';
+        expect(fetchMock).toHaveBeenCalledWith(
+          '/example-assets/' + expectedPath,
+          expect.objectContaining({signal: expect.any(AbortSignal)})
+        );
         const sourceViewer = document.querySelector<HTMLElement>('[data-example-source-viewer]');
         expect(sourceViewer?.textContent).toContain('export const sourceTheme = true;');
         expect(sourceViewer?.style.background).toContain('var(--luma-example-surface');

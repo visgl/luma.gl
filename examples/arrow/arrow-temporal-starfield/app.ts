@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Device} from '@luma.gl/core/api';
 import type {AnimationProps} from '@luma.gl/engine/api';
 import {AnimationLoopTemplate} from '@luma.gl/engine/api';
 import {ArrowTemporalStarfieldRenderer} from './arrow-temporal-starfield-renderer';
@@ -15,15 +14,23 @@ export const description =
 
 export default class ArrowTemporalStarfieldAnimationLoopTemplate extends AnimationLoopTemplate {
   static info = makeArrowExamplePanelHostHtml();
+  /** Surface asynchronous stream failures on the next render. */
+  private streamError?: Error;
   readonly layer: ArrowTemporalStarfieldRenderer;
   readonly dataSource: ArrowTemporalStarfieldDataSource;
 
   constructor({device}: AnimationProps) {
     super();
-    this.layer = new ArrowTemporalStarfieldRenderer(device as Device);
+    this.layer = new ArrowTemporalStarfieldRenderer(device);
     this.dataSource = new ArrowTemporalStarfieldDataSource({
-      device: device as Device,
-      onDataUpdated: props => this.layer.setProps(props),
+      device,
+      onDataUpdated: props =>
+        this.layer.setProps({
+          ...props,
+          onDataError: error => {
+            this.streamError = error instanceof Error ? error : new Error(String(error));
+          }
+        }),
       onRendererPropsUpdated: props => this.layer.setProps(props)
     });
   }
@@ -33,6 +40,7 @@ export default class ArrowTemporalStarfieldAnimationLoopTemplate extends Animati
   }
 
   override onRender({device, time}: AnimationProps): void {
+    if (this.streamError) throw this.streamError;
     const renderPass = device.beginRenderPass({clearColor: [0.005, 0.008, 0.024, 1]});
     this.layer.draw(renderPass, {time});
     renderPass.end();

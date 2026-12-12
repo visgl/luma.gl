@@ -4825,3 +4825,44 @@ body:has(.luma-example-page) .theme-doc-sidebar-container.luma-landscape-sidebar
   flex: 1 1 0;
   min-width: 0;
 }
+
+/* Audio examples share the gallery source panel and keep transport controls over the canvas. */
+.gltf-audio-controls {
+  position: absolute;
+  inset: auto 50% max(12px, env(safe-area-inset-bottom)) auto;
+  transform: translateX(50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  max-height: 42%;
+  overflow: auto;
+  padding: 10px 14px;
+  border: 1px solid #ffffff40;
+  border-radius: 12px;
+  background: #101d31f2;
+  color: #edf6ff;
+  font: 13px/1.5 system-ui, sans-serif;
+  text-align: center;
+  accent-color: #70dedc;
+}
+
+.gltf-audio-controls button {
+  padding: 6px 10px;
+  margin: 3px;
+  border: 1px solid #ffffff30;
+  border-radius: 6px;
+  background: #223752;
+  color: inherit;
+  cursor: pointer;
+}
+
+.gltf-audio-controls > button:first-child {
+  background: #70dedc;
+  color: #101d31;
+}
+
+.gltf-audio-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 6px;
+}

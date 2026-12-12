@@ -373,6 +373,7 @@ export function InfoBoxView(props: InfoBoxViewProps) {
       ref={setInfoBoxElement}
       className="luma-example-infobox"
       data-info-box-appearance={appearance}
+      data-example-source-root={getExampleSourceRoot(props) ?? undefined}
       data-example-source-url={sourceUrl ?? undefined}
       data-example-source-base-url={props.websiteBaseUrl}
       data-luma-info-box-collapsed={isCollapsed ? 'true' : 'false'}
