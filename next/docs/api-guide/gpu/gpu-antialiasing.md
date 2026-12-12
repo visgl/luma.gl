@@ -4,17 +4,29 @@
 
 Aliasing is not one problem with one switch. A jagged triangle edge, a shimmering checkerboard, an alpha-cutout leaf, a noisy shadow boundary, and a depth-aware postprocess halo come from different sampling problems and need different fixes.
 
-Start by identifying which artifact is aliasing:
+## Try Common Techniques[​](#try-common-techniques "Direct link to Try Common Techniques")
 
-| Artifact                                 | First technique to try                                     | Why                                                                                |
-| ---------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Geometry edges on a WebGL canvas         | Request `webgl.antialias`                                  | The browser can antialias the default drawing buffer.                              |
-| Geometry edges in an offscreen pass      | MSAA or supersampling                                      | Offscreen color and depth attachments need their own sampling strategy.            |
-| A final image with isolated jagged edges | FXAA                                                       | A single postprocess pass smooths contrast edges without changing scene rendering. |
-| Motion shimmer or subpixel geometry      | TAA                                                        | Jitter, history, velocity, and depth accumulate information across frames.         |
-| Minified or oblique textures             | Mipmaps and anisotropy                                     | Texture filters address texel-frequency aliasing, not polygon coverage.            |
-| Alpha-cutout edges                       | Alpha-to-coverage or analytic coverage                     | A binary `discard` creates hard coverage edges.                                    |
-| Depth and shadow edges                   | Matching multisampled depth, depth-aware filtering, or PCF | Visibility and shadow maps alias independently from final color.                   |
+The comparison below keeps the before side as the single-sample baseline and applies the selected technique on the after side. Drag the divider to inspect the transition. It intentionally uses techniques available through the portable luma.gl API. Canvas antialiasing, offscreen MSAA, and TAA are explained in later sections.
+
+Antialiasing Techniques
+
+InfoSource
+
+Mobile quality
+
+GitHub
+
+```
+// Loading source…
+```
+
+0.0
+
+<!-- -->
+
+s
+
+Scroll to move the page
 
 ## Where Antialiasing Fits[​](#where-antialiasing-fits "Direct link to Where Antialiasing Fits")
 
@@ -45,30 +57,6 @@ Sampleable depth, normals, velocity, shadows
 Depth participates in scene visibility during rasterization, then often becomes a separate sampled input for later effects.
 
 The best result is often a combination: correct device-pixel resolution, mipmapped textures, coverage antialiasing for geometry, then a postprocess pass only where it adds value.
-
-## Try Common Techniques[​](#try-common-techniques "Direct link to Try Common Techniques")
-
-The comparison below keeps the before side as the single-sample baseline and applies the selected technique on the after side. Drag the divider to inspect the transition. It intentionally uses techniques available through the portable luma.gl API. Canvas antialiasing, offscreen MSAA, and TAA are explained in later sections.
-
-Antialiasing Techniques
-
-InfoSource
-
-Mobile quality
-
-GitHub
-
-```
-// Loading source…
-```
-
-0.0
-
-<!-- -->
-
-s
-
-Scroll to move the page
 
 ## Resolution and Supersampling[​](#resolution-and-supersampling "Direct link to Resolution and Supersampling")
 
@@ -226,6 +214,18 @@ When combining techniques, resolve MSAA before a normal texture-sampling postpro
 Texture minification is not fixed by canvas antialiasing or MSAA. Use linear filtering for magnification, generate mipmaps for distant texture sampling, choose trilinear mipmap filtering when transitions between mip levels are visible, and raise anisotropy for oblique surfaces.
 
 See [GPU Textures](https://luma.gl/next/docs/api-guide/gpu/gpu-textures.md#mipmaps) and [`Sampler`](https://luma.gl/next/docs/packages/core/api/resources/sampler.md) for the concrete luma.gl texture and sampler settings.
+
+## Identify the artifact[​](#identify-the-artifact "Direct link to Identify the artifact")
+
+| Artifact                                 | First technique to try                                     | Why                                                                                |
+| ---------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Geometry edges on a WebGL canvas         | Request `webgl.antialias`                                  | The browser can antialias the default drawing buffer.                              |
+| Geometry edges in an offscreen pass      | MSAA or supersampling                                      | Offscreen color and depth attachments need their own sampling strategy.            |
+| A final image with isolated jagged edges | FXAA                                                       | A single postprocess pass smooths contrast edges without changing scene rendering. |
+| Motion shimmer or subpixel geometry      | TAA                                                        | Jitter, history, velocity, and depth accumulate information across frames.         |
+| Minified or oblique textures             | Mipmaps and anisotropy                                     | Texture filters address texel-frequency aliasing, not polygon coverage.            |
+| Alpha-cutout edges                       | Alpha-to-coverage or analytic coverage                     | A binary `discard` creates hard coverage edges.                                    |
+| Depth and shadow edges                   | Matching multisampled depth, depth-aware filtering, or PCF | Visibility and shadow maps alias independently from final color.                   |
 
 ## Practical Recipes[​](#practical-recipes "Direct link to Practical Recipes")
 

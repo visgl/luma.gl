@@ -6,11 +6,7 @@ Transparency has two independent concerns: how each surface is shaded and how ov
 
 ## Choose a Compositing Strategy[​](#choose-a-compositing-strategy "Direct link to Choose a Compositing Strategy")
 
-| Strategy              | Backends                     | Strength                                               | Limitation                                                                                 |
-| --------------------- | ---------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| Sorted alpha blending | WebGPU and WebGL 2           | Minimal memory and broad compatibility.                | Object-level sorting cannot correctly resolve intersecting or deeply overlapping surfaces. |
-| Weighted-blended OIT  | WebGPU and supported WebGL 2 | Order-independent accumulation at bounded memory cost. | Fragment colors and depths are combined approximately.                                     |
-| A-buffer OIT          | WebGPU                       | Per-pixel fragment capture and depth-sorted resolve.   | Storage use grows with the configured fragment budget.                                     |
+Start with separated objects, then see what changes when the geometry intersects.
 
 ### Depth Sorting for Separated Geometry[​](#depth-sorting-for-separated-geometry "Direct link to Depth Sorting for Separated Geometry")
 
@@ -209,6 +205,14 @@ let index = discs.order[instance];
 For large batches, sorting and uploading instance data as the camera moves can be expensive. If the shader can fetch instance data by ID, update just the sorted IDs. If you reorder instance attributes directly, apply the same permutation to transforms, colors, and other attributes so they stay paired.
 
 When instances intersect or different batches need to interleave, consider WBOIT for a bounded memory cost or an A-buffer when accurate layer order matters and the fragment budget can cover the overlap.
+
+## Compare compositing strategies[​](#compare-compositing-strategies "Direct link to Compare compositing strategies")
+
+| Strategy              | Backends                     | Strength                                               | Limitation                                                                                 |
+| --------------------- | ---------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Sorted alpha blending | WebGPU and WebGL 2           | Minimal memory and broad compatibility.                | Object-level sorting cannot correctly resolve intersecting or deeply overlapping surfaces. |
+| Weighted-blended OIT  | WebGPU and supported WebGL 2 | Order-independent accumulation at bounded memory cost. | Fragment colors and depths are combined approximately.                                     |
+| A-buffer OIT          | WebGPU                       | Per-pixel fragment capture and depth-sorted resolve.   | Storage use grows with the configured fragment budget.                                     |
 
 ## Render Opaque Geometry First[​](#render-opaque-geometry-first "Direct link to Render Opaque Geometry First")
 
