@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUGraphOperation, gpuGraphOperationConfiguration} from './gpu-operation-definition';
+import {type GPUGraphOperation} from './gpu-operation-definition';
 import {assert, type TextureFormat} from '@luma.gl/core/api';
 import type {
   GPUCommandGraph,
@@ -82,7 +82,7 @@ export const gpuCommand = {
    * Creates a reusable semantic step that invokes the supplied command lowering with resolved
    * graph resources.
    */
-  [gpuGraphOperationConfiguration]<Parameters = void>(
+  configure<Parameters = void>(
     props: GPUCommandProps<Parameters>
   ): GPUCommandOperation<Parameters> {
     return new GPUCommandOperation<Parameters>(props);

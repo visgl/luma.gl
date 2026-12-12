@@ -7,7 +7,7 @@ import {lowerGPUTextureCopy} from './gpu-transfer-lowering';
 import {GPUUploadOperation, GPUCopyOperation} from './gpu-transfer-operation';
 import {GPUCommandOperation} from './gpu-command-operation';
 import {lowerGuardedFullscreen, type GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
-import {BoundGraphOperation, operationLowerings} from './gpu-operation-definition';
+import {BoundGraphOperation} from './gpu-operation-definition';
 
 import type {TextureFormat} from '@luma.gl/core/api';
 import {getTextureBindingInfo, getBoundTextureViewProps} from './gpu-texture-plan';
@@ -106,41 +106,29 @@ function resolveOperationLowerer<Parameters>(
   for (const feature of contracts.get(operation)?.requiredFeatures ?? [])
     if (!compiler.device.features.has(feature))
       throw new Error(`${operation.id} requires ${feature}`);
-  const backend = compiler.device.type === 'webgl' ? 'webgl' : 'webgpu';
+  const webgl = compiler.device.type === 'webgl';
+  const key = webgl ? 'lowerWebGL' : 'lowerWebGPU';
   if (operation instanceof BoundGraphOperation) {
-    const implementations = operation.definition.lower;
-    if (typeof implementations === 'function' && backend === 'webgpu') {
-      const lower: (
-        context: GPUGraphOperationLoweringContext<Parameters>,
-        bindings: Readonly<Record<string, string>>,
-        id: string
-      ) => void = implementations;
+    const {definition, bindings} = operation;
+    if (definition[key])
       return (
-        _operation: GPUGraphOperationInstance,
+        _step: GPUGraphOperationInstance,
         context: GPUGraphOperationLoweringContext<Parameters>
-      ) => lower.call(operation.definition, context, operation.bindings, loweringId);
-    }
-    const lower = typeof implementations === 'function' ? undefined : implementations[backend];
-    if (lower)
-      return (
-        _operation: GPUGraphOperationInstance,
-        context: GPUGraphOperationLoweringContext<Parameters>
-      ) => lower(context, operation.bindings, loweringId);
+      ) => definition[key]!(context, bindings, loweringId);
   }
-  const configured = operation[operationLowerings];
-  const implementation = configured?.[backend];
-  if (implementation)
+  const configured = operation.backendLowerings;
+  if (configured?.[key])
     return (
       step: GPUGraphOperationInstance,
       context: GPUGraphOperationLoweringContext<Parameters>
-    ) => implementation(step, context, loweringId);
+    ) => configured[key]!(step, context, loweringId);
   if (
     configured ||
     operation instanceof BoundGraphOperation ||
-    (backend === 'webgl' && !(operation instanceof GPUExpressionStep))
+    (webgl && !(operation instanceof GPUExpressionStep))
   )
     throw new Error(
-      `GPUGraph operation "${operation.id}" has no ${backend === 'webgl' ? 'WebGL' : 'WebGPU'} lowering`
+      `GPUGraph operation "${operation.id}" has no ${webgl ? 'WebGL' : 'WebGPU'} lowering`
     );
   const lowerer = compiler.lowerings.find(lowering => lowering.type === operation.type)?.lower;
   if (!lowerer && !isGPUGraphCommandProducer(operation))

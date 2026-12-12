@@ -104,7 +104,8 @@ test('the backend support table covers every exported graph operation exactly on
       ([, value]) =>
         typeof value === 'object' &&
         value !== null &&
-        graphApi.gpuGraphOperationConfiguration in value
+        'configure' in value &&
+        typeof value.configure === 'function'
     )
     .map(([name]) => name);
   const rows = [
@@ -118,6 +119,6 @@ test('the backend support table covers every exported graph operation exactly on
     const reference = readFileSync(resolve('docs/packages/graph/api', file), 'utf8');
     if (anchor) expect(reference.toLowerCase().replaceAll(' ', '-')).toContain('##-' + anchor);
     const definition = Reflect.get(graphApi, name);
-    expect(webgl !== 'No').toBe(typeof definition.lower?.webgl === 'function');
+    expect(webgl !== 'No').toBe(typeof definition.lowerWebGL === 'function');
   }
 });

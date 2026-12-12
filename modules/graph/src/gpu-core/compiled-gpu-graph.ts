@@ -169,7 +169,7 @@ export class CompiledGPUGraph<
             const key = JSON.stringify(predicates);
             let kernel = variants.get(key);
             if (!kernel) {
-              kernel = new operation.definition.lower.webgpu(
+              kernel = new operation.definition.lowerWebGPU(
                 this.device,
                 operation,
                 this.program,
@@ -214,7 +214,7 @@ export class CompiledGPUGraph<
       for (const plan of this.fusion.plans)
         this.kernels.set(
           plan.operation,
-          new plan.operation.definition.lower[device.type === 'webgl' ? 'webgl' : 'webgpu'](
+          new plan.operation.definition[device.type === 'webgl' ? 'lowerWebGL' : 'lowerWebGPU'](
             device,
             this.program,
             plan
@@ -224,7 +224,7 @@ export class CompiledGPUGraph<
         if (operation instanceof GPUFullscreenDrawStep)
           this.shaderPasses.set(
             operation,
-            new operation.definition.lower.webgpu(device, operation, this.program)
+            new operation.definition.lowerWebGPU(device, operation, this.program)
           );
     } catch (error) {
       this.destroy();

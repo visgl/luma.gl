@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {gpuGraphOperationConfiguration} from './gpu-operation-definition';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
 import type {GPUGraphOperationInstance, GPUGraphOperationMetadata} from './gpu-operation';
 import type {GPUGraphScalar} from './gpu-graph-value';
@@ -83,7 +82,7 @@ export const gpuScalarArithmetic = {
   /** Stable operation discriminator. */
   type: 'scalar-operation',
   /** Capture the configuration for one occurrence. */
-  [gpuGraphOperationConfiguration](
+  configure(
     props: ConstructorParameters<typeof GPUGraphScalarOperation>[0]
   ): GPUGraphScalarOperation {
     return new GPUGraphScalarOperation(props);
@@ -104,7 +103,7 @@ export const gpuScalarCompare = {
   /** Stable operation discriminator. */
   type: 'scalar-operation',
   /** Capture the configuration for one occurrence. */
-  [gpuGraphOperationConfiguration](
+  configure(
     props: ConstructorParameters<typeof GPUGraphScalarOperation>[0]
   ): GPUGraphScalarOperation {
     return new GPUGraphScalarOperation(props);

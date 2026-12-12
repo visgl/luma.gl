@@ -167,13 +167,8 @@ export type {
   GPUGraphSelectedResults
 } from '../gpu-core/gpu-result-selection';
 
-export {
-  defineGPUGraphOperation,
-  gpuGraphOperationConfiguration
-} from '../gpu-core/gpu-operation-definition';
 export type {
   GPUGraphOperation,
-  GPUGraphBackendLowerings,
   GPUGraphOperationBindings
 } from '../gpu-core/gpu-operation-definition';
 

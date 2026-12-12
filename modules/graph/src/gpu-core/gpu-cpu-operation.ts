@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUGraphOperation, gpuGraphOperationConfiguration} from './gpu-operation-definition';
+import {type GPUGraphOperation} from './gpu-operation-definition';
 import type {GPUGraphOperationInstance} from './gpu-operation';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
 import type {GPUGraphVectorDescriptor, GPUGraphVectorFormat} from './gpu-graph-value';
@@ -75,7 +75,7 @@ export const cpuCallback = {
     };
   },
   /** Captures a host callback and its configured input and output declarations as a graph step. */
-  [gpuGraphOperationConfiguration](props: CPUCallbackProps): GPUCPUOperation {
+  configure(props: CPUCallbackProps): GPUCPUOperation {
     return new GPUCPUOperation(props);
   }
 } as const satisfies GPUGraphOperation;

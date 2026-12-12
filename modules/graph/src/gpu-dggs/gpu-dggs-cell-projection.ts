@@ -14,10 +14,7 @@ import {
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
 } from '../gpu-core/gpu-command-node';
-import {
-  type GPUGraphOperation,
-  gpuGraphOperationConfiguration
-} from '../gpu-core/gpu-operation-definition';
+import {type GPUGraphOperation} from '../gpu-core/gpu-operation-definition';
 import {
   createTransientView,
   getViewBinding,
@@ -115,18 +112,13 @@ export type GPUDGGSCellProjectionResult<
 /** Project H3 or A5 cell centers into geographic coordinates or unit vectors. */
 export const gpuDGGSCellProjection = {
   type: 'dggs-cell-projection',
-  [gpuGraphOperationConfiguration]({
-    cells,
-    output,
-    validity,
-    ...options
-  }: GPUDGGSCellProjectionOperationProps) {
+  configure({cells, output, validity, ...options}: GPUDGGSCellProjectionOperationProps) {
     const id = options.id ?? output + '-cell-projection';
     const format = getCenterFormat(options.projection);
     const outputs = validity === undefined ? [output] : [output, validity];
     // Input cells, projected centers, and validity need separate storage.
     assert(new Set([cells, ...outputs]).size === outputs.length + 1);
-    return gpuCommand[gpuGraphOperationConfiguration]({
+    return gpuCommand.configure({
       id,
       ports: {cells, output, ...(validity === undefined ? {} : {validity})},
       contract: {

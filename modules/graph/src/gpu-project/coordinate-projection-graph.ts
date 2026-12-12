@@ -8,7 +8,6 @@ import {assert, type Device} from '@luma.gl/core/api';
 import {CPUVector, GPUVector} from '../api/data';
 import {GPUSimpleGraph} from '../gpu-simple-graph/gpu-simple-graph';
 import {GPUGraph} from '../gpu-core/gpu-graph';
-import {gpuGraphOperationConfiguration} from '../gpu-core/gpu-operation-definition';
 import type {CPUProjectionOperationProps} from './cpu-projection-operation';
 import {gpuProjectCoordinates} from './gpu-project-coordinates';
 
@@ -33,7 +32,7 @@ export class CoordinateProjectionGraph {
     this.format = props.format;
     const graph = device.type === 'webgpu' ? new GPUGraph() : new GPUSimpleGraph();
     graph.addInput('source', {type: 'vector', format: props.format});
-    const operation = gpuProjectCoordinates[gpuGraphOperationConfiguration]({
+    const operation = gpuProjectCoordinates.configure({
       id: 'project-coordinates',
       input: 'source',
       output: 'positions',

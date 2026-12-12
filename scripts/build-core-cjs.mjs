@@ -93,7 +93,7 @@ for (const name of ['CompiledGPUGraph', 'GPUGraphState', 'GPUGraphTextureView', 
   assert.equal(graphEsm[name], gpuCoreEsm[name]);
 }
 for (const name of ['gpuExpression', 'gpuUpload', 'gpuCopy', 'gpuDrawFullscreen', 'gpuCompact']) {
-  assert.equal(typeof graphApi[name][graphApi.gpuGraphOperationConfiguration], 'function');
+  assert.equal(typeof graphApi[name].configure, 'function');
   assert.equal('bind' in graphApi[name], false);
   assert.equal(graphApi[name], gpuCoreApi[name]);
   assert.equal(graphEsm[name], gpuCoreEsm[name]);

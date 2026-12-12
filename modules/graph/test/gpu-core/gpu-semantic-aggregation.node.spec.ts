@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {gpuGraphOperationConfiguration} from '../../src/gpu-core/gpu-operation-definition';
 import {expect, test} from 'vitest';
 import {GPUGraph, gpuGroupAggregate, gpuReduce} from '@luma.gl/graph/api';
 import {resolveGPUGraphDeclarations} from '../../src/gpu-core/gpu-graph-declarations';
@@ -62,7 +61,7 @@ for (const format of ['uint32', 'sint32', 'float32'] as const) {
 test('semantic operations reject incompatible formats and group counts', () => {
   for (const groupCount of [0, -1, 1.5, Infinity]) {
     expect(() =>
-      gpuGroupAggregate[gpuGraphOperationConfiguration]({
+      gpuGroupAggregate.configure({
         keys: 'keys',
         output: 'counts',
         operation: 'count',
@@ -71,27 +70,27 @@ test('semantic operations reject incompatible formats and group counts', () => {
     ).toThrow();
   }
   for (const operation of [
-    gpuGroupAggregate[gpuGraphOperationConfiguration]({
+    gpuGroupAggregate.configure({
       keys: 'weights',
       output: 'counts',
       operation: 'count',
       groupCount: 2
     }),
-    gpuGroupAggregate[gpuGraphOperationConfiguration]({
+    gpuGroupAggregate.configure({
       keys: 'keys',
       values: 'mask',
       output: 'groups',
       operation: 'sum',
       groupCount: 2
     }),
-    gpuGroupAggregate[gpuGraphOperationConfiguration]({
+    gpuGroupAggregate.configure({
       keys: 'keys',
       mask: 'weights',
       output: 'counts',
       operation: 'count',
       groupCount: 2
     }),
-    gpuReduce[gpuGraphOperationConfiguration]({
+    gpuReduce.configure({
       input: 'weights',
       mask: 'weights',
       output: 'extent',

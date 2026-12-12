@@ -16,7 +16,6 @@ import {
 } from './gpu-operation';
 import {
   createPortOperation,
-  gpuGraphOperationConfiguration,
   type GPUGraphOperationArguments,
   type GPUGraphOperationDefinition,
   type GPUGraphOperationBindings,
@@ -62,8 +61,8 @@ function isConfiguredOperation(args: AddArguments): args is ConfiguredArguments 
     typeof definition === 'object' &&
     definition !== null &&
     'type' in definition &&
-    gpuGraphOperationConfiguration in definition &&
-    typeof definition[gpuGraphOperationConfiguration] === 'function' &&
+    'configure' in definition &&
+    typeof definition.configure === 'function' &&
     (args.length > 1 || (!('id' in definition) && !('getCommandNodes' in definition)))
   );
 }
@@ -109,7 +108,7 @@ export class GPUGraphScope {
     this.assertWritable();
     if (isConfiguredOperation(args)) {
       const [definition, ...configuration] = args;
-      this.programOperations.push(definition[gpuGraphOperationConfiguration](...configuration));
+      this.programOperations.push(definition.configure(...configuration));
       return this;
     }
     if (args.length === 2) {

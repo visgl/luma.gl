@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {gpuGraphOperationConfiguration} from '../../src/gpu-core/gpu-operation-definition';
 import {expect, test, vi} from 'vitest';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {GPUGraph, cpuCallback, gpuDrawFullscreen} from '@luma.gl/graph/api';
@@ -21,7 +20,7 @@ test('shader-pass operation snapshots descriptions without allocating resources'
   const parameters = {gain: 'gain'};
   const sampler = {minFilter: 'nearest' as const};
   const extent = {like: 'image', scale: [0.5, 0.5] as [number, number]};
-  const operation = gpuDrawFullscreen[gpuGraphOperationConfiguration]({
+  const operation = gpuDrawFullscreen.configure({
     inputs,
     parameters,
     samplers: {imageSampler: sampler},
@@ -51,21 +50,17 @@ test('shader-pass contracts reject unsupported output topology and ambiguous bin
     {...outputDescriptor, dimension: 'cube' as const},
     {...outputDescriptor, extent: undefined}
   ])
-    expect(() =>
-      gpuDrawFullscreen[gpuGraphOperationConfiguration]({...props, outputDescriptor: descriptor})
-    ).toThrow();
+    expect(() => gpuDrawFullscreen.configure({...props, outputDescriptor: descriptor})).toThrow();
   expect(() =>
-    gpuDrawFullscreen[gpuGraphOperationConfiguration]({
+    gpuDrawFullscreen.configure({
       ...props,
       inputs: {image: 'input'},
       samplers: {image: {}}
     })
   ).toThrow();
+  expect(() => gpuDrawFullscreen.configure({...props, inputs: {parameters: 'input'}})).toThrow();
   expect(() =>
-    gpuDrawFullscreen[gpuGraphOperationConfiguration]({...props, inputs: {parameters: 'input'}})
-  ).toThrow();
-  expect(() =>
-    gpuDrawFullscreen[gpuGraphOperationConfiguration]({
+    gpuDrawFullscreen.configure({
       ...props,
       samplers: {comparison: {type: 'comparison-sampler'}}
     })

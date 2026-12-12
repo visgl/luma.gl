@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {gpuGraphOperationConfiguration} from '../../src/gpu-core/gpu-operation-definition';
 import {expect, test} from 'vitest';
 import {Buffer} from '@luma.gl/core/api';
 import {
@@ -21,7 +20,7 @@ import {GPUExpressionProgram} from '../../src/gpu-core/gpu-expression-plan';
 
 test('upload snapshots typed rows and copy preserves empty chunks', () => {
   const data = new Float32Array([1, 2, 3, 4]);
-  const upload = gpuUpload[gpuGraphOperationConfiguration]({
+  const upload = gpuUpload.configure({
     output: 'uploaded',
     format: 'float32x2',
     data: [data, new Float32Array(0)]
@@ -31,10 +30,7 @@ test('upload snapshots typed rows and copy preserves empty chunks', () => {
   upload.getData()[0].fill(0);
   expect(Array.from(new Float32Array(upload.getData()[0].buffer))).toEqual([1, 2, 3, 4]);
   const graph = new GPUGraph();
-  graph.add([
-    upload,
-    gpuCopy[gpuGraphOperationConfiguration]({input: 'uploaded', output: 'copied'})
-  ]);
+  graph.add([upload, gpuCopy.configure({input: 'uploaded', output: 'copied'})]);
   const program = new GPUExpressionProgram(graph);
   expect(program.outputs).toEqual(['copied']);
   const device = new NullDevice({});
@@ -51,14 +47,14 @@ test('upload snapshots typed rows and copy preserves empty chunks', () => {
 
 test('transfer contracts reject scalar copy, wrong host types and partial rows', () => {
   expect(() =>
-    gpuUpload[gpuGraphOperationConfiguration]({
+    gpuUpload.configure({
       output: 'out',
       format: 'uint32',
       data: new Float32Array([1])
     })
   ).toThrow();
   expect(() =>
-    gpuUpload[gpuGraphOperationConfiguration]({
+    gpuUpload.configure({
       output: 'out',
       format: 'float32x3',
       data: new Float32Array([1, 2])

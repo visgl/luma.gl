@@ -20,7 +20,7 @@ export const gpuAdvanceSpheres = {
     timeStep: {type: 'scalar', format: 'float32'}
   },
   outputs: {},
-  lower(
+  lowerWebGPU(
     {graph, resolveVector, resolveScalar},
     {positions: centerName, velocities: velocityName, timeStep: timeName},
     id

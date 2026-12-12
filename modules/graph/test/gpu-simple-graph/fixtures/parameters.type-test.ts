@@ -2,14 +2,13 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {gpuGraphOperationConfiguration} from '../../../src/gpu-core/gpu-operation-definition';
 import type {Device} from '@luma.gl/core/api';
 import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
 import {gpuRender} from '../../../src/gpu-core/gpu-render-operation';
 import {GPUCompositeOperation} from '../../../src/gpu-core/gpu-operation';
 import {GPUCommandGraph} from '../../../src/gpu-core/gpu-command-graph';
 declare const device: Device;
-const operation = gpuRender[gpuGraphOperationConfiguration]<{dirty: boolean}>({
+const operation = gpuRender.configure<{dirty: boolean}>({
   id: 'typed',
   createNodes: () => [
     {
@@ -48,7 +47,7 @@ compiled.runSync({parameters: {dirty: false}});
 new GPUSimpleGraph(device).add(operation);
 // @ts-expect-error Required render parameters cannot disappear through nested arrays.
 new GPUSimpleGraph(device).add([[operation]]);
-const stateless = gpuRender[gpuGraphOperationConfiguration]({
+const stateless = gpuRender.configure({
   id: 'stateless',
   createNodes: () => []
 });

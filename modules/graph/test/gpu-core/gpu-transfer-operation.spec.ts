@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {gpuGraphOperationConfiguration} from '../../src/gpu-core/gpu-operation-definition';
 import {expect, test, vi} from 'vitest';
 import {Buffer} from '@luma.gl/core/api';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
@@ -301,7 +300,7 @@ for (const control of ['conditional', 'loop'])
           graph.compiler.vector(name, 'uint32', length, {external: true});
         const count = graph.compiler.scalar('count', 'uint32');
         const active = graph.compiler.scalar('active', 'uint32');
-        const body = gpuCompact[gpuGraphOperationConfiguration]({
+        const body = gpuCompact.configure({
           input: 'input',
           flags: 'flags',
           output: 'output',

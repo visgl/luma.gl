@@ -23,10 +23,7 @@ import {
   validatePackedView
 } from '../gpu-core/graph-data-view-utils';
 import {gpuCommand} from '../gpu-core/gpu-command-operation';
-import {
-  type GPUGraphOperation,
-  gpuGraphOperationConfiguration
-} from '../gpu-core/gpu-operation-definition';
+import {type GPUGraphOperation} from '../gpu-core/gpu-operation-definition';
 import {GPUTimeSeries, validateTimeSeriesVector} from './gpu-time-series';
 
 export type GPUTimeSeriesEnvelopeProps = {
@@ -295,7 +292,7 @@ export type GPUTimeSeriesEnvelopeContributionProps = Omit<
 /** Produce per-bin extrema, source identities, and valid/missing counts. */
 export const gpuTimeSeriesEnvelope = {
   type: 'time-series-envelope',
-  [gpuGraphOperationConfiguration]({
+  configure({
     values,
     validity,
     selection,
@@ -316,7 +313,7 @@ export const gpuTimeSeriesEnvelope = {
     const names = [...Object.values(inputs), ...Object.values(outputs)];
     assert(new Set(names).size === names.length);
     const id = output + '-time-series-envelope';
-    return gpuCommand[gpuGraphOperationConfiguration]({
+    return gpuCommand.configure({
       id,
       ports: {...inputs, ...outputs},
       contract: {

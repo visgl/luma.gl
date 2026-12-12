@@ -24,10 +24,7 @@ import {
   type GPUCommandGraphContributor
 } from '../gpu-core/gpu-command-node';
 import {gpuCommand} from '../gpu-core/gpu-command-operation';
-import {
-  type GPUGraphOperation,
-  gpuGraphOperationConfiguration
-} from '../gpu-core/gpu-operation-definition';
+import {type GPUGraphOperation} from '../gpu-core/gpu-operation-definition';
 import {GPUScan} from '../gpu-core/gpu-scan';
 import type {DGGSCellFamily, DGGSCellWordOrder} from './gpu-dggs-cell-projection';
 
@@ -151,7 +148,7 @@ export type GPUDGGSCellBoundaryResult<
 /** Expand cell boundaries into graph-owned vertices and optional counts. */
 export const gpuDGGSCellBoundary = {
   type: 'dggs-cell-boundary',
-  [gpuGraphOperationConfiguration]({
+  configure({
     id: operationId,
     family,
     cells,
@@ -165,7 +162,7 @@ export const gpuDGGSCellBoundary = {
     assert(new Set(names).size === names.length);
     const id = operationId ?? vertices + '-cell-boundary';
     const capacity = getDGGSCellBoundaryCapacity(family);
-    return gpuCommand[gpuGraphOperationConfiguration]({
+    return gpuCommand.configure({
       id,
       ports: {cells, vertices, ...(counts === undefined ? {} : {counts})},
       contract: {

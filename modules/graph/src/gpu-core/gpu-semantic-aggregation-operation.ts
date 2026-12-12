@@ -6,7 +6,6 @@ import {GPUReduction} from './gpu-reduction';
 import {GPUGroupAggregation} from './gpu-group-aggregation';
 import type {GPUGraphVectorView} from './gpu-command-graph';
 import type {GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
-import {operationLowerings, gpuGraphOperationConfiguration} from './gpu-operation-definition';
 import {assert} from '@luma.gl/core/api';
 import {valueDescriptors, type GPUGraphVector} from './gpu-graph-value';
 import type {GPUGraphOperationInstance} from './gpu-operation';
@@ -47,8 +46,8 @@ export type GPUGroupAggregateProps = {
 /** Dense grouped statistics lowered to GPUGroupAggregation by GPUGraphCompiler. */
 export class GPUGraphGroupAggregation implements GPUGraphOperationInstance {
   /** @internal Resolve the definition without storing callbacks on individual steps. */
-  get [operationLowerings]() {
-    return gpuGroupAggregate.lower;
+  get backendLowerings() {
+    return gpuGroupAggregate;
   }
   /** Semantic operation discriminator. */
   readonly type = 'group-aggregation';
@@ -119,8 +118,8 @@ export type GPUReduceProps = {
 /** Scalar statistics lowered to GPUReduction by GPUGraphCompiler. */
 export class GPUGraphReduction implements GPUGraphOperationInstance {
   /** @internal Shared reduction implementations. */
-  get [operationLowerings]() {
-    return gpuReduce.lower;
+  get backendLowerings() {
+    return gpuReduce;
   }
   /** Semantic operation discriminator. */
   readonly type = 'reduction';
@@ -169,9 +168,9 @@ export const gpuReduce = {
   /** Stable operation discriminator. */
   type: 'reduction',
   /** Implementations selected by the compiling device. */
-  lower: {webgpu: lowerReduction},
+  lowerWebGPU: lowerReduction,
   /** Capture the configuration for one occurrence. */
-  [gpuGraphOperationConfiguration](props: GPUReduceProps): GPUGraphReduction {
+  configure(props: GPUReduceProps): GPUGraphReduction {
     return new GPUGraphReduction(props);
   }
 } as const;
@@ -181,9 +180,9 @@ export const gpuGroupAggregate = {
   /** Stable operation discriminator. */
   type: 'group-aggregation',
   /** Implementations selected by the compiling device. */
-  lower: {webgpu: lowerGroupAggregation},
+  lowerWebGPU: lowerGroupAggregation,
   /** Capture the configuration for one occurrence. */
-  [gpuGraphOperationConfiguration](props: GPUGroupAggregateProps): GPUGraphGroupAggregation {
+  configure(props: GPUGroupAggregateProps): GPUGraphGroupAggregation {
     return new GPUGraphGroupAggregation(props);
   }
 } as const;

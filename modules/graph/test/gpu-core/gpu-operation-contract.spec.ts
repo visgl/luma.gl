@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {gpuGraphOperationConfiguration} from '../../src/gpu-core/gpu-operation-definition';
 import {expect, test, vi} from 'vitest';
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
@@ -180,7 +179,7 @@ test('custom contracts allocate typed outputs and feed expressions alongside bui
   graph.add([
     new CustomCopy(input, copied),
     new CustomScalar(scale, computed),
-    gpuExpression[gpuGraphOperationConfiguration]({
+    gpuExpression.configure({
       output: 'result',
       expression: 'select(equalAll(copied, input), computed, 0)'
     })
@@ -274,7 +273,7 @@ test('existing dot-product algorithm exposes a scalar result through its contrac
   graph.compiler.scalar('result', 'float32');
   graph.add([
     new GPUGraphDotProduct({left: input, right: input, output: sum}),
-    gpuExpression[gpuGraphOperationConfiguration]({output: 'result', expression: 'sqrt(sum)'})
+    gpuExpression.configure({output: 'result', expression: 'sqrt(sum)'})
   ]);
   const compiled = graph.compile<Record<'sum' | 'result', GPUVector>>(device, {
     outputs: ['sum', 'result']

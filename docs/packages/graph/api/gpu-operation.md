@@ -17,11 +17,15 @@ operations already provide these contracts and their backend lowerings.
 
 ## Backend-specific lowerings
 
-A lowering translates an operation into graph commands. Keep the operation a plain object.
-For fixed ports, the existing `lower(context, bindings, id)` method selects WebGPU.
-To provide both implementations, use `lower: {webgpu: lowerWebGPU, webgl: lowerWebGL}`.
-Type the map with `satisfies GPUGraphBackendLowerings` from `@luma.gl/graph/api`.
-Omit `webgl` when an operation needs compute or another unsupported feature.
+Keep the definition a plain object. For configurable operations, `graph.add(operation, props)`
+calls `operation.configure(props)` once to capture a semantic step. Its TypeScript signature
+determines the arguments accepted by `graph.add`. The method runs before device selection,
+so it should only capture the configuration. Fixed-port definitions can omit it.
+
+A lowering translates the step into commands for the selected device.
+For fixed ports, define `lowerWebGPU(context, bindings, id)` and optionally
+`lowerWebGL(context, bindings, id)` directly on the operation. Type the complete object with
+`satisfies GPUGraphOperation`. Omit `lowerWebGL` when the operation needs compute.
 Each function receives the lowering context, logical port bindings and occurrence ID.
 
 Import implementations directly in the operation module. A shared implementation works for
@@ -64,7 +68,7 @@ const selectRows = {
     output: {...rows, capacityLike: 'input'},
     count: {type: 'scalar', format: 'uint32'}
   },
-  lower(context, ports, id) {
+  lowerWebGPU(context, ports, id) {
     context.graph.add(new GPUCompaction({
       id,
       input: context.resolveVector<'uint32'>(ports.input),
@@ -97,8 +101,20 @@ graph.add(refinement);
 ```
 
 In an `if` or `loop` body, use the same `scope.add(definition, props)` signature.
-Configuration-dependent operations can use `defineGPUGraphOperation(type, create)` to define
-a typed callback that creates a semantic operation when added to a scope.
+For configuration-dependent operations, use `configure` to capture a semantic step.
+
+```ts
+import {gpuExpression, type GPUGraphOperation} from '@luma.gl/graph/api';
+
+const doubleValues = {
+  type: 'double-values',
+  configure({input, output}: {input: string; output: string}) {
+    return gpuExpression.configure({output, expression: input + ' * 2'});
+  }
+} satisfies GPUGraphOperation;
+
+graph.add(doubleValues, {input: 'values', output: 'doubled'});
+```
 
 ## Contract types
 

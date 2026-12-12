@@ -15,8 +15,9 @@ DSL and automatic device selection out of scope.
 ```ts
 export const gpuCopy = {
   type: 'vector-copy',
-  lower: {webgpu: lowerGPUCopy, webgl: lowerGPUCopy},
-  [gpuGraphOperationConfiguration](props: GPUCopyProps) {
+  lowerWebGPU: lowerGPUCopy,
+  lowerWebGL: lowerGPUCopy,
+  configure(props: GPUCopyProps) {
     return new GPUCopyOperation(props);
   }
 } as const;
@@ -25,16 +26,11 @@ export const gpuCopy = {
 graph.add(gpuCopy, {input: 'source', output: 'result'});
 ```
 
-Existing graph.add calls stay the same. Each definition holds one immutable map. Configured definitions
-still use their existing configuration hook and getContract. Instances keep data and logical names. No
-application registration, per-node callbacks, new presets or asynchronous backend imports.
-
-Keep callable lower(context, bindings, id) as the existing WebGPU form. Preserve contextual typing for
-authors and test existing direct calls. If widening GPUGraphOperation.lower breaks callers that invoke
-it directly, introduce a separate mapped definition overload and retain the legacy interface. Use
-distinct typed contexts per backend. Fixed ports receive bindings and an occurrence ID. Configured
-lowerers receive the inferred configured step and occurrence ID. Reject a mismatched context or step in
-type tests.
+Keep configuration, contract and backend implementations on the definition.
+`configure` captures arguments once for each occurrence. `lowerWebGPU` and optional
+`lowerWebGL` select the implementation directly. A vector copy can share the encoder
+implementation between devices. A numeric expression needs a different implementation on each.
+Use `getContract` when configuration determines the reads, writes and output shapes.
 
 ## Why a copy pulls in unrelated kernels
 
@@ -121,7 +117,7 @@ device features and execution details in Comments.
 
 Check the inventory against public exports, backend definitions and conformance tests in CI.
 Flag missing entries, stale links, unsupported claims and limited entries without constraints.
-Map legacy callable lowerings to WebGPU. A backend key alone cannot prove full coverage.
+A backend key alone cannot prove full coverage.
 Keep the inventory and the code that enumerates definitions outside all application entry points.
 
 ## Merge criteria

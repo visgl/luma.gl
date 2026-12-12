@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {gpuGraphOperationConfiguration} from './gpu-operation-definition';
 import {assert, type Device} from '@luma.gl/core/api';
 import {CPUData, CPUVector, GPUVector, getGPUVectorFormatInfo} from '../api/data';
 import {GPUGraph} from './gpu-graph';
@@ -238,7 +237,7 @@ export class GPUCPUExecution {
             const result = outputs[name];
             assert(result);
             const arrays = 'chunks' in result ? result.chunks.map(chunk => chunk.values) : [result];
-            const upload = gpuUpload[gpuGraphOperationConfiguration]({
+            const upload = gpuUpload.configure({
               output: name,
               format: descriptor.format,
               data: arrays

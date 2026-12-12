@@ -1,12 +1,23 @@
 # Upgrading
 
+## GPU Graph operation configuration
+
+Custom operation definitions now use a typed `configure(props)` method. Replace
+`[gpuGraphOperationConfiguration](props)` with `configure(props)` and remove the symbol import.
+Code that called the hook directly can use `operation.configure(props)`. Ordinary
+`graph.add(operation, props)` calls are unchanged.
+
+Replace `defineGPUGraphOperation(type, create)` with the object literal `{type, configure: create}`.
+For fixed-port definitions, rename `lower` to `lowerWebGPU`. The separate
+`GPUGraphOperationLowering` extension descriptor still uses `lower`.
+
 ## GPU Graph lowering inspection
 
 `GPUGraphCompiler.lowerings` lists compiler defaults and registered extensions. It no longer
 enumerates implementations supplied by operation definitions, including copy, upload, reduction,
 group aggregation, multiply-add, dot product and sparse matrix multiplication. An extension
 with the same name can now be registered, but cannot override a definition's implementation.
-Use the operation's `lower` field or inspect the execution report for the selected implementation.
+Use the operation's `lowerWebGPU` or `lowerWebGL` field or inspect the execution report for the selected implementation.
 
 ## GPU Graph invocation names
 

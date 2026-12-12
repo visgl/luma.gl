@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {gpuGraphOperationConfiguration} from '../../src/gpu-core/gpu-operation-definition';
 import {expect, test} from 'vitest';
 import {Buffer} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
@@ -53,8 +52,8 @@ for (const enabled of [0, 1]) {
       new GPUConditionalOperation({
         predicate: {id: 'enabled', source: 'gpu', value: active},
         body: [
-          gpuMultiplyAdd[gpuGraphOperationConfiguration]({input, addend, output, scale}),
-          gpuDotProduct[gpuGraphOperationConfiguration]({left: input, right: addend, output: total})
+          gpuMultiplyAdd.configure({input, addend, output, scale}),
+          gpuDotProduct.configure({left: input, right: addend, output: total})
         ]
       })
     ]);
@@ -137,7 +136,7 @@ for (const outputAlias of ['input', 'addend', 'both'] as const) {
       const scale = program.compiler.scalar('scale', 'float32');
       program.add([
         new GPUGraphScalarLiteral({output: scale, value: 2}),
-        gpuMultiplyAdd[gpuGraphOperationConfiguration]({input, addend, output, scale})
+        gpuMultiplyAdd.configure({input, addend, output, scale})
       ]);
       const compilation = new GPUGraphCompiler(device).compile(program, {
         vectors: {input: inputData, addend: addendData}

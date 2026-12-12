@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUGraphOperation, gpuGraphOperationConfiguration} from './gpu-operation-definition';
+import {type GPUGraphOperation} from './gpu-operation-definition';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
 import type {GPUGraphOperationInstance} from './gpu-operation';
 import type {GPUGraphScalar, GPUGraphScalarFormat} from './gpu-graph-value';
@@ -43,7 +43,7 @@ export const gpuScalarLiteral = {
   /** Semantic discriminator for this operation in planning and diagnostics. */
   type: 'scalar-literal',
   /** Creates a step that assigns a fixed numeric value to the destination scalar. */
-  [gpuGraphOperationConfiguration]<Format extends GPUGraphScalarFormat>(
+  configure<Format extends GPUGraphScalarFormat>(
     props: GPUScalarLiteralProps<Format>
   ): GPUGraphScalarLiteral<Format> {
     return new GPUGraphScalarLiteral<Format>(props);

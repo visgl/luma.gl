@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {gpuGraphOperationConfiguration} from '../../src/gpu-core/gpu-operation-definition';
 import {expect, test, vi} from 'vitest';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {
@@ -92,7 +91,7 @@ test('expressions reject self references after a contract writer', () => {
   graph.compiler.vector('output', 'float32');
   graph.add([
     makeOperation({values: [{value: 'output', access: 'write', shape: {length: 1}}]}),
-    gpuExpression[gpuGraphOperationConfiguration]({output: 'output', expression: 'output + 1'})
+    gpuExpression.configure({output: 'output', expression: 'output + 1'})
   ]);
   expect(() => new GPUExpressionProgram(graph)).toThrow('before it is produced');
 });
@@ -156,7 +155,7 @@ test('custom producers participate in ordering and scalar output selection', () 
   graph.compiler.scalar('computed', 'float32');
   graph.compiler.scalar('output', 'float32');
   const producer = makeOperation({values: [{value: 'computed', access: 'write'}]});
-  const consumer = gpuExpression[gpuGraphOperationConfiguration]({
+  const consumer = gpuExpression.configure({
     output: 'output',
     expression: 'computed * 2'
   });
@@ -184,7 +183,7 @@ test('contract dependencies reject a forward read by a custom operation', () => 
   graph.compiler.vector('output', 'float32');
   graph.add([
     makeOperation({values: [{value: 'output', access: 'read'}]}),
-    gpuExpression[gpuGraphOperationConfiguration]({output: 'output', expression: 'input * 2'})
+    gpuExpression.configure({output: 'output', expression: 'input * 2'})
   ]);
   expect(() => new GPUExpressionProgram(graph)).toThrow(
     'custom: Reads output before it is produced'
@@ -394,7 +393,7 @@ test('an expression definition exposes the same resource accesses as its bound s
     {value: 'scale', access: 'read'},
     {value: 'scaled', access: 'write'}
   ]);
-  expect(gpuExpression[gpuGraphOperationConfiguration](props).contract.values).toEqual(accesses);
+  expect(gpuExpression.configure(props).contract.values).toEqual(accesses);
   expect(typeof gpuExpression).toBe('object');
 });
 
@@ -404,7 +403,7 @@ test('fixed-port definitions lower at the top level and inside composites and lo
     type: 'read-scalar',
     inputs: {input: {type: 'scalar', format: 'uint32'}},
     outputs: {},
-    lower
+    lowerWebGPU: lower
   } as const satisfies GPUGraphOperation;
   const device = new NullDevice({});
   Object.defineProperty(device, 'type', {value: 'webgpu'});

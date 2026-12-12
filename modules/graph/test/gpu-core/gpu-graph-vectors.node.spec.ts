@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {gpuGraphOperationConfiguration} from '../../src/gpu-core/gpu-operation-definition';
 import {GPUVectorScalarMADD} from '../../src/gpu-core/gpu-elementwise-scalar';
 import {createGPUScalar} from '../../src/gpu-core/gpu-scalar';
 import {alignGraphVectorViews} from '../../src/gpu-core/graph-vector-view-utils';
@@ -138,8 +137,8 @@ test('MADD and dot product lower differing chunk boundaries, including GPU predi
   const total = program.compiler.scalar('total', 'float32');
   const active = program.compiler.scalar('active', 'uint32');
   program.add([
-    gpuScalarLiteral[gpuGraphOperationConfiguration]({output: active, value: 1}),
-    gpuScalarLiteral[gpuGraphOperationConfiguration]({output: scale, value: 2}),
+    gpuScalarLiteral.configure({output: active, value: 1}),
+    gpuScalarLiteral.configure({output: scale, value: 2}),
     new GPUConditionalOperation({
       predicate: {id: 'enabled', source: 'gpu', value: active},
       body: [

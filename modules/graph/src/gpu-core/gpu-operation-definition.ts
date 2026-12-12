@@ -8,43 +8,10 @@ import type {GPUGraphOperationContract} from './gpu-operation-contract';
 import type {GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
 import type {GPUGraphScalarDescriptor, GPUGraphVectorDescriptor} from './gpu-graph-value';
 
-/**
- * Backend-specific implementations for fixed ports. WebGL uses the graph's render and copy
- * services. It cannot emit a conditional dispatch.
- */
-export type GPUGraphBackendLowerings = {
-  /** Emit commands for WebGPU. */
-  webgpu?: NonNullable<GPUGraphOperation['lower']>;
-  /** Emit commands for WebGL 2. */
-  webgl?<Parameters>(
-    context: Omit<GPUGraphOperationLoweringContext<Parameters>, 'lowerConditional'>,
-    bindings: Readonly<Record<string, string>>,
-    id: string
-  ): void;
-};
-
-/** Internal association preserved by configured steps and direct constructors. */
-export const operationLowerings = Symbol('operationLowerings');
-
-/** @internal Backend implementations for a configured operation. */
-export type ConfiguredLowerings<Step extends GPUGraphStep> = {
-  /** Emit commands for WebGPU. */
-  webgpu?<Parameters>(
-    operation: Step,
-    context: GPUGraphOperationLoweringContext<Parameters>,
-    id: string
-  ): void;
-  /** Emit commands for WebGL. */
-  webgl?<Parameters>(
-    operation: Step,
-    context: Omit<GPUGraphOperationLoweringContext<Parameters>, 'lowerConditional'>,
-    id: string
-  ): void;
-};
-
 type Port =
   | Pick<GPUGraphScalarDescriptor, 'type' | 'format'>
   | Pick<GPUGraphVectorDescriptor, 'type' | 'format'>;
+type InputPort = Port & {readonly access?: 'read-write'};
 type OutputPort =
   | Port
   | (Pick<GPUGraphVectorDescriptor, 'type' | 'format'> & {
@@ -52,73 +19,59 @@ type OutputPort =
       readonly capacityLike: string;
     });
 
-/** Configuration hook for libraries defining new operations. Scopes call it when adding work. */
-export const gpuGraphOperationConfiguration = Symbol.for('@luma.gl/graph/operation-configuration');
-
 /** A reusable graph operation with fixed ports or an operation-specific configuration. */
 export interface GPUGraphOperation<Configuration extends unknown[] = never[]> {
   /** Stable semantic discriminator used to identify this operation and select its lowering. */
   readonly type: string;
   /** Named scalar and vector input ports. Input ports are read-only unless marked `read-write`. */
-  readonly inputs?: Readonly<
-    Record<
-      string,
-      Port & {
-        /** Marks a port that the operation mutates in place. Omit for a read-only input. */
-        readonly access?: 'read-write';
-      }
-    >
-  >;
-  /** Named result ports and their formats. A vector result can inherit capacity from an input. */
+  readonly inputs?: Readonly<Record<string, InputPort>>;
+  /** Named result ports and their formats. */
   readonly outputs?: Readonly<Record<string, OutputPort>>;
-  /** Construct commands for a use of a fixed-port WebGPU operation. */
-  lower?<Parameters>(
+  /** Emit WebGPU commands for named ports. */
+  lowerWebGPU?<Parameters>(
     context: GPUGraphOperationLoweringContext<Parameters>,
     bindings: Readonly<Record<string, string>>,
     id: string
   ): void;
-  /** @internal Capture configuration for one occurrence, including nested steps and callbacks. */
-  [gpuGraphOperationConfiguration]?(...configuration: Configuration): GPUGraphStep;
+  /** Emit WebGL 2 commands when the operation supports the device. */
+  lowerWebGL?<Parameters>(
+    context: GPUGraphOperationLoweringContext<Parameters>,
+    bindings: Readonly<Record<string, string>>,
+    id: string
+  ): void;
+  /** Capture one semantic step when graph.add receives this definition and its configuration. */
+  configure?(...configuration: Configuration): GPUGraphStep;
   /** Describe resource access when the ports depend on the supplied configuration. */
   getContract?(...configuration: Configuration): GPUGraphOperationContract;
 }
 
-type WithFields<Field extends keyof GPUGraphOperation> = Pick<GPUGraphOperation, 'type'> &
-  Required<Pick<GPUGraphOperation, Field>>;
-/** @internal */
-export type GPUGraphPortOperation = WithFields<'inputs' | 'outputs'> & {
-  lower: NonNullable<GPUGraphOperation['lower']> | GPUGraphBackendLowerings;
-};
-type OperationConfiguration = (...configuration: never[]) => GPUGraphStep;
-/** @internal */
-export type GPUGraphConfiguredOperation<
-  Type extends string = string,
-  Configure = OperationConfiguration
-> = {
-  /** Semantic discriminator for inspection and lowering. */
-  readonly type: Type;
-  /** Creates the configured occurrence when a scope adds this definition. */
-  readonly [gpuGraphOperationConfiguration]: Configure;
+/** Fixed ports require named inputs, outputs and a WebGPU implementation. @internal */
+export interface GPUGraphPortOperation extends GPUGraphOperation {
+  readonly inputs: Readonly<Record<string, InputPort>>;
+  readonly outputs: Readonly<Record<string, OutputPort>>;
+  lowerWebGPU<Parameters>(
+    context: GPUGraphOperationLoweringContext<Parameters>,
+    bindings: Readonly<Record<string, string>>,
+    id: string
+  ): void;
+}
+
+/** A definition that captures its configuration when added to the graph. @internal */
+export type GPUGraphConfiguredOperation = {
+  readonly type: string;
+  configure(...configuration: never[]): GPUGraphStep;
 };
 /** @internal Link a definition to the configuration its hook accepts. */
 export type GPUGraphOperationArguments<Definition extends GPUGraphConfiguredOperation> = Parameters<
-  Definition[typeof gpuGraphOperationConfiguration]
+  Definition['configure']
 >;
 /** @internal Valid authoring forms for graph.add. */
 export type GPUGraphOperationDefinition = GPUGraphPortOperation | GPUGraphConfiguredOperation;
 
 /** Names required by a single use of a declarative operation. */
-export type GPUGraphOperationBindings<Definition extends GPUGraphPortOperation> = Readonly<
-  Record<Extract<keyof Definition['inputs'] | keyof Definition['outputs'], string>, string>
->;
-
-/** Defines an operation that captures typed configuration when it is added to a scope. */
-export function defineGPUGraphOperation<
-  const Type extends string,
-  Configure extends OperationConfiguration
->(type: Type, create: Configure): GPUGraphConfiguredOperation<Type, Configure> {
-  return {type, [gpuGraphOperationConfiguration]: create} as const;
-}
+export type GPUGraphOperationBindings<Definition extends GPUGraphPortOperation> = {
+  readonly [Name in keyof Definition['inputs'] | keyof Definition['outputs']]: string;
+};
 
 /** @internal Resolve named values for one occurrence of a fixed-port operation. */
 export function createPortOperation<Definition extends GPUGraphPortOperation>(

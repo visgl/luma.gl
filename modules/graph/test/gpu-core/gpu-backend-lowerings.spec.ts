@@ -6,7 +6,7 @@ import {expect, test} from 'vitest';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {Buffer} from '@luma.gl/core/api';
 import {
-  type GPUGraphBackendLowerings,
+  type GPUGraphOperation,
   GPUData,
   GPUVector,
   GPUGraph,
@@ -157,17 +157,15 @@ test('fixed ports select the supplied backend without a global registry', async 
     type: 'copy-port',
     inputs: {source: vector},
     outputs: {result: {...vector, capacityLike: 'source'}},
-    lower: {
-      webgpu() {
-        throw new Error('Unexpected WebGPU dispatch');
-      },
-      webgl(context, bindings, id) {
-        const source = context.resolveVector(bindings.source).data[0];
-        const destination = context.resolveVector(bindings.result).data[0];
-        context.graph.add({command: 'copyRows', id, source, destination});
-      }
-    } satisfies GPUGraphBackendLowerings
-  } as const;
+    lowerWebGPU() {
+      throw new Error('Unexpected WebGPU dispatch');
+    },
+    lowerWebGL(context, bindings, id) {
+      const source = context.resolveVector(bindings.source).data[0];
+      const destination = context.resolveVector(bindings.result).data[0];
+      context.graph.add({command: 'copyRows', id, source, destination});
+    }
+  } as const satisfies GPUGraphOperation;
   const graph = new GPUGraph();
   graph.add(gpuUpload, {output: 'source', format: 'float32', data: new Float32Array([42])});
   graph.add(operation, {source: 'source', result: 'result'});

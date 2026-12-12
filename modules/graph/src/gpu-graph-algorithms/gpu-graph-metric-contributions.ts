@@ -10,7 +10,6 @@ import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution
 } from '../gpu-core/gpu-command-node';
-import {gpuGraphOperationConfiguration} from '../gpu-core/gpu-operation-definition';
 import {allocateOutput} from './gpu-graph-output';
 import {namedModularity} from './gpu-graph-modularity-views';
 import {
@@ -142,7 +141,7 @@ export type GPUModularityContributionProps = Omit<
 export const gpuModularity = {
   type: namedModularity.type,
   /** Configures a modularity score over named CSR and community values. */
-  [gpuGraphOperationConfiguration]: namedModularity[gpuGraphOperationConfiguration],
+  configure: namedModularity.configure,
   /** Adds modularity evaluation and returns its score and diagnostics. */
   [gpuCommandGraphContribution]<Parameters>(
     graph: GPUCommandGraph<Parameters>,

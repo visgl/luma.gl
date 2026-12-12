@@ -4,7 +4,6 @@
 
 import {GPUExpressionKernel} from './gpu-expression-kernel';
 import {WebGLExpressionKernel} from './webgl-expression-kernel';
-import {gpuGraphOperationConfiguration} from './gpu-operation-definition';
 import {
   GPUExpressionStep,
   type GPUExpression,
@@ -31,7 +30,8 @@ export class GPUExpressionOperation extends GPUExpressionStep {
 /** Describe a named numeric graph expression. */
 export const gpuExpression = {
   /** Backend-specific compiled kernel implementations. */
-  lower: {webgpu: GPUExpressionKernel, webgl: WebGLExpressionKernel},
+  lowerWebGPU: GPUExpressionKernel,
+  lowerWebGL: WebGLExpressionKernel,
   /** Semantic discriminator for this operation in planning and diagnostics. */
   type: 'expression',
   /**
@@ -98,7 +98,7 @@ export const gpuExpression = {
    * Creates an expression step with the expression, output name, and optional configuration
    * captured for later lowering.
    */
-  [gpuGraphOperationConfiguration](props: GPUExpressionProps): GPUExpressionOperation {
+  configure(props: GPUExpressionProps): GPUExpressionOperation {
     return new GPUExpressionOperation(props);
   }
 } as const;

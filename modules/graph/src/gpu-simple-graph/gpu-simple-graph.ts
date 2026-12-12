@@ -4,7 +4,6 @@
 
 import {graphDispose} from '../utils/graph-dispose';
 import {
-  gpuGraphOperationConfiguration,
   type GPUGraphConfiguredOperation,
   type GPUGraphOperationArguments
 } from '../gpu-core/gpu-operation-definition';
@@ -186,8 +185,7 @@ export class GPUSimpleGraph<Parameters = void> {
     operation: GPUGraphOperationLike | GPUGraphConfiguredOperation,
     ...configuration: never[]
   ): this {
-    if (gpuGraphOperationConfiguration in operation)
-      return this.addOperations(operation[gpuGraphOperationConfiguration](...configuration));
+    if ('configure' in operation) return this.addOperations(operation.configure(...configuration));
     return this.addOperations(operation);
   }
 

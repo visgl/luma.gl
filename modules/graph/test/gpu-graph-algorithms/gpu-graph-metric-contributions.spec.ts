@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {gpuGraphOperationConfiguration} from '../../src/gpu-core/gpu-operation-definition';
 import {Buffer} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPUVector, GPUGraph, GPUGraphCompiler, gpuUpload} from '@luma.gl/graph/api';
@@ -113,7 +112,7 @@ test('named modularity scores weighted CSR slots with an optional mask and retai
   }))
     graph.add(gpuUpload, {output, format: 'uint32', data: new Uint32Array(values)});
   graph.add(gpuUpload, {output: 'weights', format: 'float32', data: new Float32Array([1, 9, 3])});
-  const scoring = gpuModularity[gpuGraphOperationConfiguration]({
+  const scoring = gpuModularity.configure({
     offsets: 'offsets',
     neighbors: 'neighbors',
     communities: 'communities',

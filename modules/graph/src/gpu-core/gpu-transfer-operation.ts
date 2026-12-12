@@ -3,7 +3,6 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {lowerGPUUpload, lowerGPUCopy} from './gpu-transfer-lowering';
-import {operationLowerings, gpuGraphOperationConfiguration} from './gpu-operation-definition';
 import {assert} from '@luma.gl/core/api';
 import {getGPUVectorFormatInfo} from '../api/data';
 import {valueDescriptors, type GPUGraphVectorFormat} from './gpu-graph-value';
@@ -25,8 +24,8 @@ export type GPUUploadProps = {
 /** Upload immutable host data into an operation-owned result on each execution. */
 export class GPUUploadOperation implements GPUGraphOperationInstance {
   /** @internal Shared transfer implementations. */
-  get [operationLowerings]() {
-    return gpuUpload.lower;
+  get backendLowerings() {
+    return gpuUpload;
   }
   readonly type = 'vector-upload';
   readonly id: string;
@@ -83,8 +82,8 @@ export type GPUCopyProps = {id?: string; input: string} & (
 /** Copy rows into a new result or an explicitly named mutable target. */
 export class GPUCopyOperation implements GPUGraphOperationInstance {
   /** @internal Shared transfer implementations. */
-  get [operationLowerings]() {
-    return gpuCopy.lower;
+  get backendLowerings() {
+    return gpuCopy;
   }
   readonly type = 'vector-copy';
   readonly id: string;
@@ -142,9 +141,10 @@ export const gpuUpload = {
   /** Stable operation discriminator. */
   type: 'vector-upload',
   /** Implementations selected by the compiling device. */
-  lower: {webgpu: lowerGPUUpload, webgl: lowerGPUUpload},
+  lowerWebGPU: lowerGPUUpload,
+  lowerWebGL: lowerGPUUpload,
   /** Capture the configuration for one occurrence. */
-  [gpuGraphOperationConfiguration](props: GPUUploadProps): GPUUploadOperation {
+  configure(props: GPUUploadProps): GPUUploadOperation {
     return new GPUUploadOperation(props);
   }
 } as const;
@@ -154,9 +154,10 @@ export const gpuCopy = {
   /** Stable operation discriminator. */
   type: 'vector-copy',
   /** Implementations selected by the compiling device. */
-  lower: {webgpu: lowerGPUCopy, webgl: lowerGPUCopy},
+  lowerWebGPU: lowerGPUCopy,
+  lowerWebGL: lowerGPUCopy,
   /** Capture the configuration for one occurrence. */
-  [gpuGraphOperationConfiguration](props: GPUCopyProps): GPUCopyOperation {
+  configure(props: GPUCopyProps): GPUCopyOperation {
     return new GPUCopyOperation(props);
   }
 } as const;

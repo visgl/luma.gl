@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {gpuGraphOperationConfiguration} from '../../src/gpu-core/gpu-operation-definition';
 import {expect, test} from 'vitest';
 import {Buffer} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
@@ -57,14 +56,14 @@ for (const operation of ['count', 'sum', 'min', 'max', 'mean'] as const) {
     program.addInput('mask', {type: 'vector', format: 'uint32'});
     program.add(
       operation === 'count'
-        ? gpuGroupAggregate[gpuGraphOperationConfiguration]({
+        ? gpuGroupAggregate.configure({
             keys: 'keys',
             mask: 'mask',
             output: 'groups',
             groupCount: 3,
             operation
           })
-        : gpuGroupAggregate[gpuGraphOperationConfiguration]({
+        : gpuGroupAggregate.configure({
             keys: 'keys',
             values: 'weights',
             mask: 'mask',
@@ -224,13 +223,13 @@ for (const enabled of [0, 1]) {
       new GPUConditionalOperation({
         predicate: {id: 'enabled', source: 'gpu', value: active},
         body: [
-          gpuGroupAggregate[gpuGraphOperationConfiguration]({
+          gpuGroupAggregate.configure({
             keys: 'keys',
             values: 'values',
             output: 'groups',
             operation: 'sum'
           }),
-          gpuReduce[gpuGraphOperationConfiguration]({
+          gpuReduce.configure({
             input: 'groups',
             output: 'extent',
             operation: 'extent'

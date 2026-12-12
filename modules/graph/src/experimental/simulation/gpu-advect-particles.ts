@@ -4,10 +4,7 @@
 
 import {assert} from '@luma.gl/core/api';
 import {gpuCommand} from '../../gpu-core/gpu-command-operation';
-import {
-  type GPUGraphOperation,
-  gpuGraphOperationConfiguration
-} from '../../gpu-core/gpu-operation-definition';
+import {type GPUGraphOperation} from '../../gpu-core/gpu-operation-definition';
 import {alignGraphVectorViews} from '../../gpu-core/graph-vector-view-utils';
 import {validateChunkViews} from '../../gpu-core/gpu-chunk-utils';
 import {
@@ -43,7 +40,7 @@ export type GPUAdvectParticlesProps = {
 /** Advance packed particle rows through a steady or time-interpolated scientific velocity field. */
 export const gpuAdvectParticles = {
   type: 'advect-particles',
-  [gpuGraphOperationConfiguration]({
+  configure({
     particles,
     velocityField,
     deltaTime,
@@ -86,7 +83,7 @@ export const gpuAdvectParticles = {
       (coordinates === 'lnglat' ? 1 : 0) |
       (periodicLongitude ? 2 : 0) |
       (layout === 'c-grid' ? 8 : 0);
-    return gpuCommand[gpuGraphOperationConfiguration]({
+    return gpuCommand.configure({
       id: output + '-advect-particles',
       ports: {particles, output, ...scalars, ...textures},
       contract: {

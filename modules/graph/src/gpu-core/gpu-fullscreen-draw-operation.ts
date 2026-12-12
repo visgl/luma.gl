@@ -3,7 +3,6 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {GPUShaderPassKernel} from './gpu-shader-pass-kernel';
-import {gpuGraphOperationConfiguration} from './gpu-operation-definition';
 import {GPUFullscreenDrawStep, type GPUDrawFullscreenProps} from './gpu-fullscreen-draw-step';
 export * from './gpu-fullscreen-draw-step';
 
@@ -18,11 +17,11 @@ export class GPUFullscreenDrawOperation extends GPUFullscreenDrawStep {
 /** Describe a fullscreen shader pass over graph textures. */
 export const gpuDrawFullscreen = {
   /** Backend-specific compiled kernel implementations. */
-  lower: {webgpu: GPUShaderPassKernel},
+  lowerWebGPU: GPUShaderPassKernel,
   /** Stable operation discriminator. */
   type: 'fullscreen-draw',
   /** Capture the configuration for one occurrence. */
-  [gpuGraphOperationConfiguration](props: GPUDrawFullscreenProps): GPUFullscreenDrawOperation {
+  configure(props: GPUDrawFullscreenProps): GPUFullscreenDrawOperation {
     return new GPUFullscreenDrawOperation(props);
   }
 } as const;

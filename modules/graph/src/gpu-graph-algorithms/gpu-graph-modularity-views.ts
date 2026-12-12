@@ -4,10 +4,7 @@
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuGraph.
 
 import type {GPUCommandGraphNode} from '../gpu-core/gpu-command-node';
-import {
-  type GPUGraphOperation,
-  gpuGraphOperationConfiguration
-} from '../gpu-core/gpu-operation-definition';
+import {type GPUGraphOperation} from '../gpu-core/gpu-operation-definition';
 import {gpuCommand} from '../gpu-core/gpu-command-operation';
 import {assert} from '@luma.gl/core/api';
 import {lowerDispatchCommand} from '../gpu-core/gpu-declarative-command';
@@ -198,7 +195,7 @@ export type GPUModularityProps = {
 
 export const namedModularity = {
   type: 'command-operation',
-  [gpuGraphOperationConfiguration]({
+  configure({
     id,
     directed,
     resolution,
@@ -233,7 +230,7 @@ export const namedModularity = {
         outputNames.every(name => !inputNames.includes(name))
     );
     const operationId = id ?? output + '-modularity';
-    return gpuCommand[gpuGraphOperationConfiguration]({
+    return gpuCommand.configure({
       id: operationId,
       ports: {...inputs, ...outputs},
       contract: {

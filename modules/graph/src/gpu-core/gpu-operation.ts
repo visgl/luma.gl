@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {operationLowerings, ConfiguredLowerings} from './gpu-operation-definition';
+import type {GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
 import type {GPUCommandGraphEntry} from './gpu-command-node';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
 import type {GPUCommandGraph} from './gpu-command-graph';
@@ -52,7 +52,7 @@ export type GPUGraphOperationMetadata = {
  */
 export interface GPUGraphOperationInstance {
   /** @internal Implementations shared by every occurrence of the configured definition. */
-  readonly [operationLowerings]?: ConfiguredLowerings<GPUGraphOperationInstance>;
+  readonly backendLowerings?: ConfiguredLowerings;
   /** Identifier for this configured occurrence in the semantic graph. */
   readonly id: string;
   /** Stable discriminator used to select this operation's backend lowering. */
@@ -149,4 +149,20 @@ export function isGPUGraphCommandProducer(
   operation: GPUGraphStep
 ): operation is GPUGraphCommandProducer {
   return typeof (operation as GPUGraphCommandProducer).getCommandNodes === 'function';
+}
+
+/** Backend hooks shared by configured occurrences of a definition. @internal */
+interface ConfiguredLowerings {
+  /** Emit commands on WebGPU. */
+  lowerWebGPU<Parameters>(
+    operation: GPUGraphOperationInstance,
+    context: GPUGraphOperationLoweringContext<Parameters>,
+    id: string
+  ): void;
+  /** Emit commands on WebGL 2 if supported. */
+  lowerWebGL?<Parameters>(
+    operation: GPUGraphOperationInstance,
+    context: GPUGraphOperationLoweringContext<Parameters>,
+    id: string
+  ): void;
 }

@@ -5,12 +5,7 @@
 import {assert} from '@luma.gl/core/api';
 import {GPUDotProductScalar} from './gpu-dot-product-scalar';
 import {GPUVectorScalarMADD} from './gpu-elementwise-scalar';
-import {
-  operationLowerings,
-  createPortOperation,
-  type GPUGraphOperation,
-  gpuGraphOperationConfiguration
-} from './gpu-operation-definition';
+import {createPortOperation, type GPUGraphOperation} from './gpu-operation-definition';
 import type {GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
 import type {GPUGraphOperationInstance, GPUGraphOperationMetadata} from './gpu-operation';
@@ -19,7 +14,7 @@ import type {GPUGraphScalar, GPUGraphVector} from './gpu-graph-value';
 /** Semantic broadcast multiply-add: output = scale * input + addend. */
 export class GPUGraphVectorMADD implements GPUGraphOperationInstance {
   /** @internal Adapt explicit compiler handles to the same implementation as named ports. */
-  get [operationLowerings]() {
+  get backendLowerings() {
     return gpuMultiplyAddImplementations;
   }
   /** Logical reads and writes for the vector multiply-add, including in-place use. */
@@ -73,7 +68,7 @@ export class GPUGraphVectorMADD implements GPUGraphOperationInstance {
 /** Semantic float32 dot product writing one scalar. */
 export class GPUGraphDotProduct implements GPUGraphOperationInstance {
   /** @internal Adapt explicit compiler handles to the same implementation as named ports. */
-  get [operationLowerings]() {
+  get backendLowerings() {
     return gpuDotProductImplementations;
   }
   /** Logical reads of the two vectors and write of the resulting scalar. */
@@ -136,13 +131,7 @@ export const gpuMultiplyAdd = {
   /** Float32 vector whose capacity follows the input vector. */
   outputs: {output: {...vector, capacityLike: 'input'}},
   /** Captures named bindings or logical handles for one vector multiply-add. */
-  [gpuGraphOperationConfiguration]({
-    id,
-    input,
-    scale,
-    addend,
-    output
-  }: GPUMultiplyAddProps): GPUGraphOperationInstance {
+  configure({id, input, scale, addend, output}: GPUMultiplyAddProps): GPUGraphOperationInstance {
     if (typeof input === 'string') {
       // Named bindings and compiler handles are separate authoring forms.
       assert(typeof scale === 'string' && typeof addend === 'string' && typeof output === 'string');
@@ -156,7 +145,7 @@ export const gpuMultiplyAdd = {
     return new GPUGraphVectorMADD({id, input, scale, addend, output});
   },
   /** Resolves the vectors and scalar, then adds the GPU multiply-add dispatches. */
-  lower<Parameters>(
+  lowerWebGPU<Parameters>(
     context: GPUGraphOperationLoweringContext<Parameters>,
     {input, scale, addend, output}: Readonly<Record<string, string>> | GPUGraphVectorMADD['props'],
     id: string
@@ -193,12 +182,7 @@ export const gpuDotProduct = {
   /** One float32 scalar receiving the sum of the elementwise products. */
   outputs: {output: scalar},
   /** Captures named bindings or logical handles for one vector dot product. */
-  [gpuGraphOperationConfiguration]({
-    id,
-    left,
-    right,
-    output
-  }: GPUDotProductProps): GPUGraphOperationInstance {
+  configure({id, left, right, output}: GPUDotProductProps): GPUGraphOperationInstance {
     if (typeof left === 'string') {
       // Named bindings and compiler handles are separate authoring forms.
       assert(typeof right === 'string' && typeof output === 'string');
@@ -212,7 +196,7 @@ export const gpuDotProduct = {
     return new GPUGraphDotProduct({id, left, right, output});
   },
   /** Resolves the vectors and scalar destination, then adds the GPU dot-product work. */
-  lower<Parameters>(
+  lowerWebGPU<Parameters>(
     context: GPUGraphOperationLoweringContext<Parameters>,
     {left, right, output}: Readonly<Record<string, string>> | GPUGraphDotProduct['props'],
     id: string
@@ -236,20 +220,20 @@ export const gpuDotProduct = {
 
 /** WebGPU implementation for the explicit-handle form. */
 const gpuMultiplyAddImplementations = {
-  webgpu<Parameters>(
+  lowerWebGPU<Parameters>(
     operation: GPUGraphVectorMADD,
     context: GPUGraphOperationLoweringContext<Parameters>
   ) {
-    gpuMultiplyAdd.lower(context, operation.props, operation.id);
+    gpuMultiplyAdd.lowerWebGPU(context, operation.props, operation.id);
   }
 };
 
 /** WebGPU implementation for the explicit-handle form. */
 const gpuDotProductImplementations = {
-  webgpu<Parameters>(
+  lowerWebGPU<Parameters>(
     operation: GPUGraphDotProduct,
     context: GPUGraphOperationLoweringContext<Parameters>
   ) {
-    gpuDotProduct.lower(context, operation.props, operation.id);
+    gpuDotProduct.lowerWebGPU(context, operation.props, operation.id);
   }
 };

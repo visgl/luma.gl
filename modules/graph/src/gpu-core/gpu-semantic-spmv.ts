@@ -4,7 +4,6 @@
 
 import {GPUAdaptiveSpMV} from './gpu-adaptive-spmv';
 import type {GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
-import {operationLowerings, gpuGraphOperationConfiguration} from './gpu-operation-definition';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
 import type {GPUGraphOperationInstance, GPUGraphOperationMetadata} from './gpu-operation';
 import type {GPUGraphVector} from './gpu-graph-value';
@@ -70,8 +69,8 @@ export type GPUSparseMatVecProps = {
 /** Semantic `output = matrix * vector`. Strategy selection belongs to the backend compiler. */
 export class GPUGraphSpMV implements GPUGraphOperationInstance {
   /** @internal Resolve the definition without storing callbacks on individual steps. */
-  get [operationLowerings]() {
-    return gpuSparseMatVec.lower;
+  get backendLowerings() {
+    return gpuSparseMatVec;
   }
   /** Logical reads of CSR arrays and input vector and the write of one result per matrix row. */
   get contract(): GPUGraphOperationContract {
@@ -117,9 +116,9 @@ export const gpuSparseMatVec = {
   /** Stable operation discriminator. */
   type: 'spmv',
   /** Implementations selected by the compiling device. */
-  lower: {webgpu: lowerSparseMatVec},
+  lowerWebGPU: lowerSparseMatVec,
   /** Capture the configuration for one occurrence. */
-  [gpuGraphOperationConfiguration](props: GPUSparseMatVecProps): GPUGraphSpMV {
+  configure(props: GPUSparseMatVecProps): GPUGraphSpMV {
     return new GPUGraphSpMV(props);
   }
 } as const;

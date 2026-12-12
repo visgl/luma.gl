@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUGraphOperation, gpuGraphOperationConfiguration} from './gpu-operation-definition';
+import {type GPUGraphOperation} from './gpu-operation-definition';
 import type {GPUCommandGraph} from './gpu-command-graph';
 import type {GPUCommandGraphRenderNode} from './gpu-command-node';
 
@@ -56,7 +56,7 @@ export const gpuRender = {
   /** Semantic discriminator for this operation in planning and diagnostics. */
   type: 'render-operation',
   /** Creates a semantic render step with its declared resources and render encoding callback. */
-  [gpuGraphOperationConfiguration]<Parameters = unknown>(
+  configure<Parameters = unknown>(
     props: GPURenderProps<Parameters>
   ): GPURenderOperation<Parameters> {
     return new GPURenderOperation<Parameters>(props);

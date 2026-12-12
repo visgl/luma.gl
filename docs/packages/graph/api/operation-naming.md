@@ -44,7 +44,7 @@ when the submitted frame completes.
 
 For fixed-port operations, the two-argument form accepts a `GPUGraphOperation` definition and a map of its
 port names to graph value names. TypeScript infers the required keys from the
-definition. The definition's `lower(context, bindings, id)` hook constructs
+definition. The definition's `lowerWebGPU(context, bindings, id)` or `lowerWebGL(context, bindings, id)` hook constructs
 WebGPU commands for each use. The compiler supplies an ID unique to that
 lowering, including repeated iterations. Output ports can declare
 `capacityLike` to inherit an input vector's capacity and chunk boundaries.

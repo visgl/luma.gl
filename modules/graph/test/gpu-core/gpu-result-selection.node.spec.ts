@@ -7,8 +7,7 @@ import {NullDevice} from '@luma.gl/core/test-utils';
 import type {Device, Texture, TextureView} from '@luma.gl/core/api';
 import {
   GPUGraph,
-  defineGPUGraphOperation,
-  gpuGraphOperationConfiguration,
+  type GPUGraphOperation,
   gpuCompact,
   gpuExpression,
   gpuUpload,
@@ -69,20 +68,23 @@ test('checked output selection validates resolved results', () => {
 
 test('graph.add configures definitions with no required arguments and preserves configured steps', () => {
   const graph = new GPUGraph();
-  const parameterless = defineGPUGraphOperation('fixed', () =>
-    gpuExpression[gpuGraphOperationConfiguration]({output: 'fixed', expression: 'input + 1'})
-  );
-  const defaulted = defineGPUGraphOperation('defaulted', (expression = 'input + 2') =>
-    gpuExpression[gpuGraphOperationConfiguration]({output: 'defaulted', expression})
-  );
-  const bound = gpuExpression[gpuGraphOperationConfiguration]({
+  const parameterless = {
+    type: 'fixed',
+    configure: () => gpuExpression.configure({output: 'fixed', expression: 'input + 1'})
+  } satisfies GPUGraphOperation;
+  const defaulted = {
+    type: 'defaulted',
+    configure: (expression = 'input + 2') =>
+      gpuExpression.configure({output: 'defaulted', expression})
+  } satisfies GPUGraphOperation;
+  const bound = gpuExpression.configure({
     output: 'explicit',
     expression: 'input + 3'
   });
   graph.add(parameterless).add(defaulted).add(bound);
   expect(graph.operations.map(operation => 'id' in operation && operation.id)).toEqual([
-    parameterless[gpuGraphOperationConfiguration]().id,
-    defaulted[gpuGraphOperationConfiguration]().id,
+    parameterless.configure().id,
+    defaulted.configure().id,
     bound.id
   ]);
   expect(graph.operations[2]).toBe(bound);
@@ -145,7 +147,7 @@ test('each compilation captures one operation contract and supports retrying a s
   const device = new NullDevice({});
   const graph = new GPUSimpleGraph();
   graph.addInput('value', {type: 'scalar', format: 'float32'});
-  const operation = gpuExpression[gpuGraphOperationConfiguration]({
+  const operation = gpuExpression.configure({
     output: 'scaled',
     expression: 'value * 2'
   });
