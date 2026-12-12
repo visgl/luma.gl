@@ -67,6 +67,16 @@ for (const scenario of Object.keys(scenarios) as Scenario[]) {
         target.destroy();
       }
       const values = await program.sample('result');
+      const capture = program.capture();
+      await program.run(2, 1, false);
+      const replay = await StudioProgram.replay(device, capture);
+      try {
+        expect(replay.history).toHaveLength(2);
+        expect(await replay.program.sample('result')).toEqual(values);
+        expect(replay.program.capture()).toEqual(capture);
+      } finally {
+        replay.program.destroy();
+      }
       expect(values).toHaveLength(16);
       expect(values.every(Number.isFinite)).toBe(true);
       if (scenario === 'texture') expect(values[3]).toBe(255);
