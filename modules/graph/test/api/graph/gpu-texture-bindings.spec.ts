@@ -55,17 +55,30 @@ for (const keepFirst of [false, true]) {
     const target = makeTexture(device, 2);
     const create = vi.spyOn(device, 'createTexture');
     try {
-      const outputs = await compiled.run({inputs: {source}, outputTargets: {result: target}});
+      const {outputs, report} = await compiled.runWithReport({
+        inputs: {source},
+        outputTargets: {result: target}
+      });
       try {
-        const ids = create.mock.calls
-          .map(([props]) => props.id)
-          .filter(id => ['first', 'second', 'third'].includes(id ?? ''));
-        expect(ids).toEqual(keepFirst ? ['first', 'second', 'third'] : ['first', 'second']);
+        const stage = report.stages[0];
+        if (stage.location !== 'gpu') throw new Error('Expected GPU stage');
+        expect(stage.memory.logicalTransientTextureCount).toBe(keepFirst ? 2 : 3);
+        expect(stage.memory.physicalTransientTextureCount).toBe(2);
+        expect(create).toHaveBeenCalledTimes(keepFirst ? 3 : 2);
+        create.mockClear();
         expect(outputs['result']).toBe(target);
         expect(await readPixel(target)).toEqual([91, 91, 91, 91]);
         if (keepFirst) {
           expect(outputs['first']).toBeInstanceOf(Texture);
           expect(await readPixel(outputs['first'])).toEqual([91, 91, 91, 91]);
+        }
+        const second = await compiled.run({inputs: {source}, outputTargets: {result: target}});
+        try {
+          expect(compiled.inspect().cache?.hits).toBe(1);
+          expect(create).toHaveBeenCalledTimes(keepFirst ? 1 : 0);
+          expect(await readPixel(target)).toEqual([91, 91, 91, 91]);
+        } finally {
+          if (keepFirst) second['first'].destroy();
         }
       } finally {
         if (keepFirst) outputs['first'].destroy();
@@ -107,9 +120,13 @@ test(`texture copies and numeric operations preserve independent outputs on repe
       [4, 173]
     ]) {
       const input = makeTexture(device, width, value);
-      const result = await compiled.run({inputs: {image: input}});
+      const {outputs: result, report} = await compiled.runWithReport({inputs: {image: input}});
       try {
         if (!(result.result instanceof Texture)) throw new Error('Expected allocated texture');
+        const stage = report.stages[0];
+        if (stage.location !== 'gpu') throw new Error('Expected GPU stage');
+        expect(stage.memory.physicalTransientTextureCount).toBe(1);
+        expect(stage.memory.physicalTransientBufferCount).toBeGreaterThan(0);
         expect(result.result.width).toBe(width);
         expect(await readPixel(result.result)).toEqual([value, value, value, value]);
         const bytes = await result.scaled.data[0].buffer.readAsync();
@@ -437,3 +454,45 @@ for (const asynchronous of [false, true]) {
     }
   });
 }
+
+test('texture scratch budget evicts least recently used layouts and bypasses oversized frames', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUGraph();
+  graph.addInput('image', {type: 'texture', format: 'rgba8unorm'});
+  graph.add(gpuCopy, {input: 'image', output: 'scratch'});
+  graph.add(gpuCopy, {input: 'scratch', output: 'result'});
+  const compiled = graph.compile<{result: Texture}>(device, {
+    maxCachedExecutables: 4,
+    maxCachedTransientBytes: 80
+  });
+  try {
+    for (const [width, bytes, hits] of [
+      [2, 16, 0],
+      [4, 80, 0],
+      [2, 80, 1],
+      [8, 80, 1],
+      [2, 80, 2],
+      [3, 52, 2],
+      [2, 52, 3]
+    ]) {
+      const image = makeTexture(device, width, 42);
+      try {
+        const {result} = await compiled.run({inputs: {image}});
+        try {
+          expect(compiled.inspect().cache).toMatchObject({transientBytes: bytes, hits});
+          expect(await readPixel(result)).toEqual([42, 42, 42, 42]);
+        } finally {
+          result.destroy();
+        }
+      } finally {
+        image.destroy();
+      }
+    }
+    expect(compiled.inspect().cache).toMatchObject({capacityEvictions: 2, idle: 2});
+  } finally {
+    compiled.destroy();
+  }
+});

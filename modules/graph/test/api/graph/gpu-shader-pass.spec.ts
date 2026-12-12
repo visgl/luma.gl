@@ -260,6 +260,11 @@ test(`shader-pass parameters consume GPU-produced scalars and typed input scalar
     try {
       expect(result.width).toBe(2);
       expect(await readPixel(result)).toEqual([25, 0, 255, 255]);
+      expect(compiled.inspect().cache?.transientBytes).toBeGreaterThanOrEqual(16);
+      compiled.clearCache();
+      expect(compiled.inspect().cache?.transientBytes).toBe(0);
+      expect(result.destroyed).toBe(false);
+      expect(image.destroyed).toBe(false);
       expect(
         allocate.mock.results
           .filter(entry => entry.value !== result)
