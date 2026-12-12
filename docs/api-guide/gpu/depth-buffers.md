@@ -12,7 +12,9 @@ For masks and per-sample tags, see [Stencil buffers](/docs/api-guide/gpu/stencil
 
 ## Canyon Echo
 
-Pull the relief angle slider to one side. Each point comes from a visible sample in one captured color and depth image. Look through the gaps behind the bridge to see which surfaces the camera never recorded.
+The cyan camera captured one color and depth image. Choose **Original image** to see what it saw, then **Orbit surface** to look behind the bridge. The dark gap there marks terrain the camera could not see.
+
+The demo uses each pixel’s depth to place it in 3D. It connects neighboring samples into triangles and skips triangles that cross a large depth change. This leaves the hidden parts of the canyon open.
 
 <BufferAtlas kind="canyon" />
 
