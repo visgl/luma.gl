@@ -1,15 +1,20 @@
 // luma.gl
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
+// SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuSpatial.
 
-import {type GPUCommandGraphNode} from './gpu-command-node';
-import {type GPUCommandGraph, type GPUGraphDataView, GPUGraphVectorView} from './gpu-command-graph';
+import {type GPUCommandGraphNode} from '../gpu-core/gpu-command-node';
+import {
+  type GPUCommandGraph,
+  type GPUGraphDataView,
+  GPUGraphVectorView
+} from '../gpu-core/gpu-command-graph';
 import {getGPUGridIndexCommandNodesWithDispatchLimit} from './gpu-grid-index-internals';
 import {
   doGraphDataViewsOverlap,
   validatePackedUint32View,
   validatePackedView
-} from './graph-data-view-utils';
+} from '../gpu-core/graph-data-view-utils';
 
 const MAXIMUM_UINT32 = 0xffffffff;
 

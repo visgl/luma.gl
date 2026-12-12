@@ -5,17 +5,17 @@ import {expect, it} from 'vitest';
 
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
-import {GPUGridAggregation} from '../../src/gpu-core/gpu-grid-aggregation';
-import {GPUGridBinning} from '../../src/gpu-core/gpu-grid-binning';
+import {GPUGridAggregation} from '../../src/gpu-primitives/gpu-grid-aggregation';
+import {GPUGridBinning} from '../../src/gpu-geospatial/gpu-grid-binning';
 import {
   GPUGridIndex,
   type GPUGridIndexBounds,
   type GPUGridIndexSize
-} from '../../src/gpu-core/gpu-grid-index';
+} from '../../src/gpu-geospatial/gpu-grid-index';
 import {
   GPUGridIndexQuery,
   type GPUGridIndexQueryKind
-} from '../../src/gpu-core/gpu-grid-index-query';
+} from '../../src/gpu-geospatial/gpu-grid-index-query';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 const POSITIONS_2D = Float32Array.from([

@@ -2,18 +2,21 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUCommandGraphNode, createGPUComputeCommandNode} from './gpu-command-node';
+import {type GPUCommandGraphNode, createGPUComputeCommandNode} from '../gpu-core/gpu-command-node';
 import type {Binding} from '@luma.gl/core/api';
 import {Kernel} from '../execution/compute/kernel';
 import type {GPUBVHBoundsView} from './gpu-bvh';
-import type {GPUCommandGraph, GPUGraphDataView} from './gpu-command-graph';
-import {getBoundedDispatchLayout, type GPUBoundedDispatchLayout} from './gpu-dispatch-utils';
+import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
+import {
+  getBoundedDispatchLayout,
+  type GPUBoundedDispatchLayout
+} from '../gpu-core/gpu-dispatch-utils';
 import {
   getViewBinding,
   getViewElementOffset,
   validatePackedUint32View,
   validatePackedView
-} from './graph-data-view-utils';
+} from '../gpu-core/graph-data-view-utils';
 
 const MAXIMUM_LEAF_CAPACITY = 128;
 const WORKGROUP_BYTES_PER_LEAF = 64;

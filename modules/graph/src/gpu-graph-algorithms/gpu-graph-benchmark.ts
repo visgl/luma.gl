@@ -6,7 +6,7 @@
 import {Buffer, type Device, type QuerySet} from '@luma.gl/core/api';
 import {GPUData, GPUVector} from '../api/data';
 import {GPUCommandGraph, type CompiledGPUCommandGraph} from '../gpu-core/gpu-command-graph';
-import {GPUGridIndex} from '../gpu-core/gpu-grid-index';
+import {GPUGridIndex} from '../gpu-geospatial/gpu-grid-index';
 import {GPUGraphAlgorithmsData} from './gpu-graph';
 import {
   LU_GRAPH_BENCHMARK_BOUNDS,

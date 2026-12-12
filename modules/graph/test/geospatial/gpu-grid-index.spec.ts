@@ -10,7 +10,7 @@ import {
   GPUGridIndex,
   type GPUGridIndexBounds,
   type GPUGridIndexSize
-} from '../../src/gpu-core/gpu-grid-index';
+} from '../../src/gpu-geospatial/gpu-grid-index';
 
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it, vi} from 'vitest';
@@ -18,7 +18,7 @@ import {
   getGPUGridIndexCommandNodesWithDispatchLimit,
   getGPUGridIndexDispatchLayout,
   getGPUGridIndexInvocationIndexSource
-} from '../../src/gpu-core/gpu-grid-index-internals';
+} from '../../src/gpu-geospatial/gpu-grid-index-internals';
 
 it('GPUGridIndex plans bounded multidimensional direct dispatches', () => {
   const maximum = 65_535;

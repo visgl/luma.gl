@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type BindingDeclaration, type Device} from '@luma.gl/core/api';
-import {GPUBVH} from '../gpu-core/gpu-bvh';
+import {GPUBVH} from '../gpu-spatial-index/gpu-bvh';
 import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,

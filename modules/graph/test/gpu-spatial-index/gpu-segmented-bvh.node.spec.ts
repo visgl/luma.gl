@@ -12,7 +12,7 @@ import {
   GPUSegmentedBVH,
   type GPUBVHSegment,
   type GPUSegmentedBVHProps
-} from '../../src/gpu-core/gpu-segmented-bvh';
+} from '../../src/gpu-spatial-index/gpu-segmented-bvh';
 
 describe('GPUSegmentedBVH', () => {
   test('groups mixed packed hierarchies into at most eight CORE-compatible graph nodes', () => {

@@ -9,12 +9,12 @@ import {
   type CompiledGPUCommandGraph,
   type GPUGraphDataView
 } from '../../src/gpu-core/gpu-command-graph';
-import {GPUGridIndex} from '../../src/gpu-core/gpu-grid-index';
-import {GPUGridIndexQuery} from '../../src/gpu-core/gpu-grid-index-query';
+import {GPUGridIndex} from '../../src/gpu-geospatial/gpu-grid-index';
+import {GPUGridIndexQuery} from '../../src/gpu-geospatial/gpu-grid-index-query';
 import {
   GPUPointSpatialFilter,
   type GPUPointSpatialFilterKind
-} from '../../src/gpu-core/gpu-point-spatial-filter';
+} from '../../src/gpu-geospatial/gpu-point-spatial-filter';
 import {GPUVisibilityWorkflow} from '../../src/gpu-core/gpu-visibility-workflow';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 

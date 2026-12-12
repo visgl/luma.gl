@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, expectTypeOf, it} from 'vitest';
-import {packGPUBVHBounds} from '../../src/gpu-core';
+import {packGPUBVHBounds} from '@luma.gl/graph/gpu-spatial-index';
 
 it('splits BoxIndex records in order without mutating the CPU input', () => {
   /** Two packed planar boxes, including a point box. */

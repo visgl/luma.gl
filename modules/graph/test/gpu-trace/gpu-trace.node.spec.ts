@@ -5,6 +5,7 @@
 import {existsSync, readFileSync} from 'node:fs';
 
 import * as graphAuthoringModule from '@luma.gl/graph/api';
+import {GPUHierarchyLayout} from '@luma.gl/graph/gpu-primitives';
 import * as gpuCoreModule from '../../src/gpu-core';
 import {GPUGraphBufferHandle, GPUGraphDataView} from '../../src/gpu-core/gpu-command-graph';
 import * as traceModule from '@luma.gl/graph/gpu-trace';
@@ -91,7 +92,8 @@ describe('@luma.gl/graph/gpu-trace package boundary', () => {
     }
 
     expect(gpuCoreModule.GPUCommandGraph).toBeTypeOf('function');
-    expect(gpuCoreModule.GPUHierarchyLayout).toBeTypeOf('function');
+    expect(gpuCoreModule).not.toHaveProperty('GPUHierarchyLayout');
+    expect(GPUHierarchyLayout).toBeTypeOf('function');
     expect(gpuCoreModule.GPUGraphTraversal).toBeTypeOf('function');
     expect(gpuCoreModule.GPUGallopingSearch).toBeTypeOf('function');
     expect(gpuCoreModule.GPUIndexPickingTarget).toBeTypeOf('function');

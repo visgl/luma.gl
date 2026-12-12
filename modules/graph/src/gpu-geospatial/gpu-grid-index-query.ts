@@ -1,10 +1,15 @@
 // luma.gl
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
+// SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuSpatial.
 
 import {GPU_GRID_COORDINATE_WGSL} from './gpu-grid-coordinate';
-import {type GPUCommandGraphNode} from './gpu-command-node';
-import {GPUCommandGraph, type GPUGraphDataView, type GPUGraphVectorView} from './gpu-command-graph';
+import {type GPUCommandGraphNode} from '../gpu-core/gpu-command-node';
+import {
+  GPUCommandGraph,
+  type GPUGraphDataView,
+  type GPUGraphVectorView
+} from '../gpu-core/gpu-command-graph';
 import type {GPUGridIndexBounds, GPUGridIndexSize} from './gpu-grid-index';
 import {
   doGraphDataViewsOverlap,
@@ -12,15 +17,15 @@ import {
   getViewElementOffset,
   validatePackedUint32View,
   validatePackedView
-} from './graph-data-view-utils';
+} from '../gpu-core/graph-data-view-utils';
 
-import {createChunkNode, getGraphDataRange, validateChunkViews} from './gpu-chunk-utils';
-import {alignGraphVectorViews, getGraphVectorData} from './graph-vector-view-utils';
+import {createChunkNode, getGraphDataRange, validateChunkViews} from '../gpu-core/gpu-chunk-utils';
+import {alignGraphVectorViews, getGraphVectorData} from '../gpu-core/graph-vector-view-utils';
 import {
   getGPUGridIndexDispatchLayout,
   getGPUGridIndexInvocationIndexSource
 } from './gpu-grid-index-internals';
-import {GPUScatter} from './gpu-scatter';
+import {GPUScatter} from '../gpu-core/gpu-scatter';
 
 /** Storage and domain contract consumed by {@link GPUGridIndexQuery}. */
 export type GPUGridIndexView = {

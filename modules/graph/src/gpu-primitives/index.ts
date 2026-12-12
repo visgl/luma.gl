@@ -4,7 +4,7 @@
 
 export {GPUAdaptiveSpMV} from '../gpu-core/gpu-adaptive-spmv';
 
-export {GPUAncestorProjection} from '../gpu-core/gpu-ancestor-projection';
+export {GPUAncestorProjection} from './gpu-ancestor-projection';
 
 export {GPUChunkedIndexedScatter} from '../gpu-core/gpu-chunked-indexed-scatter';
 
@@ -24,11 +24,11 @@ export {GPUFlagOffsets} from '../gpu-core/gpu-flag-offsets';
 
 export {GPUGather} from '../gpu-core/gpu-gather';
 
-export {GPUGridAggregation} from '../gpu-core/gpu-grid-aggregation';
+export {GPUGridAggregation} from './gpu-grid-aggregation';
 
 export {GPUGroupAggregation} from '../gpu-core/gpu-group-aggregation';
 
-export {GPUHierarchyLayout} from '../gpu-core/gpu-hierarchy-layout';
+export {GPUHierarchyLayout} from './gpu-hierarchy-layout';
 
 export {GPUHistogram} from '../gpu-core/gpu-histogram';
 
@@ -115,9 +115,9 @@ export type {GPUTextSelectionProps} from '../gpu-core/gpu-text-selection';
 
 export type {GPUMaskProps} from '../gpu-core/gpu-mask';
 
-export type {GPUHierarchyLayoutProps} from '../gpu-core/gpu-hierarchy-layout';
+export type {GPUHierarchyLayoutProps} from './gpu-hierarchy-layout';
 
-export type {GPUAncestorProjectionProps} from '../gpu-core/gpu-ancestor-projection';
+export type {GPUAncestorProjectionProps} from './gpu-ancestor-projection';
 
 export type {GPUSortProps} from '../gpu-core/gpu-sort';
 
@@ -137,7 +137,7 @@ export type {GPUFiniteDifference3DProps} from '../gpu-core/gpu-finite-difference
 
 export type {GPUHistogramProps} from '../gpu-core/gpu-histogram';
 
-export type {GPUGridAggregationProps} from '../gpu-core/gpu-grid-aggregation';
+export type {GPUGridAggregationProps} from './gpu-grid-aggregation';
 
 export type {GPUGroupAggregationProps} from '../gpu-core/gpu-group-aggregation';
 

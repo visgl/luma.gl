@@ -4,14 +4,14 @@ import {expect, it} from 'vitest';
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type Device} from '@luma.gl/core/api';
-import {GPUBVH} from '../../src/gpu-core/gpu-bvh';
+import {GPUBVH} from '../../src/gpu-spatial-index/gpu-bvh';
 import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
   type GPUGraphDataView
 } from '../../src/gpu-core/gpu-command-graph';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {getGPUBVHDispatchLayout} from '../../src/gpu-core/gpu-bvh';
+import {getGPUBVHDispatchLayout} from '../../src/gpu-spatial-index/gpu-bvh';
 
 it('GPUBVH plans multidimensional leaf-loading dispatches', () => {
   expect(

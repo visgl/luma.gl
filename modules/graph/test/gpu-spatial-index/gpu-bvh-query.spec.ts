@@ -4,8 +4,8 @@ import {expect, it} from 'vitest';
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type Device} from '@luma.gl/core/api';
-import {GPUBVH} from '../../src/gpu-core/gpu-bvh';
-import {GPUBVHQuery} from '../../src/gpu-core/gpu-bvh-query';
+import {GPUBVH} from '../../src/gpu-spatial-index/gpu-bvh';
+import {GPUBVHQuery} from '../../src/gpu-spatial-index/gpu-bvh-query';
 import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,

@@ -1,22 +1,26 @@
 // luma.gl
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
+// SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuSpatial.
 
-import type {GPUCommandGraphNode} from './gpu-command-node';
+import type {GPUCommandGraphNode} from '../gpu-core/gpu-command-node';
 import {
   GPUCommandGraph,
   type GPUGraphVectorView,
   type GPUGraphBufferUse,
   type GPUGraphDataView
-} from './gpu-command-graph';
+} from '../gpu-core/gpu-command-graph';
 import {
   getViewElementOffset,
   validatePackedUint32View,
   validatePackedView
-} from './graph-data-view-utils';
+} from '../gpu-core/graph-data-view-utils';
 
-import {alignGraphVectorViews, getGraphVectorData} from './graph-vector-view-utils';
-import {getBoundedDispatchLayout, getBoundedInvocationIndexSource} from './gpu-dispatch-utils';
+import {alignGraphVectorViews, getGraphVectorData} from '../gpu-core/graph-vector-view-utils';
+import {
+  getBoundedDispatchLayout,
+  getBoundedInvocationIndexSource
+} from '../gpu-core/gpu-dispatch-utils';
 import {getSpatialCommandNodes, validateSpatialWrites} from './gpu-spatial-utils';
 
 const POINT_FILTER_WORKGROUP_SIZE = 256;

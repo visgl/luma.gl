@@ -10,10 +10,10 @@ import {
   type CompiledGPUCommandGraph,
   type GPUGraphDataView
 } from '../../src/gpu-core/gpu-command-graph';
-import {GPUSegmentedBVH, type GPUBVHSegment} from '../../src/gpu-core/gpu-segmented-bvh';
+import {GPUSegmentedBVH, type GPUBVHSegment} from '../../src/gpu-spatial-index/gpu-segmented-bvh';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it, vi} from 'vitest';
-import {getGPUSegmentedBVHCommandNodesWithDispatchLimit} from '../../src/gpu-core/gpu-segmented-bvh';
+import {getGPUSegmentedBVHCommandNodesWithDispatchLimit} from '../../src/gpu-spatial-index/gpu-segmented-bvh';
 
 const SOURCE_GAP = -123_456;
 const NODE_GAP = 654_321;

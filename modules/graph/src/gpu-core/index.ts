@@ -246,18 +246,12 @@ export type {
 export {GPUMask} from './gpu-mask';
 export type {GPUMaskInput, GPUMaskOperation, GPUMaskProps} from './gpu-mask';
 
-export {GPUHierarchyLayout} from './gpu-hierarchy-layout';
-export type {GPUHierarchyLayoutData, GPUHierarchyLayoutProps} from './gpu-hierarchy-layout';
-
 export {GPUGraphTraversal} from './gpu-graph-traversal';
 export type {
   GPUGraphTraversalData,
   GPUGraphTraversalDirection,
   GPUGraphTraversalProps
 } from './gpu-graph-traversal';
-
-export {GPUAncestorProjection} from './gpu-ancestor-projection';
-export type {GPUAncestorProjectionProps} from './gpu-ancestor-projection';
 
 export {GPUSort} from './gpu-sort';
 export type {GPUSortAlgorithm, GPUSortDirection, GPUSortProps} from './gpu-sort';
@@ -399,48 +393,6 @@ export type {
   GPUHistogramProps
 } from './gpu-histogram';
 
-export {GPU_GRID_COORDINATE_WGSL} from './gpu-grid-coordinate';
-
-export {GPUGridBinning} from './gpu-grid-binning';
-export type {
-  GPUGridBinningBounds,
-  GPUGridBinningPositions,
-  GPUGridBinningProps
-} from './gpu-grid-binning';
-
-export {GPUGridIndex} from './gpu-grid-index';
-export type {
-  GPUGridIndexBounds,
-  GPUGridIndexPositions,
-  GPUGridIndexProps,
-  GPUGridIndexSize,
-  GPUGridIndexSourceIds
-} from './gpu-grid-index';
-
-export {GPUGridIndexQuery} from './gpu-grid-index-query';
-export type {
-  GPUGridIndexQueryKind,
-  GPUGridIndexQueryProps,
-  GPUGridIndexView
-} from './gpu-grid-index-query';
-
-export {GPUPointSpatialFilter} from './gpu-point-spatial-filter';
-export type {
-  GPUPointSpatialFilterCandidates,
-  GPUPointSpatialFilterKind,
-  GPUPointSpatialFilterProps
-} from './gpu-point-spatial-filter';
-
-export {GPUBVH} from './gpu-bvh';
-export type {GPUBVHBoundsView, GPUBVHProps, GPUBVHStorageStats, GPUBVHStrategy} from './gpu-bvh';
-export {packGPUBVHBounds} from './gpu-bvh-bounds';
-export type {GPUBVHBoundsInput, GPUBVHPackedBounds} from './gpu-bvh-bounds';
-export {GPUSegmentedBVH} from './gpu-segmented-bvh';
-export type {GPUBVHSegment, GPUSegmentedBVHProps} from './gpu-segmented-bvh';
-
-export {GPUBVHQuery} from './gpu-bvh-query';
-export type {GPUBVHQueryKind, GPUBVHQueryProps, GPUBVHView} from './gpu-bvh-query';
-
 export {
   GPUScene,
   GPU_SCENE_ACTIVE_FLAG,
@@ -477,30 +429,6 @@ export type {
   GPUSceneResourceGroupsProps,
   GPUSceneResourceGroupsStats
 } from './gpu-scene-resource-groups';
-
-export {
-  runGPUSpatialQueryBenchmark,
-  summarizeGPUSpatialBenchmarkSamples
-} from './gpu-spatial-query-benchmark';
-export type {
-  GPUSpatialBenchmarkAmortizedCost,
-  GPUSpatialBenchmarkDistribution,
-  GPUSpatialBenchmarkPath,
-  GPUSpatialBenchmarkPathReport,
-  GPUSpatialBenchmarkPhase,
-  GPUSpatialBenchmarkResult,
-  GPUSpatialBenchmarkStrategy,
-  GPUSpatialQueryBenchmarkProps,
-  GPUSpatialQueryBenchmarkReport
-} from './gpu-spatial-query-benchmark';
-
-export {GPUGridAggregation} from './gpu-grid-aggregation';
-export type {
-  GPUGridAggregationOperation,
-  GPUGridAggregationPositions,
-  GPUGridAggregationProps,
-  GPUGridAggregationWeights
-} from './gpu-grid-aggregation';
 
 export {GPUGroupAggregation} from './gpu-group-aggregation';
 export type {

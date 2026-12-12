@@ -9,7 +9,7 @@ import {
   summarizeGPUSpatialBenchmarkSamples,
   type GPUSpatialBenchmarkPath,
   type GPUSpatialBenchmarkStrategy
-} from '../../src/gpu-core/gpu-spatial-query-benchmark';
+} from '../../src/gpu-geospatial/gpu-spatial-query-benchmark';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 it('summarizeGPUSpatialBenchmarkSamples reports nearest-rank distributions', () => {

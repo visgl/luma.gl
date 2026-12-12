@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuSpatial.
 
-import {GPU_GRID_COORDINATE_WGSL} from '../gpu-core/gpu-grid-coordinate';
+import {GPU_GRID_COORDINATE_WGSL} from './gpu-grid-coordinate';
 import {type Binding, Buffer} from '@luma.gl/core/api';
 import {assembleComputeKernel} from '../utils/assemble-compute-kernel';
 import {Kernel} from '../execution/compute/kernel';
@@ -13,7 +13,7 @@ import {
   type GPUGraphBufferUse,
   type GPUGraphDataView
 } from '../gpu-core/gpu-command-graph';
-import type {GPUGridIndexBounds, GPUGridIndexSize} from '../gpu-core/gpu-grid-index';
+import type {GPUGridIndexBounds, GPUGridIndexSize} from './gpu-grid-index';
 import {
   createTransientView,
   getViewBinding,

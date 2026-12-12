@@ -5,13 +5,13 @@
 import {expect, test} from 'vitest';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPUSort} from '../../src/gpu-core/gpu-sort';
-import {GPUGridIndex} from '../../src/gpu-core/gpu-grid-index';
-import {GPUGridIndexQuery} from '../../src/gpu-core/gpu-grid-index-query';
+import {GPUGridIndex} from '../../src/gpu-geospatial/gpu-grid-index';
+import {GPUGridIndexQuery} from '../../src/gpu-geospatial/gpu-grid-index-query';
 import {GPUCOOToCSR} from '../../src/gpu-core/gpu-coo-to-csr';
 import {GPURunLengthEncode} from '../../src/gpu-core/gpu-run-length-encode';
 import {GPUSegmentedSort} from '../../src/gpu-core/gpu-segmented-sort';
-import {GPUHierarchyLayout} from '../../src/gpu-core/gpu-hierarchy-layout';
-import {GPUAncestorProjection} from '../../src/gpu-core/gpu-ancestor-projection';
+import {GPUHierarchyLayout} from '../../src/gpu-primitives/gpu-hierarchy-layout';
+import {GPUAncestorProjection} from '../../src/gpu-primitives/gpu-ancestor-projection';
 import {GPUGallopingSearch} from '../../src/gpu-core/gpu-galloping-search';
 import {GPUAdaptiveSpMV} from '../../src/gpu-core/gpu-adaptive-spmv';
 import {GPUData} from '@luma.gl/graph/api';

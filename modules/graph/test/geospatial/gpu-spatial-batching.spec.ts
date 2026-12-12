@@ -4,11 +4,11 @@
 
 import {expect, test} from 'vitest';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUGridBinning} from '../../src/gpu-core/gpu-grid-binning';
-import {GPUGridAggregation} from '../../src/gpu-core/gpu-grid-aggregation';
-import {GPUPointSpatialFilter} from '../../src/gpu-core/gpu-point-spatial-filter';
+import {GPUGridBinning} from '../../src/gpu-geospatial/gpu-grid-binning';
+import {GPUGridAggregation} from '../../src/gpu-primitives/gpu-grid-aggregation';
+import {GPUPointSpatialFilter} from '../../src/gpu-geospatial/gpu-point-spatial-filter';
 import {type GPUGraphDataView, type GPUGraphVectorView} from '../../src/gpu-core/gpu-command-graph';
-import {BATCH_PARTITIONS, BatchConformanceFixture} from './batch-conformance-utils';
+import {BATCH_PARTITIONS, BatchConformanceFixture} from '../gpu-core/batch-conformance-utils';
 
 for (const featureLevel of ['core', 'core-max'] as const) {
   for (const gridSize of [

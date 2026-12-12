@@ -1,25 +1,26 @@
 // luma.gl
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
+// SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuSpatial.
 
 import {GPU_GRID_COORDINATE_WGSL} from './gpu-grid-coordinate';
-import {type GPUCommandGraphNode} from './gpu-command-node';
-import {type GPUCommandGraph, type GPUGraphDataView} from './gpu-command-graph';
+import {type GPUCommandGraphNode} from '../gpu-core/gpu-command-node';
+import {type GPUCommandGraph, type GPUGraphDataView} from '../gpu-core/gpu-command-graph';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource,
   type GPUBoundedDispatchLayout
-} from './gpu-dispatch-utils';
+} from '../gpu-core/gpu-dispatch-utils';
 import type {GPUGridIndex} from './gpu-grid-index';
-import {GPUScan, getGPUScanCommandNodesWithDispatchLimit} from './gpu-scan';
-import {GPUScatter, getGPUScatterCommandNodesWithDispatchLimit} from './gpu-scatter';
+import {GPUScan, getGPUScanCommandNodesWithDispatchLimit} from '../gpu-core/gpu-scan';
+import {GPUScatter, getGPUScatterCommandNodesWithDispatchLimit} from '../gpu-core/gpu-scatter';
 import {
   createTransientView,
   createTransientVectorView,
   getViewElementOffset
-} from './graph-data-view-utils';
-import {getGraphVectorData} from './graph-vector-view-utils';
-import {getGraphDataRange, createChunkNode, validateChunkViews} from './gpu-chunk-utils';
+} from '../gpu-core/graph-data-view-utils';
+import {getGraphVectorData} from '../gpu-core/graph-vector-view-utils';
+import {getGraphDataRange, createChunkNode, validateChunkViews} from '../gpu-core/gpu-chunk-utils';
 
 const GRID_INDEX_WORKGROUP_SIZE = 256;
 

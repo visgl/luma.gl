@@ -10,7 +10,7 @@ import {
   type GPUGraphDataView
 } from '../../src/gpu-core/gpu-command-graph';
 import {DrawCommandBuffer} from '../../src/gpu-core/draw-command-buffer';
-import {GPUGridIndex} from '../../src/gpu-core/gpu-grid-index';
+import {GPUGridIndex} from '../../src/gpu-geospatial/gpu-grid-index';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it} from 'vitest';
 import {GPUPointSpatialQuery, type GPUSpatialQueryOutput} from '../../src/gpu-geospatial';

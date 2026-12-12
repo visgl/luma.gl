@@ -4,11 +4,11 @@
 
 import {expect, test, vi} from 'vitest';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {GPUGridBinning} from '../../src/gpu-core/gpu-grid-binning';
-import {GPUGridAggregation} from '../../src/gpu-core/gpu-grid-aggregation';
-import {GPUPointSpatialFilter} from '../../src/gpu-core/gpu-point-spatial-filter';
+import {GPUGridBinning} from '../../src/gpu-geospatial/gpu-grid-binning';
+import {GPUGridAggregation} from '../../src/gpu-primitives/gpu-grid-aggregation';
+import {GPUPointSpatialFilter} from '../../src/gpu-geospatial/gpu-point-spatial-filter';
 import {GPUGraphVectorView} from '../../src/gpu-core/gpu-command-graph';
-import {BatchConformanceFixture} from './batch-conformance-utils';
+import {BatchConformanceFixture} from '../gpu-core/batch-conformance-utils';
 import {getViewBindingRange} from '../../src/gpu-core/graph-data-view-utils';
 
 for (const operation of ['binning', 'sum', 'min', 'max', 'mean', 'filter'] as const) {

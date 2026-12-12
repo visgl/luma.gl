@@ -1,13 +1,14 @@
 // luma.gl
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
+// SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuSpatial.
 
 import type {CommandEncoder, Device} from '@luma.gl/core/api';
 import type {
   GPUCommandGraphEncoding,
   GPUCommandGraphNodeTiming,
   GPUCommandGraphTimingReport
-} from './gpu-command-graph';
+} from '../gpu-core/gpu-command-graph';
 
 /** Spatial query implementation compared by {@link runGPUSpatialQueryBenchmark}. */
 export type GPUSpatialBenchmarkStrategy = 'scan' | 'grid' | 'bvh';

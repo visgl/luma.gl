@@ -8,7 +8,7 @@ import {
   type GPUCommandGraphNodeProducer
 } from '../../src/gpu-core/gpu-command-node';
 import type {GPUCommandGraph, GPUGraphDataView} from '../../src/gpu-core/gpu-command-graph';
-import {GPUBVH, type GPUBVHStrategy} from '../../src/gpu-core/gpu-bvh';
+import {GPUBVH, type GPUBVHStrategy} from '../../src/gpu-spatial-index/gpu-bvh';
 
 type RecordedGraphNode = {
   id: string;

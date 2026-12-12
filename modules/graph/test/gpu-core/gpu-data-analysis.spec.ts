@@ -8,8 +8,8 @@ import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {
   GPUGridAggregation,
   type GPUGridAggregationOperation
-} from '../../src/gpu-core/gpu-grid-aggregation';
-import {GPUGridBinning} from '../../src/gpu-core/gpu-grid-binning';
+} from '../../src/gpu-primitives/gpu-grid-aggregation';
+import {GPUGridBinning} from '../../src/gpu-geospatial/gpu-grid-binning';
 import {
   GPUGroupAggregation,
   type GPUGroupAggregationOperation
