@@ -91,29 +91,50 @@ function getPointer(canvas: HTMLCanvasElement, event: PointerEvent): [number, nu
   return [(2 * (event.clientX - left) - width) / height, 1 - (2 * (event.clientY - top)) / height];
 }
 
-/** Keep drag offsets stable during pointer capture and release all listeners on disposal. */
-function bindMaskControls(canvas: HTMLCanvasElement, settings: () => StencilSettings): () => void {
+/** Select the nearest visible mask and preserve the grab offset inside it. */
+function beginMaskDrag(canvas: HTMLCanvasElement, event: PointerEvent, settings: StencilSettings) {
+  const [horizontal, vertical] = getPointer(canvas, event);
+  const {centers} = settings.getMasks();
+  const distances = centers.map(([left, top]) => Math.hypot(left - horizontal, top - vertical));
+  const index = settings.bits && distances[1] < distances[0] ? 1 : 0;
+  const inside = distances[index] <= 0.65;
+  const [left, top] = centers[index];
+  const offsetX = inside ? left - horizontal : 0;
+  const offsetY = inside ? top - vertical : 0;
+  canvas.setPointerCapture(event.pointerId);
+  canvas.style.cursor = 'grabbing';
+  settings.move(index, horizontal + offsetX, vertical + offsetY);
+  return {index, offsetX, offsetY};
+}
+
+/** Apply keyboard input against the latest mask positions. */
+function handleMaskKey(event: KeyboardEvent, settings: StencilSettings) {
+  const {centers, active} = settings.getMasks();
+  const [horizontal, vertical] = centers[active];
+  const stepX = Number(event.key === 'ArrowRight') - Number(event.key === 'ArrowLeft');
+  const stepY = Number(event.key === 'ArrowUp') - Number(event.key === 'ArrowDown');
+  if (stepX || stepY) {
+    settings.move(active, horizontal + 0.05 * stepX, vertical + 0.05 * stepY);
+  } else if (event.key === ' ' && settings.bits) {
+    settings.move(1 - active, ...centers[1 - active]);
+  } else {
+    return;
+  }
+  event.preventDefault();
+}
+
+/** Capture two-dimensional gestures only on the canvas and restore styles on teardown. */
+function bindMaskControls(canvas: HTMLCanvasElement, settings: StencilSettings): () => void {
   const controller = new AbortController();
   const {signal} = controller;
-  let drag: {index: number; x: number; y: number} | null = null;
+  const {cursor, touchAction} = canvas.style;
+  let drag: ReturnType<typeof beginMaskDrag> | null = null;
   canvas.style.cursor = 'grab';
-  canvas.style.touchAction = 'pan-y';
+  canvas.style.touchAction = 'none';
   canvas.addEventListener(
     'pointerdown',
     event => {
-      if (!event.isPrimary || event.button !== 0) return;
-      const [x, y] = getPointer(canvas, event);
-      const {bits, centers, move} = settings();
-      const distances = centers.map(([horizontal, vertical]) =>
-        Math.hypot(horizontal - x, vertical - y)
-      );
-      const index = bits && distances[1] < distances[0] ? 1 : 0;
-      const [horizontal, vertical] = centers[index];
-      const inside = distances[index] <= 0.65;
-      drag = {index, x: inside ? horizontal - x : 0, y: inside ? vertical - y : 0};
-      canvas.setPointerCapture(event.pointerId);
-      canvas.style.cursor = 'grabbing';
-      move(index, x + drag.x, y + drag.y);
+      if (event.isPrimary && event.button === 0) drag = beginMaskDrag(canvas, event, settings);
     },
     {signal}
   );
@@ -121,8 +142,8 @@ function bindMaskControls(canvas: HTMLCanvasElement, settings: () => StencilSett
     'pointermove',
     event => {
       if (!drag || !canvas.hasPointerCapture(event.pointerId)) return;
-      const [x, y] = getPointer(canvas, event);
-      settings().move(drag.index, x + drag.x, y + drag.y);
+      const [horizontal, vertical] = getPointer(canvas, event);
+      settings.move(drag.index, horizontal + drag.offsetX, vertical + drag.offsetY);
     },
     {signal}
   );
@@ -134,36 +155,12 @@ function bindMaskControls(canvas: HTMLCanvasElement, settings: () => StencilSett
     },
     {signal}
   );
-  canvas.addEventListener(
-    'keydown',
-    event => {
-      const {centers, active, move, bits} = settings();
-      const [x, y] = centers[active];
-      switch (event.key) {
-        case 'ArrowLeft':
-          move(active, x - 0.05, y);
-          break;
-        case 'ArrowRight':
-          move(active, x + 0.05, y);
-          break;
-        case 'ArrowUp':
-          move(active, x, y + 0.05);
-          break;
-        case 'ArrowDown':
-          move(active, x, y - 0.05);
-          break;
-        case ' ':
-          if (!bits) return;
-          move(1 - active, ...centers[1 - active]);
-          break;
-        default:
-          return;
-      }
-      event.preventDefault();
-    },
-    {signal}
-  );
-  return () => controller.abort();
+  canvas.addEventListener('keydown', event => handleMaskKey(event, settings), {signal});
+  return () => {
+    controller.abort();
+    canvas.style.cursor = cursor;
+    canvas.style.touchAction = touchAction;
+  };
 }
 
 /** Write one or two circular masks, test them, then draw guide outlines in color only. */
@@ -173,7 +170,7 @@ export function createStencilRenderer({
   initialSettings
 }: InlineGPUExampleRendererContext<StencilSettings>): InlineGPUExampleRenderer<StencilSettings> {
   const {bits} = initialSettings;
-  let current = initialSettings;
+
   const models: ClipSpace[] = [];
   try {
     const circle = createShape(device, models, bits, 0x01);
@@ -181,11 +178,10 @@ export function createStencilRenderer({
     const content = createShape(device, models, bits, 0);
     const outlines = createShape(device, models, bits, 0, true);
 
-    const unbind = bindMaskControls(canvas, () => current);
+    const unbind = bindMaskControls(canvas, initialSettings);
     return {
       /** Write the masks, draw accepted fragments and outline the circles. */
       draw(settings, framebuffer, aspect) {
-        current = settings;
         const {
           centers: [center, offset],
           showMask,
