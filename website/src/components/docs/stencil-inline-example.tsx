@@ -26,8 +26,12 @@ export type StencilSettings = {
   bits: boolean;
   /** Fill the accepted region instead of limiting the draw to a rectangle. */
   showMask: boolean;
-  /** Horizontal center of the movable circle in half-height units. */
-  offset: number;
+  /** Cyan and gold centers in half-height units. */
+  centers: [number, number][];
+  /** Circle controlled by the keyboard and slider. */
+  active: number;
+  /** Update the selected circle and its position slider together. */
+  move: (index: number, x: number, y: number) => void;
   /** Bits included in the equality comparison. */
   readMask: number;
   /** Expected value of the selected bits. */
@@ -49,7 +53,22 @@ function hex(value: number): string {
 export function StencilInlineExample({bits = false}: {bits?: boolean}): React.JSX.Element {
   const options = bits ? BITS : CLIPPING;
   const [choice, setChoice] = useState(2);
-  const [offset, setOffset] = useState(bits ? 0.4 : -0.25);
+  const [centers, setCenters] = useState<[number, number][]>([
+    [bits ? -0.35 : -0.25, 0],
+    [0.4, 0]
+  ]);
+  const [active, setActive] = useState(bits ? 1 : 0);
+  /** Clamp the entire circle inside the canvas. */
+  const move = (index: number, x: number, y: number) => {
+    setActive(index);
+    setCenters(previous =>
+      previous.map((point, position) =>
+        position === index
+          ? [Math.max(-0.65, Math.min(0.65, x)), Math.max(-0.35, Math.min(0.35, y))]
+          : point
+      )
+    );
+  };
   const {readMask, reference} = options[choice];
   const showMask = !bits && choice === 1;
   const code = `// Cyan circle writes bit 0 (0x01).
@@ -68,12 +87,18 @@ content.draw(pass);`;
   return (
     <InlineGPUExample
       label={bits ? 'Independent stencil bits' : 'Clip a rectangle with stencil'}
-      settings={{bits, showMask, offset, readMask, reference}}
+      settings={{bits, showMask, centers, active, move, readMask, reference}}
+      canvasInstructions="Drag a circle or use the arrow keys to move it. Press Space to switch circles when two are visible."
       depthStencilFormat="depth24plus-stencil8"
       code={code}
       loadRenderer={loadStencilRenderer}
       controls={
         <>
+          <small>
+            {bits
+              ? 'Drag either circle. Space switches circles for the arrow keys.'
+              : 'Drag the circle or move it with the arrow keys.'}
+          </small>
           <label>
             {bits ? 'Test' : 'View'}
             <select value={choice} onChange={event => setChoice(Number(event.currentTarget.value))}>
@@ -85,14 +110,16 @@ content.draw(pass);`;
             </select>
           </label>
           <label>
-            {bits ? 'Selection position' : 'Circle position'}
+            {bits ? (active ? 'Gold position' : 'Cyan position') : 'Circle position'}
             <input
               type="range"
               min={-0.65}
               max={0.65}
               step={0.01}
-              value={offset}
-              onChange={event => setOffset(event.currentTarget.valueAsNumber)}
+              value={centers[active][0]}
+              onChange={event =>
+                move(active, event.currentTarget.valueAsNumber, centers[active][1])
+              }
             />
           </label>
         </>

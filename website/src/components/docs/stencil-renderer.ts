@@ -10,15 +10,15 @@ import type {StencilSettings} from './stencil-inline-example';
 /** Shared screen-space geometry parameters. */
 const shapes = {
   name: 'shapes',
-  uniformTypes: {aspect: 'f32', center: 'f32', offset: 'f32', showMask: 'f32'}
+  uniformTypes: {aspect: 'f32', center: 'vec2<f32>', offset: 'vec2<f32>', showMask: 'f32'}
 } as const;
 
 /** Fragment stages for writing, testing and outlining circular masks. */
 const SHAPES = /* wgsl */ `
 struct ShapeUniforms {
   aspect: f32,
-  center: f32,
-  offset: f32,
+  center: vec2f,
+  offset: vec2f,
   showMask: f32
 };
 @group(0) @binding(auto) var<uniform> shapes: ShapeUniforms;
@@ -27,8 +27,8 @@ struct ShapeUniforms {
 fn fragmentMain(inputs: FragmentInputs) -> @location(0) vec4f {
   let point = inputs.position * vec2f(shapes.aspect, 1);
   let radius = 0.65;
-  let circle = length(point - vec2f(shapes.center, 0)) - radius;
-  let selection = length(point - vec2f(shapes.offset, 0)) - radius;
+  let circle = length(point - shapes.center) - radius;
+  let selection = length(point - shapes.offset) - radius;
 #if MASK
   if (circle > 0.0) { discard; }
   return vec4f(0);
@@ -85,11 +85,95 @@ function createShape(
   return model;
 }
 
+/** Convert client coordinates to the same aspect-corrected space as the shader. */
+function getPointer(canvas: HTMLCanvasElement, event: PointerEvent): [number, number] {
+  const {left, top, width, height} = canvas.getBoundingClientRect();
+  return [(2 * (event.clientX - left) - width) / height, 1 - (2 * (event.clientY - top)) / height];
+}
+
+/** Keep drag offsets stable during pointer capture and release all listeners on disposal. */
+function bindMaskControls(canvas: HTMLCanvasElement, settings: () => StencilSettings): () => void {
+  const controller = new AbortController();
+  const {signal} = controller;
+  let drag: {index: number; x: number; y: number} | null = null;
+  canvas.style.cursor = 'grab';
+  canvas.style.touchAction = 'pan-y';
+  canvas.addEventListener(
+    'pointerdown',
+    event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      const [x, y] = getPointer(canvas, event);
+      const {bits, centers, move} = settings();
+      const distances = centers.map(([horizontal, vertical]) =>
+        Math.hypot(horizontal - x, vertical - y)
+      );
+      const index = bits && distances[1] < distances[0] ? 1 : 0;
+      const [horizontal, vertical] = centers[index];
+      const inside = distances[index] <= 0.65;
+      drag = {index, x: inside ? horizontal - x : 0, y: inside ? vertical - y : 0};
+      canvas.setPointerCapture(event.pointerId);
+      canvas.style.cursor = 'grabbing';
+      move(index, x + drag.x, y + drag.y);
+    },
+    {signal}
+  );
+  canvas.addEventListener(
+    'pointermove',
+    event => {
+      if (!drag || !canvas.hasPointerCapture(event.pointerId)) return;
+      const [x, y] = getPointer(canvas, event);
+      settings().move(drag.index, x + drag.x, y + drag.y);
+    },
+    {signal}
+  );
+  canvas.addEventListener(
+    'lostpointercapture',
+    () => {
+      drag = null;
+      canvas.style.cursor = 'grab';
+    },
+    {signal}
+  );
+  canvas.addEventListener(
+    'keydown',
+    event => {
+      const {centers, active, move, bits} = settings();
+      const [x, y] = centers[active];
+      switch (event.key) {
+        case 'ArrowLeft':
+          move(active, x - 0.05, y);
+          break;
+        case 'ArrowRight':
+          move(active, x + 0.05, y);
+          break;
+        case 'ArrowUp':
+          move(active, x, y + 0.05);
+          break;
+        case 'ArrowDown':
+          move(active, x, y - 0.05);
+          break;
+        case ' ':
+          if (!bits) return;
+          move(1 - active, ...centers[1 - active]);
+          break;
+        default:
+          return;
+      }
+      event.preventDefault();
+    },
+    {signal}
+  );
+  return () => controller.abort();
+}
+
 /** Write one or two circular masks, test them, then draw guide outlines in color only. */
 export function createStencilRenderer({
   device,
-  initialSettings: {bits}
+  canvas,
+  initialSettings
 }: InlineGPUExampleRendererContext<StencilSettings>): InlineGPUExampleRenderer<StencilSettings> {
+  const {bits} = initialSettings;
+  let current = initialSettings;
   const models: ClipSpace[] = [];
   try {
     const circle = createShape(device, models, bits, 0x01);
@@ -97,10 +181,17 @@ export function createStencilRenderer({
     const content = createShape(device, models, bits, 0);
     const outlines = createShape(device, models, bits, 0, true);
 
+    const unbind = bindMaskControls(canvas, () => current);
     return {
       /** Write the masks, draw accepted fragments and outline the circles. */
-      draw({offset, showMask, readMask, reference}, framebuffer, aspect) {
-        const center = bits ? -0.35 : offset;
+      draw(settings, framebuffer, aspect) {
+        current = settings;
+        const {
+          centers: [center, offset],
+          showMask,
+          readMask,
+          reference
+        } = settings;
         content.setParameters({...content.parameters, stencilReadMask: readMask});
         for (const model of models) {
           model.shaderInputs.setProps({
@@ -132,6 +223,7 @@ export function createStencilRenderer({
       },
       /** Release all models owned by this comparison. */
       destroy() {
+        unbind();
         destroyShapes(models);
       }
     };
