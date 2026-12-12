@@ -134,6 +134,38 @@ for (const fused of [true, false]) {
   );
 }
 
+test('rebind updates inputs selected as outputs only after validation', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUGraph({inputs: {values: {type: 'vector', format: 'float32'}}});
+  graph.add(gpuExpression, {output: 'result', expression: 'values * 2'});
+  const compiled = graph.compile(device, {
+    outputs: {
+      values: {type: 'vector', format: 'float32'},
+      result: {type: 'vector', format: 'float32'}
+    }
+  });
+  const values = vector(device, [2]);
+  const replacement = vector(device, [3]);
+  const incompatible = vector(device, [4, 5]);
+  const executable = compiled.instantiate({inputs: {values}});
+  try {
+    expect(executable.outputs.values).toBe(values);
+    expect(() => executable.rebind({inputs: {values: incompatible}})).toThrow();
+    expect(executable.outputs.values).toBe(values);
+    executable.rebind({inputs: {values: replacement}});
+    expect(executable.outputs.values).toBe(replacement);
+    executable.execute();
+    expect(await read(executable.outputs.result)).toBe(6);
+  } finally {
+    executable.destroy();
+    compiled.destroy();
+    values.destroy();
+    replacement.destroy();
+    incompatible.destroy();
+  }
+});
+
 test('recorded parameter revisions survive intervening submissions and abandoned command buffers', async ({
   skip
 }) => {
