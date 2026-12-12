@@ -1,6 +1,7 @@
 import {SamplingInlineExample} from '@site/src/components/docs/sampling-inline-example';
 import {GpuGuideDocsTabs} from '@site/src/components/docs/gpu-guide-docs-tabs';
-import {VideoTextureExample} from '@site/src/examples';
+import {ClientOnlyLiveExample} from '@site/src/components/docs/client-only-live-example';
+import {HTMLUIPrismExample, VideoTextureExample} from '@site/src/examples';
 
 # Textures and sampling
 
@@ -51,13 +52,6 @@ Raise the camera toward a top-down view to reduce the difference. The sampler’
 `maxAnisotropy` sets an upper limit. The actual result depends on the GPU.
 On WebGPU, set all three filters to `'linear'` when requesting anisotropy above one.
 
-## Video frames
-
-Watch the generated video wrap around the cylinder. WebGL 2 copies each frame
-into a texture. WebGPU samples the video directly. Camera input is optional.
-
-<VideoTextureExample embedded showStats={false} />
-
 ## Allocate and upload
 
 Choose a texture's dimensions, format, and usage before allocating it. An image sampled by a fragment shader, an offscreen render target, and an array of data values can all use textures, but they have different format and filtering requirements. Check the [texture format reference](/docs/packages/core/shadertypes/texture-formats) and device capabilities when selecting a format.
@@ -78,6 +72,7 @@ const texture = device.createTexture({
 texture.copyExternalImage({image: bitmap});
 ```
 
+For compressed image assets, check the device's supported formats before upload.
 Choose a transfer method based on where the pixels live.
 
 | Method | Description |
@@ -179,7 +174,16 @@ The sampler's `mipmapFilter` chooses how to combine levels.
 | `mipmapFilter: 'linear'` | Blend two adjacent levels. Combined with linear minification this gives trilinear filtering. |
 | `lodMaxClamp: 0` | Restrict sampling to the base level. |
 
-## Choose a video texture
+## Video frames
+
+Watch the generated video wrap around the cylinder. WebGL 2 copies each frame
+into a texture. WebGPU samples the video directly. Camera input is optional.
+
+<ClientOnlyLiveExample activationLabel="Run the video texture example" height={160}>
+  <VideoTextureExample embedded showStats={false} />
+</ClientOnlyLiveExample>
+
+### Choose a video texture
 
 Use copied sampling when the same shader must run on WebGL 2 and WebGPU. Use an external texture when the WebGPU shader accepts `texture_external` and the frame is consumed immediately.
 
@@ -226,4 +230,39 @@ currentFrame?.close();
 Do not close the current frame immediately after `setSource()`. The frame must stay open through
 draw binding resolution; `VideoTexture` deliberately never calls `VideoFrame.close()` for you.
 
-See [VideoTexture](/docs/packages/engine/api/video-texture) for the engine binding and [ExternalTexture](/docs/packages/core/api/resources/external-texture) for native external sampling. For compressed image assets, check the device's supported formats before upload.
+See [VideoTexture](/docs/packages/engine/api/video-texture) for the engine binding and [ExternalTexture](/docs/packages/core/api/resources/external-texture) for native external sampling.
+
+## HTML-in-Canvas
+
+A browser can also paint a live HTML element into a texture. Drag the prism to
+rotate it and try the controls on its front face. Each face uses a panel laid
+out by the browser, so changes to the panel appear on the 3D surface.
+
+<ClientOnlyLiveExample activationLabel="Run the HTML-in-Canvas prism" height={160}>
+  <HTMLUIPrismExample embedded showStats={false} />
+</ClientOnlyLiveExample>
+
+HTML-in-Canvas is experimental. The example shows a support notice if the
+browser or graphics backend lacks the required APIs. Check support before
+creating an `HTMLTexture` and attach the source element directly to the canvas.
+
+```ts
+import {HTMLTexture} from '@luma.gl/engine/api';
+
+if (HTMLTexture.isSupported(device, canvas)) {
+  HTMLTexture.configureCanvas(canvas);
+  canvas.appendChild(panel);
+  const texture = new HTMLTexture(device, {
+    canvas,
+    element: panel,
+    width: 640,
+    height: 640,
+    autoUpdate: true
+  });
+  model.setBindings({panelTexture: texture});
+}
+```
+
+When the panel is no longer in use, call `texture.destroy()` and `panel.remove()`.
+See the [HTML-in-Canvas guide](./html-in-canvas.md) for paint events, texture
+updates, and how to keep pointer interaction aligned with the rendered panel.
