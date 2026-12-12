@@ -6,7 +6,7 @@ import {assert, Buffer, Texture} from '@luma.gl/core/api';
 import {RenderKernel} from '../kernels/render-kernel';
 import {
   acceptsStridedRows,
-  rebindable,
+  markRebindable,
   packedRowInputs,
   type GPUGraphOperationLoweringContext
 } from '../api/graph/compiler/gpu-graph-lowering';
@@ -82,7 +82,6 @@ type RowStep = {
   /** Independent partitions can be processed without global addressing. */
   partitioned?: boolean;
   [acceptsStridedRows]: true;
-  [rebindable]: true;
   backendLowerings: {lowerWebGL: typeof lowerWebGL; lowerWebGPU: typeof lowerWebGPU};
   id: string;
   type: string;
@@ -472,11 +471,10 @@ export const gpuSequence = {
       );
     const shape = {length, chunkLengths: chunkLengths?.slice()};
 
-    return {
+    return markRebindable<RowStep>({
       id,
       type: 'sequence',
       [acceptsStridedRows]: true,
-      [rebindable]: true,
       backendLowerings: gpuSequence,
       inputs: [],
       output,
@@ -488,7 +486,7 @@ export const gpuSequence = {
         const expression = `${start >>> 0}u + (row + ${rowOffset >>> 0}u) * ${step >>> 0}u`;
         run(inputs, destination, `resultValue=${expression};`, `result[row]=${expression};`);
       }
-    };
+    });
   }
 } as const;
 
@@ -498,11 +496,10 @@ export const gpuGather = {
   lowerWebGL,
   lowerWebGPU,
   configure({output, input, indices, id = output + '-gather'}: GPUIndexedGatherProps): RowStep {
-    return {
+    return markRebindable<RowStep>({
       id,
       type: 'gather',
       [acceptsStridedRows]: true,
-      [rebindable]: true,
       backendLowerings: gpuGather,
       inputs: [input, indices],
       output,
@@ -555,7 +552,7 @@ export const gpuGather = {
             }`
         );
       }
-    };
+    });
   }
 } as const;
 
@@ -566,11 +563,10 @@ export const gpuSegmentMap = {
   lowerWebGPU,
   configure({output, starts, length, id = output + '-segments'}: GPUSegmentMapProps): RowStep {
     assert(Number.isSafeInteger(length) && length >= 0);
-    return {
+    return markRebindable<RowStep>({
       id,
       type: 'segment-map',
       [acceptsStridedRows]: true,
-      [rebindable]: true,
       backendLowerings: gpuSegmentMap,
       inputs: [starts],
       output,
@@ -599,7 +595,7 @@ export const gpuSegmentMap = {
  result[2u*row]=low;result[2u*row+1u]=row-read0(low);`
         );
       }
-    };
+    });
   }
 } as const;
 
@@ -609,11 +605,10 @@ export const gpuExtent = {
   lowerWebGL,
   lowerWebGPU,
   configure({output, input, id = output + '-extent'}: GPUExtentProps): RowStep {
-    return {
+    return markRebindable<RowStep>({
       id,
       type: 'extent',
       [acceptsStridedRows]: true,
-      [rebindable]: true,
       backendLowerings: gpuExtent,
       inputs: [input],
       output,
@@ -674,7 +669,7 @@ export const gpuExtent = {
           pairs = true;
         }
       }
-    };
+    });
   }
 } as const;
 
@@ -706,11 +701,10 @@ export const gpuInterleave = {
     const slots = inputs.map(input => names.indexOf(input));
     const repeat = names.map(name => broadcast.includes(name));
     const shapeSource = names.find(name => !broadcast.includes(name)) ?? names[0];
-    return {
+    return markRebindable<RowStep>({
       id,
       type: 'interleave',
       [acceptsStridedRows]: true,
-      [rebindable]: true,
       backendLowerings: gpuInterleave,
       partitioned: !repeat.some(Boolean),
       inputs: names,
@@ -779,6 +773,6 @@ export const gpuInterleave = {
           .join('\n');
         run(sources, words, glsl, wgsl);
       }
-    };
+    });
   }
 } as const;

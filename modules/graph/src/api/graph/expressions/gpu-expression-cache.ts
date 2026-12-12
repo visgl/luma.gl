@@ -39,7 +39,7 @@ function getReuseBlocker(operations: readonly GPUGraphEntry[]): string | undefin
     if (operation instanceof GPULoopOperation && !operation.predicate) {
       const reason = getReuseBlocker(operation.operations);
       if (reason) return reason;
-    } else if (!(rebindable in operation && operation[rebindable] === true)) {
+    } else if (!Object.hasOwn(operation, rebindable)) {
       const name = 'id' in operation ? operation.id : 'command producer';
       return 'Unsupported operation or conditional control flow: ' + name;
     }

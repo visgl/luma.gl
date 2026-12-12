@@ -107,3 +107,8 @@ export const acceptsStridedRows = Symbol();
 
 /** Physical commands resolve replaceable imports at encode time. @internal */
 export const rebindable = Symbol();
+
+/** Mark only the configured step. Object spread must not grant reuse to a custom implementation. @internal */
+export function markRebindable<Step extends object>(step: Step): Step {
+  return Object.defineProperty(step, rebindable, {value: true});
+}

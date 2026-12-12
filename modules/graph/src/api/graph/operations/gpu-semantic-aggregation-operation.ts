@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {rebindable} from '../compiler/gpu-graph-lowering';
+import {markRebindable} from '../compiler/gpu-graph-lowering';
 import {GPUReduction} from '../../../gpu-primitives/gpu-reduction';
 import {GPUGroupAggregation} from '../../../gpu-primitives/gpu-group-aggregation';
 import type {GPUGraphVectorView} from '../commands/gpu-command-graph';
@@ -52,8 +52,6 @@ export class GPUGraphGroupAggregation implements GPUGraphStep {
   }
   /** Semantic operation discriminator. */
   readonly type = 'group-aggregation';
-  /** @internal */
-  readonly [rebindable] = true;
   /** Stable operation identifier. */
   readonly id: string;
   /** Immutable logical operation arguments. */
@@ -67,6 +65,7 @@ export class GPUGraphGroupAggregation implements GPUGraphStep {
       props.groupCount === undefined ||
         (Number.isSafeInteger(props.groupCount) && props.groupCount > 0)
     );
+    markRebindable(this);
     this.id = props.id ?? `${getGPUOperationValueName(props.output)}-group-aggregation`;
     this.props = Object.freeze({...props});
   }
@@ -126,8 +125,6 @@ export class GPUGraphReduction implements GPUGraphStep {
   }
   /** Semantic operation discriminator. */
   readonly type = 'reduction';
-  /** @internal */
-  readonly [rebindable] = true;
   /** Stable operation identifier. */
   readonly id: string;
   /** Immutable logical operation arguments. */
@@ -136,6 +133,7 @@ export class GPUGraphReduction implements GPUGraphStep {
   /** Describe a scalar reduction without allocating or reading GPU storage. */
   /** @deprecated Use `graph.add(gpuReduce, props)`. */
   constructor(props: GPUReduceProps) {
+    markRebindable(this);
     this.id = props.id ?? `${getGPUOperationValueName(props.output)}-reduction`;
     this.props = Object.freeze({...props});
   }

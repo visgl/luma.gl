@@ -30,12 +30,19 @@ export type GPUGraphFusionDecision = {
 export type GPUGraphExecutionPlan = {
   /** Local idle command cache. Excludes active leases, persistent executables and child stages. */
   cache?: {
+    /** Maximum number of idle layouts. */
     capacity: number;
+    /** Layouts available for immediate reuse. */
     idle: number;
+    /** Physical scratch capacity retained by idle layouts. */
     transientBytes: number;
+    /** Lookups that acquired an idle executable. */
     hits: number;
+    /** Eligible lookups without an idle match, including layout changes. */
     misses: number;
+    /** Invocations ineligible for reuse or run with caching disabled. */
     bypasses: number;
+    /** Idle entries discarded to honor the cache limit. */
     capacityEvictions: number;
   };
   /** Pairwise compiler decisions for this stage. */

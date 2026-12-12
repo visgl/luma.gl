@@ -3,7 +3,10 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {GPUCompaction} from '../../../gpu-primitives/gpu-compaction';
-import {rebindable, type GPUGraphOperationLoweringContext} from '../compiler/gpu-graph-lowering';
+import {
+  markRebindable,
+  type GPUGraphOperationLoweringContext
+} from '../compiler/gpu-graph-lowering';
 import {BoundGraphOperation, type GPUGraphOperation} from '../gpu-operation-definition';
 
 const uintVector = {type: 'vector', format: 'uint32'} as const;
@@ -23,14 +26,15 @@ export type GPUCompactProps = Readonly<
 export const gpuCompact = {
   /** Semantic discriminator for this operation in planning and diagnostics. */
   type: 'compaction',
-  [rebindable]: true,
   /** Input vector and per-row inclusion flags for stable compaction. */
   inputs: inputPorts,
   /** Compacted rows and the scalar count of retained rows. */
   outputs: outputPorts,
   /** Bind one compaction step for a composite, conditional, or loop. */
   configure({id, ...bindings}: GPUCompactProps): BoundGraphOperation {
-    return new BoundGraphOperation(gpuCompact, bindings, id ?? `${bindings.output}-compaction`);
+    return markRebindable(
+      new BoundGraphOperation(gpuCompact, bindings, id ?? `${bindings.output}-compaction`)
+    );
   },
   /** Resolves the declared input and output ports and adds the concrete GPU compaction work. */
   lowerWebGPU<Parameters>(
@@ -59,6 +63,7 @@ export class GPUCompactionOperation extends BoundGraphOperation {
   constructor(props: GPUCompactProps) {
     const {id, ...bindings} = props;
     super(gpuCompact, bindings, id ?? `${props.output}-compaction`);
+    markRebindable(this);
     this.props = Object.freeze({...props});
   }
 }

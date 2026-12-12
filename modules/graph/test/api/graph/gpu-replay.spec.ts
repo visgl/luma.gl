@@ -10,6 +10,8 @@ import {
   GPUVector,
   GPUGraph,
   gpuUpload,
+  gpuDotProduct,
+  type GPUGraphOperationLoweringContext,
   gpuExpression,
   gpuRender,
   cpuCallback
@@ -23,6 +25,7 @@ import {
 } from '@luma.gl/graph/gpu-primitives';
 import {captureGraphWork} from './graph-performance';
 
+/** Allocate a packed storage column that can also feed a draw or a copy. */
 function column(device: Device, values: number[]) {
   return new GPUVector({
     name: 'column',
@@ -42,6 +45,7 @@ function column(device: Device, values: number[]) {
   });
 }
 
+/** Read every float from a single packed buffer outside the measured execution. */
 async function read(vector: GPUVector) {
   const bytes = await vector.data[0].buffer.readAsync();
   return Array.from(new Float32Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 4));
@@ -154,6 +158,86 @@ for (const [backend, getDevice] of [
     }
   );
 }
+
+test('copying a configured row step does not make a custom implementation reusable', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const step = gpuSequence.configure({output: 'rows', length: 2});
+  let start = 1;
+  const graph = new GPUGraph();
+  graph.add({
+    ...step,
+    /** Select a different starting row on each lowering. */
+    build(...args: Parameters<typeof step.build>) {
+      gpuSequence.configure({output: 'rows', length: 2, start}).build(...args);
+    }
+  });
+  const compiled = graph.compile<{rows: GPUVector}>(device, {outputs: ['rows']});
+  try {
+    for (start of [1, 7]) {
+      const {rows} = await compiled.run({});
+      try {
+        const data = await rows.data[0].buffer.readAsync();
+        expect(Array.from(new Int32Array(data.buffer, data.byteOffset, 2))).toEqual([
+          start,
+          start + 1
+        ]);
+      } finally {
+        rows.destroy();
+      }
+    }
+  } finally {
+    compiled.destroy();
+  }
+});
+
+test('custom ports derived from built-ins cannot inherit replay permission', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const {configure: _configure, ...ports} = gpuDotProduct;
+  let square = false;
+  const custom = {
+    ...ports,
+    type: 'dynamic-product',
+    /** Choose the second operand when lowering each invocation. */
+    lowerWebGPU<Parameters>(
+      context: GPUGraphOperationLoweringContext<Parameters>,
+      bindings: Readonly<Record<string, string>>,
+      id: string
+    ) {
+      gpuDotProduct.lowerWebGPU(
+        context,
+        {...bindings, right: square ? bindings['left'] : bindings['right']},
+        id
+      );
+    }
+  };
+  const graph = new GPUGraph({
+    inputs: {left: {type: 'vector', format: 'float32'}, right: {type: 'vector', format: 'float32'}}
+  });
+  graph.add(custom, {left: 'left', right: 'right', output: 'result'});
+  const compiled = graph.compile<{result: GPUVector}>(device, {outputs: ['result']});
+  const inputs = {left: column(device, [1, 2]), right: column(device, [3, 4])};
+  try {
+    for (const expected of [11, 5]) {
+      const outputs = await compiled.run({inputs});
+      try {
+        expect(await read(outputs.result)).toEqual([expected]);
+      } finally {
+        outputs.result.destroy();
+      }
+      square = true;
+    }
+    expect(compiled.inspect().cache).toMatchObject({idle: 0, bypasses: 2});
+    expect(() => compiled.instantiate({inputs})).toThrow(/dynamic-product/);
+  } finally {
+    compiled.destroy();
+    inputs.left.destroy();
+    inputs.right.destroy();
+  }
+});
 
 test('changing host output shapes only rebuilds the affected computation', async ({skip}) => {
   const device = await getWebGPUTestDevice();

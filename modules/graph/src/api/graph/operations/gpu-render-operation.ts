@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {rebindable} from '../compiler/gpu-graph-lowering';
+import {markRebindable} from '../compiler/gpu-graph-lowering';
 import type {GPUGraphOperationLoweringContext} from '../compiler/gpu-graph-lowering';
 import {Buffer} from '@luma.gl/core/api';
 import type {GPUCommandGraph, GPUGraphVectorView} from '../commands/gpu-command-graph';
@@ -43,8 +43,6 @@ export class GPURenderOperation<Parameters = unknown> {
     return gpuRender;
   }
   readonly type = 'render-operation';
-  /** @internal */
-  readonly [rebindable]: boolean;
   readonly id: string;
   /** Names of the graph vectors consumed by these passes. */
   readonly vectors: readonly string[];
@@ -66,7 +64,7 @@ export class GPURenderOperation<Parameters = unknown> {
   /** @deprecated Use `graph.add(gpuRender, props)`. */
   constructor(props: GPURenderProps<Parameters>) {
     this.id = props.id;
-    this[rebindable] = props.reusable === true;
+    if (props.reusable === true) markRebindable(this);
     this.vectors = props.vectors?.slice() ?? [];
     this.createNodes = props.createNodes;
   }

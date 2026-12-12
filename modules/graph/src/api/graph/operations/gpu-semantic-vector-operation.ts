@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {rebindable} from '../compiler/gpu-graph-lowering';
+import {markRebindable} from '../compiler/gpu-graph-lowering';
 import {assert} from '@luma.gl/core/api';
 import {GPUDotProductScalar} from '../../../gpu-primitives/gpu-dot-product-scalar';
 import {GPUVectorScalarMADD} from '../../../gpu-primitives/gpu-elementwise-scalar';
@@ -32,8 +32,6 @@ export class GPUGraphVectorMADD implements GPUGraphStep {
   }
   /** Discriminator used to select the vector multiply-add lowering. */
   readonly type = 'vector-madd';
-  /** @internal */
-  readonly [rebindable] = true;
   /** ID of this vector multiply-add occurrence. */
   readonly id: string;
   /** Diagnostic workload and resources available for inspection. */
@@ -54,6 +52,7 @@ export class GPUGraphVectorMADD implements GPUGraphStep {
       output: GPUGraphVector<'float32'>;
     }
   ) {
+    markRebindable(this);
     this.id = props.id ?? 'gpu-vector-madd';
     if (
       [props.input.length, props.addend.length, props.output.length]
@@ -86,8 +85,6 @@ export class GPUGraphDotProduct implements GPUGraphStep {
   }
   /** Discriminator used to select the vector dot-product lowering. */
   readonly type = 'dot-product';
-  /** @internal */
-  readonly [rebindable] = true;
   /** ID of this dot-product occurrence. */
   readonly id: string;
   /** Diagnostic workload and resources available for inspection. */
@@ -106,6 +103,7 @@ export class GPUGraphDotProduct implements GPUGraphStep {
       output: GPUGraphScalar<'float32'>;
     }
   ) {
+    markRebindable(this);
     this.id = props.id ?? 'gpu-dot-product';
     if (
       props.left.length !== undefined &&
@@ -131,7 +129,6 @@ export type GPUMultiplyAddProps =
 export const gpuMultiplyAdd = {
   /** Semantic discriminator for this operation in planning and diagnostics. */
   type: 'vector-madd',
-  [rebindable]: true,
   /** Float32 input and addend vectors and the float32 scalar multiplier. */
   inputs: {input: vector, scale: scalar, addend: vector},
   /** Float32 vector whose capacity follows the input vector. */
@@ -141,10 +138,12 @@ export const gpuMultiplyAdd = {
     if (typeof input === 'string') {
       // Named bindings and compiler handles are separate authoring forms.
       assert(typeof scale === 'string' && typeof addend === 'string' && typeof output === 'string');
-      return createPortOperation(
-        gpuMultiplyAdd,
-        {input, scale, addend, output},
-        id ?? `${output}-vector-madd`
+      return markRebindable(
+        createPortOperation(
+          gpuMultiplyAdd,
+          {input, scale, addend, output},
+          id ?? `${output}-vector-madd`
+        )
       );
     }
     assert(typeof scale !== 'string' && typeof addend !== 'string' && typeof output !== 'string');
@@ -183,7 +182,6 @@ export type GPUDotProductProps =
 export const gpuDotProduct = {
   /** Semantic discriminator for this operation in planning and diagnostics. */
   type: 'dot-product',
-  [rebindable]: true,
   /** Two float32 vectors with matching row counts. */
   inputs: {left: vector, right: vector},
   /** One float32 scalar receiving the sum of the elementwise products. */
@@ -193,10 +191,8 @@ export const gpuDotProduct = {
     if (typeof left === 'string') {
       // Named bindings and compiler handles are separate authoring forms.
       assert(typeof right === 'string' && typeof output === 'string');
-      return createPortOperation(
-        gpuDotProduct,
-        {left, right, output},
-        id ?? `${output}-dot-product`
+      return markRebindable(
+        createPortOperation(gpuDotProduct, {left, right, output}, id ?? `${output}-dot-product`)
       );
     }
     assert(typeof right !== 'string' && typeof output !== 'string');

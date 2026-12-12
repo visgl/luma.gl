@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {rebindable} from '../compiler/gpu-graph-lowering';
+import {markRebindable} from '../compiler/gpu-graph-lowering';
 import type {gpuDrawFullscreen} from './gpu-fullscreen-draw-operation';
 
 import {assert, type SamplerProps, type TextureFormatColor} from '@luma.gl/core/api';
@@ -30,8 +30,6 @@ export abstract class GPUFullscreenDrawStep implements GPUGraphStep {
   /** @internal Definition associated with this step. */
   abstract readonly definition: typeof gpuDrawFullscreen;
   readonly type = 'fullscreen-draw';
-  /** @internal */
-  readonly [rebindable] = true;
   readonly id: string;
   readonly fragmentSource: string;
   readonly inputs: Readonly<Record<string, string>>;
@@ -42,6 +40,7 @@ export abstract class GPUFullscreenDrawStep implements GPUGraphStep {
 
   /** @deprecated Use `graph.add(gpuDrawFullscreen, props)`. */
   constructor(props: GPUDrawFullscreenProps) {
+    markRebindable(this);
     this.id = props.id ?? `${props.output}-fullscreen-draw`;
     this.fragmentSource = props.fragmentSource;
     this.inputs = Object.freeze({...props.inputs});
