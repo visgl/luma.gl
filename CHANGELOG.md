@@ -2,6 +2,14 @@
 
 ## v10.0
 
+### v10.0.5
+
+- Move SimpleGraph workloads to GPUGraph and remove the SimpleGraph import. GPUGraph now runs supported expression, row, and render operations on WebGL 2.
+- Add persistent GPU executables, rename single-use invocations, and simplify Graph operation definitions. See the [upgrade guide](docs/upgrade-guide.md) for migration details.
+- Improve graph type and shape validation, reuse compatible GPU stages, and expose execution diagnostics in GPU Graph Studio.
+- Honor the glTF OPAQUE and MASK material alpha rules and improve the lighting and shadow examples.
+- Publish runnable example sources and expand the interactive rendering tutorials.
+
 ### v10.0.4
 
 - Fix WebGPU indexed strip draws when index formats change, and opt in to padding three-component vertex formats.
