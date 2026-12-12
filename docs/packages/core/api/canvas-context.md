@@ -188,9 +188,9 @@ Whether the framebuffer backing this canvas context is auto resized using device
 Whether the canvas's owner sizes it, such as a map library that shares its WebGL context.
 
 - The drawing buffer follows `canvas.width` and `canvas.height`, including sizes set while nothing rendered with the context.
-- `setDrawingBufferSize()` is ignored, and luma.gl never writes the canvas size.
+- luma.gl writes the canvas size only when asked to with `setDrawingBufferSize()`. If the owner resizes the canvas before that request is applied, the owner's size wins.
 
-`webgl2Adapter.attach()` and `luma.attachDevice()` set it. Pass `followCanvasSize: false` in `createCanvasContext` to size an attached canvas with `setDrawingBufferSize()` instead.
+`webgl2Adapter.attach()` and `luma.attachDevice()` set it. Pass `followCanvasSize: false` in `createCanvasContext` to keep the drawing buffer at the size luma.gl last set.
 
 ### `pixelSizeSource: 'exact' | 'css-dpr'`
 

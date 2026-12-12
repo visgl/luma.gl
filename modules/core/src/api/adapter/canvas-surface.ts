@@ -42,8 +42,8 @@ export type CanvasContextProps = {
   autoResize?: boolean;
   /**
    * Whether the canvas's owner sizes it, such as a map that shares its WebGL context. The drawing
-   * buffer then follows `canvas.width` and `canvas.height`, resize requests are ignored, and the
-   * canvas size is never written. `attach()` sets this for an external WebGL context.
+   * buffer then follows `canvas.width` and `canvas.height` unless a resize was requested, so luma.gl
+   * writes the canvas size only when asked to. `attach()` sets this for an external WebGL context.
    */
   followCanvasSize?: boolean;
   /** @see https://developer.mozilla.org/en-US/docs/Web/API/GPUCanvasContext/configure#alphamode */
@@ -247,7 +247,10 @@ export abstract class CanvasSurface {
   }
 
   getDrawingBufferSize(): [number, number] {
-    if (this.props.followCanvasSize) {
+    if (
+      this.props.followCanvasSize &&
+      (!this._needsDrawingBufferResize || this._canvasResizedSinceRequest())
+    ) {
       return [this.canvas.width, this.canvas.height];
     }
     return [this.drawingBufferWidth, this.drawingBufferHeight];
@@ -263,17 +266,11 @@ export abstract class CanvasSurface {
    * pending request when it is applied, the current canvas dimensions take precedence.
    */
   setDrawingBufferSize(width: number, height: number) {
-    if (this.props.followCanvasSize) {
-      // The canvas owner decides the size.
-      return;
-    }
     width = Math.floor(width);
     height = Math.floor(height);
-    if (this.drawingBufferWidth === width && this.drawingBufferHeight === height) {
-      if (this._needsDrawingBufferResize) {
-        // A repeated request is still the latest one: it wins over canvas resizes made before it.
-        this._canvasSizeAtResizeRequest = [this.canvas.width, this.canvas.height];
-      }
+    const [currentWidth, currentHeight] = this.getDrawingBufferSize();
+    // A repeated request is still the latest one: it wins over canvas resizes made before it.
+    if (currentWidth === width && currentHeight === height && !this._needsDrawingBufferResize) {
       return;
     }
     this.drawingBufferWidth = width;
@@ -461,19 +458,13 @@ export abstract class CanvasSurface {
   }
 
   _resizeDrawingBufferIfNeeded() {
-    const {followCanvasSize} = this.props;
-    if (this._needsDrawingBufferResize || followCanvasSize) {
+    const resizeRequested = this._needsDrawingBufferResize;
+    if (resizeRequested || this.props.followCanvasSize) {
       this._needsDrawingBufferResize = false;
       // The canvas owner (e.g. a basemap sharing the context) may have resized the canvas again
       // after this resize was requested. The pending size is then stale: follow the canvas
-      // instead of overwriting it. With `followCanvasSize`, always follow the canvas.
-      const [canvasWidthAtResizeRequest, canvasHeightAtResizeRequest] =
-        this._canvasSizeAtResizeRequest;
-      if (
-        followCanvasSize ||
-        this.canvas.width !== canvasWidthAtResizeRequest ||
-        this.canvas.height !== canvasHeightAtResizeRequest
-      ) {
+      // instead of overwriting it. With `followCanvasSize` and no request, follow the canvas.
+      if (!resizeRequested || this._canvasResizedSinceRequest()) {
         this.drawingBufferWidth = this.canvas.width;
         this.drawingBufferHeight = this.canvas.height;
       }
@@ -494,6 +485,12 @@ export abstract class CanvasSurface {
         this._configuredDrawingBufferSize = [this.drawingBufferWidth, this.drawingBufferHeight];
       }
     }
+  }
+
+  /** Whether the canvas owner resized the canvas after the latest resize request. */
+  protected _canvasResizedSinceRequest(): boolean {
+    const [width, height] = this._canvasSizeAtResizeRequest;
+    return this.canvas.width !== width || this.canvas.height !== height;
   }
 
   _observeDevicePixelRatio() {

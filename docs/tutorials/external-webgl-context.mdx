@@ -78,7 +78,7 @@ map.on('load', async () => {
 
 ## Map resizes
 
-MapLibre sizes its canvas. A context from `attach()` sets `followCanvasSize`, so its drawing buffer follows the canvas size MapLibre sets, and luma.gl never writes it. There is no resize to forward.
+MapLibre sizes its canvas. A context from `attach()` sets `followCanvasSize`, so its drawing buffer follows the canvas size MapLibre sets. There is no resize to forward, and calling `setDrawingBufferSize()` would resize MapLibre's canvas.
 
 If you are matching an overlaid map canvas such as deck.gl `MapboxOverlay` or a MapLibre custom overlay that still sizes its drawing buffer with legacy `Math.round(css * devicePixelRatio)` logic, opt into compatibility sizing when creating the canvas context:
 
