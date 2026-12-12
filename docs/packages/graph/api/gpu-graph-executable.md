@@ -131,7 +131,10 @@ these allocations and scratch. Destroy retained state separately after releasing
 ## Supported work
 
 Use dense, non-aliased GPU vectors with one or more chunks, scalar parameters, whole textures,
-expressions, fullscreen draws, vector copies and fixed loops. Each operation must support
+expressions, fullscreen draws, immutable uploads, vector copies, fixed loops and the
+portable sequence, gather, segment map, extent and interleave operations. WebGPU also
+supports persistent compaction, grouped aggregation, reduction, multiply-add and dot
+product when their layouts support rebinding. Each operation must support
 rebinding. CPU callbacks, CPU results, subresource views, aliased or interleaved buffers,
 conditional scopes and custom lowerings require the ordinary execution path. A rejected
 instantiation never silently switches to per-frame compilation.
@@ -139,6 +142,24 @@ instantiation never silently switches to per-frame compilation.
 For a complete example, run `yarn vite examples/v10/gpu-graph-studio` and open
 `/orbits.html` on the printed server. [Particle orbits](https://github.com/visgl/luma.gl/blob/master/examples/v10/gpu-graph-studio/src/orbits.ts)
 updates the angular position of each particle, then draws the state in the same submission.
+
+## Reusing render nodes
+
+Set `reusable: true` in the existing `gpuRender` configuration only when the node factory
+and the compiled render passes can be reused for a fixed layout. The default is false.
+Read changing vector inputs through the supplied views at encode time. A compatible
+`rebind()` updates the graph imports. A captured application resource, such as a fixed
+offscreen target, stays attached to the specialization.
+
+Keep captured resources live through submission and until the specialization is released.
+On resize, release persistent executables and clear idle entries before replacing captured
+targets. Leave the option off if the factory must acquire a different framebuffer every frame.
+The graph will report the blocking operation ID. CPU callbacks create separate regions,
+so a layout change downstream can leave the upstream region warm.
+
+The [frame benchmark](https://github.com/visgl/luma.gl/blob/master/modules/graph/test/api/graph/gpu-frame-benchmark.spec.ts)
+uses one compiled scatterplot draw and verifies pixels while alternating the source buffer
+on WebGPU and WebGL 2.
 
 ## Reproduce the performance comparison
 

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {rebindable} from '../compiler/gpu-graph-lowering';
 import {lowerGPUUpload, lowerGPUCopy} from './gpu-transfer-lowering';
 import {assert} from '@luma.gl/core/api';
 import {getGPUVectorFormatInfo} from '../../data/gpu-vector-format';
@@ -28,6 +29,8 @@ export class GPUUploadOperation implements GPUGraphStep {
     return gpuUpload;
   }
   readonly type = 'vector-upload';
+  /** @internal */
+  readonly [rebindable] = true;
   readonly id: string;
   readonly output: string;
   readonly format: GPUGraphVectorFormat;
@@ -86,6 +89,8 @@ export class GPUCopyOperation implements GPUGraphStep {
     return gpuCopy;
   }
   readonly type = 'vector-copy';
+  /** @internal */
+  readonly [rebindable] = true;
   readonly id: string;
   readonly input: string;
   readonly output: string;

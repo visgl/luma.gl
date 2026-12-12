@@ -104,3 +104,6 @@ export const packedRowInputs = Symbol();
 
 /** Built-in implementation accepts aligned fixed-width strided rows. @internal */
 export const acceptsStridedRows = Symbol();
+
+/** Physical commands resolve replaceable imports at encode time. @internal */
+export const rebindable = Symbol();

@@ -149,6 +149,11 @@ test('bounded idle cache respects recency, disabled reuse and explicit eviction'
           rows.destroy();
         }
       }
+      expect(compiled.inspect().cache).toMatchObject(
+        maxCachedExecutables === 0
+          ? {capacity: 0, bypasses: 6, idle: 0, capacityEvictions: 0}
+          : {capacity: 2, hits: 1, misses: 5, idle: 1, capacityEvictions: 2}
+      );
     } finally {
       compiled.destroy();
     }

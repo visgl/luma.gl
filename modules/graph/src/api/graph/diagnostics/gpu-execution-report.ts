@@ -28,6 +28,16 @@ export type GPUGraphFusionDecision = {
 };
 /** Logical plan before invocation-dependent CPU inputs and shapes are known. */
 export type GPUGraphExecutionPlan = {
+  /** Local idle command cache. Excludes active leases, persistent executables and child stages. */
+  cache?: {
+    capacity: number;
+    idle: number;
+    transientBytes: number;
+    hits: number;
+    misses: number;
+    bypasses: number;
+    capacityEvictions: number;
+  };
   /** Pairwise compiler decisions for this stage. */
   fusion?: readonly GPUGraphFusionDecision[];
   /** Authored scopes, before inlining subgraphs. */

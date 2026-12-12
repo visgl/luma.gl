@@ -5,7 +5,7 @@
 import {assert} from '@luma.gl/core/api';
 import type {GPUGraphStep, GPUGraphEntry} from './gpu-operation';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
-import type {GPUGraphOperationLoweringContext} from './compiler/gpu-graph-lowering';
+import {rebindable, type GPUGraphOperationLoweringContext} from './compiler/gpu-graph-lowering';
 import type {GPUGraphScalarDescriptor, GPUGraphVectorDescriptor} from './gpu-graph-value';
 
 type Port =
@@ -21,6 +21,8 @@ type OutputPort =
 
 /** A reusable graph operation with fixed ports or an operation-specific configuration. */
 export interface GPUGraphOperation<Configuration extends unknown[] = never[]> {
+  /** @internal Declarative port definitions must opt in to rebinding. */
+  readonly [rebindable]?: boolean;
   /** Stable semantic discriminator used to identify this operation and select its lowering. */
   readonly type: string;
   /** Named scalar and vector input ports. Input ports are read-only unless marked `read-write`. */
@@ -87,6 +89,10 @@ export class BoundGraphOperation implements GPUGraphStep {
   readonly type: string;
   readonly contract: GPUGraphOperationContract;
   readonly bindings: Readonly<Record<string, string>>;
+  /** @internal */
+  get [rebindable]() {
+    return this.definition[rebindable] === true;
+  }
 
   constructor(
     readonly definition: GPUGraphPortOperation,

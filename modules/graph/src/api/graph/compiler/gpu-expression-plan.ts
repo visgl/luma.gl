@@ -122,6 +122,8 @@ export type GPUExpressionVectorShape = {
 /** Snapshot of declarations and checked expressions; contains no bound resources. @internal */
 export class GPUExpressionProgram {
   readonly operationContracts: GPUGraphOperationContracts;
+  /** Required usages for replaceable slots. Direct imports may need fewer flags for a specific layout. */
+  readonly slotUsages = new Map<string, number>();
   readonly contracts = new Map<GPUGraphEntry, GPUGraphOperationContract>();
   private readonly textureLifetimes = new Map<string, {first: number; last: number}>();
   private readonly resultNames: ReadonlySet<string>;
@@ -146,7 +148,7 @@ export class GPUExpressionProgram {
   readonly textures: readonly GPUGraphTexture[];
 
   /** Permit non-packed WebGPU storage only when every use supports the layout. */
-  private acceptsStride(name: string, vector: GPUVector) {
+  acceptsStride(name: string, vector: GPUVector) {
     if (!vector.data.some(chunk => chunk.byteStride !== chunk.rowByteLength)) return false;
     let used = false;
     for (const operation of this.bindingOperations) {
@@ -202,6 +204,8 @@ export class GPUExpressionProgram {
         this.contracts.set(operation, contract);
         for (const use of contract.values) {
           const name = getGPUOperationValueName(use.value);
+          if (use.bufferUsage)
+            this.slotUsages.set(name, (this.slotUsages.get(name) ?? 0) | use.bufferUsage);
           if (use.access !== 'write' && (scalarProducers.get(name) ?? 0) > index)
             initialized.add(name);
         }
