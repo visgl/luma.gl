@@ -74,10 +74,16 @@ channels. Use vector constructors to interleave components, for example
 `vec3(position.xy, height)`. Arithmetic broadcasts one component and requires equal
 widths otherwise.
 
-These operations use a contiguous working range. Multiple chunks and strided views can
-require GPU copies into temporary storage. Budget for the whole range to fit one device
-buffer. On WebGL 2, lookup inputs also occupy a temporary R32Uint texture with one
-texel per 32-bit component. Each texture must fit the device's maximum 2D dimensions.
+Sequence generation writes directly to packed output partitions. Interleaving can
+process matching partitions independently when no column is broadcast. Global random
+access requires a contiguous working range. The graph packs fragmented inputs once per
+unchanged range during an unguarded invocation. Writing through any view of a source
+buffer invalidates that packed copy.
+
+Single-chunk inputs support four-byte-aligned offsets and strides when every operation
+using that binding supports the layout. WebGPU addresses rows in the original storage
+binding when it fits. WebGL 2 copies the physical span into a temporary R32Uint texture,
+including padding between rows. Each 32-bit word requires one texel. Each texture must fit the device's maximum 2D dimensions.
 Supply storage buffers with copy-source usage for inputs and copy-destination usage for
 borrowed results. Extent reduces up to 128 rows per block and repeats until one block
 remains. Use the execution report to inspect generated passes and transfers.

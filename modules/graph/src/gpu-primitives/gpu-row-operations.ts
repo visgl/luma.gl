@@ -4,13 +4,25 @@
 
 import {assert, Buffer, Texture} from '@luma.gl/core/api';
 import {RenderKernel} from '../kernels/render-kernel';
-import type {GPUGraphOperationLoweringContext} from '../api/graph/compiler/gpu-graph-lowering';
+import {
+  acceptsStridedRows,
+  packedRowInputs,
+  type GPUGraphOperationLoweringContext
+} from '../api/graph/compiler/gpu-graph-lowering';
 import type {
   GPUCommandGraph,
   GPUGraphDataView,
   GPUGraphVectorView
 } from '../api/graph/commands/gpu-command-graph';
-import {createTransientView} from '../api/graph/utils/graph-data-view-utils';
+import {
+  getBoundedDispatchLayout,
+  getBoundedInvocationIndexSource
+} from '../api/graph/commands/gpu-dispatch-utils';
+import {
+  createTransientView,
+  getViewBindingRange,
+  getViewElementOffset
+} from '../api/graph/utils/graph-data-view-utils';
 import type {GPUGraphOperationContract} from '../api/graph/gpu-operation-contract';
 import {valueDescriptors} from '../api/graph/gpu-graph-value';
 import {
@@ -66,6 +78,9 @@ export type GPUExtentProps = {
 };
 
 type RowStep = {
+  /** Independent partitions can be processed without global addressing. */
+  partitioned?: boolean;
+  [acceptsStridedRows]: true;
   backendLowerings: {lowerWebGL: typeof lowerWebGL; lowerWebGPU: typeof lowerWebGPU};
   id: string;
   type: string;
@@ -75,7 +90,8 @@ type RowStep = {
     graph: GPUCommandGraph<Parameters>,
     inputs: GPUGraphDataView[],
     output: GPUGraphDataView,
-    run: RunPass
+    run: RunPass,
+    rowOffset?: number
   ) => void;
   inputs: string[];
 };
@@ -87,18 +103,57 @@ type RunPass = (
 ) => void;
 const SCRATCH_USAGE = Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST;
 
-/** Materialize a global address space only for operations requiring random access. */
+/** Physical bytes between the first and last useful word, excluding trailing padding. */
+function rowSpan(view: GPUGraphDataView) {
+  return view.length ? (view.length - 1) * view.byteStride + view.rowByteLength : 0;
+}
+
+/** Word addressing shared by WGSL storage reads and GLSL lookup texture fetches. */
+function rowAddress(view: GPUGraphDataView) {
+  const lanes = view.rowByteLength / 4;
+  return view.rowByteLength === view.byteStride
+    ? 'word'
+    : `(word / ${lanes}u) * ${view.byteStride / 4}u + word % ${lanes}u`;
+}
+
+/** A direct read must fit the full physical span, including padding between rows. */
+function fitsRowInput<Parameters>(graph: GPUCommandGraph<Parameters>, view: GPUGraphDataView) {
+  if (view.byteOffset % 4 || view.byteStride % 4) return false;
+  const {limits, type} = graph.device;
+  return type === 'webgl'
+    ? rowSpan(view) / 4 <= limits.maxTextureDimension2D ** 2
+    : getViewBindingRange(view).size <= limits.maxStorageBufferBindingSize;
+}
+
+/** Resolve the physical layout required by a random-access row operation. */
 function packRows<Parameters>(
-  graph: GPUCommandGraph<Parameters>,
+  context: GPUGraphOperationLoweringContext<Parameters>,
   id: string,
   vector: GPUGraphVectorView,
   write: boolean
 ) {
+  const {graph} = context;
+  const {limits, type} = graph.device;
   const [first] = vector.data;
-  if (vector.data.length === 1 && !first.byteOffset && first.byteStride === first.rowByteLength)
-    return first;
+  const size = vector.rowByteLength * vector.length;
+  if (
+    size > limits.maxBufferSize ||
+    (type === 'webgpu' && size > limits.maxStorageBufferBindingSize)
+  )
+    throw new Error(id + ' requires a contiguous working range of ' + size + ' bytes');
+  if (vector.data.length === 1) {
+    const dense = first.byteStride === first.rowByteLength;
+    if (dense && !first.byteOffset) return first;
+    if (!write && fitsRowInput(graph, first)) return first;
+  }
+  const cache = context[packedRowInputs];
+  const previous = !write && cache?.get(vector);
+  if (previous) return previous;
   const packed = createTransientView(graph, id, vector.format, vector.length, SCRATCH_USAGE);
-  if (!write) copyChunks(graph, id, vector, packed, false);
+  if (!write) {
+    copyChunks(graph, id, vector, packed, false);
+    cache?.set(vector, packed);
+  }
   return packed;
 }
 function copyChunks<Parameters>(
@@ -133,12 +188,8 @@ function lowerRows<Parameters>(
   const {graph} = context;
   const result = context.resolveVector(operation.output);
   if (!result.length) return;
-  const inputs = operation.inputs.map((name, index) =>
-    packRows(graph, operation.id + '-input-' + index, context.resolveVector(name), false)
-  );
-  const output = packRows(graph, operation.id + '-result', result, true);
   let pass = 0;
-  operation.build(graph, inputs, output, (sources, destination, glsl, wgsl) => {
+  const run: RunPass = (sources, destination, glsl, wgsl) => {
     const id = operation.id + '-pass-' + pass++;
     const shaderSource = webgl
       ? renderRows(graph, id, sources, destination, glsl)
@@ -150,7 +201,52 @@ function lowerRows<Parameters>(
       reason: 'Generate one row per invocation',
       shaderSource
     });
-  });
+  };
+  // Sequence partitions are independent. Preserve global indices even across empty chunks.
+  const directOutput = result.data.every(
+    chunk =>
+      !chunk.byteOffset &&
+      chunk.byteStride === chunk.rowByteLength &&
+      (webgl || rowSpan(chunk) <= graph.device.limits.maxStorageBufferBindingSize)
+  );
+  if (operation.type === 'sequence' && directOutput) {
+    let rowOffset = 0;
+    for (const chunk of result.data) {
+      if (chunk.length) operation.build(graph, [], chunk, run, rowOffset);
+      rowOffset += chunk.length;
+    }
+    return;
+  }
+  const vectors = operation.inputs.map(name => context.resolveVector(name));
+  // Matching partitions can run separately without forming a global working range.
+  if (
+    operation.partitioned &&
+    directOutput &&
+    result.data.length > 1 &&
+    vectors.every(
+      vector =>
+        vector.data.length === result.data.length &&
+        vector.data.every(
+          (chunk, index) => chunk.length === result.data[index].length && fitsRowInput(graph, chunk)
+        )
+    )
+  ) {
+    for (const [index, chunk] of result.data.entries()) {
+      if (chunk.length)
+        operation.build(
+          graph,
+          vectors.map(vector => vector.data[index]),
+          chunk,
+          run
+        );
+    }
+    return;
+  }
+  const inputs = vectors.map((vector, index) =>
+    packRows(context, operation.id + '-input-' + index, vector, false)
+  );
+  const output = packRows(context, operation.id + '-result', result, true);
+  operation.build(graph, inputs, output, run);
   if (output !== result.data[0]) copyChunks(graph, operation.id, result, output, true);
 }
 function lowerWebGL<Parameters>(
@@ -173,12 +269,22 @@ function dispatchRows<Parameters>(
   output: GPUGraphDataView,
   body: string
 ) {
-  const groups = Math.ceil(output.length / 64);
-  const width = Math.min(groups, graph.device.limits.maxComputeWorkgroupsPerDimension);
+  const layout = getBoundedDispatchLayout(
+    id,
+    output.length,
+    64,
+    graph.device.limits.maxComputeWorkgroupsPerDimension
+  );
+  const declarations = inputs.map((input, index) => {
+    const address = rowAddress(input);
+    return `@group(0) @binding(${index + 1}) var<storage,read> source${index}:array<u32>;
+fn read${index}(word:u32)->u32 {return source${index}[${getViewElementOffset(input)}u + ${address}];}`;
+  });
   const source = `@group(0) @binding(0) var<storage,read_write> result:array<u32>;
-${inputs.map((_, index) => `@group(0) @binding(${index + 1}) var<storage,read> source${index}:array<u32>;`).join('\n')}
-@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) position:vec3<u32>){
- let row=position.x+position.y*${width * 64}u;
+${declarations.join('\n')}
+@compute @workgroup_size(64) fn main(@builtin(workgroup_id) workgroupId: vec3u, @builtin(local_invocation_index) localInvocationIndex:u32){
+ ${getBoundedInvocationIndexSource(layout, 64)}
+ let row=index;
  if(row>=${output.length}u){return;}
  ${body}
 }`;
@@ -186,7 +292,7 @@ ${inputs.map((_, index) => `@group(0) @binding(${index + 1}) var<storage,read> s
     command: 'dispatch',
     id,
     source,
-    workgroups: [width, Math.ceil(groups / width), 1],
+    workgroups: [layout.x, layout.y, layout.z],
     bindings: [
       {name: 'result', buffer: output, usage: 'storage-write'},
       ...inputs.map((buffer, index) => ({
@@ -205,11 +311,14 @@ function lookupTexture<Parameters>(
   id: string,
   input: GPUGraphDataView
 ) {
-  const words = (input.length * input.rowByteLength) / 4;
+  const words = rowSpan(input) / 4;
   const limit = graph.device.limits.maxTextureDimension2D;
   const width = Math.max(1, Math.min(words, limit));
   const height = Math.max(1, Math.ceil(words / width));
-  assert(height <= limit);
+  if (height > limit)
+    throw new Error(
+      id + ' requires ' + words + ' lookup texels, exceeding the device texture limit'
+    );
   const texture = graph.createTransientTexture({
     id,
     format: 'r32uint',
@@ -230,6 +339,7 @@ function lookupTexture<Parameters>(
           const options = {sourceBuffer: getBuffer(input), destinationTexture: getTexture(texture)};
           commandEncoder.copyBufferToTexture({
             ...options,
+            byteOffset: input.byteOffset,
             size: [width, rows, 1],
             bytesPerRow: width * 4,
             rowsPerImage: rows
@@ -238,7 +348,7 @@ function lookupTexture<Parameters>(
             commandEncoder.copyBufferToTexture({
               ...options,
               origin: [0, rows, 0],
-              byteOffset: rows * width * 4,
+              byteOffset: input.byteOffset + rows * width * 4,
               size: [words % width, 1, 1],
               bytesPerRow: (words % width) * 4,
               rowsPerImage: 1
@@ -267,7 +377,7 @@ precision highp int;
 ${sources
   .map(
     ({width}, index) => `uniform highp usampler2D source${index};
-uint read${index}(uint i){return texelFetch(source${index},ivec2(i%${width}u,i/${width}u),0).r;}`
+uint read${index}(uint word){uint i=${rowAddress(inputs[index])};return texelFetch(source${index},ivec2(i%${width}u,i/${width}u),0).r;}`
   )
   .join('\n')}
 flat out ${lanes === 1 ? 'uint' : 'uvec' + lanes} resultValue;
@@ -362,10 +472,11 @@ export const gpuSequence = {
           chunkLengths.reduce((sum, count) => sum + count, 0) === length
       );
     const shape = {length, chunkLengths: chunkLengths?.slice()};
-    const expression = `${start >>> 0}u + row * ${step >>> 0}u`;
+
     return {
       id,
       type: 'sequence',
+      [acceptsStridedRows]: true,
       backendLowerings: gpuSequence,
       inputs: [],
       output,
@@ -373,7 +484,8 @@ export const gpuSequence = {
         outputs: {[output]: valueDescriptors.vector('sint32', shape)},
         values: [{value: output, access: 'write', shape, bufferUsage: Buffer.COPY_DST}]
       },
-      build(_graph, inputs, destination, run) {
+      build(_graph, inputs, destination, run, rowOffset = 0) {
+        const expression = `${start >>> 0}u + (row + ${rowOffset >>> 0}u) * ${step >>> 0}u`;
         run(inputs, destination, `resultValue=${expression};`, `result[row]=${expression};`);
       }
     };
@@ -389,6 +501,7 @@ export const gpuGather = {
     return {
       id,
       type: 'gather',
+      [acceptsStridedRows]: true,
       backendLowerings: gpuGather,
       inputs: [input, indices],
       output,
@@ -433,10 +546,10 @@ export const gpuGather = {
           inputs,
           destination,
           `uint key=read1(row); resultValue=key<${count}u ? ${type}(${components.map(component => 'read0(' + component + ')').join(',')}) : ${type}(0u);`,
-          `let key=source1[row];
+          `let key=read1(row);
             for(var lane=0u;lane<${lanes}u;lane++){
               var word=0u;
-              if(key<${count}u){word=source0[key*${lanes}u+lane];}
+              if(key<${count}u){word=read0(key*${lanes}u+lane);}
               result[row*${lanes}u+lane]=word;
             }`
         );
@@ -455,6 +568,7 @@ export const gpuSegmentMap = {
     return {
       id,
       type: 'segment-map',
+      [acceptsStridedRows]: true,
       backendLowerings: gpuSegmentMap,
       inputs: [starts],
       output,
@@ -479,8 +593,8 @@ export const gpuSegmentMap = {
  while(low+1u<high){uint mid=low+(high-low)/2u;if(read0(mid)<=row){low=mid;}else{high=mid;}}
  resultValue=uvec2(low,row-read0(low));`,
           `var low=0u; var high=${count}u;
- while(low+1u<high){let mid=low+(high-low)/2u;if(source0[mid]<=row){low=mid;}else{high=mid;}}
- result[2u*row]=low;result[2u*row+1u]=row-source0[low];`
+ while(low+1u<high){let mid=low+(high-low)/2u;if(read0(mid)<=row){low=mid;}else{high=mid;}}
+ result[2u*row]=low;result[2u*row+1u]=row-read0(low);`
         );
       }
     };
@@ -496,6 +610,7 @@ export const gpuExtent = {
     return {
       id,
       type: 'extent',
+      [acceptsStridedRows]: true,
       backendLowerings: gpuExtent,
       inputs: [input],
       output,
@@ -546,8 +661,8 @@ export const gpuExtent = {
             `let first=(row/${lanes}u)*128u;
  var lo=bitcast<f32>(0x7f7fffffu); var hi=-lo;
  for(var i=first;i<${end};i++){
- lo=min(lo,bitcast<f32>(source0[${word}]));
- hi=max(hi,bitcast<f32>(source0[${word}+${pairs ? 1 : 0}u]));}
+ lo=min(lo,bitcast<f32>(read0(${word})));
+ hi=max(hi,bitcast<f32>(read0(${word}+${pairs ? 1 : 0}u)));}
  result[row*2u]=bitcast<u32>(lo);result[row*2u+1u]=bitcast<u32>(hi);`
           );
           if (blocks === 1) break;
@@ -591,7 +706,9 @@ export const gpuInterleave = {
     return {
       id,
       type: 'interleave',
+      [acceptsStridedRows]: true,
       backendLowerings: gpuInterleave,
+      partitioned: !repeat.some(Boolean),
       inputs: names,
       output,
       contract: {
@@ -653,7 +770,7 @@ export const gpuInterleave = {
         const wgsl = lanes
           .map(
             ({slot, index, end}) =>
-              `if(row%${width}u<${end}u){result[row]=source${slot}[${index}];return;}`
+              `if(row%${width}u<${end}u){result[row]=read${slot}(${index});return;}`
           )
           .join('\n');
         run(sources, words, glsl, wgsl);
