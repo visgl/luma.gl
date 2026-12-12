@@ -269,7 +269,8 @@ export class GPUGraphCompiler<Parameters = void> {
         operation.operations.forEach(collectVectorUsages);
       else if (operation instanceof GPUExpressionStep && this.device.type === 'webgl') {
         for (const use of contracts.get(operation)?.values ?? []) {
-          if (use.access === 'read') addVectorUsage(use.value, Buffer.VERTEX);
+          if (use.access === 'read')
+            addVectorUsage(typeof use.value === 'string' ? use.value : use.value.id, Buffer.VERTEX);
         }
       } else if (operation instanceof GPUUploadOperation)
         addVectorUsage(operation.output, Buffer.COPY_DST);
