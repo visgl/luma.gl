@@ -3,21 +3,24 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {
-  GPUExpressionOperation,
+  GPUExpressionStep,
   getGPUExpressionReferences,
   type GPUExpression
-} from './gpu-expression-operation';
+} from './gpu-expression-step';
 import type {GPUExpressionPlan, GPUExpressionProgram} from './gpu-expression-plan';
 import type {GPUGraphFusionDecision} from './gpu-execution-report';
 
 /** The original program has already resolved and validated every declaration. Only
  * physical access contracts change when an intermediate is removed. */
-class FusedExpression extends GPUExpressionOperation {
+class FusedExpression extends GPUExpressionStep {
+  /** Reuse the consumer's backend implementations. */
+  readonly definition: GPUExpressionStep['definition'];
   constructor(
-    operation: GPUExpressionOperation,
+    operation: GPUExpressionStep,
     private readonly inputs: readonly string[]
   ) {
     super(operation);
+    this.definition = operation.definition;
   }
   override get contract() {
     return {
@@ -70,9 +73,7 @@ export function planExpressionFusion(
   const consumers = new Map<string, number>();
   for (const plan of program.expressions)
     for (const name of plan.references) consumers.set(name, (consumers.get(name) ?? 0) + 1);
-  const straight = program.operations.every(
-    operation => operation instanceof GPUExpressionOperation
-  );
+  const straight = program.operations.every(operation => operation instanceof GPUExpressionStep);
   for (const next of program.expressions) {
     const prior = plans.at(-1);
     if (!prior) {

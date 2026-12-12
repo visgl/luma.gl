@@ -1210,9 +1210,18 @@ export class GPUCommandGraphBuilder<Parameters = void> {
   }
 
   private addNode(node: GPUCommandGraphNode<Parameters>): void {
-    // SimpleGraph only exposes render passes on WebGL. Compute requires WebGPU.
     if (this.device.type !== 'webgpu' && node.type !== 'render') {
-      throw new Error('WebGL graphs support render passes only');
+      const bufferCopy =
+        this.device.type === 'webgl' &&
+        node.type === 'copy' &&
+        node.resources &&
+        node.resources.length > 0 &&
+        node.resources.every(
+          resource =>
+            'buffer' in resource &&
+            (resource.usage === 'copy-source' || resource.usage === 'copy-destination')
+        );
+      if (!bufferCopy) throw new Error('WebGL graphs support render passes and buffer copies only');
     }
     this.assertMutable();
     if (!node.id) {

@@ -15,6 +15,37 @@ to graph execution, start with [Getting started](getting-started.md).
 Built-in [upload/copy](gpu-transfer-operations.md) and [compaction](gpu-compaction-operation.md)
 operations already provide these contracts and their backend lowerings.
 
+## Backend-specific lowerings
+
+A lowering translates an operation into graph commands. Keep the operation a plain object.
+For fixed ports, the existing `lower(context, bindings, id)` method selects WebGPU.
+To provide both implementations, use `lower: {webgpu: lowerWebGPU, webgl: lowerWebGL}`.
+Type the map with `satisfies GPUGraphBackendLowerings` from `@luma.gl/graph/api`.
+Omit `webgl` when an operation needs compute or another unsupported feature.
+Each function receives the lowering context, logical port bindings and occurrence ID.
+
+Import implementations directly in the operation module. A shared implementation works for
+buffer copies because both devices can encode the same buffer command. A WebGL arithmetic
+expression instead emits a render pass with transform feedback. The compiler tracks hazards,
+ownership and command order in both cases. Keeping imports on each definition lets bundlers
+discard unused operations. A dual-backend definition can retain both of its implementations.
+
+## Compiler operations
+
+The following operations require WebGPU. WebGL 2 has no lowering for them.
+See the [backend support table](./README.md#backend-support) for the complete API list.
+
+- `gpuMultiplyAdd` supports float32 broadcast.
+- `gpuDotProduct` supports float32 reduction.
+- `gpuGroupAggregate` supports dense unsigned keys.
+- `gpuReduce` supports numeric reductions.
+- `gpuSparseMatVec` supports cSR matrices.
+- `gpuScalarArithmetic` supports scalar arithmetic.
+- `gpuScalarCompare` supports scalar comparisons.
+- `gpuScalarLiteral` supports scalar constants.
+- `gpuCommand` supports explicit command producers.
+- `gpuRender` supports explicit render passes.
+
 ## Define a WebGPU operation
 
 A `GPUGraphOperation` describes reusable scalar and vector ports and supplies a
@@ -233,8 +264,7 @@ and evaluator APIs are unchanged.
 
 Contracts remain optional for compatibility with existing command producers and unmigrated
 operations. Such operations do not gain automatic reusable-output planning merely by being
-accepted by the command compiler. Texture references can be described and validated, but
-reusable `GPUGraph.compile(device).run()` texture bindings are currently unsupported.
+accepted by the command compiler. See [graph textures](./gpu-graph-textures.md) for supported WebGPU texture bindings.
 
 Each compilation reads an operation's contract once and shares it across declaration
 resolution, validation, and lowering. A new compilation captures the contract again.

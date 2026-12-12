@@ -13,10 +13,13 @@ DSL and automatic device selection out of scope.
 ## What changes for authors
 
 ```ts
-// Proposed optional third argument on the existing configured-definition helper.
-export const gpuCopy = defineGPUGraphOperationFromClass('vector-copy', GPUCopyOperation, {
-  lower: {webgpu: lowerWebGPUCopy, webgl: lowerWebGLCopy}
-});
+export const gpuCopy = {
+  type: 'vector-copy',
+  lower: {webgpu: lowerGPUCopy, webgl: lowerGPUCopy},
+  [gpuGraphOperationConfiguration](props: GPUCopyProps) {
+    return new GPUCopyOperation(props);
+  }
+} as const;
 
 // Application code stays the same on either device.
 graph.add(gpuCopy, {input: 'source', output: 'result'});
@@ -145,3 +148,12 @@ Keep the inventory and the code that enumerates definitions outside all applicat
 One PR in reviewable commits. Land the import split and dual-backend copy and a narrow expression path
 together. Defer broad WebGL coverage, evaluator consolidation, a WebGPU-only public entry point and any
 new DSL. Revisit a dedicated entry point only if the measured cost of dual implementations warrants it.
+
+## Retirement goal for GPUSimpleGraph
+
+Converge on one declarative graph API. Inventory public operations, CPU behavior, WebGL 2 paths,
+implicit uploads and readbacks, result ownership and callers before deprecating GPUSimpleGraph.
+Track each migration in the module support tables. Port remaining functionality to native graph
+lowerings, migrate examples and internal consumers, and run representative programs against both
+APIs for parity. Publish migration examples and a deprecation window before removing the old
+entry point in a breaking release. Keep the evaluator independent during the transition.

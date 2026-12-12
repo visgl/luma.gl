@@ -4,7 +4,7 @@
 
 import {assert, Buffer} from '@luma.gl/core/api';
 import type {GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
-import {GPUUploadOperation, GPUCopyOperation} from './gpu-transfer-operation';
+import type {GPUUploadOperation, GPUCopyOperation} from './gpu-transfer-operation';
 
 /** WebGPU transfers participate in command ordering and caller-owned encoding. @internal */
 export function lowerGPUUpload<Parameters>(
@@ -46,6 +46,12 @@ export function lowerGPUCopy<Parameters>(
   operation: GPUCopyOperation,
   context: GPUGraphOperationLoweringContext<Parameters>
 ): void {
+  context.recordDecision({
+    operationId: operation.id,
+    operationType: operation.type,
+    lowering: context.capabilities.backend + '-buffer-copy',
+    reason: 'Copy matching row ranges on device'
+  });
   const input = context.resolveVector(operation.input);
   const output = context.resolveVector(operation.output);
   // Copy preserves each chunk and row; no repartitioning or format conversion.

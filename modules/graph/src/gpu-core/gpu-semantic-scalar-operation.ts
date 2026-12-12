@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {defineGPUGraphOperationFromClass} from './gpu-operation-definition';
+import {gpuGraphOperationConfiguration} from './gpu-operation-definition';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
 import type {GPUGraphOperationInstance, GPUGraphOperationMetadata} from './gpu-operation';
 import type {GPUGraphScalar} from './gpu-graph-value';
@@ -79,10 +79,16 @@ export type GPUScalarArithmeticProps = {
 };
 
 /** Semantic operation definition for arithmetic on logical graph scalars. */
-export const gpuScalarArithmetic = defineGPUGraphOperationFromClass(
-  'scalar-operation',
-  GPUGraphScalarOperation
-);
+export const gpuScalarArithmetic = {
+  /** Stable operation discriminator. */
+  type: 'scalar-operation',
+  /** Capture the configuration for one occurrence. */
+  [gpuGraphOperationConfiguration](
+    props: ConstructorParameters<typeof GPUGraphScalarOperation>[0]
+  ): GPUGraphScalarOperation {
+    return new GPUGraphScalarOperation(props);
+  }
+} as const;
 
 /** Configuration for {@link gpuScalarCompare}. */
 export type GPUScalarCompareProps = {
@@ -94,10 +100,16 @@ export type GPUScalarCompareProps = {
 };
 
 /** Semantic operation definition for comparing logical graph scalars. */
-export const gpuScalarCompare = defineGPUGraphOperationFromClass(
-  'scalar-operation',
-  GPUGraphScalarOperation
-);
+export const gpuScalarCompare = {
+  /** Stable operation discriminator. */
+  type: 'scalar-operation',
+  /** Capture the configuration for one occurrence. */
+  [gpuGraphOperationConfiguration](
+    props: ConstructorParameters<typeof GPUGraphScalarOperation>[0]
+  ): GPUGraphScalarOperation {
+    return new GPUGraphScalarOperation(props);
+  }
+} as const;
 
 function validateScalarOperation(operation: GPUGraphScalarOperation): void {
   const unary = operation.operation === 'copy' || operation.operation === 'sqrt';

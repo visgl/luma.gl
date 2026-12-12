@@ -29,7 +29,7 @@ import {
   type GPUGraphStateBindings,
   type GPUGraphStateOptions
 } from './gpu-graph-state';
-import {GPUExpressionOperation} from './gpu-expression-operation';
+import {GPUExpressionStep} from './gpu-expression-step';
 import {
   GPUExpressionProgram,
   type GPUExpressionInvocation,
@@ -38,9 +38,9 @@ import {
   type GPUGraphRunOptions
 } from './gpu-expression-plan';
 import {planExpressionFusion} from './gpu-expression-fusion';
-import {GPUExpressionKernel} from './gpu-expression-kernel';
-import {GPUFullscreenDrawOperation} from './gpu-fullscreen-draw-operation';
-import {GPUShaderPassKernel} from './gpu-shader-pass-kernel';
+import type {GPUExpressionKernel} from './gpu-expression-kernel';
+import {GPUFullscreenDrawStep} from './gpu-fullscreen-draw-step';
+import type {GPUShaderPassKernel} from './gpu-shader-pass-kernel';
 import {
   inspectExecutionPlan,
   type GPUGraphExecutionReport,
@@ -106,13 +106,16 @@ export class CompiledGPUGraph<
   private readonly program: GPUExpressionProgram;
   private readonly stageLowerings: readonly GPUGraphOperationLowering[];
   private readonly compiler: GPUGraphCompiler;
-  private readonly kernels = new Map<GPUExpressionOperation, GPUExpressionKernel>();
+  private readonly kernels = new Map<
+    GPUExpressionStep,
+    Pick<GPUExpressionKernel, 'lower' | 'destroy'>
+  >();
   /** Predicate variants are shared across unrolled iterations with identical guards. */
   private readonly guardedPasses = new Map<
-    GPUFullscreenDrawOperation,
+    GPUFullscreenDrawStep,
     Map<string, GPUShaderPassKernel>
   >();
-  private readonly shaderPasses = new Map<GPUFullscreenDrawOperation, GPUShaderPassKernel>();
+  private readonly shaderPasses = new Map<GPUFullscreenDrawStep, GPUShaderPassKernel>();
   private destroyed = false;
   private runningCPU = false;
   private cpuExecution?: GPUCPUExecution;
@@ -131,8 +134,15 @@ export class CompiledGPUGraph<
     options: GPUGraphCompileOptions = {},
     lowerings?: readonly GPUGraphOperationLowering[]
   ) {
-    if (device.type !== 'webgpu') throw new Error('GPUGraph execution requires WebGPU');
+    if (device.type !== 'webgpu' && device.type !== 'webgl')
+      throw new Error('GPUGraph execution requires WebGPU or WebGL 2');
     this.program = new GPUExpressionProgram(source, options);
+    if (device.type === 'webgl') {
+      if (this.program.textures.length)
+        throw new Error('GPUGraph texture execution requires WebGPU');
+      if (this.program.requiresCPUExecution || this.program.scalars.length)
+        throw new Error('GPUGraph host stages and scalars require WebGPU');
+    }
     this.stageLowerings = lowerings ?? options.lowerings ?? [];
     this.fuseExpressions = options.fuseExpressions ?? false;
     this.maxCachedExecutables = options.maxCachedExecutables ?? 1;
@@ -148,7 +158,7 @@ export class CompiledGPUGraph<
       ...(lowerings ?? options.lowerings ?? []),
       {
         type: 'fullscreen-draw',
-        lower: (operation: GPUFullscreenDrawOperation, context) =>
+        lower: (operation: GPUFullscreenDrawStep, context) =>
           context[lowerGuardedFullscreen]!(predicates => {
             if (!predicates.length) return this.shaderPasses.get(operation)!.lower(context);
             let variants = this.guardedPasses.get(operation);
@@ -159,7 +169,12 @@ export class CompiledGPUGraph<
             const key = JSON.stringify(predicates);
             let kernel = variants.get(key);
             if (!kernel) {
-              kernel = new GPUShaderPassKernel(this.device, operation, this.program, predicates);
+              kernel = new operation.definition.lower.webgpu(
+                this.device,
+                operation,
+                this.program,
+                predicates
+              );
               variants.set(key, kernel);
             }
             kernel.lower(context);
@@ -167,7 +182,7 @@ export class CompiledGPUGraph<
       },
       {
         type: 'expression',
-        lower: (operation: GPUExpressionOperation, context) =>
+        lower: (operation: GPUExpressionStep, context) =>
           this.kernels.get(operation)!.lower(context)
       }
     ]);
@@ -197,12 +212,19 @@ export class CompiledGPUGraph<
     );
     try {
       for (const plan of this.fusion.plans)
-        this.kernels.set(plan.operation, new GPUExpressionKernel(device, this.program, plan));
+        this.kernels.set(
+          plan.operation,
+          new plan.operation.definition.lower[device.type === 'webgl' ? 'webgl' : 'webgpu'](
+            device,
+            this.program,
+            plan
+          )
+        );
       for (const operation of this.program.bindingOperations)
-        if (operation instanceof GPUFullscreenDrawOperation)
+        if (operation instanceof GPUFullscreenDrawStep)
           this.shaderPasses.set(
             operation,
-            new GPUShaderPassKernel(device, operation, this.program)
+            new operation.definition.lower.webgpu(device, operation, this.program)
           );
     } catch (error) {
       this.destroy();

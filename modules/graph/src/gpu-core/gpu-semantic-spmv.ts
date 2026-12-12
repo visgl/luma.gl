@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {defineGPUGraphOperationFromClass} from './gpu-operation-definition';
+import {GPUAdaptiveSpMV} from './gpu-adaptive-spmv';
+import type {GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
+import {operationLowerings, gpuGraphOperationConfiguration} from './gpu-operation-definition';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
 import type {GPUGraphOperationInstance, GPUGraphOperationMetadata} from './gpu-operation';
 import type {GPUGraphVector} from './gpu-graph-value';
@@ -67,6 +69,10 @@ export type GPUSparseMatVecProps = {
 
 /** Semantic `output = matrix * vector`. Strategy selection belongs to the backend compiler. */
 export class GPUGraphSpMV implements GPUGraphOperationInstance {
+  /** @internal Resolve the definition without storing callbacks on individual steps. */
+  get [operationLowerings]() {
+    return gpuSparseMatVec.lower;
+  }
   /** Logical reads of CSR arrays and input vector and the write of one result per matrix row. */
   get contract(): GPUGraphOperationContract {
     const {matrix, vector, output} = this.props;
@@ -107,4 +113,41 @@ export class GPUGraphSpMV implements GPUGraphOperationInstance {
 }
 
 /** Describe sparse matrix-vector multiplication over a CSR matrix. */
-export const gpuSparseMatVec = defineGPUGraphOperationFromClass('spmv', GPUGraphSpMV);
+export const gpuSparseMatVec = {
+  /** Stable operation discriminator. */
+  type: 'spmv',
+  /** Implementations selected by the compiling device. */
+  lower: {webgpu: lowerSparseMatVec},
+  /** Capture the configuration for one occurrence. */
+  [gpuGraphOperationConfiguration](props: GPUSparseMatVecProps): GPUGraphSpMV {
+    return new GPUGraphSpMV(props);
+  }
+} as const;
+
+/** Emit the WebGPU commands for this operation. */
+function lowerSparseMatVec<Parameters>(
+  operation: GPUGraphSpMV,
+  context: GPUGraphOperationLoweringContext<Parameters>
+): void {
+  const props = operation.props,
+    matrix = props.matrix,
+    producer = new GPUAdaptiveSpMV({
+      id: operation.id,
+      rowOffsets: context.resolveVector(matrix.rowOffsets),
+      columnIndices: context.resolveVector(matrix.columnIndices),
+      values: context.resolveVector(matrix.values),
+      vector: context.resolveVector(props.vector),
+      output: context.resolveVector(props.output),
+      columns: matrix.columns,
+      statistics: matrix.statistics,
+      strategy: props.strategy
+    });
+  const strategy = producer.getStrategy(context.graph);
+  context.graph.add(producer);
+  context.recordDecision({
+    operationId: operation.id,
+    operationType: operation.type,
+    lowering: `webgpu-spmv:${strategy.id}`,
+    reason: strategy.reason
+  });
+}

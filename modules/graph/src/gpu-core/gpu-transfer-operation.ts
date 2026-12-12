@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {defineGPUGraphOperationFromClass} from './gpu-operation-definition';
+import {lowerGPUUpload, lowerGPUCopy} from './gpu-transfer-lowering';
+import {operationLowerings, gpuGraphOperationConfiguration} from './gpu-operation-definition';
 import {assert} from '@luma.gl/core/api';
 import {getGPUVectorFormatInfo} from '../api/data';
 import {valueDescriptors, type GPUGraphVectorFormat} from './gpu-graph-value';
@@ -23,6 +24,10 @@ export type GPUUploadProps = {
 
 /** Upload immutable host data into an operation-owned result on each execution. */
 export class GPUUploadOperation implements GPUGraphOperationInstance {
+  /** @internal Shared transfer implementations. */
+  get [operationLowerings]() {
+    return gpuUpload.lower;
+  }
   readonly type = 'vector-upload';
   readonly id: string;
   readonly output: string;
@@ -77,6 +82,10 @@ export type GPUCopyProps = {id?: string; input: string} & (
 
 /** Copy rows into a new result or an explicitly named mutable target. */
 export class GPUCopyOperation implements GPUGraphOperationInstance {
+  /** @internal Shared transfer implementations. */
+  get [operationLowerings]() {
+    return gpuCopy.lower;
+  }
   readonly type = 'vector-copy';
   readonly id: string;
   readonly input: string;
@@ -129,7 +138,25 @@ export class GPUCopyOperation implements GPUGraphOperationInstance {
 }
 
 /** Describe an upload from host rows to a named vector. */
-export const gpuUpload = defineGPUGraphOperationFromClass('vector-upload', GPUUploadOperation);
+export const gpuUpload = {
+  /** Stable operation discriminator. */
+  type: 'vector-upload',
+  /** Implementations selected by the compiling device. */
+  lower: {webgpu: lowerGPUUpload, webgl: lowerGPUUpload},
+  /** Capture the configuration for one occurrence. */
+  [gpuGraphOperationConfiguration](props: GPUUploadProps): GPUUploadOperation {
+    return new GPUUploadOperation(props);
+  }
+} as const;
 
 /** Describe a copy into a named result or mutable state. */
-export const gpuCopy = defineGPUGraphOperationFromClass('vector-copy', GPUCopyOperation);
+export const gpuCopy = {
+  /** Stable operation discriminator. */
+  type: 'vector-copy',
+  /** Implementations selected by the compiling device. */
+  lower: {webgpu: lowerGPUCopy, webgl: lowerGPUCopy},
+  /** Capture the configuration for one occurrence. */
+  [gpuGraphOperationConfiguration](props: GPUCopyProps): GPUCopyOperation {
+    return new GPUCopyOperation(props);
+  }
+} as const;

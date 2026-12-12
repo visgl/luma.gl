@@ -729,7 +729,11 @@ export type {
 } from './gpu-result-selection';
 
 export {defineGPUGraphOperation, gpuGraphOperationConfiguration} from './gpu-operation-definition';
-export type {GPUGraphOperation, GPUGraphOperationBindings} from './gpu-operation-definition';
+export type {
+  GPUGraphOperation,
+  GPUGraphBackendLowerings,
+  GPUGraphOperationBindings
+} from './gpu-operation-definition';
 
 export type {
   GPUGraphCopyRowsNode,

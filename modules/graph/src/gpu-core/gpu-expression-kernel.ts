@@ -8,7 +8,7 @@ import {
   getGPUExpressionFormat,
   getGPUExpressionRowInfo,
   type GPUExpression
-} from './gpu-expression-operation';
+} from './gpu-expression-step';
 import {
   GPU_EXPRESSION_SHADER_TYPES,
   GPU_EXPRESSION_CAST_WGSL,

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {GPUFullscreenDrawOperation} from './gpu-fullscreen-draw-operation';
+import {GPUFullscreenDrawStep} from './gpu-fullscreen-draw-step';
 import {GPUCopyOperation} from './gpu-transfer-operation';
 import {GPULoopOperation} from './gpu-control-flow-operation';
 import type {GPUGraphStep} from './gpu-operation';
@@ -11,7 +11,7 @@ import type {CompiledGPUCommandGraph} from './gpu-command-graph';
 import type {GPUGraphLoweringReport} from './gpu-graph-compiler';
 import type {GPUVector} from '../api/data';
 import type {GPUExpressionInvocation} from './gpu-expression-plan';
-import {GPUExpressionOperation} from './gpu-expression-operation';
+import {GPUExpressionStep} from './gpu-expression-step';
 
 /** One reusable specialization. No input or output buffers are retained. @internal */
 export type GPUExpressionExecutable = {
@@ -38,8 +38,8 @@ export type GPUExpressionBindings = {
 /** Only operations whose physical imports are entirely rebound at encoding time. */
 function supportsRebinding(operation: GPUGraphStep): boolean {
   return (
-    operation instanceof GPUExpressionOperation ||
-    operation instanceof GPUFullscreenDrawOperation ||
+    operation instanceof GPUExpressionStep ||
+    operation instanceof GPUFullscreenDrawStep ||
     operation instanceof GPUCopyOperation ||
     (operation instanceof GPULoopOperation &&
       !operation.predicate &&

@@ -2,7 +2,11 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {defineGPUGraphOperationFromClass} from './gpu-operation-definition';
+import {GPUReduction} from './gpu-reduction';
+import {GPUGroupAggregation} from './gpu-group-aggregation';
+import type {GPUGraphVectorView} from './gpu-command-graph';
+import type {GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
+import {operationLowerings, gpuGraphOperationConfiguration} from './gpu-operation-definition';
 import {assert} from '@luma.gl/core/api';
 import {valueDescriptors, type GPUGraphVector} from './gpu-graph-value';
 import type {GPUGraphOperationInstance} from './gpu-operation';
@@ -42,6 +46,10 @@ export type GPUGroupAggregateProps = {
 
 /** Dense grouped statistics lowered to GPUGroupAggregation by GPUGraphCompiler. */
 export class GPUGraphGroupAggregation implements GPUGraphOperationInstance {
+  /** @internal Resolve the definition without storing callbacks on individual steps. */
+  get [operationLowerings]() {
+    return gpuGroupAggregate.lower;
+  }
   /** Semantic operation discriminator. */
   readonly type = 'group-aggregation';
   /** Stable operation identifier. */
@@ -110,6 +118,10 @@ export type GPUReduceProps = {
 
 /** Scalar statistics lowered to GPUReduction by GPUGraphCompiler. */
 export class GPUGraphReduction implements GPUGraphOperationInstance {
+  /** @internal Shared reduction implementations. */
+  get [operationLowerings]() {
+    return gpuReduce.lower;
+  }
   /** Semantic operation discriminator. */
   readonly type = 'reduction';
   /** Stable operation identifier. */
@@ -153,10 +165,86 @@ export class GPUGraphReduction implements GPUGraphOperationInstance {
 }
 
 /** Describe a reduction over a named vector. */
-export const gpuReduce = defineGPUGraphOperationFromClass('reduction', GPUGraphReduction);
+export const gpuReduce = {
+  /** Stable operation discriminator. */
+  type: 'reduction',
+  /** Implementations selected by the compiling device. */
+  lower: {webgpu: lowerReduction},
+  /** Capture the configuration for one occurrence. */
+  [gpuGraphOperationConfiguration](props: GPUReduceProps): GPUGraphReduction {
+    return new GPUGraphReduction(props);
+  }
+} as const;
 
 /** Describe a per-group vector aggregation. */
-export const gpuGroupAggregate = defineGPUGraphOperationFromClass(
-  'group-aggregation',
-  GPUGraphGroupAggregation
-);
+export const gpuGroupAggregate = {
+  /** Stable operation discriminator. */
+  type: 'group-aggregation',
+  /** Implementations selected by the compiling device. */
+  lower: {webgpu: lowerGroupAggregation},
+  /** Capture the configuration for one occurrence. */
+  [gpuGraphOperationConfiguration](props: GPUGroupAggregateProps): GPUGraphGroupAggregation {
+    return new GPUGraphGroupAggregation(props);
+  }
+} as const;
+
+/** Emit the WebGPU commands for this operation. */
+function lowerGroupAggregation<Parameters>(
+  operation: GPUGraphGroupAggregation,
+  context: GPUGraphOperationLoweringContext<Parameters>,
+  id: string
+): void {
+  const {props} = operation;
+
+  const keys = context.resolveVector<'uint32'>(props.keys);
+  const mask = props.mask ? context.resolveVector<'uint32'>(props.mask) : undefined;
+  if (props.operation === 'count') {
+    context.graph.add(
+      new GPUGroupAggregation({
+        id,
+        keys,
+        mask,
+        operation: 'count',
+        output: getAggregationOutput(context.resolveVector<'uint32'>(props.output))
+      })
+    );
+  } else {
+    context.graph.add(
+      new GPUGroupAggregation({
+        id,
+        keys,
+        mask,
+        operation: props.operation,
+        values: context.resolveVector<'float32'>(props.values),
+        output: getAggregationOutput(context.resolveVector<'float32'>(props.output))
+      })
+    );
+  }
+}
+
+/** Emit the WebGPU commands for this operation. */
+function lowerReduction<Parameters>(
+  operation: GPUGraphReduction,
+  context: GPUGraphOperationLoweringContext<Parameters>,
+  id: string
+): void {
+  const {props} = operation;
+  context.graph.add(
+    new GPUReduction({
+      id,
+      input: context.resolveVector<'uint32' | 'sint32' | 'float32'>(props.input),
+      mask: props.mask ? context.resolveVector<'uint32'>(props.mask) : undefined,
+      operation: props.operation,
+      output: getAggregationOutput(
+        context.resolveVector<'uint32' | 'sint32' | 'float32'>(props.output)
+      )
+    })
+  );
+}
+// These reduction kernels write one packed destination, never just the first of several chunks.
+function getAggregationOutput<Format extends 'uint32' | 'sint32' | 'float32'>(
+  output: GPUGraphVectorView<Format>
+) {
+  assert(output.data.length === 1);
+  return output.data[0];
+}

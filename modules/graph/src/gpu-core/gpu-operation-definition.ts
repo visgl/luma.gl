@@ -8,6 +8,40 @@ import type {GPUGraphOperationContract} from './gpu-operation-contract';
 import type {GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
 import type {GPUGraphScalarDescriptor, GPUGraphVectorDescriptor} from './gpu-graph-value';
 
+/**
+ * Backend-specific implementations for fixed ports. WebGL uses the graph's render and copy
+ * services. It cannot emit a conditional dispatch.
+ */
+export type GPUGraphBackendLowerings = {
+  /** Emit commands for WebGPU. */
+  webgpu?: NonNullable<GPUGraphOperation['lower']>;
+  /** Emit commands for WebGL 2. */
+  webgl?<Parameters>(
+    context: Omit<GPUGraphOperationLoweringContext<Parameters>, 'lowerConditional'>,
+    bindings: Readonly<Record<string, string>>,
+    id: string
+  ): void;
+};
+
+/** Internal association preserved by configured steps and direct constructors. */
+export const operationLowerings = Symbol('operationLowerings');
+
+/** @internal Backend implementations for a configured operation. */
+export type ConfiguredLowerings<Step extends GPUGraphStep> = {
+  /** Emit commands for WebGPU. */
+  webgpu?<Parameters>(
+    operation: Step,
+    context: GPUGraphOperationLoweringContext<Parameters>,
+    id: string
+  ): void;
+  /** Emit commands for WebGL. */
+  webgl?<Parameters>(
+    operation: Step,
+    context: Omit<GPUGraphOperationLoweringContext<Parameters>, 'lowerConditional'>,
+    id: string
+  ): void;
+};
+
 type Port =
   | Pick<GPUGraphScalarDescriptor, 'type' | 'format'>
   | Pick<GPUGraphVectorDescriptor, 'type' | 'format'>;
@@ -52,7 +86,9 @@ export interface GPUGraphOperation<Configuration extends unknown[] = never[]> {
 type WithFields<Field extends keyof GPUGraphOperation> = Pick<GPUGraphOperation, 'type'> &
   Required<Pick<GPUGraphOperation, Field>>;
 /** @internal */
-export type GPUGraphPortOperation = WithFields<'inputs' | 'outputs' | 'lower'>;
+export type GPUGraphPortOperation = WithFields<'inputs' | 'outputs'> & {
+  lower: NonNullable<GPUGraphOperation['lower']> | GPUGraphBackendLowerings;
+};
 type OperationConfiguration = (...configuration: never[]) => GPUGraphStep;
 /** @internal */
 export type GPUGraphConfiguredOperation<
@@ -82,22 +118,6 @@ export function defineGPUGraphOperation<
   Configure extends OperationConfiguration
 >(type: Type, create: Configure): GPUGraphConfiguredOperation<Type, Configure> {
   return {type, [gpuGraphOperationConfiguration]: create} as const;
-}
-
-/** @internal Use an existing step constructor as the configuration hook. */
-export function defineGPUGraphOperationFromClass<
-  const Type extends string,
-  Configuration extends unknown[],
-  Step extends GPUGraphStep
->(
-  type: Type,
-  Step: new (...configuration: Configuration) => Step
-): GPUGraphConfiguredOperation<Type, (...configuration: Configuration) => Step> {
-  return {
-    type,
-    [gpuGraphOperationConfiguration]: (...configuration: Configuration) =>
-      new Step(...configuration)
-  };
 }
 
 /** @internal Resolve named values for one occurrence of a fixed-port operation. */

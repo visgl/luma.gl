@@ -173,6 +173,7 @@ export {
 } from '../gpu-core/gpu-operation-definition';
 export type {
   GPUGraphOperation,
+  GPUGraphBackendLowerings,
   GPUGraphOperationBindings
 } from '../gpu-core/gpu-operation-definition';
 

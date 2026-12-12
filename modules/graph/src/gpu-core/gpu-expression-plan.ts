@@ -9,7 +9,7 @@ import {allocateVector, validateVector, validateWritableTarget} from './gpu-grap
 import type {GPUGraph} from './gpu-graph';
 import {GPUCPUOperation} from './gpu-cpu-operation';
 import {GPUCopyOperation} from './gpu-transfer-operation';
-import {GPUFullscreenDrawOperation} from './gpu-fullscreen-draw-operation';
+import {GPUFullscreenDrawStep} from './gpu-fullscreen-draw-step';
 import {validateTextureCopy} from './gpu-texture-copy';
 import {
   GPUTextureInvocation,
@@ -30,7 +30,7 @@ import {
 } from './gpu-operation';
 import {GPUConditionalOperation, GPULoopOperation} from './gpu-control-flow-operation';
 import {
-  GPUExpressionOperation,
+  GPUExpressionStep,
   parseGPUExpression,
   parsedExpression,
   getGPUExpressionReferences,
@@ -38,7 +38,7 @@ import {
   type GPUExpressionRowFormat,
   isGPUExpressionRowFormat,
   getGPUExpressionFormat
-} from './gpu-expression-operation';
+} from './gpu-expression-step';
 
 import {
   getOperationVectorChunkLengths,
@@ -100,7 +100,7 @@ export function validateGraphScalar(
 
 /** @internal */
 export type GPUExpressionPlan = {
-  operation: GPUExpressionOperation;
+  operation: GPUExpressionStep;
   expression: GPUExpression;
   format: GPUExpressionRowFormat;
   formats: ReadonlyMap<string, GPUExpressionRowFormat>;
@@ -167,8 +167,7 @@ export class GPUExpressionProgram {
       [...this.scalars, ...this.vectors, ...this.textures].map(value => [value.id, value])
     );
     const expressions = operations.filter(
-      (operation): operation is GPUExpressionOperation =>
-        operation instanceof GPUExpressionOperation
+      (operation): operation is GPUExpressionStep => operation instanceof GPUExpressionStep
     );
     const scalarProducers = new Map<string, number>();
     for (const [index, operation] of operations.entries()) {
@@ -217,7 +216,7 @@ export class GPUExpressionProgram {
     const expressionPlans: GPUExpressionPlan[] = [];
     for (const [index, operation] of operations.entries()) {
       const contract = this.contracts.get(operation);
-      if (!(operation instanceof GPUExpressionOperation)) {
+      if (!(operation instanceof GPUExpressionStep)) {
         for (const use of contract?.values ?? []) {
           const name = getGPUOperationValueName(use.value);
           if (use.access !== 'write' && !available.has(name))
@@ -236,7 +235,7 @@ export class GPUExpressionProgram {
             `Expression output ${operation.output} must declare a 32-bit numeric row of width 1–4`
           );
         const expression =
-          (contract as GPUExpressionOperation['contract'])?.[parsedExpression] ??
+          (contract as GPUExpressionStep['contract'])?.[parsedExpression] ??
           parseGPUExpression(operation.expression);
         const references = getGPUExpressionReferences(expression);
         if (references.includes(operation.output))
@@ -331,7 +330,7 @@ export class GPUExpressionProgram {
       !this.operations.some(operation => operation instanceof GPUCompositeOperation) &&
       operations.every(
         operation =>
-          operation instanceof GPUCopyOperation || operation instanceof GPUFullscreenDrawOperation
+          operation instanceof GPUCopyOperation || operation instanceof GPUFullscreenDrawStep
       )
     ) {
       const privateNames = new Set(
@@ -536,7 +535,7 @@ export class GPUExpressionProgram {
           if (use.access !== 'write' && values.get(name) instanceof GPUVector)
             readVectors.add(name);
         }
-        if (!(operation instanceof GPUExpressionOperation)) {
+        if (!(operation instanceof GPUExpressionStep)) {
           const contract = this.contracts.get(operation);
           for (const use of contract?.values ?? []) {
             const name = getGPUOperationValueName(use.value);
@@ -712,8 +711,8 @@ function flattenGroups(operation: GPUGraphStep): GPUGraphStep[] {
 /** Inspect nested bodies for operations that need shape or texture planning. */
 function requiresRegionPlanning(operation: GPUGraphStep): boolean {
   return (
-    operation instanceof GPUExpressionOperation ||
-    operation instanceof GPUFullscreenDrawOperation ||
+    operation instanceof GPUExpressionStep ||
+    operation instanceof GPUFullscreenDrawStep ||
     operation instanceof GPUCPUOperation ||
     (operation instanceof GPUCompositeOperation &&
       operation.operations.some(requiresRegionPlanning))
@@ -744,7 +743,7 @@ function planRegion(
   }
   if (
     guarded &&
-    (operation instanceof GPUExpressionOperation || operation instanceof GPUFullscreenDrawOperation)
+    (operation instanceof GPUExpressionStep || operation instanceof GPUFullscreenDrawStep)
   )
     guardedOutputs.add(operation.output);
   operations.push(operation);

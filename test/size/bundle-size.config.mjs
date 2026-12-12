@@ -4,6 +4,18 @@
  */
 export const BUNDLE_SIZE_FIXTURES = [
   {
+    name: 'gpu-graph-copy',
+    label: 'GPU Graph vector copy',
+    entry: 'test/size/gpu-graph-copy.ts',
+    external: [],
+    excludeModules: [
+      'gpu-group-aggregation', 'gpu-reduction', 'gpu-adaptive-spmv', 'gpu-dot-product-scalar',
+      'gpu-expression-kernel', 'webgl-expression-kernel', 'gpu-shader-pass-kernel', 'backend-registry'
+    ],
+    maximum: {minified: 300000, gzip: 86000, brotli: 78000},
+    targetGzip: 75000
+  },
+  {
     name:'gpu-graph-expression',
     label:'GPU Graph single expression',
     entry:'test/size/gpu-graph-expression.ts',

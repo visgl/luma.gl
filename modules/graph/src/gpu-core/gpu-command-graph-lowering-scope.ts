@@ -9,7 +9,7 @@ import type {
 } from './gpu-command-node';
 
 import type {Device} from '@luma.gl/core/api';
-import {GPUCommandGraph, type GPUCommandGraphComputeNode} from './gpu-command-graph';
+import {GPUCommandGraphBuilder, type GPUCommandGraphComputeNode} from './gpu-command-graph';
 import type {GPUCommandGraphAutotuner} from './gpu-command-graph-autotuner';
 
 export type GPUCommandGraphComputeLowering<Parameters = void> = (
@@ -20,7 +20,7 @@ export type GPUCommandGraphComputeLowering<Parameters = void> = (
  * GPUCommandGraph used by backend compilers that decorate compute nodes during lowering.
  * Lowering scopes are ordinary instance state; graph methods are never replaced at runtime.
  */
-export class GPUCommandLoweringGraph<Parameters = void> extends GPUCommandGraph<Parameters> {
+export class GPUCommandLoweringGraph<Parameters = void> extends GPUCommandGraphBuilder<Parameters> {
   private readonly computeLowerings: GPUCommandGraphComputeLowering<Parameters>[] = [];
   private loweringsSuspended = 0;
   private readonly otherLowerings: ((

@@ -4,7 +4,12 @@
 `gpuExpression` describes a numeric expression over named graph declarations.
 Both `GPUGraph` and `GPUSimpleGraph` accept it through `graph.add()`. Expressions are parsed
 with `@math.gl/sql/expressions`; its JavaScript evaluator is not used to execute GPU work.
-The same expression works on WebGL through SimpleGraph and on WebGPU through either graph.
+**Backend support.** GPUGraph on WebGPU supports the numeric operations described below.
+On WebGL 2, GPUGraph accepts one float32 vector, finite numeric literals, unary negation and
+`+`, `-`, `*`, `/`. Use a vertex-capable input buffer and packed output. For example,
+`values * 2 + 1` emits one transform-feedback draw per nonempty chunk. The graph writes the
+result directly to GPU storage. Other WebGL expressions may require GPUSimpleGraph.
+See the [module support table](./README.md#backend-support).
 
 This page is the expression syntax reference as well as the operation API guide. For the complete
 authoring and execution lifecycle, start with [Getting started](getting-started.md).

@@ -6,6 +6,7 @@ import {assert} from '@luma.gl/core/api';
 import {GPUDotProductScalar} from './gpu-dot-product-scalar';
 import {GPUVectorScalarMADD} from './gpu-elementwise-scalar';
 import {
+  operationLowerings,
   createPortOperation,
   type GPUGraphOperation,
   gpuGraphOperationConfiguration
@@ -17,6 +18,10 @@ import type {GPUGraphScalar, GPUGraphVector} from './gpu-graph-value';
 
 /** Semantic broadcast multiply-add: output = scale * input + addend. */
 export class GPUGraphVectorMADD implements GPUGraphOperationInstance {
+  /** @internal Adapt explicit compiler handles to the same implementation as named ports. */
+  get [operationLowerings]() {
+    return gpuMultiplyAddImplementations;
+  }
   /** Logical reads and writes for the vector multiply-add, including in-place use. */
   get contract(): GPUGraphOperationContract {
     const {input, scale, addend, output} = this.props;
@@ -67,6 +72,10 @@ export class GPUGraphVectorMADD implements GPUGraphOperationInstance {
 
 /** Semantic float32 dot product writing one scalar. */
 export class GPUGraphDotProduct implements GPUGraphOperationInstance {
+  /** @internal Adapt explicit compiler handles to the same implementation as named ports. */
+  get [operationLowerings]() {
+    return gpuDotProductImplementations;
+  }
   /** Logical reads of the two vectors and write of the resulting scalar. */
   get contract(): GPUGraphOperationContract {
     return {
@@ -224,3 +233,23 @@ export const gpuDotProduct = {
     });
   }
 } as const satisfies GPUGraphOperation;
+
+/** WebGPU implementation for the explicit-handle form. */
+const gpuMultiplyAddImplementations = {
+  webgpu<Parameters>(
+    operation: GPUGraphVectorMADD,
+    context: GPUGraphOperationLoweringContext<Parameters>
+  ) {
+    gpuMultiplyAdd.lower(context, operation.props, operation.id);
+  }
+};
+
+/** WebGPU implementation for the explicit-handle form. */
+const gpuDotProductImplementations = {
+  webgpu<Parameters>(
+    operation: GPUGraphDotProduct,
+    context: GPUGraphOperationLoweringContext<Parameters>
+  ) {
+    gpuDotProduct.lower(context, operation.props, operation.id);
+  }
+};

@@ -1,7 +1,7 @@
 
 # Compiling GPU Graphs
 
-You can describe a [GPU Graph](./gpu-graph.md) before you have a device. Once you have a WebGPU device, choose the outputs you need and compile the graph for repeated execution.
+You can describe a [GPU Graph](./gpu-graph.md) before you have a device. Choose the outputs and compile for the supplied device. Check [backend support](./README.md#backend-support) before using the WebGL 2 vector subset.
 
 For a render loop with stable shapes, [instantiate a persistent executable](./gpu-graph-executable.md).
 It retains the resolved schedule and output storage between frames. Use the methods below when

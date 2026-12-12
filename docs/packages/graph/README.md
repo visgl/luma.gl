@@ -27,7 +27,7 @@ These are the imports used for each task in this guide.
 
 | Task | Import | Start with |
 | --- | --- | --- |
-| Author and execute a reusable WebGPU program | `/api` | `GPUGraph`, `gpuExpression`. Both `run()` and caller-owned encoding use this entry. |
+| Author a reusable program with [WebGPU or limited WebGL 2 support](./api/README.md#backend-support) | `/api` | `GPUGraph`, `gpuExpression`. Both `run()` and caller-owned encoding use this entry. |
 | Implement a lowering or encode concrete passes | [`/api`](api/README.md) | `GPUGraphCompiler`, `GPUCommandGraph`, resource handles and execution plans |
 | Inspect, capture, or tune graph execution | `/api/diagnostics` | `GPUCommandGraphInspector`, `GPUBufferCapture`, `GPUCommandGraphAutotuner`, `GPUCommandGraphSubmissionPacer` |
 | Dispatch a standalone compute or render kernel | [`/api`](api/kernels.md) | `Kernel`, `RenderKernel` |
