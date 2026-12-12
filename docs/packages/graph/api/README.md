@@ -23,28 +23,31 @@ A missing implementation fails compilation. The graph never switches devices or 
 fallback. This table covers GPUGraph. [GPUSimpleGraph](../gpu-simple-graph/README.md) has its
 own evaluator and coverage.
 
-| Operation | WebGPU | WebGL 2 |
-| --- | --- | --- |
-| [`gpuUpload`](./gpu-transfer-operations.md#upload) | Packed vector chunks | Packed vector chunks |
-| [`gpuCopy`](./gpu-transfer-operations.md#copy) | Vectors and textures | Vectors only |
-| [`gpuExpression`](./gpu-expression-operation.md) | Numeric expressions | One float32 vector and arithmetic literals |
-| [`gpuDrawFullscreen`](./gpu-fullscreen-draw-operation.md) | WGSL shader passes | Unsupported |
-| [`gpuCompact`](./gpu-compaction-operation.md) | Unsigned 32-bit values | Unsupported |
-| [`gpuMultiplyAdd`](./gpu-operation.md#compiler-operations) | Float32 broadcast | Unsupported |
-| [`gpuDotProduct`](./gpu-operation.md#compiler-operations) | Float32 reduction | Unsupported |
-| [`gpuGroupAggregate`](./gpu-operation.md#compiler-operations) | Dense unsigned keys | Unsupported |
-| [`gpuReduce`](./gpu-operation.md#compiler-operations) | Numeric reductions | Unsupported |
-| [`gpuSparseMatVec`](./gpu-operation.md#compiler-operations) | CSR matrices | Unsupported |
-| [`gpuScalarArithmetic`](./gpu-operation.md#compiler-operations) | Scalar arithmetic | Unsupported |
-| [`gpuScalarCompare`](./gpu-operation.md#compiler-operations) | Scalar comparisons | Unsupported |
-| [`gpuScalarLiteral`](./gpu-operation.md#compiler-operations) | Scalar constants | Unsupported |
-| [`gpuCommand`](./gpu-operation.md#compiler-operations) | Explicit command producers | Unsupported |
-| [`gpuRender`](./gpu-operation.md#compiler-operations) | Explicit render passes | Unsupported |
+The columns describe whether a graph can use each operation on the selected device.
+**Limited** means only the cases in Comments are supported. **Host** means the scheduler runs
+a JavaScript callback on the CPU.
 
-WebGL 2 currently supports GPU-resident vector pipelines. Use explicit uploads for host data.
-Host callbacks, automatic CPU results, scalar bindings, texture operations, GPU control flow
-and WebGPU compute commands require WebGPU. WebGL draws execute while encoding, so abandoning
-an encoder cannot undo a draw.
+| Operation | WebGPU | WebGL 2 | Comments |
+| --- | --- | --- | --- |
+| [`gpuUpload`](./gpu-transfer-operations.md#upload) | Yes | Yes | Uploads packed vector chunks without merging them. |
+| [`gpuCopy`](./gpu-transfer-operations.md#copy) | Yes | Limited | WebGL supports vectors. Graph texture copies require WebGPU to preserve mip and layer selection. |
+| [`gpuExpression`](./gpu-expression-operation.md) | Yes | Limited | WebGL accepts one float32 vector, numeric literals, negation and basic arithmetic. |
+| [`gpuDrawFullscreen`](./gpu-fullscreen-draw-operation.md) | Yes | No | Runs a WGSL fragment shader over textures. |
+| [`gpuCompact`](./gpu-compaction-operation.md) | Yes | No | Compacts unsigned 32-bit values. |
+| [`gpuMultiplyAdd`](./gpu-operation.md#compiler-operations) | Yes | No | Multiplies a float32 vector by a scalar and adds a vector. |
+| [`gpuDotProduct`](./gpu-operation.md#compiler-operations) | Yes | No | Reduces two float32 vectors to one scalar. |
+| [`gpuGroupAggregate`](./gpu-operation.md#compiler-operations) | Yes | No | Groups by dense unsigned keys. |
+| [`gpuReduce`](./gpu-operation.md#compiler-operations) | Yes | No | Reduces a numeric vector. |
+| [`gpuSparseMatVec`](./gpu-operation.md#compiler-operations) | Yes | No | Multiplies a compressed sparse row matrix by a vector. |
+| [`gpuScalarArithmetic`](./gpu-operation.md#compiler-operations) | Yes | No | Computes a scalar result. |
+| [`gpuScalarCompare`](./gpu-operation.md#compiler-operations) | Yes | No | Produces an unsigned scalar predicate. |
+| [`gpuScalarLiteral`](./gpu-operation.md#compiler-operations) | Yes | No | Writes a constant into scalar storage. |
+| [`gpuCommand`](./gpu-operation.md#compiler-operations) | Yes | No | Supplies explicit command nodes. |
+| [`gpuRender`](./gpu-operation.md#compiler-operations) | Yes | No | Contributes explicit render passes. |
+| [`cpuCallback`](./data-flow.md#stage-boundaries) | Host | No | Introduces a CPU stage and any transfers needed for its inputs or outputs. |
+
+For WebGL 2, use GPU-resident vector inputs or explicit uploads. Draws execute while encoding,
+so abandoning an encoder cannot undo a draw.
 
 ## Related imports
 

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import * as graphApi from '@luma.gl/graph/api';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import ts from 'typescript';
@@ -95,3 +96,28 @@ test('GPU Graph guides and public examples type-check with strict bindings', () 
   });
   expect(ts.formatDiagnostics(diagnostics, host)).toBe('');
 }, 60000);
+
+test('the backend support table covers every exported graph operation exactly once', () => {
+  const documentation = readFileSync(resolve('docs/packages/graph/api/README.md'), 'utf8');
+  const operations = Object.entries(graphApi)
+    .filter(
+      ([, value]) =>
+        typeof value === 'object' &&
+        value !== null &&
+        graphApi.gpuGraphOperationConfiguration in value
+    )
+    .map(([name]) => name);
+  const rows = [
+    ...documentation.matchAll(
+      /^\| \[\x60(\w+)\x60\]\(([^)]+)\) \| (Yes|No|Limited|Host) \| (Yes|No|Limited|Host) \| ([^|]+) \|$/gm
+    )
+  ];
+  expect(rows.map(row => row[1]).sort()).toEqual(operations.sort());
+  for (const [, name, link, , webgl] of rows) {
+    const [file, anchor] = link.split('#');
+    const reference = readFileSync(resolve('docs/packages/graph/api', file), 'utf8');
+    if (anchor) expect(reference.toLowerCase().replaceAll(' ', '-')).toContain('##-' + anchor);
+    const definition = Reflect.get(graphApi, name);
+    expect(webgl !== 'No').toBe(typeof definition.lower?.webgl === 'function');
+  }
+});

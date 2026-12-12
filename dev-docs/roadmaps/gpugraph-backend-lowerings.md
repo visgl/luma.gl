@@ -115,12 +115,9 @@ several exports, and GPUSimpleGraph coverage does not establish GPUGraph support
   explicit restriction. Unsupported means compilation rejects the operation. Mark host callbacks
   as CPU-only and distinguish an unverified entry from a tested absence of support.
 
-Example target for `@luma.gl/graph/api` using GPUGraph
-
-| Operation | WebGPU | WebGL 2 |
-| --- | --- | --- |
-| [`gpuCopy`](../../docs/packages/graph/api/gpu-transfer-operations.md) | Supported | Limited to vector buffers |
-| [`gpuExpression`](../../docs/packages/graph/api/gpu-expression-operation.md) | Supported | Limited to a tested float32 arithmetic subset |
+Use the [API module support table](../../docs/packages/graph/api/README.md#backend-support)
+as the reference layout. Keep the WebGPU and WebGL 2 columns short. Put format restrictions,
+device features and execution details in Comments.
 
 Check the inventory against public exports, backend definitions and conformance tests in CI.
 Flag missing entries, stale links, unsupported claims and limited entries without constraints.
