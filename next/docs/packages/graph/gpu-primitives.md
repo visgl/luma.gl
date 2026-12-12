@@ -2,13 +2,87 @@
 
 [Overview](https://luma.gl/next/docs/packages/graph/gpu-primitives.md)[Tutorial](https://luma.gl/next/docs/packages/graph/api/tutorial.md)[Cookbook](https://luma.gl/next/docs/packages/graph/api/recipes.md)[Concepts](https://luma.gl/next/docs/packages/graph/api/concepts.md)
 
-From v10ExperimentalWebGPU required
+From v10ExperimentalWebGPU and WebGL 2
 
 For application code using named inputs and operation-defined results, start with the [graph tutorial](https://luma.gl/next/docs/packages/graph/api/getting-started.md). This section goes deeper into command graphs, algorithms, and execution infrastructure beneath that interface.
 
+## Portable row operations[​](#portable-row-operations "Direct link to Portable row operations")
+
+Import these declarations from `@luma.gl/graph/gpu-primitives` and add them to a [`GPUGraph`](https://luma.gl/next/docs/packages/graph/api/gpu-graph.md). The graph selects a WebGPU compute shader or WebGL 2 transform feedback. Neither path reads values back to JavaScript.
+
+| Operation       | WebGPU | WebGL 2 | Comments                                                                                                                                                                                                                          |
+| --------------- | ------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gpuSequence`   | ✅     | ✅      | Generate `length` signed 32-bit values from `start` (default 0) and `step` (default 1). Values wrap at 32 bits. Optional `chunkLengths` partition the result without restarting the sequence.                                     |
+| `gpuInterleave` | ✅     | ✅      | Pack equal-length float columns in input order. List single-row inputs in `broadcast` to repeat them across rows. The first non-broadcast column sets the chunk boundaries. Rows wider than four components use fixed-size lists. |
+| `gpuGather`     | ✅     | ✅      | Each `uint32` index selects a global input row. Missing rows produce zero. The result preserves the source format and index partition.                                                                                            |
+| `gpuSegmentMap` | ✅     | ✅      | For each row, return a `uint32x2` pair of segment index and local offset. Supply nondecreasing `uint32` starts beginning at zero. Repeated starts skip empty segments.                                                            |
+| `gpuExtent`     | ✅     | ✅      | Reduce nonempty finite float32 rows to one `float32x2` min/max pair per component.                                                                                                                                                |
+
+### Expand segment values into rows[​](#expand-segment-values-into-rows "Direct link to Expand segment values into rows")
+
+Two segments of lengths two and three need five colors. The segment map provides a segment number and an offset for each row. Select the segment number with `.x` and use it to look up the color. All intermediate values stay on the GPU.
+
+```
+import {GPUGraph, gpuExpression, gpuUpload} from '@luma.gl/graph/api';
+
+import {gpuGather, gpuSegmentMap} from '@luma.gl/graph/gpu-primitives';
+
+
+
+const graph = new GPUGraph();
+
+graph.add(gpuUpload, {output: 'starts', format: 'uint32', data: new Uint32Array([0, 2])});
+
+graph.add(gpuUpload, {
+
+  output: 'palette',
+
+  format: 'float32x3',
+
+  data: new Float32Array([1, 0, 0, 0, 0, 1])
+
+});
+
+graph.add(gpuSegmentMap, {starts: 'starts', length: 5, output: 'mapping'});
+
+graph.add(gpuExpression, {expression: 'mapping.x', output: 'indices'});
+
+graph.add(gpuGather, {input: 'palette', indices: 'indices', output: 'colors'});
+
+
+
+const compiled = graph.compile(device, {outputs: {colors: {type: 'vector', format: 'float32x3'}}});
+
+try {
+
+  const {outputs, report} = await compiled.runWithReport({});
+
+  try {
+
+    console.log(outputs.colors.length, report.cpuReadbackCount); // 5, 0
+
+  } finally {
+
+    outputs.colors.destroy();
+
+  }
+
+} finally {
+
+  compiled.destroy();
+
+}
+```
+
+### Storage and cost[​](#storage-and-cost "Direct link to Storage and cost")
+
+Gather supports one to four float32, sint32 or uint32 components per row. Use an explicit [`gpuExpression`](https://luma.gl/next/docs/packages/graph/api/gpu-expression-operation.md) cast to convert indices or unpack channels. Use vector constructors to interleave components, for example `vec3(position.xy, height)`. Arithmetic broadcasts one component and requires equal widths otherwise.
+
+These operations use a contiguous working range. Multiple chunks and strided views can require GPU copies into temporary storage. Budget for the whole range to fit one device buffer. On WebGL 2, lookup inputs also occupy a temporary R32Uint texture with one texel per 32-bit component. Each texture must fit the device's maximum 2D dimensions. Supply storage buffers with copy-source usage for inputs and copy-destination usage for borrowed results. Extent reduces up to 128 rows per block and repeats until one block remains. Use the execution report to inspect generated passes and transfers.
+
 ## Overview[​](#overview "Direct link to Overview")
 
-GPU Core is the experimental WebGPU dataflow and scheduling layer in `@luma.gl/graph/gpu-primitives`. Applications and reusable contributors declare resources, compute/copy/render nodes, dependencies, conditions, and work estimates. A compiled graph allocates compatible transient resources, orders read/write hazards (resource conflicts), and records work into a caller-owned command encoder.
+The remaining algorithms use the experimental WebGPU dataflow and scheduling layer in `@luma.gl/graph/gpu-primitives`. Applications and reusable contributors declare resources, compute/copy/render nodes, dependencies, conditions, and work estimates. A compiled graph allocates compatible transient resources, orders read/write hazards (resource conflicts), and records work into a caller-owned command encoder.
 
 GPU Core does not own command submission or the application frame loop. This makes it suitable for GPU-resident workflows that combine analysis, culling, indirect rendering, and bounded readback without synchronizing the source dataset through JavaScript.
 
@@ -339,6 +413,6 @@ See [Buffers and textures](https://luma.gl/next/docs/packages/graph/gpu-primitiv
 
 ## Reusable expression programs[​](#reusable-expression-programs "Direct link to Reusable expression programs")
 
-`GPUExpressionOperation` represents named float32 expressions parsed with math.gl. `GPUGraph.compile(device)` returns a `CompiledGPUGraph` whose `run(bindings)` accepts new GPUVectors and scalar values, including new vector lengths, on each execution. See the [expression operation reference](https://luma.gl/next/docs/packages/graph/api/gpu-expression-operation.md) for declarations, supported operators, output ownership, and SimpleGraph compatibility.
+`GPUExpressionOperation` represents named float32 expressions parsed with math.gl. `GPUGraph.compile(device)` returns a `CompiledGPUGraph` whose `run(bindings)` accepts new GPUVectors and scalar values, including new vector lengths, on each execution. See the [expression operation reference](https://luma.gl/next/docs/packages/graph/api/gpu-expression-operation.md) for declarations, supported operators, output ownership,.
 
-`GPUCPUOperation` describes shared CPU callbacks with dynamic vector results. Both GPUGraph and [GPUSimpleGraph](https://luma.gl/next/docs/packages/graph/api/simple-graph.md#cpu-callbacks-and-dynamically-sized-results) execute these callbacks through asynchronous `run()`.
+`GPUCPUOperation` describes shared CPU callbacks with dynamic vector results. GPUGraph executes these callbacks through asynchronous `run()`.

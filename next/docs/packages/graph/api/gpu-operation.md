@@ -16,18 +16,23 @@ Import implementations directly in the operation module. A shared implementation
 
 ## Compiler operations[​](#compiler-operations "Direct link to Compiler operations")
 
+`gpuRender` contributes ordered render passes on WebGPU and WebGL 2. Use `createInvocation()` to encode these passes alongside other commands before submission. WebGL draws execute during encoding.
+
+To draw a computed vector, list its name in `vectors` on `gpuRender`. The second argument to `createNodes(resources, vectors)` contains the resolved views. For example, `vectors.colors.data[0]` is the first chunk of the named `colors` output. Declare it as a vertex input on the render node. Use one draw per chunk for partitioned inputs. The graph keeps the buffer alive through the pass. Compile with `{outputs: []}` when the draw is the only observable result.
+
+For fixed attachments in an animation, compile the render passes once with `new GPUGraphCompiler(device).compile(graph).graph.compile()`. Call `compiled.encode(encoder, {parameters: undefined})` for each frame. Destroy the compiled commands when replacing the attachments or resizing. This keeps the pass renderers and temporary textures alive between frames.
+
 The following operations require WebGPU. WebGL 2 has no lowering for them. See the [backend support table](https://luma.gl/next/docs/packages/graph/api.md#backend-support) for the complete API list.
 
 * `gpuMultiplyAdd` supports float32 broadcast.
 * `gpuDotProduct` supports float32 reduction.
 * `gpuGroupAggregate` supports dense unsigned keys.
 * `gpuReduce` supports numeric reductions.
-* `gpuSparseMatVec` supports cSR matrices.
+* `gpuSparseMatVec` supports CSR matrices.
 * `gpuScalarArithmetic` supports scalar arithmetic.
 * `gpuScalarCompare` supports scalar comparisons.
 * `gpuScalarLiteral` supports scalar constants.
 * `gpuCommand` supports explicit command producers.
-* `gpuRender` supports explicit render passes.
 
 ## Define a WebGPU operation[​](#define-a-webgpu-operation "Direct link to Define a WebGPU operation")
 
@@ -304,7 +309,7 @@ Lowering resolvers accept declaration objects or string names; for example, `con
 
 The same readonly descriptor array can be supplied to `new GPUGraphCompiler(device, lowerings)`. Compose extension sets with ordinary array spread: `[...applicationLowerings, copyRowsLowering]`. There is no registration step or shared global state. The compiler snapshots and freezes the array and each descriptor. Later changes to the source array or descriptors do not affect it. The compiler rejects duplicate types in its registered defaults and extensions. An operation with its own lowering takes precedence over an extension with the same name. These operation-owned implementations do not appear in `compiler.lowerings`. Inspect the stage's `lowering.decisions` to see what ran. Lowering callbacks should avoid capturing mutable configuration. Method callbacks retain their receiver; freezing the set and callback identities does not freeze callback-owned closures or class instance state.
 
-Custom lowerings are a full-GPUGraph extension. SimpleGraph continues to accept its existing expression subset and reports an error if passed custom lowerings.
+Use custom lowerings to add device-specific functionality.
 
 ## Capabilities and compatibility[​](#capabilities-and-compatibility "Direct link to Capabilities and compatibility")
 

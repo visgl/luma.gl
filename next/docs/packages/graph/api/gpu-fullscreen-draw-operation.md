@@ -1,6 +1,6 @@
 # gpuDrawFullscreen
 
-`gpuDrawFullscreen` draws one fullscreen triangle into an operation-owned texture. It uses the same description in `GPUGraph` and WebGPU `GPUSimpleGraph`, including named inputs, scalar parameters, output targets, and caller-owned encoding. No engine model is required.
+`gpuDrawFullscreen` draws one fullscreen triangle into an operation-owned texture. It supports WebGPU in `GPUGraph`, including named inputs, scalar parameters, output targets, and caller-owned encoding. No engine model is required.
 
 Start with [texture values and execution bindings](https://luma.gl/next/docs/packages/graph/api/gpu-graph-textures.md) for texture ownership and selected-view rules.
 
@@ -9,11 +9,9 @@ Start with [texture values and execution bindings](https://luma.gl/next/docs/pac
 ```
 import {GPUGraph, gpuDrawFullscreen} from '@luma.gl/graph/api';
 
-import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 
 
-
-const graph = useSimpleGraph ? new GPUSimpleGraph() : new GPUGraph();
+const graph = new GPUGraph();
 
 graph.addInput('image', {type: 'texture', format: 'rgba8unorm'});
 
@@ -64,7 +62,7 @@ result.destroy();
 compiledGraph.destroy();
 ```
 
-The executable example is `examples/v10/gpu-simple-graph/src/color-adjustment.ts`. The image and gain can change on every invocation without changing the authored graph.
+The executable example is `examples/v10/gpu-graph-calculator/src/color-adjustment.ts`. The image and gain can change on every invocation without changing the authored graph.
 
 ## Description[​](#description "Direct link to Description")
 
@@ -96,7 +94,7 @@ Parameters use existing scalar declarations: `float32`, `sint32`, or `uint32`. T
 
 A parameter may also reference a scalar produced by an earlier operation. For example, add `graph.add(gpuExpression, {output: 'effectiveGain', expression: 'gain * 2'})` before the pass, then use `parameters: {gain: 'effectiveGain'}`. Both executors transfer that scalar on the GPU, without readback. Each invocation has independent parameter storage.
 
-GPUGraph lowers parameter transfers to a copy pass and emits a [declarative fullscreen draw](https://luma.gl/next/docs/packages/graph/api/gpu-command-graph.md#declare-a-fullscreen-draw) for rendering. Both nodes declare their dependencies through graph handles. SimpleGraph encodes the same transfers and render kernel through its own execution scope. Shader passes can be interleaved with expressions and copies in `run()`.
+GPUGraph lowers parameter transfers to a copy pass and emits a [declarative fullscreen draw](https://luma.gl/next/docs/packages/graph/api/gpu-command-graph.md#declare-a-fullscreen-draw) for rendering. Both nodes declare their dependencies through graph handles. Shader passes can be interleaved with expressions and copies in `run()`.
 
 ## Caller-owned encoding[​](#caller-owned-encoding "Direct link to Caller-owned encoding")
 
@@ -126,7 +124,7 @@ execution.outputs.result.destroy();
 
 Preparation and encoding do not submit work. Encoding is single-use. Keep the compiled program, bindings, and execution alive through submission; destroy the execution afterward to release temporary buffers and framebuffer wrappers. Selected outputs remain caller-owned. When cancelling, abandon the encoder before destroying the execution and release its selected outputs explicitly. `run()` cleans up allocated outputs if encoding or submission fails.
 
-GPUGraph supports prepared mixed numeric/texture programs. SimpleGraph's synchronous `createInvocation()` supports texture copies and shader passes with supplied scalar parameters; a graph containing numeric evaluator operations uses asynchronous `run()`.
+GPUGraph supports mixed numeric and texture programs on WebGPU.
 
 ## Conditional rendering[​](#conditional-rendering "Direct link to Conditional rendering")
 

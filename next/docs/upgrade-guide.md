@@ -5,7 +5,7 @@
 | Removed import or export                                                               | Replacement                                                                                                                               |
 | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `@luma.gl/graph/experimental-simulation`                                               | `@luma.gl/graph/gpu-simulation`                                                                                                           |
-| `@luma.gl/graph/gpu-simple-graph`                                                      | Use `@luma.gl/graph/api/simple-graph` for adapters and `@luma.gl/graph/gpgpu` for evaluators and operations.                              |
+| `@luma.gl/graph/api/simple-graph` and `@luma.gl/graph/gpu-simple-graph`                | Use `GPUGraph` from `@luma.gl/graph/api` for graphs and `@luma.gl/graph/gpgpu` for evaluators and operations.                             |
 | `@luma.gl/graph/gpu-simple-graph-webgpu` and backend subpaths under `gpu-simple-graph` | Use `@luma.gl/graph/gpgpu/webgpu`, `/gpgpu/webgl` or `/gpgpu/cpu`.                                                                        |
 | `@luma.gl/graph/arrow/adapters`                                                        | `@luma.gl/graph/arrow`                                                                                                                    |
 | `@luma.gl/graph/_internal/dynamic-resources`                                           | Engine imports underscore-prefixed binding helpers from `@luma.gl/graph/api`.                                                             |
@@ -15,6 +15,18 @@
 | `GPUGraphGroupAggregation` from `@luma.gl/graph/api`                                   | Use `graph.add(gpuGroupAggregate, props)`.                                                                                                |
 
 Check dependencies that import these paths, including older Deck builds, before upgrading.
+
+## Migrating from SimpleGraph[​](#migrating-from-simplegraph "Direct link to Migrating from SimpleGraph")
+
+Replace `new GPUSimpleGraph(device)` with `new GPUGraph()` and pass the device to `graph.compile(device, {outputs})`. Declare inputs by name and supply their current values to `compiled.run({inputs})`. Destroy allocated results after consuming them. Caller-supplied output targets remain yours. For a render-only graph, select `outputs: []`.
+
+| Previous workload                                           | GPUGraph replacement                                                                                                                                               |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Evaluator uploads, copies and arithmetic                    | Use `gpuUpload`, `gpuCopy` and [`gpuExpression`](https://luma.gl/next/docs/packages/graph/api/gpu-expression-operation.md). Cast integer operands explicitly. |
+| Sequence, gather, segment expansion, interleaving or bounds | Import [row operations](https://luma.gl/next/docs/packages/graph/gpu-primitives.md#portable-row-operations) from `@luma.gl/graph/gpu-primitives`.             |
+| Render passes consuming calculated attributes               | Use [`gpuRender`](https://luma.gl/next/docs/packages/graph/api/gpu-operation.md#compiler-operations) with named vectors.                                      |
+| Synchronous frame encoding                                  | Create an invocation, encode it into the frame encoder and release it after submission. WebGL draws execute during encoding.                                       |
+| Standalone column evaluation                                | Keep [`GPUDataEvaluator` and `GPUVectorEvaluator`](https://luma.gl/next/docs/packages/graph/gpgpu.md) under `@luma.gl/graph/gpgpu`.                           |
 
 ## GPU path and polygon models[​](#gpu-path-and-polygon-models "Direct link to GPU path and polygon models")
 
@@ -48,7 +60,7 @@ Replace `defineGPUGraphOperation(type, create)` with the object literal `{type, 
 
 ## GPU Graph invocation names[​](#gpu-graph-invocation-names "Direct link to GPU Graph invocation names")
 
-Replace `compiled.prepare(bindings)` with `compiled.createInvocation(bindings)` on compiled GPU Graph and SimpleGraph programs. Rename `PreparedGPUGraphExecution` to `GPUGraphInvocation` and `GPUGraphPreparedPlan` to `GPUGraphInvocationPlan`. Encoding is still single-use and the caller keeps allocated results after destroying the invocation.
+Replace `compiled.prepare(bindings)` with `compiled.createInvocation(bindings)` on compiled GPU Graph programs. Rename `PreparedGPUGraphExecution` to `GPUGraphInvocation` and `GPUGraphPreparedPlan` to `GPUGraphInvocationPlan`. Encoding is still single-use and the caller keeps allocated results after destroying the invocation.
 
 ## Adoption of GPU resources[​](#adoption-of-gpu-resources "Direct link to Adoption of GPU resources")
 

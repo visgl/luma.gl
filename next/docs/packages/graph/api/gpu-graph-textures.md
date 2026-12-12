@@ -1,6 +1,6 @@
 # Texture values and execution bindings
 
-Reusable `GPUGraph` programs declare texture inputs without allocating storage or fixing their size. Operations declare their own texture results. Supply actual textures when preparing or running the compiled program. `GPUSimpleGraph` supports the same texture bindings and copy operations on WebGPU; its evaluator API is unchanged.
+Reusable `GPUGraph` programs declare texture inputs without allocating storage or fixing their size. Operations declare their own texture results. Supply actual textures when preparing or running the compiled program.
 
 ## Declare and copy a texture[​](#declare-and-copy-a-texture "Direct link to Declare and copy a texture")
 
@@ -10,8 +10,6 @@ import {GPUGraph, gpuCopy} from '@luma.gl/graph/api';
 
 
 const graph = new GPUGraph();
-
-// Alternatively: new GPUSimpleGraph(), imported from @luma.gl/graph/api/simple-graph.
 
 graph.addInput('image', {type: 'texture', format: 'rgba8unorm'});
 
@@ -169,9 +167,8 @@ For cancellation, abandon the encoder before destroying the prepared execution. 
 ## Backend scope[​](#backend-scope "Direct link to Backend scope")
 
 * GPUGraph supports texture copies and custom lowerings alongside numeric operations, through both `run()` and caller-owned `createInvocation()`/`encode()`.
-* Both graphs support [fullscreen shader-pass operations](https://luma.gl/next/docs/packages/graph/api/gpu-fullscreen-draw-operation.md) on WebGPU.
-* SimpleGraph supports mixed numeric, texture-copy and shader-pass operations through `run()` on WebGPU. Its `createInvocation()` path supports texture-copy and shader-pass programs; numeric evaluator preparation remains asynchronous and is not exposed through that path.
-* SimpleGraph texture programs reject WebGL at compilation. Existing numeric/evaluator WebGL execution remains unchanged.
+* GPUGraph supports [fullscreen shader-pass operations](https://luma.gl/next/docs/packages/graph/api/gpu-fullscreen-draw-operation.md) on WebGPU.
+* Graph texture bindings require WebGPU.
 * In a chain of copies or fullscreen passes, both executors can reuse a private texture after its last reader. For example, in `source → a → b → c → result`, the pass writing `c` can reuse the storage for `a` if their resolved descriptors and usage flags permit it. Selecting `a` as a result keeps its storage separate. Each prepared execution owns its own temporaries.
 * Input textures and caller-supplied targets are borrowed. Other operation types use separate allocations in this reusable path. Each pass still executes, including repeated effects. See [composing effects](https://luma.gl/next/docs/api-guide/engine/declarative-effects.md) for the engine adapter.
 

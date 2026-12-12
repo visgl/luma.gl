@@ -1091,7 +1091,7 @@ Describe GPU computations, bind data, and compose execution with rendering.
 - [GPU Table Lifecycle](https://luma.gl/next/docs/packages/graph/api/gpu-table-lifecycle.md): From v9.4
 - [GPUTableShaderBindings](https://luma.gl/next/docs/packages/graph/api/gpu-table-shader-bindings.md): GPUTableShaderBindings owns backend-specific resources prepared by resolving one
 - [GPU Table Structure](https://luma.gl/next/docs/packages/graph/api/gpu-table-structure.md): From v9.4
-- [Upload and copy operations](https://luma.gl/next/docs/packages/graph/api/gpu-transfer-operations.md): gpuUpload and gpuCopy use the same descriptions in GPUGraph and
+- [Upload and copy operations](https://luma.gl/next/docs/packages/graph/api/gpu-transfer-operations.md): gpuUpload and gpuCopy compose with expressions in program order and define their
 - [GPUVector](https://luma.gl/next/docs/packages/graph/api/gpu-vector.md): From v9.4
 - [GPUVectorFormat](https://luma.gl/next/docs/packages/graph/api/gpu-vector-format.md): From v9.4
 - [Kernel and RenderKernel](https://luma.gl/next/docs/packages/graph/api/kernel.md): Overview
@@ -1100,7 +1100,6 @@ Describe GPU computations, bind data, and compose execution with rendering.
 - [Naming graph operations](https://luma.gl/next/docs/packages/graph/api/operation-naming.md): Use graph.add(gpuCompact, bindings) to bind a reusable WebGPU operation to named
 - [GPU Core Cookbook](https://luma.gl/next/docs/packages/graph/api/recipes.md): Overview
 - [RenderKernel](https://luma.gl/next/docs/packages/graph/api/render-kernel.md): Import RenderKernel alongside Kernel from @luma.gl/graph. Neither class is exported by engine or core.
-- [@luma.gl/graph/api/simple-graph](https://luma.gl/next/docs/packages/graph/api/simple-graph.md): @luma.gl/graph/api/simple-graph provides graph adapters for reusable expressions, transfers and lazy evaluator recipes on WebGL and WebGPU. Use GPU Evaluators to transform a single data chunk with GPUDataEvaluator or apply the same transform to the chunks of a column with GPUVectorEvaluator.
 - [GPU Tables](https://luma.gl/next/docs/packages/graph/api/tables.md): Model batch-preserving GPU tables, schemas, bindings, ownership, and lifecycle through the experimental Graph subpath.
 - [GPU Core Tutorial](https://luma.gl/next/docs/packages/graph/api/tutorial.md): Overview
 - [WebGPU Foundations for GPU Graphs](https://luma.gl/next/docs/packages/graph/api/webgpu-foundations.md): Overview

@@ -1,6 +1,10 @@
 # gpuExpression
 
-`gpuExpression` describes a numeric expression over named graph declarations. Both `GPUGraph` and `GPUSimpleGraph` accept it through `graph.add()`. Expressions are parsed with `@math.gl/sql/expressions`; its JavaScript evaluator is not used to execute GPU work. **Backend support.** GPUGraph on WebGPU supports the numeric operations described below. On WebGL 2, GPUGraph accepts one `float32` vector, finite numeric literals, unary negation, `+`, `-`, `*`, `/` and the functions `abs`, `sqrt`, `pow`, `sin`, `cos`, `tan`, `exp` and `log`. You can nest calls and combine them with arithmetic. For example, `sqrt(abs(values - 1))` emits one transform-feedback draw per nonempty chunk and writes directly to GPU storage without CPU readback. Use a vertex-capable input buffer and packed output. Scalar bindings, multiple input vectors, casts, vector constructors and comparisons still require WebGPU. See the [module support table](https://luma.gl/next/docs/packages/graph/api.md#backend-support).
+`gpuExpression` describes a numeric expression over named graph declarations. `GPUGraph` accepts it through `graph.add()`. Expressions are parsed with `@math.gl/sql/expressions`; its JavaScript evaluator is not used to execute GPU work. **Backend support.** Both WebGPU and WebGL 2 support the numeric expressions below. WebGL 2 compiles each expression into a transform-feedback program. Each distinct input consumes a vertex attribute. Vector inputs need vertex usage. Scalars are read directly from the graph's scalar buffer and broadcast across rows. A scalar result can feed another expression without CPU readback. The graph reuses its shaders across input and chunk changes.
+
+WebGL 2 accepts aligned, strided vector inputs. Strided output targets require copy-destination usage. The graph captures packed rows in scratch storage and copies them into the target without changing padding. Packed targets avoid the extra pass.
+
+See the [module support table](https://luma.gl/next/docs/packages/graph/api.md#backend-support).
 
 This page is the expression syntax reference as well as the operation API guide. For the complete authoring and execution lifecycle, start with [Getting started](https://luma.gl/next/docs/packages/graph/api/getting-started.md).
 
@@ -19,11 +23,9 @@ Declare external inputs; expressions define their own results. No output declara
 ```
 import {GPUGraph, gpuExpression} from '@luma.gl/graph/api';
 
-import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 
 
-
-const graph = device.type === 'webgpu' ? new GPUGraph() : new GPUSimpleGraph();
+const graph = new GPUGraph();
 
 graph.addInput('positions', {type: 'vector', format: 'float32'});
 
@@ -135,7 +137,7 @@ Arithmetic and component-wise math calls operate independently on each component
 
 Casts preserve width: `sint32(positions)` produces `sint32x3`, applying rounding and saturation independently per component. An explicitly supplied output declaration must match the inferred component type and width. Integer arithmetic requires an explicit conversion back to float32.
 
-Storage stays packed: `float32x3` occupies 12 bytes per row on both backends, without WGSL `vec3` padding. Inputs and caller-provided output targets must have the matching packed row stride and a four-byte-aligned offset. Existing chunk boundaries and ownership rules apply.
+Storage stays packed: `float32x3` occupies 12 bytes per row on both backends, without WGSL `vec3` padding. On WebGPU, inputs and caller-provided output targets must have the matching packed row stride and a four-byte-aligned offset. Existing chunk boundaries and ownership rules apply.
 
 Row functions can change the component width, but do not change the number of rows. Existing evaluator operations and their APIs remain unchanged.
 
@@ -207,7 +209,7 @@ The option applies to every float-to-integer cast in that operation, including n
 
 These casts apply to finite numeric values. Results of out-of-domain math, overflow, and casts of nonfinite intermediate values have no cross-backend guarantee. Use positive bases for portable `pow` results, positive arguments for `log`, and nonnegative arguments for `sqrt`; transcendental results follow backend float32 accuracy rather than bitwise JavaScript equivalence.
 
-Numeric casts do not add normalized or packed storage formats to expression graphs. The existing `castData` evaluator retains its separate physical-format conversion and rounding behavior. Pure arithmetic/function expressions retain evaluator fusion. Casts introduce explicit conversion stages on SimpleGraph; WebGPU stages share its single evaluation scope, and WebGL uses GPU transform feedback without CPU readback.
+Numeric casts do not add normalized or packed storage formats to expression graphs. The existing `castData` evaluator retains its separate physical-format conversion and rounding behavior. Pure arithmetic/function expressions retain evaluator fusion.
 
 ## Row math, equality, and selection[​](#row-math-equality-and-selection "Direct link to Row math, equality, and selection")
 
@@ -284,7 +286,7 @@ graph.add(gpuExpression, {
 
 Component-wise example: `select(vec3(0, -2, 0.5), vec3(10), vec3(20))` produces `vec3(20, 10, 10)`. Selecting integer branches preserves their type and precision; use `uint32(0)` instead of the float32 literal `0` for an integer fallback.
 
-On SimpleGraph, row functions use existing evaluator handlers. Condition normalization happens before branch-type conversion. Row operations can introduce intermediate GPU passes; WebGPU still submits once. Full GPUGraph compiles the functions into each expression's shader.
+GPUGraph compiles row functions into the expression shader.
 
 ## Errors and unsupported syntax[​](#errors-and-unsupported-syntax "Direct link to Errors and unsupported syntax")
 
@@ -344,12 +346,10 @@ Expressions can also consume scalars produced by preceding `gpuDotProduct`, `gpu
 
 The full graph encodes expressions and its other operations into one command encoder and submits once. Its expression shaders are compiled once and take dimensions at execution. Resource preparation and command-graph lowering happen per run. Existing non-expression operations may still specialize their shaders for concrete dimensions. For reusable texture programs see [Graph texture values](https://luma.gl/next/docs/packages/graph/api/gpu-graph-textures.md).
 
-SimpleGraph lowers the same expression subset through the existing arithmetic evaluators. WebGPU execution uses one evaluation scope; WebGL retains the existing evaluator submission behavior. Backend shader caches remain responsible for SimpleGraph shader reuse.
-
 ## Compiled program objects[​](#compiled-program-objects "Direct link to Compiled program objects")
 
-`GPUGraph.compile(device)` returns `CompiledGPUGraph`. `GPUSimpleGraph.compile(device)` returns `CompiledGPUSimpleExpressionGraph`. Both expose `run(bindings, options)` and `destroy()`. Destroying a compiled program releases its retained compilation resources, not the caller's inputs or returned outputs.
+`GPUGraph.compile(device)` returns `CompiledGPUGraph`. It exposes `run(bindings)` and `destroy()`. Destroying a compiled program releases its retained compilation resources, not the caller's inputs or returned outputs.
 
 ## Existing evaluator APIs[​](#existing-evaluator-apis "Direct link to Existing evaluator APIs")
 
-`GPUDataEvaluator`, `GPUVectorEvaluator`, their operation functions, and direct evaluation remain unchanged. Legacy `new GPUSimpleGraph(device).compile(options)` graphs also retain their existing caching, scope, and result-ownership behavior. The new declaration-based path uses `new GPUSimpleGraph()` and `compile(device, options)`; do not mix its operations with legacy evaluator adapters in one builder.
+`GPUDataEvaluator`, `GPUVectorEvaluator`, their operation functions, and direct evaluation remain unchanged.

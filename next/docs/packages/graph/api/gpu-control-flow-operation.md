@@ -105,7 +105,7 @@ Every loop requires a positive `maximumIterations`. Use `minimumIterations` for 
 | Arbitrary copies  | Supported                                      | No general GPU predicate for copy commands                  |
 | CPU callback      | Unsupported                                    | Unsupported                                                 |
 
-This matrix applies to the reusable WebGPU `GPUGraph`. Keep CPU callbacks and CPU bindings outside control flow. `GPUSimpleGraph` does not implement these scopes.
+This matrix applies to the reusable WebGPU `GPUGraph`. Keep CPU callbacks and CPU bindings outside control flow.
 
 ### Carry state through fixed iterations[​](#carry-state-through-fixed-iterations "Direct link to Carry state through fixed iterations")
 

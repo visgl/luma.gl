@@ -116,7 +116,7 @@ Supply `scale` at execution. Multiply-add allocates `y` with the capacity and ch
 | `gpuRender`                               | `GPURenderProps`                                                                             |
 | `graph.createScope()`                     | Optional `GPUGraphScopeOptions` for a group ID and diagnostic metadata.                      |
 
-Use `graph.add(definition, props)` at the top level and `scope.add(definition, props)` within a group, conditional, or loop. Compatible expression and evaluator operations also use `add(definition, props)` on `GPUSimpleGraph`.
+Use `graph.add(definition, props)` at the top level and `scope.add(definition, props)` within a group, conditional, or loop.
 
 Chain `add()` calls to build a sequence. Create a detached scope with `{id, metadata}` when the group needs diagnostic details. Scheduling primitives such as `GPUScan` take concrete resource views in the command API.
 

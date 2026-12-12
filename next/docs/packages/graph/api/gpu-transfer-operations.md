@@ -1,13 +1,13 @@
 # Upload and copy operations
 
-`gpuUpload` and `gpuCopy` use the same descriptions in `GPUGraph` and reusable `GPUSimpleGraph`. They compose with expressions in program order and define their own results. Import them from `@luma.gl/graph`.
+`gpuUpload` and `gpuCopy` compose with expressions in program order and define their own results. Import them from `@luma.gl/graph`.
 
 ```
 import {GPUGraph, gpuUpload, gpuCopy, gpuExpression} from '@luma.gl/graph/api';
 
 
 
-const graph = new GPUGraph(); // Or new GPUSimpleGraph() for WebGL/WebGPU.
+const graph = new GPUGraph();
 
 graph
 
@@ -68,15 +68,13 @@ For capacity/count results, copying the vector copies its entire capacity. The a
 
 ## Texture copies[​](#texture-copies "Direct link to Texture copies")
 
-On WebGPU, the same `graph.add(gpuCopy, {input, output})` also copies named texture values in GPUGraph and reusable SimpleGraph. It preserves format, extent, and selected mip/layer ranges, without sampling or conversion. See [texture bindings](https://luma.gl/next/docs/packages/graph/api/gpu-graph-textures.md) for declarations, caller-owned encoding, and output ownership. Vector copy behavior is unchanged.
+On WebGPU, the same `graph.add(gpuCopy, {input, output})` also copies named texture values in GPUGraph. It preserves format, extent, and selected mip/layer ranges, without sampling or conversion. See [texture bindings](https://luma.gl/next/docs/packages/graph/api/gpu-graph-textures.md) for declarations, caller-owned encoding, and output ownership. Vector copy behavior is unchanged.
 
 ## Execution and ownership[​](#execution-and-ownership "Direct link to Execution and ownership")
 
 Produced results of both operations support the normal `outputTargets` bindings. Copying to `target` uses that existing value's binding instead. Supplied targets remain borrowed; automatically allocated selected results belong to the caller. Targets must match format and chunk lengths and must not alias inputs or other results. Unselected results are graph scratch.
 
 `CompiledGPUGraph.createInvocation()` allocates staging resources without submitting work. Uploads and copies are encoded in order on the caller's encoder. Keep the prepared execution alive through submission, then destroy it to release staging and scratch. `run()` handles that lifecycle.
-
-Reusable SimpleGraph executes the same descriptions on WebGL or WebGPU. Its existing `GPUSimpleGraphUploadOperation`, `GPUSimpleGraphCopyOperation`, and evaluator recipe APIs retain their existing lazy evaluation, caching, and ownership behavior. These new shared operations belong to the reusable `compile(device)` interface.
 
 ## Copying concrete row views[​](#copying-concrete-row-views "Direct link to Copying concrete row views")
 

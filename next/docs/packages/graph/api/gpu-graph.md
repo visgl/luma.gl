@@ -29,7 +29,7 @@ Here the named output `doubled` connects the two operations. The [getting starte
 | Retain mutable vectors between runs                 | `GPUGraphState`                                                                                 |
 | Inspect backend lowering with explicit declarations | `GPUGraphCompiler`                                                                              |
 | Schedule individual passes and copies               | `GPUCommandGraph`                                                                               |
-| Run the portable expression subset on WebGL         | `GPUSimpleGraph`                                                                                |
+| Run numeric expressions on WebGL 2                  | `GPUGraph`                                                                                      |
 
 ## Typed inputs[​](#typed-inputs "Direct link to Typed inputs")
 

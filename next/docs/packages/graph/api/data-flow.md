@@ -1,6 +1,6 @@
 # CPU and GPU data flow
 
-Reusable `GPUGraph` and `GPUSimpleGraph` programs separate a vector's logical format and shape from the location of its bytes. A numeric input can arrive as a `CPUVector` or `GPUVector`. CPU callbacks run against CPU snapshots; GPU operations run against GPU storage. Execution materializes the representation each consumer needs.
+Reusable `GPUGraph` programs separate a vector's logical format and shape from the location of its bytes. A numeric input can arrive as a `CPUVector` or `GPUVector`. CPU callbacks run against CPU snapshots; GPU operations run against GPU storage. Execution materializes the representation each consumer needs.
 
 The diagrams below show logical values and transfer boundaries. A box does not imply a separate allocation or a worker thread.
 
@@ -259,4 +259,4 @@ Portable graph CPU residency currently supports float32, sint32 and uint32 rows 
 
 Transfer-count tests assert no GPU allocation for CPU chains, one shared readback across CPU branches, and one upload for a CPU input feeding multiple GPU consumers. Adapter tests cover nullable slices, chunks, offsets, Float16, projection and polygon tessellation. Layer preparation tests read both returned buffers after graph destruction to verify independent ownership.
 
-See [inputs/results/state](https://luma.gl/next/docs/packages/graph/api/gpu-graph-values.md), [SimpleGraph](https://luma.gl/next/docs/packages/graph/api/simple-graph.md), and [upload/copy operations](https://luma.gl/next/docs/packages/graph/api/gpu-transfer-operations.md) for the underlying execution contracts.
+See [inputs/results/state](https://luma.gl/next/docs/packages/graph/api/gpu-graph-values.md) and [upload/copy operations](https://luma.gl/next/docs/packages/graph/api/gpu-transfer-operations.md) for the underlying execution contracts.

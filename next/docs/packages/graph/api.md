@@ -16,28 +16,30 @@ For standalone compute or render work, this entry also exports [kernels and exec
 
 ## Backend support[​](#backend-support "Direct link to Backend support")
 
-Choose a device before calling `graph.compile(device)`. GPUGraph uses the device you pass. A missing implementation fails compilation. The graph never switches devices or inserts a CPU fallback. This table covers GPUGraph. [GPUSimpleGraph](https://luma.gl/next/docs/packages/graph/api/simple-graph.md) has its own evaluator and coverage.
+Choose a device before calling `graph.compile(device)`. GPUGraph uses the device you pass. A missing implementation fails compilation. The graph never switches devices or inserts a CPU fallback.
 
 ✅ Supported · ⚠️ Limited to the cases in Comments · ❌ Unsupported · 🖥️ Runs on the CPU
 
-| Operation                                                                                                       | WebGPU | WebGL 2 | Comments                                                                                                            |
-| --------------------------------------------------------------------------------------------------------------- | ------ | ------- | ------------------------------------------------------------------------------------------------------------------- |
-| [`gpuUpload`](https://luma.gl/next/docs/packages/graph/api/gpu-transfer-operations.md#upload)              | ✅     | ✅      | Uploads packed vector chunks without merging them.                                                                  |
-| [`gpuCopy`](https://luma.gl/next/docs/packages/graph/api/gpu-transfer-operations.md#copy)                  | ✅     | ⚠️      | WebGL supports vectors. Graph texture copies require WebGPU to preserve mip and layer selection.                    |
-| [`gpuExpression`](https://luma.gl/next/docs/packages/graph/api/gpu-expression-operation.md)                | ✅     | ⚠️      | WebGL accepts one float32 vector, literals, arithmetic, `abs`, `sqrt`, `pow`, `sin`, `cos`, `tan`, `exp` and `log`. |
-| [`gpuDrawFullscreen`](https://luma.gl/next/docs/packages/graph/api/gpu-fullscreen-draw-operation.md)       | ✅     | ❌      | Runs a WGSL fragment shader over textures.                                                                          |
-| [`gpuCompact`](https://luma.gl/next/docs/packages/graph/api/gpu-compaction-operation.md)                   | ✅     | ❌      | Compacts unsigned 32-bit values.                                                                                    |
-| [`gpuMultiplyAdd`](https://luma.gl/next/docs/packages/graph/api/gpu-operation.md#compiler-operations)      | ✅     | ❌      | Multiplies a float32 vector by a scalar and adds a vector.                                                          |
-| [`gpuDotProduct`](https://luma.gl/next/docs/packages/graph/api/gpu-operation.md#compiler-operations)       | ✅     | ❌      | Reduces two float32 vectors to one scalar.                                                                          |
-| [`gpuGroupAggregate`](https://luma.gl/next/docs/packages/graph/api/gpu-operation.md#compiler-operations)   | ✅     | ❌      | Groups by dense unsigned keys.                                                                                      |
-| [`gpuReduce`](https://luma.gl/next/docs/packages/graph/api/gpu-operation.md#compiler-operations)           | ✅     | ❌      | Reduces a numeric vector.                                                                                           |
-| [`gpuSparseMatVec`](https://luma.gl/next/docs/packages/graph/api/gpu-operation.md#compiler-operations)     | ✅     | ❌      | Multiplies a compressed sparse row matrix by a vector.                                                              |
-| [`gpuScalarArithmetic`](https://luma.gl/next/docs/packages/graph/api/gpu-operation.md#compiler-operations) | ✅     | ❌      | Computes a scalar result.                                                                                           |
-| [`gpuScalarCompare`](https://luma.gl/next/docs/packages/graph/api/gpu-operation.md#compiler-operations)    | ✅     | ❌      | Produces an unsigned scalar predicate.                                                                              |
-| [`gpuScalarLiteral`](https://luma.gl/next/docs/packages/graph/api/gpu-operation.md#compiler-operations)    | ✅     | ❌      | Writes a constant into scalar storage.                                                                              |
-| [`gpuCommand`](https://luma.gl/next/docs/packages/graph/api/gpu-operation.md#compiler-operations)          | ✅     | ❌      | Supplies explicit command nodes.                                                                                    |
-| [`gpuRender`](https://luma.gl/next/docs/packages/graph/api/gpu-operation.md#compiler-operations)           | ✅     | ❌      | Contributes explicit render passes.                                                                                 |
-| [`cpuCallback`](https://luma.gl/next/docs/packages/graph/api/data-flow.md#stage-boundaries)                | 🖥️     | 🖥️      | Transfers data at CPU/GPU boundaries. WebGL 2 supports vector callbacks only.                                       |
+| Operation                                                                                                       | WebGPU | WebGL 2 | Comments                                                                                         |
+| --------------------------------------------------------------------------------------------------------------- | ------ | ------- | ------------------------------------------------------------------------------------------------ |
+| [`gpuUpload`](https://luma.gl/next/docs/packages/graph/api/gpu-transfer-operations.md#upload)              | ✅     | ✅      | Uploads packed vector chunks without merging them.                                               |
+| [`gpuCopy`](https://luma.gl/next/docs/packages/graph/api/gpu-transfer-operations.md#copy)                  | ✅     | ⚠️      | WebGL supports vectors. Graph texture copies require WebGPU to preserve mip and layer selection. |
+| [`gpuExpression`](https://luma.gl/next/docs/packages/graph/api/gpu-expression-operation.md)                | ✅     | ✅      | WebGL 2 uses transform feedback. Each distinct input consumes one vertex attribute.              |
+| [`gpuDrawFullscreen`](https://luma.gl/next/docs/packages/graph/api/gpu-fullscreen-draw-operation.md)       | ✅     | ❌      | Runs a WGSL fragment shader over textures.                                                       |
+| [`gpuCompact`](https://luma.gl/next/docs/packages/graph/api/gpu-compaction-operation.md)                   | ✅     | ❌      | Compacts unsigned 32-bit values.                                                                 |
+| [`gpuMultiplyAdd`](https://luma.gl/next/docs/packages/graph/api/gpu-operation.md#compiler-operations)      | ✅     | ❌      | Multiplies a float32 vector by a scalar and adds a vector.                                       |
+| [`gpuDotProduct`](https://luma.gl/next/docs/packages/graph/api/gpu-operation.md#compiler-operations)       | ✅     | ❌      | Reduces two float32 vectors to one scalar.                                                       |
+| [`gpuGroupAggregate`](https://luma.gl/next/docs/packages/graph/api/gpu-operation.md#compiler-operations)   | ✅     | ❌      | Groups by dense unsigned keys.                                                                   |
+| [`gpuReduce`](https://luma.gl/next/docs/packages/graph/api/gpu-operation.md#compiler-operations)           | ✅     | ❌      | Reduces a numeric vector.                                                                        |
+| [`gpuSparseMatVec`](https://luma.gl/next/docs/packages/graph/api/gpu-operation.md#compiler-operations)     | ✅     | ❌      | Multiplies a compressed sparse row matrix by a vector.                                           |
+| [`gpuScalarArithmetic`](https://luma.gl/next/docs/packages/graph/api/gpu-operation.md#compiler-operations) | ✅     | ❌      | Computes a scalar result.                                                                        |
+| [`gpuScalarCompare`](https://luma.gl/next/docs/packages/graph/api/gpu-operation.md#compiler-operations)    | ✅     | ❌      | Produces an unsigned scalar predicate.                                                           |
+| [`gpuScalarLiteral`](https://luma.gl/next/docs/packages/graph/api/gpu-operation.md#compiler-operations)    | ✅     | ❌      | Writes a constant into scalar storage.                                                           |
+| [`gpuCommand`](https://luma.gl/next/docs/packages/graph/api/gpu-operation.md#compiler-operations)          | ✅     | ❌      | Supplies explicit command nodes.                                                                 |
+| [`gpuRender`](https://luma.gl/next/docs/packages/graph/api/gpu-operation.md#compiler-operations)           | ✅     | ✅      | Contributes explicit render passes.                                                              |
+| [`cpuCallback`](https://luma.gl/next/docs/packages/graph/api/data-flow.md#stage-boundaries)                | 🖥️     | 🖥️      | Transfers data at CPU/GPU boundaries.                                                            |
+
+See [portable row operations](https://luma.gl/next/docs/packages/graph/gpu-primitives.md#portable-row-operations) for sequence generation, gather, segment mapping and extent on both backends.
 
 For GPU-only execution on WebGL 2, use GPU-resident vector inputs or explicit uploads. Draws execute while encoding, so abandoning an encoder cannot undo a draw.
 
@@ -45,6 +47,4 @@ For GPU-only execution on WebGL 2, use GPU-resident vector inputs or explicit up
 
 Import [diagnostics](https://luma.gl/next/docs/packages/graph/api/diagnostics.md) from the same `@luma.gl/graph/api` entry point. Use `inspectGPUGraphCompilation` to inspect a compiled graph, `GPUCommandGraphInspector` to observe command encodings, and `GPUBufferCapture` to capture buffers.
 
-## Evaluator adapters[​](#evaluator-adapters "Direct link to Evaluator adapters")
-
-Use [`@luma.gl/graph/api/simple-graph`](https://luma.gl/next/docs/packages/graph/api/simple-graph.md) for graph adapters over [lazy evaluators](https://luma.gl/next/docs/packages/graph/gpgpu.md).
+For lazy column evaluation, see [GPGPU](https://luma.gl/next/docs/packages/graph/gpgpu.md).

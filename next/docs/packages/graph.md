@@ -25,7 +25,6 @@ Paths below are relative to `@luma.gl/graph`. Import from a named entry point. T
 | Use a built-in numerical primitive                                                                                                       | `/gpu-primitives`                                                                                                                  | `GPUMatVec` and `GPUMatMul`                                                                                  |
 | Supply storage or convert Arrow data                                                                                                     | [`/api`](https://luma.gl/next/docs/packages/graph/api.md), [`/arrow`](https://luma.gl/next/docs/packages/graph/arrow.md) | `GPUData` and `GPUVector` hold chunks. Describe input formats with plain objects.                            |
 | Evaluate lazy data or vector operations                                                                                                  | [`/gpgpu`](https://luma.gl/next/docs/packages/graph/gpgpu.md)                                                                 | Load a backend on demand.                                                                                    |
-| Build an evaluator-backed graph                                                                                                          | [`/api/simple-graph`](https://luma.gl/next/docs/packages/graph/api/simple-graph.md#choose-an-authoring-mode)                  | Choose an authoring mode first. The CPU, WebGL and WebGPU backend entries are for explicit backend setup.    |
 | Analyze vertices and edges                                                                                                               | `/gpu-graph-algorithms`                                                                                                            | Graph topology and analytics. Other domain entries are listed below.                                         |
 
 Import flow and fluid simulations from `/gpu-simulation` and path or polygon models from `@luma.gl/engine/models`.
@@ -44,14 +43,12 @@ Read [CPU and GPU data flow](https://luma.gl/next/docs/packages/graph/api/data-f
 
 ## Choose an interface[​](#choose-an-interface "Direct link to Choose an interface")
 
-| Interface                            | Use it for                                                                           | Execution                                                                                                       |
-| ------------------------------------ | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| `GPUGraph`                           | Named inputs/state and operation-defined results, including custom WebGPU operations | `compile(device)`, then `run(bindings)` or `createInvocation(bindings)` and caller-owned encoding               |
-| `GPUSimpleGraph` reusable operations | Shared numeric operations; texture copies and shader passes on WebGPU                | `compile(device)`, then `run({inputs, outputTargets})`; texture-only programs also support `createInvocation()` |
-| `GPUSimpleGraph` evaluator recipes   | Lazy uploads and evaluator operations beyond the shared expression subset            | `new GPUSimpleGraph(device)`, then `compile()` and `run()`                                                      |
-| `GPUCommandGraph`                    | Explicit compute, render, and copy passes, textures, and advanced scheduling         | Compile fixed resource descriptors, encode into a caller-owned encoder, submit explicitly                       |
+| Interface         | Use it for                                                                           | Execution                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `GPUGraph`        | Named inputs/state and operation-defined results, including custom WebGPU operations | `compile(device)`, then `run(bindings)` or `createInvocation(bindings)` and caller-owned encoding |
+| `GPUCommandGraph` | Explicit compute, render, and copy passes, textures, and advanced scheduling         | Compile fixed resource descriptors, encode into a caller-owned encoder, submit explicitly         |
 
-These are related layers, not interchangeable APIs. Full `GPUGraph` execution currently requires WebGPU. SimpleGraph supports prepared texture-copy/shader-pass programs on WebGPU; numeric evaluator programs use asynchronous `run()`. It does not support full-graph custom lowerings or mutable state. Its evaluator recipes also have different result ownership; see its [mode comparison](https://luma.gl/next/docs/packages/graph/api/simple-graph.md#choose-an-authoring-mode).
+See the [backend matrix](https://luma.gl/next/docs/packages/graph/api.md#backend-support) for operation support on WebGPU and WebGL 2.
 
 ## How the layers fit[​](#how-the-layers-fit "Direct link to How the layers fit")
 
@@ -65,19 +62,18 @@ GPU data primitives live in `@luma.gl/graph/api`. A `GPUData` owns or borrows on
 
 Optional processing modules use explicit subpaths. Their individual references identify whether they provide semantic operations, command-graph contributors, or higher-level workflows; sharing the graph package does not imply every algorithm accepts the reusable expression interface.
 
-| Subpath                                                                                 | Capability                                                                          |
-| --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| [`api/simple-graph`](https://luma.gl/next/docs/packages/graph/api/simple-graph.md) | Portable evaluator-backed composition, upload/copy, scoped runs, and output storage |
-| `gpu-primitives`                                                                        | Standalone buffer algorithms, including scan, sort, and reduction                   |
-| `gpu-graph-algorithms`                                                                  | Graph topology, analytics, and layouts                                              |
-| `gpu-parse`                                                                             | Encoded columnar page decoding                                                      |
-| [`gpu-sfm`](https://luma.gl/next/docs/packages/graph/gpu-sfm.md)                   | Calibrated two-view structure from motion                                           |
-| `gpu-vector-search`                                                                     | Similarity search and clustering                                                    |
-| `gpu-dggs`, `gpu-spatial-index`, `gpu-geospatial`, `gpu-project`                        | Spatial indexing and coordinate processing                                          |
-| `gpu-physics`, `gpu-geometry`, `gpu-pointcloud`, `gpu-timeseries`                       | Physics and domain computations                                                     |
-| `@luma.gl/graph/api`, `gpu-dataframe`, `gpu-sql`, `gpu-crossfilter`                     | Tables, queries, and selection                                                      |
-| `gpu-raster`, `gpu-volume`                                                              | Raster and volume processing                                                        |
-| `gpu-simulation`, `gpu-effects`                                                         | Particle, flow, fluid, ocean and fire simulations, and FFT bloom                    |
-| `gpu-trace`                                                                             | Trace analytics                                                                     |
+| Subpath                                                               | Capability                                                        |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `gpu-primitives`                                                      | Standalone buffer algorithms, including scan, sort, and reduction |
+| `gpu-graph-algorithms`                                                | Graph topology, analytics, and layouts                            |
+| `gpu-parse`                                                           | Encoded columnar page decoding                                    |
+| [`gpu-sfm`](https://luma.gl/next/docs/packages/graph/gpu-sfm.md) | Calibrated two-view structure from motion                         |
+| `gpu-vector-search`                                                   | Similarity search and clustering                                  |
+| `gpu-dggs`, `gpu-spatial-index`, `gpu-geospatial`, `gpu-project`      | Spatial indexing and coordinate processing                        |
+| `gpu-physics`, `gpu-geometry`, `gpu-pointcloud`, `gpu-timeseries`     | Physics and domain computations                                   |
+| `@luma.gl/graph/api`, `gpu-dataframe`, `gpu-sql`, `gpu-crossfilter`   | Tables, queries, and selection                                    |
+| `gpu-raster`, `gpu-volume`                                            | Raster and volume processing                                      |
+| `gpu-simulation`, `gpu-effects`                                       | Particle, flow, fluid, ocean and fire simulations, and FFT bloom  |
+| `gpu-trace`                                                           | Trace analytics                                                   |
 
 For image processing, see [texture values and execution bindings](https://luma.gl/next/docs/packages/graph/api/gpu-graph-textures.md).
