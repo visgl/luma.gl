@@ -136,11 +136,12 @@ function packRows<Parameters>(
   const {graph} = context;
   const {limits, type} = graph.device;
   const [first] = vector.data;
-  const size = vector.rowByteLength * vector.length;
-  if (
-    size > limits.maxBufferSize ||
-    (type === 'webgpu' && size > limits.maxStorageBufferBindingSize)
-  )
+  const size = vector.rowByteLength * Math.max(1, vector.length);
+  if (type === 'webgpu' && size > limits.maxStorageBufferBindingSize)
+    throw new Error(
+      `${id} requires a ${size}-byte storage binding, exceeding maxStorageBufferBindingSize (${limits.maxStorageBufferBindingSize})`
+    );
+  if (size > limits.maxBufferSize)
     throw new Error(id + ' requires a contiguous working range of ' + size + ' bytes');
   if (vector.data.length === 1) {
     const dense = first.byteStride === first.rowByteLength;
