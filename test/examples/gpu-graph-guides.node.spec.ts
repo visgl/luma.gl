@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import * as graphApi from '@luma.gl/graph/api';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import ts from 'typescript';
@@ -41,6 +42,7 @@ test('GPU Graph guides and public examples type-check with strict bindings', () 
   });
   const sources = new Map<string, string>([[resolve('graph-guide-fixtures.d.ts'), fixtures]]);
   for (const page of [
+    '../gpgpu/README',
     'getting-started',
     'gpu-graph',
     'gpu-graph-compilation',
@@ -52,7 +54,9 @@ test('GPU Graph guides and public examples type-check with strict bindings', () 
     'gpu-control-flow-operation'
   ]) {
     const path = resolve('docs/packages/graph/api', page + '.md');
-    const text = readFileSync(path, 'utf8');
+    // The GPGPU introduction has self-contained examples before the detailed API reference.
+    const source = readFileSync(path, 'utf8');
+    const text = page === '../gpgpu/README' ? source.split('## Operations')[0] : source;
     const blocks = Array.from(
       text.matchAll(/^```(?:ts|typescript)\n([\s\S]*?)^```/gm),
       match => match[1]
@@ -60,7 +64,7 @@ test('GPU Graph guides and public examples type-check with strict bindings', () 
     expect(blocks.length).toBeGreaterThan(0);
     for (const [index, code] of blocks.entries()) {
       let context = `export {};
-       import type {GPUGraphOperationInstance, GPUGraphOperationContract} from '@luma.gl/graph/api';
+       import type {GPUGraphStep, GPUGraphOperationContract} from '@luma.gl/graph/api';
        import {GPUGraphCompiler} from '@luma.gl/graph/api';
      `;
       if (page === 'gpu-control-flow-operation' && index < 3) {
@@ -95,3 +99,33 @@ test('GPU Graph guides and public examples type-check with strict bindings', () 
   });
   expect(ts.formatDiagnostics(diagnostics, host)).toBe('');
 }, 60000);
+
+test('the backend support table covers every exported graph operation exactly once', () => {
+  const documentation = readFileSync(resolve('docs/packages/graph/api/README.md'), 'utf8');
+  const operations = Object.entries(graphApi)
+    .filter(
+      ([, value]) =>
+        typeof value === 'object' &&
+        value !== null &&
+        'configure' in value &&
+        typeof value.configure === 'function'
+    )
+    .map(([name]) => name);
+  const rows = [
+    ...documentation.matchAll(
+      /^\| \[\x60(\w+)\x60\]\(([^)]+)\) \| (✅|❌|⚠️|🖥️) \| (✅|❌|⚠️|🖥️) \| ([^|]+) \|$/gm
+    )
+  ];
+  expect(rows.map(row => row[1]).sort()).toEqual(operations.sort());
+  for (const [, name, link, , webgl] of rows) {
+    const [file, anchor] = link.split('#');
+    const reference = readFileSync(resolve('docs/packages/graph/api', file), 'utf8');
+    if (anchor) expect(reference.toLowerCase().replaceAll(' ', '-')).toContain('##-' + anchor);
+    const definition = Reflect.get(graphApi, name);
+    if (definition.type === 'cpu') {
+      expect(webgl).toBe('🖥️');
+    } else {
+      expect(webgl !== '❌').toBe(typeof definition.lowerWebGL === 'function');
+    }
+  }
+});

@@ -2,30 +2,30 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {getDispatchBufferBindings} from '../gpu-core/gpu-declarative-command';
+import {getDispatchBufferBindings} from '../api/graph/commands/gpu-declarative-command';
 import {
   GPUCommandGraph,
   type GPUGraphBufferUse,
   type GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource,
   type GPUBoundedDispatchLayout
-} from '../gpu-core/gpu-dispatch-utils';
+} from '../api/graph/commands/gpu-dispatch-utils';
 import {
   createTransientView,
   getViewElementOffset,
   validatePackedUint32View,
   validatePackedView
-} from '../gpu-core/graph-data-view-utils';
+} from '../api/graph/utils/graph-data-view-utils';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../gpu-core/gpu-command-node';
-import {GPUScan} from '../gpu-core/gpu-scan';
-import {GPUSort} from '../gpu-core/gpu-sort';
+} from '../api/graph/commands/gpu-command-node';
+import {GPUScan} from '../gpu-primitives/gpu-scan';
+import {GPUSort} from '../gpu-primitives/gpu-sort';
 
 const LANE_INDEX_WORKGROUP_SIZE = 256;
 const UINT32_BYTE_LENGTH = Uint32Array.BYTES_PER_ELEMENT;

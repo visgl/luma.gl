@@ -9,21 +9,15 @@ import {
   type CompiledGPUDataFrameJoinPairs,
   type GPUDataFrameJoinPairsOptions
 } from './gpu-join-pairs';
-import type {GPUCommandGraph} from '../gpu-core/gpu-command-graph';
+import type {GPUCommandGraph} from '../api/graph/commands/gpu-command-graph';
 import type {GPUDataFrameQueryParameters} from './gpu-query-compiler';
 import type {BufferLayout} from '@luma.gl/core/api';
-import {
-  GPUData,
-  GPUVector,
-  type GPUVectorFormat,
-  GPURecordBatch,
-  GPUTable,
-  type GPUColumn,
-  type GPUField,
-  type GPUSchema,
-  type GPURecordBatchSourceInfo,
-  type GPUTypeMap
-} from '../api/data';
+import {GPUData} from '../api/data/gpu-data';
+import {GPUVector} from '../api/data/gpu-vector';
+import {type GPUVectorFormat} from '../api/data/gpu-vector-format';
+import {GPURecordBatch, type GPURecordBatchSourceInfo} from '../api/tables/gpu-record-batch';
+import {GPUTable, type GPUColumn} from '../api/tables/gpu-table';
+import {type GPUField, type GPUSchema, type GPUTypeMap} from '../api/tables/gpu-schema';
 import {GPUDataFrameQuery} from './gpu-data-frame-query';
 
 /** Whether a dataframe borrows its source resources or destroys them on disposal. */

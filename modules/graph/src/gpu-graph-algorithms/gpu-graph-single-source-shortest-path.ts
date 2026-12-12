@@ -3,16 +3,17 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuGraph.
 
-import type {GPUGraphFrame} from '../gpu-core/gpu-graph-frame-history';
+import type {GPUGraphFrame} from '../api/graph/execution/gpu-graph-frame-history';
 import {graphDispose} from '../utils/graph-dispose';
 import {Buffer, type Device} from '@luma.gl/core/api';
-import {DynamicBuffer} from '../api/dynamic-resources/index';
-import type {GPUData, GPUVector} from '../api/data';
+import {DynamicBuffer} from '../api/dynamic-resources/dynamic-buffer';
+import type {GPUData} from '../api/data/gpu-data';
+import type {GPUVector} from '../api/data/gpu-vector';
 import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
   type GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {
   type GPUGraphAlgorithmsShortestPathPersistentState,
   SHORTEST_PATH_CONTROL_BYTE_LENGTH,
@@ -27,7 +28,7 @@ import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../gpu-core/gpu-command-node';
+} from '../api/graph/commands/gpu-command-node';
 import type {GPUGraphAlgorithmsAdjacency, GPUGraphAlgorithmsTopology} from './gpu-graph-topology';
 
 /** Most relaxation rounds that one command graph encodes. */

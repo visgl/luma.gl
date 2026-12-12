@@ -5,7 +5,7 @@
 import {graphDispose} from '../utils/graph-dispose';
 import {encodeComputePipeline, type ComputePipelineDefinition} from './compute-pipeline';
 
-import {type BoundKernel, createBoundKernel} from '../gpu-core/utils/bound-kernel';
+import {type BoundKernel, createBoundKernel} from '../api/graph/utils/bound-kernel';
 
 import {
   Buffer,
@@ -15,17 +15,17 @@ import {
   type Device
 } from '@luma.gl/core/api';
 
-import {getGPUFFT2DSupport, GPUFFT2D, makeGPUFFT2DStats} from '../gpu-core/gpu-fft2d';
+import {getGPUFFT2DSupport, GPUFFT2D, makeGPUFFT2DStats} from '../gpu-primitives/gpu-fft2d';
 import {
   GPUCommandGraph,
   type GPUGraphTextureHandle,
   type CompiledGPUCommandGraph
-} from '../gpu-core/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution
-} from '../gpu-core/gpu-command-node';
-import {type GPUGraphFrame} from '../gpu-core/gpu-graph-frame-history';
+} from '../api/graph/commands/gpu-command-node';
+import {type GPUGraphFrame} from '../api/graph/execution/gpu-graph-frame-history';
 import {
   FFT_BLOOM_COMPOSITE_SHADER,
   FFT_BLOOM_EXTRACT_SHADER,

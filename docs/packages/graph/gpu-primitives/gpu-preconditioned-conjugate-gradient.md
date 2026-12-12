@@ -174,6 +174,6 @@ scratch in the command graph.
 A downstream `GPUCPUOperation` can consume the named solution. Use
 `compiledGraph.run()` so the graph can submit the GPU work and read back
 the solution for the CPU callback. The
-[WebGPU composition test](https://github.com/visgl/luma.gl/blob/master/modules/graph/test/gpu-core/gpu-solver-numerical.spec.ts)
+[WebGPU composition test](https://github.com/visgl/luma.gl/blob/master/modules/graph/test/gpu-primitives/gpu-solver-numerical.spec.ts)
 shows the full lowering and runs it twice with different right-hand sides.
 The public lowering and command-node contributor APIs suffice for this case.

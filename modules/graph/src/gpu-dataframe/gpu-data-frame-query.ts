@@ -4,29 +4,29 @@
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
 import type {Device} from '@luma.gl/core/api';
-import type {GPUExpressionNumericValue} from './gpu-expression';
 import {
-  getGPUVectorWGSLLayout,
-  type GPUVectorWGSLFormat as GPUExpressionNumericFormat,
-  type GPUTypeMap
-} from '../api/data';
-import {
-  gpuCommandGraphContribution,
-  type GPUCommandGraphContribution
-} from '../gpu-core/gpu-command-node';
-import {
-  GPUCommandGraph,
-  type GPUGraphDataView,
-  type GPUGraphVectorView
-} from '../gpu-core/gpu-command-graph';
-import type {GPUDataFrame} from './gpu-data-frame';
-import {
+  type GPUExpressionNumericValue,
   getGPUExpressionColumnNames,
   GPUExpression,
   isBooleanExpressionNode,
   isGPUScalarFunction,
   type GPUExpressionNode
 } from './gpu-expression';
+import {
+  getGPUVectorWGSLLayout,
+  type GPUVectorWGSLFormat as GPUExpressionNumericFormat
+} from '../api/data/gpu-vector-wgsl-layout';
+import {type GPUTypeMap} from '../api/tables/gpu-schema';
+import {
+  gpuCommandGraphContribution,
+  type GPUCommandGraphContribution
+} from '../api/graph/commands/gpu-command-node';
+import {
+  GPUCommandGraph,
+  type GPUGraphDataView,
+  type GPUGraphVectorView
+} from '../api/graph/commands/gpu-command-graph';
+import type {GPUDataFrame} from './gpu-data-frame';
 import {
   GPUDataFrameAggregationQuery,
   type GPUDataFrameGlobalAggregationDefinitions,

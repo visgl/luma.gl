@@ -11,39 +11,38 @@ import {
   type Device,
   type DeviceLimits
 } from '@luma.gl/core/api';
+import {GPUData} from '../api/data/gpu-data';
+import {GPUVector} from '../api/data/gpu-vector';
 import {
-  GPUData,
-  GPUVector,
   getGPUVectorWGSLLayout,
-  type GPUConstant,
-  type GPUVectorFormat,
-  type GPUVectorWGSLFormat as GPUExpressionNumericFormat,
-  GPURecordBatch,
-  GPUTable,
-  type GPUField,
-  type GPUTypeMap
-} from '../api/data';
-import type {GPUGraphDispatchBufferBinding} from '../gpu-core/gpu-declarative-command';
+  type GPUVectorWGSLFormat as GPUExpressionNumericFormat
+} from '../api/data/gpu-vector-wgsl-layout';
+import {type GPUConstant} from '../api/data/gpu-constant';
+import {type GPUVectorFormat} from '../api/data/gpu-vector-format';
+import {GPURecordBatch} from '../api/tables/gpu-record-batch';
+import {GPUTable} from '../api/tables/gpu-table';
+import {type GPUField, type GPUTypeMap} from '../api/tables/gpu-schema';
+import type {GPUGraphDispatchBufferBinding} from '../api/graph/commands/gpu-declarative-command';
 import {
   type CompiledGPUCommandGraph,
   type GPUCommandGraph,
   type GPUCommandGraphEncoding,
   type GPUGraphDataView,
   GPUGraphVectorView
-} from '../gpu-core/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../gpu-core/gpu-command-node';
-import {validatePackedUint32View} from '../gpu-core/graph-data-view-utils';
+} from '../api/graph/commands/gpu-command-node';
+import {validatePackedUint32View} from '../api/graph/utils/graph-data-view-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../gpu-core/gpu-dispatch-utils';
-import {GPUScan} from '../gpu-core/gpu-scan';
-import {GPUVisibilityWorkflow} from '../gpu-core/gpu-visibility-workflow';
-import {createTransientView, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
+} from '../api/graph/commands/gpu-dispatch-utils';
+import {GPUScan} from '../gpu-primitives/gpu-scan';
+import {GPUVisibilityWorkflow} from '../api/scene/gpu-visibility-workflow';
+import {createTransientView, getViewElementOffset} from '../api/graph/utils/graph-data-view-utils';
 import {
   GPUDataFrame,
   type GPUDataFrameDictionaries,

@@ -6,7 +6,6 @@ import {assert, Texture, type TextureFormatColor} from '@luma.gl/core/api';
 import {
   gpuCommand,
   gpuCommandGraphContribution,
-  gpuGraphOperationConfiguration,
   GPURenderInputs,
   gpuRender,
   type GPUCommandContext,
@@ -22,7 +21,7 @@ import {
   type GPUGraph,
   type GPUGraphTextureDescriptor,
   type GPUGraphOperation,
-  type GPUGraphOperationInstance,
+  type GPUGraphStep,
   type GPUGraphOperationContract,
   type GPUGraphOperationLowering,
   type GPUGraphOperationLoweringContext,
@@ -92,7 +91,7 @@ export type GPUEffectOperationProps<Options extends readonly unknown[]> = {
 
 /** Lowers an ordered, stateless effect stack into the graph's render and compute nodes. */
 export class GPUEffectOperation<Options extends readonly unknown[] = readonly unknown[]>
-  implements GPUGraphOperationInstance
+  implements GPUGraphStep
 {
   readonly type = 'effects';
   readonly id: string;
@@ -157,12 +156,12 @@ export type GPUGraphEffectsResult = {
 /** Apply an effect stack in a named graph or a command graph. */
 export const gpuEffects = {
   type: 'effects',
-  [gpuGraphOperationConfiguration]<Options extends readonly unknown[]>(
+  configure<Options extends readonly unknown[]>(
     props: GPUEffectOperationProps<Options>
   ): GPUCommandOperation<void> {
     const operation = new GPUEffectOperation({...props});
     const contract = operation.contract;
-    return gpuCommand[gpuGraphOperationConfiguration]({
+    return gpuCommand.configure({
       id: operation.id,
       ports: Object.fromEntries(
         contract.values.map(({value}) => {
@@ -260,7 +259,7 @@ export function createEffectRenderOperation<Options extends readonly unknown[]>(
 ): GPURenderOperation<void> {
   const {id, input, output, bindings, uniforms, flipY} = props;
   const effects = planEffectOccurrences<Options, Texture>(props.effects);
-  return gpuRender[gpuGraphOperationConfiguration]<void>({
+  return gpuRender.configure<void>({
     id,
     createNodes: graph => {
       const borrowed = new Map<Texture, GPUGraphTextureView>();

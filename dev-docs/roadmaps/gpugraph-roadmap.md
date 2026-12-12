@@ -144,8 +144,8 @@ consumers.
 | T.2 — Interactive GPU trace policies | Implemented: time windows, process/thread expansion, linked-span focus, ancestor retention, and stable indirect draws | Tranche T.1 plus hierarchy, mask, traversal, and visibility workflows | Policy-only updates reuse one graph with GPU-tested stable masks, row IDs, hierarchy offsets, ancestry, and indirect draws | High | Large |
 | T.3 — Scene-backed trace showcase | Implemented: a bounded live trace explorer combines canonical trace scenes, GPU interactions, picking, resource groups, stable indirect drawing, and command-graph inspection | Tranche T.2 plus existing picking and graph-inspection contracts | Representative traces pan, filter, collapse, focus, and pick without CPU draw selection or graph recompilation | High | Large |
 | 7.1 — Dependency audit and API freeze | Freeze names, ownership, failures, capacities, submission, and package graph | Phase 6 exits and two consumers per graduation candidate | Acyclic dependency report and owner for every public resource boundary | High | Medium |
-| 7.2 — Scheduling-core extraction | Extract an engine-independent compute runtime beneath engine in `@luma.gl/graph/gpu-simple-graph` | Tranche 7.1 | Graph scheduling no longer imports engine; all repository imports use the final owner | High | Large |
-| 7.3 — Adapter and algorithm migration | Keep primitive data and algorithms in `@luma.gl/graph/gpu-simple-graph`; layer engine and table/model adapters above it | Tranche 7.2 | Package tests enforce dependency direction and examples use final owners | High | Large |
+| 7.2 — Scheduling-core extraction | Extract an engine-independent compute runtime beneath engine in `@luma.gl/graph/api` | Tranche 7.1 | Graph scheduling no longer imports engine; all repository imports use the final owner | High | Large |
+| 7.3 — Adapter and algorithm migration | Keep primitive data and algorithms in `@luma.gl/graph/api`; layer engine and table/model adapters above it | Tranche 7.2 | Package tests enforce dependency direction and examples use final owners | High | Large |
 | 7.4 — Documentation and graduation | Stable docs, release notes, and experimental-removal criteria | Tranche 7.3 | API reports and links pass; obsolete experimental exports are absent | High | Medium |
 
 ### Recommended execution order
@@ -635,7 +635,7 @@ consumers use the same storage contract.
 **Entry dependencies:** Phases 1–6 have stable failure, ownership, extension, and package-boundary
 contracts, and every candidate abstraction has at least two independent consumers.
 
-Extract the table-independent scheduling core beneath engine in `@luma.gl/graph/gpu-simple-graph`, keep primitive
+Extract the table-independent scheduling core beneath engine in `@luma.gl/graph/api`, keep primitive
 GPU data, graph structures, algorithms, and reusable workflows there, and layer engine resource
 adapters plus private table/model integrations above it. Keep Arrow conversion and readback adapters
 in `@luma.gl/graph/arrow`. Audit `DrawCommandBuffer` and split its core from rendering integration if that
@@ -656,7 +656,7 @@ submission boundary.
 
 #### Tranche 7.2 — Scheduling-core extraction
 
-Extract the table-independent command-graph runtime beneath engine in `@luma.gl/graph/gpu-simple-graph`, limited to
+Extract the table-independent command-graph runtime beneath engine in `@luma.gl/graph/api`, limited to
 buffers, textures, passes, generic graph views, scheduling, hazards, and allocation. Move engine
 resource and model adapters above that runtime, and remove direct engine imports from graph
 scheduling.
@@ -668,7 +668,7 @@ compatibility export preserves the former path.
 #### Tranche 7.3 — Adapter and algorithm migration
 
 Keep primitive GPU data, graph structures, optional algorithms, and reusable workflow builders in
-`@luma.gl/graph/gpu-simple-graph`; keep higher-level tables and rendering models in private experimental subpaths;
+`@luma.gl/graph/api`; keep higher-level tables and rendering models in private experimental subpaths;
 and retain Arrow conversion, upload, and readback helpers in `@luma.gl/graph/arrow`. Split
 `DrawCommandBuffer` rendering integration if necessary to preserve that direction.
 

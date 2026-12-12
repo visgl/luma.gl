@@ -1,13 +1,38 @@
+const graphDiagnostics = [
+  'gpu-command-graph-autotuner',
+  'gpu-command-graph-budget-controller',
+  'gpu-command-graph-submission-pacer',
+  'gpu-graph-inspector',
+  'gpu-command-graph-inspector',
+  'gpu-value-arena-inspector',
+  'gpu-graph-explanation',
+  'gpu-buffer-capture'
+];
+
 /**
  * Bundle ceilings protect the current release from regressions. gzip goals track the intended
  * end-state from issue #2852 and can become ceilings as the implementation gets leaner.
  */
 export const BUNDLE_SIZE_FIXTURES = [
   {
+    name: 'gpu-graph-copy',
+    label: 'GPU Graph vector copy',
+    entry: 'test/size/gpu-graph-copy.ts',
+    external: [],
+    excludeModules: [
+      ...graphDiagnostics,
+      'gpu-group-aggregation', 'gpu-reduction', 'gpu-adaptive-spmv', 'gpu-dot-product-scalar',
+      'gpu-expression-kernel', 'webgl-expression-kernel', 'gpu-shader-pass-kernel', 'backend-registry'
+    ],
+    maximum: {minified: 300000, gzip: 86000, brotli: 78000},
+    targetGzip: 75000
+  },
+  {
     name:'gpu-graph-expression',
     label:'GPU Graph single expression',
     entry:'test/size/gpu-graph-expression.ts',
     external:[],
+    excludeModules: graphDiagnostics,
     maximum:{minified:365000,gzip:104000,brotli:93000},
     targetGzip:75000
   },

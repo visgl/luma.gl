@@ -4,7 +4,7 @@
 
 import {beforeEach, describe, expect, test} from 'vitest';
 import {Buffer, type Device} from '@luma.gl/core/api';
-import {add, gather} from '@luma.gl/graph/gpu-simple-graph';
+import {add, gather} from '@luma.gl/graph/gpgpu';
 import {GPUDataView, makeGPUDataViewFromAttribute} from '@luma.gl/graph/api';
 import {getTestDevice, verifyTableValue} from './fixtures';
 

@@ -6,7 +6,7 @@ import {compileDataFrameQueryForTest} from './compile-dataframe-test-query';
 import {Buffer} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPUData, GPUVector, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
-import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
+import {GPUCommandGraph} from '../../src/api/graph/commands/gpu-command-graph';
 import {
   GPUDataFrame,
   GPUExpression,

@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {traceGPUGraphOperation} from '@luma.gl/graph/api/diagnostics';
-import type {GPUGraphExecutionReport} from '@luma.gl/graph/api';
+import {traceGPUGraphOperation, type GPUGraphExecutionReport} from '@luma.gl/graph/api';
 
 /** Display invocation results without interpreting generated text as HTML. */
 export function inspectPanel(

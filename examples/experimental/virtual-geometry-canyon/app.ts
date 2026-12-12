@@ -4,8 +4,12 @@
 
 import {Buffer, Texture, type Device} from '@luma.gl/core/api';
 import {AnimationLoopTemplate, Geometry, Model, type AnimationProps} from '@luma.gl/engine/api';
-import {DrawCommandBuffer, GPUCommandGraph, type CompiledGPUCommandGraph} from '@luma.gl/graph/api';
-import {GPUVirtualGeometrySelection} from '@luma.gl/graph/gpu-scene';
+import {
+  DrawCommandBuffer,
+  GPUCommandGraph,
+  type CompiledGPUCommandGraph,
+  GPUVirtualGeometrySelection
+} from '@luma.gl/graph/api';
 import {Matrix4} from '@math.gl/core/matrix';
 import {ColumnPanel, type Panel} from '@deck.gl-community/panels';
 import {

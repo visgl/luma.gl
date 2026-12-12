@@ -7,9 +7,12 @@ import {
   GPU_LZ_BYTE_WORKGROUP_SIZE,
   getGPULZByteDecompressorShaderSource,
   type GPULZByteDecompressorProps
-} from '../../gpu-core/gpu-lz-byte-decompressor';
-import {type GPUBoundedDispatchLayout} from '../../gpu-core/gpu-dispatch-utils';
-import {type GPUCommandGraph, type GPUGraphDataView} from '../../gpu-core/gpu-command-graph';
+} from './gpu-lz-byte-decompressor';
+import {type GPUBoundedDispatchLayout} from '../../api/graph/commands/gpu-dispatch-utils';
+import {
+  type GPUCommandGraph,
+  type GPUGraphDataView
+} from '../../api/graph/commands/gpu-command-graph';
 
 export const GPU_LZ4_RAW_WORKGROUP_SIZE = GPU_LZ_BYTE_WORKGROUP_SIZE;
 

@@ -21,7 +21,7 @@ import type {FullscreenEffectComputeStage, FullscreenEffectPlan} from './fullscr
 import {initializeShaderModule} from '@luma.gl/shaders';
 import {ShaderInputs} from '../shader-inputs';
 import {DynamicTexture} from '@luma.gl/graph/api';
-import type {TextureBindingSource} from '@luma.gl/graph/_internal/dynamic-resources';
+import type {_TextureBindingSource as TextureBindingSource} from '@luma.gl/graph/api';
 import {ClipSpace} from '../models/clip-space';
 import {SwapFramebuffers} from '../compute/swap';
 import {Computation} from '../compute/computation';

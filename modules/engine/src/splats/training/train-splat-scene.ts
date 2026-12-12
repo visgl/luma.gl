@@ -4,8 +4,11 @@
 
 import {adaptSplatTopology, type SplatAdaptationOptions} from './splat-topology';
 import {addSphericalHarmonicTraining, copyAppearanceRows} from './spherical-harmonic-training';
-import {type GPUGraphBufferHandle, GPUCommandGraph} from '@luma.gl/graph/api';
-import type {GPUCommandGraphExecutionBudgetController} from '@luma.gl/graph/api/diagnostics';
+import {
+  type GPUGraphBufferHandle,
+  GPUCommandGraph,
+  type GPUCommandGraphExecutionBudgetController
+} from '@luma.gl/graph/api';
 import {trainingViews} from './training-order';
 import {Buffer, type Device} from '@luma.gl/core/api';
 

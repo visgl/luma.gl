@@ -12,7 +12,7 @@ and selected-view rules.
 
 ```typescript
 import {GPUGraph, gpuDrawFullscreen} from '@luma.gl/graph/api';
-import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
+import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 
 const graph = useSimpleGraph ? new GPUSimpleGraph() : new GPUGraph();
 graph.addInput('image', {type: 'texture', format: 'rgba8unorm'});

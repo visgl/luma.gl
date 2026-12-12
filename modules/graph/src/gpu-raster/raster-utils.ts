@@ -7,8 +7,11 @@ import type {
   GPUGraphBufferHandle,
   GPUGraphDataView,
   GPUGraphTextureView
-} from '../gpu-core/gpu-command-graph';
-import {validatePackedUint32View, validatePackedView} from '../gpu-core/graph-data-view-utils';
+} from '../api/graph/commands/gpu-command-graph';
+import {
+  validatePackedUint32View,
+  validatePackedView
+} from '../api/graph/utils/graph-data-view-utils';
 import type {
   GPURasterBand,
   GPURasterCoordinateReferenceSystem,

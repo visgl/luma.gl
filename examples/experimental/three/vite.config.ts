@@ -23,19 +23,22 @@ export default defineConfig(({mode}) => ({
   },
   resolve: {
     alias: {
-      '@luma.gl/graph/gpu-simple-graph/cpu': fileURLToPath(
-        new URL('../../../modules/graph/src/gpu-simple-graph/operations/cpu', import.meta.url)
+      '@luma.gl/graph/gpgpu/cpu': fileURLToPath(
+        new URL('../../../modules/graph/src/gpgpu/operations/cpu', import.meta.url)
       ),
-      '@luma.gl/graph/gpu-simple-graph/webgl': fileURLToPath(
-        new URL('../../../modules/graph/src/gpu-simple-graph/operations/webgl', import.meta.url)
+      '@luma.gl/graph/gpgpu/webgl': fileURLToPath(
+        new URL('../../../modules/graph/src/gpgpu/operations/webgl', import.meta.url)
       ),
-      '@luma.gl/graph/gpu-simple-graph/webgpu': fileURLToPath(
-        new URL('../../../modules/graph/src/gpu-simple-graph/operations/webgpu', import.meta.url)
+      '@luma.gl/graph/gpgpu/webgpu': fileURLToPath(
+        new URL('../../../modules/graph/src/gpgpu/operations/webgpu', import.meta.url)
+      ),
+      '@luma.gl/graph/api/simple-graph': fileURLToPath(
+        new URL('../../../modules/graph/src/api/simple-graph', import.meta.url)
+      ),
+      '@luma.gl/graph/gpgpu': fileURLToPath(
+        new URL('../../../modules/graph/src/gpgpu', import.meta.url)
       ),
 
-      '@luma.gl/graph/arrow/adapters': fileURLToPath(
-        new URL('../../../modules/graph/src/arrow/adapters.ts', import.meta.url)
-      ),
       '@luma.gl/engine/models': fileURLToPath(
         new URL('../../../modules/engine/src/models', import.meta.url)
       ),

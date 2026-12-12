@@ -2,25 +2,28 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {getDispatchBufferBindings} from '../gpu-core/gpu-declarative-command';
-import type {DrawCommandBufferView} from '../gpu-core/draw-command-buffer';
-import {GPUAncestorProjection} from '../gpu-core/gpu-ancestor-projection';
+import {getDispatchBufferBindings} from '../api/graph/commands/gpu-declarative-command';
+import type {DrawCommandBufferView} from '../api/graph/commands/draw-command-buffer';
+import {GPUAncestorProjection} from '../gpu-primitives/gpu-ancestor-projection';
 import {
   GPUCommandGraph,
   type GPUGraphBufferUse,
   type GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
-import {GPUGraphTraversal, type GPUGraphTraversalDirection} from '../gpu-core/gpu-graph-traversal';
-import {GPUHierarchyLayout} from '../gpu-core/gpu-hierarchy-layout';
-import {GPUSceneDrawGeneration} from '../gpu-core/gpu-scene-draw-generation';
+} from '../api/graph/commands/gpu-command-graph';
+import {
+  GPUGraphTraversal,
+  type GPUGraphTraversalDirection
+} from '../gpu-graph-algorithms/gpu-graph-traversal';
+import {GPUHierarchyLayout} from '../gpu-primitives/gpu-hierarchy-layout';
+import {GPUSceneDrawGeneration} from '../api/scene/gpu-scene-draw-generation';
 import type {GPUTraceSceneView} from './gpu-trace-scene';
-import {GPUVisibilityWorkflow} from '../gpu-core/gpu-visibility-workflow';
+import {GPUVisibilityWorkflow} from '../api/scene/gpu-visibility-workflow';
 import {
   doGraphDataViewsOverlap,
   getViewElementOffset,
   validatePackedUint32View,
   validatePackedView
-} from '../gpu-core/graph-data-view-utils';
+} from '../api/graph/utils/graph-data-view-utils';
 
 const TRACE_INTERACTION_WORKGROUP_SIZE = 256;
 const UINT32_BYTE_LENGTH = Uint32Array.BYTES_PER_ELEMENT;

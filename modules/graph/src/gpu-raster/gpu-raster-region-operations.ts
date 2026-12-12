@@ -3,17 +3,14 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {assert} from '@luma.gl/core/api';
-import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
+import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../gpu-core/gpu-command-node';
-import {createTransientView} from '../gpu-core/graph-data-view-utils';
-import {
-  type GPUGraphOperation,
-  gpuGraphOperationConfiguration
-} from '../gpu-core/gpu-operation-definition';
+} from '../api/graph/commands/gpu-command-node';
+import {createTransientView} from '../api/graph/utils/graph-data-view-utils';
+import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
 import {
   GPURasterConnectedComponents,
   type GPURasterConnectedComponentsProps
@@ -74,7 +71,7 @@ export type GPURasterConnectedComponentsResult = {
 /** Produce sparse labels for downstream raster operations. */
 export const gpuRasterConnectedComponents = {
   type: 'raster-connected-components',
-  [gpuGraphOperationConfiguration]({
+  configure({
     input,
     output,
     outputValidity,
@@ -183,7 +180,7 @@ export type GPURasterDenseComponentsResult = {
 /** Produce dense labels for downstream raster operations. */
 export const gpuRasterDenseComponents = {
   type: 'raster-dense-components',
-  [gpuGraphOperationConfiguration]({
+  configure({
     input,
     inputValidity,
     converged,
@@ -407,7 +404,7 @@ export type GPURasterRegionMeasurementsResult = Readonly<GPURasterRegionMeasurem
 /** Compute calibrated intensity, geometric, and mergeable columns for dense regions. */
 export const gpuRasterRegionMeasurements = {
   type: 'raster-region-measurements',
-  [gpuGraphOperationConfiguration]({
+  configure({
     labels,
     labelValidity,
     converged,

@@ -8,14 +8,14 @@ import {
   getScalarBindingDeclarations,
   type GraphAlgorithmBinding
 } from './gpu-graph-algorithm-dispatch';
-import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
+import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
 import {
   type GPUBoundedDispatchLayout,
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../gpu-core/gpu-dispatch-utils';
-import {createTransientView, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
-import {getGPUReductionStrategy} from '../gpu-core/gpu-reduction';
+} from '../api/graph/commands/gpu-dispatch-utils';
+import {createTransientView, getViewElementOffset} from '../api/graph/utils/graph-data-view-utils';
+import {getGPUReductionStrategy} from '../gpu-primitives/gpu-reduction';
 import type {GPUGraphAlgorithmsPageRank} from './gpu-graph-page-rank';
 
 const PAGE_RANK_WORKGROUP_SIZE = 256;

@@ -76,12 +76,12 @@ const FRAMEWORK_MODULES: readonly FrameworkModule[] = [
   {
     id: 'gpgpu',
     title: 'GPGPU',
-    packageName: '@luma.gl/graph/gpu-simple-graph',
+    packageName: '@luma.gl/graph/gpgpu',
     label: 'GPU compute + rendering',
     description:
       'Connect reusable compute modules and rendering in a single GPU-native pipeline, without moving data back to the CPU.',
     capabilities: ['GPU graphs', 'Compute modules', 'Zero readback'],
-    documentationPath: 'docs/packages/graph/gpu-simple-graph/gpu-evaluation'
+    documentationPath: 'docs/packages/graph/gpgpu'
   }
 ];
 

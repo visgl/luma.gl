@@ -14,7 +14,7 @@ import {
   GPUDataEvaluator,
   GPUVectorEvaluator,
   GPUEvaluationScope
-} from '@luma.gl/graph/gpu-simple-graph';
+} from '@luma.gl/graph/gpgpu';
 
 it('evaluation scope records distinct dependent passes and separate outputs before one submission', async ({
   skip

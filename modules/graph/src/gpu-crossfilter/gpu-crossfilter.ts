@@ -8,24 +8,24 @@ import {
   GPUCommandGraph,
   GPUGraphVectorView,
   type GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../gpu-core/gpu-command-node';
+} from '../api/graph/commands/gpu-command-node';
 import {
   GPUGroupAggregation,
   type GPUGroupAggregationOperation
-} from '../gpu-core/gpu-group-aggregation';
+} from '../gpu-primitives/gpu-group-aggregation';
 import {
   GPUHistogram,
   type GPUHistogramDomain,
   type GPUHistogramEdges
-} from '../gpu-core/gpu-histogram';
-import {GPUMask} from '../gpu-core/gpu-mask';
-import {GPUVisibilityWorkflow} from '../gpu-core/gpu-visibility-workflow';
-import {createTransientView} from '../gpu-core/graph-data-view-utils';
+} from '../gpu-primitives/gpu-histogram';
+import {GPUMask} from '../gpu-primitives/gpu-mask';
+import {GPUVisibilityWorkflow} from '../api/scene/gpu-visibility-workflow';
+import {createTransientView} from '../api/graph/utils/graph-data-view-utils';
 import {
   GPUCrossfilterSelection,
   type GPUCrossfilterDimension,

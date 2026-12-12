@@ -3,13 +3,16 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {Device} from '@luma.gl/core/api';
-import {GPUCommandGraph, type GPUGraphDataView} from '../../gpu-core/gpu-command-graph';
+import {GPUCommandGraph, type GPUGraphDataView} from '../../api/graph/commands/gpu-command-graph';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource,
   type GPUBoundedDispatchLayout
-} from '../../gpu-core/gpu-dispatch-utils';
-import {getViewElementOffset, validatePackedUint32View} from '../../gpu-core/graph-data-view-utils';
+} from '../../api/graph/commands/gpu-dispatch-utils';
+import {
+  getViewElementOffset,
+  validatePackedUint32View
+} from '../../api/graph/utils/graph-data-view-utils';
 
 export const GPU_PARQUET_BIT_PACKED_WORKGROUP_SIZE = 256;
 

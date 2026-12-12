@@ -8,14 +8,14 @@ import {
   GPUCommandGraph,
   type GPUGraphBufferHandle,
   type GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {
   GPUScene,
   GPU_SCENE_ACTIVE_FLAG,
   GPU_SCENE_INVALID_REFERENCE,
   GPU_SCENE_RECORD_BYTE_LENGTH,
   type GPUSceneView
-} from '../gpu-core/gpu-scene';
+} from '../api/scene/gpu-scene';
 
 /**
  * Number of 32-bit words in a canonical execution span.
@@ -203,7 +203,7 @@ export type GPUTraceSceneStats = {
  *
  * @example
  * ```ts
- * import {GPUCommandGraph} from '../gpu-core/gpu-command-graph';
+ * import {GPUCommandGraph} from '../api/graph/commands/gpu-command-graph';
  * import {GPUTraceScene} from '@luma.gl/graph/gpu-trace';
  *
  * const trace = new GPUTraceScene(device, {

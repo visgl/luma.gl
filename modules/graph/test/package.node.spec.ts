@@ -3,28 +3,69 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {describe, expect, it} from 'vitest';
-import {GPUCommandGraph, GPUGraphDataView} from '@luma.gl/graph/api';
-import {GPUCommandGraphInspector} from '@luma.gl/graph/api/diagnostics';
+import {GPUCommandGraph, GPUGraphDataView, GPUCommandGraphInspector} from '@luma.gl/graph/api';
 import {
   GPUCommandGraph as CoreGPUGraph,
   GPUGraphDataView as CoreGraphDataView
-} from '../src/gpu-core/gpu-command-graph';
-import {GPUCommandGraphInspector as CoreInspector} from '../src/gpu-core/gpu-command-graph-inspector';
+} from '../src/api/graph/commands/gpu-command-graph';
+import {GPUCommandGraphInspector as CoreInspector} from '../src/api/graph/diagnostics/gpu-command-graph-inspector';
+import {GPUScene} from '../src/api/scene/gpu-scene';
+import {GPUVisibilityWorkflow} from '../src/api/scene/gpu-visibility-workflow';
+import * as gpgpu from '@luma.gl/graph/gpgpu';
+import * as simpleGraph from '@luma.gl/graph/api/simple-graph';
 import * as graph from '@luma.gl/graph/api';
-import * as coreGraph from '../src/gpu-core';
+import {GPUGraph} from '../src/api/graph/gpu-graph';
+import {GPUGraphCompiler} from '../src/api/graph/compiler/gpu-graph-compiler';
+import {
+  GPUGraphVector,
+  GPUGraphTexture,
+  GPUGraphTextureViewRef
+} from '../src/api/graph/gpu-graph-value';
+import {GPUGraphTextureView} from '../src/api/graph/commands/gpu-command-graph';
+import {GPUGraphScope} from '../src/api/graph/gpu-graph-scope';
+import {gpuCopy} from '../src/api/graph/operations/gpu-transfer-operation';
+import {gpuScalarArithmetic} from '../src/api/graph/operations/gpu-semantic-scalar-operation';
 
 describe('GPU Graph package entry points', () => {
+  it('separates evaluator APIs from graph adapters', () => {
+    expect(gpgpu.GPUDataEvaluator).toBeTypeOf('function');
+    expect(gpgpu.GPUVectorEvaluator).toBeTypeOf('function');
+    expect(gpgpu).not.toHaveProperty('GPUSimpleGraph');
+    expect(simpleGraph.GPUSimpleGraph).toBeTypeOf('function');
+    for (const name of Object.keys(gpgpu)) expect(simpleGraph).not.toHaveProperty(name);
+    expect(graph).not.toHaveProperty('resolveBufferBindingSource');
+    expect(graph._resolveBufferBindingSource).toBeTypeOf('function');
+  });
+
   it('shares scheduler, resource handles, and diagnostics across entry points', () => {
     expect(GPUCommandGraph).toBe(CoreGPUGraph);
     expect(GPUGraphDataView).toBe(CoreGraphDataView);
     expect(GPUCommandGraphInspector).toBe(CoreInspector);
   });
 
+  it('exports scene resources and visibility workflows from the graph API', () => {
+    expect(graph.GPUScene).toBe(GPUScene);
+    expect(graph.GPUVisibilityWorkflow).toBe(GPUVisibilityWorkflow);
+  });
+
+  it('keeps domain implementations out of the graph API', () => {
+    for (const name of [
+      'GPUGraphTraversal',
+      'GPUScan',
+      'GPUSort',
+      'GPULZByteDecompressor',
+      'GPUBVH',
+      'GPUGridIndex'
+    ]) {
+      expect(graph).not.toHaveProperty(name);
+    }
+  });
+
   it('shares semantic authoring constructors and distinguishes command execution', () => {
-    expect(graph.GPUGraph).toBe(coreGraph.GPUGraph);
-    expect(graph.GPUGraphCompiler).toBe(coreGraph.GPUGraphCompiler);
-    expect(graph.GPUGraphVector).toBe(coreGraph.GPUGraphVector);
-    expect(graph.GPUGraphTexture).toBe(coreGraph.GPUGraphTexture);
+    expect(graph.GPUGraph).toBe(GPUGraph);
+    expect(graph.GPUGraphCompiler).toBe(GPUGraphCompiler);
+    expect(graph.GPUGraphVector).toBe(GPUGraphVector);
+    expect(graph.GPUGraphTexture).toBe(GPUGraphTexture);
     expect(graph.GPUGraph).not.toBe(graph.GPUCommandGraph);
     const authoredGraph = new graph.GPUGraph({id: 'authored'});
     expect(authoredGraph.compiler.vector('positions', 'float32', 3)).toBeInstanceOf(
@@ -34,38 +75,33 @@ describe('GPU Graph package entry points', () => {
   });
 
   it('exports canonical graph resources and operation factories', () => {
-    expect(graph.GPUGraphTextureView).toBe(coreGraph.GPUGraphTextureView);
-    expect(graph.GPUGraphTextureViewRef).toBe(coreGraph.GPUGraphTextureViewRef);
-    expect(graph.gpuCopy).toBe(coreGraph.gpuCopy);
-    expect(graph.gpuScalarArithmetic).toBe(coreGraph.gpuScalarArithmetic);
-    for (const entry of [graph, coreGraph]) {
-      for (const name of [
-        'GraphDataView',
-        'GraphVectorView',
-        'GraphTextureView',
-        'GPUCopyOperation',
-        'GPUExpressionOperation',
-        'scalarArithmetic'
-      ]) {
-        expect(entry).not.toHaveProperty(name);
-      }
+    expect(graph.GPUGraphTextureView).toBe(GPUGraphTextureView);
+    expect(graph.GPUGraphTextureViewRef).toBe(GPUGraphTextureViewRef);
+    expect(graph.gpuCopy).toBe(gpuCopy);
+    expect(graph.gpuScalarArithmetic).toBe(gpuScalarArithmetic);
+    for (const name of [
+      'GraphDataView',
+      'GraphVectorView',
+      'GraphTextureView',
+      'GPUCopyOperation',
+      'GPUExpressionOperation',
+      'scalarArithmetic'
+    ]) {
+      expect(graph).not.toHaveProperty(name);
     }
   });
 
   it('exposes built-in control flow on graph scopes', () => {
-    expect(graph.GPUGraphScope).toBe(coreGraph.GPUGraphScope);
+    expect(graph.GPUGraphScope).toBe(GPUGraphScope);
     expect(new graph.GPUGraph()).toBeInstanceOf(graph.GPUGraphScope);
-    for (const entry of [graph, coreGraph]) {
-      expect(entry).not.toHaveProperty('gpuIf');
-      expect(entry).not.toHaveProperty('gpuLoop');
-    }
+    expect(graph).not.toHaveProperty('gpuIf');
+    expect(graph).not.toHaveProperty('gpuLoop');
   });
 
-  it('retains the two Deck alpha.3 compatibility exports on the public entry point', () => {
-    expect(graph.gpuGraph.scalar('uint32')).toEqual({type: 'scalar', format: 'uint32'});
-    expect(graph.GPUGraphGroupAggregation).toBeTypeOf('function');
-    expect(coreGraph).not.toHaveProperty('gpuGraph');
-    expect(coreGraph).not.toHaveProperty('GPUGraphGroupAggregation');
+  it('exposes only the current graph authoring API', () => {
+    expect(graph).not.toHaveProperty('gpuGraph');
+    expect(graph).not.toHaveProperty('GPUGraphGroupAggregation');
+    expect(graph.gpuGroupAggregate.configure).toBeTypeOf('function');
   });
 
   it('keeps optional processing modules out of the authoring API', () => {

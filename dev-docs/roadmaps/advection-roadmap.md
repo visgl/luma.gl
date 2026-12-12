@@ -133,13 +133,13 @@ particle count, field resolution, tolerance and readback inclusion.
 ## Reproduce the baseline
 
 ```bash
-yarn test-headless --no-coverage modules/graph/test/experimental/simulation/scientific-flow
-yarn test-headless --no-coverage modules/graph/test/experimental/simulation/flow-trajectory-history.spec.ts
-LUMA_TEST_BROWSER_BENCHMARKS=true yarn test-headless --no-coverage --silent=false modules/graph/test/experimental/simulation/scientific-flow-benchmark.spec.ts
+yarn test-headless --no-coverage modules/graph/test/gpu-simulation/scientific-flow
+yarn test-headless --no-coverage modules/graph/test/gpu-simulation/flow-trajectory-history.spec.ts
+LUMA_TEST_BROWSER_BENCHMARKS=true yarn test-headless --no-coverage --silent=false modules/graph/test/gpu-simulation/scientific-flow-benchmark.spec.ts
 ```
 
 See the [tracer API](../../docs/packages/graph/gpu-simulation/scientific-flow-tracer.md)
-and [simulation notes](../../modules/graph/src/experimental/simulation/SCIENTIFIC-FLOW.md).
+and [simulation notes](../../modules/graph/src/gpu-simulation/SCIENTIFIC-FLOW.md).
 The [Parcels timestep/integrator guide](https://docs.oceanparcels.org/en/latest/user_guide/simulation_dt_integrators.html)
 is a useful methodological reference for separating timestep, interpolation and
 trajectory errors. The retained Parcels RKF45 attribution does not establish

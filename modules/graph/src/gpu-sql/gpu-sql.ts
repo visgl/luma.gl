@@ -9,9 +9,9 @@ import type {Expression} from '@math.gl/sql/expressions';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution
-} from '../gpu-core/gpu-command-node';
-import {type GPUCommandGraph} from '../gpu-core/gpu-command-graph';
-import type {GPUTypeMap} from '../api/data';
+} from '../api/graph/commands/gpu-command-node';
+import {type GPUCommandGraph} from '../api/graph/commands/gpu-command-graph';
+import type {GPUTypeMap} from '../api/tables/gpu-schema';
 
 import {lowerGPUSQLTextPredicate} from './gpu-sql-text';
 import {GPU_SQL_TEXT_KEY} from './gpu-sql-text-key-metadata';

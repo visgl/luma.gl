@@ -2,33 +2,30 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {createGPUComputeCommandNode} from '../gpu-core/gpu-command-node';
-import {setGPUComputeDispatchWorkgroups} from '../gpu-core/gpu-command-dispatch-metadata';
+import {createGPUComputeCommandNode} from '../api/graph/commands/gpu-command-node';
+import {setGPUComputeDispatchWorkgroups} from '../api/graph/commands/gpu-command-dispatch-metadata';
 import {assert, Buffer, type Binding} from '@luma.gl/core/api';
-import {Kernel} from '../execution/compute/kernel';
+import {Kernel} from '../kernels/kernel';
 import {dggs} from '@luma.gl/shaders';
-import {GPUCommandGraph, type GPUGraphDataView} from '../gpu-core/gpu-command-graph';
-import {gpuCommand} from '../gpu-core/gpu-command-operation';
+import {GPUCommandGraph, type GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
+import {gpuCommand} from '../api/graph/operations/gpu-command-operation';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../gpu-core/gpu-command-node';
-import {
-  type GPUGraphOperation,
-  gpuGraphOperationConfiguration
-} from '../gpu-core/gpu-operation-definition';
+} from '../api/graph/commands/gpu-command-node';
+import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
 import {
   createTransientView,
   getViewBinding,
   getViewElementOffset,
   validatePackedUint32View,
   validatePackedView
-} from '../gpu-core/graph-data-view-utils';
+} from '../api/graph/utils/graph-data-view-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../gpu-core/gpu-dispatch-utils';
+} from '../api/graph/commands/gpu-dispatch-utils';
 
 const DGGS_CELL_PROJECTION_WORKGROUP_SIZE = 256;
 
@@ -115,18 +112,13 @@ export type GPUDGGSCellProjectionResult<
 /** Project H3 or A5 cell centers into geographic coordinates or unit vectors. */
 export const gpuDGGSCellProjection = {
   type: 'dggs-cell-projection',
-  [gpuGraphOperationConfiguration]({
-    cells,
-    output,
-    validity,
-    ...options
-  }: GPUDGGSCellProjectionOperationProps) {
+  configure({cells, output, validity, ...options}: GPUDGGSCellProjectionOperationProps) {
     const id = options.id ?? output + '-cell-projection';
     const format = getCenterFormat(options.projection);
     const outputs = validity === undefined ? [output] : [output, validity];
     // Input cells, projected centers, and validity need separate storage.
     assert(new Set([cells, ...outputs]).size === outputs.length + 1);
-    return gpuCommand[gpuGraphOperationConfiguration]({
+    return gpuCommand.configure({
       id,
       ports: {cells, output, ...(validity === undefined ? {} : {validity})},
       contract: {

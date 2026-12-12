@@ -3,19 +3,16 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {assert, Buffer} from '@luma.gl/core/api';
-import {GPUData} from '../../api/gpu-data';
-import type {GPUCommandGraph} from '../../gpu-core/gpu-command-graph';
-import type {GPUGraphDataView} from '../../gpu-core/gpu-command-graph-types';
+import {GPUData} from '../../api/data/gpu-data';
+import type {GPUCommandGraph} from '../../api/graph/commands/gpu-command-graph';
+import type {GPUGraphDataView} from '../../api/graph/commands/gpu-command-graph-types';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../../gpu-core/gpu-command-node';
-import {
-  GPURecordBatch,
-  type GPURecordBatchSourceInfo
-} from '../../gpu-tables/table/gpu-record-batch';
-import {GPUTable} from '../../gpu-tables/table/gpu-table';
+} from '../../api/graph/commands/gpu-command-node';
+import {GPURecordBatch, type GPURecordBatchSourceInfo} from '../../api/tables/gpu-record-batch';
+import {GPUTable} from '../../api/tables/gpu-table';
 import {GPUParquetPlainBooleanDecoder} from './gpu-parquet-plain-boolean-decoder';
 
 /** Resident PLAIN payloads for a required Parquet BOOLEAN column, in source order. */

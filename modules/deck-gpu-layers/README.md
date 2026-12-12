@@ -274,4 +274,4 @@ for a selected row when the caller supplies that row's original coordinates.
 Resident XY projection emits one dispatch per selected nonempty batch. H3 may pair
 adjacent dirty chunks when explicitly enabled on an adapter with at least nine storage
 bindings. Inline projection stays deferred. H3 cell-center generation belongs to
-`@luma.gl/graph/gpu-h3`. The Deck H3 sources compose it with coordinate projection.
+`@luma.gl/graph/gpu-dggs`. The Deck H3 sources compose it with coordinate projection.

@@ -4,7 +4,7 @@
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuVS.
 
 import {assert, Buffer} from '@luma.gl/core/api';
-import type {FixedSizeList} from '../api/data';
+import type {FixedSizeList} from '../api/data/gpu-vector-format';
 import {assembleComputeKernel} from '../utils/assemble-compute-kernel';
 import {
   createTransientView,
@@ -13,27 +13,24 @@ import {
   getViewElementOffset,
   validatePackedUint32View,
   validatePackedView
-} from '../gpu-core/graph-data-view-utils';
+} from '../api/graph/utils/graph-data-view-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../gpu-core/gpu-dispatch-utils';
-import {GPUHashIndex} from '../gpu-core/gpu-hash-index';
-import {gpuCommand, type GPUCommandContext} from '../gpu-core/gpu-command-operation';
+} from '../api/graph/commands/gpu-dispatch-utils';
+import {GPUHashIndex} from '../gpu-primitives/gpu-hash-index';
+import {gpuCommand, type GPUCommandContext} from '../api/graph/operations/gpu-command-operation';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../gpu-core/gpu-command-node';
-import {
-  type GPUGraphOperation,
-  gpuGraphOperationConfiguration
-} from '../gpu-core/gpu-operation-definition';
+} from '../api/graph/commands/gpu-command-node';
+import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
 import {
   type GPUCommandGraph,
   type GPUGraphDataView,
   type GPUGraphVectorView
-} from '../gpu-core/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import type {
   GPUEmbeddingFilterMask,
   GPUEmbeddingMetric,
@@ -298,7 +295,7 @@ export type GPUSimilaritySearchOperationProps = Omit<
 /** Contribute exact nearest-neighbor search and let the graph allocate its result views. */
 export const gpuSimilaritySearch = {
   type: 'similarity-search',
-  [gpuGraphOperationConfiguration]({
+  configure({
     dataset,
     queries,
     outputIds,
@@ -331,7 +328,7 @@ export const gpuSimilaritySearch = {
     const outputs = [outputIds, outputScores, ...counts];
     // Results write new resources and cannot alias inputs or each other.
     assert(new Set(outputs).size === outputs.length && outputs.every(name => !inputs.has(name)));
-    return gpuCommand[gpuGraphOperationConfiguration]({
+    return gpuCommand.configure({
       id,
       ports: Object.fromEntries([...inputs, ...outputs].map(name => [name, name])),
       contract: {

@@ -20,6 +20,11 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "paths": {
+      "@luma.gl/graph/api/simple-graph": ["../../../modules/graph/src/api/simple-graph/index.ts"],
+      "@luma.gl/graph/gpgpu": ["../../../modules/graph/src/gpgpu/index.ts"],
+      "@luma.gl/graph/gpgpu/cpu": ["../../../modules/graph/src/gpgpu/operations/cpu/index.ts"],
+      "@luma.gl/graph/gpgpu/webgl": ["../../../modules/graph/src/gpgpu/operations/webgl/index.ts"],
+      "@luma.gl/graph/gpgpu/webgpu": ["../../../modules/graph/src/gpgpu/operations/webgpu/index.ts"],
       "@luma.gl/graph/*": [
         "../../../modules/graph/src/*"
       ]
