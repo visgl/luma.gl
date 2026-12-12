@@ -159,8 +159,8 @@ const browserBenchmarkTestPatterns = [
   'modules/graph/test/gpu-sql/gpu-join-projection-benchmark.spec.ts',
   'modules/engine/test/lighting/indirect-convergence.spec.ts',
 
-  'modules/graph/test/experimental/simulation/scientific-flow-benchmark.spec.ts',
-  'modules/graph/test/experimental/simulation/scientific-flow-gfs-benchmark.spec.ts',
+  'modules/graph/test/gpu-simulation/scientific-flow-benchmark.spec.ts',
+  'modules/graph/test/gpu-simulation/scientific-flow-gfs-benchmark.spec.ts',
   'modules/graph/test/api/graph/gpu-kernel-benchmark.spec.ts',
   'modules/graph/test/api/graph/gpu-expression-reuse-benchmark.spec.ts',
   'modules/graph/test/api/graph/gpu-fragmentation-benchmark.spec.ts',

@@ -31,7 +31,7 @@ Import GPU data, vectors, tables, graph operations, diagnostics, and kernels fro
 - `gpu-geospatial`
 - `gpu-simulation`
 - `gpu-effects`
-- `gpu-models`
+- `gpu-spatial-index`
 - `gpu-volume`
 
 GPU data primitives, record batches, and tables live in `@luma.gl/graph/api`. Evaluators and immediate expression operations live alongside GPUSimpleGraph in `@luma.gl/graph/gpu-simple-graph`. Graph algorithms use the separate `gpu-graph-algorithms` subpath.
@@ -40,6 +40,15 @@ GPU data primitives, record batches, and tables live in `@luma.gl/graph/api`. Ev
 lowers those operations to a `GPUCommandGraph`, which schedules concrete GPU passes
 and resources. `CompiledGPUCommandGraph` encodes the resulting commands. The existing
 compiler remains WebGPU-only; `GPUSimpleGraph` is the separate portable evaluator API.
+
+## Other entry points
+
+- `/arrow` and `/arrow/adapters` provide Arrow integration.
+- `/gpu-simple-graph` exposes graph adapters and the evaluator runtime. Use
+  `/gpu-simple-graph/cpu`, `/gpu-simple-graph/webgl` or `/gpu-simple-graph/webgpu`
+  for explicit backend imports.
+- `/gpu-project-crs`, `/gpu-project-geoarrow` and `/gpu-project-graph` expose projection integrations.
+- `/gpu-dggs/benchmarks`, `/gpu-graph-algorithms/benchmarks` and `/gpu-project/benchmarks` expose benchmarks.
 
 ## Package layering
 

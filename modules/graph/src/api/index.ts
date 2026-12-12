@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {valueDescriptors} from './graph/gpu-graph-value';
-
 /** CPU and GPU data. */
 export {GPUConstant, type GPUConstantProps} from './data/gpu-constant';
 export {
@@ -509,13 +507,6 @@ export type {
   GPUGraphDispatchNode,
   GPUGraphWriteBufferNode
 } from './graph/commands/gpu-declarative-command';
-
-// Deprecated Deck alpha.3 compatibility exports. Keep on the 10.0 patch line.
-/** @deprecated Pass scalar, vector or texture descriptors directly to the graph. */
-export const gpuGraph = {...valueDescriptors};
-
-/** @deprecated Use `graph.add(gpuGroupAggregate, props)`. */
-export {GPUGraphGroupAggregation} from './graph/operations/gpu-semantic-aggregation-operation';
 
 export {GPUGraphScope} from './graph/gpu-graph-scope';
 export type {

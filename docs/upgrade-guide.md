@@ -1,5 +1,22 @@
 # Upgrading
 
+## GPU Graph compatibility exports
+
+| Removed import or export | Replacement |
+| --- | --- |
+| `@luma.gl/graph/experimental-simulation` | `@luma.gl/graph/gpu-simulation` |
+| `@luma.gl/graph/gpu-simple-graph-webgpu` | `@luma.gl/graph/gpu-simple-graph/webgpu` |
+| `gpuGraph` descriptor helpers from `@luma.gl/graph/api` | Pass scalar, vector and texture descriptors directly to the graph. |
+| `GPUGraphGroupAggregation` from `@luma.gl/graph/api` | Use `graph.add(gpuGroupAggregate, props)`. |
+
+Check dependencies that import these paths, including older Deck builds, before upgrading.
+
+## GPU path and polygon models
+
+The `@luma.gl/graph/gpu-models` entry point was removed. Use `PathStorageModel`,
+`PolygonAttributeModel` and `PolygonStorageModel` from `@luma.gl/engine/models`.
+The low-level expansion and input helpers are now internal to those models.
+
 ## GPU scene imports
 
 Import scene resources, visibility workflows and picking helpers from `@luma.gl/graph/api`.

@@ -139,14 +139,6 @@ for (const entryPoint of ['forward', 'deferred', 'raytrace', 'raymarch']) {
     assert.equal(value, anariApi[name]);
   }
 }
-for (const name of ['models', 'simulation']) {
-  const facade = require(`@luma.gl/graph/gpu-${name}`);
-  const implementation = require(fileURLToPath(new URL(`experimental/${name}/index.cjs`, graphDistributionDirectory)));
-  for (const [exportName, value] of Object.entries(implementation)) {
-    assert.equal(value, facade[exportName]);
-  }
-}
-
 // Dynamic resource facades preserve identity; engine owns shader-module convenience APIs.
 const engineApi = require('@luma.gl/engine/api');
 const enginePublicEsm = await import('@luma.gl/engine/api');
@@ -344,16 +336,12 @@ for (const backend of ['cpu', 'webgl', 'webgpu']) {
   assert.equal(typeof require(entry).interleave, 'function');
   assert.equal(typeof (await import(entry)).interleave, 'function');
 }
-// Published deck.gl-community wind layers import the original simulation entry.
 for (const load of [specifier => require(specifier), specifier => import(specifier)]) {
-  const canonical = await load('@luma.gl/graph/gpu-simulation');
-  const previous = await load('@luma.gl/graph/experimental-simulation');
-  assert.equal(typeof canonical.ScientificFlowGraph, 'function');
-  assert.equal(previous.ScientificFlowGraph, canonical.ScientificFlowGraph);
+  const simulation = await load('@luma.gl/graph/gpu-simulation');
+  assert.equal(typeof simulation.ScientificFlowGraph, 'function');
+  assert.equal(typeof simulation.gpuAdvectParticles, 'object');
+  assert.equal(typeof simulation.SpectralOceanSimulation, 'function');
 }
-// Published deck.gl releases use the original WebGPU handler path.
-assert.equal(require('@luma.gl/graph/gpu-simple-graph-webgpu').interleave,
-  require('@luma.gl/graph/gpu-simple-graph/webgpu').interleave);
 process.stdout.write('Verified SimpleGraph evaluator identity and backend entries.\n');
 
 for (const entry of [graphApi, graphEsm]) {
@@ -400,6 +388,9 @@ for (const specifier of [
   '@luma.gl/graph/api/compiler',
   '@luma.gl/graph/gpu-tables',
   '@luma.gl/graph/gpu-scene',
+  '@luma.gl/graph/gpu-models',
+  '@luma.gl/graph/gpu-simple-graph-webgpu',
+  '@luma.gl/graph/experimental-simulation',
   '@luma.gl/graph/execution',
   '@luma.gl/graph/geospatial',
   '@luma.gl/graph/gpu-simple-graph-cpu',

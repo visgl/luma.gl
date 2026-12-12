@@ -783,11 +783,6 @@
           },
           {
             "type": "doc",
-            "label": "/gpu-models",
-            "id": "packages/graph/gpu-models/README"
-          },
-          {
-            "type": "doc",
             "id": "packages/graph/gpu-parse/README",
             "label": "/gpu-parse"
           },

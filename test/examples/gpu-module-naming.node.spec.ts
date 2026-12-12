@@ -17,16 +17,16 @@ import * as gpuVectorSearch from '@luma.gl/graph/gpu-vector-search';
 import * as gpuProject from '@luma.gl/graph/gpu-project';
 import * as gpuRaster from '@luma.gl/graph/gpu-raster';
 import * as models from '@luma.gl/engine/models';
-import * as gpuModels from '@luma.gl/graph/gpu-models';
 import * as gpuTrace from '@luma.gl/graph/gpu-trace';
 import {describe, expect, test} from 'vitest';
 
-const EXPERIMENTAL_MODULES = ['models', 'simulation'] as const;
 const GRAPH_MODULES = [
   'gpu-primitives',
   'api',
   'gpu-graph-algorithms',
   'gpu-parse',
+  'gpu-sfm',
+  'gpu-spatial-index',
   'gpu-physics',
   'gpu-vector-search',
   'gpu-timeseries',
@@ -82,30 +82,37 @@ describe('experimental GPU module naming', () => {
     for (const moduleName of GRAPH_MODULES) {
       expect(graphPackage.exports[`./${moduleName}`], moduleName).toBeDefined();
     }
+    expect(graphPackage.exports['./gpu-models']).toBeUndefined();
     expect(graphPackage.exports['./gpu-data']).toBeUndefined();
     expect(graphPackage.exports['./gpu-graph']).toBeUndefined();
     expect(graphPackage.exports['./gpu-graph-algorithms/benchmarks']).toBeDefined();
-    for (const moduleName of EXPERIMENTAL_MODULES) {
-      expect(graphPackage.exports[`./gpu-${moduleName}`], moduleName).toBeDefined();
-    }
     for (const moduleName of UNPUBLISHED_WORKING_NAMES) {
       expect(graphPackage.exports[`./${moduleName}`]).toBeUndefined();
     }
   });
 
-  test('uses canonical source directories without compatibility copies', () => {
-    for (const moduleName of EXPERIMENTAL_MODULES) {
-      expect(
-        existsSync(path.join(process.cwd(), 'modules/graph/src/experimental', moduleName)),
-        moduleName
-      ).toBe(true);
+  test('maps every Graph entry to matching source, ESM, CommonJS and declaration paths', () => {
+    const manifest = JSON.parse(readFileSync('modules/graph/package.json', 'utf8')) as {
+      exports: Record<string, {import: string; require: string; types: string}>;
+    };
+    const paths = Object.values(manifest.exports).map(targets => targets.import);
+    expect(new Set(paths).size).toBe(paths.length);
+    for (const [entry, targets] of Object.entries(manifest.exports)) {
+      const stem = targets.import.replace(/^\.\/dist\//, '').replace(/\.js$/, '');
+      expect(existsSync(`modules/graph/src/${stem}.ts`), entry).toBe(true);
+      expect(targets.require, entry).toBe(`./dist/${stem}.cjs`);
+      expect(targets.types, entry).toBe(`./dist/${stem}.d.ts`);
     }
+  });
+
+  test('uses canonical source directories without compatibility copies', () => {
     for (const moduleName of GRAPH_MODULES) {
       expect(
         existsSync(path.join(process.cwd(), 'modules/graph/src', moduleName)),
         moduleName
       ).toBe(true);
     }
+    expect(existsSync(path.join(process.cwd(), 'modules/graph/src/experimental'))).toBe(false);
     expect(existsSync(path.join(process.cwd(), 'modules/experimental/src/gpu-core'))).toBe(false);
     expect(existsSync(path.join(process.cwd(), 'modules/experimental/src/gpu-graph'))).toBe(false);
     expect(existsSync(path.join(process.cwd(), 'modules/tables'))).toBe(false);
@@ -125,7 +132,6 @@ describe('experimental GPU module naming', () => {
       '@luma.gl/graph/gpu-physics',
       '@luma.gl/graph/gpu-graph-algorithms/benchmarks',
       '@luma.gl/graph/gpu-vector-search',
-      '@luma.gl/graph/gpu-models',
       '@luma.gl/graph/gpu-simulation'
     ]) {
       expect(() => import.meta.resolve(packagePath), packagePath).not.toThrow();
@@ -153,7 +159,6 @@ describe('experimental GPU module naming', () => {
     expect(executionGraph.GPUTable).toBeTypeOf('function');
     expect(models.PathStorageModel).toBeTypeOf('function');
     expect(models.PolygonStorageModel).toBeTypeOf('function');
-    expect(gpuModels.createGpuPathRangeState).toBeTypeOf('function');
     expect(gpuRaster.GPURaster).toBeTypeOf('function');
     expect(gpuProject.GPUProjection).toBeTypeOf('function');
     expect(gpuDataframe.GPUDataFrame).toBeTypeOf('function');
@@ -199,9 +204,7 @@ describe('experimental GPU module naming', () => {
         '@luma.gl/core/webgl-constants',
         '@luma.gl/core/webgl-debug',
         '@luma.gl/core/wgsl',
-        '@luma.gl/core/wgsl-binding-scan',
-        '@luma.gl/graph/experimental-simulation',
-        '@luma.gl/graph/gpu-simple-graph-webgpu'
+        '@luma.gl/core/wgsl-binding-scan'
       ]);
       const sections =
         moduleName === 'graph'

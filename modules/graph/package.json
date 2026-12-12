@@ -172,11 +172,6 @@
       "import": "./dist/api/simple-graph/index.js",
       "require": "./dist/api/simple-graph/index.cjs"
     },
-    "./gpu-models": {
-      "types": "./dist/experimental/models/index.d.ts",
-      "import": "./dist/experimental/models/index.js",
-      "require": "./dist/experimental/models/index.cjs"
-    },
     "./arrow": {
       "types": "./dist/arrow/index.d.ts",
       "import": "./dist/arrow/index.js",
@@ -201,16 +196,6 @@
       "types": "./dist/api/gpgpu/operations/webgpu/index.d.ts",
       "import": "./dist/api/gpgpu/operations/webgpu/index.js",
       "require": "./dist/api/gpgpu/operations/webgpu/index.cjs"
-    },
-    "./gpu-simple-graph-webgpu": {
-      "types": "./dist/api/gpgpu/operations/webgpu/index.d.ts",
-      "import": "./dist/api/gpgpu/operations/webgpu/index.js",
-      "require": "./dist/api/gpgpu/operations/webgpu/index.cjs"
-    },
-    "./experimental-simulation": {
-      "types": "./dist/gpu-simulation/index.d.ts",
-      "import": "./dist/gpu-simulation/index.js",
-      "require": "./dist/gpu-simulation/index.cjs"
     },
     "./gpu-geospatial": {
       "types": "./dist/gpu-geospatial/index.d.ts",

@@ -16,7 +16,7 @@ import {
   assertPolygonGPUVectorInputs,
   POLYGON_GPU_INPUT_SCHEMA,
   type PolygonBatchProps
-} from '@luma.gl/graph/gpu-models';
+} from './polygon-gpu-inputs';
 import {
   getPolygonPickingParameters,
   mergePolygonShaderModules,

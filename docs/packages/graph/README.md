@@ -36,7 +36,7 @@ These are the imports used for each task in this guide.
 | Run portable operations or build a lazy evaluator recipe | [`/gpu-simple-graph`](gpu-simple-graph/README.md#choose-an-authoring-mode) | Choose an authoring mode first. The CPU, WebGL and WebGPU backend entries are for explicit backend setup. |
 | Analyze vertices and edges | `/gpu-graph-algorithms` | Graph topology and analytics. Other domain entries are listed below. |
 
-Benchmark drivers use the owning library’s `/benchmarks` entry. Import flow and fluid simulations from `/gpu-simulation` and path or polygon preparation from `/gpu-models`.
+Benchmark drivers use the owning library’s `/benchmarks` entry. Import flow and fluid simulations from `/gpu-simulation` and path or polygon models from `@luma.gl/engine/models`.
 The `/_internal/*` paths support implementation sharing within the repository.
 
 ## Learn in this order
@@ -97,11 +97,11 @@ the graph package does not imply every algorithm accepts the reusable expression
 | `gpu-parse` | Encoded columnar page decoding |
 | [`gpu-sfm`](./gpu-sfm/README.md) | Calibrated two-view structure from motion |
 | `gpu-vector-search` | Similarity search and clustering |
-| `gpu-dggs`, `gpu-h3`, `gpu-a5`, `gpu-geospatial`, `gpu-project` | Spatial indexing and coordinate processing |
+| `gpu-dggs`, `gpu-h3`, `gpu-a5`, `gpu-spatial-index`, `gpu-geospatial`, `gpu-project` | Spatial indexing and coordinate processing |
 | `gpu-physics`, `gpu-geometry`, `gpu-pointcloud`, `gpu-timeseries` | Physics and domain computations |
 | `@luma.gl/graph/api`, `gpu-dataframe`, `gpu-sql`, `gpu-crossfilter` | Tables, queries, and selection |
 | `gpu-raster`, `gpu-volume` | Raster and volume processing |
-| `gpu-simulation`, `gpu-effects` | Graph-based ocean/fire simulations and FFT bloom |
+| `gpu-simulation`, `gpu-effects` | Particle, flow, fluid, ocean and fire simulations, and FFT bloom |
 | `gpu-trace` | Trace analytics |
 
 For image processing, see [texture values and execution bindings](api/gpu-graph-textures.md).

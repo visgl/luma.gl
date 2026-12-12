@@ -86,9 +86,10 @@ describe('GPU Graph package entry points', () => {
     expect(graph).not.toHaveProperty('gpuLoop');
   });
 
-  it('retains the two Deck alpha.3 compatibility exports on the public entry point', () => {
-    expect(graph.gpuGraph.scalar('uint32')).toEqual({type: 'scalar', format: 'uint32'});
-    expect(graph.GPUGraphGroupAggregation).toBeTypeOf('function');
+  it('exposes only the current graph authoring API', () => {
+    expect(graph).not.toHaveProperty('gpuGraph');
+    expect(graph).not.toHaveProperty('GPUGraphGroupAggregation');
+    expect(graph.gpuGroupAggregate.configure).toBeTypeOf('function');
   });
 
   it('keeps optional processing modules out of the authoring API', () => {
