@@ -17,6 +17,13 @@ export class WEBGLSharedRenderPipeline extends SharedRenderPipeline {
   readonly vs: WEBGLShader;
   readonly fs: WEBGLShader;
   linkStatus: 'pending' | 'success' | 'error' = 'pending';
+  /**
+   * True while the native link is issued but its status is not read yet.
+   * Reading `LINK_STATUS` waits for the link, so a deferred check lets the driver link
+   * several programs in parallel. Call `_completeLink()` before the program is used.
+   * @internal
+   */
+  _linkStatusDeferred = false;
 
   constructor(
     device: WebGLDevice,
@@ -24,7 +31,9 @@ export class WEBGLSharedRenderPipeline extends SharedRenderPipeline {
       handle?: WebGLProgram;
       vs: WEBGLShader;
       fs: WEBGLShader;
-    }
+    },
+    /** `deferLinkStatus`: issue the native link now and read its status in `_completeLink()`. */
+    options?: {deferLinkStatus?: boolean}
   ) {
     super(device, props);
     this.device = device;
@@ -40,7 +49,28 @@ export class WEBGLSharedRenderPipeline extends SharedRenderPipeline {
       );
     }
 
-    this._linkShaders();
+    if (options?.deferLinkStatus && !device.features.has('compilation-status-async-webgl')) {
+      this._issueLink();
+      this._linkStatusDeferred = true;
+    } else {
+      this._linkShaders();
+    }
+  }
+
+  /**
+   * Reads the status of a deferred link. Has no effect when the status is already known.
+   * @internal
+   */
+  _completeLink(): void {
+    if (!this._linkStatusDeferred) {
+      return;
+    }
+    this._linkStatusDeferred = false;
+    if (this.destroyed) {
+      return;
+    }
+    const status = this._getLinkStatus();
+    this._reportLinkStatus(status);
   }
 
   protected override destroyHandle(): void {
@@ -50,13 +80,18 @@ export class WEBGLSharedRenderPipeline extends SharedRenderPipeline {
     this.handle.destroyed = true;
   }
 
-  protected async _linkShaders() {
+  /** Attaches the shaders and issues the native link without reading its status. */
+  protected _issueLink(): void {
     const {gl} = this.device;
     gl.attachShader(this.handle, this.vs.handle);
     gl.attachShader(this.handle, this.fs.handle);
     log.time(LOG_PROGRAM_PERF_PRIORITY, `linkProgram for ${this.id}`)();
     gl.linkProgram(this.handle);
     log.timeEnd(LOG_PROGRAM_PERF_PRIORITY, `linkProgram for ${this.id}`)();
+  }
+
+  protected async _linkShaders() {
+    this._issueLink();
 
     if (!this.device.features.has('compilation-status-async-webgl')) {
       const status = this._getLinkStatus();

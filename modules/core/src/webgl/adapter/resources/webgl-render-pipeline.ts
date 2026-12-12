@@ -72,6 +72,8 @@ export class WEBGLRenderPipeline extends RenderPipeline {
       (this.sharedRenderPipeline as WEBGLSharedRenderPipeline | null) ||
       (this.device._createSharedRenderPipelineWebGL(props) as WEBGLSharedRenderPipeline);
 
+    // A shared program from a compilation scope can still have a deferred link status.
+    webglSharedRenderPipeline._completeLink();
     this.sharedRenderPipeline = webglSharedRenderPipeline;
     this.handle = webglSharedRenderPipeline.handle;
     this.vs = webglSharedRenderPipeline.vs;

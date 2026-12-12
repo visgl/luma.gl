@@ -388,14 +388,41 @@ export class WebGLDevice extends Device {
     return new WEBGLRenderPipeline(this, props);
   }
 
-  override _createSharedRenderPipelineWebGL(props: RenderPipelineProps): SharedRenderPipeline {
+  /**
+   * Creates a render pipeline. Inside an asynchronous compilation scope, a shared program from
+   * the pipeline factory only issues its native link. The status and layout are read after the
+   * scope's synchronous construction ends, so the driver can link the scope's programs in
+   * parallel.
+   */
+  override async createRenderPipelineAsync(
+    props: RenderPipelineProps
+  ): Promise<WEBGLRenderPipeline> {
+    const sharedRenderPipeline = props._sharedRenderPipeline as
+      | WEBGLSharedRenderPipeline
+      | undefined;
+    if (sharedRenderPipeline?._linkStatusDeferred) {
+      // Let the other owners in the same scope issue their links first.
+      await Promise.resolve();
+    }
+    return this.createRenderPipeline(props);
+  }
+
+  /**
+   * Creates a shared WebGL program. With `deferLinkStatus`, it only issues the native link.
+   * @internal
+   */
+  override _createSharedRenderPipelineWebGL(
+    props: RenderPipelineProps,
+    options?: {deferLinkStatus?: boolean}
+  ): SharedRenderPipeline {
     return new WEBGLSharedRenderPipeline(
       this,
       props as RenderPipelineProps & {
         handle?: WebGLProgram;
         vs: WEBGLShader;
         fs: WEBGLShader;
-      }
+      },
+      options
     );
   }
 

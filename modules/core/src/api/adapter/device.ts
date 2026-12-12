@@ -930,7 +930,10 @@ or create a device with the 'debug: true' prop.`;
   }
 
   /** Internal helper for creating a shareable WebGL render-pipeline implementation. */
-  _createSharedRenderPipelineWebGL(_props: RenderPipelineProps): SharedRenderPipeline {
+  _createSharedRenderPipelineWebGL(
+    _props: RenderPipelineProps,
+    _options?: {deferLinkStatus?: boolean}
+  ): SharedRenderPipeline {
     throw new Error('_createSharedRenderPipelineWebGL() not implemented');
   }
 

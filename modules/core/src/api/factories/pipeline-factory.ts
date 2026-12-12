@@ -240,7 +240,13 @@ export class PipelineFactory {
     const sharedPipelineHash = this._hashSharedRenderPipeline(props);
     let sharedCacheItem = this._sharedRenderPipelineCache[sharedPipelineHash];
     if (!sharedCacheItem) {
-      const sharedRenderPipeline = this.device._createSharedRenderPipelineWebGL(props);
+      // Inside an asynchronous compilation scope, defer the link status read so that the
+      // scope's programs link in parallel. Debug devices keep the immediate check.
+      const deferLinkStatus =
+        Boolean(asyncCompilationByDevice.get(this.device)) && !this.device.props.debug;
+      const sharedRenderPipeline = this.device._createSharedRenderPipelineWebGL(props, {
+        deferLinkStatus
+      });
       sharedCacheItem = {resource: sharedRenderPipeline, useCount: 0};
       this._sharedRenderPipelineCache[sharedPipelineHash] = sharedCacheItem;
     }
