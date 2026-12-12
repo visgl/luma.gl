@@ -426,6 +426,15 @@ export class WebGLDevice extends Device {
     );
   }
 
+  /**
+   * Returns true when the driver reports link completion (`KHR_parallel_shader_compile`), so
+   * that a link can run while the main thread continues.
+   * @internal
+   */
+  override _supportsParallelLinkWebGL(): boolean {
+    return Boolean(getWebGLExtension(this.gl, 'KHR_parallel_shader_compile', this.extensions));
+  }
+
   createComputePipeline(props?: ComputePipelineProps): ComputePipeline {
     throw new Error('ComputePipeline not supported in WebGL');
   }

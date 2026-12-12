@@ -37,4 +37,10 @@ export abstract class SharedRenderPipeline extends DeviceResource<SharedRenderPi
       bufferMode: undefined!
     });
   }
+
+  /**
+   * Resolves when the native link is complete and its status is known.
+   * Backends without asynchronous links resolve at once.
+   */
+  async waitForLink(): Promise<void> {}
 }

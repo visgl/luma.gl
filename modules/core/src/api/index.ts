@@ -58,6 +58,7 @@ export {Framebuffer} from './adapter/resources/framebuffer';
 export type {RenderPipelineProps} from './adapter/resources/render-pipeline';
 
 export {RenderPipeline} from './adapter/resources/render-pipeline';
+export {PendingRenderPipeline} from './adapter/resources/pending-render-pipeline';
 
 export {
   SharedRenderPipeline,
@@ -66,7 +67,7 @@ export {
 
 export type {PipelineFactoryProps} from './factories/pipeline-factory';
 
-export {PipelineFactory} from './factories/pipeline-factory';
+export {PipelineFactory, type PipelinePrewarm} from './factories/pipeline-factory';
 
 export {ShaderFactory} from './factories/shader-factory';
 

@@ -73,6 +73,26 @@ export class WEBGLSharedRenderPipeline extends SharedRenderPipeline {
     this._reportLinkStatus(status);
   }
 
+  /**
+   * Resolves when the native link is complete and its status is read. A deferred link is
+   * polled with `COMPLETION_STATUS_KHR`, so the status read does not wait on the main thread.
+   */
+  override async waitForLink(): Promise<void> {
+    const waitMs = async (ms: number) => await new Promise(resolve => setTimeout(resolve, ms));
+    const DELAY_MS = 10;
+    if (this._linkStatusDeferred && this.device._supportsParallelLinkWebGL()) {
+      const {gl} = this.device;
+      while (!this.destroyed && !gl.getProgramParameter(this.handle, GL.COMPLETION_STATUS_KHR)) {
+        await waitMs(DELAY_MS);
+      }
+    }
+    this._completeLink();
+    // With `compilation-status-async-webgl`, `_linkShaders()` reads the status by itself.
+    while (!this.destroyed && this.linkStatus === 'pending') {
+      await waitMs(DELAY_MS);
+    }
+  }
+
   protected override destroyHandle(): void {
     this.device.gl.useProgram(null);
     this.device.gl.deleteProgram(this.handle);
