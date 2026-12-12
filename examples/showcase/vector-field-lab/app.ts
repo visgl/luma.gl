@@ -31,11 +31,12 @@ export const description =
   'Orbit linked 3D volumes for a field and its GPU-computed gradient, divergence, curl, and Laplacian.';
 
 type VectorFieldLabProps = AnimationProps & {resolution?: number};
-const DEFAULT_PRESET_INDEX = 3;
+const DEFAULT_PRESET_INDEX = 5;
 
 /** Interactive differential-operator showcase backed by one graph-native compute pipeline. */
 export default class VectorFieldLabAnimationLoopTemplate extends AnimationLoopTemplate {
-  static info = `${makeExamplePanelHostHtml()}${getVectorFieldOverlayHtml()}`;
+  static info = makeExamplePanelHostHtml();
+  private readonly overlay = document.createElement('div');
   static props = {debug: true};
 
   readonly device: Device;
@@ -75,6 +76,10 @@ export default class VectorFieldLabAnimationLoopTemplate extends AnimationLoopTe
 
   override async onInitialize({canvas}: AnimationProps): Promise<void> {
     if (canvas instanceof HTMLCanvasElement) {
+      // Labels belong to the drawing surface, independent of the collapsible controls.
+      this.overlay.innerHTML = getVectorFieldOverlayHtml();
+      canvas.parentElement?.append(this.overlay);
+      this.updatePanelLabels();
       this.orbitControls = new OrbitControls(canvas, {
         target: [0, 0, 0],
         distance: 4.3,
@@ -89,7 +94,6 @@ export default class VectorFieldLabAnimationLoopTemplate extends AnimationLoopTe
         onInteractionStart: () => this.orbitControls?.setAutoRotate(false)
       });
     }
-    this.overlayElements = getVectorFieldOverlayElements();
     this.updateOverlay(0);
   }
 
@@ -111,6 +115,7 @@ export default class VectorFieldLabAnimationLoopTemplate extends AnimationLoopTe
   override onFinalize(): void {
     if (this.finalized) return;
     this.finalized = true;
+    this.overlay.remove();
     this.orbitControls?.destroy();
     this.panels.finalize();
     this.renderer.destroy();
@@ -118,6 +123,7 @@ export default class VectorFieldLabAnimationLoopTemplate extends AnimationLoopTe
   }
 
   private attachControls(root: HTMLElement): void {
+    this.overlayElements = getVectorFieldOverlayElements(root);
     bindVectorFieldControls(root, {
       onPresetChange: presetId => {
         this.preset = getVectorFieldPreset(presetId);
@@ -137,7 +143,7 @@ export default class VectorFieldLabAnimationLoopTemplate extends AnimationLoopTe
   }
 
   private updatePanelLabels(): void {
-    updateVectorFieldPanelLabels(this.preset);
+    updateVectorFieldPanelLabels(this.overlay, this.preset);
   }
 
   private updateOverlay(time: number): void {

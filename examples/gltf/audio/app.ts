@@ -227,6 +227,21 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
       }
       this.controls.append(drumButtons);
     }
+    if (canvas.closest('[data-luma-example-page]')) {
+      // The gallery already owns the Info and Source tabs. Keep playback within reach.
+      this.controls.className = 'gltf-audio-controls';
+      this.controls.setAttribute('role', 'group');
+      this.controls.setAttribute('aria-label', 'Playback');
+      this.status.setAttribute('role', 'status');
+      canvas.parentElement?.append(this.controls);
+    } else {
+      this.mountStandalonePanel(canvas, credits);
+    }
+    void this.loadGLTF();
+  }
+
+  private mountStandalonePanel(canvas: HTMLCanvasElement, credits: HTMLElement | null): void {
+    const {feature} = this;
     const details = document.createElement('section');
     details.className = 'gltf-example-details';
     details.innerHTML =
@@ -251,8 +266,6 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     };
     const panel = makeExampleTabbedPanel({
       id: 'audio-tabs',
-      // The floating audio controls live outside the gallery info box.
-      sourcePaths: ['gltf/audio/app.ts'],
       title: '',
       theme: 'dark',
       panels: [
@@ -284,7 +297,6 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
         })
       ]
     });
-    void this.loadGLTF();
   }
 
   onFinalize(): void {
@@ -342,10 +354,13 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
       const sceneBounds = scenegraphsFromGLTF.sceneBounds[0] || scenegraphsFromGLTF.modelBounds;
       this.center = [...sceneBounds.center];
       this.sceneRadius = sceneBounds.radius;
-      this.cameraHeight = this.center[1] + this.sceneRadius * 0.3;
+      // Lower the orbit target to leave room for the playback bar below the subject.
+      const isEmitter = this.feature === 'emitter';
+      this.cameraHeight = this.center[1] - this.sceneRadius * (isEmitter ? 0.12 : 0.24);
       this.orbitControls.setProps({
         target: [this.center[0], this.cameraHeight, this.center[2]],
-        distance: sceneBounds.recommendedOrbitDistance,
+        distance: sceneBounds.recommendedOrbitDistance * (isEmitter ? 1.4 : 1.45),
+        yaw: this.feature === 'graph' ? -Math.PI / 4 : Math.PI / 4,
         minDistance: Math.max(this.sceneRadius * 0.08, 0.025),
         maxDistance: Math.max(this.sceneRadius * 32, 12)
       });

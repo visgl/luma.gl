@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-type AtlasMode = 'taxi' | 'lidar';
-type SceneColorFormat = 'rgba8unorm' | 'rgba16float';
+export type AtlasMode = 'taxi' | 'lidar';
+export type SceneColorFormat = 'rgba8unorm' | 'rgba16float';
 
 export type SpatialAtlasVisualSmokeFrame = {
   mode: AtlasMode;

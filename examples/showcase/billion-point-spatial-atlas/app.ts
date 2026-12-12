@@ -2,7 +2,12 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {makeVisualSmokeFrame, type SpatialAtlasVisualSmokeFrame} from './visual-smoke';
+import {
+  makeVisualSmokeFrame,
+  type AtlasMode,
+  type SceneColorFormat,
+  type SpatialAtlasVisualSmokeFrame
+} from './visual-smoke';
 import type {Panel} from '@deck.gl-community/panels';
 import {Buffer, type Device, type RenderBundle, Texture} from '@luma.gl/core/api';
 import {hdrBloom, toneMappingEffect} from '@luma.gl/engine/effects';
@@ -132,12 +137,10 @@ const ATLAS_COUNTER_LABELS: Readonly<Record<string, string>> = {
   rendered: 'Rendered rows'
 };
 
-type AtlasMode = 'taxi' | 'lidar';
 type AtlasInteractionMode = 'navigate' | 'query';
 type AtlasPointerAction = 'pan' | 'orbit' | 'query' | null;
 type QueryExecution = 'index' | 'scan';
 type LidarColorMode = 'height' | 'classification' | 'intensity';
-type SceneColorFormat = 'rgba8unorm' | 'rgba16float';
 type QueryGraphKey = `${GPUPointSpatialQueryKind}-${QueryExecution}`;
 
 type AtlasGraphParameters = {

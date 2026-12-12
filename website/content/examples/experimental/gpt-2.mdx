@@ -17,3 +17,7 @@ This demo downloads GPT-2 124M model and tokenizer artifacts from Andrej Karpath
 packages files for the MIT-licensed [llm.c](https://github.com/karpathy/llm.c) workflow.
 GPT-2 was originally released by OpenAI in the
 [gpt-2](https://github.com/openai/gpt-2) repository.
+
+### Follow one token
+
+Start with `runNextToken` in [the application](https://github.com/visgl/luma.gl/blob/master/examples/experimental/gpt-2/app.ts). For a single operation, follow `dispatchLayerNorm` into `LAYER_NORM_SOURCE` in [the compute shaders](https://github.com/visgl/luma.gl/blob/master/examples/experimental/gpt-2/shaders.ts). Each invocation normalizes a row before the next matrix multiplication. The visualization reads intermediate values separately from token selection.
