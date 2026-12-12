@@ -197,15 +197,18 @@ export class GPUExpressionProgram {
       this.initializedScalars.push(initialized);
       if (!isGPUGraphStep(operation)) continue;
       try {
-        const contract = getPlanningContract(operation, this.scalars, this.operationContracts);
+        const contract = getPlanningContract(
+          operation,
+          this.scalars,
+          this.operationContracts,
+          this.slotUsages
+        );
         if (!contract) continue;
         if (operation instanceof GPUCompositeOperation)
           validateGPUOperationContract(program, contract);
         this.contracts.set(operation, contract);
         for (const use of contract.values) {
           const name = getGPUOperationValueName(use.value);
-          if (use.bufferUsage)
-            this.slotUsages.set(name, (this.slotUsages.get(name) ?? 0) | use.bufferUsage);
           if (use.access !== 'write' && (scalarProducers.get(name) ?? 0) > index)
             initialized.add(name);
         }
@@ -791,7 +794,8 @@ function planRegion(
 function getPlanningContract(
   operation: GPUGraphEntry,
   scalars: readonly GPUGraphScalar[],
-  contracts: GPUGraphOperationContracts
+  contracts: GPUGraphOperationContracts,
+  slotUsages: Map<string, number>
 ): GPUGraphOperationContract | undefined {
   if (
     operation instanceof GPUCompositeOperation &&
@@ -801,9 +805,9 @@ function getPlanningContract(
     const reads = new Set<string>();
     const writes = new Set<string>();
     for (const child of operation.operations) {
-      const uses = (getPlanningContract(child, scalars, contracts)?.values ?? []).filter(use =>
-        scalars.some(scalar => scalar.id === getGPUOperationValueName(use.value))
-      );
+      const uses = (
+        getPlanningContract(child, scalars, contracts, slotUsages)?.values ?? []
+      ).filter(use => scalars.some(scalar => scalar.id === getGPUOperationValueName(use.value)));
       // Reads within one operation precede its writes, regardless of descriptor ordering.
       for (const use of uses) {
         const name = getGPUOperationValueName(use.value);
@@ -819,7 +823,15 @@ function getPlanningContract(
       }))
     };
   }
-  return contracts.get(operation);
+  // Collect physical requirements before enclosing loops summarize scalar access.
+  const contract = contracts.get(operation);
+  for (const use of contract?.values ?? []) {
+    if (use.bufferUsage) {
+      const name = getGPUOperationValueName(use.value);
+      slotUsages.set(name, (slotUsages.get(name) ?? 0) | use.bufferUsage);
+    }
+  }
+  return contract;
 }
 
 /** Per-run owned storage; selected outputs transfer to the caller after successful execution. @internal */

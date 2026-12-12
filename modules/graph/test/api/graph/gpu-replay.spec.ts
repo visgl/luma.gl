@@ -26,7 +26,11 @@ import {
 import {captureGraphWork} from './graph-performance';
 
 /** Allocate a packed storage column that can also feed a draw or a copy. */
-function column(device: Device, values: number[]) {
+function column(
+  device: Device,
+  values: number[],
+  usage = Buffer.STORAGE | Buffer.COPY_DST | Buffer.COPY_SRC | Buffer.VERTEX
+) {
   return new GPUVector({
     name: 'column',
     format: 'float32',
@@ -38,7 +42,7 @@ function column(device: Device, values: number[]) {
         length: values.length,
         buffer: device.createBuffer({
           data: new Float32Array(values),
-          usage: Buffer.STORAGE | Buffer.COPY_DST | Buffer.COPY_SRC | Buffer.VERTEX
+          usage
         })
       })
     ]
@@ -158,6 +162,35 @@ for (const [backend, getDevice] of [
     }
   );
 }
+
+test('fixed loops preserve nested replay requirements for render inputs', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUGraph({inputs: {positions: {type: 'vector', format: 'float32'}}});
+  graph.loop({maximumIterations: 2}, body =>
+    body.add(gpuRender, {
+      id: 'draw',
+      vectors: ['positions'],
+      reusable: true,
+      createNodes: () => []
+    })
+  );
+  const compiled = graph.compile(device, {outputs: []});
+  const positions = column(device, [1, 2], Buffer.STORAGE | Buffer.COPY_DST);
+  try {
+    const invocation = compiled.createInvocation({inputs: {positions}});
+    try {
+      expect(invocation.inspect().cacheReason).toContain(
+        'Missing reusable buffer usage for positions'
+      );
+    } finally {
+      invocation.destroy();
+    }
+  } finally {
+    compiled.destroy();
+    positions.destroy();
+  }
+});
 
 test('copying a configured row step does not make a custom implementation reusable', async ({
   skip
