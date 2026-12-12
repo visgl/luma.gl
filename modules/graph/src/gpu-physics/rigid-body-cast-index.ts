@@ -8,7 +8,7 @@ import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
   type GPUGraphBufferHandle
-} from '../gpu-core/gpu-command-graph';
+} from '../graph/gpu-command-graph';
 import {Kernel} from '../execution/compute/kernel';
 import {getRigidBodyBatchCastShader} from './rigid-body-queries';
 import {

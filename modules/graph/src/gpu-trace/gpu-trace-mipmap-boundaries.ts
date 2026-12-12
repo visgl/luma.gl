@@ -3,23 +3,23 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer} from '@luma.gl/core/api';
-import {getDispatchBufferBindings} from '../gpu-core/gpu-declarative-command';
+import {getDispatchBufferBindings} from '../graph/gpu-declarative-command';
 import {GPUGallopingSearch} from '../gpu-primitives/gpu-galloping-search';
 import {
   GPUCommandGraph,
   type GPUGraphBufferUse,
   type GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
+} from '../graph/gpu-command-graph';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource,
   type GPUBoundedDispatchLayout
-} from '../gpu-core/gpu-dispatch-utils';
+} from '../graph/gpu-dispatch-utils';
 import {
   getViewElementOffset,
   validatePackedUint32View,
   validatePackedView
-} from '../gpu-core/graph-data-view-utils';
+} from '../graph/graph-data-view-utils';
 
 const MIPMAP_BOUNDARY_WORKGROUP_SIZE = 64;
 const DEFAULT_BOUNDARIES_PER_TILE = 32;

@@ -10,8 +10,8 @@ import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../gpu-core/gpu-command-node';
-import {type GPUCommandGraph, type GPUGraphDataView} from '../gpu-core/gpu-command-graph';
+} from '../graph/gpu-command-node';
+import {type GPUCommandGraph, type GPUGraphDataView} from '../graph/gpu-command-graph';
 import {
   namedVertexDegree,
   GPUGraphAlgorithmsDegree,

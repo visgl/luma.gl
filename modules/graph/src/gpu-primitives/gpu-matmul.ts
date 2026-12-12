@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUCommandGraphNode} from '../gpu-core/gpu-command-node';
-import type {GPUCommandGraph} from '../gpu-core/gpu-command-graph';
-import {getViewElementOffset} from '../gpu-core/graph-data-view-utils';
+import type {GPUCommandGraphNode} from '../graph/gpu-command-node';
+import type {GPUCommandGraph} from '../graph/gpu-command-graph';
+import {getViewElementOffset} from '../graph/graph-data-view-utils';
 import {
   type DenseView,
   type DenseChunk,

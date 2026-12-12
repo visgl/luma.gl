@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {createBoundKernel} from '../../../../gpu-core/utils/bound-kernel';
+import {createBoundKernel} from '../../../../graph/utils/bound-kernel';
 
 import {Buffer, type Binding, type Device, type ShaderLayout} from '@luma.gl/core/api';
 

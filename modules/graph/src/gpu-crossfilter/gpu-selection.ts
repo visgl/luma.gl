@@ -11,18 +11,18 @@ import {
   type GPUCommandGraph,
   type GPUGraphBufferUse,
   type GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
+} from '../graph/gpu-command-graph';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../gpu-core/gpu-command-node';
-import {type GPURowSelectionMask} from '../gpu-core/graph-data-view-utils';
+} from '../graph/gpu-command-node';
+import {type GPURowSelectionMask} from '../graph/graph-data-view-utils';
 import {
   createTransientView,
   getViewBinding,
   getViewElementOffset
-} from '../gpu-core/graph-data-view-utils';
+} from '../graph/graph-data-view-utils';
 
 const SELECTION_WORKGROUP_SIZE = 256;
 const SELECTION_STATE_WORD_COUNT = 5;

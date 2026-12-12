@@ -3,19 +3,19 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuGraph.
 
-import type {GPUCommandGraphComputeNode} from '../gpu-core/gpu-command-node';
+import type {GPUCommandGraphComputeNode} from '../graph/gpu-command-node';
 import {
   getGraphAlgorithmComputeNode,
   getScalarBindingDeclarations,
   type GraphAlgorithmBinding
 } from './gpu-graph-algorithm-dispatch';
-import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
+import type {GPUCommandGraph, GPUGraphDataView} from '../graph/gpu-command-graph';
 import {
   type GPUBoundedDispatchLayout,
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../gpu-core/gpu-dispatch-utils';
-import {getViewElementOffset, validatePackedUint32View} from '../gpu-core/graph-data-view-utils';
+} from '../graph/gpu-dispatch-utils';
+import {getViewElementOffset, validatePackedUint32View} from '../graph/graph-data-view-utils';
 import type {
   GPUGraphAlgorithmsConnectedComponents,
   GPUGraphAlgorithmsConnectedComponentsViews

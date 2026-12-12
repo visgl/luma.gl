@@ -4,7 +4,7 @@
 import {expect, it, vi} from 'vitest';
 import {Buffer, Texture} from '@luma.gl/core/api';
 import {GPUGraph, gpuExpression, GPUData, GPUVector} from '@luma.gl/graph/api';
-import {GPUGraphFrame} from '../../../src/gpu-core/gpu-graph-frame-history';
+import {GPUGraphFrame} from '../../../src/graph/gpu-graph-frame-history';
 
 import {ScientificFlowGraph, gpuAdvectParticles} from '@luma.gl/graph/gpu-simulation';
 import {getTestDevice} from '@luma.gl/core/test-utils';

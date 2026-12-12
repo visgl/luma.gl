@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {graphDispose} from '../utils/graph-dispose';
-import {compiledOperationContracts} from '../gpu-core/compiler/gpu-graph-declarations';
-import type {GPUGraphCompileOptions} from '../gpu-core/gpu-result-selection';
+import {compiledOperationContracts} from '../graph/compiler/gpu-graph-declarations';
+import type {GPUGraphCompileOptions} from '../graph/gpu-result-selection';
 import {Buffer, assert, type Device, type CommandEncoder} from '@luma.gl/core/api';
 import {
   GPUDataEvaluator,
@@ -18,33 +18,33 @@ import {
   type ArithmeticArgument
 } from './operations/arithmetic-operation';
 import {CPUVector, GPUVector} from '../api/data';
-import type {GPUGraph} from '../gpu-core/gpu-graph';
+import type {GPUGraph} from '../graph/gpu-graph';
 import {
   GPUExpressionOperation,
   getGPUExpressionRowInfo,
   getGPUExpressionFormat,
   makeGPUExpressionRowFormat,
   type GPUExpression
-} from '../gpu-core/gpu-expression-operation';
+} from '../graph/gpu-expression-operation';
 import {
   GPUExpressionProgram,
   type GPUGraphRunBindings,
   type GPUGraphExecutionBindings,
   type GPUGraphRunOptions
-} from '../gpu-core/compiler/gpu-expression-plan';
+} from '../graph/compiler/gpu-expression-plan';
 
-import {GPUUploadOperation, GPUCopyOperation} from '../gpu-core/gpu-transfer-operation';
+import {GPUUploadOperation, GPUCopyOperation} from '../graph/gpu-transfer-operation';
 import {executeGPUTransfer} from './gpu-transfer-execution';
-import {encodeTextureCopy} from '../gpu-core/gpu-texture-copy';
-import type {GPUGraphOutputs} from '../gpu-core/compiler/gpu-texture-plan';
+import {encodeTextureCopy} from '../graph/gpu-texture-copy';
+import type {GPUGraphOutputs} from '../graph/compiler/gpu-texture-plan';
 
 import {GPUExpressionCastOperation} from './gpu-expression-cast-operation';
 import {GPUExpressionRowOperation} from './gpu-expression-row-operation';
-import {GPUFullscreenDrawOperation} from '../gpu-core/gpu-fullscreen-draw-operation';
-import {GPUShaderPassKernel} from '../gpu-core/gpu-shader-pass-kernel';
+import {GPUFullscreenDrawOperation} from '../graph/gpu-fullscreen-draw-operation';
+import {GPUShaderPassKernel} from '../graph/gpu-shader-pass-kernel';
 
-import {GPUCPUOperation} from '../gpu-core/gpu-cpu-operation';
-import {GPUCPUExecution} from '../gpu-core/gpu-cpu-execution';
+import {GPUCPUOperation} from '../graph/gpu-cpu-operation';
+import {GPUCPUExecution} from '../graph/gpu-cpu-execution';
 
 /** Reusable expression program implemented through the unchanged evaluator API. */
 export class CompiledGPUSimpleExpressionGraph<Outputs extends GPUGraphOutputs = GPUGraphOutputs> {

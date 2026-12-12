@@ -10,7 +10,7 @@ import {deduceOutputProps} from './utils/output-props';
 import {
   getGPUExpressionRowInfo,
   type GPUExpressionRowFormat
-} from '../gpu-core/gpu-expression-operation';
+} from '../graph/gpu-expression-operation';
 
 /** Reuse row handlers with graph-declared types and GPU float32 evaluation. @internal */
 export class GPUExpressionRowOperation extends Operation<Record<string, GPUDataEvaluator>> {

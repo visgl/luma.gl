@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {setGPUComputeDispatchWorkgroups} from '../gpu-core/gpu-command-dispatch-metadata';
-import {type GPUCommandGraphNode, createGPUComputeCommandNode} from '../gpu-core/gpu-command-node';
+import {setGPUComputeDispatchWorkgroups} from '../graph/gpu-command-dispatch-metadata';
+import {type GPUCommandGraphNode, createGPUComputeCommandNode} from '../graph/gpu-command-node';
 import {type Binding} from '@luma.gl/core/api';
 import {Kernel} from '../execution/compute/kernel';
 import {
@@ -11,21 +11,21 @@ import {
   type GPUGraphBufferUse,
   type GPUGraphDataView,
   GPUGraphVectorView
-} from '../gpu-core/gpu-command-graph';
+} from '../graph/gpu-command-graph';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource,
   type GPUBoundedDispatchLayout
-} from '../gpu-core/gpu-dispatch-utils';
+} from '../graph/gpu-dispatch-utils';
 import {
   getViewBinding,
   getViewElementOffset,
   validatePackedUint32View,
   validatePackedView
-} from '../gpu-core/graph-data-view-utils';
+} from '../graph/graph-data-view-utils';
 
-import {getGraphVectorData} from '../gpu-core/graph-vector-view-utils';
-import {validateChunkViews} from '../gpu-core/utils/gpu-chunk-utils';
+import {getGraphVectorData} from '../graph/graph-vector-view-utils';
+import {validateChunkViews} from '../graph/utils/gpu-chunk-utils';
 import {getChunkedGallopingSearchNodes} from './gpu-galloping-search-chunks';
 
 const GALLOPING_SEARCH_WORKGROUP_SIZE = 64;

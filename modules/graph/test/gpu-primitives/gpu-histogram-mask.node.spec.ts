@@ -8,7 +8,7 @@ import {
   GPUGraphBufferHandle,
   GPUGraphDataView,
   GPUGraphVectorView
-} from '../../src/gpu-core/gpu-command-graph';
+} from '../../src/graph/gpu-command-graph';
 
 type ScalarFormat = 'float32' | 'uint32';
 

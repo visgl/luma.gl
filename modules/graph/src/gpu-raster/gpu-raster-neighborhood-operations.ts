@@ -7,11 +7,11 @@ import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../gpu-core/gpu-command-node';
-import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
-import {createTransientView} from '../gpu-core/graph-data-view-utils';
-import type {GPUGraphCommandProducer} from '../gpu-core/gpu-operation';
-import {type GPUGraphOperation} from '../gpu-core/gpu-operation-definition';
+} from '../graph/gpu-command-node';
+import type {GPUCommandGraph, GPUGraphDataView} from '../graph/gpu-command-graph';
+import {createTransientView} from '../graph/graph-data-view-utils';
+import type {GPUGraphCommandProducer} from '../graph/gpu-operation';
+import {type GPUGraphOperation} from '../graph/gpu-operation-definition';
 import {
   GPURasterBoxBlur,
   GPURasterGaussianBlur,

@@ -2,29 +2,29 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {createGPUComputeCommandNode} from '../gpu-core/gpu-command-node';
-import {setGPUComputeDispatchWorkgroups} from '../gpu-core/gpu-command-dispatch-metadata';
+import {createGPUComputeCommandNode} from '../graph/gpu-command-node';
+import {setGPUComputeDispatchWorkgroups} from '../graph/gpu-command-dispatch-metadata';
 import {assert, Buffer} from '@luma.gl/core/api';
 import {dggs} from '@luma.gl/shaders';
 import {Kernel} from '../execution/compute/kernel';
-import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
+import type {GPUCommandGraph, GPUGraphDataView} from '../graph/gpu-command-graph';
 import {
   createTransientView,
   getViewBinding,
   getViewElementOffset,
   validatePackedView
-} from '../gpu-core/graph-data-view-utils';
+} from '../graph/graph-data-view-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../gpu-core/gpu-dispatch-utils';
+} from '../graph/gpu-dispatch-utils';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../gpu-core/gpu-command-node';
-import {gpuCommand} from '../gpu-core/gpu-command-operation';
-import {type GPUGraphOperation} from '../gpu-core/gpu-operation-definition';
+} from '../graph/gpu-command-node';
+import {gpuCommand} from '../graph/gpu-command-operation';
+import {type GPUGraphOperation} from '../graph/gpu-operation-definition';
 import {GPUScan} from '../gpu-primitives/gpu-scan';
 import type {DGGSCellFamily, DGGSCellWordOrder} from './gpu-dggs-cell-projection';
 

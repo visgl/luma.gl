@@ -12,10 +12,10 @@ import {
 } from '@luma.gl/core/api';
 import {
   GPUCommandGraph,
-  GPUGraphFrame,
   type CompiledGPUCommandGraph,
   type GPUCommandGraphEncoding
-} from '../../gpu-core/index';
+} from '../../graph/gpu-command-graph';
+import {GPUGraphFrame} from '../../graph/gpu-graph-frame-history';
 import type {FlowGraphStep} from './flow-frame';
 import {createScientificFlowNode} from './scientific-flow-kernel';
 import {ScientificFlowCompute} from './scientific-flow-compute';

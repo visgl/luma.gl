@@ -11,16 +11,16 @@ import {
   type GPUGraphDataView,
   type GPUGraphRenderPassAttachments,
   type GPUGraphTextureView
-} from '../gpu-core/gpu-command-graph';
+} from '../graph/gpu-command-graph';
 import {
   getViewBinding,
   getViewElementOffset,
   validatePackedUint32View
-} from '../gpu-core/graph-data-view-utils';
+} from '../graph/graph-data-view-utils';
 import {
   getGPUShaderSubgroupStrategy,
   getSubgroupBallotHelpersWGSL
-} from '../gpu-core/utils/gpu-subgroup-utils';
+} from '../graph/utils/gpu-subgroup-utils';
 
 /** WebGPU-aligned byte capacity required by the single-pixel picking readback buffer. */
 export const INDEX_PICKING_READBACK_BYTE_LENGTH = 256;

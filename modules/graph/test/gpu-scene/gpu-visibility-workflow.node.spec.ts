@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {addGPUCommandNodes} from '../../src/gpu-core/gpu-command-node';
+import {addGPUCommandNodes} from '../../src/graph/gpu-command-node';
 import {Buffer} from '@luma.gl/core/api';
-import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
+import {GPUCommandGraph} from '../../src/graph/gpu-command-graph';
 import {GPUCompaction} from '../../src/gpu-primitives/gpu-compaction';
 import {GPUVisibilityWorkflow} from '../../src/gpu-scene/gpu-visibility-workflow';
 import {NullDevice} from '@luma.gl/core/test-utils';
@@ -13,7 +13,7 @@ import {getGPUCompactionCommandNodesWithDispatchLimit} from '../../src/gpu-primi
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../../src/gpu-core/gpu-dispatch-utils';
+} from '../../src/graph/gpu-dispatch-utils';
 import {getGPUVisibilityWorkflowCommandNodesWithDispatchLimit} from '../../src/gpu-scene/gpu-visibility-workflow';
 
 const WORKGROUP_SIZE = 256;

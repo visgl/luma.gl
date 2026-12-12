@@ -8,7 +8,7 @@ import {
 } from './compile-dataframe-test-query';
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {Kernel, GPUData, type GPUVector, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
-import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
+import {GPUCommandGraph} from '../../src/graph/gpu-command-graph';
 import {
   GPUDataFrame,
   column,

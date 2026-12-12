@@ -7,7 +7,7 @@ import {
   GPUGraphBufferHandle,
   GPUGraphDataView,
   type GPUCommandGraph
-} from '../../src/gpu-core/gpu-command-graph';
+} from '../../src/graph/gpu-command-graph';
 import {
   GPURasterStatistics,
   type GPURasterBufferBand,

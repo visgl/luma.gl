@@ -8,8 +8,8 @@ import type {GPUTypeMap} from '../api/data';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution
-} from '../gpu-core/gpu-command-node';
-import {GPUCommandGraph} from '../gpu-core/gpu-command-graph';
+} from '../graph/gpu-command-node';
+import {GPUCommandGraph} from '../graph/gpu-command-graph';
 import type {GPUDataFrame, GPUDataFrameDictionary} from './gpu-data-frame';
 import type {GPUDataFrameQuery} from './gpu-data-frame-query';
 import {getGPUDataFrameAnalyticColumnFormat} from './gpu-global-aggregation-query';

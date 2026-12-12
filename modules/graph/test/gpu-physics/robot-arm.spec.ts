@@ -10,7 +10,7 @@ import {
 import {expect, it} from 'vitest';
 import {makeArmContactTrial} from '../../../../examples/experimental/gpu-rigid-body-world/robot-arm-contact';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUCommandGraph} from '../../src/gpu-core';
+import {GPUCommandGraph} from '../../src/graph/gpu-command-graph';
 import {GPURigidBodyWorld, GPUArticulationTree} from '../../src/gpu-physics';
 import {
   ARM_STIFFNESS,

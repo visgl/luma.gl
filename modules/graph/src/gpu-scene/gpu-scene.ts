@@ -8,7 +8,7 @@ import {
   GPUCommandGraph,
   type GPUGraphBufferHandle,
   type GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
+} from '../graph/gpu-command-graph';
 
 const UINT32_BYTE_LENGTH = Uint32Array.BYTES_PER_ELEMENT;
 const FLOAT32_BYTE_LENGTH = Float32Array.BYTES_PER_ELEMENT;

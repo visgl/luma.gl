@@ -3,12 +3,12 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuGraph.
 
-import {type GPUGraphOperation} from '../gpu-core/gpu-operation-definition';
-import {gpuCommand} from '../gpu-core/gpu-command-operation';
+import {type GPUGraphOperation} from '../graph/gpu-operation-definition';
+import {gpuCommand} from '../graph/gpu-command-operation';
 import {assert, type Buffer} from '@luma.gl/core/api';
 import {DynamicBuffer} from '../api/dynamic-resources/index';
 import type {GPUData, GPUVector} from '../api/data';
-import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
+import type {GPUCommandGraph, GPUGraphDataView} from '../graph/gpu-command-graph';
 import {
   getDegreeNodes,
   addDegreeViews,

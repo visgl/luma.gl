@@ -2,28 +2,28 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUCommandGraphNode} from '../gpu-core/gpu-command-node';
+import type {GPUCommandGraphNode} from '../graph/gpu-command-node';
 import type {
   GPUCommandGraph,
   GPUGraphDataView,
   GPUGraphVectorView
-} from '../gpu-core/gpu-command-graph';
+} from '../graph/gpu-command-graph';
 import {GPUScan} from './gpu-scan';
 import {
   createTransientVectorView,
   getViewElementOffset,
   validatePackedUint32View
-} from '../gpu-core/graph-data-view-utils';
-import {alignGraphVectorViews, getGraphVectorData} from '../gpu-core/graph-vector-view-utils';
+} from '../graph/graph-data-view-utils';
+import {alignGraphVectorViews, getGraphVectorData} from '../graph/graph-vector-view-utils';
 import {
   createChunkNode,
   getGraphDataRange,
   validateChunkViews
-} from '../gpu-core/utils/gpu-chunk-utils';
+} from '../graph/utils/gpu-chunk-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../gpu-core/gpu-dispatch-utils';
+} from '../graph/gpu-dispatch-utils';
 
 export type GPURunLengthEncodeProps = {
   id?: string;

@@ -7,7 +7,8 @@ import path from 'node:path';
 import * as experimentalRoot from '@luma.gl/graph/gpu-simulation';
 import * as simpleGraphRoot from '@luma.gl/graph/gpu-simple-graph';
 import * as executionGraph from '@luma.gl/graph/api';
-import * as gpuCore from '../../modules/graph/src/gpu-core';
+import {GPUGraph} from '../../modules/graph/src/graph/gpu-graph';
+import {GPUCommandGraph} from '../../modules/graph/src/graph/gpu-command-graph';
 import * as gpuCrossfilter from '@luma.gl/graph/gpu-crossfilter';
 import * as gpuDataframe from '@luma.gl/graph/gpu-dataframe';
 import * as gpuSQL from '@luma.gl/graph/gpu-sql';
@@ -63,12 +64,12 @@ describe('experimental GPU module naming', () => {
     expect(Object.keys(gpuDataframe).filter(name => /^Lu/.test(name))).toEqual([]);
   });
   test('distinguishes semantic graphs, command graphs, and graph analytics', () => {
-    expect(executionGraph.GPUGraph).toBe(gpuCore.GPUGraph);
-    expect(gpuCore.GPUGraph).not.toBe(gpuCore.GPUCommandGraph);
-    expect(gpuCore.GPUCommandGraph.name).toBe('GPUCommandGraph');
+    expect(executionGraph.GPUGraph).toBe(GPUGraph);
+    expect(GPUGraph).not.toBe(GPUCommandGraph);
+    expect(GPUCommandGraph.name).toBe('GPUCommandGraph');
     expect(gpuGraphModule.GPUGraphAlgorithmsData.name).toBe('GPUGraphAlgorithmsData');
-    expect(executionGraph.GPUCommandGraph).toBe(gpuCore.GPUCommandGraph);
-    expect(gpuCore.GPUCommandGraph).not.toBe(gpuGraphModule.GPUGraphAlgorithmsData);
+    expect(executionGraph.GPUCommandGraph).toBe(GPUCommandGraph);
+    expect(GPUCommandGraph).not.toBe(gpuGraphModule.GPUGraphAlgorithmsData);
   });
 
   test('publishes only the canonical package subpaths', () => {
@@ -145,7 +146,7 @@ describe('experimental GPU module naming', () => {
     expect(executionGraph.GPUDataView).toBeTypeOf('function');
     expect(executionGraph.GPUVector).toBeTypeOf('function');
     expect(executionGraph.getDataTypeByteLength).toBeTypeOf('function');
-    expect(gpuCore.GPUCommandGraph).toBeTypeOf('function');
+    expect(GPUCommandGraph).toBeTypeOf('function');
     expect(gpuGraphModule.GPUGraphAlgorithmsData).toBeTypeOf('function');
     expect(gpuVectorSearch.GPUSimilaritySearch).toBeTypeOf('function');
     expect(executionGraph.GPURecordBatch).toBeTypeOf('function');

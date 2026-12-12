@@ -4,7 +4,7 @@
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
 import {Buffer, type Device} from '@luma.gl/core/api';
-import {getDispatchBufferBindings} from '../gpu-core/gpu-declarative-command';
+import {getDispatchBufferBindings} from '../graph/gpu-declarative-command';
 import {
   GPUData,
   GPUVector,
@@ -18,13 +18,13 @@ import {
   type GPUCommandGraph,
   type GPUGraphBufferUse,
   type GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
+} from '../graph/gpu-command-graph';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../gpu-core/gpu-dispatch-utils';
+} from '../graph/gpu-dispatch-utils';
 import {GPUMask} from '../gpu-primitives/gpu-mask';
-import {createTransientVectorView, createTransientView} from '../gpu-core/graph-data-view-utils';
+import {createTransientVectorView, createTransientView} from '../graph/graph-data-view-utils';
 import type {GPUDataFrame} from './gpu-data-frame';
 import type {
   GPUDataFrameQueryExtensionContext,

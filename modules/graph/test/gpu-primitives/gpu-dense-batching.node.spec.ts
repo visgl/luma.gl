@@ -6,9 +6,9 @@ import {expect, test, vi} from 'vitest';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {GPUMatVec} from '../../src/gpu-primitives/gpu-matvec';
 import {GPUMatMul} from '../../src/gpu-primitives/gpu-matmul';
-import {GPUGraphVectorView} from '../../src/gpu-core/gpu-command-graph';
-import {BatchConformanceFixture} from '../gpu-core/batch-conformance-utils';
-import {getViewBindingRange} from '../../src/gpu-core/graph-data-view-utils';
+import {GPUGraphVectorView} from '../../src/graph/gpu-command-graph';
+import {BatchConformanceFixture} from '../graph/batch-conformance-utils';
+import {getViewBindingRange} from '../../src/graph/graph-data-view-utils';
 
 for (const kind of ['matvec', 'matmul'] as const) {
   test(`${kind} preserves chunks and bounds bindings without scratch`, () => {

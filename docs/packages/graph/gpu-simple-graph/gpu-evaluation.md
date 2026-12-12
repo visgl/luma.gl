@@ -65,9 +65,8 @@ Graph-based submodules now belong to [`@luma.gl/graph`](/docs/packages/graph). I
 
 | Subpath | Reference |
 | --- | --- |
-| `@luma.gl/graph/api` | [GPU Data and GPUVector storage](/docs/packages/graph/api/gpu-data) |
-| `gpu-graph` | [GPUCommandGraph execution scheduling](/docs/packages/graph/api/gpu-command-graph) |
-| `gpu-core` | [Compute primitives, programs, and execution helpers](/docs/packages/graph/gpu-primitives) |
+| `api` | [GPU data and vector storage](/docs/packages/graph/api/gpu-data), [command scheduling](/docs/packages/graph/api/gpu-command-graph) |
+| `gpu-primitives` | [Compute primitives, programs, and execution helpers](/docs/packages/graph/gpu-primitives) |
 | `gpu-graph-algorithms` | [Graph analytics and layouts](/docs/packages/graph/gpu-graph-algorithms) |
 | `gpu-parse` | [Encoded columnar page decoding](/docs/packages/graph/gpu-parse) |
 | `gpu-physics` | [GPU-resident physics](/docs/packages/graph/gpu-physics) |

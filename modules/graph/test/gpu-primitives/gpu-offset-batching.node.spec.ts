@@ -6,8 +6,8 @@ import {expect, test, vi} from 'vitest';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {GPUFlagOffsets} from '../../src/gpu-primitives/gpu-flag-offsets';
 import {GPUSegmentOffsets} from '../../src/gpu-primitives/gpu-segment-offsets';
-import {getGraphDataPrefix} from '../../src/gpu-core/graph-data-view-utils';
-import {BatchConformanceFixture} from '../gpu-core/batch-conformance-utils';
+import {getGraphDataPrefix} from '../../src/graph/graph-data-view-utils';
+import {BatchConformanceFixture} from '../graph/batch-conformance-utils';
 
 test('prefix views borrow buffers and retain complete chunks without allocating scratch', () => {
   const device = new NullDevice({});

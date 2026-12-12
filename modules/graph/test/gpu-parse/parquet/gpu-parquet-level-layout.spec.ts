@@ -5,7 +5,7 @@ import {expect, it} from 'vitest';
 
 import {Buffer} from '@luma.gl/core/api';
 import {GPUParquetLevelLayout} from '@luma.gl/graph/gpu-parse';
-import {GPUCommandGraph} from '../../../src/gpu-core/gpu-command-graph';
+import {GPUCommandGraph} from '../../../src/graph/gpu-command-graph';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 it('GPUParquetLevelLayout materializes validity, rows, and list offsets', async () => {

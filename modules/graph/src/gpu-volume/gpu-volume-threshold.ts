@@ -5,10 +5,10 @@
 import {
   lowerDispatchCommand,
   type GPUGraphDispatchBufferBinding
-} from '../gpu-core/gpu-declarative-command';
-import {addGPUCommandNodes} from '../gpu-core/gpu-command-node';
-import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
-import {getViewElementOffset} from '../gpu-core/graph-data-view-utils';
+} from '../graph/gpu-declarative-command';
+import {addGPUCommandNodes} from '../graph/gpu-command-node';
+import type {GPUCommandGraph, GPUGraphDataView} from '../graph/gpu-command-graph';
+import {getViewElementOffset} from '../graph/graph-data-view-utils';
 import type {GPUVolumeBufferChannel} from './types';
 import {
   assertVolumeStorageBindingFits,

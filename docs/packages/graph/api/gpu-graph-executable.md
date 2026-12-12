@@ -142,7 +142,7 @@ updates the angular position of each particle, then draws the state in the same 
 
 ## Reproduce the performance comparison
 
-Run `yarn test-headless modules/graph/test/gpu-core/gpu-executable-benchmark.spec.ts`
+Run `yarn test-headless modules/graph/test/graph/gpu-executable-benchmark.spec.ts`
 on a WebGPU device. The benchmark compares handwritten WebGPU, uncached and cached
 `run()`, persistent execution and persistent execution with fusion enabled. It covers
 one and two operations, a 20-operation chain, 100 independent outputs, four chunks

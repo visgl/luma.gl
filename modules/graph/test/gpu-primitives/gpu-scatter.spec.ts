@@ -4,7 +4,7 @@
 
 import {expect, it} from 'vitest';
 import {Buffer} from '@luma.gl/core/api';
-import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
+import {GPUCommandGraph} from '../../src/graph/gpu-command-graph';
 import {GPUScatter} from '../../src/gpu-primitives/gpu-scatter';
 import {GPUData} from '@luma.gl/graph/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';

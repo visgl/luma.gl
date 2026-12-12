@@ -2,21 +2,21 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {getDispatchBufferBindings} from '../gpu-core/gpu-declarative-command';
+import {getDispatchBufferBindings} from '../graph/gpu-declarative-command';
 import {
   GPUCommandGraph,
   type GPUGraphBufferUse,
   type GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
+} from '../graph/gpu-command-graph';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../gpu-core/gpu-dispatch-utils';
+} from '../graph/gpu-dispatch-utils';
 import {
   doGraphDataViewsOverlap,
   getViewElementOffset,
   validatePackedUint32View
-} from '../gpu-core/graph-data-view-utils';
+} from '../graph/graph-data-view-utils';
 import type {GPUTraceTemporalIndexLevel} from './gpu-trace-temporal-index';
 
 const TEMPORAL_INDEX_BUILD_WORKGROUP_SIZE = 256;

@@ -4,8 +4,8 @@ import {expect, it} from 'vitest';
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer} from '@luma.gl/core/api';
-import {GPUCommandGraph, type GPUGraphDataView} from '../../src/gpu-core/gpu-command-graph';
-import {getViewBindingRange} from '../../src/gpu-core/graph-data-view-utils';
+import {GPUCommandGraph, type GPUGraphDataView} from '../../src/graph/gpu-command-graph';
+import {getViewBindingRange} from '../../src/graph/graph-data-view-utils';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {
   GPU_CLUSTERING_WORKGROUP_SIZE,

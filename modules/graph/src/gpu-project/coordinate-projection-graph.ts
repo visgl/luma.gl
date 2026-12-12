@@ -7,7 +7,7 @@ import {graphDispose} from '../utils/graph-dispose';
 import {assert, type Device} from '@luma.gl/core/api';
 import {CPUVector, GPUVector} from '../api/data';
 import {GPUSimpleGraph} from '../gpu-simple-graph/gpu-simple-graph';
-import {GPUGraph} from '../gpu-core/gpu-graph';
+import {GPUGraph} from '../graph/gpu-graph';
 import type {CPUProjectionOperationProps} from './cpu-projection-operation';
 import {gpuProjectCoordinates} from './gpu-project-coordinates';
 

@@ -10,8 +10,8 @@ import {
   GPU_HASH_INDEX_EMPTY_KEY
 } from '../../src/gpu-primitives/gpu-hash-index';
 import {GPUHashJoin} from '../../src/gpu-primitives/gpu-hash-join';
-import {type GPUGraphDataView, type GPUGraphVectorView} from '../../src/gpu-core/gpu-command-graph';
-import {BATCH_PARTITIONS, BatchConformanceFixture} from '../gpu-core/batch-conformance-utils';
+import {type GPUGraphDataView, type GPUGraphVectorView} from '../../src/graph/gpu-command-graph';
+import {BATCH_PARTITIONS, BatchConformanceFixture} from '../graph/batch-conformance-utils';
 
 const emptyKey = GPU_HASH_INDEX_EMPTY_KEY;
 

@@ -7,7 +7,7 @@ import {Buffer, Texture} from '@luma.gl/core/api';
 import {GPUDataEvaluator, GPUEvaluationScope} from '@luma.gl/graph/gpu-simple-graph';
 import {GPUData, type GPUVector} from '@luma.gl/graph/api';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPURenderOperation} from '../../src/gpu-core/gpu-render-operation';
+import {GPURenderOperation} from '../../src/graph/gpu-render-operation';
 import {
   GPUSimpleGraph,
   GPUSimpleGraphValue,

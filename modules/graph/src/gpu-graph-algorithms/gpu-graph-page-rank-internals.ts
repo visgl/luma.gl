@@ -8,13 +8,13 @@ import {
   getScalarBindingDeclarations,
   type GraphAlgorithmBinding
 } from './gpu-graph-algorithm-dispatch';
-import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
+import type {GPUCommandGraph, GPUGraphDataView} from '../graph/gpu-command-graph';
 import {
   type GPUBoundedDispatchLayout,
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../gpu-core/gpu-dispatch-utils';
-import {createTransientView, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
+} from '../graph/gpu-dispatch-utils';
+import {createTransientView, getViewElementOffset} from '../graph/graph-data-view-utils';
 import {getGPUReductionStrategy} from '../gpu-primitives/gpu-reduction';
 import type {GPUGraphAlgorithmsPageRank} from './gpu-graph-page-rank';
 

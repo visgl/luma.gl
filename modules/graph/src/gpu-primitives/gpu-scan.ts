@@ -2,26 +2,26 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUCommandGraphNode} from '../gpu-core/gpu-command-node';
+import {type GPUCommandGraphNode} from '../graph/gpu-command-node';
 import {type Device, type ComputeShaderLayout} from '@luma.gl/core/api';
-import {lowerDispatchCommand} from '../gpu-core/gpu-declarative-command';
+import {lowerDispatchCommand} from '../graph/gpu-declarative-command';
 import {
   GPUCommandGraph,
   type GPUGraphDataView,
   GPUGraphVectorView
-} from '../gpu-core/gpu-command-graph';
+} from '../graph/gpu-command-graph';
 import {
   type GPUBoundedDispatchLayout,
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../gpu-core/gpu-dispatch-utils';
+} from '../graph/gpu-dispatch-utils';
 import {
   createTransientView,
   getViewElementOffset,
   validatePackedUint32View
-} from '../gpu-core/graph-data-view-utils';
-import {alignGraphVectorViews} from '../gpu-core/graph-vector-view-utils';
-import {getGPUShaderSubgroupStrategy} from '../gpu-core/utils/gpu-subgroup-utils';
+} from '../graph/graph-data-view-utils';
+import {alignGraphVectorViews} from '../graph/graph-vector-view-utils';
+import {getGPUShaderSubgroupStrategy} from '../graph/utils/gpu-subgroup-utils';
 
 const SCAN_WORKGROUP_SIZE = 256;
 const MAXIMUM_SCAN_SUBGROUP_COUNT = 64;

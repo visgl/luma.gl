@@ -8,8 +8,8 @@ import {
   type GPUField,
   getGPUVectorWGSLLayout
 } from '../api/data';
-import {getViewElementOffset} from '../gpu-core/graph-data-view-utils';
-import {type GPUCommandGraph, type GPUGraphDataView} from '../gpu-core/gpu-command-graph';
+import {getViewElementOffset} from '../graph/graph-data-view-utils';
+import {type GPUCommandGraph, type GPUGraphDataView} from '../graph/gpu-command-graph';
 import {
   addGPUAnalyticsWordPass,
   createGPUAnalyticsResultTable,

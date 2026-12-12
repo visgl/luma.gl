@@ -2,26 +2,26 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUCommandGraphNode} from '../gpu-core/gpu-command-node';
+import {type GPUCommandGraphNode} from '../graph/gpu-command-node';
 import {Buffer} from '@luma.gl/core/api';
-import {lowerDispatchCommand, getDispatchBufferBindings} from '../gpu-core/gpu-declarative-command';
-import type {DrawCommandBufferView} from '../gpu-core/draw-command-buffer';
+import {lowerDispatchCommand, getDispatchBufferBindings} from '../graph/gpu-declarative-command';
+import type {DrawCommandBufferView} from '../graph/draw-command-buffer';
 import {
   GPUCommandGraph,
   type GPUGraphBufferUse,
   type GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
+} from '../graph/gpu-command-graph';
 import {
   createTransientView,
   doGraphDataViewsOverlap,
   getViewElementOffset,
   validatePackedUint32View
-} from '../gpu-core/graph-data-view-utils';
+} from '../graph/graph-data-view-utils';
 import {GPU_SCENE_ACTIVE_FLAG, GPU_SCENE_INVALID_REFERENCE, type GPUSceneView} from './gpu-scene';
 import {
   getGPUShaderSubgroupStrategy,
   getSubgroupBallotHelpersWGSL
-} from '../gpu-core/utils/gpu-subgroup-utils';
+} from '../graph/utils/gpu-subgroup-utils';
 
 const SCENE_DRAW_WORKGROUP_SIZE = 256;
 const UINT32_BYTE_LENGTH = Uint32Array.BYTES_PER_ELEMENT;

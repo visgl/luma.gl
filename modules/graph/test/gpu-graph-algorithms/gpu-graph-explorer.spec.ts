@@ -8,7 +8,7 @@ import {
   decodeGPUIndexPickInfo,
   INDEX_PICKING_READBACK_BYTE_LENGTH
 } from '../../src/gpu-scene/gpu-index-picking-target';
-import {type GPUGraphDataView} from '../../src/gpu-core/gpu-command-graph';
+import {type GPUGraphDataView} from '../../src/graph/gpu-command-graph';
 import type {GPUVector} from '@luma.gl/graph/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it, vi} from 'vitest';

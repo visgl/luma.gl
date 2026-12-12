@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer} from '@luma.gl/core/api';
-import type {GPUCommandGraph, GPUGraphBufferHandle} from '../gpu-core/gpu-command-graph';
+import type {GPUCommandGraph, GPUGraphBufferHandle} from '../graph/gpu-command-graph';
 
 /** Stable slot tiles also fit default WebGPU workgroup limits. */
 const EVENT_WORKGROUP_SIZE = 64;

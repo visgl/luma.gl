@@ -6,16 +6,13 @@ import {
   type BoundKernel,
   createBoundKernel,
   createBoundKernelAsync
-} from '../gpu-core/utils/bound-kernel';
+} from '../graph/utils/bound-kernel';
 import {Buffer, type CommandEncoder} from '@luma.gl/core/api';
 import {Matrix4} from '@math.gl/core/matrix';
 import {normalizeRigidBodyRotation} from './rigid-body-properties';
 
-import type {
-  GPUCommandGraph,
-  GPUCommandGraphComputeExecutable
-} from '../gpu-core/gpu-command-graph';
-import type {GPUGraphBufferHandle} from '../gpu-core/gpu-command-graph';
+import type {GPUCommandGraph, GPUCommandGraphComputeExecutable} from '../graph/gpu-command-graph';
+import type {GPUGraphBufferHandle} from '../graph/gpu-command-graph';
 import type {GPURigidBody} from './rigid-body-properties';
 
 export type GPURigidBodyBounds = readonly [

@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUGraphOperation} from '../gpu-core/gpu-operation-definition';
-import {alignGraphVectorViews} from '../gpu-core/graph-vector-view-utils';
-import {getViewElementOffset, validatePackedView} from '../gpu-core/graph-data-view-utils';
-import {createChunkNode, validateChunkViews} from '../gpu-core/utils/gpu-chunk-utils';
+import type {GPUGraphOperation} from '../graph/gpu-operation-definition';
+import {alignGraphVectorViews} from '../graph/graph-vector-view-utils';
+import {getViewElementOffset, validatePackedView} from '../graph/graph-data-view-utils';
+import {createChunkNode, validateChunkViews} from '../graph/utils/gpu-chunk-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../gpu-core/gpu-dispatch-utils';
+} from '../graph/gpu-dispatch-utils';
 
 /** Advance moving sphere centers at constant velocity. The fourth lanes hold radius and inverse mass. */
 export const gpuAdvanceSpheres = {

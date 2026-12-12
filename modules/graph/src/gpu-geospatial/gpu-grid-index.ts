@@ -3,18 +3,18 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuSpatial.
 
-import {type GPUCommandGraphNode} from '../gpu-core/gpu-command-node';
+import {type GPUCommandGraphNode} from '../graph/gpu-command-node';
 import {
   type GPUCommandGraph,
   type GPUGraphDataView,
   GPUGraphVectorView
-} from '../gpu-core/gpu-command-graph';
+} from '../graph/gpu-command-graph';
 import {getGPUGridIndexCommandNodesWithDispatchLimit} from './gpu-grid-index-internals';
 import {
   doGraphDataViewsOverlap,
   validatePackedUint32View,
   validatePackedView
-} from '../gpu-core/graph-data-view-utils';
+} from '../graph/graph-data-view-utils';
 
 const MAXIMUM_UINT32 = 0xffffffff;
 

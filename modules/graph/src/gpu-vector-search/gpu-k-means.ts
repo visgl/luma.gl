@@ -9,13 +9,13 @@ import {
   getViewElementOffset,
   validatePackedUint32View,
   validatePackedView
-} from '../gpu-core/graph-data-view-utils';
+} from '../graph/graph-data-view-utils';
 import {
   GPUGraphVectorView,
   type GPUCommandGraph,
   type GPUGraphBufferUse,
   type GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
+} from '../graph/gpu-command-graph';
 import {GPUGroupAggregation} from '../gpu-primitives/gpu-group-aggregation';
 import {
   GPU_CLUSTERING_WORKGROUP_SIZE,

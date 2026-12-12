@@ -5,7 +5,7 @@
 import {expect, it} from 'vitest';
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUCommandGraph} from '../../src/gpu-core';
+import {GPUCommandGraph} from '../../src/graph/gpu-command-graph';
 import {GPURigidBodyWorld, type GPURigidBody} from '../../src/gpu-physics';
 import {addRigidBodyEventCompaction} from '../../src/gpu-physics/rigid-body-event-compaction';
 

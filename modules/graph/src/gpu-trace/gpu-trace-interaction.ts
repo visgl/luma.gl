@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {getDispatchBufferBindings} from '../gpu-core/gpu-declarative-command';
-import type {DrawCommandBufferView} from '../gpu-core/draw-command-buffer';
+import {getDispatchBufferBindings} from '../graph/gpu-declarative-command';
+import type {DrawCommandBufferView} from '../graph/draw-command-buffer';
 import {GPUAncestorProjection} from '../gpu-primitives/gpu-ancestor-projection';
 import {
   GPUCommandGraph,
   type GPUGraphBufferUse,
   type GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
+} from '../graph/gpu-command-graph';
 import {
   GPUGraphTraversal,
   type GPUGraphTraversalDirection
@@ -23,7 +23,7 @@ import {
   getViewElementOffset,
   validatePackedUint32View,
   validatePackedView
-} from '../gpu-core/graph-data-view-utils';
+} from '../graph/graph-data-view-utils';
 
 const TRACE_INTERACTION_WORKGROUP_SIZE = 256;
 const UINT32_BYTE_LENGTH = Uint32Array.BYTES_PER_ELEMENT;

@@ -84,9 +84,9 @@ async function runBroadPhaseBenchmark(options) {
   ] = await Promise.all([
     import(`${root}/modules/core/src/api/index.ts`),
     import(`${root}/modules/core/src/webgpu/index.ts`),
-    import(`${root}/modules/graph/src/gpu-core/gpu-command-graph.ts`),
-    import(`${root}/modules/graph/src/gpu-core/gpu-command-node.ts`),
-    import(`${root}/modules/graph/src/gpu-core/diagnostics/gpu-command-graph-inspector.ts`),
+    import(`${root}/modules/graph/src/graph/gpu-command-graph.ts`),
+    import(`${root}/modules/graph/src/graph/gpu-command-node.ts`),
+    import(`${root}/modules/graph/src/graph/diagnostics/gpu-command-graph-inspector.ts`),
     import(`${root}/modules/graph/src/gpu-physics/rigid-body-broad-phase.ts`)
   ]);
   const device = await luma.createDevice({

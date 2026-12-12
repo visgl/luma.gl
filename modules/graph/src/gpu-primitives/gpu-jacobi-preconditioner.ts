@@ -6,19 +6,19 @@ import type {
   GPUCommandGraph,
   GPUGraphDataView,
   GPUGraphVectorView
-} from '../gpu-core/gpu-command-graph';
-import type {GPUCommandGraphNode} from '../gpu-core/gpu-command-node';
-import {getViewElementOffset, validatePackedView} from '../gpu-core/graph-data-view-utils';
-import {alignGraphVectorViews, getGraphVectorData} from '../gpu-core/graph-vector-view-utils';
+} from '../graph/gpu-command-graph';
+import type {GPUCommandGraphNode} from '../graph/gpu-command-node';
+import {getViewElementOffset, validatePackedView} from '../graph/graph-data-view-utils';
+import {alignGraphVectorViews, getGraphVectorData} from '../graph/graph-vector-view-utils';
 import {
   createChunkNode,
   getGraphDataRange,
   validateChunkViews
-} from '../gpu-core/utils/gpu-chunk-utils';
+} from '../graph/utils/gpu-chunk-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../gpu-core/gpu-dispatch-utils';
+} from '../graph/gpu-dispatch-utils';
 
 export type GPUJacobiPreconditionerProps = {
   id?: string;

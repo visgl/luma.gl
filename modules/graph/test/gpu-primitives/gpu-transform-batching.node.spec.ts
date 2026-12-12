@@ -7,9 +7,9 @@ import {NullDevice} from '@luma.gl/core/test-utils';
 import {GPUFFT1D, getGPUFFT1DSupport} from '../../src/gpu-primitives/gpu-fft1d';
 import {GPUFFT2D, getGPUFFT2DSupport} from '../../src/gpu-primitives/gpu-fft2d';
 import {GPUConvolution, getGPUConvolutionSupport} from '../../src/gpu-primitives/gpu-convolution';
-import {GPUGraphVectorView} from '../../src/gpu-core/gpu-command-graph';
-import {getViewBindingRange} from '../../src/gpu-core/graph-data-view-utils';
-import {BatchConformanceFixture} from '../gpu-core/batch-conformance-utils';
+import {GPUGraphVectorView} from '../../src/graph/gpu-command-graph';
+import {getViewBindingRange} from '../../src/graph/graph-data-view-utils';
+import {BatchConformanceFixture} from '../graph/batch-conformance-utils';
 
 test('FFT batching bounds scratch and splits bindings without packing caller buffers', () => {
   const device = makeDevice(1024);

@@ -8,7 +8,7 @@ import {
   type GPUVectorWGSLFormat as GPUExpressionNumericFormat,
   type GPUTypeMap
 } from '../api/data';
-import {getGPUExpressionCastWGSL, GPU_EXPRESSION_CAST_WGSL} from '../gpu-core/gpu-expression-cast';
+import {getGPUExpressionCastWGSL, GPU_EXPRESSION_CAST_WGSL} from '../graph/gpu-expression-cast';
 import type {GPUDataFrame} from './gpu-data-frame';
 import type {GPUDataFrameDerivedColumn} from './gpu-data-frame-query';
 import {isGPUScalarFunction, type GPUExpressionUnaryOperator} from './gpu-expression';

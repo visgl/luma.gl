@@ -2,26 +2,23 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUCommandGraphNode} from '../gpu-core/gpu-command-node';
+import {type GPUCommandGraphNode} from '../graph/gpu-command-node';
 import type {Device} from '@luma.gl/core/api';
-import {lowerDispatchCommand} from '../gpu-core/gpu-declarative-command';
+import {lowerDispatchCommand} from '../graph/gpu-declarative-command';
 import {getGPUVectorChunks} from '../api/data';
 import {
   GPUCommandGraph,
   type GPUGraphDataView,
   type GPUGraphVectorView
-} from '../gpu-core/gpu-command-graph';
-import {
-  getBoundedDispatchLayout,
-  type GPUBoundedDispatchLayout
-} from '../gpu-core/gpu-dispatch-utils';
+} from '../graph/gpu-command-graph';
+import {getBoundedDispatchLayout, type GPUBoundedDispatchLayout} from '../graph/gpu-dispatch-utils';
 import {
   doGraphDataViewsOverlap,
   getGraphDataPrefix,
   getViewElementOffset,
   validatePackedView
-} from '../gpu-core/graph-data-view-utils';
-import {getGraphVectorData} from '../gpu-core/graph-vector-view-utils';
+} from '../graph/graph-data-view-utils';
+import {getGraphVectorData} from '../graph/graph-vector-view-utils';
 
 /** Width and height of one workgroup-memory transpose tile. */
 export const GPU_TRANSPOSE_TILE_SIZE = 16;

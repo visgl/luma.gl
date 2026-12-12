@@ -5,13 +5,13 @@
 import {
   createGPUComputeCommandNode,
   type GPUCommandGraphComputeNode
-} from '../../gpu-core/gpu-command-node';
-import {setGPUComputeDispatchWorkgroups} from '../../gpu-core/gpu-command-dispatch-metadata';
+} from '../../graph/gpu-command-node';
+import {setGPUComputeDispatchWorkgroups} from '../../graph/gpu-command-dispatch-metadata';
 import type {
   GPUGraphBufferHandle,
   GPUGraphDataView,
   GPUGraphTextureHandle
-} from '../../gpu-core/gpu-command-graph';
+} from '../../graph/gpu-command-graph';
 import type {Device} from '@luma.gl/core/api';
 import {Kernel} from '../../execution/compute/kernel';
 import {SCIENTIFIC_FLOW_SAMPLING} from './scientific-flow-sampling-shaders';

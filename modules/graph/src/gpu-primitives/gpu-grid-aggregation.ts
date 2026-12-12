@@ -3,29 +3,29 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {GPU_GRID_COORDINATE_WGSL} from '../gpu-geospatial/gpu-grid-coordinate';
-import type {GPUCommandGraphNode} from '../gpu-core/gpu-command-node';
+import type {GPUCommandGraphNode} from '../graph/gpu-command-node';
 import {
   GPUCommandGraph,
   GPUGraphVectorView,
   type GPUGraphBufferUse,
   type GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
+} from '../graph/gpu-command-graph';
 import type {GPUGridBinningBounds} from '../gpu-geospatial/gpu-grid-binning';
 import {
   createTransientView,
   getViewElementOffset,
   validatePackedView
-} from '../gpu-core/graph-data-view-utils';
+} from '../graph/graph-data-view-utils';
 import {
   getGPUShaderSubgroupStrategy,
   getSubgroupBallotHelpersWGSL
-} from '../gpu-core/utils/gpu-subgroup-utils';
+} from '../graph/utils/gpu-subgroup-utils';
 
-import {alignGraphVectorViews, getGraphVectorData} from '../gpu-core/graph-vector-view-utils';
+import {alignGraphVectorViews, getGraphVectorData} from '../graph/graph-vector-view-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../gpu-core/gpu-dispatch-utils';
+} from '../graph/gpu-dispatch-utils';
 import {getSpatialCommandNodes, validateSpatialWrites} from '../gpu-geospatial/gpu-spatial-utils';
 
 const GRID_AGGREGATION_WORKGROUP_SIZE = 256;

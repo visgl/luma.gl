@@ -6,7 +6,7 @@ import {
   type BoundKernel,
   createBoundKernel,
   createBoundKernelAsync
-} from '../gpu-core/utils/bound-kernel';
+} from '../graph/utils/bound-kernel';
 
 import {Buffer} from '@luma.gl/core/api';
 
@@ -14,7 +14,7 @@ import type {
   GPUCommandGraph,
   GPUGraphBufferHandle,
   GPUCommandGraphComputeExecutable
-} from '../gpu-core/gpu-command-graph';
+} from '../graph/gpu-command-graph';
 
 /** Schedule only enabled, awake instances that have no latched local failure. */
 export function getEnsembleShader(

@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUCommandGraphNode} from '../gpu-core/gpu-command-node';
+import {type GPUCommandGraphNode} from '../graph/gpu-command-node';
 import type {ComputeShaderLayout} from '@luma.gl/core/api';
-import {lowerDispatchCommand} from '../gpu-core/gpu-declarative-command';
-import {GPUCommandGraph, type GPUGraphDataView} from '../gpu-core/gpu-command-graph';
+import {lowerDispatchCommand} from '../graph/gpu-declarative-command';
+import {GPUCommandGraph, type GPUGraphDataView} from '../graph/gpu-command-graph';
 import {
   getBoundedWorkgroupLayout,
   type GPUBoundedDispatchLayout
-} from '../gpu-core/gpu-dispatch-utils';
-import {getViewElementOffset, validatePackedUint32View} from '../gpu-core/graph-data-view-utils';
+} from '../graph/gpu-dispatch-utils';
+import {getViewElementOffset, validatePackedUint32View} from '../graph/graph-data-view-utils';
 
 const WORKGROUP_SIZE = 256;
 

@@ -8,17 +8,17 @@ import type {
   GPUCommandGraph,
   GPUGraphDataView,
   GPUGraphVectorView
-} from '../gpu-core/gpu-command-graph';
-import {createChunkNode, validateChunkViews} from '../gpu-core/utils/gpu-chunk-utils';
+} from '../graph/gpu-command-graph';
+import {createChunkNode, validateChunkViews} from '../graph/utils/gpu-chunk-utils';
 import {
   getViewElementOffset,
   getViewBindingRange,
   validatePackedView
-} from '../gpu-core/graph-data-view-utils';
+} from '../graph/graph-data-view-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../gpu-core/gpu-dispatch-utils';
+} from '../graph/gpu-dispatch-utils';
 
 /** Packed scalar and float-vector formats supported by spatial kernels. */
 const SPATIAL_FORMATS = ['float32x2', 'float32x3', 'float32x4', 'uint32', 'float32'] as const;

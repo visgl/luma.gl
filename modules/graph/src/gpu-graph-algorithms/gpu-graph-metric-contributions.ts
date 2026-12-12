@@ -5,11 +5,11 @@
 
 import type {Device} from '@luma.gl/core/api';
 import type {GPUVector} from '../api/data';
-import type {GPUCommandGraph} from '../gpu-core/gpu-command-graph';
+import type {GPUCommandGraph} from '../graph/gpu-command-graph';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution
-} from '../gpu-core/gpu-command-node';
+} from '../graph/gpu-command-node';
 import {allocateOutput} from './gpu-graph-output';
 import {namedModularity} from './gpu-graph-modularity-views';
 import {

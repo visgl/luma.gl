@@ -12,13 +12,13 @@ import type {
   GPUCommandGraph,
   GPUGraphDataView,
   GPUGraphVectorView
-} from '../gpu-core/gpu-command-graph';
+} from '../graph/gpu-command-graph';
 import {
   type GPUBoundedDispatchLayout,
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../gpu-core/gpu-dispatch-utils';
-import {getViewElementOffset} from '../gpu-core/graph-data-view-utils';
+} from '../graph/gpu-dispatch-utils';
+import {getViewElementOffset} from '../graph/graph-data-view-utils';
 import type {GPUGraphAlgorithmsBreadthFirstSearch} from './gpu-graph-breadth-first-search';
 import type {GPUGraphAlgorithmsAdjacency} from './gpu-graph-topology';
 

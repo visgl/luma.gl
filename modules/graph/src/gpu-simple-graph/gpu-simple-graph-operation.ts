@@ -6,7 +6,7 @@ import type {GPUVectorFormat} from '../api/data';
 import {GPUDataEvaluator} from './operation/gpu-data-evaluator';
 import {GPUVectorEvaluator} from './operation/gpu-vector-evaluator';
 import {getGPUDataEvaluatorFormat} from './operation/gpu-evaluator-inspection';
-import type {GPUGraphStep, GPUGraphOperationMetadata} from '../gpu-core/gpu-operation';
+import type {GPUGraphStep, GPUGraphOperationMetadata} from '../graph/gpu-operation';
 
 export type GPUSimpleGraphEvaluator = GPUDataEvaluator | GPUVectorEvaluator;
 

@@ -2,21 +2,21 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUCommandGraphNode} from '../gpu-core/gpu-command-node';
-import {lowerDispatchCommand, getDispatchBufferBindings} from '../gpu-core/gpu-declarative-command';
+import {type GPUCommandGraphNode} from '../graph/gpu-command-node';
+import {lowerDispatchCommand, getDispatchBufferBindings} from '../graph/gpu-declarative-command';
 import {
   GPUCommandGraph,
   type GPUGraphVectorView,
   type GPUGraphBufferUse,
   type GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
+} from '../graph/gpu-command-graph';
 import {
   createTransientView,
   doGraphDataViewsOverlap,
   getViewElementOffset,
   validatePackedUint32View
-} from '../gpu-core/graph-data-view-utils';
-import {alignGraphVectorViews, getGraphVectorData} from '../gpu-core/graph-vector-view-utils';
+} from '../graph/graph-data-view-utils';
+import {alignGraphVectorViews, getGraphVectorData} from '../graph/graph-vector-view-utils';
 
 const HASH_INDEX_WORKGROUP_SIZE = 256;
 const HASH_INDEX_COMPARE_EXCHANGE_RETRY_COUNT = 4;

@@ -6,17 +6,17 @@ import {graphDispose} from '../utils/graph-dispose';
 import {
   type GPUGraphConfiguredOperation,
   type GPUGraphOperationArguments
-} from '../gpu-core/gpu-operation-definition';
-import {GPUGraph} from '../gpu-core/gpu-graph';
+} from '../graph/gpu-operation-definition';
+import {GPUGraph} from '../graph/gpu-graph';
 import type {TextureFormat} from '@luma.gl/core/api';
-import type {GPUGraphOutputs} from '../gpu-core/compiler/gpu-texture-plan';
-import {GPUGraphTexture, type GPUGraphTextureDescriptor} from '../gpu-core/gpu-graph-value';
-import {GPUExpressionOperation} from '../gpu-core/gpu-expression-operation';
+import type {GPUGraphOutputs} from '../graph/compiler/gpu-texture-plan';
+import {GPUGraphTexture, type GPUGraphTextureDescriptor} from '../graph/gpu-graph-value';
+import {GPUExpressionOperation} from '../graph/gpu-expression-operation';
 import type {
   GPUGraphCompileOptions,
   SelectedOutputs,
   OutputSelection
-} from '../gpu-core/gpu-result-selection';
+} from '../graph/gpu-result-selection';
 import type {
   GPUGraphScalarFormat,
   GPUGraphVectorFormat,
@@ -25,7 +25,7 @@ import type {
   GPUGraphValueDescriptor,
   GPUGraphScalar,
   GPUGraphVector
-} from '../gpu-core/gpu-graph-value';
+} from '../graph/gpu-graph-value';
 import {CompiledGPUSimpleExpressionGraph} from './compiled-gpu-expression-graph';
 import {assert, type Device} from '@luma.gl/core/api';
 import {GPUDataEvaluator, type GPUDataEvaluatorTargetBuffer} from './operation/gpu-data-evaluator';
@@ -34,19 +34,19 @@ import {inspectEvaluators as getGPUDataEvaluatorInspection} from './operation/gp
 import {type GPUEvaluationScope} from './operation/gpu-evaluation-scope';
 import type {GPUVector, GPUVectorFormat} from '../api/data';
 
-import {gpuRender, GPURenderOperation, type GPURenderProps} from '../gpu-core/gpu-render-operation';
-import {type GPUCommandGraphEncodeOptions} from '../gpu-core/gpu-command-graph';
+import {gpuRender, GPURenderOperation, type GPURenderProps} from '../graph/gpu-render-operation';
+import {type GPUCommandGraphEncodeOptions} from '../graph/gpu-command-graph';
 import {
   GPUCompositeOperation,
   getGPUOperationTree,
   type GPUGraphOperationLike,
   type GPUGraphOperationTree,
   type GPUGraphEntry
-} from '../gpu-core/gpu-operation';
-import {GPUGraphScalarLiteral} from '../gpu-core/gpu-semantic-state-operation';
-import {GPUGraphScalarOperation} from '../gpu-core/gpu-semantic-scalar-operation';
-import {GPUGraphVectorMADD} from '../gpu-core/gpu-semantic-vector-operation';
-import {type GPUGraphBindings} from '../gpu-core/compiler/gpu-graph-compiler';
+} from '../graph/gpu-operation';
+import {GPUGraphScalarLiteral} from '../graph/gpu-semantic-state-operation';
+import {GPUGraphScalarOperation} from '../graph/gpu-semantic-scalar-operation';
+import {GPUGraphVectorMADD} from '../graph/gpu-semantic-vector-operation';
+import {type GPUGraphBindings} from '../graph/compiler/gpu-graph-compiler';
 import {
   GPUSimpleGraphOperation,
   getSimpleGraphEvaluatorFormat,
@@ -59,7 +59,7 @@ import {
 } from './gpu-simple-graph-transfer';
 import {GPUSimpleGraphValue, GPUSimpleGraphValueOperation} from './gpu-simple-graph-value';
 import {SimpleGraphLowering, type SimpleOperation} from './gpu-simple-graph-lowering';
-import {GPUCommandGraphBuilder, type CompiledGPUCommandGraph} from '../gpu-core/gpu-command-graph';
+import {GPUCommandGraphBuilder, type CompiledGPUCommandGraph} from '../graph/gpu-command-graph';
 
 /** Inspection record for one evaluator in dependency order. */
 export type GPUSimpleGraphNode = {

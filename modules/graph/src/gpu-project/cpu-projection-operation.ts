@@ -5,7 +5,7 @@
 
 import {assert} from '@luma.gl/core/api';
 import type {Projection} from '@math.gl/geospatial/projection-types';
-import {GPUCPUOperation} from '../gpu-core/gpu-cpu-operation';
+import {GPUCPUOperation} from '../graph/gpu-cpu-operation';
 
 export type CPUProjectionOperationProps = {
   id: string;

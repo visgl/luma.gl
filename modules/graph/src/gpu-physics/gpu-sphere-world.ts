@@ -7,7 +7,7 @@ import {
   type BoundKernel,
   createBoundKernel,
   createBoundKernelAsync
-} from '../gpu-core/utils/bound-kernel';
+} from '../graph/utils/bound-kernel';
 
 import {Buffer, type Binding, type ShaderLayout, type BindingDeclaration} from '@luma.gl/core/api';
 
@@ -15,15 +15,15 @@ import {
   GPUCommandGraph,
   type GPUGraphDataView,
   type GPUGraphBufferUse
-} from '../gpu-core/gpu-command-graph';
-import type {GPUCommandGraphComputeExecutable} from '../gpu-core/gpu-command-graph-types';
+} from '../graph/gpu-command-graph';
+import type {GPUCommandGraphComputeExecutable} from '../graph/gpu-command-graph-types';
 import {GPUData} from '../api/gpu-data';
-import type {GPUGraphCommandProducer} from '../gpu-core/gpu-operation';
-import {setGPUComputeDispatchWorkgroups} from '../gpu-core/gpu-command-dispatch-metadata';
-import {type GPUCommandGraphNode, createGPUComputeCommandNode} from '../gpu-core/gpu-command-node';
+import type {GPUGraphCommandProducer} from '../graph/gpu-operation';
+import {setGPUComputeDispatchWorkgroups} from '../graph/gpu-command-dispatch-metadata';
+import {type GPUCommandGraphNode, createGPUComputeCommandNode} from '../graph/gpu-command-node';
 import {GPUSort} from '../gpu-primitives/gpu-sort';
 import {GPUScan} from '../gpu-primitives/gpu-scan';
-import {createTransientView, getViewBinding} from '../gpu-core/graph-data-view-utils';
+import {createTransientView, getViewBinding} from '../graph/graph-data-view-utils';
 import {
   getSphereWorldShaderHeader,
   INTEGRATE_SPHERES,

@@ -8,7 +8,7 @@ import type {
   GPUCommandGraphEncoding,
   GPUCommandGraphNodeTiming,
   GPUCommandGraphTimingReport
-} from '../gpu-core/gpu-command-graph';
+} from '../graph/gpu-command-graph';
 
 /** Spatial query implementation compared by {@link runGPUSpatialQueryBenchmark}. */
 export type GPUSpatialBenchmarkStrategy = 'scan' | 'grid' | 'bvh';

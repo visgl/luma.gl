@@ -10,7 +10,7 @@ import {
   GPUGraphDataView,
   GPUGraphVectorView,
   type GPUGraphImportedBuffer
-} from '../../src/gpu-core/gpu-command-graph';
+} from '../../src/graph/gpu-command-graph';
 import type {Device} from '@luma.gl/core/api';
 import {
   addFP64UniformUse,

@@ -13,12 +13,12 @@ import {
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution
-} from '../gpu-core/gpu-command-node';
+} from '../graph/gpu-command-node';
 import {
   GPUCommandGraph,
   type GPUGraphDataView,
   type GPUGraphVectorView
-} from '../gpu-core/gpu-command-graph';
+} from '../graph/gpu-command-graph';
 import type {GPUDataFrame} from './gpu-data-frame';
 import {
   getGPUExpressionColumnNames,

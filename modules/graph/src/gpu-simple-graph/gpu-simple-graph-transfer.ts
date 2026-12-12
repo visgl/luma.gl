@@ -8,7 +8,7 @@ import {GPUDataEvaluator} from './operation/gpu-data-evaluator';
 import {GPUVectorEvaluator} from './operation/gpu-vector-evaluator';
 import {Operation} from './operation/operation';
 import {type GPUEvaluationScope} from './operation/gpu-evaluation-scope';
-import type {GPUGraphStep, GPUGraphOperationMetadata} from '../gpu-core/gpu-operation';
+import type {GPUGraphStep, GPUGraphOperationMetadata} from '../graph/gpu-operation';
 import type {GPUSimpleGraphEvaluator} from './gpu-simple-graph-operation';
 
 /** CPU upload recipe. Data is borrowed until the first run; subsequent runs use cached results. */

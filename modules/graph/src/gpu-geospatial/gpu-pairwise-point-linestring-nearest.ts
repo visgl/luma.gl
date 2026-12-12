@@ -7,8 +7,8 @@ import type {
   GPUCommandGraph,
   GPUGraphBufferUse,
   GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
-import {getViewElementOffset} from '../gpu-core/graph-data-view-utils';
+} from '../graph/gpu-command-graph';
+import {getViewElementOffset} from '../graph/graph-data-view-utils';
 import {
   GEOSPATIAL_WORKGROUP_SIZE,
   POSITION_FORMATS,

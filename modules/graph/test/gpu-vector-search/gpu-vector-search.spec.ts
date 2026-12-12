@@ -1,7 +1,7 @@
 import {
   createGPUComputeCommandNode,
   type GPUCommandGraphNode
-} from '../../src/gpu-core/gpu-command-node';
+} from '../../src/graph/gpu-command-node';
 import {expect, it, vi} from 'vitest';
 // luma.gl
 // SPDX-License-Identifier: MIT
@@ -11,14 +11,14 @@ import {makeGPUTableFromArrowTable} from '@luma.gl/graph/arrow';
 import {Buffer, type Device, type ShaderLayout} from '@luma.gl/core/api';
 import {Computation} from '@luma.gl/engine/api';
 import {GPURecordBatch, GPUTable, GPUData, GPUVector, type FixedSizeList} from '@luma.gl/graph/api';
-import {getViewBinding, getViewElementOffset} from '../../src/gpu-core/graph-data-view-utils';
+import {getViewBinding, getViewElementOffset} from '../../src/graph/graph-data-view-utils';
 import {
   GPUCommandGraph,
   type GPUGraphDataView,
   type GPUGraphVectorView
-} from '../../src/gpu-core/gpu-command-graph';
-import {GPUGraph} from '../../src/gpu-core/gpu-graph';
-import {gpuExpression} from '../../src/gpu-core/gpu-expression-operation';
+} from '../../src/graph/gpu-command-graph';
+import {GPUGraph} from '../../src/graph/gpu-graph';
+import {gpuExpression} from '../../src/graph/gpu-expression-operation';
 import {GPUHashIndex} from '../../src/gpu-primitives/gpu-hash-index';
 import {getWebGPUTestDevice, NullDevice} from '@luma.gl/core/test-utils';
 import * as arrow from 'apache-arrow';

@@ -10,7 +10,7 @@ import {
   GPUCommandGraph,
   GPUGraphVectorView,
   type GPUGraphDataView
-} from '../../src/gpu-core/gpu-command-graph';
+} from '../../src/graph/gpu-command-graph';
 import * as gpuCrossfilterModule from '@luma.gl/graph/gpu-crossfilter';
 import {
   GPUCrossfilter,

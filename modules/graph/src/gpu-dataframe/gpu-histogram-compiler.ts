@@ -4,9 +4,9 @@
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
 import {GPUVector, type GPUField, type GPUTypeMap} from '../api/data';
-import {type GPUCommandGraph, type GPUGraphDataView} from '../gpu-core/gpu-command-graph';
+import {type GPUCommandGraph, type GPUGraphDataView} from '../graph/gpu-command-graph';
 import {GPUHistogram} from '../gpu-primitives/gpu-histogram';
-import {getViewElementOffset} from '../gpu-core/graph-data-view-utils';
+import {getViewElementOffset} from '../graph/graph-data-view-utils';
 import {
   LU_ANALYTICS_WORKGROUP_SIZE,
   addGPUAnalyticsComputePass,

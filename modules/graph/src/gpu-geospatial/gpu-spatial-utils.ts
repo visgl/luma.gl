@@ -3,15 +3,15 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuSpatial.
 
-import {lowerDispatchCommand, getDispatchBufferBindings} from '../gpu-core/gpu-declarative-command';
-import {type GPUCommandGraphNode} from '../gpu-core/gpu-command-node';
+import {lowerDispatchCommand, getDispatchBufferBindings} from '../graph/gpu-declarative-command';
+import {type GPUCommandGraphNode} from '../graph/gpu-command-node';
 import type {
   GPUCommandGraph,
   GPUGraphBufferUse,
   GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
-import type {GPUBoundedDispatchLayout} from '../gpu-core/gpu-dispatch-utils';
-import {doGraphDataViewsOverlap, getViewBindingRange} from '../gpu-core/graph-data-view-utils';
+} from '../graph/gpu-command-graph';
+import type {GPUBoundedDispatchLayout} from '../graph/gpu-dispatch-utils';
+import {doGraphDataViewsOverlap, getViewBindingRange} from '../graph/graph-data-view-utils';
 
 /** Validates writable spatial columns without changing their storage. @internal */
 export function validateSpatialWrites(

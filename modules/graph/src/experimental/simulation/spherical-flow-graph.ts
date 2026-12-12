@@ -6,10 +6,10 @@ import {assert, Buffer, Texture, type Device, type CommandEncoder} from '@luma.g
 import {Kernel} from '../../execution/compute/kernel';
 import {
   GPUCommandGraph,
-  GPUGraphFrame,
   type CompiledGPUCommandGraph,
   type GPUCommandGraphEncoding
-} from '../../gpu-core/index';
+} from '../../graph/gpu-command-graph';
+import {GPUGraphFrame} from '../../graph/gpu-graph-frame-history';
 import {FlowFramePublication, type FlowGraphStep} from './flow-frame';
 import {SphericalFlowField, type SphericalVectorFieldInput} from './spherical-flow-field';
 import {SPHERICAL_FLOW_SHADER} from './spherical-flow-shaders';

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {GPUCompositeOperation} from '../../src/gpu-core/gpu-operation';
+import {GPUCompositeOperation} from '../../src/graph/gpu-operation';
 import {describe, expect, it, vi} from 'vitest';
 import {
   GPUDataEvaluator,
@@ -12,12 +12,12 @@ import {
   sqrt
 } from '@luma.gl/graph/gpu-simple-graph';
 import {GPUSimpleGraph, GPUSimpleGraphOperation} from '@luma.gl/graph/gpu-simple-graph';
-import {GPURenderOperation} from '../../src/gpu-core/gpu-render-operation';
-import {GPUGraph} from '../../src/gpu-core/gpu-graph';
-import {GPUGraphScalarLiteral} from '../../src/gpu-core/gpu-semantic-state-operation';
-import {GPUGraphScalarOperation} from '../../src/gpu-core/gpu-semantic-scalar-operation';
-import {GPUGraphVectorMADD} from '../../src/gpu-core/gpu-semantic-vector-operation';
-import {GPULoopOperation} from '../../src/gpu-core/gpu-control-flow-operation';
+import {GPURenderOperation} from '../../src/graph/gpu-render-operation';
+import {GPUGraph} from '../../src/graph/gpu-graph';
+import {GPUGraphScalarLiteral} from '../../src/graph/gpu-semantic-state-operation';
+import {GPUGraphScalarOperation} from '../../src/graph/gpu-semantic-scalar-operation';
+import {GPUGraphVectorMADD} from '../../src/graph/gpu-semantic-vector-operation';
+import {GPULoopOperation} from '../../src/graph/gpu-control-flow-operation';
 import {NullDevice} from '@luma.gl/core/test-utils';
 
 describe('GPUSimpleGraph prototype', () => {

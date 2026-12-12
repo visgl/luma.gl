@@ -6,7 +6,7 @@ import {
   type BoundKernel,
   createBoundKernel,
   createBoundKernelAsync
-} from '../gpu-core/utils/bound-kernel';
+} from '../graph/utils/bound-kernel';
 
 import {Buffer, type BindingDeclaration} from '@luma.gl/core/api';
 
@@ -14,7 +14,7 @@ import type {
   GPUCommandGraph,
   GPUGraphBufferHandle,
   GPUCommandGraphComputeExecutable
-} from '../gpu-core/gpu-command-graph';
+} from '../graph/gpu-command-graph';
 import {RIGID_BODY_SUPPORT_SHADER} from './rigid-body-support-shaders';
 import {getConvexContinuousShader} from './rigid-body-convex-continuous-shader';
 import {RIGID_BODY_QUERY_GEOMETRY_SHADER} from './rigid-body-query-geometry';

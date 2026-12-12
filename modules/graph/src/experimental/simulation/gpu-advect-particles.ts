@@ -3,16 +3,16 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {assert} from '@luma.gl/core/api';
-import {gpuCommand} from '../../gpu-core/gpu-command-operation';
-import {type GPUGraphOperation} from '../../gpu-core/gpu-operation-definition';
-import {alignGraphVectorViews} from '../../gpu-core/graph-vector-view-utils';
-import {validateChunkViews} from '../../gpu-core/utils/gpu-chunk-utils';
+import {gpuCommand} from '../../graph/gpu-command-operation';
+import {type GPUGraphOperation} from '../../graph/gpu-operation-definition';
+import {alignGraphVectorViews} from '../../graph/graph-vector-view-utils';
+import {validateChunkViews} from '../../graph/utils/gpu-chunk-utils';
 import {
   validatePackedView,
   getViewBinding,
   getViewElementOffset
-} from '../../gpu-core/graph-data-view-utils';
-import {getGPUScalarWGSLLoad} from '../../gpu-core/gpu-scalar';
+} from '../../graph/graph-data-view-utils';
+import {getGPUScalarWGSLLoad} from '../../graph/gpu-scalar';
 import {validateFlowParticleDomain, type FlowParticleField} from './flow-particle-field';
 import {createScientificFlowKernel, createScientificFlowNode} from './scientific-flow-kernel';
 

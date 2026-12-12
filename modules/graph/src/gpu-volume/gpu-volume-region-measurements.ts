@@ -6,8 +6,8 @@ import type {
   GPUCommandGraph,
   GPUGraphBufferUsage,
   GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
-import {getViewElementOffset, validatePackedView} from '../gpu-core/graph-data-view-utils';
+} from '../graph/gpu-command-graph';
+import {getViewElementOffset, validatePackedView} from '../graph/graph-data-view-utils';
 import {
   assertVolumeStorageBindingFits,
   getVolumeDispatchSize,

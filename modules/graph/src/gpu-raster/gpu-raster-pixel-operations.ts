@@ -7,17 +7,17 @@ import {
   gpuCommand,
   type GPUCommandContext,
   type GPUCommandProps
-} from '../gpu-core/gpu-command-operation';
-import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
+} from '../graph/gpu-command-operation';
+import type {GPUCommandGraph, GPUGraphDataView} from '../graph/gpu-command-graph';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../gpu-core/gpu-command-node';
-import {createTransientView} from '../gpu-core/graph-data-view-utils';
-import type {GPUGraphOperationContractContext} from '../gpu-core/gpu-operation-contract';
-import type {GPUGraphValueDescriptor} from '../gpu-core/gpu-graph-value';
-import {type GPUGraphOperation} from '../gpu-core/gpu-operation-definition';
+} from '../graph/gpu-command-node';
+import {createTransientView} from '../graph/graph-data-view-utils';
+import type {GPUGraphOperationContractContext} from '../graph/gpu-operation-contract';
+import type {GPUGraphValueDescriptor} from '../graph/gpu-graph-value';
+import {type GPUGraphOperation} from '../graph/gpu-operation-definition';
 import {GPURasterBandMath, type GPURasterBandMathProps} from './gpu-raster-band-math';
 import {GPURasterHistogram, type GPURasterHistogramProps} from './gpu-raster-histogram';
 import {

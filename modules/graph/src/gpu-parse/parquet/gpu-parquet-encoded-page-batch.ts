@@ -4,17 +4,17 @@
 
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {GPULZByteBatchDecompressor} from '../compression/gpu-lz-byte-batch-decompressor';
-import {createTransientView} from '../../gpu-core/graph-data-view-utils';
+import {createTransientView} from '../../graph/graph-data-view-utils';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../../gpu-core/gpu-command-node';
+} from '../../graph/gpu-command-node';
 import {
   type GPUCommandGraph,
   type GPUGraphBufferHandle,
   type GPUGraphDataView
-} from '../../gpu-core/gpu-command-graph';
+} from '../../graph/gpu-command-graph';
 import {GPULZ4RawDecompressor} from '../compression/gpu-lz4-raw-decompressor';
 import {GPUSnappyDecompressor} from '../compression/gpu-snappy-decompressor';
 import {GPUParquetBitPackedDecoder} from './gpu-parquet-bit-packed-decoder';

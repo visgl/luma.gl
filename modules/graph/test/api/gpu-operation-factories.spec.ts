@@ -13,7 +13,7 @@ import {
   GPUData
 } from '@luma.gl/graph/api';
 import {gpuConnectedComponents, gpuVertexDegree} from '@luma.gl/graph/gpu-graph-algorithms';
-import {gpuMultiplyAdd, gpuDotProduct} from '../../src/gpu-core/gpu-semantic-vector-operation';
+import {gpuMultiplyAdd, gpuDotProduct} from '../../src/graph/gpu-semantic-vector-operation';
 import {Buffer} from '@luma.gl/core/api';
 import {gpuAdvanceSpheres, gpuStepSphereWorld, GPUSphereWorld} from '@luma.gl/graph/gpu-physics';
 
@@ -62,7 +62,7 @@ test('connected component labels feed compaction through logical ports', async (
   }
 });
 
-test('gpu-core named math operations compose with configured uploads', async ({skip}) => {
+test('GPU Graph named math operations compose with configured uploads', async ({skip}) => {
   const device = await getWebGPUTestDevice();
   if (!device) return skip();
   const graph = new GPUGraph();

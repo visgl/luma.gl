@@ -45,7 +45,7 @@ test.each([
   },
   {
     eventName: 'pull_request',
-    changedPath: 'modules/graph/src/gpu-core/gpu-command-graph.ts',
+    changedPath: 'modules/graph/src/graph/gpu-command-graph.ts',
     physics: true
   },
   {

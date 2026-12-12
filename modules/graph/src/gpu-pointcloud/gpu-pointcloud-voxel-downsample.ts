@@ -7,17 +7,17 @@ import type {
   GPUCommandGraph,
   GPUGraphDataView,
   GPUGraphVectorView
-} from '../gpu-core/gpu-command-graph';
-import {gpuCommand} from '../gpu-core/gpu-command-operation';
+} from '../graph/gpu-command-graph';
+import {gpuCommand} from '../graph/gpu-command-operation';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../gpu-core/gpu-command-node';
-import {alignGraphVectorViews, getGraphVectorData} from '../gpu-core/graph-vector-view-utils';
-import {type GPUGraphOperation} from '../gpu-core/gpu-operation-definition';
-import {createTransientView} from '../gpu-core/graph-data-view-utils';
-import {validateChunkViews} from '../gpu-core/utils/gpu-chunk-utils';
+} from '../graph/gpu-command-node';
+import {alignGraphVectorViews, getGraphVectorData} from '../graph/graph-vector-view-utils';
+import {type GPUGraphOperation} from '../graph/gpu-operation-definition';
+import {createTransientView} from '../graph/graph-data-view-utils';
+import {validateChunkViews} from '../graph/utils/gpu-chunk-utils';
 import {getSpatialOperationNodes} from '../utils/gpu-spatial-operation';
 
 export type GPUPointCloudVoxelDownsampleProps = {

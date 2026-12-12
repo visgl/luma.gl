@@ -3,15 +3,15 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {assert} from '@luma.gl/core/api';
-import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
-import {gpuCommand} from '../gpu-core/gpu-command-operation';
+import type {GPUCommandGraph, GPUGraphDataView} from '../graph/gpu-command-graph';
+import {gpuCommand} from '../graph/gpu-command-operation';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../gpu-core/gpu-command-node';
-import {createTransientView} from '../gpu-core/graph-data-view-utils';
-import {type GPUGraphOperation} from '../gpu-core/gpu-operation-definition';
+} from '../graph/gpu-command-node';
+import {createTransientView} from '../graph/graph-data-view-utils';
+import {type GPUGraphOperation} from '../graph/gpu-operation-definition';
 import {getSpatialOperationNodes} from '../utils/gpu-spatial-operation';
 
 export type GPUPointCloudRadiusFilterProps = {

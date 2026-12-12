@@ -13,7 +13,7 @@ import {
   type BoundKernelProps,
   createBoundKernel,
   createBoundKernelAsync
-} from '../gpu-core/utils/bound-kernel';
+} from '../graph/utils/bound-kernel';
 
 import {
   Buffer,
@@ -30,7 +30,7 @@ import {
   type GPUCommandGraphComputeExecutable,
   type GPUGraphBufferHandle,
   type GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
+} from '../graph/gpu-command-graph';
 import {shiftRigidBodyBuffers} from './rigid-body-origin';
 import {type GPURigidBodyHeightField, packRigidBodyHeightField} from './rigid-body-height-field';
 import {getRigidBodyShapeProperties} from './rigid-body-shape-properties';
@@ -57,7 +57,7 @@ export type {
   GPURigidBodyCollider,
   GPURigidBodyMaterial
 } from './rigid-body-properties';
-import {addGPUCommandNodes} from '../gpu-core/gpu-command-node';
+import {addGPUCommandNodes} from '../graph/gpu-command-node';
 import {
   GPURigidBodyBroadPhase,
   decodeRigidBodyBroadPhaseDiagnostics

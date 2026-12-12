@@ -10,7 +10,8 @@ import {
   type ComputePass,
   type CommandEncoder
 } from '@luma.gl/core/api';
-import type {GPUGraphFrame, GPUCommandGraphEncoding} from '../../gpu-core/index';
+import type {GPUCommandGraphEncoding} from '../../graph/gpu-command-graph';
+import type {GPUGraphFrame} from '../../graph/gpu-graph-frame-history';
 import {FlowFramePublication, type FlowGraphStep} from './flow-frame';
 import type {Kernel} from '../../execution/compute/kernel';
 import {createScientificFlowKernel} from './scientific-flow-kernel';

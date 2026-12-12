@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {GPUGraph} from '../gpu-core/gpu-graph';
-import {gpuScalarLiteral} from '../gpu-core/gpu-semantic-state-operation';
-import {gpuScalarArithmetic, gpuScalarCompare} from '../gpu-core/gpu-semantic-scalar-operation';
-import {gpuDotProduct, gpuMultiplyAdd} from '../gpu-core/gpu-semantic-vector-operation';
-import {GPUGraphCSRMatrix, gpuSparseMatVec} from '../gpu-core/gpu-semantic-spmv';
+import {GPUGraph} from '../graph/gpu-graph';
+import {gpuScalarLiteral} from '../graph/gpu-semantic-state-operation';
+import {gpuScalarArithmetic, gpuScalarCompare} from '../graph/gpu-semantic-scalar-operation';
+import {gpuDotProduct, gpuMultiplyAdd} from '../graph/gpu-semantic-vector-operation';
+import {GPUGraphCSRMatrix, gpuSparseMatVec} from '../graph/gpu-semantic-spmv';
 import type {GPUSpMVRowStatistics} from './gpu-spmv-strategy';
 
 /** Builds a complete backend-independent convergence-controlled conjugate-gradient graph. */

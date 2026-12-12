@@ -7,7 +7,7 @@ import {
   GPUParquetPlainByteArrayDecoder,
   parseParquetPlainByteArrayPlan
 } from '@luma.gl/graph/gpu-parse';
-import {GPUCommandGraph} from '../../../src/gpu-core/gpu-command-graph';
+import {GPUCommandGraph} from '../../../src/graph/gpu-command-graph';
 import {expect, it, vi} from 'vitest';
 
 const ENCODED = Uint8Array.from([

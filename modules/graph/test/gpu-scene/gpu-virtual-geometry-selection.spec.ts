@@ -4,12 +4,12 @@ import {expect, it} from 'vitest';
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type Device} from '@luma.gl/core/api';
-import {DrawCommandBuffer} from '../../src/gpu-core/draw-command-buffer';
+import {DrawCommandBuffer} from '../../src/graph/draw-command-buffer';
 import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
   type GPUGraphDataView
-} from '../../src/gpu-core/gpu-command-graph';
+} from '../../src/graph/gpu-command-graph';
 import {GPUVirtualGeometrySelection} from '../../src/gpu-scene/gpu-virtual-geometry-selection';
 import type {GPUVectorFormat} from '@luma.gl/graph/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';

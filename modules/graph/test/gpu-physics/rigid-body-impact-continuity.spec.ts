@@ -4,7 +4,7 @@
 import {expect, it} from 'vitest';
 import {registerRotatingContactQualification} from './rigid-body-rotating-contact-qualification';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUCommandGraph} from '../../src/gpu-core';
+import {GPUCommandGraph} from '../../src/graph/gpu-command-graph';
 import {
   GPURigidBodyWorld,
   type GPURigidBody,

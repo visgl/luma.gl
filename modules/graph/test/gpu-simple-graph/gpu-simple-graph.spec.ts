@@ -2,18 +2,18 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {GPUCompositeOperation} from '../../src/gpu-core/gpu-operation';
+import {GPUCompositeOperation} from '../../src/graph/gpu-operation';
 import {Buffer} from '@luma.gl/core/api';
 import {GPUData} from '@luma.gl/graph/api';
 import {expect, it} from 'vitest';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPUDataEvaluator, add, multiply} from '@luma.gl/graph/gpu-simple-graph';
 import {GPUSimpleGraph, GPUSimpleGraphOperation} from '@luma.gl/graph/gpu-simple-graph';
-import {GPUGraph} from '../../src/gpu-core/gpu-graph';
-import {GPUGraphScalarLiteral} from '../../src/gpu-core/gpu-semantic-state-operation';
-import {GPUGraphScalarOperation} from '../../src/gpu-core/gpu-semantic-scalar-operation';
-import {GPUGraphVectorMADD} from '../../src/gpu-core/gpu-semantic-vector-operation';
-import {GPUGraphCompiler} from '../../src/gpu-core/compiler/gpu-graph-compiler';
+import {GPUGraph} from '../../src/graph/gpu-graph';
+import {GPUGraphScalarLiteral} from '../../src/graph/gpu-semantic-state-operation';
+import {GPUGraphScalarOperation} from '../../src/graph/gpu-semantic-scalar-operation';
+import {GPUGraphVectorMADD} from '../../src/graph/gpu-semantic-vector-operation';
+import {GPUGraphCompiler} from '../../src/graph/compiler/gpu-graph-compiler';
 
 for (const [backend, getDevice] of [
   ['webgl', getWebGLTestDevice],

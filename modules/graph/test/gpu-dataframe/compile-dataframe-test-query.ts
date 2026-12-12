@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {GPUTypeMap} from '../../src/api/data';
-import type {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
+import type {GPUCommandGraph} from '../../src/graph/gpu-command-graph';
 import type {GPUDataFrameQuery} from '../../src/gpu-dataframe/gpu-data-frame-query';
 import type {
   GPUDataFrameJoinKey,

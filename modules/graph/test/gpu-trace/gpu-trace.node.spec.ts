@@ -8,8 +8,7 @@ import * as graphAuthoringModule from '@luma.gl/graph/api';
 import {GPUHierarchyLayout, GPUGallopingSearch} from '@luma.gl/graph/gpu-primitives';
 import {GPUGraphTraversal} from '@luma.gl/graph/gpu-graph-algorithms';
 import {GPUIndexPickingTarget} from '@luma.gl/graph/gpu-scene';
-import * as gpuCoreModule from '../../src/gpu-core';
-import {GPUGraphBufferHandle, GPUGraphDataView} from '../../src/gpu-core/gpu-command-graph';
+import {GPUGraphBufferHandle, GPUGraphDataView} from '../../src/graph/gpu-command-graph';
 import * as traceModule from '@luma.gl/graph/gpu-trace';
 import {
   GPUTraceAnalyticsOutputLayout,
@@ -93,21 +92,20 @@ describe('@luma.gl/graph/gpu-trace package boundary', () => {
       expect(exportName in graphAuthoringModule).toBe(false);
     }
 
-    expect(gpuCoreModule.GPUCommandGraph).toBeTypeOf('function');
-    expect(gpuCoreModule).not.toHaveProperty('GPUHierarchyLayout');
+    expect(graphAuthoringModule.GPUCommandGraph).toBeTypeOf('function');
+    expect(graphAuthoringModule).not.toHaveProperty('GPUHierarchyLayout');
     expect(GPUHierarchyLayout).toBeTypeOf('function');
-    expect(gpuCoreModule).not.toHaveProperty('GPUGraphTraversal');
+    expect(graphAuthoringModule).not.toHaveProperty('GPUGraphTraversal');
     expect(GPUGraphTraversal).toBeTypeOf('function');
-    expect(gpuCoreModule).not.toHaveProperty('GPUGallopingSearch');
+    expect(graphAuthoringModule).not.toHaveProperty('GPUGallopingSearch');
     expect(GPUGallopingSearch).toBeTypeOf('function');
-    expect(gpuCoreModule).not.toHaveProperty('GPUIndexPickingTarget');
+    expect(graphAuthoringModule).not.toHaveProperty('GPUIndexPickingTarget');
     expect(GPUIndexPickingTarget).toBeTypeOf('function');
-    expect('GPUCommandGraph' in graphAuthoringModule).toBe(true);
   });
 
   test('does not leave trace implementations or reverse imports in generic graph primitives', () => {
     const primitiveExports = readFileSync(
-      new URL('../../src/gpu-core/index.ts', import.meta.url),
+      new URL('../../src/api/index.ts', import.meta.url),
       'utf8'
     );
 
@@ -119,12 +117,10 @@ describe('@luma.gl/graph/gpu-trace package boundary', () => {
     expect(primitiveExports).not.toContain('GPUTraceTemporalIndex');
     expect(primitiveExports).not.toContain('GPUTraceTemporalIndexBuilder');
     expect(primitiveExports).not.toContain('GPUTraceTimeBuckets');
-    expect(existsSync(new URL('../../src/gpu-core/gpu-trace-scene.ts', import.meta.url))).toBe(
+    expect(existsSync(new URL('../../src/graph/gpu-trace-scene.ts', import.meta.url))).toBe(false);
+    expect(existsSync(new URL('../../src/graph/gpu-trace-interaction.ts', import.meta.url))).toBe(
       false
     );
-    expect(
-      existsSync(new URL('../../src/gpu-core/gpu-trace-interaction.ts', import.meta.url))
-    ).toBe(false);
   });
 
   test('publishes canonical span and dependency schemas without example-specific constants', () => {

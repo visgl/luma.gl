@@ -2,17 +2,17 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {addGPUCommandNodes} from '../../src/gpu-core/gpu-command-node';
+import {addGPUCommandNodes} from '../../src/graph/gpu-command-node';
 import {Buffer} from '@luma.gl/core/api';
 import {GPUBatchSort} from '../../src/gpu-primitives/gpu-batch-sort';
-import {GPUCommandGraph, GPUGraphVectorView} from '../../src/gpu-core/gpu-command-graph';
+import {GPUCommandGraph, GPUGraphVectorView} from '../../src/graph/gpu-command-graph';
 import {GPUSort, type GPUSortAlgorithm} from '../../src/gpu-primitives/gpu-sort';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {describe, expect, test, vi} from 'vitest';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../../src/gpu-core/gpu-dispatch-utils';
+} from '../../src/graph/gpu-dispatch-utils';
 import {getGPUSortCommandNodesWithDispatchLimit} from '../../src/gpu-primitives/gpu-sort';
 
 const WORKGROUP_SIZE = 256;

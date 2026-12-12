@@ -5,7 +5,7 @@
 import {describe, expect, it} from 'vitest';
 import {Buffer} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
+import {GPUCommandGraph} from '../../src/graph/gpu-command-graph';
 import {GPUSegmentedReduction} from '../../src/gpu-primitives/gpu-segmented-reduction';
 
 describe('GPUSegmentedReduction', () => {

@@ -2,19 +2,19 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUCommandGraph, GPUGraphVectorView} from '../gpu-core/gpu-command-graph';
-import type {GPUCommandGraphNode, GPUCommandGraphNodeProducer} from '../gpu-core/gpu-command-node';
-import {createTransientView, createTransientVectorView} from '../gpu-core/graph-data-view-utils';
+import {type GPUCommandGraph, GPUGraphVectorView} from '../graph/gpu-command-graph';
+import type {GPUCommandGraphNode, GPUCommandGraphNodeProducer} from '../graph/gpu-command-node';
+import {createTransientView, createTransientVectorView} from '../graph/graph-data-view-utils';
 import {GPUAdaptiveSpMV, type GPUAdaptiveSpMVProps} from './gpu-adaptive-spmv';
 import {GPUJacobiPreconditioner} from './gpu-jacobi-preconditioner';
 import {GPUDotProductScalar} from './gpu-dot-product-scalar';
-import {createGPUScalar, type GPUScalar} from '../gpu-core/gpu-scalar';
-import {GPUScalarCompute} from '../gpu-core/gpu-scalar-operation';
-import {GPUScalarLiteral} from '../gpu-core/gpu-scalar-literal';
+import {createGPUScalar, type GPUScalar} from '../graph/gpu-scalar';
+import {GPUScalarCompute} from '../graph/gpu-scalar-operation';
+import {GPUScalarLiteral} from '../graph/gpu-scalar-literal';
 import {GPUVectorScalarMADD} from './gpu-elementwise-scalar';
 import {GPUElementwise} from './gpu-elementwise';
-import {validateChunkViews} from '../gpu-core/utils/gpu-chunk-utils';
-import {gateGPUCommandNodes} from '../gpu-core/gpu-scalar-dispatch-gate';
+import {validateChunkViews} from '../graph/utils/gpu-chunk-utils';
+import {gateGPUCommandNodes} from '../graph/gpu-scalar-dispatch-gate';
 
 export type GPUJacobiPCGProps = {
   id?: string;

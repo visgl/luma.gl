@@ -5,7 +5,7 @@
 
 import {Buffer, type Device, type QuerySet} from '@luma.gl/core/api';
 import {GPUData, GPUVector} from '../api/data';
-import {GPUCommandGraph, type CompiledGPUCommandGraph} from '../gpu-core/gpu-command-graph';
+import {GPUCommandGraph, type CompiledGPUCommandGraph} from '../graph/gpu-command-graph';
 import {GPUGridIndex} from '../gpu-geospatial/gpu-grid-index';
 import {GPUGraphAlgorithmsData} from './gpu-graph';
 import {

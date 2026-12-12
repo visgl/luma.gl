@@ -8,7 +8,7 @@ import {
   GPUCommandGraph,
   type GPUGraphBufferHandle,
   type GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
+} from '../graph/gpu-command-graph';
 import {
   GPUScene,
   GPU_SCENE_ACTIVE_FLAG,
@@ -203,7 +203,7 @@ export type GPUTraceSceneStats = {
  *
  * @example
  * ```ts
- * import {GPUCommandGraph} from '../gpu-core/gpu-command-graph';
+ * import {GPUCommandGraph} from '../graph/gpu-command-graph';
  * import {GPUTraceScene} from '@luma.gl/graph/gpu-trace';
  *
  * const trace = new GPUTraceScene(device, {

@@ -14,7 +14,7 @@ import {
   vector,
   type GPUDataFrameQueryParameters
 } from '@luma.gl/graph/gpu-dataframe';
-import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
+import {GPUCommandGraph} from '../../src/graph/gpu-command-graph';
 import {expect, test} from 'vitest';
 
 for (const rowCount of [100_000, 1_000_000]) {

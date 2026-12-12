@@ -19,7 +19,7 @@ try {
   const result = await page.evaluate(async ({root, count, samples}) => {
     const [{luma, Buffer}, {webgpuAdapter}, {GPUCommandGraph}, {GPUCommandGraphInspector}, {addRigidBodyPosePublication}] = await Promise.all([
       import(`${root}/modules/core/src/api/index.ts`), import(`${root}/modules/core/src/webgpu/index.ts`),
-      import(`${root}/modules/graph/src/gpu-core/gpu-command-graph.ts`), import(`${root}/modules/graph/src/gpu-core/diagnostics/gpu-command-graph-inspector.ts`),
+      import(`${root}/modules/graph/src/graph/gpu-command-graph.ts`), import(`${root}/modules/graph/src/graph/diagnostics/gpu-command-graph-inspector.ts`),
       import(`${root}/modules/graph/src/gpu-physics/rigid-body-publication.ts`)
     ]);
     const device = await luma.createDevice({type: 'webgpu', featureLevel: 'core', optionalFeatures: ['timestamp-query'], adapters: [webgpuAdapter]});

@@ -240,7 +240,7 @@ describe('GPU module documentation contract', () => {
   test('mentions every exported GPU module operation in its documentation family', () => {
     const contracts = [
       ...[
-        'gpu-core',
+        'api',
         'gpu-primitives',
         'gpu-scene',
         'gpu-spatial-index',

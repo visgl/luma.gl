@@ -4,8 +4,8 @@
 
 import {Buffer} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
-import {getViewElementOffset} from '../../src/gpu-core/graph-data-view-utils';
+import {GPUCommandGraph} from '../../src/graph/gpu-command-graph';
+import {getViewElementOffset} from '../../src/graph/graph-data-view-utils';
 import {addRasterDispatch} from '../../src/gpu-raster/raster-dispatch';
 import {expect, test} from 'vitest';
 

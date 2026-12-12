@@ -7,7 +7,7 @@ import {
   GPUCommandGraph,
   GPUGraphVectorView,
   type GPUGraphDataView
-} from '../../gpu-core/gpu-command-graph';
+} from '../../graph/gpu-command-graph';
 import {GPUFlagOffsets} from '../../gpu-primitives/gpu-flag-offsets';
 import {GPUSegmentOffsets} from '../../gpu-primitives/gpu-segment-offsets';
 import {
@@ -15,11 +15,11 @@ import {
   getViewElementOffset,
   validateMatchingVectorTopology,
   validatePackedUint32View
-} from '../../gpu-core/graph-data-view-utils';
+} from '../../graph/graph-data-view-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../../gpu-core/gpu-dispatch-utils';
+} from '../../graph/gpu-dispatch-utils';
 
 const WORKGROUP_SIZE = 256;
 

@@ -5,9 +5,9 @@
 import {expect, it} from 'vitest';
 import {Buffer} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUGraph} from '../../src/gpu-core/gpu-graph';
-import {gpuCompact} from '../../src/gpu-core/gpu-compaction-operation';
-import {type GPUGraphDataView} from '../../src/gpu-core/gpu-command-graph';
+import {GPUGraph} from '../../src/graph/gpu-graph';
+import {gpuCompact} from '../../src/graph/gpu-compaction-operation';
+import {type GPUGraphDataView} from '../../src/graph/gpu-command-graph';
 import {GPUData, GPUVector} from '@luma.gl/graph/api';
 import {
   GPUPointCloudVoxelDownsample,

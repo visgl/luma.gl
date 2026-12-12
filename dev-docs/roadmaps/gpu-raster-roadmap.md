@@ -130,25 +130,25 @@ Official cuCIM references:
 
 | Capability                        | Existing location                                                                        | GPURaster implication                                                                          |
 | --------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Graph contributor contract        | `modules/graph/src/gpu-core/gpu-command-graph.ts`                                  | Algorithms implement `addToGraph(graph)`; no registry is needed.                              |
+| Graph contributor contract        | `modules/graph/src/graph/gpu-command-graph.ts`                                  | Algorithms implement `addToGraph(graph)`; no registry is needed.                              |
 | Optional algorithm subpaths       | `modules/experimental/package.json`; `src/geospatial/index.ts`; `src/gpu-crossfilter/index.ts` | Add `./gpu-raster` beside `./geospatial` and `./gpu-crossfilter`.                                     |
 | Imported/transient graph textures | `gpu-command-graph.ts`; `gpu-command-graph-types.ts`                                     | Borrow input/output textures and declare graph-owned intermediate textures.                   |
-| Texture graph integration tests   | `modules/graph/test/gpu-core/gpu-command-graph-textures.spec.ts`                   | Existing coverage proves storage-texture compute followed by sampled rendering.               |
+| Texture graph integration tests   | `modules/graph/test/graph/gpu-command-graph-textures.spec.ts`                   | Existing coverage proves storage-texture compute followed by sampled rendering.               |
 | Typed packed buffer views         | `gpu-command-graph-types.ts`; `graph-data-view-utils.ts`                                 | Existing analysis primitives consume buffers, so texture bridges must be explicit.            |
 | Hierarchical reduction            | `modules/graph/src/gpu-primitives/gpu-reduction.ts`                                      | Reuse `sum`, `min`, `max`, and `extent` with their additive validity-mask option.             |
 | Masked scalar histogram           | `modules/graph/src/gpu-primitives/gpu-histogram.ts`                                      | Reuse equal-width/irregular histograms, but provide explicit valid-pixel domains.             |
 | Unsigned scans                    | `modules/graph/src/gpu-primitives/gpu-scan.ts`                                           | Reuse for cumulative distributions, dense labels, and contour offsets.                        |
-| Bounded multidimensional dispatch | `modules/graph/src/gpu-core/gpu-dispatch-utils.ts`                                 | Reuse existing 3D planning/index helpers; `GPUScan` already uses them correctly.              |
+| Bounded multidimensional dispatch | `modules/graph/src/graph/gpu-dispatch-utils.ts`                                 | Reuse existing 3D planning/index helpers; `GPUScan` already uses them correctly.              |
 | Unsigned compaction               | `modules/graph/src/gpu-primitives/gpu-compaction.ts`                                     | Reuse only for `uint32` IDs; float values and vertices require typed scatter.                 |
 | Grouped statistics                | `modules/graph/src/gpu-primitives/gpu-group-aggregation.ts`                              | Reuse dense label keys with masked count, sum, min, max, and mean.                            |
 | Two-dimensional complex FFT       | `modules/graph/src/gpu-primitives/gpu-fft2d.ts`                                          | Reuse bounded power-of-two transforms after designing an explicit graph-native adapter.       |
-| Indirect drawing                  | `modules/graph/src/gpu-core/draw-command-buffer.ts`                                | Write capacity-clamped segment counts directly into indirect draw records.                    |
+| Indirect drawing                  | `modules/graph/src/graph/draw-command-buffer.ts`                                | Write capacity-clamped segment counts directly into indirect draw records.                    |
 | Indirect compute                  | `modules/engine/src/api/compute/computation.ts`                                              | Predeclared iterative passes may receive GPU-generated zero-work dispatches.                  |
 | Existing subpath verification     | `scripts/verify-experimental-geospatial-package.mjs`                                     | Generalize or extend built ESM/CommonJS/declaration and root-isolation checks.                |
 | Existing streaming example        | `examples/showcase/billion-point-spatial-atlas/ept-source.ts`                            | Adapt bounded source, cancellation, selection, and cache patterns; it is not a raster loader. |
 
 Paths in the existing-location column's GPU primitive references are relative to
-`modules/graph/src/gpu-core/` when only a filename is shown.
+`modules/graph/src/graph/` when only a filename is shown.
 
 ### Existing contracts that must not change accidentally
 

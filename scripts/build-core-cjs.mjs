@@ -64,10 +64,6 @@ process.stdout.write('Verified CommonJS device identity and dynamic imports.\n')
 // Bundling it separately would make instanceof checks depend on the import path.
 const graphDistributionDirectory = new URL('../modules/graph/dist/', import.meta.url);
 const graphApi = require('@luma.gl/graph/api');
-const gpuCoreApi = require('../modules/graph/dist/gpu-core/index.cjs');
-for (const name of Object.keys(graphApi)) {
-  if (name in gpuCoreApi) assert.equal(graphApi[name], gpuCoreApi[name]);
-}
 assert.equal('GPUScan' in graphApi, false);
 for (const [entry, names] of [
   ['gpu-primitives', ['GPUScanUint64', 'GPUUint32Gather', 'GPUByteRangeGather', 'GPUHashIndex', 'GPUHashJoin']],
@@ -86,19 +82,25 @@ for (const name of ['GPU_LZ_BYTE_DESCRIPTOR_WORDS', 'GPU_LZ_BYTE_BATCH_JOB_WORDS
   assert.equal((await import('@luma.gl/graph/gpu-parse'))[name], require('@luma.gl/graph/gpu-parse')[name]);
 }
 const graphEsm = await import('@luma.gl/graph/api');
-const gpuCoreEsm = await import(new URL('gpu-core/index.js', graphDistributionDirectory));
-for (const name of ['CompiledGPUGraph', 'GPUGraphState', 'GPUGraphTextureView', 'GPUGraphTextureViewRef']) {
-  assert.equal(typeof graphApi[name], 'function');
-  assert.equal(graphApi[name], gpuCoreApi[name]);
-  assert.equal(graphEsm[name], gpuCoreEsm[name]);
+const graphImplementations = new URL('graph/', graphDistributionDirectory);
+for (const file of await readdir(graphImplementations, {recursive: true})) {
+  if (!file.endsWith('.js')) continue;
+  const esm = await import(new URL(file, graphImplementations));
+  const commonJS = require(fileURLToPath(new URL(file.replace(/\.js$/, '.cjs'), graphImplementations)));
+  for (const name of Object.keys(esm)) {
+    if (!Object.hasOwn(graphEsm, name)) continue;
+    assert.equal(graphEsm[name], esm[name], name);
+    assert.equal(graphApi[name], commonJS[name], name);
+  }
 }
-for (const name of ['gpuExpression', 'gpuUpload', 'gpuCopy', 'gpuDrawFullscreen', 'gpuCompact']) {
-  assert.equal(typeof graphApi[name].configure, 'function');
-  assert.equal('bind' in graphApi[name], false);
-  assert.equal(graphApi[name], gpuCoreApi[name]);
-  assert.equal(graphEsm[name], gpuCoreEsm[name]);
-}
-for (const api of [graphApi, graphEsm, gpuCoreApi, gpuCoreEsm]) {
+for (const api of [graphApi, graphEsm]) {
+  for (const name of ['CompiledGPUGraph', 'GPUGraphState', 'GPUGraphTextureView', 'GPUGraphTextureViewRef']) {
+    assert.equal(typeof api[name], 'function');
+  }
+  for (const name of ['gpuExpression', 'gpuUpload', 'gpuCopy', 'gpuDrawFullscreen', 'gpuCompact']) {
+    assert.equal(typeof api[name].configure, 'function');
+    assert.equal('bind' in api[name], false);
+  }
   const graph = new api.GPUGraph();
   assert.equal(graph.addInput('image', {type: 'texture', format: 'rgba8unorm'}).format, 'rgba8unorm');
   const scope = graph.createScope({id: 'scale'}).add(api.gpuExpression, {
@@ -376,6 +378,7 @@ for (const load of [specifier => require(specifier), specifier => import(specifi
 for (const specifier of [
   '@luma.gl/graph',
   '@luma.gl/graph/gpu-core',
+  '@luma.gl/graph/graph',
   '@luma.gl/graph/api/diagnostics',
   '@luma.gl/graph/api/compiler',
   '@luma.gl/graph/gpu-tables',

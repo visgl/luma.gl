@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
-import type {GPUGraphDispatchNode} from '../gpu-core/gpu-declarative-command';
+import type {GPUCommandGraph, GPUGraphDataView} from '../graph/gpu-command-graph';
+import type {GPUGraphDispatchNode} from '../graph/gpu-declarative-command';
 import {assertRasterStorageBindingFits} from './raster-utils';
 
 export type RasterDispatchBinding = GPUGraphDispatchNode['bindings'][number];

@@ -9,7 +9,7 @@ import {
   GPUGraphDataView,
   type GPUCommandGraph,
   type GPUCommandGraphComputeNode
-} from '../../src/gpu-core/gpu-command-graph';
+} from '../../src/graph/gpu-command-graph';
 import {
   GPURasterContrast,
   type GPURasterBufferBand,

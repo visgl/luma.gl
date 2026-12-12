@@ -2,27 +2,27 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUCommandGraphNode, createGPUComputeCommandNode} from '../gpu-core/gpu-command-node';
+import {type GPUCommandGraphNode, createGPUComputeCommandNode} from '../graph/gpu-command-node';
 import {type Binding} from '@luma.gl/core/api';
 import {Kernel} from '../execution/compute/kernel';
 import {
   GPUCommandGraph,
   GPUGraphVectorView,
   type GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
+} from '../graph/gpu-command-graph';
 import {GPUScan} from './gpu-scan';
 import {
   getViewBinding,
   getViewElementOffset,
   validatePackedUint32View
-} from '../gpu-core/graph-data-view-utils';
+} from '../graph/graph-data-view-utils';
 
-import {alignGraphVectorViews} from '../gpu-core/graph-vector-view-utils';
-import {validateChunkViews} from '../gpu-core/utils/gpu-chunk-utils';
+import {alignGraphVectorViews} from '../graph/graph-vector-view-utils';
+import {validateChunkViews} from '../graph/utils/gpu-chunk-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../gpu-core/gpu-dispatch-utils';
+} from '../graph/gpu-dispatch-utils';
 
 const HIERARCHY_LAYOUT_WORKGROUP_SIZE = 256;
 

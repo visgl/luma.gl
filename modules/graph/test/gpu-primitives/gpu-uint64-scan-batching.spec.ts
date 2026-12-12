@@ -5,7 +5,7 @@
 import {expect, test} from 'vitest';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPUScanUint64} from '../../src/gpu-primitives/gpu-uint64-scan';
-import {BATCH_PARTITIONS, BatchConformanceFixture} from '../gpu-core/batch-conformance-utils';
+import {BATCH_PARTITIONS, BatchConformanceFixture} from '../graph/batch-conformance-utils';
 
 const partitions = [
   ...BATCH_PARTITIONS,

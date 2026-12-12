@@ -9,13 +9,13 @@ import {GPUBatchHashIndex} from '../gpu-primitives/gpu-batch-hash-index';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution
-} from '../gpu-core/gpu-command-node';
+} from '../graph/gpu-command-node';
 import {
   type GPUCommandGraph,
   type GPUGraphBufferUse,
   type GPUGraphDataView,
   GPUGraphVectorView
-} from '../gpu-core/gpu-command-graph';
+} from '../graph/gpu-command-graph';
 import {
   GPUHashIndexQuery,
   GPU_HASH_INDEX_EMPTY_KEY,
@@ -28,7 +28,7 @@ import {
   createTransientVectorView,
   createTransientView,
   getViewElementOffset
-} from '../gpu-core/graph-data-view-utils';
+} from '../graph/graph-data-view-utils';
 import {
   LU_ANALYTICS_WORKGROUP_SIZE,
   addGPUAnalyticsComputePass,

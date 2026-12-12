@@ -2,24 +2,21 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {lowerDispatchCommand} from '../gpu-core/gpu-declarative-command';
+import {lowerDispatchCommand} from '../graph/gpu-declarative-command';
 import {
   GPUCommandGraph,
   GPUGraphVectorView,
   type GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
-import {type GPUCommandGraphNode} from '../gpu-core/gpu-command-node';
+} from '../graph/gpu-command-graph';
+import {type GPUCommandGraphNode} from '../graph/gpu-command-node';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../gpu-core/gpu-dispatch-utils';
-import {getViewElementOffset, validatePackedView} from '../gpu-core/graph-data-view-utils';
-import {GPUScalar, getGPUScalarWGSLLoad, getGPUValueArenaWGSLBinding} from '../gpu-core/gpu-scalar';
-import {
-  type GPUScalarDispatchGate,
-  gateGPUCommandNodes
-} from '../gpu-core/gpu-scalar-dispatch-gate';
-import {alignGraphVectorViews, getGraphVectorData} from '../gpu-core/graph-vector-view-utils';
+} from '../graph/gpu-dispatch-utils';
+import {getViewElementOffset, validatePackedView} from '../graph/graph-data-view-utils';
+import {GPUScalar, getGPUScalarWGSLLoad, getGPUValueArenaWGSLBinding} from '../graph/gpu-scalar';
+import {type GPUScalarDispatchGate, gateGPUCommandNodes} from '../graph/gpu-scalar-dispatch-gate';
+import {alignGraphVectorViews, getGraphVectorData} from '../graph/graph-vector-view-utils';
 const WORKGROUP_SIZE = 256;
 export type GPUVectorScalarMADDProps = {
   id?: string;
