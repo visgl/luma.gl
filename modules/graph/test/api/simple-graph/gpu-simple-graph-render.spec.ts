@@ -169,29 +169,48 @@ for (const [backend, getDevice] of [
   });
 }
 
-it('lowers the same render primitive into separate full graph nodes through GPUGraph', async ({
-  skip
-}) => {
-  const device = await getWebGPUTestDevice();
-  if (!device) return skip();
-  const output = makeTarget(device);
-  const destroy = vi.fn();
-  const operation = makeOperation(output, destroy);
-  const program = new GPUGraph();
-  program.add(operation);
-  const compilation = new GPUGraphCompiler(device).compile(program);
-  const compiled = compilation.graph.compile();
-  try {
-    expect(compilation.lowering.nodes.map(node => node.nodeId)).toEqual(['clear', 'sample']);
-    const encoder = device.createCommandEncoder();
-    compiled.encode(encoder, {parameters: undefined});
-    device.submit(encoder.finish());
-    expect(await readFirstPixel(output)).toEqual([255, 0, 0, 255]);
-  } finally {
-    compiled.destroy();
-    output.destroy();
-  }
-});
+for (const [backend, getDevice] of [
+  ['webgl', getWebGLTestDevice],
+  ['webgpu', getWebGPUTestDevice]
+] as const) {
+  it(`lowers GPUGraph render nodes on ${backend}`, async ({skip}) => {
+    const device = await getDevice();
+    if (!device) return skip();
+    const output = makeTarget(device);
+    const destroy = vi.fn();
+    const operation = makeOperation(output, destroy);
+    const program = new GPUGraph();
+    program.add(operation);
+    const compilation = new GPUGraphCompiler(device).compile(program);
+    const compiled = compilation.graph.compile();
+    try {
+      expect(compilation.lowering.nodes.map(node => node.nodeId)).toEqual(['clear', 'sample']);
+      const encoder = device.createCommandEncoder();
+      compiled.encode(encoder, {parameters: undefined});
+      device.submit(encoder.finish());
+      expect(await readFirstPixel(output)).toEqual([255, 0, 0, 255]);
+    } finally {
+      compiled.destroy();
+      output.destroy();
+    }
+  });
+
+  it(`runs a compiled render-only GPUGraph on ${backend}`, async ({skip}) => {
+    const device = await getDevice();
+    if (!device) return skip();
+    const output = makeTarget(device);
+    const graph = new GPUGraph();
+    graph.add(makeOperation(output, vi.fn()));
+    const compiled = graph.compile(device, {outputs: []});
+    try {
+      await compiled.run({});
+      expect(await readFirstPixel(output)).toEqual([255, 0, 0, 255]);
+    } finally {
+      compiled.destroy();
+      output.destroy();
+    }
+  });
+}
 
 it('rejects sampled WebGL subresource views instead of silently sampling the full texture', async ({
   skip

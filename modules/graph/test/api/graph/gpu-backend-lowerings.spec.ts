@@ -234,3 +234,57 @@ test('fixed ports select the supplied backend without a global registry', async 
     compiled.destroy();
   }
 });
+
+test('WebGL evaluates strided rows into a borrowed target without overwriting padding', async ({
+  skip
+}) => {
+  const device = await getWebGLTestDevice();
+  if (!device) return skip();
+  const vector = (data: number[]) =>
+    new GPUVector({
+      type: 'data',
+      format: 'float32',
+      ownsData: true,
+      data: [
+        new GPUData({
+          format: 'float32',
+          length: 2,
+          byteOffset: 4,
+          byteStride: 8,
+          buffer: device.createBuffer({
+            data: new Float32Array(data),
+            usage: Buffer.STORAGE | Buffer.VERTEX | Buffer.COPY_SRC | Buffer.COPY_DST
+          })
+        })
+      ]
+    });
+  const source = vector([1, 4, 2, 5, 3]);
+  const result = vector([6, 0, 7, 0, 8]);
+  const graph = new GPUGraph({
+    inputs: {
+      source: {type: 'vector', format: 'float32'},
+      scale: {type: 'scalar', format: 'float32'}
+    }
+  });
+  graph.add(gpuExpression, {output: 'result', expression: 'source * scale'});
+  const compiled = graph.compile(device, {outputs: {result: {type: 'vector', format: 'float32'}}});
+  try {
+    for (const scale of [2, 3]) {
+      const run = await compiled.runWithReport({inputs: {source, scale}, outputTargets: {result}});
+      expectNativeWebGLExpression(run.report);
+      expect(run.outputs.result).toBe(result);
+      const bytes = await result.data[0].buffer.readAsync();
+      expect(Array.from(new Float32Array(bytes.buffer, bytes.byteOffset, 5))).toEqual([
+        6,
+        4 * scale,
+        7,
+        5 * scale,
+        8
+      ]);
+    }
+  } finally {
+    compiled.destroy();
+    source.destroy();
+    result.destroy();
+  }
+});

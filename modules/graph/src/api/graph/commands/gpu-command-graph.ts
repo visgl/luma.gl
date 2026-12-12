@@ -1215,10 +1215,14 @@ export class GPUCommandGraphBuilder<Parameters = void> {
         node.type === 'copy' &&
         node.resources &&
         node.resources.length > 0 &&
+        (node.resources.every(resource => 'buffer' in resource) ||
+          node.resources.some(
+            resource => 'buffer' in resource && resource.usage === 'copy-source'
+          )) &&
         node.resources.every(
           resource =>
-            'buffer' in resource &&
-            (resource.usage === 'copy-source' || resource.usage === 'copy-destination')
+            ('buffer' in resource && resource.usage === 'copy-source') ||
+            resource.usage === 'copy-destination'
         );
       if (!bufferCopy) throw new Error('WebGL graphs support render passes and buffer copies only');
     }

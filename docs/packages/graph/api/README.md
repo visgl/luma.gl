@@ -33,7 +33,7 @@ own evaluator and coverage.
 | --- | :---: | :---: | --- |
 | [`gpuUpload`](./gpu-transfer-operations.md#upload) | ✅ | ✅ | Uploads packed vector chunks without merging them. |
 | [`gpuCopy`](./gpu-transfer-operations.md#copy) | ✅ | ⚠️ | WebGL supports vectors. Graph texture copies require WebGPU to preserve mip and layer selection. |
-| [`gpuExpression`](./gpu-expression-operation.md) | ✅ | ⚠️ | WebGL accepts one float32 vector, literals, arithmetic, `abs`, `sqrt`, `pow`, `sin`, `cos`, `tan`, `exp` and `log`. |
+| [`gpuExpression`](./gpu-expression-operation.md) | ✅ | ✅ | WebGL 2 uses transform feedback. Each distinct input consumes one vertex attribute. |
 | [`gpuDrawFullscreen`](./gpu-fullscreen-draw-operation.md) | ✅ | ❌ | Runs a WGSL fragment shader over textures. |
 | [`gpuCompact`](./gpu-compaction-operation.md) | ✅ | ❌ | Compacts unsigned 32-bit values. |
 | [`gpuMultiplyAdd`](./gpu-operation.md#compiler-operations) | ✅ | ❌ | Multiplies a float32 vector by a scalar and adds a vector. |
@@ -45,8 +45,10 @@ own evaluator and coverage.
 | [`gpuScalarCompare`](./gpu-operation.md#compiler-operations) | ✅ | ❌ | Produces an unsigned scalar predicate. |
 | [`gpuScalarLiteral`](./gpu-operation.md#compiler-operations) | ✅ | ❌ | Writes a constant into scalar storage. |
 | [`gpuCommand`](./gpu-operation.md#compiler-operations) | ✅ | ❌ | Supplies explicit command nodes. |
-| [`gpuRender`](./gpu-operation.md#compiler-operations) | ✅ | ❌ | Contributes explicit render passes. |
-| [`cpuCallback`](./data-flow.md#stage-boundaries) | 🖥️ | 🖥️ | Transfers data at CPU/GPU boundaries. WebGL 2 supports vector callbacks only. |
+| [`gpuRender`](./gpu-operation.md#compiler-operations) | ✅ | ✅ | Contributes explicit render passes. |
+| [`cpuCallback`](./data-flow.md#stage-boundaries) | 🖥️ | 🖥️ | Transfers data at CPU/GPU boundaries. |
+
+See [portable row operations](../gpu-primitives/README.md#portable-row-operations) for sequence generation, gather, segment mapping and extent on both backends.
 
 For GPU-only execution on WebGL 2, use GPU-resident vector inputs or explicit uploads. Draws execute while encoding,
 so abandoning an encoder cannot undo a draw.

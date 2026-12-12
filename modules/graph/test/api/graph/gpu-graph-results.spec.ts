@@ -104,7 +104,6 @@ for (const [backend, getDevice] of [
   ['webgpu', getWebGPUTestDevice]
 ] as const) {
   for (const kind of ['simple', 'full'] as const) {
-    if (backend === 'webgl' && kind === 'full') continue;
     test(`${kind} infers scalar results and constant typed rows on ${backend}`, async ({skip}) => {
       const device = await getDevice();
       if (!device) return skip();

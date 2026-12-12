@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUGraphOperation} from '../gpu-operation-definition';
+import type {GPUGraphOperationLoweringContext} from '../compiler/gpu-graph-lowering';
 import type {GPUCommandGraph} from '../commands/gpu-command-graph';
 import type {GPUCommandGraphRenderNode} from '../commands/gpu-command-node';
 
-/** Resource declarations shared by SimpleGraph and full WebGPU graphs. */
+/** Resource declarations shared by WebGPU and WebGL 2 graphs. */
 export type GPURenderOperationResources<Parameters = unknown> = Pick<
   GPUCommandGraph<Parameters>,
   | 'device'
@@ -31,6 +31,10 @@ export type GPURenderProps<Parameters = unknown> = {
  * Omit the parameter type for passes that do not inspect application parameters.
  */
 export class GPURenderOperation<Parameters = unknown> {
+  /** @internal Both devices use the graph render pass planner. */
+  get backendLowerings() {
+    return gpuRender;
+  }
   readonly type = 'render-operation';
   readonly id: string;
   private readonly createNodes: (
@@ -51,14 +55,32 @@ export class GPURenderOperation<Parameters = unknown> {
   }
 }
 
+/** Add only the declared render passes to the destination command graph. */
+function lowerRender<Parameters>(
+  operation: GPURenderOperation<Parameters>,
+  context: GPUGraphOperationLoweringContext<Parameters>
+) {
+  context.recordDecision({
+    operationId: operation.id,
+    operationType: operation.type,
+    lowering: context.capabilities.backend + '-render',
+    reason: 'Ordered render passes'
+  });
+  context.graph.add(operation.getCommandNodes(context.graph));
+}
+
 /** Describe render nodes using the resources of the destination graph. */
 export const gpuRender = {
   /** Semantic discriminator for this operation in planning and diagnostics. */
   type: 'render-operation',
+  /** Emit ordered WebGL 2 render passes. */
+  lowerWebGL: lowerRender,
+  /** Emit ordered WebGPU render passes. */
+  lowerWebGPU: lowerRender,
   /** Creates a semantic render step with its declared resources and render encoding callback. */
   configure<Parameters = unknown>(
     props: GPURenderProps<Parameters>
   ): GPURenderOperation<Parameters> {
     return new GPURenderOperation<Parameters>(props);
   }
-} as const satisfies GPUGraphOperation;
+} as const;

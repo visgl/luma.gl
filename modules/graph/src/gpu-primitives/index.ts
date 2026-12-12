@@ -171,3 +171,14 @@ export type {
 } from './gpu-hash-index';
 export {GPUHashJoin} from './gpu-hash-join';
 export type {GPUHashJoinProps, GPUHashJoinStats} from './gpu-hash-join';
+
+export {
+  gpuSequence,
+  gpuGather,
+  gpuSegmentMap,
+  gpuExtent,
+  type GPUSequenceProps,
+  type GPUIndexedGatherProps,
+  type GPUSegmentMapProps,
+  type GPUExtentProps
+} from './gpu-row-operations';

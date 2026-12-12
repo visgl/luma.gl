@@ -11,16 +11,79 @@ import {GPUCorePipelineTutorial} from '@site/src/components/docs/gpu-core-pipeli
 <DocumentationBadges>
   <DocumentationBadge tone="version">From v10</DocumentationBadge>
   <DocumentationBadge tone="experimental">Experimental</DocumentationBadge>
-  <DocumentationBadge tone="webgpu">WebGPU required</DocumentationBadge>
+  <DocumentationBadge tone="webgpu">WebGPU and WebGL 2</DocumentationBadge>
 </DocumentationBadges>
 
 For application code using named inputs and operation-defined results, start with the
 [graph tutorial](/docs/packages/graph/api/getting-started). This section goes deeper into
 command graphs, algorithms, and execution infrastructure beneath that interface.
 
+## Portable row operations
+
+Import these declarations from `@luma.gl/graph/gpu-primitives` and add them to a
+[`GPUGraph`](../api/gpu-graph.md). The graph selects a WebGPU compute shader or
+WebGL 2 transform feedback. Neither path reads values back to JavaScript.
+
+| Operation | WebGPU | WebGL 2 | Comments |
+| --- | :---: | :---: | --- |
+| `gpuSequence` | ✅ | ✅ | Generate `length` signed 32-bit values from `start` (default 0) and `step` (default 1). Values wrap at 32 bits. Optional `chunkLengths` partition the result without restarting the sequence. |
+| `gpuGather` | ✅ | ✅ | Each `uint32` index selects a global input row. Missing rows produce zero. The result preserves the source format and index partition. |
+| `gpuSegmentMap` | ✅ | ✅ | For each row, return a `uint32x2` pair of segment index and local offset. Supply nondecreasing `uint32` starts beginning at zero. Repeated starts skip empty segments. |
+| `gpuExtent` | ✅ | ✅ | Reduce nonempty finite float32 rows to one `float32x2` min/max pair per component. |
+
+### Expand segment values into rows
+
+Two segments of lengths two and three need five colors. The segment map provides a
+segment number and an offset for each row. Select the segment number with `.x` and use
+it to look up the color. All intermediate values stay on the GPU.
+
+```ts
+import {GPUGraph, gpuExpression, gpuUpload} from '@luma.gl/graph/api';
+import {gpuGather, gpuSegmentMap} from '@luma.gl/graph/gpu-primitives';
+
+const graph = new GPUGraph();
+graph.add(gpuUpload, {output: 'starts', format: 'uint32', data: new Uint32Array([0, 2])});
+graph.add(gpuUpload, {
+  output: 'palette',
+  format: 'float32x3',
+  data: new Float32Array([1, 0, 0, 0, 0, 1])
+});
+graph.add(gpuSegmentMap, {starts: 'starts', length: 5, output: 'mapping'});
+graph.add(gpuExpression, {expression: 'mapping.x', output: 'indices'});
+graph.add(gpuGather, {input: 'palette', indices: 'indices', output: 'colors'});
+
+const compiled = graph.compile(device, {outputs: {colors: {type: 'vector', format: 'float32x3'}}});
+try {
+  const {outputs, report} = await compiled.runWithReport({});
+  try {
+    console.log(outputs.colors.length, report.cpuReadbackCount); // 5, 0
+  } finally {
+    outputs.colors.destroy();
+  }
+} finally {
+  compiled.destroy();
+}
+```
+
+### Storage and cost
+
+Gather supports one to four float32, sint32 or uint32 components per row. Use an explicit
+[`gpuExpression`](../api/gpu-expression-operation.md) cast to convert indices or unpack
+channels. Use vector constructors to interleave components, for example
+`vec3(position.xy, height)`. Arithmetic broadcasts one component and requires equal
+widths otherwise.
+
+These operations use a contiguous working range. Multiple chunks and strided views can
+require GPU copies into temporary storage. Budget for the whole range to fit one device
+buffer. On WebGL 2, lookup inputs also occupy a temporary R32Uint texture with one
+texel per 32-bit component. Each texture must fit the device's maximum 2D dimensions.
+Supply storage buffers with copy-source usage for inputs and copy-destination usage for
+borrowed results. Extent reduces up to 128 rows per block and repeats until one block
+remains. Use the execution report to inspect generated passes and transfers.
+
 ## Overview
 
-GPU Core is the experimental WebGPU dataflow and scheduling layer in
+The remaining algorithms use the experimental WebGPU dataflow and scheduling layer in
 `@luma.gl/graph/gpu-primitives`.
 Applications and reusable contributors declare resources, compute/copy/render nodes, dependencies,
 conditions, and work estimates. A compiled graph allocates compatible transient resources, orders

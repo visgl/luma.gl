@@ -5,9 +5,7 @@ A graph describes a GPU computation before its input data is supplied. Declare t
 inputs, add operations, choose the results you want to keep, and compile. Each execution binds
 actual data; operations define intermediate values and the graph manages their storage.
 
-Start with `GPUGraph` on a WebGPU device. For the shared expression subset on WebGL, use
-[`GPUSimpleGraph`](./simple-graph.md). A semantic operation is not automatically portable
-between the two implementations.
+Use `GPUGraph` on WebGPU or WebGL 2. Check [backend support](./README.md#backend-support) before adding operations that require compute shaders.
 
 ## 1. Describe the computation
 

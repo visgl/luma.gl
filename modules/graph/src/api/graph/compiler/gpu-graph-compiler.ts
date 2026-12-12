@@ -261,13 +261,24 @@ export class GPUGraphCompiler<Parameters = void> {
     const contracts = bindings[compiledOperationContracts] ?? new GPUGraphOperationContracts();
     program = resolveGPUGraphDeclarations(program, contracts);
     const vectorUsages = new Map<string, number>();
+    const expressionOutputs = new Set<string>();
     const addVectorUsage = (name: string, usage: number): void => {
       vectorUsages.set(name, (vectorUsages.get(name) ?? 0) | usage);
     };
     const collectVectorUsages = (operation: GPUGraphEntry): void => {
+      if (isGPUGraphStep(operation)) {
+        for (const use of contracts.get(operation)?.values ?? []) {
+          if (use.bufferUsage)
+            addVectorUsage(
+              typeof use.value === 'string' ? use.value : use.value.id,
+              use.bufferUsage
+            );
+        }
+      }
       if (operation instanceof GPUCompositeOperation)
         operation.operations.forEach(collectVectorUsages);
       else if (operation instanceof GPUExpressionStep && this.device.type === 'webgl') {
+        expressionOutputs.add(operation.output);
         for (const use of contracts.get(operation)?.values ?? []) {
           if (use.access === 'read')
             addVectorUsage(typeof use.value === 'string' ? use.value : use.value.id, Buffer.VERTEX);
@@ -364,6 +375,13 @@ export class GPUGraphCompiler<Parameters = void> {
                 length: vector.length,
                 data: 'buffer' in binding ? [binding] : binding
               };
+        // WebGL transform feedback scatters packed results into strided targets by row copy.
+        if (
+          this.device.type === 'webgl' &&
+          expressionOutputs.has(vector.id) &&
+          source.data.some(chunk => chunk.byteStride !== chunk.rowByteLength)
+        )
+          addVectorUsage(vector.id, Buffer.COPY_DST);
         resolved = parameters
           ? graph.createVectorImport(
               vector.id,

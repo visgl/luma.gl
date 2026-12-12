@@ -54,7 +54,6 @@ for (const [backend, getDevice] of [
   ['webgpu', getWebGPUTestDevice]
 ] as const) {
   for (const kind of ['simple', 'full'] as const) {
-    if (backend === 'webgl' && kind === 'full') continue;
     test(`${kind} expression graph rebinds values and chunk lengths on ${backend}`, async () => {
       const device = await getDevice();
       if (!device) return;
@@ -399,14 +398,14 @@ test('full graph validates inferred MADD target shape before creating an encoder
   }
 });
 
-for (const backend of ['webgl-simple', 'webgpu-simple', 'webgpu-full'] as const) {
+for (const backend of ['webgl-full', 'webgl-simple', 'webgpu-simple', 'webgpu-full'] as const) {
   test(`${backend} binds exponential integer literals and scalars without invalid shader tokens`, async () => {
-    const device = await (backend === 'webgl-simple'
+    const device = await (backend.startsWith('webgl')
       ? getWebGLTestDevice()
       : getWebGPUTestDevice());
     if (!device) return;
     for (const expression of ['input + 1e21', 'input - 1e21', 'input + scale']) {
-      const graph = backend === 'webgpu-full' ? new GPUGraph() : new GPUSimpleGraph();
+      const graph = backend.endsWith('full') ? new GPUGraph() : new GPUSimpleGraph();
       graph.compiler.vector('input', 'float32');
       graph.compiler.scalar('scale', 'float32');
       graph.compiler.vector('output', 'float32');

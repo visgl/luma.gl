@@ -35,8 +35,7 @@ import {
   type SSAOEffectOptions,
   type SceneEffectAttachments
 } from '@luma.gl/engine/effects';
-import {GPUCommandGraph, type GPUGraphTextureView} from '@luma.gl/graph/api';
-import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
+import {GPUGraph, GPUCommandGraph, type GPUGraphTextureView} from '@luma.gl/graph/api';
 import {pbrMaterial, PBR_TONE_MAP_MODE, type LightingProps} from '@luma.gl/shaders/modules';
 import {Matrix4} from '@math.gl/core/matrix';
 import type {NumberArray3} from '@math.gl/core/types';
@@ -360,8 +359,8 @@ export default class SceneEffectsExample extends AnimationLoopTemplate {
       depthTexture
     } satisfies SceneEffectAttachments<Texture>;
     const {color: input, ...bindings} = attachments;
-    const graph = new GPUSimpleGraph(device);
-    graph.addRenderOperation(
+    const graph = new GPUGraph();
+    graph.add(
       createEffectRenderOperation({
         id: 'finish-portable-scene',
         input,
@@ -375,7 +374,7 @@ export default class SceneEffectsExample extends AnimationLoopTemplate {
         ]
       })
     );
-    const compiled = graph.compile();
+    const compiled = graph.compile(device, {outputs: []});
     const capture = this.getCapture();
     const pass: Omit<RenderPassProps, 'framebuffer' | 'id'> = {
       clearColors: [new Float32Array(CLEAR), new Float32Array([0.5, 0.5, 1, 1])],
@@ -383,17 +382,19 @@ export default class SceneEffectsExample extends AnimationLoopTemplate {
     };
     return {
       draw: frame => {
+        const invocation = compiled.createInvocation({});
         const encoder = device.createCommandEncoder();
         try {
           encodeSceneCapturePass(
             {...capture, pass},
             {commandEncoder: encoder, framebuffers: {scene: framebuffer}, frame}
           );
+          invocation.encode(encoder);
           device.submit(encoder.finish());
         } finally {
+          invocation.destroy();
           encoder.destroy();
         }
-        compiled.runSync();
         this.presenter.render({sourceTexture: output, target: this.presentationTarget});
       },
       destroy: () => {

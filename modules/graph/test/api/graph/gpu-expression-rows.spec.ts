@@ -57,9 +57,9 @@ async function readVector(vector: GPUVector): Promise<number[]> {
   );
   return chunks.flat();
 }
-for (const backend of ['webgl-simple', 'webgpu-simple', 'webgpu-full'] as const) {
-  const getDevice = backend === 'webgl-simple' ? getWebGLTestDevice : getWebGPUTestDevice;
-  const makeGraph = () => (backend === 'webgpu-full' ? new GPUGraph() : new GPUSimpleGraph());
+for (const backend of ['webgl-full', 'webgl-simple', 'webgpu-simple', 'webgpu-full'] as const) {
+  const getDevice = backend.startsWith('webgl') ? getWebGLTestDevice : getWebGPUTestDevice;
+  const makeGraph = () => (backend.endsWith('full') ? new GPUGraph() : new GPUSimpleGraph());
   for (const width of [2, 3, 4] as const) {
     test(`${backend} executes packed width-${width} math, broadcasting and casts repeatedly`, async () => {
       const device = await getDevice();

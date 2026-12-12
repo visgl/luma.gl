@@ -14,6 +14,8 @@ import type {
 import {makeGPUExpressionRowFormat} from '../graph/expressions/gpu-expression-operation';
 import {
   GPU_EXPRESSION_SHADER_TYPES,
+  GPU_EXPRESSION_CAST_GLSL,
+  getGLSLExpressionCast,
   GPU_EXPRESSION_CAST_WGSL,
   getGPUExpressionCastWGSL
 } from '../graph/expressions/gpu-expression-cast';
@@ -113,37 +115,4 @@ fn main(@builtin(workgroup_id) workgroup: vec3u, @builtin(num_workgroups) dimens
     }
     return {success: true};
   }
-}
-
-const GPU_EXPRESSION_CAST_GLSL = `
-float expression_round_nearest(float value) {
-  float magnitude = abs(value);
-  float integral = floor(magnitude);
-  float rounded = integral + (magnitude - integral >= 0.5 ? 1.0 : 0.0);
-  return sign(value) * rounded;
-}
-int expression_to_sint32(float value) {
-  if (value >= 2147483648.0) { return 2147483647; }
-  if (value <= -2147483648.0) { return -2147483647 - 1; }
-  return int(value);
-}
-uint expression_to_uint32(float value) {
-  if (value >= 4294967296.0) { return 4294967295u; }
-  if (value <= 0.0) { return 0u; }
-  return uint(value);
-}`;
-
-function getGLSLExpressionCast(
-  value: string,
-  source: GPUExpressionFormat,
-  target: GPUExpressionFormat,
-  integerRounding: GPUExpressionOperation['integerRounding']
-): string {
-  if (source === target) return value;
-  if (target === 'float32') return `float(${value})`;
-  if (source === 'float32') {
-    const rounded = integerRounding === 'nearest' ? `expression_round_nearest(${value})` : value;
-    return `expression_to_${target}(${rounded})`;
-  }
-  return target === 'uint32' ? `uint(max(${value}, 0))` : `int(min(${value}, 2147483647u))`;
 }

@@ -38,13 +38,13 @@ async function read(vector: GPUVector): Promise<number[]> {
   ).flat();
 }
 
-for (const backend of ['webgpu', 'webgpu-simple', 'webgl-simple']) {
+for (const backend of ['webgl', 'webgpu', 'webgpu-simple', 'webgl-simple']) {
   test(`shared upload/copy compose with expressions (${backend})`, async ({skip}) => {
-    const device = await (backend === 'webgl-simple'
+    const device = await (backend.startsWith('webgl')
       ? getWebGLTestDevice()
       : getWebGPUTestDevice());
     if (!device) return skip();
-    const graph = backend === 'webgpu' ? new GPUGraph() : new GPUSimpleGraph();
+    const graph = backend.endsWith('-simple') ? new GPUSimpleGraph() : new GPUGraph();
     graph
       .add(gpuUpload, {
         output: 'uploaded',
@@ -75,9 +75,9 @@ for (const backend of ['webgpu', 'webgpu-simple', 'webgl-simple']) {
   });
 }
 
-for (const backend of ['webgpu', 'webgpu-simple', 'webgl-simple']) {
+for (const backend of ['webgl', 'webgpu', 'webgpu-simple', 'webgl-simple']) {
   test(`copy respects borrowed input/output offsets (${backend})`, async ({skip}) => {
-    const device = await (backend === 'webgl-simple'
+    const device = await (backend.startsWith('webgl')
       ? getWebGLTestDevice()
       : getWebGPUTestDevice());
     if (!device) return skip();
@@ -100,7 +100,7 @@ for (const backend of ['webgpu', 'webgpu-simple', 'webgl-simple']) {
       });
     const input = makeVector([99, 7, 8, 99]);
     const target = makeVector([88, 0, 0, 88]);
-    const graph = backend === 'webgpu' ? new GPUGraph() : new GPUSimpleGraph();
+    const graph = backend.endsWith('-simple') ? new GPUSimpleGraph() : new GPUGraph();
     graph.addInput('input', {type: 'vector', format: 'uint32'});
     graph.add(gpuCopy, {input: 'input', output: 'result'});
     const compiled = graph.compile(device);
@@ -127,15 +127,15 @@ for (const backend of ['webgpu', 'webgpu-simple', 'webgl-simple']) {
   });
 }
 
-for (const backend of ['webgpu', 'webgpu-simple', 'webgl-simple']) {
+for (const backend of ['webgl', 'webgpu', 'webgpu-simple', 'webgl-simple']) {
   test(`uploads preserve ordering around reads of legacy mutable values (${backend})`, async ({
     skip
   }) => {
-    const device = await (backend === 'webgl-simple'
+    const device = await (backend.startsWith('webgl')
       ? getWebGLTestDevice()
       : getWebGPUTestDevice());
     if (!device) return skip();
-    const graph = backend === 'webgpu' ? new GPUGraph() : new GPUSimpleGraph();
+    const graph = backend.endsWith('-simple') ? new GPUSimpleGraph() : new GPUGraph();
     graph.compiler.vector('value', 'uint32', 1);
     graph
       .add(gpuUpload, {output: 'value', format: 'uint32', data: new Uint32Array([1])})

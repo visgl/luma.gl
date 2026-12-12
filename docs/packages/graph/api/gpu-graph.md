@@ -28,7 +28,7 @@ shows how to compile the graph, supply a vector, and read back the result.
 | Retain mutable vectors between runs | `GPUGraphState` |
 | Inspect backend lowering with explicit declarations | `GPUGraphCompiler` |
 | Schedule individual passes and copies | `GPUCommandGraph` |
-| Run the portable expression subset on WebGL | `GPUSimpleGraph` |
+| Run numeric expressions on WebGL 2 | `GPUGraph` |
 
 ## Typed inputs
 

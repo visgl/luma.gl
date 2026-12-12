@@ -4,13 +4,16 @@
 `gpuExpression` describes a numeric expression over named graph declarations.
 Both `GPUGraph` and `GPUSimpleGraph` accept it through `graph.add()`. Expressions are parsed
 with `@math.gl/sql/expressions`; its JavaScript evaluator is not used to execute GPU work.
-**Backend support.** GPUGraph on WebGPU supports the numeric operations described below.
-On WebGL 2, GPUGraph accepts one `float32` vector, finite numeric literals, unary negation,
-`+`, `-`, `*`, `/` and the functions `abs`, `sqrt`, `pow`, `sin`, `cos`, `tan`, `exp` and `log`.
-You can nest calls and combine them with arithmetic. For example, `sqrt(abs(values - 1))`
-emits one transform-feedback draw per nonempty chunk and writes directly to GPU storage
-without CPU readback. Use a vertex-capable input buffer and packed output. Scalar bindings,
-multiple input vectors, casts, vector constructors and comparisons still require WebGPU.
+**Backend support.** Both WebGPU and WebGL 2 support the numeric expressions below.
+WebGL 2 compiles each expression into a transform-feedback program. Each distinct input
+consumes a vertex attribute. Vector inputs need vertex usage. Scalars are read directly
+from the graph's scalar buffer and broadcast across rows. A scalar result can feed another
+expression without CPU readback. The graph reuses its shaders across input and chunk changes.
+
+WebGL 2 accepts aligned, strided vector inputs. Strided output targets require copy-destination
+usage. The graph captures packed rows in scratch storage and copies them into the target
+without changing padding. Packed targets avoid the extra pass.
+
 See the [module support table](./README.md#backend-support).
 
 This page is the expression syntax reference as well as the operation API guide. For the complete
@@ -31,9 +34,8 @@ See [Graph inputs, results, and state](gpu-graph-values.md) for the shared owner
 
 ```typescript
 import {GPUGraph, gpuExpression} from '@luma.gl/graph/api';
-import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 
-const graph = device.type === 'webgpu' ? new GPUGraph() : new GPUSimpleGraph();
+const graph = new GPUGraph();
 graph.addInput('positions', {type: 'vector', format: 'float32'});
 graph.addInput('scale', {type: 'scalar', format: 'float32'});
 graph.addInput('offset', {type: 'vector', format: 'float32'});
@@ -134,7 +136,7 @@ independently per component. An explicitly supplied output declaration must matc
 and width. Integer arithmetic requires an explicit conversion back to float32.
 
 Storage stays packed: `float32x3` occupies 12 bytes per row on both backends, without WGSL
-`vec3` padding. Inputs and caller-provided output targets must have the matching packed row
+`vec3` padding. On WebGPU, inputs and caller-provided output targets must have the matching packed row
 stride and a four-byte-aligned offset. Existing chunk boundaries and ownership rules apply.
 
 Row functions can change the component width, but do not change the number of rows.

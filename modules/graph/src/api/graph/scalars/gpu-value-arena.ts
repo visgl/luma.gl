@@ -16,7 +16,9 @@ export type GPUValueSlot<T extends GPUValueFormat = GPUValueFormat> = {
   byteOffset: number;
 };
 
-type GPUValueArenaGraph = Pick<GPUCommandGraph<unknown>, 'createTransientBuffer'> & object;
+type GPUValueArenaGraph = Pick<GPUCommandGraph<unknown>, 'createTransientBuffer'> & {
+  device?: GPUCommandGraph<unknown>['device'];
+};
 const GRAPH_VALUE_ARENAS = new WeakMap<object, GPUValueArena>();
 
 export function getGPUValueArena<Parameters>(graph: GPUCommandGraph<Parameters>): GPUValueArena {
@@ -57,7 +59,11 @@ export class GPUValueArena {
     this.buffer = graph.createTransientBuffer({
       id: `${this.id}-buffer`,
       byteLength: capacityByteLength,
-      usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
+      usage:
+        Buffer.STORAGE |
+        Buffer.COPY_SRC |
+        Buffer.COPY_DST |
+        (graph.device?.type === 'webgl' ? Buffer.VERTEX : 0)
     });
   }
 

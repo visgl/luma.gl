@@ -52,9 +52,9 @@ async function readVector(vector: GPUVector): Promise<number[]> {
   ).flat();
 }
 
-for (const backend of ['webgl-simple', 'webgpu-simple', 'webgpu-full'] as const) {
-  const getDevice = backend === 'webgl-simple' ? getWebGLTestDevice : getWebGPUTestDevice;
-  const makeGraph = () => (backend === 'webgpu-full' ? new GPUGraph() : new GPUSimpleGraph());
+for (const backend of ['webgl-full', 'webgl-simple', 'webgpu-simple', 'webgpu-full'] as const) {
+  const getDevice = backend.startsWith('webgl') ? getWebGLTestDevice : getWebGPUTestDevice;
+  const makeGraph = () => (backend.endsWith('full') ? new GPUGraph() : new GPUSimpleGraph());
   test(`${backend} accepts finite scalar bindings that overflow float32`, async () => {
     const device = await getDevice();
     if (!device) return;
@@ -319,9 +319,9 @@ for (const backend of ['webgl-simple', 'webgpu-simple', 'webgpu-full'] as const)
   });
 }
 
-for (const backend of ['webgl-simple', 'webgpu-simple', 'webgpu-full'] as const) {
+for (const backend of ['webgl-full', 'webgl-simple', 'webgpu-simple', 'webgpu-full'] as const) {
   test(`${backend} composes nested casts and clamps signed-to-unsigned conversions`, async () => {
-    const device = await (backend === 'webgl-simple'
+    const device = await (backend.startsWith('webgl')
       ? getWebGLTestDevice()
       : getWebGPUTestDevice());
     if (!device) return;
@@ -348,7 +348,7 @@ for (const backend of ['webgl-simple', 'webgpu-simple', 'webgpu-full'] as const)
       }
     ];
     for (const {inputFormat, outputFormat, expression, values, expected} of cases) {
-      const graph = backend === 'webgpu-full' ? new GPUGraph() : new GPUSimpleGraph();
+      const graph = backend.endsWith('full') ? new GPUGraph() : new GPUSimpleGraph();
       graph.compiler.vector('input', inputFormat);
       graph.compiler.vector('output', outputFormat);
       graph.add(gpuExpression, {output: 'output', expression});
