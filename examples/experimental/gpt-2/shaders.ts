@@ -2,9 +2,12 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+/** Width of the visualization grid in cells. */
 export const VISUALIZATION_COLUMN_COUNT = 640;
+/** Height of the visualization grid in cells. */
 export const VISUALIZATION_ROW_COUNT = 360;
 
+/** Build compute and visualization shaders for the transformer. */
 export function getShaderSources() {
   const LAYER_NORM_SOURCE = /* wgsl */ `
 @group(0) @binding(0) var<storage, read> inputData: array<f32>;

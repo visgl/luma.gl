@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, NumberArray, UniformStore} from '@luma.gl/core/api';
+import {Buffer, type Device, NumberArray, UniformStore} from '@luma.gl/core/api';
 import {AnimationLoopTemplate, AnimationProps, Model} from '@luma.gl/engine/api';
 import {GLSLShaderAssembler} from '@luma.gl/shaders/glsl';
 import type {ShaderPlugin} from '@luma.gl/shaders/api';
@@ -94,21 +94,37 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
       }
     });
 
-    // Both draws use the same geometry and injection target. Only the plugin and color differ.
-    const createTriangle = (plugin: ShaderPlugin, colorBuffer: Buffer) =>
-      new Model(device, {
-        vs,
-        fs,
-        shaderAssembler,
-        plugins: [plugin],
-        bufferLayout: [{name: 'position', format: 'float32x2'}],
-        attributes: {position: this.positionBuffer},
-        vertexCount: 3,
-        bindings: {app: colorBuffer}
-      });
+    this.model1 = this.createTriangle(
+      device,
+      shaderAssembler,
+      offsetLeftPlugin,
+      this.uniformBuffer1
+    );
+    this.model2 = this.createTriangle(
+      device,
+      shaderAssembler,
+      offsetRightPlugin,
+      this.uniformBuffer2
+    );
+  }
 
-    this.model1 = createTriangle(offsetLeftPlugin, this.uniformBuffer1);
-    this.model2 = createTriangle(offsetRightPlugin, this.uniformBuffer2);
+  /** Share the geometry and injection target while varying the offset plugin and color. */
+  private createTriangle(
+    device: Device,
+    shaderAssembler: GLSLShaderAssembler,
+    plugin: ShaderPlugin,
+    colorBuffer: Buffer
+  ): Model {
+    return new Model(device, {
+      vs,
+      fs,
+      shaderAssembler,
+      plugins: [plugin],
+      bufferLayout: [{name: 'position', format: 'float32x2'}],
+      attributes: {position: this.positionBuffer},
+      vertexCount: 3,
+      bindings: {app: colorBuffer}
+    });
   }
 
   onFinalize() {

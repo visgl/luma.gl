@@ -2,9 +2,12 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+/** Dataset used to render the captured frame. */
 export type AtlasMode = 'taxi' | 'lidar';
+/** GPU texture format used for scene readback. */
 export type SceneColorFormat = 'rgba8unorm' | 'rgba16float';
 
+/** Image and pixel statistics for a visual smoke test. */
 export type SpatialAtlasVisualSmokeFrame = {
   mode: AtlasMode;
   width: number;
@@ -15,6 +18,7 @@ export type SpatialAtlasVisualSmokeFrame = {
   pngDataUrl: string;
 };
 
+/** Remove row padding and summarize the rendered scene as an image and pixel counts. */
 export function makeVisualSmokeFrame(
   source: Uint8Array,
   bytesPerRow: number,
@@ -80,6 +84,7 @@ export function makeVisualSmokeFrame(
   };
 }
 
+/** Read one normalized or half-precision channel from the scene texture. */
 function readSceneChannel(
   source: DataView,
   pixelOffset: number,
@@ -90,6 +95,7 @@ function readSceneChannel(
   return decodeFloat16(source.getUint16(pixelOffset + channel * 2, true));
 }
 
+/** Decode a half-precision channel into a JavaScript number. */
 function decodeFloat16(bits: number): number {
   const sign = bits & 0x8000 ? -1 : 1;
   const exponent = (bits >>> 10) & 0x1f;
@@ -99,6 +105,7 @@ function decodeFloat16(bits: number): number {
   return sign * 2 ** (exponent - 15) * (1 + fraction / 1024);
 }
 
+/** Convert a scene channel to an eight-bit image component. */
 function encodeVisualSmokeColor(value: number): number {
   const linear = Number.isFinite(value) ? Math.max(0, value) : 0;
   const toneMapped = linear / (1 + linear);

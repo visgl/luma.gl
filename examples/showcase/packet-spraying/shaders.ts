@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+/** Build the shaders used to simulate and display packet traffic. */
 export function getShaderSources() {
   const WGSL_SHADER = /* wgsl */ `\
 struct AppUniforms {

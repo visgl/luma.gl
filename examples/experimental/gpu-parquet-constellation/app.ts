@@ -32,6 +32,7 @@ const ROW_COUNT = 600_000;
 const PAGE_SIZE = 65_536;
 const WARMED_DECODE_SAMPLE_COUNT = 3;
 const UINT32_BYTE_LENGTH = Uint32Array.BYTES_PER_ELEMENT;
+/** Match the scalar fields in the WGSL constellation block in declaration order. */
 const constellationUniformTypes = {
   time: 'f32',
   aspect: 'f32',
@@ -117,10 +118,12 @@ export default class GPUParquetConstellationAnimationLoopTemplate extends Animat
 
   readonly device: Device;
   readonly model: Model;
+  /** Own the uniform buffer and pack named values for each draw. */
   readonly uniformStore: UniformStore<{
     uniforms: Record<keyof typeof constellationUniformTypes, number>;
   }>;
   readonly uniformBuffer: Buffer;
+  /** Keep the gallery loading indicator until the first scene is encoded. */
   firstFrameStatus: 'loading' | 'ready' | Error = 'loading';
 
   private scene: PreparedScene | null = null;

@@ -14,6 +14,7 @@ export const description =
 
 export default class ArrowTemporalStarfieldAnimationLoopTemplate extends AnimationLoopTemplate {
   static info = makeArrowExamplePanelHostHtml();
+  /** Surface asynchronous stream failures on the next render. */
   private streamError?: Error;
   readonly layer: ArrowTemporalStarfieldRenderer;
   readonly dataSource: ArrowTemporalStarfieldDataSource;

@@ -36,6 +36,7 @@ const DEFAULT_PRESET_INDEX = 5;
 /** Interactive differential-operator showcase backed by one graph-native compute pipeline. */
 export default class VectorFieldLabAnimationLoopTemplate extends AnimationLoopTemplate {
   static info = makeExamplePanelHostHtml();
+  /** Keep quadrant labels attached to the canvas when the controls collapse. */
   private readonly overlay = document.createElement('div');
   static props = {debug: true};
 

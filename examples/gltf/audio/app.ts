@@ -240,6 +240,7 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     void this.loadGLTF();
   }
 
+  /** Provide playback and credits when the gallery is absent. */
   private mountStandalonePanel(canvas: HTMLCanvasElement, credits: HTMLElement | null): void {
     const {feature} = this;
     const details = document.createElement('section');

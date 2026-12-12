@@ -2964,6 +2964,7 @@ export default class GPUTraceViewerAnimationLoopTemplate extends AnimationLoopTe
     return context.graph.compile();
   }
 
+  /** Import the trace buffers once so all view passes share the same graph handles. */
   private createViewGraphContext(resources: TraceGraphResources) {
     const graph = new GPUCommandGraph<TraceViewParameters>(this.device, {
       id: TRACE_GRAPH_ID,
@@ -3186,6 +3187,7 @@ export default class GPUTraceViewerAnimationLoopTemplate extends AnimationLoopTe
     return {graph, resources, handles};
   }
 
+  /** Query the visible time range and lay out process and thread lanes before culling. */
   private addTemporalIndexAndLayout({
     graph,
     resources,
@@ -3366,6 +3368,7 @@ export default class GPUTraceViewerAnimationLoopTemplate extends AnimationLoopTe
     );
   }
 
+  /** Expand the focus frontier one hop at a time to mark spans reachable from the selection. */
   private addFocusTraversal({
     graph,
     resources,
@@ -3490,6 +3493,7 @@ export default class GPUTraceViewerAnimationLoopTemplate extends AnimationLoopTe
     }
   }
 
+  /** Cull offscreen spans and choose representatives when several spans occupy one pixel. */
   private addSpanVisibility({
     graph,
     resources,
@@ -3669,6 +3673,7 @@ export default class GPUTraceViewerAnimationLoopTemplate extends AnimationLoopTe
     }
   }
 
+  /** Use candidate spans to populate labels, accumulate density and resolve the pointer hit. */
   private addLabelsDensityAndPicking({
     graph,
     resources,
@@ -3760,6 +3765,7 @@ export default class GPUTraceViewerAnimationLoopTemplate extends AnimationLoopTe
     }
   }
 
+  /** Compact visibility bits into span IDs and publish indirect draw commands. */
   private addSpanCompaction({
     graph,
     resources,
@@ -3824,6 +3830,7 @@ export default class GPUTraceViewerAnimationLoopTemplate extends AnimationLoopTe
     });
   }
 
+  /** Filter dependency batches and collect visible links within the rendering budget. */
   private addDependencyVisibility({
     graph,
     resources,
@@ -4076,6 +4083,7 @@ export default class GPUTraceViewerAnimationLoopTemplate extends AnimationLoopTe
     }
   }
 
+  /** Test visible dependency links against the pointer and resolve the selected link. */
   private addDependencyPicking({
     graph,
     handles
@@ -4112,6 +4120,7 @@ export default class GPUTraceViewerAnimationLoopTemplate extends AnimationLoopTe
     }
   }
 
+  /** Declare buffer reads for the final render pass so it runs after its producers. */
   private addTraceRendering({
     graph,
     resources,
