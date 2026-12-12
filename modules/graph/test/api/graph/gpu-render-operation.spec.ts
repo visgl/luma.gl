@@ -123,7 +123,7 @@ for (const [backend, getDevice] of [
   ['webgl', getWebGLTestDevice],
   ['webgpu', getWebGPUTestDevice]
 ] as const) {
-  it(`lowers GPUGraph render nodes on ${backend}`, async ({skip}) => {
+  it(`reuses compiled GPUGraph render passes across frames on ${backend}`, async ({skip}) => {
     const device = await getDevice();
     if (!device) return skip();
     const output = makeTarget(device);
@@ -135,14 +135,22 @@ for (const [backend, getDevice] of [
     const compiled = compilation.graph.compile();
     try {
       expect(compilation.lowering.nodes.map(node => node.nodeId)).toEqual(['clear', 'sample']);
-      const encoder = device.createCommandEncoder();
-      compiled.encode(encoder, {parameters: undefined});
-      device.submit(encoder.finish());
-      expect(await readFirstPixel(output)).toEqual([255, 0, 0, 255]);
+      for (let frame = 0; frame < 2; frame++) {
+        const encoder = device.createCommandEncoder();
+        try {
+          compiled.encode(encoder, {parameters: undefined});
+          device.submit(encoder.finish());
+          expect(await readFirstPixel(output)).toEqual([255, 0, 0, 255]);
+          expect(destroy).not.toHaveBeenCalled();
+        } finally {
+          encoder.destroy();
+        }
+      }
     } finally {
       compiled.destroy();
       output.destroy();
     }
+    expect(destroy).toHaveBeenCalledTimes(1);
   });
 
   it(`runs a compiled render-only GPUGraph on ${backend}`, async ({skip}) => {

@@ -35,7 +35,12 @@ import {
   type SSAOEffectOptions,
   type SceneEffectAttachments
 } from '@luma.gl/engine/effects';
-import {GPUGraph, GPUCommandGraph, type GPUGraphTextureView} from '@luma.gl/graph/api';
+import {
+  GPUGraph,
+  GPUGraphCompiler,
+  GPUCommandGraph,
+  type GPUGraphTextureView
+} from '@luma.gl/graph/api';
 import {pbrMaterial, PBR_TONE_MAP_MODE, type LightingProps} from '@luma.gl/shaders/modules';
 import {Matrix4} from '@math.gl/core/matrix';
 import type {NumberArray3} from '@math.gl/core/types';
@@ -374,7 +379,8 @@ export default class SceneEffectsExample extends AnimationLoopTemplate {
         ]
       })
     );
-    const compiled = graph.compile(device, {outputs: []});
+    // The attachment set is fixed until resize. Keep its renderers and scratch textures alive.
+    const compiled = new GPUGraphCompiler(device).compile(graph).graph.compile();
     const capture = this.getCapture();
     const pass: Omit<RenderPassProps, 'framebuffer' | 'id'> = {
       clearColors: [new Float32Array(CLEAR), new Float32Array([0.5, 0.5, 1, 1])],
@@ -382,17 +388,15 @@ export default class SceneEffectsExample extends AnimationLoopTemplate {
     };
     return {
       draw: frame => {
-        const invocation = compiled.createInvocation({});
         const encoder = device.createCommandEncoder();
         try {
           encodeSceneCapturePass(
             {...capture, pass},
             {commandEncoder: encoder, framebuffers: {scene: framebuffer}, frame}
           );
-          invocation.encode(encoder);
+          compiled.encode(encoder, {parameters: undefined});
           device.submit(encoder.finish());
         } finally {
-          invocation.destroy();
           encoder.destroy();
         }
         this.presenter.render({sourceTexture: output, target: this.presentationTarget});

@@ -45,6 +45,12 @@ it as a vertex input on the render node. Use one draw per chunk for partitioned
 inputs. The graph keeps the buffer alive through the pass. Compile with
 `{outputs: []}` when the draw is the only observable result.
 
+For fixed attachments in an animation, compile the render passes once with
+`new GPUGraphCompiler(device).compile(graph).graph.compile()`. Call
+`compiled.encode(encoder, {parameters: undefined})` for each frame. Destroy the
+compiled commands when replacing the attachments or resizing. This keeps the
+pass renderers and temporary textures alive between frames.
+
 The following operations require WebGPU. WebGL 2 has no lowering for them.
 See the [backend support table](./README.md#backend-support) for the complete API list.
 
