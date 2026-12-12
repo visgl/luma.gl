@@ -1,0 +1,2864 @@
+[
+  [
+    {
+      "workload": "particle-update",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 1,
+        "renderPasses": 0,
+        "dispatches": 1,
+        "draws": 0,
+        "copyCommands": 1,
+        "deviceCopyBytes": 4000000,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "peakLiveTransientBytes": 4000000,
+      "queueSpanPerFrame": 0.357561,
+      "implementation": "GPUGraph",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 10.5,
+      "cold": 7.6,
+      "host": {
+        "p50": 0,
+        "p95": 0.1,
+        "p99": 0.2,
+        "mean": 0.054,
+        "deviation": 0.059025
+      },
+      "wait": {
+        "p50": 0.5,
+        "p95": 0.6,
+        "p99": 2,
+        "mean": 0.526,
+        "deviation": 0.330339
+      },
+      "latency": {
+        "p50": 0.5,
+        "p95": 0.8,
+        "p99": 2.2,
+        "mean": 0.58,
+        "deviation": 0.336749
+      }
+    },
+    {
+      "workload": "particle-update",
+      "queueSpanPerFrame": 0.099211,
+      "implementation": "WebGPU in-place",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 0,
+      "cold": 1.6,
+      "host": {
+        "p50": 0,
+        "p95": 0,
+        "p99": 0.1,
+        "mean": 0.004,
+        "deviation": 0.019596
+      },
+      "wait": {
+        "p50": 0.4,
+        "p95": 0.5,
+        "p99": 0.6,
+        "mean": 0.408,
+        "deviation": 0.358798
+      },
+      "latency": {
+        "p50": 0.4,
+        "p95": 0.6,
+        "p99": 0.6,
+        "mean": 0.412,
+        "deviation": 0.368858
+      }
+    },
+    {
+      "workload": "particle-update",
+      "queueSpanPerFrame": 0.142504,
+      "implementation": "Three TSL r187",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 1.6,
+      "cold": 8.4,
+      "host": {
+        "p50": 0,
+        "p95": 0.1,
+        "p99": 0.1,
+        "mean": 0.012,
+        "deviation": 0.03544
+      },
+      "wait": {
+        "p50": 0.4,
+        "p95": 0.5,
+        "p99": 0.8,
+        "mean": 0.453,
+        "deviation": 0.683879
+      },
+      "latency": {
+        "p50": 0.4,
+        "p95": 0.5,
+        "p99": 0.8,
+        "mean": 0.465,
+        "deviation": 0.682257
+      }
+    },
+    {
+      "workload": "streaming",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 9,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0.1,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 8,
+        "textureAllocations": 0,
+        "computePasses": 0,
+        "renderPasses": 0,
+        "dispatches": 0,
+        "draws": 0,
+        "copyCommands": 16,
+        "deviceCopyBytes": 4194304,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "queueSpanPerFrame": 0.222181,
+      "implementation": "invalidate all",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 1,
+      "cold": 3,
+      "host": {
+        "p50": 0.2,
+        "p95": 0.3,
+        "p99": 0.4,
+        "mean": 0.247,
+        "deviation": 0.071351
+      },
+      "wait": {
+        "p50": 0.4,
+        "p95": 0.5,
+        "p99": 0.8,
+        "mean": 0.465,
+        "deviation": 0.255881
+      },
+      "latency": {
+        "p50": 0.7,
+        "p95": 0.8,
+        "p99": 1,
+        "mean": 0.712,
+        "deviation": 0.266563
+      }
+    },
+    {
+      "workload": "streaming",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 2,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0.1,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 1,
+        "textureAllocations": 0,
+        "computePasses": 0,
+        "renderPasses": 0,
+        "dispatches": 0,
+        "draws": 0,
+        "copyCommands": 9,
+        "deviceCopyBytes": 2359296,
+        "submissions": 1,
+        "submitMilliseconds": 0.1
+      },
+      "queueSpanPerFrame": 0.122726,
+      "implementation": "one dirty batch",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 0.6,
+      "cold": 1.5,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.114,
+        "deviation": 0.061677
+      },
+      "wait": {
+        "p50": 0.3,
+        "p95": 0.5,
+        "p99": 0.8,
+        "mean": 0.34,
+        "deviation": 0.119164
+      },
+      "latency": {
+        "p50": 0.4,
+        "p95": 0.6,
+        "p99": 1,
+        "mean": 0.454,
+        "deviation": 0.129938
+      }
+    },
+    {
+      "workload": "streaming",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 9,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 8,
+        "textureAllocations": 0,
+        "computePasses": 0,
+        "renderPasses": 0,
+        "dispatches": 0,
+        "draws": 0,
+        "copyCommands": 16,
+        "deviceCopyBytes": 4194304,
+        "submissions": 1,
+        "submitMilliseconds": 0.1
+      },
+      "implementation": "invalidate all",
+      "api": "webgl",
+      "adapter": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "maxBufferSize": 9007199254740991,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 1.2,
+      "cold": 0.6,
+      "host": {
+        "p50": 0.2,
+        "p95": 0.4,
+        "p99": 0.6,
+        "mean": 0.256,
+        "deviation": 0.092
+      },
+      "wait": {
+        "p50": 0,
+        "p95": 0,
+        "p99": 0.1,
+        "mean": 0.004,
+        "deviation": 0.019596
+      },
+      "latency": {
+        "p50": 0.2,
+        "p95": 0.4,
+        "p99": 0.6,
+        "mean": 0.26,
+        "deviation": 0.091652
+      }
+    },
+    {
+      "workload": "streaming",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 2,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 1,
+        "textureAllocations": 0,
+        "computePasses": 0,
+        "renderPasses": 0,
+        "dispatches": 0,
+        "draws": 0,
+        "copyCommands": 9,
+        "deviceCopyBytes": 2359296,
+        "submissions": 1,
+        "submitMilliseconds": 0.1
+      },
+      "implementation": "one dirty batch",
+      "api": "webgl",
+      "adapter": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "maxBufferSize": 9007199254740991,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 0.7,
+      "cold": 0.4,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.4,
+        "mean": 0.109,
+        "deviation": 0.076282
+      },
+      "wait": {
+        "p50": 0,
+        "p95": 0,
+        "p99": 0.1,
+        "mean": 0.002,
+        "deviation": 0.014
+      },
+      "latency": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.4,
+        "mean": 0.111,
+        "deviation": 0.07602
+      }
+    },
+    {
+      "workload": "HDR",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 0,
+        "renderPasses": 3,
+        "dispatches": 0,
+        "draws": 3,
+        "copyCommands": 0,
+        "deviceCopyBytes": 0,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "peakLiveTransientBytes": 4194304,
+      "queueSpanPerFrame": 0.110472,
+      "implementation": "GPUGraph",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 4.9,
+      "cold": 4.6,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.107,
+        "deviation": 0.066716
+      },
+      "wait": {
+        "p50": 0.4,
+        "p95": 0.6,
+        "p99": 0.7,
+        "mean": 0.4,
+        "deviation": 0.218632
+      },
+      "latency": {
+        "p50": 0.5,
+        "p95": 0.6,
+        "p99": 0.9,
+        "mean": 0.507,
+        "deviation": 0.211781
+      }
+    },
+    {
+      "workload": "HDR",
+      "queueSpanPerFrame": 0.090232,
+      "implementation": "WebGPU",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 0.3,
+      "cold": 5.2,
+      "host": {
+        "p50": 0,
+        "p95": 0.1,
+        "p99": 0.1,
+        "mean": 0.012,
+        "deviation": 0.032496
+      },
+      "wait": {
+        "p50": 0.4,
+        "p95": 0.5,
+        "p99": 0.8,
+        "mean": 0.382,
+        "deviation": 0.147905
+      },
+      "latency": {
+        "p50": 0.4,
+        "p95": 0.5,
+        "p99": 0.8,
+        "mean": 0.394,
+        "deviation": 0.148876
+      }
+    },
+    {
+      "workload": "HDR",
+      "queueSpanPerFrame": 0.192364,
+      "implementation": "Three TSL r187",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 0.6,
+      "cold": 10.6,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.098,
+        "deviation": 0.064777
+      },
+      "wait": {
+        "p50": 0.4,
+        "p95": 0.5,
+        "p99": 0.7,
+        "mean": 0.384,
+        "deviation": 0.077097
+      },
+      "latency": {
+        "p50": 0.5,
+        "p95": 0.6,
+        "p99": 0.8,
+        "mean": 0.482,
+        "deviation": 0.081707
+      }
+    },
+    {
+      "workload": "scatterplot",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 1,
+        "renderPasses": 1,
+        "dispatches": 1,
+        "draws": 1,
+        "copyCommands": 0,
+        "deviceCopyBytes": 0,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "queueSpanPerFrame": 0.118131,
+      "implementation": "cached invocation",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 0.9,
+      "cold": 7,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.083,
+        "deviation": 0.060092
+      },
+      "wait": {
+        "p50": 0.3,
+        "p95": 0.5,
+        "p99": 0.7,
+        "mean": 0.333,
+        "deviation": 0.095974
+      },
+      "latency": {
+        "p50": 0.4,
+        "p95": 0.5,
+        "p99": 0.8,
+        "mean": 0.416,
+        "deviation": 0.098712
+      }
+    },
+    {
+      "workload": "scatterplot",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 1,
+        "renderPasses": 1,
+        "dispatches": 1,
+        "draws": 1,
+        "copyCommands": 0,
+        "deviceCopyBytes": 0,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "peakLiveTransientBytes": 16384,
+      "queueSpanPerFrame": 0.105503,
+      "implementation": "persistent",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 1.2,
+      "cold": 0.6,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.071,
+        "deviation": 0.057088
+      },
+      "wait": {
+        "p50": 0.3,
+        "p95": 0.4,
+        "p99": 0.6,
+        "mean": 0.328,
+        "deviation": 0.091739
+      },
+      "latency": {
+        "p50": 0.4,
+        "p95": 0.5,
+        "p99": 0.7,
+        "mean": 0.399,
+        "deviation": 0.089994
+      }
+    },
+    {
+      "workload": "scatterplot",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 0,
+        "renderPasses": 2,
+        "dispatches": 0,
+        "draws": 2,
+        "copyCommands": 0,
+        "deviceCopyBytes": 0,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "implementation": "cached invocation",
+      "api": "webgl",
+      "adapter": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "maxBufferSize": 9007199254740991,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 8.1,
+      "cold": 4.5,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.097,
+        "deviation": 0.063961
+      },
+      "wait": {
+        "p50": 0,
+        "p95": 0.1,
+        "p99": 0.1,
+        "mean": 0.006,
+        "deviation": 0.023749
+      },
+      "latency": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.103,
+        "deviation": 0.065506
+      }
+    },
+    {
+      "workload": "scatterplot",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 0,
+        "renderPasses": 2,
+        "dispatches": 0,
+        "draws": 2,
+        "copyCommands": 0,
+        "deviceCopyBytes": 0,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "peakLiveTransientBytes": 16384,
+      "implementation": "persistent",
+      "api": "webgl",
+      "adapter": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "maxBufferSize": 9007199254740991,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 0.6,
+      "cold": 0.2,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.084,
+        "deviation": 0.065909
+      },
+      "wait": {
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "mean": 0.001,
+        "deviation": 0.00995
+      },
+      "latency": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.085,
+        "deviation": 0.065383
+      }
+    },
+    {
+      "workload": "scatterplot",
+      "implementation": "WebGL transform feedback",
+      "api": "webgl",
+      "adapter": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "maxBufferSize": 9007199254740991,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 1.8,
+      "cold": 0.1,
+      "host": {
+        "p50": 0,
+        "p95": 0.1,
+        "p99": 0.1,
+        "mean": 0.006,
+        "deviation": 0.023749
+      },
+      "wait": {
+        "p50": 0,
+        "p95": 0,
+        "p99": 0.1,
+        "mean": 0.005,
+        "deviation": 0.021794
+      },
+      "latency": {
+        "p50": 0,
+        "p95": 0.1,
+        "p99": 0.1,
+        "mean": 0.011,
+        "deviation": 0.031289
+      }
+    },
+    {
+      "workload": "spatial-selection",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 1,
+        "renderPasses": 0,
+        "dispatches": 7,
+        "draws": 0,
+        "copyCommands": 0,
+        "deviceCopyBytes": 0,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "peakLiveTransientBytes": 787456,
+      "queueSpanPerFrame": 0.079632,
+      "implementation": "resident IDs",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 5.3,
+      "cold": 5.5,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.1,
+        "p99": 0.2,
+        "mean": 0.074,
+        "deviation": 0.054074
+      },
+      "wait": {
+        "p50": 0.3,
+        "p95": 0.4,
+        "p99": 0.8,
+        "mean": 0.348,
+        "deviation": 0.134521
+      },
+      "latency": {
+        "p50": 0.4,
+        "p95": 0.5,
+        "p99": 0.9,
+        "mean": 0.422,
+        "deviation": 0.13159
+      }
+    },
+    {
+      "workload": "spatial-selection",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 1,
+        "renderPasses": 0,
+        "dispatches": 8,
+        "draws": 0,
+        "copyCommands": 0,
+        "deviceCopyBytes": 0,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "peakLiveTransientBytes": 1049600,
+      "queueSpanPerFrame": 0.085082,
+      "implementation": "generate IDs",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 3.1,
+      "cold": 1.3,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.08,
+        "deviation": 0.06
+      },
+      "wait": {
+        "p50": 0.3,
+        "p95": 0.5,
+        "p99": 0.6,
+        "mean": 0.349,
+        "deviation": 0.19519
+      },
+      "latency": {
+        "p50": 0.4,
+        "p95": 0.6,
+        "p99": 0.8,
+        "mean": 0.429,
+        "deviation": 0.200147
+      }
+    },
+    {
+      "workload": "indirect-scene",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 1,
+        "renderPasses": 1,
+        "dispatches": 7,
+        "draws": 1,
+        "copyCommands": 0,
+        "deviceCopyBytes": 0,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "peakLiveTransientBytes": 787456,
+      "queueSpanPerFrame": 0.168322,
+      "implementation": "resident IDs",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 3.8,
+      "cold": 4.2,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.083,
+        "deviation": 0.060092
+      },
+      "wait": {
+        "p50": 0.4,
+        "p95": 0.6,
+        "p99": 0.8,
+        "mean": 0.458,
+        "deviation": 0.183401
+      },
+      "latency": {
+        "p50": 0.5,
+        "p95": 0.7,
+        "p99": 1,
+        "mean": 0.541,
+        "deviation": 0.189259
+      }
+    },
+    {
+      "workload": "indirect-scene",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 1,
+        "renderPasses": 1,
+        "dispatches": 8,
+        "draws": 1,
+        "copyCommands": 0,
+        "deviceCopyBytes": 0,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "peakLiveTransientBytes": 1049600,
+      "queueSpanPerFrame": 0.178406,
+      "implementation": "generate IDs",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 3,
+      "cold": 0.8,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.097,
+        "deviation": 0.04991
+      },
+      "wait": {
+        "p50": 0.4,
+        "p95": 0.7,
+        "p99": 0.7,
+        "mean": 0.464,
+        "deviation": 0.135292
+      },
+      "latency": {
+        "p50": 0.5,
+        "p95": 0.8,
+        "p99": 0.9,
+        "mean": 0.561,
+        "deviation": 0.137764
+      }
+    }
+  ],
+  [
+    {
+      "workload": "particle-update",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 1,
+        "renderPasses": 0,
+        "dispatches": 1,
+        "draws": 0,
+        "copyCommands": 1,
+        "deviceCopyBytes": 4000000,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "peakLiveTransientBytes": 4000000,
+      "queueSpanPerFrame": 0.295949,
+      "implementation": "GPUGraph",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 7.7,
+      "cold": 3.9,
+      "host": {
+        "p50": 0,
+        "p95": 0.1,
+        "p99": 0.2,
+        "mean": 0.044,
+        "deviation": 0.055353
+      },
+      "wait": {
+        "p50": 0.4,
+        "p95": 0.7,
+        "p99": 1.7,
+        "mean": 0.495,
+        "deviation": 0.241816
+      },
+      "latency": {
+        "p50": 0.5,
+        "p95": 0.7,
+        "p99": 1.8,
+        "mean": 0.539,
+        "deviation": 0.252545
+      }
+    },
+    {
+      "workload": "particle-update",
+      "queueSpanPerFrame": 0.079891,
+      "implementation": "WebGPU in-place",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 0.2,
+      "cold": 2.1,
+      "host": {
+        "p50": 0,
+        "p95": 0.1,
+        "p99": 0.1,
+        "mean": 0.007,
+        "deviation": 0.025515
+      },
+      "wait": {
+        "p50": 0.3,
+        "p95": 0.5,
+        "p99": 2.6,
+        "mean": 0.439,
+        "deviation": 0.731012
+      },
+      "latency": {
+        "p50": 0.3,
+        "p95": 0.6,
+        "p99": 2.6,
+        "mean": 0.446,
+        "deviation": 0.739922
+      }
+    },
+    {
+      "workload": "particle-update",
+      "queueSpanPerFrame": 0.092774,
+      "implementation": "Three TSL r187",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 1.6,
+      "cold": 7.1,
+      "host": {
+        "p50": 0,
+        "p95": 0.1,
+        "p99": 0.1,
+        "mean": 0.013,
+        "deviation": 0.03363
+      },
+      "wait": {
+        "p50": 0.4,
+        "p95": 0.6,
+        "p99": 1.9,
+        "mean": 0.401,
+        "deviation": 0.246372
+      },
+      "latency": {
+        "p50": 0.4,
+        "p95": 0.6,
+        "p99": 1.9,
+        "mean": 0.414,
+        "deviation": 0.253385
+      }
+    },
+    {
+      "workload": "streaming",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 9,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0.1,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 8,
+        "textureAllocations": 0,
+        "computePasses": 0,
+        "renderPasses": 0,
+        "dispatches": 0,
+        "draws": 0,
+        "copyCommands": 16,
+        "deviceCopyBytes": 4194304,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "queueSpanPerFrame": 0.229802,
+      "implementation": "invalidate all",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 0.8,
+      "cold": 2.5,
+      "host": {
+        "p50": 0.2,
+        "p95": 0.4,
+        "p99": 0.4,
+        "mean": 0.232,
+        "deviation": 0.07985
+      },
+      "wait": {
+        "p50": 0.4,
+        "p95": 0.6,
+        "p99": 0.8,
+        "mean": 0.449,
+        "deviation": 0.088876
+      },
+      "latency": {
+        "p50": 0.7,
+        "p95": 0.9,
+        "p99": 1,
+        "mean": 0.681,
+        "deviation": 0.11375
+      }
+    },
+    {
+      "workload": "streaming",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 2,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0.1,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 1,
+        "textureAllocations": 0,
+        "computePasses": 0,
+        "renderPasses": 0,
+        "dispatches": 0,
+        "draws": 0,
+        "copyCommands": 9,
+        "deviceCopyBytes": 2359296,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "queueSpanPerFrame": 0.107049,
+      "implementation": "one dirty batch",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 0.6,
+      "cold": 1.4,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.106,
+        "deviation": 0.06296
+      },
+      "wait": {
+        "p50": 0.3,
+        "p95": 0.6,
+        "p99": 0.6,
+        "mean": 0.353,
+        "deviation": 0.274027
+      },
+      "latency": {
+        "p50": 0.4,
+        "p95": 0.7,
+        "p99": 0.8,
+        "mean": 0.459,
+        "deviation": 0.277162
+      }
+    },
+    {
+      "workload": "streaming",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 9,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 8,
+        "textureAllocations": 0,
+        "computePasses": 0,
+        "renderPasses": 0,
+        "dispatches": 0,
+        "draws": 0,
+        "copyCommands": 16,
+        "deviceCopyBytes": 4194304,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "implementation": "invalidate all",
+      "api": "webgl",
+      "adapter": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "maxBufferSize": 9007199254740991,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 1.1,
+      "cold": 0.8,
+      "host": {
+        "p50": 0.3,
+        "p95": 0.4,
+        "p99": 0.6,
+        "mean": 0.281,
+        "deviation": 0.089101
+      },
+      "wait": {
+        "p50": 0,
+        "p95": 0,
+        "p99": 0.1,
+        "mean": 0.002,
+        "deviation": 0.014
+      },
+      "latency": {
+        "p50": 0.3,
+        "p95": 0.4,
+        "p99": 0.6,
+        "mean": 0.283,
+        "deviation": 0.089504
+      }
+    },
+    {
+      "workload": "streaming",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 2,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 1,
+        "textureAllocations": 0,
+        "computePasses": 0,
+        "renderPasses": 0,
+        "dispatches": 0,
+        "draws": 0,
+        "copyCommands": 9,
+        "deviceCopyBytes": 2359296,
+        "submissions": 1,
+        "submitMilliseconds": 0.1
+      },
+      "implementation": "one dirty batch",
+      "api": "webgl",
+      "adapter": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "maxBufferSize": 9007199254740991,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 0.6,
+      "cold": 0.4,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.4,
+        "mean": 0.131,
+        "deviation": 0.071687
+      },
+      "wait": {
+        "p50": 0,
+        "p95": 0,
+        "p99": 0.1,
+        "mean": 0.002,
+        "deviation": 0.014
+      },
+      "latency": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.4,
+        "mean": 0.133,
+        "deviation": 0.070788
+      }
+    },
+    {
+      "workload": "HDR",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 0,
+        "renderPasses": 3,
+        "dispatches": 0,
+        "draws": 3,
+        "copyCommands": 0,
+        "deviceCopyBytes": 0,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "peakLiveTransientBytes": 4194304,
+      "queueSpanPerFrame": 0.155879,
+      "implementation": "GPUGraph",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 4.1,
+      "cold": 2.9,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.111,
+        "deviation": 0.058129
+      },
+      "wait": {
+        "p50": 0.4,
+        "p95": 0.5,
+        "p99": 0.8,
+        "mean": 0.419,
+        "deviation": 0.201839
+      },
+      "latency": {
+        "p50": 0.5,
+        "p95": 0.7,
+        "p99": 0.9,
+        "mean": 0.53,
+        "deviation": 0.195704
+      }
+    },
+    {
+      "workload": "HDR",
+      "queueSpanPerFrame": 0.071894,
+      "implementation": "WebGPU",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 0.3,
+      "cold": 1.3,
+      "host": {
+        "p50": 0,
+        "p95": 0.1,
+        "p99": 0.1,
+        "mean": 0.012,
+        "deviation": 0.032496
+      },
+      "wait": {
+        "p50": 0.4,
+        "p95": 0.5,
+        "p99": 0.7,
+        "mean": 0.396,
+        "deviation": 0.144167
+      },
+      "latency": {
+        "p50": 0.4,
+        "p95": 0.5,
+        "p99": 0.7,
+        "mean": 0.408,
+        "deviation": 0.142604
+      }
+    },
+    {
+      "workload": "HDR",
+      "queueSpanPerFrame": 0.177936,
+      "implementation": "Three TSL r187",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 0.5,
+      "cold": 9.5,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.109,
+        "deviation": 0.061798
+      },
+      "wait": {
+        "p50": 0.4,
+        "p95": 0.5,
+        "p99": 0.7,
+        "mean": 0.397,
+        "deviation": 0.091055
+      },
+      "latency": {
+        "p50": 0.5,
+        "p95": 0.6,
+        "p99": 0.8,
+        "mean": 0.506,
+        "deviation": 0.085814
+      }
+    },
+    {
+      "workload": "scatterplot",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 1,
+        "renderPasses": 1,
+        "dispatches": 1,
+        "draws": 1,
+        "copyCommands": 0,
+        "deviceCopyBytes": 0,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "queueSpanPerFrame": 0.102357,
+      "implementation": "cached invocation",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 0.7,
+      "cold": 6.5,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.074,
+        "deviation": 0.057654
+      },
+      "wait": {
+        "p50": 0.3,
+        "p95": 0.4,
+        "p99": 0.6,
+        "mean": 0.333,
+        "deviation": 0.082529
+      },
+      "latency": {
+        "p50": 0.4,
+        "p95": 0.5,
+        "p99": 0.6,
+        "mean": 0.407,
+        "deviation": 0.082771
+      }
+    },
+    {
+      "workload": "scatterplot",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 1,
+        "renderPasses": 1,
+        "dispatches": 1,
+        "draws": 1,
+        "copyCommands": 0,
+        "deviceCopyBytes": 0,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "peakLiveTransientBytes": 16384,
+      "queueSpanPerFrame": 0.107532,
+      "implementation": "persistent",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 1.2,
+      "cold": 0.6,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.1,
+        "p99": 0.2,
+        "mean": 0.066,
+        "deviation": 0.053329
+      },
+      "wait": {
+        "p50": 0.3,
+        "p95": 0.5,
+        "p99": 0.7,
+        "mean": 0.345,
+        "deviation": 0.084113
+      },
+      "latency": {
+        "p50": 0.4,
+        "p95": 0.5,
+        "p99": 0.8,
+        "mean": 0.411,
+        "deviation": 0.094758
+      }
+    },
+    {
+      "workload": "scatterplot",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 0,
+        "renderPasses": 2,
+        "dispatches": 0,
+        "draws": 2,
+        "copyCommands": 0,
+        "deviceCopyBytes": 0,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "implementation": "cached invocation",
+      "api": "webgl",
+      "adapter": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "maxBufferSize": 9007199254740991,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 3,
+      "cold": 4,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.108,
+        "deviation": 0.050359
+      },
+      "wait": {
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "mean": 0.001,
+        "deviation": 0.00995
+      },
+      "latency": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.109,
+        "deviation": 0.051176
+      }
+    },
+    {
+      "workload": "scatterplot",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 0,
+        "renderPasses": 2,
+        "dispatches": 0,
+        "draws": 2,
+        "copyCommands": 0,
+        "deviceCopyBytes": 0,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "peakLiveTransientBytes": 16384,
+      "implementation": "persistent",
+      "api": "webgl",
+      "adapter": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "maxBufferSize": 9007199254740991,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 0.7,
+      "cold": 0.2,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.3,
+        "mean": 0.088,
+        "deviation": 0.079095
+      },
+      "wait": {
+        "p50": 0,
+        "p95": 0,
+        "p99": 0.1,
+        "mean": 0.003,
+        "deviation": 0.017059
+      },
+      "latency": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.3,
+        "mean": 0.091,
+        "deviation": 0.080119
+      }
+    },
+    {
+      "workload": "scatterplot",
+      "implementation": "WebGL transform feedback",
+      "api": "webgl",
+      "adapter": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "maxBufferSize": 9007199254740991,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 1.7,
+      "cold": 0.1,
+      "host": {
+        "p50": 0,
+        "p95": 0.1,
+        "p99": 0.1,
+        "mean": 0.007,
+        "deviation": 0.025515
+      },
+      "wait": {
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "mean": 0.001,
+        "deviation": 0.00995
+      },
+      "latency": {
+        "p50": 0,
+        "p95": 0.1,
+        "p99": 0.1,
+        "mean": 0.008,
+        "deviation": 0.027129
+      }
+    },
+    {
+      "workload": "spatial-selection",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 1,
+        "renderPasses": 0,
+        "dispatches": 7,
+        "draws": 0,
+        "copyCommands": 0,
+        "deviceCopyBytes": 0,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "peakLiveTransientBytes": 787456,
+      "queueSpanPerFrame": 0.082899,
+      "implementation": "resident IDs",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 4.7,
+      "cold": 3.5,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.072,
+        "deviation": 0.066453
+      },
+      "wait": {
+        "p50": 0.3,
+        "p95": 0.5,
+        "p99": 0.6,
+        "mean": 0.344,
+        "deviation": 0.187254
+      },
+      "latency": {
+        "p50": 0.4,
+        "p95": 0.5,
+        "p99": 0.8,
+        "mean": 0.416,
+        "deviation": 0.190641
+      }
+    },
+    {
+      "workload": "spatial-selection",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 1,
+        "renderPasses": 0,
+        "dispatches": 8,
+        "draws": 0,
+        "copyCommands": 0,
+        "deviceCopyBytes": 0,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "peakLiveTransientBytes": 1049600,
+      "queueSpanPerFrame": 0.080986,
+      "implementation": "generate IDs",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 3.1,
+      "cold": 1.1,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.075,
+        "deviation": 0.065383
+      },
+      "wait": {
+        "p50": 0.3,
+        "p95": 0.4,
+        "p99": 0.7,
+        "mean": 0.34,
+        "deviation": 0.126491
+      },
+      "latency": {
+        "p50": 0.4,
+        "p95": 0.5,
+        "p99": 0.8,
+        "mean": 0.415,
+        "deviation": 0.135185
+      }
+    },
+    {
+      "workload": "indirect-scene",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 1,
+        "renderPasses": 1,
+        "dispatches": 7,
+        "draws": 1,
+        "copyCommands": 0,
+        "deviceCopyBytes": 0,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "peakLiveTransientBytes": 787456,
+      "queueSpanPerFrame": 0.169914,
+      "implementation": "resident IDs",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 3.4,
+      "cold": 3.2,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.079,
+        "deviation": 0.057088
+      },
+      "wait": {
+        "p50": 0.4,
+        "p95": 0.6,
+        "p99": 0.8,
+        "mean": 0.455,
+        "deviation": 0.123592
+      },
+      "latency": {
+        "p50": 0.5,
+        "p95": 0.6,
+        "p99": 0.9,
+        "mean": 0.534,
+        "deviation": 0.136543
+      }
+    },
+    {
+      "workload": "indirect-scene",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 1,
+        "renderPasses": 1,
+        "dispatches": 8,
+        "draws": 1,
+        "copyCommands": 0,
+        "deviceCopyBytes": 0,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "peakLiveTransientBytes": 1049600,
+      "queueSpanPerFrame": 0.179306,
+      "implementation": "generate IDs",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 3,
+      "cold": 0.9,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.088,
+        "deviation": 0.053442
+      },
+      "wait": {
+        "p50": 0.4,
+        "p95": 0.5,
+        "p99": 0.8,
+        "mean": 0.452,
+        "deviation": 0.162776
+      },
+      "latency": {
+        "p50": 0.5,
+        "p95": 0.6,
+        "p99": 1,
+        "mean": 0.54,
+        "deviation": 0.168523
+      }
+    }
+  ],
+  [
+    {
+      "workload": "particle-update",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 1,
+        "renderPasses": 0,
+        "dispatches": 1,
+        "draws": 0,
+        "copyCommands": 1,
+        "deviceCopyBytes": 4000000,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "peakLiveTransientBytes": 4000000,
+      "queueSpanPerFrame": 0.19678,
+      "implementation": "GPUGraph",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 7.7,
+      "cold": 4.2,
+      "host": {
+        "p50": 0,
+        "p95": 0.1,
+        "p99": 0.2,
+        "mean": 0.047,
+        "deviation": 0.059085
+      },
+      "wait": {
+        "p50": 0.5,
+        "p95": 0.5,
+        "p99": 2.9,
+        "mean": 0.517,
+        "deviation": 0.424041
+      },
+      "latency": {
+        "p50": 0.5,
+        "p95": 0.6,
+        "p99": 2.9,
+        "mean": 0.564,
+        "deviation": 0.425328
+      }
+    },
+    {
+      "workload": "particle-update",
+      "queueSpanPerFrame": 0.095811,
+      "implementation": "WebGPU in-place",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 0.1,
+      "cold": 3.3,
+      "host": {
+        "p50": 0,
+        "p95": 0.1,
+        "p99": 0.1,
+        "mean": 0.008,
+        "deviation": 0.027129
+      },
+      "wait": {
+        "p50": 0.4,
+        "p95": 0.5,
+        "p99": 1.6,
+        "mean": 0.445,
+        "deviation": 0.723377
+      },
+      "latency": {
+        "p50": 0.4,
+        "p95": 0.5,
+        "p99": 1.6,
+        "mean": 0.453,
+        "deviation": 0.722559
+      }
+    },
+    {
+      "workload": "particle-update",
+      "queueSpanPerFrame": 0.141446,
+      "implementation": "Three TSL r187",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 1.5,
+      "cold": 7.5,
+      "host": {
+        "p50": 0,
+        "p95": 0.1,
+        "p99": 0.1,
+        "mean": 0.016,
+        "deviation": 0.036661
+      },
+      "wait": {
+        "p50": 0.3,
+        "p95": 0.5,
+        "p99": 0.7,
+        "mean": 0.353,
+        "deviation": 0.086551
+      },
+      "latency": {
+        "p50": 0.4,
+        "p95": 0.5,
+        "p99": 0.7,
+        "mean": 0.369,
+        "deviation": 0.089101
+      }
+    },
+    {
+      "workload": "streaming",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 9,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 8,
+        "textureAllocations": 0,
+        "computePasses": 0,
+        "renderPasses": 0,
+        "dispatches": 0,
+        "draws": 0,
+        "copyCommands": 16,
+        "deviceCopyBytes": 4194304,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "queueSpanPerFrame": 0.230569,
+      "implementation": "invalidate all",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 0.8,
+      "cold": 2.6,
+      "host": {
+        "p50": 0.2,
+        "p95": 0.4,
+        "p99": 0.4,
+        "mean": 0.236,
+        "deviation": 0.075525
+      },
+      "wait": {
+        "p50": 0.4,
+        "p95": 0.6,
+        "p99": 0.9,
+        "mean": 0.477,
+        "deviation": 0.262242
+      },
+      "latency": {
+        "p50": 0.7,
+        "p95": 1,
+        "p99": 1.1,
+        "mean": 0.713,
+        "deviation": 0.278803
+      }
+    },
+    {
+      "workload": "streaming",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 2,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 1,
+        "textureAllocations": 0,
+        "computePasses": 0,
+        "renderPasses": 0,
+        "dispatches": 0,
+        "draws": 0,
+        "copyCommands": 9,
+        "deviceCopyBytes": 2359296,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "queueSpanPerFrame": 0.114211,
+      "implementation": "one dirty batch",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 0.7,
+      "cold": 1.4,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.106,
+        "deviation": 0.056249
+      },
+      "wait": {
+        "p50": 0.3,
+        "p95": 0.6,
+        "p99": 0.8,
+        "mean": 0.362,
+        "deviation": 0.118979
+      },
+      "latency": {
+        "p50": 0.4,
+        "p95": 0.7,
+        "p99": 0.9,
+        "mean": 0.468,
+        "deviation": 0.129522
+      }
+    },
+    {
+      "workload": "streaming",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 9,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0.1,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 8,
+        "textureAllocations": 0,
+        "computePasses": 0,
+        "renderPasses": 0,
+        "dispatches": 0,
+        "draws": 0,
+        "copyCommands": 16,
+        "deviceCopyBytes": 4194304,
+        "submissions": 1,
+        "submitMilliseconds": 0.1
+      },
+      "implementation": "invalidate all",
+      "api": "webgl",
+      "adapter": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "maxBufferSize": 9007199254740991,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 1.1,
+      "cold": 0.6,
+      "host": {
+        "p50": 0.2,
+        "p95": 0.4,
+        "p99": 0.6,
+        "mean": 0.259,
+        "deviation": 0.102074
+      },
+      "wait": {
+        "p50": 0,
+        "p95": 0,
+        "p99": 0.1,
+        "mean": 0.004,
+        "deviation": 0.019596
+      },
+      "latency": {
+        "p50": 0.3,
+        "p95": 0.4,
+        "p99": 0.6,
+        "mean": 0.263,
+        "deviation": 0.100653
+      }
+    },
+    {
+      "workload": "streaming",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 2,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 1,
+        "textureAllocations": 0,
+        "computePasses": 0,
+        "renderPasses": 0,
+        "dispatches": 0,
+        "draws": 0,
+        "copyCommands": 9,
+        "deviceCopyBytes": 2359296,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "implementation": "one dirty batch",
+      "api": "webgl",
+      "adapter": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "maxBufferSize": 9007199254740991,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 0.9,
+      "cold": 0.4,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.3,
+        "mean": 0.124,
+        "deviation": 0.07088
+      },
+      "wait": {
+        "p50": 0,
+        "p95": 0,
+        "p99": 0.1,
+        "mean": 0.003,
+        "deviation": 0.017059
+      },
+      "latency": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.3,
+        "mean": 0.127,
+        "deviation": 0.070505
+      }
+    },
+    {
+      "workload": "HDR",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 0,
+        "renderPasses": 3,
+        "dispatches": 0,
+        "draws": 3,
+        "copyCommands": 0,
+        "deviceCopyBytes": 0,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "peakLiveTransientBytes": 4194304,
+      "queueSpanPerFrame": 0.129263,
+      "implementation": "GPUGraph",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 4.2,
+      "cold": 2.9,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.3,
+        "mean": 0.116,
+        "deviation": 0.061188
+      },
+      "wait": {
+        "p50": 0.4,
+        "p95": 0.5,
+        "p99": 0.7,
+        "mean": 0.389,
+        "deviation": 0.137764
+      },
+      "latency": {
+        "p50": 0.5,
+        "p95": 0.7,
+        "p99": 1,
+        "mean": 0.505,
+        "deviation": 0.153867
+      }
+    },
+    {
+      "workload": "HDR",
+      "queueSpanPerFrame": 0.081093,
+      "implementation": "WebGPU",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 0.3,
+      "cold": 1.3,
+      "host": {
+        "p50": 0,
+        "p95": 0.1,
+        "p99": 0.1,
+        "mean": 0.02,
+        "deviation": 0.04
+      },
+      "wait": {
+        "p50": 0.4,
+        "p95": 0.5,
+        "p99": 0.7,
+        "mean": 0.384,
+        "deviation": 0.085697
+      },
+      "latency": {
+        "p50": 0.4,
+        "p95": 0.5,
+        "p99": 0.7,
+        "mean": 0.404,
+        "deviation": 0.081142
+      }
+    },
+    {
+      "workload": "HDR",
+      "queueSpanPerFrame": 0.179549,
+      "implementation": "Three TSL r187",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 0.6,
+      "cold": 12.5,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.095,
+        "deviation": 0.062249
+      },
+      "wait": {
+        "p50": 0.4,
+        "p95": 0.5,
+        "p99": 0.7,
+        "mean": 0.394,
+        "deviation": 0.089241
+      },
+      "latency": {
+        "p50": 0.5,
+        "p95": 0.6,
+        "p99": 0.9,
+        "mean": 0.489,
+        "deviation": 0.096845
+      }
+    },
+    {
+      "workload": "scatterplot",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 1,
+        "renderPasses": 1,
+        "dispatches": 1,
+        "draws": 1,
+        "copyCommands": 0,
+        "deviceCopyBytes": 0,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "queueSpanPerFrame": 0.098103,
+      "implementation": "cached invocation",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 0.6,
+      "cold": 6.6,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.091,
+        "deviation": 0.063396
+      },
+      "wait": {
+        "p50": 0.3,
+        "p95": 0.6,
+        "p99": 0.7,
+        "mean": 0.339,
+        "deviation": 0.16118
+      },
+      "latency": {
+        "p50": 0.4,
+        "p95": 0.7,
+        "p99": 0.8,
+        "mean": 0.43,
+        "deviation": 0.164012
+      }
+    },
+    {
+      "workload": "scatterplot",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 1,
+        "renderPasses": 1,
+        "dispatches": 1,
+        "draws": 1,
+        "copyCommands": 0,
+        "deviceCopyBytes": 0,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "peakLiveTransientBytes": 16384,
+      "queueSpanPerFrame": 0.113415,
+      "implementation": "persistent",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 1.1,
+      "cold": 0.6,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.07,
+        "deviation": 0.060828
+      },
+      "wait": {
+        "p50": 0.3,
+        "p95": 0.4,
+        "p99": 0.6,
+        "mean": 0.327,
+        "deviation": 0.087011
+      },
+      "latency": {
+        "p50": 0.4,
+        "p95": 0.5,
+        "p99": 0.6,
+        "mean": 0.397,
+        "deviation": 0.091055
+      }
+    },
+    {
+      "workload": "scatterplot",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 0,
+        "renderPasses": 2,
+        "dispatches": 0,
+        "draws": 2,
+        "copyCommands": 0,
+        "deviceCopyBytes": 0,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "implementation": "cached invocation",
+      "api": "webgl",
+      "adapter": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "maxBufferSize": 9007199254740991,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 3,
+      "cold": 4.1,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.5,
+        "mean": 0.108,
+        "deviation": 0.09453
+      },
+      "wait": {
+        "p50": 0,
+        "p95": 0,
+        "p99": 0.1,
+        "mean": 0.005,
+        "deviation": 0.021794
+      },
+      "latency": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.5,
+        "mean": 0.113,
+        "deviation": 0.09344
+      }
+    },
+    {
+      "workload": "scatterplot",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 0,
+        "renderPasses": 2,
+        "dispatches": 0,
+        "draws": 2,
+        "copyCommands": 0,
+        "deviceCopyBytes": 0,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "peakLiveTransientBytes": 16384,
+      "implementation": "persistent",
+      "api": "webgl",
+      "adapter": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "maxBufferSize": 9007199254740991,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 0.7,
+      "cold": 0.2,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.083,
+        "deviation": 0.063332
+      },
+      "wait": {
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "mean": 0,
+        "deviation": 0
+      },
+      "latency": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.083,
+        "deviation": 0.063332
+      }
+    },
+    {
+      "workload": "scatterplot",
+      "implementation": "WebGL transform feedback",
+      "api": "webgl",
+      "adapter": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "maxBufferSize": 9007199254740991,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 1.7,
+      "cold": 0.1,
+      "host": {
+        "p50": 0,
+        "p95": 0.1,
+        "p99": 0.1,
+        "mean": 0.012,
+        "deviation": 0.032496
+      },
+      "wait": {
+        "p50": 0,
+        "p95": 0,
+        "p99": 0.1,
+        "mean": 0.005,
+        "deviation": 0.021794
+      },
+      "latency": {
+        "p50": 0,
+        "p95": 0.1,
+        "p99": 0.1,
+        "mean": 0.017,
+        "deviation": 0.037563
+      }
+    },
+    {
+      "workload": "spatial-selection",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 1,
+        "renderPasses": 0,
+        "dispatches": 7,
+        "draws": 0,
+        "copyCommands": 0,
+        "deviceCopyBytes": 0,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "peakLiveTransientBytes": 787456,
+      "queueSpanPerFrame": 0.080015,
+      "implementation": "resident IDs",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 5.1,
+      "cold": 3.8,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.1,
+        "p99": 0.2,
+        "mean": 0.058,
+        "deviation": 0.0551
+      },
+      "wait": {
+        "p50": 0.3,
+        "p95": 0.4,
+        "p99": 1.3,
+        "mean": 0.345,
+        "deviation": 0.231247
+      },
+      "latency": {
+        "p50": 0.4,
+        "p95": 0.5,
+        "p99": 1.4,
+        "mean": 0.403,
+        "deviation": 0.22998
+      }
+    },
+    {
+      "workload": "spatial-selection",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 1,
+        "renderPasses": 0,
+        "dispatches": 8,
+        "draws": 0,
+        "copyCommands": 0,
+        "deviceCopyBytes": 0,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "peakLiveTransientBytes": 1049600,
+      "queueSpanPerFrame": 0.093336,
+      "implementation": "generate IDs",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 3.2,
+      "cold": 1.3,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.083,
+        "deviation": 0.051098
+      },
+      "wait": {
+        "p50": 0.3,
+        "p95": 0.4,
+        "p99": 0.7,
+        "mean": 0.323,
+        "deviation": 0.093654
+      },
+      "latency": {
+        "p50": 0.4,
+        "p95": 0.5,
+        "p99": 0.8,
+        "mean": 0.406,
+        "deviation": 0.098813
+      }
+    },
+    {
+      "workload": "indirect-scene",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 1,
+        "renderPasses": 1,
+        "dispatches": 7,
+        "draws": 1,
+        "copyCommands": 0,
+        "deviceCopyBytes": 0,
+        "submissions": 1,
+        "submitMilliseconds": 0.1
+      },
+      "peakLiveTransientBytes": 787456,
+      "queueSpanPerFrame": 0.173764,
+      "implementation": "resident IDs",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 3.7,
+      "cold": 3.3,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.095,
+        "deviation": 0.055453
+      },
+      "wait": {
+        "p50": 0.4,
+        "p95": 0.6,
+        "p99": 0.7,
+        "mean": 0.453,
+        "deviation": 0.086551
+      },
+      "latency": {
+        "p50": 0.5,
+        "p95": 0.7,
+        "p99": 0.9,
+        "mean": 0.548,
+        "deviation": 0.094319
+      }
+    },
+    {
+      "workload": "indirect-scene",
+      "counters": {
+        "semanticCompilations": 0,
+        "commandCompilations": 0,
+        "semanticCompileMilliseconds": 0,
+        "commandCompileMilliseconds": 0,
+        "pipelineRequests": 0,
+        "pipelineCreations": 0,
+        "pipelineReuses": 0,
+        "bufferAllocations": 0,
+        "textureAllocations": 0,
+        "computePasses": 1,
+        "renderPasses": 1,
+        "dispatches": 8,
+        "draws": 1,
+        "copyCommands": 0,
+        "deviceCopyBytes": 0,
+        "submissions": 1,
+        "submitMilliseconds": 0
+      },
+      "peakLiveTransientBytes": 1049600,
+      "queueSpanPerFrame": 0.175222,
+      "implementation": "generate IDs",
+      "api": "webgpu",
+      "adapter": "apple metal-3",
+      "features": [
+        "core-features-and-limits",
+        "timestamp-query"
+      ],
+      "maxBufferSize": 268435456,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "rounds": 100,
+      "setup": 3.1,
+      "cold": 1.1,
+      "host": {
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.2,
+        "mean": 0.084,
+        "deviation": 0.062801
+      },
+      "wait": {
+        "p50": 0.5,
+        "p95": 0.6,
+        "p99": 0.8,
+        "mean": 0.471,
+        "deviation": 0.125136
+      },
+      "latency": {
+        "p50": 0.5,
+        "p95": 0.6,
+        "p99": 0.9,
+        "mean": 0.555,
+        "deviation": 0.127574
+      }
+    }
+  ]
+]
