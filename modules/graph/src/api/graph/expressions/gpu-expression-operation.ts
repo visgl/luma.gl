@@ -38,6 +38,7 @@ export {
 
 /** Configured occurrence retaining its shared operation definition. */
 export class GPUExpressionOperation extends GPUExpressionStep {
+  /** @internal Eligible for elimination and sharing when the result is private. */
   readonly [pureExpression] = true;
   /** @internal The imported definition owns backend code. */
   get definition(): typeof gpuExpression {

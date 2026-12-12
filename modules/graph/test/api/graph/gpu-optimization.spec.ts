@@ -299,6 +299,34 @@ for (const [backend, getDevice] of [
   });
 }
 
+test('a vector consumed only inside a fixed loop stays live', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = makeProgram();
+  let resolvedInput = false;
+  graph.loop({maximumIterations: 2}, body =>
+    body.add(gpuRender, {
+      id: 'draw',
+      vectors: ['next'],
+      createNodes: (_resources, vectors) => {
+        resolvedInput = Boolean(vectors['next']);
+        return [];
+      }
+    })
+  );
+  const compiled = graph.compile<{middle: GPUVector}>(device, {outputs: ['middle']});
+  const rows = makeInput(device, 16, 3);
+  try {
+    const outputs = await compiled.run({inputs: {rows, scale: 2}});
+    outputs.middle.destroy();
+    expect(resolvedInput).toBe(true);
+    expect(compiled.inspect().optimizations).toBeUndefined();
+  } finally {
+    compiled.destroy();
+    rows.destroy();
+  }
+});
+
 test('a render callback remains observable alongside a dead expression', async ({skip}) => {
   const device = await getWebGPUTestDevice();
   if (!device) return skip();

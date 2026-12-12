@@ -3,9 +3,11 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {getGPUOperationValueName} from '../gpu-operation-contract';
-import {getGPUExpressionRowInfo, pureExpression} from '../expressions/gpu-expression-step';
+import {GPUCompositeOperation} from '../gpu-operation';
 import {
   GPUExpressionStep,
+  getGPUExpressionRowInfo,
+  pureExpression,
   getGPUExpressionReferences,
   type GPUExpression
 } from '../expressions/gpu-expression-step';
@@ -82,6 +84,7 @@ function peakScratch(plans: GPUExpressionPlan[], selected: Set<string>) {
   return peak;
 }
 
+/** Prefer a depth-first traversal only when it reduces peak intermediate storage. */
 function scheduleExpressions(plans: GPUExpressionPlan[], selected: Set<string>) {
   const producers = new Map(plans.map(plan => [plan.operation.output, plan]));
   const visited = new Set<string>();
@@ -125,8 +128,8 @@ function optimizeExpressions(program: GPUExpressionProgram, custom: boolean, rem
   if (
     custom ||
     program.requiresCPUExecution ||
-    program.operations.length !== program.bindingOperations.length ||
-    program.operations.some((operation, index) => operation !== program.bindingOperations[index])
+    // A loop can remain a single binding operation whose scalar summary omits vector reads.
+    program.operations.some(operation => operation instanceof GPUCompositeOperation)
   ) {
     return {expressions: program.expressions, changes};
   }
