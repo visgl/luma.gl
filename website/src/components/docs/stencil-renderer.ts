@@ -116,7 +116,9 @@ function handleMaskKey(event: KeyboardEvent, settings: StencilSettings) {
   if (stepX || stepY) {
     settings.move(active, horizontal + 0.05 * stepX, vertical + 0.05 * stepY);
   } else if (event.key === ' ' && settings.bits) {
-    settings.move(1 - active, ...centers[1 - active]);
+    if (!event.repeat) {
+      settings.move(1 - active, ...centers[1 - active]);
+    }
   } else {
     return;
   }
