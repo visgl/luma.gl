@@ -119,7 +119,7 @@ Borrowed inputs, mutable state, caller-owned targets, and selected outputs never
 
 ## Caller-owned encoding[​](#caller-owned-encoding "Direct link to Caller-owned encoding")
 
-Read `compiledGraph.supportsCallerOwnedEncoding` to choose between `prepare()` and `run()`. This boolean describes the program and backend at compilation. An invocation that supplies a `CPUVector` input still requires asynchronous `run()`. JavaScript scalar inputs work with either path. Binding validation and resource lifetime rules apply to both.
+Read `compiledGraph.supportsCallerOwnedEncoding` to choose between `createInvocation()` and `run()`. This boolean describes the program and backend at compilation. An invocation that supplies a `CPUVector` input still requires asynchronous `run()`. JavaScript scalar inputs work with either path. Binding validation and resource lifetime rules apply to both.
 
 | Compiled program                  | Caller-owned encoding                                                    |
 | --------------------------------- | ------------------------------------------------------------------------ |
@@ -127,14 +127,14 @@ Read `compiledGraph.supportsCallerOwnedEncoding` to choose between `prepare()` a
 | Reusable `GPUSimpleGraph`         | Supported on WebGPU for texture-copy and fullscreen shader-pass programs |
 | Evaluator-backed `GPUSimpleGraph` | Use `run()`; evaluator scopes have their own submission API              |
 
-`compiledGraph.prepare(bindings)` binds one invocation, resolves dimensions, and allocates its results and scratch. It does not encode commands or submit work. Each prepared execution can be encoded once into a caller-owned encoder:
+`compiledGraph.createInvocation(bindings)` binds one invocation, resolves dimensions, and allocates its results and scratch. It does not encode commands or submit work. Each prepared execution can be encoded once into a caller-owned encoder:
 
 ```
 import type {CommandEncoder} from '@luma.gl/core/api';
 
 
 
-const execution = compiledGraph.prepare({
+const execution = compiledGraph.createInvocation({
 
   inputs: {positions: positionsVector, scale: 2}
 
@@ -257,7 +257,7 @@ Use `graph.compile(device).run(...)` for runtime-sized results. The lower-level 
 
 CPU-containing programs use asynchronous `compiledGraph.run()`. GPU stages use the native GPUGraph compiler and submit before a CPU callback reads their outputs. Downstream stages resolve their dimensions only after the callback completes. The shared CPU executor handles readback and uploads; it does not lower CPU work to a GPU command node.
 
-This initial implementation supports straight-line numeric graphs with `addInput()` and operation-owned vector results. Textures, state, output targets, and caller-controlled `prepare()`/encoding are unsupported. GPU stages and CPU stages execute in authored order; only values needed outside a GPU region escape it. CPU-to-CPU chains retain CPU results without transfers. Only one CPU-containing invocation may run at a time per compiled graph, and destroying it while a callback is pending is rejected.
+This initial implementation supports straight-line numeric graphs with `addInput()` and operation-owned vector results. Textures, state, output targets, and caller-controlled `createInvocation()`/encoding are unsupported. GPU stages and CPU stages execute in authored order; only values needed outside a GPU region escape it. CPU-to-CPU chains retain CPU results without transfers. Only one CPU-containing invocation may run at a time per compiled graph, and destroying it while a callback is pending is rejected.
 
 Selected results belong to the caller. Failures release invocation-owned intermediates, preserve borrowed inputs, and allow subsequent runs. GPU-only programs retain their existing preparation, transient allocation, and encoding behavior.
 

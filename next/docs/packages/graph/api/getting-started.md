@@ -73,7 +73,7 @@ Compiled graphs, prepared executions, state, and owned vectors support `Symbol.d
 
   using program = graph.compile(device, {outputs: {result: {type: 'vector', format: 'float32'}}});
 
-  using execution = program.prepare({inputs: {values, scale: 3}});
+  using execution = program.createInvocation({inputs: {values, scale: 3}});
 
   using result = execution.outputs.result;
 
@@ -103,7 +103,7 @@ import {Buffer} from '@luma.gl/core/api';
 
 const readback = device.createBuffer({byteLength: 12, usage: Buffer.MAP_READ | Buffer.COPY_DST});
 
-const execution = compiledGraph.prepare({inputs: {values, scale: 3}});
+const execution = compiledGraph.createInvocation({inputs: {values, scale: 3}});
 
 const encoder = device.createCommandEncoder();
 

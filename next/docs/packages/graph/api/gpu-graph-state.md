@@ -106,9 +106,9 @@ const state = compiledGraph.createState(
 
 );
 
-const firstStep = compiledGraph.prepare({inputs: {factor: 2}, state});
+const firstStep = compiledGraph.createInvocation({inputs: {factor: 2}, state});
 
-const secondStep = compiledGraph.prepare({inputs: {factor: 3}, state});
+const secondStep = compiledGraph.createInvocation({inputs: {factor: 3}, state});
 
 try {
 

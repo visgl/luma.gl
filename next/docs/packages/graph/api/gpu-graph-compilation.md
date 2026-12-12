@@ -2,6 +2,8 @@
 
 You can describe a [GPU Graph](https://luma.gl/next/docs/packages/graph/api/gpu-graph.md) before you have a device. Once you have a WebGPU device, choose the outputs you need and compile the graph for repeated execution.
 
+For a render loop with stable shapes, [instantiate a persistent executable](https://luma.gl/next/docs/packages/graph/api/gpu-graph-executable.md). It retains the resolved schedule and output storage between frames. Use the methods below when the layout can change, or when you need a per-invocation execution report.
+
 ## Compile once and run with new inputs[​](#compile-once-and-run-with-new-inputs "Direct link to Compile once and run with new inputs")
 
 For the graph in the overview, `result` is the selected output and `values` is a caller-supplied GPU vector.
@@ -186,7 +188,7 @@ Read `cacheStatus` on a prepared execution or GPU stage. A **miss** means there 
 
 ### Resource lifetimes[​](#resource-lifetimes "Direct link to Resource lifetimes")
 
-1. Bind the current inputs and optional targets with `prepare()`.
+1. Bind the current inputs and optional targets with `createInvocation()`.
 2. Call `encode()` once. Keep the prepared execution alive until you submit the work or abandon the encoder.
 3. Call `execution.destroy()` to return eligible scratch to the cache. This leaves the selected results alive.
 4. Destroy graph-allocated results when their consumers finish. The application keeps ownership of borrowed targets.

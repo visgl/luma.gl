@@ -92,7 +92,7 @@ As with other texture operations, output targets must have the required render-a
 
 ## Parameters and operation ordering[​](#parameters-and-operation-ordering "Direct link to Parameters and operation ordering")
 
-Parameters use existing scalar declarations: `float32`, `sint32`, or `uint32`. The shader reads them as `parameters.field`, with corresponding WGSL `f32`, `i32`, or `u32` types. Supply input scalars in `run({inputs: ...})` or `prepare({inputs: ...})`.
+Parameters use existing scalar declarations: `float32`, `sint32`, or `uint32`. The shader reads them as `parameters.field`, with corresponding WGSL `f32`, `i32`, or `u32` types. Supply input scalars in `run({inputs: ...})` or `createInvocation({inputs: ...})`.
 
 A parameter may also reference a scalar produced by an earlier operation. For example, add `graph.add(gpuExpression, {output: 'effectiveGain', expression: 'gain * 2'})` before the pass, then use `parameters: {gain: 'effectiveGain'}`. Both executors transfer that scalar on the GPU, without readback. Each invocation has independent parameter storage.
 
@@ -101,7 +101,7 @@ GPUGraph lowers parameter transfers to a copy pass and emits a [declarative full
 ## Caller-owned encoding[​](#caller-owned-encoding "Direct link to Caller-owned encoding")
 
 ```
-const execution = compiledGraph.prepare({inputs: {image: sourceTexture, gain: 0.75}});
+const execution = compiledGraph.createInvocation({inputs: {image: sourceTexture, gain: 0.75}});
 
 const encoder = device.createCommandEncoder();
 
@@ -126,7 +126,7 @@ execution.outputs.result.destroy();
 
 Preparation and encoding do not submit work. Encoding is single-use. Keep the compiled program, bindings, and execution alive through submission; destroy the execution afterward to release temporary buffers and framebuffer wrappers. Selected outputs remain caller-owned. When cancelling, abandon the encoder before destroying the execution and release its selected outputs explicitly. `run()` cleans up allocated outputs if encoding or submission fails.
 
-GPUGraph supports prepared mixed numeric/texture programs. SimpleGraph's synchronous `prepare()` supports texture copies and shader passes with supplied scalar parameters; a graph containing numeric evaluator operations uses asynchronous `run()`.
+GPUGraph supports prepared mixed numeric/texture programs. SimpleGraph's synchronous `createInvocation()` supports texture copies and shader passes with supplied scalar parameters; a graph containing numeric evaluator operations uses asynchronous `run()`.
 
 ## Conditional rendering[​](#conditional-rendering "Direct link to Conditional rendering")
 

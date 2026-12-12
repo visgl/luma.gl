@@ -1,5 +1,9 @@
 # News
 
+## Upcoming[​](#upcoming "Direct link to Upcoming")
+
+* [Persistent GPU Graph executables](https://luma.gl/next/docs/packages/graph/api/gpu-graph-executable.md) retain output storage and a compiled schedule across frames. Update scalars, rebind compatible resources and record computation and drawing in one submission.
+
 ## Version 10.0[​](#version-100 "Direct link to Version 10.0")
 
 * **Compose computations on the GPU.** Connect operations through named inputs and outputs, branch or loop on GPU values, and reuse a compiled graph with new data. [GPU Graph](https://luma.gl/next/docs/packages/graph.md) includes operations for vector and table analytics, geometry, and simulation.

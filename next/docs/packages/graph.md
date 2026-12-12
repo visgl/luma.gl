@@ -43,12 +43,12 @@ Read [CPU and GPU data flow](https://luma.gl/next/docs/packages/graph/api/data-f
 
 ## Choose an interface[​](#choose-an-interface "Direct link to Choose an interface")
 
-| Interface                            | Use it for                                                                           | Execution                                                                                              |
-| ------------------------------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| `GPUGraph`                           | Named inputs/state and operation-defined results, including custom WebGPU operations | `compile(device)`, then `run(bindings)` or `prepare(bindings)` and caller-owned encoding               |
-| `GPUSimpleGraph` reusable operations | Shared numeric operations; texture copies and shader passes on WebGPU                | `compile(device)`, then `run({inputs, outputTargets})`; texture-only programs also support `prepare()` |
-| `GPUSimpleGraph` evaluator recipes   | Lazy uploads and evaluator operations beyond the shared expression subset            | `new GPUSimpleGraph(device)`, then `compile()` and `run()`                                             |
-| `GPUCommandGraph`                    | Explicit compute, render, and copy passes, textures, and advanced scheduling         | Compile fixed resource descriptors, encode into a caller-owned encoder, submit explicitly              |
+| Interface                            | Use it for                                                                           | Execution                                                                                                       |
+| ------------------------------------ | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `GPUGraph`                           | Named inputs/state and operation-defined results, including custom WebGPU operations | `compile(device)`, then `run(bindings)` or `createInvocation(bindings)` and caller-owned encoding               |
+| `GPUSimpleGraph` reusable operations | Shared numeric operations; texture copies and shader passes on WebGPU                | `compile(device)`, then `run({inputs, outputTargets})`; texture-only programs also support `createInvocation()` |
+| `GPUSimpleGraph` evaluator recipes   | Lazy uploads and evaluator operations beyond the shared expression subset            | `new GPUSimpleGraph(device)`, then `compile()` and `run()`                                                      |
+| `GPUCommandGraph`                    | Explicit compute, render, and copy passes, textures, and advanced scheduling         | Compile fixed resource descriptors, encode into a caller-owned encoder, submit explicitly                       |
 
 These are related layers, not interchangeable APIs. Full `GPUGraph` execution currently requires WebGPU. SimpleGraph supports prepared texture-copy/shader-pass programs on WebGPU; numeric evaluator programs use asynchronous `run()`. It does not support full-graph custom lowerings or mutable state. Its evaluator recipes also have different result ownership; see its [mode comparison](https://luma.gl/next/docs/packages/graph/gpu-simple-graph.md#choose-an-authoring-mode).
 

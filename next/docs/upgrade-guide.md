@@ -1,5 +1,9 @@
 # Upgrading
 
+## GPU Graph invocation names[​](#gpu-graph-invocation-names "Direct link to GPU Graph invocation names")
+
+Replace `compiled.prepare(bindings)` with `compiled.createInvocation(bindings)` on compiled GPU Graph and SimpleGraph programs. Rename `PreparedGPUGraphExecution` to `GPUGraphInvocation` and `GPUGraphPreparedPlan` to `GPUGraphInvocationPlan`. Encoding is still single-use and the caller keeps allocated results after destroying the invocation.
+
 ## Adoption of GPU resources[​](#adoption-of-gpu-resources "Direct link to Adoption of GPU resources")
 
 `GPUGeometry` now preserves an existing buffer owner and respects an explicit `null` owner. If you relied on geometry construction to take a buffer away from another owner, call `buffer.transferOwnershipTo(geometry)` explicitly. Fresh buffers with an undefined owner are still adopted and destroyed with the geometry.

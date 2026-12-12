@@ -55,7 +55,7 @@ import {GPUGraphFrame} from '@luma.gl/graph/api';
 
 
 
-const effects = compiledEffects.prepare({
+const effects = compiledEffects.createInvocation({
 
   inputs: {rayColor},
 

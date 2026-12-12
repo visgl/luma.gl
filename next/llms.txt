@@ -1074,6 +1074,7 @@ Describe GPU computations, bind data, and compose execution with rendering.
 - [GPUGraph](https://luma.gl/next/docs/packages/graph/api/gpu-graph.md): A GPUGraph describes a computation as a sequence of GPU operations. Results of
 - [Compiling GPU Graphs](https://luma.gl/next/docs/packages/graph/api/gpu-graph-compilation.md): You can describe a GPU Graph before you have a device. Once you have a WebGPU device, choose the outputs you need and compile the graph for repeated execution.
 - [GPU Graph Cookbook](https://luma.gl/next/docs/packages/graph/api/gpu-graph-cookbook.md): Use these recipes to build and run the GPU Graph introduced in the overview.
+- [Persistent GPU Graph execution](https://luma.gl/next/docs/packages/graph/api/gpu-graph-executable.md): Use a GPUGraphExecutable when the same calculation runs every frame and the shapes stay
 - [GPU graph lowering](https://luma.gl/next/docs/packages/graph/api/gpu-graph-lowering.md): Overview
 - [Mutable graph state](https://luma.gl/next/docs/packages/graph/api/gpu-graph-state.md): A compiled GPUGraph describes a reusable program. Its mutable state is supplied separately,
 - [Texture values and execution bindings](https://luma.gl/next/docs/packages/graph/api/gpu-graph-textures.md): Reusable GPUGraph programs declare texture inputs without allocating storage or fixing their
@@ -1624,12 +1625,12 @@ Plain-language definitions for the GPU, rendering, shader, and command-graph ter
 
 ### upgrade-guide
 
-Adoption of GPU resources
+GPU Graph invocation names
 
-- [Upgrading](https://luma.gl/next/docs/upgrade-guide.md): Adoption of GPU resources
+- [Upgrading](https://luma.gl/next/docs/upgrade-guide.md): GPU Graph invocation names
 
 ### whats-new
 
-Version 10.0
+Upcoming
 
-- [News](https://luma.gl/next/docs/whats-new.md): Version 10.0
+- [News](https://luma.gl/next/docs/whats-new.md): Upcoming

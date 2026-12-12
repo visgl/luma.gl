@@ -20,19 +20,20 @@ Here the named output `doubled` connects the two operations. The [getting starte
 
 ## Choosing an API[​](#choosing-an-api "Direct link to Choosing an API")
 
-| Task                                                | API                                  |
-| --------------------------------------------------- | ------------------------------------ |
-| Describe operations and dependencies                | `GPUGraph`                           |
-| Run with different bindings                         | `CompiledGPUGraph.run()`             |
-| Append commands to your own encoder                 | `PreparedGPUGraphExecution.encode()` |
-| Retain mutable vectors between runs                 | `GPUGraphState`                      |
-| Inspect backend lowering with explicit declarations | `GPUGraphCompiler`                   |
-| Schedule individual passes and copies               | `GPUCommandGraph`                    |
-| Run the portable expression subset on WebGL         | `GPUSimpleGraph`                     |
+| Task                                                | API                                                                                             |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Describe operations and dependencies                | `GPUGraph`                                                                                      |
+| Repeat work with fixed shapes                       | [GPUGraphExecutable](https://luma.gl/next/docs/packages/graph/api/gpu-graph-executable.md) |
+| Run with different bindings                         | `CompiledGPUGraph.run()`                                                                        |
+| Append commands to your own encoder                 | `GPUGraphInvocation.encode()`                                                                   |
+| Retain mutable vectors between runs                 | `GPUGraphState`                                                                                 |
+| Inspect backend lowering with explicit declarations | `GPUGraphCompiler`                                                                              |
+| Schedule individual passes and copies               | `GPUCommandGraph`                                                                               |
+| Run the portable expression subset on WebGL         | `GPUSimpleGraph`                                                                                |
 
 ## Typed inputs[​](#typed-inputs "Direct link to Typed inputs")
 
-For a fixed set of inputs, declare them together so TypeScript checks the names and formats on `run()`, `runWithReport()` and `prepare()`. Declare mutable vectors in the optional `state` map alongside `inputs`. Use the imperative methods below for dynamically assembled schemas. TypeScript cannot track later mutations of the declaration maps.
+For a fixed set of inputs, declare them together so TypeScript checks the names and formats on `run()`, `runWithReport()` and `createInvocation()`. Declare mutable vectors in the optional `state` map alongside `inputs`. Use the imperative methods below for dynamically assembled schemas. TypeScript cannot track later mutations of the declaration maps.
 
 ```
 const pipeline = new GPUGraph({

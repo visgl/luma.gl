@@ -2,7 +2,7 @@
 
 [Overview](https://luma.gl/next/docs/packages/graph/gpu-primitives.md)[Tutorial](https://luma.gl/next/docs/packages/graph/api/tutorial.md)[Cookbook](https://luma.gl/next/docs/packages/graph/api/recipes.md)[Concepts](https://luma.gl/next/docs/packages/graph/api/concepts.md)
 
-This page covers the lower-level `GPUCommandGraph` lifecycle. For named runtime inputs and operation-defined results, start with [Getting started with graphs](https://luma.gl/next/docs/packages/graph/api/getting-started.md). Reusable `GPUGraph.compile(device)` creates a program whose `prepare()` resolves each invocation; the fixed shapes described below apply to the resulting command graph.
+This page covers the lower-level `GPUCommandGraph` lifecycle. For named runtime inputs and operation-defined results, start with [Getting started with graphs](https://luma.gl/next/docs/packages/graph/api/getting-started.md). Reusable `GPUGraph.compile(device)` creates a program whose `createInvocation()` resolves each invocation; the fixed shapes described below apply to the resulting command graph.
 
 ## Overview[​](#overview "Direct link to Overview")
 

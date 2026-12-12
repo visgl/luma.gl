@@ -70,7 +70,7 @@ On WebGPU, the same `graph.add(gpuCopy, {input, output})` also copies named text
 
 Produced results of both operations support the normal `outputTargets` bindings. Copying to `target` uses that existing value's binding instead. Supplied targets remain borrowed; automatically allocated selected results belong to the caller. Targets must match format and chunk lengths and must not alias inputs or other results. Unselected results are graph scratch.
 
-`GPUGraph.prepare()` allocates staging resources without submitting work. Uploads and copies are encoded in order on the caller's encoder. Keep the prepared execution alive through submission, then destroy it to release staging and scratch. `run()` handles that lifecycle.
+`CompiledGPUGraph.createInvocation()` allocates staging resources without submitting work. Uploads and copies are encoded in order on the caller's encoder. Keep the prepared execution alive through submission, then destroy it to release staging and scratch. `run()` handles that lifecycle.
 
 Reusable SimpleGraph executes the same descriptions on WebGL or WebGPU. Its existing `GPUSimpleGraphUploadOperation`, `GPUSimpleGraphCopyOperation`, and evaluator recipe APIs retain their existing lazy evaluation, caching, and ownership behavior. These new shared operations belong to the reusable `compile(device)` interface.
 

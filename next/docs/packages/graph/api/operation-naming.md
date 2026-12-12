@@ -234,9 +234,9 @@ const bindings = {inputs: {ids, height: 1.01}, state: {centers: positions, motio
 
 const encoder = device.createCommandEncoder();
 
-const first = program.prepare(bindings);
+const first = program.createInvocation(bindings);
 
-const second = program.prepare(bindings);
+const second = program.createInvocation(bindings);
 
 first.encode(encoder);
 

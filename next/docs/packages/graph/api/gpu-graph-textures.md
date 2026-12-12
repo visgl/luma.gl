@@ -127,7 +127,7 @@ const result = destinationTexture.createView({
 
 });
 
-const execution = compiledGraph.prepare({
+const execution = compiledGraph.createInvocation({
 
   inputs: {image},
 
@@ -168,9 +168,9 @@ For cancellation, abandon the encoder before destroying the prepared execution. 
 
 ## Backend scope[​](#backend-scope "Direct link to Backend scope")
 
-* GPUGraph supports texture copies and custom lowerings alongside numeric operations, through both `run()` and caller-owned `prepare()`/`encode()`.
+* GPUGraph supports texture copies and custom lowerings alongside numeric operations, through both `run()` and caller-owned `createInvocation()`/`encode()`.
 * Both graphs support [fullscreen shader-pass operations](https://luma.gl/next/docs/packages/graph/api/gpu-fullscreen-draw-operation.md) on WebGPU.
-* SimpleGraph supports mixed numeric, texture-copy and shader-pass operations through `run()` on WebGPU. Its `prepare()` path supports texture-copy and shader-pass programs; numeric evaluator preparation remains asynchronous and is not exposed through that path.
+* SimpleGraph supports mixed numeric, texture-copy and shader-pass operations through `run()` on WebGPU. Its `createInvocation()` path supports texture-copy and shader-pass programs; numeric evaluator preparation remains asynchronous and is not exposed through that path.
 * SimpleGraph texture programs reject WebGL at compilation. Existing numeric/evaluator WebGL execution remains unchanged.
 * In a chain of copies or fullscreen passes, both executors can reuse a private texture after its last reader. For example, in `source → a → b → c → result`, the pass writing `c` can reuse the storage for `a` if their resolved descriptors and usage flags permit it. Selecting `a` as a result keeps its storage separate. Each prepared execution owns its own temporaries.
 * Input textures and caller-supplied targets are borrowed. Other operation types use separate allocations in this reusable path. Each pass still executes, including repeated effects. See [composing effects](https://luma.gl/next/docs/api-guide/engine/declarative-effects.md) for the engine adapter.
