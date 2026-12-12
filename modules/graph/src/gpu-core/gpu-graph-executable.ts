@@ -13,7 +13,7 @@ import {GPUVector} from '../api/data';
 import {graphDispose} from '../utils/graph-dispose';
 import type {GPUGraphOutputs} from './compiler/gpu-texture-plan';
 import type {GPUGraphValueDescriptor, GPUGraphVectorDescriptor} from './gpu-graph-value';
-import type {GPUGraphInvocationPlan} from './gpu-execution-report';
+import type {GPUGraphInvocationPlan} from './diagnostics/gpu-execution-report';
 import type {
   GPUExpressionInvocation,
   GPUGraphRunBindings,

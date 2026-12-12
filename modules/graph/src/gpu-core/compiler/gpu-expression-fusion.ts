@@ -8,7 +8,7 @@ import {
   type GPUExpression
 } from '../gpu-expression-step';
 import type {GPUExpressionPlan, GPUExpressionProgram} from './gpu-expression-plan';
-import type {GPUGraphFusionDecision} from '../gpu-execution-report';
+import type {GPUGraphFusionDecision} from '../diagnostics/gpu-execution-report';
 
 /** The original program has already resolved and validated every declaration. Only
  * physical access contracts change when an intermediate is removed. */

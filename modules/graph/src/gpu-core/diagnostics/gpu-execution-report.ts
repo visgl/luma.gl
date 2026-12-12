@@ -2,18 +2,18 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUExpressionProgram} from './compiler/gpu-expression-plan';
-import {GPUUploadOperation} from './gpu-transfer-operation';
-import {planGPUStages} from './compiler/gpu-stage-plan';
-import {GPUCPUOperation} from './gpu-cpu-operation';
-import {getGPUOperationTree, type GPUGraphOperationTree} from './gpu-operation';
-import {getGPUOperationValueName} from './gpu-operation-contract';
-import type {GPUGraphLoweringReport} from './compiler/gpu-graph-compiler';
+import type {GPUExpressionProgram} from '../compiler/gpu-expression-plan';
+import {GPUUploadOperation} from '../gpu-transfer-operation';
+import {planGPUStages} from '../compiler/gpu-stage-plan';
+import {GPUCPUOperation} from '../gpu-cpu-operation';
+import {getGPUOperationTree, type GPUGraphOperationTree} from '../gpu-operation';
+import {getGPUOperationValueName} from '../gpu-operation-contract';
+import type {GPUGraphLoweringReport} from '../compiler/gpu-graph-compiler';
 import type {
   GPUCommandGraphStats,
   GPUCommandGraphEncodingStats,
   GPUCommandGraphTimingReport
-} from './gpu-command-graph';
+} from '../gpu-command-graph';
 
 /** Decision for a pair of numeric expressions in a GPU region. */
 export type GPUGraphFusionDecision = {

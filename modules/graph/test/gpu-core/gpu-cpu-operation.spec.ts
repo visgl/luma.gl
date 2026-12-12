@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {explainGPUGraph} from '@luma.gl/graph/api/diagnostics';
 import {
+  explainGPUGraph,
   gpuUpload,
   CPUData,
   CPUVector,

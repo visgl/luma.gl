@@ -2,10 +2,17 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {explainGPUGraph, traceGPUGraphOperation} from '@luma.gl/graph/api/diagnostics';
+import {
+  explainGPUGraph,
+  traceGPUGraphOperation,
+  GPUGraph,
+  gpuExpression,
+  GPUVector,
+  GPUData,
+  CPUVector
+} from '@luma.gl/graph/api';
 import {expect, test} from 'vitest';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUGraph, gpuExpression, GPUVector, GPUData, CPUVector} from '@luma.gl/graph/api';
 import {Buffer, type Device} from '@luma.gl/core/api';
 
 /** Distinct buffers let a hit exercise real input replacement. */

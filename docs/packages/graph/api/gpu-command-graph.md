@@ -1009,7 +1009,7 @@ routed through the handle. Optional GPU timestamp readback remains explicit and 
 the caller submits the command buffer:
 
 ```ts
-import {GPUCommandGraphInspector} from '@luma.gl/graph/api/diagnostics';
+import {GPUCommandGraphInspector} from '@luma.gl/graph/api';
 
 const inspector = new GPUCommandGraphInspector({maxSamples: 120});
 const observation = inspector.observeGraph(compiledGraph);
@@ -1176,7 +1176,7 @@ encoding replaces the same snapshot, so read it before submitting another encodi
 run must be retained.
 
 ```ts
-import {GPUBufferCapture} from '@luma.gl/graph/api/diagnostics';
+import {GPUBufferCapture} from '@luma.gl/graph/api';
 
 graph.add(new GPUBufferCapture({id: 'scan-snapshot', source: prefixes, output: snapshotView}));
 ```

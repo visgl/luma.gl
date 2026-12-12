@@ -6,7 +6,7 @@ import type {Device} from '@luma.gl/core/api';
 import type {
   GPUCommandGraphPreflightReport,
   GPUCommandGraphTimingReport
-} from './gpu-command-graph-types';
+} from '../gpu-command-graph-types';
 
 const PROFILE_VERSION = 1;
 

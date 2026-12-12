@@ -3,7 +3,7 @@ import {expect, it} from 'vitest';
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {GPUCommandGraphExecutionBudgetController} from '../../src/gpu-core/gpu-command-graph-budget-controller';
+import {GPUCommandGraphExecutionBudgetController} from '../../src/gpu-core/diagnostics/gpu-command-graph-budget-controller';
 import {
   getGPUCommandGraphExecutionPlan,
   type GPUCommandGraphExecutionPlanStep,

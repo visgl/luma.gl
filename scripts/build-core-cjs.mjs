@@ -339,13 +339,20 @@ assert.equal(require('@luma.gl/graph/gpu-simple-graph-webgpu').interleave,
   require('@luma.gl/graph/gpu-simple-graph/webgpu').interleave);
 process.stdout.write('Verified SimpleGraph evaluator identity and backend entries.\n');
 
+for (const entry of [graphApi, graphEsm]) {
+  for (const name of [
+    'GPUGraphCompiler', 'validateGPUGraph', 'inspectGPUGraphCompilation',
+    'GPUCommandGraphInspector', 'GPUBufferCapture', 'GPUCommandGraphAutotuner',
+    'GPUCommandGraphExecutionBudgetController', 'GPUCommandGraphSubmissionPacer',
+    'getGPUCommandGraphAdapterIdentity', 'explainGPUGraph', 'traceGPUGraphOperation',
+    'inspectGPUValueArena', 'formatGPUValueArenaLayout', 'readGPUResourcePreview'
+  ]) {
+    assert.equal(typeof entry[name], 'function', 'api must export ' + name);
+  }
+}
+
 // Verify the migration paths and prevent the old exports from returning.
 const graphExportMoves = [
-  ['api', 'api/diagnostics', [
-    'inspectGPUGraphCompilation', 'GPUCommandGraphInspector', 'GPUBufferCapture',
-    'GPUCommandGraphAutotuner', 'GPUCommandGraphExecutionBudgetController',
-    'GPUCommandGraphSubmissionPacer'
-  ]],
   ['gpu-project-crs', 'gpu-project', ['ProjectionPlanningError']],
   ['gpu-dggs', 'gpu-h3', ['GPUH3CellBoundaryOffsets', 'GPUH3CompactCellBoundary']],
   ['arrow', 'arrow/adapters', ['getArrowVectorBufferSource', 'getRequiredArrowGPUVectorDataType']],
@@ -368,6 +375,8 @@ for (const load of [specifier => require(specifier), specifier => import(specifi
 for (const specifier of [
   '@luma.gl/graph',
   '@luma.gl/graph/gpu-core',
+  '@luma.gl/graph/api/diagnostics',
+  '@luma.gl/graph/api/compiler',
   '@luma.gl/graph/gpu-tables',
   '@luma.gl/graph/execution',
   '@luma.gl/graph/geospatial',

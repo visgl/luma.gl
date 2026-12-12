@@ -375,6 +375,7 @@
               "packages/graph/api/gpu-graph-compilation",
               "packages/graph/api/gpu-graph-executable",
               "packages/graph/api/debugging",
+              "packages/graph/api/diagnostics",
               {
                 "type": "category",
                 "label": "Writing operations",

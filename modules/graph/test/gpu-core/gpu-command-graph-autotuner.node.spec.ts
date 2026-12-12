@@ -6,7 +6,7 @@ import {expect, it} from 'vitest';
 import {
   GPUCommandGraphAutotuner,
   type GPUCommandGraphAdapterIdentity
-} from '../../src/gpu-core/gpu-command-graph-autotuner';
+} from '../../src/gpu-core/diagnostics/gpu-command-graph-autotuner';
 import {
   type GPUCommandGraphPreflightReport,
   type GPUCommandGraphTimingReport

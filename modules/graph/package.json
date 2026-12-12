@@ -37,11 +37,6 @@
       "import": "./dist/api/index.js",
       "require": "./dist/api/index.cjs"
     },
-    "./api/diagnostics": {
-      "types": "./dist/api/diagnostics.d.ts",
-      "import": "./dist/api/diagnostics.js",
-      "require": "./dist/api/diagnostics.cjs"
-    },
     "./gpu-parse": {
       "types": "./dist/gpu-parse/index.d.ts",
       "import": "./dist/gpu-parse/index.js",

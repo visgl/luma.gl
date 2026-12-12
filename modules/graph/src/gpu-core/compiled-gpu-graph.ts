@@ -49,7 +49,7 @@ import {
   type GPUGraphExecutionReport,
   type GPUGraphInvocationPlan,
   type GPUGraphExecutionPlan
-} from './gpu-execution-report';
+} from './diagnostics/gpu-execution-report';
 import {GPUUploadOperation} from './gpu-transfer-operation';
 import type {GPUCommandGraphEncoding} from './gpu-command-graph';
 import type {QuerySet} from '@luma.gl/core/api';

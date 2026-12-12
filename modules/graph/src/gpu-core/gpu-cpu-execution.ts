@@ -13,7 +13,7 @@ import type {GPUGraphOperationContracts} from './compiler/gpu-graph-declarations
 import type {GPUGraphExecutionBindings} from './compiler/gpu-expression-plan';
 
 import {planGPUStages} from './compiler/gpu-stage-plan';
-import type {GPUGraphExecutionReport} from './gpu-execution-report';
+import type {GPUGraphExecutionReport} from './diagnostics/gpu-execution-report';
 
 /** Backend-specific GPU stage; CPU scheduling is shared by both graph executors. */
 export type GPUCPUStage = {

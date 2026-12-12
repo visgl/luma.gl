@@ -10,9 +10,9 @@ import {
   type GPUReadbackTicket,
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
-  type GPUGraphDataView
+  type GPUGraphDataView,
+  GPUCommandGraphInspector
 } from '@luma.gl/graph/api';
-import {GPUCommandGraphInspector} from '@luma.gl/graph/api/diagnostics';
 import {GPUSceneResourceGroups} from '@luma.gl/graph/gpu-scene';
 import {
   GPUTraceInteraction,

@@ -47,6 +47,8 @@ own evaluator and coverage.
 For WebGL 2, use GPU-resident vector inputs or explicit uploads. Draws execute while encoding,
 so abandoning an encoder cannot undo a draw.
 
-## Related imports
+## Diagnostics
 
-- [`@luma.gl/graph/api/diagnostics`](diagnostics.md) Inspect a compiled graph with `inspectGPUGraphCompilation`. Observe command encodings with `GPUCommandGraphInspector`, capture buffers with `GPUBufferCapture`, and tune kernel selection with `GPUCommandGraphAutotuner`.
+Import [diagnostics](./diagnostics.md) from the same `@luma.gl/graph/api` entry point.
+Use `inspectGPUGraphCompilation` to inspect a compiled graph, `GPUCommandGraphInspector`
+to observe command encodings, and `GPUBufferCapture` to capture buffers.

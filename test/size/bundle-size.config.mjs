@@ -1,4 +1,7 @@
 const graphDiagnostics = [
+  'gpu-command-graph-autotuner',
+  'gpu-command-graph-budget-controller',
+  'gpu-command-graph-submission-pacer',
   'gpu-graph-inspector',
   'gpu-command-graph-inspector',
   'gpu-value-arena-inspector',

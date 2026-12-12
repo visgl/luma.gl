@@ -11,9 +11,9 @@ import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
   type GPUGraphDataView,
-  makeGPUSceneFromCPUScene
+  makeGPUSceneFromCPUScene,
+  GPUCommandGraphInspector
 } from '@luma.gl/graph/api';
-import {GPUCommandGraphInspector} from '@luma.gl/graph/api/diagnostics';
 import {
   GPUSceneDrawGeneration,
   GPUSceneResourceGroups,

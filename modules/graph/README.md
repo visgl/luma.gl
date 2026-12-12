@@ -8,7 +8,7 @@ import {GPUScan} from '@luma.gl/graph/gpu-primitives';
 import {GPUDataFrame} from '@luma.gl/graph/gpu-dataframe';
 ```
 
-Import GPU data, vectors, tables, graph operations, and kernels from `/api`. Inspect compiled graphs with `/api/diagnostics`. Domain APIs have their own entry points.
+Import GPU data, vectors, tables, graph operations, diagnostics, and kernels from `/api`. Domain APIs have their own entry points.
 
 - `gpu-primitives`
 - `gpu-graph-algorithms`

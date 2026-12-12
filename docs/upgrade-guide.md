@@ -1,5 +1,10 @@
 # Upgrading
 
+## GPU Graph diagnostics
+
+Import graph inspectors, execution diagnostics, capture and tuning helpers from `@luma.gl/graph/api`.
+The `@luma.gl/graph/api/diagnostics` entry point was removed. Export names and method signatures are unchanged.
+
 ## GPU Graph steps and entries
 
 Rename the old `GPUGraphStep` union to `GPUGraphEntry` first. It accepts either a configured

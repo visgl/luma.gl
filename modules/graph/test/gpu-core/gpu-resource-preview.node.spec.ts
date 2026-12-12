@@ -4,7 +4,7 @@
 
 import {Buffer, Texture} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {readGPUResourcePreview} from '../../src/gpu-core/gpu-resource-preview';
+import {readGPUResourcePreview} from '../../src/gpu-core/diagnostics/gpu-resource-preview';
 import {expect, test, vi} from 'vitest';
 
 test('resource previews bound buffer reads and reject unsupported resources before issuing copies', async () => {

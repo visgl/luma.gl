@@ -6,7 +6,7 @@ import type {
   GPUGraphExecutionPlan,
   GPUGraphExecutionReport,
   GPUGraphInvocationPlan
-} from '../gpu-execution-report';
+} from './gpu-execution-report';
 
 /** Follow successful fusions to the commands and decisions that implement an authored operation. */
 export function traceGPUGraphOperation(stage: GPUGraphInvocationPlan, operationId: string) {

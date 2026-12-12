@@ -20,9 +20,9 @@ import {
   type GPUCommandGraphTimingReport,
   DrawCommandBuffer,
   GPUReadbackRing,
-  type GPUReadbackTicket
+  type GPUReadbackTicket,
+  GPUCommandGraphInspector
 } from '@luma.gl/graph/api';
-import {GPUCommandGraphInspector} from '@luma.gl/graph/api/diagnostics';
 import {
   decodeGPUIndexPickInfo,
   GPUIndexPickingTarget,

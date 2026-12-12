@@ -4,7 +4,7 @@
 
 import {GPUGraphFrame} from './gpu-graph-frame-history';
 import {graphDispose} from '../utils/graph-dispose';
-import {readGPUResourcePreview, type GPUResourcePreview} from './gpu-resource-preview';
+import {readGPUResourcePreview, type GPUResourcePreview} from './diagnostics/gpu-resource-preview';
 import {Buffer, Texture} from '@luma.gl/core/api';
 import type {
   CommandEncoder,
@@ -54,7 +54,7 @@ import {
   type GPUCommandGraphContributor,
   type GPUCommandGraphEntry
 } from './gpu-command-node';
-import type {GPUCommandGraphAutotuner} from './gpu-command-graph-autotuner';
+import type {GPUCommandGraphAutotuner} from './diagnostics/gpu-command-graph-autotuner';
 
 import type {
   GPUCommandGraphComputeExecutable,

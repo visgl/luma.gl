@@ -74,15 +74,15 @@ export type {
   GPUGraphTextureUse,
   GPUGraphTextureViewProps
 } from './gpu-command-graph';
-export {GPUCommandGraphExecutionBudgetController} from './gpu-command-graph-budget-controller';
+export {GPUCommandGraphExecutionBudgetController} from './diagnostics/gpu-command-graph-budget-controller';
 export type {
   GPUCommandGraphExecutionBudgetControllerProps,
   GPUCommandGraphExecutionBudgetObservation
-} from './gpu-command-graph-budget-controller';
+} from './diagnostics/gpu-command-graph-budget-controller';
 export {
   GPUCommandGraphAutotuner,
   getGPUCommandGraphAdapterIdentity
-} from './gpu-command-graph-autotuner';
+} from './diagnostics/gpu-command-graph-autotuner';
 export type {
   GPUCommandGraphAdapterIdentity,
   GPUCommandGraphAutotunerProps,
@@ -92,7 +92,7 @@ export type {
   GPUCommandGraphKernelObservation,
   GPUCommandGraphKernelSelection,
   GPUCommandGraphKernelSelectionRequest
-} from './gpu-command-graph-autotuner';
+} from './diagnostics/gpu-command-graph-autotuner';
 export {GPUGraphFrame, GPUGraphFrameHistory} from './gpu-graph-frame-history';
 export type {
   GPUGraphFrameHistoryBindings,
@@ -657,7 +657,7 @@ export type {
   GPUIncrementalExecutionStats
 } from './gpu-incremental-execution';
 
-export type {GPUResourcePreview} from './gpu-resource-preview';
+export type {GPUResourcePreview} from './diagnostics/gpu-resource-preview';
 
 export type {GPUIndexPickInfo} from './gpu-index-picking-target';
 export {gpuRender} from './gpu-render-operation';
@@ -711,8 +711,8 @@ export type {CPUCallbackProps, GPUCPUArray, GPUCPUVector, GPUCPUResult} from './
 export {gpuGroupAggregate, gpuReduce} from './gpu-semantic-aggregation-operation';
 export type {GPUGroupAggregateProps, GPUReduceProps} from './gpu-semantic-aggregation-operation';
 
-export {GPUCommandGraphSubmissionPacer} from './gpu-command-graph-submission-pacer';
-export type {GPUCommandGraphSubmissionPacerProps} from './gpu-command-graph-submission-pacer';
+export {GPUCommandGraphSubmissionPacer} from './diagnostics/gpu-command-graph-submission-pacer';
+export type {GPUCommandGraphSubmissionPacerProps} from './diagnostics/gpu-command-graph-submission-pacer';
 
 export type {GPUGraphFullscreenDrawNode} from './gpu-fullscreen-command';
 export {GPURenderInputs} from './gpu-render-inputs';
