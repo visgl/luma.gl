@@ -63,3 +63,9 @@
 }
 .graph-studio .distribution {display:flex;gap:3px;align-items:end;height:48px;margin:14px 0 4px}
 .graph-studio .distribution span{flex:1;background:var(--mint)}
+
+.graph-studio .lifetimes>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(60px,2fr) minmax(0,1fr);gap:10px;align-items:center;padding:5px 8px;font:12px/1.4 monospace;overflow-wrap:anywhere}
+.graph-studio .lifetimes>div>div{background:#202e43;border-radius:3px}
+.graph-studio .lifetimes>div>div>span{display:block;height:10px;border-radius:3px}
+.graph-studio .lifetimes .scratch{background:var(--mint)}
+.graph-studio .lifetimes .imported{background:#889bff}

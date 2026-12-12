@@ -46,6 +46,7 @@ export type {
   GPUCommandGraphPreflightReport,
   GPUCommandGraphRenderExecutable,
   GPUCommandGraphRenderNode,
+  GPUCommandGraphResourceLifetime,
   GPUCommandGraphStats,
   GPUCommandGraphEncodingStats,
   GPUCommandGraphTimingReport,
@@ -139,6 +140,7 @@ export type {
 } from '../gpu-core/gpu-operation-contract';
 
 export type {
+  GPUGraphFusionDecision,
   GPUGraphExecutionPlan,
   GPUGraphPreparedPlan,
   GPUGraphExecutionReport,

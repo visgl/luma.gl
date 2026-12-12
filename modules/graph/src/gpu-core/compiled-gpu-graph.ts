@@ -34,6 +34,7 @@ import {
   type GPUGraphExecutionBindings,
   type GPUGraphRunOptions
 } from './gpu-expression-plan';
+import {planExpressionFusion} from './gpu-expression-fusion';
 import {GPUExpressionKernel} from './gpu-expression-kernel';
 import {GPUFullscreenDrawOperation} from './gpu-fullscreen-draw-operation';
 import {GPUShaderPassKernel} from './gpu-shader-pass-kernel';
@@ -93,8 +94,12 @@ export class CompiledGPUGraph<
   Inputs extends InputSchema = InputSchema,
   State extends StateSchema = StateSchema
 > {
-  /** At most one idle executable. Outstanding preparations lease separate scratch. */
-  private cached?: GPUExpressionExecutable;
+  /** Least recently released first. Active leases never share scratch. */
+  private readonly cached = new Map<string, GPUExpressionExecutable>();
+  /** Optimized physical operations and their source decisions. */
+  private readonly fusion: ReturnType<typeof planExpressionFusion>;
+  private readonly fuseExpressions: boolean;
+  private readonly maxCachedExecutables: number;
   private readonly program: GPUExpressionProgram;
   private readonly stageLowerings: readonly GPUGraphOperationLowering[];
   private readonly compiler: GPUGraphCompiler;
@@ -126,6 +131,16 @@ export class CompiledGPUGraph<
     if (device.type !== 'webgpu') throw new Error('GPUGraph execution requires WebGPU');
     this.program = new GPUExpressionProgram(source, options);
     this.stageLowerings = lowerings ?? options.lowerings ?? [];
+    this.fuseExpressions = options.fuseExpressions ?? false;
+    this.maxCachedExecutables = options.maxCachedExecutables ?? 1;
+    if (!Number.isSafeInteger(this.maxCachedExecutables) || this.maxCachedExecutables < 0)
+      throw new Error('Invalid executable cache limit');
+    this.fusion = planExpressionFusion(
+      this.program,
+      this.fuseExpressions,
+      device.limits.maxStorageBuffersPerShaderStage,
+      this.stageLowerings.length > 0
+    );
     this.compiler = new GPUGraphCompiler(device, [
       ...(lowerings ?? options.lowerings ?? []),
       {
@@ -161,7 +176,12 @@ export class CompiledGPUGraph<
           new CompiledGPUGraph<Record<string, GPUVector>>(
             device,
             source,
-            {outputs, [compiledOperationContracts]: contracts},
+            {
+              outputs,
+              fuseExpressions: this.fuseExpressions,
+              maxCachedExecutables: this.maxCachedExecutables,
+              [compiledOperationContracts]: contracts
+            },
             lowerings ?? options.lowerings
           )
       );
@@ -173,7 +193,7 @@ export class CompiledGPUGraph<
       this.program.operationContracts
     );
     try {
-      for (const plan of this.program.expressions)
+      for (const plan of this.fusion.plans)
         this.kernels.set(plan.operation, new GPUExpressionKernel(device, this.program, plan));
       for (const operation of this.program.bindingOperations)
         if (operation instanceof GPUFullscreenDrawOperation)
@@ -213,7 +233,10 @@ export class CompiledGPUGraph<
 
   /** Inspect logical stages without allocating or binding resources. */
   inspect(): GPUGraphExecutionPlan {
-    return inspectExecutionPlan(this.program);
+    const plan = inspectExecutionPlan(this.program);
+    if (!this.program.requiresCPUExecution && this.fusion.decisions.length)
+      plan.fusion = this.fusion.decisions;
+    return plan;
   }
 
   /** Format the logical plan for logging. */
@@ -223,6 +246,10 @@ export class CompiledGPUGraph<
       ...plan.stages.map(
         (stage, index) =>
           `Stage ${index} ${stage.location.toUpperCase()} — ${stage.operations.join(', ')} (${stage.reason})`
+      ),
+      ...(plan.fusion ?? []).map(
+        pair =>
+          `${pair.producer} → ${pair.consumer} · ${pair.fused ? 'fused' : 'separate'} (${pair.reason})`
       ),
       ...plan.transfers.map(
         transfer => `${transfer.direction} ${transfer.name} (${transfer.reason})`
@@ -277,7 +304,12 @@ export class CompiledGPUGraph<
           new CompiledGPUGraph<Record<string, GPUVector>>(
             this.device,
             source,
-            {outputs, [compiledOperationContracts]: contracts},
+            {
+              outputs,
+              fuseExpressions: this.fuseExpressions,
+              maxCachedExecutables: this.maxCachedExecutables,
+              [compiledOperationContracts]: contracts
+            },
             this.stageLowerings
           )
       );
@@ -387,10 +419,15 @@ export class CompiledGPUGraph<
     try {
       for (const kernel of this.shaderPasses.values())
         kernel.validateTextures(invocation.textures!.values);
-      const slots = this.stageLowerings.length ? undefined : getExpressionBindings(invocation);
-      if (slots && this.cached?.key === slots.key) {
-        const entry = this.cached;
-        this.cached = undefined;
+      const candidate = !this.maxCachedExecutables
+        ? 'Cache disabled'
+        : this.stageLowerings.length
+          ? 'Custom lowering'
+          : getExpressionBindings(invocation);
+      const slots = typeof candidate === 'string' ? undefined : candidate;
+      const entry = slots && this.cached.get(slots.key);
+      if (slots && entry) {
+        this.cached.delete(slots.key);
         executable = entry.executable;
         for (const name of Object.keys(entry.parameters)) {
           const value = bindings[name];
@@ -411,6 +448,7 @@ export class CompiledGPUGraph<
         if (typeof value === 'number') scalars[name] = value;
       }
       for (const vector of this.program.vectors) {
+        if (this.fusion.removed.has(vector.id)) continue;
         const binding = vectors[vector.id];
         const transient = invocation.transientVectors.get(vector.id);
         if (transient) {
@@ -450,7 +488,7 @@ export class CompiledGPUGraph<
         });
         textures[texture.id] = binding;
       }
-      resolved.add(this.program.operations);
+      resolved.add(this.fusion.operations);
       const compilation = this.compiler.compile(resolved, {
         vectors,
         scalars,
@@ -492,7 +530,7 @@ export class CompiledGPUGraph<
           invocation,
           {key: slots.key, parameters: scalars, executable, lowering: compilation.lowering},
           slots,
-          this.cached ? 'layout-change' : 'miss',
+          this.cached.size ? 'layout-change' : 'miss',
           releaseState
         );
       return new PreparedGPUGraphExecution<Outputs>(
@@ -504,7 +542,12 @@ export class CompiledGPUGraph<
           // Keep the compiled program alive until encoding and submission have completed.
           assert(!this.destroyed);
         },
-        releaseState
+        releaseState,
+        'bypass',
+        undefined,
+        undefined,
+        this.fusion.decisions,
+        typeof candidate === 'string' ? candidate : undefined
       );
     } catch (error) {
       executable?.destroy();
@@ -529,21 +572,34 @@ export class CompiledGPUGraph<
       () => assert(!this.destroyed),
       releaseState,
       status,
-      slots.buffers,
+      slots,
       () => {
         if (this.destroyed) entry.executable.destroy();
         else {
-          this.cached?.executable.destroy();
-          this.cached = entry;
+          if (Object.keys(slots.textures).length) entry.executable.releaseTextureBindings();
+          this.cached.get(entry.key)?.executable.destroy();
+          this.cached.delete(entry.key);
+          this.cached.set(entry.key, entry);
+          if (this.cached.size > this.maxCachedExecutables) {
+            const oldest = this.cached.values().next().value!;
+            this.cached.delete(oldest.key);
+            oldest.executable.destroy();
+          }
         }
-      }
+      },
+      this.fusion.decisions,
+      status === 'hit'
+        ? 'Matching idle layout'
+        : status === 'layout-change'
+          ? 'No matching shape, offset or texture descriptor'
+          : 'No idle executable'
     );
   }
 
-  /** Release the idle specialization without affecting outstanding preparations or outputs. */
+  /** Release idle specializations without affecting outstanding preparations or outputs. */
   clearCache(): void {
-    this.cached?.executable.destroy();
-    this.cached = undefined;
+    for (const entry of this.cached.values()) entry.executable.destroy();
+    this.cached.clear();
     this.cpuExecution?.clearCache();
   }
 
@@ -588,8 +644,10 @@ export class PreparedGPUGraphExecution<Outputs extends GPUGraphOutputs = GPUGrap
     private readonly releaseState?: () => void,
     /** How this execution obtained its command graph. */
     readonly cacheStatus: GPUGraphPreparedPlan['cacheStatus'] = 'bypass',
-    private readonly buffers?: GPUExpressionBindings['buffers'],
-    private readonly recycle?: () => void
+    private readonly slots?: GPUExpressionBindings,
+    private readonly recycle?: () => void,
+    private readonly fusion?: GPUGraphPreparedPlan['fusion'],
+    private readonly cacheReason?: string
   ) {
     this.outputs = invocation.getOutputs<Outputs>();
   }
@@ -598,7 +656,9 @@ export class PreparedGPUGraphExecution<Outputs extends GPUGraphOutputs = GPUGrap
   inspect(): GPUGraphPreparedPlan {
     return {
       cacheStatus: this.cacheStatus,
+      cacheReason: this.cacheReason,
       lowering: this.lowering,
+      ...(this.fusion?.length ? {fusion: this.fusion} : {}),
       memory: {...this.executable.stats, nodeOrder: [...this.executable.stats.nodeOrder]}
     };
   }
@@ -610,7 +670,11 @@ export class PreparedGPUGraphExecution<Outputs extends GPUGraphOutputs = GPUGrap
     this.checkProgram();
     // A partial encoding cannot be retried. Discard the caller's encoder on failure.
     this.encoded = true;
-    return this.executable.encode(commandEncoder, {parameters: undefined, buffers: this.buffers});
+    return this.executable.encode(commandEncoder, {
+      parameters: undefined,
+      buffers: this.slots?.buffers,
+      textures: this.slots?.textures
+    });
   }
 
   /** Releases this object at scope exit. */

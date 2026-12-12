@@ -127,6 +127,7 @@ export type {
   GPUCommandGraphPreflightReport,
   GPUCommandGraphRenderExecutable,
   GPUCommandGraphRenderNode,
+  GPUCommandGraphResourceLifetime,
   GPUCommandGraphStats,
   GPUCommandGraphEncodingStats,
   GPUCommandGraphTimingReport,
@@ -2106,12 +2107,7 @@ export class CompiledGPUCommandGraph<Parameters = void> {
       for (const {executable} of this.compiledNodes) {
         executable.destroy?.();
       }
-      for (const cached of this.cachedFramebuffers) {
-        cached.framebuffer.destroy();
-      }
-      for (const cached of this.cachedTextureViews) {
-        cached.view.destroy();
-      }
+      this.releaseTextureBindings();
       for (const allocation of this.bufferTransientAllocations) {
         allocation.buffer?.destroy();
       }
@@ -2121,6 +2117,12 @@ export class CompiledGPUCommandGraph<Parameters = void> {
     } finally {
       destroyGraphContributions(this.contributions.splice(0));
     }
+  }
+
+  /** Drop per-invocation references before returning a specialization to the idle cache. @internal */
+  releaseTextureBindings(): void {
+    for (const cached of this.cachedFramebuffers.splice(0)) cached.framebuffer.destroy();
+    for (const cached of this.cachedTextureViews.splice(0)) cached.view.destroy();
   }
 
   private resolveImportedBuffers(
