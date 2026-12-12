@@ -6,10 +6,11 @@ Start with [Getting started with graphs](https://luma.gl/next/docs/packages/grap
 
 ## Choose an entry point[​](#choose-an-entry-point "Direct link to Choose an entry point")
 
-| Entry point                                                                              | What it provides                                                                                                                                    |
-| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`/api`](https://luma.gl/next/docs/packages/graph/api.md)                           | Buffer-backed vectors and tables, graph operations, compilation, and execution.                                                                     |
-| [`/gpu-simple-graph`](https://luma.gl/next/docs/packages/graph/gpu-simple-graph.md) | Portable expression graphs and [lazy data and vector evaluators](https://luma.gl/next/docs/packages/graph/gpu-simple-graph/gpu-evaluation.md). |
-| [`/arrow`](https://luma.gl/next/docs/packages/graph/arrow.md)                       | Adapters for moving Apache Arrow data into and out of GPU storage.                                                                                  |
+| Entry point                                                                              | What it provides                                                                           |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [`/api`](https://luma.gl/next/docs/packages/graph/api.md)                           | Buffer-backed vectors and tables, graph operations, compilation, and execution.            |
+| [`/api/simple-graph`](https://luma.gl/next/docs/packages/graph/api/simple-graph.md) | Portable expression graphs.                                                                |
+| [`/gpgpu`](https://luma.gl/next/docs/packages/graph/gpgpu.md)                       | [Lazy data and vector evaluators](https://luma.gl/next/docs/packages/graph/gpgpu.md). |
+| [`/arrow`](https://luma.gl/next/docs/packages/graph/arrow.md)                       | Adapters for moving Apache Arrow data into and out of GPU storage.                         |
 
 [GPU Graph Modules](https://luma.gl/next/docs/packages/graph/compute-libraries.md) provide operations for tasks such as reductions, SQL queries, raster processing, and physics simulation. The [GPU Graph Cookbook](https://luma.gl/next/docs/packages/graph/api/gpu-graph-cookbook.md) shows how to combine operations in an application.

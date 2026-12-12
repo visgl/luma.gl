@@ -38,6 +38,8 @@ compiledGraph.destroy();
 
 ## Upload[​](#upload "Direct link to Upload")
 
+**Backend support.** WebGPU and WebGL 2 encode one upload per nonempty vector chunk. Use `gpuUpload` to include CPU data explicitly in a WebGL graph.
+
 | Property | Meaning                                                                               |
 | -------- | ------------------------------------------------------------------------------------- |
 | `output` | Name of the produced vector.                                                          |
@@ -50,6 +52,8 @@ Data must contain complete packed rows. Construction snapshots the supplied arra
 This is an immutable upload recipe. For data that changes between executions, declare an input with `addInput()` and supply a `GPUVector` at execution; the upload operation does not introduce a second host-input binding API.
 
 ## Copy[​](#copy "Direct link to Copy")
+
+**Backend support.** WebGPU copies vectors and textures. WebGL 2 copies vector buffers, including copies into mutable vector state. Both preserve the chunk layout. A WebGL texture copy fails at compilation. Use matching formats and four-byte-aligned ranges.
 
 | Property | Meaning                                                                                                |
 | -------- | ------------------------------------------------------------------------------------------------------ |

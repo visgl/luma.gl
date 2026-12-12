@@ -1,5 +1,51 @@
 # Upgrading
 
+## GPU Graph compatibility exports[​](#gpu-graph-compatibility-exports "Direct link to GPU Graph compatibility exports")
+
+| Removed import or export                                                               | Replacement                                                                                                                               |
+| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `@luma.gl/graph/experimental-simulation`                                               | `@luma.gl/graph/gpu-simulation`                                                                                                           |
+| `@luma.gl/graph/gpu-simple-graph`                                                      | Use `@luma.gl/graph/api/simple-graph` for adapters and `@luma.gl/graph/gpgpu` for evaluators and operations.                              |
+| `@luma.gl/graph/gpu-simple-graph-webgpu` and backend subpaths under `gpu-simple-graph` | Use `@luma.gl/graph/gpgpu/webgpu`, `/gpgpu/webgl` or `/gpgpu/cpu`.                                                                        |
+| `@luma.gl/graph/arrow/adapters`                                                        | `@luma.gl/graph/arrow`                                                                                                                    |
+| `@luma.gl/graph/_internal/dynamic-resources`                                           | Engine imports underscore-prefixed binding helpers from `@luma.gl/graph/api`.                                                             |
+| `@luma.gl/graph/gpu-a5` and `@luma.gl/graph/gpu-h3`                                    | Use `gpuDGGSCellProjection` from `@luma.gl/graph/gpu-dggs` with `family: 'a5'` or `family: 'h3'`. H3-specific operations also live there. |
+| `@luma.gl/graph/gpu-project-graph`                                                     | Import `CoordinateProjectionGraph` and its types from `@luma.gl/graph/gpu-project`.                                                       |
+| `gpuGraph` descriptor helpers from `@luma.gl/graph/api`                                | Pass scalar, vector and texture descriptors directly to the graph.                                                                        |
+| `GPUGraphGroupAggregation` from `@luma.gl/graph/api`                                   | Use `graph.add(gpuGroupAggregate, props)`.                                                                                                |
+
+Check dependencies that import these paths, including older Deck builds, before upgrading.
+
+## GPU path and polygon models[​](#gpu-path-and-polygon-models "Direct link to GPU path and polygon models")
+
+The `@luma.gl/graph/gpu-models` entry point was removed. Use `PathStorageModel`, `PolygonAttributeModel` and `PolygonStorageModel` from `@luma.gl/engine/models`. The low-level expansion and input helpers are now internal to those models.
+
+## GPU scene imports[​](#gpu-scene-imports "Direct link to GPU scene imports")
+
+Import scene resources, visibility workflows and picking helpers from `@luma.gl/graph/api`. The `@luma.gl/graph/gpu-scene` entry point was removed. Export names are unchanged.
+
+## GPU graph traversal[​](#gpu-graph-traversal "Direct link to GPU graph traversal")
+
+Import `GPUGraphTraversal` and `GPUGraphTraversalProps` from `@luma.gl/graph/gpu-graph-algorithms` instead of `@luma.gl/graph/api`.
+
+## GPU Graph diagnostics[​](#gpu-graph-diagnostics "Direct link to GPU Graph diagnostics")
+
+Import graph inspectors, execution diagnostics, capture and tuning helpers from `@luma.gl/graph/api`. The `@luma.gl/graph/api/diagnostics` entry point was removed. Export names and method signatures are unchanged.
+
+## GPU Graph steps and entries[​](#gpu-graph-steps-and-entries "Direct link to GPU Graph steps and entries")
+
+Rename the old `GPUGraphStep` union to `GPUGraphEntry` first. It accepts either a configured step or a `GPUGraphCommandProducer`. Then replace `GPUGraphOperationInstance` with `GPUGraphStep` and `isGPUGraphOperationInstance` with `isGPUGraphStep`. The `GPUGraphOperation` definition and `graph.add()` calling conventions are unchanged by this rename.
+
+## GPU Graph operation configuration[​](#gpu-graph-operation-configuration "Direct link to GPU Graph operation configuration")
+
+Custom operation definitions now use a typed `configure(props)` method. Replace `[gpuGraphOperationConfiguration](props)` with `configure(props)` and remove the symbol import. Code that called the hook directly can use `operation.configure(props)`. Ordinary `graph.add(operation, props)` calls are unchanged.
+
+Replace `defineGPUGraphOperation(type, create)` with the object literal `{type, configure: create}`. For fixed-port definitions, rename `lower` to `lowerWebGPU`. The separate `GPUGraphOperationLowering` extension descriptor still uses `lower`.
+
+## GPU Graph lowering inspection[​](#gpu-graph-lowering-inspection "Direct link to GPU Graph lowering inspection")
+
+`GPUGraphCompiler.lowerings` lists compiler defaults and registered extensions. It no longer enumerates implementations supplied by operation definitions, including copy, upload, reduction, group aggregation, multiply-add, dot product and sparse matrix multiplication. An extension with the same name can now be registered, but cannot override a definition's implementation. Use the operation's `lowerWebGPU` or `lowerWebGL` field or inspect the execution report for the selected implementation.
+
 ## GPU Graph invocation names[​](#gpu-graph-invocation-names "Direct link to GPU Graph invocation names")
 
 Replace `compiled.prepare(bindings)` with `compiled.createInvocation(bindings)` on compiled GPU Graph and SimpleGraph programs. Rename `PreparedGPUGraphExecution` to `GPUGraphInvocation` and `GPUGraphPreparedPlan` to `GPUGraphInvocationPlan`. Encoding is still single-use and the caller keeps allocated results after destroying the invocation.

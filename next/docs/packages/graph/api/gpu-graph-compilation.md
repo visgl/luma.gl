@@ -1,6 +1,6 @@
 # Compiling GPU Graphs
 
-You can describe a [GPU Graph](https://luma.gl/next/docs/packages/graph/api/gpu-graph.md) before you have a device. Once you have a WebGPU device, choose the outputs you need and compile the graph for repeated execution.
+You can describe a [GPU Graph](https://luma.gl/next/docs/packages/graph/api/gpu-graph.md) before you have a device. Choose the outputs and compile for the supplied device. Check [backend support](https://luma.gl/next/docs/packages/graph/api.md#backend-support) before using the WebGL 2 vector subset.
 
 For a render loop with stable shapes, [instantiate a persistent executable](https://luma.gl/next/docs/packages/graph/api/gpu-graph-executable.md). It retains the resolved schedule and output storage between frames. Use the methods below when the layout can change, or when you need a per-invocation execution report.
 
@@ -199,7 +199,7 @@ Read `cacheStatus` on a prepared execution or GPU stage. A **miss** means there 
 Run the opt-in benchmark from the repository root.
 
 ```
-LUMA_TEST_BROWSER_BENCHMARKS=true yarn vitest run --project headless modules/graph/test/gpu-core/gpu-expression-reuse-benchmark.spec.ts --reporter=verbose --silent=false
+LUMA_TEST_BROWSER_BENCHMARKS=true yarn vitest run --project headless modules/graph/test/api/graph/gpu-expression-reuse-benchmark.spec.ts --reporter=verbose --silent=false
 ```
 
 It compares a cleared cache with a warm one for 1,024 and 262,144 rows. Both paths reuse the same kernels and output target, vary a scalar and verify a read-back value after each submission. The reported median covers 30 batches after five warmups. Each batch times 20 prepare and release cycles, including cache eviction for the cold path. GPU work and verification reads fall outside this interval. The test asserts compilation counts and correctness without imposing a machine-specific timing threshold.

@@ -2,7 +2,7 @@
 
 > **getPlatformInfo**(`device`): `PlatformInfo`
 
-Defined in: modules/graph/dist/execution/utils/get-platform-info.d.ts:4
+Defined in: modules/graph/dist/kernels/get-platform-info.d.ts:4
 
 Create a shaders platform info from the Device
 

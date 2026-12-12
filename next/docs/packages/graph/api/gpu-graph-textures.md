@@ -11,7 +11,7 @@ import {GPUGraph, gpuCopy} from '@luma.gl/graph/api';
 
 const graph = new GPUGraph();
 
-// Alternatively: new GPUSimpleGraph(), imported from @luma.gl/graph/gpu-simple-graph.
+// Alternatively: new GPUSimpleGraph(), imported from @luma.gl/graph/api/simple-graph.
 
 graph.addInput('image', {type: 'texture', format: 'rgba8unorm'});
 
@@ -93,12 +93,12 @@ const operation = {
 
   }
 
-} satisfies GPUGraphOperationInstance;
+} satisfies GPUGraphStep;
 
 graph.add(operation);
 ```
 
-Import `GPUGraphOperationInstance` from `@luma.gl/graph/api`. Supply a matching `GPUGraphOperationLowering` in `compile(device, {lowerings: [...]})`. Its lowering resolves named textures with `context.resolveTextureView('image')` and contributes render/compute/copy nodes with their actual resource uses. The operation contract and lowered resource accesses must agree; contracts do not replace command-level hazard declarations.
+Import `GPUGraphStep` from `@luma.gl/graph/api`. Supply a matching `GPUGraphOperationLowering` in `compile(device, {lowerings: [...]})`. Its lowering resolves named textures with `context.resolveTextureView('image')` and contributes render/compute/copy nodes with their actual resource uses. The operation contract and lowered resource accesses must agree; contracts do not replace command-level hazard declarations.
 
 `textureUsage` is required for reusable texture accesses. Supported usages are `sampled`, `storage-read`, `storage-write`, `storage-read-write`, `render-attachment`, `copy-source`, and `copy-destination`. The planner unions required usage flags across consumers. Allocated textures also support sampling and, when single-sampled, copy-source access for downstream use/readback. Caller-supplied textures must already support the usages required by the program.
 

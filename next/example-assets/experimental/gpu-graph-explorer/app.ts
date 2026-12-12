@@ -8,9 +8,7 @@ import {AnimationLoopTemplate, Model, type AnimationProps} from '@luma.gl/engine
 import {
   decodeGPUIndexPickInfo,
   GPUIndexPickingTarget,
-  INDEX_PICKING_READBACK_BYTE_LENGTH
-} from '@luma.gl/graph/gpu-scene';
-import {
+  INDEX_PICKING_READBACK_BYTE_LENGTH,
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
   type GPUGraphBufferUse,

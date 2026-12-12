@@ -106,13 +106,13 @@ Loading interactive example…
 
 ## Operations and API index[​](#operations-and-api-index "Direct link to Operations and API index")
 
-| Family                       | Operations                                                                                                              |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Graph and topology           | `GPUGraphAlgorithmsData`, `GPUGraphAlgorithmsTopology`, `GPUGraphAlgorithmsDegree`                                      |
-| Traversal and paths          | `GPUGraphAlgorithmsBreadthFirstSearch`, `GPUGraphAlgorithmsSingleSourceShortestPath`                                    |
-| Connectivity and communities | `GPUGraphAlgorithmsConnectedComponents`, `gpuCoreNumber`, `GPUGraphAlgorithmsLabelPropagation`, `gpuOptimizeModularity` |
-| Metrics and ranking          | `gpuLocalClusteringCoefficient`, `gpuModularity`, `GPUGraphAlgorithmsPageRank`                                          |
-| Layout                       | `GPUGraphAlgorithmsForceLayout`, `GPUGraphAlgorithmsSpatialForceLayout`                                                 |
+| Family                       | Operations                                                                                                                                                                                       |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Graph and topology           | `GPUGraphAlgorithmsData`, `GPUGraphAlgorithmsTopology`, `GPUGraphAlgorithmsDegree`                                                                                                               |
+| Traversal and paths          | [`GPUGraphTraversal`](https://luma.gl/next/docs/packages/graph/gpu-primitives/gpu-graph-traversal.md), `GPUGraphAlgorithmsBreadthFirstSearch`, `GPUGraphAlgorithmsSingleSourceShortestPath` |
+| Connectivity and communities | `GPUGraphAlgorithmsConnectedComponents`, `gpuCoreNumber`, `GPUGraphAlgorithmsLabelPropagation`, `gpuOptimizeModularity`                                                                          |
+| Metrics and ranking          | `gpuLocalClusteringCoefficient`, `gpuModularity`, `GPUGraphAlgorithmsPageRank`                                                                                                                   |
+| Layout                       | `GPUGraphAlgorithmsForceLayout`, `GPUGraphAlgorithmsSpatialForceLayout`                                                                                                                          |
 
 The [operations reference](https://luma.gl/next/docs/packages/graph/gpu-graph-algorithms/gpu-graph-operations.md) documents usage, buffers, execution, capacity, validation, and performance for each family.
 
@@ -128,10 +128,6 @@ The [operations reference](https://luma.gl/next/docs/packages/graph/gpu-graph-al
 * [GPU Core](https://luma.gl/next/docs/packages/graph/gpu-primitives.md) provides scheduling and generic GPU operations.
 * [GPU Dataframe](https://luma.gl/next/docs/packages/graph/gpu-dataframe.md) analyzes columnar records rather than graph topology.
 * [GPU Trace](https://luma.gl/next/docs/packages/graph/gpu-trace.md) adds trace-specific dependency and hierarchy semantics.
-
-## Related imports[​](#related-imports "Direct link to Related imports")
-
-* [`@luma.gl/graph/gpu-graph-algorithms/benchmarks`](https://luma.gl/next/docs/packages/graph/gpu-graph-algorithms/benchmarks.md) Run and compare the workloads used to measure this GPU operation family.
 
 ## Reuse a topology for structural metrics and partition scoring[​](#reuse-a-topology-for-structural-metrics-and-partition-scoring "Direct link to Reuse a topology for structural metrics and partition scoring")
 

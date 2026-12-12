@@ -53,21 +53,21 @@ See [supported Arrow types and representations](https://luma.gl/next/docs/packag
 
 ### Portable data operations[​](#portable-data-operations "Direct link to Portable data operations")
 
-| Feature                      | Status    | Backend               | Package                           | Details                                                                                        |
-| ---------------------------- | --------- | --------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Portable data evaluation     | Available | CPU + WebGPU + WebGL2 | `@luma.gl/graph/gpu-simple-graph` | Evaluate supported expressions against the most appropriate available execution backend.       |
-| Lazy vector evaluation       | Available | CPU + WebGPU + WebGL2 | `@luma.gl/graph/gpu-simple-graph` | Build deferred vector expressions and resolve them when values are needed.                     |
-| Arithmetic operations        | Available | CPU + WebGPU + WebGL2 | `@luma.gl/graph/gpu-simple-graph` | Apply addition, subtraction, multiplication, division, powers, and other supported operations. |
-| Elementary math              | Available | CPU + WebGPU + WebGL2 | `@luma.gl/graph/gpu-simple-graph` | Evaluate supported sine, cosine, tangent, exponential, logarithm, and square-root functions.   |
-| Extent and vector reductions | Available | CPU + WebGPU + WebGL2 | `@luma.gl/graph/gpu-simple-graph` | Calculate supported extents, dot products, lengths, and equality checks.                       |
-| Gather and selection         | Available | CPU + WebGPU + WebGL2 | `@luma.gl/graph/gpu-simple-graph` | Gather indexed values, select elements, and generate index sequences.                          |
-| Segmented operations         | Available | CPU + WebGPU + WebGL2 | `@luma.gl/graph/gpu-simple-graph` | Apply supported segmented mappings without losing source-vector structure.                     |
-| Swizzle and interleave       | Available | CPU + WebGPU + WebGL2 | `@luma.gl/graph/gpu-simple-graph` | Reorder vector components and combine compatible streams.                                      |
-| Result caching               | Available | CPU + WebGPU + WebGL2 | `@luma.gl/graph/gpu-simple-graph` | Reuse evaluated values and clean up evaluator-owned temporary resources.                       |
-| Dynamic backend loading      | Available | CPU + WebGPU + WebGL2 | `@luma.gl/graph/gpu-simple-graph` | Select compatible implementations without requiring every execution adapter up front.          |
-| Custom operation handlers    | Available | CPU + WebGPU + WebGL2 | `@luma.gl/graph/gpu-simple-graph` | Extend evaluator behavior through explicit backend-specific operation handlers.                |
+| Feature                      | Status    | Backend               | Package                | Details                                                                                        |
+| ---------------------------- | --------- | --------------------- | ---------------------- | ---------------------------------------------------------------------------------------------- |
+| Portable data evaluation     | Available | CPU + WebGPU + WebGL2 | `@luma.gl/graph/gpgpu` | Evaluate supported expressions against the most appropriate available execution backend.       |
+| Lazy vector evaluation       | Available | CPU + WebGPU + WebGL2 | `@luma.gl/graph/gpgpu` | Build deferred vector expressions and resolve them when values are needed.                     |
+| Arithmetic operations        | Available | CPU + WebGPU + WebGL2 | `@luma.gl/graph/gpgpu` | Apply addition, subtraction, multiplication, division, powers, and other supported operations. |
+| Elementary math              | Available | CPU + WebGPU + WebGL2 | `@luma.gl/graph/gpgpu` | Evaluate supported sine, cosine, tangent, exponential, logarithm, and square-root functions.   |
+| Extent and vector reductions | Available | CPU + WebGPU + WebGL2 | `@luma.gl/graph/gpgpu` | Calculate supported extents, dot products, lengths, and equality checks.                       |
+| Gather and selection         | Available | CPU + WebGPU + WebGL2 | `@luma.gl/graph/gpgpu` | Gather indexed values, select elements, and generate index sequences.                          |
+| Segmented operations         | Available | CPU + WebGPU + WebGL2 | `@luma.gl/graph/gpgpu` | Apply supported segmented mappings without losing source-vector structure.                     |
+| Swizzle and interleave       | Available | CPU + WebGPU + WebGL2 | `@luma.gl/graph/gpgpu` | Reorder vector components and combine compatible streams.                                      |
+| Result caching               | Available | CPU + WebGPU + WebGL2 | `@luma.gl/graph/gpgpu` | Reuse evaluated values and clean up evaluator-owned temporary resources.                       |
+| Dynamic backend loading      | Available | CPU + WebGPU + WebGL2 | `@luma.gl/graph/gpgpu` | Select compatible implementations without requiring every execution adapter up front.          |
+| Custom operation handlers    | Available | CPU + WebGPU + WebGL2 | `@luma.gl/graph/gpgpu` | Extend evaluator behavior through explicit backend-specific operation handlers.                |
 
-See [GPU operations and custom evaluation](https://luma.gl/next/docs/packages/graph/gpu-simple-graph/gpu-evaluation.md).
+See [GPU operations and custom evaluation](https://luma.gl/next/docs/packages/graph/gpgpu.md).
 
 ### GPU command graphs and execution[​](#gpu-command-graphs-and-execution "Direct link to GPU command graphs and execution")
 
@@ -114,7 +114,7 @@ See [GPU command graphs](https://luma.gl/next/docs/packages/graph/api/gpu-comman
 | Bounding-volume hierarchies   | Experimental | WebGPU  | `@luma.gl/graph/gpu-spatial-index` | Build or refit fixed-topology hierarchies for supported spatial queries and object-level ray traversal.                                                            |
 | Graph traversal               | Experimental | WebGPU  | `@luma.gl/graph/gpu-primitives`    | Traverse supported incoming, outgoing, or bidirectional hierarchical relationships.                                                                                |
 | Hierarchy layout              | Experimental | WebGPU  | `@luma.gl/graph/gpu-primitives`    | Derive stable hierarchical layout and ancestor-projection data.                                                                                                    |
-| Frustum visibility            | Experimental | WebGPU  | `@luma.gl/graph/gpu-scene`         | Cull compatible GPU-resident scene records against the current viewing volume.                                                                                     |
+| Frustum visibility            | Experimental | WebGPU  | `@luma.gl/graph/api`               | Cull compatible GPU-resident scene records against the current viewing volume.                                                                                     |
 | GPU scene draw generation     | Experimental | WebGPU  | `@luma.gl/graph/api`               | Group visible scene resources and generate bounded indirect rendering commands.                                                                                    |
 | Async picking readback        | Experimental | WebGPU  | `@luma.gl/graph/api`               | Resolve supported selection and picking results through an asynchronous readback ring.                                                                             |
 | Two-dimensional FFT           | Experimental | WebGPU  | `@luma.gl/graph/gpu-primitives`    | Transform bounded complex fields for spectral simulation and related data workflows.                                                                               |

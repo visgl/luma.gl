@@ -60,11 +60,7 @@ Caches belong to one invocation. Reusing a compiled program does not reuse data 
 Request a CPU output explicitly. Otherwise the final result is uploaded because GPUVector is the default result representation.
 
 ```
-import {CPUData, CPUVector, cpuCallback} from '@luma.gl/graph/api';
-
-
-
-import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
+import {CPUData, CPUVector, GPUGraph, cpuCallback} from '@luma.gl/graph/api';
 
 
 
@@ -82,7 +78,7 @@ const source = new CPUVector({
 
 });
 
-const graph = new GPUSimpleGraph();
+const graph = new GPUGraph();
 
 graph.addInput('source', {type: 'vector', format: 'float32'});
 
@@ -199,10 +195,10 @@ CPUVector ↔ math.gl GeoArrow descriptors → math.gl tessellation
 
 ## Layer-facing point preparation[​](#layer-facing-point-preparation "Direct link to Layer-facing point preparation")
 
-`CoordinateProjectionGraph` provides a reusable boundary for Arrow-enabled and GPUVector-native layers. It selects GPUGraph on WebGPU and GPUSimpleGraph on other supported devices.
+`CoordinateProjectionGraph` provides a reusable boundary for Arrow-enabled and GPUVector-native layers. It uses GPUGraph on WebGPU and WebGL 2. The supplied `projectFlat` callback runs on the CPU. GPU inputs require readback and the graph uploads the projected positions.
 
 ```
-import {CoordinateProjectionGraph} from '@luma.gl/graph/gpu-project-graph';
+import {CoordinateProjectionGraph} from '@luma.gl/graph/gpu-project';
 
 import {projectArrowCoordinates} from '@luma.gl/graph/arrow';
 
@@ -263,4 +259,4 @@ Portable graph CPU residency currently supports float32, sint32 and uint32 rows 
 
 Transfer-count tests assert no GPU allocation for CPU chains, one shared readback across CPU branches, and one upload for a CPU input feeding multiple GPU consumers. Adapter tests cover nullable slices, chunks, offsets, Float16, projection and polygon tessellation. Layer preparation tests read both returned buffers after graph destruction to verify independent ownership.
 
-See [inputs/results/state](https://luma.gl/next/docs/packages/graph/api/gpu-graph-values.md), [SimpleGraph](https://luma.gl/next/docs/packages/graph/gpu-simple-graph.md), and [upload/copy operations](https://luma.gl/next/docs/packages/graph/api/gpu-transfer-operations.md) for the underlying execution contracts.
+See [inputs/results/state](https://luma.gl/next/docs/packages/graph/api/gpu-graph-values.md), [SimpleGraph](https://luma.gl/next/docs/packages/graph/api/simple-graph.md), and [upload/copy operations](https://luma.gl/next/docs/packages/graph/api/gpu-transfer-operations.md) for the underlying execution contracts.

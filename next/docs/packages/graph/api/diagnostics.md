@@ -1,4 +1,4 @@
-# @luma.gl/graph/api/diagnostics
+# GPU Graph diagnostics
 
 Inspect a compiled graph with `inspectGPUGraphCompilation`. Observe command encodings with `GPUCommandGraphInspector`, capture buffers with `GPUBufferCapture`, and tune kernel selection with `GPUCommandGraphAutotuner`.
 
@@ -8,7 +8,7 @@ Use `compiled.inspect()` for the schedule without running it. Use `compiled.runW
 
 ### Explain a plan or run[​](#explain-a-plan-or-run "Direct link to Explain a plan or run")
 
-Import `explainGPUGraph` and `traceGPUGraphOperation` from `@luma.gl/graph/api/diagnostics`. The formatter returns plain text and does no GPU work. Give it the snapshot that answers your question.
+Import `explainGPUGraph` and `traceGPUGraphOperation` from `@luma.gl/graph/api`. The formatter returns plain text and does no GPU work. Give it the snapshot that answers your question.
 
 | Call                                    | What it explains                                                                                |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------- |

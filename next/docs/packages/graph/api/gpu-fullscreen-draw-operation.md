@@ -9,7 +9,7 @@ Start with [texture values and execution bindings](https://luma.gl/next/docs/pac
 ```
 import {GPUGraph, gpuDrawFullscreen} from '@luma.gl/graph/api';
 
-import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
+import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 
 
 

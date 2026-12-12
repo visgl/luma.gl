@@ -106,9 +106,7 @@ The trace model owns its canonical source buffers, CSR buffers, scene record buf
 ## Usage[​](#usage "Direct link to Usage")
 
 ```
-import {GPUCommandGraph} from '@luma.gl/graph/api';
-
-import {GPUSceneDrawGeneration} from '@luma.gl/graph/gpu-scene';
+import {GPUCommandGraph, GPUSceneDrawGeneration} from '@luma.gl/graph/api';
 
 import {GPUTraceScene} from '@luma.gl/graph/gpu-trace';
 

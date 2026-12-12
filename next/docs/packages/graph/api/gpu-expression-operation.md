@@ -1,6 +1,6 @@
 # gpuExpression
 
-`gpuExpression` describes a numeric expression over named graph declarations. Both `GPUGraph` and `GPUSimpleGraph` accept it through `graph.add()`. Expressions are parsed with `@math.gl/sql/expressions`; its JavaScript evaluator is not used to execute GPU work. The same expression works on WebGL through SimpleGraph and on WebGPU through either graph.
+`gpuExpression` describes a numeric expression over named graph declarations. Both `GPUGraph` and `GPUSimpleGraph` accept it through `graph.add()`. Expressions are parsed with `@math.gl/sql/expressions`; its JavaScript evaluator is not used to execute GPU work. **Backend support.** GPUGraph on WebGPU supports the numeric operations described below. On WebGL 2, GPUGraph accepts one `float32` vector, finite numeric literals, unary negation, `+`, `-`, `*`, `/` and the functions `abs`, `sqrt`, `pow`, `sin`, `cos`, `tan`, `exp` and `log`. You can nest calls and combine them with arithmetic. For example, `sqrt(abs(values - 1))` emits one transform-feedback draw per nonempty chunk and writes directly to GPU storage without CPU readback. Use a vertex-capable input buffer and packed output. Scalar bindings, multiple input vectors, casts, vector constructors and comparisons still require WebGPU. See the [module support table](https://luma.gl/next/docs/packages/graph/api.md#backend-support).
 
 This page is the expression syntax reference as well as the operation API guide. For the complete authoring and execution lifecycle, start with [Getting started](https://luma.gl/next/docs/packages/graph/api/getting-started.md).
 
@@ -19,7 +19,7 @@ Declare external inputs; expressions define their own results. No output declara
 ```
 import {GPUGraph, gpuExpression} from '@luma.gl/graph/api';
 
-import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
+import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 
 
 

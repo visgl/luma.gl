@@ -277,7 +277,7 @@ ArrowInputSchema
 
 `ArrowInputSchema` belongs to `@luma.gl/graph/arrow`. It combines an Arrow-free `gpuInputSchema` with adapter-owned `resolveSourceVectors`, `convertToGPUVectors`, and `getGPUInputVectors` functions. The `prepareArrowInput()` helper runs that pipeline and calls `validateGPUInputVectors()` before returning the prepared result.
 
-Use a simple Arrow input schema for direct one-column uploads. Keep model-family adapters for cross-column conversions such as path normalization, polygon tessellation, temporal conversion, and text glyph preparation. Do not make `@luma.gl/graph/gpu-simple-graph` or `@luma.gl/graph` depend on Apache Arrow to describe those policies.
+Use a simple Arrow input schema for direct one-column uploads. Keep model-family adapters for cross-column conversions such as path normalization, polygon tessellation, temporal conversion, and text glyph preparation. Do not make `@luma.gl/graph/gpgpu` or `@luma.gl/graph` depend on Apache Arrow to describe those policies.
 
 ## BufferLayouts[​](#bufferlayouts "Direct link to BufferLayouts")
 

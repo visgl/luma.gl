@@ -112,50 +112,6 @@ Source upload, initial command-graph compilation, explicit correctness readback,
 
 Every GPU result must match its independently computed CPU reference before timings are published. Weighted shortest paths are checked against an independent CPU least-cost calculation, local clustering against independently counted neighbor triangles, and community labels against the same bounded deterministic voting rules. The spatial path is checked against a CPU implementation of the same approximation; its coordinate error is measured against the exact force reference. Weak components report their actual GPU convergence flag, and PageRank reports its final GPU L1 residual. A fixed iteration budget does not imply convergence or early termination. Results apply only to this graph, browser, and adapter; they never promise a speedup, generalize across devices, establish official benchmark certification, or describe the approximation as Barnes–Hut or ForceAtlas2.
 
-### Run the same benchmark programmatically[​](#run-the-same-benchmark-programmatically "Direct link to Run the same benchmark programmatically")
-
-Benchmark helpers live behind an optional nested entry point so ordinary graph applications do not import benchmark-only datasets, CPU references, or measurement code:
-
-```
-import {
-
-  makeGPUGraphAlgorithmsBenchmarkDataset,
-
-  runGPUGraphAlgorithmsBenchmark
-
-} from '@luma.gl/graph/gpu-graph-algorithms/benchmarks';
-
-
-
-const dataset = makeGPUGraphAlgorithmsBenchmarkDataset({kind: 'scale-free', vertexCount: 128, seed: 42});
-
-const report = await runGPUGraphAlgorithmsBenchmark(device, {
-
-  kind: dataset.kind,
-
-  vertexCount: dataset.vertexCount,
-
-  seed: 42,
-
-  warmupIterations: 1,
-
-  measuredIterations: 3,
-
-  pageRankIterations: 20,
-
-  forceIterations: 1,
-
-  maxDepth: 6,
-
-  theta: 0.6,
-
-  gridSize: [8, 8]
-
-});
-```
-
-The dataset helper returns fresh, caller-owned CPU arrays; the benchmark independently generates its identical seeded input, explicitly uploads and validates real GPU results, and releases its own temporary allocations after reporting. Neither helper changes production graph ownership or adds an automatic CPU execution fallback to the graph API.
-
 ## Why keep a graph on the GPU?[​](#why-keep-a-graph-on-the-gpu "Direct link to Why keep a graph on the GPU?")
 
 A CPU application can certainly traverse a graph. The problem appears when its relationship data already lives on the GPU: copying every edge to JavaScript, rebuilding an object graph, running an analysis, and uploading the answer again interrupts both compute and rendering.

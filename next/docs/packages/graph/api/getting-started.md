@@ -2,7 +2,7 @@
 
 A graph describes a GPU computation before its input data is supplied. Declare the external inputs, add operations, choose the results you want to keep, and compile. Each execution binds actual data; operations define intermediate values and the graph manages their storage.
 
-Start with `GPUGraph` on a WebGPU device. For the shared expression subset on WebGL, use [`GPUSimpleGraph`](https://luma.gl/next/docs/packages/graph/gpu-simple-graph.md). A semantic operation is not automatically portable between the two implementations.
+Start with `GPUGraph` on a WebGPU device. For the shared expression subset on WebGL, use [`GPUSimpleGraph`](https://luma.gl/next/docs/packages/graph/api/simple-graph.md). A semantic operation is not automatically portable between the two implementations.
 
 ## 1. Describe the computation[​](#1-describe-the-computation "Direct link to 1. Describe the computation")
 
@@ -162,7 +162,7 @@ A contribution's views stay valid while their enclosing graph owns the allocatio
 * [Expression syntax](https://luma.gl/next/docs/packages/graph/api/gpu-expression-operation.md): the built-in expression operation shared with SimpleGraph.
 * [Graph operation definitions and contracts](https://luma.gl/next/docs/packages/graph/api/gpu-operation.md): define a logical operation and supply its lowering.
 * [Command-graph concepts](https://luma.gl/next/docs/packages/graph/api/concepts.md): passes, hazards, transient resources, and scheduling beneath the operation API.
-* [Evaluator operations](https://luma.gl/next/docs/packages/graph/gpu-simple-graph/operations.md): the separate lazy evaluator API, including operations outside the shared expression subset.
+* [Evaluator operations](https://luma.gl/next/docs/packages/graph/gpgpu.md#operations): the separate lazy evaluator API, including operations outside the shared expression subset.
 
 To see why operations need intermediate values, try the [interactive visibility pipeline](https://luma.gl/next/docs/packages/graph/api/tutorial.md). Toggle a row and trace it from input to draw. The [compiler diagram](https://luma.gl/next/docs/packages/graph/api/concepts.md) then shows when two named temporaries can occupy the same physical buffer.
 

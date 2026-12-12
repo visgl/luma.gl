@@ -25,7 +25,7 @@
 
 ## Motivation[​](#motivation "Direct link to Motivation")
 
-Indexed gather is one of the basic data-movement operations behind sorting, joins, column reordering, vector search, sparse algorithms, and GPU-driven rendering. `gpu-core` already contains specialized uint32 and variable-byte-range gather operations; `GPUGather` provides the missing fixed-width typed-row primitive so higher-level algorithms do not need to reinterpret every payload as an application-specific kernel.
+Indexed gather is one of the basic data-movement operations behind sorting, joins, column reordering, vector search, sparse algorithms, and GPU-driven rendering. `gpu-primitives` already contains specialized uint32 and variable-byte-range gather operations; `GPUGather` provides the missing fixed-width typed-row primitive so higher-level algorithms do not need to reinterpret every payload as an application-specific kernel.
 
 ## Concepts[​](#concepts "Direct link to Concepts")
 

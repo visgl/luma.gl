@@ -1058,7 +1058,7 @@ Describe GPU computations, bind data, and compose execution with rendering.
 - [GPU Core Execution and Composition](https://luma.gl/next/docs/packages/graph/api/concepts.md): This page covers the lower-level GPUCommandGraph lifecycle. For named runtime inputs and
 - [CPU and GPU data flow](https://luma.gl/next/docs/packages/graph/api/data-flow.md): Compose CPU and GPU processing, control result residency, and avoid redundant transfers.
 - [Debugging GPU Graphs](https://luma.gl/next/docs/packages/graph/api/debugging.md): Overview
-- [@luma.gl/graph/api/diagnostics](https://luma.gl/next/docs/packages/graph/api/diagnostics.md): Inspect a compiled graph with inspectGPUGraphCompilation. Observe command encodings with GPUCommandGraphInspector, capture buffers with GPUBufferCapture, and tune kernel selection with GPUCommandGraphAutotuner.
+- [GPU Graph diagnostics](https://luma.gl/next/docs/packages/graph/api/diagnostics.md): Inspect a compiled graph with inspectGPUGraphCompilation. Observe command encodings with GPUCommandGraphInspector, capture buffers with GPUBufferCapture, and tune kernel selection with GPUCommandGraphAutotuner.
 - [DynamicBuffer](https://luma.gl/next/docs/packages/graph/api/dynamic-buffer.md): From v10
 - [DynamicTexture](https://luma.gl/next/docs/packages/graph/api/dynamic-texture.md): From v9.3
 - [GPU Command Graph Execution Techniques](https://luma.gl/next/docs/packages/graph/api/execution-techniques.md): Overview
@@ -1072,7 +1072,7 @@ Describe GPU computations, bind data, and compose execution with rendering.
 - [gpuExpression](https://luma.gl/next/docs/packages/graph/api/gpu-expression-operation.md): gpuExpression describes a numeric expression over named graph declarations.
 - [gpuDrawFullscreen](https://luma.gl/next/docs/packages/graph/api/gpu-fullscreen-draw-operation.md): gpuDrawFullscreen draws one fullscreen triangle into an operation-owned texture.
 - [GPUGraph](https://luma.gl/next/docs/packages/graph/api/gpu-graph.md): A GPUGraph describes a computation as a sequence of GPU operations. Results of
-- [Compiling GPU Graphs](https://luma.gl/next/docs/packages/graph/api/gpu-graph-compilation.md): You can describe a GPU Graph before you have a device. Once you have a WebGPU device, choose the outputs you need and compile the graph for repeated execution.
+- [Compiling GPU Graphs](https://luma.gl/next/docs/packages/graph/api/gpu-graph-compilation.md): You can describe a GPU Graph before you have a device. Choose the outputs and compile for the supplied device. Check backend support before using the WebGL 2 vector subset.
 - [GPU Graph Cookbook](https://luma.gl/next/docs/packages/graph/api/gpu-graph-cookbook.md): Use these recipes to build and run the GPU Graph introduced in the overview.
 - [Persistent GPU Graph execution](https://luma.gl/next/docs/packages/graph/api/gpu-graph-executable.md): Use a GPUGraphExecutable when the same calculation runs every frame and the shapes stay
 - [GPU graph lowering](https://luma.gl/next/docs/packages/graph/api/gpu-graph-lowering.md): Overview
@@ -1080,7 +1080,7 @@ Describe GPU computations, bind data, and compose execution with rendering.
 - [Texture values and execution bindings](https://luma.gl/next/docs/packages/graph/api/gpu-graph-textures.md): Reusable GPUGraph programs declare texture inputs without allocating storage or fixing their
 - [Graph inputs, results, and state](https://luma.gl/next/docs/packages/graph/api/gpu-graph-values.md): Applications declare the graph's external interface. Operations define their results and
 - [GPUInputSchema](https://luma.gl/next/docs/packages/graph/api/gpu-input-schema.md): From v9.4
-- [Graph operation definitions and contracts](https://luma.gl/next/docs/packages/graph/api/gpu-operation.md): A GPUGraphOperationInstance describes logical work. Its contract identifies graph values it reads and
+- [Graph operation definitions and contracts](https://luma.gl/next/docs/packages/graph/api/gpu-operation.md): A GPUGraphStep describes logical work. Its contract identifies graph values it reads and
 - [GPU operation lowering](https://luma.gl/next/docs/packages/graph/api/gpu-operation-lowering.md): Overview
 - [GPU operation metadata](https://luma.gl/next/docs/packages/graph/api/gpu-operation-metadata.md): Overview
 - [GPUReadbackRing](https://luma.gl/next/docs/packages/graph/api/gpu-readback-ring.md): Overview
@@ -1100,18 +1100,18 @@ Describe GPU computations, bind data, and compose execution with rendering.
 - [Naming graph operations](https://luma.gl/next/docs/packages/graph/api/operation-naming.md): Use graph.add(gpuCompact, bindings) to bind a reusable WebGPU operation to named
 - [GPU Core Cookbook](https://luma.gl/next/docs/packages/graph/api/recipes.md): Overview
 - [RenderKernel](https://luma.gl/next/docs/packages/graph/api/render-kernel.md): Import RenderKernel alongside Kernel from @luma.gl/graph. Neither class is exported by engine or core.
+- [@luma.gl/graph/api/simple-graph](https://luma.gl/next/docs/packages/graph/api/simple-graph.md): @luma.gl/graph/api/simple-graph provides graph adapters for reusable expressions, transfers and lazy evaluator recipes on WebGL and WebGPU. Use GPU Evaluators to transform a single data chunk with GPUDataEvaluator or apply the same transform to the chunks of a column with GPUVectorEvaluator.
 - [GPU Tables](https://luma.gl/next/docs/packages/graph/api/tables.md): Model batch-preserving GPU tables, schemas, bindings, ownership, and lifecycle through the experimental Graph subpath.
 - [GPU Core Tutorial](https://luma.gl/next/docs/packages/graph/api/tutorial.md): Overview
 - [WebGPU Foundations for GPU Graphs](https://luma.gl/next/docs/packages/graph/api/webgpu-foundations.md): Overview
 - [@luma.gl/graph/arrow](https://luma.gl/next/docs/packages/graph/arrow.md): From v10
-- [@luma.gl/graph/arrow/adapters](https://luma.gl/next/docs/packages/graph/arrow/adapters.md): Low-level integration helpers expose Arrow field lookup, validity buffers, and polygon tessellation to adapter authors. Applications can upload and read vectors through the parent Arrow entry.
 - [Arrow Table Conversion](https://luma.gl/next/docs/packages/graph/arrow/arrow-conversion.md): Universal Arrow-to-GPU Planning
 - [Arrow Representations](https://luma.gl/next/docs/packages/graph/arrow/arrow-representations.md): From v10
 - [Arrow Utilities](https://luma.gl/next/docs/packages/graph/arrow/arrow-utils.md): From v10
 - [deck.gl v10 API Directions](https://luma.gl/next/docs/packages/graph/arrow/deck-target-api.md): From v10
 - [Supported Arrow Types](https://luma.gl/next/docs/packages/graph/arrow/supported-arrow-types.md): From v10
 - [GPU Graph Modules](https://luma.gl/next/docs/packages/graph/compute-libraries.md): Use /gpu-primitives for building blocks such as scans and reductions. Choose a domain library when your input already has a structure the library understands.
-- [@luma.gl/graph/gpu-a5](https://luma.gl/next/docs/packages/graph/gpu-a5.md): @luma.gl/graph/gpu-a5 brings the same GPU-resident cell-center workflow to A5 indexes. Its API is
+- [@luma.gl/graph/gpgpu](https://luma.gl/next/docs/packages/graph/gpgpu.md): Run calculations on arrays and GPU buffers with lazy operations on WebGL 2 and WebGPU.
 - [@luma.gl/graph/gpu-crossfilter](https://luma.gl/next/docs/packages/graph/gpu-crossfilter.md): Overview
 - [@luma.gl/graph/gpu-dataframe](https://luma.gl/next/docs/packages/graph/gpu-dataframe.md): Overview
 - [GPU Dataframe grouping and aggregation](https://luma.gl/next/docs/packages/graph/gpu-dataframe/gpu-dataframe-aggregation.md): Group categorical values and compute reductions and histograms on GPU-resident tables.
@@ -1120,20 +1120,16 @@ Describe GPU computations, bind data, and compose execution with rendering.
 - [GPU Dataframe operations reference](https://luma.gl/next/docs/packages/graph/gpu-dataframe/gpu-dataframe-operations.md): Index of GPU Dataframe expression, filtering, grouping, aggregation, sorting, top-K, index, and join operations.
 - [GPU Dataframe sorting and top-K](https://luma.gl/next/docs/packages/graph/gpu-dataframe/gpu-dataframe-sorting.md): Stable per-batch and explicit global ordering with bounded top-K selection.
 - [@luma.gl/graph/gpu-dggs](https://luma.gl/next/docs/packages/graph/gpu-dggs.md): Discrete global grid indexes are compact, stable identifiers. Rendering and spatial analysis need
-- [@luma.gl/graph/gpu-dggs/benchmarks](https://luma.gl/next/docs/packages/graph/gpu-dggs/benchmarks.md): Run and compare the workloads used to measure this GPU operation family.
 - [@luma.gl/graph/gpu-effects](https://luma.gl/next/docs/packages/graph/gpu-effects.md): Compose GPU effects with graph operations.
 - [@luma.gl/graph/gpu-geometry](https://luma.gl/next/docs/packages/graph/gpu-geometry.md): @luma.gl/graph/gpu-geometry provides experimental WebGPU mesh operations that compose in a
 - [@luma.gl/graph/gpu-geospatial](https://luma.gl/next/docs/packages/graph/gpu-geospatial.md): The @luma.gl/graph/gpu-geospatial entry point provides small, side-effect-free WebGPU
 - [@luma.gl/graph/gpu-graph-algorithms](https://luma.gl/next/docs/packages/graph/gpu-graph-algorithms.md): Overview
-- [@luma.gl/graph/gpu-graph-algorithms/benchmarks](https://luma.gl/next/docs/packages/graph/gpu-graph-algorithms/benchmarks.md): Run and compare the workloads used to measure this GPU operation family.
 - [GPU Graph connectivity and communities](https://luma.gl/next/docs/packages/graph/gpu-graph-algorithms/gpu-graph-connectivity.md): Connected components, label propagation, modularity optimization, and community scoring.
 - [GPU Graph layouts](https://luma.gl/next/docs/packages/graph/gpu-graph-algorithms/gpu-graph-layouts.md): Exact and spatially approximated progressive graph layouts with composable GPU outputs.
 - [GPU Graph metrics and ranking](https://luma.gl/next/docs/packages/graph/gpu-graph-algorithms/gpu-graph-metrics.md): Core numbers, clustering coefficients, and PageRank for GPU-resident graphs.
 - [GPU Graph operations reference](https://luma.gl/next/docs/packages/graph/gpu-graph-algorithms/gpu-graph-operations.md): Index of GPU Graph topology, traversal, connectivity, community, metrics, ranking, and layout operations.
 - [GPU Graph topology](https://luma.gl/next/docs/packages/graph/gpu-graph-algorithms/gpu-graph-topology.md): Describe GPU-resident edges, build reusable adjacency, and count vertex relationships.
 - [GPU Graph traversal and pathfinding](https://luma.gl/next/docs/packages/graph/gpu-graph-algorithms/gpu-graph-traversal.md): Breadth-first neighborhoods and nonnegative weighted shortest paths on GPU-resident graphs.
-- [@luma.gl/graph/gpu-h3](https://luma.gl/next/docs/packages/graph/gpu-h3.md): @luma.gl/graph/gpu-h3 decodes GPU-resident H3 cell indexes into center coordinates. It covers
-- [@luma.gl/graph/gpu-models](https://luma.gl/next/docs/packages/graph/gpu-models.md): Prepare rendering data with experimental GPU model operations.
 - [@luma.gl/graph/gpu-parse](https://luma.gl/next/docs/packages/graph/gpu-parse.md): Experimental, composable WebGPU operations for turning encoded columnar page buffers into packed GPU
 - [@luma.gl/graph/gpu-physics](https://luma.gl/next/docs/packages/graph/gpu-physics.md): Choose a WebGPU physics world and integrate its simulation, rendering and diagnostics.
 - [GPURigidBodyWorld](https://luma.gl/next/docs/packages/graph/gpu-physics/gpu-rigid-body-world.md): General-shape GPU rigid bodies, solver configuration, capacity, diagnostics and resource ownership.
@@ -1205,8 +1201,6 @@ Describe GPU computations, bind data, and compose execution with rendering.
 - [@luma.gl/graph/gpu-project](https://luma.gl/next/docs/packages/graph/gpu-project.md): Overview
 - [@luma.gl/graph/gpu-project-crs](https://luma.gl/next/docs/packages/graph/gpu-project-crs.md): Use coordinate reference system metadata in GPU projection.
 - [@luma.gl/graph/gpu-project-geoarrow](https://luma.gl/next/docs/packages/graph/gpu-project-geoarrow.md): Project coordinate buffers from GeoArrow geometry.
-- [@luma.gl/graph/gpu-project-graph](https://luma.gl/next/docs/packages/graph/gpu-project-graph.md): Add coordinate projection operations to GPU graphs.
-- [@luma.gl/graph/gpu-project/benchmarks](https://luma.gl/next/docs/packages/graph/gpu-project/benchmarks.md): Run and compare the workloads used to measure this GPU operation family.
 - [@luma.gl/graph/gpu-raster](https://luma.gl/next/docs/packages/graph/gpu-raster.md): Overview
 - [GPURaster Concepts and Execution Model](https://luma.gl/next/docs/packages/graph/gpu-raster/concepts.md): A satellite image, microscope slide, terrain model, and weather grid can all be represented as
 - [GPURaster operations reference](https://luma.gl/next/docs/packages/graph/gpu-raster/operations.md): Index of GPURaster storage, overview, statistics, pixel, filtering, morphology, region, and contour operations.
@@ -1216,22 +1210,13 @@ Describe GPU computations, bind data, and compose execution with rendering.
 - [GPURaster regions and contours](https://luma.gl/next/docs/packages/graph/gpu-raster/operations-regions-contours.md): Connected components, dense labels, region measurements, marching squares, and indirect overlays.
 - [GPURaster statistics](https://luma.gl/next/docs/packages/graph/gpu-raster/operations-statistics.md): Replayable tiled statistics, validity-aware histograms, scalar summaries, and bounded quantiles.
 - [GPURaster storage and residency](https://luma.gl/next/docs/packages/graph/gpu-raster/operations-storage-residency.md): Raster validity, decoded tile sources, bounded residency, cancellation, halos, and owned tile cores.
-- [@luma.gl/graph/gpu-scene](https://luma.gl/next/docs/packages/graph/gpu-scene.md): Build GPU-resident scenes with GPUScene, generate draws with GPUSceneDrawGeneration, and read a selection with GPUIndexPickingTarget.
+- [GPU scenes](https://luma.gl/next/docs/packages/graph/gpu-scene.md): Import scene resources, adapters, visibility and picking helpers from @luma.gl/graph/api.
 - [GPUIndexPickingTarget](https://luma.gl/next/docs/packages/graph/gpu-scene/gpu-index-picking-target.md): Overview
 - [GPUScene adapters](https://luma.gl/next/docs/packages/graph/gpu-scene/gpu-scene-adapters.md): Overview
 - [GPUSceneDrawGeneration](https://luma.gl/next/docs/packages/graph/gpu-scene/gpu-scene-draw-generation.md): Overview
 - [GPUSceneResourceGroups](https://luma.gl/next/docs/packages/graph/gpu-scene/gpu-scene-resource-groups.md): Overview
 - [GPUScene](https://luma.gl/next/docs/packages/graph/gpu-scene/scene-api.md): Overview
 - [@luma.gl/graph/gpu-sfm](https://luma.gl/next/docs/packages/graph/gpu-sfm.md): reconstructImagePair(device, width, height, views) estimates relative camera pose and sparse scene geometry from two overlapping, undistorted images with known intrinsics. Pass an ordered pair of objects with an imageId, row-major grayscale Float32Array in [0, 1], and pixel intrinsics [fx, fy, cx, cy].
-- [@luma.gl/graph/gpu-simple-graph](https://luma.gl/next/docs/packages/graph/gpu-simple-graph.md): @luma.gl/graph/gpu-simple-graph provides portable expression and transfer execution and the lazy evaluator
-- [cleanEvaluate / cleanEvaluateSync](https://luma.gl/next/docs/packages/graph/gpu-simple-graph/clean-evaluate.md): cleanEvaluate() evaluates one or more result evaluators while cleaning up intermediate GPUDataEvaluator dependencies that are no longer needed. GPUVectorEvaluator roots are also supported.
-- [@luma.gl/graph/gpu-simple-graph/cpu](https://luma.gl/next/docs/packages/graph/gpu-simple-graph/cpu.md): Use the CPU operations for a reusable simple graph.
-- [Custom evaluator operations](https://luma.gl/next/docs/packages/graph/gpu-simple-graph/custom-operation.md): This page describes the evaluator API. For logical operations added to GPUGraph, see
-- [GPU Evaluators](https://luma.gl/next/docs/packages/graph/gpu-simple-graph/gpu-data-evaluator.md): @luma.gl/graph/gpu-simple-graph has two evaluator layers:
-- [GPU evaluator programming](https://luma.gl/next/docs/packages/graph/gpu-simple-graph/gpu-evaluation.md): Evaluate portable GPU data operations and compose vectors, custom operations, and precision-aware compute workflows.
-- [Evaluator operations](https://luma.gl/next/docs/packages/graph/gpu-simple-graph/operations.md): This page describes the evaluator API. For logical operations added to GPUGraph, see
-- [@luma.gl/graph/gpu-simple-graph/webgl](https://luma.gl/next/docs/packages/graph/gpu-simple-graph/webgl.md): Use the WebGL operations for a reusable simple graph.
-- [@luma.gl/graph/gpu-simple-graph/webgpu](https://luma.gl/next/docs/packages/graph/gpu-simple-graph/webgpu.md): Use the WebGPU operations for a reusable simple graph.
 - [@luma.gl/graph/gpu-simulation](https://luma.gl/next/docs/packages/graph/gpu-simulation.md): gpuStepVolumetricFire and gpuStepSpectralOcean contribute one simulation step to an
 - [MLSMPMFluidSimulation](https://luma.gl/next/docs/packages/graph/gpu-simulation/mls-mpm-fluid-simulation.md): MLSMPMFluidSimulation is an experimental WebGPU-only, fixed-capacity two-dimensional fluid
 - [ScientificFlowTracer (Experimental)](https://luma.gl/next/docs/packages/graph/gpu-simulation/scientific-flow-tracer.md): ScientificFlowTracer traces explicitly seeded particles through regular 2D
@@ -1625,9 +1610,9 @@ Plain-language definitions for the GPU, rendering, shader, and command-graph ter
 
 ### upgrade-guide
 
-GPU Graph invocation names
+GPU Graph compatibility exports
 
-- [Upgrading](https://luma.gl/next/docs/upgrade-guide.md): GPU Graph invocation names
+- [Upgrading](https://luma.gl/next/docs/upgrade-guide.md): GPU Graph compatibility exports
 
 ### whats-new
 

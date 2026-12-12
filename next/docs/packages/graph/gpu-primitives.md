@@ -341,4 +341,4 @@ See [Buffers and textures](https://luma.gl/next/docs/packages/graph/gpu-primitiv
 
 `GPUExpressionOperation` represents named float32 expressions parsed with math.gl. `GPUGraph.compile(device)` returns a `CompiledGPUGraph` whose `run(bindings)` accepts new GPUVectors and scalar values, including new vector lengths, on each execution. See the [expression operation reference](https://luma.gl/next/docs/packages/graph/api/gpu-expression-operation.md) for declarations, supported operators, output ownership, and SimpleGraph compatibility.
 
-`GPUCPUOperation` describes shared CPU callbacks with dynamic vector results. Both GPUGraph and [GPUSimpleGraph](https://luma.gl/next/docs/packages/graph/gpu-simple-graph.md#cpu-callbacks-and-dynamically-sized-results) execute these callbacks through asynchronous `run()`.
+`GPUCPUOperation` describes shared CPU callbacks with dynamic vector results. Both GPUGraph and [GPUSimpleGraph](https://luma.gl/next/docs/packages/graph/api/simple-graph.md#cpu-callbacks-and-dynamically-sized-results) execute these callbacks through asynchronous `run()`.
