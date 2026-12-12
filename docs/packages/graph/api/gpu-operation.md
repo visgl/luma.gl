@@ -51,6 +51,28 @@ For fixed attachments in an animation, compile the render passes once with
 compiled commands when replacing the attachments or resizing. This keeps the
 pass renderers and temporary textures alive between frames.
 
+### Compose a multisampled frame
+
+Inside the existing `createNodes` callback, create a multisampled color view and
+a depth view with matching extents and sample counts. Keep a single-sample color
+view for the resolved image. The following sequence uses WebGPU.
+
+1. Return a scene node whose `attachments` contain the color view and
+   `depthStencilAttachment`. Clear both at the start of the frame.
+2. For an overlay, reuse the same views. Return `clearColor: false` and
+   `clearDepth: false` from `getRenderPassProps` to preserve the previous pass.
+   Set `resolveTargets` to an array containing the single-sample view on this
+   last multisampled pass.
+3. Supply the resolved view through `GPURenderInputs` to the postprocess draw.
+   Use a separate target for presentation. For a single-sample frame, sample
+   the scene color directly and omit the resolve.
+
+Each attachment selects one layer and one mip level. The planner rejects duplicate
+attachments and overlapping shader reads of an attachment within a pass. Separate
+subresources remain available. Reusing the same ordered color and depth views
+lets different passes share one framebuffer. Each pass retains its own clear
+values and resolve targets.
+
 The following operations require WebGPU. WebGL 2 has no lowering for them.
 See the [backend support table](./README.md#backend-support) for the complete API list.
 
