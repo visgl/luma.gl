@@ -124,7 +124,8 @@ function fitsRowInput<Parameters>(graph: GPUCommandGraph<Parameters>, view: GPUG
   const {limits, type} = graph.device;
   return type === 'webgl'
     ? rowSpan(view) / 4 <= limits.maxTextureDimension2D ** 2
-    : getViewBindingRange(view).size <= limits.maxStorageBufferBindingSize;
+    : Boolean(view.buffer.usage & Buffer.STORAGE) &&
+        getViewBindingRange(view).size <= limits.maxStorageBufferBindingSize;
 }
 
 /** Resolve the physical layout required by a random-access row operation. */
@@ -145,7 +146,8 @@ function packRows<Parameters>(
     throw new Error(id + ' requires a contiguous working range of ' + size + ' bytes');
   if (vector.data.length === 1) {
     const dense = first.byteStride === first.rowByteLength;
-    if (dense && !first.byteOffset) return first;
+    if (dense && !first.byteOffset && (type === 'webgl' || first.buffer.usage & Buffer.STORAGE))
+      return first;
     if (!write && fitsRowInput(graph, first)) return first;
   }
   const cache = context[packedRowInputs];
@@ -209,7 +211,9 @@ function lowerRows<Parameters>(
     chunk =>
       !chunk.byteOffset &&
       chunk.byteStride === chunk.rowByteLength &&
-      (webgl || rowSpan(chunk) <= graph.device.limits.maxStorageBufferBindingSize)
+      (webgl ||
+        (Boolean(chunk.buffer.usage & Buffer.STORAGE) &&
+          rowSpan(chunk) <= graph.device.limits.maxStorageBufferBindingSize))
   );
   if (operation.type === 'sequence' && directOutput) {
     let rowOffset = 0;
