@@ -55,9 +55,6 @@
         "../../../modules/graph/src/*"
       ],
       "@luma.gl/graph/gpgpu": ["../../../modules/graph/src/gpgpu/index.ts"],
-      "@luma.gl/graph/api/simple-graph": [
-        "../../../modules/graph/src/api/simple-graph/index.ts"
-      ],
       "@luma.gl/shaders": [
         "../../../modules/shaders/src/index.ts"
       ],

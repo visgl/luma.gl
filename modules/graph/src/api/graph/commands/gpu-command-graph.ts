@@ -692,7 +692,7 @@ type GPUCommandGraphContributionEntry = {
  * The graph compiles resource hazards, transient lifetimes, and node resources,
  * but encoding and submission remain controlled by the application.
  */
-/** @internal Shared resource planner and executor builder used by SimpleGraph render passes. */
+/** @internal Shared resource planner and executor builder used by GPUGraph render passes. */
 export class GPUCommandGraphBuilder<Parameters = void> {
   /** Device that owns compilation and transient resources. */
   readonly device: Device;
@@ -1215,12 +1215,16 @@ export class GPUCommandGraphBuilder<Parameters = void> {
         node.type === 'copy' &&
         node.resources &&
         node.resources.length > 0 &&
+        (node.resources.every(resource => 'buffer' in resource) ||
+          node.resources.some(
+            resource => 'buffer' in resource && resource.usage === 'copy-source'
+          )) &&
         node.resources.every(
           resource =>
-            'buffer' in resource &&
-            (resource.usage === 'copy-source' || resource.usage === 'copy-destination')
+            ('buffer' in resource && resource.usage === 'copy-source') ||
+            resource.usage === 'copy-destination'
         );
-      if (!bufferCopy) throw new Error('WebGL graphs support render passes and buffer copies only');
+      if (!bufferCopy) throw new Error('WebGL graphs require render passes or copies from buffers');
     }
     this.assertMutable();
     if (!node.id) {
@@ -2871,7 +2875,7 @@ function isDefaultGraphTextureView(view: GPUGraphTextureView): boolean {
   );
 }
 
-/** WebGPU command graph. SimpleGraph reuses its resource planner for portable render passes. */
+/** WebGPU command graph. GPUGraph reuses its resource planner for portable render passes. */
 export class GPUCommandGraph<Parameters = void> extends GPUCommandGraphBuilder<Parameters> {
   /**
    * Creates an empty execution graph for a WebGPU device, with an optional ID and kernel

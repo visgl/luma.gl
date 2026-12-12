@@ -6,8 +6,7 @@ sidebar_label: Texture values and bindings
 
 Reusable `GPUGraph` programs declare texture inputs without allocating storage or fixing their
 size. Operations declare their own texture results. Supply actual textures when preparing or
-running the compiled program. `GPUSimpleGraph` supports the same texture bindings and copy
-operations on WebGPU; its evaluator API is unchanged.
+running the compiled program.
 
 ## Declare and copy a texture
 
@@ -15,7 +14,6 @@ operations on WebGPU; its evaluator API is unchanged.
 import {GPUGraph, gpuCopy} from '@luma.gl/graph/api';
 
 const graph = new GPUGraph();
-// Alternatively: new GPUSimpleGraph(), imported from @luma.gl/graph/api/simple-graph.
 graph.addInput('image', {type: 'texture', format: 'rgba8unorm'});
 graph.add(gpuCopy, {input: 'image', output: 'result'});
 
@@ -155,12 +153,8 @@ submission, and failure cleanup, returning selected outputs only on success.
 
 - GPUGraph supports texture copies and custom lowerings alongside numeric operations, through
   both `run()` and caller-owned `createInvocation()`/`encode()`.
-- Both graphs support [fullscreen shader-pass operations](gpu-fullscreen-draw-operation.md) on WebGPU.
-- SimpleGraph supports mixed numeric, texture-copy and shader-pass operations through `run()` on WebGPU.
-  Its `createInvocation()` path supports texture-copy and shader-pass programs; numeric evaluator
-  preparation remains asynchronous and is not exposed through that path.
-- SimpleGraph texture programs reject WebGL at compilation. Existing numeric/evaluator WebGL
-  execution remains unchanged.
+- GPUGraph supports [fullscreen shader-pass operations](gpu-fullscreen-draw-operation.md) on WebGPU.
+- Graph texture bindings require WebGPU.
 - In a chain of copies or fullscreen passes, both executors can reuse a private texture after its
   last reader. For example, in `source → a → b → c → result`, the pass writing `c` can reuse
   the storage for `a` if their resolved descriptors and usage flags permit it. Selecting `a`

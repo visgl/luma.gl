@@ -13,7 +13,6 @@ import {
   GPUVector,
   getGPUVectorFormatInfo
 } from '@luma.gl/graph/api';
-import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 
 const arrayTypes = {float32: Float32Array, sint32: Int32Array, uint32: Uint32Array};
 function makeVector(device: Device, format: GPUGraphVectorFormat, chunks: number[][]): GPUVector {
@@ -53,15 +52,14 @@ async function readVector(vector: GPUVector): Promise<number[]> {
     )
   ).flat();
 }
-for (const backend of ['webgl-simple', 'webgpu-simple', 'webgpu-full'] as const) {
-  const getDevice = backend === 'webgl-simple' ? getWebGLTestDevice : getWebGPUTestDevice;
-  const makeGraph = () => (backend === 'webgpu-full' ? new GPUGraph() : new GPUSimpleGraph());
+for (const backend of ['webgl', 'webgpu'] as const) {
+  const getDevice = backend === 'webgl' ? getWebGLTestDevice : getWebGPUTestDevice;
   test(`${backend} row functions compose across chunks, targets and repeated runs`, async ({
     skip
   }) => {
     const device = await getDevice();
     if (!device) return skip();
-    const graph = makeGraph();
+    const graph = new GPUGraph();
     graph.compiler.vector('positions', 'float32x3');
     graph.compiler.vector('ids', 'uint32x3');
     graph.compiler.scalar('fallback', 'uint32');
@@ -185,7 +183,7 @@ for (const backend of ['webgl-simple', 'webgpu-simple', 'webgpu-full'] as const)
             {outputTargets: {exact: target}}
           );
           try {
-            if (backend !== 'webgl-simple') expect(submit).toHaveBeenCalledTimes(1);
+            expect(submit).toHaveBeenCalledTimes(1);
             expect(results.exact).toBe(target);
             for (const entry of cases) {
               const components = getGPUVectorFormatInfo(entry.format).components;
@@ -227,7 +225,7 @@ for (const backend of ['webgl-simple', 'webgpu-simple', 'webgpu-full'] as const)
   }) => {
     const device = await getDevice();
     if (!device) return skip();
-    const graph = makeGraph();
+    const graph = new GPUGraph();
     graph.compiler.scalar('value', 'float32');
     graph.compiler.scalar('id', 'sint32');
     graph.compiler.scalar('magnitude', 'float32');

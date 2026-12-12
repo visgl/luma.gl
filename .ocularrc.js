@@ -19,7 +19,6 @@ const config = {
     '@luma.gl/graph/gpgpu/cpu': join(packageRoot, 'modules/graph/src/gpgpu/operations/cpu'),
     '@luma.gl/graph/gpgpu/webgl': join(packageRoot, 'modules/graph/src/gpgpu/operations/webgl'),
     '@luma.gl/graph/gpgpu/webgpu': join(packageRoot, 'modules/graph/src/gpgpu/operations/webgpu'),
-    '@luma.gl/graph/api/simple-graph': join(packageRoot, 'modules/graph/src/api/simple-graph'),
     '@luma.gl/graph/gpgpu': join(packageRoot, 'modules/graph/src/gpgpu'),
 
     '@luma.gl/graph/arrow': join(packageRoot, 'modules/graph/src/arrow/index.ts'),

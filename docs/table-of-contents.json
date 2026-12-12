@@ -491,7 +491,6 @@
             }
           },
           "packages/graph/api/gpu-command-graph",
-          "packages/graph/api/simple-graph",
           {
             "type": "category",
             "label": "Kernels and execution",

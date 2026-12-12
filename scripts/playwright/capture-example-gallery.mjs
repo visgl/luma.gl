@@ -45,7 +45,7 @@ try {
         const state = await example.getAttribute('data-luma-example-state');
         if (state !== 'running') throw new Error('Example state ' + state);
       }
-      if (identifier === 'v10/gpgpu' || identifier === 'v10/gpu-simple-graph') {
+      if (identifier === 'v10/gpgpu' || identifier === 'v10/gpu-graph-calculator') {
         await page.locator('.data-row').first().waitFor();
         if (identifier === 'v10/gpgpu') await page.locator('#expression-run').click();
         await page.locator('.output-column').first().waitFor();

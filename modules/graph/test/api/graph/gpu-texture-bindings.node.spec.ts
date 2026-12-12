@@ -6,7 +6,6 @@ import {expect, test, vi} from 'vitest';
 import {Texture, TextureView} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {GPUGraph, gpuCopy, gpuExpression} from '@luma.gl/graph/api';
-import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 
 function makeDevice() {
   const device = new NullDevice({});
@@ -20,8 +19,8 @@ function makeTexture(
 ) {
   return device.createTexture({format: 'rgba8unorm', width, height: width, usage});
 }
-function makeGraph(simple = false) {
-  const graph = simple ? new GPUSimpleGraph() : new GPUGraph();
+function makeGraph() {
+  const graph = new GPUGraph();
   graph.addInput('image', {type: 'texture', format: 'rgba8unorm'});
   graph
     .add(gpuCopy, {input: 'image', output: 'temporary'})
@@ -29,87 +28,84 @@ function makeGraph(simple = false) {
   return graph;
 }
 
-for (const simple of [false, true]) {
-  test(`texture declarations and preparation are allocation/submission independent (${simple})`, () => {
-    const device = makeDevice();
-    const graph = makeGraph(simple);
-    const allocate = vi.spyOn(device, 'createTexture');
-    const submit = vi.spyOn(device, 'submit');
-    const compiled = graph.compile<{result: Texture}>(device);
-    expect(allocate).not.toHaveBeenCalled();
-    const input = makeTexture(device);
-    allocate.mockClear();
-    const execution = compiled.createInvocation({inputs: {image: input}});
-    expect(submit).not.toHaveBeenCalled();
-    const created = allocate.mock.results.map(result => result.value as Texture);
-    expect(created).toHaveLength(2);
-    expect(execution.outputs.result.width).toBe(4);
-    const encoder = device.createCommandEncoder();
-    vi.spyOn(encoder, 'copyTextureToTexture').mockImplementation(() => {});
-    execution.encode(encoder);
-    expect(() => execution.encode(encoder)).toThrow();
-    device.submit(encoder.finish());
-    execution.destroy();
-    execution.destroy();
-    expect(created.find(texture => texture !== execution.outputs.result)!.destroyed).toBe(true);
-    expect(execution.outputs.result.destroyed).toBe(false);
-    expect(input.destroyed).toBe(false);
-    execution.outputs.result.destroy();
-    input.destroy();
-    encoder.destroy();
-    compiled.destroy();
-    device.destroy();
-  });
+test(`texture declarations and preparation are allocation/submission independent`, () => {
+  const device = makeDevice();
+  const graph = makeGraph();
+  const allocate = vi.spyOn(device, 'createTexture');
+  const submit = vi.spyOn(device, 'submit');
+  const compiled = graph.compile<{result: Texture}>(device);
+  expect(allocate).not.toHaveBeenCalled();
+  const input = makeTexture(device);
+  allocate.mockClear();
+  const execution = compiled.createInvocation({inputs: {image: input}});
+  expect(submit).not.toHaveBeenCalled();
+  const created = allocate.mock.results.map(result => result.value as Texture);
+  expect(created).toHaveLength(2);
+  expect(execution.outputs.result.width).toBe(4);
+  const encoder = device.createCommandEncoder();
+  vi.spyOn(encoder, 'copyTextureToTexture').mockImplementation(() => {});
+  execution.encode(encoder);
+  expect(() => execution.encode(encoder)).toThrow();
+  device.submit(encoder.finish());
+  execution.destroy();
+  execution.destroy();
+  expect(created.find(texture => texture !== execution.outputs.result)!.destroyed).toBe(true);
+  expect(execution.outputs.result.destroyed).toBe(false);
+  expect(input.destroyed).toBe(false);
+  execution.outputs.result.destroy();
+  input.destroy();
+  encoder.destroy();
+  compiled.destroy();
+  device.destroy();
+});
 
-  test(`texture targets stay borrowed and invalid targets release allocations (${simple})`, () => {
-    const device = makeDevice();
-    const compiled = makeGraph(simple).compile<{result: Texture}>(device);
-    const input = makeTexture(device);
-    const target = makeTexture(device);
-    const allocate = vi.spyOn(device, 'createTexture');
-    const execution = compiled.createInvocation({
-      inputs: {image: input},
-      outputTargets: {result: target}
-    });
-    expect(execution.outputs.result).toBe(target);
-    execution.destroy();
-    expect(target.destroyed).toBe(false);
-    expect(allocate.mock.results.every(result => result.value.destroyed)).toBe(true);
-    allocate.mockClear();
-    expect(() =>
-      compiled.createInvocation({inputs: {image: input}, outputTargets: {result: input}})
-    ).toThrow();
-    expect(allocate.mock.results.every(result => result.value.destroyed)).toBe(true);
-    expect(() =>
-      compiled.createInvocation({inputs: {image: input}, outputTargets: {image: target}})
-    ).toThrow('Invalid graph output target');
-    expect(() => compiled.createInvocation({inputs: {}})).toThrow('Missing input');
-    input.destroy();
-    target.destroy();
-    compiled.destroy();
-    device.destroy();
+test(`texture targets stay borrowed and invalid targets release allocations`, () => {
+  const device = makeDevice();
+  const compiled = makeGraph().compile<{result: Texture}>(device);
+  const input = makeTexture(device);
+  const target = makeTexture(device);
+  const allocate = vi.spyOn(device, 'createTexture');
+  const execution = compiled.createInvocation({
+    inputs: {image: input},
+    outputTargets: {result: target}
   });
+  expect(execution.outputs.result).toBe(target);
+  execution.destroy();
+  expect(target.destroyed).toBe(false);
+  expect(allocate.mock.results.every(result => result.value.destroyed)).toBe(true);
+  allocate.mockClear();
+  expect(() =>
+    compiled.createInvocation({inputs: {image: input}, outputTargets: {result: input}})
+  ).toThrow();
+  expect(allocate.mock.results.every(result => result.value.destroyed)).toBe(true);
+  expect(() =>
+    compiled.createInvocation({inputs: {image: input}, outputTargets: {image: target}})
+  ).toThrow('Invalid graph output target');
+  expect(() => compiled.createInvocation({inputs: {}})).toThrow('Missing input');
+  input.destroy();
+  target.destroy();
+  compiled.destroy();
+  device.destroy();
+});
 
-  test(`texture binding checks device, usage, format and liveness (${simple})`, () => {
-    const device = makeDevice();
-    const other = makeDevice();
-    const compiled = makeGraph(simple).compile(device);
-    const inputs = [
-      makeTexture(other),
-      makeTexture(device, 4, Texture.SAMPLE),
-      device.createTexture({format: 'rgba16float', width: 4, height: 4})
-    ];
-    for (const image of inputs)
-      expect(() => compiled.createInvocation({inputs: {image}})).toThrow();
-    const destroyed = makeTexture(device);
-    destroyed.destroy();
-    expect(() => compiled.createInvocation({inputs: {image: destroyed}})).toThrow();
-    inputs.forEach(input => input.destroy());
-    compiled.destroy();
-    device.destroy();
-    other.destroy();
-  });
-}
+test(`texture binding checks device, usage, format and liveness`, () => {
+  const device = makeDevice();
+  const other = makeDevice();
+  const compiled = makeGraph().compile(device);
+  const inputs = [
+    makeTexture(other),
+    makeTexture(device, 4, Texture.SAMPLE),
+    device.createTexture({format: 'rgba16float', width: 4, height: 4})
+  ];
+  for (const image of inputs) expect(() => compiled.createInvocation({inputs: {image}})).toThrow();
+  const destroyed = makeTexture(device);
+  destroyed.destroy();
+  expect(() => compiled.createInvocation({inputs: {image: destroyed}})).toThrow();
+  inputs.forEach(input => input.destroy());
+  compiled.destroy();
+  device.destroy();
+  other.destroy();
+});
 
 test('numeric expressions reject texture inputs during declaration resolution', () => {
   const device = makeDevice();
@@ -220,30 +216,21 @@ test('texture extents require declared read dependencies', () => {
   device.destroy();
 });
 
-for (const simple of [false, true]) {
-  test(`run failure releases texture outputs and preserves borrowed inputs (${simple})`, async () => {
-    const device = makeDevice();
-    const compiled = makeGraph(simple).compile<{result: Texture}>(device);
-    const input = makeTexture(device);
-    const allocate = vi.spyOn(device, 'createTexture');
-    const encoder = device.createCommandEncoder();
-    vi.spyOn(device, 'createCommandEncoder').mockReturnValue(encoder);
-    vi.spyOn(encoder, 'copyTextureToTexture').mockImplementation(() => {
-      throw new Error('injected copy failure');
-    });
-    await expect(compiled.run({inputs: {image: input}})).rejects.toThrow('injected copy failure');
-    expect(allocate.mock.results.every(result => result.value.destroyed)).toBe(true);
-    expect(input.destroyed).toBe(false);
-    compiled.destroy();
-    input.destroy();
-    device.destroy();
+test(`run failure releases texture outputs and preserves borrowed inputs`, async () => {
+  const device = makeDevice();
+  const compiled = makeGraph().compile<{result: Texture}>(device);
+  const input = makeTexture(device);
+  const allocate = vi.spyOn(device, 'createTexture');
+  const encoder = device.createCommandEncoder();
+  vi.spyOn(device, 'createCommandEncoder').mockReturnValue(encoder);
+  vi.spyOn(encoder, 'copyTextureToTexture').mockImplementation(() => {
+    throw new Error('injected copy failure');
   });
-}
-
-test('SimpleGraph rejects texture execution on WebGL without altering evaluator interfaces', () => {
-  const device = new NullDevice({});
-  Object.defineProperty(device, 'type', {value: 'webgl'});
-  expect(() => makeGraph(true).compile(device)).toThrow('texture execution requires WebGPU');
+  await expect(compiled.run({inputs: {image: input}})).rejects.toThrow('injected copy failure');
+  expect(allocate.mock.results.every(result => result.value.destroyed)).toBe(true);
+  expect(input.destroyed).toBe(false);
+  compiled.destroy();
+  input.destroy();
   device.destroy();
 });
 

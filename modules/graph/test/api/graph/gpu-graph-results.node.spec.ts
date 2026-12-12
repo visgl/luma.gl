@@ -5,7 +5,6 @@
 import {expect, test, vi} from 'vitest';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {GPUGraph, gpuExpression, type GPUGraphStep, GPUData, GPUVector} from '@luma.gl/graph/api';
-import {GPUSimpleGraph} from '@luma.gl/graph/api/simple-graph';
 
 import {GPUExpressionProgram} from '../../../src/api/graph/compiler/gpu-expression-plan';
 import {resolveGPUGraphDeclarations} from '../../../src/api/graph/compiler/gpu-graph-declarations';
@@ -140,9 +139,6 @@ test('grouped bindings separate initialized inputs, state and selected targets',
     expect(
       program.resolveBindings({inputs: {factor: 2}, state: {state: vector}}).bindings.state
     ).toBe(vector);
-    const simple = new GPUSimpleGraph();
-    expect(simple).not.toHaveProperty('addState');
-    expect(new GPUSimpleGraph(device)).not.toHaveProperty('addState');
   } finally {
     vector.destroy();
     device.destroy();

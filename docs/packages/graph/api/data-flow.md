@@ -5,7 +5,7 @@ description: Compose CPU and GPU processing, control result residency, and avoid
 
 # CPU and GPU data flow
 
-Reusable `GPUGraph` and `GPUSimpleGraph` programs separate a vector's logical format and
+Reusable `GPUGraph` programs separate a vector's logical format and
 shape from the location of its bytes. A numeric input can arrive as a `CPUVector` or
 `GPUVector`. CPU callbacks run against CPU snapshots; GPU operations run against GPU
 storage. Execution materializes the representation each consumer needs.
@@ -248,5 +248,5 @@ branches, and one upload for a CPU input feeding multiple GPU consumers. Adapter
 nullable slices, chunks, offsets, Float16, projection and polygon tessellation. Layer preparation
 tests read both returned buffers after graph destruction to verify independent ownership.
 
-See [inputs/results/state](gpu-graph-values.md), [SimpleGraph](./simple-graph.md), and
+See [inputs/results/state](gpu-graph-values.md) and
 [upload/copy operations](gpu-transfer-operations.md) for the underlying execution contracts.
