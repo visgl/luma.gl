@@ -3,9 +3,9 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {GPUVectorFormat} from '../data/gpu-vector-format';
-import {GPUDataEvaluator} from './operation/gpu-data-evaluator';
-import {GPUVectorEvaluator} from './operation/gpu-vector-evaluator';
-import {getGPUDataEvaluatorFormat} from './operation/gpu-evaluator-inspection';
+import {GPUDataEvaluator} from '../gpgpu/gpu-data-evaluator';
+import {GPUVectorEvaluator} from '../gpgpu/gpu-vector-evaluator';
+import {getGPUDataEvaluatorFormat} from '../gpgpu/gpu-evaluator-inspection';
 import type {GPUGraphStep, GPUGraphOperationMetadata} from '../graph/gpu-operation';
 
 export type GPUSimpleGraphEvaluator = GPUDataEvaluator | GPUVectorEvaluator;

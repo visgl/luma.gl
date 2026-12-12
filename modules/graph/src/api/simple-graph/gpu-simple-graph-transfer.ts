@@ -4,10 +4,10 @@
 
 import {assert, Buffer, type Device, type SignedDataType} from '@luma.gl/core/api';
 import type {TypedArray} from '@math.gl/core/types';
-import {GPUDataEvaluator} from './operation/gpu-data-evaluator';
-import {GPUVectorEvaluator} from './operation/gpu-vector-evaluator';
-import {Operation} from './operation/operation';
-import {type GPUEvaluationScope} from './operation/gpu-evaluation-scope';
+import {GPUDataEvaluator} from '../gpgpu/gpu-data-evaluator';
+import {GPUVectorEvaluator} from '../gpgpu/gpu-vector-evaluator';
+import {Operation} from '../gpgpu/operation';
+import {type GPUEvaluationScope} from '../gpgpu/gpu-evaluation-scope';
 import type {GPUGraphStep, GPUGraphOperationMetadata} from '../graph/gpu-operation';
 import type {GPUSimpleGraphEvaluator} from './gpu-simple-graph-operation';
 

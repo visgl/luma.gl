@@ -10,7 +10,7 @@ import type {
   Binding as CoreBinding
 } from '@luma.gl/core/api';
 import {assert, Buffer, Resource} from '@luma.gl/core/api';
-import {uid} from '../simple-graph/utils/uid';
+import {uid} from './uid';
 
 /** Controls whether a {@link DynamicBuffer} keeps a CPU-side debug mirror of recent writes. */
 export type DynamicBufferDebugProps =

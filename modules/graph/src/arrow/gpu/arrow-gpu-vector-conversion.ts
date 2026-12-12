@@ -13,9 +13,9 @@ import {
   type GPUVectorFormat
 } from '../../api/data/gpu-vector-format';
 import {resolveColorOutputFormat, type ColorOutputFormat} from '../../api/data/color-conversion';
-import {castData} from '../../api/simple-graph/operations/cast-data';
-import {fround} from '../../api/simple-graph/operations/fround';
-import {GPUDataEvaluator} from '../../api/simple-graph/operation/gpu-data-evaluator';
+import {castData} from '../../api/gpgpu/operations/cast-data';
+import {fround} from '../../api/gpgpu/operations/fround';
+import {GPUDataEvaluator} from '../../api/gpgpu/gpu-data-evaluator';
 import {
   DataType,
   Field,

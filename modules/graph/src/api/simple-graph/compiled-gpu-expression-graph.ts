@@ -16,7 +16,7 @@ import {
   ArithmeticOperation,
   type ArithmeticOp,
   type ArithmeticArgument
-} from './operations/arithmetic-operation';
+} from '../gpgpu/operations/arithmetic-operation';
 import {CPUVector} from '../data/cpu-vector';
 import {GPUVector} from '../data/gpu-vector';
 import type {GPUGraph} from '../graph/gpu-graph';

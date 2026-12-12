@@ -3,12 +3,9 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type Device, type VertexFormat} from '@luma.gl/core/api';
-import {
-  convertColorData,
-  type ColorInputFormat
-} from '../api/simple-graph/operations/convert-colors';
-import {GPUDataEvaluator} from '../api/simple-graph/operation/gpu-data-evaluator';
-import {GPUVectorEvaluator} from '../api/simple-graph/operation/gpu-vector-evaluator';
+import {convertColorData, type ColorInputFormat} from '../api/gpgpu/operations/convert-colors';
+import {GPUDataEvaluator} from '../api/gpgpu/gpu-data-evaluator';
+import {GPUVectorEvaluator} from '../api/gpgpu/gpu-vector-evaluator';
 import {CPUData} from '../api/data/cpu-data';
 import {CPUVector} from '../api/data/cpu-vector';
 import {

@@ -13,7 +13,7 @@ import type {
 
 import {Buffer, Texture, Resource, Sampler, log} from '@luma.gl/core/api';
 
-import {uid} from '../simple-graph/utils/uid';
+import {uid} from './uid';
 import {
   // cube constants
   type TextureCubeFace,

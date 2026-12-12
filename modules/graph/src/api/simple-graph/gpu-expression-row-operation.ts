@@ -3,10 +3,10 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {Buffer, Device} from '@luma.gl/core/api';
-import {GPUDataEvaluator} from './operation/gpu-data-evaluator';
-import {Operation, type OperationHandlerResult} from './operation/operation';
-import type {GPUEvaluationScope} from './operation/gpu-evaluation-scope';
-import {deduceOutputProps} from './utils/output-props';
+import {GPUDataEvaluator} from '../gpgpu/gpu-data-evaluator';
+import {Operation, type OperationHandlerResult} from '../gpgpu/operation';
+import type {GPUEvaluationScope} from '../gpgpu/gpu-evaluation-scope';
+import {deduceOutputProps} from '../gpgpu/utils/output-props';
 import {
   getGPUExpressionRowInfo,
   type GPUExpressionRowFormat
@@ -62,7 +62,7 @@ export class GPUExpressionRowOperation extends Operation<Record<string, GPUDataE
     // Test truth in the condition's own type before the legacy select handler
     // coerces its inputs to the branch type (which could truncate 0.5 to zero).
     if (device.type === 'webgl') {
-      const {runRowTransform} = await import('./operations/webgl/common/row-transform');
+      const {runRowTransform} = await import('../gpgpu/operations/webgl/common/row-transform');
       runRowTransform({
         module: {name: 'expressionRow', vs: ''},
         inputs: this.inputs,
@@ -81,7 +81,7 @@ export class GPUExpressionRowOperation extends Operation<Record<string, GPUDataE
         }
       });
     } else {
-      const {runRowComputation} = await import('./operations/webgpu/common/row-transform');
+      const {runRowComputation} = await import('../gpgpu/operations/webgpu/common/row-transform');
       runRowComputation({
         scope,
         module: {name: 'expressionPredicate', source: '// numeric predicate'},

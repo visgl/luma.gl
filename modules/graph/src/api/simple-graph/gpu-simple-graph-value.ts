@@ -4,8 +4,8 @@
 
 import type {TypedArray} from '@math.gl/core/types';
 import type {GPUData} from '../data/gpu-data';
-import {GPUDataEvaluator} from './operation/gpu-data-evaluator';
-import {type GPUVectorEvaluator} from './operation/gpu-vector-evaluator';
+import {GPUDataEvaluator} from '../gpgpu/gpu-data-evaluator';
+import {type GPUVectorEvaluator} from '../gpgpu/gpu-vector-evaluator';
 import {
   abs,
   add,
@@ -19,20 +19,20 @@ import {
   sqrt,
   subtract,
   tan
-} from './operations/arithmetic';
-import {dot} from './operations/dot';
-import {equalAll} from './operations/equal-all';
-import {extent} from './operations/extent';
-import {fround} from './operations/fround';
-import {gather} from './operations/gather';
-import {interleave} from './operations/interleave';
-import {length} from './operations/length';
-import {segmentedMap} from './operations/segmented-map';
-import {select} from './operations/select';
-import {sequence} from './operations/sequence';
-import {swizzle} from './operations/swizzle';
-import {castData} from './operations/cast-data';
-import {convertColorData} from './operations/convert-colors';
+} from '../gpgpu/operations/arithmetic';
+import {dot} from '../gpgpu/operations/dot';
+import {equalAll} from '../gpgpu/operations/equal-all';
+import {extent} from '../gpgpu/operations/extent';
+import {fround} from '../gpgpu/operations/fround';
+import {gather} from '../gpgpu/operations/gather';
+import {interleave} from '../gpgpu/operations/interleave';
+import {length} from '../gpgpu/operations/length';
+import {segmentedMap} from '../gpgpu/operations/segmented-map';
+import {select} from '../gpgpu/operations/select';
+import {sequence} from '../gpgpu/operations/sequence';
+import {swizzle} from '../gpgpu/operations/swizzle';
+import {castData} from '../gpgpu/operations/cast-data';
+import {convertColorData} from '../gpgpu/operations/convert-colors';
 import type {GPUGraphStep, GPUGraphOperationMetadata} from '../graph/gpu-operation';
 import type {GPUSimpleGraphUploadProps} from './gpu-simple-graph-transfer';
 

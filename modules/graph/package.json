@@ -188,24 +188,24 @@
       "require": "./dist/arrow/adapters.cjs"
     },
     "./gpu-simple-graph/cpu": {
-      "types": "./dist/api/simple-graph/operations/cpu/index.d.ts",
-      "import": "./dist/api/simple-graph/operations/cpu/index.js",
-      "require": "./dist/api/simple-graph/operations/cpu/index.cjs"
+      "types": "./dist/api/gpgpu/operations/cpu/index.d.ts",
+      "import": "./dist/api/gpgpu/operations/cpu/index.js",
+      "require": "./dist/api/gpgpu/operations/cpu/index.cjs"
     },
     "./gpu-simple-graph/webgl": {
-      "types": "./dist/api/simple-graph/operations/webgl/index.d.ts",
-      "import": "./dist/api/simple-graph/operations/webgl/index.js",
-      "require": "./dist/api/simple-graph/operations/webgl/index.cjs"
+      "types": "./dist/api/gpgpu/operations/webgl/index.d.ts",
+      "import": "./dist/api/gpgpu/operations/webgl/index.js",
+      "require": "./dist/api/gpgpu/operations/webgl/index.cjs"
     },
     "./gpu-simple-graph/webgpu": {
-      "types": "./dist/api/simple-graph/operations/webgpu/index.d.ts",
-      "import": "./dist/api/simple-graph/operations/webgpu/index.js",
-      "require": "./dist/api/simple-graph/operations/webgpu/index.cjs"
+      "types": "./dist/api/gpgpu/operations/webgpu/index.d.ts",
+      "import": "./dist/api/gpgpu/operations/webgpu/index.js",
+      "require": "./dist/api/gpgpu/operations/webgpu/index.cjs"
     },
     "./gpu-simple-graph-webgpu": {
-      "types": "./dist/api/simple-graph/operations/webgpu/index.d.ts",
-      "import": "./dist/api/simple-graph/operations/webgpu/index.js",
-      "require": "./dist/api/simple-graph/operations/webgpu/index.cjs"
+      "types": "./dist/api/gpgpu/operations/webgpu/index.d.ts",
+      "import": "./dist/api/gpgpu/operations/webgpu/index.js",
+      "require": "./dist/api/gpgpu/operations/webgpu/index.cjs"
     },
     "./experimental-simulation": {
       "types": "./dist/gpu-simulation/index.d.ts",

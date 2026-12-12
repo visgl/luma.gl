@@ -17,9 +17,9 @@ const config = {
 
   aliases: {
     '@luma.gl/graph/_internal/dynamic-resources': join(packageRoot, 'modules/graph/src/api/dynamic-resources'),
-    '@luma.gl/graph/gpu-simple-graph/cpu': join(packageRoot, 'modules/graph/src/api/simple-graph/operations/cpu'),
-    '@luma.gl/graph/gpu-simple-graph/webgl': join(packageRoot, 'modules/graph/src/api/simple-graph/operations/webgl'),
-    '@luma.gl/graph/gpu-simple-graph/webgpu': join(packageRoot, 'modules/graph/src/api/simple-graph/operations/webgpu'),
+    '@luma.gl/graph/gpu-simple-graph/cpu': join(packageRoot, 'modules/graph/src/api/gpgpu/operations/cpu'),
+    '@luma.gl/graph/gpu-simple-graph/webgl': join(packageRoot, 'modules/graph/src/api/gpgpu/operations/webgl'),
+    '@luma.gl/graph/gpu-simple-graph/webgpu': join(packageRoot, 'modules/graph/src/api/gpgpu/operations/webgpu'),
     '@luma.gl/graph/gpu-simple-graph': join(packageRoot, 'modules/graph/src/api/simple-graph'),
 
     '@luma.gl/graph/arrow/adapters': join(packageRoot, 'modules/graph/src/arrow/adapters.ts'),

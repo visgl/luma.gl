@@ -49,9 +49,9 @@
         "../../../modules/engine/src/*"
       ],
       "@luma.gl/graph/_internal/dynamic-resources": ["../../../modules/graph/src/api/dynamic-resources/index.ts"],
-      "@luma.gl/graph/gpu-simple-graph/cpu": ["../../../modules/graph/src/api/simple-graph/operations/cpu/index.ts"],
-      "@luma.gl/graph/gpu-simple-graph/webgl": ["../../../modules/graph/src/api/simple-graph/operations/webgl/index.ts"],
-      "@luma.gl/graph/gpu-simple-graph/webgpu": ["../../../modules/graph/src/api/simple-graph/operations/webgpu/index.ts"],
+      "@luma.gl/graph/gpu-simple-graph/cpu": ["../../../modules/graph/src/api/gpgpu/operations/cpu/index.ts"],
+      "@luma.gl/graph/gpu-simple-graph/webgl": ["../../../modules/graph/src/api/gpgpu/operations/webgl/index.ts"],
+      "@luma.gl/graph/gpu-simple-graph/webgpu": ["../../../modules/graph/src/api/gpgpu/operations/webgpu/index.ts"],
       "@luma.gl/graph/*": [
         "../../../modules/graph/src/*"
       ],

@@ -25,6 +25,16 @@ compiled.destroy(); // after consumers finish
 `GPUSimpleGraphOperation` and `addEvaluator()` remain compatibility adapters that borrow
 caller-owned evaluators. No GPGPU APIs are removed in this first phase.
 
+## Implementation
+
+The [evaluator runtime](../gpgpu/) owns data and vector evaluators, operation handlers,
+evaluation scopes and the backend registry. It loads the CPU handlers eagerly and the
+WebGL and WebGPU handlers on demand. It has no dependency on SimpleGraph or GPUGraph.
+
+This directory adapts graph values, expressions and transfers to those evaluators.
+The package entry point continues to export both APIs. Internal adapters import the
+evaluator implementations directly.
+
 ## Existing semantic operations
 
 SimpleGraph executes the existing `gpuScalarLiteral`, `gpuScalarArithmetic`, `gpuScalarCompare`, and `gpuMultiplyAdd`

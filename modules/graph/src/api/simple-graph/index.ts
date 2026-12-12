@@ -25,8 +25,8 @@ export {
 } from './gpu-simple-graph-value';
 export type {GPUSimpleGraphOperations} from './gpu-simple-graph-value';
 
-export {GPUEvaluationScope} from './operation/gpu-evaluation-scope';
-export {getGPUDataEvaluator, GPUDataEvaluator} from './operation/gpu-data-evaluator';
+export {GPUEvaluationScope} from '../gpgpu/gpu-evaluation-scope';
+export {getGPUDataEvaluator, GPUDataEvaluator} from '../gpgpu/gpu-data-evaluator';
 export type {
   GPUDataEvaluatorEvaluateOptions,
   GPUDataEvaluatorFromGPUDataOptions,
@@ -34,15 +34,15 @@ export type {
   GPUDataEvaluatorInput,
   GPUDataEvaluatorProps,
   GPUDataEvaluatorTargetBuffer
-} from './operation/gpu-data-evaluator';
-export {getGPUVectorEvaluator, GPUVectorEvaluator} from './operation/gpu-vector-evaluator';
+} from '../gpgpu/gpu-data-evaluator';
+export {getGPUVectorEvaluator, GPUVectorEvaluator} from '../gpgpu/gpu-vector-evaluator';
 export type {
   GPUVectorEvaluatorEvaluateOptions,
   GPUVectorEvaluatorFromGPUDataEvaluatorsOptions,
   GPUVectorEvaluatorInput,
   GPUVectorEvaluatorMapGPUDataTransform,
   GPUVectorEvaluatorProps
-} from './operation/gpu-vector-evaluator';
+} from '../gpgpu/gpu-vector-evaluator';
 
 // Operations
 export {
@@ -58,45 +58,45 @@ export {
   sqrt,
   subtract,
   tan
-} from './operations/arithmetic';
-export {extent} from './operations/extent';
-export {convertColorData} from './operations/convert-colors';
+} from '../gpgpu/operations/arithmetic';
+export {extent} from '../gpgpu/operations/extent';
+export {convertColorData} from '../gpgpu/operations/convert-colors';
 export type {
   ColorInputFormat,
   ColorOutputFormat,
   ConvertColorsInputs,
   ConvertColorsProps
-} from './operations/convert-colors';
-export {castData} from './operations/cast-data';
-export type {CastDataInputs, CastDataProps} from './operations/cast-data';
-export {dot} from './operations/dot';
-export {equalAll} from './operations/equal-all';
-export {interleave} from './operations/interleave';
-export {fround} from './operations/fround';
-export {gather} from './operations/gather';
-export {length} from './operations/length';
-export {segmentedMap} from './operations/segmented-map';
-export {select} from './operations/select';
-export {sequence} from './operations/sequence';
-export {swizzle} from './operations/swizzle';
+} from '../gpgpu/operations/convert-colors';
+export {castData} from '../gpgpu/operations/cast-data';
+export type {CastDataInputs, CastDataProps} from '../gpgpu/operations/cast-data';
+export {dot} from '../gpgpu/operations/dot';
+export {equalAll} from '../gpgpu/operations/equal-all';
+export {interleave} from '../gpgpu/operations/interleave';
+export {fround} from '../gpgpu/operations/fround';
+export {gather} from '../gpgpu/operations/gather';
+export {length} from '../gpgpu/operations/length';
+export {segmentedMap} from '../gpgpu/operations/segmented-map';
+export {select} from '../gpgpu/operations/select';
+export {sequence} from '../gpgpu/operations/sequence';
+export {swizzle} from '../gpgpu/operations/swizzle';
 
 // Backends
-export {backendRegistry} from './operation/backend-registry';
-export type {BackendModule} from './operation/backend-registry';
-export {Operation} from './operation/operation';
-export type {OperationHandler, OperationHandlerResult} from './operation/operation';
-export {cleanEvaluate} from './utils/clean-evaluate';
-export {cleanEvaluateSync} from './utils/clean-evaluate';
+export {backendRegistry} from '../gpgpu/backend-registry';
+export type {BackendModule} from '../gpgpu/backend-registry';
+export {Operation} from '../gpgpu/operation';
+export type {OperationHandler, OperationHandlerResult} from '../gpgpu/operation';
+export {cleanEvaluate} from '../gpgpu/utils/clean-evaluate';
+export {cleanEvaluateSync} from '../gpgpu/utils/clean-evaluate';
 
 export type {
   GPUEvaluatorInspection,
   GPUEvaluatorInspectionNode
-} from './operation/gpu-evaluator-inspection';
+} from '../gpgpu/gpu-evaluator-inspection';
 
 export {
   inspectEvaluators as getGPUDataEvaluatorInspection,
   getGPUDataEvaluatorFormat
-} from './operation/gpu-evaluator-inspection';
+} from '../gpgpu/gpu-evaluator-inspection';
 
 export {CompiledGPUSimpleExpressionGraph} from './compiled-gpu-expression-graph';
 
