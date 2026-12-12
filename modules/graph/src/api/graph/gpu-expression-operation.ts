@@ -17,7 +17,23 @@ import {
 } from './gpu-expression-step';
 import {valueDescriptors} from './gpu-graph-value';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
-export * from './gpu-expression-step';
+
+export {
+  GPUExpressionStep,
+  parsedExpression,
+  parseGPUExpression,
+  getGPUExpressionReferences,
+  getGPUExpressionFormat,
+  isGPUExpressionFormat,
+  getGPUExpressionRowInfo,
+  isGPUExpressionRowFormat,
+  makeGPUExpressionRowFormat,
+  type GPUExpression,
+  type GPUExpressionAST,
+  type GPUExpressionFormat,
+  type GPUExpressionProps,
+  type GPUExpressionRowFormat
+} from './gpu-expression-step';
 
 /** Configured occurrence retaining its shared operation definition. */
 export class GPUExpressionOperation extends GPUExpressionStep {

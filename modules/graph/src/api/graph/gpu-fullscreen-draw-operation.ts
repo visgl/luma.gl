@@ -4,7 +4,8 @@
 
 import {GPUShaderPassKernel} from './gpu-shader-pass-kernel';
 import {GPUFullscreenDrawStep, type GPUDrawFullscreenProps} from './gpu-fullscreen-draw-step';
-export * from './gpu-fullscreen-draw-step';
+
+export {GPUFullscreenDrawStep, type GPUDrawFullscreenProps} from './gpu-fullscreen-draw-step';
 
 /** Configured occurrence retaining its shared operation definition. */
 export class GPUFullscreenDrawOperation extends GPUFullscreenDrawStep {
