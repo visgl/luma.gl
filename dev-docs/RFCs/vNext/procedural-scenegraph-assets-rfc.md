@@ -26,19 +26,50 @@ The [math.gl geometry RFC](https://github.com/visgl/math.gl/blob/master/dev-docs
 
 The study used math.gl 5.0.6 and luma.gl 10.0.4. The latter exposes `ScenegraphAsset`, `ScenegraphBatch` and `Scenegraph` through `@luma.gl/engine/scenegraph`. Its glTF entry point has `createScenegraphAssetFromGLTF`. The new factory would sit beside the existing placement interfaces.
 
-The proposed factory follows the same ownership model. The factory and its options in this example are proposed APIs.
+### Build the input tree
+
+Each leaf is a `GeometryNode`. The two hulls share one mesh. The support uses a second mesh.
 
 ```ts
-import {
-  Scenegraph,
-  createScenegraphAssetFromGeometry
-} from '@luma.gl/engine/scenegraph';
+import {BoxGeometry} from '@math.gl/geometry/primitives';
+import {Geometry} from '@luma.gl/engine/api';
+import {GeometryNode, GroupNode, type GeometryMaterial} from '@luma.gl/engine/scenegraph';
 
+const platformRoot = new GroupNode({id: 'platform'});
+const hull = new Geometry(new BoxGeometry());
+for (const side of [-1, 1]) {
+  const id = side < 0 ? 'port' : 'starboard';
+  const group = new GroupNode({id, position: [0, 0, side]});
+  group.add(new GeometryNode({id: 'hull', geometry: hull, scale: [6, 0.6, 0.6]}));
+  platformRoot.add(group);
+}
+platformRoot.add(new GeometryNode({
+  id: 'support',
+  geometry: new Geometry(new BoxGeometry()),
+  position: [0, 0.4, 0],
+  scale: [0.3, 0.2, 2.6]
+}));
+```
+
+### Prepare and place the asset
+
+The factory passes the node IDs to `getMaterial` in order from the root to the leaf. The hull paths are `platform/port/hull` and `platform/starboard/hull`. The support path is `platform/support`.
+
+```ts
+import {Scenegraph, createScenegraphAssetFromGeometry} from '@luma.gl/engine/scenegraph';
+
+const paint: GeometryMaterial = {color: [0.02, 0.06, 0.1], metallic: 0.2, roughness: 0.5};
+const palette = new Map([
+  ['platform/port/hull', paint],
+  ['platform/starboard/hull', paint],
+  ['platform/support', paint]
+]);
 const asset = createScenegraphAssetFromGeometry(device, platformRoot, {
   capacity: 128,
   strategy: 'instance',
   getMaterial: (node, path) => palette.get(path.join('/'))
 });
+platformRoot.destroy();
 
 const graph = new Scenegraph();
 const first = graph.instantiate(asset);
@@ -52,6 +83,8 @@ first.destroy();
 graph.destroy();
 asset.destroy();
 ```
+
+With `strategy: 'instance'`, the hulls share one draw and the support uses a second draw. Set `strategy: 'merge-static'` to combine all three parts in one draw. They have the same material. Both strategies keep the three part paths.
 
 ### Input and lifetime
 
