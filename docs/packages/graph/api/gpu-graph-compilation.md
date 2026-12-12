@@ -69,6 +69,25 @@ Pass `{gpuTiming: true}` as the second argument to `runWithReport` to request ti
 queries where supported. This can separate passes and wait for GPU completion.
 Ordinary `run()` never requests profiling.
 
+## Inspect expression scheduling
+
+Selecting outputs also tells the compiler which private vector expressions it can skip.
+For example, given two independent chains ending in `color` and `weight`, selecting
+only `color` lets it drop the other chain unless another operation uses those values.
+All authored expressions still undergo type and shape checks. Inputs retain their
+declared binding requirements.
+
+On both WebGL and WebGPU, a straight-line graph of built-in vector expressions can
+share identical private results with the same rounding mode. Selected results keep
+independent storage. The planner tries completing one output at a time and adopts
+that order only if it reduces the estimated peak scratch bytes per row. This estimate
+ignores invocation-specific row counts. Inspect `compiled.inspect().optimizations`
+or call `compiled.explain()` to see which decisions changed the plan.
+
+Other operations retain their order and protect every value in their access contracts.
+Control flow and custom lowerings disable this optimization. These decisions are
+independent of the fusion option below.
+
 ## Fuse adjacent expressions
 
 Set `fuseExpressions: true` to let the WebGPU compiler inline a private, single-use float32
