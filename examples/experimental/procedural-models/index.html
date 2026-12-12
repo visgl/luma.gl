@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Research catamaran · luma.gl</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f5f7f8;
+        color: #122f40;
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1400px;
+        margin: auto;
+        padding: 4vw;
+      }
+      header,
+      section,
+      footer,
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      header {
+        flex-wrap: wrap;
+        margin-bottom: 22px;
+      }
+      h1 {
+        font-size: clamp(24px, 3.5vw, 46px);
+        letter-spacing: -0.045em;
+        line-height: 1.2;
+        margin: 7px 0;
+      }
+      small {
+        font-size: 11px;
+        font-weight: 750;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        color: #10696b;
+      }
+      .row {white-space: nowrap;}
+      button,
+      select {
+        font: inherit;
+        background: white;
+        border: 1px solid #c7d6dc;
+        border-radius: 8px;
+        padding: 9px;
+        color: inherit;
+        cursor: pointer;
+      }
+      select,
+      input {
+        width: 100%;
+        accent-color: #117879;
+      }
+      section {
+        background: white;
+        border: 1px solid #d8e2e6;
+        border-radius: 16px;
+        overflow: hidden;
+        align-items: stretch;
+        gap: 0;
+      }
+      aside {
+        width: 270px;
+        padding: 25px;
+        display: grid;
+        gap: 16px;
+      }
+      label {
+        display: grid;
+        gap: 5px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      figure {
+        position: relative;
+        margin: 0;
+        flex: 1;
+        background: #e2edf1;
+        min-height: 430px;
+      }
+      canvas {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+        cursor: grab;
+      }
+      canvas:active {
+        cursor: grabbing;
+      }
+      figcaption {
+        position: absolute;
+        bottom: 15px;
+        left: 20px;
+        color: #456373;
+        pointer-events: none;
+        font-size: 13px;
+      }
+      footer {
+        padding: 24px 0;
+        flex-wrap: wrap;
+      }
+      footer div {
+        flex: 1;
+        min-width: 116px;
+      }
+      strong {
+        display: block;
+        font-size: clamp(20px, 2vw, 30px);
+        font-variant-numeric: tabular-nums;
+      }
+      p {
+        margin: 0;
+        color: #516979;
+        max-width: 76ch;
+      }
+      #status {
+        color: #9e3c0a;
+      }
+      @media (max-width: 800px) {
+        section {
+          flex-direction: column;
+        }
+        figure {
+          min-height: 320px;
+        }
+        aside {
+          grid-template-columns: 1fr 1fr;
+          width: 100%;
+          padding: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <small>luma.gl / Scenegraph experiment</small>
+          <h1>Research catamaran</h1>
+        </div>
+        <div class="row">
+          <select id="backend" aria-label="Rendering backend">
+            <option value="webgl">WebGL 2</option>
+            <option value="webgpu">WebGPU</option>
+          </select>
+          <button id="reset">Reset view</button>
+        </div>
+      </header>
+      <section>
+        <figure>
+          <canvas aria-label="Interactive fleet of research catamarans"></canvas>
+          <figcaption>Drag to rotate · Scroll to zoom</figcaption>
+        </figure>
+        <aside>
+          <label
+            >Preparation<select id="strategy">
+              <option value="parts">Individual parts</option>
+              <option selected value="instance">Instance by shape</option>
+              <option value="merge-static">Merge by material</option>
+            </select></label
+          >
+          <label
+            >Fleet size<select id="count">
+              <option>1</option>
+              <option>2</option>
+              <option>8</option>
+              <option>32</option>
+              <option>128</option>
+            </select></label
+          >
+          <label
+            >Hull detail<select id="detail">
+              <option value="12">Low · 12 segments</option>
+              <option value="32" selected>Medium · 32 segments</option>
+              <option value="64">High · 64 segments</option>
+            </select></label
+          >
+          <label
+            >Paint<select id="paint">
+              <option value="rescue">Rescue orange</option>
+              <option value="ocean">Ocean teal</option>
+              <option value="cobalt">Cobalt blue</option>
+            </select></label
+          >
+          <label
+            >Exploded view<input type="range" id="explode" min="0" max="100" value="0"
+          /></label>
+          <label>Elevation<input type="range" id="pitch" min="-80" max="80" value="22" /></label>
+        </aside>
+      </section>
+      <footer>
+        <div><small>Parts per vessel</small><strong id="parts">—</strong></div>
+        <div><small>Draw calls</small><strong id="draws">—</strong></div>
+        <div><small>Triangles</small><strong id="triangles">—</strong></div>
+        <div><small>Mesh data</small><strong id="bytes">—</strong></div>
+        <div><small>Instance buffers</small><strong id="reserved">—</strong></div>
+      </footer>
+      <p id="status" role="status"></p>
+      <p>
+        Compare shared shapes with parts merged by material. Mesh data counts positions, normals and
+        indices once per asset. Instance buffers reserve space for 128 vessels. Both counts exclude driver allocations.
+      </p>
+    </main>
+    <script type="module" src="./app.ts"></script>
+  </body>
+</html>
