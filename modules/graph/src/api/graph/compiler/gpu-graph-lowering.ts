@@ -5,7 +5,11 @@
 import type {TextureFormat} from '@luma.gl/core/api';
 import type {GPUGraphTextureHandle, GPUGraphTextureView} from '../commands/gpu-command-graph';
 
-import type {GPUCommandGraph, GPUGraphVectorView} from '../commands/gpu-command-graph';
+import type {
+  GPUCommandGraph,
+  GPUGraphDataView,
+  GPUGraphVectorView
+} from '../commands/gpu-command-graph';
 import type {GPUScalar} from '../scalars/gpu-scalar';
 import type {
   GPUGraphScalar,
@@ -42,6 +46,8 @@ export type GPUGraphOperationLoweringDecision = {
 };
 /** Compiler services used to resolve logical values and emit commands for one operation. */
 export type GPUGraphOperationLoweringContext<Parameters = void> = {
+  /** Unguarded materializations scoped to this command graph. @internal */
+  [packedRowInputs]?: Map<GPUGraphVectorView, GPUGraphDataView>;
   /** Transfer enclosing guards to the built-in fragment shader for one draw. @internal */
   [lowerGuardedFullscreen]?: (draw: (predicates: readonly string[]) => void) => void;
   /** Target command graph. Add commands here so their dependencies are recorded. */
@@ -92,3 +98,9 @@ export type GPUGraphOperationLowering<
 
 /** Compiler-private handshake for shader-side predicates. @internal */
 export const lowerGuardedFullscreen = Symbol();
+
+/** Private storage shared by row lowerings in one compilation. @internal */
+export const packedRowInputs = Symbol();
+
+/** Built-in implementation accepts aligned fixed-width strided rows. @internal */
+export const acceptsStridedRows = Symbol();

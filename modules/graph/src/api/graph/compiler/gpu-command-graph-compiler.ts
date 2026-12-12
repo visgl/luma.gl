@@ -656,7 +656,7 @@ function isBufferReadUsage(usage: GPUGraphBufferUsage): boolean {
 }
 
 /** Returns whether an access changes buffer contents. */
-function isBufferWriteUsage(usage: GPUGraphBufferUsage): boolean {
+export function isBufferWriteUsage(usage: GPUGraphBufferUsage): boolean {
   return (
     usage === 'storage-write' || usage === 'storage-read-write' || usage === 'copy-destination'
   );

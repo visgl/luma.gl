@@ -12,6 +12,7 @@ import {
   validateWritableTarget
 } from '../utils/gpu-graph-vector-utils';
 import type {GPUGraph} from '../gpu-graph';
+import {acceptsStridedRows} from './gpu-graph-lowering';
 import {GPUCPUOperation} from '../operations/gpu-cpu-operation';
 import {GPUCopyOperation} from '../operations/gpu-transfer-operation';
 import {GPUFullscreenDrawStep} from '../operations/gpu-fullscreen-draw-step';
@@ -143,6 +144,21 @@ export class GPUExpressionProgram {
   readonly scalars: readonly GPUGraphScalar[];
   readonly vectors: readonly GPUGraphVector[];
   readonly textures: readonly GPUGraphTexture[];
+
+  /** Permit non-packed WebGPU storage only when every use supports the layout. */
+  private acceptsStride(name: string, vector: GPUVector) {
+    if (!vector.data.some(chunk => chunk.byteStride !== chunk.rowByteLength)) return false;
+    let used = false;
+    for (const operation of this.bindingOperations) {
+      const contract = this.contracts.get(operation);
+      if (!contract) return false;
+      if (!contract.values.some(use => getGPUOperationValueName(use.value) === name)) continue;
+      if (!(acceptsStridedRows in operation) && !(operation instanceof GPUCopyOperation))
+        return false;
+      used = true;
+    }
+    return used;
+  }
 
   constructor(source: Pick<GPUGraph, 'clone'>, options: GPUGraphCompileOptions = {}) {
     this.operationContracts =
@@ -524,7 +540,14 @@ export class GPUExpressionProgram {
           validateGraphScalar(name, scalar.format, binding);
         } else if (vector) {
           if (!(binding instanceof GPUVector)) throw new Error(`Expected GPUVector ${name}`);
-          validateVector(device, binding, vector.format, vector.length, vector.chunkLengths);
+          validateVector(
+            device,
+            binding,
+            vector.format,
+            vector.length,
+            vector.chunkLengths,
+            this.acceptsStride(name, binding)
+          );
         } else throw new Error(`Undeclared binding ${name}`);
         values.set(name, binding as GPUVector | number);
       }
@@ -599,7 +622,14 @@ export class GPUExpressionProgram {
             )
               throw new Error(`Chunk constraint failed for ${declaration.id}`);
             if (target) {
-              validateVector(device, target, declaration.format, length, chunks);
+              validateVector(
+                device,
+                target,
+                declaration.format,
+                length,
+                chunks,
+                this.acceptsStride(declaration.id, target)
+              );
               validateWritableTarget(declaration.id, target, values);
               values.set(declaration.id, target);
             } else {

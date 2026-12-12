@@ -28,12 +28,14 @@ import {
   isValueListGPUVectorFormat,
   isVertexListGPUVectorFormat
 } from '../../data/gpu-vector-format';
+import {packedRowInputs} from '../compiler/gpu-graph-lowering';
 import {
   compileGPUCommandGraph,
   compileGPUCommandGraphAsync,
   getBufferHandle,
   getTextureHandle,
   isGraphBufferUse,
+  isBufferWriteUsage,
   isGraphTextureUse,
   validateGraphNodeBufferBindingAliasing,
   type BufferTransientAllocation,
@@ -701,6 +703,8 @@ export class GPUCommandGraphBuilder<Parameters = void> {
   /** Optional adapter-local equivalent-kernel selector shared by graph contributors. */
   readonly autotuner?: GPUCommandGraphAutotuner;
 
+  /** Materialized logical row ranges. No physical buffers survive compilation here. @internal */
+  readonly [packedRowInputs] = new Map<GPUGraphVectorView, GPUGraphDataView>();
   private readonly buffers = new Map<string, GPUGraphBufferHandle>();
   private readonly textures = new Map<string, GPUGraphTextureHandle>();
   private readonly externalTextures = new Map<string, GPUGraphExternalTextureHandle>();
@@ -1311,6 +1315,13 @@ export class GPUCommandGraphBuilder<Parameters = void> {
         const buffer = getBufferHandle(resource.buffer);
         this.assertBuffer(buffer);
         validateBufferUseAgainstDescriptor(buffer, resource.usage);
+        // A write through any view of a source invalidates the entire packed snapshot.
+        if (this[packedRowInputs].size && isBufferWriteUsage(resource.usage)) {
+          for (const [vector, packed] of this[packedRowInputs]) {
+            if (packed.buffer === buffer || vector.data.some(chunk => chunk.buffer === buffer))
+              this[packedRowInputs].delete(vector);
+          }
+        }
       } else if (isGraphTextureUse(resource)) {
         const texture = getTextureHandle(resource.texture);
         this.assertTexture(texture);

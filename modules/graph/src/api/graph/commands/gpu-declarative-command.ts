@@ -24,7 +24,12 @@ import {
 } from './gpu-command-graph-types';
 import type {GPUCommandGraphCopyNode, GPUCommandGraphComputeNode} from './gpu-command-node';
 import {encodeTextureCopy} from '../execution/gpu-texture-copy';
-import {getViewBinding} from '../utils/graph-data-view-utils';
+import {getBoundedDispatchLayout, getBoundedInvocationIndexSource} from './gpu-dispatch-utils';
+import {
+  getViewBinding,
+  getViewBindingRange,
+  getViewElementOffset
+} from '../utils/graph-data-view-utils';
 
 type CopyNodeMetadata<Parameters> = Pick<
   GPUCommandGraphCopyNode<Parameters>,
@@ -45,12 +50,10 @@ export type GPUGraphCopyRowsNode<Parameters = void> = CopyNodeMetadata<Parameter
 };
 
 /** Normalize row copies before scheduling so resource hazards and execution use the same views. */
-function lowerCopyRows<Parameters>({
-  command: _command,
-  source,
-  destination,
-  ...node
-}: GPUGraphCopyRowsNode<Parameters>): GPUCommandGraphCopyNode<Parameters> {
+function lowerCopyRows<Parameters>(
+  device: Device,
+  {command: _command, source, destination, ...node}: GPUGraphCopyRowsNode<Parameters>
+): GPUCommandGraphCopyNode<Parameters> | GPUCommandGraphComputeNode<Parameters> {
   const {length, rowByteLength} = source;
   // Both views must describe the same number and format of fixed-width rows.
   assert(
@@ -71,6 +74,67 @@ function lowerCopyRows<Parameters>({
         destination.byteOffset % 4 === 0
     );
     assert(commandCount === 1 || (source.byteStride % 4 === 0 && destination.byteStride % 4 === 0));
+  }
+  // Each invocation copies one complete row as raw words, preserving borrowed padding.
+  // Keep native copies for short ranges and copy-only buffers.
+  if (
+    commandCount >= 64 &&
+    device.type === 'webgpu' &&
+    source.buffer.usage & Buffer.COPY_SRC &&
+    destination.buffer.usage & Buffer.COPY_DST &&
+    source.buffer.usage & Buffer.STORAGE &&
+    destination.buffer.usage & Buffer.STORAGE &&
+    getViewBindingRange(source).size <= device.limits.maxStorageBufferBindingSize &&
+    getViewBindingRange(destination).size <= device.limits.maxStorageBufferBindingSize
+  ) {
+    const dispatch = getBoundedDispatchLayout(
+      'copyRows',
+      length,
+      64,
+      device.limits.maxComputeWorkgroupsPerDimension
+    );
+    return lowerDispatchCommand({
+      ...node,
+      command: 'dispatch',
+      workgroups: [dispatch.x, dispatch.y, dispatch.z],
+      bindings: [
+        {name: 'inputRows', buffer: source, usage: 'storage-read'},
+        {name: 'outputRows', buffer: destination, usage: 'storage-write'},
+        {
+          name: 'layoutInfo',
+          usage: 'uniform',
+          data: new Uint32Array([
+            length,
+            rowByteLength / 4,
+            source.byteStride / 4,
+            destination.byteStride / 4,
+            getViewElementOffset(source),
+            getViewElementOffset(destination),
+            0,
+            0
+          ])
+        }
+      ],
+      workload: {operation: 'copyRows', readByteLength: byteLength, writeByteLength: byteLength},
+      source: `struct CopyLayout {
+  length: u32, words: u32, sourceStride: u32, destinationStride: u32,
+  sourceOffset: u32, destinationOffset: u32
+}
+@group(0) @binding(0) var<storage,read> inputRows: array<u32>;
+@group(0) @binding(1) var<storage,read_write> outputRows: array<u32>;
+@group(0) @binding(2) var<uniform> layoutInfo: CopyLayout;
+@compute @workgroup_size(64)
+fn main(@builtin(workgroup_id) workgroupId: vec3u,
+        @builtin(local_invocation_index) localInvocationIndex: u32) {
+  ${getBoundedInvocationIndexSource(dispatch, 64)}
+  if (index >= layoutInfo.length) { return; }
+  let source = layoutInfo.sourceOffset + index * layoutInfo.sourceStride;
+  let destination = layoutInfo.destinationOffset + index * layoutInfo.destinationStride;
+  for (var word = 0u; word < layoutInfo.words; word++) {
+    outputRows[destination + word] = inputRows[source + word];
+  }
+}`
+    });
   }
   return {
     ...node,
@@ -142,12 +206,13 @@ export type GPUGraphWriteBufferNode<Parameters = void> = CopyNodeMetadata<Parame
 
 /** Normalize copy declarations before compiler scopes apply conditions and resource tracking. */
 export function lowerCopyCommand<Parameters>(
+  device: Device,
   node:
     | GPUGraphCopyTextureNode<Parameters>
     | GPUGraphCopyRowsNode<Parameters>
     | GPUGraphWriteBufferNode<Parameters>
-): GPUCommandGraphCopyNode<Parameters> {
-  if (node.command === 'copyRows') return lowerCopyRows(node);
+): GPUCommandGraphCopyNode<Parameters> | GPUCommandGraphComputeNode<Parameters> {
+  if (node.command === 'copyRows') return lowerCopyRows(device, node);
   if (node.command === 'writeBuffer') {
     const {command: _command, destination, byteOffset = 0, byteLength, getData, ...pass} = node;
     // Encoder uploads copy a fixed range with four-byte alignment.

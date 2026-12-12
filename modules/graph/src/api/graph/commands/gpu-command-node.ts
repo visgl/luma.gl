@@ -83,7 +83,11 @@ export function addGPUCommandNode<Parameters>(
     if (node.command === 'dispatch' || node.command === 'dispatchIndirect')
       graph.addComputePass(lowerDispatchCommand(node));
     else if (node.command === 'drawFullscreen') graph.addRenderPass(lowerFullscreenDraw(node));
-    else graph.addCopyPass(lowerCopyCommand(node));
+    else {
+      const lowered = lowerCopyCommand(graph.device, node);
+      if (lowered.type === 'compute') graph.addComputePass(lowered);
+      else graph.addCopyPass(lowered);
+    }
     return;
   }
   switch (node.type) {
