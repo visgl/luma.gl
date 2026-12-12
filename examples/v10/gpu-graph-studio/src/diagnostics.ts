@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {traceGPUGraphOperation} from '@luma.gl/graph/api/diagnostics';
 import type {GPUGraphExecutionReport} from '@luma.gl/graph/api';
 
 /** Display invocation results without interpreting generated text as HTML. */
@@ -80,16 +81,15 @@ export function inspectPanel(
       return;
     }
     const label = 'GPU ' + (index + 1);
-    let physicalOperation = selected;
+    const trace = traceGPUGraphOperation(stage, selected);
     for (const pair of stage.fusion ?? []) {
-      const active = physicalOperation === pair.producer || physicalOperation === pair.consumer;
+      const active = trace.fusion.includes(pair);
       if (tab === 'Plan' || tab === 'Commands')
         row(
           pair.fused ? 'Fused' : 'Separate',
           pair.producer + ' → ' + pair.consumer + ' · ' + pair.reason,
           active
         );
-      if (pair.fused && physicalOperation === pair.producer) physicalOperation = pair.consumer;
     }
     if (tab === 'Commands') {
       if (stage.cacheReason) row('Cache', stage.cacheReason);
@@ -98,13 +98,13 @@ export function inspectPanel(
         row(
           node.nodeType,
           node.operationPath.join(' → ') + '  ·  ' + node.nodeId,
-          node.operationPath.includes(physicalOperation)
+          trace.commands.includes(node)
         );
       for (const decision of stage.lowering.decisions)
         row(
           decision.operationId,
           decision.lowering + '  ·  ' + decision.reason,
-          decision.operationId === physicalOperation
+          trace.decisions.includes(decision)
         );
     }
     if (tab === 'Memory') {
@@ -174,7 +174,7 @@ export function inspectPanel(
     }
     if (tab === 'WGSL')
       for (const decision of stage.lowering.decisions) {
-        if (decision.operationId === physicalOperation && decision.shaderSource)
+        if (trace.decisions.includes(decision) && decision.shaderSource)
           shaders.add(decision.shaderSource);
       }
   });

@@ -14,7 +14,11 @@ import {graphDispose} from '../utils/graph-dispose';
 import type {GPUGraphOutputs} from './gpu-texture-plan';
 import type {GPUGraphValueDescriptor, GPUGraphVectorDescriptor} from './gpu-graph-value';
 import type {GPUGraphInvocationPlan} from './gpu-execution-report';
-import type {GPUExpressionInvocation, GPUGraphRunBindings} from './gpu-expression-plan';
+import type {
+  GPUExpressionInvocation,
+  GPUGraphRunBindings,
+  GPUOutputTarget
+} from './gpu-expression-plan';
 import type {CompiledGPUCommandGraph, GPUCommandGraphEncoding} from './gpu-command-graph';
 import {getExpressionBindings, type GPUExpressionBindings} from './gpu-expression-cache';
 import type {GPUExecutableParameters} from './gpu-executable-parameters';
@@ -40,7 +44,9 @@ export type GPUGraphResourceUpdates<Inputs, Outputs> = {
             : never;
       };
   /** Direct results into caller-owned resources. */
-  outputTargets?: {[Name in keyof Outputs]?: Extract<Outputs[Name], GPUVector | Texture>};
+  outputTargets?: {
+    [Name in keyof Outputs]?: Extract<GPUOutputTarget<Outputs[Name]>, GPUVector | Texture>;
+  };
 };
 
 /** Host counters since instantiation or reset. Memory fields describe the current binding set. */

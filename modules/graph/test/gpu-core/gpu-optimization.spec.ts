@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {explainGPUGraph, traceGPUGraphOperation} from '@luma.gl/graph/api/diagnostics';
 import {expect, test} from 'vitest';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPUGraph, gpuExpression, GPUVector, GPUData, CPUVector} from '@luma.gl/graph/api';
@@ -62,6 +63,13 @@ test('fusion eliminates scratch and dispatches while selected outputs remain obs
             expect(stage.fusion?.filter(pair => pair.fused)).toHaveLength(
               fuseExpressions ? (pin ? 1 : 2) : 0
             );
+            const trace = traceGPUGraphOperation(stage, 'double');
+            expect(trace.target).toBe(fuseExpressions && !pin ? 'halve' : 'double');
+            expect(trace.commands.some(node => node.nodeType === 'compute')).toBe(true);
+            expect(explainGPUGraph(stage)).toContain(trace.commands[0].nodeId);
+            expect(explainGPUGraph(report)).toContain('Observed');
+            if (pin && fuseExpressions)
+              expect(explainGPUGraph(report)).toMatch(/Separate.*selected/);
             if (pin && fuseExpressions) expect(stage.fusion?.[0].reason).toMatch(/selected/);
             const bytes = await outputs.result.data[0].buffer.readAsync(0, 4);
             expect(new Float32Array(bytes.buffer, bytes.byteOffset, 1)[0]).toBe(3.5);

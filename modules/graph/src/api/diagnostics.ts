@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 /** Inspection, capture, and execution tuning for GPU graphs. */
+export {explainGPUGraph, traceGPUGraphOperation} from '../gpu-core/gpu-graph-explanation';
 export {inspectGPUGraphCompilation} from '../gpu-core/gpu-graph-inspector';
 
 export type {GPUGraphCompilationSummary} from '../gpu-core/gpu-graph-inspector';
