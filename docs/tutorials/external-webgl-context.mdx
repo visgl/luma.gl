@@ -35,12 +35,8 @@ const map = new Map({
 
 map.on('load', async () => {
   const webglContext = map.getCanvas().getContext('webgl2') as WebGL2RenderingContext
-  const device = await webgl2Adapter.attach(webglContext, {
-    createCanvasContext: {autoResize: false}
-  })
-
-  // Keep the WebGLCanvasContext aligned with MapLibre's drawing buffer
-  device.canvasContext.resize({width: webglContext.drawingBufferWidth, height: webglContext.drawingBufferHeight})
+  // The canvas context follows the canvas size MapLibre sets
+  const device = await webgl2Adapter.attach(webglContext)
 
   const modelMatrix = new Matrix4()
   const viewProjection = new Matrix4()
@@ -80,19 +76,9 @@ map.on('load', async () => {
 })
 ```
 
-## Handle map resizes
+## Map resizes
 
-Because the context comes from MapLibre, luma.gl cannot resize it automatically. Listen for MapLibre `resize` events and keep the `WebGLCanvasContext` in sync:
-
-```typescript
-map.on('resize', () => {
-  const webglContext = map.getCanvas().getContext('webgl2') as WebGL2RenderingContext
-  device.canvasContext.resize({
-    width: webglContext.drawingBufferWidth,
-    height: webglContext.drawingBufferHeight
-  })
-})
-```
+MapLibre sizes its canvas. A context from `attach()` sets `followCanvasSize`, so its drawing buffer follows the canvas size MapLibre sets. There is no resize to forward, and calling `setDrawingBufferSize()` would resize MapLibre's canvas.
 
 If you are matching an overlaid map canvas such as deck.gl `MapboxOverlay` or a MapLibre custom overlay that still sizes its drawing buffer with legacy `Math.round(css * devicePixelRatio)` logic, opt into compatibility sizing when creating the canvas context:
 

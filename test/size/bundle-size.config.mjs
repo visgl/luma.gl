@@ -127,7 +127,8 @@ export const BUNDLE_SIZE_FIXTURES = [
     // Null-adapter fallback measures 105,356 B minified and 29,723 B gzip.
     // Explicit resource management adds scoped teardown and device queue draining.
     // Canonical render-pipeline keys add 604 B gzip while avoiding per-lookup object copies.
-    maximum: {minified: 107_050, gzip: 30_700, brotli: 26_925},
+    // Attached canvases following their owner's size (#4326) add 181 B minified / 50 B gzip / 37 B Brotli.
+    maximum: {minified: 107_050, gzip: 30_700, brotli: 26_950},
     targetGzip: 24_000
   },
   {
