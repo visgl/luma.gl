@@ -160,6 +160,34 @@ function makeField(device: Device, settings: Settings, name: string, values: Flo
 
 /** Owns one compiled graph, persistent inputs and the latest result for explicit inspection. */
 export class StudioProgram {
+  private readonly frames: {gain: number; phase: number; profile: boolean}[] = [];
+
+  /** Capture generated inputs by recipe and retain every step for feedback workloads. */
+  capture() {
+    if (!this.frames.length || this.frames.length > 1024)
+      throw new Error('Capture requires 1–1024 completed runs. Reset to begin a new session.');
+    return JSON.stringify({settings: this.settings, frames: this.frames});
+  }
+
+  /** Recreate an in-memory Studio capture from its initial state on this device. */
+  static async replay(device: Device, snapshot: string) {
+    const {settings, frames}: {settings: Settings; frames: StudioProgram['frames']} =
+      JSON.parse(snapshot);
+    const program = new StudioProgram(device, settings);
+    const history: number[] = [];
+    try {
+      let report: GPUGraphExecutionReport | undefined;
+      for (const frame of frames) {
+        report = await program.run(frame.gain, frame.phase, frame.profile);
+        history.push(report.elapsedMilliseconds);
+      }
+      if (!report) throw new Error('Empty session');
+      return {program, report, history, last: frames[frames.length - 1]};
+    } catch (error) {
+      program.destroy();
+      throw error;
+    }
+  }
   /** Current compiler artifact. */
   readonly compiled: CompiledGPUGraph;
   /** Borrowed by each invocation. */
@@ -241,6 +269,7 @@ export class StudioProgram {
     const {outputs, report} = await this.compiled.runWithReport(bindings, {gpuTiming: profile});
     this.releaseOutputs();
     this.outputs = outputs;
+    if (this.frames.length <= 1024) this.frames.push({gain, phase, profile});
     if (outputs.result instanceof CPUVector)
       this.display = makeGPUVectorFromCPUVector(this.device, outputs.result);
     return report;

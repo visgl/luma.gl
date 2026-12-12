@@ -244,6 +244,14 @@ for (const [backend, getDevice] of [
             try {
               const stage = report.stages[0];
               if (stage.location !== 'gpu') throw new Error('Expected GPU execution');
+              const shared = traceGPUGraphOperation(stage, 'second');
+              expect(shared.commands).toEqual(traceGPUGraphOperation(stage, 'first').commands);
+              expect(shared.commands.length).toBeGreaterThan(0);
+              expect(shared.lifetimes?.length).toBeGreaterThan(0);
+              expect(traceGPUGraphOperation(stage, 'unused').eliminated).toEqual([
+                {operationId: 'unused'}
+              ]);
+              expect(explainGPUGraph(report)).toContain('Shared second → first');
               expect(stage.memory.resourceLifetimes?.map(resource => resource.id)).not.toEqual(
                 expect.arrayContaining(['second'])
               );

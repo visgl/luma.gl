@@ -635,6 +635,9 @@ export class CompiledGPUGraph<
           })
         });
       }
+      const lowering = this.fusion.eliminated.length
+        ? {...compilation.lowering, eliminated: this.fusion.eliminated}
+        : compilation.lowering;
       executable = compilation.graph.compile();
       if (packed && slots) {
         return new GPUGraphExecutable<Outputs, Inputs>(
@@ -644,7 +647,7 @@ export class CompiledGPUGraph<
           slots,
           packed,
           bindings,
-          {lowering: compilation.lowering, fusion: this.fusion.decisions, memory: executable.stats},
+          {lowering, fusion: this.fusion.decisions, memory: executable.stats},
           () => assert(!this.destroyed),
           releaseState
         );
@@ -652,7 +655,7 @@ export class CompiledGPUGraph<
       if (slots)
         return this.leaseExecutable(
           invocation,
-          {key: slots.key, parameters: scalars, executable, lowering: compilation.lowering},
+          {key: slots.key, parameters: scalars, executable, lowering},
           slots,
           this.cached.size ? 'layout-change' : 'miss',
           releaseState
@@ -661,7 +664,7 @@ export class CompiledGPUGraph<
         this.device,
         invocation,
         executable,
-        compilation.lowering,
+        lowering,
         () => {
           // Keep the compiled program alive until encoding and submission have completed.
           assert(!this.destroyed);
