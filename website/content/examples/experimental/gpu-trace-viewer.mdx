@@ -12,3 +12,14 @@ sidebar_custom_props:
 import {GPUTraceViewerExample} from '@site/src/examples';
 
 <GPUTraceViewerExample />
+
+### Follow one frame
+
+Zoom into a short interval, then select a span. In [the viewer](https://github.com/visgl/luma.gl/blob/master/examples/experimental/gpu-trace-viewer/app.ts), start at `createGraph`. The graph is compiled once for a set of resources. Each frame changes the view parameters.
+
+1. `addTemporalIndexAndLayout` finds candidate batches for the current time window.
+2. `addSpanVisibility` chooses representatives when several spans occupy one pixel.
+3. `addSpanCompaction` packs the visible IDs and writes indirect draw commands.
+4. `addTraceRendering` consumes those commands. The CPU never has to count the spans to issue the draw.
+
+For selection, follow `addFocusTraversal` and `addDependencyPicking` separately.

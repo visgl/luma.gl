@@ -8,7 +8,7 @@ const exampleSupport = {
   id: 'tutorials/shader-injection',
   mobileMode: 'full',
   mobileProfile: 'standard',
-  requirements: {backends: ['webgpu', 'webgl2']}
+  requirements: {backends: ['webgl2']}
 } satisfies ExampleSupportDefinition;
 
 export default exampleSupport;
