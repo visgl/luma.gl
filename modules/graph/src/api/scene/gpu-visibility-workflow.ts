@@ -16,6 +16,7 @@ import {
 import {
   getGPUCompactionCommandNodesWithDispatchLimit,
   GPUCompaction,
+  type GPUCompactionProps,
   type GPUCompactionInput
 } from '../../gpu-primitives/gpu-compaction';
 import {
@@ -56,6 +57,8 @@ export type GPUVisibilityWorkflowProps = {
   output: GPUCompactionInput;
   /** Destination for the visible count, often an indirect command's instance-count field. */
   count: GPUGraphDataView<'uint32'>;
+  /** Optionally generate follow-up compute work alongside the draw instance count. */
+  dispatch?: GPUCompactionProps['dispatch'];
   /** Optional caller-visible destination for the canonical composed mask. */
   outputMask?: GPUCompactionInput;
   /** Optional explicit stable source IDs. Identity IDs are generated when omitted. */
@@ -82,6 +85,7 @@ export class GPUVisibilityWorkflow {
   readonly output: GPUCompactionInput;
   /** Visible count or indirect instance-count destination. */
   readonly count: GPUGraphDataView<'uint32'>;
+  readonly dispatch?: GPUCompactionProps['dispatch'];
   /** Optional caller-visible canonical mask. */
   readonly outputMask?: GPUCompactionInput;
   /** Optional explicit source IDs. */
@@ -94,6 +98,7 @@ export class GPUVisibilityWorkflow {
     this.predicates = props.predicates;
     this.output = props.output;
     this.count = props.count;
+    this.dispatch = props.dispatch;
     this.outputMask = props.outputMask;
     this.sourceIds = props.sourceIds;
     this.firstSourceIndex = props.firstSourceIndex ?? 0;
@@ -209,7 +214,8 @@ export function getGPUVisibilityWorkflowCommandNodesWithDispatchLimit<Parameters
     input: sourceIds,
     flags: finalMask,
     output: workflow.output,
-    count: workflow.count
+    count: workflow.count,
+    dispatch: workflow.dispatch
   });
   nodes.push(
     ...getGPUCompactionCommandNodesWithDispatchLimit(
