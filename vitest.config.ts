@@ -148,6 +148,7 @@ const nodeCoveragePatterns = [
 // Benchmarks answer performance questions but do not add stable correctness coverage. Keep them
 // out of every pull request's instrumented browser run and expose them through an opt-in project.
 const browserBenchmarkTestPatterns = [
+  'modules/graph/test/api/graph/gpu-competitive-benchmark.spec.ts',
   'modules/graph/test/gpu-sfm/capture-benchmark.spec.ts',
   'modules/engine/test/splats/training/capture-benchmark.spec.ts',
   'modules/deck-gpu-layers/test/gpu-projected-point-performance.spec.ts',
