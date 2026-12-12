@@ -237,3 +237,65 @@ it('reports no ownership for implicit WebGL device reuse', async () => {
   expect(device.isLost).toBe(false);
   device.loseDevice();
 });
+
+/** Creates a WebGL2 context on a detached canvas of the given size, as a map library does. */
+function createOwnedContext(width: number, height: number): WebGL2RenderingContext {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  return canvas.getContext('webgl2')!;
+}
+
+it('an attached context follows the canvas size its owner sets', async () => {
+  const gl = createOwnedContext(100, 50);
+  const device = await webgl2Adapter.attach(gl);
+  const canvasContext = device.getDefaultCanvasContext();
+
+  // The owner resizes its canvas, as a map does on its own resize.
+  gl.canvas.width = 300;
+  gl.canvas.height = 150;
+  expect(canvasContext.getDrawingBufferSize(), 'drawing buffer follows the canvas').toEqual([
+    300, 150
+  ]);
+  const framebuffer = canvasContext.getCurrentFramebuffer();
+  expect([framebuffer.width, framebuffer.height], 'framebuffer follows the canvas').toEqual([
+    300, 150
+  ]);
+
+  device.destroy();
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+});
+
+it('a reattached context follows a canvas resized while nothing rendered with it', async () => {
+  const gl = createOwnedContext(100, 50);
+  const device = await webgl2Adapter.attach(gl);
+  device.getDefaultCanvasContext().getCurrentFramebuffer();
+
+  // A map overlay is removed, the map resizes, and the overlay is added again.
+  gl.canvas.width = 300;
+  gl.canvas.height = 150;
+  const reattached = await webgl2Adapter.attach(gl);
+  expect(reattached, 'attach returns the device already on the context').toBe(device);
+  const framebuffer = reattached.getDefaultCanvasContext().getCurrentFramebuffer();
+  expect([framebuffer.width, framebuffer.height]).toEqual([300, 150]);
+
+  device.destroy();
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+});
+
+it('an attached context never writes the canvas size its owner set', async () => {
+  const gl = createOwnedContext(100, 50);
+  const device = await webgl2Adapter.attach(gl);
+  const canvasContext = device.getDefaultCanvasContext();
+
+  canvasContext.setDrawingBufferSize(100, 50);
+  gl.canvas.width = 300;
+  gl.canvas.height = 150;
+  canvasContext.setDrawingBufferSize(100, 50);
+  canvasContext.getCurrentFramebuffer();
+  expect([gl.canvas.width, gl.canvas.height], 'canvas keeps its owner size').toEqual([300, 150]);
+  expect(canvasContext.getDrawingBufferSize()).toEqual([300, 150]);
+
+  device.destroy();
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+});

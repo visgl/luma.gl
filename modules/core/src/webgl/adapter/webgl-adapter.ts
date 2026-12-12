@@ -65,12 +65,17 @@ export class WebGLAdapter extends Adapter {
 
     const createCanvasContext = props.createCanvasContext === true ? {} : props.createCanvasContext;
 
-    // We create a new device using the provided WebGL context and its canvas
-    // Assume that whoever created the external context will be handling resizes.
+    // We create a new device using the provided WebGL context and its canvas.
+    // Whoever created the external context sizes its canvas, so the drawing buffer follows it.
     return new WebGLDevice({
       ...props,
       _handle: gl,
-      createCanvasContext: {canvas: gl.canvas, autoResize: false, ...createCanvasContext}
+      createCanvasContext: {
+        canvas: gl.canvas,
+        autoResize: false,
+        followCanvasSize: true,
+        ...createCanvasContext
+      }
     });
   }
 

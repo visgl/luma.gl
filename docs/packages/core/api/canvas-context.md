@@ -162,6 +162,7 @@ canvasContext.cssToDevicePixels([x, y]);
 | Property               | Type                                                 |                                                                                                                                        |
 | ---------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `autoResize?` | `boolean` | Whether to resize drawing buffer when canvas size changes |
+| `followCanvasSize?` | `boolean` | Whether the canvas's owner sizes it. Set by `attach()`. Defaults to `false`. |
 | `useDevicePixels?` | `boolean \| number` | Use physical pixels (`true`), CSS pixels (`false`), or a fixed ratio (`number`) when auto-resizing. |
 | `pixelSizeSource?` | `'exact' \| 'css-dpr'` | How tracked device pixel size is derived for HTML canvases. Defaults to `'exact'`. |
 | `width?` | `number` | Width in pixels of the canvas (if `canvas` is not supplied) |
@@ -181,6 +182,15 @@ Whether the framebuffer backing this canvas context is auto resized using device
 - `false` - Framebuffer is sized according to CSS pixel size.
 - `true` - Framebuffer is sized according to the device pixel ratio reported by the browser.
 - `number` - Drawing buffer uses CSS size multiplied by this fixed ratio.
+
+### `followCanvasSize: boolean`
+
+Whether the canvas's owner sizes it, such as a map library that shares its WebGL context.
+
+- The drawing buffer follows `canvas.width` and `canvas.height`, including sizes set while nothing rendered with the context.
+- `setDrawingBufferSize()` is ignored, and luma.gl never writes the canvas size.
+
+`webgl2Adapter.attach()` and `luma.attachDevice()` set it. Pass `followCanvasSize: false` in `createCanvasContext` to size an attached canvas with `setDrawingBufferSize()` instead.
 
 ### `pixelSizeSource: 'exact' | 'css-dpr'`
 

@@ -40,6 +40,12 @@ export type CanvasContextProps = {
   pixelSizeSource?: 'exact' | 'css-dpr';
   /** Whether to track window resizes. */
   autoResize?: boolean;
+  /**
+   * Whether the canvas's owner sizes it, such as a map that shares its WebGL context. The drawing
+   * buffer then follows `canvas.width` and `canvas.height`, resize requests are ignored, and the
+   * canvas size is never written. `attach()` sets this for an external WebGL context.
+   */
+  followCanvasSize?: boolean;
   /** @see https://developer.mozilla.org/en-US/docs/Web/API/GPUCanvasContext/configure#alphamode */
   alphaMode?: 'opaque' | 'premultiplied';
   /** @see https://developer.mozilla.org/en-US/docs/Web/API/GPUCanvasContext/configure#colorspace */
@@ -86,6 +92,7 @@ export abstract class CanvasSurface {
     useDevicePixels: true,
     pixelSizeSource: 'exact',
     autoResize: true,
+    followCanvasSize: false,
     container: null,
     visible: true,
     alphaMode: 'opaque',
@@ -240,6 +247,9 @@ export abstract class CanvasSurface {
   }
 
   getDrawingBufferSize(): [number, number] {
+    if (this.props.followCanvasSize) {
+      return [this.canvas.width, this.canvas.height];
+    }
     return [this.drawingBufferWidth, this.drawingBufferHeight];
   }
 
@@ -253,6 +263,10 @@ export abstract class CanvasSurface {
    * pending request when it is applied, the current canvas dimensions take precedence.
    */
   setDrawingBufferSize(width: number, height: number) {
+    if (this.props.followCanvasSize) {
+      // The canvas owner decides the size.
+      return;
+    }
     width = Math.floor(width);
     height = Math.floor(height);
     if (this.drawingBufferWidth === width && this.drawingBufferHeight === height) {
@@ -447,6 +461,10 @@ export abstract class CanvasSurface {
   }
 
   _resizeDrawingBufferIfNeeded() {
+    if (this.props.followCanvasSize) {
+      this._followCanvasSize();
+      return;
+    }
     if (this._needsDrawingBufferResize) {
       this._needsDrawingBufferResize = false;
       // The canvas owner (e.g. a basemap sharing the context) may have resized the canvas again
@@ -477,6 +495,21 @@ export abstract class CanvasSurface {
         this._configureDevice();
         this._configuredDrawingBufferSize = [this.drawingBufferWidth, this.drawingBufferHeight];
       }
+    }
+  }
+
+  /** Matches the drawing buffer to the canvas size its owner set, without writing the canvas. */
+  protected _followCanvasSize(): void {
+    this._needsDrawingBufferResize = false;
+    this.drawingBufferWidth = this.canvas.width;
+    this.drawingBufferHeight = this.canvas.height;
+    const [configuredWidth, configuredHeight] = this._configuredDrawingBufferSize;
+    if (
+      this.drawingBufferWidth !== configuredWidth ||
+      this.drawingBufferHeight !== configuredHeight
+    ) {
+      this._configureDevice();
+      this._configuredDrawingBufferSize = [this.drawingBufferWidth, this.drawingBufferHeight];
     }
   }
 

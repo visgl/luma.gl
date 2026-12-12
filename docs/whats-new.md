@@ -2,6 +2,8 @@
 
 ## Upcoming
 
+- An attached WebGL context follows the canvas size its owner sets, such as a map that shares its
+  context. See [`followCanvasSize`](./packages/core/api/canvas-context.md#followcanvassize-boolean).
 - [Persistent GPU Graph executables](./packages/graph/api/gpu-graph-executable.md) retain output
   storage and a compiled schedule across frames. Update scalars, rebind compatible resources
   and record computation and drawing in one submission.
