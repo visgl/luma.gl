@@ -16,6 +16,34 @@ Pull the relief angle slider to one side. Each point comes from a visible sample
 
 <BufferAtlas kind="canyon" />
 
+## Compare draw order and depth testing
+
+The two discs intersect. On the left, the last disc drawn covers the overlap. On the right,
+each fragment has to pass the depth test. Drag the divider across the intersection, then
+reverse the draw order. The nearer surface should still win on the right.
+
+<DepthInlineExample />
+
+Turn off **Write depth**. The first disc now leaves the cleared depth of 1 untouched, so
+the second disc passes everywhere it covers. Both sides follow draw order again.
+Drag either side to orbit both views. Hold Command or Ctrl while scrolling to zoom.
+
+## Reverse-Z
+
+When two distant surfaces round to the same depth, they can flicker as the camera moves.
+Reverse-Z maps distant surfaces toward zero, where floating-point depth values are closer together.
+
+The gold chevrons sit 0.05 units in front of a blue panel about 1,000 units away.
+Both views use `depth32float` and draw the chevrons first. On the left, conventional
+depth can round both surfaces to the same value. The panel wins ties and erases
+parts of the pattern. On the right, reverse-Z keeps the two depths distinct.
+
+<DepthInlineExample precision />
+
+Orbit the panel to see where the pattern breaks up. Move the near plane out toward
+100 to recover detail on the left. Moving it too far in a real scene would also clip
+nearby objects.
+
 ## Configure opaque rendering
 
 This example creates an offscreen target. Supply the model with a conventional projection for the backend and color output compatible with the target.
@@ -41,18 +69,6 @@ device.submit();
 ```
 
 Clearing to 1 starts each sample at the far end of the range. A closer fragment passes the comparison and replaces the stored value. The pipeline defaults (`depthWriteEnabled: false`, `depthCompare: 'always'`) require explicit configuration for opaque occlusion. Reuse the framebuffer across frames and destroy it when finished.
-
-### Compare draw order and depth testing
-
-The two discs intersect. On the left, the last disc drawn covers the overlap. On the right,
-each fragment has to pass the depth test. Drag the divider across the intersection, then
-reverse the draw order. The nearer surface should still win on the right.
-
-<DepthInlineExample />
-
-Turn off **Write depth**. The first disc now leaves the cleared depth of 1 untouched, so
-the second disc passes everywhere it covers. Both sides follow draw order again.
-Drag either side to orbit both views. Hold Command or Ctrl while scrolling to zoom.
 
 ## From projection to stored depth
 
@@ -116,20 +132,9 @@ When the shader can guarantee the final depth only increases or only decreases r
 
 For an opaque pass followed by transparent geometry, draw opaque surfaces with depth writes enabled. Begin the second pass on the same framebuffer with `clearColor: false`, `clearDepth: false` and `depthReadOnly: true`. Use the same projection convention and depth comparison, turn off depth writes, and configure blending for the transparent draws. When using conventional alpha blending, sort those draws back to front. Clearing depth again would let transparent fragments behind opaque surfaces pass.
 
-## Reverse-Z
+## Configure reverse-Z
 
 Perspective depth concentrates precision near the camera. Two distant surfaces can round to the same stored value and flicker as the camera moves. Moving the near plane farther from the eye improves conventional precision. For large depth ranges, a reversed projection paired with floating-point storage places distant depths close to zero, where representable floats are closer together.
-
-The gold chevrons sit 0.05 units in front of a blue panel about 1,000 units away.
-Both views use `depth32float` and draw the chevrons first. On the left, conventional
-depth can round both surfaces to the same value. The panel wins ties and erases
-parts of the pattern. On the right, reverse-Z keeps the two depths distinct.
-
-<DepthInlineExample precision />
-
-Orbit the panel to see where the pattern breaks up. Move the near plane out toward
-100 to recover detail on the left. Moving it too far in a real scene would also clip
-nearby objects.
 
 | Setting | Conventional | Reverse-Z |
 | --- | --- | --- |
