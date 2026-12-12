@@ -1,10 +1,15 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Physics Batch Lab</title>
-<style>html,body{margin:0;height:100%;background:#101820;color:#dce8f0;font:13px system-ui}canvas{width:100%;height:100%;display:block}#info{position:fixed;inset:16px;z-index:10;pointer-events:none}#info .luma-example-infobox{pointer-events:auto}label{display:flex;justify-content:space-between;gap:12px;margin:10px 0}label[hidden]{display:none}input{width:90px}input,select,button{font:inherit;color:var(--luma-infobox-text,#dce8f0);background:var(--luma-infobox-control,#1e293a);border:1px solid var(--luma-infobox-control-border,#506070);border-radius:4px;padding:4px 7px}button:disabled{opacity:.5}output{display:block;white-space:pre-wrap;margin-top:12px;font:12px monospace}a{color:#80caff}button{margin-right:8px}</style>  <script type="module" crossorigin src="./assets/index-Cds_WFZL.js"></script>
+<style>html,body{margin:0;height:100%;background:#101820;color:#dce8f0;font:13px system-ui}canvas{width:100%;height:100%;display:block}#info{position:fixed;inset:16px;z-index:10;pointer-events:none}#info .luma-example-infobox{pointer-events:auto}label{display:flex;justify-content:space-between;gap:12px;margin:10px 0}label[hidden]{display:none}input{width:90px}input,select,button{font:inherit;color:var(--luma-infobox-text,#dce8f0);background:var(--luma-infobox-control,#1e293a);border:1px solid var(--luma-infobox-control-border,#506070);border-radius:4px;padding:4px 7px}button:disabled{opacity:.5}output{display:block;white-space:pre-wrap;margin-top:12px;font:12px monospace}a{color:#80caff}button{margin-right:8px}#launch{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(360px,80vw);text-align:center;line-height:1.6}
+#launch strong{font-size:22px}
+#launch button{background:#78e4cf;color:#102531;border:0;border-radius:8px;font-weight:600;padding:12px 18px;cursor:pointer}
+#launch output{display:block;margin-top:12px}
+</style>  <script type="module" crossorigin src="./assets/index-Umm0Fw-6.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/wgsl-interface-scan-DHLjrrw8.js">
   <link rel="stylesheet" crossorigin href="./assets/index-D3cdcgIO.css">
 </head>
 <body><canvas id="world" aria-label="Final sampled state of the first independent world"></canvas><div id="info"></div>
+<div id="launch"><strong>Physics Batch Lab</strong><p>Configure the workload in the panel or run the default benchmark to see the final poses.</p><button id="start-benchmark" disabled>Run benchmark</button><output id="launch-status" role="status"></output></div>
 <section id="lab-controls" hidden>
 <label>Worlds<input id="worlds" type="number" value="4" min="1" max="4096"></label>
 <label>Bodies per world<input id="bodies" type="number" value="128" min="1" max="65535"></label>

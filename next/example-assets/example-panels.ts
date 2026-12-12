@@ -254,7 +254,11 @@ function ExampleSourcePanelContent({
   }, []);
 
   useEffect(() => {
-    const sourcePaths = explicitSourcePaths ?? getCurrentExampleSourcePaths();
+    // Presets can share an implementation even when their gallery URLs differ.
+    const sourceRoot = sourcePanelRef.current
+      ?.closest('[data-example-source-root]')
+      ?.getAttribute('data-example-source-root');
+    const sourcePaths = explicitSourcePaths ?? getCurrentExampleSourcePaths(sourceRoot);
     if (sourcePaths.length === 0) {
       setSourceResult({error: 'Unable to determine source code path.'});
       return;
@@ -357,7 +361,13 @@ function isWebsiteExample(): boolean {
   return typeof window !== 'undefined' && Boolean((window as Window & {website?: boolean}).website);
 }
 
-function getCurrentExampleSourcePaths(): string[] {
+function getCurrentExampleSourcePaths(sourceRoot?: string | null): string[] {
+  if (sourceRoot) {
+    return /\.[cm]?[jt]sx?$/.test(sourceRoot)
+      ? [sourceRoot]
+      : [`${sourceRoot}/app.ts`, `${sourceRoot}/app.tsx`];
+  }
+
   if (typeof window === 'undefined') {
     return [];
   }

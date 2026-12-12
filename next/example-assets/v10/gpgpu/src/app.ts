@@ -47,7 +47,8 @@ export function initializeGPGPUShowcase(props: GPGPUShowcaseProps = {}): GPGPUSh
   const ownsEvaluationDevice = !props.device;
   const elements = getRenderedTableElements();
   const expressionElements = getExpressionElements();
-  const requestedExpression = getRequestedExpression();
+  const requestedExpression =
+    getRequestedExpression() ?? (props.useSimpleGraph ? 'length(fround(coordinates))' : null);
   let animationFrameId: number | null = null;
   let isDestroyed = false;
   let renderer: VirtualGPUTableRenderer | null = null;

@@ -139,7 +139,13 @@ export class VirtualGPUTableRenderer {
     const fragment = document.createDocumentFragment();
     fragment.appendChild(makeHeaderCell('row', 'Arrow row index', 'row-index'));
     for (const column of this.columns) {
-      fragment.appendChild(makeHeaderCell(column.id, column.logicalType));
+      fragment.appendChild(
+        makeHeaderCell(
+          column.id,
+          column.logicalType,
+          column.id === 'output' ? 'output-column' : undefined
+        )
+      );
     }
     this.elements.headerRow.replaceChildren(fragment);
     this.scheduleWidthMeasurement();
@@ -166,7 +172,7 @@ export class VirtualGPUTableRenderer {
 
     row.appendChild(makeCell(formatInteger(rowIndex), 'row-index'));
     for (const column of this.columns) {
-      const cell = makeCell('');
+      const cell = makeCell('', column.id === 'output' ? 'output-column' : undefined);
       row.appendChild(cell);
       this.renderCell(cell, column, rowIndex, version);
     }

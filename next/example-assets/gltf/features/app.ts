@@ -84,7 +84,7 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
   areaLightOutlines?: AreaLightOutlines;
   showAreaLights = true;
   cutawayWalls = true;
-  areaScene: 'demo' | 'living-room' = 'living-room';
+  areaScene: 'demo' | 'living-room' = 'demo';
   loadGeneration = 0;
   readonly wallModels = new Set<ModelNode>();
   cameraFieldOfView = Math.PI / 3;
@@ -323,17 +323,23 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
         GLTFLoader,
         this.feature === 'area-lights'
           ? {
-              fetch: (input: RequestInfo | URL, options?: RequestInit) => {
-                const url =
-                  typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-                const resource =
-                  url === modelUrl
-                    ? url
-                    : url.replace(
-                        'https://raw.githubusercontent.com/',
-                        'https://media.githubusercontent.com/media/'
-                      );
-                return globalThis.fetch(resource, options);
+              core: {
+                fetch: (input: RequestInfo | URL, options?: RequestInit) => {
+                  const url =
+                    typeof input === 'string'
+                      ? input
+                      : input instanceof URL
+                        ? input.href
+                        : input.url;
+                  const resource =
+                    url === modelUrl
+                      ? url
+                      : url.replace(
+                          'https://raw.githubusercontent.com/',
+                          'https://media.githubusercontent.com/media/'
+                        );
+                  return globalThis.fetch(resource, options);
+                }
               }
             }
           : {}
