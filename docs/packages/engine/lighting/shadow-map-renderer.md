@@ -28,12 +28,6 @@ maps and more samples for the blocker search and filter.
 
 <ShadowMapInlineExample example="quality" />
 
-| Quality | Cascades | Directional | Spot | Point face | Blocker/filter | Contact scale/steps |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `low` | 3 | 1024 | 512 | 256 | 8 / 12 | 0.5 / 12 |
-| `balanced` | 4 | 1536 | 1024 | 512 | 16 / 24 | 0.75 / 24 |
-| `cinematic` | 4 | 2048 | 2048 | 1024 | 24 / 48 | 1.0 / 40 |
-
 ## Contact refinement
 
 Drag the divider across the base of the sphere to compare the shadow map alone on the left with
@@ -41,13 +35,6 @@ contact refinement on the right. Both sides use the same shadow map. The contact
 darker patch directly under the sphere.
 
 <ShadowMapInlineExample example="contact" />
-
-`contactShadows` from `@luma.gl/engine/lighting` runs a depth ray-march, two depth/normal-aware
-bilateral passes, and a composite. Bind camera depth, view-space normals, projection matrices, the
-primary directional-light vector, and a texture containing that light's already-shadowed direct
-contribution. The composite subtracts only the occluded directional direct term, preserving ambient
-and emissive lighting. Run contact refinement immediately after scene shading and before SSAO, SSR,
-fog, outlines, TAA, and motion blur.
 
 ## Cascade coverage
 
@@ -58,6 +45,23 @@ which cascade covers each part of the scene. The
 while the fragment shader selects the view for each pixel.
 
 <ShadowMapInlineExample example="cascades" />
+
+## Quality preset settings
+
+| Quality | Cascades | Directional | Spot | Point face | Blocker/filter | Contact scale/steps |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `low` | 3 | 1024 | 512 | 256 | 8 / 12 | 0.5 / 12 |
+| `balanced` | 4 | 1536 | 1024 | 512 | 16 / 24 | 0.75 / 24 |
+| `cinematic` | 4 | 2048 | 2048 | 1024 | 24 / 48 | 1.0 / 40 |
+
+## Configure contact refinement
+
+`contactShadows` from `@luma.gl/engine/lighting` runs a depth ray-march, two depth/normal-aware
+bilateral passes, and a composite. Bind camera depth, view-space normals, projection matrices, the
+primary directional-light vector, and a texture containing that light's already-shadowed direct
+contribution. The composite subtracts only the occluded directional direct term, preserving ambient
+and emissive lighting. Run contact refinement immediately after scene shading and before SSAO, SSR,
+fog, outlines, TAA, and motion blur.
 
 ## Usage
 

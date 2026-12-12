@@ -6,9 +6,61 @@ import {VideoTextureExample} from '@site/src/examples';
 
 <GpuGuideDocsTabs group="shader-data" active="textures" />
 
-Choose a texture's dimensions, format, and usage before allocating it. An image sampled by a fragment shader, an offscreen render target, and an array of data values can all use textures, but they have different format and filtering requirements. Check the [texture format reference](/docs/packages/core/shadertypes/texture-formats) and device capabilities when selecting a format.
+A texture stores an image or other data. A sampler decides how the GPU reads it.
+Drag the dividers below to see how filtering changes the same surface up close,
+in the distance, and at a shallow angle.
+
+## Sampling
+
+All three comparisons use the same camera on both sides. Drag either side to orbit.
+Hold Command or Ctrl while scrolling to zoom.
+
+### Filtering
+
+When a texel covers several screen pixels, `magFilter` controls **magnification**.
+On the left, nearest filtering picks one texel. On the right, linear filtering
+blends the four neighbors around the sample position. Drag the divider across
+a corner of this 8 × 8 checkerboard to see the difference.
+
+<SamplingInlineExample study="magnification" />
+
+Increase **Repeats** to fit more copies of the same texture on the plane.
+
+### Mipmaps
+
+A mipmap chain stores successively smaller versions of an image. In the distance,
+four neighboring texels from the original image may cover only a fraction of a
+pixel’s footprint. Sampling a smaller image averages more of the original area.
+
+On the left, the sampler is restricted to level zero. Watch for false bands as
+you move the camera. On the right, filtering across mip levels lets the distant
+checks settle into their average color.
+
+<SamplingInlineExample study="mipmaps" />
+
+### Anisotropic filtering
+
+At a shallow angle, a screen pixel can cover a long, narrow patch of texture.
+Trilinear filtering on the left can blur stripes that are still wide enough
+to see. On the right, anisotropic filtering takes samples along the longer
+direction to preserve detail across the stripes.
+
+<SamplingInlineExample study="anisotropy" />
+
+Raise the camera toward a top-down view to reduce the difference. The sampler’s
+`maxAnisotropy` sets an upper limit. The actual result depends on the GPU.
+On WebGPU, set all three filters to `'linear'` when requesting anisotropy above one.
+
+## Video frames
+
+Watch the generated video wrap around the cylinder. WebGL 2 copies each frame
+into a texture. WebGPU samples the video directly. Camera input is optional.
+
+<VideoTextureExample embedded showStats={false} />
 
 ## Allocate and upload
+
+Choose a texture's dimensions, format, and usage before allocating it. An image sampled by a fragment shader, an offscreen render target, and an array of data values can all use textures, but they have different format and filtering requirements. Check the [texture format reference](/docs/packages/core/shadertypes/texture-formats) and device capabilities when selecting a format.
 
 Use a sampled texture for shader reads. Add render attachment usage if a pass will write into it. Recreate a size-dependent texture when its dimensions change. See [Commands, passes, and presentation](./gpu-commands.md#draw-to-a-texture) for a framebuffer example.
 
@@ -83,7 +135,7 @@ Provide explicit layout fields when:
 
 When copying between buffers and textures on WebGPU, explicit row strides may need padding to 256-byte boundaries. Keep the logical image width separate from the padded buffer stride. Check the upload method's layout requirements before reusing a buffer prepared for another backend.
 
-## Sampling
+## Sampling in shaders
 
 Sampling reads a texture at coordinates supplied by a shader. For a 2D texture,
 normalized coordinates run from zero to one along each axis. The sampler decides
@@ -101,17 +153,7 @@ In WGSL, pass the texture and sampler separately.
 let color = textureSample(imageTexture, imageSampler, uv);
 ```
 
-### Filtering
-
-When a texel covers several screen pixels, `magFilter` controls **magnification**.
-On the left, nearest filtering picks one texel. On the right, linear filtering
-blends the four neighbors around the sample position. Drag the divider across
-a corner of this 8 × 8 checkerboard to see the difference.
-
-<SamplingInlineExample study="magnification" />
-
-Drag either side to orbit both views. Hold Command or Ctrl while scrolling to
-zoom. Increase **Repeats** to fit more copies of the same texture on the plane.
+## Filter and mip level settings
 
 When a pixel covers several texels, `minFilter` controls **minification** within
 each mip level. Linear filtering requires a filterable format. With transparent
@@ -119,19 +161,7 @@ images, use premultiplied colors to avoid halos from transparent texels.
 [Polygon antialiasing](/docs/api-guide/gpu/gpu-antialiasing) addresses a different
 problem at the edges of geometry.
 
-### Mipmaps
-
-A mipmap chain stores successively smaller versions of an image. In the distance,
-four neighboring texels from the original image may cover only a fraction of a
-pixel’s footprint. Sampling a smaller image averages more of the original area.
-
-On the left, the sampler is restricted to level zero. Watch for false bands as
-you move the camera. On the right, filtering across mip levels lets the distant
-checks settle into their average color.
-
-<SamplingInlineExample study="mipmaps" />
-
-Both sides use a 64 × 64 image with seven levels down to 1 × 1. Allocate the
+The [mipmap comparison](#mipmaps) uses a 64 × 64 image with seven levels down to 1 × 1. Allocate the
 levels with `mipLevels` and initialize each with `texture.writeData(data, {mipLevel})`.
 Allocating levels alone leaves the smaller images empty.
 
@@ -149,24 +179,9 @@ The sampler's `mipmapFilter` chooses how to combine levels.
 | `mipmapFilter: 'linear'` | Blend two adjacent levels. Combined with linear minification this gives trilinear filtering. |
 | `lodMaxClamp: 0` | Restrict sampling to the base level. |
 
-### Anisotropic filtering
+## Choose a video texture
 
-At a shallow angle, a screen pixel can cover a long, narrow patch of texture.
-Trilinear filtering on the left can blur stripes that are still wide enough
-to see. On the right, anisotropic filtering takes samples along the longer
-direction to preserve detail across the stripes.
-
-<SamplingInlineExample study="anisotropy" />
-
-Raise the camera toward a top-down view to reduce the difference. The sampler’s
-`maxAnisotropy` sets an upper limit. The actual result depends on the GPU.
-On WebGPU, set all three filters to `'linear'` when requesting anisotropy above one.
-
-## Video frames
-
-Use copied sampling when the same shader must run on WebGL 2 and WebGPU. Use an external texture when the WebGPU shader accepts `texture_external` and the frame is consumed immediately. The example starts with a generated video; camera input is optional.
-
-<VideoTextureExample embedded showStats={false} />
+Use copied sampling when the same shader must run on WebGL 2 and WebGPU. Use an external texture when the WebGPU shader accepts `texture_external` and the frame is consumed immediately.
 
 | Need | luma.gl API | Shader binding | Notes |
 | --- | --- | --- | --- |
