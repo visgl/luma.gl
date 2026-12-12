@@ -110,7 +110,7 @@ test('the backend support table covers every exported graph operation exactly on
     .map(([name]) => name);
   const rows = [
     ...documentation.matchAll(
-      /^\| \[\x60(\w+)\x60\]\(([^)]+)\) \| (Yes|No|Limited|Host) \| (Yes|No|Limited|Host) \| ([^|]+) \|$/gm
+      /^\| \[\x60(\w+)\x60\]\(([^)]+)\) \| (✅|❌|⚠️|🖥️) \| (✅|❌|⚠️|🖥️) \| ([^|]+) \|$/gm
     )
   ];
   expect(rows.map(row => row[1]).sort()).toEqual(operations.sort());
@@ -119,6 +119,6 @@ test('the backend support table covers every exported graph operation exactly on
     const reference = readFileSync(resolve('docs/packages/graph/api', file), 'utf8');
     if (anchor) expect(reference.toLowerCase().replaceAll(' ', '-')).toContain('##-' + anchor);
     const definition = Reflect.get(graphApi, name);
-    expect(webgl !== 'No').toBe(typeof definition.lowerWebGL === 'function');
+    expect(webgl !== '❌').toBe(typeof definition.lowerWebGL === 'function');
   }
 });

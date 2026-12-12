@@ -23,28 +23,26 @@ A missing implementation fails compilation. The graph never switches devices or 
 fallback. This table covers GPUGraph. [GPUSimpleGraph](../gpu-simple-graph/README.md) has its
 own evaluator and coverage.
 
-The columns describe whether a graph can use each operation on the selected device.
-**Limited** means only the cases in Comments are supported. **Host** means the scheduler runs
-a JavaScript callback on the CPU.
+✅ Supported · ⚠️ Limited to the cases in Comments · ❌ Unsupported · 🖥️ Runs on the CPU
 
 | Operation | WebGPU | WebGL 2 | Comments |
-| --- | --- | --- | --- |
-| [`gpuUpload`](./gpu-transfer-operations.md#upload) | Yes | Yes | Uploads packed vector chunks without merging them. |
-| [`gpuCopy`](./gpu-transfer-operations.md#copy) | Yes | Limited | WebGL supports vectors. Graph texture copies require WebGPU to preserve mip and layer selection. |
-| [`gpuExpression`](./gpu-expression-operation.md) | Yes | Limited | WebGL accepts one float32 vector, numeric literals, negation and basic arithmetic. |
-| [`gpuDrawFullscreen`](./gpu-fullscreen-draw-operation.md) | Yes | No | Runs a WGSL fragment shader over textures. |
-| [`gpuCompact`](./gpu-compaction-operation.md) | Yes | No | Compacts unsigned 32-bit values. |
-| [`gpuMultiplyAdd`](./gpu-operation.md#compiler-operations) | Yes | No | Multiplies a float32 vector by a scalar and adds a vector. |
-| [`gpuDotProduct`](./gpu-operation.md#compiler-operations) | Yes | No | Reduces two float32 vectors to one scalar. |
-| [`gpuGroupAggregate`](./gpu-operation.md#compiler-operations) | Yes | No | Groups by dense unsigned keys. |
-| [`gpuReduce`](./gpu-operation.md#compiler-operations) | Yes | No | Reduces a numeric vector. |
-| [`gpuSparseMatVec`](./gpu-operation.md#compiler-operations) | Yes | No | Multiplies a compressed sparse row matrix by a vector. |
-| [`gpuScalarArithmetic`](./gpu-operation.md#compiler-operations) | Yes | No | Computes a scalar result. |
-| [`gpuScalarCompare`](./gpu-operation.md#compiler-operations) | Yes | No | Produces an unsigned scalar predicate. |
-| [`gpuScalarLiteral`](./gpu-operation.md#compiler-operations) | Yes | No | Writes a constant into scalar storage. |
-| [`gpuCommand`](./gpu-operation.md#compiler-operations) | Yes | No | Supplies explicit command nodes. |
-| [`gpuRender`](./gpu-operation.md#compiler-operations) | Yes | No | Contributes explicit render passes. |
-| [`cpuCallback`](./data-flow.md#stage-boundaries) | Host | No | Introduces a CPU stage and any transfers needed for its inputs or outputs. |
+| --- | :---: | :---: | --- |
+| [`gpuUpload`](./gpu-transfer-operations.md#upload) | ✅ | ✅ | Uploads packed vector chunks without merging them. |
+| [`gpuCopy`](./gpu-transfer-operations.md#copy) | ✅ | ⚠️ | WebGL supports vectors. Graph texture copies require WebGPU to preserve mip and layer selection. |
+| [`gpuExpression`](./gpu-expression-operation.md) | ✅ | ⚠️ | WebGL accepts one float32 vector, numeric literals, negation and basic arithmetic. |
+| [`gpuDrawFullscreen`](./gpu-fullscreen-draw-operation.md) | ✅ | ❌ | Runs a WGSL fragment shader over textures. |
+| [`gpuCompact`](./gpu-compaction-operation.md) | ✅ | ❌ | Compacts unsigned 32-bit values. |
+| [`gpuMultiplyAdd`](./gpu-operation.md#compiler-operations) | ✅ | ❌ | Multiplies a float32 vector by a scalar and adds a vector. |
+| [`gpuDotProduct`](./gpu-operation.md#compiler-operations) | ✅ | ❌ | Reduces two float32 vectors to one scalar. |
+| [`gpuGroupAggregate`](./gpu-operation.md#compiler-operations) | ✅ | ❌ | Groups by dense unsigned keys. |
+| [`gpuReduce`](./gpu-operation.md#compiler-operations) | ✅ | ❌ | Reduces a numeric vector. |
+| [`gpuSparseMatVec`](./gpu-operation.md#compiler-operations) | ✅ | ❌ | Multiplies a compressed sparse row matrix by a vector. |
+| [`gpuScalarArithmetic`](./gpu-operation.md#compiler-operations) | ✅ | ❌ | Computes a scalar result. |
+| [`gpuScalarCompare`](./gpu-operation.md#compiler-operations) | ✅ | ❌ | Produces an unsigned scalar predicate. |
+| [`gpuScalarLiteral`](./gpu-operation.md#compiler-operations) | ✅ | ❌ | Writes a constant into scalar storage. |
+| [`gpuCommand`](./gpu-operation.md#compiler-operations) | ✅ | ❌ | Supplies explicit command nodes. |
+| [`gpuRender`](./gpu-operation.md#compiler-operations) | ✅ | ❌ | Contributes explicit render passes. |
+| [`cpuCallback`](./data-flow.md#stage-boundaries) | 🖥️ | ❌ | Introduces a CPU stage and any transfers needed for its inputs or outputs. |
 
 For WebGL 2, use GPU-resident vector inputs or explicit uploads. Draws execute while encoding,
 so abandoning an encoder cannot undo a draw.
