@@ -4,6 +4,7 @@
 
 import {assert, Buffer, Texture} from '@luma.gl/core/api';
 import {RenderKernel} from '../kernels/render-kernel';
+import {getGPUVectorFormatInfo} from '../api/data/gpu-vector-format';
 import type {GPUGraphOperationLoweringContext} from '../api/graph/compiler/gpu-graph-lowering';
 import type {
   GPUCommandGraph,
@@ -94,6 +95,16 @@ function packRows<Parameters>(
   vector: GPUGraphVectorView,
   write: boolean
 ) {
+  if (graph.device.type === 'webgpu') {
+    const byteLength =
+      Math.max(1, vector.length) * getGPUVectorFormatInfo(vector.format).byteLength;
+    const bindingLimit = graph.device.limits.maxStorageBufferBindingSize;
+    if (byteLength > bindingLimit) {
+      throw new Error(
+        `${id} requires a ${byteLength}-byte storage binding, exceeding maxStorageBufferBindingSize (${bindingLimit})`
+      );
+    }
+  }
   const [first] = vector.data;
   if (vector.data.length === 1 && !first.byteOffset && first.byteStride === first.rowByteLength)
     return first;

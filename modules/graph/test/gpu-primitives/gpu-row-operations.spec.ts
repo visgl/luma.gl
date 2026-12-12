@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {expect, test} from 'vitest';
+import {expect, test, vi} from 'vitest';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPUGraph, gpuUpload, gpuExpression, type GPUVector} from '@luma.gl/graph/api';
 import {gpuSequence, gpuGather, gpuSegmentMap, gpuExtent} from '@luma.gl/graph/gpu-primitives';
@@ -134,3 +134,20 @@ for (const [backend, getDevice] of [
     }
   });
 }
+
+test('WebGPU rejects packed rows beyond the storage binding limit', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUGraph();
+  graph.add(gpuSequence, {output: 'values', length: 8, chunkLengths: [4, 4]});
+  const compiled = graph.compile(device, {outputs: ['values']});
+  const limit = vi.spyOn(device.limits, 'maxStorageBufferBindingSize', 'get').mockReturnValue(16);
+  try {
+    await expect(compiled.run({})).rejects.toThrow(
+      'values-sequence-result requires a 32-byte storage binding, exceeding maxStorageBufferBindingSize (16)'
+    );
+  } finally {
+    limit.mockRestore();
+    compiled.destroy();
+  }
+});
