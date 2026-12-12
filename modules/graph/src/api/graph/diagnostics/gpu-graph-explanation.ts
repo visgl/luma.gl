@@ -9,11 +9,19 @@ import type {
 } from './gpu-execution-report';
 
 /** Follow successful fusions to the commands and decisions that implement an authored operation. */
-export function traceGPUGraphOperation(stage: GPUGraphInvocationPlan, operationId: string) {
+export function traceGPUGraphOperation(
+  stage: GPUGraphInvocationPlan & {
+    encoding?: {nodes: readonly {id: string; resources?: readonly {id: string}[]}[]};
+  },
+  operationId: string
+) {
   const fusion = stage.fusion ?? [];
   const successors = new Map(
     fusion.filter(pair => pair.fused).map(pair => [pair.producer, pair.consumer])
   );
+  const eliminated = stage.lowering.eliminated ?? [];
+  for (const entry of eliminated)
+    if (entry.replacement !== undefined) successors.set(entry.operationId, entry.replacement);
   const path = new Set<string>();
   let target = operationId;
   while (!path.has(target)) {
@@ -23,14 +31,23 @@ export function traceGPUGraphOperation(stage: GPUGraphInvocationPlan, operationI
     target = next;
   }
   const nodes = new Map(stage.lowering.nodes.map(node => [node.nodeId, node]));
+  const commands = stage.memory.nodeOrder.flatMap(id => {
+    const node = nodes.get(id);
+    return node?.operationPath.includes(target) ? [node] : [];
+  });
+  const ids = new Set(commands.map(command => command.nodeId));
+  const resources = new Set(
+    stage.encoding?.nodes.flatMap(node =>
+      ids.has(node.id) ? (node.resources?.map(resource => resource.id) ?? []) : []
+    )
+  );
   return {
     operationId,
     target,
+    eliminated: eliminated.filter(entry => path.has(entry.operationId)),
+    lifetimes: stage.memory.resourceLifetimes?.filter(resource => resources.has(resource.id)),
     fusion: fusion.filter(pair => path.has(pair.producer) || path.has(pair.consumer)),
-    commands: stage.memory.nodeOrder.flatMap(id => {
-      const node = nodes.get(id);
-      return node?.operationPath.includes(target) ? [node] : [];
-    }),
+    commands,
     decisions: stage.lowering.decisions.filter(decision => decision.operationId === target)
   };
 }
@@ -77,6 +94,14 @@ function describeFusion(fusion: GPUGraphInvocationPlan['fusion'] = []) {
 /** List concrete commands in submission order, including commands without a semantic origin. */
 function describeStage(stage: GPUGraphInvocationPlan) {
   const lines = describeFusion(stage.fusion);
+  for (const entry of stage.lowering.eliminated ?? [])
+    lines.push(
+      entry.replacement === undefined
+        ? '  Unused ' + entry.operationId
+        : '  Shared ' + entry.operationId + ' → ' + entry.replacement
+    );
+  if (stage.memory.peakLiveTransientBytes !== undefined)
+    lines.push('  Peak live transients · ' + stage.memory.peakLiveTransientBytes + ' B');
   if (stage.cacheStatus)
     lines.push(`  Cache ${stage.cacheStatus} · ${stage.cacheReason ?? ''}`.trimEnd());
   const nodes = new Map(stage.lowering.nodes.map(node => [node.nodeId, node]));

@@ -115,7 +115,12 @@ function scheduleExpressions(plans: GPUExpressionPlan[], selected: Set<string>) 
 
 /** Only built-in single-assignment vector expressions are movable. Opaque
  * lowerings, host interactions, state writes and branches retain their order. */
-function optimizeExpressions(program: GPUExpressionProgram, custom: boolean, removed: Set<string>) {
+function optimizeExpressions(
+  program: GPUExpressionProgram,
+  custom: boolean,
+  removed: Set<string>,
+  eliminated: {operationId: string; replacement?: string}[]
+) {
   const changes: string[] = [];
   const privateVectors = new Set(
     program.vectors.filter(vector => vector.role === 'value').map(vector => vector.id)
@@ -152,6 +157,7 @@ function optimizeExpressions(program: GPUExpressionProgram, custom: boolean, rem
       for (const name of plan.references) required.add(name);
     } else {
       removed.add(plan.operation.output);
+      eliminated.push({operationId: plan.operation.id});
       changes.push('Unused result · ' + plan.operation.id);
     }
   }
@@ -192,6 +198,7 @@ function optimizeExpressions(program: GPUExpressionProgram, custom: boolean, rem
       if (prior) {
         replacements.set(output, prior.operation.output);
         removed.add(output);
+        eliminated.push({operationId: plan.operation.id, replacement: prior.operation.id});
         changes.push('Shared result · ' + plan.operation.id + ' → ' + prior.operation.id);
         continue;
       }
@@ -218,7 +225,8 @@ export function planExpressionFusion(
   const decisions: GPUGraphFusionDecision[] = [];
   const removed = new Set<string>();
   const plans: GPUExpressionPlan[] = [];
-  const {expressions, changes} = optimizeExpressions(program, custom, removed);
+  const eliminated: {operationId: string; replacement?: string}[] = [];
+  const {expressions, changes} = optimizeExpressions(program, custom, removed, eliminated);
   const vectors = new Set(program.vectors.map(vector => vector.id));
   // Bound shader depth and compile time even for long generated programs.
   let chainLength = 1;
@@ -315,6 +323,7 @@ export function planExpressionFusion(
     decisions: Object.freeze(decisions.map(decision => Object.freeze(decision))),
     removed,
     changes: Object.freeze(changes),
+    eliminated: Object.freeze(eliminated.map(entry => Object.freeze(entry))),
     operations:
       !changes.length && !removed.size
         ? program.operations

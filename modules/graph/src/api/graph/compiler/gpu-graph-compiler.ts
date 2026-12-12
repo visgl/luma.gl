@@ -160,6 +160,8 @@ export type GPUGraphLoweredNode = {
 };
 /** Semantic hierarchy, emitted command nodes, and implementation decisions from one lowering. */
 export type GPUGraphLoweringReport = {
+  /** Operations removed as unused or replaced by a shared producer. */
+  eliminated?: readonly Readonly<{operationId: string; replacement?: string}>[];
   /** Semantic operation hierarchy in the order captured from the program. */
   operations: readonly GPUGraphOperationTree[];
   /** Concrete command nodes emitted during lowering, with their semantic origin paths. */

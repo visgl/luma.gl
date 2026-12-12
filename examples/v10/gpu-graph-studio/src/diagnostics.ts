@@ -81,6 +81,15 @@ export function inspectPanel(
     }
     const label = 'GPU ' + (index + 1);
     const trace = traceGPUGraphOperation(stage, selected);
+    if (tab === 'Plan' || tab === 'Commands')
+      for (const entry of stage.lowering.eliminated ?? [])
+        row(
+          entry.replacement === undefined ? 'Unused' : 'Shared',
+          entry.replacement === undefined
+            ? entry.operationId
+            : entry.operationId + ' → ' + entry.replacement,
+          trace.eliminated.includes(entry)
+        );
     for (const pair of stage.fusion ?? []) {
       const active = trace.fusion.includes(pair);
       if (tab === 'Plan' || tab === 'Commands')
@@ -149,7 +158,11 @@ export function inspectPanel(
           (interval.lastUse + 1);
         line.title =
           memory.nodeOrder[interval.firstUse] + ' → ' + memory.nodeOrder[interval.lastUse];
-        if (interval.id === selected || interval.id.startsWith(selected + '-chunk-'))
+        if (
+          trace.lifetimes?.includes(interval) ||
+          interval.id === selected ||
+          interval.id.startsWith(selected + '-chunk-')
+        )
           line.className = 'selected';
         line.append(title, track, summary);
         timeline.append(line);
@@ -170,6 +183,62 @@ export function inspectPanel(
           ? 'Off or unavailable'
           : milliseconds(stage.timings.gpuTimeMilliseconds)
       );
+      for (const node of stage.encoding.nodes) {
+        const timing = stage.timings?.nodes.find(item => item.id === node.id);
+        row(
+          node.id,
+          'CPU ' +
+            milliseconds(node.cpuEncodeTimeMilliseconds) +
+            ' · GPU ' +
+            (timing?.gpuTimeMilliseconds === undefined
+              ? 'unavailable'
+              : milliseconds(timing.gpuTimeMilliseconds)),
+          trace.commands.some(command => command.nodeId === node.id)
+        );
+      }
+      // The two clocks have distinct origins and may have different resolutions.
+      for (const clock of ['CPU', 'GPU'] as const) {
+        const intervals =
+          clock === 'CPU'
+            ? stage.encoding.nodes.map(node => ({
+                id: node.id,
+                start: node.cpuEncodeStartTimeMilliseconds,
+                end: node.cpuEncodeEndTimeMilliseconds
+              }))
+            : (stage.timings?.nodes.map(node => ({
+                id: node.id,
+                start: node.gpuStartTimeMilliseconds,
+                end: node.gpuEndTimeMilliseconds
+              })) ?? []);
+        const measured = intervals.flatMap(({id, start, end}) =>
+          start !== undefined && end !== undefined && end >= start ? [{id, start, end}] : []
+        );
+        if (!measured.length) continue;
+        const origin = measured.reduce((value, item) => Math.min(value, item.start), Infinity);
+        const span = measured.reduce((value, item) => Math.max(value, item.end), origin) - origin;
+        if (!span) continue;
+        row(clock + ' timeline', milliseconds(span) + ' · relative to first measured command');
+        const timeline = document.createElement('div');
+        timeline.className = 'lifetimes';
+        for (const item of measured) {
+          const line = document.createElement('div');
+          const title = document.createElement('span');
+          title.textContent = item.id;
+          const track = document.createElement('div');
+          const bar = document.createElement('span');
+          bar.className = clock === 'CPU' ? 'imported' : 'scratch';
+          bar.style.marginLeft = (100 * (item.start - origin)) / span + '%';
+          bar.style.width = (100 * (item.end - item.start)) / span + '%';
+          track.append(bar);
+          const offset = document.createElement('span');
+          offset.textContent = '+' + milliseconds(item.start - origin);
+          if (trace.commands.some(command => command.nodeId === item.id))
+            line.className = 'selected';
+          line.append(title, track, offset);
+          timeline.append(line);
+        }
+        panel.append(timeline);
+      }
     }
     if (tab === 'WGSL')
       for (const decision of stage.lowering.decisions) {
