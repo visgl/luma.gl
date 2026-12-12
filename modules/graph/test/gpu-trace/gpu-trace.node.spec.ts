@@ -7,7 +7,6 @@ import {existsSync, readFileSync} from 'node:fs';
 import * as graphAuthoringModule from '@luma.gl/graph/api';
 import {GPUHierarchyLayout, GPUGallopingSearch} from '@luma.gl/graph/gpu-primitives';
 import {GPUGraphTraversal} from '@luma.gl/graph/gpu-graph-algorithms';
-import {GPUIndexPickingTarget} from '@luma.gl/graph/gpu-scene';
 import {GPUGraphBufferHandle, GPUGraphDataView} from '../../src/api/graph/gpu-command-graph';
 import * as traceModule from '@luma.gl/graph/gpu-trace';
 import {
@@ -99,8 +98,8 @@ describe('@luma.gl/graph/gpu-trace package boundary', () => {
     expect(GPUGraphTraversal).toBeTypeOf('function');
     expect(graphAuthoringModule).not.toHaveProperty('GPUGallopingSearch');
     expect(GPUGallopingSearch).toBeTypeOf('function');
-    expect(graphAuthoringModule).not.toHaveProperty('GPUIndexPickingTarget');
-    expect(GPUIndexPickingTarget).toBeTypeOf('function');
+    expect(traceModule).not.toHaveProperty('GPUIndexPickingTarget');
+    expect(graphAuthoringModule.GPUIndexPickingTarget).toBeTypeOf('function');
   });
 
   test('does not leave trace implementations or reverse imports in generic graph primitives', () => {

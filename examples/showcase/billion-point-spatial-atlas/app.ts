@@ -21,13 +21,11 @@ import {
   DrawCommandBuffer,
   GPUReadbackRing,
   type GPUReadbackTicket,
-  GPUCommandGraphInspector
-} from '@luma.gl/graph/api';
-import {
+  GPUCommandGraphInspector,
   decodeGPUIndexPickInfo,
   GPUIndexPickingTarget,
   INDEX_PICKING_READBACK_BYTE_LENGTH
-} from '@luma.gl/graph/gpu-scene';
+} from '@luma.gl/graph/api';
 import {
   GPUGridIndex,
   type GPUGridIndexBounds,

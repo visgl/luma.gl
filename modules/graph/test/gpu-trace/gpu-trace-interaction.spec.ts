@@ -10,7 +10,7 @@ import {
   type CompiledGPUCommandGraph,
   type GPUGraphDataView
 } from '../../src/api/graph/gpu-command-graph';
-import {GPU_SCENE_INVALID_REFERENCE} from '../../src/gpu-scene/gpu-scene';
+import {GPU_SCENE_INVALID_REFERENCE} from '../../src/api/scene/gpu-scene';
 import {
   GPUTraceInteraction,
   GPUTraceScene,

@@ -5,7 +5,7 @@
 import type {gpuExpression} from './gpu-expression-operation';
 
 import {parse, type Expression} from '@math.gl/sql/expressions';
-import {getGPUVectorFormatInfo} from '../data';
+import {getGPUVectorFormatInfo} from '../data/gpu-vector-format';
 import type {GPUGraphScalarFormat} from './gpu-graph-value';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
 import type {GPUGraphStep} from './gpu-operation';

@@ -5,14 +5,11 @@
 
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {getDispatchBufferBindings} from '../api/graph/gpu-declarative-command';
-import {
-  GPUData,
-  GPUVector,
-  GPURecordBatch,
-  GPUTable,
-  type GPUField,
-  type GPUTypeMap
-} from '../api/data';
+import {GPUData} from '../api/data/gpu-data';
+import {GPUVector} from '../api/data/gpu-vector';
+import {GPURecordBatch} from '../api/tables/gpu-record-batch';
+import {GPUTable} from '../api/tables/gpu-table';
+import {type GPUField, type GPUTypeMap} from '../api/tables/gpu-schema';
 import {
   GPUGraphVectorView,
   type GPUCommandGraph,

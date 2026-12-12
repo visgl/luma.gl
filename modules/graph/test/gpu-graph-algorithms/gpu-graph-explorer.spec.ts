@@ -7,7 +7,7 @@ import type {AnimationProps} from '@luma.gl/engine/api';
 import {
   decodeGPUIndexPickInfo,
   INDEX_PICKING_READBACK_BYTE_LENGTH
-} from '../../src/gpu-scene/gpu-index-picking-target';
+} from '../../src/api/scene/gpu-index-picking-target';
 import {type GPUGraphDataView} from '../../src/api/graph/gpu-command-graph';
 import type {GPUVector} from '@luma.gl/graph/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';

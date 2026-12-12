@@ -7,7 +7,8 @@ import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
 import {assert, type Buffer} from '@luma.gl/core/api';
 import {gpuCommand, type GPUCommandOperation} from '../api/graph/gpu-command-operation';
 import {DynamicBuffer} from '../api/dynamic-resources/index';
-import type {GPUData, GPUVector} from '../api/data';
+import type {GPUData} from '../api/data/gpu-data';
+import type {GPUVector} from '../api/data/gpu-vector';
 import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/gpu-command-graph';
 import {
   getConnectedComponentViewNodes,

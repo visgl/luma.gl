@@ -11,18 +11,17 @@ import {
   type Device,
   type DeviceLimits
 } from '@luma.gl/core/api';
+import {GPUData} from '../api/data/gpu-data';
+import {GPUVector} from '../api/data/gpu-vector';
 import {
-  GPUData,
-  GPUVector,
   getGPUVectorWGSLLayout,
-  type GPUConstant,
-  type GPUVectorFormat,
-  type GPUVectorWGSLFormat as GPUExpressionNumericFormat,
-  GPURecordBatch,
-  GPUTable,
-  type GPUField,
-  type GPUTypeMap
-} from '../api/data';
+  type GPUVectorWGSLFormat as GPUExpressionNumericFormat
+} from '../api/data/gpu-vector-wgsl-layout';
+import {type GPUConstant} from '../api/data/gpu-constant';
+import {type GPUVectorFormat} from '../api/data/gpu-vector-format';
+import {GPURecordBatch} from '../api/tables/gpu-record-batch';
+import {GPUTable} from '../api/tables/gpu-table';
+import {type GPUField, type GPUTypeMap} from '../api/tables/gpu-schema';
 import type {GPUGraphDispatchBufferBinding} from '../api/graph/gpu-declarative-command';
 import {
   type CompiledGPUCommandGraph,
@@ -42,7 +41,7 @@ import {
   getBoundedInvocationIndexSource
 } from '../api/graph/gpu-dispatch-utils';
 import {GPUScan} from '../gpu-primitives/gpu-scan';
-import {GPUVisibilityWorkflow} from '../gpu-scene/gpu-visibility-workflow';
+import {GPUVisibilityWorkflow} from '../api/scene/gpu-visibility-workflow';
 import {createTransientView, getViewElementOffset} from '../api/graph/graph-data-view-utils';
 import {
   GPUDataFrame,

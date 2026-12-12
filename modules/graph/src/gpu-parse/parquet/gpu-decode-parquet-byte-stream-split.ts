@@ -11,13 +11,10 @@ import {
   type GPUCommandGraphContributor
 } from '../../api/graph/gpu-command-node';
 import {validatePackedUint32View} from '../../api/graph/graph-data-view-utils';
-import {GPUData} from '../../api/gpu-data';
-import {GPUVector} from '../../api/gpu-vector';
-import {
-  GPURecordBatch,
-  type GPURecordBatchSourceInfo
-} from '../../gpu-tables/table/gpu-record-batch';
-import {GPUTable} from '../../gpu-tables/table/gpu-table';
+import {GPUData} from '../../api/data/gpu-data';
+import {GPUVector} from '../../api/data/gpu-vector';
+import {GPURecordBatch, type GPURecordBatchSourceInfo} from '../../api/tables/gpu-record-batch';
+import {GPUTable} from '../../api/tables/gpu-table';
 import {getSpatialOperationNodes} from '../../utils/gpu-spatial-operation';
 import {
   GPUParquetByteStreamSplitDecoder,

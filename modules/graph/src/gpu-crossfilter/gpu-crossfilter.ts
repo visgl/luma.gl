@@ -24,7 +24,7 @@ import {
   type GPUHistogramEdges
 } from '../gpu-primitives/gpu-histogram';
 import {GPUMask} from '../gpu-primitives/gpu-mask';
-import {GPUVisibilityWorkflow} from '../gpu-scene/gpu-visibility-workflow';
+import {GPUVisibilityWorkflow} from '../api/scene/gpu-visibility-workflow';
 import {createTransientView} from '../api/graph/graph-data-view-utils';
 import {
   GPUCrossfilterSelection,

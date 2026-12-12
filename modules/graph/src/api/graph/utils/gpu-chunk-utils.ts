@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {lowerDispatchCommand} from '../gpu-declarative-command';
-import {getGPUVectorFormatInfo, type GPUVectorFormat} from '../../data';
+import {getGPUVectorFormatInfo, type GPUVectorFormat} from '../../data/gpu-vector-format';
 import {
   type GPUCommandGraph,
   type GPUGraphDataView,

@@ -7,12 +7,14 @@ import {DynamicBuffer} from '../../../../api/dynamic-resources/index';
 import {
   getGPUVectorFormatInfo,
   isVertexListGPUVectorFormat,
-  type GPUData,
-  type GPUVector,
-  type VertexList,
+  type VertexList
+} from '../../../../api/data/gpu-vector-format';
+import {type GPUData} from '../../../../api/data/gpu-data';
+import {type GPUVector} from '../../../../api/data/gpu-vector';
+import {
   type GPUInputSchema,
   validateGPUInputVectors
-} from '../../../../api/data';
+} from '../../../../api/bindings/gpu-input-schema';
 export type GPUPathStorageInputProps = {
   /** Variable-length Float32 XY, XYZ, or XYZM path coordinates, one GPU row per path. */
   paths: GPUVector<VertexList<'float32x2' | 'float32x3' | 'float32x4'>>;

@@ -14,7 +14,7 @@ import {
   validatePackedView
 } from '../api/graph/graph-data-view-utils';
 import {alignGraphVectorViews, getGraphVectorData} from '../api/graph/graph-vector-view-utils';
-import {getGPUVectorChunks} from '../api/data';
+import {getGPUVectorChunks} from '../api/data/gpu-vector-chunks';
 import {GPUGather} from './gpu-gather';
 import {
   createChunkNode,

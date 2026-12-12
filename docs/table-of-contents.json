@@ -858,7 +858,7 @@
           },
           {
             "type": "category",
-            "label": "/gpu-scene",
+            "label": "GPU scenes",
             "link": {
               "type": "doc",
               "id": "packages/graph/gpu-scene/README"

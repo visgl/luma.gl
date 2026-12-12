@@ -4,7 +4,7 @@
 
 import {lowerDispatchCommand} from '../api/graph/gpu-declarative-command';
 import type {Device} from '@luma.gl/core/api';
-import {getGPUVectorChunks} from '../api/data';
+import {getGPUVectorChunks} from '../api/data/gpu-vector-chunks';
 import {type GPUCommandGraphNode} from '../api/graph/gpu-command-node';
 import {
   type GPUCommandGraph,

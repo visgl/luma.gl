@@ -9,7 +9,7 @@ import {
   type GPUGraphDataView,
   type CompiledGPUCommandGraph
 } from '../api/graph/gpu-command-graph';
-import type {GPUVectorFormat} from '../api/data';
+import type {GPUVectorFormat} from '../api/data/gpu-vector-format';
 import {
   addGeospatialPass,
   getGeospatialDispatchLayout,

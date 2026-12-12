@@ -4,7 +4,7 @@
 
 import {graphDispose} from '../../utils/graph-dispose';
 import {Buffer, type Device, type RenderPass} from '@luma.gl/core/api';
-import {GPUData} from '../data';
+import {GPUData} from '../data/gpu-data';
 import {
   GPUCommandGraph,
   type GPUGraphBufferHandle,

@@ -8,7 +8,7 @@ import {
   type GPUGraphOperationArguments
 } from '../graph/gpu-operation-definition';
 import {GPUGraph} from '../graph/gpu-graph';
-import type {TextureFormat} from '@luma.gl/core/api';
+import {type TextureFormat, assert, type Device} from '@luma.gl/core/api';
 import type {GPUGraphOutputs} from '../graph/compiler/gpu-texture-plan';
 import {GPUGraphTexture, type GPUGraphTextureDescriptor} from '../graph/gpu-graph-value';
 import {GPUExpressionOperation} from '../graph/gpu-expression-operation';
@@ -27,12 +27,12 @@ import type {
   GPUGraphVector
 } from '../graph/gpu-graph-value';
 import {CompiledGPUSimpleExpressionGraph} from './compiled-gpu-expression-graph';
-import {assert, type Device} from '@luma.gl/core/api';
 import {GPUDataEvaluator, type GPUDataEvaluatorTargetBuffer} from './operation/gpu-data-evaluator';
 import {GPUVectorEvaluator} from './operation/gpu-vector-evaluator';
 import {inspectEvaluators as getGPUDataEvaluatorInspection} from './operation/gpu-evaluator-inspection';
 import {type GPUEvaluationScope} from './operation/gpu-evaluation-scope';
-import type {GPUVector, GPUVectorFormat} from '../data';
+import type {GPUVector} from '../data/gpu-vector';
+import type {GPUVectorFormat} from '../data/gpu-vector-format';
 
 import {gpuRender, GPURenderOperation, type GPURenderProps} from '../graph/gpu-render-operation';
 import {type GPUCommandGraphEncodeOptions} from '../graph/gpu-command-graph';

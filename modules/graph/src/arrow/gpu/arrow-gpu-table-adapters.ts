@@ -3,15 +3,12 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Device, type BufferLayout, type ShaderLayout} from '@luma.gl/core/api';
-import {
-  GPUData,
-  type GPUVectorBufferProps,
-  type GPUVectorFormat,
-  GPURecordBatch,
-  GPUTable,
-  type GPURecordBatchSourceInfo,
-  type GPUField
-} from '../../api/data';
+import {GPUData} from '../../api/data/gpu-data';
+import {type GPUVectorBufferProps} from '../../api/data/gpu-vector';
+import {type GPUVectorFormat} from '../../api/data/gpu-vector-format';
+import {GPURecordBatch, type GPURecordBatchSourceInfo} from '../../api/tables/gpu-record-batch';
+import {GPUTable} from '../../api/tables/gpu-table';
+import {type GPUField} from '../../api/tables/gpu-schema';
 import {
   Data,
   DataType,

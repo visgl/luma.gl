@@ -20,7 +20,7 @@ import {createTransientView} from '../../../src/api/graph/graph-data-view-utils'
 test.each([
   'api/graph',
   'gpu-primitives',
-  'gpu-scene',
+  'api/scene',
   'gpu-spatial-index'
 ])('%s exposes no graph-mutation compatibility hook', moduleName => {
   const directory = new URL(`../../../src/${moduleName}/`, import.meta.url);

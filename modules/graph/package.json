@@ -227,11 +227,6 @@
       "import": "./dist/gpu-spatial-index/index.js",
       "require": "./dist/gpu-spatial-index/index.cjs"
     },
-    "./gpu-scene": {
-      "types": "./dist/gpu-scene/index.d.ts",
-      "import": "./dist/gpu-scene/index.js",
-      "require": "./dist/gpu-scene/index.cjs"
-    },
     "./_internal/dynamic-resources": {
       "types": "./dist/api/dynamic-resources/index.d.ts",
       "import": "./dist/api/dynamic-resources/index.js",

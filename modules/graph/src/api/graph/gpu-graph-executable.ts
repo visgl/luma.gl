@@ -9,7 +9,7 @@ import {
   type Device,
   type CommandEncoder
 } from '@luma.gl/core/api';
-import {GPUVector} from '../data';
+import {GPUVector} from '../data/gpu-vector';
 import {graphDispose} from '../../utils/graph-dispose';
 import type {GPUGraphOutputs} from './compiler/gpu-texture-plan';
 import type {GPUGraphValueDescriptor, GPUGraphVectorDescriptor} from './gpu-graph-value';

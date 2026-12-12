@@ -3,15 +3,12 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
-import {
-  GPUVector,
-  type GPUData,
-  GPURecordBatch,
-  GPUTable,
-  type GPUField,
-  type GPUTypeMap
-} from '../api/data';
-import {GPUVisibilityWorkflow} from '../gpu-scene/gpu-visibility-workflow';
+import {GPUVector} from '../api/data/gpu-vector';
+import {type GPUData} from '../api/data/gpu-data';
+import {GPURecordBatch} from '../api/tables/gpu-record-batch';
+import {GPUTable} from '../api/tables/gpu-table';
+import {type GPUField, type GPUTypeMap} from '../api/tables/gpu-schema';
+import {GPUVisibilityWorkflow} from '../api/scene/gpu-visibility-workflow';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContributor

@@ -5,27 +5,28 @@
 import {GPUGraphFrame} from './gpu-graph-frame-history';
 import {graphDispose} from '../../utils/graph-dispose';
 import {readGPUResourcePreview, type GPUResourcePreview} from './diagnostics/gpu-resource-preview';
-import {Buffer, Texture} from '@luma.gl/core/api';
-import type {
-  CommandEncoder,
-  ComputePass,
-  Device,
-  ExternalTexture,
-  Framebuffer,
-  QuerySet,
-  RenderPass,
-  TextureFormat,
-  TextureView
+import {
+  Buffer,
+  Texture,
+  type CommandEncoder,
+  type ComputePass,
+  type Device,
+  type ExternalTexture,
+  type Framebuffer,
+  type QuerySet,
+  type RenderPass,
+  type TextureFormat,
+  type TextureView
 } from '@luma.gl/core/api';
 import {DynamicBuffer, DynamicTexture} from '../dynamic-resources/index';
+import {type GPUData} from '../data/gpu-data';
+import {type GPUVectorLike} from '../data/gpu-vector-like';
 import {
-  type GPUData,
-  type GPUVectorLike,
   type GPUVectorFormat,
   getGPUVectorFormatInfo,
   isValueListGPUVectorFormat,
   isVertexListGPUVectorFormat
-} from '../data';
+} from '../data/gpu-vector-format';
 import {
   compileGPUCommandGraph,
   compileGPUCommandGraphAsync,
@@ -45,7 +46,39 @@ import {
   GPUGraphExternalTextureHandle,
   GPUGraphTextureHandle,
   GPUGraphTextureView,
-  GPUGraphVectorView
+  GPUGraphVectorView,
+  type GPUCommandGraphComputeExecutable,
+  type GPUCommandGraphComputeNode,
+  type GPUCommandGraphCapabilities,
+  type GPUCommandGraphCopyExecutable,
+  type GPUCommandGraphCopyNode,
+  type GPUCommandGraphEncodeContext,
+  type GPUCommandGraphEncodeOptions,
+  type GPUCommandGraphEncodingStats,
+  type GPUCommandGraphNode,
+  type GPUCommandGraphNodeEncodingStats,
+  type GPUCommandGraphNodeTiming,
+  type GPUCommandGraphNodePreflight,
+  type GPUCommandGraphCompileOptions,
+  type GPUCommandGraphNodePublication,
+  type GPUCommandGraphPreflightReport,
+  type GPUCommandGraphRenderExecutable,
+  type GPUCommandGraphRenderNode,
+  type GPUCommandGraphStats,
+  type GPUCommandGraphTimingReport,
+  type GPUGraphBufferDescriptor,
+  type GPUGraphBufferUsage,
+  type GPUGraphExternalTextureBinding,
+  type GPUGraphExternalTextureDescriptor,
+  type GPUGraphFrameTextureBinding,
+  type GPUGraphImportedBuffer,
+  type GPUGraphImportedTexture,
+  type GPUGraphRenderPassAttachments,
+  type GPUGraphTextureAllocationDescriptor,
+  type GPUGraphTextureUsage,
+  type GPUGraphTextureUse,
+  type GPUGraphTextureViewProps,
+  type NormalizedGraphTextureDescriptor
 } from './gpu-command-graph-types';
 import {
   addGPUCommandNode,
@@ -55,41 +88,6 @@ import {
   type GPUCommandGraphEntry
 } from './gpu-command-node';
 import type {GPUCommandGraphAutotuner} from './diagnostics/gpu-command-graph-autotuner';
-
-import type {
-  GPUCommandGraphComputeExecutable,
-  GPUCommandGraphComputeNode,
-  GPUCommandGraphCapabilities,
-  GPUCommandGraphCopyExecutable,
-  GPUCommandGraphCopyNode,
-  GPUCommandGraphEncodeContext,
-  GPUCommandGraphEncodeOptions,
-  GPUCommandGraphEncodingStats,
-  GPUCommandGraphNode,
-  GPUCommandGraphNodeEncodingStats,
-  GPUCommandGraphNodeTiming,
-  GPUCommandGraphNodePreflight,
-  GPUCommandGraphCompileOptions,
-  GPUCommandGraphNodePublication,
-  GPUCommandGraphPreflightReport,
-  GPUCommandGraphRenderExecutable,
-  GPUCommandGraphRenderNode,
-  GPUCommandGraphStats,
-  GPUCommandGraphTimingReport,
-  GPUGraphBufferDescriptor,
-  GPUGraphBufferUsage,
-  GPUGraphExternalTextureBinding,
-  GPUGraphExternalTextureDescriptor,
-  GPUGraphFrameTextureBinding,
-  GPUGraphImportedBuffer,
-  GPUGraphImportedTexture,
-  GPUGraphRenderPassAttachments,
-  GPUGraphTextureAllocationDescriptor,
-  GPUGraphTextureUsage,
-  GPUGraphTextureUse,
-  GPUGraphTextureViewProps,
-  NormalizedGraphTextureDescriptor
-} from './gpu-command-graph-types';
 
 const UINT32_BYTE_LENGTH = 4;
 

@@ -4,7 +4,7 @@
 
 import type {GPUVectorEvaluator} from './gpu-vector-evaluator';
 import type {CommandEncoder, Device} from '@luma.gl/core/api';
-import type {GPUVector} from '../../data';
+import type {GPUVector} from '../../data/gpu-vector';
 import type {GPUDataEvaluator, GPUDataEvaluatorEvaluateOptions} from './gpu-data-evaluator';
 
 /**

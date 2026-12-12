@@ -3,7 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Texture, TextureView, type Device} from '@luma.gl/core/api';
-import {CPUVector, GPUVector} from '../../data';
+import {CPUVector} from '../../data/cpu-vector';
+import {GPUVector} from '../../data/gpu-vector';
 import {GPUGraphState, type GPUGraphStateBindings} from '../gpu-graph-state';
 import {allocateVector, validateVector, validateWritableTarget} from '../gpu-graph-vector-utils';
 import type {GPUGraph} from '../gpu-graph';

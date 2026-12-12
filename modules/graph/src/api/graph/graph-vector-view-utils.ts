@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUVectorFormat} from '../data';
+import type {GPUVectorFormat} from '../data/gpu-vector-format';
 import {GPUCommandGraph, GPUGraphDataView, GPUGraphVectorView} from './gpu-command-graph';
 
 export function getGraphVectorData<T extends GPUVectorFormat>(

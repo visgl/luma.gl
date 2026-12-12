@@ -14,7 +14,9 @@ import {
   type DGGSCellBoundaryFamily,
   getDGGSCellBoundaryCapacity
 } from '../../gpu-dggs/gpu-dggs-cell-boundary';
-import {GPUData, GPUVector, type GPUVectorFormat} from '../../api/data';
+import {GPUData} from '../../api/data/gpu-data';
+import {GPUVector} from '../../api/data/gpu-vector';
+import {type GPUVectorFormat} from '../../api/data/gpu-vector-format';
 import {
   Data,
   DataType,

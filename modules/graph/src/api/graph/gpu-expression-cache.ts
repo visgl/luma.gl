@@ -9,7 +9,7 @@ import type {GPUGraphEntry} from './gpu-operation';
 import {Buffer, Texture} from '@luma.gl/core/api';
 import type {CompiledGPUCommandGraph} from './gpu-command-graph';
 import type {GPUGraphLoweringReport} from './compiler/gpu-graph-compiler';
-import type {GPUVector} from '../data';
+import type {GPUVector} from '../data/gpu-vector';
 import type {GPUExpressionInvocation} from './compiler/gpu-expression-plan';
 import {GPUExpressionStep} from './gpu-expression-step';
 

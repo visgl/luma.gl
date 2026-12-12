@@ -15,9 +15,9 @@ import {
   type GPUGraphTraversalDirection
 } from '../gpu-graph-algorithms/gpu-graph-traversal';
 import {GPUHierarchyLayout} from '../gpu-primitives/gpu-hierarchy-layout';
-import {GPUSceneDrawGeneration} from '../gpu-scene/gpu-scene-draw-generation';
+import {GPUSceneDrawGeneration} from '../api/scene/gpu-scene-draw-generation';
 import type {GPUTraceSceneView} from './gpu-trace-scene';
-import {GPUVisibilityWorkflow} from '../gpu-scene/gpu-visibility-workflow';
+import {GPUVisibilityWorkflow} from '../api/scene/gpu-visibility-workflow';
 import {
   doGraphDataViewsOverlap,
   getViewElementOffset,

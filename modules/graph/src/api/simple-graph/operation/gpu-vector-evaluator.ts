@@ -6,7 +6,8 @@ import {graphDispose} from '../../../utils/graph-dispose';
 import type {GPUEvaluationScope} from './gpu-evaluation-scope';
 import {inspectEvaluators, type GPUEvaluatorInspection} from './gpu-evaluator-inspection';
 import type {Device} from '@luma.gl/core/api';
-import {GPUVector, type GPUVectorFormat} from '../../data';
+import {GPUVector} from '../../data/gpu-vector';
+import {type GPUVectorFormat} from '../../data/gpu-vector-format';
 import {GPUDataEvaluator, type GPUDataEvaluatorEvaluateOptions} from './gpu-data-evaluator';
 
 /** Options for materializing one {@link GPUVectorEvaluator}. */

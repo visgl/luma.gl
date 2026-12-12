@@ -6,11 +6,11 @@ import {type GPUCommandGraphNode} from '../api/graph/gpu-command-node';
 import {lowerDispatchCommand} from '../api/graph/gpu-declarative-command';
 import {
   getGPUVectorFormatInfo,
-  getGPUVectorChunks,
   isValueListGPUVectorFormat,
   isVertexListGPUVectorFormat,
   type GPUVectorFormat
-} from '../api/data';
+} from '../api/data/gpu-vector-format';
+import {getGPUVectorChunks} from '../api/data/gpu-vector-chunks';
 import {
   GPUCommandGraph,
   type GPUGraphDataView,

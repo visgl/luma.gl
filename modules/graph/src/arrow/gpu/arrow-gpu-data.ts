@@ -3,7 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {BigTypedArray, Buffer} from '@luma.gl/core/api';
-import type {GPUData, GPUVector} from '../../api/data';
+import type {GPUData} from '../../api/data/gpu-data';
+import type {GPUVector} from '../../api/data/gpu-vector';
 import {
   BufferType,
   Data,

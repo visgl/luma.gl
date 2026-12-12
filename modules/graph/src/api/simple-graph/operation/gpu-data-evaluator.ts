@@ -13,17 +13,17 @@ import {
   type VertexFormat
 } from '@luma.gl/core/api';
 import {DynamicBuffer} from '../../dynamic-resources/index';
+import {GPUData} from '../../data/gpu-data';
+import {GPUDataView} from '../../data/gpu-data-view';
+import {GPUVector} from '../../data/gpu-vector';
 import {
-  GPUData,
-  GPUDataView,
-  GPUVector,
   getGPUVectorFormatInfo,
   isValueListGPUVectorFormat,
   isVertexListGPUVectorFormat,
   type GPUVectorFormat,
   type ValueList,
   type VertexList
-} from '../../data';
+} from '../../data/gpu-vector-format';
 import type {TypedArray, TypedArrayConstructor} from '@math.gl/core/types';
 import {bufferPool} from '../utils/buffer-pool';
 import type {Operation} from './operation';

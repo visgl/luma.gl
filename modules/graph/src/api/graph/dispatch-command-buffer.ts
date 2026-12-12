@@ -4,7 +4,7 @@
 
 import {graphDispose} from '../../utils/graph-dispose';
 import {Buffer, type Device} from '@luma.gl/core/api';
-import {GPUData} from '../data';
+import {GPUData} from '../data/gpu-data';
 
 const UINT32_BYTE_LENGTH = Uint32Array.BYTES_PER_ELEMENT;
 const DISPATCH_RECORD_WORDS = 3;

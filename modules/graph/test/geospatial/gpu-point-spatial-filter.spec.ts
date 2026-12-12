@@ -15,7 +15,7 @@ import {
   GPUPointSpatialFilter,
   type GPUPointSpatialFilterKind
 } from '../../src/gpu-geospatial/gpu-point-spatial-filter';
-import {GPUVisibilityWorkflow} from '../../src/gpu-scene/gpu-visibility-workflow';
+import {GPUVisibilityWorkflow} from '../../src/api/scene/gpu-visibility-workflow';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 it('GPUPointSpatialFilter gives indexed and unindexed 2D visibility the same exact result', async () => {

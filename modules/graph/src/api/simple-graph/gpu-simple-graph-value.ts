@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {TypedArray} from '@math.gl/core/types';
-import type {GPUData} from '../data';
+import type {GPUData} from '../data/gpu-data';
 import {GPUDataEvaluator} from './operation/gpu-data-evaluator';
 import {type GPUVectorEvaluator} from './operation/gpu-vector-evaluator';
 import {

@@ -6,7 +6,7 @@ import {createBoundKernel} from '../../../../api/graph/utils/bound-kernel';
 
 import {Buffer, type Binding, type Device, type ShaderLayout} from '@luma.gl/core/api';
 
-import type {GeneratedBufferBatch} from '../../../../api/data';
+import type {GeneratedBufferBatch} from '../../../../api/tables/generated-buffer-batches';
 
 /** Stable resource naming options shared by GPU path expansion helpers. */
 export type GpuPathExpansionResourceOptions = {

@@ -9,6 +9,8 @@ import {
   GPUGraphDataView as CoreGraphDataView
 } from '../src/api/graph/gpu-command-graph';
 import {GPUCommandGraphInspector as CoreInspector} from '../src/api/graph/diagnostics/gpu-command-graph-inspector';
+import {GPUScene} from '../src/api/scene/gpu-scene';
+import {GPUVisibilityWorkflow} from '../src/api/scene/gpu-visibility-workflow';
 import * as graph from '@luma.gl/graph/api';
 import {GPUGraph} from '../src/api/graph/gpu-graph';
 import {GPUGraphCompiler} from '../src/api/graph/compiler/gpu-graph-compiler';
@@ -29,12 +31,16 @@ describe('GPU Graph package entry points', () => {
     expect(GPUCommandGraphInspector).toBe(CoreInspector);
   });
 
+  it('exports scene resources and visibility workflows from the graph API', () => {
+    expect(graph.GPUScene).toBe(GPUScene);
+    expect(graph.GPUVisibilityWorkflow).toBe(GPUVisibilityWorkflow);
+  });
+
   it('keeps domain implementations out of the graph API', () => {
     for (const name of [
       'GPUGraphTraversal',
       'GPUScan',
       'GPUSort',
-      'GPUScene',
       'GPULZByteDecompressor',
       'GPUBVH',
       'GPUGridIndex'

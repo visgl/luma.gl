@@ -3,7 +3,9 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type Device} from '@luma.gl/core/api';
-import {GPUData, GPUVector, getGPUVectorFormatInfo} from '../data';
+import {GPUData} from '../data/gpu-data';
+import {GPUVector} from '../data/gpu-vector';
+import {getGPUVectorFormatInfo} from '../data/gpu-vector-format';
 import type {GPUGraphVectorFormat} from './gpu-graph-value';
 
 /** @internal */

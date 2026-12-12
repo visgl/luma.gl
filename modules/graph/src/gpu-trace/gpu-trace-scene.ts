@@ -15,7 +15,7 @@ import {
   GPU_SCENE_INVALID_REFERENCE,
   GPU_SCENE_RECORD_BYTE_LENGTH,
   type GPUSceneView
-} from '../gpu-scene/gpu-scene';
+} from '../api/scene/gpu-scene';
 
 /**
  * Number of 32-bit words in a canonical execution span.

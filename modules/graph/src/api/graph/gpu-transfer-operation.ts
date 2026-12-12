@@ -4,7 +4,7 @@
 
 import {lowerGPUUpload, lowerGPUCopy} from './gpu-transfer-lowering';
 import {assert} from '@luma.gl/core/api';
-import {getGPUVectorFormatInfo} from '../data';
+import {getGPUVectorFormatInfo} from '../data/gpu-vector-format';
 import {valueDescriptors, type GPUGraphVectorFormat} from './gpu-graph-value';
 import type {GPUGraphStep} from './gpu-operation';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';

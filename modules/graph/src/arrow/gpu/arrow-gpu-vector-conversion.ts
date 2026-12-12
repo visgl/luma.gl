@@ -3,17 +3,16 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type Device} from '@luma.gl/core/api';
-import {getGPUDataBufferProps} from '../../api/gpu-data-buffer-props';
+import {getGPUDataBufferProps} from '../../api/data/gpu-data-buffer-props';
 import {DynamicBuffer} from '../../api/dynamic-resources/index';
+import {GPUData} from '../../api/data/gpu-data';
+import {GPUVector, type GPUVectorBufferProps} from '../../api/data/gpu-vector';
 import {
-  GPUData,
-  GPUVector,
   getGPUVectorElementFormat,
   getGPUVectorFormatInfo,
-  type GPUVectorBufferProps,
   type GPUVectorFormat
-} from '../../api/data';
-import {resolveColorOutputFormat, type ColorOutputFormat} from '../../api/color-conversion';
+} from '../../api/data/gpu-vector-format';
+import {resolveColorOutputFormat, type ColorOutputFormat} from '../../api/data/color-conversion';
 import {castData} from '../../api/simple-graph/operations/cast-data';
 import {fround} from '../../api/simple-graph/operations/fround';
 import {GPUDataEvaluator} from '../../api/simple-graph/operation/gpu-data-evaluator';

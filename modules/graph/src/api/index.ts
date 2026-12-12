@@ -4,7 +4,196 @@
 
 import {valueDescriptors} from './graph/gpu-graph-value';
 
-export * from './data';
+/** CPU and GPU data. */
+export {GPUConstant, type GPUConstantProps} from './data/gpu-constant';
+export {
+  GPUData,
+  type GPUDataChild,
+  type GPUDataChildAt,
+  type GPUDataFromBufferProps,
+  type GPUDataReadbackMetadata
+} from './data/gpu-data';
+export {
+  getBufferLayoutFromGPUDataStructFormat,
+  isGPUDataStructFormat,
+  type BufferLayoutFromGPUDataStructFormatOptions,
+  type GPUDataFormat,
+  type GPUDataStructField,
+  type GPUDataStructFields,
+  type GPUDataStructFormat,
+  type GPUDataStructLayout
+} from './data/gpu-data-format';
+export {
+  GPUDataView,
+  makeGPUDataViewFromAttribute,
+  type GPUDataViewBuffer,
+  type GPUDataViewFromAttributeProps,
+  type GPUDataViewProps
+} from './data/gpu-data-view';
+export {
+  GPUVector,
+  type GPUVectorBufferProps,
+  type GPUVectorCreateProps,
+  type GPUVectorDynamicBufferProps,
+  type GPUVectorFromAppendableProps,
+  type GPUVectorFromBufferProps,
+  type GPUVectorFromDataProps,
+  type GPUVectorFromInterleavedProps
+} from './data/gpu-vector';
+export {
+  getGPUDataBuffersForLayout,
+  getGPUDataByteOffsetsForLayout,
+  getGPUVectorBuffer,
+  getGPUVectorBuffersForLayout,
+  getGPUVectorData,
+  getRequiredGPUVector,
+  type GPUVectorCollection
+} from './data/gpu-vector-utils';
+export {
+  getGPUVectorElementFormat,
+  getGPUVectorFormatInfo,
+  isFixedSizeListGPUVectorFormat,
+  isGPUVectorFormatCompatibleWithShaderType,
+  isValueListGPUVectorFormat,
+  isVertexListGPUVectorFormat,
+  type FixedSizeList,
+  type GPUVectorFormat,
+  type GPUVectorFormatInfo,
+  type ValueList,
+  type VertexList
+} from './data/gpu-vector-format';
+export {
+  getDataTypeByteLength,
+  getDataTypeFromTypedArray,
+  getTypedArrayFromDataType
+} from '@luma.gl/core/api';
+export {getGPUVectorChunks, type GPUVectorChunk} from './data/gpu-vector-chunks';
+export type {GPUVectorLike, GPUVectorInput} from './data/gpu-vector-like';
+export {CPUData, type CPUDataProps} from './data/cpu-data';
+export {CPUVector, type CPUVectorProps} from './data/cpu-vector';
+export {
+  makeGPUVectorFromCPUVector,
+  makeCPUVectorFromGPUVector
+} from './data/cpu-gpu-vector-transfer';
+export {
+  getGPUVectorWGSLLayout,
+  type GPUVectorWGSLFormat,
+  type GPUVectorWGSLLayout,
+  type GPUVectorWGSLScalarFormat
+} from './data/gpu-vector-wgsl-layout';
+export {convertCPUColors, resolveColorOutputFormat} from './data/color-conversion';
+export type {ColorOutputFormat, ColorConversionOptions} from './data/color-conversion';
+
+/** Tables and batch planning. */
+export {
+  GPU_TABLE_INDEX_COLUMN_NAME,
+  isGPUTableIndexColumnName,
+  type GPUField,
+  type GPUSchema,
+  type GPUTypeMap
+} from './tables/gpu-schema';
+export {
+  GPURecordBatch,
+  type GPUDataMap,
+  type GPURecordBatchFromDataProps,
+  type GPURecordBatchProps,
+  type GPURecordBatchSourceInfo
+} from './tables/gpu-record-batch';
+export {
+  GPUTable,
+  type GPUColumn,
+  type GPUColumnMap,
+  type GPUTableDetachBatchesOptions,
+  type GPUTableFromBatchesProps,
+  type GPUTableFromColumnsProps,
+  type GPUTableFromSchemaProps,
+  type GPUTableFromVectorsProps,
+  type GPUTablePackBatchesOptions,
+  type GPUTableProps
+} from './tables/gpu-table';
+export {
+  GPUTableBufferPlanner,
+  type GPUTableBufferGroup,
+  type GPUTableBufferGroupKind,
+  type GPUTableBufferMapping,
+  type GPUTableBufferPlan,
+  type GPUTableBufferPlannerMode,
+  type GPUTableBufferPlannerModelInfo,
+  type GPUTableBufferPlannerProps,
+  type GPUTableColumnDescriptor,
+  type GPUTableColumnPriority,
+  type GPUTablePlannedColumn
+} from './tables/gpu-table-buffer-planner';
+export {
+  getGeneratedBufferBatchByteLimit,
+  planGeneratedBufferBatches,
+  type GeneratedBufferBatch,
+  type GeneratedBufferBatchPlannerProps
+} from './tables/generated-buffer-batches';
+
+/** Shader bindings and table computation. */
+export {GPURenderable} from './bindings/gpu-renderable';
+export {
+  GPUTableComputation,
+  type GPUTableComputationBatch,
+  type GPUTableComputationProps
+} from './bindings/gpu-table-computation';
+export {
+  getGPUInputAttributeNames,
+  validateGPUInputVectors,
+  type GPUInputColumns,
+  type GPUInputDeclaration,
+  type GPUInputKind,
+  type GPUInputSchema,
+  type GPUInputVectors
+} from './bindings/gpu-input-schema';
+export {
+  GPUTableShaderBindings,
+  getGPUTableRowMultiplierFieldName,
+  type GPUTableShaderBindingBatch,
+  type GPUTableShaderBindingsProps
+} from './bindings/gpu-table-shader-bindings';
+
+/** Scenes, visibility and picking. */
+export {
+  makeGPUSceneFromCPUScene,
+  makeGPUScenePartitionsFromGPUTable,
+  type GPUSceneCPUAdapterContext,
+  type GPUSceneCPUAdapterProps,
+  type GPUSceneTableAdapterProps,
+  type GPUSceneTableAdapterResult,
+  type GPUSceneTableAdapterStats,
+  type GPUSceneTableColumnNames,
+  type GPUSceneTablePartition
+} from './scene/gpu-scene-adapters';
+export {
+  GPUIndexPickingTarget,
+  INDEX_PICKING_READBACK_BYTE_LENGTH,
+  decodeGPUIndexPickInfo
+} from './scene/gpu-index-picking-target';
+export {GPUScene, GPU_SCENE_INVALID_REFERENCE} from './scene/gpu-scene';
+export {GPUSceneDrawGeneration} from './scene/gpu-scene-draw-generation';
+export type {GPUSceneRecord} from './scene/gpu-scene';
+export {GPUSceneResourceGroups} from './scene/gpu-scene-resource-groups';
+export {GPUVirtualGeometrySelection} from './scene/gpu-virtual-geometry-selection';
+export {GPUVisibilityWorkflow} from './scene/gpu-visibility-workflow';
+export type {GPUVisibilityWorkflowProps} from './scene/gpu-visibility-workflow';
+export type {GPUVirtualGeometrySelectionProps} from './scene/gpu-virtual-geometry-selection';
+export type {GPUSceneProps} from './scene/gpu-scene';
+export type {GPUSceneDrawGenerationProps} from './scene/gpu-scene-draw-generation';
+export type {GPUSceneResourceGroupsProps} from './scene/gpu-scene-resource-groups';
+export type {GPUIndexPickingTargetProps} from './scene/gpu-index-picking-target';
+
+/** Batch operations. */
+export {GPUBatchHashIndex} from '../gpu-primitives/gpu-batch-hash-index';
+export {GPUBatchSort} from '../gpu-primitives/gpu-batch-sort';
+export type {GPUBatchSortProps} from '../gpu-primitives/gpu-batch-sort';
+export type {GPUBatchHashIndexProps} from '../gpu-primitives/gpu-batch-hash-index';
+export {GPUBatchHashJoin} from '../gpu-primitives/gpu-batch-hash-join';
+export type {
+  GPUBatchHashJoinProps,
+  GPUBatchHashJoinStats
+} from '../gpu-primitives/gpu-batch-hash-join';
 
 /** GPU graph authoring and command execution. */
 export {

@@ -1,5 +1,10 @@
 # Upgrading
 
+## GPU scene imports
+
+Import scene resources, visibility workflows and picking helpers from `@luma.gl/graph/api`.
+The `@luma.gl/graph/gpu-scene` entry point was removed. Export names are unchanged.
+
 ## GPU graph traversal
 
 Import `GPUGraphTraversal` and `GPUGraphTraversalProps` from `@luma.gl/graph/gpu-graph-algorithms` instead of `@luma.gl/graph/api`.

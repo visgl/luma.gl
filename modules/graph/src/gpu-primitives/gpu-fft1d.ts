@@ -10,7 +10,7 @@ import {
   type GPUGraphDataView,
   GPUGraphVectorView
 } from '../api/graph/gpu-command-graph';
-import {getGPUVectorChunks} from '../api/data';
+import {getGPUVectorChunks} from '../api/data/gpu-vector-chunks';
 import {getGraphVectorData} from '../api/graph/graph-vector-view-utils';
 import {
   getBoundedDispatchLayout,

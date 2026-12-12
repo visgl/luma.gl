@@ -8,7 +8,7 @@ import {
   isValueListGPUVectorFormat,
   isVertexListGPUVectorFormat,
   type GPUVectorFormat
-} from '../api/data';
+} from '../api/data/gpu-vector-format';
 import {
   GPUCommandGraph,
   type GPUGraphDataView,

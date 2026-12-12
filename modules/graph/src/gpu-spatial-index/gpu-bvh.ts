@@ -7,7 +7,7 @@ import {
   lowerDispatchCommand,
   getDispatchBufferBindings
 } from '../api/graph/gpu-declarative-command';
-import {getGPUVectorFormatInfo} from '../api/data';
+import {getGPUVectorFormatInfo} from '../api/data/gpu-vector-format';
 import type {
   GPUCommandGraph,
   GPUGraphBufferUse,

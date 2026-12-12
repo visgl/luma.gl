@@ -3,6 +3,10 @@
 
 Use [GPUData](gpu-data.mdx) and [GPUVector](gpu-vector.mdx) for buffer-backed values. Organize vectors into columns and preserve batch boundaries with [GPU tables](tables.mdx).
 
+Use [`GPUScene`](../gpu-scene/scene-api.md) for GPU-resident scene records. The [scene adapters](../gpu-scene/gpu-scene-adapters.md) accept CPU hierarchies and GPU tables. Import these helpers from `@luma.gl/graph/api`.
+
+For renderers that need a preparation pass, extend `GPURenderable` and implement `predraw(commandEncoder)` and `draw(...args)`. Override `drawBatches(...args)` when the renderer handles multiple batches separately.
+
 [DynamicBuffer](dynamic-buffer.md) and [DynamicTexture](dynamic-texture.md) wrap core resources whose backing allocation can change. Dynamic textures can also initialize from asynchronous image data.
 
 Import `GPUGraph` and operations such as `gpuExpression` here to declare inputs, compose operations, and compile a reusable graph. Use the same entry when writing a [custom operation lowering](gpu-operation.md) or working

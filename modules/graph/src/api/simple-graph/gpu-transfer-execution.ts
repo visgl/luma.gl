@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type Device} from '@luma.gl/core/api';
-import type {GPUVector} from '../data';
+import type {GPUVector} from '../data/gpu-vector';
 import {GPUCopyOperation, GPUUploadOperation} from '../graph/gpu-transfer-operation';
 import type {GPUEvaluationScope} from './operation/gpu-evaluation-scope';
 

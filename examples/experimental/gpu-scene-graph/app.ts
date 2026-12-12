@@ -12,15 +12,13 @@ import {
   type CompiledGPUCommandGraph,
   type GPUGraphDataView,
   makeGPUSceneFromCPUScene,
-  GPUCommandGraphInspector
-} from '@luma.gl/graph/api';
-import {
+  GPUCommandGraphInspector,
   GPUSceneDrawGeneration,
   GPUSceneResourceGroups,
   GPUVisibilityWorkflow,
   GPU_SCENE_INVALID_REFERENCE,
   type GPUScene
-} from '@luma.gl/graph/gpu-scene';
+} from '@luma.gl/graph/api';
 
 import {
   ExamplePanelManager,

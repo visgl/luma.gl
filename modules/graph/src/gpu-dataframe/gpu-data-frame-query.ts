@@ -4,12 +4,19 @@
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
 import type {Device} from '@luma.gl/core/api';
-import type {GPUExpressionNumericValue} from './gpu-expression';
+import {
+  type GPUExpressionNumericValue,
+  getGPUExpressionColumnNames,
+  GPUExpression,
+  isBooleanExpressionNode,
+  isGPUScalarFunction,
+  type GPUExpressionNode
+} from './gpu-expression';
 import {
   getGPUVectorWGSLLayout,
-  type GPUVectorWGSLFormat as GPUExpressionNumericFormat,
-  type GPUTypeMap
-} from '../api/data';
+  type GPUVectorWGSLFormat as GPUExpressionNumericFormat
+} from '../api/data/gpu-vector-wgsl-layout';
+import {type GPUTypeMap} from '../api/tables/gpu-schema';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution
@@ -20,13 +27,6 @@ import {
   type GPUGraphVectorView
 } from '../api/graph/gpu-command-graph';
 import type {GPUDataFrame} from './gpu-data-frame';
-import {
-  getGPUExpressionColumnNames,
-  GPUExpression,
-  isBooleanExpressionNode,
-  isGPUScalarFunction,
-  type GPUExpressionNode
-} from './gpu-expression';
 import {
   GPUDataFrameAggregationQuery,
   type GPUDataFrameGlobalAggregationDefinitions,

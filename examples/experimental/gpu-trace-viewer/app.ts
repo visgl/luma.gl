@@ -22,7 +22,11 @@ import {
   GPUCommandGraphExecutionBudgetController,
   GPUCommandGraphInspector,
   type GPUCommandGraphInspectorObservation,
-  getGPUCommandGraphAdapterIdentity
+  getGPUCommandGraphAdapterIdentity,
+  GPUIndexPickingTarget,
+  GPUVisibilityWorkflow,
+  INDEX_PICKING_READBACK_BYTE_LENGTH,
+  decodeGPUIndexPickInfo
 } from '@luma.gl/graph/api';
 import {ColumnPanel, type Panel} from '@deck.gl-community/panels';
 import {type Binding, Buffer, type Device, type RenderBundle} from '@luma.gl/core/api';
@@ -35,12 +39,6 @@ import {
   GPUIndexedRangeCompaction,
   GPUPartitionedIndexedRangeCompaction
 } from '@luma.gl/graph/gpu-primitives';
-import {
-  GPUIndexPickingTarget,
-  GPUVisibilityWorkflow,
-  INDEX_PICKING_READBACK_BYTE_LENGTH,
-  decodeGPUIndexPickInfo
-} from '@luma.gl/graph/gpu-scene';
 import {
   FlatController,
   type FlatControllerPick,

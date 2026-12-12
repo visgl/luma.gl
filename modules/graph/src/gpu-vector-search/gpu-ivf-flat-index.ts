@@ -30,7 +30,7 @@ import {
   validateGPUClusteringRowViews,
   type GPUClusteringMatrixTile
 } from './gpu-clustering-utils';
-import {GPUData} from '../api/data';
+import {GPUData} from '../api/data/gpu-data';
 import {GPUKMeans, type GPUKMeansLabels} from './gpu-k-means';
 import type {GPUEmbeddingFilterMask, GPUEmbeddingMetric, GraphEmbeddingMatrix} from './types';
 

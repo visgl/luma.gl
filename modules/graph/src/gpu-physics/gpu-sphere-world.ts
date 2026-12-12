@@ -17,7 +17,7 @@ import {
   type GPUGraphBufferUse
 } from '../api/graph/gpu-command-graph';
 import type {GPUCommandGraphComputeExecutable} from '../api/graph/gpu-command-graph-types';
-import {GPUData} from '../api/gpu-data';
+import {GPUData} from '../api/data/gpu-data';
 import type {GPUGraphCommandProducer} from '../api/graph/gpu-operation';
 import {setGPUComputeDispatchWorkgroups} from '../api/graph/gpu-command-dispatch-metadata';
 import {type GPUCommandGraphNode, createGPUComputeCommandNode} from '../api/graph/gpu-command-node';

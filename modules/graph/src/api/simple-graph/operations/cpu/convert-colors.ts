@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {CPUData} from '../../../cpu-data';
-import {convertCPUColorData} from '../../../color-conversion';
+import {CPUData} from '../../../data/cpu-data';
+import {convertCPUColorData} from '../../../data/color-conversion';
 import type {OperationHandler} from '../../operation/operation';
 import type {ConvertColorsInputs} from '../convert-colors';
 

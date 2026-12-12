@@ -56,7 +56,8 @@ const nodeOnlyTestPatterns = [
   'modules/engine/test/api/shader-inputs.spec.{ts,js}',
   'modules/engine/test/text/text-2d/{text-layout,arrow-text,text-utils}.spec.{ts,js}',
   'modules/engine/test/text/text-3d/**/*.spec.{ts,js}',
-  'modules/graph/test/gpu-tables/{gpu-table-model,generated-buffer-batches,table-buffer-planner}.spec.{ts,js}',
+  'modules/graph/test/api/bindings/gpu-table-model.spec.{ts,js}',
+  'modules/graph/test/api/tables/{generated-buffer-batches,table-buffer-planner}.spec.{ts,js}',
   'modules/core/test/webgpu/adapter/helpers/get-vertex-buffer-layout.spec.{ts,js}',
   'modules/core/test/webgpu/adapter/resources/webgpu-render-pass.spec.{ts,js}',
   'modules/core/test/webgpu/wgsl/**/*.spec.{ts,js}',
@@ -115,7 +116,7 @@ const nodeWrapperSourcePatterns = [
   'modules/shaders/test/api/preprocessor/preprocessor.spec.{ts,js}',
   'modules/shaders/test/modules/lighting/{gouraud-material,lambert-material,lights,phong-material}.spec.{ts,js}',
   'modules/engine/test/splats/{splat-browser-coverage,splat-rad-hierarchy}.spec.{ts,js}',
-  'modules/graph/test/gpu-tables/gpu-table-model.spec.{ts,js}',
+  'modules/graph/test/api/bindings/gpu-table-model.spec.{ts,js}',
   'modules/core/test/webgl/adapter/helpers/{parse-shader-compiler-log,webgl-topology-utils}.spec.{ts,js}'
 ];
 const nodeCoverageIncludePatterns = [

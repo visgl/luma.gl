@@ -350,7 +350,9 @@ process.stdout.write('Verified SimpleGraph evaluator identity and backend entrie
 
 for (const entry of [graphApi, graphEsm]) {
   for (const name of [
-    'GPUGraphCompiler', 'validateGPUGraph', 'inspectGPUGraphCompilation',
+    'GPUScene', 'GPUSceneDrawGeneration', 'GPUSceneResourceGroups', 'GPUVisibilityWorkflow',
+    'GPUIndexPickingTarget', 'GPUVirtualGeometrySelection', 'makeGPUSceneFromCPUScene',
+    'makeGPUScenePartitionsFromGPUTable', 'GPUGraphCompiler', 'validateGPUGraph', 'inspectGPUGraphCompilation',
     'GPUCommandGraphInspector', 'GPUBufferCapture', 'GPUCommandGraphAutotuner',
     'GPUCommandGraphExecutionBudgetController', 'GPUCommandGraphSubmissionPacer',
     'getGPUCommandGraphAdapterIdentity', 'explainGPUGraph', 'traceGPUGraphOperation',
@@ -389,6 +391,7 @@ for (const specifier of [
   '@luma.gl/graph/api/diagnostics',
   '@luma.gl/graph/api/compiler',
   '@luma.gl/graph/gpu-tables',
+  '@luma.gl/graph/gpu-scene',
   '@luma.gl/graph/execution',
   '@luma.gl/graph/geospatial',
   '@luma.gl/graph/gpu-simple-graph-cpu',

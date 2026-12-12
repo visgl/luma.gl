@@ -7,10 +7,10 @@ import {
   getGPUVectorFormatInfo,
   isFixedSizeListGPUVectorFormat,
   type FixedSizeList,
-  type GPUData,
-  type GPUVector,
   type GPUVectorFormat
-} from '../api/data';
+} from '../api/data/gpu-vector-format';
+import {type GPUData} from '../api/data/gpu-data';
+import {type GPUVector} from '../api/data/gpu-vector';
 import type {
   GPUCommandGraph,
   GPUGraphDataView,

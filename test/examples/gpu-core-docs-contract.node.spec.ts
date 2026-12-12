@@ -242,7 +242,6 @@ describe('GPU module documentation contract', () => {
       ...[
         'api',
         'gpu-primitives',
-        'gpu-scene',
         'gpu-spatial-index',
         'gpu-geospatial',
         'gpu-trace',

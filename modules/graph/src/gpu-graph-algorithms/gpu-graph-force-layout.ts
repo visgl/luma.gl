@@ -5,7 +5,8 @@
 
 import {Buffer} from '@luma.gl/core/api';
 import {DynamicBuffer} from '../api/dynamic-resources/index';
-import type {GPUData, GPUVector} from '../api/data';
+import type {GPUData} from '../api/data/gpu-data';
+import type {GPUVector} from '../api/data/gpu-vector';
 import type {GPUCommandGraph} from '../api/graph/gpu-command-graph';
 import {addGPUGraphAlgorithmsForceLayoutToGraphWithDispatchLimit} from './gpu-graph-force-layout-internals';
 import type {GPUGraphAlgorithmsAdjacency, GPUGraphAlgorithmsTopology} from './gpu-graph-topology';

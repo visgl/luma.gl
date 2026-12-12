@@ -6,10 +6,16 @@ import {GPUExpressionStep} from '../gpu-expression-step';
 import {lowerGPUTextureCopy} from '../gpu-transfer-lowering';
 import {GPUUploadOperation, GPUCopyOperation} from '../gpu-transfer-operation';
 import {GPUCommandOperation} from '../gpu-command-operation';
-import {lowerGuardedFullscreen, type GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
+import {
+  lowerGuardedFullscreen,
+  type GPUGraphOperationLoweringContext,
+  type GPUGraphOperationLowering,
+  type GPUGraphOperationLoweringDecision,
+  type GPUGraphBackendCapabilities
+} from './gpu-graph-lowering';
 import {BoundGraphOperation} from '../gpu-operation-definition';
 
-import type {TextureFormat} from '@luma.gl/core/api';
+import {type TextureFormat, assert, Buffer, TextureView, type Device} from '@luma.gl/core/api';
 import {getTextureBindingInfo, getBoundTextureViewProps} from './gpu-texture-plan';
 import type {
   GPUGraphBufferHandle,
@@ -18,8 +24,8 @@ import type {
 } from '../gpu-command-graph';
 import {GPUGraphTextureViewRef, type GPUGraphTexture} from '../gpu-graph-value';
 
-import {assert, Buffer, TextureView, type Device} from '@luma.gl/core/api';
-import {getGPUVectorFormatInfo, type GPUVectorInput} from '../../data';
+import {getGPUVectorFormatInfo} from '../../data/gpu-vector-format';
+import {type GPUVectorInput} from '../../data/gpu-vector-like';
 import type {GPUGraphVectorFormat} from '../gpu-graph-value';
 import {type GPUCommandGraph, GPUGraphVectorView} from '../gpu-command-graph';
 import {
@@ -54,11 +60,6 @@ import {
   GPULoopOperation,
   type GPUGraphPredicate
 } from '../gpu-control-flow-operation';
-import {
-  type GPUGraphOperationLowering,
-  type GPUGraphOperationLoweringDecision,
-  type GPUGraphBackendCapabilities
-} from './gpu-graph-lowering';
 import {
   compiledOperationContracts,
   GPUGraphOperationContracts,

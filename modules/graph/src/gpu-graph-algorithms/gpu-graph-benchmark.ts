@@ -4,7 +4,8 @@
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuGraph.
 
 import {Buffer, type Device, type QuerySet} from '@luma.gl/core/api';
-import {GPUData, GPUVector} from '../api/data';
+import {GPUData} from '../api/data/gpu-data';
+import {GPUVector} from '../api/data/gpu-vector';
 import {GPUCommandGraph, type CompiledGPUCommandGraph} from '../api/graph/gpu-command-graph';
 import {GPUGridIndex} from '../gpu-geospatial/gpu-grid-index';
 import {GPUGraphAlgorithmsData} from './gpu-graph';

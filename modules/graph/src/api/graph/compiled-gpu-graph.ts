@@ -7,15 +7,17 @@ import {GPUExecutableParameters} from './gpu-executable-parameters';
 import {graphDispose} from '../../utils/graph-dispose';
 import {compiledOperationContracts} from './compiler/gpu-graph-declarations';
 import type {GPUGraphCompileOptions} from './gpu-result-selection';
-import {Buffer, assert, type CommandEncoder, type Device} from '@luma.gl/core/api';
-import {CPUVector, GPUVector, getGPUVectorFormatInfo} from '../data';
+import {Buffer, assert, type CommandEncoder, type Device, type QuerySet} from '@luma.gl/core/api';
+import {CPUVector} from '../data/cpu-vector';
+import {GPUVector} from '../data/gpu-vector';
+import {getGPUVectorFormatInfo} from '../data/gpu-vector-format';
 import {
   getTextureBindingInfo,
   type GPUGraphTextureBinding,
   type GPUGraphOutputs
 } from './compiler/gpu-texture-plan';
 import {GPUGraph} from './gpu-graph';
-import type {CompiledGPUCommandGraph} from './gpu-command-graph';
+import type {CompiledGPUCommandGraph, GPUCommandGraphEncoding} from './gpu-command-graph';
 import {
   GPUGraphCompiler,
   invocationTextureAllocations,
@@ -51,8 +53,6 @@ import {
   type GPUGraphExecutionPlan
 } from './diagnostics/gpu-execution-report';
 import {GPUUploadOperation} from './gpu-transfer-operation';
-import type {GPUCommandGraphEncoding} from './gpu-command-graph';
-import type {QuerySet} from '@luma.gl/core/api';
 import {GPUCPUExecution} from './gpu-cpu-execution';
 
 import {

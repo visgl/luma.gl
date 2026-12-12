@@ -4,7 +4,9 @@
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuProj.
 
 import {assert} from '@luma.gl/core/api';
-import {CPUData, CPUVector, getGPUVectorFormatInfo} from '../api/data';
+import {CPUData} from '../api/data/cpu-data';
+import {CPUVector} from '../api/data/cpu-vector';
+import {getGPUVectorFormatInfo} from '../api/data/gpu-vector-format';
 import type {Projection} from '@math.gl/geospatial/projection-types';
 import type {GeoArrowColumn} from '@math.gl/core/arrow';
 import {

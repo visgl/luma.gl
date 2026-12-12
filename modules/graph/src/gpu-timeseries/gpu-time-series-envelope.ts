@@ -4,7 +4,7 @@
 
 import {assert, Buffer} from '@luma.gl/core/api';
 import {DynamicBuffer} from '../api/dynamic-resources/index';
-import type {GPUVector} from '../api/data';
+import type {GPUVector} from '../api/data/gpu-vector';
 import type {
   GPUCommandGraph,
   GPUGraphDataView,

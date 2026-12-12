@@ -11,7 +11,7 @@ import {getPlatformInfo} from '../execution/utils/get-platform-info';
 import {DynamicBuffer} from '../api/dynamic-resources/index';
 import {fp64arithmetic, type ShaderModule} from '@luma.gl/shaders';
 import {WGSLShaderAssembler} from '@luma.gl/shaders/wgsl';
-import type {GPUVectorFormat} from '../api/data';
+import type {GPUVectorFormat} from '../api/data/gpu-vector-format';
 import {
   GPUCommandGraph,
   type GPUGraphVectorView,

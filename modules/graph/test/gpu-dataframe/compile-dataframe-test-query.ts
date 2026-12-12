@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUTypeMap} from '../../src/api/data';
+import type {GPUTypeMap} from '../../src/api/tables/gpu-schema';
 import type {GPUCommandGraph} from '../../src/api/graph/gpu-command-graph';
 import type {GPUDataFrameQuery} from '../../src/gpu-dataframe/gpu-data-frame-query';
 import type {

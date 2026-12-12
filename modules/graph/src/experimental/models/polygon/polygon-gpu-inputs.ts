@@ -2,14 +2,11 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {
-  type GPURecordBatchSourceInfo,
-  type GPUConstant,
-  type GPUVector,
-  type VertexList,
-  type GPUInputSchema,
-  validateGPUInputVectors
-} from '../../../api/data';
+import {type GPURecordBatchSourceInfo} from '../../../api/tables/gpu-record-batch';
+import {type GPUConstant} from '../../../api/data/gpu-constant';
+import {type GPUVector} from '../../../api/data/gpu-vector';
+import {type VertexList} from '../../../api/data/gpu-vector-format';
+import {type GPUInputSchema, validateGPUInputVectors} from '../../../api/bindings/gpu-input-schema';
 
 /** Prepared generated GPU inputs consumed by filled polygon models. */
 export const POLYGON_GPU_INPUT_SCHEMA = [

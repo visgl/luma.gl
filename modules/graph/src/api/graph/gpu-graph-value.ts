@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {TextureFormat} from '@luma.gl/core/api';
-import type {FixedSizeList} from '../data';
+import type {FixedSizeList} from '../data/gpu-vector-format';
 import type {
   GPUGraphTextureAllocationDescriptor,
   GPUGraphTextureDimension,

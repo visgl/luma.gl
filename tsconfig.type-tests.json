@@ -73,7 +73,7 @@
     "./modules/graph/test/api/graph/gpu-result-selection.node.spec.ts",
     "./modules/graph/test/api/graph/gpu-graph-executable.spec.ts",
     "./modules/graph/test/api/graph/gpu-executable-benchmark.spec.ts",
-    "./modules/graph/test/api/gpu-data-types.node.spec.ts",
+    "./modules/graph/test/api/data/gpu-data-types.node.spec.ts",
     "./modules/graph/test/geospatial/geospatial-types.spec.ts"
   ],
   "exclude": [
