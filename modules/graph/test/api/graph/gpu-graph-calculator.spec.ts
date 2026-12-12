@@ -46,4 +46,28 @@ for (const [backend, getDevice] of [
       ranks.destroy();
     }
   });
+
+  it('broadcasts calculator literals and accepts literal indices on ' + backend, async ({skip}) => {
+    const device = await getDevice();
+    if (!device) return skip();
+    const coordinates = GPUDataEvaluator.fromArray(new Float64Array([1, 2, 3, 4, 5, 6]), {size: 3});
+    try {
+      for (const [expression, expected] of [
+        ['interleave(fround(coordinates), 1)', [1, 2, 3, 1, 4, 5, 6, 1]],
+        ['interleave([8,9], fround(coordinates))', [8, 9, 1, 2, 3, 8, 9, 4, 5, 6]],
+        ['gather(1, fround(coordinates))', [4, 5, 6]],
+        ['swizzle([7,8,9], [2,0])', [9, 7]],
+        ['extent([2,5])', [2, 2, 5, 5]]
+      ] as const) {
+        const result = await evaluateGraphExpression(device, expression, {coordinates});
+        try {
+          expect(Array.from(await result.output.readValue()), expression).toEqual(expected);
+        } finally {
+          result.destroy();
+        }
+      }
+    } finally {
+      coordinates.destroy();
+    }
+  });
 }

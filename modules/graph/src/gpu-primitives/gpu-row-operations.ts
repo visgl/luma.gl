@@ -566,6 +566,8 @@ export type GPUInterleaveProps = {
   id?: string;
   /** Float columns with equal row counts, in component order. */
   inputs: readonly string[];
+  /** Single-row input columns repeated for every row of the other inputs. */
+  broadcast?: readonly string[];
   /** Name of the packed output. */
   output: string;
 };
@@ -575,10 +577,17 @@ export const gpuInterleave = {
   type: 'interleave',
   lowerWebGL,
   lowerWebGPU,
-  configure({inputs, output, id = output + '-interleave'}: GPUInterleaveProps): RowStep {
+  configure({
+    inputs,
+    broadcast = [],
+    output,
+    id = output + '-interleave'
+  }: GPUInterleaveProps): RowStep {
     assert(inputs.length > 0);
     const names = [...new Set(inputs)];
     const slots = inputs.map(input => names.indexOf(input));
+    const repeat = names.map(name => broadcast.includes(name));
+    const shapeSource = names.find(name => !broadcast.includes(name)) ?? names[0];
     return {
       id,
       type: 'interleave',
@@ -613,11 +622,15 @@ export const gpuInterleave = {
         },
         values: [
           ...names.map(value => ({value, access: 'read' as const, bufferUsage: Buffer.COPY_SRC})),
-          {value: output, access: 'write', shape: {like: names[0]}, bufferUsage: Buffer.COPY_DST}
+          {value: output, access: 'write', shape: {like: shapeSource}, bufferUsage: Buffer.COPY_DST}
         ]
       },
       build(graph, sources, destination, run) {
-        assert(sources.every(source => source.length === destination.length));
+        assert(
+          sources.every(
+            (source, index) => source.length === (repeat[index] ? 1 : destination.length)
+          )
+        );
         const width = destination.rowByteLength / 4;
         const words = graph.createDataView(destination.buffer, {
           format: 'uint32',
@@ -626,7 +639,8 @@ export const gpuInterleave = {
         let offset = 0;
         const lanes = slots.map(slot => {
           const count = sources[slot].rowByteLength / 4;
-          const index = `(row/${width}u)*${count}u+row%${width}u-${offset}u`;
+          const base = repeat[slot] ? '0u' : `(row/${width}u)*${count}u`;
+          const index = `${base}+row%${width}u-${offset}u`;
           offset += count;
           return {slot, index, end: offset};
         });

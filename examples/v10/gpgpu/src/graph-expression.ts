@@ -48,17 +48,7 @@ export async function evaluateGraphExpression(
     } else if (value instanceof Uint32Array && input.size === 1) {
       graph.add(gpuUpload, {output, format: 'uint32', data: value});
     } else {
-      const format =
-        input.size === 1
-          ? 'float32'
-          : input.size === 2
-            ? 'float32x2'
-            : input.size === 3
-              ? 'float32x3'
-              : input.size === 4
-                ? 'float32x4'
-                : undefined;
-      if (!format) throw new Error('Unsupported Arrow column width');
+      const format = floatFormat(input.size);
       graph.add(gpuUpload, {output, format, data: new Float32Array(value)});
     }
     const column = {name: output};
@@ -82,6 +72,23 @@ export async function evaluateGraphExpression(
             values: columnFor(input.values),
             startIndices: columnFor(input.startIndices)
           };
+  }
+  function floatFormat(width: number) {
+    const format = ([undefined, 'float32', 'float32x2', 'float32x3', 'float32x4'] as const)[width];
+    if (!format) throw new Error('Expected one to four components');
+    return format;
+  }
+  function isLiteral(value: Operand): value is number | number[] {
+    return typeof value === 'number' || Array.isArray(value);
+  }
+  // Row operations require a named vector. Keep a literal as one row on the device.
+  function asColumn(value: Operand): Column {
+    if (!isLiteral(value)) return value;
+    const data = new Float32Array(typeof value === 'number' ? [value] : value);
+    const format = floatFormat(data.length);
+    const output = next();
+    graph.add(gpuUpload, {output, data, format});
+    return {name: output};
   }
   function reference(value: Operand): string {
     if (typeof value === 'number') return String(value);
@@ -120,25 +127,30 @@ export async function evaluateGraphExpression(
       sin: call('sin'),
       sqrt: call('sqrt'),
       tan: call('tan'),
-      swizzle: (input: Column, indices: number[]) =>
-        compute(input.name + '.' + indices.map(index => 'xyzw'[index]).join('')),
+      swizzle: (input: Operand, indices: number[]) =>
+        compute(asColumn(input).name + '.' + indices.map(index => 'xyzw'[index]).join('')),
       sequence(length: number, start = 0, step = 1) {
         const output = next();
         graph.add(gpuSequence, {output, length, start, step});
         return {name: output};
       },
-      gather(indices: Column, input: Column) {
+      gather(indices: Operand, input: Operand) {
         const output = next();
         graph.add(gpuGather, {
           output,
-          input: input.name,
-          indices: compute('uint32(' + indices.name + ')').name
+          input: asColumn(input).name,
+          indices: compute('uint32(' + asColumn(indices).name + ')').name
         });
         return {name: output};
       },
-      interleave(...values: Column[]) {
+      interleave(...values: Operand[]) {
         const output = next();
-        graph.add(gpuInterleave, {output, inputs: values.map(value => value.name)});
+        const names = values.map(value => asColumn(value).name);
+        graph.add(gpuInterleave, {
+          output,
+          inputs: names,
+          broadcast: names.filter((_, index) => isLiteral(values[index]))
+        });
         return {name: output};
       },
       segmentedMap(starts: Column, length: number) {
@@ -146,13 +158,13 @@ export async function evaluateGraphExpression(
         graph.add(gpuSegmentMap, {output, starts: starts.name, length});
         return {name: output};
       },
-      extent(input: Column) {
+      extent(input: Operand) {
         const output = next();
-        graph.add(gpuExtent, {output, input: input.name});
+        graph.add(gpuExtent, {output, input: asColumn(input).name});
         return {name: output};
       }
     },
-    value => compute(reference(value)),
+    asColumn,
     (value): value is Column => typeof value === 'object' && value !== null && 'name' in value
   );
   const result = parse(expression, columns);
@@ -164,6 +176,7 @@ export async function evaluateGraphExpression(
     try {
       if (vector.data.length !== 1)
         throw new Error('The table viewer requires a single output chunk');
+      if (!vector.format) throw new Error('Missing calculator result format');
       const info = getGPUVectorFormatInfo(vector.format);
       const output = new GPUDataEvaluator({
         id: expression,
