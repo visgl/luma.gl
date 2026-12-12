@@ -461,18 +461,16 @@ export abstract class CanvasSurface {
   }
 
   _resizeDrawingBufferIfNeeded() {
-    if (this.props.followCanvasSize) {
-      this._followCanvasSize();
-      return;
-    }
-    if (this._needsDrawingBufferResize) {
+    const {followCanvasSize} = this.props;
+    if (this._needsDrawingBufferResize || followCanvasSize) {
       this._needsDrawingBufferResize = false;
       // The canvas owner (e.g. a basemap sharing the context) may have resized the canvas again
       // after this resize was requested. The pending size is then stale: follow the canvas
-      // instead of overwriting it.
+      // instead of overwriting it. With `followCanvasSize`, always follow the canvas.
       const [canvasWidthAtResizeRequest, canvasHeightAtResizeRequest] =
         this._canvasSizeAtResizeRequest;
       if (
+        followCanvasSize ||
         this.canvas.width !== canvasWidthAtResizeRequest ||
         this.canvas.height !== canvasHeightAtResizeRequest
       ) {
@@ -495,21 +493,6 @@ export abstract class CanvasSurface {
         this._configureDevice();
         this._configuredDrawingBufferSize = [this.drawingBufferWidth, this.drawingBufferHeight];
       }
-    }
-  }
-
-  /** Matches the drawing buffer to the canvas size its owner set, without writing the canvas. */
-  protected _followCanvasSize(): void {
-    this._needsDrawingBufferResize = false;
-    this.drawingBufferWidth = this.canvas.width;
-    this.drawingBufferHeight = this.canvas.height;
-    const [configuredWidth, configuredHeight] = this._configuredDrawingBufferSize;
-    if (
-      this.drawingBufferWidth !== configuredWidth ||
-      this.drawingBufferHeight !== configuredHeight
-    ) {
-      this._configureDevice();
-      this._configuredDrawingBufferSize = [this.drawingBufferWidth, this.drawingBufferHeight];
     }
   }
 
