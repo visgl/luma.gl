@@ -16,9 +16,9 @@ export function createAtlas(device: Device, kind: 'river' | 'canyon') {
   const resources: {destroy(): void}[] = [];
   const isWebGPU = device.type === 'webgpu';
   /** Allocates a per-draw WebGPU settings buffer. */
-  function settingsBuffer() {
+  function settingsBuffer(byteLength = 16) {
     if (!isWebGPU) return null;
-    const buffer = device.createBuffer({byteLength: 16, usage: Buffer.UNIFORM | Buffer.COPY_DST});
+    const buffer = device.createBuffer({byteLength, usage: Buffer.UNIFORM | Buffer.COPY_DST});
     resources.push(buffer);
     return buffer;
   }
@@ -32,13 +32,13 @@ export function createAtlas(device: Device, kind: 'river' | 'canyon') {
     vertex: string,
     fragment: string,
     parameters: RenderPipelineParameters,
-    points = false
+    mesh = false
   ) {
     if (isWebGPU) {
       const source =
         wgsl.header +
-        (points || fragment === river ? wgsl.settings : '') +
-        (points ? wgsl.points : wgsl.triangle) +
+        (fragment === river ? wgsl.settings : '') +
+        (mesh ? wgsl.mesh : wgsl.triangle) +
         (fragment === river ? wgsl.river : fragment === canyon ? wgsl.canyon : wgsl.color);
       const shader = device.createShader({source});
       const result = device.createRenderPipeline({
@@ -49,7 +49,7 @@ export function createAtlas(device: Device, kind: 'river' | 'canyon') {
         colorAttachmentFormats: [fragment === canyon ? 'rgba8unorm' : device.preferredColorFormat],
         depthStencilAttachmentFormat: kind === 'river' ? 'depth24plus-stencil8' : 'depth24plus',
         parameters,
-        topology: points ? 'point-list' : 'triangle-list'
+        topology: 'triangle-list'
       });
       resources.push(shader, result);
       return result;
@@ -61,7 +61,7 @@ export function createAtlas(device: Device, kind: 'river' | 'canyon') {
       vs: vertexShader,
       fs: fragmentShader,
       parameters,
-      topology: points ? 'point-list' : 'triangle-list'
+      topology: 'triangle-list'
     });
     resources.push(result);
     return result;
@@ -70,7 +70,7 @@ export function createAtlas(device: Device, kind: 'river' | 'canyon') {
     [-0.16, 0.03],
     [0.16, -0.03]
   ];
-  let angle = 0;
+  let viewProjection: Float32Array | null = null;
   let render: (time: number) => boolean;
   if (kind === 'river') {
     const writers = [1, 2].map(bit =>
@@ -86,7 +86,7 @@ export function createAtlas(device: Device, kind: 'river' | 'canyon') {
       stencilReadMask: 3,
       stencilWriteMask: 0
     });
-    const buffers = Array.from({length: 6}, settingsBuffer);
+    const buffers = Array.from({length: 6}, () => settingsBuffer());
     render = time => {
       const pass = device.beginRenderPass({framebuffer: surface(), clearStencil: 0});
       for (const [index, writer] of writers.entries()) {
@@ -133,13 +133,13 @@ export function createAtlas(device: Device, kind: 'river' | 'canyon') {
       depthCompare: 'less-equal',
       depthWriteEnabled: true
     });
-    const pointCloud = pipeline(
+    const surfaceMesh = pipeline(
       relief,
       capturedColor,
       {depthCompare: 'less-equal', depthWriteEnabled: true},
       true
     );
-    const rotation = settingsBuffer();
+    const transform = settingsBuffer(64);
     const photograph = pipeline(triangle, capturedColor, {});
     /** Whether the one-time capture has successfully drawn and been submitted. */
     let captured = false;
@@ -159,23 +159,23 @@ export function createAtlas(device: Device, kind: 'river' | 'canyon') {
         clearColor: [0.025, 0.038, 0.065, 1],
         clearDepth: 1
       });
-      if (angle === 0) {
+      if (!viewProjection) {
         pass.setPipeline(photograph);
         pass.setBindings({capturedImage});
         drawn = pass.draw({vertexCount: 3});
       } else {
-        pass.setPipeline(pointCloud);
-        if (rotation) rotation.write(new Float32Array([angle, 0, 0, 0]));
+        pass.setPipeline(surfaceMesh);
+        transform?.write(viewProjection);
         pass.setBindings(
-          rotation
-            ? {capturedImage, capturedDepth, settings: rotation}
+          transform
+            ? {capturedImage, capturedDepth, settings: transform}
             : {capturedImage, capturedDepth}
         );
-        drawn = pass.draw({vertexCount: 640 * 400, uniforms: {angle}});
+        drawn = pass.draw({vertexCount: 639 * 399 * 6, uniforms: {viewProjection}});
       }
       pass.end();
       device.submit();
-      if ((angle === 0 ? photograph : pointCloud).isErrored) {
+      if ((!viewProjection ? photograph : surfaceMesh).isErrored) {
         throw new Error('Could not link the canyon display pipeline.');
       }
       return drawn;
@@ -184,9 +184,9 @@ export function createAtlas(device: Device, kind: 'river' | 'canyon') {
   return {
     render,
     lenses,
-    /** Sets the canyon relief rotation in radians. */
-    setAngle(value: number) {
-      angle = value;
+    /** Sets the orbit transform. A null transform displays the original color capture. */
+    setViewProjection(value: Float32Array | null) {
+      viewProjection = value;
     },
     /** Releases owned resources in reverse creation order. */
     destroy() {

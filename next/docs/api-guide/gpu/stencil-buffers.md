@@ -18,7 +18,11 @@ Survey lens
 
 <!-- -->
 
-Historical river (0) Lens position 0
+Historical river (0)
+
+<!-- -->
+
+Lens position0
 
 ## Clip a draw to a shape[​](#clip-a-draw-to-a-shape "Direct link to Clip a draw to a shape")
 

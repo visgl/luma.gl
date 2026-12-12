@@ -8,15 +8,17 @@ For masks and per-sample tags, see [Stencil buffers](https://luma.gl/next/docs/a
 
 ## Canyon Echo[​](#canyon-echo "Direct link to Canyon Echo")
 
-Pull the relief angle slider to one side. Each point comes from a visible sample in one captured color and depth image. Look through the gaps behind the bridge to see which surfaces the camera never recorded.
+The cyan camera captured one color and depth image. Choose **Original image** to see what it saw, then **Orbit surface** to look behind the bridge. The dark gap there marks terrain the camera could not see.
+
+The demo uses each pixel’s depth to place it in 3D. It connects neighboring samples into triangles and skips triangles that cross a large depth change. This leaves the hidden parts of the canyon open.
 
 Backend
 
 <!-- -->
 
-Automatic (best-available)
+Automatic (best-available) Original image Reset view
 
-Relief angle 0Return to photograph
+Drag or use arrow keys to orbit. Hold Command or Ctrl while scrolling to zoom.
 
 ## Compare draw order and depth testing[​](#compare-draw-order-and-depth-testing "Direct link to Compare draw order and depth testing")
 

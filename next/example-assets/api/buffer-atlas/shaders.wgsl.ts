@@ -15,7 +15,7 @@ export const triangle = `@vertex fn vertexMain(@builtin(vertex_index) index: u32
 }
 `;
 
-/** Declares per-draw settings for the mask and relief pipelines. */
+/** Declares per-draw settings for the river masks. */
 export const settings = `@group(0) @binding(0) var<uniform> settings: vec4f;
 `;
 
@@ -88,21 +88,34 @@ struct Capture { @location(0) color: vec4f, @builtin(frag_depth) depth: f32 }
   return Capture(color,clamp((80.0-8.0/z)/79.9,0.0,1.0));
 }`;
 
-/** Loads and reconstructs a point from captured depth. */
-export const points = `@group(0) @binding(2) var capturedDepth: texture_depth_2d;
+/** Unproject adjacent texels and reject triangles spanning a break in the captured depth. */
+export const mesh = `@group(0) @binding(0) var<uniform> settings: mat4x4f;
+@group(0) @binding(2) var capturedDepth: texture_depth_2d;
+
+fn distanceAt(pixel: vec2i) -> f32 {
+  let depth = textureLoad(capturedDepth, vec2i(pixel.x, 399 - pixel.y), 0);
+  return 8.0 / (80.0 - 79.9 * depth);
+}
+
 @vertex fn vertexMain(@builtin(vertex_index) index: u32) -> VertexOutput {
-  let pixel = vec2i(i32(index % 640u),i32(index / 640u));
-  let uv = (vec2f(pixel)+0.5)/vec2f(640,400);
-  let depth = textureLoad(capturedDepth,vec2i(pixel.x,399-pixel.y),0);
-  let distance = 8.0/(80.0-79.9*depth);
-  let screen = (uv*2.0-1.0)*vec2f(1.6,1);
-  let point = vec3f(screen.x*distance/1.55,(screen.y-0.22)*distance/1.55,distance);
-  let angle = settings.x;
-  let rotated = mat2x2f(cos(angle),sin(angle),-sin(angle),cos(angle))*vec2f(point.x,point.z-12.0);
-  let z=rotated.y+12.0;
-  var clip=vec4f(rotated.x*1.55/1.6,point.y*1.55+0.22*z,(80.0*z-8.0)/79.9,z);
-  if(depth>=1.0){clip=vec4f(3,3,3,1);}
-  return VertexOutput(clip,uv);
+  let cell = index / 6u;
+  let base = vec2i(i32(cell % 639u), i32(cell / 639u));
+  let upper = index % 6u >= 3u;
+  let origin = base + vec2i(select(0, 1, upper));
+  let step = select(1, -1, upper);
+  let corners = array<vec2i, 3>(origin, origin + vec2i(step, 0), origin + vec2i(0, step));
+  let distances = vec3f(distanceAt(corners[0]), distanceAt(corners[1]), distanceAt(corners[2]));
+  let nearest = min(min(distances.x, distances.y), distances.z);
+  let farthest = max(max(distances.x, distances.y), distances.z);
+  if (farthest > 79.0 || farthest > nearest * 1.08) {
+    return VertexOutput(vec4f(3, 3, 3, 1), vec2f(0));
+  }
+  let corner = index % 3u;
+  let uv = (vec2f(corners[corner]) + 0.5) / vec2f(640, 400);
+  let screen = (uv * 2.0 - 1.0) * vec2f(1.6, 1);
+  let direction = vec3f(screen.x, screen.y - 0.22, -1.55) / 1.55;
+  let clip = settings * vec4f(direction * distances[corner], 1);
+  return VertexOutput(vec4f(clip.xy, (clip.z + clip.w) * 0.5, clip.w), uv);
 }
 `;
 
