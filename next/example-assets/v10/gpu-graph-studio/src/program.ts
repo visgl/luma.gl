@@ -72,6 +72,8 @@ export type Settings = {
   chunks: number;
   /** Materialize intermediates so they can be selected. */
   pin: boolean;
+  /** Request compiler fusion without retaining private intermediates. */
+  fuseExpressions?: boolean;
   /** Request a CPU result from the scheduler. */
   cpu: boolean;
   /** Three editable numeric expressions. */
@@ -178,6 +180,7 @@ export class StudioProgram {
     const names = pin && scenario !== 'texture' ? ['wave', 'field', 'result'] : ['result'];
     this.compiled = graph.compile(device, {
       outputs: names,
+      fuseExpressions: settings.fuseExpressions,
       outputLocations: cpu ? {result: 'cpu'} : {}
     });
     try {

@@ -70,20 +70,75 @@ For two expressions over a GPU vector, selecting a CPU result gives one GPU stag
 
 Inspect each stage's encoding statistics for actual node and pass counts. Memory estimates describe that stage's allocations and cannot be summed to obtain peak process memory. Elapsed time measures host time through return. Pass `{gpuTiming: true}` as the second argument to `runWithReport` to request timestamp queries where supported. This can separate passes and wait for GPU completion. Ordinary `run()` never requests profiling.
 
+## Fuse adjacent expressions[​](#fuse-adjacent-expressions "Direct link to Fuse adjacent expressions")
+
+Set `fuseExpressions: true` to let the WebGPU compiler inline a private, single-use float32 vector into its next consumer. The default is off. For example, `middle = values * 2` followed by `result = middle + 1` normally records two compute dispatches per nonempty chunk. With fusion, one shader reads `values` and writes `result`. The intermediate needs no buffer. Selecting `middle` as another output restores the dispatch and storage boundary.
+
+```
+const optimized = graph.compile(device, {
+
+  outputs: ['result'],
+
+  fuseExpressions: true,
+
+  maxCachedExecutables: 2
+
+});
+
+try {
+
+  console.table(optimized.inspect().fusion);
+
+  const {outputs, report} = await optimized.runWithReport({inputs: {values}});
+
+  try {
+
+    for (const stage of report.stages) {
+
+      if (stage.location === 'gpu') {
+
+        console.table(stage.fusion);
+
+        console.log(stage.cacheReason, stage.memory.peakLiveTransientBytes);
+
+      }
+
+    }
+
+  } finally {
+
+    if ('destroy' in outputs.result) outputs.result.destroy();
+
+  }
+
+} finally {
+
+  optimized.destroy();
+
+}
+```
+
+The authored plan stays intact. Inspect `stage.fusion` for the actual producer, consumer and reason in each GPU stage, including regions around CPU callbacks. Look up the last consumer in `stage.lowering.nodes` for the physical commands and in `stage.lowering.decisions` for the generated shader. Stages with control flow, copies or custom lowerings stay separate. Other barriers include repeated reads, fan-out, different rounding modes, the device storage binding limit and a limit of eight expressions per chain.
+
+Binding validation still checks the original intermediate lengths and chunk boundaries. Removing a float32 store can change rounding on some devices. Compare numerical tolerances and run the benchmark below before enabling this on a production workload.
+
 ## Reusing an executable[​](#reusing-an-executable "Direct link to Reusing an executable")
 
 Semantic compilation checks declarations and creates expression kernels. The first invocation supplies concrete vector shapes. WebGPU then lowers the program, compiles the commands and allocates scratch. Subsequent compatible invocations can reuse that work. Each run still records commands into a fresh encoder and returns independent results unless you supply output targets.
 
-| Change between invocations                                                        | What to expect                            |
-| --------------------------------------------------------------------------------- | ----------------------------------------- |
-| Different scalar, same input names and layout                                     | Update the parameter data on the device   |
-| New input buffer or output target with compatible views                           | Rebind the current buffers at encode time |
-| Different length, chunk boundaries, row layout or byte offset                     | Build a new specialization                |
-| Another prepared invocation still holds the only specialization                   | Allocate independent scratch              |
-| Custom lowering, shared physical buffer, dynamic buffer, textures or control flow | Use ordinary per-invocation lowering      |
-| Different device                                                                  | Compile a new graph for that device       |
+| Change between invocations                                                                  | What to expect                               |
+| ------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Different scalar, same input names and layout                                               | Update the parameter data on the device      |
+| New input buffer or output target with compatible views                                     | Rebind the current buffers at encode time    |
+| Different length, chunk boundaries, row layout or byte offset                               | Look up the new layout and compile on a miss |
+| New whole texture with matching format, dimensions, mip count, sample count and usage       | Rebind the new texture                       |
+| Another prepared invocation still holds the only specialization                             | Allocate independent scratch                 |
+| Custom lowering, aliased resources, dynamic buffers, texture views or conditional execution | Use ordinary per-invocation lowering         |
+| Different device                                                                            | Compile a new graph for that device          |
 
-The cache applies to straight-line built-in WebGPU expression stages, including eligible regions on either side of a CPU callback. Each compiled stage keeps at most one idle specialization. Switching back and forth between shapes can therefore cause repeated compilation. When that matters, keep separate compiled programs for the frequently used shapes.
+Built-in WebGPU expressions, fullscreen draws, compatible copies and fixed-count loops can reuse commands. State vectors and whole textures are rebound for each invocation. The cache does not own your inputs or selected outputs. Aliased texture allocations, subresource views and unsupported layouts take the ordinary lowering path.
+
+Each stage retains one idle specialization by default. Set `maxCachedExecutables` to two for workloads that alternate between two shapes. The least recently released entry is evicted first. The limit counts idle layouts per stage, excluding active preparations. Zero disables reuse. Larger limits can retain more scratch until `clearCache()` or destruction.
 
 ```
 const compiledGraph = graph.compile(device, {
@@ -127,7 +182,7 @@ try {
 }
 ```
 
-Read `cacheStatus` on a prepared execution or GPU stage. A **miss** means there was no idle entry. A **hit** reuses a compatible one. **layout-change** means the idle entry had a different shape or view layout. **bypass** means the stage uses ordinary lowering. `report.commandGraphCompilationCount` counts actual compilations across the entire run. A hit can reduce that count to zero while `report.submissionCount` remains one.
+Read `cacheStatus` on a prepared execution or GPU stage. A **miss** means there was no idle entry. A **hit** reuses a compatible one. **layout-change** means no idle entry matched the new layout. Read `stage.cacheReason` for the matching rule or bypass reason. **bypass** means the stage uses ordinary lowering. `report.commandGraphCompilationCount` counts actual compilations across the entire run. A hit can reduce that count to zero while `report.submissionCount` remains one.
 
 ### Resource lifetimes[​](#resource-lifetimes "Direct link to Resource lifetimes")
 
@@ -146,6 +201,8 @@ LUMA_TEST_BROWSER_BENCHMARKS=true yarn vitest run --project headless modules/gra
 ```
 
 It compares a cleared cache with a warm one for 1,024 and 262,144 rows. Both paths reuse the same kernels and output target, vary a scalar and verify a read-back value after each submission. The reported median covers 30 batches after five warmups. Each batch times 20 prepare and release cycles, including cache eviction for the cold path. GPU work and verification reads fall outside this interval. The test asserts compilation counts and correctness without imposing a machine-specific timing threshold.
+
+The second benchmark compares fusion on and off at both sizes with one and four chunks, a cold or warm cache and a GPU or CPU result. It reports median preparation, encoding and wall times for ten unprofiled runs after two warmups. Three separate profiled runs supply median GPU time when timestamps are available. A null GPU time means no measurement. Host timers can round short intervals to zero. CPU results include readback in wall time. GPU results can return before the GPU completes. Compare like residencies and report the browser and adapter with any measurements.
 
 ## From operations to WebGPU commands[​](#from-operations-to-webgpu-commands "Direct link to From operations to WebGPU commands")
 

@@ -30,6 +30,7 @@ export function mountStudio(root: HTMLElement) {
  </div>
  <div class="options"><label><input type="checkbox" data-pin> Keep intermediates</label>
  <label><input type="checkbox" data-cpu> CPU result</label>
+ <label><input type="checkbox" data-fuse> Fuse expressions</label>
  <label><input type="checkbox" data-profile> GPU timestamps</label></div>
  </section>
  <section class="display"><div class="caption">02 &nbsp; / &nbsp; PREVIEW <span data-label></span></div>
@@ -78,7 +79,12 @@ export function mountStudio(root: HTMLElement) {
     input('phase').value = '0';
     input('chunks').value = '1';
     input('side').value = '128';
-    input('cpu').checked = input('pin').checked = input('profile').checked = false;
+    input('fuse').disabled = texture || stateful;
+    input('fuse').checked =
+      input('cpu').checked =
+      input('pin').checked =
+      input('profile').checked =
+        false;
     input('cpu').disabled = texture || stateful;
     input('pin').disabled = input('chunks').disabled = input('phase').disabled = texture;
     function note(message: string) {
@@ -218,6 +224,7 @@ export function mountStudio(root: HTMLElement) {
       chunks: Number(input('chunks').value),
       cpu: input('cpu').checked,
       pin: input('pin').checked,
+      fuseExpressions: input('fuse').checked,
       formulas: Array.from(editor.querySelectorAll('input'), field => field.value)
     };
     const gain = input('gain').valueAsNumber;
