@@ -167,9 +167,12 @@ export class GPUGraph<
   >(
     device: Device,
     options?: GPUGraphCompileOptions<Selection, Locations>
-  ): CompiledGPUGraph<SelectedOutputs<Outputs, Selection, Locations>, Inputs, State>;
-  compile(device: Device, options: GPUGraphCompileOptions = {}): CompiledGPUGraph<GPUGraphOutputs> {
-    return new CompiledGPUGraph<GPUGraphOutputs>(device, this, options);
+  ): CompiledGPUGraph<SelectedOutputs<Outputs, Selection, Locations>, Inputs, State> {
+    return new CompiledGPUGraph<SelectedOutputs<Outputs, Selection, Locations>, Inputs, State>(
+      device,
+      this,
+      options
+    );
   }
   /** @internal */
   constrainResult(vector: GPUGraphVector, descriptor: GPUGraphVectorDescriptor): GPUGraphVector {

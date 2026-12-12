@@ -185,7 +185,7 @@ for (const flags of [[0, 2, 0, 7, 1], [0, 0, 0, 0, 0], [1, 1, 1, 1, 1], []]) {
       outputs: ['copied', 'count', 'twiceCount']
     });
     const submit = vi.spyOn(device, 'submit');
-    const execution = compiled.prepare({});
+    const execution = compiled.createInvocation({});
     const encoder = device.createCommandEncoder();
     try {
       expect(submit).not.toHaveBeenCalled();

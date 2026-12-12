@@ -129,7 +129,7 @@ it('composes scene capture, SSAO and bloom into a caller-owned destination', asy
     byteLength: layout.byteLength,
     usage: Buffer.COPY_DST | Buffer.MAP_READ
   });
-  const execution = compiled.prepare({outputTargets: {present: destination}});
+  const execution = compiled.createInvocation({outputTargets: {present: destination}});
   device.handle.pushErrorScope('validation');
   try {
     expect(execution.outputs.present).toBe(destination);

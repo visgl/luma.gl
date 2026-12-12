@@ -1,5 +1,12 @@
 # Upgrading
 
+## GPU Graph invocation names
+
+Replace `compiled.prepare(bindings)` with `compiled.createInvocation(bindings)` on compiled
+GPU Graph and SimpleGraph programs. Rename `PreparedGPUGraphExecution` to `GPUGraphInvocation`
+and `GPUGraphPreparedPlan` to `GPUGraphInvocationPlan`. Encoding is still single-use and
+the caller keeps allocated results after destroying the invocation.
+
 ## Adoption of GPU resources
 
 `GPUGeometry` now preserves an existing buffer owner and respects an explicit `null` owner.

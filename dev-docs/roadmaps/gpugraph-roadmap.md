@@ -11,6 +11,37 @@ precision, native projection operations, and inline shader composition.
 For SQL and analytical queries, see the [GPU DataFrame roadmap](gpu-dataframe-roadmap.md).
 
 
+## GPU Graph API execution plan
+
+This sequence covers the public GPU Graph API. The GPU Core phases below track lower-level
+services and have separate numbering. Keep the existing declarations, named operations and
+expression syntax. Tranche 13 (a functional authoring DSL) is deferred. No active item depends
+on it. Reconsider it only after measuring whether a minimal application can omit unused
+operations and compiler features. Track a single-expression browser bundle alongside run time.
+
+| Tranche | Work | Evidence for completion |
+| --- | --- | --- |
+| 12 | Persistent GPU executables | Stable outputs, atomic rebinding, independent parameter snapshots and measured warm execution |
+| 14 | Type inference | Infer formats, shapes where statically known, inputs, state and outputs through the existing builder. Reject invalid bindings in type tests |
+| 15 | Compiler explanations | Trace logical operations to commands, show transfer causes and explain rejected optimizations |
+| 16 | Whole-graph optimization | Eliminate dead work, fold constants and reuse equivalent pure expressions while preserving side effects |
+| 17 | Advanced fusion | Fuse compatible branches, multiple results and reductions within device limits, with numerical comparisons |
+| 18 | Memory planning | Reuse compatible storage across disjoint lifetimes, report peak bytes and validate ownership |
+| 19 | GPU-resident control flow | Extend conditional execution, iteration and indirect dispatch without host reads |
+| 20 | Compute and rendering | Feed computed resources and draw counts into render passes in one submission |
+| 21 | Graph composition | Compose typed subgraphs, specialize layouts and batch work using named operations |
+| 22 | Incremental execution | Skip unaffected pure nodes using explicit invalidation, keeping state changes observable |
+| 23 | Profiling | Attribute timing, dispatches, allocations and transfers to source operations with opt-in instrumentation |
+| 24 | Streaming | Bound memory across chunked inputs, support backpressure and verify batch boundaries |
+| 25 | Automatic differentiation research | Evaluate feasibility on a small set of existing operations and compare with numerical derivatives before proposing an API |
+| 26 | Comparative benchmarks | Start with tranche 12 and extend across workloads, browsers and devices. Separate CPU latency, GPU time, memory and bundle size |
+
+Start with 12 and the first measurements from 26. Follow with 14 and 15 to make subsequent
+compiler changes testable and explainable. Group 16–18 around compiler optimization, then
+19–20 around GPU-driven rendering. Composition and incremental execution (21–22) can use
+the same operation contracts. Extend profiling and streaming (23–24) as workloads grow.
+Keep 25 exploratory. Repeat 26 throughout development.
+
 ## Node resource declarations and callback access
 
 Named resources already enter the reusable graph through `GPUGraph`. Renderers can use

@@ -142,8 +142,8 @@ test('free sphere motion advances borrowed state twice on a caller encoder', asy
       inputs: {motion: velocities, seconds: 0.5},
       state: {centers: positions}
     };
-    const first = compiled.prepare(frame);
-    const second = compiled.prepare(frame);
+    const first = compiled.createInvocation(frame);
+    const second = compiled.createInvocation(frame);
     try {
       first.encode(encoder);
       second.encode(encoder);
@@ -232,13 +232,13 @@ test('GPU-predicated sphere-plane collision feeds a height mask and stable ID co
   try {
     // Swapping same-format world buffers must fail before any solver work is recorded.
     expect(() =>
-      program.prepare({
+      program.createInvocation({
         inputs: {ids, height: 1.01, enabled: 1},
         state: {centers: velocities.vector, motion: positions.vector}
       })
     ).toThrow();
     for (const enabledValue of [0, 1, 1]) {
-      const frame = program.prepare({
+      const frame = program.createInvocation({
         inputs: {ids, height: 1.01, enabled: enabledValue},
         state: {centers: positions.vector, motion: velocities.vector}
       });

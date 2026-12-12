@@ -250,7 +250,7 @@ it.for([
   });
   const submit = vi.spyOn(device, 'submit');
   try {
-    const execution = compiled.prepare({cells, ...seed});
+    const execution = compiled.createInvocation({cells, ...seed});
     const {projected, counts, projectedCenters, projectedCenterValidity} = execution.outputs;
     try {
       expect(projected.data.map((chunk: GPUData) => chunk.length)).toEqual([

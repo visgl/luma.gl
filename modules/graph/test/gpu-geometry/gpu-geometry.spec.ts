@@ -104,9 +104,9 @@ it('GPU geometry composes area-weighted face and vertex normals with offset view
       incidence: borrow(incidence)
     };
     try {
-      expect(() => compiled.prepare({inputs: {...inputs, indices: borrow(indices, 11)}})).toThrow(
-        'Invalid derived operation output length'
-      );
+      expect(() =>
+        compiled.createInvocation({inputs: {...inputs, indices: borrow(indices, 11)}})
+      ).toThrow('Invalid derived operation output length');
       const output = await compiled.run({inputs});
       try {
         expect(Object.keys(output)).toEqual(['normals']);

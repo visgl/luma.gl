@@ -39,7 +39,7 @@ for (const simple of [false, true]) {
     expect(allocate).not.toHaveBeenCalled();
     const input = makeTexture(device);
     allocate.mockClear();
-    const execution = compiled.prepare({inputs: {image: input}});
+    const execution = compiled.createInvocation({inputs: {image: input}});
     expect(submit).not.toHaveBeenCalled();
     const created = allocate.mock.results.map(result => result.value as Texture);
     expect(created).toHaveLength(2);
@@ -67,20 +67,23 @@ for (const simple of [false, true]) {
     const input = makeTexture(device);
     const target = makeTexture(device);
     const allocate = vi.spyOn(device, 'createTexture');
-    const execution = compiled.prepare({inputs: {image: input}, outputTargets: {result: target}});
+    const execution = compiled.createInvocation({
+      inputs: {image: input},
+      outputTargets: {result: target}
+    });
     expect(execution.outputs.result).toBe(target);
     execution.destroy();
     expect(target.destroyed).toBe(false);
     expect(allocate.mock.results.every(result => result.value.destroyed)).toBe(true);
     allocate.mockClear();
     expect(() =>
-      compiled.prepare({inputs: {image: input}, outputTargets: {result: input}})
+      compiled.createInvocation({inputs: {image: input}, outputTargets: {result: input}})
     ).toThrow();
     expect(allocate.mock.results.every(result => result.value.destroyed)).toBe(true);
     expect(() =>
-      compiled.prepare({inputs: {image: input}, outputTargets: {image: target}})
+      compiled.createInvocation({inputs: {image: input}, outputTargets: {image: target}})
     ).toThrow('Invalid graph output target');
-    expect(() => compiled.prepare({inputs: {}})).toThrow('Missing input');
+    expect(() => compiled.createInvocation({inputs: {}})).toThrow('Missing input');
     input.destroy();
     target.destroy();
     compiled.destroy();
@@ -96,10 +99,11 @@ for (const simple of [false, true]) {
       makeTexture(device, 4, Texture.SAMPLE),
       device.createTexture({format: 'rgba16float', width: 4, height: 4})
     ];
-    for (const image of inputs) expect(() => compiled.prepare({inputs: {image}})).toThrow();
+    for (const image of inputs)
+      expect(() => compiled.createInvocation({inputs: {image}})).toThrow();
     const destroyed = makeTexture(device);
     destroyed.destroy();
-    expect(() => compiled.prepare({inputs: {image: destroyed}})).toThrow();
+    expect(() => compiled.createInvocation({inputs: {image: destroyed}})).toThrow();
     inputs.forEach(input => input.destroy());
     compiled.destroy();
     device.destroy();
@@ -127,7 +131,7 @@ test('texture descriptor snapshots and fixed constraints remain separate from al
   graph.add(gpuCopy, {input: 'image', output: 'result'});
   const compiled = graph.compile(device);
   const wrong = makeTexture(device, 8);
-  expect(() => compiled.prepare({inputs: {image: wrong}})).toThrow();
+  expect(() => compiled.createInvocation({inputs: {image: wrong}})).toThrow();
   wrong.destroy();
   compiled.destroy();
   device.destroy();
@@ -169,7 +173,7 @@ test('selected views preserve offsets and targets without transferring view owne
     baseArrayLayer: 1,
     arrayLayerCount: 1
   });
-  const execution = compiled.prepare({
+  const execution = compiled.createInvocation({
     inputs: {image: selected},
     outputTargets: {result: destination}
   });
@@ -271,7 +275,7 @@ for (const inheritExtent of [false, true]) {
     });
     const image = makeTexture(device);
     const allocate = vi.spyOn(device, 'createTexture');
-    const execution = compiled.prepare({inputs: {image}});
+    const execution = compiled.createInvocation({inputs: {image}});
     expect(allocate).toHaveBeenCalledWith(expect.objectContaining({dimension: 'cube', depth: 6}));
     expect(execution.outputs.result.depth).toBe(6);
     execution.destroy();

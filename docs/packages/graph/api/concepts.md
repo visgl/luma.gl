@@ -8,7 +8,7 @@ import {GPUCoreCompilerAnatomy} from '@site/src/components/docs/gpu-core-compile
 
 This page covers the lower-level `GPUCommandGraph` lifecycle. For named runtime inputs and
 operation-defined results, start with [Getting started with graphs](/docs/packages/graph/api/getting-started).
-Reusable `GPUGraph.compile(device)` creates a program whose `prepare()` resolves each invocation;
+Reusable `GPUGraph.compile(device)` creates a program whose `createInvocation()` resolves each invocation;
 the fixed shapes described below apply to the resulting command graph.
 
 ## Overview

@@ -237,11 +237,12 @@ fn main(@builtin(workgroup_id) workgroup: vec3u, @builtin(num_workgroups) dimens
                 ...inputs.map(getViewElementOffset)
               ]);
               const metadataBuffer = device.createBuffer({data, usage: Buffer.UNIFORM});
+              const names = inputs.map((_, index) => 'input' + index);
               return {
                 encode: ({computePass, getBuffer}) => {
                   const bindings: Record<string, Binding> = {metadata: metadataBuffer};
                   inputs.forEach((input, index) => {
-                    bindings[`input${index}`] = getViewBinding(input, getBuffer);
+                    bindings[names[index]] = getViewBinding(input, getBuffer);
                   });
                   if (outputVector) bindings['outputValues'] = getViewBinding(output, getBuffer);
                   if (arena) bindings['gpuValues'] = getBuffer(arena.buffer);

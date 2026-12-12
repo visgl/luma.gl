@@ -102,8 +102,8 @@ const state = compiledGraph.createState(
   {positions: initialPositions},
   {copy: true, commandEncoder: encoder}
 );
-const firstStep = compiledGraph.prepare({inputs: {factor: 2}, state});
-const secondStep = compiledGraph.prepare({inputs: {factor: 3}, state});
+const firstStep = compiledGraph.createInvocation({inputs: {factor: 2}, state});
+const secondStep = compiledGraph.createInvocation({inputs: {factor: 3}, state});
 try {
   firstStep.encode(encoder);
   state.encodeReset(encoder, {positions: initialPositions});

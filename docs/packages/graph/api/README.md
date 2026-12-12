@@ -10,8 +10,9 @@ directly with command passes, resource handles, and scheduling. A lowering can i
 logical operation as several physical passes.
 
 For an overview of graph inputs, operations, and control flow, start with the [GPU Graph guide](gpu-graph.md). The [getting started tutorial](getting-started.md) walks through compiling and running a graph.
+For stable GPU workloads, [instantiate a persistent executable](./gpu-graph-executable.md).
 Use `run()` for graph-managed submission. When `compiledGraph.supportsCallerOwnedEncoding`
-is true, use `prepare()` to append commands to your own encoder.
+is true, use `createInvocation()` to append commands to your own encoder.
 
 For standalone compute or render work, this entry also exports [kernels and execution helpers](kernels.md), including `Kernel`, `RenderKernel`, and `GPUReadbackRing`.
 
