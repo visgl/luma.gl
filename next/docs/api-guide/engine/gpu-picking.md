@@ -2,6 +2,34 @@
 
 GPU picking renders object identities into an offscreen framebuffer, then reads the identity under the pointer. A visible render uses that identity to highlight the selected object.
 
+Move the pointer, tap a tile or use the arrow keys. The white ring marks the sample point. Drag the divider to reveal RGB identifiers on the left and the selected tile in gold on the right. This WebGPU example reads the ID texture directly in the display shader.
+
+Loading WebGPU preview…
+
+```
+// Read the ID at the pointer
+
+let selected = textureLoad(
+
+  identities, pointer, 0
+
+).rgb;
+
+
+
+// Compare each visible pixel
+
+let id = textureLoad(
+
+  identities, pixel, 0
+
+).rgb;
+
+let highlight = any(id != vec3f(0))
+
+  && all(id == selected);
+```
+
 For new applications, import the picking helpers from `@luma.gl/engine`. The legacy `picking` module in `@luma.gl/shaders/modules` uses an application-supplied color API; see [legacy picking](https://luma.gl/next/docs/packages/shaders/modules/picking.md). These instructions describe the current engine API, not every earlier v9 release.
 
 ## Usage[​](#usage "Direct link to Usage")

@@ -4,6 +4,42 @@
 
 A command encoder records ordered GPU work. Draw inside a render pass, dispatch inside a compute pass, and record transfers outside either pass. End each pass before using its results in the next one.
 
+The first pass draws a circle in front of the second pass’s diamond. Turn off **Keep color** while keeping depth. The invisible circle still blocks part of the diamond. Clear depth as well to reveal the whole diamond.
+
+Loading WebGPU preview…
+
+```
+const first = device.beginRenderPass({
+
+  framebuffer, clearDepth: 1,
+
+  clearColor: [0.03, 0.06, 0.12, 1]
+
+});
+
+circle.draw(first);
+
+first.end();
+
+
+
+const next = device.beginRenderPass({
+
+  framebuffer,
+
+  clearColor: false,
+
+  clearDepth: false
+
+});
+
+diamond.draw(next);
+
+next.end();
+```
+
+\[x]Draw second pass\[x]Keep color\[x]Keep depth
+
 ## Draw to a canvas[​](#draw-to-a-canvas "Direct link to Draw to a canvas")
 
 Create a device with `createCanvasContext`, then begin a pass without a framebuffer to target its default canvas:
