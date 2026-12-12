@@ -201,3 +201,35 @@ test('initial empty input publishes its identity once', () => {
     fixture.destroy();
   }
 });
+
+test('merge revisions redraw cached partials and commit only after successful submission', () => {
+  const fixture = createFixture();
+  const {execution, batch, partials, merged} = fixture;
+  try {
+    const batches = [batch('a'), batch('b')];
+    execution.update(batches, 3, 8);
+    const unchanged = execution.update(batches, 3, 8);
+    expect(execution.update([...batches], 3, 8)).toBe(unchanged);
+    expect(Object.isFrozen(unchanged.reusedBatchIds)).toBe(true);
+    expect(() => execution.update(batches, 3, -1)).toThrow(/revision/);
+    fixture.setFailure('merge');
+    expect(() => execution.update(batches, 3, 9)).toThrow(/merge failed/);
+    fixture.setFailure(undefined);
+    expect(execution.update(batches, 3, 8)).toBe(unchanged);
+    expect(execution.update(batches, 3, 9)).toMatchObject({
+      mergeOnly: true,
+      batchNodeCount: 0,
+      mergeNodeCount: 1,
+      computedBatchIds: [],
+      reusedBatchIds: ['a', 'b'],
+      submitted: true,
+      cachedByteLength: 8
+    });
+    expect(merged[1]).toEqual(merged[0]);
+    expect(partials).toHaveLength(2);
+    expect(execution.update(batches, 3, 9).submitted).toBe(false);
+    expect(execution.update(batches, 4, 9).computedBatchIds).toEqual(['a', 'b']);
+  } finally {
+    fixture.destroy();
+  }
+});

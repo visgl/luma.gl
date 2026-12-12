@@ -5,7 +5,11 @@
 import {graphDispose} from '../../../utils/graph-dispose';
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {GPUData} from '../../data/gpu-data';
-import {GPUCommandGraph, type CompiledGPUCommandGraph} from '../commands/gpu-command-graph';
+import {
+  GPUCommandGraph,
+  GPUCommandGraphBuilder,
+  type CompiledGPUCommandGraph
+} from '../commands/gpu-command-graph';
 
 /** One borrowed batch. Increment revision after changing any input bytes or batch-local parameters. */
 export type GPUIncrementalBatch<Data> = {
@@ -42,6 +46,8 @@ export type GPUIncrementalExecutionStats = {
   readonly mergeNodeCount: number;
   readonly cachedByteLength: number;
   readonly submitted: boolean;
+  /** An explicit merge revision changed with all source batches unchanged. */
+  readonly mergeOnly?: boolean;
 };
 
 type CachedPartial<Data, Partial> = {
@@ -68,6 +74,9 @@ export class GPUIncrementalExecution<Data, Partial> {
   private readonly props: GPUIncrementalExecutionProps<Data, Partial>;
   private cache = new Map<string, CachedPartial<Data, Partial>>();
   private revision: number | undefined;
+  private mergeRevision = 0;
+  private unchanged?: GPUIncrementalExecutionStats;
+  private values: readonly Partial[] = [];
   private destroyed = false;
   private updating = false;
 
@@ -82,16 +91,47 @@ export class GPUIncrementalExecution<Data, Partial> {
    * Submit a complete ordered snapshot. Omitted IDs are removed; a new data identity also invalidates
    * a batch. Revisions are nonnegative safe integers, compared for equality, not chronological order.
    *
+   * Change mergeRevision for a new frame target or merge-only parameters. This reuses all
+   * unchanged partials. Increment revision when shared parameters affect the partials.
+   *
    * Submission belongs to this executor so abandoned encoders cannot mark uncomputed results valid.
    * After a synchronous build/encode/submit failure, the previous cache remains valid for retry.
    * GPU validation errors and device loss require destroying and recreating the executor.
    */
   update(
     batches: readonly GPUIncrementalBatch<Data>[],
-    revision = 0
+    revision = 0,
+    mergeRevision = 0
   ): GPUIncrementalExecutionStats {
     if (this.destroyed || this.updating) throw new Error('Invalid incremental execution state');
     validateRevision(revision);
+    validateRevision(mergeRevision);
+    // An exact ordered match also proves unique IDs and valid batch revisions.
+    // Return the frozen result without rebuilding the cache or scanning its buffers.
+    if (this.unchanged && this.revision === revision && batches.length === this.cache.size) {
+      let index = 0;
+      for (const {batch} of this.cache.values()) {
+        const current = batches[index];
+        if (
+          current.id !== batch.id ||
+          current.revision !== batch.revision ||
+          current.data !== batch.data
+        )
+          break;
+        index++;
+      }
+      if (index === batches.length) {
+        if (this.mergeRevision === mergeRevision) return this.unchanged;
+        this.updating = true;
+        try {
+          const counts = this.submitMerge(this.values, []);
+          this.mergeRevision = mergeRevision;
+          return Object.freeze({...this.unchanged, ...counts, mergeOnly: true, submitted: true});
+        } finally {
+          this.updating = false;
+        }
+      }
+    }
     const ids = new Set<string>();
     for (const batch of batches) {
       validateRevision(batch.revision);
@@ -99,6 +139,11 @@ export class GPUIncrementalExecution<Data, Partial> {
       ids.add(batch.id);
     }
     this.updating = true;
+    const Graph = this.device.type === 'webgl' ? GPUCommandGraphBuilder : GPUCommandGraph;
+    const bindingLimit =
+      this.device.type === 'webgl'
+        ? this.device.limits.maxBufferSize
+        : this.device.limits.maxStorageBufferBindingSize;
     const initial = this.revision === undefined;
     const invalidated = this.revision !== revision;
     const next = new Map<string, CachedPartial<Data, Partial>>();
@@ -120,24 +165,20 @@ export class GPUIncrementalExecution<Data, Partial> {
           reusedBatchIds.push(batch.id);
           continue;
         }
-        const graph = new GPUCommandGraph(this.device, {id: `${this.id}-batch-${batch.id}`});
+        const graph = new Graph(this.device, {id: `${this.id}-batch-${batch.id}`});
         const buffers: Buffer[] = [];
         const value = this.props.createPartial(batch.data, {
           graph,
           createData: (format, length) => {
-            // Each persistent partial must fit one storage binding; partition larger results explicitly.
+            // Portable render batches use vertex buffers. Compute batches fit one storage binding.
             const byteLength = Math.max(4, length * 4);
-            if (
-              !Number.isSafeInteger(length) ||
-              length < 0 ||
-              byteLength > this.device.limits.maxStorageBufferBindingSize
-            ) {
+            if (!Number.isSafeInteger(length) || length < 0 || byteLength > bindingLimit) {
               throw new Error('Invalid incremental partial length');
             }
             const buffer = this.device.createBuffer({
               id: `${graph.id}-partial-${buffers.length}`,
               byteLength,
-              usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
+              usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST | Buffer.VERTEX
             });
             buffers.push(buffer);
             allocated.push(buffer);
@@ -148,58 +189,69 @@ export class GPUIncrementalExecution<Data, Partial> {
         next.set(batch.id, {batch: {...batch}, value, buffers});
         computedBatchIds.push(batch.id);
       }
-      const previousIds = [...this.cache.keys()];
-      const changed =
-        invalidated ||
-        computedBatchIds.length > 0 ||
-        removedBatchIds.length > 0 ||
-        batches.some((batch, index) => batch.id !== previousIds[index]);
-      let batchNodeCount = 0;
-      let mergeNodeCount = 0;
-      if (changed) {
-        const graph = new GPUCommandGraph(this.device, {id: `${this.id}-merge`});
-        this.props.merge(
-          [...next.values()].map(partial => partial.value),
-          graph
-        );
-        const merge = graph.compile();
-        compiled.push(merge);
-        const encoder = this.device.createCommandEncoder({id: this.id});
-        try {
-          for (const partial of compiled.slice(0, -1)) {
-            batchNodeCount += partial.encode(encoder, {parameters: undefined}).stats.nodeCount;
-          }
-          mergeNodeCount = merge.encode(encoder, {parameters: undefined}).stats.nodeCount;
-          this.device.submit(encoder.finish());
-        } finally {
-          encoder.destroy();
-        }
-      }
+      const values = Object.freeze([...next.values()].map(partial => partial.value));
+      const {batchNodeCount, mergeNodeCount} = this.submitMerge(values, compiled);
+      this.values = values;
       const previousCache = this.cache;
       this.cache = next;
       this.revision = revision;
+      this.mergeRevision = mergeRevision;
       committed = true;
       for (const [id, previous] of previousCache) {
         if (next.get(id) !== previous) for (const buffer of previous.buffers) buffer.destroy();
       }
+      const cachedByteLength = [...next.values()].reduce(
+        (total, partial) =>
+          total + partial.buffers.reduce((bytes, buffer) => bytes + buffer.byteLength, 0),
+        0
+      );
+      this.unchanged = Object.freeze({
+        computedBatchIds: Object.freeze([]),
+        reusedBatchIds: Object.freeze([...next.keys()]),
+        removedBatchIds: Object.freeze([]),
+        invalidation: 'none',
+        batchNodeCount: 0,
+        mergeNodeCount: 0,
+        cachedByteLength,
+        submitted: false
+      });
       return Object.freeze({
         computedBatchIds: Object.freeze(computedBatchIds),
         reusedBatchIds: Object.freeze(reusedBatchIds),
         removedBatchIds: Object.freeze(removedBatchIds),
-        invalidation: initial ? 'initial' : invalidated ? 'revision' : changed ? 'batches' : 'none',
+        invalidation: initial ? 'initial' : invalidated ? 'revision' : 'batches',
         batchNodeCount,
         mergeNodeCount,
-        cachedByteLength: [...next.values()].reduce(
-          (total, partial) =>
-            total + partial.buffers.reduce((bytes, buffer) => bytes + buffer.byteLength, 0),
-          0
-        ),
-        submitted: changed
+        cachedByteLength,
+        submitted: true
       });
     } finally {
       for (const graph of compiled) graph.destroy();
       if (!committed) for (const buffer of allocated) buffer.destroy();
       this.updating = false;
+    }
+  }
+
+  /** Encode the changed batch commands and final pass into a single submission. */
+  private submitMerge(values: readonly Partial[], compiled: readonly CompiledGPUCommandGraph[]) {
+    const Graph = this.device.type === 'webgl' ? GPUCommandGraphBuilder : GPUCommandGraph;
+    const graph = new Graph(this.device, {id: `${this.id}-merge`});
+    this.props.merge(values, graph);
+    const merge = graph.compile();
+    try {
+      const encoder = this.device.createCommandEncoder({id: this.id});
+      try {
+        let batchNodeCount = 0;
+        for (const partial of compiled)
+          batchNodeCount += partial.encode(encoder, {parameters: undefined}).stats.nodeCount;
+        const mergeNodeCount = merge.encode(encoder, {parameters: undefined}).stats.nodeCount;
+        this.device.submit(encoder.finish());
+        return {batchNodeCount, mergeNodeCount};
+      } finally {
+        encoder.destroy();
+      }
+    } finally {
+      merge.destroy();
     }
   }
 
@@ -216,6 +268,8 @@ export class GPUIncrementalExecution<Data, Partial> {
     for (const partial of this.cache.values())
       for (const buffer of partial.buffers) buffer.destroy();
     this.cache.clear();
+    this.unchanged = undefined;
+    this.values = [];
   }
 }
 
