@@ -68,6 +68,9 @@ type CPUResultNames<Outputs> = {
   [Name in keyof Outputs]: Outputs[Name] extends CPUVector ? Name : never;
 }[keyof Outputs];
 
+/** Strip verified output lengths from writable targets. Physical compatibility is checked at binding. */
+export type GPUOutputTarget<Value> =
+  Value extends GPUVector<infer Format> ? GPUVector<Format> : Exclude<Value, CPUVector>;
 /** Caller-owned GPU storage for selected results. CPU execution allocates its own results. */
 export type GPUGraphRunOptions<Outputs extends GPUGraphOutputs = GPUGraphOutputs> = {
   /**
@@ -77,7 +80,7 @@ export type GPUGraphRunOptions<Outputs extends GPUGraphOutputs = GPUGraphOutputs
   outputTargets?: [keyof Outputs] extends [never]
     ? Readonly<Record<string, never>>
     : [CPUResultNames<Outputs>] extends [never]
-      ? {readonly [Name in keyof Outputs]?: Exclude<Outputs[Name], CPUVector>}
+      ? {readonly [Name in keyof Outputs]?: GPUOutputTarget<Outputs[Name]>}
       : Readonly<Record<string, never>>;
 };
 

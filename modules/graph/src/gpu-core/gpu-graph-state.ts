@@ -34,9 +34,9 @@ export type GPUGraphStateOptions =
     };
 
 /** One mutable state instance; compiled programs never own its resources. */
-export class GPUGraphState {
+export class GPUGraphState<Bindings extends GPUGraphStateBindings = GPUGraphStateBindings> {
   /** GPU vectors backing the state declarations, keyed by logical state ID. */
-  readonly values: GPUGraphStateBindings;
+  readonly values: Readonly<Bindings>;
   /** Whether destroying this state also destroys the vectors it holds. */
   readonly ownsValues: boolean;
   private readonly shapes: readonly {
@@ -54,7 +54,7 @@ export class GPUGraphState {
     readonly device: Device,
     private readonly owner: object,
     declarations: readonly GPUGraphVector[],
-    bindings: GPUGraphStateBindings,
+    bindings: Bindings,
     options: GPUGraphStateOptions = {}
   ) {
     this.ownsValues = options.copy ?? false;
@@ -97,7 +97,8 @@ export class GPUGraphState {
       }
       const stateEntries = new Map(Object.entries(stateValues));
       for (const [name, value] of stateEntries) validateWritableTarget(name, value, stateEntries);
-      this.values = Object.freeze(stateValues);
+      // The constructor validated every name and format. Copies preserve the declared layout.
+      this.values = Object.freeze(stateValues) as Readonly<Bindings>;
       if (options.copy) {
         if (options.commandEncoder) this.encodeReset(options.commandEncoder, bindings);
         else this.reset(bindings);
@@ -109,7 +110,7 @@ export class GPUGraphState {
   }
 
   /** Copy a complete set of initial values and submit once; never read back or resize. */
-  reset(bindings: GPUGraphStateBindings): void {
+  reset(bindings: Bindings): void {
     // Submit or abandon prepared executions first. Use encodeReset for ordered composition.
     assert(!this.destroyed && this.activeExecutions === 0);
     const encoder = this.device.createCommandEncoder();
@@ -122,13 +123,13 @@ export class GPUGraphState {
   }
 
   /** Append a reset to a caller-owned encoder; retain sources and state through submission. */
-  encodeReset(commandEncoder: CommandEncoder, bindings: GPUGraphStateBindings): void {
+  encodeReset(commandEncoder: CommandEncoder, bindings: Bindings): void {
     // A reset and its state must belong to the same live device.
     assert(!this.destroyed && commandEncoder.device === this.device);
     this.validateBindings(this.values);
     this.validateBindings(bindings);
     const destinations = new Set(
-      Object.values(this.values).flatMap(value =>
+      Object.values<GPUVector>(this.values).flatMap(value =>
         value.data.filter(chunk => chunk.length).map(getDataBuffer)
       )
     );

@@ -11,7 +11,7 @@ import type {CPUVector, GPUVector} from '../api/data';
 import {
   GPUGraphScalar,
   GPUGraphTexture,
-  type GPUGraphVector,
+  GPUGraphVector,
   type FormatOnly,
   type GPUGraphTextureDescriptor,
   type GPUGraphScalarDescriptor,
@@ -25,9 +25,7 @@ import type {GPUGraphOperationLowering} from './gpu-graph-lowering';
 export type GPUGraphResultSelection = Readonly<
   Record<
     string,
-    | GPUGraphScalarDescriptor
-    | FormatOnly<GPUGraphVectorDescriptor>
-    | FormatOnly<GPUGraphTextureDescriptor>
+    GPUGraphScalarDescriptor | GPUGraphVectorDescriptor | FormatOnly<GPUGraphTextureDescriptor>
   >
 >;
 /** Requested residency of a materialized numeric output. */
@@ -36,11 +34,18 @@ type Location = 'cpu' | 'gpu';
 type NumericResult<Format extends GPUGraphVectorFormat, Residency> = Residency extends 'cpu'
   ? CPUVector<Format>
   : GPUVector<Format>;
+// Only the resolved result carries a proven length. A caller can supply an ordinary vector.
+/** A checked shape refines the row count without changing the underlying storage format. */
+type WithShape<Value, Descriptor> = Descriptor extends {
+  readonly length: infer Length extends number;
+}
+  ? Value & {readonly length: Length}
+  : Value;
 /** Runtime handle for one logical value. */
 type Result<Descriptor, Residency> = Descriptor extends {type: 'texture'}
   ? GPUGraphTextureBinding
   : Descriptor extends {format: infer Format extends GPUGraphVectorFormat}
-    ? NumericResult<Format, Residency>
+    ? WithShape<NumericResult<Format, Residency>, Descriptor>
     : never;
 /** Result handles inferred from checked outputs and their requested residency. */
 export type GPUGraphSelectedResults<Selection extends GPUGraphResultSelection, Locations = {}> = {
@@ -67,16 +72,31 @@ type HasFixedOutputNames<Names extends readonly string[]> = number extends Names
     ? true
     : false;
 
+/** Exclude dynamic dictionaries, which cannot establish a particular result type. */
+type FixedSchema<Schema> = string extends keyof Schema ? {} : Schema;
+/** A selected input or state has a known declaration even in a mixed list of result names. */
+type NamedResults<Outputs, Names extends keyof Outputs, Locations, Schema> = {
+  [Name in Names]: Name extends keyof Schema
+    ? Result<Schema[Name], Name extends keyof Locations ? Locations[Name] : 'gpu'>
+    : Outputs[Name];
+};
 /** Infer descriptor handles or narrow an unchecked output map to the selected literal names. */
 export type SelectedOutputs<
   Outputs extends GPUGraphOutputs,
   Selection,
-  Locations
+  Locations,
+  Inputs = {},
+  State = {}
 > = Selection extends GPUGraphResultSelection
   ? GPUGraphSelectedResults<Selection, Locations>
   : Selection extends readonly string[]
     ? HasFixedOutputNames<Selection> extends true
-      ? Pick<Outputs, Selection[number]>
+      ? NamedResults<
+          Outputs,
+          Selection[number],
+          Locations,
+          FixedSchema<Inputs> & FixedSchema<State>
+        >
       : Outputs
     : Outputs;
 
@@ -127,7 +147,12 @@ export function selectGraphOutputs(
     // Output expectations describe the kind and format of an existing declaration.
     assert(declaration, name);
     assert(
-      Object.keys(descriptor).every(key => key === 'type' || key === 'format'),
+      Object.keys(descriptor).every(
+        key =>
+          key === 'type' ||
+          key === 'format' ||
+          (descriptor.type === 'vector' && (key === 'length' || key === 'chunkLengths'))
+      ),
       name
     );
     const kind =
@@ -138,6 +163,18 @@ export function selectGraphOutputs(
           : 'vector';
     // Validate the caller's expected handle before compiling any backend resources.
     assert(descriptor.type === kind && descriptor.format === declaration.format, name);
+    if (descriptor.type === 'vector' && declaration instanceof GPUGraphVector) {
+      if (descriptor.length !== undefined && declaration.length !== descriptor.length)
+        throw new Error('Unproven result length for ' + name);
+      const chunks = descriptor.chunkLengths;
+      if (
+        chunks &&
+        (!declaration.chunkLengths ||
+          chunks.length !== declaration.chunkLengths.length ||
+          chunks.some((size, index) => size !== declaration.chunkLengths?.[index]))
+      )
+        throw new Error('Unproven result chunks for ' + name);
+    }
     // CPU readback is supported only for numeric outputs.
     assert(kind !== 'texture' || locations[name] !== 'cpu', name);
   }
