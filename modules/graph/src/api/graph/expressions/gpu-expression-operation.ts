@@ -5,6 +5,7 @@
 import {GPUExpressionKernel} from './gpu-expression-kernel';
 import {WebGLExpressionKernel} from './webgl-expression-kernel';
 import {
+  pureExpression,
   GPUExpressionStep,
   type GPUExpression,
   type GPUExpressionProps,
@@ -37,6 +38,7 @@ export {
 
 /** Configured occurrence retaining its shared operation definition. */
 export class GPUExpressionOperation extends GPUExpressionStep {
+  readonly [pureExpression] = true;
   /** @internal The imported definition owns backend code. */
   get definition(): typeof gpuExpression {
     return gpuExpression;

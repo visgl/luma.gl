@@ -274,6 +274,7 @@ export class CompiledGPUGraph<
       idle: this.cached.size,
       transientBytes
     };
+    if (this.fusion.changes.length) plan.optimizations = this.fusion.changes;
     if (!this.program.requiresCPUExecution && this.fusion.decisions.length)
       plan.fusion = this.fusion.decisions;
     return plan;
@@ -287,6 +288,7 @@ export class CompiledGPUGraph<
         (stage, index) =>
           `Stage ${index} ${stage.location.toUpperCase()} — ${stage.operations.join(', ')} (${stage.reason})`
       ),
+      ...(plan.optimizations ?? []),
       ...(plan.fusion ?? []).map(
         pair =>
           `${pair.producer} → ${pair.consumer} · ${pair.fused ? 'fused' : 'separate'} (${pair.reason})`
