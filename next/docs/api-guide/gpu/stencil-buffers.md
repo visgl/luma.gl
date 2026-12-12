@@ -56,7 +56,7 @@ pass.setParameters({
 content.draw(pass);
 ```
 
-ViewInside circle (2)Circle position-0.25
+Drag the circle or move it with the arrow keys.ViewInside circle (2)Circle position-0.25
 
 ## Reserve bits for independent effects[​](#reserve-bits-for-independent-effects "Direct link to Reserve bits for independent effects")
 
@@ -90,7 +90,7 @@ pass.setParameters({
 content.draw(pass);
 ```
 
-TestBoth bits (2)Selection position0.4
+Drag either circle. Space switches circles for the arrow keys.TestBoth bits (2)Gold position0.4
 
 Compare **Selection bit** with **Selection only**. Both use the reference `0x80`. Reading just the selection bit includes the overlap. Reading both bits rejects the overlap because `0x81` differs from `0x80`.
 
