@@ -6,12 +6,106 @@ import {expect, it, vi} from 'vitest';
 import {Buffer, Texture, type Device} from '@luma.gl/core/api';
 import {Model} from '@luma.gl/engine/api';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUCommandGraph} from '../../../src/api/graph/commands/gpu-command-graph';
-import {GPURenderOperation} from '../../../src/api/graph/operations/gpu-render-operation';
+import {
+  GPUCommandGraph,
+  type GPUGraphRenderPassAttachments,
+  type GPUCommandGraphRenderNode
+} from '../../../src/api/graph/commands/gpu-command-graph';
+import {
+  GPURenderOperation,
+  type GPURenderOperationResources
+} from '../../../src/api/graph/operations/gpu-render-operation';
 import {GPURenderInputs} from '../../../src/api/graph/execution/gpu-render-inputs';
 import {GPUGraph} from '../../../src/api/graph/gpu-graph';
 import {GPUGraphCompiler} from '../../../src/api/graph/compiler/gpu-graph-compiler';
 import {gpuUpload, gpuExpression} from '@luma.gl/graph/api';
+const triangle = `@vertex fn vertexMain(@builtin(vertex_index) index: u32) -> @builtin(position) vec4<f32> {
+  let positions = array<vec2<f32>, 3>(vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
+  return vec4(positions[index], 0.5, 1.0);
+}`;
+
+/** Orthographic light looking along the view axis. A near occluder covers the left half. */
+function makeShadowScene(
+  graph: GPURenderOperationResources,
+  attachments: GPUGraphRenderPassAttachments
+): GPUCommandGraphRenderNode<unknown>[] {
+  const shadow = graph.createTextureView(
+    graph.createTransientTexture({
+      id: 'light-depth',
+      width: 4,
+      height: 4,
+      format: 'depth32float',
+      usage: Texture.RENDER | Texture.SAMPLE
+    })
+  );
+  const inputs = new GPURenderInputs({textures: {lightDepth: {source: shadow}}});
+  return [
+    {
+      type: 'render',
+      id: 'shadow',
+      attachments: {colorAttachments: [], depthStencilAttachment: shadow},
+      compile: ({device}) => {
+        const model = new Model(device, {
+          source:
+            triangle +
+            `
+ @fragment fn fragmentMain(@builtin(position) position:vec4f)->@builtin(frag_depth) f32 {
+   if (position.x>=2.0) { discard; }
+   return 0.25;
+ }`,
+          vertexCount: 3,
+          colorAttachmentFormats: [],
+          depthStencilAttachmentFormat: 'depth32float',
+          parameters: {depthWriteEnabled: true, depthCompare: 'always'}
+        });
+        return {
+          getRenderPassProps: () => ({clearDepth: 1}),
+          encode: ({renderPass}) => {
+            model.draw(renderPass);
+          },
+          destroy: () => model.destroy()
+        };
+      }
+    },
+    {
+      type: 'render',
+      id: 'scene',
+      inputs,
+      attachments,
+      compile: ({device}) => {
+        const model = new Model(device, {
+          source:
+            triangle +
+            `
+ @group(0) @binding(0) var lightDepth:texture_depth_2d;
+ @fragment fn fragmentMain(@builtin(position) position:vec4f)->@location(0) vec4f {
+   let occluded=position.z>textureLoad(lightDepth,vec2i(position.xy),0);
+   return select(vec4f(0,1,0,1),vec4f(1,0,0,1),occluded);
+ }`,
+          vertexCount: 3,
+          colorAttachmentFormats: ['rgba8unorm'],
+          depthStencilAttachmentFormat: 'depth24plus',
+          parameters: {depthWriteEnabled: true, depthCompare: 'less', sampleCount: 4},
+          shaderLayout: {
+            attributes: [],
+            bindings: [
+              {name: 'lightDepth', type: 'texture', group: 0, location: 0, sampleType: 'depth'}
+            ]
+          }
+        });
+        return {
+          getRenderPassProps: () => ({clearDepth: 1, clearColor: [0, 0, 1, 1]}),
+          encode: context => {
+            inputs.apply(model, context);
+            model.draw(context.renderPass);
+          },
+          destroy: () => model.destroy()
+        };
+      }
+    }
+  ];
+}
+
 function makeOperation(
   output: Texture,
   destroy: () => void,
@@ -75,6 +169,7 @@ function makeOperation(
             encode: () => {}
           })
         },
+        ...(multisample ? makeShadowScene(graph, attachments) : []),
         ...(multisample
           ? [
               {
@@ -151,7 +246,7 @@ function makeTarget(device: Device): Texture {
   });
 }
 
-async function readFirstPixel(texture: Texture): Promise<number[]> {
+async function readFirstPixel(texture: Texture, column = 0): Promise<number[]> {
   const layout = texture.computeMemoryLayout({width: 4, height: 4});
   const buffer = texture.device.createBuffer({
     byteLength: layout.byteLength,
@@ -159,7 +254,7 @@ async function readFirstPixel(texture: Texture): Promise<number[]> {
   });
   try {
     texture.readBuffer({width: 4, height: 4}, buffer);
-    return Array.from(new Uint8Array(await buffer.readAsync()).slice(0, 4));
+    return Array.from(new Uint8Array(await buffer.readAsync()).slice(column * 4, column * 4 + 4));
   } finally {
     buffer.destroy();
   }
@@ -554,7 +649,7 @@ it('rejects feedback, duplicate attachments and format mismatches while preservi
   graph.compile().destroy();
 });
 
-it('resolves multisample color after a depth attachment pass and a load pass, then samples the resolve', async ({
+it('samples a shadow map in a multisampled scene, preserves color on load and presents the resolve', async ({
   skip
 }) => {
   const device = await getWebGPUTestDevice();
@@ -576,7 +671,8 @@ it('resolves multisample color after a depth attachment pass and a load pass, th
         encoder.destroy();
       }
     }
-    expect(framebuffer).toHaveBeenCalledTimes(2);
+    expect(await readFirstPixel(output, 3)).toEqual([0, 255, 0, 255]);
+    expect(framebuffer).toHaveBeenCalledTimes(3);
   } finally {
     framebuffer.mockRestore();
     executable.destroy();
