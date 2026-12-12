@@ -6,7 +6,7 @@ import type {gpuDrawFullscreen} from './gpu-fullscreen-draw-operation';
 
 import {assert, type SamplerProps, type TextureFormatColor} from '@luma.gl/core/api';
 import {valueDescriptors, type GPUGraphTextureDescriptor} from './gpu-graph-value';
-import type {GPUGraphOperationInstance} from './gpu-operation';
+import type {GPUGraphStep} from './gpu-operation';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
 
 export type GPUDrawFullscreenProps = {
@@ -25,7 +25,7 @@ export type GPUDrawFullscreenProps = {
 };
 
 /** One fullscreen WGSL draw, shared by GPUGraph and WebGPU SimpleGraph. */
-export abstract class GPUFullscreenDrawStep implements GPUGraphOperationInstance {
+export abstract class GPUFullscreenDrawStep implements GPUGraphStep {
   /** @internal Definition associated with this step. */
   abstract readonly definition: typeof gpuDrawFullscreen;
   readonly type = 'fullscreen-draw';

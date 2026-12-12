@@ -6,7 +6,7 @@ import {lowerGPUUpload, lowerGPUCopy} from './gpu-transfer-lowering';
 import {assert} from '@luma.gl/core/api';
 import {getGPUVectorFormatInfo} from '../api/data';
 import {valueDescriptors, type GPUGraphVectorFormat} from './gpu-graph-value';
-import type {GPUGraphOperationInstance} from './gpu-operation';
+import type {GPUGraphStep} from './gpu-operation';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
 
 export type GPUUploadProps = {
@@ -22,7 +22,7 @@ export type GPUUploadProps = {
 };
 
 /** Upload immutable host data into an operation-owned result on each execution. */
-export class GPUUploadOperation implements GPUGraphOperationInstance {
+export class GPUUploadOperation implements GPUGraphStep {
   /** @internal Shared transfer implementations. */
   get backendLowerings() {
     return gpuUpload;
@@ -80,7 +80,7 @@ export type GPUCopyProps = {id?: string; input: string} & (
 );
 
 /** Copy rows into a new result or an explicitly named mutable target. */
-export class GPUCopyOperation implements GPUGraphOperationInstance {
+export class GPUCopyOperation implements GPUGraphStep {
   /** @internal Shared transfer implementations. */
   get backendLowerings() {
     return gpuCopy;

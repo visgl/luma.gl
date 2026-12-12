@@ -8,11 +8,11 @@ import {GPUVectorScalarMADD} from './gpu-elementwise-scalar';
 import {createPortOperation, type GPUGraphOperation} from './gpu-operation-definition';
 import type {GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
-import type {GPUGraphOperationInstance, GPUGraphOperationMetadata} from './gpu-operation';
+import type {GPUGraphStep, GPUGraphOperationMetadata} from './gpu-operation';
 import type {GPUGraphScalar, GPUGraphVector} from './gpu-graph-value';
 
 /** Semantic broadcast multiply-add: output = scale * input + addend. */
-export class GPUGraphVectorMADD implements GPUGraphOperationInstance {
+export class GPUGraphVectorMADD implements GPUGraphStep {
   /** @internal Adapt explicit compiler handles to the same implementation as named ports. */
   get backendLowerings() {
     return gpuMultiplyAddImplementations;
@@ -66,7 +66,7 @@ export class GPUGraphVectorMADD implements GPUGraphOperationInstance {
 }
 
 /** Semantic float32 dot product writing one scalar. */
-export class GPUGraphDotProduct implements GPUGraphOperationInstance {
+export class GPUGraphDotProduct implements GPUGraphStep {
   /** @internal Adapt explicit compiler handles to the same implementation as named ports. */
   get backendLowerings() {
     return gpuDotProductImplementations;
@@ -131,7 +131,7 @@ export const gpuMultiplyAdd = {
   /** Float32 vector whose capacity follows the input vector. */
   outputs: {output: {...vector, capacityLike: 'input'}},
   /** Captures named bindings or logical handles for one vector multiply-add. */
-  configure({id, input, scale, addend, output}: GPUMultiplyAddProps): GPUGraphOperationInstance {
+  configure({id, input, scale, addend, output}: GPUMultiplyAddProps): GPUGraphStep {
     if (typeof input === 'string') {
       // Named bindings and compiler handles are separate authoring forms.
       assert(typeof scale === 'string' && typeof addend === 'string' && typeof output === 'string');
@@ -182,7 +182,7 @@ export const gpuDotProduct = {
   /** One float32 scalar receiving the sum of the elementwise products. */
   outputs: {output: scalar},
   /** Captures named bindings or logical handles for one vector dot product. */
-  configure({id, left, right, output}: GPUDotProductProps): GPUGraphOperationInstance {
+  configure({id, left, right, output}: GPUDotProductProps): GPUGraphStep {
     if (typeof left === 'string') {
       // Named bindings and compiler handles are separate authoring forms.
       assert(typeof right === 'string' && typeof output === 'string');

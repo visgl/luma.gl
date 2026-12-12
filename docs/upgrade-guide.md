@@ -1,5 +1,12 @@
 # Upgrading
 
+## GPU Graph steps and entries
+
+Rename the old `GPUGraphStep` union to `GPUGraphEntry` first. It accepts either a configured
+step or a `GPUGraphCommandProducer`. Then replace `GPUGraphOperationInstance` with
+`GPUGraphStep` and `isGPUGraphOperationInstance` with `isGPUGraphStep`.
+The `GPUGraphOperation` definition and `graph.add()` calling conventions are unchanged by this rename.
+
 ## GPU Graph operation configuration
 
 Custom operation definitions now use a typed `configure(props)` method. Replace

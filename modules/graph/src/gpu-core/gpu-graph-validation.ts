@@ -5,11 +5,7 @@
 import type {GPUGraph} from './gpu-graph';
 import {GPUGraphOperationContracts, resolveGPUGraphDeclarations} from './gpu-graph-declarations';
 import {validateGPUOperationContract} from './gpu-operation-contract';
-import {
-  GPUCompositeOperation,
-  isGPUGraphOperationInstance,
-  type GPUGraphStep
-} from './gpu-operation';
+import {GPUCompositeOperation, isGPUGraphStep, type GPUGraphEntry} from './gpu-operation';
 import {GPUConditionalOperation, GPULoopOperation} from './gpu-control-flow-operation';
 import type {GPUGraphBindings} from './gpu-graph-compiler';
 /** One diagnostic attributed to the graph, a semantic operation, or a logical value. */
@@ -89,9 +85,9 @@ export function validateResolvedGraph(
         valueId: vector.id,
         message: `External vector "${vector.id}" has no WebGPU binding`
       });
-  const visit = (operation: GPUGraphStep): void => {
+  const visit = (operation: GPUGraphEntry): void => {
     const id = 'id' in operation && typeof operation.id === 'string' ? operation.id : undefined;
-    if (operation instanceof GPUCompositeOperation && isGPUGraphOperationInstance(operation)) {
+    if (operation instanceof GPUCompositeOperation && isGPUGraphStep(operation)) {
       try {
         const contract = contracts.get(operation);
         if (contract) validateGPUOperationContract(program, contract);

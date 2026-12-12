@@ -4,7 +4,7 @@ sidebar_label: Operation definitions and contracts
 
 # Graph operation definitions and contracts
 
-A `GPUGraphOperationInstance` describes logical work. Its contract identifies graph values it reads and
+A `GPUGraphStep` describes logical work. Its contract identifies graph values it reads and
 writes and how vector output dimensions are determined. A supplied lowering turns the
 operation into command-graph passes. Contracts do not execute work or own GPU storage.
 
@@ -119,9 +119,9 @@ graph.add(doubleValues, {input: 'values', output: 'doubled'});
 ## Contract types
 
 ```typescript
-import {GPUGraph, type GPUGraphOperationInstance, type GPUGraphOperationContract, type GPUGraphOperationLowering} from '@luma.gl/graph/api';
+import {GPUGraph, type GPUGraphStep, type GPUGraphOperationContract, type GPUGraphOperationLowering} from '@luma.gl/graph/api';
 
-class CopyRows implements GPUGraphOperationInstance {
+class CopyRows implements GPUGraphStep {
   readonly type = 'copy-rows';
   readonly contract: GPUGraphOperationContract;
 

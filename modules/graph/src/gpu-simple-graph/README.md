@@ -1,6 +1,6 @@
 # GPUSimpleGraph
 
-A thin evaluator-backed executor using GPUGraphOperationInstance metadata and composite grouping. Import it from `@luma.gl/graph/gpu-simple-graph`.
+A thin evaluator-backed executor using GPUGraphStep metadata and composite grouping. Import it from `@luma.gl/graph/gpu-simple-graph`.
 
 New code uses `GPUSimpleGraphValue` and `simpleGraphOperations` to author expressions.
 The compiled graph owns the internal evaluators and their dependencies. The existing

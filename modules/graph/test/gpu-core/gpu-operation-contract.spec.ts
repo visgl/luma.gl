@@ -9,7 +9,7 @@ import {
   GPUGraph,
   gpuExpression,
   type GPUGraphOperationLowering,
-  type GPUGraphOperationInstance,
+  type GPUGraphStep,
   type GPUGraphOperationContract,
   type GPUGraphVector,
   type GPUGraphScalar,
@@ -24,7 +24,7 @@ import {
 import {GPULoopOperation} from '../../src/gpu-core/gpu-control-flow-operation';
 import {GPUGraphScalarLiteral} from '../../src/gpu-core/gpu-semantic-state-operation';
 
-class CustomCopy implements GPUGraphOperationInstance {
+class CustomCopy implements GPUGraphStep {
   readonly id = 'custom-copy';
   readonly type = 'custom-copy';
   readonly contract: GPUGraphOperationContract;
@@ -40,7 +40,7 @@ class CustomCopy implements GPUGraphOperationInstance {
     };
   }
 }
-class CustomScalar implements GPUGraphOperationInstance {
+class CustomScalar implements GPUGraphStep {
   readonly id = 'custom-scalar';
   readonly type = 'custom-scalar';
   readonly contract: GPUGraphOperationContract;

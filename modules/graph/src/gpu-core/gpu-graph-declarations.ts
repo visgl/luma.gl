@@ -10,11 +10,7 @@ import {
   valueDescriptors,
   type GPUGraphValueDescriptor
 } from './gpu-graph-value';
-import {
-  GPUCompositeOperation,
-  isGPUGraphOperationInstance,
-  type GPUGraphStep
-} from './gpu-operation';
+import {GPUCompositeOperation, isGPUGraphStep, type GPUGraphEntry} from './gpu-operation';
 import {
   getOperationVectorChunkLengths,
   getGPUOperationValueName,
@@ -27,14 +23,11 @@ export const compiledOperationContracts = Symbol();
 
 /** Contracts belong to one compilation, including its later binding-dependent lowering. @internal */
 export class GPUGraphOperationContracts {
-  private readonly contracts = new Map<GPUGraphStep, GPUGraphOperationContract | undefined>();
+  private readonly contracts = new Map<GPUGraphEntry, GPUGraphOperationContract | undefined>();
 
-  get(operation: GPUGraphStep): GPUGraphOperationContract | undefined {
+  get(operation: GPUGraphEntry): GPUGraphOperationContract | undefined {
     if (!this.contracts.has(operation))
-      this.contracts.set(
-        operation,
-        isGPUGraphOperationInstance(operation) ? operation.contract : undefined
-      );
+      this.contracts.set(operation, isGPUGraphStep(operation) ? operation.contract : undefined);
     return this.contracts.get(operation);
   }
 }
@@ -49,13 +42,13 @@ export function resolveGPUGraphDeclarations(
     [...program.scalars, ...program.vectors, ...program.textures].map(value => [value.id, value])
   );
   const written = new Set<string>();
-  const visit = (operation: GPUGraphStep, conditional = false): void => {
+  const visit = (operation: GPUGraphEntry, conditional = false): void => {
     if (operation instanceof GPUCompositeOperation) {
       for (const child of operation.operations)
         visit(child, conditional || operation.type !== 'composite');
       return;
     }
-    if (!isGPUGraphOperationInstance(operation)) return;
+    if (!isGPUGraphStep(operation)) return;
     try {
       const contract = contracts.get(operation);
       if (!contract) return;

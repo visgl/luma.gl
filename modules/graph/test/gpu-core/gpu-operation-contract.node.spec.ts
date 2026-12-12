@@ -11,7 +11,7 @@ import {
   gpuCompact,
   GPUGraphCompiler,
   type GPUGraphOperationLowering,
-  type GPUGraphOperationInstance,
+  type GPUGraphStep,
   type GPUGraphOperationContract,
   GPUData,
   GPUVector
@@ -27,7 +27,7 @@ import {GPUGraphScalarOperation} from '../../src/gpu-core/gpu-semantic-scalar-op
 import {GPUExpressionProgram} from '../../src/gpu-core/gpu-expression-plan';
 import {validateGPUOperationContract} from '../../src/gpu-core/gpu-operation-contract';
 
-function makeOperation(contract: GPUGraphOperationContract): GPUGraphOperationInstance {
+function makeOperation(contract: GPUGraphOperationContract): GPUGraphStep {
   return {id: 'custom', type: 'custom', contract};
 }
 

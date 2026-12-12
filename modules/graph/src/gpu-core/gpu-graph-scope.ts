@@ -12,7 +12,7 @@ import {
 import {
   GPUCompositeOperation,
   type GPUGraphOperationMetadata,
-  type GPUGraphStep
+  type GPUGraphEntry
 } from './gpu-operation';
 import {
   createPortOperation,
@@ -47,7 +47,7 @@ export type GPUGraphScopeOptions = {
 };
 
 type ScopeBody = GPUGraphScope | ((scope: GPUGraphScope) => GPUGraphScope);
-type ScopeInput = GPUGraphStep | GPUGraphScope | readonly ScopeInput[];
+type ScopeInput = GPUGraphEntry | GPUGraphScope | readonly ScopeInput[];
 
 type ConfiguredArguments = [definition: GPUGraphConfiguredOperation, ...configuration: never[]];
 type AddArguments =
@@ -72,7 +72,7 @@ function isConfiguredOperation(args: AddArguments): args is ConfiguredArguments 
  * while continuing to use the named resources in the enclosing graph.
  */
 export class GPUGraphScope {
-  private readonly programOperations: GPUGraphStep[] = [];
+  private readonly programOperations: GPUGraphEntry[] = [];
   private nextScopeIndex = 0;
   private sealed = false;
 
@@ -162,11 +162,11 @@ export class GPUGraphScope {
   }
 
   /** Read-only snapshot of the steps added to this scope, in declaration order. */
-  get operations(): readonly GPUGraphStep[] {
+  get operations(): readonly GPUGraphEntry[] {
     return Object.freeze([...this.programOperations]);
   }
 
-  private captureBody(id: string, body: ScopeBody): readonly GPUGraphStep[] {
+  private captureBody(id: string, body: ScopeBody): readonly GPUGraphEntry[] {
     if (body instanceof GPUGraphScope) {
       this.assertScope(body);
       return body.operations;
@@ -210,7 +210,7 @@ export class GPUGraphScope {
       );
       return;
     }
-    this.programOperations.push(operation as GPUGraphStep);
+    this.programOperations.push(operation as GPUGraphEntry);
   }
   private assertOperationLike(operation: ScopeInput): void {
     if (Array.isArray(operation)) {

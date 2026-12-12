@@ -4,19 +4,13 @@
 
 import {expect, test, vi} from 'vitest';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {
-  GPUGraph,
-  gpuExpression,
-  type GPUGraphOperationInstance,
-  GPUData,
-  GPUVector
-} from '@luma.gl/graph/api';
+import {GPUGraph, gpuExpression, type GPUGraphStep, GPUData, GPUVector} from '@luma.gl/graph/api';
 import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
 
 import {GPUExpressionProgram} from '../../src/gpu-core/gpu-expression-plan';
 import {resolveGPUGraphDeclarations} from '../../src/gpu-core/gpu-graph-declarations';
 
-function copy(input: string, output: string): GPUGraphOperationInstance {
+function copy(input: string, output: string): GPUGraphStep {
   return {
     id: `copy-${output}`,
     type: 'copy',

@@ -21,7 +21,7 @@ import {
   type GPUGraph,
   type GPUGraphTextureDescriptor,
   type GPUGraphOperation,
-  type GPUGraphOperationInstance,
+  type GPUGraphStep,
   type GPUGraphOperationContract,
   type GPUGraphOperationLowering,
   type GPUGraphOperationLoweringContext,
@@ -91,7 +91,7 @@ export type GPUEffectOperationProps<Options extends readonly unknown[]> = {
 
 /** Lowers an ordered, stateless effect stack into the graph's render and compute nodes. */
 export class GPUEffectOperation<Options extends readonly unknown[] = readonly unknown[]>
-  implements GPUGraphOperationInstance
+  implements GPUGraphStep
 {
   readonly type = 'effects';
   readonly id: string;

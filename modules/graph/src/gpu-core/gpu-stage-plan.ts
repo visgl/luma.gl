@@ -5,7 +5,7 @@
 import {assert} from '@luma.gl/core/api';
 import {GPUCPUOperation} from './gpu-cpu-operation';
 import type {GPUExpressionProgram} from './gpu-expression-plan';
-import type {GPUGraphStep} from './gpu-operation';
+import type {GPUGraphEntry} from './gpu-operation';
 import {getGPUOperationValueName} from './gpu-operation-contract';
 
 /** Ordered host barriers and the values that must escape each GPU region. @internal */
@@ -13,7 +13,7 @@ export type GPUGraphStage =
   | GPUCPUOperation
   | {
       /** Contiguous device operations in source order. */
-      operations: GPUGraphStep[];
+      operations: GPUGraphEntry[];
       /** External reads and results from preceding regions. */
       inputs: string[];
       /** Every write, including temporary values whose shape constraints must survive. */

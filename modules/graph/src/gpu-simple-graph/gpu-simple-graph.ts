@@ -41,7 +41,7 @@ import {
   getGPUOperationTree,
   type GPUGraphOperationLike,
   type GPUGraphOperationTree,
-  type GPUGraphStep
+  type GPUGraphEntry
 } from '../gpu-core/gpu-operation';
 import {GPUGraphScalarLiteral} from '../gpu-core/gpu-semantic-state-operation';
 import {GPUGraphScalarOperation} from '../gpu-core/gpu-semantic-scalar-operation';
@@ -101,7 +101,7 @@ export class GPUSimpleGraph<Parameters = void> {
   readonly id: string;
   private readonly leafOperations: SimpleOperation[] = [];
   private readonly evaluatorIds = new Set<string>();
-  private readonly programOperations: GPUGraphStep[] = [];
+  private readonly programOperations: GPUGraphEntry[] = [];
   private compiled = false;
   private readonly renderOperations: GPURenderOperation<Parameters>[] = [];
 
@@ -199,7 +199,7 @@ export class GPUSimpleGraph<Parameters = void> {
     const pending: (SimpleOperation | GPURenderOperation<Parameters>)[] = [];
     let hasRenderOperation = this.renderOperations.length > 0;
     const pendingEvaluatorIds = new Set<string>();
-    const operations: GPUGraphStep[] = [];
+    const operations: GPUGraphEntry[] = [];
     const visit = (value: GPUGraphOperationLike): void => {
       if (Array.isArray(value)) {
         for (const child of value) visit(child);
@@ -244,7 +244,7 @@ export class GPUSimpleGraph<Parameters = void> {
         for (const child of value) collect(child);
       } else {
         // Arrays were handled above; this is one semantic operation or group.
-        operations.push(value as GPUGraphStep);
+        operations.push(value as GPUGraphEntry);
       }
     };
     visit(operation);

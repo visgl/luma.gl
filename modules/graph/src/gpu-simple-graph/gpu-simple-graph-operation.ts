@@ -6,14 +6,14 @@ import type {GPUVectorFormat} from '../api/data';
 import {GPUDataEvaluator} from './operation/gpu-data-evaluator';
 import {GPUVectorEvaluator} from './operation/gpu-vector-evaluator';
 import {getGPUDataEvaluatorFormat} from './operation/gpu-evaluator-inspection';
-import type {GPUGraphOperationInstance, GPUGraphOperationMetadata} from '../gpu-core/gpu-operation';
+import type {GPUGraphStep, GPUGraphOperationMetadata} from '../gpu-core/gpu-operation';
 
 export type GPUSimpleGraphEvaluator = GPUDataEvaluator | GPUVectorEvaluator;
 
 /** Semantic operation that borrows an existing lazy evaluator and its result. */
 export class GPUSimpleGraphOperation<
   Evaluator extends GPUSimpleGraphEvaluator = GPUSimpleGraphEvaluator
-> implements GPUGraphOperationInstance
+> implements GPUGraphStep
 {
   readonly id: string;
   readonly type = 'simple-graph-evaluator';

@@ -8,7 +8,7 @@ import type {GPUGraphVectorView} from './gpu-command-graph';
 import type {GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
 import {assert} from '@luma.gl/core/api';
 import {valueDescriptors, type GPUGraphVector} from './gpu-graph-value';
-import type {GPUGraphOperationInstance} from './gpu-operation';
+import type {GPUGraphStep} from './gpu-operation';
 import {getGPUOperationValueName, type GPUGraphOperationContract} from './gpu-operation-contract';
 import type {GPUGroupAggregationOperation} from './gpu-group-aggregation';
 import type {GPUReductionOperation} from './gpu-reduction';
@@ -44,7 +44,7 @@ export type GPUGroupAggregateProps = {
 );
 
 /** Dense grouped statistics lowered to GPUGroupAggregation by GPUGraphCompiler. */
-export class GPUGraphGroupAggregation implements GPUGraphOperationInstance {
+export class GPUGraphGroupAggregation implements GPUGraphStep {
   /** @internal Resolve the definition without storing callbacks on individual steps. */
   get backendLowerings() {
     return gpuGroupAggregate;
@@ -116,7 +116,7 @@ export type GPUReduceProps = {
 };
 
 /** Scalar statistics lowered to GPUReduction by GPUGraphCompiler. */
-export class GPUGraphReduction implements GPUGraphOperationInstance {
+export class GPUGraphReduction implements GPUGraphStep {
   /** @internal Shared reduction implementations. */
   get backendLowerings() {
     return gpuReduce;

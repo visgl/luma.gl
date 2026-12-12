@@ -45,12 +45,12 @@ export type GPUGraphOperationMetadata = {
 };
 
 /**
- * Semantic unit in a GPUGraph.
+ * One configured occurrence of an operation in a GPUGraph.
  *
  * Operations describe intent and contain no execution-graph mutation API. Backends lower them
  * through GPUGraphCompiler. Concrete primitives construct execution nodes explicitly.
  */
-export interface GPUGraphOperationInstance {
+export interface GPUGraphStep {
   /** @internal Implementations shared by every occurrence of the configured definition. */
   readonly backendLowerings?: ConfiguredLowerings;
   /** Identifier for this configured occurrence in the semantic graph. */
@@ -64,13 +64,13 @@ export interface GPUGraphOperationInstance {
 }
 
 /** A semantic operation or an explicit command producer accepted by GPUGraph. */
-export type GPUGraphStep = GPUGraphOperationInstance | GPUGraphCommandProducer;
-/** Steps and arrays that can be added to a semantic graph. */
-export type GPUGraphOperationLike = GPUGraphStep | readonly GPUGraphOperationLike[];
+export type GPUGraphEntry = GPUGraphStep | GPUGraphCommandProducer;
+/** Entries and nested arrays accepted by a semantic graph. */
+export type GPUGraphOperationLike = GPUGraphEntry | readonly GPUGraphOperationLike[];
 
 /** Semantic hierarchy. Grouping never implies synchronization or a command-graph child graph. */
-export class GPUCompositeOperation<Operation extends GPUGraphStep = GPUGraphStep>
-  implements GPUGraphOperationInstance
+export class GPUCompositeOperation<Operation extends GPUGraphEntry = GPUGraphEntry>
+  implements GPUGraphStep
 {
   readonly id: string;
   readonly type: string = 'composite';
@@ -115,14 +115,13 @@ export type GPUGraphOperationTree = {
   children?: readonly GPUGraphOperationTree[];
 };
 
-export function isGPUGraphOperationInstance(
-  operation: GPUGraphStep
-): operation is GPUGraphOperationInstance {
-  const candidate = operation as Partial<GPUGraphOperationInstance>;
+/** Check whether an entry describes a semantic step. */
+export function isGPUGraphStep(operation: GPUGraphEntry): operation is GPUGraphStep {
+  const candidate = operation as Partial<GPUGraphStep>;
   return typeof candidate.id === 'string' && typeof candidate.type === 'string';
 }
 
-export function getGPUOperationTree(operation: GPUGraphStep): GPUGraphOperationTree {
+export function getGPUOperationTree(operation: GPUGraphEntry): GPUGraphOperationTree {
   if (operation instanceof GPUCompositeOperation) {
     return Object.freeze({
       id: operation.id,
@@ -131,7 +130,7 @@ export function getGPUOperationTree(operation: GPUGraphStep): GPUGraphOperationT
       children: Object.freeze(operation.operations.map(getGPUOperationTree))
     });
   }
-  if (isGPUGraphOperationInstance(operation)) {
+  if (isGPUGraphStep(operation)) {
     return Object.freeze({
       id: operation.id,
       type: operation.type,
@@ -146,7 +145,7 @@ export function getGPUOperationTree(operation: GPUGraphStep): GPUGraphOperationT
 
 /** Identifies concrete execution primitives. */
 export function isGPUGraphCommandProducer(
-  operation: GPUGraphStep
+  operation: GPUGraphEntry
 ): operation is GPUGraphCommandProducer {
   return typeof (operation as GPUGraphCommandProducer).getCommandNodes === 'function';
 }
@@ -155,13 +154,13 @@ export function isGPUGraphCommandProducer(
 interface ConfiguredLowerings {
   /** Emit commands on WebGPU. */
   lowerWebGPU<Parameters>(
-    operation: GPUGraphOperationInstance,
+    operation: GPUGraphStep,
     context: GPUGraphOperationLoweringContext<Parameters>,
     id: string
   ): void;
   /** Emit commands on WebGL 2 if supported. */
   lowerWebGL?<Parameters>(
-    operation: GPUGraphOperationInstance,
+    operation: GPUGraphStep,
     context: GPUGraphOperationLoweringContext<Parameters>,
     id: string
   ): void;

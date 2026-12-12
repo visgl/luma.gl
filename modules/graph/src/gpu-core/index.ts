@@ -577,17 +577,17 @@ export type {
 export {
   getGPUOperationTree,
   isGPUGraphCommandProducer,
-  isGPUGraphOperationInstance
+  isGPUGraphStep
 } from './gpu-operation';
 export type {
-  GPUGraphOperationInstance,
+  GPUGraphStep,
   GPUGraphOperationConstraints,
   GPUGraphOperationLike,
   GPUGraphOperationMetadata,
   GPUGraphOperationResource,
   GPUGraphOperationTree,
   GPUGraphOperationWorkload,
-  GPUGraphStep,
+  GPUGraphEntry,
   GPUGraphCommandProducer
 } from './gpu-operation';
 export {isGPUControlFlowOperation} from './gpu-control-flow-operation';

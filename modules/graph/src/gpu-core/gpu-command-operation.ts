@@ -12,7 +12,7 @@ import type {
 } from './gpu-command-graph';
 import type {GPUGraphVectorFormat} from './gpu-graph-value';
 import type {GPUScalar} from './gpu-scalar';
-import type {GPUGraphOperationInstance} from './gpu-operation';
+import type {GPUGraphStep} from './gpu-operation';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
 import type {GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
 import type {GPUCommandGraphEntry} from './gpu-command-node';
@@ -35,7 +35,7 @@ export type GPUCommandProps<Parameters = void> = {
 };
 
 /** Adapts command-node producers to the logical value contracts of GPUGraph. */
-export class GPUCommandOperation<Parameters = void> implements GPUGraphOperationInstance {
+export class GPUCommandOperation<Parameters = void> implements GPUGraphStep {
   readonly type = 'command-operation';
   readonly id: string;
   readonly ports: Readonly<Record<string, string>>;

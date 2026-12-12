@@ -61,7 +61,7 @@ test('GPU Graph guides and public examples type-check with strict bindings', () 
     expect(blocks.length).toBeGreaterThan(0);
     for (const [index, code] of blocks.entries()) {
       let context = `export {};
-       import type {GPUGraphOperationInstance, GPUGraphOperationContract} from '@luma.gl/graph/api';
+       import type {GPUGraphStep, GPUGraphOperationContract} from '@luma.gl/graph/api';
        import {GPUGraphCompiler} from '@luma.gl/graph/api';
      `;
       if (page === 'gpu-control-flow-operation' && index < 3) {

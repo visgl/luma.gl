@@ -15,7 +15,7 @@ import type {
   GPUGraphTextureViewRef
 } from './gpu-graph-value';
 import type {GPUGraphPredicate} from './gpu-control-flow-operation';
-import type {GPUGraphOperationInstance, GPUGraphStep} from './gpu-operation';
+import type {GPUGraphStep, GPUGraphEntry} from './gpu-operation';
 /** Backend features considered when choosing how to lower semantic operations. */
 export type GPUGraphBackendCapabilities = {
   /** Execution backend identifier used in diagnostics and lowering. */
@@ -49,9 +49,9 @@ export type GPUGraphOperationLoweringContext<Parameters = void> = {
   /** Backend features available to this lowering. */
   capabilities: GPUGraphBackendCapabilities;
   /** Lowers a nested semantic step in the current operation scope. */
-  lower: (operation: GPUGraphStep) => void;
+  lower: (operation: GPUGraphEntry) => void;
   /** Lowers a nested step under the supplied GPU predicate. */
-  lowerConditional: (predicate: GPUGraphPredicate, operation: GPUGraphStep) => void;
+  lowerConditional: (predicate: GPUGraphPredicate, operation: GPUGraphEntry) => void;
   /**
    * Finds the caller's scalar declaration by reference or ID and returns its physical arena
    * location.
@@ -77,12 +77,12 @@ export type GPUGraphOperationLoweringContext<Parameters = void> = {
 /** Callback that emits command-graph work for one configured semantic operation. */
 export type GPUGraphOperationLowerer<
   Parameters = void,
-  Operation extends GPUGraphOperationInstance = GPUGraphOperationInstance
+  Operation extends GPUGraphStep = GPUGraphStep
 > = (operation: Operation, context: GPUGraphOperationLoweringContext<Parameters>) => void;
 /** Immutable compilation input; compose sets with ordinary array spread. */
 export type GPUGraphOperationLowering<
   Parameters = void,
-  Operation extends GPUGraphOperationInstance = GPUGraphOperationInstance
+  Operation extends GPUGraphStep = GPUGraphStep
 > = Readonly<{
   /** Semantic operation discriminator this lowerer handles. */
   type: string;

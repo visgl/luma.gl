@@ -4,8 +4,8 @@
 
 import {
   GPUCompositeOperation,
-  type GPUGraphOperationInstance,
   type GPUGraphStep,
+  type GPUGraphEntry,
   type GPUGraphOperationMetadata
 } from './gpu-operation';
 import type {GPUGraphScalar} from './gpu-graph-value';
@@ -29,7 +29,7 @@ export type GPUIfProps = {
   /** GPU scalar condition that controls whether the body executes. */
   predicate: GPUGraphPredicate;
   /** Steps captured from the scoped body, in declaration order. */
-  body: GPUGraphStep | readonly GPUGraphStep[];
+  body: GPUGraphEntry | readonly GPUGraphEntry[];
   /** Descriptive metadata for the conditional group in inspection reports. */
   metadata?: GPUGraphOperationMetadata;
 };
@@ -38,7 +38,7 @@ export class GPUConditionalOperation extends GPUCompositeOperation {
   override readonly type: string = 'conditional';
   readonly predicate: GPUGraphPredicate;
   constructor(props: GPUIfProps) {
-    const operations = Array.isArray(props.body) ? props.body : [props.body as GPUGraphStep];
+    const operations = Array.isArray(props.body) ? props.body : [props.body as GPUGraphEntry];
     super({id: props.id ?? 'gpu-conditional-operation', operations, metadata: props.metadata});
     this.predicate = Object.freeze({...props.predicate});
   }
@@ -48,7 +48,7 @@ export type GPULoopProps = {
   /** ID for the loop group. The enclosing scope supplies one when omitted. */
   id?: string;
   /** Steps captured from the scoped body for each iteration. */
-  body: GPUGraphStep | readonly GPUGraphStep[];
+  body: GPUGraphEntry | readonly GPUGraphEntry[];
   /** GPU predicate that gates body steps after the minimum iterations. Omit for a counted loop. */
   predicate?: GPUGraphPredicate;
   /** Positive safe-integer upper bound on the number of iterations. */
@@ -65,7 +65,7 @@ export class GPULoopOperation extends GPUCompositeOperation {
   readonly maximumIterations: number;
   readonly minimumIterations: number;
   constructor(props: GPULoopProps) {
-    const operations = Array.isArray(props.body) ? props.body : [props.body as GPUGraphStep];
+    const operations = Array.isArray(props.body) ? props.body : [props.body as GPUGraphEntry];
     super({id: props.id ?? 'gpu-loop-operation', operations, metadata: props.metadata});
     if (!Number.isSafeInteger(props.maximumIterations) || props.maximumIterations < 1)
       throw new Error(`${this.id} maximumIterations must be a positive safe integer`);
@@ -82,7 +82,7 @@ export class GPULoopOperation extends GPUCompositeOperation {
   }
 }
 export function isGPUControlFlowOperation(
-  operation: GPUGraphOperationInstance
+  operation: GPUGraphStep
 ): operation is GPUConditionalOperation | GPULoopOperation {
   return operation.type === 'conditional' || operation.type === 'loop';
 }

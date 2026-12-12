@@ -8,6 +8,9 @@ import type {Device, Texture, TextureView} from '@luma.gl/core/api';
 import {
   GPUGraph,
   type GPUGraphOperation,
+  type GPUGraphEntry,
+  type GPUGraphStep,
+  type GPUGraphCommandProducer,
   gpuCompact,
   gpuExpression,
   gpuUpload,
@@ -20,6 +23,16 @@ import {
 
 import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
 import {GPUExpressionProgram} from '../../src/gpu-core/gpu-expression-plan';
+
+test('graph entries accept both semantic steps and explicit command producers', () => {
+  const graph = new GPUGraph();
+  const step: GPUGraphStep = gpuExpression.configure({output: 'result', expression: '1 + 2'});
+  const producer: GPUGraphCommandProducer = {getCommandNodes: () => []};
+  expectTypeOf<GPUGraphEntry>().toEqualTypeOf<GPUGraphStep | GPUGraphCommandProducer>();
+  expectTypeOf<GPUGraphCommandProducer>().not.toExtend<GPUGraphStep>();
+  graph.add(step).add(producer);
+  expect(graph.operations).toEqual([step, producer]);
+});
 
 test('expression chains preserve known lengths and chunk boundaries', () => {
   const layout = {type: 'vector', format: 'float32', length: 3, chunkLengths: [1, 2]} as const;

@@ -44,9 +44,9 @@ import {
 import {
   GPUCompositeOperation,
   isGPUGraphCommandProducer,
-  isGPUGraphOperationInstance,
+  isGPUGraphStep,
+  type GPUGraphEntry,
   type GPUGraphStep,
-  type GPUGraphOperationInstance,
   type GPUGraphOperationTree
 } from './gpu-operation';
 import {
@@ -76,7 +76,7 @@ export const executableParameters = Symbol();
 
 /** Check device-known operation requirements before allocating reusable kernels. @internal */
 export function validateBackendOperations<Parameters>(
-  operations: readonly GPUGraphStep[],
+  operations: readonly GPUGraphEntry[],
   compiler: GPUGraphCompiler<Parameters>,
   contracts: GPUGraphOperationContracts
 ): void {
@@ -85,7 +85,7 @@ export function validateBackendOperations<Parameters>(
       validateBackendOperations(operation.operations, compiler, contracts);
       continue;
     }
-    if (isGPUGraphOperationInstance(operation)) {
+    if (isGPUGraphStep(operation)) {
       resolveOperationLowerer(operation, compiler, contracts);
       if (operation instanceof GPUConditionalOperation || operation instanceof GPULoopOperation)
         validateBackendOperations(operation.operations, compiler, contracts);
@@ -98,7 +98,7 @@ export function validateBackendOperations<Parameters>(
  * Returns undefined when a concrete producer can emit its own command nodes.
  */
 function resolveOperationLowerer<Parameters>(
-  operation: GPUGraphOperationInstance,
+  operation: GPUGraphStep,
   compiler: GPUGraphCompiler<Parameters>,
   contracts: GPUGraphOperationContracts,
   loweringId = operation.id
@@ -111,17 +111,13 @@ function resolveOperationLowerer<Parameters>(
   if (operation instanceof BoundGraphOperation) {
     const {definition, bindings} = operation;
     if (definition[key])
-      return (
-        _step: GPUGraphOperationInstance,
-        context: GPUGraphOperationLoweringContext<Parameters>
-      ) => definition[key]!(context, bindings, loweringId);
+      return (_step: GPUGraphStep, context: GPUGraphOperationLoweringContext<Parameters>) =>
+        definition[key]!(context, bindings, loweringId);
   }
   const configured = operation.backendLowerings;
   if (configured?.[key])
-    return (
-      step: GPUGraphOperationInstance,
-      context: GPUGraphOperationLoweringContext<Parameters>
-    ) => configured[key]!(step, context, loweringId);
+    return (step: GPUGraphStep, context: GPUGraphOperationLoweringContext<Parameters>) =>
+      configured[key]!(step, context, loweringId);
   if (
     configured ||
     operation instanceof BoundGraphOperation ||
@@ -267,7 +263,7 @@ export class GPUGraphCompiler<Parameters = void> {
     const addTransferUsage = (name: string, usage: number): void => {
       transferUsages.set(name, (transferUsages.get(name) ?? 0) | usage);
     };
-    const collectTransferUsages = (operation: GPUGraphStep): void => {
+    const collectTransferUsages = (operation: GPUGraphEntry): void => {
       if (operation instanceof GPUCompositeOperation)
         operation.operations.forEach(collectTransferUsages);
       else if (operation instanceof GPUUploadOperation)
@@ -577,7 +573,7 @@ export class GPUGraphCompiler<Parameters = void> {
   }
   protected lower(
     graph: GPUCommandLoweringGraph<Parameters>,
-    operation: GPUGraphStep,
+    operation: GPUGraphEntry,
     state: LoweringState
   ): void {
     const id =
@@ -587,7 +583,7 @@ export class GPUGraphCompiler<Parameters = void> {
     state.path.push(id);
     const previousRetainedBuffers = state.retainedBuffers;
     const retainedBuffers = [...previousRetainedBuffers];
-    if (isGPUGraphOperationInstance(operation)) {
+    if (isGPUGraphStep(operation)) {
       for (const use of state.contracts.get(operation)?.values ?? []) {
         const name = typeof use.value === 'string' ? use.value : use.value.id;
         if (state.transientResultNames.has(name))
@@ -606,7 +602,7 @@ export class GPUGraphCompiler<Parameters = void> {
         for (const child of operation.operations) this.lower(graph, child, state);
         return;
       }
-      if (isGPUGraphOperationInstance(operation)) {
+      if (isGPUGraphStep(operation)) {
         const lowerer = resolveOperationLowerer(
           operation,
           this,

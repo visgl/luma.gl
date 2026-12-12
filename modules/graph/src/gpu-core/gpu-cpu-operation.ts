@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {type GPUGraphOperation} from './gpu-operation-definition';
-import type {GPUGraphOperationInstance} from './gpu-operation';
+import type {GPUGraphStep} from './gpu-operation';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
 import type {GPUGraphVectorDescriptor, GPUGraphVectorFormat} from './gpu-graph-value';
 
@@ -28,7 +28,7 @@ export type CPUCallbackProps = {
 };
 
 /** Shared CPU operation intent. Executed by reusable, unscoped GPUGraph and GPUSimpleGraph. */
-export class GPUCPUOperation implements GPUGraphOperationInstance {
+export class GPUCPUOperation implements GPUGraphStep {
   readonly type = 'cpu';
   readonly id: string;
   readonly inputs: CPUCallbackProps['inputs'];

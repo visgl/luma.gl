@@ -122,8 +122,8 @@ export type {
   GPUCommandGraphEntry
 } from '../gpu-core/gpu-command-node';
 export type {
+  GPUGraphEntry,
   GPUGraphStep,
-  GPUGraphOperationInstance,
   GPUGraphCommandProducer
 } from '../gpu-core/gpu-operation';
 

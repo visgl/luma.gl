@@ -12,11 +12,7 @@ import {
   ssaoEffect,
   sepiaEffect
 } from '@luma.gl/engine/effects';
-import {
-  GPUGraph,
-  type GPUGraphOperationInstance,
-  type GPUGraphOperationLowering
-} from '@luma.gl/graph/api';
+import {GPUGraph, type GPUGraphStep, type GPUGraphOperationLowering} from '@luma.gl/graph/api';
 
 /** Small MRT scene whose color, encoded view normal and depth remain graph values. */
 const sceneSource = /* wgsl */ `
@@ -50,7 +46,7 @@ const scene = {
       depth: {type: 'texture', format: 'depth32float', extent} as const
     }
   }
-} satisfies GPUGraphOperationInstance;
+} satisfies GPUGraphStep;
 
 const sceneLowering = {
   type: scene.type,

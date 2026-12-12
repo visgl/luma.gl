@@ -23,11 +23,7 @@ import {
   resolveGPUGraphDeclarations
 } from './gpu-graph-declarations';
 import {GPUGraphVector, type GPUGraphScalar, type GPUGraphVectorFormat} from './gpu-graph-value';
-import {
-  GPUCompositeOperation,
-  isGPUGraphOperationInstance,
-  type GPUGraphStep
-} from './gpu-operation';
+import {GPUCompositeOperation, isGPUGraphStep, type GPUGraphEntry} from './gpu-operation';
 import {GPUConditionalOperation, GPULoopOperation} from './gpu-control-flow-operation';
 import {
   GPUExpressionStep,
@@ -120,7 +116,7 @@ export type GPUExpressionVectorShape = {
 /** Snapshot of declarations and checked expressions; contains no bound resources. @internal */
 export class GPUExpressionProgram {
   readonly operationContracts: GPUGraphOperationContracts;
-  readonly contracts = new Map<GPUGraphStep, GPUGraphOperationContract>();
+  readonly contracts = new Map<GPUGraphEntry, GPUGraphOperationContract>();
   private readonly textureLifetimes = new Map<string, {first: number; last: number}>();
   private readonly resultNames: ReadonlySet<string>;
   readonly expressions: readonly GPUExpressionPlan[];
@@ -131,9 +127,9 @@ export class GPUExpressionProgram {
   /** Original scope hierarchy for developer tools. */
   readonly hierarchy: GPUGraph['operationTree'];
   /** Semantic operations, retaining loop and branch boundaries for lowering. */
-  readonly operations: readonly GPUGraphStep[];
+  readonly operations: readonly GPUGraphEntry[];
   /** Visit a loop body once for shape inference and resource validation. */
-  readonly bindingOperations: readonly GPUGraphStep[];
+  readonly bindingOperations: readonly GPUGraphEntry[];
   /** Scalar reads satisfied by guaranteed writes in the same or an enclosing region. */
   private readonly initializedScalars: Set<string>[] = [];
   /** Destinations that can retain previous contents on a skipped write. */
@@ -152,7 +148,7 @@ export class GPUExpressionProgram {
     this.textures = program.textures;
     this.hierarchy = program.operationTree;
     this.operations = program.operations.flatMap(flattenGroups);
-    const operations: GPUGraphStep[] = [];
+    const operations: GPUGraphEntry[] = [];
     const scalarScopeEnds: number[] = [];
     for (const operation of this.operations)
       planRegion(operation, this.guardedOutputs, false, operations, scalarScopeEnds);
@@ -176,7 +172,7 @@ export class GPUExpressionProgram {
     for (const [index, operation] of operations.entries()) {
       const initialized = new Set<string>();
       this.initializedScalars.push(initialized);
-      if (!isGPUGraphOperationInstance(operation)) continue;
+      if (!isGPUGraphStep(operation)) continue;
       try {
         const contract = getPlanningContract(operation, this.scalars, this.operationContracts);
         if (!contract) continue;
@@ -705,14 +701,14 @@ export class GPUExpressionProgram {
 }
 
 /** Flatten authoring scopes while keeping control-flow nodes for command lowering. */
-function flattenGroups(operation: GPUGraphStep): GPUGraphStep[] {
+function flattenGroups(operation: GPUGraphEntry): GPUGraphEntry[] {
   return operation instanceof GPUCompositeOperation && operation.type === 'composite'
     ? operation.operations.flatMap(flattenGroups)
     : [operation];
 }
 
 /** Inspect nested bodies for operations that need shape or texture planning. */
-function requiresRegionPlanning(operation: GPUGraphStep): boolean {
+function requiresRegionPlanning(operation: GPUGraphEntry): boolean {
   return (
     operation instanceof GPUExpressionStep ||
     operation instanceof GPUFullscreenDrawStep ||
@@ -724,10 +720,10 @@ function requiresRegionPlanning(operation: GPUGraphStep): boolean {
 
 /** A conditional write needs initialized storage. Fixed loops execute at least once. */
 function planRegion(
-  operation: GPUGraphStep,
+  operation: GPUGraphEntry,
   guardedOutputs: Set<string>,
   guarded: boolean,
-  operations: GPUGraphStep[],
+  operations: GPUGraphEntry[],
   scalarScopeEnds: number[]
 ): void {
   if (operation instanceof GPUCompositeOperation && requiresRegionPlanning(operation)) {
@@ -754,7 +750,7 @@ function planRegion(
 
 /** Fixed-count loops guarantee scalar writes; conditional bodies do not. */
 function getPlanningContract(
-  operation: GPUGraphStep,
+  operation: GPUGraphEntry,
   scalars: readonly GPUGraphScalar[],
   contracts: GPUGraphOperationContracts
 ): GPUGraphOperationContract | undefined {

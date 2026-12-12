@@ -5,7 +5,7 @@
 import {GPUFullscreenDrawStep} from './gpu-fullscreen-draw-step';
 import {GPUCopyOperation} from './gpu-transfer-operation';
 import {GPULoopOperation} from './gpu-control-flow-operation';
-import type {GPUGraphStep} from './gpu-operation';
+import type {GPUGraphEntry} from './gpu-operation';
 import {Buffer, Texture} from '@luma.gl/core/api';
 import type {CompiledGPUCommandGraph} from './gpu-command-graph';
 import type {GPUGraphLoweringReport} from './gpu-graph-compiler';
@@ -36,7 +36,7 @@ export type GPUExpressionBindings = {
 };
 
 /** Only operations whose physical imports are entirely rebound at encoding time. */
-function supportsRebinding(operation: GPUGraphStep): boolean {
+function supportsRebinding(operation: GPUGraphEntry): boolean {
   return (
     operation instanceof GPUExpressionStep ||
     operation instanceof GPUFullscreenDrawStep ||

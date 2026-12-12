@@ -4,7 +4,7 @@
 
 import {type GPUGraphOperation} from './gpu-operation-definition';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
-import type {GPUGraphOperationInstance} from './gpu-operation';
+import type {GPUGraphStep} from './gpu-operation';
 import type {GPUGraphScalar, GPUGraphScalarFormat} from './gpu-graph-value';
 
 /** Literal value and destination scalar for {@link gpuScalarLiteral}. */
@@ -16,7 +16,7 @@ export type GPUScalarLiteralProps<Format extends GPUGraphScalarFormat = GPUGraph
 
 /** Writes a host-known literal into backend-independent program scalar state. */
 export class GPUGraphScalarLiteral<T extends GPUGraphScalarFormat = GPUGraphScalarFormat>
-  implements GPUGraphOperationInstance
+  implements GPUGraphStep
 {
   /** Logical write of the scalar receiving the constant value. */
   get contract(): GPUGraphOperationContract {

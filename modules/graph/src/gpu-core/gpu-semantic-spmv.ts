@@ -5,7 +5,7 @@
 import {GPUAdaptiveSpMV} from './gpu-adaptive-spmv';
 import type {GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
-import type {GPUGraphOperationInstance, GPUGraphOperationMetadata} from './gpu-operation';
+import type {GPUGraphStep, GPUGraphOperationMetadata} from './gpu-operation';
 import type {GPUGraphVector} from './gpu-graph-value';
 import type {GPUSpMVRowStatistics, GPUSpMVStrategyId} from './gpu-spmv-strategy';
 
@@ -67,7 +67,7 @@ export type GPUSparseMatVecProps = {
 };
 
 /** Semantic `output = matrix * vector`. Strategy selection belongs to the backend compiler. */
-export class GPUGraphSpMV implements GPUGraphOperationInstance {
+export class GPUGraphSpMV implements GPUGraphStep {
   /** @internal Resolve the definition without storing callbacks on individual steps. */
   get backendLowerings() {
     return gpuSparseMatVec;

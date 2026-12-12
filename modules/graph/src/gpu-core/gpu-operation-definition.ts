@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {assert} from '@luma.gl/core/api';
-import type {GPUGraphOperationInstance, GPUGraphStep} from './gpu-operation';
+import type {GPUGraphStep, GPUGraphEntry} from './gpu-operation';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
 import type {GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
 import type {GPUGraphScalarDescriptor, GPUGraphVectorDescriptor} from './gpu-graph-value';
@@ -40,7 +40,7 @@ export interface GPUGraphOperation<Configuration extends unknown[] = never[]> {
     id: string
   ): void;
   /** Capture one semantic step when graph.add receives this definition and its configuration. */
-  configure?(...configuration: Configuration): GPUGraphStep;
+  configure?(...configuration: Configuration): GPUGraphEntry;
   /** Describe resource access when the ports depend on the supplied configuration. */
   getContract?(...configuration: Configuration): GPUGraphOperationContract;
 }
@@ -59,7 +59,7 @@ export interface GPUGraphPortOperation extends GPUGraphOperation {
 /** A definition that captures its configuration when added to the graph. @internal */
 export type GPUGraphConfiguredOperation = {
   readonly type: string;
-  configure(...configuration: never[]): GPUGraphStep;
+  configure(...configuration: never[]): GPUGraphEntry;
 };
 /** @internal Link a definition to the configuration its hook accepts. */
 export type GPUGraphOperationArguments<Definition extends GPUGraphConfiguredOperation> = Parameters<
@@ -78,12 +78,12 @@ export function createPortOperation<Definition extends GPUGraphPortOperation>(
   definition: Definition,
   bindings: GPUGraphOperationBindings<NoInfer<Definition>>,
   id: string = definition.type
-): GPUGraphOperationInstance {
+): GPUGraphStep {
   return new BoundGraphOperation(definition, bindings, id);
 }
 
 /** @internal One bound occurrence, including its planner contract. */
-export class BoundGraphOperation implements GPUGraphOperationInstance {
+export class BoundGraphOperation implements GPUGraphStep {
   readonly type: string;
   readonly contract: GPUGraphOperationContract;
   readonly bindings: Readonly<Record<string, string>>;
