@@ -1531,9 +1531,20 @@ export class GPUCommandGraphBuilder<Parameters = void> {
     ];
     for (const [index, attachment] of allAttachments.entries()) {
       const depthStencil = index === attachments.colorAttachments.length;
-      if (textureFormatDecoder.isDepthStencil(attachment.format) !== depthStencil) {
+      const format = textureFormatDecoder.getInfo(attachment.format);
+      if (
+        depthStencil
+          ? format.attachment === 'color'
+          : format.attachment !== 'color' || format.compressed
+      ) {
         throw new Error(
           `Render pass "${id}" requires a ${depthStencil ? 'depth/stencil' : 'color'} format for "${attachment.texture.id}"`
+        );
+      }
+      // A render attachment must expose all aspects of its format.
+      if (attachment.aspect !== 'all' && attachment.aspect !== format.attachment + '-only') {
+        throw new Error(
+          `Render pass "${id}" requires all attachment aspects for "${attachment.texture.id}"`
         );
       }
       this.assertTexture(attachment.texture);
@@ -1668,6 +1679,8 @@ export class CompiledGPUCommandGraph<Parameters = void> {
   private readonly textureTransientAllocations: TextureTransientAllocation[];
   private readonly cachedTextureViews: CachedTextureView[] = [];
   private readonly cachedFramebuffers: CachedFramebuffer[] = [];
+  /** Borrowed default views used to retire framebuffers when frame imports rotate. */
+  private readonly frameDefaultViews = new Map<GPUGraphTextureHandle, TextureView>();
   private readonly lastFrameIds = new Map<GPUGraphTextureHandle, number>();
   private readonly lastExternalTextureFrameIds = new Map<GPUGraphExternalTextureHandle, number>();
   private readonly consumedExternalTextures = new WeakSet<ExternalTexture>();
@@ -1877,6 +1890,11 @@ export class CompiledGPUCommandGraph<Parameters = void> {
     const externalTextureResult =
       imports?.external ?? this.resolveExternalTextures(options.externalTextures ?? {});
     for (const [handle, nextFrameId] of importedTextureResult.frameIds) {
+      const previousView = this.frameDefaultViews.get(handle);
+      if (previousView && previousView !== importedTextureResult.textures.get(handle)!.view) {
+        this.destroyFramebuffersUsingView(previousView);
+        this.frameDefaultViews.delete(handle);
+      }
       this.lastFrameIds.set(handle, nextFrameId);
     }
     for (const [handle, nextFrameId] of externalTextureResult.frameIds) {
@@ -2220,6 +2238,7 @@ export class CompiledGPUCommandGraph<Parameters = void> {
 
   /** Drop per-invocation references before returning a specialization to the idle cache. @internal */
   releaseTextureBindings(): void {
+    this.frameDefaultViews.clear();
     for (const cached of this.cachedFramebuffers.splice(0)) cached.framebuffer.destroy();
     for (const cached of this.cachedTextureViews.splice(0)) cached.view.destroy();
   }
@@ -2410,6 +2429,16 @@ export class CompiledGPUCommandGraph<Parameters = void> {
       colorAttachments,
       depthStencilAttachment: depthStencilAttachment ?? null
     });
+    // Non-default views already retire their framebuffers when their frame expires.
+    for (const [index, view] of attachments.colorAttachments.entries()) {
+      if (view.texture.frameScoped && isDefaultGraphTextureView(view)) {
+        this.frameDefaultViews.set(view.texture, colorAttachments[index]);
+      }
+    }
+    const depthView = attachments.depthStencilAttachment;
+    if (depthView?.texture.frameScoped && isDefaultGraphTextureView(depthView)) {
+      this.frameDefaultViews.set(depthView.texture, depthStencilAttachment!);
+    }
     this.cachedFramebuffers.push({
       colorAttachments,
       depthStencilAttachment,

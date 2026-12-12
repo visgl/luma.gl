@@ -19,6 +19,8 @@ import {GPURenderInputs} from '../../../src/api/graph/execution/gpu-render-input
 import {GPUGraph} from '../../../src/api/graph/gpu-graph';
 import {GPUGraphCompiler} from '../../../src/api/graph/compiler/gpu-graph-compiler';
 import {gpuUpload, gpuExpression} from '@luma.gl/graph/api';
+
+/** Full-screen geometry shared by the light and scene passes. */
 const triangle = `@vertex fn vertexMain(@builtin(vertex_index) index: u32) -> @builtin(position) vec4<f32> {
   let positions = array<vec2<f32>, 3>(vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
   return vec4(positions[index], 0.5, 1.0);
@@ -106,6 +108,7 @@ function makeShadowScene(
   ];
 }
 
+/** Draw directly or resolve a multisampled scene before presentation. */
 function makeOperation(
   output: Texture,
   destroy: () => void,
@@ -246,6 +249,7 @@ function makeTarget(device: Device): Texture {
   });
 }
 
+/** Read a pixel in the first row, accounting for the padded copy layout. */
 async function readFirstPixel(texture: Texture, column = 0): Promise<number[]> {
   const layout = texture.computeMemoryLayout({width: 4, height: 4});
   const buffer = texture.device.createBuffer({
@@ -640,6 +644,16 @@ it('rejects feedback, duplicate attachments and format mismatches while preservi
       compile
     })
   ).toThrow(/depth\/stencil format/);
+  expect(() =>
+    graph.addRenderPass({
+      id: 'wrong-aspect',
+      attachments: {
+        colorAttachments: [],
+        depthStencilAttachment: graph.createTextureView(depth.texture, {aspect: 'stencil-only'})
+      },
+      compile
+    })
+  ).toThrow(/attachment aspects/);
   graph.addRenderPass({
     id: 'separate',
     attachments: {colorAttachments: [color], depthStencilAttachment: depth},
@@ -647,6 +661,51 @@ it('rejects feedback, duplicate attachments and format mismatches while preservi
     compile
   });
   graph.compile().destroy();
+});
+
+it('retires shared framebuffers when the default frame texture changes', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUCommandGraph(device);
+  const frame = graph.importFrameTexture({
+    id: 'output',
+    format: 'rgba8unorm',
+    width: 4,
+    height: 4,
+    usage: Texture.RENDER
+  });
+  const color = graph.createTextureView(frame);
+  for (const id of ['scene', 'overlay']) {
+    graph.addRenderPass({
+      id,
+      attachments: {colorAttachments: [color]},
+      compile: () => ({encode: () => {}})
+    });
+  }
+  const executable = graph.compile();
+  const targets = [makeTarget(device), makeTarget(device)];
+  const active = device.statsManager.getStats('Resource Counts').get('Framebuffers Active');
+  const baseline = active.count;
+  try {
+    for (const [frameId, texture] of targets.entries()) {
+      const encoder = device.createCommandEncoder();
+      try {
+        executable.encode(encoder, {
+          parameters: undefined,
+          frameTextures: {output: {frameId, texture}}
+        });
+        device.submit(encoder.finish());
+      } finally {
+        encoder.destroy();
+      }
+      expect(active.count).toBe(baseline + 1);
+      expect(targets[0].view.destroyed).toBe(false);
+    }
+  } finally {
+    executable.destroy();
+    for (const texture of targets) texture.destroy();
+  }
+  expect(active.count).toBe(baseline);
 });
 
 it('samples a shadow map in a multisampled scene, preserves color on load and presents the resolve', async ({

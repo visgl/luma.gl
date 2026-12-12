@@ -71,7 +71,9 @@ Each attachment selects one layer and one mip level. The planner rejects duplica
 attachments and overlapping shader reads of an attachment within a pass. Separate
 subresources remain available. Reusing the same ordered color and depth views
 lets different passes share one framebuffer. Each pass retains its own clear
-values and resolve targets.
+values and resolve targets. When a frame import switches to a new default view,
+the graph releases the old framebuffer. The caller retains ownership of the
+texture and its default view.
 
 The following operations require WebGPU. WebGL 2 has no lowering for them.
 See the [backend support table](./README.md#backend-support) for the complete API list.
