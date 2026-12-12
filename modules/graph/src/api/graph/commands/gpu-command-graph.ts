@@ -1224,7 +1224,7 @@ export class GPUCommandGraphBuilder<Parameters = void> {
             ('buffer' in resource && resource.usage === 'copy-source') ||
             resource.usage === 'copy-destination'
         );
-      if (!bufferCopy) throw new Error('WebGL graphs support render passes and buffer copies only');
+      if (!bufferCopy) throw new Error('WebGL graphs require render passes or copies from buffers');
     }
     this.assertMutable();
     if (!node.id) {

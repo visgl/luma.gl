@@ -27,4 +27,23 @@ for (const [backend, getDevice] of [
       coordinates.destroy();
     }
   });
+
+  it('runs the default Arrow calculator expression on ' + backend, async ({skip}) => {
+    const device = await getDevice();
+    if (!device) return skip();
+    const coordinates = GPUDataEvaluator.fromArray(new Float64Array([3, 4, 0, 0, 0, 6]), {size: 3});
+    const ranks = GPUDataEvaluator.fromArray(new Uint8Array([1, 2]), {size: 1});
+    const result = await evaluateGraphExpression(device, 'length(fround(coordinates))', {
+      coordinates,
+      ranks
+    });
+    try {
+      expect(Array.from(await result.output.readValue())).toEqual([5, 6]);
+      expect(result.nodeCount).toBe(3);
+    } finally {
+      result.destroy();
+      coordinates.destroy();
+      ranks.destroy();
+    }
+  });
 }

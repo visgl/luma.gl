@@ -65,14 +65,22 @@ export async function evaluateGraphExpression(
     uploaded.set(input, column);
     return column;
   }
+  function columnFor(input: GPUDataEvaluator): Column {
+    // Let the parser discover the required columns before taking any upload snapshots.
+    return {
+      get name() {
+        return upload(input).name;
+      }
+    };
+  }
   for (const [name, input] of Object.entries(inputs)) {
     columns[name] =
       input instanceof GPUDataEvaluator
-        ? upload(input)
+        ? columnFor(input)
         : {
             kind: 'segmented',
-            values: upload(input.values),
-            startIndices: upload(input.startIndices)
+            values: columnFor(input.values),
+            startIndices: columnFor(input.startIndices)
           };
   }
   function reference(value: Operand): string {

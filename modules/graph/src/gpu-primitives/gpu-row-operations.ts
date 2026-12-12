@@ -85,7 +85,7 @@ type RunPass = (
   glsl: string,
   wgsl: string
 ) => void;
-const scratchUsage = Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST;
+const SCRATCH_USAGE = Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST;
 
 /** Materialize a global address space only for operations requiring random access. */
 function packRows<Parameters>(
@@ -97,7 +97,7 @@ function packRows<Parameters>(
   const [first] = vector.data;
   if (vector.data.length === 1 && !first.byteOffset && first.byteStride === first.rowByteLength)
     return first;
-  const packed = createTransientView(graph, id, vector.format, vector.length, scratchUsage);
+  const packed = createTransientView(graph, id, vector.format, vector.length, SCRATCH_USAGE);
   if (!write) copyChunks(graph, id, vector, packed, false);
   return packed;
 }
@@ -420,11 +420,25 @@ export const gpuGather = {
         const components = Array.from({length: lanes}, (_, index) => `key*${lanes}u+${index}u`);
         const type = lanes === 1 ? 'uint' : 'uvec' + lanes;
         const count = inputs[0].length;
+        if (!count) {
+          run(
+            [],
+            destination,
+            `resultValue=${type}(0u);`,
+            `for(var lane=0u;lane<${lanes}u;lane++){result[row*${lanes}u+lane]=0u;}`
+          );
+          return;
+        }
         run(
           inputs,
           destination,
           `uint key=read1(row); resultValue=key<${count}u ? ${type}(${components.map(component => 'read0(' + component + ')').join(',')}) : ${type}(0u);`,
-          `let key=source1[row]; ${components.map((component, index) => `result[row*${lanes}u+${index}u]=select(0u,source0[${component}],key<${count}u);`).join('\n')}`
+          `let key=source1[row];
+            for(var lane=0u;lane<${lanes}u;lane++){
+              var word=0u;
+              if(key<${count}u){word=source0[key*${lanes}u+lane];}
+              result[row*${lanes}u+lane]=word;
+            }`
         );
       }
     };
@@ -516,7 +530,7 @@ export const gpuExtent = {
                   id + '-blocks-' + blocks,
                   'float32x2',
                   blocks * lanes,
-                  scratchUsage
+                  SCRATCH_USAGE
                 );
           const word = `(i*${lanes}u+row%${lanes}u)*${pairs ? 2 : 1}u`;
           const end = `min(first+128u,${count}u)`;

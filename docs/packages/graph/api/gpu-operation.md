@@ -38,6 +38,13 @@ discard unused operations. A dual-backend definition can retain both of its impl
 
 `gpuRender` contributes ordered render passes on WebGPU and WebGL 2. Use `createInvocation()` to encode these passes alongside other commands before submission. WebGL draws execute during encoding.
 
+To draw a computed vector, list its name in `vectors` on `gpuRender`. The second
+argument to `createNodes(resources, vectors)` contains the resolved views. For example,
+`vectors.colors.data[0]` is the first chunk of the named `colors` output. Declare
+it as a vertex input on the render node. Use one draw per chunk for partitioned
+inputs. The graph keeps the buffer alive through the pass. Compile with
+`{outputs: []}` when the draw is the only observable result.
+
 The following operations require WebGPU. WebGL 2 has no lowering for them.
 See the [backend support table](./README.md#backend-support) for the complete API list.
 
@@ -45,7 +52,7 @@ See the [backend support table](./README.md#backend-support) for the complete AP
 - `gpuDotProduct` supports float32 reduction.
 - `gpuGroupAggregate` supports dense unsigned keys.
 - `gpuReduce` supports numeric reductions.
-- `gpuSparseMatVec` supports cSR matrices.
+- `gpuSparseMatVec` supports CSR matrices.
 - `gpuScalarArithmetic` supports scalar arithmetic.
 - `gpuScalarCompare` supports scalar comparisons.
 - `gpuScalarLiteral` supports scalar constants.

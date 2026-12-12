@@ -26,10 +26,11 @@ import {gpuCopy} from '../src/api/graph/operations/gpu-transfer-operation';
 import {gpuScalarArithmetic} from '../src/api/graph/operations/gpu-semantic-scalar-operation';
 
 describe('GPU Graph package entry points', () => {
-  it('separates evaluator APIs from graph adapters', () => {
+  it('keeps graph and evaluator exports separate', () => {
     expect(gpgpu.GPUDataEvaluator).toBeTypeOf('function');
     expect(gpgpu.GPUVectorEvaluator).toBeTypeOf('function');
     expect(gpgpu).not.toHaveProperty('GPUGraph');
+    expect(graph).not.toHaveProperty('GPUDataEvaluator');
     expect(graph).not.toHaveProperty('resolveBufferBindingSource');
     expect(graph._resolveBufferBindingSource).toBeTypeOf('function');
   });

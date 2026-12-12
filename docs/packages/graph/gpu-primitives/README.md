@@ -27,6 +27,7 @@ WebGL 2 transform feedback. Neither path reads values back to JavaScript.
 | Operation | WebGPU | WebGL 2 | Comments |
 | --- | :---: | :---: | --- |
 | `gpuSequence` | ✅ | ✅ | Generate `length` signed 32-bit values from `start` (default 0) and `step` (default 1). Values wrap at 32 bits. Optional `chunkLengths` partition the result without restarting the sequence. |
+| `gpuInterleave` | ✅ | ✅ | Pack equal-length float columns in input order. The first column sets the chunk boundaries. Rows wider than four components use fixed-size lists. |
 | `gpuGather` | ✅ | ✅ | Each `uint32` index selects a global input row. Missing rows produce zero. The result preserves the source format and index partition. |
 | `gpuSegmentMap` | ✅ | ✅ | For each row, return a `uint32x2` pair of segment index and local offset. Supply nondecreasing `uint32` starts beginning at zero. Repeated starts skip empty segments. |
 | `gpuExtent` | ✅ | ✅ | Reduce nonempty finite float32 rows to one `float32x2` min/max pair per component. |

@@ -288,3 +288,13 @@ test('WebGL evaluates strided rows into a borrowed target without overwriting pa
     result.destroy();
   }
 });
+
+test('WebGL rejects an explicitly sized vector result for a scalar expression', async ({skip}) => {
+  const device = await getWebGLTestDevice();
+  if (!device) return skip();
+  const graph = new GPUGraph();
+  graph.compiler.scalar('scale', 'float32');
+  graph.compiler.vector('output', 'float32', 5, {chunkLengths: [2, 3]});
+  graph.add(gpuExpression, {output: 'output', expression: 'scale+1'});
+  expect(() => graph.compile(device)).toThrow(/Incompatible operation result/);
+});

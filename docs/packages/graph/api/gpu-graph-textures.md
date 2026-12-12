@@ -153,7 +153,7 @@ submission, and failure cleanup, returning selected outputs only on success.
 
 - GPUGraph supports texture copies and custom lowerings alongside numeric operations, through
   both `run()` and caller-owned `createInvocation()`/`encode()`.
-- Both graphs support [fullscreen shader-pass operations](gpu-fullscreen-draw-operation.md) on WebGPU.
+- GPUGraph supports [fullscreen shader-pass operations](gpu-fullscreen-draw-operation.md) on WebGPU.
 - Graph texture bindings require WebGPU.
 - In a chain of copies or fullscreen passes, both executors can reuse a private texture after its
   last reader. For example, in `source → a → b → c → result`, the pass writing `c` can reuse

@@ -16,6 +16,21 @@
 
 Check dependencies that import these paths, including older Deck builds, before upgrading.
 
+## Migrating from SimpleGraph
+
+Replace `new GPUSimpleGraph(device)` with `new GPUGraph()` and pass the device to
+`graph.compile(device, {outputs})`. Declare inputs by name and supply their current
+values to `compiled.run({inputs})`. Destroy allocated results after consuming them.
+Caller-supplied output targets remain yours. For a render-only graph, select `outputs: []`.
+
+| Previous workload | GPUGraph replacement |
+| --- | --- |
+| Evaluator uploads, copies and arithmetic | Use `gpuUpload`, `gpuCopy` and [`gpuExpression`](packages/graph/api/gpu-expression-operation.md). Cast integer operands explicitly. |
+| Sequence, gather, segment expansion, interleaving or bounds | Import [row operations](packages/graph/gpu-primitives/README.md#portable-row-operations) from `@luma.gl/graph/gpu-primitives`. |
+| Render passes consuming calculated attributes | Use [`gpuRender`](packages/graph/api/gpu-operation.md#compiler-operations) with named vectors. |
+| Synchronous frame encoding | Create an invocation, encode it into the frame encoder and release it after submission. WebGL draws execute during encoding. |
+| Standalone column evaluation | Keep [`GPUDataEvaluator` and `GPUVectorEvaluator`](packages/graph/gpgpu/README.md) under `@luma.gl/graph/gpgpu`. |
+
 ## GPU path and polygon models
 
 The `@luma.gl/graph/gpu-models` entry point was removed. Use `PathStorageModel`,

@@ -113,4 +113,24 @@ for (const [backend, getDevice] of [
       compiled.destroy();
     }
   });
+
+  test(backend + ' gathers zeros from an empty source', async ({skip}) => {
+    const device = await getDevice();
+    if (!device) return skip();
+    const graph = new GPUGraph();
+    graph.add(gpuSequence, {output: 'empty', length: 0});
+    graph.add(gpuUpload, {output: 'keys', format: 'uint32', data: new Uint32Array([0, 1])});
+    graph.add(gpuGather, {input: 'empty', indices: 'keys', output: 'values'});
+    const compiled = graph.compile(device, {outputs: {values: {type: 'vector', format: 'sint32'}}});
+    try {
+      const outputs = await compiled.run({});
+      try {
+        expect(await readRows(outputs.values)).toEqual([0, 0]);
+      } finally {
+        outputs.values.destroy();
+      }
+    } finally {
+      compiled.destroy();
+    }
+  });
 }
