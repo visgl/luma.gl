@@ -194,7 +194,7 @@ export class GPUGraphExecutable<
         } else if (!(value instanceof Texture) || value.device !== this.device || value.destroyed)
           throw new Error('Invalid resource ' + name);
         next.set(name, value);
-        if (role === 'outputTargets') targets[name] = value;
+        if (Object.hasOwn(this.outputs, name)) targets[name] = value;
       }
     }
     const slots = getExpressionBindings(this.invocation, next);
