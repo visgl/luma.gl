@@ -163,6 +163,7 @@ export class GPUGraphExecutable<
   rebind(patch: GPUGraphResourceUpdates<Inputs, Outputs>): void {
     this.check();
     const next = new Map(this.replacements);
+    const targets: GPUGraphOutputs = Object.create(null);
     for (const group of Object.keys(patch))
       if (group !== 'inputs' && group !== 'outputTargets')
         throw new Error('Invalid resource group ' + group);
@@ -184,6 +185,7 @@ export class GPUGraphExecutable<
         } else if (!(value instanceof Texture) || value.device !== this.device || value.destroyed)
           throw new Error('Invalid resource ' + name);
         next.set(name, value);
+        if (role === 'outputTargets') targets[name] = value;
       }
     }
     const slots = getExpressionBindings(this.invocation, next);
@@ -200,7 +202,7 @@ export class GPUGraphExecutable<
     if (Object.keys(slots.textures).length) this.commands.releaseTextureBindings();
     this.record = record;
     this.replacements = next;
-    Object.assign(this.outputs, patch.outputTargets);
+    Object.assign(this.outputs, targets);
     this.rebindings++;
   }
   /** Record one invocation without finishing or submitting the caller's encoder. */

@@ -4,6 +4,7 @@
 
 import {expect, test} from 'vitest';
 import {Buffer, type Device} from '@luma.gl/core/api';
+import {WebGPUBuffer} from '@luma.gl/core/webgpu';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPUGraph, GPUData, GPUVector, gpuExpression} from '@luma.gl/graph/api';
 
@@ -58,11 +59,16 @@ function makeNative(
     targets.flatMap((target, index) =>
       target.data.map((chunk, partition) => {
         const source = index && !independent ? targets[index - 1] : input;
+        const inputBuffer = source.data[partition].buffer;
+        const outputBuffer = chunk.buffer;
+        if (!(inputBuffer instanceof WebGPUBuffer) || !(outputBuffer instanceof WebGPUBuffer))
+          throw new Error('Expected fixed WebGPU buffers');
         return device.createBindGroup({
           layout: pipeline.getBindGroupLayout(0),
-          entries: [source.data[partition].buffer.handle, chunk.buffer.handle, parameter].map(
-            (buffer, binding) => ({binding, resource: {buffer}})
-          )
+          entries: [inputBuffer.handle, outputBuffer.handle, parameter].map((buffer, binding) => ({
+            binding,
+            resource: {buffer}
+          }))
         });
       })
     )
