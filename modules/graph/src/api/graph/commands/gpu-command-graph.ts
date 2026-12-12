@@ -8,6 +8,7 @@ import {readGPUResourcePreview, type GPUResourcePreview} from '../diagnostics/gp
 import {
   Buffer,
   Texture,
+  textureFormatDecoder,
   type CommandEncoder,
   type ComputePass,
   type Device,
@@ -37,6 +38,7 @@ import {
   isGraphBufferUse,
   isBufferWriteUsage,
   isGraphTextureUse,
+  textureUsesOverlap,
   validateGraphNodeBufferBindingAliasing,
   type BufferTransientAllocation,
   type CompiledNode,
@@ -502,7 +504,6 @@ type CachedTextureView = {
 };
 
 type CachedFramebuffer = {
-  nodeId: string;
   colorAttachments: TextureView[];
   depthStencilAttachment?: TextureView;
   framebuffer: Framebuffer;
@@ -1127,13 +1128,22 @@ export class GPUCommandGraphBuilder<Parameters = void> {
             : [])
         ]
       : [];
+    const resources = [...(node.resources ?? []), ...(node.inputs?.getResourceUses() ?? [])];
+    // Check logical ranges before creating pipelines or allocating scratch. A
+    // different layer or mip of the same texture remains independently usable.
+    for (const attachment of attachmentUses) {
+      for (const resource of resources) {
+        if (isGraphTextureUse(resource) && textureUsesOverlap(attachment, resource)) {
+          throw new Error(
+            `Render pass "${node.id}" overlaps attachment "${getTextureHandle(attachment.texture).id}" with ${resource.usage}`
+          );
+        }
+      }
+      resources.push(attachment);
+    }
     this.addNode({
       ...node,
-      resources: [
-        ...(node.resources ?? []),
-        ...(node.inputs?.getResourceUses() ?? []),
-        ...attachmentUses
-      ],
+      resources,
       type: 'render'
     });
   }
@@ -1519,7 +1529,13 @@ export class GPUCommandGraphBuilder<Parameters = void> {
       ...attachments.colorAttachments,
       ...(attachments.depthStencilAttachment ? [attachments.depthStencilAttachment] : [])
     ];
-    for (const attachment of allAttachments) {
+    for (const [index, attachment] of allAttachments.entries()) {
+      const depthStencil = index === attachments.colorAttachments.length;
+      if (textureFormatDecoder.isDepthStencil(attachment.format) !== depthStencil) {
+        throw new Error(
+          `Render pass "${id}" requires a ${depthStencil ? 'depth/stencil' : 'color'} format for "${attachment.texture.id}"`
+        );
+      }
       this.assertTexture(attachment.texture);
       if (
         attachment.dimension !== '2d' ||
@@ -2374,9 +2390,10 @@ export class CompiledGPUCommandGraph<Parameters = void> {
     const depthStencilAttachment = attachments.depthStencilAttachment
       ? getTextureView(attachments.depthStencilAttachment)
       : undefined;
+    // Pass state and resolve targets live on the render pass. Identical ordered
+    // attachment views can share the framebuffer across different pass IDs.
     const cached = this.cachedFramebuffers.find(
       entry =>
-        entry.nodeId === nodeId &&
         entry.depthStencilAttachment === depthStencilAttachment &&
         entry.colorAttachments.length === colorAttachments.length &&
         entry.colorAttachments.every((view, index) => view === colorAttachments[index])
@@ -2394,7 +2411,6 @@ export class CompiledGPUCommandGraph<Parameters = void> {
       depthStencilAttachment: depthStencilAttachment ?? null
     });
     this.cachedFramebuffers.push({
-      nodeId,
       colorAttachments,
       depthStencilAttachment,
       framebuffer
