@@ -391,6 +391,7 @@ for (const [backend, getDevice] of [
     graph.add(gpuExpression, {output: 'colors', expression: 'values * 0.5'});
     graph.add(gpuRender, {
       id: 'points',
+      reusable: true,
       vectors: ['colors'],
       createNodes: (resources, vectors) => {
         const colors = vectors['colors'].data[0];
@@ -469,7 +470,39 @@ void main() { result = vec4(color,0.,0.,1.); }`,
         annotate
       );
       expect(warm.draws + warm.dispatches).toBe(2);
+      expect(warm.commandCompilations).toBe(0);
+      expect(warm.pipelineCreations).toBe(0);
       expect(await firstPixel(output)).toEqual([128, 0, 0, 255]);
+      const compiled = graph.compile(device, {outputs: []});
+      const replacement = makeColumn(device);
+      replacement.data[0].buffer.write(new Float32Array(ROW_COUNT).fill(2));
+      try {
+        const executable = compiled.instantiate({inputs: {values}});
+        try {
+          for (const input of [replacement, values, replacement]) {
+            const {counts} = await captureGraphWork(device, () => {
+              executable.rebind({inputs: {values: input}});
+              executable.execute();
+            });
+            expect(counts).toMatchObject({
+              commandCompilations: 0,
+              pipelineCreations: 0,
+              submissions: 1
+            });
+            expect(await firstPixel(output)).toEqual([
+              input === replacement ? 255 : 128,
+              0,
+              0,
+              255
+            ]);
+          }
+        } finally {
+          executable.destroy();
+        }
+      } finally {
+        compiled.destroy();
+        replacement.destroy();
+      }
     } finally {
       output.destroy();
       values.destroy();

@@ -102,6 +102,8 @@ export class CompiledGPUGraph<
 > {
   /** Least recently released first. Active leases never share scratch. */
   private readonly cached = new Map<string, GPUExpressionExecutable>();
+  /** Cumulative lookups of the local idle cache. */
+  private readonly cacheCounters = {hits: 0, misses: 0, bypasses: 0, capacityEvictions: 0};
   /** Optimized physical operations and their source decisions. */
   private readonly fusion: ReturnType<typeof planExpressionFusion>;
   private readonly fuseExpressions: boolean;
@@ -263,6 +265,15 @@ export class CompiledGPUGraph<
   /** Inspect logical stages without allocating or binding resources. */
   inspect(): GPUGraphExecutionPlan {
     const plan = inspectExecutionPlan(this.program);
+    let transientBytes = 0;
+    for (const entry of this.cached.values())
+      transientBytes += entry.executable.stats.physicalTransientResourceBytes;
+    plan.cache = {
+      ...this.cacheCounters,
+      capacity: this.maxCachedExecutables,
+      idle: this.cached.size,
+      transientBytes
+    };
     if (!this.program.requiresCPUExecution && this.fusion.decisions.length)
       plan.fusion = this.fusion.decisions;
     return plan;
@@ -498,6 +509,11 @@ export class CompiledGPUGraph<
       const slots = typeof candidate === 'string' ? undefined : candidate;
       if (persistent && !slots) throw new Error('Cannot instantiate graph: ' + candidate);
       const entry = !persistent && slots && this.cached.get(slots.key);
+      if (!persistent) {
+        if (!slots) this.cacheCounters.bypasses++;
+        else if (entry) this.cacheCounters.hits++;
+        else this.cacheCounters.misses++;
+      }
       if (slots && entry) {
         this.cached.delete(slots.key);
         executable = entry.executable;
@@ -674,6 +690,7 @@ export class CompiledGPUGraph<
           this.cached.delete(entry.key);
           this.cached.set(entry.key, entry);
           if (this.cached.size > this.maxCachedExecutables) {
+            this.cacheCounters.capacityEvictions++;
             const oldest = this.cached.values().next().value!;
             this.cached.delete(oldest.key);
             oldest.executable.destroy();

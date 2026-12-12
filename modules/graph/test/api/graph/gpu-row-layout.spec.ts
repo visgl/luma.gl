@@ -9,6 +9,7 @@ import {GPUData, GPUVector, GPUGraph, gpuCopy, gpuUpload} from '@luma.gl/graph/a
 import {gpuGather, gpuSequence, gpuInterleave} from '@luma.gl/graph/gpu-primitives';
 import {captureGraphWork} from './graph-performance';
 
+/** Build uint32 chunks with a 69-word prefix and sentinel padding between strided values. */
 function column(
   device: Device,
   chunks: number[][],
@@ -39,6 +40,7 @@ function column(
   });
 }
 
+/** Read a packed, single-chunk uint32 result starting at byte zero. */
 async function readWords(vector: GPUVector) {
   const bytes = await vector.data[0].buffer.readAsync();
   return Array.from(new Uint32Array(bytes.buffer, bytes.byteOffset, vector.length));

@@ -190,7 +190,14 @@ export class GPUGraphExecutable<
           throw new Error('Invalid resource binding ' + name);
         if (value instanceof GPUVector) {
           if (value.destroyed || !value.format) throw new Error('Destroyed vector ' + name);
-          validateVector(this.device, value, value.format);
+          validateVector(
+            this.device,
+            value,
+            value.format,
+            undefined,
+            undefined,
+            this.invocation.program.acceptsStride(name, value)
+          );
         } else if (!(value instanceof Texture) || value.device !== this.device || value.destroyed)
           throw new Error('Invalid resource ' + name);
         next.set(name, value);
