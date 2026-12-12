@@ -104,6 +104,7 @@ export class GPUIncrementalExecution<Data, Partial> {
     mergeRevision = 0
   ): GPUIncrementalExecutionStats {
     if (this.destroyed || this.updating) throw new Error('Invalid incremental execution state');
+    if (this.device.isLost) throw new Error('Cannot reuse partials after device loss');
     validateRevision(revision);
     validateRevision(mergeRevision);
     // An exact ordered match also proves unique IDs and valid batch revisions.

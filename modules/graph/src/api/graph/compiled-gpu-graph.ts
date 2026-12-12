@@ -141,6 +141,7 @@ export class CompiledGPUGraph<
   ) {
     if (device.type !== 'webgpu' && device.type !== 'webgl')
       throw new Error('GPUGraph execution requires WebGPU or WebGL 2');
+    this.checkDevice();
     this.program = new GPUExpressionProgram(source, options);
     if (device.type === 'webgl') {
       if (this.program.textures.length)
@@ -246,6 +247,7 @@ export class CompiledGPUGraph<
   ): GPUGraphState<StateBindings<State>> {
     // State creation requires a live compiled program; its lifetime is independent afterward.
     assert(!this.destroyed);
+    this.checkDevice();
     return new GPUGraphState(
       this.device,
       this.program,
@@ -337,6 +339,7 @@ export class CompiledGPUGraph<
     gpuTiming?: boolean
   ): Promise<Outputs> {
     assert(!this.destroyed && !this.runningCPU);
+    this.checkDevice();
     const resolved = this.program.resolveBindings(supplied, options);
     const {bindings} = resolved;
     const useCPU =
@@ -495,6 +498,7 @@ export class CompiledGPUGraph<
     releaseState?: () => void,
     persistent = false
   ): GPUGraphInvocation<Outputs> | GPUGraphExecutable<Outputs, Inputs> {
+    this.checkDevice();
     let packed: GPUExecutableParameters | undefined;
     const invocation = this.program.prepare(
       this.device,
@@ -696,7 +700,7 @@ export class CompiledGPUGraph<
       status,
       slots,
       () => {
-        if (this.destroyed) entry.executable.destroy();
+        if (this.destroyed || this.device.isLost) entry.executable.destroy();
         else if (
           entry.executable.stats.physicalTransientResourceBytes > this.maxCachedTransientBytes
         ) {
@@ -731,6 +735,10 @@ export class CompiledGPUGraph<
           ? 'No matching shape, offset or texture descriptor'
           : 'No idle executable'
     );
+  }
+
+  private checkDevice(): void {
+    if (this.device.isLost) throw new Error('Recompile GPUGraph on a new device after device loss');
   }
 
   /** Release idle specializations without affecting outstanding preparations or outputs. */
