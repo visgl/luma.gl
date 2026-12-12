@@ -38,11 +38,13 @@ function emitArithmetic(expression: GPUExpression, id: string): string {
 
 /** Native graph render nodes capture one float per point using WebGL 2 transform feedback. */
 export class WebGLExpressionKernel {
+  /** GLSL generated from the validated expression for all input chunks. */
   private readonly vertexSource: string;
   /** Check the semantic plan before allocating any pipeline resources. */
   constructor(
     _device: Device,
     _program: GPUExpressionProgram,
+    /** Logical input and output names used to bind each invocation. */
     private readonly plan: GPUExpressionPlan
   ) {
     if (

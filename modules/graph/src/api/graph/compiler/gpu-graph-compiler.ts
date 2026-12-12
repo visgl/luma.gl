@@ -260,21 +260,25 @@ export class GPUGraphCompiler<Parameters = void> {
     }
     const contracts = bindings[compiledOperationContracts] ?? new GPUGraphOperationContracts();
     program = resolveGPUGraphDeclarations(program, contracts);
-    const transferUsages = new Map<string, number>();
-    const addTransferUsage = (name: string, usage: number): void => {
-      transferUsages.set(name, (transferUsages.get(name) ?? 0) | usage);
+    const vectorUsages = new Map<string, number>();
+    const addVectorUsage = (name: string, usage: number): void => {
+      vectorUsages.set(name, (vectorUsages.get(name) ?? 0) | usage);
     };
-    const collectTransferUsages = (operation: GPUGraphEntry): void => {
+    const collectVectorUsages = (operation: GPUGraphEntry): void => {
       if (operation instanceof GPUCompositeOperation)
-        operation.operations.forEach(collectTransferUsages);
-      else if (operation instanceof GPUUploadOperation)
-        addTransferUsage(operation.output, Buffer.COPY_DST);
+        operation.operations.forEach(collectVectorUsages);
+      else if (operation instanceof GPUExpressionStep && this.device.type === 'webgl') {
+        for (const use of contracts.get(operation)?.values ?? []) {
+          if (use.access === 'read') addVectorUsage(use.value, Buffer.VERTEX);
+        }
+      } else if (operation instanceof GPUUploadOperation)
+        addVectorUsage(operation.output, Buffer.COPY_DST);
       else if (operation instanceof GPUCopyOperation) {
-        addTransferUsage(operation.input, Buffer.COPY_SRC);
-        addTransferUsage(operation.output, Buffer.COPY_DST);
+        addVectorUsage(operation.input, Buffer.COPY_SRC);
+        addVectorUsage(operation.output, Buffer.COPY_DST);
       }
     };
-    program.operations.forEach(collectTransferUsages);
+    program.operations.forEach(collectVectorUsages);
     const validation = validateResolvedGraph(program, bindings, contracts);
     if (!validation.valid)
       throw new Error(
@@ -363,9 +367,7 @@ export class GPUGraphCompiler<Parameters = void> {
           ? graph.createVectorImport(
               vector.id,
               source,
-              Buffer.STORAGE |
-                (this.device.type === 'webgl' ? Buffer.VERTEX : 0) |
-                (transferUsages.get(vector.id) ?? 0)
+              Buffer.STORAGE | (vectorUsages.get(vector.id) ?? 0)
             )
           : graph.importGPUVector(vector.id, source);
         if (resolved.format !== vector.format || resolved.length !== vector.length) {
@@ -394,7 +396,7 @@ export class GPUGraphCompiler<Parameters = void> {
             length,
             vector.role === 'value'
               ? Buffer.STORAGE | Buffer.VERTEX | Buffer.COPY_SRC | Buffer.COPY_DST
-              : Buffer.STORAGE | (transferUsages.get(vector.id) ?? 0)
+              : Buffer.STORAGE | (vectorUsages.get(vector.id) ?? 0)
           )
         );
         const formatInfo = getGPUVectorFormatInfo(vector.format);

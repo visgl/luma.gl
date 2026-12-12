@@ -111,7 +111,9 @@ for (const [expression, evaluate] of [
         const bytes = await outputs.result.data[0].buffer.readAsync(0, source.byteLength);
         const actual = new Float32Array(bytes.buffer, bytes.byteOffset, source.length);
         source.forEach((value, index) => {
-          expect(actual[index]).toBeCloseTo(evaluate(value), 4);
+          // Software WebGL trigonometric approximations can differ by up to 0.0002 here.
+          const precision = [Math.sin, Math.cos, Math.tan].includes(evaluate) ? 3 : 4;
+          expect(actual[index]).toBeCloseTo(evaluate(value), precision);
         });
       } finally {
         outputs.result.destroy();
@@ -144,53 +146,60 @@ test('WebGL schedules copies around a native transform feedback expression', asy
   }
 });
 
-test('WebGL rebinds both ends of cached vector expressions without retaining caller storage', async ({
-  skip
-}) => {
-  const device = await getWebGLTestDevice();
-  if (!device) return skip();
-  const graph = new GPUGraph({inputs: {source: {type: 'vector', format: 'float32'}}});
-  graph.add(gpuExpression, {output: 'scaled', expression: 'source * 2'});
-  const compiled = graph.compile(device, {outputs: {scaled: {type: 'vector', format: 'float32'}}});
-  try {
-    for (const value of [1, 9]) {
-      const source = new GPUVector({
-        type: 'data',
-        name: 'source',
-        format: 'float32',
-        ownsData: true,
-        data: [
-          new GPUData({
-            format: 'float32',
-            length: 2,
-            buffer: device.createBuffer({
-              usage: Buffer.VERTEX | Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST,
-              data: new Float32Array([value, value + 1])
+for (const operation of ['copy', 'expression'] as const) {
+  test(`WebGL rebinds cached vector ${operation} inputs using only the required flags`, async ({
+    skip
+  }) => {
+    const device = await getWebGLTestDevice();
+    if (!device) return skip();
+    const graph = new GPUGraph({inputs: {source: {type: 'vector', format: 'float32'}}});
+    if (operation === 'copy') graph.add(gpuCopy, {input: 'source', output: 'scaled'});
+    else graph.add(gpuExpression, {output: 'scaled', expression: 'source * 2'});
+    const compiled = graph.compile(device, {
+      outputs: {scaled: {type: 'vector', format: 'float32'}}
+    });
+    try {
+      for (const value of [1, 9]) {
+        const source = new GPUVector({
+          type: 'data',
+          name: 'source',
+          format: 'float32',
+          ownsData: true,
+          data: [
+            new GPUData({
+              format: 'float32',
+              length: 2,
+              buffer: device.createBuffer({
+                usage: Buffer.STORAGE | (operation === 'copy' ? Buffer.COPY_SRC : Buffer.VERTEX),
+                data: new Float32Array([value, value + 1])
+              })
             })
-          })
-        ]
-      });
-      try {
-        const {outputs, report} = await compiled.runWithReport({inputs: {source}});
+          ]
+        });
         try {
-          const bytes = await outputs.scaled.data[0].buffer.readAsync(0, 8);
-          expect(Array.from(new Float32Array(bytes.buffer, bytes.byteOffset, 2))).toEqual([
-            value * 2,
-            (value + 1) * 2
-          ]);
-          expectNativeWebGLExpression(report);
-          expect(report.commandGraphCompilationCount).toBe(value === 1 ? 1 : 0);
+          const {outputs, report} = await compiled.runWithReport({inputs: {source}});
+          try {
+            const bytes = await outputs.scaled.data[0].buffer.readAsync(0, 8);
+            const factor = operation === 'copy' ? 1 : 2;
+            expect(Array.from(new Float32Array(bytes.buffer, bytes.byteOffset, 2))).toEqual([
+              value * factor,
+              (value + 1) * factor
+            ]);
+            if (operation === 'expression') expectNativeWebGLExpression(report);
+            else expect(report.cpuReadbackCount).toBe(0);
+            expect(report.commandGraphCompilationCount).toBe(value === 1 ? 1 : 0);
+          } finally {
+            outputs.scaled.destroy();
+          }
         } finally {
-          outputs.scaled.destroy();
+          source.destroy();
         }
-      } finally {
-        source.destroy();
       }
+    } finally {
+      compiled.destroy();
     }
-  } finally {
-    compiled.destroy();
-  }
-});
+  });
+}
 
 test('fixed ports select the supplied backend without a global registry', async ({skip}) => {
   const device = await getWebGLTestDevice();
