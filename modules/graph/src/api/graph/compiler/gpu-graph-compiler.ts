@@ -243,6 +243,7 @@ export class GPUGraphCompiler<Parameters = void> {
     source: Pick<GPUGraph, 'clone'>,
     bindings: GPUGraphBindings = {}
   ): GPUGraphCompilation<Parameters> {
+    if (this.device.isLost) throw new Error('Cannot compile after device loss');
     this.definitionIndex = 0;
 
     // Bound external partitions must be available when resolving shape-inheriting results.

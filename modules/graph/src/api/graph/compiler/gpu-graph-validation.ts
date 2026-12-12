@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import type {Device} from '@luma.gl/core/api';
+import {BoundGraphOperation} from '../gpu-operation-definition';
+import {GPUExpressionStep} from '../expressions/gpu-expression-step';
 import type {GPUGraph} from '../gpu-graph';
 import {GPUGraphOperationContracts, resolveGPUGraphDeclarations} from './gpu-graph-declarations';
 import {validateGPUOperationContract} from '../gpu-operation-contract';
@@ -28,11 +31,34 @@ export type GPUGraphValidationReport = {
   /** Validation errors and warnings in the order they were collected. */
   issues: readonly GPUGraphValidationIssue[];
 };
-/** Validates semantic structure and required external bindings before WebGPU graph allocation/lowering. */
+/** Validate declarations and bindings. Supply a device to check backend requirements without allocating GPU resources. */
 export function validateGPUGraph(
   source: Pick<GPUGraph, 'clone'>,
-  bindings: GPUGraphBindings = {}
+  bindings: GPUGraphBindings = {},
+  device?: Device
 ): GPUGraphValidationReport {
+  if (device?.isLost)
+    return {
+      valid: false,
+      issues: [
+        {
+          level: 'error',
+          code: 'device-lost',
+          message: 'Recompile on a new device after device loss'
+        }
+      ]
+    };
+  if (device && device.type !== 'webgl' && device.type !== 'webgpu')
+    return {
+      valid: false,
+      issues: [
+        {
+          level: 'error',
+          code: 'unsupported-backend',
+          message: 'Graph execution requires WebGL 2 or WebGPU'
+        }
+      ]
+    };
   const contracts = new GPUGraphOperationContracts();
   let program: GPUGraph;
   try {
@@ -49,16 +75,86 @@ export function validateGPUGraph(
       ]
     };
   }
-  return validateResolvedGraph(program, bindings, contracts);
+  return validateResolvedGraph(program, bindings, contracts, device);
 }
 
 /** Check concrete bindings and control flow after declaration resolution. @internal */
 export function validateResolvedGraph(
   program: GPUGraph,
   bindings: GPUGraphBindings,
-  contracts: GPUGraphOperationContracts
+  contracts: GPUGraphOperationContracts,
+  device?: Device
 ): GPUGraphValidationReport {
   const issues: GPUGraphValidationIssue[] = [];
+  if (device) {
+    for (const texture of program.textures) {
+      if (device.type === 'webgl') {
+        issues.push({
+          level: 'error',
+          code: 'unsupported-texture-graph',
+          valueId: texture.id,
+          message: 'GPUGraph texture execution requires WebGPU'
+        });
+      } else if (!device.isTextureFormatSupported(texture.format)) {
+        issues.push({
+          level: 'error',
+          code: 'unsupported-texture-format',
+          valueId: texture.id,
+          message: `${texture.id} requires ${texture.format}`
+        });
+      }
+      const binding = bindings.textures?.[texture.id];
+      if (texture.role === 'input' && !binding)
+        issues.push({
+          level: 'error',
+          code: 'missing-input',
+          valueId: texture.id,
+          message: 'Missing texture input ' + texture.id
+        });
+      const extent = texture.descriptor?.extent;
+      const fixed = extent && 'width' in extent ? extent : texture;
+      const dimension = texture.descriptor?.dimension ?? texture.dimension;
+      const maximum =
+        dimension === '3d'
+          ? device.limits.maxTextureDimension3D
+          : dimension === '1d'
+            ? device.limits.maxTextureDimension1D
+            : device.limits.maxTextureDimension2D;
+      if (
+        (fixed.width ?? 0) > maximum ||
+        (fixed.height ?? 0) > maximum ||
+        (dimension === '3d' && (fixed.depth ?? 0) > maximum) ||
+        ((dimension === '2d-array' || dimension === 'cube-array') &&
+          (fixed.depth ?? 0) > device.limits.maxTextureArrayLayers)
+      )
+        issues.push({
+          level: 'error',
+          code: 'texture-extent-limit',
+          valueId: texture.id,
+          message: 'Texture exceeds device extent limits: ' + texture.id
+        });
+      if (binding && (binding.device !== device || binding.destroyed))
+        issues.push({
+          level: 'error',
+          code: 'invalid-device-resource',
+          valueId: texture.id,
+          message: `Recreate texture ${texture.id} on the active device`
+        });
+    }
+    for (const vector of program.vectors) {
+      const binding = bindings.vectors?.[vector.id];
+      if (!binding) continue;
+      const chunks = 'data' in binding ? binding.data : 'buffer' in binding ? [binding] : binding;
+      if (chunks.some(chunk => chunk.buffer.device !== device || chunk.buffer.destroyed))
+        issues.push({
+          level: 'error',
+          code: 'invalid-device-resource',
+          valueId: vector.id,
+          message: `Recreate vector ${vector.id} on the active device`
+        });
+    }
+  }
+
   for (const scalar of program.scalars) {
     if (scalar.role === 'input' && bindings.scalars?.[scalar.id] === undefined)
       issues.push({
@@ -87,6 +183,34 @@ export function validateResolvedGraph(
       });
   const visit = (operation: GPUGraphEntry): void => {
     const id = 'id' in operation && typeof operation.id === 'string' ? operation.id : undefined;
+    if (device && isGPUGraphStep(operation)) {
+      const definition =
+        operation instanceof BoundGraphOperation
+          ? operation.definition
+          : operation.backendLowerings;
+      const key = device.type === 'webgl' ? 'lowerWebGL' : 'lowerWebGPU';
+      const implicitWebGL =
+        !definition &&
+        device.type === 'webgl' &&
+        !(operation instanceof GPUExpressionStep) &&
+        operation.type !== 'cpu' &&
+        operation.type !== 'composite';
+      if ((definition && !definition[key]) || implicitWebGL)
+        issues.push({
+          level: 'error',
+          code: 'missing-backend',
+          operationId: id,
+          message: `Operation "${id}" has no ${device.type === 'webgl' ? 'WebGL' : 'WebGPU'} lowering`
+        });
+      for (const feature of contracts.get(operation)?.requiredFeatures ?? [])
+        if (!device.features.has(feature))
+          issues.push({
+            level: 'error',
+            code: 'missing-feature',
+            operationId: id,
+            message: `${id} requires ${feature}`
+          });
+    }
     if (operation instanceof GPUCompositeOperation && isGPUGraphStep(operation)) {
       try {
         const contract = contracts.get(operation);
