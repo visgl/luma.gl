@@ -72,6 +72,14 @@ For two expressions over a GPU vector, selecting a CPU result gives one GPU stag
 
 Inspect each stage's encoding statistics for actual node and pass counts. Memory estimates describe that stage's allocations and cannot be summed to obtain peak process memory. Elapsed time measures host time through return. Pass `{gpuTiming: true}` as the second argument to `runWithReport` to request timestamp queries where supported. This can separate passes and wait for GPU completion. Ordinary `run()` never requests profiling.
 
+## Inspect expression scheduling[​](#inspect-expression-scheduling "Direct link to Inspect expression scheduling")
+
+Selecting outputs also tells the compiler which private vector expressions it can skip. For example, given two independent chains ending in `color` and `weight`, selecting only `color` lets it drop the other chain unless another operation uses those values. All authored expressions still undergo type and shape checks. Inputs retain their declared binding requirements.
+
+On both WebGL and WebGPU, a straight-line graph of built-in vector expressions can share identical private results with the same rounding mode. Selected results keep independent storage. The planner tries completing one output at a time and adopts that order only if it reduces the estimated peak scratch bytes per row. This estimate ignores invocation-specific row counts. Inspect `compiled.inspect().optimizations` or call `compiled.explain()` to see which decisions changed the plan.
+
+Other operations retain their order and protect every value in their access contracts. Control flow and custom lowerings disable this optimization. These decisions are independent of the fusion option below.
+
 ## Fuse adjacent expressions[​](#fuse-adjacent-expressions "Direct link to Fuse adjacent expressions")
 
 Set `fuseExpressions: true` to let the WebGPU compiler inline a private, single-use float32 vector into its next consumer. The default is off. For example, `middle = values * 2` followed by `result = middle + 1` normally records two compute dispatches per nonempty chunk. With fusion, one shader reads `values` and writes `result`. The intermediate needs no buffer. Selecting `middle` as another output restores the dispatch and storage boundary.
