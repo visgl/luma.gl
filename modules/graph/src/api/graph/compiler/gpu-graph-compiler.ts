@@ -8,6 +8,7 @@ import {GPUUploadOperation, GPUCopyOperation} from '../operations/gpu-transfer-o
 import {GPUCommandOperation} from '../operations/gpu-command-operation';
 import {
   lowerGuardedFullscreen,
+  packedRowInputs,
   type GPUGraphOperationLoweringContext,
   type GPUGraphOperationLowering,
   type GPUGraphOperationLoweringDecision,
@@ -639,6 +640,7 @@ export class GPUGraphCompiler<Parameters = void> {
               : lowerer)(operation, {
               graph,
               capabilities: this.capabilities,
+              [packedRowInputs]: state.predicates.length ? undefined : graph[packedRowInputs],
               [lowerGuardedFullscreen]: draw => {
                 const predicates = state.predicates;
                 state.predicates = [];

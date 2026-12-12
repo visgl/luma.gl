@@ -46,7 +46,8 @@ export function validateVector(
   vector: GPUVector,
   format: string,
   length?: number,
-  chunks?: readonly number[]
+  chunks?: readonly number[],
+  acceptsStride = false
 ): void {
   if (vector.format !== format || (length !== undefined && vector.length !== length))
     throw new Error(`Incompatible vector ${vector.name}`);
@@ -61,7 +62,7 @@ export function validateVector(
     if (
       getDataBuffer(chunk).destroyed ||
       chunk.buffer.device !== device ||
-      (fixedSizeList || device.type === 'webgl'
+      (fixedSizeList || acceptsStride || device.type === 'webgl'
         ? chunk.byteStride < rowByteLength || chunk.byteStride % 4 !== 0
         : chunk.byteStride !== rowByteLength) ||
       chunk.byteOffset % 4 !== 0 ||

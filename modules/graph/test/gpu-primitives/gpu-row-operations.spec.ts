@@ -140,14 +140,24 @@ test('WebGPU rejects packed rows beyond the storage binding limit', async ({skip
   if (!device) return skip();
   const graph = new GPUGraph();
   graph.add(gpuSequence, {output: 'values', length: 8, chunkLengths: [4, 4]});
-  const compiled = graph.compile(device, {outputs: ['values']});
+  const partitioned = graph.compile<Record<'values', GPUVector>>(device, {outputs: ['values']});
+  graph.add(gpuUpload, {output: 'indices', format: 'uint32', data: new Uint32Array([7, 0])});
+  graph.add(gpuGather, {id: 'gather', input: 'values', indices: 'indices', output: 'selected'});
+  const compiled = graph.compile(device, {outputs: ['selected']});
   const limit = vi.spyOn(device.limits, 'maxStorageBufferBindingSize', 'get').mockReturnValue(16);
   try {
+    const {values} = await partitioned.run({});
+    try {
+      expect(await readRows(values)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    } finally {
+      values.destroy();
+    }
     await expect(compiled.run({})).rejects.toThrow(
-      'values-sequence-result requires a 32-byte storage binding, exceeding maxStorageBufferBindingSize (16)'
+      'gather-input-0 requires a 32-byte storage binding, exceeding maxStorageBufferBindingSize (16)'
     );
   } finally {
     limit.mockRestore();
+    partitioned.destroy();
     compiled.destroy();
   }
 });
