@@ -5,12 +5,14 @@
 import React, {useState} from 'react';
 import {InlineGPUExample} from './inline-gpu-example';
 
+/** Rectangle and single-mask views. */
 const CLIPPING = [
   {label: 'Unclipped rectangle', readMask: 0, reference: 1},
   {label: 'Show mask', readMask: 1, reference: 1},
   {label: 'Inside circle', readMask: 1, reference: 1},
   {label: 'Outside circle', readMask: 1, reference: 0}
 ];
+/** Read masks and references for two independent bits. */
 const BITS = [
   {label: 'Clip bit', readMask: 1, reference: 1},
   {label: 'Selection bit', readMask: 128, reference: 128},
@@ -20,18 +22,25 @@ const BITS = [
 
 /** Values for the two stencil comparisons and their shared mask geometry. */
 export type StencilSettings = {
+  /** Enable the second circle with its own selection bit. */
   bits: boolean;
+  /** Fill the accepted region instead of limiting the draw to a rectangle. */
   showMask: boolean;
+  /** Horizontal center of the movable circle in half-height units. */
   offset: number;
+  /** Bits included in the equality comparison. */
   readMask: number;
+  /** Expected value of the selected bits. */
   reference: number;
 };
 
+/** Load the GPU code when the preview is visible. */
 async function loadStencilRenderer() {
   const {createStencilRenderer} = await import('./stencil-renderer');
   return createStencilRenderer;
 }
 
+/** Format an eight-bit stencil value for the source snippet. */
 function hex(value: number): string {
   return '0x' + value.toString(16).padStart(2, '0');
 }

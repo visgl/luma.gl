@@ -2,15 +2,18 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import type {Device} from '@luma.gl/core/api';
 import {ClipSpace} from '@luma.gl/engine/api';
 import type {InlineGPUExampleRenderer, InlineGPUExampleRendererContext} from './inline-gpu-example';
 import type {StencilSettings} from './stencil-inline-example';
 
+/** Shared screen-space geometry parameters. */
 const shapes = {
   name: 'shapes',
   uniformTypes: {aspect: 'f32', center: 'f32', offset: 'f32', showMask: 'f32'}
 } as const;
 
+/** Fragment stages for writing, testing and outlining circular masks. */
 const SHAPES = /* wgsl */ `
 struct ShapeUniforms {
   aspect: f32,
@@ -52,41 +55,50 @@ fn fragmentMain(inputs: FragmentInputs) -> @location(0) vec4f {
 }
 `;
 
+/** Release all shapes, including partially built previews. */
+function destroyShapes(models: ClipSpace[]) {
+  for (const model of models) model.destroy();
+}
+
+/** Create a stencil writer, reader or outline and register it for cleanup. */
+function createShape(
+  device: Device,
+  models: ClipSpace[],
+  bits: boolean,
+  writeMask: number,
+  outlines = false
+) {
+  const model = new ClipSpace(device, {
+    source: SHAPES,
+    modules: [shapes],
+    defines: {MASK: Number(Boolean(writeMask)), OUTLINES: Number(outlines), BITS: Number(bits)},
+    parameters: {
+      depthFormat: 'depth24plus-stencil8',
+      depthWriteEnabled: false,
+      colorMask: writeMask ? 0 : 0xf,
+      stencilCompare: writeMask || outlines ? 'always' : 'equal',
+      stencilPassOperation: writeMask ? 'replace' : 'keep',
+      stencilWriteMask: writeMask
+    }
+  });
+  models.push(model);
+  return model;
+}
+
 /** Write one or two circular masks, test them, then draw guide outlines in color only. */
 export function createStencilRenderer({
   device,
   initialSettings: {bits}
 }: InlineGPUExampleRendererContext<StencilSettings>): InlineGPUExampleRenderer<StencilSettings> {
   const models: ClipSpace[] = [];
-  function destroy() {
-    for (const model of models) model.destroy();
-  }
-
-  function createShape(writeMask: number, outlines = false) {
-    const model = new ClipSpace(device, {
-      source: SHAPES,
-      modules: [shapes],
-      defines: {MASK: Number(Boolean(writeMask)), OUTLINES: Number(outlines), BITS: Number(bits)},
-      parameters: {
-        depthFormat: 'depth24plus-stencil8',
-        depthWriteEnabled: false,
-        colorMask: writeMask ? 0 : 0xf,
-        stencilCompare: writeMask || outlines ? 'always' : 'equal',
-        stencilPassOperation: writeMask ? 'replace' : 'keep',
-        stencilWriteMask: writeMask
-      }
-    });
-    models.push(model);
-    return model;
-  }
-
   try {
-    const circle = createShape(0x01);
-    const selection = bits ? createShape(0x80) : undefined;
-    const content = createShape(0);
-    const outlines = createShape(0, true);
+    const circle = createShape(device, models, bits, 0x01);
+    const selection = bits ? createShape(device, models, bits, 0x80) : undefined;
+    const content = createShape(device, models, bits, 0);
+    const outlines = createShape(device, models, bits, 0, true);
 
     return {
+      /** Write the masks, draw accepted fragments and outline the circles. */
       draw({offset, showMask, readMask, reference}, framebuffer, aspect) {
         const center = bits ? -0.35 : offset;
         content.setParameters({...content.parameters, stencilReadMask: readMask});
@@ -118,10 +130,13 @@ export function createStencilRenderer({
         outlines.draw(pass);
         pass.end();
       },
-      destroy
+      /** Release all models owned by this comparison. */
+      destroy() {
+        destroyShapes(models);
+      }
     };
   } catch (error) {
-    destroy();
+    destroyShapes(models);
     throw error;
   }
 }
