@@ -61,7 +61,13 @@ graph.addInput('end', point);
 
 The descriptor contains format metadata. Each `addInput` gives that format a name in the graph, and each run supplies the two vectors independently. For images, see [texture values and execution bindings](https://luma.gl/next/docs/packages/graph/api/gpu-graph-textures.md).
 
-Compiler declarations such as `graph.compiler.vector(name, format, ...)` belong to [explicit compiler authoring](https://luma.gl/next/docs/packages/graph/api/gpu-graph-compilation.md#explicit-compiler-declarations). A vector's length and exact chunk boundaries normally come from execution bindings, so the same compiled graph can run on differently sized batches. Optional `{length, chunkLengths}` constraints are checked rather than used to repack inputs.
+Compiler declarations such as `graph.compiler.vector(name, format, ...)` belong to [explicit compiler authoring](https://luma.gl/next/docs/packages/graph/api/gpu-graph-compilation.md#explicit-compiler-declarations). A vector's length and exact chunk boundaries normally come from execution bindings, so the same compiled graph can run on differently sized batches. Optional `{length, chunkLengths}` constraints are checked without repacking inputs.
+
+### Fixed shapes and state[​](#fixed-shapes-and-state "Direct link to Fixed shapes and state")
+
+A row-wise expression preserves declared vector lengths and chunk boundaries across intermediate results. Inspect `compiled.inspect().values` to see which dimensions the compiler knows. For example, declare a vector with `{type: 'vector', format: 'float32', length: 3, chunkLengths: [1, 2]} as const` and select its doubled result with the same descriptor. TypeScript infers a result length of `3`. The compiler rejects conflicting shapes and any requested dimension it cannot prove. Omit shape constraints for variable-size inputs. Borrowed output targets still undergo binding validation.
+
+When a constructor schema names inputs or state, selecting those names with a literal output list retains their declared formats. Use checked descriptors for computed results. A state instance made by `compiled.createState(...)` carries the schema through `state.values`, `reset` and `encodeReset`. Dynamic dictionaries continue to use runtime validation. See [execution diagnostics](https://luma.gl/next/docs/packages/graph/api/diagnostics.md) for tracing a result to device commands.
 
 ## Select results and optionally supply storage[​](#select-results-and-optionally-supply-storage "Direct link to Select results and optionally supply storage")
 
