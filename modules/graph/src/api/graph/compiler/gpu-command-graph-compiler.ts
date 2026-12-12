@@ -788,7 +788,7 @@ function getNodeOrder<Parameters>(
 }
 
 /** Returns whether two uses refer to overlapping subresources of the same logical texture. */
-function textureUsesOverlap(left: GPUGraphTextureUse, right: GPUGraphTextureUse): boolean {
+export function textureUsesOverlap(left: GPUGraphTextureUse, right: GPUGraphTextureUse): boolean {
   const leftHandle = getTextureHandle(left.texture);
   const rightHandle = getTextureHandle(right.texture);
   if (leftHandle !== rightHandle) {
