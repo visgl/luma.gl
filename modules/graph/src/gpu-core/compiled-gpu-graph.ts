@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {GPUGraphExecutable} from './gpu-graph-executable';
+import {GPUExecutableParameters} from './gpu-executable-parameters';
 import {graphDispose} from '../utils/graph-dispose';
 import {compiledOperationContracts} from './gpu-graph-declarations';
 import type {GPUGraphCompileOptions} from './gpu-result-selection';
@@ -18,6 +20,7 @@ import {
   GPUGraphCompiler,
   invocationTextureAllocations,
   invocationParameters,
+  executableParameters,
   validateWebGPUOperations
 } from './gpu-graph-compiler';
 import {lowerGuardedFullscreen, type GPUGraphOperationLowering} from './gpu-graph-lowering';
@@ -41,7 +44,7 @@ import {GPUShaderPassKernel} from './gpu-shader-pass-kernel';
 import {
   inspectExecutionPlan,
   type GPUGraphExecutionReport,
-  type GPUGraphPreparedPlan,
+  type GPUGraphInvocationPlan,
   type GPUGraphExecutionPlan
 } from './gpu-execution-report';
 import {GPUUploadOperation} from './gpu-transfer-operation';
@@ -113,7 +116,7 @@ export class CompiledGPUGraph<
   private destroyed = false;
   private runningCPU = false;
   private cpuExecution?: GPUCPUExecution;
-  /** Whether this program accepts prepare() with GPU-resident bindings and a caller's encoder. */
+  /** Whether this program accepts createInvocation() with GPU-resident bindings and a caller's encoder. */
   get supportsCallerOwnedEncoding(): boolean {
     return !this.program.requiresCPUExecution;
   }
@@ -383,22 +386,41 @@ export class CompiledGPUGraph<
     }
   }
 
-  /** Bind one invocation without encoding or submitting commands. */
-  prepare(
+  /** Specialize a GPU-only graph once and keep its resources until executable destruction. */
+  instantiate(
     supplied: GPUGraphBindingsFor<Outputs, Inputs, State, false>,
     options: GPUGraphRunOptions<Outputs> = {}
-  ): PreparedGPUGraphExecution<Outputs> {
+  ): GPUGraphExecutable<Outputs, Inputs> {
+    assert(!this.destroyed);
+    if (!this.supportsCallerOwnedEncoding)
+      throw new Error('Persistent execution requires GPU-resident results and operations');
+    const resolved = this.program.resolveBindings(supplied, options);
+    const state = (supplied as GPUGraphExecutionBindings).state;
+    const releaseState = state instanceof GPUGraphState ? state.retain(this.program) : undefined;
+    try {
+      return this.prepareExecution(resolved.bindings, resolved.options, releaseState, true);
+    } catch (error) {
+      releaseState?.();
+      throw error;
+    }
+  }
+
+  /** Bind one invocation without encoding or submitting commands. */
+  createInvocation(
+    supplied: GPUGraphBindingsFor<Outputs, Inputs, State, false>,
+    options: GPUGraphRunOptions<Outputs> = {}
+  ): GPUGraphInvocation<Outputs> {
     // A destroyed compiled program cannot encode further work.
     assert(!this.destroyed);
     if (!this.supportsCallerOwnedEncoding)
-      throw new Error('CPU operations require asynchronous run(), not prepare()');
+      throw new Error('CPU operations require asynchronous run(), not createInvocation()');
     return this.prepareResolved(supplied, this.program.resolveBindings(supplied, options));
   }
 
   private prepareResolved(
     supplied: GPUGraphRunBindings | GPUGraphExecutionBindings<Outputs>,
     resolved: ReturnType<GPUExpressionProgram['resolveBindings']>
-  ): PreparedGPUGraphExecution<Outputs> {
+  ): GPUGraphInvocation<Outputs> {
     const state = (supplied as GPUGraphExecutionBindings).state;
     const releaseState = state instanceof GPUGraphState ? state.retain(this.program) : undefined;
     try {
@@ -409,23 +431,47 @@ export class CompiledGPUGraph<
     }
   }
 
+  /** Specializations for persistent instances never enter the idle cache. */
+  private prepareExecution(
+    bindings: GPUGraphRunBindings,
+    options: GPUGraphRunOptions,
+    releaseState: (() => void) | undefined,
+    persistent: true
+  ): GPUGraphExecutable<Outputs, Inputs>;
+  /** One invocation may lease a matching idle specialization. */
   private prepareExecution(
     bindings: GPUGraphRunBindings,
     options: GPUGraphRunOptions,
     releaseState?: () => void
-  ): PreparedGPUGraphExecution<Outputs> {
-    const invocation = this.program.prepare(this.device, bindings, options, true);
+  ): GPUGraphInvocation<Outputs>;
+  /** Share lowering, validation and failure cleanup between execution modes. */
+  private prepareExecution(
+    bindings: GPUGraphRunBindings,
+    options: GPUGraphRunOptions,
+    releaseState?: () => void,
+    persistent = false
+  ): GPUGraphInvocation<Outputs> | GPUGraphExecutable<Outputs, Inputs> {
+    let packed: GPUExecutableParameters | undefined;
+    const invocation = this.program.prepare(
+      this.device,
+      bindings,
+      options,
+      true,
+      this.fusion.removed
+    );
     let executable: CompiledGPUCommandGraph | undefined;
     try {
       for (const kernel of this.shaderPasses.values())
         kernel.validateTextures(invocation.textures!.values);
-      const candidate = !this.maxCachedExecutables
-        ? 'Cache disabled'
-        : this.stageLowerings.length
-          ? 'Custom lowering'
-          : getExpressionBindings(invocation);
+      const candidate =
+        !persistent && !this.maxCachedExecutables
+          ? 'Cache disabled'
+          : this.stageLowerings.length
+            ? 'Custom lowering'
+            : getExpressionBindings(invocation);
       const slots = typeof candidate === 'string' ? undefined : candidate;
-      const entry = slots && this.cached.get(slots.key);
+      if (persistent && !slots) throw new Error('Cannot instantiate graph: ' + candidate);
+      const entry = !persistent && slots && this.cached.get(slots.key);
       if (slots && entry) {
         this.cached.delete(slots.key);
         executable = entry.executable;
@@ -442,7 +488,11 @@ export class CompiledGPUGraph<
       const scalars: Record<string, number> = Object.create(null);
       for (const [name, value] of invocation.values) {
         if (typeof value === 'number') scalars[name] = value;
-        else if (this.program.vectors.some(vector => vector.id === name)) vectors[name] = value;
+        else if (
+          !this.fusion.removed.has(name) &&
+          this.program.vectors.some(vector => vector.id === name)
+        )
+          vectors[name] = value;
       }
       for (const [name, value] of Object.entries(bindings)) {
         if (typeof value === 'number') scalars[name] = value;
@@ -489,7 +539,10 @@ export class CompiledGPUGraph<
         textures[texture.id] = binding;
       }
       resolved.add(this.fusion.operations);
+      if (persistent)
+        packed = new GPUExecutableParameters(this.device, this.program.scalars, scalars);
       const compilation = this.compiler.compile(resolved, {
+        [executableParameters]: packed,
         vectors,
         scalars,
         textures,
@@ -525,6 +578,19 @@ export class CompiledGPUGraph<
         });
       }
       executable = compilation.graph.compile();
+      if (packed && slots) {
+        return new GPUGraphExecutable<Outputs, Inputs>(
+          this.device,
+          invocation,
+          executable,
+          slots,
+          packed,
+          bindings,
+          {lowering: compilation.lowering, fusion: this.fusion.decisions, memory: executable.stats},
+          () => assert(!this.destroyed),
+          releaseState
+        );
+      }
       if (slots)
         return this.leaseExecutable(
           invocation,
@@ -533,7 +599,7 @@ export class CompiledGPUGraph<
           this.cached.size ? 'layout-change' : 'miss',
           releaseState
         );
-      return new PreparedGPUGraphExecution<Outputs>(
+      return new GPUGraphInvocation<Outputs>(
         this.device,
         invocation,
         executable,
@@ -550,6 +616,7 @@ export class CompiledGPUGraph<
         typeof candidate === 'string' ? candidate : undefined
       );
     } catch (error) {
+      packed?.destroy();
       executable?.destroy();
       invocation.destroy();
       throw error;
@@ -561,10 +628,10 @@ export class CompiledGPUGraph<
     invocation: GPUExpressionInvocation,
     entry: GPUExpressionExecutable,
     slots: GPUExpressionBindings,
-    status: GPUGraphPreparedPlan['cacheStatus'],
+    status: GPUGraphInvocationPlan['cacheStatus'],
     releaseState?: () => void
-  ): PreparedGPUGraphExecution<Outputs> {
-    return new PreparedGPUGraphExecution<Outputs>(
+  ): GPUGraphInvocation<Outputs> {
+    return new GPUGraphInvocation<Outputs>(
       this.device,
       invocation,
       entry.executable,
@@ -629,31 +696,31 @@ export class CompiledGPUGraph<
 }
 
 /** One bound invocation. Outputs remain caller-owned after destruction. */
-export class PreparedGPUGraphExecution<Outputs extends GPUGraphOutputs = GPUGraphOutputs> {
+export class GPUGraphInvocation<Outputs extends GPUGraphOutputs = GPUGraphOutputs> {
   readonly outputs: Outputs;
   private encoded = false;
   private destroyed = false;
 
-  /** @internal Use CompiledGPUGraph.prepare(). */
+  /** @internal Use CompiledGPUGraph.createInvocation(). */
   constructor(
     private readonly device: Device,
     private readonly invocation: GPUExpressionInvocation,
     private readonly executable: CompiledGPUCommandGraph,
-    private readonly lowering: GPUGraphPreparedPlan['lowering'],
+    private readonly lowering: GPUGraphInvocationPlan['lowering'],
     private readonly checkProgram: () => void,
     private readonly releaseState?: () => void,
     /** How this execution obtained its command graph. */
-    readonly cacheStatus: GPUGraphPreparedPlan['cacheStatus'] = 'bypass',
+    readonly cacheStatus: GPUGraphInvocationPlan['cacheStatus'] = 'bypass',
     private readonly slots?: GPUExpressionBindings,
     private readonly recycle?: () => void,
-    private readonly fusion?: GPUGraphPreparedPlan['fusion'],
+    private readonly fusion?: GPUGraphInvocationPlan['fusion'],
     private readonly cacheReason?: string
   ) {
     this.outputs = invocation.getOutputs<Outputs>();
   }
 
   /** Inspect resolved commands and resource estimates without submitting work. */
-  inspect(): GPUGraphPreparedPlan {
+  inspect(): GPUGraphInvocationPlan {
     return {
       cacheStatus: this.cacheStatus,
       cacheReason: this.cacheReason,

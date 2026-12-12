@@ -91,7 +91,7 @@ export function checkSelectionTypes(graph: GPUGraph | GPUSimpleGraph, device: De
   }>();
 }
 
-/** Exercise default inference through the shared public compile, run and prepare signatures. */
+/** Exercise default inference through the shared public compile, run and createInvocation signatures. */
 export function checkUncheckedSelectionTypes(
   graph: GPUGraph | GPUSimpleGraph,
   device: Device,
@@ -107,13 +107,15 @@ export function checkUncheckedSelectionTypes(
   const subset = graph.compile(device, {outputs: possibleNames});
   expectTypeOf<Awaited<ReturnType<typeof subset.run>>>().toEqualTypeOf<GPUGraphOutputs>();
   const choice = graph.compile(device, {outputs: [name]});
-  expectTypeOf<ReturnType<typeof choice.prepare>['outputs']>().toEqualTypeOf<GPUGraphOutputs>();
+  expectTypeOf<
+    ReturnType<typeof choice.createInvocation>['outputs']
+  >().toEqualTypeOf<GPUGraphOutputs>();
   const tile = graph.compile(device, {outputs: [pattern]});
   expectTypeOf<Awaited<ReturnType<typeof tile.run>>>().toEqualTypeOf<GPUGraphOutputs>();
   const named = graph.compile(device, {outputs: ['positions', 'image']});
   type Named = Record<'positions' | 'image', GPUGraphOutput>;
   expectTypeOf<Awaited<ReturnType<typeof named.run>>>().toEqualTypeOf<Named>();
-  expectTypeOf<ReturnType<typeof named.prepare>['outputs']>().toEqualTypeOf<Named>();
+  expectTypeOf<ReturnType<typeof named.createInvocation>['outputs']>().toEqualTypeOf<Named>();
   const empty = graph.compile(device, {outputs: []});
   expectTypeOf<keyof Awaited<ReturnType<typeof empty.run>>>().toBeNever();
   const explicit = graph.compile<{positions: GPUVector<'float32x2'>}>(device, {
@@ -163,11 +165,11 @@ export function checkTargetTypes(
       image: {type: 'texture', format: 'rgba8unorm'}
     }
   });
-  compiled.prepare({outputTargets: {numbers: vector, image: texture}});
+  compiled.createInvocation({outputTargets: {numbers: vector, image: texture}});
   // @ts-expect-error Output targets use selected names.
   compiled.run({outputTargets: {missing: vector}});
   // @ts-expect-error Textures cannot back numeric results.
-  compiled.prepare({}, {outputTargets: {numbers: texture}});
+  compiled.createInvocation({}, {outputTargets: {numbers: texture}});
   // @ts-expect-error Host storage cannot back a GPU output.
   compiled.run({outputTargets: {numbers: host}});
   const readback = graph.compile(device, {
@@ -251,7 +253,23 @@ export function checkFixedSchema(
   const inputs = {values, scale: 2};
   compiled.run({inputs, outputTargets: {result: values}});
   compiled.runWithReport({inputs: {values: host, scale: 2}});
-  compiled.prepare({inputs});
+  compiled.createInvocation({inputs});
+  const executable = compiled.instantiate({inputs});
+  const persistent: GPUVector<'float32'> = executable.outputs.result;
+  executable.update({scale: 2});
+  executable.rebind({inputs: {values}, outputTargets: {result: persistent}});
+  // @ts-expect-error Host inputs must be scalar numbers.
+  executable.update({scale: '2'});
+  // @ts-expect-error Misspelled parameter.
+  executable.execute({scle: 2});
+  // @ts-expect-error Vectors require a resource update.
+  executable.update({values: 2});
+  // @ts-expect-error Cannot rebind an incompatible format.
+  executable.rebind({inputs: {values: wrong}});
+  // @ts-expect-error Cannot bind a scalar through the resource API.
+  executable.rebind({inputs: {scale: values}});
+  // @ts-expect-error A persistent instance cannot borrow CPU storage.
+  compiled.instantiate({inputs: {values: host, scale: 2}});
   // @ts-expect-error Structured bindings are required.
   compiled.run(inputs);
   // @ts-expect-error Unknown input.
@@ -259,18 +277,18 @@ export function checkFixedSchema(
   // @ts-expect-error Missing scalar.
   compiled.runWithReport({inputs: {values}});
   // @ts-expect-error Scalar values must be numbers.
-  compiled.prepare({inputs: {values, scale: '2'}});
+  compiled.createInvocation({inputs: {values, scale: '2'}});
   // @ts-expect-error Wrong format.
   compiled.run({inputs: {values: wrong, scale: 2}});
   // @ts-expect-error CPU input requires async execution.
-  compiled.prepare({inputs: {values: host, scale: 2}});
+  compiled.createInvocation({inputs: {values: host, scale: 2}});
   // @ts-expect-error Target format must match.
   compiled.run({inputs, outputTargets: {result: wrong}});
   const stateful = new GPUGraph({
     inputs: {image: {type: 'texture', format: 'rgba8unorm'}},
     state: {positions: {type: 'vector', format: 'float32'}}
   }).compile(device);
-  stateful.prepare({inputs: {image}, state: {positions: values}});
+  stateful.createInvocation({inputs: {image}, state: {positions: values}});
   // @ts-expect-error State is required.
   stateful.run({inputs: {image}});
   // @ts-expect-error State format must match.

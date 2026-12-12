@@ -46,7 +46,7 @@ test('GPUGraph CPU outputs resolve shapes per run and retain caller-owned result
   });
   try {
     expect(compiled.supportsCallerOwnedEncoding).toBe(false);
-    expect(() => compiled.prepare({inputs: {count: 2}})).toThrow(
+    expect(() => compiled.createInvocation({inputs: {count: 2}})).toThrow(
       'CPU operations require asynchronous run()'
     );
     const {outputs: first, report} = await compiled.runWithReport({inputs: {count: 2}});
@@ -120,7 +120,7 @@ test('CPU output residency is captured at compile time', async ({skip}) => {
   try {
     outputLocations.result = 'gpu';
     expect(compiled.supportsCallerOwnedEncoding).toBe(false);
-    expect(() => compiled.prepare({inputs: {scale: 2}})).toThrow();
+    expect(() => compiled.createInvocation({inputs: {scale: 2}})).toThrow();
   } finally {
     compiled.destroy();
   }

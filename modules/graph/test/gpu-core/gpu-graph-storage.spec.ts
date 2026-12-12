@@ -61,8 +61,8 @@ for (const keepIntermediate of [false, true]) {
     try {
       for (const chunks of [[[1, 2], [], [3]], [[4]], [[]], []]) {
         const input = makeInput(device, chunks);
-        const first = compiled.prepare({inputs: {input}});
-        const second = compiled.prepare({inputs: {input}});
+        const first = compiled.createInvocation({inputs: {input}});
+        const second = compiled.createInvocation({inputs: {input}});
         const encoder = device.createCommandEncoder();
         try {
           first.encode(encoder);

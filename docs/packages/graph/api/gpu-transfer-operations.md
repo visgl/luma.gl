@@ -75,7 +75,7 @@ Produced results of both operations support the normal `outputTargets` bindings.
 automatically allocated selected results belong to the caller. Targets must match format and
 chunk lengths and must not alias inputs or other results. Unselected results are graph scratch.
 
-`GPUGraph.prepare()` allocates staging resources without submitting work. Uploads and copies
+`CompiledGPUGraph.createInvocation()` allocates staging resources without submitting work. Uploads and copies
 are encoded in order on the caller's encoder. Keep the prepared execution alive through
 submission, then destroy it to release staging and scratch. `run()` handles that lifecycle.
 

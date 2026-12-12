@@ -32,5 +32,8 @@ const alias = {
 
 export default defineConfig({
   resolve: {alias},
+  build: {
+    rollupOptions: {input: {studio: __dirname + '/index.html', orbits: __dirname + '/orbits.html'}}
+  },
   server: {open: false}
 });

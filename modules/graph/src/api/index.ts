@@ -142,14 +142,14 @@ export type {
 export type {
   GPUGraphFusionDecision,
   GPUGraphExecutionPlan,
-  GPUGraphPreparedPlan,
+  GPUGraphInvocationPlan,
   GPUGraphExecutionReport,
   GPUGraphTransfer
 } from '../gpu-core/gpu-execution-report';
 export {
   type GPUGraphBindingsFor,
   CompiledGPUGraph,
-  PreparedGPUGraphExecution
+  GPUGraphInvocation
 } from '../gpu-core/compiled-gpu-graph';
 
 export {cpuCallback} from '../gpu-core/gpu-cpu-operation';
@@ -341,3 +341,10 @@ export {
   DynamicTexture,
   type DynamicTextureProps
 } from './dynamic-resources/index';
+
+export {
+  GPUGraphExecutable,
+  type GPUGraphExecutableStats,
+  type GPUGraphParameterUpdates,
+  type GPUGraphResourceUpdates
+} from '../gpu-core/gpu-graph-executable';

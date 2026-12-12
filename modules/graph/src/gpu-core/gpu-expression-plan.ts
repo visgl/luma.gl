@@ -81,6 +81,23 @@ export type GPUGraphRunOptions<Outputs extends GPUGraphOutputs = GPUGraphOutputs
       : Readonly<Record<string, never>>;
 };
 
+/** Check both initial values and incremental parameter updates. @internal */
+export function validateGraphScalar(
+  name: string,
+  format: GPUGraphScalar['format'],
+  binding: unknown
+) {
+  if (typeof binding !== 'number' || !Number.isFinite(binding))
+    throw new Error(`Expected numeric scalar ${name}`);
+  if (
+    format !== 'float32' &&
+    (!Number.isInteger(binding) ||
+      binding < (format === 'uint32' ? 0 : -2147483648) ||
+      binding > (format === 'uint32' ? 4294967295 : 2147483647))
+  )
+    throw new Error(`Scalar ${name} is outside its declared integer format`);
+}
+
 /** @internal */
 export type GPUExpressionPlan = {
   operation: GPUExpressionOperation;
@@ -422,7 +439,8 @@ export class GPUExpressionProgram {
     device: Device,
     bindings: GPUGraphRunBindings,
     options: GPUGraphRunOptions = {},
-    deferIntermediateStorage = false
+    deferIntermediateStorage = false,
+    omitted?: ReadonlySet<string>
   ): GPUExpressionInvocation {
     for (const name of this.guardedOutputs)
       if (!options.outputTargets?.[name])
@@ -456,7 +474,8 @@ export class GPUExpressionProgram {
       if (
         deferStorage &&
         !this.outputs.includes(name) &&
-        this.vectors.some(vector => vector.id === name && vector.role === 'value')
+        (omitted?.has(name) ||
+          this.vectors.some(vector => vector.id === name && vector.role === 'value'))
       ) {
         transientVectors.set(name, {
           length: chunkLengths.reduce((sum, count) => sum + count, 0),
@@ -499,15 +518,7 @@ export class GPUExpressionProgram {
         const scalar = this.scalars.find(value => value.id === name);
         const vector = this.vectors.find(value => value.id === name);
         if (scalar) {
-          if (typeof binding !== 'number' || !Number.isFinite(binding))
-            throw new Error(`Expected numeric scalar ${name}`);
-          if (
-            scalar.format !== 'float32' &&
-            (!Number.isInteger(binding) ||
-              binding < (scalar.format === 'uint32' ? 0 : -2147483648) ||
-              binding > (scalar.format === 'uint32' ? 4294967295 : 2147483647))
-          )
-            throw new Error(`Scalar ${name} is outside its declared integer format`);
+          validateGraphScalar(name, scalar.format, binding);
         } else if (vector) {
           if (!(binding instanceof GPUVector)) throw new Error(`Expected GPUVector ${name}`);
           validateVector(device, binding, vector.format, vector.length, vector.chunkLengths);

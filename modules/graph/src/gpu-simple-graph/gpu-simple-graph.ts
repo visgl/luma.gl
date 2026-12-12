@@ -437,7 +437,7 @@ export class GPUSimpleGraph<Parameters = void> {
 
 /** Snapshot of named evaluator outputs and their reachable dependency plan. */
 export class CompiledGPUSimpleGraph<Parameters = void> {
-  /** Evaluator scopes control submission separately from the prepare()/encode() interface. */
+  /** Evaluator scopes control submission separately from the createInvocation()/encode() interface. */
   readonly supportsCallerOwnedEncoding = false;
   readonly nodes: readonly GPUSimpleGraphNode[];
   readonly outputs: Readonly<Record<string, GPUSimpleGraphEvaluator>>;

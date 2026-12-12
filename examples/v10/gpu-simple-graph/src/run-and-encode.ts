@@ -47,7 +47,7 @@ export async function runAndEncode(device: Device) {
         usage: Buffer.MAP_READ | Buffer.COPY_DST
       });
       try {
-        const execution = compiled.prepare({inputs: {values, scale: 3}});
+        const execution = compiled.createInvocation({inputs: {values, scale: 3}});
         try {
           const encoder = device.createCommandEncoder();
           try {

@@ -1885,12 +1885,12 @@ it('composes named fixed-list embeddings, source filters, and downstream scores'
     const invalid = missingValidity.compile(device, {outputs: ['neighbors']});
     try {
       expect(() =>
-        invalid.prepare({inputs: {dataset: dataset.vector, queries: queries.vector}})
+        invalid.createInvocation({inputs: {dataset: dataset.vector, queries: queries.vector}})
       ).toThrow(/require explicit GPU validity flags/);
     } finally {
       invalid.destroy();
     }
-    const execution = compiled.prepare({
+    const execution = compiled.createInvocation({
       inputs: {
         dataset: dataset.vector,
         queries: queries.vector,

@@ -2,6 +2,13 @@
 
 From the repository root, run `yarn install` and `yarn vite examples/v10/gpu-graph-studio`. Open the local URL printed by Vite. The example uses the graph source in this checkout.
 
+## Persistent particle simulation
+
+Open [Particle orbits](./orbits.html) on the same Vite server. Change Speed, pause, and resume.
+The graph updates one scalar per frame and records the simulation and draw into a single
+submission. The frame counter increases while the command graph compilation count stays at one.
+See [the source](./src/orbits.ts) for resource ownership and cleanup.
+
 ## Try a graph
 
 Use a WebGPU browser on localhost or HTTPS. Studio runs the selected graph on your device. The default grid contains 16,384 rows, one for each point. Height and color both encode the selected value. Each edited expression must return one float32 per row. Integer masks and multi-component results cannot be displayed.

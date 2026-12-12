@@ -115,8 +115,8 @@ test('prepared executions retain state and release it on cancellation', () => {
   const positions = makeVector(device);
   const compiled = makeGraph().compile<Record<string, GPUVector>>(device);
   const state = compiled.createState({positions}, {copy: true});
-  const first = compiled.prepare({state});
-  const second = compiled.prepare({state});
+  const first = compiled.createInvocation({state});
+  const second = compiled.createInvocation({state});
   expect(() => state.destroy()).toThrow();
   expect(() => state.reset({positions})).toThrow();
   first.destroy();
@@ -125,7 +125,7 @@ test('prepared executions retain state and release it on cancellation', () => {
   second.destroy();
   state.reset({positions});
   state.destroy();
-  expect(() => compiled.prepare({state})).toThrow();
+  expect(() => compiled.createInvocation({state})).toThrow();
   first.outputs.snapshot.destroy();
   second.outputs.snapshot.destroy();
   compiled.destroy();
@@ -140,11 +140,11 @@ test('foreign programs and failed preparation cannot retain or destroy state', (
   const compiled = graph.compile(device);
   const other = graph.compile(device);
   const state = compiled.createState({positions}, {copy: true});
-  expect(() => other.prepare({state})).toThrow();
+  expect(() => other.createInvocation({state})).toThrow();
   const fail = vi.spyOn(GPUGraphCompiler.prototype, 'compile').mockImplementation(() => {
     throw new Error('injected preparation failure');
   });
-  expect(() => compiled.prepare({state})).toThrow('injected preparation failure');
+  expect(() => compiled.createInvocation({state})).toThrow('injected preparation failure');
   fail.mockRestore();
   state.destroy();
   expect(positions.data.every(chunk => !chunk.buffer.destroyed)).toBe(true);

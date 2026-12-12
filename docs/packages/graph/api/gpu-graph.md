@@ -22,8 +22,9 @@ shows how to compile the graph, supply a vector, and read back the result.
 | Task | API |
 | --- | --- |
 | Describe operations and dependencies | `GPUGraph` |
+| Repeat work with fixed shapes | [GPUGraphExecutable](./gpu-graph-executable.md) |
 | Run with different bindings | `CompiledGPUGraph.run()` |
-| Append commands to your own encoder | `PreparedGPUGraphExecution.encode()` |
+| Append commands to your own encoder | `GPUGraphInvocation.encode()` |
 | Retain mutable vectors between runs | `GPUGraphState` |
 | Inspect backend lowering with explicit declarations | `GPUGraphCompiler` |
 | Schedule individual passes and copies | `GPUCommandGraph` |
@@ -32,7 +33,7 @@ shows how to compile the graph, supply a vector, and read back the result.
 ## Typed inputs
 
 For a fixed set of inputs, declare them together so TypeScript checks the names and formats
-on `run()`, `runWithReport()` and `prepare()`. Declare mutable vectors in the optional
+on `run()`, `runWithReport()` and `createInvocation()`. Declare mutable vectors in the optional
 `state` map alongside `inputs`. Use the imperative methods below for dynamically assembled
 schemas. TypeScript cannot track later mutations of the declaration maps.
 

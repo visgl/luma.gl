@@ -80,6 +80,8 @@ import type {GPUGraph} from './gpu-graph';
 export const invocationTextureAllocations = Symbol();
 /** Mutable scalar values held exclusively by a leased expression executable. @internal */
 export const invocationParameters = Symbol();
+/** Shared parameter storage for one persistent instance. @internal */
+export const executableParameters = Symbol();
 
 /** Check device-known operation requirements before allocating reusable kernels. @internal */
 export function validateWebGPUOperations<Parameters>(
@@ -129,6 +131,8 @@ function resolveWebGPULowerer<Parameters>(
 export type GPUGraphBindings = {
   /** @internal */
   [invocationParameters]?: Record<string, number>;
+  /** @internal */
+  [executableParameters]?: import('./gpu-executable-parameters').GPUExecutableParameters;
   /** @internal */
   [invocationTextureAllocations]?: ReadonlyMap<string, string>;
   /** @internal */
@@ -288,6 +292,20 @@ export class GPUGraphCompiler<Parameters = void> {
         id: `${name}-binding`,
         resources: [{buffer: view, usage: 'copy-destination'}],
         compile: ({device}) => {
+          const packed = bindings[executableParameters];
+          if (packed) {
+            const sourceOffset = packed.offset(name);
+            return {
+              encode: ({commandEncoder, getBuffer}) =>
+                commandEncoder.copyBufferToBuffer({
+                  sourceBuffer: packed.source,
+                  sourceOffset,
+                  destinationBuffer: getBuffer(view),
+                  destinationOffset: view.byteOffset,
+                  size: 4
+                })
+            };
+          }
           const data =
             scalar.format === 'float32'
               ? new Float32Array([value])
@@ -298,11 +316,13 @@ export class GPUGraphCompiler<Parameters = void> {
             data,
             usage: Buffer.COPY_SRC | (parameters ? Buffer.COPY_DST : 0)
           });
+          let previous = value;
           return {
             encode: ({commandEncoder, getBuffer}) => {
-              if (parameters && !Object.is(data[0], parameters[name])) {
+              if (parameters && !Object.is(previous, parameters[name])) {
                 data[0] = parameters[name];
                 buffer.write(data);
+                previous = parameters[name];
               }
               commandEncoder.copyBufferToBuffer({
                 sourceBuffer: buffer,

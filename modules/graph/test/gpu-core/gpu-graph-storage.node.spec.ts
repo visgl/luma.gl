@@ -107,7 +107,7 @@ for (const splitPasses of [false, true]) {
   test(`logical results reuse storage after their last operation (split passes: ${splitPasses})`, () => {
     const {device, input, compiled, buffers} = makeFixture(splitPasses);
     const createBuffer = vi.spyOn(device, 'createBuffer');
-    const execution = compiled.prepare({inputs: {input}});
+    const execution = compiled.createInvocation({inputs: {input}});
     const encoder = device.createCommandEncoder();
     execution.encode(encoder);
     expect(buffers.get('first')![0]).toBe(buffers.get('third')![0]);
@@ -132,7 +132,7 @@ for (const splitPasses of [false, true]) {
 
 test('selected intermediate outputs do not enter the transient pool', () => {
   const {device, input, compiled, buffers} = makeFixture(false, ['first', 'result']);
-  const execution = compiled.prepare({inputs: {input}});
+  const execution = compiled.createInvocation({inputs: {input}});
   const encoder = device.createCommandEncoder();
   execution.encode(encoder);
   expect(buffers.get('first')![0]).toBe(execution.outputs.first.data[0].buffer);
@@ -149,8 +149,8 @@ test('selected intermediate outputs do not enter the transient pool', () => {
 
 test('simultaneously prepared executions own independent transient pools', () => {
   const {device, input, compiled, buffers} = makeFixture();
-  const first = compiled.prepare({inputs: {input}});
-  const second = compiled.prepare({inputs: {input}});
+  const first = compiled.createInvocation({inputs: {input}});
+  const second = compiled.createInvocation({inputs: {input}});
   const encoder = device.createCommandEncoder();
   first.encode(encoder);
   const firstScratch = buffers.get('first')![0];

@@ -9,6 +9,7 @@ import type {GPUGraphStep} from './gpu-operation';
 import {Buffer, Texture} from '@luma.gl/core/api';
 import type {CompiledGPUCommandGraph} from './gpu-command-graph';
 import type {GPUGraphLoweringReport} from './gpu-graph-compiler';
+import type {GPUVector} from '../api/data';
 import type {GPUExpressionInvocation} from './gpu-expression-plan';
 import {GPUExpressionOperation} from './gpu-expression-operation';
 
@@ -48,7 +49,8 @@ function supportsRebinding(operation: GPUGraphStep): boolean {
 
 /** Describe an eligible layout or report the constraint preventing reuse. */
 export function getExpressionBindings(
-  invocation: GPUExpressionInvocation
+  invocation: GPUExpressionInvocation,
+  replacements?: ReadonlyMap<string, GPUVector | Texture>
 ): GPUExpressionBindings | string {
   const {program, values} = invocation;
   if (!program.operations.length || !program.operations.every(supportsRebinding))
@@ -59,7 +61,8 @@ export function getExpressionBindings(
   const seen = new Set<Buffer>();
   /** Shape and offset metadata only. Physical identities are rebound at encode time. */
   const layout: unknown[] = [];
-  for (const [name, texture] of invocation.textures?.values ?? []) {
+  for (const [name, original] of invocation.textures?.values ?? []) {
+    const texture = replacements?.get(name) ?? original;
     if (!(texture instanceof Texture)) return 'Texture subresource view';
     if (seenTextures.has(texture)) return 'Aliased texture';
     seenTextures.add(texture);
@@ -76,7 +79,9 @@ export function getExpressionBindings(
       texture.props.usage
     ]);
   }
-  for (const [name, value] of values) {
+  for (const [name, original] of values) {
+    const value = replacements?.get(name) ?? original;
+    if (value instanceof Texture) return 'Expected vector';
     if (typeof value === 'number') {
       layout.push(name);
       continue;

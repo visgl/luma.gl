@@ -113,7 +113,7 @@ const result = destinationTexture.createView({
   dimension: '2d', baseMipLevel: 0, mipLevelCount: 1,
   baseArrayLayer: 0, arrayLayerCount: 1
 });
-const execution = compiledGraph.prepare({
+const execution = compiledGraph.createInvocation({
   inputs: {image},
   outputTargets: {result}
 });
@@ -154,10 +154,10 @@ submission, and failure cleanup, returning selected outputs only on success.
 ## Backend scope
 
 - GPUGraph supports texture copies and custom lowerings alongside numeric operations, through
-  both `run()` and caller-owned `prepare()`/`encode()`.
+  both `run()` and caller-owned `createInvocation()`/`encode()`.
 - Both graphs support [fullscreen shader-pass operations](gpu-fullscreen-draw-operation.md) on WebGPU.
 - SimpleGraph supports mixed numeric, texture-copy and shader-pass operations through `run()` on WebGPU.
-  Its `prepare()` path supports texture-copy and shader-pass programs; numeric evaluator
+  Its `createInvocation()` path supports texture-copy and shader-pass programs; numeric evaluator
   preparation remains asynchronous and is not exposed through that path.
 - SimpleGraph texture programs reject WebGL at compilation. Existing numeric/evaluator WebGL
   execution remains unchanged.

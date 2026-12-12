@@ -134,7 +134,7 @@ Call `compiledGraph.clearCache()` to free idle scratch. Neither operation releas
 
 ## Caller-owned encoding
 
-Read `compiledGraph.supportsCallerOwnedEncoding` to choose between `prepare()` and `run()`.
+Read `compiledGraph.supportsCallerOwnedEncoding` to choose between `createInvocation()` and `run()`.
 This boolean describes the program and backend at compilation. An invocation that supplies
 a `CPUVector` input still requires asynchronous `run()`. JavaScript scalar inputs work
 with either path. Binding validation and resource lifetime rules apply to both.
@@ -146,14 +146,14 @@ with either path. Binding validation and resource lifetime rules apply to both.
 | Evaluator-backed `GPUSimpleGraph` | Use `run()`; evaluator scopes have their own submission API |
 
 
-`compiledGraph.prepare(bindings)` binds one invocation, resolves dimensions, and allocates its
+`compiledGraph.createInvocation(bindings)` binds one invocation, resolves dimensions, and allocates its
 results and scratch. It does not encode commands or submit work. Each prepared execution
 can be encoded once into a caller-owned encoder:
 
 ```typescript
 import type {CommandEncoder} from '@luma.gl/core/api';
 
-const execution = compiledGraph.prepare({
+const execution = compiledGraph.createInvocation({
   inputs: {positions: positionsVector, scale: 2}
 });
 let encoder: CommandEncoder | undefined;
@@ -296,7 +296,7 @@ handles readback and uploads; it does not lower CPU work to a GPU command node.
 
 This initial implementation supports straight-line numeric graphs with `addInput()` and
 operation-owned vector results. Textures, state, output targets, and caller-controlled
-`prepare()`/encoding are unsupported. GPU stages and CPU stages execute in authored order;
+`createInvocation()`/encoding are unsupported. GPU stages and CPU stages execute in authored order;
 only values needed outside a GPU region escape it. CPU-to-CPU chains retain CPU results without transfers. Only one CPU-containing invocation may run at a time
 per compiled graph, and destroying it while a callback is pending is rejected.
 

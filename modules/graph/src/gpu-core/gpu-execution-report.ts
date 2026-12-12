@@ -45,7 +45,7 @@ export type GPUGraphExecutionPlan = {
 };
 
 /** Resolved commands and allocation statistics for one prepared GPU stage. */
-export type GPUGraphPreparedPlan = {
+export type GPUGraphInvocationPlan = {
   /** Hit reuses an idle specialization. Bypass means an unsupported layout or operation. */
   cacheStatus?: 'hit' | 'miss' | 'layout-change' | 'bypass';
   /** Why this executable was reused, rebuilt or bypassed. */
@@ -77,7 +77,7 @@ export type GPUGraphExecutionReport = {
   /** Actual callbacks and GPU submissions in execution order. */
   stages: (
     | {location: 'cpu'; operation: string; elapsedMilliseconds: number}
-    | (GPUGraphPreparedPlan & {
+    | (GPUGraphInvocationPlan & {
         location: 'gpu';
         /** CPU time spent binding and preparing this stage. */
         preparationMilliseconds: number;

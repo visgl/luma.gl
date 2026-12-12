@@ -44,6 +44,7 @@ test('GPU Graph guides and public examples type-check with strict bindings', () 
     'getting-started',
     'gpu-graph',
     'gpu-graph-compilation',
+    'gpu-graph-executable',
     'gpu-graph-state',
     'gpu-graph-textures',
     'gpu-graph-values',
@@ -83,6 +84,7 @@ test('GPU Graph guides and public examples type-check with strict bindings', () 
   const roots = [
     ...sources.keys(),
     ...examples,
+    resolve('examples/v10/gpu-graph-studio/src/orbits.ts'),
     ...fileNames.filter(path => path.endsWith('gpu-result-selection.node.spec.ts'))
   ];
   const program = ts.createProgram(roots, options, host);

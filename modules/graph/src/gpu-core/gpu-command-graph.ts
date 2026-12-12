@@ -1584,6 +1584,19 @@ function destroyGraphContributions(
     throw new AggregateError(errors, 'Command graph contribution cleanup failed');
 }
 
+/** Validated GPU imports for persistent graphs without frame-scoped resources. */
+type FixedImports = {
+  /** Physical buffers indexed by scheduled handle. */
+  buffers: Map<GPUGraphBufferHandle, Buffer>;
+  /** Fixed texture bindings have no changing frame IDs. */
+  textures: {
+    textures: Map<GPUGraphTextureHandle, Texture>;
+    frameIds: Map<GPUGraphTextureHandle, number>;
+  };
+  /** Persistent graphs have no external images. */
+  external: ReturnType<CompiledGPUCommandGraph['resolveExternalTextures']>;
+};
+
 /**
  * Executable, fixed-capacity command graph.
  *
@@ -1754,13 +1767,57 @@ export class CompiledGPUCommandGraph<Parameters = void> {
     });
   }
 
+  /** @internal Resolve fixed GPU imports once per binding set. Frame-scoped resources require normal encoding. */
+  bindResources(options: GPUCommandGraphEncodeOptions<Parameters>) {
+    const imports = {
+      buffers: this.resolveImportedBuffers(options.buffers ?? {}),
+      textures: this.resolveImportedTextures(options.textures ?? {}, {}),
+      external: this.resolveExternalTextures({})
+    };
+    const resources = [...imports.buffers.values(), ...imports.textures.textures.values()];
+    return (encoder: CommandEncoder, collectStats = true) => {
+      for (const resource of resources)
+        if (resource.destroyed) throw new Error('Destroyed executable binding');
+      return this.encodeNodeRange(
+        encoder,
+        options,
+        0,
+        this.compiledNodes.length,
+        undefined,
+        imports,
+        collectStats
+      );
+    };
+  }
+
+  /** Ordinary callers always receive statistics. Direct execution can omit them. */
   private encodeNodeRange(
     commandEncoder: CommandEncoder,
     options: GPUCommandGraphEncodeOptions<Parameters>,
     firstNodeIndex: number,
     nextNodeIndex: number,
     frame?: GPUGraphFrame
-  ): GPUCommandGraphEncoding {
+  ): GPUCommandGraphEncoding;
+  /** Fixed imports and optional statistics for persistent execution. */
+  private encodeNodeRange(
+    commandEncoder: CommandEncoder,
+    options: GPUCommandGraphEncodeOptions<Parameters>,
+    firstNodeIndex: number,
+    nextNodeIndex: number,
+    frame: undefined,
+    imports: FixedImports,
+    collectStats: boolean
+  ): GPUCommandGraphEncoding | undefined;
+  /** Encode a contiguous range of scheduled operations. */
+  private encodeNodeRange(
+    commandEncoder: CommandEncoder,
+    options: GPUCommandGraphEncodeOptions<Parameters>,
+    firstNodeIndex: number,
+    nextNodeIndex: number,
+    frame?: GPUGraphFrame,
+    imports?: FixedImports,
+    collectStats = true
+  ): GPUCommandGraphEncoding | undefined {
     if (this.destroyed) {
       throw new Error(`CompiledGPUCommandGraph "${this.id}" has been destroyed`);
     }
@@ -1772,14 +1829,14 @@ export class CompiledGPUCommandGraph<Parameters = void> {
       throw new Error('GPUCommandGraph command encoder must belong to the graph device');
     }
 
-    const encodingStartTime = getTimestampMilliseconds();
-    const importedBuffers = this.resolveImportedBuffers(options.buffers ?? {});
+    const encodingStartTime = collectStats ? getTimestampMilliseconds() : 0;
+    const importedBuffers = imports?.buffers ?? this.resolveImportedBuffers(options.buffers ?? {});
     validateEncodingFrameId(options.frameTextures ?? {}, options.externalTextures ?? {});
-    const importedTextureResult = this.resolveImportedTextures(
-      options.textures ?? {},
-      options.frameTextures ?? {}
-    );
-    const externalTextureResult = this.resolveExternalTextures(options.externalTextures ?? {});
+    const importedTextureResult =
+      imports?.textures ??
+      this.resolveImportedTextures(options.textures ?? {}, options.frameTextures ?? {});
+    const externalTextureResult =
+      imports?.external ?? this.resolveExternalTextures(options.externalTextures ?? {});
     for (const [handle, nextFrameId] of importedTextureResult.frameIds) {
       this.lastFrameIds.set(handle, nextFrameId);
     }
@@ -1892,7 +1949,7 @@ export class CompiledGPUCommandGraph<Parameters = void> {
     try {
       for (let nodeIndex = firstNodeIndex; nodeIndex < nextNodeIndex; nodeIndex++) {
         const {node, executable} = this.compiledNodes[nodeIndex];
-        const nodeStartTime = getTimestampMilliseconds();
+        const nodeStartTime = collectStats ? getTimestampMilliseconds() : 0;
         if (node.condition?.source === 'cpu') {
           let shouldExecute = false;
           try {
@@ -1904,6 +1961,7 @@ export class CompiledGPUCommandGraph<Parameters = void> {
             );
           }
           if (!shouldExecute) {
+            if (!collectStats) continue;
             const nodeEndTime = getTimestampMilliseconds();
             encodedNodes.push({
               stats: {
@@ -2022,6 +2080,7 @@ export class CompiledGPUCommandGraph<Parameters = void> {
             (executable as GPUCommandGraphCopyExecutable<Parameters>).encode(baseContext);
             break;
         }
+        if (!collectStats) continue;
         const nodeEndTime = getTimestampMilliseconds();
         encodedNodes.push({
           stats: {
@@ -2053,6 +2112,7 @@ export class CompiledGPUCommandGraph<Parameters = void> {
     } finally {
       endActiveComputePass();
     }
+    if (!collectStats) return undefined;
     const encodingEndTime = getTimestampMilliseconds();
     return new GPUCommandGraphEncoding(
       encodedNodes,

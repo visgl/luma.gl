@@ -178,7 +178,7 @@ for (const simple of [false, true]) {
     });
     const submit = vi.spyOn(device, 'submit');
     expect(compiled.supportsCallerOwnedEncoding).toBe(true);
-    const execution = compiled.prepare({
+    const execution = compiled.createInvocation({
       inputs: {image: source},
       outputTargets: {result: destination}
     });
