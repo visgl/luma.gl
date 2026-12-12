@@ -6,6 +6,7 @@ import {assert, Buffer, Texture} from '@luma.gl/core/api';
 import {RenderKernel} from '../kernels/render-kernel';
 import {
   acceptsStridedRows,
+  rebindable,
   packedRowInputs,
   type GPUGraphOperationLoweringContext
 } from '../api/graph/compiler/gpu-graph-lowering';
@@ -81,6 +82,7 @@ type RowStep = {
   /** Independent partitions can be processed without global addressing. */
   partitioned?: boolean;
   [acceptsStridedRows]: true;
+  [rebindable]: true;
   backendLowerings: {lowerWebGL: typeof lowerWebGL; lowerWebGPU: typeof lowerWebGPU};
   id: string;
   type: string;
@@ -474,6 +476,7 @@ export const gpuSequence = {
       id,
       type: 'sequence',
       [acceptsStridedRows]: true,
+      [rebindable]: true,
       backendLowerings: gpuSequence,
       inputs: [],
       output,
@@ -499,6 +502,7 @@ export const gpuGather = {
       id,
       type: 'gather',
       [acceptsStridedRows]: true,
+      [rebindable]: true,
       backendLowerings: gpuGather,
       inputs: [input, indices],
       output,
@@ -566,6 +570,7 @@ export const gpuSegmentMap = {
       id,
       type: 'segment-map',
       [acceptsStridedRows]: true,
+      [rebindable]: true,
       backendLowerings: gpuSegmentMap,
       inputs: [starts],
       output,
@@ -608,6 +613,7 @@ export const gpuExtent = {
       id,
       type: 'extent',
       [acceptsStridedRows]: true,
+      [rebindable]: true,
       backendLowerings: gpuExtent,
       inputs: [input],
       output,
@@ -704,6 +710,7 @@ export const gpuInterleave = {
       id,
       type: 'interleave',
       [acceptsStridedRows]: true,
+      [rebindable]: true,
       backendLowerings: gpuInterleave,
       partitioned: !repeat.some(Boolean),
       inputs: names,

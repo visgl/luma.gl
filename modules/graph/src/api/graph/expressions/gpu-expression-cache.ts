@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {GPUFullscreenDrawStep} from '../operations/gpu-fullscreen-draw-step';
-import {GPUCopyOperation} from '../operations/gpu-transfer-operation';
+import {rebindable} from '../compiler/gpu-graph-lowering';
 import {GPULoopOperation} from '../operations/gpu-control-flow-operation';
 import type {GPUGraphEntry} from '../gpu-operation';
 import {Buffer, Texture} from '@luma.gl/core/api';
@@ -11,7 +10,6 @@ import type {CompiledGPUCommandGraph} from '../commands/gpu-command-graph';
 import type {GPUGraphLoweringReport} from '../compiler/gpu-graph-compiler';
 import type {GPUVector} from '../../data/gpu-vector';
 import type {GPUExpressionInvocation} from '../compiler/gpu-expression-plan';
-import {GPUExpressionStep} from './gpu-expression-step';
 
 /** One reusable specialization. No input or output buffers are retained. @internal */
 export type GPUExpressionExecutable = {
@@ -36,15 +34,17 @@ export type GPUExpressionBindings = {
 };
 
 /** Only operations whose physical imports are entirely rebound at encoding time. */
-function supportsRebinding(operation: GPUGraphEntry): boolean {
-  return (
-    operation instanceof GPUExpressionStep ||
-    operation instanceof GPUFullscreenDrawStep ||
-    operation instanceof GPUCopyOperation ||
-    (operation instanceof GPULoopOperation &&
-      !operation.predicate &&
-      operation.operations.every(supportsRebinding))
-  );
+function getReuseBlocker(operations: readonly GPUGraphEntry[]): string | undefined {
+  for (const operation of operations) {
+    if (operation instanceof GPULoopOperation && !operation.predicate) {
+      const reason = getReuseBlocker(operation.operations);
+      if (reason) return reason;
+    } else if (!(rebindable in operation && operation[rebindable] === true)) {
+      const name = 'id' in operation ? operation.id : 'command producer';
+      return 'Unsupported operation or conditional control flow: ' + name;
+    }
+  }
+  return undefined;
 }
 
 /** Describe an eligible layout or report the constraint preventing reuse. */
@@ -53,8 +53,9 @@ export function getExpressionBindings(
   replacements?: ReadonlyMap<string, GPUVector | Texture>
 ): GPUExpressionBindings | string {
   const {program, values} = invocation;
-  if (!program.operations.length || !program.operations.every(supportsRebinding))
-    return 'Unsupported operation or conditional control flow';
+  if (!program.operations.length) return 'Empty program';
+  const blocker = getReuseBlocker(program.operations);
+  if (blocker) return blocker;
   const textures: Record<string, Texture> = Object.create(null);
   const seenTextures = new Set<Texture>();
   const buffers: Record<string, Buffer> = Object.create(null);
@@ -96,6 +97,8 @@ export function getExpressionBindings(
       if (!(buffer instanceof Buffer) || seen.has(buffer) || chunk.nullBitmap || chunk.valueOffsets)
         return 'Aliased or non-dense buffer';
       if (!scalar && !(buffer.usage & Buffer.STORAGE)) return 'Copy-only buffer';
+      const usage = program.slotUsages.get(name) ?? 0;
+      if ((buffer.usage & usage) !== usage) return 'Missing reusable buffer usage for ' + name;
       seen.add(buffer);
       const slot = value.data.length === 1 ? id : id + '-chunk-' + index;
       if (Object.hasOwn(buffers, slot)) return 'Duplicate binding slot';

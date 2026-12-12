@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {GPUCompaction} from '../../../gpu-primitives/gpu-compaction';
-import type {GPUGraphOperationLoweringContext} from '../compiler/gpu-graph-lowering';
+import {rebindable, type GPUGraphOperationLoweringContext} from '../compiler/gpu-graph-lowering';
 import {BoundGraphOperation, type GPUGraphOperation} from '../gpu-operation-definition';
 
 const uintVector = {type: 'vector', format: 'uint32'} as const;
@@ -23,6 +23,7 @@ export type GPUCompactProps = Readonly<
 export const gpuCompact = {
   /** Semantic discriminator for this operation in planning and diagnostics. */
   type: 'compaction',
+  [rebindable]: true,
   /** Input vector and per-row inclusion flags for stable compaction. */
   inputs: inputPorts,
   /** Compacted rows and the scalar count of retained rows. */

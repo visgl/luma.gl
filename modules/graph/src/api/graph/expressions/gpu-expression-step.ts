@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {rebindable} from '../compiler/gpu-graph-lowering';
 import type {gpuExpression} from './gpu-expression-operation';
 
 import {parse, type Expression} from '@math.gl/sql/expressions';
@@ -31,6 +32,8 @@ export abstract class GPUExpressionStep implements GPUGraphStep {
     return this.definition.getContract(this);
   }
   readonly type = 'expression';
+  /** @internal */
+  readonly [rebindable] = true;
   readonly id: string;
   readonly output: string;
   readonly expression: string | GPUExpressionAST;
