@@ -6,8 +6,11 @@ import {expect, test} from 'vitest';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPUFFT1D} from '../../src/gpu-primitives/gpu-fft1d';
 import {GPUConvolution} from '../../src/gpu-primitives/gpu-convolution';
-import {type GPUGraphDataView, type GPUGraphVectorView} from '../../src/graph/gpu-command-graph';
-import {BatchConformanceFixture} from '../graph/batch-conformance-utils';
+import {
+  type GPUGraphDataView,
+  type GPUGraphVectorView
+} from '../../src/api/graph/gpu-command-graph';
+import {BatchConformanceFixture} from '../api/graph/batch-conformance-utils';
 
 const fftCases = [
   {length: 2, batchCount: 3, input: [0, 1, 0, 2, 3], output: [2, 0, 1, 3]},

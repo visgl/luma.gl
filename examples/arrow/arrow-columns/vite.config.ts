@@ -15,10 +15,11 @@ const alias = {
   '@luma.gl/engine': `${__dirname}/../../../modules/engine/src`,
   '@luma.gl/anari': `${__dirname}/../../../modules/anari/src`,
   '@luma.gl/shaders': `${__dirname}/../../../modules/shaders/src`,
-  '@luma.gl/graph/gpu-simple-graph/cpu': `${__dirname}/../../../modules/graph/src/gpu-simple-graph/operations/cpu`,
-  '@luma.gl/graph/gpu-simple-graph/webgl': `${__dirname}/../../../modules/graph/src/gpu-simple-graph/operations/webgl`,
-  '@luma.gl/graph/gpu-simple-graph/webgpu': `${__dirname}/../../../modules/graph/src/gpu-simple-graph/operations/webgpu`,
-  '@luma.gl/graph/gpu-simple-graph': `${__dirname}/../../../modules/graph/src/gpu-simple-graph`,
+  '@luma.gl/graph/_internal/dynamic-resources': `${__dirname}/../../../modules/graph/src/api/dynamic-resources`,
+  '@luma.gl/graph/gpu-simple-graph/cpu': `${__dirname}/../../../modules/graph/src/api/simple-graph/operations/cpu`,
+  '@luma.gl/graph/gpu-simple-graph/webgl': `${__dirname}/../../../modules/graph/src/api/simple-graph/operations/webgl`,
+  '@luma.gl/graph/gpu-simple-graph/webgpu': `${__dirname}/../../../modules/graph/src/api/simple-graph/operations/webgpu`,
+  '@luma.gl/graph/gpu-simple-graph': `${__dirname}/../../../modules/graph/src/api/simple-graph`,
   '@luma.gl/graph': `${__dirname}/../../../modules/graph/src`,
   '@luma.gl/core/webgpu': `${__dirname}/../../../modules/core/src/webgpu`
 };

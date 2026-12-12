@@ -9,7 +9,7 @@ import {
   type CompiledGPUDataFrameJoinPairs,
   type GPUDataFrameJoinPairsOptions
 } from './gpu-join-pairs';
-import type {GPUCommandGraph} from '../graph/gpu-command-graph';
+import type {GPUCommandGraph} from '../api/graph/gpu-command-graph';
 import type {GPUDataFrameQueryParameters} from './gpu-query-compiler';
 import type {BufferLayout} from '@luma.gl/core/api';
 import {

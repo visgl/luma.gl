@@ -2,25 +2,25 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {lowerDispatchCommand} from '../graph/gpu-declarative-command';
-import type {GPUCommandGraphNode} from '../graph/gpu-command-node';
+import {lowerDispatchCommand} from '../api/graph/gpu-declarative-command';
+import type {GPUCommandGraphNode} from '../api/graph/gpu-command-node';
 import {Buffer} from '@luma.gl/core/api';
 import {
   GPUCommandGraph,
   type GPUGraphBufferHandle,
   type GPUGraphDataView
-} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-graph';
 import {
   createTransientView,
   doGraphDataViewsOverlap,
   getViewElementOffset,
   validatePackedUint32View
-} from '../graph/graph-data-view-utils';
+} from '../api/graph/graph-data-view-utils';
 import {
   getGPUShaderSubgroupStrategy,
   getSubgroupBallotHelpersWGSL,
   getSubgroupCoalescedAtomicAddWGSL
-} from '../graph/utils/gpu-subgroup-utils';
+} from '../api/graph/utils/gpu-subgroup-utils';
 
 const CHUNKED_SCATTER_WORKGROUP_SIZE = 256;
 const PORTABLE_WORKGROUPS_PER_DIMENSION = 65_535;

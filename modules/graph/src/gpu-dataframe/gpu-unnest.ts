@@ -7,13 +7,13 @@ import {graphDispose} from '../utils/graph-dispose';
 import {Buffer, type CommandEncoder} from '@luma.gl/core/api';
 import {GPUData, type GPUVector, type GPUTable, type GPUField} from '../api/data';
 import {GPUScan} from '../gpu-primitives/gpu-scan';
-import {createTransientView, getViewElementOffset} from '../graph/graph-data-view-utils';
+import {createTransientView, getViewElementOffset} from '../api/graph/graph-data-view-utils';
 import {
   type CompiledGPUCommandGraph,
   type GPUCommandGraph,
   type GPUGraphDataView
-} from '../graph/gpu-command-graph';
-import {type GPUCommandGraphContribution} from '../graph/gpu-command-node';
+} from '../api/graph/gpu-command-graph';
+import {type GPUCommandGraphContribution} from '../api/graph/gpu-command-node';
 import {
   getGPUDataFrameCountWord,
   type GPUDataFrameBoundedRowCounts,

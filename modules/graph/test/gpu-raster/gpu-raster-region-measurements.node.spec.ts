@@ -9,7 +9,7 @@ import {
   GPUGraphDataView,
   type GPUCommandGraph,
   type GPUCommandGraphComputeNode
-} from '../../src/graph/gpu-command-graph';
+} from '../../src/api/graph/gpu-command-graph';
 import {
   getRasterRegionWorldCentroid,
   GPURasterRegionMeasurements,

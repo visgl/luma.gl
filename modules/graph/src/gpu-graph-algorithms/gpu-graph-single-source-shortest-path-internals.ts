@@ -14,13 +14,13 @@ import type {
   GPUCommandGraphGPUIndirectCondition,
   GPUGraphDataView,
   GPUGraphVectorView
-} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-graph';
 import {
   type GPUBoundedDispatchLayout,
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../graph/gpu-dispatch-utils';
-import {createTransientView, getViewElementOffset} from '../graph/graph-data-view-utils';
+} from '../api/graph/gpu-dispatch-utils';
+import {createTransientView, getViewElementOffset} from '../api/graph/graph-data-view-utils';
 import type {GPUGraphAlgorithmsSingleSourceShortestPath} from './gpu-graph-single-source-shortest-path';
 import type {GPUGraphAlgorithmsAdjacency} from './gpu-graph-topology';
 

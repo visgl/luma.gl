@@ -4,7 +4,7 @@
 import {graphDispose} from '../../utils/graph-dispose';
 import {assert, Buffer, Texture, type Device, type QuerySet} from '@luma.gl/core/api';
 import {Kernel} from '../../execution/compute/kernel';
-import {GPUCommandGraph, type CompiledGPUCommandGraph} from '../../graph/gpu-command-graph';
+import {GPUCommandGraph, type CompiledGPUCommandGraph} from '../../api/graph/gpu-command-graph';
 import {SphericalFlowField, type SphericalVectorFieldInput} from './spherical-flow-field';
 import type {SphericalFlowGraphProps} from './spherical-flow-graph';
 import type {ScientificFlowTraceResult} from './scientific-flow-tracer';

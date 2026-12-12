@@ -81,7 +81,7 @@ export const PUBLIC_PACKAGE_API_INVENTORY: readonly PublicPackageDocumentation[]
   },
   {
     packageName: '@luma.gl/graph/gpu-simple-graph',
-    entryPoint: 'modules/graph/src/gpu-simple-graph/index.ts',
+    entryPoint: 'modules/graph/src/api/simple-graph/index.ts',
     documentation: {
       kind: 'curated',
       defaultRoute: '/docs/packages/graph/gpu-simple-graph/gpu-evaluation',

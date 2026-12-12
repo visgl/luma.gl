@@ -4,7 +4,7 @@
 import {expect, it} from 'vitest';
 import {Matrix4} from '@math.gl/core/matrix';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUCommandGraph} from '../../src/graph/gpu-command-graph';
+import {GPUCommandGraph} from '../../src/api/graph/gpu-command-graph';
 import {GPURigidBodyWorld, type GPURigidBody, type GPURigidBodyState} from '../../src/gpu-physics';
 
 export function registerStackQualification(

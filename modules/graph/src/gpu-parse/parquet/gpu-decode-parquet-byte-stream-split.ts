@@ -3,14 +3,14 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {assert, Buffer, type Device} from '@luma.gl/core/api';
-import type {GPUCommandGraph} from '../../graph/gpu-command-graph';
-import type {GPUGraphDataView} from '../../graph/gpu-command-graph-types';
+import type {GPUCommandGraph} from '../../api/graph/gpu-command-graph';
+import type {GPUGraphDataView} from '../../api/graph/gpu-command-graph-types';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../../graph/gpu-command-node';
-import {validatePackedUint32View} from '../../graph/graph-data-view-utils';
+} from '../../api/graph/gpu-command-node';
+import {validatePackedUint32View} from '../../api/graph/graph-data-view-utils';
 import {GPUData} from '../../api/gpu-data';
 import {GPUVector} from '../../api/gpu-vector';
 import {

@@ -4,12 +4,12 @@
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuSpatial.
 
 import {GPU_GRID_COORDINATE_WGSL} from './gpu-grid-coordinate';
-import {type GPUCommandGraphNode} from '../graph/gpu-command-node';
+import {type GPUCommandGraphNode} from '../api/graph/gpu-command-node';
 import {
   GPUCommandGraph,
   type GPUGraphDataView,
   type GPUGraphVectorView
-} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-graph';
 import type {GPUGridIndexBounds, GPUGridIndexSize} from './gpu-grid-index';
 import {
   doGraphDataViewsOverlap,
@@ -17,14 +17,14 @@ import {
   getViewElementOffset,
   validatePackedUint32View,
   validatePackedView
-} from '../graph/graph-data-view-utils';
+} from '../api/graph/graph-data-view-utils';
 
 import {
   createChunkNode,
   getGraphDataRange,
   validateChunkViews
-} from '../graph/utils/gpu-chunk-utils';
-import {alignGraphVectorViews, getGraphVectorData} from '../graph/graph-vector-view-utils';
+} from '../api/graph/utils/gpu-chunk-utils';
+import {alignGraphVectorViews, getGraphVectorData} from '../api/graph/graph-vector-view-utils';
 import {
   getGPUGridIndexDispatchLayout,
   getGPUGridIndexInvocationIndexSource

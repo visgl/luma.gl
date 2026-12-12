@@ -77,7 +77,7 @@ it('rejects device capacity before allocating or marking the world attached', ()
   for (let attempt = 0; attempt < 2; attempt++) {
     expect(() =>
       world.addToGraph(
-        definition as unknown as import('../../src/graph/gpu-command-graph').GPUCommandGraph
+        definition as unknown as import('../../src/api/graph/gpu-command-graph').GPUCommandGraph
       )
     ).toThrow('storage exceeds');
     expect(world.positions).toBe(null);

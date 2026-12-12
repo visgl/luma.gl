@@ -5,7 +5,7 @@
 import {expect, test} from 'vitest';
 import {Buffer} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUCommandGraph} from '../../src/graph/gpu-command-graph';
+import {GPUCommandGraph} from '../../src/api/graph/gpu-command-graph';
 import {addGPUGraphAlgorithmsModularity} from '@luma.gl/graph/gpu-graph-algorithms';
 
 test.each([true, false])('CSR modularity matches a CPU reference (directed=%s)', async directed => {

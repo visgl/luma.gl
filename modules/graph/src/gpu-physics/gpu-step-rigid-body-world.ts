@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUCommandGraph} from '../graph/gpu-command-graph';
+import type {GPUCommandGraph} from '../api/graph/gpu-command-graph';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../graph/gpu-command-node';
+} from '../api/graph/gpu-command-node';
 import type {GPUArticulationWorldContact} from './articulation-world-contacts';
 import {
   GPURigidBodyWorld,

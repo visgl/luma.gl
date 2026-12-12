@@ -5,16 +5,16 @@
 import {expect, it} from 'vitest';
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {webgpuAdapter} from '@luma.gl/core/webgpu';
-import {DrawCommandBuffer} from '../../src/graph/draw-command-buffer';
+import {DrawCommandBuffer} from '../../src/api/graph/draw-command-buffer';
 import {
   GPUCommandGraph,
   GPUGraphVectorView,
   type GPUGraphDataView
-} from '../../src/graph/gpu-command-graph';
-import {GPUGraph} from '../../src/graph/gpu-graph';
-import {gpuExpression} from '../../src/graph/gpu-expression-operation';
-import {gpuGroupAggregate} from '../../src/graph/gpu-semantic-aggregation-operation';
-import {gpuScalarLiteral} from '../../src/graph/gpu-semantic-state-operation';
+} from '../../src/api/graph/gpu-command-graph';
+import {GPUGraph} from '../../src/api/graph/gpu-graph';
+import {gpuExpression} from '../../src/api/graph/gpu-expression-operation';
+import {gpuGroupAggregate} from '../../src/api/graph/gpu-semantic-aggregation-operation';
+import {gpuScalarLiteral} from '../../src/api/graph/gpu-semantic-state-operation';
 import {GPUSceneDrawGeneration} from '../../src/gpu-scene/gpu-scene-draw-generation';
 import {GPUSceneResourceGroups} from '../../src/gpu-scene/gpu-scene-resource-groups';
 import {

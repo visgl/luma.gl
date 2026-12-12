@@ -12,7 +12,7 @@ import {
   GPU_FFT1D_MIN_LENGTH,
   makeGPUFFT1DStats
 } from '../../src/gpu-primitives/gpu-fft1d';
-import {GPUCommandGraph} from '../../src/graph/gpu-command-graph';
+import {GPUCommandGraph} from '../../src/api/graph/gpu-command-graph';
 import {WgslReflect} from 'wgsl_reflect';
 import {getGPUFFT1DShaderSource} from '../../src/gpu-primitives/gpu-fft1d';
 import {GPU_FFT2D_SHADER} from '../../src/gpu-primitives/gpu-fft2d-shaders';

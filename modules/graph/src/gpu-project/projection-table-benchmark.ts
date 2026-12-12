@@ -5,7 +5,7 @@
 
 import {Buffer, type Device, type DeviceInfo} from '@luma.gl/core/api';
 import {GPUData} from '../api/data';
-import {GPUCommandGraph, type CompiledGPUCommandGraph} from '../graph/gpu-command-graph';
+import {GPUCommandGraph, type CompiledGPUCommandGraph} from '../api/graph/gpu-command-graph';
 import {GPURecordBatch} from '../gpu-tables/table/gpu-record-batch';
 import {GPUTable} from '../gpu-tables/table/gpu-table';
 import type {GPUTypeMap} from '../gpu-tables/table/gpu-schema';

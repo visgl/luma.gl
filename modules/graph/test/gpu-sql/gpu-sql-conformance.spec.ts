@@ -7,7 +7,7 @@ import {
   makeArrowTableFromGPUAnalyticsTable,
   makeGPUAnalyticsTableFromArrowTable
 } from '@luma.gl/graph/arrow';
-import {GPUCommandGraph} from '../../src/graph/gpu-command-graph';
+import {GPUCommandGraph} from '../../src/api/graph/gpu-command-graph';
 import {
   CompiledGPUDataFrameGlobalSort,
   CompiledGPUDataFrameGroupedAggregation,

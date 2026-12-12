@@ -9,7 +9,7 @@ import {
   GPU_GALLOPING_SEARCH_UNSORTED_QUERIES,
   type GPUGallopingSearchFormat
 } from '../../src/gpu-primitives/gpu-galloping-search';
-import {GPUCommandGraph, type GPUGraphDataView} from '../../src/graph/gpu-command-graph';
+import {GPUCommandGraph, type GPUGraphDataView} from '../../src/api/graph/gpu-command-graph';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 const BUFFER_USAGE = Buffer.STORAGE | Buffer.COPY_DST | Buffer.COPY_SRC;

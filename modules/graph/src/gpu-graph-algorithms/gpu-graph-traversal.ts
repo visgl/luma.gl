@@ -3,25 +3,28 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuGraph.
 
-import {type GPUCommandGraphNode} from '../graph/gpu-command-node';
-import {lowerDispatchCommand, getDispatchBufferBindings} from '../graph/gpu-declarative-command';
+import {type GPUCommandGraphNode} from '../api/graph/gpu-command-node';
+import {
+  lowerDispatchCommand,
+  getDispatchBufferBindings
+} from '../api/graph/gpu-declarative-command';
 import {
   GPUCommandGraph,
   GPUGraphVectorView,
   type GPUGraphBufferUse,
   type GPUGraphDataView
-} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-graph';
 import {
   type GPUBoundedDispatchLayout,
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../graph/gpu-dispatch-utils';
+} from '../api/graph/gpu-dispatch-utils';
 import {
   createTransientView,
   createTransientVectorView,
   getViewElementOffset,
   validatePackedUint32View
-} from '../graph/graph-data-view-utils';
+} from '../api/graph/graph-data-view-utils';
 
 const GRAPH_TRAVERSAL_WORKGROUP_SIZE = 256;
 const MAXIMUM_GRAPH_TRAVERSAL_DEPTH = 1024;

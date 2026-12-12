@@ -3,21 +3,24 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {graphDispose} from '../utils/graph-dispose';
-import {type GPUCommandGraphNode} from '../graph/gpu-command-node';
+import {type GPUCommandGraphNode} from '../api/graph/gpu-command-node';
 import {Buffer} from '@luma.gl/core/api';
-import {lowerDispatchCommand, getDispatchBufferBindings} from '../graph/gpu-declarative-command';
+import {
+  lowerDispatchCommand,
+  getDispatchBufferBindings
+} from '../api/graph/gpu-declarative-command';
 import {getGPUVectorFormatInfo, type GPUVectorFormat} from '../api/data';
 import {
   GPUCommandGraph,
   type GPUGraphBufferUse,
   type GPUGraphDataView
-} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-graph';
 import {
   doGraphDataViewsOverlap,
   getViewElementOffset,
   validatePackedUint32View,
   validatePackedView
-} from '../graph/graph-data-view-utils';
+} from '../api/graph/graph-data-view-utils';
 import {GPUVisibilityWorkflow} from './gpu-visibility-workflow';
 
 const VIRTUAL_GEOMETRY_WORKGROUP_SIZE = 256;

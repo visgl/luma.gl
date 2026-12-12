@@ -2,32 +2,35 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {alignGraphVectorViews} from '../graph/graph-vector-view-utils';
+import {alignGraphVectorViews} from '../api/graph/graph-vector-view-utils';
 
-import {type GPUCommandGraphNode} from '../graph/gpu-command-node';
-import {lowerDispatchCommand, getDispatchBufferBindings} from '../graph/gpu-declarative-command';
+import {type GPUCommandGraphNode} from '../api/graph/gpu-command-node';
+import {
+  lowerDispatchCommand,
+  getDispatchBufferBindings
+} from '../api/graph/gpu-declarative-command';
 import {
   GPUCommandGraph,
   GPUGraphVectorView,
   type GPUGraphBufferUse,
   type GPUGraphDataView
-} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-graph';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource,
   type GPUBoundedDispatchLayout
-} from '../graph/gpu-dispatch-utils';
+} from '../api/graph/gpu-dispatch-utils';
 import {
   createTransientView,
   getViewElementOffset,
   validatePackedView,
   validatePackedUint32View
-} from '../graph/graph-data-view-utils';
+} from '../api/graph/graph-data-view-utils';
 import {
   getGPUShaderSubgroupStrategy,
   getSubgroupBallotHelpersWGSL,
   getSubgroupCoalescedAtomicAddWGSL
-} from '../graph/utils/gpu-subgroup-utils';
+} from '../api/graph/utils/gpu-subgroup-utils';
 
 const GROUP_AGGREGATION_WORKGROUP_SIZE = 256;
 const MAXIMUM_LOCAL_GROUP_COUNT = 256;

@@ -9,10 +9,10 @@ import {
   type GPUGraphBufferUse,
   type GPUGraphDataView,
   type GPUGraphVectorView
-} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-graph';
 import {GPUReduction} from '../gpu-primitives/gpu-reduction';
 import {GPUVisibilityWorkflow} from '../gpu-scene/gpu-visibility-workflow';
-import {createTransientView, getViewElementOffset} from '../graph/graph-data-view-utils';
+import {createTransientView, getViewElementOffset} from '../api/graph/graph-data-view-utils';
 import {
   LU_ANALYTICS_WORKGROUP_SIZE,
   addGPUAnalyticsComputePass,

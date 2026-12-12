@@ -6,8 +6,8 @@ import {expect, it} from 'vitest';
 import {
   addGPUCommandNodes,
   type GPUCommandGraphNodeProducer
-} from '../../src/graph/gpu-command-node';
-import type {GPUCommandGraph, GPUGraphDataView} from '../../src/graph/gpu-command-graph';
+} from '../../src/api/graph/gpu-command-node';
+import type {GPUCommandGraph, GPUGraphDataView} from '../../src/api/graph/gpu-command-graph';
 import {GPUBVH, type GPUBVHStrategy} from '../../src/gpu-spatial-index/gpu-bvh';
 
 type RecordedGraphNode = {

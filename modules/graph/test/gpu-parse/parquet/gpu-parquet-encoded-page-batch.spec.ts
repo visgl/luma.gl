@@ -5,7 +5,7 @@ import {expect, it} from 'vitest';
 
 import type {ParquetEncodedPageBatch} from '@loaders.gl/tables/parquet';
 import {Buffer, type Device} from '@luma.gl/core/api';
-import {GPUCommandGraph, type GPUGraphDataView} from '../../../src/graph/gpu-command-graph';
+import {GPUCommandGraph, type GPUGraphDataView} from '../../../src/api/graph/gpu-command-graph';
 import {
   addGPUParquetEncodedPageBatchToGraph,
   createGPUParquetEncodedPageBatchInputBuffer,

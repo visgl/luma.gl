@@ -14,7 +14,7 @@ import {
   gpuModularity,
   gpuOptimizeModularity
 } from '@luma.gl/graph/gpu-graph-algorithms';
-import {GPUCommandGraph} from '../../src/graph/gpu-command-graph';
+import {GPUCommandGraph} from '../../src/api/graph/gpu-command-graph';
 import {expect, expectTypeOf, test, vi} from 'vitest';
 
 async function read(vector: GPUVector<'uint32' | 'float32'>) {

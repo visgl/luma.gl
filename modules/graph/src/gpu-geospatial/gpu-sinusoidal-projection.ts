@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuSpatial.
 
-import {type GPUCommandGraph} from '../graph/gpu-command-graph';
+import {type GPUCommandGraph} from '../api/graph/gpu-command-graph';
 import type {GPUFloat32Positions, GPUFloat64Positions} from './types';
 import {
   GEOSPATIAL_WORKGROUP_SIZE,

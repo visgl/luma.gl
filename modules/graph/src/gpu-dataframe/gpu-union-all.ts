@@ -15,8 +15,8 @@ import {GPUVisibilityWorkflow} from '../gpu-scene/gpu-visibility-workflow';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../graph/gpu-command-node';
-import {type GPUCommandGraph} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-node';
+import {type GPUCommandGraph} from '../api/graph/gpu-command-graph';
 import {
   GPUDataFrame,
   createBorrowedDataFrameData,

@@ -4,8 +4,8 @@
 
 import {assert} from '@luma.gl/core/api';
 import {DynamicBuffer} from '../api/dynamic-resources/index';
-import {gpuCommand} from '../graph/gpu-command-operation';
-import {type GPUGraphOperation} from '../graph/gpu-operation-definition';
+import {gpuCommand} from '../api/graph/gpu-command-operation';
+import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
 import type {GPUSphereWorld} from './gpu-sphere-world';
 
 /** A caller-owned solver and the names of its two packed float32x4 state vectors. */

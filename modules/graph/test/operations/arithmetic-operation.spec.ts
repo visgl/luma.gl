@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, test} from 'vitest';
-import {GPUDataEvaluator} from '../../src/gpu-simple-graph/operation/gpu-data-evaluator';
-import {ArithmeticOperation} from '../../src/gpu-simple-graph/operations/arithmetic-operation';
+import {GPUDataEvaluator} from '../../src/api/simple-graph/operation/gpu-data-evaluator';
+import {ArithmeticOperation} from '../../src/api/simple-graph/operations/arithmetic-operation';
 
 test('GPGPU#ArithmeticOperation#mergeDependenciesAndExpressions', () => {
   const a = new GPUDataEvaluator({

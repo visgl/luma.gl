@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {describe, expect, test} from 'vitest';
-import {GPUGraphBufferHandle, GPUGraphDataView} from '../../src/graph/gpu-command-graph';
+import {GPUGraphBufferHandle, GPUGraphDataView} from '../../src/api/graph/gpu-command-graph';
 import {
   GPURasterHistogram,
   type GPURasterBufferBand,

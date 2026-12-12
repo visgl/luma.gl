@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type Device} from '@luma.gl/core/api';
-import {GPUCommandGraph} from '../graph/gpu-command-graph';
+import {GPUCommandGraph} from '../api/graph/gpu-command-graph';
 import {solveBundleAdjustment, type BundleAdjustmentOptions} from './bundle-adjustment';
 import type {SparseReconstruction} from './types';
 

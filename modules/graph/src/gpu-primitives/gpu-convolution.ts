@@ -2,20 +2,20 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUCommandGraphNode} from '../graph/gpu-command-node';
+import {type GPUCommandGraphNode} from '../api/graph/gpu-command-node';
 import type {Device} from '@luma.gl/core/api';
-import {lowerDispatchCommand} from '../graph/gpu-declarative-command';
+import {lowerDispatchCommand} from '../api/graph/gpu-declarative-command';
 import {
   GPUCommandGraph,
   type GPUGraphDataView,
   type GPUGraphVectorView
-} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-graph';
 import {getGPUVectorChunks} from '../api/data';
-import {getGraphVectorData} from '../graph/graph-vector-view-utils';
+import {getGraphVectorData} from '../api/graph/graph-vector-view-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../graph/gpu-dispatch-utils';
+} from '../api/graph/gpu-dispatch-utils';
 import {
   GPU_FFT_COMMON_SHADER_SOURCE,
   GPU_FFT_MAX_LENGTH,
@@ -30,7 +30,7 @@ import {
   getViewBindingRange,
   getViewElementOffset,
   validatePackedView
-} from '../graph/graph-data-view-utils';
+} from '../api/graph/graph-data-view-utils';
 
 /** Number of invocations in direct, packing, FFT, multiply, and crop workgroups. */
 export const GPU_CONVOLUTION_WORKGROUP_SIZE = 256;

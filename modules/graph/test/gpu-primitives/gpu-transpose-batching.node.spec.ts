@@ -5,8 +5,8 @@
 import {expect, test, vi} from 'vitest';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {GPUTranspose} from '../../src/gpu-primitives/gpu-transpose';
-import {GPUGraphVectorView} from '../../src/graph/gpu-command-graph';
-import {BatchConformanceFixture} from '../graph/batch-conformance-utils';
+import {GPUGraphVectorView} from '../../src/api/graph/gpu-command-graph';
+import {BatchConformanceFixture} from '../api/graph/batch-conformance-utils';
 
 test('transpose limits dispatch to shared tiles without packing or allocating buffers', () => {
   const device = makeDevice();

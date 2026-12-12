@@ -10,15 +10,15 @@ import {
   GPUGraphVectorView,
   type GPUCommandGraph,
   type GPUGraphDataView
-} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-graph';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../graph/gpu-command-node';
-import {createTransientView} from '../graph/graph-data-view-utils';
-import {gpuCommand, type GPUCommandOperation} from '../graph/gpu-command-operation';
-import {type GPUGraphOperation} from '../graph/gpu-operation-definition';
+} from '../api/graph/gpu-command-node';
+import {createTransientView} from '../api/graph/graph-data-view-utils';
+import {gpuCommand, type GPUCommandOperation} from '../api/graph/gpu-command-operation';
+import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
 import {CPUProjectionOperation, type CPUProjectionOperationProps} from './cpu-projection-operation';
 import {GPUProjectionProgram} from './gpu-projection-program';
 import type {CompiledProjection, ProjectionInputFormat} from './projection-program';

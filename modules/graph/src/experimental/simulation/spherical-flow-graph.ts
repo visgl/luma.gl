@@ -8,8 +8,8 @@ import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
   type GPUCommandGraphEncoding
-} from '../../graph/gpu-command-graph';
-import {GPUGraphFrame} from '../../graph/gpu-graph-frame-history';
+} from '../../api/graph/gpu-command-graph';
+import {GPUGraphFrame} from '../../api/graph/gpu-graph-frame-history';
 import {FlowFramePublication, type FlowGraphStep} from './flow-frame';
 import {SphericalFlowField, type SphericalVectorFieldInput} from './spherical-flow-field';
 import {SPHERICAL_FLOW_SHADER} from './spherical-flow-shaders';

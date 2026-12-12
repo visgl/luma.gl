@@ -9,7 +9,7 @@ import {
   GPUGraphVectorView,
   type CompiledGPUCommandGraph,
   type GPUGraphDataView
-} from '../../src/graph/gpu-command-graph';
+} from '../../src/api/graph/gpu-command-graph';
 import {
   GPUCrossfilter,
   gpuCrossfilter,

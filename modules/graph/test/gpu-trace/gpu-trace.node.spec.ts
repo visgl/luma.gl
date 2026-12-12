@@ -8,7 +8,7 @@ import * as graphAuthoringModule from '@luma.gl/graph/api';
 import {GPUHierarchyLayout, GPUGallopingSearch} from '@luma.gl/graph/gpu-primitives';
 import {GPUGraphTraversal} from '@luma.gl/graph/gpu-graph-algorithms';
 import {GPUIndexPickingTarget} from '@luma.gl/graph/gpu-scene';
-import {GPUGraphBufferHandle, GPUGraphDataView} from '../../src/graph/gpu-command-graph';
+import {GPUGraphBufferHandle, GPUGraphDataView} from '../../src/api/graph/gpu-command-graph';
 import * as traceModule from '@luma.gl/graph/gpu-trace';
 import {
   GPUTraceAnalyticsOutputLayout,
@@ -117,10 +117,12 @@ describe('@luma.gl/graph/gpu-trace package boundary', () => {
     expect(primitiveExports).not.toContain('GPUTraceTemporalIndex');
     expect(primitiveExports).not.toContain('GPUTraceTemporalIndexBuilder');
     expect(primitiveExports).not.toContain('GPUTraceTimeBuckets');
-    expect(existsSync(new URL('../../src/graph/gpu-trace-scene.ts', import.meta.url))).toBe(false);
-    expect(existsSync(new URL('../../src/graph/gpu-trace-interaction.ts', import.meta.url))).toBe(
+    expect(existsSync(new URL('../../src/api/graph/gpu-trace-scene.ts', import.meta.url))).toBe(
       false
     );
+    expect(
+      existsSync(new URL('../../src/api/graph/gpu-trace-interaction.ts', import.meta.url))
+    ).toBe(false);
   });
 
   test('publishes canonical span and dependency schemas without example-specific constants', () => {

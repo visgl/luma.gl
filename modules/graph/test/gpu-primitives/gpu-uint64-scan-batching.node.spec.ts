@@ -5,8 +5,8 @@
 import {expect, test, vi} from 'vitest';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {GPUScanUint64} from '../../src/gpu-primitives/gpu-uint64-scan';
-import {GPUGraphVectorView} from '../../src/graph/gpu-command-graph';
-import {BatchConformanceFixture} from '../graph/batch-conformance-utils';
+import {GPUGraphVectorView} from '../../src/api/graph/gpu-command-graph';
+import {BatchConformanceFixture} from '../api/graph/batch-conformance-utils';
 
 test('uint64 scan validates every chunk, capacities, ownership, and writable aliases', () => {
   const device = new NullDevice({});

@@ -6,10 +6,10 @@ import {expect, test} from 'vitest';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPUVectorScalarMADD} from '../../src/gpu-primitives/gpu-elementwise-scalar';
 import {GPUDotProductScalar} from '../../src/gpu-primitives/gpu-dot-product-scalar';
-import {GPUScalarDispatchGate} from '../../src/graph/gpu-scalar-dispatch-gate';
-import {GPUScalarLiteral} from '../../src/graph/gpu-scalar-literal';
-import {createGPUScalar} from '../../src/graph/gpu-scalar';
-import {BatchConformanceFixture} from '../graph/batch-conformance-utils';
+import {GPUScalarDispatchGate} from '../../src/api/graph/gpu-scalar-dispatch-gate';
+import {GPUScalarLiteral} from '../../src/api/graph/gpu-scalar-literal';
+import {createGPUScalar} from '../../src/api/graph/gpu-scalar';
+import {BatchConformanceFixture} from '../api/graph/batch-conformance-utils';
 
 for (const profile of ['core', 'core-max'] as const) {
   test(`hierarchical dot uses bounded per-level gates (${profile})`, async () => {

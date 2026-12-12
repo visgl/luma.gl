@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUCommandGraphNode, createGPUComputeCommandNode} from '../graph/gpu-command-node';
+import {type GPUCommandGraphNode, createGPUComputeCommandNode} from '../api/graph/gpu-command-node';
 import type {Binding} from '@luma.gl/core/api';
 import {Kernel} from '../execution/compute/kernel';
 import {getGPUVectorChunks} from '../api/data';
@@ -10,19 +10,19 @@ import {
   GPUCommandGraph,
   type GPUGraphDataView,
   type GPUGraphVectorView
-} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-graph';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../graph/gpu-dispatch-utils';
+} from '../api/graph/gpu-dispatch-utils';
 import {
   doGraphDataViewsOverlap,
   getGraphDataPrefix,
   getViewBinding,
   getViewElementOffset,
   validatePackedUint32View
-} from '../graph/graph-data-view-utils';
-import {alignGraphVectorViews, getGraphVectorData} from '../graph/graph-vector-view-utils';
+} from '../api/graph/graph-data-view-utils';
+import {alignGraphVectorViews, getGraphVectorData} from '../api/graph/graph-vector-view-utils';
 
 const BYTE_RANGE_GATHER_WORKGROUP_SIZE = 256;
 

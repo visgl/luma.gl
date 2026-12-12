@@ -4,13 +4,13 @@
 
 import {assert, Buffer} from '@luma.gl/core/api';
 import {GPUData} from '../../api/gpu-data';
-import type {GPUCommandGraph} from '../../graph/gpu-command-graph';
-import type {GPUGraphDataView} from '../../graph/gpu-command-graph-types';
+import type {GPUCommandGraph} from '../../api/graph/gpu-command-graph';
+import type {GPUGraphDataView} from '../../api/graph/gpu-command-graph-types';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../../graph/gpu-command-node';
+} from '../../api/graph/gpu-command-node';
 import {
   GPURecordBatch,
   type GPURecordBatchSourceInfo

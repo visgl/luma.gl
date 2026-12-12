@@ -181,7 +181,7 @@ A hit can reduce that count to zero while `report.submissionCount` remains one.
 Run the opt-in benchmark from the repository root.
 
 ```sh
-LUMA_TEST_BROWSER_BENCHMARKS=true yarn vitest run --project headless modules/graph/test/graph/gpu-expression-reuse-benchmark.spec.ts --reporter=verbose --silent=false
+LUMA_TEST_BROWSER_BENCHMARKS=true yarn vitest run --project headless modules/graph/test/api/graph/gpu-expression-reuse-benchmark.spec.ts --reporter=verbose --silent=false
 ```
 
 It compares a cleared cache with a warm one for 1,024 and 262,144 rows. Both paths reuse

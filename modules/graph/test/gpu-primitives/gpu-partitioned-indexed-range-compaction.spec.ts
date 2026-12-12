@@ -1,4 +1,4 @@
-import {addGPUCommandNodes} from '../../src/graph/gpu-command-node';
+import {addGPUCommandNodes} from '../../src/api/graph/gpu-command-node';
 import {expect, it} from 'vitest';
 // luma.gl
 // SPDX-License-Identifier: MIT
@@ -9,7 +9,7 @@ import {
   GPUCommandGraph,
   GPUGraphVectorView,
   type GPUGraphDataView
-} from '../../src/graph/gpu-command-graph';
+} from '../../src/api/graph/gpu-command-graph';
 import {GPUPartitionedIndexedRangeCompaction} from '../../src/gpu-primitives/gpu-indexed-range-compaction';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 

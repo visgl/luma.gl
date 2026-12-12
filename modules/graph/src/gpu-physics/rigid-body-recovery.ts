@@ -4,7 +4,7 @@
 
 import {graphDispose} from '../utils/graph-dispose';
 import type {Device} from '@luma.gl/core/api';
-import {GPUCommandGraph, type GPUCommandGraphEncoding} from '../graph/gpu-command-graph';
+import {GPUCommandGraph, type GPUCommandGraphEncoding} from '../api/graph/gpu-command-graph';
 import {
   GPURigidBodyWorld,
   type GPURigidBodyGPUCheckpoint,

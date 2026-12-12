@@ -82,7 +82,14 @@ for (const name of ['GPU_LZ_BYTE_DESCRIPTOR_WORDS', 'GPU_LZ_BYTE_BATCH_JOB_WORDS
   assert.equal((await import('@luma.gl/graph/gpu-parse'))[name], require('@luma.gl/graph/gpu-parse')[name]);
 }
 const graphEsm = await import('@luma.gl/graph/api');
-const graphImplementations = new URL('graph/', graphDistributionDirectory);
+for (const load of [specifier => require(specifier), specifier => import(specifier)]) {
+  const api = await load('@luma.gl/graph/api');
+  const resources = await load('@luma.gl/graph/_internal/dynamic-resources');
+  assert.equal(resources.DynamicBuffer, api.DynamicBuffer);
+  assert.equal(resources.DynamicTexture, api.DynamicTexture);
+  assert.equal(typeof resources.resolveBufferBindingSource, 'function');
+}
+const graphImplementations = new URL('api/graph/', graphDistributionDirectory);
 for (const file of await readdir(graphImplementations, {recursive: true})) {
   if (!file.endsWith('.js')) continue;
   const esm = await import(new URL(file, graphImplementations));
@@ -318,11 +325,11 @@ assert(!('getDefaultShaderAssembler' in shadersApi.ShaderAssembler));
 process.stdout.write('Verified standalone shader contracts and core CommonJS identity.\n');
 
 // SimpleGraph and evaluator exports retain one implementation per module format.
-const simpleGraphApi = require('../modules/graph/dist/gpu-simple-graph/index.cjs');
-const evaluatorApi = require('../modules/graph/dist/gpu-simple-graph/operation/gpu-data-evaluator.cjs');
+const simpleGraphApi = require('../modules/graph/dist/api/simple-graph/index.cjs');
+const evaluatorApi = require('../modules/graph/dist/api/simple-graph/operation/gpu-data-evaluator.cjs');
 assert.equal(simpleGraphApi.GPUDataEvaluator, evaluatorApi.GPUDataEvaluator);
-const simpleGraphEsm = await import('../modules/graph/dist/gpu-simple-graph/index.js');
-const evaluatorEsm = await import('../modules/graph/dist/gpu-simple-graph/operation/gpu-data-evaluator.js');
+const simpleGraphEsm = await import('../modules/graph/dist/api/simple-graph/index.js');
+const evaluatorEsm = await import('../modules/graph/dist/api/simple-graph/operation/gpu-data-evaluator.js');
 assert.equal(simpleGraphEsm.GPUDataEvaluator, evaluatorEsm.GPUDataEvaluator);
 for (const backend of ['cpu', 'webgl', 'webgpu']) {
   const entry = `@luma.gl/graph/gpu-simple-graph/${backend}`;

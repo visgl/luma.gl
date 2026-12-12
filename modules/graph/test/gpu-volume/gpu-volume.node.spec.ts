@@ -8,7 +8,7 @@ import {
   GPUGraphDataView,
   type GPUCommandGraph,
   type GPUCommandGraphComputeNode
-} from '../../src/graph/gpu-command-graph';
+} from '../../src/api/graph/gpu-command-graph';
 import {
   GPUVolume,
   GPUVolumeConnectedComponents,
@@ -19,8 +19,8 @@ import {
   type GPUVolumeBufferChannel,
   type GPUVolumeMetadata
 } from '@luma.gl/graph/gpu-volume';
-import {addGPUCommandNode} from '../../src/graph/gpu-command-node';
-import type {GPUGraphDispatchNode} from '../../src/graph/gpu-declarative-command';
+import {addGPUCommandNode} from '../../src/api/graph/gpu-command-node';
+import type {GPUGraphDispatchNode} from '../../src/api/graph/gpu-declarative-command';
 import {describe, expect, test} from 'vitest';
 
 type GraphOwner = GPUGraphBufferHandle['graph'];

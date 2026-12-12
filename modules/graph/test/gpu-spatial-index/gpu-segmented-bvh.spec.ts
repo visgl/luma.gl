@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {addGPUCommandNodes} from '../../src/graph/gpu-command-node';
+import {addGPUCommandNodes} from '../../src/api/graph/gpu-command-node';
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {Kernel} from '@luma.gl/graph/api';
 import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
   type GPUGraphDataView
-} from '../../src/graph/gpu-command-graph';
+} from '../../src/api/graph/gpu-command-graph';
 import {GPUSegmentedBVH, type GPUBVHSegment} from '../../src/gpu-spatial-index/gpu-segmented-bvh';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it, vi} from 'vitest';

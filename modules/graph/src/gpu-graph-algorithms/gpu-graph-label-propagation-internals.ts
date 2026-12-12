@@ -8,13 +8,13 @@ import {
   getScalarBindingDeclarations,
   type GraphAlgorithmBinding
 } from './gpu-graph-algorithm-dispatch';
-import type {GPUCommandGraph, GPUGraphDataView} from '../graph/gpu-command-graph';
+import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/gpu-command-graph';
 import {
   type GPUBoundedDispatchLayout,
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../graph/gpu-dispatch-utils';
-import {createTransientView, getViewElementOffset} from '../graph/graph-data-view-utils';
+} from '../api/graph/gpu-dispatch-utils';
+import {createTransientView, getViewElementOffset} from '../api/graph/graph-data-view-utils';
 import type {GPUGraphAlgorithmsLabelPropagation} from './gpu-graph-label-propagation';
 
 const LABEL_PROPAGATION_WORKGROUP_SIZE = 256;

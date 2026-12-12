@@ -23,14 +23,20 @@ export default defineConfig(({mode}) => ({
   },
   resolve: {
     alias: {
+      '@luma.gl/graph/_internal/dynamic-resources': fileURLToPath(
+        new URL('../../../modules/graph/src/api/dynamic-resources', import.meta.url)
+      ),
       '@luma.gl/graph/gpu-simple-graph/cpu': fileURLToPath(
-        new URL('../../../modules/graph/src/gpu-simple-graph/operations/cpu', import.meta.url)
+        new URL('../../../modules/graph/src/api/simple-graph/operations/cpu', import.meta.url)
       ),
       '@luma.gl/graph/gpu-simple-graph/webgl': fileURLToPath(
-        new URL('../../../modules/graph/src/gpu-simple-graph/operations/webgl', import.meta.url)
+        new URL('../../../modules/graph/src/api/simple-graph/operations/webgl', import.meta.url)
       ),
       '@luma.gl/graph/gpu-simple-graph/webgpu': fileURLToPath(
-        new URL('../../../modules/graph/src/gpu-simple-graph/operations/webgpu', import.meta.url)
+        new URL('../../../modules/graph/src/api/simple-graph/operations/webgpu', import.meta.url)
+      ),
+      '@luma.gl/graph/gpu-simple-graph': fileURLToPath(
+        new URL('../../../modules/graph/src/api/simple-graph', import.meta.url)
       ),
 
       '@luma.gl/graph/arrow/adapters': fileURLToPath(

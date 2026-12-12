@@ -5,7 +5,7 @@
 import {graphDispose} from '../utils/graph-dispose';
 import {encodeComputePipeline, type ComputePipelineDefinition} from './compute-pipeline';
 
-import {type BoundKernel, createBoundKernel} from '../graph/utils/bound-kernel';
+import {type BoundKernel, createBoundKernel} from '../api/graph/utils/bound-kernel';
 
 import {
   Buffer,
@@ -20,12 +20,12 @@ import {
   GPUCommandGraph,
   type GPUGraphTextureHandle,
   type CompiledGPUCommandGraph
-} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-graph';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution
-} from '../graph/gpu-command-node';
-import {type GPUGraphFrame} from '../graph/gpu-graph-frame-history';
+} from '../api/graph/gpu-command-node';
+import {type GPUGraphFrame} from '../api/graph/gpu-graph-frame-history';
 import {
   FFT_BLOOM_COMPOSITE_SHADER,
   FFT_BLOOM_EXTRACT_SHADER,

@@ -2,18 +2,18 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {lowerDispatchCommand} from '../graph/gpu-declarative-command';
-import type {GPUCommandGraph, GPUGraphDataView} from '../graph/gpu-command-graph';
-import {type GPUCommandGraphNode} from '../graph/gpu-command-node';
-import {createTransientView, getViewElementOffset} from '../graph/graph-data-view-utils';
-import {getGPUShaderSubgroupStrategy} from '../graph/utils/gpu-subgroup-utils';
+import {lowerDispatchCommand} from '../api/graph/gpu-declarative-command';
+import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/gpu-command-graph';
+import {type GPUCommandGraphNode} from '../api/graph/gpu-command-node';
+import {createTransientView, getViewElementOffset} from '../api/graph/graph-data-view-utils';
+import {getGPUShaderSubgroupStrategy} from '../api/graph/utils/gpu-subgroup-utils';
 import {
   GPUScalar,
   getGPUScalarWGSLLoad,
   getGPUScalarWGSLStore,
   getGPUValueArenaWGSLBinding
-} from '../graph/gpu-scalar';
-import {getChunkDispatch} from '../graph/utils/gpu-chunk-utils';
+} from '../api/graph/gpu-scalar';
+import {getChunkDispatch} from '../api/graph/utils/gpu-chunk-utils';
 
 export const GPU_REDUCTION_WORKGROUP_SIZE = 256;
 

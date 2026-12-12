@@ -14,8 +14,8 @@ import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
   type GPUCommandGraphEncoding
-} from '../../graph/gpu-command-graph';
-import {GPUGraphFrame} from '../../graph/gpu-graph-frame-history';
+} from '../../api/graph/gpu-command-graph';
+import {GPUGraphFrame} from '../../api/graph/gpu-graph-frame-history';
 import type {FlowGraphStep} from './flow-frame';
 import {createScientificFlowNode} from './scientific-flow-kernel';
 import {ScientificFlowCompute} from './scientific-flow-compute';

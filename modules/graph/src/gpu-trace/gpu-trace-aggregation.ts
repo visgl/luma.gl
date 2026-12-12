@@ -2,7 +2,11 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {GPUCommandGraph, GPUGraphDataView, GPUGraphVectorView} from '../graph/gpu-command-graph';
+import {
+  GPUCommandGraph,
+  GPUGraphDataView,
+  GPUGraphVectorView
+} from '../api/graph/gpu-command-graph';
 import {
   GPUGroupAggregation,
   type GPUGroupAggregationOperation

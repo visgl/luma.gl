@@ -9,15 +9,15 @@ import {type GPUVector, type GPUTypeMap} from '../api/data';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution
-} from '../graph/gpu-command-node';
+} from '../api/graph/gpu-command-node';
 import {GPUScan} from '../gpu-primitives/gpu-scan';
 import {GPUScanUint64} from '../gpu-primitives/gpu-uint64-scan';
-import {createTransientView, getViewElementOffset} from '../graph/graph-data-view-utils';
+import {createTransientView, getViewElementOffset} from '../api/graph/graph-data-view-utils';
 import {
   type CompiledGPUCommandGraph,
   type GPUCommandGraph,
   type GPUGraphDataView
-} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-graph';
 import type {GPUDataFrame} from './gpu-data-frame';
 import {
   assertCompatibleGPUDataFrameJoinDictionaries,

@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer} from '@luma.gl/core/api';
-import {GPUCommandGraph} from '../../src/graph/gpu-command-graph';
+import {GPUCommandGraph} from '../../src/api/graph/gpu-command-graph';
 import {GPUGroupAggregation} from '../../src/gpu-primitives/gpu-group-aggregation';
 import {GPUHistogram} from '../../src/gpu-primitives/gpu-histogram';
 import {GPUReduction} from '../../src/gpu-primitives/gpu-reduction';

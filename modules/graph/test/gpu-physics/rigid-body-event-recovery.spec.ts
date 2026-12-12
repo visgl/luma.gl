@@ -5,7 +5,7 @@
 import {expect, it} from 'vitest';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import type {Device} from '@luma.gl/core/api';
-import {GPUCommandGraph} from '../../src/graph/gpu-command-graph';
+import {GPUCommandGraph} from '../../src/api/graph/gpu-command-graph';
 import {GPURigidBodyWorld, type GPURigidBodyWorldProps} from '../../src/gpu-physics';
 
 /** Build the production graph and expose an unfenced step submission. */

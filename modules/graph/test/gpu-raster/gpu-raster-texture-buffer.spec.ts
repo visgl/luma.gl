@@ -8,7 +8,7 @@ import {
   GPUCommandGraph,
   type GPUGraphDataView,
   type GPUGraphTextureView
-} from '../../src/graph/gpu-command-graph';
+} from '../../src/api/graph/gpu-command-graph';
 import {GPUHistogram} from '../../src/gpu-primitives/gpu-histogram';
 import {GPUReduction} from '../../src/gpu-primitives/gpu-reduction';
 import {

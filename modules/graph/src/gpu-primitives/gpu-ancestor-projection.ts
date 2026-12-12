@@ -2,32 +2,32 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUCommandGraphNode, createGPUComputeCommandNode} from '../graph/gpu-command-node';
+import {type GPUCommandGraphNode, createGPUComputeCommandNode} from '../api/graph/gpu-command-node';
 import {type Binding} from '@luma.gl/core/api';
 import {Kernel} from '../execution/compute/kernel';
 import {
   GPUCommandGraph,
   type GPUGraphDataView,
   GPUGraphVectorView
-} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-graph';
 import {
   getViewBinding,
   getViewElementOffset,
   validatePackedUint32View
-} from '../graph/graph-data-view-utils';
+} from '../api/graph/graph-data-view-utils';
 
-import {getGraphVectorData, alignGraphVectorViews} from '../graph/graph-vector-view-utils';
+import {getGraphVectorData, alignGraphVectorViews} from '../api/graph/graph-vector-view-utils';
 import {
   getGraphDataRange,
   createChunkNode,
   validateChunkViews
-} from '../graph/utils/gpu-chunk-utils';
+} from '../api/graph/utils/gpu-chunk-utils';
 import {GPUUint32Gather} from './gpu-uint32-gather';
-import {createTransientVectorView} from '../graph/graph-data-view-utils';
+import {createTransientVectorView} from '../api/graph/graph-data-view-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../graph/gpu-dispatch-utils';
+} from '../api/graph/gpu-dispatch-utils';
 
 const ANCESTOR_PROJECTION_WORKGROUP_SIZE = 256;
 const DEFAULT_INVALID_ANCESTOR = 0xffffffff;

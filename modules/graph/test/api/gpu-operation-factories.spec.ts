@@ -13,7 +13,7 @@ import {
   GPUData
 } from '@luma.gl/graph/api';
 import {gpuConnectedComponents, gpuVertexDegree} from '@luma.gl/graph/gpu-graph-algorithms';
-import {gpuMultiplyAdd, gpuDotProduct} from '../../src/graph/gpu-semantic-vector-operation';
+import {gpuMultiplyAdd, gpuDotProduct} from '../../src/api/graph/gpu-semantic-vector-operation';
 import {Buffer} from '@luma.gl/core/api';
 import {gpuAdvanceSpheres, gpuStepSphereWorld, GPUSphereWorld} from '@luma.gl/graph/gpu-physics';
 

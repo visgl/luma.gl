@@ -3,10 +3,10 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {RasterDispatchBinding} from './raster-dispatch';
-import {lowerDispatchCommand} from '../graph/gpu-declarative-command';
-import type {GPUCommandGraph, GPUGraphDataView} from '../graph/gpu-command-graph';
-import {addGPUCommandNodes} from '../graph/gpu-command-node';
-import {getViewElementOffset} from '../graph/graph-data-view-utils';
+import {lowerDispatchCommand} from '../api/graph/gpu-declarative-command';
+import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/gpu-command-graph';
+import {addGPUCommandNodes} from '../api/graph/gpu-command-node';
+import {getViewElementOffset} from '../api/graph/graph-data-view-utils';
 import {
   assertRasterStorageBindingFits,
   getRasterDispatchSize,

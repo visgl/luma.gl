@@ -9,7 +9,7 @@ import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
   type GPUCommandGraphTimingReport
-} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-graph';
 import {GPUProjection} from './gpu-projection';
 import {
   getProjectionBenchmarkThroughput,

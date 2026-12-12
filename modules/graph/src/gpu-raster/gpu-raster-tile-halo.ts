@@ -4,8 +4,8 @@
 
 import {graphDispose} from '../utils/graph-dispose';
 import type {RasterDispatchBinding} from './raster-dispatch';
-import type {GPUCommandGraph, GPUGraphDataView} from '../graph/gpu-command-graph';
-import {getViewElementOffset} from '../graph/graph-data-view-utils';
+import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/gpu-command-graph';
+import {getViewElementOffset} from '../api/graph/graph-data-view-utils';
 import {
   GPURasterTileCache,
   GPURasterTileLease,

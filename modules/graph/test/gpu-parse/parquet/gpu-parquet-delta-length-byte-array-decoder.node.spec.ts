@@ -7,7 +7,7 @@ import {
   GPUParquetDeltaLengthByteArrayDecoder,
   parseParquetDeltaLengthByteArrayPlan
 } from '@luma.gl/graph/gpu-parse';
-import {GPUCommandGraph} from '../../../src/graph/gpu-command-graph';
+import {GPUCommandGraph} from '../../../src/api/graph/gpu-command-graph';
 import {vi} from 'vitest';
 import {expect, it} from 'vitest';
 

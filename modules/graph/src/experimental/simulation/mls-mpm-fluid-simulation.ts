@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {graphDispose} from '../../utils/graph-dispose';
-import {type BoundKernel, createBoundKernel} from '../../graph/utils/bound-kernel';
+import {type BoundKernel, createBoundKernel} from '../../api/graph/utils/bound-kernel';
 
 import {Buffer, type CommandEncoder, type Device} from '@luma.gl/core/api';
 
@@ -11,7 +11,7 @@ import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
   type GPUCommandGraphEncoding
-} from '../../graph/gpu-command-graph';
+} from '../../api/graph/gpu-command-graph';
 import {
   MLS_MPM_FLUID_CLEAR_GRID_BINDINGS,
   MLS_MPM_FLUID_CLEAR_GRID_SHADER,

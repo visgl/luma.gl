@@ -4,13 +4,13 @@
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuSpatial.
 
 import {GPU_GRID_COORDINATE_WGSL} from './gpu-grid-coordinate';
-import {type GPUCommandGraphNode} from '../graph/gpu-command-node';
-import {type GPUCommandGraph, type GPUGraphDataView} from '../graph/gpu-command-graph';
+import {type GPUCommandGraphNode} from '../api/graph/gpu-command-node';
+import {type GPUCommandGraph, type GPUGraphDataView} from '../api/graph/gpu-command-graph';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource,
   type GPUBoundedDispatchLayout
-} from '../graph/gpu-dispatch-utils';
+} from '../api/graph/gpu-dispatch-utils';
 import type {GPUGridIndex} from './gpu-grid-index';
 import {GPUScan, getGPUScanCommandNodesWithDispatchLimit} from '../gpu-primitives/gpu-scan';
 import {
@@ -21,13 +21,13 @@ import {
   createTransientView,
   createTransientVectorView,
   getViewElementOffset
-} from '../graph/graph-data-view-utils';
-import {getGraphVectorData} from '../graph/graph-vector-view-utils';
+} from '../api/graph/graph-data-view-utils';
+import {getGraphVectorData} from '../api/graph/graph-vector-view-utils';
 import {
   getGraphDataRange,
   createChunkNode,
   validateChunkViews
-} from '../graph/utils/gpu-chunk-utils';
+} from '../api/graph/utils/gpu-chunk-utils';
 
 const GRID_INDEX_WORKGROUP_SIZE = 256;
 

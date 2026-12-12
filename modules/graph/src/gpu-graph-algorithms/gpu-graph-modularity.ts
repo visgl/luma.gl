@@ -6,7 +6,7 @@
 import type {Buffer} from '@luma.gl/core/api';
 import {DynamicBuffer} from '../api/dynamic-resources/index';
 import type {GPUData, GPUVector} from '../api/data';
-import type {GPUCommandGraph} from '../graph/gpu-command-graph';
+import type {GPUCommandGraph} from '../api/graph/gpu-command-graph';
 import type {GPUGraphAlgorithmsData} from './gpu-graph';
 import {addGPUGraphAlgorithmsModularityToGraphWithDispatchLimit} from './gpu-graph-modularity-internals';
 

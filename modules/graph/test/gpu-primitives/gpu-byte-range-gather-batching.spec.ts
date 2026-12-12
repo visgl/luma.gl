@@ -5,7 +5,7 @@
 import {expect, test} from 'vitest';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPUByteRangeGather} from '../../src/gpu-primitives/gpu-byte-range-gather';
-import {BatchConformanceFixture} from '../graph/batch-conformance-utils';
+import {BatchConformanceFixture} from '../api/graph/batch-conformance-utils';
 
 const cases = [
   {name: 'atomic', atomic: true},

@@ -9,25 +9,25 @@ import type {
   GPUCommandGraph,
   GPUGraphDataView,
   GPUGraphVectorView
-} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-graph';
 import {
   createChunkNode,
   getChunkDispatch,
   validateChunkViews
-} from '../graph/utils/gpu-chunk-utils';
+} from '../api/graph/utils/gpu-chunk-utils';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../graph/gpu-command-node';
+} from '../api/graph/gpu-command-node';
 import {
   createTransientView,
   getViewElementOffset,
   validateMatchingVectorTopology,
   validatePackedView
-} from '../graph/graph-data-view-utils';
-import {gpuCommand} from '../graph/gpu-command-operation';
-import {type GPUGraphOperation} from '../graph/gpu-operation-definition';
+} from '../api/graph/graph-data-view-utils';
+import {gpuCommand} from '../api/graph/gpu-command-operation';
+import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
 import {GPUTimeSeries, validateTimeSeriesVector} from './gpu-time-series';
 
 export type GPUTimeSeriesEnvelopeProps = {

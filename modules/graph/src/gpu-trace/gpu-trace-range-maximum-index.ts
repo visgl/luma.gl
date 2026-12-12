@@ -2,18 +2,18 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {getDispatchBufferBindings} from '../graph/gpu-declarative-command';
+import {getDispatchBufferBindings} from '../api/graph/gpu-declarative-command';
 import {
   GPUCommandGraph,
   type GPUGraphBufferUse,
   type GPUGraphDataView
-} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-graph';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource,
   type GPUBoundedDispatchLayout
-} from '../graph/gpu-dispatch-utils';
-import {getViewElementOffset, validatePackedUint32View} from '../graph/graph-data-view-utils';
+} from '../api/graph/gpu-dispatch-utils';
+import {getViewElementOffset, validatePackedUint32View} from '../api/graph/graph-data-view-utils';
 
 const RANGE_MAXIMUM_WORKGROUP_SIZE = 256;
 const INVALID_INDEX = 0xffffffff;

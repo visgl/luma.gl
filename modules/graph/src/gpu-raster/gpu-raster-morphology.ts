@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {RasterDispatchBinding} from './raster-dispatch';
-import type {GPUCommandGraph, GPUGraphDataView} from '../graph/gpu-command-graph';
-import {createTransientView, getViewElementOffset} from '../graph/graph-data-view-utils';
+import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/gpu-command-graph';
+import {createTransientView, getViewElementOffset} from '../api/graph/graph-data-view-utils';
 import type {GPURasterBorderMode} from './gpu-raster-neighborhood';
 import {
   assertRasterStorageBindingFits,

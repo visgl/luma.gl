@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {Device} from '@luma.gl/core/api';
-import {getGPUShaderSubgroupStrategy} from '../graph/utils/gpu-subgroup-utils';
-import {selectGPUStrategy} from '../graph/gpu-strategy';
+import {getGPUShaderSubgroupStrategy} from '../api/graph/utils/gpu-subgroup-utils';
+import {selectGPUStrategy} from '../api/graph/gpu-strategy';
 
 export type GPUReductionStrategy = {
   workgroupSize: 64 | 128 | 256;

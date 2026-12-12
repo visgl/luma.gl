@@ -10,8 +10,8 @@ import {
   getGPUFiniteDifference2DSupport
 } from '../../src/gpu-primitives/gpu-finite-difference-2d';
 import {GPUFiniteDifference3D} from '../../src/gpu-primitives/gpu-finite-difference-3d';
-import {GPUGraphVectorView} from '../../src/graph/gpu-command-graph';
-import {BatchConformanceFixture} from '../graph/batch-conformance-utils';
+import {GPUGraphVectorView} from '../../src/api/graph/gpu-command-graph';
+import {BatchConformanceFixture} from '../api/graph/batch-conformance-utils';
 
 test('elementwise aligns four independently partitioned operands without allocation', () => {
   const device = makeDevice();

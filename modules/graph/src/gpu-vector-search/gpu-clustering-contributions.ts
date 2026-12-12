@@ -3,13 +3,13 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuVS.
 
-import {createTransientView} from '../graph/graph-data-view-utils';
+import {createTransientView} from '../api/graph/graph-data-view-utils';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../graph/gpu-command-node';
-import {GPUGraphVectorView, type GPUCommandGraph} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-node';
+import {GPUGraphVectorView, type GPUCommandGraph} from '../api/graph/gpu-command-graph';
 import {GPUKMeans, type GPUKMeansProps} from './gpu-k-means';
 import {GPUIVFFlatIndex, type GPUIVFFlatSearchProps} from './gpu-ivf-flat-index';
 import {createGPUSearchResultViews, type GPUSimilaritySearchResults} from './gpu-similarity-search';

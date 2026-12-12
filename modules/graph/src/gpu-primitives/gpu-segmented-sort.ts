@@ -2,19 +2,22 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUCommandGraphNode} from '../graph/gpu-command-node';
-import {lowerDispatchCommand} from '../graph/gpu-declarative-command';
+import {type GPUCommandGraphNode} from '../api/graph/gpu-command-node';
+import {lowerDispatchCommand} from '../api/graph/gpu-declarative-command';
 import {
   type GPUCommandGraph,
   type GPUGraphDataView,
   GPUGraphVectorView
-} from '../graph/gpu-command-graph';
-import {getBoundedDispatchLayout, type GPUBoundedDispatchLayout} from '../graph/gpu-dispatch-utils';
-import {getViewElementOffset, validatePackedUint32View} from '../graph/graph-data-view-utils';
+} from '../api/graph/gpu-command-graph';
+import {
+  getBoundedDispatchLayout,
+  type GPUBoundedDispatchLayout
+} from '../api/graph/gpu-dispatch-utils';
+import {getViewElementOffset, validatePackedUint32View} from '../api/graph/graph-data-view-utils';
 import {GPUSort, type GPUSortDirection, getGPUSortCommandNodesWithDispatchLimit} from './gpu-sort';
-import {getGraphVectorData} from '../graph/graph-vector-view-utils';
-import {getGraphDataRange, validateChunkViews} from '../graph/utils/gpu-chunk-utils';
-import {getGPUShaderSubgroupStrategy} from '../graph/utils/gpu-subgroup-utils';
+import {getGraphVectorData} from '../api/graph/graph-vector-view-utils';
+import {getGraphDataRange, validateChunkViews} from '../api/graph/utils/gpu-chunk-utils';
+import {getGPUShaderSubgroupStrategy} from '../api/graph/utils/gpu-subgroup-utils';
 
 const MAXIMUM_SEGMENT_LENGTH = 256;
 const INVALID_INDEX = 0xffffffff;

@@ -3,22 +3,22 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer} from '@luma.gl/core/api';
-import {getDispatchBufferBindings} from '../graph/gpu-declarative-command';
+import {getDispatchBufferBindings} from '../api/graph/gpu-declarative-command';
 import {
   GPUCommandGraph,
   type GPUGraphBufferUse,
   type GPUGraphDataView
-} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-graph';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../graph/gpu-dispatch-utils';
+} from '../api/graph/gpu-dispatch-utils';
 import {
   doGraphDataViewsOverlap,
   getViewElementOffset,
   validatePackedUint32View,
   validatePackedView
-} from '../graph/graph-data-view-utils';
+} from '../api/graph/graph-data-view-utils';
 import {GPUScan} from '../gpu-primitives/gpu-scan';
 import {GPUVisibilityWorkflow} from '../gpu-scene/gpu-visibility-workflow';
 

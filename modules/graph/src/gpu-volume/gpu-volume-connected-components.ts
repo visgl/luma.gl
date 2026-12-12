@@ -3,13 +3,13 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer} from '@luma.gl/core/api';
-import type {GPUGraphDispatchNode} from '../graph/gpu-declarative-command';
+import type {GPUGraphDispatchNode} from '../api/graph/gpu-declarative-command';
 import type {
   GPUCommandGraph,
   GPUGraphBufferUsage,
   GPUGraphDataView
-} from '../graph/gpu-command-graph';
-import {createTransientView, getViewElementOffset} from '../graph/graph-data-view-utils';
+} from '../api/graph/gpu-command-graph';
+import {createTransientView, getViewElementOffset} from '../api/graph/graph-data-view-utils';
 import type {GPUVolumeBufferChannel} from './types';
 import {
   assertVolumeStorageBindingFits,

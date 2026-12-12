@@ -9,7 +9,7 @@ import {
   type CompiledGPUCommandGraph,
   type GPUCommandGraphEncodeOptions,
   type GPUCommandGraphEncoding
-} from '../../graph/gpu-command-graph';
+} from '../../api/graph/gpu-command-graph';
 import {
   gpuDecodeParquetPageBatch,
   type GPUParquetEncodedPageBatch

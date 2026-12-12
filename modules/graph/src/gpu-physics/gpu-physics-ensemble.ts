@@ -8,7 +8,7 @@ import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
   type GPUCommandGraphEncoding
-} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-graph';
 import {
   GPURigidBodyWorld,
   type GPURigidBodyHeightFieldEdit,

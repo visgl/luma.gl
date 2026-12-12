@@ -17,20 +17,20 @@ import {
   type GPUCommandGraph,
   type GPUGraphDataView,
   type GPUGraphBufferUse
-} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-graph';
 import {GPUGroupAggregation} from '../gpu-primitives/gpu-group-aggregation';
 import {GPUGather} from '../gpu-primitives/gpu-gather';
 import {GPUReduction} from '../gpu-primitives/gpu-reduction';
 import {GPUScan} from '../gpu-primitives/gpu-scan';
 import {GPUSort} from '../gpu-primitives/gpu-sort';
-import {createTransientView} from '../graph/graph-data-view-utils';
+import {createTransientView} from '../api/graph/graph-data-view-utils';
 import {GPUMask} from '../gpu-primitives/gpu-mask';
 import {GPUVisibilityWorkflow} from '../gpu-scene/gpu-visibility-workflow';
 import {
   createTransientVectorView,
   getViewElementOffset,
   validatePackedUint32View
-} from '../graph/graph-data-view-utils';
+} from '../api/graph/graph-data-view-utils';
 import {
   LU_ANALYTICS_WORKGROUP_SIZE,
   type GPUAnalyticsScalarFormat,

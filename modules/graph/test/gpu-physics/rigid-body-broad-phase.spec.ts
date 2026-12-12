@@ -5,8 +5,8 @@
 import {expect, it} from 'vitest';
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUCommandGraph} from '../../src/graph/gpu-command-graph';
-import {addGPUCommandNodes} from '../../src/graph/gpu-command-node';
+import {GPUCommandGraph} from '../../src/api/graph/gpu-command-graph';
+import {addGPUCommandNodes} from '../../src/api/graph/gpu-command-node';
 import {
   GPURigidBodyBroadPhase,
   decodeRigidBodyBroadPhaseDiagnostics

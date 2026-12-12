@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUGraphDispatchNode} from '../graph/gpu-declarative-command';
+import type {GPUGraphDispatchNode} from '../api/graph/gpu-declarative-command';
 import type {
   GPUCommandGraph,
   GPUGraphDataView,
   GPUGraphTextureView
-} from '../graph/gpu-command-graph';
-import {getViewElementOffset} from '../graph/graph-data-view-utils';
+} from '../api/graph/gpu-command-graph';
+import {getViewElementOffset} from '../api/graph/graph-data-view-utils';
 import {
   assertRasterStorageBindingFits,
   getRasterDispatchSize,

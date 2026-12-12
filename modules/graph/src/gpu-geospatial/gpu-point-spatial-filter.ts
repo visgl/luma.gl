@@ -3,24 +3,24 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuSpatial.
 
-import type {GPUCommandGraphNode} from '../graph/gpu-command-node';
+import type {GPUCommandGraphNode} from '../api/graph/gpu-command-node';
 import {
   GPUCommandGraph,
   type GPUGraphVectorView,
   type GPUGraphBufferUse,
   type GPUGraphDataView
-} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-graph';
 import {
   getViewElementOffset,
   validatePackedUint32View,
   validatePackedView
-} from '../graph/graph-data-view-utils';
+} from '../api/graph/graph-data-view-utils';
 
-import {alignGraphVectorViews, getGraphVectorData} from '../graph/graph-vector-view-utils';
+import {alignGraphVectorViews, getGraphVectorData} from '../api/graph/graph-vector-view-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../graph/gpu-dispatch-utils';
+} from '../api/graph/gpu-dispatch-utils';
 import {getSpatialCommandNodes, validateSpatialWrites} from './gpu-spatial-utils';
 
 const POINT_FILTER_WORKGROUP_SIZE = 256;

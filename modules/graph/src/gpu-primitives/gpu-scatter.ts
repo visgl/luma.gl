@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUCommandGraphNode} from '../graph/gpu-command-node';
+import {type GPUCommandGraphNode} from '../api/graph/gpu-command-node';
 import {
   getGPUVectorFormatInfo,
   isValueListGPUVectorFormat,
@@ -13,16 +13,16 @@ import {
   GPUCommandGraph,
   type GPUGraphDataView,
   type GPUGraphVectorView
-} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-graph';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../graph/gpu-dispatch-utils';
-import {getViewElementOffset, validatePackedUint32View} from '../graph/graph-data-view-utils';
+} from '../api/graph/gpu-dispatch-utils';
+import {getViewElementOffset, validatePackedUint32View} from '../api/graph/graph-data-view-utils';
 
-import {alignGraphVectorViews, getGraphVectorData} from '../graph/graph-vector-view-utils';
-import {getGraphDataPrefix} from '../graph/graph-data-view-utils';
-import {createChunkNode, validateChunkViews} from '../graph/utils/gpu-chunk-utils';
+import {alignGraphVectorViews, getGraphVectorData} from '../api/graph/graph-vector-view-utils';
+import {getGraphDataPrefix} from '../api/graph/graph-data-view-utils';
+import {createChunkNode, validateChunkViews} from '../api/graph/utils/gpu-chunk-utils';
 
 const SCATTER_WORKGROUP_SIZE = 256;
 const UINT32_BYTE_LENGTH = Uint32Array.BYTES_PER_ELEMENT;

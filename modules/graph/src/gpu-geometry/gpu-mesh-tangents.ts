@@ -3,15 +3,15 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {assert, Buffer} from '@luma.gl/core/api';
-import type {GPUCommandGraph, GPUGraphDataView} from '../graph/gpu-command-graph';
-import {gpuCommand} from '../graph/gpu-command-operation';
+import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/gpu-command-graph';
+import {gpuCommand} from '../api/graph/gpu-command-operation';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../graph/gpu-command-node';
-import {type GPUGraphOperation} from '../graph/gpu-operation-definition';
-import {createTransientView} from '../graph/graph-data-view-utils';
+} from '../api/graph/gpu-command-node';
+import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
+import {createTransientView} from '../api/graph/graph-data-view-utils';
 import {getPackedSpatialView, getSpatialOperationNodes} from '../utils/gpu-spatial-operation';
 
 /** Packed views borrowed by a tangent-generation graph operation. */

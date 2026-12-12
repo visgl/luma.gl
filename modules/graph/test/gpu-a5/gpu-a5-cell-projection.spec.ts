@@ -5,7 +5,7 @@ import {expect, it} from 'vitest';
 
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {gpuDGGSCellProjection, type GPUDGGSCellProjectionResult} from '@luma.gl/graph/gpu-dggs';
-import {GPUCommandGraph} from '../../src/graph/gpu-command-graph';
+import {GPUCommandGraph} from '../../src/api/graph/gpu-command-graph';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 const A5_CELLS = [

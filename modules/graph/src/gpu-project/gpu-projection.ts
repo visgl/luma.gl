@@ -11,8 +11,8 @@ import {
   type GPUGraphBufferUse,
   type GPUGraphDataView,
   type GPUGraphVectorView
-} from '../graph/gpu-command-graph';
-import {getViewElementOffset, validatePackedView} from '../graph/graph-data-view-utils';
+} from '../api/graph/gpu-command-graph';
+import {getViewElementOffset, validatePackedView} from '../api/graph/graph-data-view-utils';
 import {
   POSITION_FORMATS,
   addGeospatialPass,

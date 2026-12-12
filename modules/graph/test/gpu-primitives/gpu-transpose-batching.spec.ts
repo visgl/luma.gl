@@ -5,8 +5,8 @@
 import {expect, test} from 'vitest';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPUTranspose, type GPUTransposeFormat} from '../../src/gpu-primitives/gpu-transpose';
-import {GPUGraphVectorView, type GPUGraphDataView} from '../../src/graph/gpu-command-graph';
-import {BATCH_PARTITIONS, BatchConformanceFixture} from '../graph/batch-conformance-utils';
+import {GPUGraphVectorView, type GPUGraphDataView} from '../../src/api/graph/gpu-command-graph';
+import {BATCH_PARTITIONS, BatchConformanceFixture} from '../api/graph/batch-conformance-utils';
 
 const cases = [
   ...BATCH_PARTITIONS.map(partition => ({...partition, rows: 2, columns: 3})),

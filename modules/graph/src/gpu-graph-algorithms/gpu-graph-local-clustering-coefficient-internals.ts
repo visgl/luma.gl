@@ -8,13 +8,13 @@ import {
   getScalarBindingDeclarations,
   type GraphAlgorithmBinding
 } from './gpu-graph-algorithm-dispatch';
-import type {GPUCommandGraph, GPUGraphDataView} from '../graph/gpu-command-graph';
+import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/gpu-command-graph';
 import {
   type GPUBoundedDispatchLayout,
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../graph/gpu-dispatch-utils';
-import {getViewElementOffset} from '../graph/graph-data-view-utils';
+} from '../api/graph/gpu-dispatch-utils';
+import {getViewElementOffset} from '../api/graph/graph-data-view-utils';
 import type {GPUGraphAlgorithmsLocalClusteringCoefficient} from './gpu-graph-local-clustering-coefficient';
 
 const LOCAL_CLUSTERING_WORKGROUP_SIZE = 256;

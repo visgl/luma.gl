@@ -10,12 +10,12 @@ import {
   type GPUVectorWGSLFormat,
   type GPUTypeMap
 } from '../api/data';
-import {createTransientView, getViewElementOffset} from '../graph/graph-data-view-utils';
+import {createTransientView, getViewElementOffset} from '../api/graph/graph-data-view-utils';
 import {
   type GPUCommandGraph,
   type GPUGraphDataView,
   type GPUGraphVectorView
-} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-graph';
 import {
   addGPUAnalyticsComputePass,
   getGPUAnalyticsInvocationIndexSource,

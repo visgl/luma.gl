@@ -2,22 +2,22 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {lowerDispatchCommand} from '../graph/gpu-declarative-command';
-import type {GPUCommandGraphNode} from '../graph/gpu-command-node';
+import {lowerDispatchCommand} from '../api/graph/gpu-declarative-command';
+import type {GPUCommandGraphNode} from '../api/graph/gpu-command-node';
 import {
   GPUCommandGraph,
   type GPUGraphBufferHandle,
   type GPUGraphDataView,
   GPUGraphVectorView
-} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-graph';
 import {GPUScan} from './gpu-scan';
-import {getGPUShaderSubgroupStrategy} from '../graph/utils/gpu-subgroup-utils';
+import {getGPUShaderSubgroupStrategy} from '../api/graph/utils/gpu-subgroup-utils';
 import {
   createTransientView,
   getViewElementOffset,
   validateMatchingVectorTopology,
   validatePackedUint32View
-} from '../graph/graph-data-view-utils';
+} from '../api/graph/graph-data-view-utils';
 
 const RANGE_COMPACTION_WORKGROUP_SIZE = 256;
 const MAXIMUM_RANGE_COMPACTION_SUBGROUP_COUNT = 64;

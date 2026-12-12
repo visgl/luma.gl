@@ -5,7 +5,7 @@
 
 import {UniformStore, type Binding, type Buffer, type Device} from '@luma.gl/core/api';
 import {assembleComputeKernel} from '../utils/assemble-compute-kernel';
-import {getDispatchBufferBindings} from '../graph/gpu-declarative-command';
+import {getDispatchBufferBindings} from '../api/graph/gpu-declarative-command';
 import {Kernel} from '../execution/compute/kernel';
 import {getPlatformInfo} from '../execution/utils/get-platform-info';
 import {DynamicBuffer} from '../api/dynamic-resources/index';
@@ -17,7 +17,7 @@ import {
   type GPUGraphVectorView,
   type GPUGraphBufferUse,
   type GPUGraphDataView
-} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-graph';
 import {
   doGraphDataViewsOverlap,
   getViewBinding,
@@ -25,7 +25,7 @@ import {
   getViewElementOffset,
   validateMatchingVectorTopology,
   validatePackedView
-} from '../graph/graph-data-view-utils';
+} from '../api/graph/graph-data-view-utils';
 
 export const GEOSPATIAL_WORKGROUP_SIZE = 256;
 export const POSITION_FORMATS = ['float32x2', 'uint32x4'] as const;

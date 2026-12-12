@@ -9,11 +9,11 @@ import {
   GPUCommandGraph,
   type GPUGraphDataView,
   type GPUGraphVectorView
-} from '../../src/graph/gpu-command-graph';
+} from '../../src/api/graph/gpu-command-graph';
 import {GPUGather, type GPUGatherFormat} from '../../src/gpu-primitives/gpu-gather';
 import {GPUUint32Gather} from '../../src/gpu-primitives/gpu-uint32-gather';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {BATCH_PARTITIONS} from '../graph/batch-conformance-utils';
+import {BATCH_PARTITIONS} from '../api/graph/batch-conformance-utils';
 
 const SENTINEL = 0xdeadbeef;
 const partitions = [

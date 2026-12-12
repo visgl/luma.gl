@@ -2,20 +2,20 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {lowerDispatchCommand} from '../graph/gpu-declarative-command';
+import {lowerDispatchCommand} from '../api/graph/gpu-declarative-command';
 import type {Device} from '@luma.gl/core/api';
 import {getGPUVectorChunks} from '../api/data';
-import {type GPUCommandGraphNode} from '../graph/gpu-command-node';
+import {type GPUCommandGraphNode} from '../api/graph/gpu-command-node';
 import {
   type GPUCommandGraph,
   type GPUGraphDataView,
   type GPUGraphVectorView
-} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-graph';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../graph/gpu-dispatch-utils';
-import {getGraphVectorData} from '../graph/graph-vector-view-utils';
+} from '../api/graph/gpu-dispatch-utils';
+import {getGraphVectorData} from '../api/graph/graph-vector-view-utils';
 import {
   createTransientView,
   doGraphDataViewsOverlap,
@@ -23,7 +23,7 @@ import {
   getViewBindingRange,
   getViewElementOffset,
   validatePackedView
-} from '../graph/graph-data-view-utils';
+} from '../api/graph/graph-data-view-utils';
 
 type Format = 'float32' | 'float32x2' | 'float32x4';
 type Field = GPUGraphDataView<Format> | GPUGraphVectorView<Format>;

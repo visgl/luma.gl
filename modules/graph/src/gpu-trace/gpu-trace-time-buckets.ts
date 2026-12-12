@@ -8,22 +8,25 @@ import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../graph/gpu-command-node';
-import {validateChunkViews} from '../graph/utils/gpu-chunk-utils';
-import {gpuCommand, type GPUCommandContext} from '../graph/gpu-command-operation';
-import {type GPUGraphOperation} from '../graph/gpu-operation-definition';
-import {lowerDispatchCommand, getDispatchBufferBindings} from '../graph/gpu-declarative-command';
+} from '../api/graph/gpu-command-node';
+import {validateChunkViews} from '../api/graph/utils/gpu-chunk-utils';
+import {gpuCommand, type GPUCommandContext} from '../api/graph/gpu-command-operation';
+import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
+import {
+  lowerDispatchCommand,
+  getDispatchBufferBindings
+} from '../api/graph/gpu-declarative-command';
 import {
   GPUCommandGraph,
   GPUGraphDataView,
   GPUGraphVectorView,
   type GPUGraphBufferUse
-} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-graph';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource,
   type GPUBoundedDispatchLayout
-} from '../graph/gpu-dispatch-utils';
+} from '../api/graph/gpu-dispatch-utils';
 import {
   createTransientView,
   doGraphDataViewsOverlap,
@@ -31,7 +34,7 @@ import {
   validateMatchingVectorTopology,
   validatePackedUint32View,
   validatePackedView
-} from '../graph/graph-data-view-utils';
+} from '../api/graph/graph-data-view-utils';
 import type {GPUTraceAggregationColumn} from './gpu-trace-aggregation';
 
 const TIME_BUCKET_WORKGROUP_SIZE = 256;

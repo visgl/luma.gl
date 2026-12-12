@@ -11,7 +11,7 @@ import {
   type GPURigidBodyWorldProps
 } from '../../src/gpu-physics';
 
-import {GPUCommandGraph} from '../../src/graph/gpu-command-graph';
+import {GPUCommandGraph} from '../../src/api/graph/gpu-command-graph';
 
 const template: GPURigidBodyWorldProps = {
   gravity: [0, 0, 0],

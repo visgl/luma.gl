@@ -8,7 +8,7 @@ import {
   GPUCommandGraph,
   GPUGraphVectorView,
   type GPUGraphDataView
-} from '../../../src/graph/gpu-command-graph';
+} from '../../../src/api/graph/gpu-command-graph';
 import {GPUParquetNestedColumnLayout} from '@luma.gl/graph/gpu-parse';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 

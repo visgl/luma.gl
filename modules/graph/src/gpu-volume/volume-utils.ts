@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {Device} from '@luma.gl/core/api';
-import type {GPUGraphBufferHandle, GPUGraphDataView} from '../graph/gpu-command-graph';
-import {validatePackedUint32View, validatePackedView} from '../graph/graph-data-view-utils';
+import type {GPUGraphBufferHandle, GPUGraphDataView} from '../api/graph/gpu-command-graph';
+import {validatePackedUint32View, validatePackedView} from '../api/graph/graph-data-view-utils';
 import type {GPUVolumeBufferChannel, GPUVolumeMetadata, GPUVolumeScalarFormat} from './types';
 
 export const VOLUME_WORKGROUP_DIMENSION = 4;

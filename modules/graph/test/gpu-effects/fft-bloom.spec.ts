@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, Texture} from '@luma.gl/core/api';
-import {GPUCommandGraph} from '../../src/graph/gpu-command-graph';
-import {GPUGraphFrame} from '../../src/graph/gpu-graph-frame-history';
+import {GPUCommandGraph} from '../../src/api/graph/gpu-command-graph';
+import {GPUGraphFrame} from '../../src/api/graph/gpu-graph-frame-history';
 import {
   getGPUConvolutionBloomSupport,
   gpuConvolutionBloom,

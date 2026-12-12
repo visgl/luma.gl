@@ -6,7 +6,7 @@ import {expect, test} from 'vitest';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPUFlagOffsets} from '../../src/gpu-primitives/gpu-flag-offsets';
 import {GPUSegmentOffsets} from '../../src/gpu-primitives/gpu-segment-offsets';
-import {BATCH_PARTITIONS, BatchConformanceFixture} from '../graph/batch-conformance-utils';
+import {BATCH_PARTITIONS, BatchConformanceFixture} from '../api/graph/batch-conformance-utils';
 
 for (const partition of BATCH_PARTITIONS) {
   for (const empty of [false, true]) {

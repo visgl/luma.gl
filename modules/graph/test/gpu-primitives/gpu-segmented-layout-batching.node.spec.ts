@@ -5,8 +5,8 @@
 import {expect, test, vi} from 'vitest';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {GPUSegmentedLayout} from '../../src/gpu-primitives/gpu-segmented-layout';
-import {GPUGraphVectorView} from '../../src/graph/gpu-command-graph';
-import {BatchConformanceFixture} from '../graph/batch-conformance-utils';
+import {GPUGraphVectorView} from '../../src/api/graph/gpu-command-graph';
+import {BatchConformanceFixture} from '../api/graph/batch-conformance-utils';
 
 test('segmented layout validates every chunk, including unused capacity', () => {
   const device = new NullDevice({});

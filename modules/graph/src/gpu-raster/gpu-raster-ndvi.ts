@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUCommandGraph, GPUGraphDataView} from '../graph/gpu-command-graph';
+import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/gpu-command-graph';
 import {GPURasterBandMath} from './gpu-raster-band-math';
 import type {GPURasterBufferBand} from './types';
 

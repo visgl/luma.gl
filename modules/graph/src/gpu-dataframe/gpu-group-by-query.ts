@@ -4,8 +4,8 @@
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
 import type {GPUTypeMap} from '../api/data';
-import {gpuCommandGraphContribution} from '../graph/gpu-command-node';
-import {type GPUCommandGraph} from '../graph/gpu-command-graph';
+import {gpuCommandGraphContribution} from '../api/graph/gpu-command-node';
+import {type GPUCommandGraph} from '../api/graph/gpu-command-graph';
 import type {GPUDataFrameDictionary} from './gpu-data-frame';
 import type {GPUDataFrameQuery} from './gpu-data-frame-query';
 import {getGPUExpressionResultFormats} from './gpu-expression';

@@ -4,8 +4,8 @@
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
 import {GPUSort} from '../gpu-primitives/gpu-sort';
-import {createTransientView} from '../graph/graph-data-view-utils';
-import {type GPUCommandGraph, type GPUGraphDataView} from '../graph/gpu-command-graph';
+import {createTransientView} from '../api/graph/graph-data-view-utils';
+import {type GPUCommandGraph, type GPUGraphDataView} from '../api/graph/gpu-command-graph';
 import {addGPUAnalyticsWordPass} from './gpu-analytics-compiler-utils';
 import type {GPUDataFrameQueryParameters} from './gpu-query-compiler';
 

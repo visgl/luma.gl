@@ -6,13 +6,13 @@ import {
   type BoundKernel,
   createBoundKernel,
   createBoundKernelAsync
-} from '../graph/utils/bound-kernel';
+} from '../api/graph/utils/bound-kernel';
 
 import {Buffer} from '@luma.gl/core/api';
 
 import {VEHICLE_STRIDE} from './rigid-body-vehicle';
 import {getEnsembleContactLayout} from './rigid-body-ensemble-layout';
-import type {GPUCommandGraph, GPUGraphBufferHandle} from '../graph/gpu-command-graph';
+import type {GPUCommandGraph, GPUGraphBufferHandle} from '../api/graph/gpu-command-graph';
 
 type Resource = {buffer: Buffer; resource: GPUGraphBufferHandle};
 

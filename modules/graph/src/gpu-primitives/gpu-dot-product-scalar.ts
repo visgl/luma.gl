@@ -6,13 +6,16 @@ import type {
   GPUCommandGraph,
   GPUGraphVectorView,
   GPUGraphDataView
-} from '../graph/gpu-command-graph';
-import type {GPUCommandGraphNode} from '../graph/gpu-command-node';
-import {validatePackedView} from '../graph/graph-data-view-utils';
-import type {GPUScalar} from '../graph/gpu-scalar';
-import {type GPUScalarDispatchGate, gateGPUCommandNodes} from '../graph/gpu-scalar-dispatch-gate';
-import {alignGraphVectorViews, getGraphVectorData} from '../graph/graph-vector-view-utils';
-import {GPUScalarLiteral} from '../graph/gpu-scalar-literal';
+} from '../api/graph/gpu-command-graph';
+import type {GPUCommandGraphNode} from '../api/graph/gpu-command-node';
+import {validatePackedView} from '../api/graph/graph-data-view-utils';
+import type {GPUScalar} from '../api/graph/gpu-scalar';
+import {
+  type GPUScalarDispatchGate,
+  gateGPUCommandNodes
+} from '../api/graph/gpu-scalar-dispatch-gate';
+import {alignGraphVectorViews, getGraphVectorData} from '../api/graph/graph-vector-view-utils';
+import {GPUScalarLiteral} from '../api/graph/gpu-scalar-literal';
 import {getGPUScalarReductionNodes} from './gpu-reduction-substrate';
 
 /** Hierarchical float32 dot product over borrowed chunks, writing directly to a GPUScalar. */

@@ -4,20 +4,20 @@
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuGraph.
 
 import {GPU_GRID_COORDINATE_WGSL} from '../gpu-geospatial/gpu-grid-coordinate';
-import {addGPUCommandNodes} from '../graph/gpu-command-node';
+import {addGPUCommandNodes} from '../api/graph/gpu-command-node';
 import {
   getGraphAlgorithmDispatch,
   type GraphAlgorithmBinding
 } from './gpu-graph-algorithm-dispatch';
-import type {GPUCommandGraph, GPUGraphDataView} from '../graph/gpu-command-graph';
+import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/gpu-command-graph';
 import {
   type GPUBoundedDispatchLayout,
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../graph/gpu-dispatch-utils';
+} from '../api/graph/gpu-dispatch-utils';
 import {GPUGridIndex} from '../gpu-geospatial/gpu-grid-index';
 import {getGPUGridIndexCommandNodesWithDispatchLimit} from '../gpu-geospatial/gpu-grid-index-internals';
-import {createTransientView, getViewElementOffset} from '../graph/graph-data-view-utils';
+import {createTransientView, getViewElementOffset} from '../api/graph/graph-data-view-utils';
 import type {GPUGraphAlgorithmsSpatialForceLayout} from './gpu-graph-spatial-force-layout';
 
 const SPATIAL_FORCE_WORKGROUP_SIZE = 256;

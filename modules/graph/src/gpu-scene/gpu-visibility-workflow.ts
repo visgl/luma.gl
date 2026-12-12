@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUCommandGraphNode, createGPUComputeCommandNode} from '../graph/gpu-command-node';
+import {type GPUCommandGraphNode, createGPUComputeCommandNode} from '../api/graph/gpu-command-node';
 import {type Binding} from '@luma.gl/core/api';
 import {Kernel} from '../execution/compute/kernel';
 import {
   GPUCommandGraph,
   GPUGraphVectorView,
   type GPUGraphDataView
-} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-graph';
 import {
   getGPUCompactionCommandNodesWithDispatchLimit,
   GPUCompaction,
@@ -19,7 +19,7 @@ import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource,
   type GPUBoundedDispatchLayout
-} from '../graph/gpu-dispatch-utils';
+} from '../api/graph/gpu-dispatch-utils';
 import {getGPUMaskCommandNodesWithDispatchLimit, GPUMask} from '../gpu-primitives/gpu-mask';
 import {
   createTransientVectorView,
@@ -27,7 +27,7 @@ import {
   getViewBinding,
   getViewElementOffset,
   validatePackedUint32View
-} from '../graph/graph-data-view-utils';
+} from '../api/graph/graph-data-view-utils';
 
 const VISIBILITY_WORKGROUP_SIZE = 256;
 const MAXIMUM_UINT32 = 0xffffffff;

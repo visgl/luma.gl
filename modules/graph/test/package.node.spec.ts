@@ -7,20 +7,20 @@ import {GPUCommandGraph, GPUGraphDataView, GPUCommandGraphInspector} from '@luma
 import {
   GPUCommandGraph as CoreGPUGraph,
   GPUGraphDataView as CoreGraphDataView
-} from '../src/graph/gpu-command-graph';
-import {GPUCommandGraphInspector as CoreInspector} from '../src/graph/diagnostics/gpu-command-graph-inspector';
+} from '../src/api/graph/gpu-command-graph';
+import {GPUCommandGraphInspector as CoreInspector} from '../src/api/graph/diagnostics/gpu-command-graph-inspector';
 import * as graph from '@luma.gl/graph/api';
-import {GPUGraph} from '../src/graph/gpu-graph';
-import {GPUGraphCompiler} from '../src/graph/compiler/gpu-graph-compiler';
+import {GPUGraph} from '../src/api/graph/gpu-graph';
+import {GPUGraphCompiler} from '../src/api/graph/compiler/gpu-graph-compiler';
 import {
   GPUGraphVector,
   GPUGraphTexture,
   GPUGraphTextureViewRef
-} from '../src/graph/gpu-graph-value';
-import {GPUGraphTextureView} from '../src/graph/gpu-command-graph';
-import {GPUGraphScope} from '../src/graph/gpu-graph-scope';
-import {gpuCopy} from '../src/graph/gpu-transfer-operation';
-import {gpuScalarArithmetic} from '../src/graph/gpu-semantic-scalar-operation';
+} from '../src/api/graph/gpu-graph-value';
+import {GPUGraphTextureView} from '../src/api/graph/gpu-command-graph';
+import {GPUGraphScope} from '../src/api/graph/gpu-graph-scope';
+import {gpuCopy} from '../src/api/graph/gpu-transfer-operation';
+import {gpuScalarArithmetic} from '../src/api/graph/gpu-semantic-scalar-operation';
 
 describe('GPU Graph package entry points', () => {
   it('shares scheduler, resource handles, and diagnostics across entry points', () => {

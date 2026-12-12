@@ -3,7 +3,7 @@ import {expect, it} from 'vitest';
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {GPUCommandGraph, type CompiledGPUCommandGraph} from '../../src/graph/gpu-command-graph';
+import {GPUCommandGraph, type CompiledGPUCommandGraph} from '../../src/api/graph/gpu-command-graph';
 import {
   runGPUSpatialQueryBenchmark,
   summarizeGPUSpatialBenchmarkSamples,

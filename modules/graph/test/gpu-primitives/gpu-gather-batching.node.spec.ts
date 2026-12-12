@@ -6,9 +6,9 @@ import {expect, test, vi} from 'vitest';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {GPUGather} from '../../src/gpu-primitives/gpu-gather';
 import {GPUUint32Gather} from '../../src/gpu-primitives/gpu-uint32-gather';
-import {GPUGraphVectorView} from '../../src/graph/gpu-command-graph';
-import {getGraphDataPrefix} from '../../src/graph/graph-data-view-utils';
-import {BatchConformanceFixture} from '../graph/batch-conformance-utils';
+import {GPUGraphVectorView} from '../../src/api/graph/gpu-command-graph';
+import {getGraphDataPrefix} from '../../src/api/graph/graph-data-view-utils';
+import {BatchConformanceFixture} from '../api/graph/batch-conformance-utils';
 
 test('gather validates every chunk and lowers without allocating or copying buffers', () => {
   const device = new NullDevice({});

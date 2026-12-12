@@ -5,7 +5,7 @@ import {expect, it} from 'vitest';
 
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {GPUBatchHashJoin} from '../../src/gpu-primitives/gpu-batch-hash-join';
-import {GPUCommandGraph, GPUGraphVectorView} from '../../src/graph/gpu-command-graph';
+import {GPUCommandGraph, GPUGraphVectorView} from '../../src/api/graph/gpu-command-graph';
 import {GPUHashIndex} from '../../src/gpu-primitives/gpu-hash-index';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 

@@ -5,7 +5,7 @@
 import {expect, test} from 'vitest';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPUElementwise} from '../../src/gpu-primitives/gpu-elementwise';
-import {BATCH_PARTITIONS, BatchConformanceFixture} from '../graph/batch-conformance-utils';
+import {BATCH_PARTITIONS, BatchConformanceFixture} from '../api/graph/batch-conformance-utils';
 
 const operations = {
   copy: (first: number) => first,

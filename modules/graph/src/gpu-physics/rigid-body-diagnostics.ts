@@ -4,7 +4,7 @@
 
 import {Buffer} from '@luma.gl/core/api';
 
-import type {GPUCommandGraph, GPUGraphBufferHandle} from '../graph/gpu-command-graph';
+import type {GPUCommandGraph, GPUGraphBufferHandle} from '../api/graph/gpu-command-graph';
 
 /** Lifetime counters: sampling less often than simulation never hides incomplete steps. */
 export type GPURigidBodySimulationDiagnostics = {

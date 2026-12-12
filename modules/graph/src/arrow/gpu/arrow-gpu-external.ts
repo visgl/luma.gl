@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type Device} from '@luma.gl/core/api';
-import {GPUCommandGraph} from '../../graph/gpu-command-graph';
+import {GPUCommandGraph} from '../../api/graph/gpu-command-graph';
 import type {GPUVector} from '../../api/data';
 import {takeArrowTableRows} from '@math.gl/core/arrow';
 import {compareUTF8} from '@math.gl/core/utf8';

@@ -3,10 +3,10 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {GPUByteRangeGather} from '../../gpu-primitives/gpu-byte-range-gather';
-import {GPUCommandGraph, type GPUGraphDataView} from '../../graph/gpu-command-graph';
+import {GPUCommandGraph, type GPUGraphDataView} from '../../api/graph/gpu-command-graph';
 import {GPUScan} from '../../gpu-primitives/gpu-scan';
 import {GPUUint32Gather} from '../../gpu-primitives/gpu-uint32-gather';
-import {createTransientView} from '../../graph/graph-data-view-utils';
+import {createTransientView} from '../../api/graph/graph-data-view-utils';
 
 export type GPUParquetByteArrayDictionaryDecoderProps = {
   id?: string;

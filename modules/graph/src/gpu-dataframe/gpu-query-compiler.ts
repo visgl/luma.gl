@@ -23,27 +23,27 @@ import {
   type GPUField,
   type GPUTypeMap
 } from '../api/data';
-import type {GPUGraphDispatchBufferBinding} from '../graph/gpu-declarative-command';
+import type {GPUGraphDispatchBufferBinding} from '../api/graph/gpu-declarative-command';
 import {
   type CompiledGPUCommandGraph,
   type GPUCommandGraph,
   type GPUCommandGraphEncoding,
   type GPUGraphDataView,
   GPUGraphVectorView
-} from '../graph/gpu-command-graph';
+} from '../api/graph/gpu-command-graph';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../graph/gpu-command-node';
-import {validatePackedUint32View} from '../graph/graph-data-view-utils';
+} from '../api/graph/gpu-command-node';
+import {validatePackedUint32View} from '../api/graph/graph-data-view-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../graph/gpu-dispatch-utils';
+} from '../api/graph/gpu-dispatch-utils';
 import {GPUScan} from '../gpu-primitives/gpu-scan';
 import {GPUVisibilityWorkflow} from '../gpu-scene/gpu-visibility-workflow';
-import {createTransientView, getViewElementOffset} from '../graph/graph-data-view-utils';
+import {createTransientView, getViewElementOffset} from '../api/graph/graph-data-view-utils';
 import {
   GPUDataFrame,
   type GPUDataFrameDictionaries,

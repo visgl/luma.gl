@@ -6,8 +6,11 @@ import {expect, test} from 'vitest';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPUMatVec} from '../../src/gpu-primitives/gpu-matvec';
 import {GPUMatMul} from '../../src/gpu-primitives/gpu-matmul';
-import {type GPUGraphDataView, type GPUGraphVectorView} from '../../src/graph/gpu-command-graph';
-import {BatchConformanceFixture} from '../graph/batch-conformance-utils';
+import {
+  type GPUGraphDataView,
+  type GPUGraphVectorView
+} from '../../src/api/graph/gpu-command-graph';
+import {BatchConformanceFixture} from '../api/graph/batch-conformance-utils';
 
 const shapes = [
   {rows: 3, inner: 7, columns: 5},

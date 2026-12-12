@@ -6,8 +6,11 @@ import {expect, test} from 'vitest';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPUFiniteDifference2D} from '../../src/gpu-primitives/gpu-finite-difference-2d';
 import {GPUFiniteDifference3D} from '../../src/gpu-primitives/gpu-finite-difference-3d';
-import {type GPUGraphDataView, type GPUGraphVectorView} from '../../src/graph/gpu-command-graph';
-import {BatchConformanceFixture} from '../graph/batch-conformance-utils';
+import {
+  type GPUGraphDataView,
+  type GPUGraphVectorView
+} from '../../src/api/graph/gpu-command-graph';
+import {BatchConformanceFixture} from '../api/graph/batch-conformance-utils';
 
 for (const dimensions of [2, 3] as const) {
   for (const operator of ['gradient', 'divergence', 'curl', 'laplacian'] as const) {

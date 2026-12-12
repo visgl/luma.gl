@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {GPULZByteDecompressor, GPU_LZ_BYTE_WORKGROUP_SIZE} from './gpu-lz-byte-decompressor';
-import {type GPUCommandGraph, type GPUGraphDataView} from '../../graph/gpu-command-graph';
+import {type GPUCommandGraph, type GPUGraphDataView} from '../../api/graph/gpu-command-graph';
 
 export const GPU_SNAPPY_WORKGROUP_SIZE = GPU_LZ_BYTE_WORKGROUP_SIZE;
 
