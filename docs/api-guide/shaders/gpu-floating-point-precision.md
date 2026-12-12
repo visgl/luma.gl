@@ -2,45 +2,95 @@ import {PrecisionInlineExample} from '@site/src/components/docs/precision-inline
 import {DeferredFP64Example} from '@site/src/components/docs/deferred-fp64-example';
 import {ShaderModuleDocsTabs} from '@site/src/components/docs/shader-module-docs-tabs';
 
-# GPU Floating-Point Precision Techniques
+# GPU floating-point precision
 
 <ShaderModuleDocsTabs group="precision" active="precision-guide" />
 
-"fp64" is often used to mean "more precision than `f32`," but the available
-techniques do not all implement the same number system. A pair of `f32` values,
-raw IEEE 754 binary64 bits, fixed-point integers, and native 64-bit floating
-point have different precision, range, rounding, and portability guarantees.
+**Floating-point precision** determines how close two numbers can be before they round
+to the same value. On a zoomed-in map, two buildings a meter apart can appear to jump
+together as you pan if their coordinates do not have sufficient precision.
 
-Pan a grid of points spaced one unit apart. At large coordinates, adjacent points can round to the same float on the left. The right side subtracts a shared origin before converting to float32. Drag the divider across the grid, then reduce the origin to see the two sides agree.
+## See where detail disappears
+
+A 32-bit float (`f32`) has a fixed number of significant digits. As the numbers get
+larger, the gaps between values it can represent grow wider.
+
+The dots below are one unit apart. Move **Pan** slowly. On the left, the grid jumps
+or stands still. On the right, it moves smoothly. Drag the divider to compare the
+same dots, then lower **Origin** until both sides agree.
 
 <PrecisionInlineExample />
 
-That distinction matters on WebGPU. Classic double-single arithmetic can be
-fast, but its correctness depends on individual `f32` rounding points that WGSL
-does not require a compiler to preserve. luma.gl therefore uses an
-integer-controlled double-single path automatically on Apple WebGPU adapters,
-while retaining the classic path where it is known to work.
+## Move the origin closer
 
-## Live Mandelbrot And Compute Benchmark
+**Origin rebasing** means measuring positions relative to a nearby point.
+For a map, you can subtract the camera position in JavaScript before sending
+the smaller distances to the GPU.
 
-The two Mandelbrot views follow the same deep zoom. The left view uses native
-`f32`; the right uses luma.gl's `fp64arithmetic` double-single representation.
-On Apple WebGPU, the live FP64 pane uses a hybrid double-single path: integer
-operations reconstruct the critical high-part residuals while native `f32`
-accumulates lower-order terms. This is faster than fully integer-controlled
-arithmetic and more optimizer-resistant than the classic path, but it is not
-fully reliable. The fully integer-controlled path remains available in the benchmark.
-On WebGPU, open the infobox’s **Benchmark** tab to compare native `f32`,
-automatic selection, the classic transforms, the hybrid path, and the
-integer-controlled path on the active device.
+Take a point at 16,777,217 and a camera at 16,777,216.4. The point is 0.6 units
+ahead of the camera. The order of operations determines whether that gap survives.
+
+| Calculation | What the GPU sees |
+| --- | --- |
+| Round both positions to `f32`, then subtract | Both round to 16,777,216. The gap becomes zero. |
+| Subtract in JavaScript, then round the difference to `f32` | The gap stays close to 0.6. |
+
+For many maps, this one subtraction is enough. A simulation that loses a little
+detail on every step needs more precision throughout the calculation.
+
+## Choose a luma.gl shader module
+
+A **shader module** adds reusable functions to your shader. If you can subtract the camera position in JavaScript, the grid example needs no extra module. When both coordinates already live on the GPU, use [`fp64arithmetic`](/docs/packages/shaders/modules/fp64-arithmetic) to subtract them before rounding.
+
+```ts
+import {fp64arithmetic} from '@luma.gl/shaders/modules';
+
+// Pass this list in the options for your Model or Computation.
+const modules = [fp64arithmetic];
+```
+
+For example, suppose each map coordinate arrives as two unsigned 32-bit words containing the bits of a 64-bit float, high word first. This WGSL function returns the local distance along one axis.
+
+```wgsl
+fn localOffset(position: vec2u, origin: vec2u) -> f32 {
+  return sub_fp64u32_to_f32(position, origin);
+}
+```
+
+Use `fp64arithmetic` for basic double-single arithmetic in WGSL or GLSL. For logarithms and trigonometry in GLSL, use [`fp64`](/docs/packages/shaders/modules/fp64). See [module details](#module-functions-and-limits) for input formats and numerical limits.
+
+## Zoom into the Mandelbrot set
+
+The Mandelbrot set is a fractal whose image is built by repeating a calculation
+at each pixel. Zooming in brings neighboring pixels so close together that
+a single 32-bit float can give them the same starting value.
+
+Follow the same zoom on both sides. The left uses one `f32` per number. The right uses
+two, storing a leading value and a small correction. This is called **double-single
+arithmetic**. Watch the boundary as the left side breaks into blocks.
 
 <DeferredFP64Example />
 
-The benchmark is diagnostic rather than a CI performance test. It reports
-numerical error alongside runtime because the fastest implementation is not
-useful if the compiler has optimized away its residual terms.
+On WebGPU, open **Benchmark** to compare numerical error and runtime on your device.
+A fast result can hide a lost correction, so check both measurements.
 
-## Start With The Required Contract
+## Choose a technique for your workload
+
+The precision you need depends on where detail is lost. Start with the operation that first changes the result you care about.
+
+| Workload | Preferred starting point | Reason |
+| --- | --- | --- |
+| World, geospatial, or astronomical coordinates | CPU origin rebasing or exact `fp64u32` delta | Preserves local detail, then returns to fast `f32` |
+| Deep iterative calculation over a bounded interval | Fixed point or integer-assisted double-single | Deterministic precision and a cost below full binary64 |
+| General arithmetic needing roughly 14 decimal digits | Integer-assisted double-single | More precision without implementing binary64's full range |
+| Binary64 storage or data interchange without arithmetic | Raw `fp64u32` words | Preserves every source bit without paying for software arithmetic |
+| Arithmetic requiring binary64 range and special values | Full software binary64 | The arithmetic semantics, not just the representation, are the requirement |
+| Controlled native GPU backend | Native `f64`, or verified classic double-single | Can use backend guarantees unavailable to portable WGSL |
+| A few high-precision constants followed by ordinary math | CPU preprocessing | Avoids paying an emulation cost per invocation |
+
+## Compare precision and range
+
+**Precision** controls the spacing between representable numbers. **Range** controls how large or small those numbers can be. Two techniques called “fp64” can differ in both respects.
 
 | Technique | Significant precision | Exponent or range | IEEE binary64 semantics? |
 | --- | --- | --- | --- |
@@ -55,7 +105,7 @@ real sum is the represented value. It increases significand precision, not
 exponent range. It also does not automatically reproduce binary64 rounding,
 subnormal, infinity, or NaN behavior.
 
-Before choosing an implementation, answer three questions:
+Before choosing an implementation, consider these questions.
 
 1. Is the problem loss of *relative precision*, loss caused by subtracting two
    large nearby values, or insufficient exponent range?
@@ -67,7 +117,7 @@ Before choosing an implementation, answer three questions:
 The cheapest robust solution is usually the narrowest contract that solves the
 actual problem.
 
-## Storage Is Not Arithmetic
+## Store a value for later use
 
 Two 32-bit words can store every bit of a binary64 value without loss. That
 only defines a transport format. Addition, multiplication, comparisons,
@@ -86,9 +136,9 @@ This gives luma.gl two useful but distinct representations:
 The first is convenient for expansion arithmetic. The second preserves the
 source value exactly and is suitable for integer-assisted operations.
 
-## How Classic Double-Single Arithmetic Works
+## How double-single arithmetic works
 
-The building blocks are *error-free transforms*. They return a rounded result
+Double-single arithmetic uses a second float to keep the part of a result lost to rounding. Its building blocks are *error-free transforms*. They return a rounded result
 and a residual whose real sum equals the exact input operation.
 
 Let `fl(x)` mean that `x` is evaluated as a distinct binary32 operation and
@@ -140,10 +190,9 @@ multiply combine the high components, accumulate their residuals and the low
 components, then renormalize the result. Division and square root normally use
 an `f32` approximation followed by one or more compensated corrections.
 
-## Why This Is Fragile In WGSL And Metal
+## How compiler optimizations affect rounding
 
-An error-free transform is an algorithm over *rounding events*, not an
-algebraic identity. For example, the low term in `TwoSum` is algebraically zero
+An error-free transform relies on operations rounding in a specific order. For example, the low term in `TwoSum` is algebraically zero
 over the real numbers. A compiler that reassociates the expression can
 therefore erase the information the algorithm was designed to recover.
 
@@ -169,7 +218,7 @@ toolchains with a strict floating-point mode can make classic double-single a
 valid backend-specific fast path. WebGPU applications still need a fallback
 when correctness depends on it.
 
-## luma.gl's Apple/Metal Path
+## How luma.gl handles Apple GPUs
 
 On Apple WebGPU adapters, `fp64arithmetic` replaces the rounding-sensitive
 transforms with integer-controlled operations. Each `f32` limb is decoded into
@@ -207,7 +256,11 @@ full binary64 special-value or subnormal semantics. Division and square root
 use native `f32` estimates followed by integer-controlled double-single
 corrections.
 
-## The Main Alternatives
+The live Mandelbrot example uses a faster hybrid on Apple WebGPU. It reconstructs the high-part residuals with integer operations and accumulates lower terms with native floats. This can still lose precision. Select the fully integer-controlled path in the benchmark to compare.
+
+## Compare implementation costs
+
+The cost of higher precision depends on how many operations must preserve the extra digits. A single coordinate subtraction can be much cheaper than emulating every arithmetic operation.
 
 | Approach | Typical cost | Portability | Best fit |
 | --- | --- | --- | --- |
@@ -219,10 +272,9 @@ corrections.
 | Fixed point | Very low for add; multiply and divide need wide intermediates | Robust | Bounded dynamic range and iterative kernels |
 | CPU preprocessing and origin rebasing | Usually lowest GPU cost | Robust | Rendering and analytics that only need local values on the GPU |
 
-### Origin Rebasing And An Exact Delta
+### Origin rebasing with an exact difference
 
-Large-coordinate rendering often does not need general fp64 arithmetic. It
-needs this operation:
+An exact difference preserves the distance between two large coordinates until the final rounding step. Use it when positions and the origin already reside on the GPU.
 
 ```text
 localPosition = round_f32(exact(worldPosition - worldOrigin))
@@ -252,9 +304,9 @@ infrequently. GPU integer subtraction is useful when both values arrive as
 columns of binary64 data, the origin changes frequently, or preprocessing
 would require an unwanted copy.
 
-### Integer-Assisted Double-Single
+### Integer-assisted double-single arithmetic
 
-A middle ground keeps the `high + low` representation while replacing the
+Integer-assisted arithmetic keeps the `high + low` representation while replacing the
 rounding-sensitive transforms with `u32` arithmetic. Decode each `f32` sign,
 exponent, and significand; align or multiply the integer significands; preserve
 guard, round, and sticky information; then emit a normalized high/low pair.
@@ -271,9 +323,9 @@ and subnormal behavior require additional design. It also does not make
 arbitrary existing `vec2f` code safe: every rounding-sensitive transform and
 renormalization step in a supported operation must use the deterministic path.
 
-### Full Software Binary64
+### Software binary64
 
-A complete implementation stores sign, 11-bit exponent, and 52 fraction bits
+Software binary64 stores sign, 11-bit exponent, and 52 fraction bits
 in integer words. Each operation aligns significands, computes with extra
 guard, round, and sticky bits, normalizes, rounds, and handles zeros,
 subnormals, infinities, and NaNs.
@@ -290,7 +342,7 @@ subtraction are much cheaper than division, square root, or correctly rounded
 transcendentals. A small application-specific subset can therefore be
 reasonable even when a general library is not.
 
-### Fixed Point
+### Fixed point
 
 Fixed point stores an integer `n` and interprets it as `n * 2^-k` (or another
 chosen scale). Addition and subtraction are exact until integer overflow.
@@ -303,7 +355,7 @@ geometric predicates over a known extent, counters, and reproducible
 accumulations are common fits. The tradeoff is manual range analysis and no
 automatic exponent, NaN, or infinity behavior.
 
-### Native Binary64
+### Native binary64
 
 Native `f64` is the obvious answer on a backend that supports it with the
 required evaluation controls. It is not a portable WGSL/WebGPU shader type,
@@ -311,24 +363,7 @@ and hardware throughput varies widely. Even where native `f64` exists,
 bit-for-bit CPU agreement still requires matching operation order, rounding,
 and contraction rules.
 
-## Choosing By Workload
-
-| Workload | Preferred starting point | Reason |
-| --- | --- | --- |
-| World, geospatial, or astronomical coordinates | CPU origin rebasing or exact `fp64u32` delta | Preserves local detail, then returns to fast `f32` |
-| Deep iterative calculation over a bounded interval | Fixed point or integer-assisted double-single | Deterministic precision and a cost below full binary64 |
-| General arithmetic needing roughly 14 decimal digits | Integer-assisted double-single | More precision without implementing binary64's full range |
-| Binary64 storage or data interchange without arithmetic | Raw `fp64u32` words | Preserves every source bit without paying for software arithmetic |
-| Arithmetic requiring binary64 range and special values | Full software binary64 | The arithmetic semantics, not just the representation, are the requirement |
-| Controlled native GPU backend | Native `f64`, or verified classic double-single | Can use backend guarantees unavailable to portable WGSL |
-| A few high-precision constants followed by ordinary math | CPU preprocessing | Avoids paying an emulation cost per invocation |
-
-Do not choose a representation from the label "fp64." Choose it from the
-failure mode. Origin rebasing cannot repair an iteration that loses bits on
-every step; software binary64 is unnecessary if one exact subtraction produces
-the only value that must reach the shader.
-
-## luma.gl Precision Paths
+## Module functions and limits
 
 The [`fp64`](/docs/packages/shaders/modules/fp64) module exposes
 the full established `fp64f32` function library in GLSL only. It has no WGSL
@@ -379,10 +414,9 @@ unordered: `sign_fp64` and `compare_fp64` return `0` for NaN, so callers must
 use `is_nan_fp64` or `is_finite_fp64` before interpreting `0` as finite zero or
 equality.
 
-## Validation Is Part Of The Technique
+## Check the numerical result
 
-Precision code should be tested for its numerical contract, not merely for
-successful shader compilation.
+A precision test checks whether a calculation preserves the detail your application needs. For a map, compare the distance between nearby points before and after moving the camera.
 
 - Compare result bits with an independent, correctly rounded reference. For
   exact-delta tests, do not use a host expression with a different intermediate
@@ -409,7 +443,9 @@ a binary64 arithmetic step before the binary32 conversion. An arbitrary-
 precision integer or rational reference is often clearer for exact-rounding
 tests.
 
-## Further Reading
+## Further reading
+
+The floating-point and shader specifications define which rounding behavior you can rely on.
 
 - [IEEE 754-2019](https://standards.ieee.org/ieee/754/6210/) defines binary
   floating-point formats and arithmetic.

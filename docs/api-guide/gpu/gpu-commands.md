@@ -6,13 +6,15 @@ import {CoreDocsTabs} from '@site/src/components/docs/core-docs-tabs';
 
 <CoreDocsTabs group="commands" active="command-encoding" />
 
-A command encoder records ordered GPU work. Draw inside a render pass, dispatch inside a compute pass, and record transfers outside either pass. End each pass before using its results in the next one.
+A **command encoder** records work for the GPU in the order it should run. A **render pass** groups draws that share output attachments. For example, you can draw a foreground shape in one pass and use its depth to hide part of a second shape in the next.
 
-The first pass draws a circle in front of the second pass’s diamond. Turn off **Keep color** while keeping depth. The invisible circle still blocks part of the diamond. Clear depth as well to reveal the whole diamond.
+Turn off **Keep color** while keeping depth. The circle disappears, but it still blocks part of the diamond. Clear depth as well to reveal the whole diamond.
 
 <PassInlineExample />
 
 ## Draw to a canvas
+
+A canvas is the surface that presents a frame to the browser. Draw directly to it when the image is ready to display.
 
 Create a device with `createCanvasContext`, then begin a pass without a framebuffer
 to target its default canvas:
@@ -35,6 +37,8 @@ it to `beginRenderPass({framebuffer})`. Do not cache a swap-chain framebuffer ac
 See [Multiple canvases](/docs/api-guide/gpu/gpu-commands#multiple-canvases) for presentation to several canvases.
 
 ## Draw to a texture
+
+An offscreen texture holds the result of a draw for later use. Render a scene into it first when a second pass will blur the image.
 
 A [Framebuffer](/docs/packages/core/api/resources/framebuffer) groups color and optional
 depth/stencil attachments. Format strings create framebuffer-owned textures:
@@ -68,6 +72,8 @@ Canvas framebuffer sizing is managed by its canvas context.
 
 ## Clear or preserve attachments
 
+Clearing replaces an attachment’s old contents at the start of a pass. Load the existing color instead when drawing labels over a map.
+
 Clear values are pass properties, not framebuffer properties. The default values are
 opaque black `[0, 0, 0, 1]`, depth `1`, and stencil `0`.
 Set `clearColor`, `clearDepth`, or `clearStencil` to boolean `false` to preserve that
@@ -82,7 +88,7 @@ for exact types and read-only options.
   <DocumentationBadge tone="neutral">WebGL 2 not supported</DocumentationBadge>
 </DocumentationBadges>
 
-Use a `RenderBundleEncoder` when the same WebGPU draw commands run repeatedly and only already-bound buffer or texture contents change. It records draw commands without starting a render pass. `finish()` returns an immutable `RenderBundle`, and a normal `RenderPass` replays that bundle.
+A WebGPU `RenderBundle` stores draw commands for replay. Record a static grid once and replay it each frame, even when the contents of its bound buffers change. Call `finish()` on the `RenderBundleEncoder` to create the immutable bundle.
 
 ```ts
 const renderBundleEncoder = device.createRenderBundleEncoder({
@@ -102,6 +108,8 @@ Rebuild a render bundle when its draw sequence, bound resources, pipeline compat
 
 ## Change a viewport between draws
 
+A viewport maps the draw into a rectangle on the target. Draw the full scene first, then use a smaller viewport for an inset map.
+
 ```ts
 renderPass.setParameters({viewport: [0, 0, 800, 600]});
 model.draw(renderPass);
@@ -113,6 +121,8 @@ Viewport and scissor coordinates use drawing-buffer pixels, not CSS pixels.
 Use `scissorRect` to restrict writes; changing a viewport alone does not clip to its rectangle.
 
 ## Run compute
+
+A WebGPU compute pass runs a shader over groups of data. To update particles in groups of 64, dispatch enough groups to cover every particle.
 
 ```ts
 computePipeline.setBindings({data: storageBuffer});
@@ -127,7 +137,7 @@ Compute is WebGPU-only. Use GPU Graph when several stages need dependency schedu
 
 ## Commands Outside Passes
 
-Not every command belongs inside a pass. `CommandEncoder` also records operations such as:
+A transfer command copies data between resources outside a render or compute pass. End the render pass before copying its result into a readback buffer. `CommandEncoder` supports the following operations.
 
 - `copyBufferToBuffer()`
 - `copyBufferToTexture()`
@@ -140,6 +150,8 @@ Use these when the operation must be ordered with render or compute work in the 
 
 ## Resize presentation
 
+The drawing buffer determines the resolution of the presented image. When a canvas grows, resize the drawing buffer and replace its depth texture to match.
+
 ```ts
 device.canvasContext.setDrawingBufferSize(width, height);
 depthTexture.destroy();
@@ -149,6 +161,8 @@ depthTexture = device.createTexture({width, height, format: 'depth24plus'});
 Recreate size-dependent attachments, not static buffers, shaders, or pipelines.
 
 ## Multiple canvases
+
+A presentation context connects a GPU device to a canvas. A dashboard can share one device across a main scene and a separate overview.
 
 Use `device.createPresentationContext()` when one device must present to several canvases. For portable setup, create the device with a default `CanvasContext` backed by an `OffscreenCanvas`. On WebGL 2 the views share one GPU-backed target: finish and present each view before drawing the next. On WebGPU each presentation context has its own target.
 
@@ -170,6 +184,8 @@ rightPresentationContext.present();
 ```
 
 ## High-dynamic-range presentation
+
+High dynamic range (HDR) presentation lets a display show highlights brighter than ordinary white. Use it to keep bright reflections distinct from a sunlit wall.
 
 Rendering into an `rgba16float` offscreen texture does not automatically produce an HDR image on
 the display. The final WebGPU canvas must also use a floating-point presentation format and

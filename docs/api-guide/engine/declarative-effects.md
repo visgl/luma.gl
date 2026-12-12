@@ -5,18 +5,38 @@ import {ClientOnlyLiveExample} from '@site/src/components/docs/client-only-live-
 
 # Declarative fullscreen effects
 
-See [Scene attachments for effects](./scene-effect-attachments.md) for capture, graph integration, and temporal history.
+A **fullscreen effect** processes the image of a rendered scene. Use one to soften jagged edges or make bright windows glow. A declarative effect lists the inputs and passes it needs, and `EffectRenderer` runs them in order.
 
-An effect definition is a typed object you can export from a module and reuse with
-multiple renderers. It describes the textures and draws needed for an effect.
-`EffectRenderer` allocates the textures, runs the passes, and manages history.
-The API is a prototype for fullscreen processing of rendered scene textures.
+This API is experimental. Start with a scene color texture and add depth only when an effect needs it.
+
+[See how scene attachments supply depth, normals and history](./scene-effect-attachments.md) when you need more than color.
+
+## Smooth jagged edges with SMAA
+
+Subpixel Morphological Antialiasing (SMAA) detects jagged edges in a rendered
+image, measures their shapes, and blends neighboring pixels to smooth the
+stair steps. SMAA 1× works on a single frame without motion vectors or
+history. It is useful for map lines, labels, and thin geometry.
+
+`smaaEffect` runs three passes on WebGPU and WebGL. This implementation uses
+the reference Medium preset's orthogonal path. Use it in place of FXAA at
+output resolution, after tone mapping and before output dithering.
+
+<ClientOnlyLiveExample activationLabel="Run the SMAA example" height={460}>
+  <PostprocessingExample effect="smaa" embedded showStats={false} />
+</ClientOnlyLiveExample>
+
+Add `{effect: smaaEffect, options: {threshold: 0.1}}` to the effect chain.
+Supply the [reference lookup tables](https://github.com/iryoku/smaa/tree/master/Textures)
+as bindings named `smaaAreaTexture` (160 × 560, `rg8unorm`) and
+`smaaSearchTexture` (64 × 16, `r8unorm`). Upload the raw table bytes in their
+original row order and use linear clamp-to-edge sampling for both. The
+[example loader](https://github.com/visgl/luma.gl/blob/master/examples/showcase/postprocessing/smaa-lookups.ts)
+shows the upload.
 
 ## Apply effects to a scene
 
-Render the scene to sampleable color and depth textures. If you use shadow maps,
-render those and bind them to the scene materials during scene shading. The
-fullscreen stack then processes the shaded scene color.
+An effect chain passes each result to the next effect. In this example, ambient occlusion darkens sheltered areas before bloom adds a glow around bright pixels. Render the scene into sampleable color and depth textures first.
 
 ```ts
 import {EffectRenderer} from '@luma.gl/engine/api';
@@ -64,6 +84,8 @@ For a display-ready chain, place `toneMappingEffect` after HDR bloom and
 
 ## Finish camera output
 
+Camera effects prepare the rendered image for display. Use them to adapt exposure as a camera moves from a dim room into sunlight.
+
 The effects below run on WebGPU and WebGL and retain the input alpha. A
 typical chain applies HDR bloom, tone mapping, grading, antialiasing or
 sharpening, and finally output dithering.
@@ -90,6 +112,8 @@ sharpening, and finally output dithering.
   already encoded colors. The pass quantizes RGB and leaves alpha intact.
 
 ## Apply a decoded color lookup table
+
+A color lookup table maps input colors to replacement colors. Use one to apply the same film grade to several scenes.
 
 Use a 3D cube to map RGB jointly, or a 1D shaper to map channels separately.
 Adobe Cube files can contain either table. Resolve-style files can contain
@@ -151,30 +175,9 @@ Supply each table's authored input domain. Values outside that domain
 use the nearest endpoint. Choose a floating-point output when retaining
 HDR values, and destroy both borrowed lookup textures when done.
 
-## Smooth jagged edges with SMAA
-
-Subpixel Morphological Antialiasing (SMAA) detects jagged edges in a rendered
-image, measures their shapes, and blends neighboring pixels to smooth the
-stair steps. SMAA 1× works on a single frame without motion vectors or
-history. It is useful for map lines, labels, and thin geometry.
-
-`smaaEffect` runs three passes on WebGPU and WebGL. This implementation uses
-the reference Medium preset's orthogonal path. Use it in place of FXAA at
-output resolution, after tone mapping and before output dithering.
-
-<ClientOnlyLiveExample activationLabel="Run the SMAA example" height={460}>
-  <PostprocessingExample effect="smaa" embedded showStats={false} />
-</ClientOnlyLiveExample>
-
-Add `{effect: smaaEffect, options: {threshold: 0.1}}` to the effect chain.
-Supply the [reference lookup tables](https://github.com/iryoku/smaa/tree/master/Textures)
-as bindings named `smaaAreaTexture` (160 × 560, `rg8unorm`) and
-`smaaSearchTexture` (64 × 16, `r8unorm`). Upload the raw table bytes in their
-original row order and use linear clamp-to-edge sampling for both. The
-[example loader](https://github.com/visgl/luma.gl/blob/master/examples/showcase/postprocessing/smaa-lookups.ts)
-shows the upload.
-
 ## Sharpen and inspect spatial detail
+
+Sharpening increases contrast around small features. Use it to bring out brickwork after resizing an image.
 
 Use these effects on normalized RGB after tone mapping. Each preserves source
 alpha and avoids adding colored detail across a change in coverage.
@@ -221,6 +224,8 @@ const unsharp = {
 
 ## Adjust image levels
 
+Levels map an input brightness range to an output range. Move the black and white points inward to restore contrast in a faded image.
+
 Add `levelsEffect` to adjust normalized RGB. Each channel maps its
 input black point to its output black point and its input white point to
 its output white point. Gamma above one brightens the midtones. Use equal
@@ -246,6 +251,8 @@ const levels = {
 </ClientOnlyLiveExample>
 
 ## Grade color and recover tonal detail
+
+Color grading changes the relationship between shadows, midtones and highlights. Use a curve to lighten a dark foreground while preserving a bright sky.
 
 - **Curves** uses a caller-owned `curveTexture`. Pack equally spaced input
   samples across the width of a numeric RGBA texture with one row. Store
@@ -293,6 +300,8 @@ const grading = [
 
 ## Apply glfx image filters
 
+The glfx filters apply familiar image adjustments to a rendered frame. Try sepia for an aged photograph effect.
+
 <ClientOnlyLiveExample activationLabel="Run the sepia example" height={460}>
   <PostprocessingExample effect="sepia" embedded showStats={false} />
 </ClientOnlyLiveExample>
@@ -313,6 +322,8 @@ pyramid. Separable and repeated glfx filters declare both draws and reuse the
 shared color chain between them.
 
 ## Stylize and warp images
+
+A warp changes where the shader samples the source image. Use a displacement map to ripple a reflection without moving the underlying geometry.
 
 These effects use the same fullscreen stack as the camera effects and run
 on WebGPU and WebGL.
@@ -359,6 +370,8 @@ renderer.renderToScreen({sourceTexture, bindings: {displacementTexture}});
 
 ## Style an alpha layer
 
+An alpha layer uses opacity to describe the outline of an image. Give a flat icon a raised edge by shading that outline.
+
 Apply `bevelEffect` to add a highlight and shade along opposite sides of an
 alpha edge. The radius sets the edge width in source pixels. Strength controls
 the amount of shading, and angle gives its direction in radians.
@@ -373,7 +386,6 @@ When stacking both, apply bevel first so it shades the source layer's edge.
 
 ```ts
 import {bevelEffect, dropShadowEffect} from '@luma.gl/engine/effects';
-
 
 const layerEffects = [
   {effect: bevelEffect, options: {radius: 4, strength: 0.4, angle: -0.7}},
@@ -390,6 +402,8 @@ const layerEffects = [
 </ClientOnlyLiveExample>
 
 ## Configure an effect
+
+Effect options control how a pass is built, while uniforms control values used during a draw. Choose a blur resolution once and adjust its intensity as the camera moves.
 
 Set an effect entry’s `options` field for settings that affect resources or pass
 order. The renderer resolves the definition once at construction. Keep animated
@@ -424,6 +438,8 @@ caller-provided `selectionTexture` mask.
 
 ## Run compute pipelines
 
+A compute pipeline processes data in a series of GPU dispatches. For a large image, split the work into stages that reuse intermediate textures.
+
 A `ComputePipelineDefinition` is an ordered list of compute passes and reusable
 GPU operations. Each compute pass lists its kernels, maps shader binding names
 to named resources, and calculates dispatch dimensions from frame state.
@@ -442,8 +458,9 @@ needs updating. FFTs reuse their existing compiled command graphs.
 compute pass. Deferred and volumetric lighting continue to consume the resulting
 light counts and indices through the grid's bindings.
 
-
 ## Capture scene geometry
+
+A scene capture records geometry information alongside the visible image. Save depth and normals when a later pass needs to distinguish surfaces.
 
 A `SceneCapturePassDefinition` names a framebuffer, declares attachment clear
 and depth settings, and supplies synchronous preparation and geometry hooks.
@@ -466,6 +483,8 @@ sampling and fullscreen resolve stages.
 
 ## Produce visibility textures for lighting
 
+A visibility texture records how much light reaches each point. Multiply indirect light by ambient visibility to darken corners without dimming the entire scene.
+
 `ambientOcclusionVisibilityEffect` and `contactShadowVisibilityEffect` in
 `@luma.gl/engine/lighting` generate visibility for a later lighting pass.
 Each effect traces visibility and filters it in two directions using depth
@@ -485,6 +504,8 @@ bindings. Run visibility generation before the lighting pass that samples it.
 
 ## Upscale with temporal history
 
+Temporal upscaling combines a low-resolution frame with information from earlier frames. Use it to render fewer pixels while preserving detail as the camera moves.
+
 The experimental WebGPU `TemporalUpscaler` records two named framebuffer
 passes. Accumulation writes both HDR color and auxiliary history in one draw.
 Sharpening reads the new color and writes the caller's output framebuffer.
@@ -497,6 +518,8 @@ output dimensions change. Submit pending work before rendering another frame,
 resizing, or destroying the upscaler.
 
 ## Add glow, lens artifacts, and light shafts
+
+Bloom spreads light from bright pixels into nearby areas. Use it to give a neon sign a soft halo before mapping the image to the display.
 
 Use these effects after scene rendering and before tone mapping. Each adds
 a light contribution to the color chain and preserves scene alpha. Use a
@@ -558,6 +581,8 @@ const litColor = renderer.renderToTexture({
 
 ## Diffuse lighting and combine reflection signals
 
+Diffusion spreads light across a surface, while reflection carries a view of the surroundings. Use diffusion for translucent skin and reflections for a glossy coating.
+
 - **Subsurface diffusion** applies a separable, depth-limited RGB diffusion
   profile to a linear diffuse-lighting buffer. Supply screen-sized hardware
   depth and a `diffusionMaskTexture` with material coverage in red. Set
@@ -594,6 +619,8 @@ const composited = reflections.renderToTexture({
 
 ## Resolve scene buffers
 
+A resolve combines stored surface data into a shaded image. Use it to change the lighting of a scene without redrawing its geometry.
+
 ANARI exposes fullscreen definitions for deferred direct lighting, ambient
 lighting, clustered deferred lighting, weighted blended transparency, and
 A-buffer transparency. Import them from `@luma.gl/anari/api`.
@@ -623,6 +650,8 @@ weighted blended transparency, and deferred scene renderers wire their own
 inputs automatically.
 
 ## Author an effect
+
+A custom effect defines a shader and the resources it reads and writes. Start with a single pass that changes the color of each pixel.
 
 Start with a fullscreen shader that follows the
 [shader module binding conventions](../../packages/shaders/api/shader-conventions.md).
@@ -673,6 +702,8 @@ export const softVignette = {
 
 ## Offer a WebGPU implementation with a fragment fallback
 
+A fallback is an alternate implementation of the same operation. Provide a fragment shader so a filter can run on WebGL 2 as well as WebGPU.
+
 Put the two implementations in `initialPasses`, then list their shared
 downstream draws in `passes`. Bloom declares half- and quarter-resolution
 extraction textures. Its compute branch writes both in one dispatch. Its
@@ -688,6 +719,8 @@ passes read.
 
 ## Temporal frame conventions
 
+Projection jitter is a small change in the camera’s sample position between frames. A temporal filter uses that shift to recover detail along edges.
+
 Supply projection jitter in top-left UV units. Divide jitter in render pixels
 by the render width and height to convert it. Motion vectors point from the
 previous unjittered position to the current unjittered position, in UV units.
@@ -702,6 +735,8 @@ history after a camera cut, scene replacement, or a change in resolution that
 invalidates history.
 
 ## Record a frame with EffectRenderer
+
+`EffectRenderer` records the passes that turn an input texture into an output image. Send the result to the canvas for display or to another texture for further processing.
 
 Use `render({sourceTexture, target: null})` to draw to the canvas. Supply a
 framebuffer as `target` to draw into it, or omit `target` to return the output
@@ -734,6 +769,8 @@ and normal-source pass sequence from its definition when the renderer is created
 
 ### Share a resolution option or select a variant
 
+A variant selects a different implementation of a pass. Use one option to switch several passes to half resolution on a smaller device.
+
 Use `optionDefaults` to give construction options default values. Use
 `scaleResources` when several targets should follow one resolution option.
 SSGI and clustered volumetric lighting use this to keep their evaluation,
@@ -747,6 +784,8 @@ passes and a history texture by default. Set the effect's `mode` option to
 
 ### Apply presets and initialize history
 
+A preset groups settings for a particular quality or performance target. Use it to select a resolution and a matching filter strength together.
+
 An option can supply a scale or a uniform default directly, or select a value
 from a table. For SSR, an explicit `resolutionScale` takes precedence over the
 quality preset. The camera reprojection variant allocates full-resolution
@@ -758,6 +797,8 @@ creation, resize, or history reset. Per-frame uniforms still control adaptation
 and override construction-time uniform defaults.
 
 ## Run effects in a GPU graph
+
+A GPU graph orders operations by their resource dependencies. Add an effect after the pass that produces its color texture so the graph can schedule both.
 
 Use the same effect entries in the WebGPU graph. Declare a graph texture input,
 then give the effect operation named shader bindings and an output.
@@ -811,6 +852,8 @@ refer to caller-owned textures, while named graph operations refer to graph
 texture names.
 
 ### Retain temporal history in a WebGPU command graph
+
+History is the previous frame’s data retained for the next update. Keep it across frames for temporal antialiasing and reset it on camera cuts.
 
 Use `addGraphTAA` when the scene already records color, hardware depth, and
 velocity in a WebGPU `GPUCommandGraph`. It lowers the same velocity TAA
@@ -876,6 +919,8 @@ pairs on resize, and destroy the compiled graph before releasing the pairs.
 
 #### How the WebGPU upscaler fits
 
+The temporal upscaler converts a smaller render into a larger output using previous frames. Insert it between scene rendering and display-sized overlays.
+
 For direct rendering, pass a `GPUGraphFrame` to `upscaler.render(options, frame)`.
 Record the scene and upscaler on that frame's encoder, then call `frame.submit()` when
 the frame is ready. Call `frame.complete()` in a `finally` block to publish both histories
@@ -927,6 +972,8 @@ XY convention and supplies expected previous depth and validity in Z/W. Recreate
 graph and history pairs after resizing.
 
 #### Chain graph GTAO and SSGI
+
+Ground-truth ambient occlusion (GTAO) estimates how much nearby geometry blocks ambient light, while screen-space global illumination (SSGI) estimates bounced light. Combine them to shade a corner beside a brightly colored wall.
 
 On a WebGPU command graph, `gpuEffects` accepts the same effect definitions and
 construction options as `EffectRenderer`. Each occurrence can bind previous/current
@@ -989,6 +1036,8 @@ submission. Completing an unsubmitted frame preserves every previous slot
 and leaves the last submitted state available for the next encoding.
 
 #### Retain screen-space reflections in a graph
+
+Screen-space reflection history stores earlier reflection estimates. Reuse it across frames to reduce noise on a rough floor as the camera moves.
 
 Add `ssr` with `gpuEffects` with the same scene color, hardware
 depth, and normal/roughness views used for direct rendering. Use the

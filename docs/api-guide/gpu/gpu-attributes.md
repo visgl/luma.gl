@@ -5,86 +5,51 @@ import {GpuGuideDocsTabs} from '@site/src/components/docs/gpu-guide-docs-tabs';
 
 <GpuGuideDocsTabs group="shader-data" active="attributes" />
 
-Select a numbered vertex to see which two floats supply its position. The stride sets the distance between successive reads. The offset selects a pair within each record. Try doubling the stride to skip every other row.
+A **vertex attribute** supplies a value such as a position or color to a vertex shader. For a triangle, the position attribute tells the GPU where to place each corner.
+
+Select vertex 1. With a stride of 16 bytes and an offset of 0, its position starts at byte 16. Change the offset to 8 and watch which pair of numbers now determines that corner.
 
 <AttributeInlineExample />
 
-:::info
-Note that while **attributes** is a structured and performant mechanism to provide columnar data to shaders that works on both WebGPU and WebGL, they are rather rigid and have a number of limitations. In WebGPU a more significantly more flexible approach is to use [storage buffers](gpu-memory-layouts.md#bind-shader-inputs).
-:::
-
-For a WGSL-focused comparison of attribute columns, interleaved rows, storage
-arrays, and storage structs, see [Tabular Data in WGSL](./tabular-data-in-wgsl).
-
-The traditional 3D GPU execution model is that shaders work on vertexes, each vertex having a number of unique values such as position, normal, texture coordinates etc. 
-
-In this model, the purpose of GPU vertex **attributes** is to 
-let the application provide arrays of vertex data
-describing the 3D models that are to be rendered.
-Each attribute would be an array containing values for each vertex such as positions, normals, texture coordinates).
-
-More generally, in this model a GPU can be thought of as operating on "binary columnar tables", where:
-- Attributes are "columnar binary arrays" with the same number of elements that each contain one value for each row. 
-- Each column is an array of either floating point values, or signed or unsigned integers.
-- A row can use up either a single value, or represent a vector of 2, 3 or 4 elements.
-- All rows in a column must be of the same format (single value or vector)
+The **stride** is the distance in bytes between consecutive records. The **offset** is the distance from the start of a record to the attribute. Double the stride to skip every other row.
 
 ## Structure
 
-In luma.gl attribute structure is described by two complementary concepts:
+A `ShaderLayout` describes the inputs the shader expects. A `BufferLayout` describes how to read those inputs from memory. For the diagram above, the shader expects a two-component position and the buffer supplies two consecutive floats.
 
-A `ShaderLayout` describes the static structure of attributes 
-declared in the shader source code. This includes:
-- the "location" (the index of the attribute in the GPU's attribute bank)
-- the type of the attribute declared in the shader (f32, i32, u32), and number of components.
-- a step mode ('vertex' or 'instance').
-- whether calculations will be performed in integer or floating point arithmetic.
+```ts
+const bufferLayout = [{
+  name: 'vertices',
+  byteStride: 16,
+  attributes: [{attribute: 'position', format: 'float32x2', byteOffset: 8}]
+}];
+```
 
-A `BufferLayout` describes the dynamic structure of one buffer (the actual GPU memory) 
-that is expected be bound to the pipeline before `draw()` or `run()` is called. 
-Specifically it
+With vertex stepping, the GPU advances to the next record for each successive vertex. Use instance stepping for a value shared by all vertices of one instance, such as the position of a tree in a forest.
 
 ## VertexFormats
 
-The format of a vertex attribute indicates how data from a vertex buffer 
-will be interpreted and exposed to the shader. Each format has a name that encodes
-the order of components, bits per component, and vertex data type for the component.
-The `VertexFormat` type is a string union of all the defined vertex formats.
+A vertex format tells the GPU how to decode the bytes of one attribute. `float32x2` reads two 32-bit floats, so each highlighted pair in the diagram occupies eight bytes.
 
-See the [VertexFormat reference](/docs/packages/core/shadertypes/vertex-formats) for information about which formats are available..
-
-Note that [WebGPU](https://www.w3.org/TR/webgpu/#vertex-state) is more restrictive than WebGL in terms of supported data formats for vertex attributes.
+See the [vertex format reference](/docs/packages/core/shadertypes/vertex-formats) for supported combinations and backend limits.
 
 ## Buffer Memory Layout
 
-A `BufferLayout` enumerates the attributes that will be read from the memory in each bound buffer.
-- the data format of the memory in the buffer, i.e: the primitive data type (float, int, short, byte etc)
-- and the number of components per "row" or "vertex"
-- the data format also describes if the memory represents normalized integers.
-
-Note that data formats are allowed to differ between attributes even when they are stored in the same GPU buffer.
+A buffer layout maps named shader inputs to fields in a record. A mesh might store a position as three floats and a color as four normalized bytes. Each field has its own format even when both share a buffer.
 
 ## Interleaved Data
 
-While buffers supplied by applications to define attribute values often contain 
-only a contiguous block of memory for a single attribute, a buffer can also be set up to 
-contain the memory for multiple attributes, either in sequence, or interleaved.
+Interleaving stores several attributes for one vertex next to each other. For a mesh with a 12-byte position followed by a 4-byte color, set `byteStride` to 16 and the two `byteOffset` values to 0 and 12.
 
-When one logical row exposes several named fields from the same buffer, describe
-their formats and byte offsets in `BufferLayout.attributes` with the shared row
-stride in `BufferLayout.byteStride`.
+Compare [packed, interleaved and segmented layouts](./gpu-memory-layouts.md) or see [Tabular data in WGSL](./tabular-data-in-wgsl) for storage buffers.
 
 ## Binding Buffers
 
-Attributes define binding points for memory arrays in the form of `Buffer`s. 
-
-The structure (memory layout and format) of these memory contained in these buffers.
-must match the constraints imposed by the shader source code, 
-and the structure of the data in the buffers must also be communicated to the GPU.
+Binding associates a buffer with the name in its layout. For the `vertices` layout above, call `model.setAttributes({vertices: vertexBuffer})` before drawing. The GPU reads `position` from the selected field in that buffer.
 
 ## Index Buffers
 
-An index buffer can be provided to provide a list of indices into the vertex array attributes. This allows vertexes to be reordered, filtered out, or duplicated without copying / modifying any memory other than the index array.
+An index buffer lists the vertices to use in draw order. Two triangles that form a rectangle can share four vertices by drawing indices `0, 1, 2, 2, 1, 3`.
 
 For indexed `line-strip` and `triangle-strip` draws, a **primitive restart index** ends the current strip. The next index starts a new strip in the same draw call. The restart index is `0xffff` for 16-bit indices and `0xffffffff` for 32-bit indices.
 

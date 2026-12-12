@@ -4,37 +4,20 @@ import {ShaderLevelDocsTabs} from '@site/src/components/docs/shader-level-docs-t
 
 <ShaderLevelDocsTabs group="techniques" active="rendering-techniques" />
 
-luma.gl deliberately provides several approaches to similar visual problems. A cheap effect,
-a higher-quality effect, a material shader, and a scene-aware fullscreen pipeline are not
-interchangeable just because they all produce reflections, shadows, blur, or ambient occlusion.
+A **rendering technique** is a way to produce a visual effect from the data available to the renderer. For example, a polished floor can reflect a stored environment map or trace reflections through the current frame.
 
-Choose the technique by identifying which data it needs, what information it cannot see, and
-whether its cost scales with scene geometry, visible pixels, light count, or temporal history.
+## Start with the effect you need
 
-## Quick Selection
+A shader module supplies reusable code for a material. A fullscreen effect processes the rendered image. For a reflective floor, start with `pbrMaterial` and `ibl` for the surrounding room. Add `ssr` when moving objects in the camera view should appear in the floor.
 
-| Goal | Start with | Upgrade when | Important constraint |
-| --- | --- | --- | --- |
-| Stable environment reflections | `pbrMaterial` with `ibl` and `loadPBREnvironment()` | Add screen-space reflections for nearby animated scene detail. | Environment maps do not automatically capture the current local scene. |
-| Dynamic reflections of visible geometry | `ssr` | Increase tracing resolution, ray samples, and temporal history quality. | Screen-space rays cannot reflect geometry outside the current depth/color buffers. |
-| Colored light bouncing between visible surfaces | `ssgi` | Increase hemisphere rays, ray steps, tracing radius, and temporal quality. | Indirect light is limited to visible scene radiance and is not full-scene ray tracing. |
-| Low-cost contact darkening | `ssaoEffect` | Switch to GTAO when contact quality and temporal stability matter. | Use SSAO **or** GTAO; stacking both normally double-darkens surfaces. |
-| Higher-quality ambient visibility | `gtao` | Tune radius, history, and denoising for the scene scale. | Requires coherent depth, view normals, velocity, and projection matrices. |
-| A modest number of local lights | `deferredLightingEffect` | Switch to clustered lighting when many lights overlap the scene. | The baseline shader supports at most 64 point lights. |
-| Hundreds of local lights | `ClusteredLightGrid` plus `clusteredDeferredLightingEffect` | Tune grid dimensions, light ranges, and per-cluster capacity. | Overflow stays correct but can fall back to a more expensive scan of all active lights. |
-| Inexpensive atmospheric depth | `volumetricFog` | Upgrade to clustered volumetric lighting when visible local lights or shafts matter. | Simple height fog does not evaluate the scene's actual point-light list. |
-| Colored light halos and crepuscular god rays | `clusteredVolumetricLighting` | Tune media density, anisotropy, radial shaft quality, and temporal history. | Requires WebGPU point-light/cluster storage plus current and previous camera transforms. |
-| Sun, spot, or point-light visibility | `ShadowMapRenderer` | Add contact shadows for missing near-surface detail. | Light-space shadows need caster geometry; they are not a color-only effect. |
-| Tiny near-surface shadow detail | `contactShadows` | Combine with stable cascaded or local-light shadow maps. | Camera-space contact rays cannot see occluders outside the current depth buffer. |
-| Fast transparent layering | `WBOITRenderer` | Use `ABufferRenderer` when exact fragment ordering is more important. | Weighted blending approximates heavily overlapping transparent layers. |
-| Camera-like adaptation to changing HDR light | `hdrAutoExposure` | Tune center-weighted metering, exposure limits, and adaptation response. | Exposure history remains on the GPU and should reset after camera cuts. |
-| HDR highlight spread without clipping | `hdrBloom` | Tune threshold, blur radius, intensity, and pyramid resolution. | Keep the bloom pyramid in `rgba16float` and compose before tone mapping. |
-| Broad cinematic glow | `bloomCompositeShaderPass` | Keep the single `bloom` pass for simpler, cheaper glow. | Bloom operates on color; it is not reflected lighting or global illumination. |
+- [Look up a technique by goal](#quick-selection) in the comparison table.
+- [Compare reflections](#reflections-environment-maps-versus-screen-space-rays) before choosing a reflection source.
+- [Try antialiasing](/docs/api-guide/gpu/gpu-antialiasing) on jagged silhouettes.
+- [Apply an effect chain](../engine/declarative-effects.md) to add occlusion and glow.
 
 ## Example Profiles: Visualization City Versus Illumination Lab
 
-The two WebGPU showcases emphasize different rendering problems; they are not independent
-implementations of the same effect catalog.
+A rendering profile is a set of techniques chosen for a scene. Compare these two WebGPU examples to see how a city view and an indoor lighting study spend their frame time.
 
 | | Visualization City | Deferred Illumination Lab |
 | --- | --- | --- |
@@ -56,8 +39,7 @@ as SSR remain composable, reusable implementations rather than duplicated algori
 
 ## Atmosphere: Height Fog Versus Clustered Participating Media
 
-Both atmospheric effects compose into the same ordered scene-color chain, but answer different
-questions.
+Atmospheric scattering makes light visible as it travels through air. Use height fog for distant hills or clustered lighting for shafts around individual streetlights.
 
 | | Compact volumetric fog | Clustered volumetric lighting |
 | --- | --- | --- |
@@ -76,7 +58,7 @@ off-screen occluders without an application-provided shadow-volume or light-spac
 
 ## Reflections: Environment Maps Versus Screen-Space Rays
 
-The two reflection mechanisms answer different questions.
+An environment map stores light arriving from different directions. It can reflect the sky in a window even when the sky is outside the camera view. Screen-space reflections (SSR) instead trace the visible scene, so a passing car can appear in the window.
 
 | | Image-based lighting | Screen-space reflections |
 | --- | --- | --- |
@@ -102,6 +84,8 @@ hardware ray-tracing pipeline. Neither should be confused with the implemented S
 
 ### One SSR Implementation, Multiple Examples
 
+An SSR pass traces reflected rays against the camera’s depth image. Compare the same pass on city windows and indoor surfaces to see how its inputs affect the result.
+
 [Effects: Visualization City](/examples/experimental/advanced-effects) and
 [Deferred Rendering: Illumination Lab](/examples/experimental/deferred-rendering) use the **same**
 exported `ssr`. They are examples of one implementation in different
@@ -124,8 +108,7 @@ denoising improve stability, but are not substitutes for adequate ray density.
 
 ## Ambient Occlusion: SSAO Versus GTAO
 
-Both techniques estimate visibility from the current depth buffer; neither traces off-screen
-geometry or computes full global illumination.
+Ambient occlusion estimates how much surrounding geometry blocks ambient light. Use it to darken the crease where a wall meets a floor. Both screen-space methods below depend on visible depth.
 
 | | SSAO | GTAO |
 | --- | --- | --- |
@@ -150,8 +133,7 @@ Deferred applications can create that texture with
 
 ## Indirect Lighting: Ambient Occlusion, SSGI, and SSR
 
-Ambient occlusion, diffuse global illumination, and specular reflections all read similar
-G-buffer attachments, but transfer different kinds of light.
+Indirect lighting reaches a surface after bouncing off another surface. A red wall can tint a nearby white floor. Occlusion alone can darken the floor, but it cannot transfer that color.
 
 | | SSAO / GTAO | Diffuse screen-space global illumination | Screen-space reflections |
 | --- | --- | --- | --- |
@@ -170,6 +152,8 @@ diffuse result. Half-resolution tracing and stable velocity history are useful s
 for both SSGI and SSR.
 
 ## Lighting: Baseline Deferred Versus Clustered Deferred
+
+Deferred lighting shades surfaces after a geometry pass records their properties. For a city with many streetlights, clustering limits the lights each region must evaluate.
 
 Both lighting resolves consume the same `GBuffer` material attachments and emit HDR color into
 the normal ordered `previous` chain.
@@ -193,6 +177,8 @@ the retained list do not contribute to the volume.
 
 ## Shadows: Light-Space Maps Versus Screen-Space Contacts
 
+A shadow map stores depth from a light’s viewpoint. Use it for a building’s shadow across a street, then add contact shadows for the narrow gap under a parked car.
+
 `ShadowMapRenderer` renders directional cascades, spot-light maps, or point-light cube maps from
 the lights' point of view. It can account for off-screen casters and should modulate the matching
 direct-light contribution during scene shading.
@@ -207,6 +193,8 @@ SSAO/GTAO are ambient-visibility estimators, not replacements for either directi
 light shadows.
 
 ## Transparency: Weighted Blending Versus A-Buffer
+
+Order-independent transparency combines translucent fragments without asking the application to sort each one. Try weighted blending for smoke or an A-buffer for intersecting panes that need a predictable order.
 
 | | Weighted blended OIT | A-buffer OIT |
 | --- | --- | --- |
@@ -227,6 +215,8 @@ for composable material modules and their current quality limits.
 
 ## Bloom, Blur, and Depth of Field
 
+Blur combines neighboring samples. Bloom uses it to spread bright highlights, while depth of field uses distance to soften objects outside the focal plane.
+
 | Technique | Public entry point | Choose it when | Avoid confusing it with |
 | --- | --- | --- | --- |
 | Compact bloom | `bloom` | A lightweight single-pass highlight glow is sufficient. | Multiscale bloom or physically based reflected light. |
@@ -243,6 +233,8 @@ alongside its own complete pipeline.
 
 ## Antialiasing: FXAA, TAA, and Multisampling
 
+Antialiasing reduces jagged edges and shimmer caused by sampling. Start with a single-frame filter for a static image and compare temporal filtering when the camera moves.
+
 - `fxaa` smooths a resolved image in one frame and does not require scene velocity or persistent
   history. It is a useful low-cost final-image option.
 - `taa` accumulates a jittered scene over time using depth, velocity,
@@ -257,7 +249,7 @@ For backend-specific constraints and combined ordering, see
 
 ## Compose by Contract, Not by Visual Name
 
-A representative WebGPU stack is:
+An effect chain connects each pass’s outputs to the inputs required by the next pass. For example, capture depth before estimating occlusion and preserve bright highlights until bloom has used them.
 
 ```ts
 import {EffectRenderer} from '@luma.gl/engine/api';
@@ -321,3 +313,25 @@ For the underlying execution model, see [Shader Passes](/docs/api-guide/engine/s
 For complete live stacks, compare
 [Effects: Visualization City](/examples/experimental/advanced-effects) and
 [Deferred Rendering: Illumination Lab](/examples/experimental/deferred-rendering).
+
+## Quick Selection
+
+A technique’s inputs limit what it can show. For a reflection that must include objects behind the camera, start with an environment map.
+
+| Goal | Start with | Upgrade when | Important constraint |
+| --- | --- | --- | --- |
+| Stable environment reflections | `pbrMaterial` with `ibl` and `loadPBREnvironment()` | Add screen-space reflections for nearby animated scene detail. | Environment maps do not automatically capture the current local scene. |
+| Dynamic reflections of visible geometry | `ssr` | Increase tracing resolution, ray samples, and temporal history quality. | Screen-space rays cannot reflect geometry outside the current depth/color buffers. |
+| Colored light bouncing between visible surfaces | `ssgi` | Increase hemisphere rays, ray steps, tracing radius, and temporal quality. | Indirect light is limited to visible scene radiance and is not full-scene ray tracing. |
+| Low-cost contact darkening | `ssaoEffect` | Switch to GTAO when contact quality and temporal stability matter. | Use SSAO **or** GTAO; stacking both normally double-darkens surfaces. |
+| Higher-quality ambient visibility | `gtao` | Tune radius, history, and denoising for the scene scale. | Requires coherent depth, view normals, velocity, and projection matrices. |
+| A modest number of local lights | `deferredLightingEffect` | Switch to clustered lighting when many lights overlap the scene. | The baseline shader supports at most 64 point lights. |
+| Hundreds of local lights | `ClusteredLightGrid` plus `clusteredDeferredLightingEffect` | Tune grid dimensions, light ranges, and per-cluster capacity. | Overflow stays correct but can fall back to a more expensive scan of all active lights. |
+| Inexpensive atmospheric depth | `volumetricFog` | Upgrade to clustered volumetric lighting when visible local lights or shafts matter. | Simple height fog does not evaluate the scene's actual point-light list. |
+| Colored light halos and crepuscular god rays | `clusteredVolumetricLighting` | Tune media density, anisotropy, radial shaft quality, and temporal history. | Requires WebGPU point-light/cluster storage plus current and previous camera transforms. |
+| Sun, spot, or point-light visibility | `ShadowMapRenderer` | Add contact shadows for missing near-surface detail. | Light-space shadows need caster geometry; they are not a color-only effect. |
+| Tiny near-surface shadow detail | `contactShadows` | Combine with stable cascaded or local-light shadow maps. | Camera-space contact rays cannot see occluders outside the current depth buffer. |
+| Fast transparent layering | `WBOITRenderer` | Use `ABufferRenderer` when exact fragment ordering is more important. | Weighted blending approximates heavily overlapping transparent layers. |
+| Camera-like adaptation to changing HDR light | `hdrAutoExposure` | Tune center-weighted metering, exposure limits, and adaptation response. | Exposure history remains on the GPU and should reset after camera cuts. |
+| HDR highlight spread without clipping | `hdrBloom` | Tune threshold, blur radius, intensity, and pyramid resolution. | Keep the bloom pyramid in `rgba16float` and compose before tone mapping. |
+| Broad cinematic glow | `bloomCompositeShaderPass` | Keep the single `bloom` pass for simpler, cheaper glow. | Bloom operates on color; it is not reflected lighting or global illumination. |

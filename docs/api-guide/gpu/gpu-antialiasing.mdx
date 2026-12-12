@@ -5,20 +5,17 @@ import {AntialiasingExample} from '@site/src/examples';
 
 <GpuGuideDocsTabs group="rendering" active="antialiasing" />
 
-Aliasing is not one problem with one switch. A jagged triangle edge, a shimmering checkerboard,
-an alpha-cutout leaf, a noisy shadow boundary, and a depth-aware postprocess halo come from
-different sampling problems and need different fixes.
+**Antialiasing** smooths artifacts caused by sampling a continuous scene at discrete points. A diagonal roofline can look like a staircase when each pixel records just one sample.
 
 ## Try Common Techniques
 
-The comparison below keeps the before side as the single-sample baseline and applies the selected
-technique on the after side. Drag the divider to inspect the transition. It intentionally uses
-techniques available through the portable luma.gl
-API. Canvas antialiasing, offscreen MSAA, and TAA are explained in later sections.
+A single-sample image uses one coverage sample per pixel. Drag the divider across a diagonal edge to compare that baseline with the selected technique. Try a second technique on the same edge before changing scenes.
 
 <AntialiasingExample embedded showStats={false} />
 
 ## Where Antialiasing Fits
+
+An antialiasing pass can work on geometry during drawing or on the finished image afterward. Follow a triangle through the frame to see where each technique can smooth its edges.
 
 <style>{`
   .docs-antialiasing-flow {
@@ -97,6 +94,8 @@ coverage antialiasing for geometry, then a postprocess pass only where it adds v
 
 ## Resolution and Supersampling
 
+Resolution is the number of pixels available to represent the scene. Check it first if a thin line looks sharp on one display and blurry on another.
+
 Before adding an AA algorithm, make sure the drawing buffer matches the intended display
 resolution. A canvas rendered at CSS-pixel resolution on a high-DPI display will look soft or
 jagged even when other settings are correct. Use
@@ -110,7 +109,7 @@ small targets rather than as the default for a large scene.
 
 ## WebGL Canvas Antialiasing
 
-WebGL exposes `antialias` as a context-creation attribute:
+WebGL canvas antialiasing asks the browser to smooth geometry drawn directly to the canvas. Request it when creating a context for a simple scene with sharp silhouettes.
 
 ```ts
 const device = await luma.createDevice({
@@ -141,6 +140,8 @@ polygon and alpha-to-coverage edges without running the fragment shader once for
 supersampled pixel.
 
 ### Render an antialiased offscreen image
+
+An offscreen resolve combines multiple samples into a single color per pixel. Use it to turn a multisampled scene into a texture that a later pass can read.
 
 Set `samples: 4` on the framebuffer and `sampleCount: 4` on each pipeline that draws into
 it. This example assumes backend-appropriate vertex and fragment shaders. It uses ordinary
@@ -189,6 +190,8 @@ Reuse the framebuffer across frames and destroy it and the supplied color textur
 
 ### Attachment rules
 
+The sample count determines how many samples each attachment stores per pixel. When you add depth testing to a four-sample target, give its depth attachment four samples too.
+
 | Setting | Requirement |
 | --- | --- |
 | Framebuffer sample count | Use `1` for ordinary rendering or `4` for managed offscreen MSAA. |
@@ -197,7 +200,7 @@ Reuse the framebuffer across frames and destroy it and the supplied color textur
 | Depth/stencil | Supply a format string to allocate matching multisampled storage. Omit it for color-only rendering. |
 | Later passes | Use the same framebuffer and load the aspects you want to preserve. Only color is resolved. |
 
-WebGL2 uses private renderbuffers and resolves color with a framebuffer blit. It requires
+WebGL 2 uses private renderbuffers and resolves color with a framebuffer blit. It requires
 four-sample renderbuffer support for each attachment format. WebGPU uses multisampled
 textures and native color resolve targets. Its explicit texture-sample and render-pass
 `resolveTargets` API is also available when the application manages the attachments.
@@ -207,7 +210,7 @@ Both backends can present the resolved offscreen color texture in a later canvas
 
 ## Depth, Stencil, and Shadows
 
-Depth is part of antialiasing in two different ways:
+Depth samples let different parts of one pixel belong to different surfaces. At the edge of a fence, some samples may show the fence and others the landscape behind it.
 
 - During scene rendering, depth and stencil tests determine which covered samples survive. A
   multisampled color attachment needs depth/stencil attachments with the same sample count to keep
@@ -229,6 +232,8 @@ reduce shadow-edge shimmer; scene MSAA alone does not fix a low-resolution or un
 
 ## Alpha Cutouts and Transparency
 
+An alpha cutout uses a texture to decide which parts of a polygon are visible. A leaf often uses one rectangle with transparent corners.
+
 Alpha testing with `discard` creates a hard coverage edge. With multisampling enabled,
 `sampleAlphaToCoverageEnabled` can convert fragment alpha into a sample coverage mask, which is
 often useful for foliage, fences, and similar cutouts. It is not a replacement for correct
@@ -239,6 +244,8 @@ coverage with a smooth transition can be more precise than postprocessing. Prefe
 shader-level coverage when the primitive has a known mathematical boundary.
 
 ## Postprocess and Temporal Antialiasing
+
+Postprocessing smooths edges in a rendered image. Use a single-frame filter for a still diagram or reuse earlier frames to reduce shimmer in motion.
 
 FXAA is a single-frame screen-space pass. It is cheap, works after a resolved color image, and
 helps high-contrast jagged edges, but it can soften details and cannot recover information that was
@@ -257,6 +264,8 @@ same jittered scene.
 
 ## Texture Aliasing
 
+Texture aliasing occurs when a pixel covers more texture detail than a single sample can capture. Look for flicker in distant stripes as the camera moves.
+
 Texture minification is not fixed by canvas antialiasing or MSAA. Use linear filtering for
 magnification, generate mipmaps for distant texture sampling, choose trilinear mipmap filtering
 when transitions between mip levels are visible, and raise anisotropy for oblique surfaces.
@@ -266,6 +275,8 @@ See [GPU Textures](/docs/api-guide/gpu/gpu-textures#mipmaps) and
 sampler settings.
 
 ## Identify the artifact
+
+An aliasing artifact is a visible pattern introduced by sampling. Start with the symptom you see, such as a jagged outline or a flickering texture.
 
 | Artifact | First technique to try | Why |
 | --- | --- | --- |
@@ -278,6 +289,8 @@ sampler settings.
 | Depth and shadow edges | Matching multisampled depth, depth-aware filtering, or PCF | Visibility and shadow maps alias independently from final color. |
 
 ## Practical Recipes
+
+An antialiasing stack combines techniques at different stages of a frame. A map may need both smooth line edges and filtered imagery.
 
 | Situation | Recommended stack |
 | --- | --- |
