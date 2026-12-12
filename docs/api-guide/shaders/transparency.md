@@ -11,11 +11,7 @@ and an order-independent transparency renderer does not automatically create rea
 
 ## Choose a Compositing Strategy
 
-| Strategy | Backends | Strength | Limitation |
-| --- | --- | --- | --- |
-| Sorted alpha blending | WebGPU and WebGL 2 | Minimal memory and broad compatibility. | Object-level sorting cannot correctly resolve intersecting or deeply overlapping surfaces. |
-| Weighted-blended OIT | WebGPU and supported WebGL 2 | Order-independent accumulation at bounded memory cost. | Fragment colors and depths are combined approximately. |
-| A-buffer OIT | WebGPU | Per-pixel fragment capture and depth-sorted resolve. | Storage use grows with the configured fragment budget. |
+Start with separated objects, then see what changes when the geometry intersects.
 
 ### Depth Sorting for Separated Geometry
 
@@ -117,6 +113,14 @@ colors, and other attributes so they stay paired.
 When instances intersect or different batches need to interleave, consider WBOIT
 for a bounded memory cost or an A-buffer when accurate layer order matters and the
 fragment budget can cover the overlap.
+
+## Compare compositing strategies
+
+| Strategy | Backends | Strength | Limitation |
+| --- | --- | --- | --- |
+| Sorted alpha blending | WebGPU and WebGL 2 | Minimal memory and broad compatibility. | Object-level sorting cannot correctly resolve intersecting or deeply overlapping surfaces. |
+| Weighted-blended OIT | WebGPU and supported WebGL 2 | Order-independent accumulation at bounded memory cost. | Fragment colors and depths are combined approximately. |
+| A-buffer OIT | WebGPU | Per-pixel fragment capture and depth-sorted resolve. | Storage use grows with the configured fragment budget. |
 
 ## Render Opaque Geometry First
 

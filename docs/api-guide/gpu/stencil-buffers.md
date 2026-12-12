@@ -18,17 +18,31 @@ Drag the survey lenses across the city. One traces the old riverbed and the othe
 
 ## Clip a draw to a shape
 
-Imagine a blue image and a red rectangle that should show only through a circular opening.
-First draw the circle into stencil, replacing the initial zero with one wherever the circle
-covers a sample. Then draw the rectangle with a comparison that accepts only samples marked
-one. The circle draw leaves the blue image intact.
-
 Move the cyan circle across the rectangle. Choose **Unclipped rectangle** to see the
 whole draw, then **Show mask** to see where stencil contains one. Switch between
 **Inside circle** and **Outside circle** to change which samples pass. The cyan
 outline is a guide drawn after the test.
 
 <StencilInlineExample />
+
+## Reserve bits for independent effects
+
+The cyan circle writes `0x01` and the gold circle writes `0x80`. Each draw updates
+only its own bit. Move the gold circle and watch the striped area where both bits
+are set (`0x81`).
+
+<StencilInlineExample bits />
+
+Compare **Selection bit** with **Selection only**. Both use the reference `0x80`.
+Reading just the selection bit includes the overlap. Reading both bits rejects
+the overlap because `0x81` differs from `0x80`.
+
+## Write and test a circular mask
+
+Imagine a blue image and a red rectangle that should show only through a circular opening.
+First draw the circle into stencil, replacing the initial zero with one wherever the circle
+covers a sample. Then draw the rectangle with a comparison that accepts only samples marked
+one. The circle draw leaves the blue image intact.
 
 The unclipped view sets the read mask to zero, so both sides of the equality test
 become zero. The other views read bit zero and compare it with one or zero.
@@ -112,7 +126,7 @@ The depth defaults of `depthCompare: 'always'` and disabled depth writes suit a 
 mask. For a mask that respects scene occlusion, use the same depth convention as the scene and
 choose the depth comparison accordingly. See [Depth buffers](/docs/api-guide/gpu/depth-buffers).
 
-## Reserve bits for independent effects
+## Read and write masks
 
 Partition the eight bits when several effects share one attachment. For example, reserve bit
 zero for a clip and bit seven for selection. To set the selection bit, use `stencilReference:
@@ -123,16 +137,6 @@ To read just the selection bit, use `stencilReference: 0x80`, `stencilReadMask: 
 `stencilCompare: 'equal'`. A stored sample of `0x81` passes, even though its clip bit is also
 set. Use a draw with `'zero'` and a write mask of `0x80` to clear only the selection bit. A
 pass-start clear initializes the whole stencil aspect.
-
-The cyan circle writes `0x01` and the gold circle writes `0x80`. Each draw updates
-only its own bit. Move the gold circle and watch the striped area where both bits
-are set (`0x81`).
-
-<StencilInlineExample bits />
-
-Compare **Selection bit** with **Selection only**. Both use the reference `0x80`.
-Reading just the selection bit includes the overlap. Reading both bits rejects
-the overlap because `0x81` differs from `0x80`.
 
 Set masks independently. The read mask controls which bits enter the comparison. The write
 mask controls which bits an operation may update. A read mask of zero makes both comparison
