@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {graphDispose} from '../utils/graph-dispose';
-import {compiledOperationContracts} from '../gpu-core/gpu-graph-declarations';
+import {compiledOperationContracts} from '../gpu-core/compiler/gpu-graph-declarations';
 import type {GPUGraphCompileOptions} from '../gpu-core/gpu-result-selection';
 import {Buffer, assert, type Device, type CommandEncoder} from '@luma.gl/core/api';
 import {
@@ -31,12 +31,12 @@ import {
   type GPUGraphRunBindings,
   type GPUGraphExecutionBindings,
   type GPUGraphRunOptions
-} from '../gpu-core/gpu-expression-plan';
+} from '../gpu-core/compiler/gpu-expression-plan';
 
 import {GPUUploadOperation, GPUCopyOperation} from '../gpu-core/gpu-transfer-operation';
 import {executeGPUTransfer} from './gpu-transfer-execution';
 import {encodeTextureCopy} from '../gpu-core/gpu-texture-copy';
-import type {GPUGraphOutputs} from '../gpu-core/gpu-texture-plan';
+import type {GPUGraphOutputs} from '../gpu-core/compiler/gpu-texture-plan';
 
 import {GPUExpressionCastOperation} from './gpu-expression-cast-operation';
 import {GPUExpressionRowOperation} from './gpu-expression-row-operation';

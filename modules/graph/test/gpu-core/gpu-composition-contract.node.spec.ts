@@ -8,7 +8,7 @@ import type {GPUGraphCommandProducer} from '@luma.gl/graph/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {GPUGraph} from '../../src/gpu-core/gpu-graph';
-import {GPUGraphCompiler} from '../../src/gpu-core/gpu-graph-compiler';
+import {GPUGraphCompiler} from '../../src/gpu-core/compiler/gpu-graph-compiler';
 import {
   type GPUCommandGraphEntry,
   type GPUCommandGraphNodeProducer,
@@ -19,7 +19,9 @@ import {createTransientView} from '../../src/gpu-core/graph-data-view-utils';
 
 test('core primitives expose no graph-mutation compatibility hook', () => {
   const directory = new URL('../../src/gpu-core/', import.meta.url);
-  for (const file of readdirSync(directory).filter(file => file.endsWith('.ts'))) {
+  for (const file of readdirSync(directory, {recursive: true}).filter(file =>
+    file.endsWith('.ts')
+  )) {
     expect(readFileSync(new URL(file, directory), 'utf8'), file).not.toContain('addToGraph');
   }
 });

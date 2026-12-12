@@ -9,7 +9,7 @@ import {
 } from '../gpu-core/gpu-operation-definition';
 import {GPUGraph} from '../gpu-core/gpu-graph';
 import type {TextureFormat} from '@luma.gl/core/api';
-import type {GPUGraphOutputs} from '../gpu-core/gpu-texture-plan';
+import type {GPUGraphOutputs} from '../gpu-core/compiler/gpu-texture-plan';
 import {GPUGraphTexture, type GPUGraphTextureDescriptor} from '../gpu-core/gpu-graph-value';
 import {GPUExpressionOperation} from '../gpu-core/gpu-expression-operation';
 import type {
@@ -46,7 +46,7 @@ import {
 import {GPUGraphScalarLiteral} from '../gpu-core/gpu-semantic-state-operation';
 import {GPUGraphScalarOperation} from '../gpu-core/gpu-semantic-scalar-operation';
 import {GPUGraphVectorMADD} from '../gpu-core/gpu-semantic-vector-operation';
-import {type GPUGraphBindings} from '../gpu-core/gpu-graph-compiler';
+import {type GPUGraphBindings} from '../gpu-core/compiler/gpu-graph-compiler';
 import {
   GPUSimpleGraphOperation,
   getSimpleGraphEvaluatorFormat,

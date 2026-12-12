@@ -3,10 +3,13 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 /** Inspection, capture, and execution tuning for GPU graphs. */
-export {explainGPUGraph, traceGPUGraphOperation} from '../gpu-core/gpu-graph-explanation';
-export {inspectGPUGraphCompilation} from '../gpu-core/gpu-graph-inspector';
+export {
+  explainGPUGraph,
+  traceGPUGraphOperation
+} from '../gpu-core/diagnostics/gpu-graph-explanation';
+export {inspectGPUGraphCompilation} from '../gpu-core/diagnostics/gpu-graph-inspector';
 
-export type {GPUGraphCompilationSummary} from '../gpu-core/gpu-graph-inspector';
+export type {GPUGraphCompilationSummary} from '../gpu-core/diagnostics/gpu-graph-inspector';
 
 export {
   getGPUCommandGraphAdapterIdentity,
@@ -41,11 +44,11 @@ export {
   type GPUCommandGraphInspectorGraphSnapshot,
   type GPUCommandGraphInspectorSnapshot,
   GPUCommandGraphInspector
-} from '../gpu-core/gpu-command-graph-inspector';
+} from '../gpu-core/diagnostics/gpu-command-graph-inspector';
 
-export {GPUBufferCapture} from '../gpu-core/gpu-buffer-capture';
+export {GPUBufferCapture} from '../gpu-core/diagnostics/gpu-buffer-capture';
 
-export type {GPUBufferCaptureProps} from '../gpu-core/gpu-buffer-capture';
+export type {GPUBufferCaptureProps} from '../gpu-core/diagnostics/gpu-buffer-capture';
 
 export {GPUCommandGraphSubmissionPacer} from '../gpu-core/gpu-command-graph-submission-pacer';
 

@@ -5,7 +5,7 @@
 import {expect, test} from 'vitest';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {GPUGraph, GPUGraphCompiler, gpuExpression} from '@luma.gl/graph/api';
-import {GPUExpressionProgram} from '../../src/gpu-core/gpu-expression-plan';
+import {GPUExpressionProgram} from '../../src/gpu-core/compiler/gpu-expression-plan';
 
 for (const width of [2, 3, 4] as const) {
   test(`typed expression rows infer width ${width} and preserve it through casts`, () => {

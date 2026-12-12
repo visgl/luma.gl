@@ -9,7 +9,7 @@ import {add, subtract, multiply, divide, sqrt} from './operations/arithmetic';
 import {GPUGraphScalarLiteral} from '../gpu-core/gpu-semantic-state-operation';
 import {GPUGraphScalarOperation} from '../gpu-core/gpu-semantic-scalar-operation';
 import {GPUGraphVectorMADD} from '../gpu-core/gpu-semantic-vector-operation';
-import {type GPUGraphBindings} from '../gpu-core/gpu-graph-compiler';
+import {type GPUGraphBindings} from '../gpu-core/compiler/gpu-graph-compiler';
 import {type GPUGraphVector} from '../gpu-core/gpu-graph-value';
 import {
   GPUSimpleGraphUploadOperation,

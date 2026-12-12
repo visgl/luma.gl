@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUResourcePreview} from './gpu-resource-preview';
+import type {GPUResourcePreview} from '../gpu-resource-preview';
 import type {CommandEncoder} from '@luma.gl/core/api';
-import type {GPUCommandGraphEncoding} from './gpu-command-graph';
+import type {GPUCommandGraphEncoding} from '../gpu-command-graph';
 import type {
   GPUCommandGraphCapabilities,
   GPUCommandGraphEncodeOptions,
@@ -13,7 +13,7 @@ import type {
   GPUCommandGraphPreflightReport,
   GPUCommandGraphStats,
   GPUCommandGraphTimingReport
-} from './gpu-command-graph-types';
+} from '../gpu-command-graph-types';
 
 /** Minimal compiled-graph surface consumed by {@link GPUCommandGraphInspector}. */
 export type GPUCommandGraphInspectorGraph = {

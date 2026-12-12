@@ -14,7 +14,7 @@ import type {GPUGraphVectorFormat} from './gpu-graph-value';
 import type {GPUScalar} from './gpu-scalar';
 import type {GPUGraphStep} from './gpu-operation';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
-import type {GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
+import type {GPUGraphOperationLoweringContext} from './compiler/gpu-graph-lowering';
 import type {GPUCommandGraphEntry} from './gpu-command-node';
 
 export type GPUCommandContext<Parameters = void> = {

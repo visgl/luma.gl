@@ -17,7 +17,7 @@ import {GPUAdaptiveSpMV} from '../../src/gpu-core/gpu-adaptive-spmv';
 import {GPUData} from '@luma.gl/graph/api';
 import {GPUGraph} from '../../src/gpu-core/gpu-graph';
 import {GPUGraphCSRMatrix, GPUGraphSpMV} from '../../src/gpu-core/gpu-semantic-spmv';
-import {GPUGraphCompiler} from '../../src/gpu-core/gpu-graph-compiler';
+import {GPUGraphCompiler} from '../../src/gpu-core/compiler/gpu-graph-compiler';
 import {GPUGraphScalarLiteral} from '../../src/gpu-core/gpu-semantic-state-operation';
 import {GPUConditionalOperation} from '../../src/gpu-core/gpu-control-flow-operation';
 import {BatchConformanceFixture} from './batch-conformance-utils';

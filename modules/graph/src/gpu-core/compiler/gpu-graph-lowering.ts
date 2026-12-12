@@ -3,19 +3,19 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {TextureFormat} from '@luma.gl/core/api';
-import type {GPUGraphTextureHandle, GPUGraphTextureView} from './gpu-command-graph';
+import type {GPUGraphTextureHandle, GPUGraphTextureView} from '../gpu-command-graph';
 
-import type {GPUCommandGraph, GPUGraphVectorView} from './gpu-command-graph';
-import type {GPUScalar} from './gpu-scalar';
+import type {GPUCommandGraph, GPUGraphVectorView} from '../gpu-command-graph';
+import type {GPUScalar} from '../gpu-scalar';
 import type {
   GPUGraphScalar,
   GPUGraphVector,
   GPUGraphVectorFormat,
   GPUGraphTexture,
   GPUGraphTextureViewRef
-} from './gpu-graph-value';
-import type {GPUGraphPredicate} from './gpu-control-flow-operation';
-import type {GPUGraphStep, GPUGraphEntry} from './gpu-operation';
+} from '../gpu-graph-value';
+import type {GPUGraphPredicate} from '../gpu-control-flow-operation';
+import type {GPUGraphStep, GPUGraphEntry} from '../gpu-operation';
 /** Backend features considered when choosing how to lower semantic operations. */
 export type GPUGraphBackendCapabilities = {
   /** Execution backend identifier used in diagnostics and lowering. */

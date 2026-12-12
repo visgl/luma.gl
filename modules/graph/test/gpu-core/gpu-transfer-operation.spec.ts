@@ -14,7 +14,7 @@ import {
   GPUData,
   GPUVector
 } from '@luma.gl/graph/api';
-import {GPUGraphCompiler} from '../../src/gpu-core/gpu-graph-compiler';
+import {GPUGraphCompiler} from '../../src/gpu-core/compiler/gpu-graph-compiler';
 import {GPUGraphScalarLiteral} from '../../src/gpu-core/gpu-semantic-state-operation';
 import {
   GPUConditionalOperation,

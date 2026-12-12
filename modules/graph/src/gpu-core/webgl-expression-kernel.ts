@@ -5,8 +5,8 @@
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {RenderKernel} from '../execution/compute/render-kernel';
 import type {GPUExpression} from './gpu-expression-step';
-import type {GPUExpressionPlan, GPUExpressionProgram} from './gpu-expression-plan';
-import type {GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
+import type {GPUExpressionPlan, GPUExpressionProgram} from './compiler/gpu-expression-plan';
+import type {GPUGraphOperationLoweringContext} from './compiler/gpu-graph-lowering';
 
 /** Translate checked scalar arithmetic without embedding application identifiers or shader text. */
 function emitArithmetic(expression: GPUExpression, id: string): string {

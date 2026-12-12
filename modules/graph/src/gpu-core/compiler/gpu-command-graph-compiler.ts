@@ -27,7 +27,7 @@ import type {
   GPUGraphTextureUse,
   GPUGraphTextureUsage,
   GPUGraphTextureView
-} from './gpu-command-graph-types';
+} from '../gpu-command-graph-types';
 
 /** A graph node paired with the reusable executable produced by its compile callback. @internal */
 export type CompiledNode<Parameters> = {

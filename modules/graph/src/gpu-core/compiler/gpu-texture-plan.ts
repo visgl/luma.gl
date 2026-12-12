@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {CPUVector} from '../api/cpu-vector';
+import type {CPUVector} from '../../api/cpu-vector';
 import {assert, Texture, TextureView, type Device, type TextureViewProps} from '@luma.gl/core/api';
-import type {GPUVector} from '../api/data';
-import type {GPUGraphTexture, GPUGraphTextureDescriptor} from './gpu-graph-value';
-import type {GPUGraphOperationContract} from './gpu-operation-contract';
-import {getGPUOperationValueName} from './gpu-operation-contract';
-import type {GPUGraphTextureUsage, GPUGraphTextureViewProps} from './gpu-command-graph';
+import type {GPUVector} from '../../api/data';
+import type {GPUGraphTexture, GPUGraphTextureDescriptor} from '../gpu-graph-value';
+import type {GPUGraphOperationContract} from '../gpu-operation-contract';
+import {getGPUOperationValueName} from '../gpu-operation-contract';
+import type {GPUGraphTextureUsage, GPUGraphTextureViewProps} from '../gpu-command-graph';
 
 /** Caller-supplied texture or texture view bound to a logical graph value. */
 export type GPUGraphTextureBinding = Texture | TextureView;

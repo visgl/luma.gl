@@ -6,7 +6,7 @@ import {expect, test} from 'vitest';
 import {Buffer} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
-import {GPUBufferCapture} from '../../src/gpu-core/gpu-buffer-capture';
+import {GPUBufferCapture} from '../../src/gpu-core/diagnostics/gpu-buffer-capture';
 
 test.each([4, 8])('capture preserves intermediate rows with byte stride %s', async byteStride => {
   const device = await getWebGPUTestDevice();

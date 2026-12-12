@@ -22,7 +22,7 @@ import {
 } from '@luma.gl/graph/api';
 
 import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
-import {GPUExpressionProgram} from '../../src/gpu-core/gpu-expression-plan';
+import {GPUExpressionProgram} from '../../src/gpu-core/compiler/gpu-expression-plan';
 
 test('graph entries accept both semantic steps and explicit command producers', () => {
   const graph = new GPUGraph();

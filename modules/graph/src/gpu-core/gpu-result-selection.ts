@@ -5,7 +5,7 @@
 import {
   compiledOperationContracts,
   type GPUGraphOperationContracts
-} from './gpu-graph-declarations';
+} from './compiler/gpu-graph-declarations';
 import {assert} from '@luma.gl/core/api';
 import type {CPUVector, GPUVector} from '../api/data';
 import {
@@ -18,8 +18,8 @@ import {
   type GPUGraphVectorDescriptor,
   type GPUGraphVectorFormat
 } from './gpu-graph-value';
-import type {GPUGraphTextureBinding, GPUGraphOutputs} from './gpu-texture-plan';
-import type {GPUGraphOperationLowering} from './gpu-graph-lowering';
+import type {GPUGraphTextureBinding, GPUGraphOutputs} from './compiler/gpu-texture-plan';
+import type {GPUGraphOperationLowering} from './compiler/gpu-graph-lowering';
 
 /** Expected logical kind and storage format of each selected output. */
 export type GPUGraphResultSelection = Readonly<

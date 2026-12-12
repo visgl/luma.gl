@@ -106,4 +106,4 @@ export type {
   GPUGraphValueDescriptor,
   GPUGraphValueRole
 } from '../gpu-core/gpu-graph-value';
-export type {GPUGraphExecutionBindings} from '../gpu-core/gpu-expression-plan';
+export type {GPUGraphExecutionBindings} from '../gpu-core/compiler/gpu-expression-plan';

@@ -11,7 +11,7 @@ import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {GPURenderOperation} from '../../src/gpu-core/gpu-render-operation';
 import {GPURenderInputs} from '../../src/gpu-core/gpu-render-inputs';
 import {GPUGraph} from '../../src/gpu-core/gpu-graph';
-import {GPUGraphCompiler} from '../../src/gpu-core/gpu-graph-compiler';
+import {GPUGraphCompiler} from '../../src/gpu-core/compiler/gpu-graph-compiler';
 import {
   GPUSimpleGraph,
   GPUSimpleGraphValue,

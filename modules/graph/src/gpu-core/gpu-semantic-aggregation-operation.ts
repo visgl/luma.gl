@@ -5,7 +5,7 @@
 import {GPUReduction} from './gpu-reduction';
 import {GPUGroupAggregation} from './gpu-group-aggregation';
 import type {GPUGraphVectorView} from './gpu-command-graph';
-import type {GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
+import type {GPUGraphOperationLoweringContext} from './compiler/gpu-graph-lowering';
 import {assert} from '@luma.gl/core/api';
 import {valueDescriptors, type GPUGraphVector} from './gpu-graph-value';
 import type {GPUGraphStep} from './gpu-operation';

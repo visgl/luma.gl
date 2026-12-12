@@ -5,7 +5,7 @@
 import {GPUGraphExecutable} from './gpu-graph-executable';
 import {GPUExecutableParameters} from './gpu-executable-parameters';
 import {graphDispose} from '../utils/graph-dispose';
-import {compiledOperationContracts} from './gpu-graph-declarations';
+import {compiledOperationContracts} from './compiler/gpu-graph-declarations';
 import type {GPUGraphCompileOptions} from './gpu-result-selection';
 import {Buffer, assert, type CommandEncoder, type Device} from '@luma.gl/core/api';
 import {CPUVector, GPUVector, getGPUVectorFormatInfo} from '../api/data';
@@ -13,7 +13,7 @@ import {
   getTextureBindingInfo,
   type GPUGraphTextureBinding,
   type GPUGraphOutputs
-} from './gpu-texture-plan';
+} from './compiler/gpu-texture-plan';
 import {GPUGraph} from './gpu-graph';
 import type {CompiledGPUCommandGraph} from './gpu-command-graph';
 import {
@@ -22,8 +22,11 @@ import {
   invocationParameters,
   executableParameters,
   validateBackendOperations
-} from './gpu-graph-compiler';
-import {lowerGuardedFullscreen, type GPUGraphOperationLowering} from './gpu-graph-lowering';
+} from './compiler/gpu-graph-compiler';
+import {
+  lowerGuardedFullscreen,
+  type GPUGraphOperationLowering
+} from './compiler/gpu-graph-lowering';
 import {
   GPUGraphState,
   type GPUGraphStateBindings,
@@ -36,8 +39,8 @@ import {
   type GPUGraphRunBindings,
   type GPUGraphExecutionBindings,
   type GPUGraphRunOptions
-} from './gpu-expression-plan';
-import {planExpressionFusion} from './gpu-expression-fusion';
+} from './compiler/gpu-expression-plan';
+import {planExpressionFusion} from './compiler/gpu-expression-fusion';
 import type {GPUExpressionKernel} from './gpu-expression-kernel';
 import {GPUFullscreenDrawStep} from './gpu-fullscreen-draw-step';
 import type {GPUShaderPassKernel} from './gpu-shader-pass-kernel';

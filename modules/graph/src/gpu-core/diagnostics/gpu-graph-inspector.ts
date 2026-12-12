@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUGraphCompilation} from './gpu-graph-compiler';
+import type {GPUGraphCompilation} from '../compiler/gpu-graph-compiler';
 
 /** Compact counts and backend decisions for inspecting a lowered graph. */
 export type GPUGraphCompilationSummary = {

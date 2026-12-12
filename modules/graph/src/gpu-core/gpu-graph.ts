@@ -9,7 +9,7 @@ import type {
   OutputSelection
 } from './gpu-result-selection';
 import type {Device} from '@luma.gl/core/api';
-import type {GPUGraphOutputs} from './gpu-texture-plan';
+import type {GPUGraphOutputs} from './compiler/gpu-texture-plan';
 
 import type {TextureFormat} from '@luma.gl/core/api';
 import type {GPUGraphTextureViewProps} from './gpu-command-graph';

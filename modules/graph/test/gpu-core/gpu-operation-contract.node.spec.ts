@@ -24,7 +24,7 @@ import {GPULoopOperation} from '../../src/gpu-core/gpu-control-flow-operation';
 import {GPUGraphScalarLiteral} from '../../src/gpu-core/gpu-semantic-state-operation';
 import {GPUGraphScalarOperation} from '../../src/gpu-core/gpu-semantic-scalar-operation';
 
-import {GPUExpressionProgram} from '../../src/gpu-core/gpu-expression-plan';
+import {GPUExpressionProgram} from '../../src/gpu-core/compiler/gpu-expression-plan';
 import {validateGPUOperationContract} from '../../src/gpu-core/gpu-operation-contract';
 
 function makeOperation(contract: GPUGraphOperationContract): GPUGraphStep {

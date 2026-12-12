@@ -8,9 +8,9 @@ import {GPULoopOperation} from './gpu-control-flow-operation';
 import type {GPUGraphEntry} from './gpu-operation';
 import {Buffer, Texture} from '@luma.gl/core/api';
 import type {CompiledGPUCommandGraph} from './gpu-command-graph';
-import type {GPUGraphLoweringReport} from './gpu-graph-compiler';
+import type {GPUGraphLoweringReport} from './compiler/gpu-graph-compiler';
 import type {GPUVector} from '../api/data';
-import type {GPUExpressionInvocation} from './gpu-expression-plan';
+import type {GPUExpressionInvocation} from './compiler/gpu-expression-plan';
 import {GPUExpressionStep} from './gpu-expression-step';
 
 /** One reusable specialization. No input or output buffers are retained. @internal */

@@ -89,25 +89,25 @@ export type {
   GPUGraphVectorFormat,
   GPUGraphTextureProps
 } from '../gpu-core/gpu-graph-value';
-export {GPUGraphCompiler} from '../gpu-core/gpu-graph-compiler';
+export {GPUGraphCompiler} from '../gpu-core/compiler/gpu-graph-compiler';
 export type {
   GPUGraphBindings,
   GPUGraphCompilation,
   GPUGraphLoweredNode,
   GPUGraphLoweringReport
-} from '../gpu-core/gpu-graph-compiler';
-export type {GPUGraphOperationLowering} from '../gpu-core/gpu-graph-lowering';
+} from '../gpu-core/compiler/gpu-graph-compiler';
+export type {GPUGraphOperationLowering} from '../gpu-core/compiler/gpu-graph-lowering';
 export type {
   GPUGraphOperationLowerer,
   GPUGraphOperationLoweringContext,
   GPUGraphOperationLoweringDecision,
   GPUGraphBackendCapabilities
-} from '../gpu-core/gpu-graph-lowering';
-export {validateGPUGraph} from '../gpu-core/gpu-graph-validation';
+} from '../gpu-core/compiler/gpu-graph-lowering';
+export {validateGPUGraph} from '../gpu-core/compiler/gpu-graph-validation';
 export type {
   GPUGraphValidationIssue,
   GPUGraphValidationReport
-} from '../gpu-core/gpu-graph-validation';
+} from '../gpu-core/compiler/gpu-graph-validation';
 
 export type {
   GPUGraphOperationContract,
@@ -133,7 +133,7 @@ export type {
   GPUGraphValueDescriptor,
   GPUGraphValueRole
 } from '../gpu-core/gpu-graph-value';
-export type {GPUGraphExecutionBindings} from '../gpu-core/gpu-expression-plan';
+export type {GPUGraphExecutionBindings} from '../gpu-core/compiler/gpu-expression-plan';
 export type {
   GPUGraphOperationOutputDeclarations,
   GPUGraphOperationContractContext
@@ -176,7 +176,10 @@ export {gpuExpression} from '../gpu-core/gpu-expression-operation';
 
 export type {GPUExpressionProps, GPUExpressionAST} from '../gpu-core/gpu-expression-operation';
 
-export type {GPUGraphRunBindings, GPUGraphRunOptions} from '../gpu-core/gpu-expression-plan';
+export type {
+  GPUGraphRunBindings,
+  GPUGraphRunOptions
+} from '../gpu-core/compiler/gpu-expression-plan';
 
 export {gpuUpload, gpuCopy} from '../gpu-core/gpu-transfer-operation';
 
@@ -200,7 +203,7 @@ export type {
   GPUGraphTextureBinding,
   GPUGraphOutput,
   GPUGraphOutputs
-} from '../gpu-core/gpu-texture-plan';
+} from '../gpu-core/compiler/gpu-texture-plan';
 
 export type {CPUCallbackProps} from '../gpu-core/gpu-cpu-operation';
 

@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {assert, Buffer} from '@luma.gl/core/api';
-import type {GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
+import type {GPUGraphOperationLoweringContext} from './compiler/gpu-graph-lowering';
 import type {GPUUploadOperation, GPUCopyOperation} from './gpu-transfer-operation';
 
 /** WebGPU transfers participate in command ordering and caller-owned encoding. @internal */

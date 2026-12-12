@@ -4,8 +4,8 @@
 
 import {Buffer, Texture} from '@luma.gl/core/api';
 import {GPUGraph} from '../../src/gpu-core/gpu-graph';
-import {GPUGraphCompiler} from '../../src/gpu-core/gpu-graph-compiler';
-import {type GPUGraphOperationLowering} from '../../src/gpu-core/gpu-graph-lowering';
+import {GPUGraphCompiler} from '../../src/gpu-core/compiler/gpu-graph-compiler';
+import {type GPUGraphOperationLowering} from '../../src/gpu-core/compiler/gpu-graph-lowering';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, test, vi} from 'vitest';
 

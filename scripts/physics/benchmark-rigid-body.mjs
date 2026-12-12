@@ -55,7 +55,7 @@ async function runBenchmark(options) {
   const [{luma}, {webgpuAdapter}, {GPUCommandGraph}, {GPUCommandGraphInspector}, {GPURigidBodyWorld}, {makeRigidBodyScene, getRigidBodySceneGravity}, {makeMechanism}, {makeStressScene}] = await Promise.all([
     import(`${root}/modules/core/src/api/index.ts`), import(`${root}/modules/core/src/webgpu/index.ts`),
     import(`${root}/modules/graph/src/gpu-core/gpu-command-graph.ts`),
-    import(`${root}/modules/graph/src/gpu-core/gpu-command-graph-inspector.ts`),
+    import(`${root}/modules/graph/src/gpu-core/diagnostics/gpu-command-graph-inspector.ts`),
     import(`${root}/modules/graph/src/gpu-physics/gpu-rigid-body-world.ts`),
     import(`${root}/examples/experimental/gpu-rigid-body-world/scenes.ts`),
     import(`${root}/examples/experimental/gpu-rigid-body-world/mechanisms.ts`),

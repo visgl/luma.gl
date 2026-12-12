@@ -4,7 +4,7 @@
 
 import {expect, test} from 'vitest';
 import {GPUGraph, gpuGroupAggregate, gpuReduce} from '@luma.gl/graph/api';
-import {resolveGPUGraphDeclarations} from '../../src/gpu-core/gpu-graph-declarations';
+import {resolveGPUGraphDeclarations} from '../../src/gpu-core/compiler/gpu-graph-declarations';
 
 function createProgram() {
   const program = new GPUGraph();

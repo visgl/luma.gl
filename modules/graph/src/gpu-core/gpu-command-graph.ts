@@ -38,7 +38,7 @@ import {
   type CompiledNode,
   type GPUCommandGraphCompilation,
   type TextureTransientAllocation
-} from './gpu-command-graph-compiler';
+} from './compiler/gpu-command-graph-compiler';
 import {
   GPUGraphBufferHandle,
   GPUGraphDataView,

@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {GPUExpressionStep} from './gpu-expression-step';
-import {lowerGPUTextureCopy} from './gpu-transfer-lowering';
-import {GPUUploadOperation, GPUCopyOperation} from './gpu-transfer-operation';
-import {GPUCommandOperation} from './gpu-command-operation';
+import {GPUExpressionStep} from '../gpu-expression-step';
+import {lowerGPUTextureCopy} from '../gpu-transfer-lowering';
+import {GPUUploadOperation, GPUCopyOperation} from '../gpu-transfer-operation';
+import {GPUCommandOperation} from '../gpu-command-operation';
 import {lowerGuardedFullscreen, type GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
-import {BoundGraphOperation} from './gpu-operation-definition';
+import {BoundGraphOperation} from '../gpu-operation-definition';
 
 import type {TextureFormat} from '@luma.gl/core/api';
 import {getTextureBindingInfo, getBoundTextureViewProps} from './gpu-texture-plan';
@@ -15,32 +15,32 @@ import type {
   GPUGraphBufferHandle,
   GPUGraphTextureHandle,
   GPUGraphImportedTexture
-} from './gpu-command-graph';
-import {GPUGraphTextureViewRef, type GPUGraphTexture} from './gpu-graph-value';
+} from '../gpu-command-graph';
+import {GPUGraphTextureViewRef, type GPUGraphTexture} from '../gpu-graph-value';
 
 import {assert, Buffer, TextureView, type Device} from '@luma.gl/core/api';
-import {getGPUVectorFormatInfo, type GPUVectorInput} from '../api/data';
-import type {GPUGraphVectorFormat} from './gpu-graph-value';
-import {type GPUCommandGraph, GPUGraphVectorView} from './gpu-command-graph';
+import {getGPUVectorFormatInfo, type GPUVectorInput} from '../../api/data';
+import type {GPUGraphVectorFormat} from '../gpu-graph-value';
+import {type GPUCommandGraph, GPUGraphVectorView} from '../gpu-command-graph';
 import {
   addGPUCommandNodes,
   type GPUCommandGraphNode,
   type GPUCommandGraphNodeProducer
-} from './gpu-command-node';
+} from '../gpu-command-node';
 import {GPUCommandLoweringGraph} from './gpu-command-graph-lowering-scope';
-import {createTransientView} from './graph-data-view-utils';
-import {GPUScalarDispatchGate} from './gpu-scalar-dispatch-gate';
-import {createGPUScalar, type GPUScalar} from './gpu-scalar';
-import {GPUScalarCompute} from './gpu-scalar-operation';
-import {GPUScalarLiteral} from './gpu-scalar-literal';
-import {GPUPredicateConjunction} from './gpu-predicate-conjunction';
-import {GPUGraphScalarOperation} from './gpu-semantic-scalar-operation';
-import {GPUGraphScalarLiteral} from './gpu-semantic-state-operation';
+import {createTransientView} from '../graph-data-view-utils';
+import {GPUScalarDispatchGate} from '../gpu-scalar-dispatch-gate';
+import {createGPUScalar, type GPUScalar} from '../gpu-scalar';
+import {GPUScalarCompute} from '../gpu-scalar-operation';
+import {GPUScalarLiteral} from '../gpu-scalar-literal';
+import {GPUPredicateConjunction} from '../gpu-predicate-conjunction';
+import {GPUGraphScalarOperation} from '../gpu-semantic-scalar-operation';
+import {GPUGraphScalarLiteral} from '../gpu-semantic-state-operation';
 
 import {
   setGPUComputeDispatchWorkgroups,
   getGPUComputeDispatchWorkgroups
-} from './gpu-command-dispatch-metadata';
+} from '../gpu-command-dispatch-metadata';
 import {
   GPUCompositeOperation,
   isGPUGraphCommandProducer,
@@ -48,12 +48,12 @@ import {
   type GPUGraphEntry,
   type GPUGraphStep,
   type GPUGraphOperationTree
-} from './gpu-operation';
+} from '../gpu-operation';
 import {
   GPUConditionalOperation,
   GPULoopOperation,
   type GPUGraphPredicate
-} from './gpu-control-flow-operation';
+} from '../gpu-control-flow-operation';
 import {
   type GPUGraphOperationLowering,
   type GPUGraphOperationLoweringDecision,
@@ -65,8 +65,8 @@ import {
   resolveGPUGraphDeclarations
 } from './gpu-graph-declarations';
 import {validateResolvedGraph, type GPUGraphValidationReport} from './gpu-graph-validation';
-import type {GPUGraphScalar, GPUGraphVector} from './gpu-graph-value';
-import type {GPUGraph} from './gpu-graph';
+import type {GPUGraphScalar, GPUGraphVector} from '../gpu-graph-value';
+import type {GPUGraph} from '../gpu-graph';
 /** Identifies storage shared only by the invocation's private texture planner. @internal */
 export const invocationTextureAllocations = Symbol();
 /** Mutable scalar values held exclusively by a leased expression executable. @internal */
@@ -137,7 +137,7 @@ export type GPUGraphBindings = {
   /** @internal */
   [invocationParameters]?: Record<string, number>;
   /** @internal */
-  [executableParameters]?: import('./gpu-executable-parameters').GPUExecutableParameters;
+  [executableParameters]?: import('../gpu-executable-parameters').GPUExecutableParameters;
   /** @internal */
   [invocationTextureAllocations]?: ReadonlyMap<string, string>;
   /** @internal */

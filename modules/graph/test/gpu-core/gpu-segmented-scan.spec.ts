@@ -5,7 +5,7 @@
 import {describe, expect, it} from 'vitest';
 import {Buffer} from '@luma.gl/core/api';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
-import {GPUCommandGraphInspector} from '../../src/gpu-core/gpu-command-graph-inspector';
+import {GPUCommandGraphInspector} from '../../src/gpu-core/diagnostics/gpu-command-graph-inspector';
 import {GPUScan} from '../../src/gpu-core/gpu-scan';
 import {GPUSegmentedScan} from '../../src/gpu-core/gpu-segmented-scan';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';

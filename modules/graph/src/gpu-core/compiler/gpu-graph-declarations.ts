@@ -2,21 +2,21 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUGraph} from './gpu-graph';
+import type {GPUGraph} from '../gpu-graph';
 import {
   GPUGraphScalar,
   GPUGraphTexture,
   GPUGraphVector,
   valueDescriptors,
   type GPUGraphValueDescriptor
-} from './gpu-graph-value';
-import {GPUCompositeOperation, isGPUGraphStep, type GPUGraphEntry} from './gpu-operation';
+} from '../gpu-graph-value';
+import {GPUCompositeOperation, isGPUGraphStep, type GPUGraphEntry} from '../gpu-operation';
 import {
   getOperationVectorChunkLengths,
   getGPUOperationValueName,
   validateGPUOperationContract,
   type GPUGraphOperationContract
-} from './gpu-operation-contract';
+} from '../gpu-operation-contract';
 
 /** Carries a parent compilation's contracts into execution stages. @internal */
 export const compiledOperationContracts = Symbol();

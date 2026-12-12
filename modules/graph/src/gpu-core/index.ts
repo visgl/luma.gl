@@ -100,7 +100,7 @@ export type {
 } from './gpu-graph-frame-history';
 export {GPUTextureHistory} from './gpu-texture-history';
 export type {GPUTextureHistoryProps} from './gpu-texture-history';
-export {GPUCommandGraphInspector} from './gpu-command-graph-inspector';
+export {GPUCommandGraphInspector} from './diagnostics/gpu-command-graph-inspector';
 export type {
   GPUCommandGraphInspectorCounterSnapshot,
   GPUCommandGraphInspectorDurationSnapshot,
@@ -114,7 +114,7 @@ export type {
   GPUCommandGraphInspectorProps,
   GPUCommandGraphInspectorSnapshot,
   GPUCommandGraphInspectorStatsSnapshot
-} from './gpu-command-graph-inspector';
+} from './diagnostics/gpu-command-graph-inspector';
 export {
   createTransientVectorView,
   createTransientView,
@@ -604,24 +604,27 @@ export type {
   GPUGraphVectorFormat,
   GPUGraphTextureProps
 } from './gpu-graph-value';
-export {GPUGraphCompiler} from './gpu-graph-compiler';
+export {GPUGraphCompiler} from './compiler/gpu-graph-compiler';
 export type {
   GPUGraphBindings,
   GPUGraphCompilation,
   GPUGraphLoweredNode,
   GPUGraphLoweringReport
-} from './gpu-graph-compiler';
-export type {GPUGraphOperationLowering} from './gpu-graph-lowering';
+} from './compiler/gpu-graph-compiler';
+export type {GPUGraphOperationLowering} from './compiler/gpu-graph-lowering';
 export type {
   GPUGraphOperationLowerer,
   GPUGraphOperationLoweringContext,
   GPUGraphOperationLoweringDecision,
   GPUGraphBackendCapabilities
-} from './gpu-graph-lowering';
-export {inspectGPUGraphCompilation} from './gpu-graph-inspector';
-export type {GPUGraphCompilationSummary} from './gpu-graph-inspector';
-export {validateGPUGraph} from './gpu-graph-validation';
-export type {GPUGraphValidationIssue, GPUGraphValidationReport} from './gpu-graph-validation';
+} from './compiler/gpu-graph-lowering';
+export {inspectGPUGraphCompilation} from './diagnostics/gpu-graph-inspector';
+export type {GPUGraphCompilationSummary} from './diagnostics/gpu-graph-inspector';
+export {validateGPUGraph} from './compiler/gpu-graph-validation';
+export type {
+  GPUGraphValidationIssue,
+  GPUGraphValidationReport
+} from './compiler/gpu-graph-validation';
 export {gpuScalarLiteral} from './gpu-semantic-state-operation';
 export type {GPUScalarLiteralProps} from './gpu-semantic-state-operation';
 export {gpuScalarArithmetic, gpuScalarCompare} from './gpu-semantic-scalar-operation';
@@ -664,7 +667,7 @@ export type {GPURenderOperationResources} from './gpu-render-operation';
 export {gpuExpression} from './gpu-expression-operation';
 export type {GPUExpressionProps, GPUExpressionAST} from './gpu-expression-operation';
 export {CompiledGPUGraph, GPUGraphInvocation} from './compiled-gpu-graph';
-export type {GPUGraphRunBindings, GPUGraphRunOptions} from './gpu-expression-plan';
+export type {GPUGraphRunBindings, GPUGraphRunOptions} from './compiler/gpu-expression-plan';
 
 export type {
   GPUGraphOperationContract,
@@ -679,7 +682,7 @@ export type {
   GPUGraphValueDescriptor,
   GPUGraphValueRole
 } from './gpu-graph-value';
-export type {GPUGraphExecutionBindings} from './gpu-expression-plan';
+export type {GPUGraphExecutionBindings} from './compiler/gpu-expression-plan';
 export type {
   GPUGraphOperationOutputDeclarations,
   GPUGraphOperationContractContext
@@ -696,7 +699,11 @@ export {GPUGraphState} from './gpu-graph-state';
 export type {GPUGraphStateBindings, GPUGraphStateOptions} from './gpu-graph-state';
 
 export type {GPUGraphTextureDescriptor, GPUGraphTextureExtent} from './gpu-graph-value';
-export type {GPUGraphTextureBinding, GPUGraphOutput, GPUGraphOutputs} from './gpu-texture-plan';
+export type {
+  GPUGraphTextureBinding,
+  GPUGraphOutput,
+  GPUGraphOutputs
+} from './compiler/gpu-texture-plan';
 
 export {cpuCallback} from './gpu-cpu-operation';
 export type {CPUCallbackProps, GPUCPUArray, GPUCPUVector, GPUCPUResult} from './gpu-cpu-operation';
@@ -713,8 +720,8 @@ export type {GPURenderInputsProps} from './gpu-render-inputs';
 
 export {gpuCommand} from './gpu-command-operation';
 export type {GPUCommandProps, GPUCommandContext} from './gpu-command-operation';
-export {GPUBufferCapture} from './gpu-buffer-capture';
-export type {GPUBufferCaptureProps} from './gpu-buffer-capture';
+export {GPUBufferCapture} from './diagnostics/gpu-buffer-capture';
+export type {GPUBufferCaptureProps} from './diagnostics/gpu-buffer-capture';
 
 export {GPUIterationBatch} from './gpu-iteration-batch';
 export type {GPUIterationBatchProps, GPUIterationBatchResult} from './gpu-iteration-batch';

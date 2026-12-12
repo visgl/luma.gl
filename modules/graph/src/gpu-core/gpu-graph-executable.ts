@@ -11,14 +11,14 @@ import {
 } from '@luma.gl/core/api';
 import {GPUVector} from '../api/data';
 import {graphDispose} from '../utils/graph-dispose';
-import type {GPUGraphOutputs} from './gpu-texture-plan';
+import type {GPUGraphOutputs} from './compiler/gpu-texture-plan';
 import type {GPUGraphValueDescriptor, GPUGraphVectorDescriptor} from './gpu-graph-value';
 import type {GPUGraphInvocationPlan} from './gpu-execution-report';
 import type {
   GPUExpressionInvocation,
   GPUGraphRunBindings,
   GPUOutputTarget
-} from './gpu-expression-plan';
+} from './compiler/gpu-expression-plan';
 import type {CompiledGPUCommandGraph, GPUCommandGraphEncoding} from './gpu-command-graph';
 import {getExpressionBindings, type GPUExpressionBindings} from './gpu-expression-cache';
 import type {GPUExecutableParameters} from './gpu-executable-parameters';

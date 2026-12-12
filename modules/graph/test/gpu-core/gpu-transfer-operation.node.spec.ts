@@ -12,11 +12,11 @@ import {
   gpuCopy,
   gpuCompact
 } from '@luma.gl/graph/api';
-import {GPUGraphCompiler} from '../../src/gpu-core/gpu-graph-compiler';
+import {GPUGraphCompiler} from '../../src/gpu-core/compiler/gpu-graph-compiler';
 import {NullDevice} from '@luma.gl/core/test-utils';
 
 import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
-import {GPUExpressionProgram} from '../../src/gpu-core/gpu-expression-plan';
+import {GPUExpressionProgram} from '../../src/gpu-core/compiler/gpu-expression-plan';
 
 test('upload snapshots typed rows and copy preserves empty chunks', () => {
   const data = new Float32Array([1, 2, 3, 4]);

@@ -3,10 +3,10 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {assert} from '@luma.gl/core/api';
-import {GPUCPUOperation} from './gpu-cpu-operation';
+import {GPUCPUOperation} from '../gpu-cpu-operation';
 import type {GPUExpressionProgram} from './gpu-expression-plan';
-import type {GPUGraphEntry} from './gpu-operation';
-import {getGPUOperationValueName} from './gpu-operation-contract';
+import type {GPUGraphEntry} from '../gpu-operation';
+import {getGPUOperationValueName} from '../gpu-operation-contract';
 
 /** Ordered host barriers and the values that must escape each GPU region. @internal */
 export type GPUGraphStage =

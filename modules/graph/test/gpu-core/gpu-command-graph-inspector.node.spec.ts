@@ -9,7 +9,7 @@ import {
   type GPUCommandGraphInspectorEncoding,
   type GPUCommandGraphInspectorGraph,
   type GPUCommandGraphInspectorObservableGraph
-} from '../../src/gpu-core/gpu-command-graph-inspector';
+} from '../../src/gpu-core/diagnostics/gpu-command-graph-inspector';
 import {
   type GPUCommandGraphCapabilities,
   type GPUCommandGraphEncodingStats,

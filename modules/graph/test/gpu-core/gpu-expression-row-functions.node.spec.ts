@@ -5,7 +5,7 @@
 import {expect, test} from 'vitest';
 import {parse} from '@math.gl/sql/expressions';
 import {GPUGraph, gpuExpression, type GPUGraphVectorFormat} from '@luma.gl/graph/api';
-import {GPUExpressionProgram} from '../../src/gpu-core/gpu-expression-plan';
+import {GPUExpressionProgram} from '../../src/gpu-core/compiler/gpu-expression-plan';
 import {
   parseGPUExpression,
   getGPUExpressionFormat,

@@ -4,7 +4,7 @@
 
 import {GPUGraph} from '../../src/gpu-core/gpu-graph';
 import type {GPUGraphScope} from '../../src/gpu-core/gpu-graph-scope';
-import {GPUGraphCompiler} from '../../src/gpu-core/gpu-graph-compiler';
+import {GPUGraphCompiler} from '../../src/gpu-core/compiler/gpu-graph-compiler';
 import {
   GPUGraphScalarLiteral,
   gpuScalarLiteral

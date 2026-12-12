@@ -7,12 +7,12 @@ import {CPUData, CPUVector, GPUVector, getGPUVectorFormatInfo} from '../api/data
 import {GPUGraph} from './gpu-graph';
 import {valueDescriptors} from './gpu-graph-value';
 import {GPUCPUOperation, type GPUCPUVector, type GPUCPUArray} from './gpu-cpu-operation';
-import {GPUExpressionProgram, type GPUGraphRunBindings} from './gpu-expression-plan';
+import {GPUExpressionProgram, type GPUGraphRunBindings} from './compiler/gpu-expression-plan';
 import {gpuUpload} from './gpu-transfer-operation';
-import type {GPUGraphOperationContracts} from './gpu-graph-declarations';
-import type {GPUGraphExecutionBindings} from './gpu-expression-plan';
+import type {GPUGraphOperationContracts} from './compiler/gpu-graph-declarations';
+import type {GPUGraphExecutionBindings} from './compiler/gpu-expression-plan';
 
-import {planGPUStages} from './gpu-stage-plan';
+import {planGPUStages} from './compiler/gpu-stage-plan';
 import type {GPUGraphExecutionReport} from './gpu-execution-report';
 
 /** Backend-specific GPU stage; CPU scheduling is shared by both graph executors. */

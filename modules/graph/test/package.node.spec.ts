@@ -9,7 +9,7 @@ import {
   GPUCommandGraph as CoreGPUGraph,
   GPUGraphDataView as CoreGraphDataView
 } from '../src/gpu-core/gpu-command-graph';
-import {GPUCommandGraphInspector as CoreInspector} from '../src/gpu-core/gpu-command-graph-inspector';
+import {GPUCommandGraphInspector as CoreInspector} from '../src/gpu-core/diagnostics/gpu-command-graph-inspector';
 import * as graph from '@luma.gl/graph/api';
 import * as coreGraph from '../src/gpu-core';
 

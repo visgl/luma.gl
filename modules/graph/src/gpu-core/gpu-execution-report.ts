@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUExpressionProgram} from './gpu-expression-plan';
+import type {GPUExpressionProgram} from './compiler/gpu-expression-plan';
 import {GPUUploadOperation} from './gpu-transfer-operation';
-import {planGPUStages} from './gpu-stage-plan';
+import {planGPUStages} from './compiler/gpu-stage-plan';
 import {GPUCPUOperation} from './gpu-cpu-operation';
 import {getGPUOperationTree, type GPUGraphOperationTree} from './gpu-operation';
 import {getGPUOperationValueName} from './gpu-operation-contract';
-import type {GPUGraphLoweringReport} from './gpu-graph-compiler';
+import type {GPUGraphLoweringReport} from './compiler/gpu-graph-compiler';
 import type {
   GPUCommandGraphStats,
   GPUCommandGraphEncodingStats,

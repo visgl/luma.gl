@@ -14,8 +14,8 @@ import {
   GPU_EXPRESSION_CAST_WGSL,
   getGPUExpressionCastWGSL
 } from './gpu-expression-cast';
-import type {GPUExpressionPlan, GPUExpressionProgram} from './gpu-expression-plan';
-import type {GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
+import type {GPUExpressionPlan, GPUExpressionProgram} from './compiler/gpu-expression-plan';
+import type {GPUGraphOperationLoweringContext} from './compiler/gpu-graph-lowering';
 import {createGPUComputeCommandNode, addGPUCommandNodes} from './gpu-command-node';
 import {getViewBinding, getViewElementOffset} from './graph-data-view-utils';
 import {setGPUComputeDispatchWorkgroups} from './gpu-command-dispatch-metadata';

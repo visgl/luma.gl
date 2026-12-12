@@ -7,7 +7,7 @@ import type {
   GPUCommandGraphInspectorEncoding,
   GPUCommandGraphInspectorObservableGraph,
   GPUCommandGraphInspectorObservation
-} from '../../src/gpu-core/gpu-command-graph-inspector';
+} from '../../src/gpu-core/diagnostics/gpu-command-graph-inspector';
 import {expectTypeOf, test} from 'vitest';
 
 type StrictParameters = {value: number};

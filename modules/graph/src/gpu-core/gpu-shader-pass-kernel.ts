@@ -16,10 +16,10 @@ import {
 import {GPUVector} from '../api/data';
 import {RenderKernel} from '../execution/compute/render-kernel';
 import type {GPUFullscreenDrawOperation} from './gpu-fullscreen-draw-operation';
-import type {GPUExpressionProgram} from './gpu-expression-plan';
-import type {GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
+import type {GPUExpressionProgram} from './compiler/gpu-expression-plan';
+import type {GPUGraphOperationLoweringContext} from './compiler/gpu-graph-lowering';
 import {getGPUScalarWGSLType} from './gpu-scalar';
-import {getTextureBindingInfo, type GPUGraphTextureBinding} from './gpu-texture-plan';
+import {getTextureBindingInfo, type GPUGraphTextureBinding} from './compiler/gpu-texture-plan';
 
 import {fullscreenVertexWGSL} from './gpu-fullscreen-command';
 

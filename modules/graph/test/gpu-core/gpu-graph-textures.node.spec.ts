@@ -4,10 +4,10 @@
 
 import {Texture} from '@luma.gl/core/api';
 import {GPUGraph} from '../../src/gpu-core/gpu-graph';
-import {GPUGraphCompiler} from '../../src/gpu-core/gpu-graph-compiler';
+import {GPUGraphCompiler} from '../../src/gpu-core/compiler/gpu-graph-compiler';
 import {GPUGraphTexture} from '../../src/gpu-core/gpu-graph-value';
 import {GPUConditionalOperation} from '../../src/gpu-core/gpu-control-flow-operation';
-import {type GPUGraphOperationLowering} from '../../src/gpu-core/gpu-graph-lowering';
+import {type GPUGraphOperationLowering} from '../../src/gpu-core/compiler/gpu-graph-lowering';
 import {type GPUGraphTextureView} from '../../src/gpu-core/gpu-command-graph';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {expect, test} from 'vitest';

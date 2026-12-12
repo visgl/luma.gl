@@ -5,7 +5,7 @@
 import {assert} from '@luma.gl/core/api';
 import type {GPUGraphStep, GPUGraphEntry} from './gpu-operation';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
-import type {GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
+import type {GPUGraphOperationLoweringContext} from './compiler/gpu-graph-lowering';
 import type {GPUGraphScalarDescriptor, GPUGraphVectorDescriptor} from './gpu-graph-value';
 
 type Port =

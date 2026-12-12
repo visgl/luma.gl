@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {GPUCompaction} from './gpu-compaction';
-import type {GPUGraphOperationLoweringContext} from './gpu-graph-lowering';
+import type {GPUGraphOperationLoweringContext} from './compiler/gpu-graph-lowering';
 import {BoundGraphOperation, type GPUGraphOperation} from './gpu-operation-definition';
 
 const uintVector = {type: 'vector', format: 'uint32'} as const;

@@ -12,7 +12,7 @@ import {GPUData, GPUVector, type GPUVectorLike} from '@luma.gl/graph/api';
 import {GPUGraph} from '../../src/gpu-core/gpu-graph';
 import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
 import {createGPUConjugateGradientGraph} from '../../src/gpu-core/gpu-conjugate-gradient-program';
-import {GPUGraphCompiler} from '../../src/gpu-core/gpu-graph-compiler';
+import {GPUGraphCompiler} from '../../src/gpu-core/compiler/gpu-graph-compiler';
 import {
   GPUGraphVectorMADD,
   GPUGraphDotProduct,

@@ -3,28 +3,28 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Texture, TextureView, type Device} from '@luma.gl/core/api';
-import {CPUVector, GPUVector} from '../api/data';
-import {GPUGraphState, type GPUGraphStateBindings} from './gpu-graph-state';
-import {allocateVector, validateVector, validateWritableTarget} from './gpu-graph-vector-utils';
-import type {GPUGraph} from './gpu-graph';
-import {GPUCPUOperation} from './gpu-cpu-operation';
-import {GPUCopyOperation} from './gpu-transfer-operation';
-import {GPUFullscreenDrawStep} from './gpu-fullscreen-draw-step';
-import {validateTextureCopy} from './gpu-texture-copy';
+import {CPUVector, GPUVector} from '../../api/data';
+import {GPUGraphState, type GPUGraphStateBindings} from '../gpu-graph-state';
+import {allocateVector, validateVector, validateWritableTarget} from '../gpu-graph-vector-utils';
+import type {GPUGraph} from '../gpu-graph';
+import {GPUCPUOperation} from '../gpu-cpu-operation';
+import {GPUCopyOperation} from '../gpu-transfer-operation';
+import {GPUFullscreenDrawStep} from '../gpu-fullscreen-draw-step';
+import {validateTextureCopy} from '../gpu-texture-copy';
 import {
   GPUTextureInvocation,
   type GPUGraphTextureBinding,
   type GPUGraphOutputs
 } from './gpu-texture-plan';
-import {GPUGraphTexture} from './gpu-graph-value';
+import {GPUGraphTexture} from '../gpu-graph-value';
 import {
   compiledOperationContracts,
   GPUGraphOperationContracts,
   resolveGPUGraphDeclarations
 } from './gpu-graph-declarations';
-import {GPUGraphVector, type GPUGraphScalar, type GPUGraphVectorFormat} from './gpu-graph-value';
-import {GPUCompositeOperation, isGPUGraphStep, type GPUGraphEntry} from './gpu-operation';
-import {GPUConditionalOperation, GPULoopOperation} from './gpu-control-flow-operation';
+import {GPUGraphVector, type GPUGraphScalar, type GPUGraphVectorFormat} from '../gpu-graph-value';
+import {GPUCompositeOperation, isGPUGraphStep, type GPUGraphEntry} from '../gpu-operation';
+import {GPUConditionalOperation, GPULoopOperation} from '../gpu-control-flow-operation';
 import {
   GPUExpressionStep,
   parseGPUExpression,
@@ -34,16 +34,16 @@ import {
   type GPUExpressionRowFormat,
   isGPUExpressionRowFormat,
   getGPUExpressionFormat
-} from './gpu-expression-step';
+} from '../gpu-expression-step';
 
 import {
   getOperationVectorChunkLengths,
   getGPUOperationValueName,
   validateGPUOperationContract,
   type GPUGraphOperationContract
-} from './gpu-operation-contract';
+} from '../gpu-operation-contract';
 
-import {selectGraphOutputs, type GPUGraphCompileOptions} from './gpu-result-selection';
+import {selectGraphOutputs, type GPUGraphCompileOptions} from '../gpu-result-selection';
 
 /**
  * Invocation inputs indexed by logical graph ID, including scalar numbers, vectors, and texture

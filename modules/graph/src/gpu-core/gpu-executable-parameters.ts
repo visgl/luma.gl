@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type Device, type CommandEncoder} from '@luma.gl/core/api';
-import {validateGraphScalar} from './gpu-expression-plan';
+import {validateGraphScalar} from './compiler/gpu-expression-plan';
 import type {GPUGraphScalarFormat, GPUGraphScalar} from './gpu-graph-value';
 
 /** One packed scalar source. Queue writes may reuse it only after all recorded copies submit. */

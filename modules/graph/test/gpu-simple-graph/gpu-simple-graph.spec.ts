@@ -13,7 +13,7 @@ import {GPUGraph} from '../../src/gpu-core/gpu-graph';
 import {GPUGraphScalarLiteral} from '../../src/gpu-core/gpu-semantic-state-operation';
 import {GPUGraphScalarOperation} from '../../src/gpu-core/gpu-semantic-scalar-operation';
 import {GPUGraphVectorMADD} from '../../src/gpu-core/gpu-semantic-vector-operation';
-import {GPUGraphCompiler} from '../../src/gpu-core/gpu-graph-compiler';
+import {GPUGraphCompiler} from '../../src/gpu-core/compiler/gpu-graph-compiler';
 
 for (const [backend, getDevice] of [
   ['webgl', getWebGLTestDevice],
