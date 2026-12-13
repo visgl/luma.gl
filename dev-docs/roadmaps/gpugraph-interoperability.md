@@ -2,6 +2,8 @@
 
 A composition succeeds when a downstream operation consumes the upstream result correctly, under an explicit ownership contract, at a known execution cost. Keep the existing `graph.add`, `compile`, `instantiate`, `rebind` and command contribution APIs. This plan uses existing graph values and optional modules. A new public authoring model, fusion and a shader language are outside scope.
 
+See the [tested compatibility matrix](./gpugraph-compatibility.md) for current coverage, data layouts and exact replay guarantees.
+
 ## Start with evidence
 
 A trace window can feed grouped duration sums and a time-series envelope. The logical graph worked with `run()` on the [comparison stack](https://github.com/visgl/luma.gl/pull/4325), while `instantiate()` rejected the trace window. A single operation without a replay contract cost the entire job its persistent path.

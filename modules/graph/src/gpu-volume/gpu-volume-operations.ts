@@ -6,6 +6,7 @@ import {assert} from '@luma.gl/core/api';
 import {createTransientView} from '../api/graph/utils/graph-data-view-utils';
 import {
   gpuCommand,
+  configureRebindableCommand,
   type GPUCommandContext,
   type GPUCommandProps
 } from '../api/graph/operations/gpu-command-operation';
@@ -113,7 +114,8 @@ export const gpuVolumeThreshold = {
             outputValidity === undefined
               ? undefined
               : resolveView<'uint32'>(context, outputValidity)
-        })
+        }),
+      configureRebindableCommand
     );
   },
   commands: bindVolumeThresholdCommands,
@@ -484,7 +486,8 @@ function bindVolumeOperation(
     format: VolumeVectorFormat,
     length: number
   ])[],
-  createNodes: GPUCommandProps['createNodes']
+  createNodes: GPUCommandProps['createNodes'],
+  configure: typeof configureRebindableCommand = gpuCommand.configure
 ) {
   const reads = inputs.flatMap(([name, format]) =>
     name === undefined ? [] : [[name, format] as const]
@@ -498,7 +501,7 @@ function bindVolumeOperation(
   assert(
     outputNames.size === writes.length && [...outputNames].every(name => !inputNames.has(name))
   );
-  return gpuCommand.configure({
+  return configure({
     id,
     ports: Object.fromEntries([...inputNames, ...outputNames].map(name => [name, name])),
     contract: {
