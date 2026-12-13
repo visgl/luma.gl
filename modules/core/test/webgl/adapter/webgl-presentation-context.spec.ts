@@ -237,6 +237,12 @@ it('WebGPUPresentationContext renders directly to its destination canvas', async
   expect(destinationCanvas.width, 'destination canvas width is preserved').toBe(32);
   expect(destinationCanvas.height, 'destination canvas height is preserved').toBe(16);
 
+  destinationCanvas.width = 48;
+  expect(presentationContext.getDrawingBufferSize()).toEqual([48, 16]);
+  const resized = presentationContext.getCurrentFramebuffer();
+  expect(resized.colorAttachments[0].texture.width).toBe(48);
+  expect(resized.depthStencilAttachment?.texture.width).toBe(48);
+
   expect(() => presentationContext.present(), 'present submits without copy step').not.toThrow();
 
   presentationContext.destroy();

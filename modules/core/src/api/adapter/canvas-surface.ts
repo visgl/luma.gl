@@ -38,7 +38,7 @@ export type CanvasContextProps = {
    *   canvases that size their drawing buffer via implicit truncation (e.g. `canvas.width = css * dpr`).
    */
   pixelSizeSource?: 'exact' | 'css-dpr';
-  /** Whether to track window resizes. */
+  /** Whether CSS and pixel ratio changes request drawing buffer resizes. Defaults to true. */
   autoResize?: boolean;
   /** @see https://developer.mozilla.org/en-US/docs/Web/API/GPUCanvasContext/configure#alphamode */
   alphaMode?: 'opaque' | 'premultiplied';
@@ -126,10 +126,25 @@ export abstract class CanvasSurface {
   /** Exact height of canvas in physical pixels (tracked by a ResizeObserver) */
   devicePixelHeight: number;
 
-  /** Width of drawing buffer: automatically tracks this.pixelWidth if props.autoResize is true */
-  drawingBufferWidth: number;
-  /** Height of drawing buffer: automatically tracks this.pixelHeight if props.autoResize is true */
-  drawingBufferHeight: number;
+  /** Effective drawing buffer width, including any pending request. */
+  get drawingBufferWidth(): number {
+    return this.getDrawingBufferSize()[0];
+  }
+
+  /** Request a width change while keeping the effective height. */
+  set drawingBufferWidth(width: number) {
+    this.setDrawingBufferSize(width, this.drawingBufferHeight);
+  }
+
+  /** Effective drawing buffer height, including any pending request. */
+  get drawingBufferHeight(): number {
+    return this.getDrawingBufferSize()[1];
+  }
+
+  /** Request a height change while keeping the effective width. */
+  set drawingBufferHeight(height: number) {
+    this.setDrawingBufferSize(this.drawingBufferWidth, height);
+  }
 
   /** Resolves when the canvas is initialized, i.e. when the ResizeObserver has updated the pixel size */
   protected _initializedResolvers = withResolvers<void>();
@@ -138,12 +153,15 @@ export abstract class CanvasSurface {
   protected _position: [number, number] = [0, 0];
   /** Whether this canvas context has been destroyed */
   protected destroyed = false;
-  /** Whether the drawing buffer size needs to be resized (deferred resizing to avoid flicker) */
-  protected _needsDrawingBufferResize: boolean = true;
-  /** Drawing buffer size the device was last configured for; subclass constructors configure at the initial canvas size */
-  protected _configuredDrawingBufferSize: [number, number] = [0, 0];
-  /** Canvas size when the pending drawing buffer resize was requested */
-  protected _canvasSizeAtResizeRequest: [number, number] = [0, 0];
+  /** A deferred request is valid only while the canvas matches its snapshot. */
+  #pendingResize: {
+    width: number;
+    height: number;
+    canvasWidth: number;
+    canvasHeight: number;
+  } | null = null;
+  /** Canvas dimensions at the last backend configuration. */
+  #configuredCanvasSize: [number, number];
 
   abstract get [Symbol.toStringTag](): string;
 
@@ -184,10 +202,7 @@ export abstract class CanvasSurface {
     this.cssHeight = this.htmlCanvas?.clientHeight || this.canvas.height;
     this.devicePixelWidth = this.canvas.width;
     this.devicePixelHeight = this.canvas.height;
-    this.drawingBufferWidth = this.canvas.width;
-    this.drawingBufferHeight = this.canvas.height;
-    this._configuredDrawingBufferSize = [this.canvas.width, this.canvas.height];
-    this._canvasSizeAtResizeRequest = [this.canvas.width, this.canvas.height];
+    this.#configuredCanvasSize = [this.canvas.width, this.canvas.height];
     this.devicePixelRatio = globalThis.devicePixelRatio || 1;
     this._position = [0, 0];
     this._canvasObserver = new CanvasObserver({
@@ -239,8 +254,15 @@ export abstract class CanvasSurface {
     return [this.devicePixelWidth, this.devicePixelHeight];
   }
 
+  /** Returns the requested size if it still applies, otherwise the current drawing buffer size. */
   getDrawingBufferSize(): [number, number] {
-    return [this.drawingBufferWidth, this.drawingBufferHeight];
+    const request = this.#getPendingResize();
+    return request ? [request.width, request.height] : this._getCurrentDrawingBufferSize();
+  }
+
+  /** Backends can report an actual drawing buffer size different from the canvas attributes. */
+  protected _getCurrentDrawingBufferSize(): [number, number] {
+    return [this.canvas.width, this.canvas.height];
   }
 
   getMaxDrawingBufferSize(): [number, number] {
@@ -255,17 +277,12 @@ export abstract class CanvasSurface {
   setDrawingBufferSize(width: number, height: number) {
     width = Math.floor(width);
     height = Math.floor(height);
-    if (this.drawingBufferWidth === width && this.drawingBufferHeight === height) {
-      if (this._needsDrawingBufferResize) {
-        // A repeated request is still the latest one: it wins over canvas resizes made before it.
-        this._canvasSizeAtResizeRequest = [this.canvas.width, this.canvas.height];
-      }
-      return;
-    }
-    this.drawingBufferWidth = width;
-    this.drawingBufferHeight = height;
-    this._canvasSizeAtResizeRequest = [this.canvas.width, this.canvas.height];
-    this._needsDrawingBufferResize = true;
+    const {width: canvasWidth, height: canvasHeight} = this.canvas;
+    // Requesting the current size cancels an earlier request without clearing the canvas.
+    this.#pendingResize =
+      width === canvasWidth && height === canvasHeight
+        ? null
+        : {width, height, canvasWidth, canvasHeight};
   }
 
   getDevicePixelRatio(): number {
@@ -446,37 +463,28 @@ export abstract class CanvasSurface {
     this.devicePixelHeight = Math.max(1, Math.min(devicePixelHeight, maxDevicePixelHeight));
   }
 
+  /** Only the latest request can change the canvas. An intervening owner resize takes precedence. */
+  #getPendingResize() {
+    const request = this.#pendingResize;
+    return request &&
+      request.canvasWidth === this.canvas.width &&
+      request.canvasHeight === this.canvas.height
+      ? request
+      : null;
+  }
+
+  /** Commit a valid request and reconcile the backend even if the owner resized the canvas. */
   _resizeDrawingBufferIfNeeded() {
-    if (this._needsDrawingBufferResize) {
-      this._needsDrawingBufferResize = false;
-      // The canvas owner (e.g. a basemap sharing the context) may have resized the canvas again
-      // after this resize was requested. The pending size is then stale: follow the canvas
-      // instead of overwriting it.
-      const [canvasWidthAtResizeRequest, canvasHeightAtResizeRequest] =
-        this._canvasSizeAtResizeRequest;
-      if (
-        this.canvas.width !== canvasWidthAtResizeRequest ||
-        this.canvas.height !== canvasHeightAtResizeRequest
-      ) {
-        this.drawingBufferWidth = this.canvas.width;
-        this.drawingBufferHeight = this.canvas.height;
-      }
-      const canvasSizeChanged =
-        this.drawingBufferWidth !== this.canvas.width ||
-        this.drawingBufferHeight !== this.canvas.height;
-      if (canvasSizeChanged) {
-        this.canvas.width = this.drawingBufferWidth;
-        this.canvas.height = this.drawingBufferHeight;
-      }
-      // The canvas owner may already have resized the canvas; the device still needs to follow.
-      const [configuredWidth, configuredHeight] = this._configuredDrawingBufferSize;
-      const configuredSizeChanged =
-        this.drawingBufferWidth !== configuredWidth ||
-        this.drawingBufferHeight !== configuredHeight;
-      if (configuredSizeChanged) {
-        this._configureDevice();
-        this._configuredDrawingBufferSize = [this.drawingBufferWidth, this.drawingBufferHeight];
-      }
+    const request = this.#getPendingResize();
+    this.#pendingResize = null;
+    if (request) {
+      if (request.width !== this.canvas.width) this.canvas.width = request.width;
+      if (request.height !== this.canvas.height) this.canvas.height = request.height;
+    }
+    const {width, height} = this.canvas;
+    if (width !== this.#configuredCanvasSize[0] || height !== this.#configuredCanvasSize[1]) {
+      this._configureDevice();
+      this.#configuredCanvasSize = [width, height];
     }
   }
 

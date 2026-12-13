@@ -237,3 +237,37 @@ it('reports no ownership for implicit WebGL device reuse', async () => {
   expect(device.isLost).toBe(false);
   device.loseDevice();
 });
+
+it('attached WebGL follows owner resizes across reuse without clearing the canvas', async () => {
+  const canvas = document.createElement('canvas');
+  const gl = canvas.getContext('webgl2')!;
+  const device = await webgl2Adapter.attach(gl);
+  const context = device.getDefaultCanvasContext();
+  try {
+    const framebuffer = context.getCurrentFramebuffer();
+    canvas.width = 128;
+    canvas.height = 64;
+    const reattached = await webgl2Adapter.attach(gl);
+    expect(reattached).toBe(device);
+    expect(context.getDrawingBufferSize()).toEqual([128, 64]);
+    expect([context.drawingBufferWidth, context.drawingBufferHeight]).toEqual([128, 64]);
+
+    gl.clearColor(1, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    expect(context.getCurrentFramebuffer()).toBe(framebuffer);
+    expect([framebuffer.width, framebuffer.height]).toEqual([128, 64]);
+    const pixel = new Uint8Array(4);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    expect([...pixel]).toEqual([255, 0, 0, 255]);
+
+    context.setDrawingBufferSize(100, 50);
+    expect(canvas.width).toBe(128);
+    context.getCurrentFramebuffer();
+    expect([canvas.width, canvas.height]).toEqual([100, 50]);
+    canvas.height = 60;
+    expect(context.getCurrentFramebuffer().height).toBe(60);
+  } finally {
+    device.destroy();
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+  }
+});

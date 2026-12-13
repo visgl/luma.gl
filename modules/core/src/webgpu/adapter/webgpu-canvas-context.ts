@@ -6,7 +6,7 @@
 // / <reference types="@webgpu/types" />
 
 import type {TextureFormatDepthStencil, CanvasContextProps} from '../../api/index';
-import {CanvasContext, Texture, log} from '../../api/index';
+import {CanvasContext, Texture} from '../../api/index';
 import {WebGPUDevice} from './webgpu-device';
 import {WebGPUFramebuffer} from './resources/webgpu-framebuffer';
 import {WebGPUTexture} from './resources/webgpu-texture';
@@ -148,23 +148,8 @@ export class WebGPUCanvasContext extends CanvasContext {
     try {
       // Wrap the current canvas context texture in a luma.gl texture
       const currentColorAttachment = this._getCurrentTexture();
-      // TODO - temporary debug code
-      if (
-        currentColorAttachment.width !== this.drawingBufferWidth ||
-        currentColorAttachment.height !== this.drawingBufferHeight
-      ) {
-        const [oldWidth, oldHeight] = this.getDrawingBufferSize();
-        this.drawingBufferWidth = currentColorAttachment.width;
-        this.drawingBufferHeight = currentColorAttachment.height;
-        log.log(
-          1,
-          `${this}: Resized to compensate for initial canvas size mismatch ${oldWidth}x${oldHeight} => ${this.drawingBufferWidth}x${this.drawingBufferHeight}px`
-        )();
-      }
-
-      // Resize the depth stencil attachment
       if (options?.depthStencilFormat) {
-        this._createDepthStencilAttachment(options?.depthStencilFormat);
+        this._createDepthStencilAttachment(options.depthStencilFormat, currentColorAttachment);
       }
 
       this.framebuffer ||= new WebGPUFramebuffer(this.device, {
@@ -221,11 +206,14 @@ export class WebGPUCanvasContext extends CanvasContext {
   }
 
   /** We build render targets on demand (i.e. not when size changes but when about to render) */
-  _createDepthStencilAttachment(depthStencilFormat: TextureFormatDepthStencil): WebGPUTexture {
+  _createDepthStencilAttachment(
+    depthStencilFormat: TextureFormatDepthStencil,
+    {width, height}: {width: number; height: number} = this.canvas
+  ): WebGPUTexture {
     const needsNewDepthStencilAttachment =
       !this.depthStencilAttachment ||
-      this.depthStencilAttachment.width !== this.drawingBufferWidth ||
-      this.depthStencilAttachment.height !== this.drawingBufferHeight ||
+      this.depthStencilAttachment.width !== width ||
+      this.depthStencilAttachment.height !== height ||
       this.depthStencilAttachment.format !== depthStencilFormat;
     if (needsNewDepthStencilAttachment) {
       this.depthStencilAttachment?.destroy();
@@ -233,8 +221,8 @@ export class WebGPUCanvasContext extends CanvasContext {
         id: `${this.id}#depth-stencil-texture`,
         usage: Texture.RENDER_ATTACHMENT | Texture.SAMPLE,
         format: depthStencilFormat,
-        width: this.drawingBufferWidth,
-        height: this.drawingBufferHeight
+        width,
+        height
       });
     }
     return this.depthStencilAttachment!;

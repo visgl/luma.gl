@@ -20,12 +20,18 @@ An `HTMLCanvasElement` has three relevant sizes:
 - The *drawing buffer size*, representing the "hidden" system texture created to render into the canvas.
 
 
-Notes:
-- For best results, the drawing buffer should match the device pixel size. The `autoResize` and `useDevicePixels` props control this.
-- However, significant memory savings are possible by using say half resolution drawing buffers.
-- A drawing buffer that differs from the device pixel size may introduce resampling artifacts. `devicePixelWidth` and `devicePixelHeight` track the canvas's physical pixel coverage.
-- Use `pixelSizeSource: 'css-dpr'` to match external canvases sized with `Math.floor(cssSize * devicePixelRatio)` rather than exact device-pixel sizing.
+The drawing buffer follows the canvas unless a resize request is pending.
+Choose who sizes the canvas with these options.
 
+| Goal | Canvas context options |
+| --- | --- |
+| Match the display resolution | `{}` (default) |
+| Use one pixel per CSS pixel | `{useDevicePixels: false}` |
+| Render at half the CSS width and height | `{useDevicePixels: 0.5}` |
+| Let the application or another renderer size the canvas | `{autoResize: false}` |
+
+Use `pixelSizeSource: 'css-dpr'` when matching an overlay that rounds down CSS dimensions
+multiplied by the device pixel ratio.
 
 ## Canvas Monitoring
 
@@ -161,7 +167,7 @@ canvasContext.cssToDevicePixels([x, y]);
 
 | Property               | Type                                                 |                                                                                                                                        |
 | ---------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `autoResize?` | `boolean` | Whether to resize drawing buffer when canvas size changes |
+| `autoResize?` | `boolean` | Whether CSS and device pixel changes request a drawing buffer resize. Defaults to `true`. |
 | `useDevicePixels?` | `boolean \| number` | Use physical pixels (`true`), CSS pixels (`false`), or a fixed ratio (`number`) when auto-resizing. |
 | `pixelSizeSource?` | `'exact' \| 'css-dpr'` | How tracked device pixel size is derived for HTML canvases. Defaults to `'exact'`. |
 | `width?` | `number` | Width in pixels of the canvas (if `canvas` is not supplied) |
@@ -173,6 +179,13 @@ canvasContext.cssToDevicePixels([x, y]);
 | `colorSpace?` | `'srgb' \| 'display-p3'` | Presentation color space. Use `'display-p3'` for wide-gamut HDR output. |
 | `colorFormat?` | `'rgba8unorm' \| 'bgra8unorm' \| 'rgba16float'` | Optional WebGPU presentation texture format. Use `'rgba16float'` to retain HDR values. |
 | `toneMapping?` | `'standard' \| 'extended'` | WebGPU presentation tone mapping. `'extended'` preserves colors brighter than SDR white. |
+
+### `autoResize: boolean`
+
+When enabled, luma.gl requests a drawing buffer resize in response to observed size changes.
+When disabled, luma.gl still tracks the canvas dimensions and accepts explicit
+`setDrawingBufferSize()` requests. WebGL `attach()` defaults to `autoResize: false` when
+creating a device. Reattaching to an existing device preserves its configuration.
 
 ### `useDevicePixels: boolean | number`
 
@@ -229,9 +242,10 @@ Returns the size in pixels required to cover the canvas at the current device pi
 
 ### `getDrawingBufferSize(): [number, number]`
 
-With `autoResize: true` and `useDevicePixels: true`, this follows `getDevicePixelSize()`, subject to backend limits. Other ratios may produce a different drawing-buffer size.
-
-_Note: For an `OffscreenCanvas` this function always returns the same value as `getDevicePixelSize()`_
+Returns the pending size if the canvas still matches the request's snapshot.
+Otherwise it returns the current drawing buffer dimensions, even if another renderer
+resized the canvas between frames. WebGL can allocate a smaller buffer than requested.
+Reading the size leaves the canvas untouched. The framebuffer updates on acquisition.
 
 ### `setDrawingBufferSize(width: number, height: number): void`
 
