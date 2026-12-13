@@ -9,6 +9,7 @@ import {GPUData, GPUIncrementalExecution, GPURenderInputs} from '@luma.gl/graph/
 import {Model} from '@luma.gl/engine/api';
 import {captureGraphWork} from './graph-performance';
 
+/** Allocate one borrowed intensity per vertex of a full-screen triangle. */
 function makeValues(device: Device, value: number) {
   return new GPUData({
     format: 'float32',
@@ -20,6 +21,7 @@ function makeValues(device: Device, value: number) {
   });
 }
 
+/** Sample the red channel after the ordered draw completes. */
 async function readRed(texture: Texture) {
   const buffer = texture.device.createBuffer({
     byteLength: 256,

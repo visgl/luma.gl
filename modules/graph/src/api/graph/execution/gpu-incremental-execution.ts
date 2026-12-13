@@ -74,8 +74,11 @@ export class GPUIncrementalExecution<Data, Partial> {
   private readonly props: GPUIncrementalExecutionProps<Data, Partial>;
   private cache = new Map<string, CachedPartial<Data, Partial>>();
   private revision: number | undefined;
+  /** Last successfully published target revision. */
   private mergeRevision = 0;
+  /** Frozen statistics for repeated ordered snapshots. */
   private unchanged?: GPUIncrementalExecutionStats;
+  /** Last committed partials in publication order. */
   private values: readonly Partial[] = [];
   private destroyed = false;
   private updating = false;
@@ -165,7 +168,7 @@ export class GPUIncrementalExecution<Data, Partial> {
           reusedBatchIds.push(batch.id);
           continue;
         }
-        const graph = new Graph(this.device, {id: `${this.id}-batch-${batch.id}`});
+        using graph = new Graph(this.device, {id: `${this.id}-batch-${batch.id}`});
         const buffers: Buffer[] = [];
         const value = this.props.createPartial(batch.data, {
           graph,
@@ -235,7 +238,7 @@ export class GPUIncrementalExecution<Data, Partial> {
   /** Encode the changed batch commands and final pass into a single submission. */
   private submitMerge(values: readonly Partial[], compiled: readonly CompiledGPUCommandGraph[]) {
     const Graph = this.device.type === 'webgl' ? GPUCommandGraphBuilder : GPUCommandGraph;
-    const graph = new Graph(this.device, {id: `${this.id}-merge`});
+    using graph = new Graph(this.device, {id: `${this.id}-merge`});
     this.props.merge(values, graph);
     const merge = graph.compile();
     try {
@@ -273,6 +276,7 @@ export class GPUIncrementalExecution<Data, Partial> {
   }
 }
 
+/** Reject ambiguous revision keys before allocating any partials. */
 function validateRevision(revision: number): void {
   if (!Number.isSafeInteger(revision) || revision < 0)
     throw new Error('Invalid incremental revision');
