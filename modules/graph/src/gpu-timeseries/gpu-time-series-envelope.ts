@@ -26,7 +26,7 @@ import {
   validateMatchingVectorTopology,
   validatePackedView
 } from '../api/graph/utils/graph-data-view-utils';
-import {gpuCommand} from '../api/graph/operations/gpu-command-operation';
+import {configureRebindableCommand} from '../api/graph/operations/gpu-command-operation';
 import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
 import {GPUTimeSeries, validateTimeSeriesVector} from './gpu-time-series';
 
@@ -317,7 +317,7 @@ export const gpuTimeSeriesEnvelope = {
     const names = [...Object.values(inputs), ...Object.values(outputs)];
     assert(new Set(names).size === names.length);
     const id = output + '-time-series-envelope';
-    return gpuCommand.configure({
+    return configureRebindableCommand({
       id,
       ports: {...inputs, ...outputs},
       contract: {

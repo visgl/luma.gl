@@ -1875,6 +1875,8 @@ it('shares a trace window across time buckets, grouped durations, and an envelop
     sampleRange: makeInput(device, 'sample-range', 'uint32x2', [[0, 6]])
   };
   const missing = 0xffffffff;
+  const executable = compiled.instantiate({inputs});
+  const replacement = makeInput(device, 'window', 'float32', [[0, 0]]);
   try {
     for (const {window, counts, utilization, durations, coverage, envelope, sampleIds} of [
       {
@@ -1905,21 +1907,29 @@ it('shares a trace window across time buckets, grouped durations, and an envelop
         sampleIds: Array<number>(8).fill(missing)
       }
     ]) {
-      (inputs.window.data[0].buffer as Buffer).write(Float32Array.from(window));
-      const outputs = await compiled.run({inputs});
+      // Alternate physical window bindings while the previous buffer contains stale data.
+      const active = window[0] === 8 ? replacement : inputs.window;
+      (active.data[0].buffer as Buffer).write(Float32Array.from(window));
+      executable.rebind({inputs: {window: active}});
+      executable.execute();
+      const outputs = await compiled.run({inputs: {...inputs, window: active}});
       try {
-        const buffer = (vector: GPUVector) => vector.data[0].buffer as Buffer;
-        expect(await readUint32(buffer(outputs.counts))).toEqual(counts);
-        expect(roundValues(await readFloat32(buffer(outputs.utilization)))).toEqual(utilization);
-        expect(await readFloat32(buffer(outputs.groupDurations))).toEqual(durations);
-        expect(await readUint32(buffer(outputs.coverage))).toEqual(coverage);
-        expect(await readFloat32(buffer(outputs.envelope))).toEqual(envelope);
-        expect(await readUint32(buffer(outputs.sampleIds))).toEqual(sampleIds);
+        for (const result of [outputs, executable.outputs]) {
+          const buffer = (vector: GPUVector) => vector.data[0].buffer as Buffer;
+          expect(await readUint32(buffer(result.counts))).toEqual(counts);
+          expect(roundValues(await readFloat32(buffer(result.utilization)))).toEqual(utilization);
+          expect(await readFloat32(buffer(result.groupDurations))).toEqual(durations);
+          expect(await readUint32(buffer(result.coverage))).toEqual(coverage);
+          expect(await readFloat32(buffer(result.envelope))).toEqual(envelope);
+          expect(await readUint32(buffer(result.sampleIds))).toEqual(sampleIds);
+        }
       } finally {
         for (const vector of Object.values(outputs)) vector.destroy();
       }
     }
   } finally {
+    executable.destroy();
+    replacement.destroy();
     compiled.destroy();
     for (const vector of Object.values(inputs)) vector.destroy();
   }

@@ -10,7 +10,10 @@ import {
   type GPUCommandGraphContributor
 } from '../api/graph/commands/gpu-command-node';
 import {validateChunkViews} from '../api/graph/utils/gpu-chunk-utils';
-import {gpuCommand, type GPUCommandContext} from '../api/graph/operations/gpu-command-operation';
+import {
+  configureRebindableCommand,
+  type GPUCommandContext
+} from '../api/graph/operations/gpu-command-operation';
 import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
 import {
   lowerDispatchCommand,
@@ -293,7 +296,7 @@ export const gpuTraceTimeBuckets = {
     assert(counts !== clippedDurations && outputs.every(name => !inputs.has(name)));
     const identifier = id ?? counts + '-trace-time-buckets';
     const domainBinding = typeof domain === 'string' ? domain : ([...domain] as const);
-    return gpuCommand.configure({
+    return configureRebindableCommand({
       id: identifier,
       ports: Object.fromEntries([...inputs, ...outputs].map(name => [name, name])),
       contract: {
@@ -402,7 +405,7 @@ export const gpuTraceTimeWindow = {
     const inputs = new Set([...floatInputs, ...(selection === undefined ? [] : [selection])]);
     // The output mask cannot overwrite any span or window input.
     assert(!inputs.has(output));
-    return gpuCommand.configure({
+    return configureRebindableCommand({
       id: identifier,
       ports: Object.fromEntries([...inputs, output].map(name => [name, name])),
       contract: {

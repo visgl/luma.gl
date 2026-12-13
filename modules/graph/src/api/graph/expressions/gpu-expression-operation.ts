@@ -6,6 +6,7 @@ import {GPUExpressionKernel} from './gpu-expression-kernel';
 import {WebGLExpressionKernel} from './webgl-expression-kernel';
 import {
   pureExpression,
+  supportsStateUpdate,
   GPUExpressionStep,
   type GPUExpression,
   type GPUExpressionProps,
@@ -40,6 +41,10 @@ export {
 export class GPUExpressionOperation extends GPUExpressionStep {
   /** @internal Eligible for elimination and sharing when the result is private. */
   readonly [pureExpression] = true;
+  /** Keep kernel imports optional and exclude subclasses with custom implementations. @internal */
+  get [supportsStateUpdate](): boolean {
+    return Object.getPrototypeOf(this) === GPUExpressionOperation.prototype;
+  }
   /** @internal The imported definition owns backend code. */
   get definition(): typeof gpuExpression {
     return gpuExpression;

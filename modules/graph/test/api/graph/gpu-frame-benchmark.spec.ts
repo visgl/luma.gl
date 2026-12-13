@@ -5,11 +5,12 @@
 import {expect, test} from 'vitest';
 import {Texture, type Device} from '@luma.gl/core/api';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {ROW_COUNT, makeColumn, makeScatter, firstPixel} from './graph-scatter-fixture';
+import {ROW_COUNT, USAGE, makeColumn, makeScatter, firstPixel} from './graph-scatter-fixture';
 import {
   GPUGraph,
   CPUVector,
   CPUData,
+  GPUData,
   GPUVector,
   gpuExpression,
   gpuCopy,
@@ -118,7 +119,7 @@ for (const [backend, getDevice] of [
       particles.add(gpuExpression, {output: 'next', expression: 'positions + 1'});
       particles.add(gpuCopy, {input: 'next', target: 'positions'});
       let frames = 0;
-      await measure(
+      const update = await measure(
         device,
         'particles',
         () => {
@@ -134,6 +135,14 @@ for (const [backend, getDevice] of [
         },
         annotate
       );
+      if (backend === 'webgpu') {
+        expect(update).toMatchObject({
+          copyCommands: 0,
+          deviceCopyBytes: 0,
+          dispatches: 1,
+          commandCompilations: 0
+        });
+      }
       expect(await readFloats(values)).toEqual(Array(ROW_COUNT).fill(1 + frames));
     } finally {
       values.destroy();
@@ -427,5 +436,99 @@ test('mixed residency counts one upload and one terminal readback', async ({skip
     await annotate(JSON.stringify({workload: 'mixed', backend: device.type, ...summary}));
   } finally {
     compiled.destroy();
+  }
+});
+
+test('state updates respect view offsets and alternating bindings with and without caching', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUGraph({
+    inputs: {delta: {type: 'vector', format: 'float32'}},
+    state: {positions: {type: 'vector', format: 'float32'}}
+  });
+  graph.add(gpuExpression, {output: 'next', expression: 'delta + positions'});
+  graph.add(gpuCopy, {input: 'next', target: 'positions'});
+  for (const maxCachedExecutables of [0, 1]) {
+    const compiled = graph.compile(device, {outputs: [], maxCachedExecutables});
+    const buffer = device.createBuffer({data: Float32Array.of(-10, 1, 2, -20), usage: USAGE});
+    const positions = new GPUVector({
+      name: 'positions',
+      type: 'data',
+      format: 'float32',
+      ownsData: true,
+      data: [new GPUData({buffer, format: 'float32', length: 2, byteOffset: 4})]
+    });
+    const deltas = [3, 7].map(
+      value =>
+        new GPUVector({
+          name: 'delta',
+          type: 'data',
+          format: 'float32',
+          ownsData: true,
+          data: [
+            new GPUData({
+              buffer: device.createBuffer({data: Float32Array.of(value, value), usage: USAGE}),
+              format: 'float32',
+              length: 2
+            })
+          ]
+        })
+    );
+    try {
+      for (const index of [0, 1, 0]) {
+        const {counts} = await captureGraphWork(device, () =>
+          compiled.run({inputs: {delta: deltas[index]}, state: {positions}})
+        );
+        expect(counts.copyCommands).toBe(maxCachedExecutables ? 0 : 1);
+      }
+      const bytes = await buffer.readAsync();
+      expect(Array.from(new Float32Array(bytes.buffer, bytes.byteOffset, 4))).toEqual([
+        -10, 14, 15, -20
+      ]);
+    } finally {
+      compiled.destroy();
+      positions.destroy();
+      for (const delta of deltas) delta.destroy();
+    }
+  }
+});
+
+test('direct state updates preserve chunk identity and keep selected snapshots independent', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  for (const selected of [false, true]) {
+    const positions = makeColumn(device, 2);
+    const buffers = positions.data.map(chunk => chunk.buffer);
+    const graph = new GPUGraph({state: {positions: {type: 'vector', format: 'float32'}}});
+    graph.add(gpuExpression, {output: 'next', expression: 'positions + positions'});
+    graph.add(gpuCopy, {input: 'next', target: 'positions'});
+    const compiled = graph.compile<Record<string, GPUVector>>(device, {
+      outputs: selected ? ['next'] : []
+    });
+    try {
+      const executable = compiled.instantiate({state: {positions}});
+      try {
+        const {counts} = await captureGraphWork(device, () => executable.execute());
+        expect(counts.copyCommands).toBe(selected ? 2 : 0);
+        expect(counts.dispatches).toBe(2);
+        if (!selected) expect(executable.inspect().memory.physicalTransientResourceBytes).toBe(0);
+        expect(positions.data.map(chunk => chunk.buffer)).toEqual(buffers);
+        const expected = [...Array(ROW_COUNT / 2).fill(2), ...Array(ROW_COUNT / 2).fill(4)];
+        expect(await readFloats(positions)).toEqual(expected);
+        if (selected) {
+          expect(executable.outputs['next'].data[0].buffer).not.toBe(buffers[0]);
+          expect(await readFloats(executable.outputs['next'])).toEqual(expected);
+        }
+      } finally {
+        executable.destroy();
+      }
+    } finally {
+      compiled.destroy();
+      positions.destroy();
+    }
   }
 });

@@ -105,6 +105,8 @@ export function validateGraphScalar(
 
 /** @internal */
 export type GPUExpressionPlan = {
+  /** Optional state destination specialization with the eliminated logical copy. */
+  stateUpdate?: {copyId: string; intermediate: string};
   operation: GPUExpressionStep;
   expression: GPUExpression;
   format: GPUExpressionRowFormat;

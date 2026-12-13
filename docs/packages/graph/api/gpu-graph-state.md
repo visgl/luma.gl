@@ -127,5 +127,16 @@ is the caller's responsibility.
 
 State uses packed 32-bit numeric vectors, including multi-component rows. A single persistent
 GPU element is a vector with `{length: 1}`; host scalar inputs remain ordinary execution inputs.
-This API does not add texture state, implicit ping-pong buffers, automatic resizing, or in-place
-expression evaluation.
+Texture state, implicit ping-pong buffers and automatic resizing remain outside this API.
+
+### Direct state updates
+
+For a two-step WebGPU graph such as `next = positions + 1` followed by a copy of
+`next` into `positions`, the compiler can update each row directly. This preserves
+the caller's buffers and removes a scratch vector and a copy per chunk. Look for
+`webgpu-state-update` and `elided-state-copy` in the lowering decisions.
+
+This requires a built-in expression reading the destination state, a private intermediate,
+single-component 32-bit rows and validated, disjoint storage bindings. Selecting the
+intermediate as an output retains the independent snapshot. Custom lowerings, WebGL
+and invocations without validated reusable bindings keep the original operations.

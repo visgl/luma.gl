@@ -151,6 +151,30 @@ For dense grouped sums with floating contributions, use the existing primitive's
 semantics. Unsigned sums and histogram/group counts retain uint32 overflow semantics. Cache
 contents are GPU results, not a mechanism for correcting numeric overflow.
 
+## Publishing changed slots
+
+When each partial maps to an independent persistent output, the third callback argument
+lets you publish only changed positions. Existing two-argument callbacks keep working.
+
+```ts
+merge(partials, graph, changedIndices) {
+  for (const index of changedIndices) {
+    graph.add({
+      id: 'publish' + index,
+      command: 'copyRows',
+      source: graph.importGPUData('source' + index, partials[index]),
+      destination: graph.importGPUData('target' + index, destination[index])
+    });
+  }
+}
+```
+
+Indices are in the new snapshot's order and include new, recomputed and moved slots.
+A new merge revision marks every live slot. Advance it whenever the destination is
+replaced or invalidated, including after a partial write outside the executor's control.
+On shrink the callback must retire trailing positions itself, even if the list is empty.
+Use all partials for a global reduction or when preceding lengths determine offsets.
+
 ## Lifecycle, failures, and instrumentation
 
 - `createPartial(data, context)` records commands into `context.graph` and returns any typed partial
@@ -176,7 +200,7 @@ contents are GPU results, not a mechanism for correcting numeric overflow.
   capacity; they exclude borrowed sources, final outputs, and temporary merge scratch.
 
 The cache retains every live batch partial. Bound memory by removing old batches, as the example's
-six-batch rolling window does. The current merge rebuilds and reads all live partials after a
-change: it avoids unchanged **source** work, but does not promise O(1) total append cost. Hierarchical
+six-batch rolling window does. Snapshot comparison still visits all live entries on a change.
+Publishing only changed slots reduces GPU traffic while global reductions still read all partials. Hierarchical
 merge caches, automatic eviction, asynchronous compilation, and incremental query planning remain
 future optimizations.
