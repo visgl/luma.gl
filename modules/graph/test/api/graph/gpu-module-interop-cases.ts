@@ -42,6 +42,10 @@ export const selectionCases = {
   ]
 } as const;
 
+/** Complete caller-encoded spatial workflow. */
+export const spatialCase = 'Arrow → projection → polygon → regional counts + indirect map';
+
+/** Packed page decode followed by selection. */
 export const parquetCase = 'Parquet PLAIN BOOLEAN → dataframe filter → stable compaction';
 
 /** Render only the modes exercised by the associated browser tests. */
@@ -57,6 +61,7 @@ export function renderCompatibilityMatrix(): string {
     ...Object.values(selectionCases).map(
       ([workflow, layout]) =>
         `| ${workflow} | ${layout} | Untested | Untested | Yes | Untested | Invalid gather count view |`
-    )
+    ),
+    `| ${spatialCase} | Three uneven batches, a hole, batch replacement and target resize | Untested | Untested | Yes | Untested | Changed batch layout |`
   ].join('\n');
 }
