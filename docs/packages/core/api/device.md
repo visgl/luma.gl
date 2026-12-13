@@ -20,53 +20,62 @@ with changes to enable a WebGL2 implementation.
 
 ## Usage
 
-Create a new `Device`, auto creating a canvas and a new WebGL 2 context. See [`luma.createDevice()`](./luma.md#lumacreatedevice).
-
-```typescript
-import {Device} from '@luma.gl/core/api';
-const device = new luma.createDevice({type: 'webgl2', ...});
-```
-
-Attaching a `Device` to an externally created `WebGL2RenderingContext`.
-
-```typescript
-import {Device} from '@luma.gl/core/api';
-import {Model} from '@luma.gl/engine/api';
-
-const gl = canvas.getContext('webgl2', ...);
-const device = Device.attach(gl);
-
-const model = new Model(device, options);
-```
-
-Handle GPU disconnections:
-
-```typescript
-if (!device.isLost) {
-  console.error('Device lost');
-}
-
-const {message} = await device.lost;
-console.error(message);
-```
-
-Request specific WebGPU device limits (WebGPU only):
+Create a WebGL 2 device and a default canvas. For automatic backend selection, see [luma.createDevice()](./luma.md#lumacreatedevice).
 
 ```typescript
 import {luma} from '@luma.gl/core/api';
+import {webgl2Adapter} from '@luma.gl/core/webgl';
 
-// Declare the limits the application needs instead of taking every adapter limit
+const device = await luma.createDevice({
+  type: 'webgl',
+  adapters: [webgl2Adapter],
+  createCanvasContext: true
+});
+```
+
+### Attach to a WebGL 2 context
+
+If another library created the context, pass it to `luma.attachDevice()`.
+This example creates the context directly. The application keeps ownership of the context.
+
+```typescript
+import {luma} from '@luma.gl/core/api';
+import {webgl2Adapter} from '@luma.gl/core/webgl';
+
+const canvas = document.createElement('canvas');
+document.body.append(canvas);
+const gl = canvas.getContext('webgl2');
+if (!gl) {
+  throw new Error('WebGL 2 is unavailable');
+}
+const device = await luma.attachDevice(gl, {adapters: [webgl2Adapter]});
+```
+
+### Detect device loss
+
+Use the device from either example. Stop rendering if `device.isLost` is true.
+To get the reason for a loss, register a callback on `device.lost`.
+
+```typescript
+void device.lost.then(({message}) => {
+  console.error('Device lost', message);
+});
+```
+
+### Request WebGPU limits
+
+Device creation fails if the adapter cannot supply a required limit.
+This example requests a maximum of 10 storage buffers per shader stage.
+
+```typescript
+import {luma} from '@luma.gl/core/api';
+import {webgpuAdapter} from '@luma.gl/core/webgpu';
+
 const device = await luma.createDevice({
   type: 'webgpu',
-  requiredLimits: {
-    maxStorageBuffersPerShaderStage: 10,
-    maxStorageBufferBindingSize: 512 * 1024 * 1024
-  }
+  adapters: [webgpuAdapter],
+  requiredLimits: {maxStorageBuffersPerShaderStage: 10}
 });
-
-// device.limits.maxStorageBuffersPerShaderStage is 10 even on a GPU that supports 16,
-// so a kernel that binds 12 storage buffers fails during development, not only on 10-buffer GPUs.
-// A GPU that cannot provide 10 storage buffers fails device creation instead.
 ```
 
 ## Types
@@ -74,7 +83,7 @@ const device = await luma.createDevice({
 ### `DeviceProps`
 
 :::tip
-This object can also include all [`CanvasContextProps`][canvas-context-props] properties to configure how a new canvas is created. If a canvas is provided, these are ignored.
+Pass [`CanvasContextProps`][canvas-context-props] in `createCanvasContext` to configure the default canvas.
 :::
 
 [canvas-context-props]: ./canvas-context.md#canvascontextprops
@@ -85,7 +94,7 @@ Specifies props to use when luma creates the device.
 | Property                                                | Default                                      | Description                                                                                                 |
 | ------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `id?: string` | `null` | Optional string id, mainly intended for debugging. |
-| `createCanvasContext?: CanvasContextProps` \| `true` | [CanvasContexProps][canvas-context-props] | Create a default `CanvasContext` for the new `Device`. `true` creates a context with default props. |
+| `createCanvasContext?: CanvasContextProps` \| `true` | `undefined` | Create a default `CanvasContext` for the new `Device`. `true` creates a context with default props. |
 | `powerPreference?: string` | `'default'` | `'default' \| 'high-performance' \| 'low-power'` for WebGL and WebGPU. WebGPU omits the adapter hint for `default`. |
 | `featureLevel?: WebGPUFeatureLevel` | `'core'` | Requests a [WebGPU feature level](/docs/packages/core/webgpu#feature-levels). Read `device.info.featureLevel` for the effective level. WebGL and null devices ignore this prop. |
 | `requiredFeatures?: readonly DeviceFeature[]` | `[]` | Features that must be available on the created device. Creation rejects with any missing features. |
@@ -507,7 +516,7 @@ Creates a [`Fence`](./resources/fence) used to wait for completion of submitted 
 ### beginRenderPass
 
 ```typescript
-beginRenderPass(props: RenderPassProps): RenderPass
+beginRenderPass(props?: RenderPassProps): RenderPass
 ```
 
 Creates a [`RenderPass`](./resources/render-pass). See [`RenderPassProps`](./resources/render-pass.md#renderpassprops) for available options.
