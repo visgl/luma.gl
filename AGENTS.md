@@ -59,8 +59,8 @@
 
 ## Images in examples
 - Store local runtime images under `examples/<category>/<example>/public/`. Keep nested paths for related files such as font atlases and model textures. Preserve licenses and attribution when moving assets.
-- Follow `examples/tutorials/hello-cube`. Load `public/vis-logo.png` with `loadImageBitmap('vis-logo.png')`. Use paths relative to the public directory, without a leading slash, `public/`, or a hardcoded website base URL. Avoid imports from another example, bundler-specific image imports, and custom Vite copy plugins.
-- Let the host own `setPathPrefix()`. The website's `LumaExample` sets it to the example's published asset directory before constructing the app. Standalone pages and iframes use the default empty prefix. Do not reset this shared state in an example. Keep remote asset URLs absolute.
+- Follow `examples/tutorials/hello-cube`. Load `public/vis-logo.png` with `loadImageBitmap('vis-logo.png')`. Pass engine loaders paths relative to the public directory, without a leading slash, `public/`, or a hardcoded website base URL. Avoid imports from another example, bundler-specific image imports, and custom Vite copy plugins.
+- Let the host own `setPathPrefix()`. The website's `LumaExample` sets it to the example's published asset directory before constructing the app. Standalone pages and iframes use the default empty prefix. For static HTML images, use Vite’s public asset URLs and check the built page under its deployment base. Do not reset this shared state in an example. Keep remote asset URLs absolute.
 - Vite copies public files into the standalone build. The website asset sync removes the `public/` path segment. Check both production builds in a browser, including nested pages. Verify that the expected images load successfully and the scene renders. A working Vite dev server alone does not verify packaging.
 - For StackBlitz exports, list small binary files in `package.json` under `exampleAssets` using their on-disk paths, including `public/`. See [Publishing example source](docs/developer-guide/example-projects.md).
 

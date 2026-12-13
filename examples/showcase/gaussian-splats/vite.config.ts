@@ -30,6 +30,13 @@ const alias = {
 
 export default defineConfig(({mode}) => ({
   publicDir: process.env.BONSAI_PUBLIC_DIR ?? 'public',
+  // A capture mirror replaces Vite's public directory. Keep the bundled posters available
+  // by resolving them as HTML assets from the original directory in that case.
+  define: {
+    'import.meta.env.POSTER_DIRECTORY': JSON.stringify(
+      process.env.BONSAI_PUBLIC_DIR ? '../public/reconstruction' : '/reconstruction'
+    )
+  },
   resolve: {alias},
   build: {
     rolldownOptions: {
