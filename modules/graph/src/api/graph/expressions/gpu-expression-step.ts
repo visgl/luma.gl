@@ -26,6 +26,9 @@ export const parsedExpression = Symbol();
 /** @internal Built-in deterministic expression implementation. */
 export const pureExpression = Symbol();
 
+/** Built-in row-local kernel can bind its state as read/write storage. @internal */
+export const supportsStateUpdate = Symbol();
+
 /** A named, backend-independent numeric expression. Parsing and validation happen at compilation. */
 export abstract class GPUExpressionStep implements GPUGraphStep {
   /** @internal Definition associated with this step. */

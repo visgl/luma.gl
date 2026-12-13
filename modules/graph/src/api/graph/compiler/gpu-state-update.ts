@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {GPUExpressionStep} from '../expressions/gpu-expression-step';
-import {GPUExpressionOperation} from '../expressions/gpu-expression-operation';
+import {GPUExpressionStep, supportsStateUpdate} from '../expressions/gpu-expression-step';
 import {GPUCopyOperation} from '../operations/gpu-transfer-operation';
 import type {GPUExpressionPlan, GPUExpressionProgram} from './gpu-expression-plan';
 
@@ -42,9 +41,9 @@ export function planStateUpdate(program: GPUExpressionProgram): GPUExpressionPla
   if (program.requiresCPUExecution || program.operations.length !== 2) return undefined;
   const [expression, copy] = program.operations;
   if (
-    !(expression instanceof GPUExpressionOperation) ||
+    !(expression instanceof GPUExpressionStep) ||
     !(copy instanceof GPUCopyOperation) ||
-    Object.getPrototypeOf(expression) !== GPUExpressionOperation.prototype ||
+    !(supportsStateUpdate in expression && expression[supportsStateUpdate] === true) ||
     Object.getPrototypeOf(copy) !== GPUCopyOperation.prototype ||
     copy.input !== expression.output ||
     copy.target === undefined ||
