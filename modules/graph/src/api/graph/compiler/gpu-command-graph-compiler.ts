@@ -144,9 +144,9 @@ export function compileGPUCommandGraph<Parameters>(
 
   const compiledNodes: CompiledNode<Parameters>[] = [];
   try {
-    for (const allocation of bufferPlan) {
+    for (const [index, allocation] of bufferPlan.entries()) {
       allocation.buffer = props.device.createBuffer({
-        id: `${props.id}-transient-buffer-${bufferPlan.indexOf(allocation)}`,
+        id: `${props.id}-transient-buffer-${index}`,
         byteLength: allocation.byteLength,
         usage: allocation.usage
       });
@@ -154,10 +154,10 @@ export function compileGPUCommandGraph<Parameters>(
         transientBuffers.set(handle, allocation.buffer);
       }
     }
-    for (const allocation of texturePlan) {
+    for (const [index, allocation] of texturePlan.entries()) {
       allocation.texture = props.device.createTexture({
         ...allocation.descriptor,
-        id: `${props.id}-transient-texture-${texturePlan.indexOf(allocation)}`
+        id: `${props.id}-transient-texture-${index}`
       });
       for (const handle of allocation.handles) {
         transientTextures.set(handle, allocation.texture);
@@ -216,9 +216,9 @@ export async function compileGPUCommandGraphAsync<Parameters>(
   const transientTextures = new Map<GPUGraphTextureHandle, Texture>();
 
   try {
-    for (const allocation of bufferPlan) {
+    for (const [index, allocation] of bufferPlan.entries()) {
       allocation.buffer = props.device.createBuffer({
-        id: `${props.id}-transient-buffer-${bufferPlan.indexOf(allocation)}`,
+        id: `${props.id}-transient-buffer-${index}`,
         byteLength: allocation.byteLength,
         usage: allocation.usage
       });
@@ -226,10 +226,10 @@ export async function compileGPUCommandGraphAsync<Parameters>(
         transientBuffers.set(handle, allocation.buffer);
       }
     }
-    for (const allocation of texturePlan) {
+    for (const [index, allocation] of texturePlan.entries()) {
       allocation.texture = props.device.createTexture({
         ...allocation.descriptor,
-        id: `${props.id}-transient-texture-${texturePlan.indexOf(allocation)}`
+        id: `${props.id}-transient-texture-${index}`
       });
       for (const handle of allocation.handles) {
         transientTextures.set(handle, allocation.texture);
@@ -963,15 +963,31 @@ function getTextureTransientAllocationPlan<Parameters>(
         (right.lifetime?.firstUse ?? Number.MAX_SAFE_INTEGER)
     );
 
+  // Keep the earliest ending allocation at the head of each compatible pool.
+  // This avoids scanning unrelated formats and all simultaneously live attachments.
+  const pools = new Map<string, GPUPlanningHeap<TextureTransientAllocation>>();
   for (const {texture, lifetime} of transientTextures) {
     if (!lifetime) {
       continue;
     }
-    let allocation = allocations.find(
-      candidate =>
-        candidate.lastUse < lifetime.firstUse &&
-        areTextureDescriptorsCompatible(candidate.descriptor, texture)
-    );
+    const key = [
+      texture.format,
+      texture.dimension,
+      texture.width,
+      texture.height,
+      texture.depth,
+      texture.mipLevels,
+      texture.samples
+    ].join('/');
+    let pool = pools.get(key);
+    if (!pool) {
+      pool = new GPUPlanningHeap<TextureTransientAllocation>(
+        (left, right) => left.lastUse - right.lastUse
+      );
+      pools.set(key, pool);
+    }
+    let allocation =
+      pool.peek() && pool.peek()!.lastUse < lifetime.firstUse ? pool.pop() : undefined;
     if (!allocation) {
       const descriptor = getNormalizedTextureDescriptor(texture);
       allocation = {
@@ -985,6 +1001,7 @@ function getTextureTransientAllocationPlan<Parameters>(
     allocation.descriptor.usage |= texture.usage;
     allocation.lastUse = lifetime.lastUse;
     allocation.handles.push(texture);
+    pool.push(allocation);
   }
   appendResourceLifetimes(intervals, 'texture', lifetimes, allocations, getTextureByteLength);
   return allocations;
@@ -1051,22 +1068,6 @@ function getNormalizedTextureDescriptor(
     mipLevels: texture.mipLevels,
     samples: texture.samples
   };
-}
-
-/** Returns whether a logical texture can reuse an existing physical texture allocation. */
-function areTextureDescriptorsCompatible(
-  descriptor: TransientTextureDescriptor,
-  texture: GPUGraphTextureHandle
-): boolean {
-  return (
-    descriptor.format === texture.format &&
-    descriptor.width === texture.width &&
-    descriptor.height === texture.height &&
-    descriptor.dimension === texture.dimension &&
-    descriptor.depth === texture.depth &&
-    descriptor.mipLevels === texture.mipLevels &&
-    descriptor.samples === texture.samples
-  );
 }
 
 /** Estimates all mip and sample storage for texture reuse statistics. */

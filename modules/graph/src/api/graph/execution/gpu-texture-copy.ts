@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import type {NormalizedGraphTextureDescriptor} from '../commands/gpu-command-graph-types';
 import {assert, type CommandEncoder} from '@luma.gl/core/api';
 import {getTextureBindingInfo, type GPUGraphTextureBinding} from '../compiler/gpu-texture-plan';
 
@@ -13,7 +14,7 @@ export function encodeTextureCopy(
 ): void {
   const source = getTextureBindingInfo(input);
   const destination = getTextureBindingInfo(output);
-  validateTextureCopy(input, output);
+  validateTextureCopy(source, destination);
   for (let mipLevel = 0; mipLevel < source.mipLevels; mipLevel++) {
     encoder.copyTextureToTexture({
       sourceTexture: source.texture,
@@ -32,13 +33,13 @@ export function encodeTextureCopy(
 
 /** Validate copy compatibility before encoding any commands. @internal */
 export function validateTextureCopy(
-  input: GPUGraphTextureBinding,
-  output: GPUGraphTextureBinding
+  source: ReturnType<typeof getTextureBindingInfo> | NormalizedGraphTextureDescriptor,
+  destination: ReturnType<typeof getTextureBindingInfo> | NormalizedGraphTextureDescriptor
 ): void {
-  const source = getTextureBindingInfo(input);
-  const destination = getTextureBindingInfo(output);
   assert(
-    source.texture !== destination.texture &&
+    source !== destination &&
+      (!('texture' in source && 'texture' in destination) ||
+        source.texture !== destination.texture) &&
       source.samples === 1 &&
       destination.samples === 1 &&
       source.format === destination.format &&
