@@ -1202,12 +1202,29 @@ function addGPUQueryControlUpload(
   graph.addCopyPass({
     id: `${queryId}-upload-controls`,
     resources: [{buffer: controls, usage: 'copy-destination'}],
-    compile: ({device}) => ({
-      encode: ({commandEncoder, getBuffer, parameters}) => {
-        const values = encodeGPUQueryExpressionControls(plan.controls, parameters);
-        device.writeBufferViaCommandEncoder(commandEncoder, getBuffer(controls), values);
+    compile: ({device}) => {
+      // Literal-only controls are immutable. The transient destination may be reused between
+      // passes, so replay the copy in order even though we can retain its source.
+      if (plan.controls.every(control => control.name === undefined)) {
+        const data = encodeGPUQueryExpressionControls(plan.controls, {});
+        const sourceBuffer = device.createBuffer({data, usage: Buffer.COPY_SRC});
+        return {
+          encode: ({commandEncoder, getBuffer}) =>
+            commandEncoder.copyBufferToBuffer({
+              sourceBuffer,
+              destinationBuffer: getBuffer(controls),
+              size: data.byteLength
+            }),
+          destroy: () => sourceBuffer.destroy()
+        };
       }
-    })
+      return {
+        encode: ({commandEncoder, getBuffer, parameters}) => {
+          const values = encodeGPUQueryExpressionControls(plan.controls, parameters);
+          device.writeBufferViaCommandEncoder(commandEncoder, getBuffer(controls), values);
+        }
+      };
+    }
   });
 }
 

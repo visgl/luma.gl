@@ -1,0 +1,447 @@
+// luma.gl
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
+
+import * as arrow from 'apache-arrow';
+import {Buffer, Texture, type Device, type CommandEncoder} from '@luma.gl/core/api';
+import {Model} from '@luma.gl/engine/api';
+import {
+  GPUCommandGraph,
+  GPUData,
+  GPURecordBatch,
+  GPUTable,
+  DrawCommandBuffer
+} from '@luma.gl/graph/api';
+import {GPUProjection, compileProjectionPlan} from '@luma.gl/graph/gpu-project';
+import {GPUPointSpatialFilter} from '@luma.gl/graph/gpu-geospatial';
+import {GPUCompaction, GPUGather, GPUMask} from '@luma.gl/graph/gpu-primitives';
+import {
+  GPUDataFrame,
+  column,
+  literal,
+  type GPUDataFrameQueryParameters
+} from '@luma.gl/graph/gpu-dataframe';
+import locations from './zone-locations.csv?raw';
+
+/** Public-domain IANA tzdb 2026f zone.tab coordinates, converted to decimal degrees. */
+const records = locations
+  .trim()
+  .split('\n')
+  .slice(1)
+  .map(line => line.split(','));
+/** Dense dictionary keyed by the first component of each IANA name. */
+export const regions = Array.from(new Set(records.map(([name]) => name.split('/')[0])));
+/** Build three uneven Arrow batches in source order. */
+export function makeBatches(replaceMiddle = false, repetitions = 1) {
+  return [records.slice(0, 97), records.slice(97, 274), records.slice(274)].map((rows, index) =>
+    makeBatch(
+      Array.from({length: rows.length * repetitions}, (_, row): LocationRow => {
+        const [name, longitude, latitude] = rows[row % rows.length];
+        return [
+          replaceMiddle && index === 1 ? -Number(longitude) : Number(longitude),
+          Number(latitude),
+          regions.indexOf(name.split('/')[0]),
+          [0, 97, 274][index] * repetitions + row + 1000
+        ];
+      })
+    )
+  );
+}
+/** Longitude, latitude, region key and stable application ID. */
+type LocationRow = [number | null, number, number, number];
+/** Construct a nullable coordinate column and fixed-width categorical metadata. */
+export function makeBatch(rows: LocationRow[]) {
+  return arrow.tableFromArrays({
+    longitude: rows.map(row => row[0]),
+    latitude: Float32Array.from(rows, row => row[1]),
+    region: Uint32Array.from(rows, row => row[2]),
+    id: Uint32Array.from(rows, row => row[3])
+  }).batches[0];
+}
+
+/** Outer rectangle and inner hole in longitude and latitude. */
+export type Polygon = readonly [number, number, number, number, number, number, number, number];
+/** Baseline viewport. */
+export const initial: Polygon = [-140, -60, 140, 75, -25, -10, 25, 10];
+/** Changed viewport for replay. */
+export const edited: Polygon = [-100, -45, 120, 60, -20, -20, 20, 20];
+/** Project the eight ring vertices using the same linear scale as the source. */
+function vertices(polygon: Polygon) {
+  const result: number[] = [];
+  for (const index of [0, 4]) {
+    const [left, bottom, right, top] = polygon.slice(index, index + 4);
+    result.push(left, bottom, right, bottom, right, top, left, top);
+  }
+  return Float32Array.from(result, value => value / 256);
+}
+
+/** One fixed-layout source batch. */
+type Batch = ReturnType<typeof makeBatch>;
+
+/** Allocate one caller-owned storage buffer with a lifetime matching its batch. */
+function allocate(device: Device, owned: Buffer[], bytes: number) {
+  const buffer = device.createBuffer({
+    byteLength: bytes,
+    usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST | Buffer.VERTEX
+  });
+  owned.push(buffer);
+  return buffer;
+}
+
+/** Interleave coordinates explicitly and expand Arrow nulls into row flags. */
+function uploadBatch(
+  input: Batch,
+  length: number,
+  coordinates: Buffer,
+  valid: Buffer,
+  identifiers: Buffer,
+  categories: Buffer
+) {
+  if (input.numRows !== length) throw new Error('Replace a batch with the same row layout');
+  const longitude = input.getChild('longitude')!;
+  const latitude = input.getChild('latitude')!;
+  const positions = new Float32Array(length * 2);
+  const validity = new Uint32Array(length);
+  for (let index = 0; index < length; index++) {
+    const horizontal = longitude.get(index);
+    const vertical = latitude.get(index);
+    validity[index] = Number(
+      horizontal !== null &&
+        vertical !== null &&
+        Math.abs(horizontal) <= 180 &&
+        Math.abs(vertical) <= 90
+    );
+    positions[index * 2] = Number(horizontal);
+    positions[index * 2 + 1] = Number(vertical);
+  }
+  coordinates.write(positions);
+  valid.write(validity);
+  identifiers.write(input.getChild('id')!.toArray());
+  categories.write(input.getChild('region')!.toArray());
+}
+
+/** Packed coordinates, validity words or scalar bounds. */
+type Format = 'uint32' | 'float32' | 'float32x2';
+/** Import storage without transferring ownership. */
+function view<T extends Format>(graph: GPUCommandGraph, id: string, buffer: Buffer, format: T) {
+  return graph.importGPUData(
+    id,
+    new GPUData({
+      buffer,
+      format,
+      length: buffer.byteLength / (format === 'float32x2' ? 8 : 4),
+      bufferOwnership: 'borrow'
+    })
+  );
+}
+
+/** Share physical mask and region storage with the DataFrame stage. */
+function borrowed(buffer: Buffer, length: number) {
+  return new GPUData({buffer, bufferOwnership: 'borrow', length, format: 'uint32'});
+}
+/** Dense region key and projected visibility flag. */
+type Schema = {region: 'uint32'; visible: 'uint32'};
+
+/** Compile independent projection and selection stages for one retained batch. */
+function createBatch(device: Device, batch: Batch, plan: ReturnType<typeof compileProjectionPlan>) {
+  const length = batch.numRows;
+  const owned: Buffer[] = [];
+  const coordinates = allocate(device, owned, length * 8);
+  const valid = allocate(device, owned, length * 4);
+  const identifiers = allocate(device, owned, length * 4);
+  const categories = allocate(device, owned, length * 4);
+  const projected = allocate(device, owned, length * 8);
+  const accepted = allocate(device, owned, length * 4);
+  const rows = allocate(device, owned, length * 4);
+  const selected = allocate(device, owned, length * 4);
+  const labels = allocate(device, owned, length * 4);
+  const visible = allocate(device, owned, length * 4);
+  const points = allocate(device, owned, 64);
+  const offsets = allocate(device, owned, 12);
+  const bounds = allocate(device, owned, 16);
+  const overflow = allocate(device, owned, 4);
+  rows.write(Uint32Array.from({length}, (_, index) => index));
+  offsets.write(Uint32Array.of(0, 4, 8));
+  const commands = new DrawCommandBuffer(device, {
+    type: 'draw',
+    commands: [{vertexCount: 1, instanceCount: 0}]
+  });
+  const projectionGraph = new GPUCommandGraph(device);
+  const projection = new GPUProjection({
+    plan,
+    positions: view(projectionGraph, 'coordinates', coordinates, 'float32x2'),
+    output: view(projectionGraph, 'projected', projected, 'float32x2'),
+    validity: view(projectionGraph, 'accepted', accepted, 'uint32')
+  });
+  projection.addToGraph(projectionGraph);
+  const project = projectionGraph.compile();
+  const graph = new GPUCommandGraph(device);
+  const inside = graph.createDataView(
+    graph.createTransientBuffer({id: 'inside', byteLength: length * 4, usage: Buffer.STORAGE}),
+    {format: 'uint32', length}
+  );
+  graph.add(
+    new GPUPointSpatialFilter({
+      positions: view(graph, 'positions', projected, 'float32x2'),
+      kind: 'polygon',
+      query: view(graph, 'bounds', bounds, 'float32'),
+      polygon: {
+        positions: view(graph, 'polygon', points, 'float32x2'),
+        ringOffsets: view(graph, 'rings', offsets, 'uint32')
+      },
+      outputMask: inside,
+      overflow: view(graph, 'overflow', overflow, 'uint32')
+    })
+  );
+  const mask = view(graph, 'visible', visible, 'uint32');
+  graph.add(
+    new GPUMask({
+      inputs: [
+        inside,
+        view(graph, 'valid', valid, 'uint32'),
+        view(graph, 'projected-valid', accepted, 'uint32')
+      ],
+      output: mask
+    })
+  );
+  const count = graph.importGPUData('count', commands.getInstanceCountData(0));
+  const indices = view(graph, 'selected', selected, 'uint32');
+  graph.add(
+    new GPUCompaction({
+      input: view(graph, 'rows', rows, 'uint32'),
+      flags: mask,
+      output: indices,
+      count
+    })
+  );
+  graph.add(
+    new GPUGather({
+      source: view(graph, 'ids', identifiers, 'uint32'),
+      indices,
+      count,
+      output: view(graph, 'labels', labels, 'uint32')
+    })
+  );
+  const filter = graph.compile();
+
+  const frame = new GPUDataFrame<Schema>({
+    ownership: 'owned',
+    dictionaries: {region: {values: regions, ordered: false}},
+    table: new GPUTable<Schema>({
+      batches: [
+        new GPURecordBatch<Schema>({
+          gpuData: {region: borrowed(categories, length), visible: borrowed(visible, length)}
+        })
+      ]
+    })
+  });
+  const frameGraph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
+  const groups = frame
+    .query()
+    .filter(column('visible').greaterThan(literal(0)))
+    .groupBy('region')
+    .aggregate({total: 'count'})
+    .compile(frameGraph);
+  return {
+    /** Pack one Arrow batch when its identity changes. */
+    upload(input: Batch) {
+      uploadBatch(input, length, coordinates, valid, identifiers, categories);
+    },
+    labels,
+    selected,
+    visible,
+    commands,
+    projected,
+    overflow,
+    totals: groups.table.gpuVectors['total'].data[0],
+    /** Refresh coordinates and projection validity for a replaced source. */
+    project(encoder: CommandEncoder) {
+      project.encode(encoder, {parameters: undefined});
+    },
+    /** Intersect validity and polygon masks before compaction and regional aggregation. */
+    select(encoder: CommandEncoder, polygon: Polygon) {
+      points.write(vertices(polygon));
+      bounds.write(Float32Array.from(polygon.slice(0, 4), value => value / 256));
+      filter.encode(encoder, {parameters: undefined});
+      groups.encode(encoder, {});
+    },
+    /** Release owned resources after the last submission. */
+    destroy() {
+      groups.destroy();
+      frameGraph.destroy();
+      frame.destroy();
+      filter.destroy();
+      graph.destroy();
+      project.destroy();
+      projectionGraph.destroy();
+      projection.destroy();
+      commands.destroy();
+      for (const buffer of owned) buffer.destroy();
+    }
+  };
+}
+
+/** Own an offscreen framebuffer independently of the analytics stages. */
+export function createMapTarget(device: Device, width: number) {
+  const texture = device.createTexture({
+    width,
+    height: width,
+    format: 'rgba8unorm',
+    usage: Texture.RENDER | Texture.COPY_SRC
+  });
+  const framebuffer = device.createFramebuffer({
+    width,
+    height: width,
+    colorAttachments: [texture],
+    depthStencilAttachment: null
+  });
+  return {
+    texture,
+    framebuffer,
+    /** Release owned resources after the last submission. */
+    destroy() {
+      framebuffer.destroy();
+      texture.destroy();
+    }
+  };
+}
+
+/** Retain projected points and partial counts across source, polygon and target changes. */
+export function createSpatialAnalytics(device: Device, input: Batch[]) {
+  // Equirectangular projection with a power-of-two scale for reproducible boundary fixtures.
+  const plan = compileProjectionPlan({
+    bounds: [-256, -128, 256, 128],
+    degree: 1,
+    tolerance: 1e-5,
+    projection: ([longitude, latitude]) => [longitude / 256, latitude / 256]
+  });
+  // One independent binding per region histogram and one binding for the merged result.
+  if (
+    !input.length ||
+    input.length + 1 > device.limits.maxStorageBuffersPerShaderStage ||
+    input.some(batch => !batch.numRows)
+  )
+    throw new Error('Expected bounded nonempty batches');
+  const batches = input.map(batch => createBatch(device, batch, plan));
+  const totals = device.createBuffer({
+    byteLength: regions.length * 4,
+    usage: Buffer.STORAGE | Buffer.COPY_SRC
+  });
+  const mergeGraph = new GPUCommandGraph(device);
+  const inputs = batches.map((batch, index) =>
+    mergeGraph.importGPUData('batch' + index, batch.totals)
+  );
+  const output = mergeGraph.importBuffer(
+    {id: 'total', byteLength: totals.byteLength, usage: totals.usage},
+    totals
+  );
+  mergeGraph.add({
+    id: 'sum-region-counts',
+    command: 'dispatch',
+    workgroups: [1, 1, 1],
+    bindings: [
+      ...inputs.map((buffer, index) => ({
+        name: 'batch' + index,
+        buffer,
+        usage: 'storage-read' as const
+      })),
+      {name: 'total', buffer: output, usage: 'storage-write'}
+    ],
+    source:
+      inputs
+        .map(
+          (_, index) =>
+            '@group(0) @binding(' + index + ') var<storage,read> batch' + index + ':array<u32>;'
+        )
+        .join('\n') +
+      '@group(0) @binding(' +
+      inputs.length +
+      ') var<storage,read_write> total:array<u32>;' +
+      '@compute @workgroup_size(' +
+      regions.length +
+      ') fn main(@builtin(local_invocation_index) row:u32){total[row]=' +
+      inputs.map((_, index) => 'batch' + index + '[row]').join('+') +
+      ';}'
+  });
+  const merge = mergeGraph.compile();
+  const model = new Model(device, {
+    topology: 'point-list',
+    vertexCount: 1,
+    colorAttachmentFormats: ['rgba8unorm'],
+    bindings: {positions: batches[0].projected, indices: batches[0].selected},
+    source: `
+ @group(0) @binding(0) var<storage,read> positions:array<vec2f>;
+ @group(0) @binding(1) var<storage,read> indices:array<u32>;
+ @vertex fn vertexMain(@builtin(instance_index) index:u32)->@builtin(position) vec4f{
+ // Snap to a map cell center to avoid hardware-dependent subpixel tie breaks.
+ let cell = floor(positions[indices[index]]*vec2f(512.,-1024.));
+ return vec4f((cell+0.5)*vec2f(1./512.,-1./512.),0.,1.);
+ }
+ @fragment fn fragmentMain()->@location(0) vec4f{return vec4f(1.,0.,0.,1.);}`
+  });
+  let previous: Batch[] = [];
+  let lastPolygon: readonly number[] = [];
+  return {
+    batches,
+    totals,
+    /** Commit source identities and polygon coordinates only after submission. */
+    run(
+      sources: Batch[],
+      polygon: Polygon,
+      target: ReturnType<typeof createMapTarget>,
+      recompute = false
+    ) {
+      if (
+        sources.length !== input.length ||
+        sources.some((source, index) => source.numRows !== input[index].numRows)
+      )
+        throw new Error('Expected stable batch layout');
+      const changed = polygon.some((value, index) => value !== lastPolygon[index]);
+      const encoder = device.createCommandEncoder();
+      const projected: number[] = [];
+      const selected: number[] = [];
+      try {
+        batches.forEach((batch, index) => {
+          const dirty = sources[index] !== previous[index];
+          if (dirty) batch.upload(sources[index]);
+          if (dirty || recompute) {
+            batch.project(encoder);
+            projected.push(index);
+          }
+          if (changed || dirty || recompute) {
+            batch.select(encoder, polygon);
+            selected.push(index);
+          }
+        });
+        if (selected.length) merge.encode(encoder, {parameters: undefined});
+        const pass = encoder.beginRenderPass({
+          framebuffer: target.framebuffer,
+          clearColor: [0, 0, 0, 1]
+        });
+        pass.setPipeline(model.pipeline);
+        for (const batch of batches) {
+          pass.setBindings({positions: batch.projected, indices: batch.selected});
+          batch.commands.draw(pass, 0);
+        }
+        pass.end();
+        device.submit(encoder.finish());
+        previous = [...sources];
+        lastPolygon = [...polygon];
+        return {projected, selected};
+      } catch (error) {
+        previous = [];
+        throw error;
+      } finally {
+        encoder.destroy();
+      }
+    },
+    /** Release owned resources after the last submission. */
+    destroy() {
+      model.destroy();
+      merge.destroy();
+      mergeGraph.destroy();
+      totals.destroy();
+      for (const batch of batches) batch.destroy();
+    }
+  };
+}
