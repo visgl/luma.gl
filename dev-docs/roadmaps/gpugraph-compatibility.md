@@ -40,7 +40,17 @@ A Yes applies to the exact pipeline and layout listed. Untested means no claim a
 | Volume threshold → stable compaction | 2 × 1 × 2 voxels with validity, nodata and a resident cutoff | Yes | Yes | Yes | Yes | Wrong row count, aliased target |
 | Trace window → time-series envelope → expression → stable compaction | Eight spans, four bins, changing range and validity | Yes | Yes | Yes | Yes | Wrong row count, aliased target |
 | Parquet PLAIN BOOLEAN → dataframe filter → stable compaction | Two packed pages, three and two rows | Untested | Untested | Yes | Untested | Short second page |
+| Point radius → grouped counts + compaction → gather → indirect draw | Six points, one invalid, repeated labels and a shrinking instance count | Untested | Untested | Yes | Untested | Invalid gather count view |
+| Crossfilter → trace window → envelope + compacted detail gather | Eight spans, two bins, changing brush and independent sample validity | Untested | Untested | Yes | Untested | Invalid gather count view |
 <!-- compatibility -->
+
+## From a selection to a consumer
+
+The [consumer tests](../../modules/graph/test/api/graph/gpu-selection-consumers.spec.ts) keep original row positions separate from application identifiers. In the point workflow, a source-aligned mask drives group counts and stable compaction. The count lives in the indirect draw's instance field. Gather reads it before loading indices, so a stale but valid row number in unused capacity cannot fetch a label. The draw uses the same count. The test checks every pixel, including the frame with zero instances.
+
+In the trace workflow a range brush and an interval predicate choose the detail rows. A missing sample still occupies a selected row. Its bin records a missing value and excludes it from the extrema. The test compares row order, valid and missing counts, minima, maxima, first and last values across repeated changes to the brush.
+
+Both pipelines use caller-owned encoding and fixed buffers. Verification reads occur after submission. The [gather tests](../../modules/graph/test/gpu-primitives/gpu-gather-batching.node.spec.ts) reject foreign and incorrectly sized counts.
 
 ## How to interpret the results
 

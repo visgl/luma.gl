@@ -149,6 +149,62 @@ for (const format of ['uint32', 'float32x3', 'fixed-size-list<uint32,5>'] as con
   }
 }
 
+for (const sourceLengths of [[2, 0, 2], [0]]) {
+  test(
+    'counted gather across independent partitions with ' + sourceLengths.join('/') + ' source rows',
+    async ({skip}) => {
+      const device = await getWebGPUTestDevice('core');
+      if (!device) return skip();
+      const graph = new GPUCommandGraph(device);
+      const values = sourceLengths[0] ? [9, 7, 3, 1] : [];
+      const keys = [3, 0, 9, 1, 2, 3];
+      const source = makeColumn(device, graph, 'source', 'uint32', values, sourceLengths);
+      const indices = makeColumn(device, graph, 'indices', 'uint32', keys, [2, 0, 4]);
+      const output = makeColumn(
+        device,
+        graph,
+        'output',
+        'uint32',
+        Array(7).fill(SENTINEL),
+        [1, 3, 0, 3]
+      );
+      const count = makeColumn(device, graph, 'count', 'uint32', [0], [1], true);
+      if ('data' in count.view) throw new Error('Expected one count view');
+      graph.add(
+        new GPUUint32Gather({
+          source: source.view,
+          indices: indices.view,
+          count: count.view,
+          output: output.view,
+          invalidValue: 42
+        })
+      );
+      const compiled = graph.compile();
+      try {
+        for (const length of [6, 3, 1, 0, 0xffffffff]) {
+          count.write([length]);
+          output.write(Array(7).fill(SENTINEL));
+          const encoder = device.createCommandEncoder();
+          try {
+            compiled.encode(encoder, {parameters: undefined});
+            device.submit(encoder.finish());
+          } finally {
+            encoder.destroy();
+          }
+          expect(await output.read()).toEqual([
+            ...keys.map((key, index) => (index < length ? (values[key] ?? 42) : SENTINEL)),
+            SENTINEL
+          ]);
+        }
+      } finally {
+        compiled.destroy();
+        graph.destroy();
+        for (const column of [source, indices, output, count]) column.destroy();
+      }
+    }
+  );
+}
+
 function makeColumn<T extends GPUGatherFormat>(
   device: Device,
   graph: GPUCommandGraph,

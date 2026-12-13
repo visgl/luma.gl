@@ -48,6 +48,8 @@ export type GPUGatherProps<T extends GPUGatherFormat = GPUGatherFormat> = {
   source: GPUGraphDataView<T> | GPUGraphVectorView<T>;
   /** Packed uint32 source-row indices, independently partitioned from source and output. */
   indices: GPUGraphDataView<'uint32'> | GPUGraphVectorView<'uint32'>;
+  /** Optional single GPU count. Gather only this prefix of indices and preserve the output tail. */
+  count?: GPUGraphDataView<'uint32'>;
   /** Caller-owned packed destination with the source format and capacity for every index. */
   output: GPUGraphDataView<T> | GPUGraphVectorView<T>;
 };
@@ -55,7 +57,7 @@ export type GPUGatherProps<T extends GPUGatherFormat = GPUGatherFormat> = {
 /**
  * Gathers packed fixed-width rows through uint32 indices.
  *
- * Each output row receives `source[indices[i]]`. Out-of-range indices write an all-zero row.
+ * Each active output row receives `source[indices[i]]`. Out-of-range indices write an all-zero row.
  * The current kernel copies rows as 32-bit words, so the row byte length must be a multiple of 4.
  */
 export class GPUGather<T extends GPUGatherFormat = GPUGatherFormat> {
@@ -63,6 +65,8 @@ export class GPUGather<T extends GPUGatherFormat = GPUGatherFormat> {
   readonly source: GPUGraphDataView<T> | GPUGraphVectorView<T>;
   readonly indices: GPUGraphDataView<'uint32'> | GPUGraphVectorView<'uint32'>;
   readonly output: GPUGraphDataView<T> | GPUGraphVectorView<T>;
+  /** GPU-resident number of active indices across all chunks. */
+  readonly count?: GPUGraphDataView<'uint32'>;
   readonly wordsPerRow: number;
 
   constructor(props: GPUGatherProps<T>) {
@@ -70,6 +74,13 @@ export class GPUGather<T extends GPUGatherFormat = GPUGatherFormat> {
     this.source = props.source;
     this.indices = props.indices;
     this.output = props.output;
+    this.count = props.count;
+    if (this.count) {
+      validatePackedUint32View(this.count, this.id);
+      if (this.count.length !== 1 || this.indices.length > 0xffffffff) {
+        throw new Error('Gather requires one uint32 count and uint32 index capacity');
+      }
+    }
 
     for (const chunk of getGraphVectorData(this.indices)) {
       validatePackedUint32View(chunk, `${this.id} indices`);
@@ -86,6 +97,7 @@ export class GPUGather<T extends GPUGatherFormat = GPUGatherFormat> {
       throw new Error(`${this.id} output must contain at least indices.length rows`);
     }
     const inputBuffers = new Set([
+      ...(this.count ? [this.count.buffer] : []),
       ...getGraphVectorData(this.source).map(chunk => chunk.buffer),
       ...getGraphVectorData(this.indices).map(chunk => chunk.buffer)
     ]);
@@ -111,7 +123,12 @@ export function getGatherCommandNodes<Parameters>(
   operation = 'GPUGather'
 ): readonly GPUCommandGraphNode<Parameters>[] {
   const nodes: GPUCommandGraphNode<Parameters>[] = [];
-  for (const view of [gather.source, gather.indices, gather.output]) {
+  for (const view of [
+    gather.source,
+    gather.indices,
+    gather.output,
+    ...(gather.count ? [gather.count] : [])
+  ]) {
     for (const chunk of getGraphVectorData(view)) {
       if (chunk.buffer.graph !== graph) {
         throw new Error(`${gather.id} views must belong to the target graph`);
@@ -127,6 +144,8 @@ export function getGatherCommandNodes<Parameters>(
   );
   // With no source rows, use an output-only fill pass; empty buffers need not be bound.
   const sourcePasses = sources.length ? sources : [undefined];
+  // The count applies to the logical prefix across both input and destination partitions.
+  let spanOffset = 0;
   for (const [spanIndex, [indices, destination]] of spans.entries()) {
     const dispatchLayout = getBoundedDispatchLayout(
       operation,
@@ -136,7 +155,11 @@ export function getGatherCommandNodes<Parameters>(
     );
     for (const [sourceIndex, chunk] of sourcePasses.entries()) {
       const sourceView = chunk?.data;
-      for (const view of [destination, ...(sourceView ? [sourceView, indices] : [])]) {
+      for (const view of [
+        destination,
+        ...(sourceView ? [sourceView, indices] : []),
+        ...(gather.count ? [gather.count] : [])
+      ]) {
         if (getViewBindingRange(view).size > graph.device.limits.maxStorageBufferBindingSize) {
           throw new Error('Active chunks must fit a storage binding');
         }
@@ -147,6 +170,8 @@ export function getGatherCommandNodes<Parameters>(
           : `${gather.id}-span-${spanIndex}-source-${sourceIndex}`;
       const source = makeShaderSource({
         source: sourceView,
+        count: gather.count,
+        spanOffset,
         sourceOffset: chunk?.offset ?? 0,
         indices,
         output: destination,
@@ -165,9 +190,9 @@ export function getGatherCommandNodes<Parameters>(
             maximumWorkgroupCount: dispatchLayout.x * dispatchLayout.y * dispatchLayout.z,
             maximumInvocationCount:
               dispatchLayout.x * dispatchLayout.y * dispatchLayout.z * GATHER_WORKGROUP_SIZE,
-            readByteLength: sourceView
-              ? indices.length * (UINT32_BYTE_LENGTH + sourceView.rowByteLength)
-              : 0,
+            readByteLength:
+              (gather.count ? UINT32_BYTE_LENGTH : 0) +
+              (sourceView ? indices.length * (UINT32_BYTE_LENGTH + sourceView.rowByteLength) : 0),
             writeByteLength: indices.length * destination.rowByteLength
           },
           source,
@@ -179,11 +204,15 @@ export function getGatherCommandNodes<Parameters>(
                   {name: 'sourceWords', buffer: sourceView, usage: 'storage-read'} as const,
                   {name: 'indices', buffer: indices, usage: 'storage-read'} as const
                 ]
+              : []),
+            ...(gather.count
+              ? [{name: 'activeCount', buffer: gather.count, usage: 'storage-read'} as const]
               : [])
           ]
         })
       );
     }
+    spanOffset += indices.length;
   }
   return nodes;
 }
@@ -208,6 +237,8 @@ function validateGatherView(view: GPUGraphDataView, name: string, packed: boolea
 function makeShaderSource(props: {
   source?: GPUGraphDataView;
   sourceOffset: number;
+  count?: GPUGraphDataView<'uint32'>;
+  spanOffset: number;
   indices: GPUGraphDataView<'uint32'>;
   output: GPUGraphDataView;
   wordsPerRow: number;
@@ -232,6 +263,7 @@ const INDEX_OFFSET: u32 = ${getViewElementOffset(indices)}u;
 `
     : ''
 }
+${props.count ? `@group(0) @binding(${source ? 3 : 1}) var<storage, read> activeCount: array<u32>;` : ''}
 @compute @workgroup_size(${GATHER_WORKGROUP_SIZE})
 fn main(
   @builtin(workgroup_id) workgroupId: vec3u,
@@ -239,6 +271,7 @@ fn main(
 ) {
   ${getBoundedInvocationIndexSource(dispatchLayout, GATHER_WORKGROUP_SIZE)}
   if (index >= INDEX_COUNT) { return; }
+  ${props.count ? `if (index + ${props.spanOffset}u >= activeCount[${getViewElementOffset(props.count)}u]) { return; }` : ''}
   let outputBase = OUTPUT_OFFSET + index * WORDS_PER_ROW;
 ${
   source
