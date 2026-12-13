@@ -111,6 +111,7 @@ export class GPUPointSpatialFilter {
       throw new Error(`${this.id} overflow must contain one uint32 row`);
     }
     validateSpatialPolygon(this);
+    /** Bounds and polygon queries supply two corners. Radius queries supply a center and radius. */
     const expectedQueryLength = this.kind === 'radius' ? this.dimension + 1 : this.dimension * 2;
     if (this.query.length !== expectedQueryLength) {
       throw new Error(`${this.id} ${this.kind} query must contain ${expectedQueryLength} floats`);

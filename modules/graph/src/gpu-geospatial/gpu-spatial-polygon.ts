@@ -16,9 +16,13 @@ export function validateSpatialPolygon({
   dimension,
   polygon
 }: {
+  /** Operation name used in validation errors. */
   id: string;
+  /** Requested point predicate. */
   kind: string;
+  /** Number of components in a source point. */
   dimension: number;
+  /** Packed vertices and ring offsets for polygon predicates only. */
   polygon?: GPUPointSpatialQueryPolygon;
 }): void {
   if (kind === 'polygon') {
@@ -41,8 +45,10 @@ export function makePolygonShader(
   firstBinding: number
 ): string {
   if (!polygon) return '';
+  /** Two consecutive storage bindings following the caller’s point and candidate inputs. */
   const polygonBindings = `@group(0) @binding(${firstBinding}) var<storage, read> polygonPositions: array<f32>;
 @group(0) @binding(${firstBinding + 1}) var<storage, read> ringOffsets: array<u32>;`;
+  /** Scalar offsets within aligned storage bindings and logical bounds for ring traversal. */
   const polygonConstants = `const POLYGON_POSITIONS_OFFSET: u32 = ${getViewElementOffset(polygon.positions)}u;
 const POLYGON_POSITION_COUNT: u32 = ${polygon.positions.length}u;
 const RING_OFFSETS_OFFSET: u32 = ${getViewElementOffset(polygon.ringOffsets)}u;

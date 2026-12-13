@@ -1206,7 +1206,9 @@ function addGPUQueryControlUpload(
       // Literal-only controls are immutable. The transient destination may be reused between
       // passes, so replay the copy in order even though we can retain its source.
       if (plan.controls.every(control => control.name === undefined)) {
+        /** Literal words shared by every encoding of this compiled pass. */
         const data = encodeGPUQueryExpressionControls(plan.controls, {});
+        /** Pass-owned source for ordered copies into transient control storage. */
         const sourceBuffer = device.createBuffer({data, usage: Buffer.COPY_SRC});
         return {
           encode: ({commandEncoder, getBuffer}) =>
@@ -1220,6 +1222,7 @@ function addGPUQueryControlUpload(
       }
       return {
         encode: ({commandEncoder, getBuffer, parameters}) => {
+          /** Resolve named controls for this invocation only. */
           const values = encodeGPUQueryExpressionControls(plan.controls, parameters);
           device.writeBufferViaCommandEncoder(commandEncoder, getBuffer(controls), values);
         }

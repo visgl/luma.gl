@@ -352,6 +352,7 @@ function addRefinementPass<Parameters>(
   const resultStateBinding = nextBinding++;
   const outputIdsBinding = nextBinding++;
   const sourceIdsBinding = query.sourceIds ? nextBinding++ : undefined;
+  /** First free binding for the optional pair of polygon inputs. */
   const polygonPositionsBinding = nextBinding;
   const indexedBindings = index
     ? `@group(0) @binding(${cellOffsetsBinding}) var<storage, read> cellOffsets: array<u32>;
