@@ -26,6 +26,14 @@ For each GPU stage, match `stage.lowering.nodes[].operationPath` to the authored
 
 [GPU Graph Studio](https://github.com/visgl/luma.gl/tree/master/examples/v10/gpu-graph-studio) connects these fields to editable graphs, the rendered result and explicit value sampling.
 
+A shared expression points to its surviving producer in `trace.eliminated`. An unused expression has no replacement or commands. For an observed stage, `trace.lifetimes` lists the resources touched by the matched commands. A bound plan without encoding data cannot establish which resources those commands actually touched.
+
+### Replay a Studio session[​](#replay-a-studio-session "Direct link to Replay a Studio session")
+
+Run a preset, change Gain or Phase, and run it again. **Capture** saves the active recipe and up to 1,024 completed steps in this tab. **Replay** starts from the generated initial inputs and repeats each step, including state updates and profiling choices. It measures new timings. CPU and GPU tracks each start at their first measured command, so their offsets cannot establish overlap between clocks.
+
+Capture uses the last executed formulas. Run edits before capturing them. Reset starts a new history and leaves the last capture available. Closing Studio discards the capture and stops scheduling replay work. External resources and arbitrary callbacks are outside the capture format.
+
 ## Follow a resource across commands[​](#follow-a-resource-across-commands "Direct link to Follow a resource across commands")
 
 Read `stage.memory.nodeOrder` and `stage.memory.resourceLifetimes` together. Each referenced buffer or texture reports a logical ID, kind, byte length and inclusive zero-based `firstUse` and `lastUse` indices. A retained resource can cover all commands in a multi-pass operation. Two transients with the same `allocation` use one physical slot at disjoint times. Slot names are local to the stage. Imports lack a slot and include caller bindings and graph results allocated outside the command graph.
