@@ -167,9 +167,10 @@ export class GPUCommandGraphAutotuner {
         candidate,
         calibration,
         sampleCount: calibration?.workloadBucket === workloadBucket ? calibration.sampleCount : 0,
-        estimatedDurationMilliseconds: calibration
-          ? estimateDuration(calibration, request.workloadSize)
-          : undefined
+        estimatedDurationMilliseconds:
+          calibration && calibration.sampleCount >= this.minimumSampleCount
+            ? estimateDuration(calibration, request.workloadSize)
+            : undefined
       };
     });
     if (this.explorationEnabled) {
@@ -332,10 +333,17 @@ export class GPUCommandGraphAutotuner {
     workloadBucket: number
   ): MutableCalibration | undefined {
     const exact = this.calibrations.get(getCalibrationKey(operation, variant, workloadBucket));
-    if (exact) return exact;
+    // Exploration needs the exact bucket's progress even before it is calibrated.
+    if (exact && (this.explorationEnabled || exact.sampleCount >= this.minimumSampleCount))
+      return exact;
     let nearest: MutableCalibration | undefined;
     for (const calibration of this.calibrations.values()) {
-      if (calibration.operation !== operation || calibration.variant !== variant) continue;
+      if (
+        calibration.operation !== operation ||
+        calibration.variant !== variant ||
+        calibration.sampleCount < this.minimumSampleCount
+      )
+        continue;
       if (
         !nearest ||
         Math.abs(calibration.workloadBucket - workloadBucket) <
