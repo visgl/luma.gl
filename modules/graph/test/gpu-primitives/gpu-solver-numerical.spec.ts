@@ -305,7 +305,7 @@ test('named Jacobi-PCG ports compose with a CPU consumer across repeated GPUGrap
     inputs: {solution: 'solution'},
     outputs: {sum: {type: 'vector', format: 'float32'}},
     execute: ({inputs}) => {
-      const solution = inputs.solution;
+      const solution = inputs['solution'];
       if (typeof solution === 'number') throw new Error('Expected a solution vector');
       const values = solution.pack();
       expect(values[0] * 2).toBeCloseTo(values[1], 5);

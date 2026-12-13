@@ -404,6 +404,9 @@ it('thresholds cached tiles and reconciles region measurements after eviction', 
         const result = await runCrossTileScenario(device, scenario);
         const reference = makeMonolithicReference(scenario);
         expect(result.labels).toEqual(reference.labels);
+        expect(result.validity).toEqual(reference.validity);
+        expect(result.outputGuards.every(value => value === GUARD_VALUE)).toBe(true);
+        expect(result.required).toBe(reference.count);
         expect(result.count).toBe(reference.count);
         expect(result.converged).toBe(1);
         expect(result.overflow).toBe(0);
@@ -412,7 +415,11 @@ it('thresholds cached tiles and reconciles region measurements after eviction', 
         expect(cache.stats.gpuBytes).toBeLessThanOrEqual(128);
       } finally {
         const fence = device.createFence();
-        await Promise.all(leases.map(lease => lease.releaseAfter(fence)));
+        try {
+          await Promise.all(leases.map(lease => lease.releaseAfter(fence)));
+        } finally {
+          fence.destroy();
+        }
       }
     }
     expect(cache.stats.tileEvictions).toBe(2);

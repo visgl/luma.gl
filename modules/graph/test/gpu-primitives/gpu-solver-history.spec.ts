@@ -45,6 +45,13 @@ for (const iterations of [1, 5]) {
           residualHistory: fixture.output('short', 'float32', iterations)
         }).getCommandNodes(graph)
       ).toThrow(/samples/);
+      expect(() =>
+        new GPUJacobiPCG({
+          ...system,
+          iterations: 1,
+          residualHistory: 'data' in system.rhs ? system.rhs.data[0] : system.rhs
+        }).getCommandNodes(graph)
+      ).toThrow(/separate buffers/);
       const solver = new GPUJacobiPCG({...system, residualHistory: history.data[0]});
       graph.add(solver);
       const breakdown = fixture.capture('failed', solver.getResult().breakdown.view);
@@ -75,11 +82,16 @@ for (const iterations of [1, 5]) {
               encoder.destroy();
             }
           });
+          // One scalar per history sample plus the explicit breakdown capture.
           expect(counts).toMatchObject({
+            copyCommands: length + 1,
+            deviceCopyBytes: (length + 1) * Float32Array.BYTES_PER_ELEMENT,
             submissions: 1,
             commandCompilations: 0,
             bufferAllocations: 0
           });
+          const prefix = await fixture.storage.get(history.data[0].buffer)!.readAsync(0, 4);
+          expect(new Float32Array(prefix.buffer, prefix.byteOffset, 1)[0]).toBe(999);
           const samples = await fixture.read(history);
           const endpoint = samples[length - 1];
           expect(await fixture.read(breakdown)).toEqual([0]);
