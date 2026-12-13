@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import {defineConfig} from 'vite';
 
 const alias = {
@@ -20,5 +21,19 @@ const alias = {
 // https://vitejs.dev/config/
 export default defineConfig({
   resolve: {alias},
+  plugins: [
+    {
+      name: 'persistence-background',
+      apply: 'build',
+      // The standalone page and the website load the same relative image path at runtime.
+      buildStart() {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'background.png',
+          source: readFileSync(`${__dirname}/background.png`)
+        });
+      }
+    }
+  ],
   server: {open: true}
 });
