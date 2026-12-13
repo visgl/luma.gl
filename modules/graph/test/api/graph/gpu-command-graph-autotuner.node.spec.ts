@@ -56,6 +56,36 @@ it('GPUCommandGraphAutotuner explores then selects the measured faster kernel', 
   expect(selected.estimatedDurationMilliseconds, 'reports the expected duration').toBe(1);
 });
 
+it('ignores undersampled profiles even when automatic exploration is disabled', () => {
+  const request = {operation: 'GPUScan', candidates: CANDIDATES, workloadSize: 1024};
+  const autotuner = new GPUCommandGraphAutotuner({
+    adapter: ADAPTER,
+    minimumSampleCount: 2,
+    explorationEnabled: false
+  });
+  const observation = {
+    operation: 'GPUScan',
+    variant: 'subgroups',
+    workloadSize: 1024,
+    durationMilliseconds: 1
+  };
+  autotuner.observeKernel(observation);
+  expect(autotuner.selectKernel(request)).toMatchObject({variant: 'portable', reason: 'fallback'});
+  autotuner.observeKernel(observation);
+  expect(autotuner.selectKernel(request)).toMatchObject({
+    variant: 'subgroups',
+    reason: 'calibrated'
+  });
+  autotuner.observeKernel({...observation, workloadSize: 2048, durationMilliseconds: 20});
+  for (const workloadSize of [2048, 4096]) {
+    expect(autotuner.selectKernel({...request, workloadSize})).toMatchObject({
+      variant: 'subgroups',
+      reason: 'calibrated',
+      sampleCount: 2
+    });
+  }
+});
+
 it('GPUCommandGraphAutotuner respects support and persists adapter-local calibration', () => {
   const autotuner = new GPUCommandGraphAutotuner({adapter: ADAPTER, explorationEnabled: false});
   autotuner.observeKernel({
