@@ -33,41 +33,29 @@ For HTML canvases, `CanvasContext` monitors changes and calls callbacks on the a
 
 ## Usage[​](#usage "Direct link to Usage")
 
-The luma.gl API is designed to allow a `Device` to create multiple associated `CanvasContext`s (or none, if only used for compute).
+A WebGL device has one canvas context. A WebGPU device can have several canvas contexts or none. Request a default canvas when you create a device for rendering.
 
 ```
-const device = await luma.createDevice(...);
+import {luma} from '@luma.gl/core/api';
 
-const canvasContext1 = device.createCanvasContext(...);
+import {webgpuAdapter} from '@luma.gl/core/webgpu';
 
-const canvasContext2 = device.createCanvasContext(...);
-```
+import {webgl2Adapter} from '@luma.gl/core/webgl';
 
-WebGPU supports multiple `CanvasContext`s. A WebGL `Device` always has exactly one `CanvasContext` that must be created when the device is created, and a WebGL device can only render into that single canvas. This is a fundamental limitation of the WebGL API.
 
-Because of this, the `Device` class provides a `DeviceProps.createCanvasContext` property that creates a default `CanvasContext`:
 
-```
-const device = await luma.createDevice({createCanvasContext: true});
+const device = await luma.createDevice({
+
+  adapters: [webgpuAdapter, webgl2Adapter],
+
+  createCanvasContext: true
+
+});
 
 const canvasContext = device.getDefaultCanvasContext();
 ```
 
-The application can also provide properties for the default `CanvasContext`:
-
-```
-const device = await luma.createDevice({createCanvasContext: {width, height}}); // Creates a new HTML canvas and adds it to document.body.
-
-const canvasContext = device.getDefaultCanvasContext();
-```
-
-A `CanvasContext` can be associated with an existing canvas:
-
-```
-const device = await luma.createDevice({createCanvasContext: {canvas: 'canvas-id'}});
-
-const canvasContext = device.getDefaultCanvasContext();
-```
+To specify the initial size, replace `true` with `{width: 640, height: 480}`. To use an existing canvas, replace `true` with `{canvas: 'canvas-id'}`. The ID must identify a canvas in the document.
 
 The same `createCanvasContext` options are also used when attaching to an externally created WebGL context through `luma.attachDevice()` or `webgl2Adapter.attach()`, including compatibility options such as `pixelSizeSource`.
 
@@ -76,6 +64,12 @@ The same `createCanvasContext` options are also used when attaching to an extern
 On an HDR-capable display, configure a WebGPU canvas with a floating-point presentation format, wide color gamut, and extended tone mapping:
 
 ```
+import {luma} from '@luma.gl/core/api';
+
+import {webgpuAdapter} from '@luma.gl/core/webgpu';
+
+
+
 const supportsHighDynamicRange = window.matchMedia('(dynamic-range: high)').matches;
 
 
@@ -105,13 +99,19 @@ const device = await luma.createDevice({
 
 On non-HDR displays, use the normal 8-bit presentation format and standard tone mapping. WebGL can use floating-point intermediate textures when supported, but HDR canvas presentation is currently a WebGPU feature. See [High-dynamic-range presentation](https://luma.gl/next/docs/api-guide/gpu/gpu-commands.md#draw-to-a-canvas) for the complete rendering pipeline and fallback guidance.
 
-Use a device's default canvas context to render into the associated canvas
+### Draw to the default canvas[​](#draw-to-the-default-canvas "Direct link to Draw to the default canvas")
+
+Use the device from the usage example. By default, `beginRenderPass()` uses the current framebuffer of the default canvas.
 
 ```
-const renderPass = device.beginRenderPass({});
+const renderPass = device.beginRenderPass();
+
+renderPass.end();
+
+device.submit();
 ```
 
-This is equivalent to
+For an explicit target, get the current framebuffer in each frame. Use this example as an alternative to the previous pass.
 
 ```
 const renderPass = device.beginRenderPass({
@@ -119,6 +119,10 @@ const renderPass = device.beginRenderPass({
   framebuffer: device.getDefaultCanvasContext().getCurrentFramebuffer()
 
 });
+
+renderPass.end();
+
+device.submit();
 ```
 
 ### Multiple presentation contexts[​](#multiple-presentation-contexts "Direct link to Multiple presentation contexts")
@@ -141,30 +145,32 @@ Scroll to move the page
 
 WebGPU supportedWebGL 2 not supported
 
-Render into an additional canvas context:
+Use a WebGPU device to create another canvas. Keep the context for subsequent frames.
 
 ```
-const newCanvasContext = device.createCanvasContext({canvas: ...});
+const newCanvasContext = device.createCanvasContext({useDevicePixels: true});
 
 const renderPass = device.beginRenderPass({
 
   framebuffer: newCanvasContext.getCurrentFramebuffer()
 
 });
+
+renderPass.end();
+
+device.submit();
 ```
 
 On high-DPI screens, an `HTMLCanvasElement` covers more device pixels than CSS pixels. With automatic resizing enabled, `useDevicePixels: true` matches physical pixel coverage, `false` uses CSS size, and a number applies a fixed pixel ratio to CSS size. Higher resolutions use more GPU memory.
 
-```
-const newCanvasContext = device.createCanvasContext({canvas: ..., useDevicePixels: true});
-```
+Set `useDevicePixels` when you create the context.
 
 The backend may clamp dimensions that exceed its drawing-buffer limits.
 
 To convert a CSS pixel to drawing-buffer coordinates, use:
 
 ```
-canvasContext.cssToDevicePixels([x, y]);
+const pixels = canvasContext.cssToDevicePixels([10, 20]);
 ```
 
 ## Types[​](#types "Direct link to Types")
@@ -251,7 +257,7 @@ With `autoResize: true` and `useDevicePixels: true`, this follows `getDevicePixe
 Request a drawing surface resize, usually after the window has been resized. The resize is applied when the current framebuffer is acquired. If the canvas dimensions differ from their values at the latest pending request when it is applied, the current canvas dimensions take precedence. Repeating a pending request captures the current canvas dimensions again. Changes that return the canvas to the captured dimensions are not detected.
 
 ```
-canvasContext.setDrawingBufferSize(width, height);
+canvasContext.setDrawingBufferSize(640, 480);
 ```
 
 * **width**: New drawing surface width.

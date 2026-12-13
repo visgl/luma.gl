@@ -4,59 +4,49 @@
 
 ## Usage[​](#usage "Direct link to Usage")
 
-To draw to the screen in luma.gl, simply create a `RenderPass` by calling `device.beginRenderPass()` and start rendering. When done rendering, call `renderPass.end()`
+Start with a [device and a default canvas](https://luma.gl/next/docs/packages/core/api/luma.md#usage). Run each example separately. The first pass clears the canvas to black. To draw a model, call `model.draw(renderPass)` before you end the pass.
 
 ```
-  // A renderpass without parameters uses the default framebuffer of the device's default CanvasContext
+const renderPass = device.beginRenderPass();
 
-  const renderPass = device.beginRenderPass();
+renderPass.end();
 
-  model.draw(renderPass);
-
-  renderPass.end();
-
-  device.submit();
+device.submit();
 ```
 
-`device.getDefaultCanvasContext().getCurrentFramebuffer()` returns a special framebuffer that lets you render to screen (into the swap chain). This framebuffer is used by default when a `device.beginRenderPass()` is called without providing a `framebuffer`, equivalent to:
+To select the same target explicitly, get the current framebuffer for this frame.
 
 ```
-  const renderPass = device.beginRenderPass({framebuffer: device.getDefaultCanvasContext().getCurrentFramebuffer()});
+const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
 
-  ...
+const renderPass = device.beginRenderPass({framebuffer});
+
+renderPass.end();
+
+device.submit();
 ```
 
 ### Clearing the screen[​](#clearing-the-screen "Direct link to Clearing the screen")
 
-`Framebuffer` attachments are cleared by default when a RenderPass starts. More control is provided via the `clearColor` parameter, setting this will clear the attachments to the corresponding color. The default clear color is `[0, 0, 0, 1]`. Set a clear property to boolean `false` to preserve that attachment.
+Use `clearColor` to change the background. This pass clears the color attachment to blue. It uses the default values for depth and stencil if the framebuffer has these attachments.
 
 ```
-  const renderPass = device.beginRenderPass({clearColor: [0, 0, 0, 1]});
+const renderPass = device.beginRenderPass({
 
-  model.draw(renderPass);
+  clearColor: [0, 0, 1, 1],
 
-  renderPass.end();
+  clearDepth: 1,
 
-  device.submit();
+  clearStencil: 0
+
+});
+
+renderPass.end();
+
+device.submit();
 ```
 
-Depth and stencil buffers are also cleared to default values:
-
-```
-  const renderPass = device.beginRenderPass({
-
-    clearColor: [0, 0, 0, 1],
-
-    clearDepth: 1,
-
-    clearStencil: 0
-
-  });
-
-  renderPass.end();
-
-  device.submit();
-```
+Set a clear property to `false` to keep the contents of that attachment.
 
 ### Viewport size[​](#viewport-size "Direct link to Viewport size")
 
