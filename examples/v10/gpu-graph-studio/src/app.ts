@@ -16,7 +16,7 @@ export function mountStudio(root: HTMLElement) {
   frame.className = 'graph-studio';
   frame.innerHTML = `
  <div class="toolbar"><b><i>◈</i> GPU Graph Studio</b><select aria-label="Workload" data-scenario></select>
- <button data-reset>Reset</button><button data-step>Step</button><button data-many>Run ×10</button><button class="primary" data-run>▶ Run</button></div>
+ <button data-capture>Capture</button><button data-replay>Replay</button><button data-reset>Reset</button><button data-step>Step</button><button data-many>Run ×10</button><button class="primary" data-run>▶ Run</button></div>
  <div role="status">Connecting to WebGPU…</div>
  <fieldset disabled>
  <div class="work">
@@ -62,8 +62,10 @@ export function mountStudio(root: HTMLElement) {
   let selected = 'result';
   let tab = 'Plan';
   let busy = false;
+  const lifetime = new AbortController();
   let disposed = false;
   let history: number[] = [];
+  let snapshot: string | undefined;
   for (const [key, [title]] of Object.entries(scenarios)) scenario.add(new Option(title, key));
   function workload(): Scenario {
     return scenario.value as Scenario;
@@ -274,6 +276,43 @@ export function mountStudio(root: HTMLElement) {
       configure();
       await execute(1, true);
     });
+  button('capture').onclick = () =>
+    perform(async () => {
+      if (!program) return;
+      snapshot = program.capture();
+      status.textContent =
+        'Captured ' +
+        history.length +
+        ' completed runs in this tab. Replay starts from the initial inputs.';
+    });
+  button('replay').onclick = () =>
+    perform(async () => {
+      if (!device || !snapshot) {
+        status.textContent = 'Capture a run first.';
+        return;
+      }
+      const replay = await StudioProgram.replay(device, snapshot, lifetime.signal);
+      program?.destroy();
+      program = replay.program;
+      if (disposed) return;
+      const settings = program.settings;
+      scenario.value = settings.scenario;
+      configure();
+      input('side').value = String(settings.side);
+      input('chunks').value = String(settings.chunks);
+      input('cpu').checked = settings.cpu;
+      input('pin').checked = settings.pin;
+      input('fuse').checked = Boolean(settings.fuseExpressions);
+      editor.querySelectorAll('input').forEach((field, index) => {
+        field.value = settings.formulas[index];
+      });
+      input('gain').value = String(replay.last.gain);
+      input('phase').value = String(replay.last.phase);
+      input('profile').checked = replay.last.profile;
+      history = replay.history;
+      report = replay.report;
+      show();
+    });
   button('run').onclick = () => perform(() => execute());
   button('many').onclick = () => perform(() => execute(10));
   button('step').onclick = () =>
@@ -337,6 +376,7 @@ export function mountStudio(root: HTMLElement) {
   });
   return () => {
     disposed = true;
+    lifetime.abort();
     frame.remove();
     if (!busy) release();
   };
