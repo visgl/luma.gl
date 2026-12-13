@@ -78,7 +78,9 @@ for (const diagonal of [0, -1]) {
     const values = fixture.column('values', 'float32', [diagonal], [1]);
     const rhs = fixture.column('rhs', 'float32', [1], [1]);
     const solution = fixture.column('solution', 'float32', [0], [1]);
+    const residualHistory = fixture.output('residual-history', 'float32', 4);
     const solver = new GPUJacobiPCG({
+      residualHistory,
       rowOffsets,
       columnIndices,
       values,
@@ -96,6 +98,7 @@ for (const diagonal of [0, -1]) {
       device.submit(encoder.finish());
       expect(await fixture.read(solution)).toEqual([0]);
       expect(await fixture.read(breakdown)).toEqual([1]);
+      expect(await fixture.read(residualHistory)).toEqual([1, 1, 1, 1]);
     } finally {
       compiled.destroy();
       fixture.destroy();

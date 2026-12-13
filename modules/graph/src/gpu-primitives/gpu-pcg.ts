@@ -2,7 +2,13 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type GPUCommandGraph, GPUGraphVectorView} from '../api/graph/commands/gpu-command-graph';
+import {lowerCopyCommand} from '../api/graph/commands/gpu-declarative-command';
+import {validatePackedView} from '../api/graph/utils/graph-data-view-utils';
+import {
+  type GPUGraphDataView,
+  type GPUCommandGraph,
+  GPUGraphVectorView
+} from '../api/graph/commands/gpu-command-graph';
 import type {
   GPUCommandGraphNode,
   GPUCommandGraphNodeProducer
@@ -34,6 +40,9 @@ export type GPUJacobiPCGProps = {
   iterations: number;
   /** Absolute squared residual tolerance. Defaults to 1e-12. */
   toleranceSquared?: number;
+  /** Optional packed COPY_DST column of iterations + 1 squared residuals, starting with the
+   * initial norm. Inactive steps repeat the last norm, including after breakdown. */
+  residualHistory?: GPUGraphDataView<'float32'>;
   spmvStatistics?: GPUAdaptiveSpMVProps['statistics'];
 };
 export type GPUJacobiPCGResult = {
@@ -70,7 +79,17 @@ export class GPUJacobiPCG {
     const nodes: GPUCommandGraphNode<Parameters>[] = [];
     const {rowOffsets, columnIndices, values, rhs, solution, columns, iterations, spmvStatistics} =
       this.props;
-    validateChunkViews(graph, [rowOffsets, columnIndices, values, rhs], [solution]);
+    const {residualHistory} = this.props;
+    if (residualHistory) {
+      validatePackedView(residualHistory, ['float32'], this.id);
+      if (residualHistory.length !== iterations + 1)
+        throw new Error('Expected iterations + 1 residual samples');
+    }
+    validateChunkViews(
+      graph,
+      [rowOffsets, columnIndices, values, rhs],
+      residualHistory ? [solution, residualHistory] : [solution]
+    );
     const scratch = (name: string) =>
       rhs instanceof GPUGraphVectorView
         ? createTransientVectorView(graph, `${this.id}-${name}`, rhs)
@@ -207,6 +226,8 @@ export class GPUJacobiPCG {
         true
       );
     };
+    if (residualHistory)
+      nodes.push(makeHistoryCopy(graph, this.id, residualSquared.view, residualHistory, 0));
     checkPositive(`${this.id}-initial-rho`, rho);
     for (let iteration = 0; iteration < iterations; iteration++) {
       const prefix = `${this.id}-iteration-${iteration}`;
@@ -270,6 +291,11 @@ export class GPUJacobiPCG {
         }),
         true
       );
+      // History remains ungated so warm starts never expose stale tail samples.
+      if (residualHistory)
+        nodes.push(
+          makeHistoryCopy(graph, this.id, residualSquared.view, residualHistory, iteration + 1)
+        );
       add(
         new GPUScalarCompute({
           id: `${prefix}-convergence`,
@@ -333,4 +359,25 @@ export class GPUJacobiPCG {
     this.result = {residualSquared, initialResidualSquared, breakdown, spmvStrategy, iterations};
     return nodes;
   }
+}
+
+/** Copy one scalar at its position in the command stream without a host read. */
+function makeHistoryCopy<Parameters>(
+  graph: GPUCommandGraph<Parameters>,
+  id: string,
+  source: GPUGraphDataView<'float32'>,
+  history: GPUGraphDataView<'float32'>,
+  index: number
+) {
+  const destination = graph.createDataView(history.buffer, {
+    format: 'float32',
+    length: 1,
+    byteOffset: history.byteOffset + index * history.byteStride
+  });
+  return lowerCopyCommand<Parameters>(graph.device, {
+    id: id + '-history-' + index,
+    command: 'copyRows',
+    source,
+    destination
+  });
 }
