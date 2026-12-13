@@ -11,8 +11,9 @@ import {
 import {DynamicTexture} from '@luma.gl/graph/api';
 import {Matrix4, radians} from '@math.gl/core/matrix';
 
+import {loadCubeImages} from '../../load-cube-images';
 import {CUBEMAP_INFO_HTML} from './app-ui';
-import type {NumberArray3, NumberArray16} from '@math.gl/core/types';
+import type {NumberArray3} from '@math.gl/core/types';
 import type {Device} from '@luma.gl/core/api';
 import {CubeGeometry, Model, type ModelProps} from '@luma.gl/engine/api';
 import type {ShaderModule} from '@luma.gl/shaders/api';
@@ -41,15 +42,7 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     this.cubeTexture = new DynamicTexture(device, {
       dimension: 'cube',
       mipmaps: true,
-      // @ts-ignore
-      data: (async () => ({
-        '+X': await loadImageBitmap('sky-posx.png'),
-        '-X': await loadImageBitmap('sky-negx.png'),
-        '+Y': await loadImageBitmap('sky-posy.png'),
-        '-Y': await loadImageBitmap('sky-negy.png'),
-        '+Z': await loadImageBitmap('sky-posz.png'),
-        '-Z': await loadImageBitmap('sky-negz.png')
-      }))(),
+      data: loadCubeImages('sky', 'png'),
       sampler: {
         magFilter: 'linear',
         minFilter: 'linear',
@@ -148,9 +141,9 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
 // ROOM CUBE
 
 type AppUniforms = {
-  modelMatrix: NumberArray16;
-  viewMatrix: NumberArray16;
-  projectionMatrix: NumberArray16;
+  modelMatrix: Matrix4;
+  viewMatrix: Matrix4;
+  projectionMatrix: Matrix4;
   eyePosition: NumberArray3;
 };
 
