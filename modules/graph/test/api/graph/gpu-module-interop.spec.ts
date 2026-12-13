@@ -15,14 +15,24 @@ import {gpuTimeSeriesEnvelope} from '@luma.gl/graph/gpu-timeseries';
 import {replayCases} from './gpu-module-interop-cases';
 import {captureGraphWork} from './graph-performance';
 
+/** Packed formats exercised by the replay cases. */
 type Format = 'uint32' | 'float32' | 'float32x3' | 'uint32x2';
+/** Logical columns keyed by graph input name. */
 type Columns = Record<string, GPUVector>;
+/** Declare two interchangeable sets of source values. */
 type Input = (name: string, format: Format, first: number[], second: number[]) => void;
 
-function makeColumn(device: Device, name: string, format: Format, values: number[]) {
+/** Upload one input or target and track its lifetime across assertions. */
+function makeColumn(
+  device: Device,
+  owned: GPUVector[],
+  name: string,
+  format: Format,
+  values: number[]
+) {
   const components = format === 'float32x3' ? 3 : format === 'uint32x2' ? 2 : 1;
   const data = format.startsWith('float') ? Float32Array.from(values) : Uint32Array.from(values);
-  return new GPUVector({
+  const vector = new GPUVector({
     type: 'buffer',
     name,
     format,
@@ -30,10 +40,14 @@ function makeColumn(device: Device, name: string, format: Format, values: number
     ownsBuffer: true,
     buffer: device.createBuffer({data, usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST})
   });
+  owned.push(vector);
+  return vector;
 }
 
 // Every producer feeds the same compaction consumer. Row order is independent of source IDs.
+/** Configure each pipeline and return the expected source rows for both bindings. */
 const fixtures = {
+  /** Build the point replay case. */
   point(graph: GPUGraph, input: Input) {
     input(
       'points',
@@ -50,6 +64,7 @@ const fixtures = {
     });
     return [[0, 1], []];
   },
+  /** Build the mesh replay case. */
   mesh(graph: GPUGraph, input: Input) {
     input(
       'positions',
@@ -75,10 +90,12 @@ const fixtures = {
     graph.add(gpuExpression, {expression: 'normals.z > 0', output: 'flags'});
     return [[0, 1, 2], []];
   },
+  /** Build the raster replay case. */
   raster(graph: GPUGraph, input: Input) {
     graph.add(gpuRasterThreshold, grid(input));
     return [[0, 2], [1]];
   },
+  /** Build the range replay case. */
   range(graph: GPUGraph, input: Input) {
     input('values', 'float32', [1, 2, 3, 4], [3, 5, 8, 0]);
     const threshold: [number, number] = [2, 3];
@@ -94,10 +111,12 @@ const fixtures = {
     threshold[1] = 9;
     return [[1, 2], [0]];
   },
+  /** Build the volume replay case. */
   volume(graph: GPUGraph, input: Input) {
     graph.add(gpuVolumeThreshold, {...grid(input), height: 1, depth: 2});
     return [[0, 2], [1]];
   },
+  /** Build the trace replay case. */
   trace(graph: GPUGraph, input: Input) {
     input('starts', 'float32', [0, 1, 2, 3, 4, 5, 6, 7], [0, 1, 2, 3, 4, 5, 6, 7]);
     input('durations', 'float32', [1, 1, 1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1, 1, 1]);
@@ -128,6 +147,7 @@ const fixtures = {
   }
 } satisfies Record<keyof typeof replayCases, (graph: GPUGraph, input: Input) => number[][]>;
 
+/** Create matching raster and volume values with a mutable threshold. */
 function grid(input: Input) {
   input('values', 'float32', [2, 7, 3, -999], [0, 9, 4, -999]);
   input('validity', 'uint32', [1, 0, 1, 1], [1, 1, 1, 1]);
@@ -141,9 +161,27 @@ function grid(input: Input) {
   };
 }
 
+/** Read one packed result after submission for comparison with the CPU reference. */
 async function words(vector: GPUVector) {
   const data = await vector.data[0].buffer.readAsync();
   return Array.from(new Uint32Array(data.buffer, data.byteOffset, vector.length));
+}
+
+/** Caller-owned output vectors for one physical binding set. */
+type Targets = {selected: GPUVector; count: GPUVector; flags: GPUVector};
+
+/** Compare source flags, valid prefix length and stable application IDs. */
+async function verify(target: Targets, identifiers: number[], rows: number[]) {
+  const {selected, count, flags} = target;
+  expect(await words(flags)).toEqual(identifiers.map((_, row) => Number(rows.includes(row))));
+  expect(await words(count)).toEqual([rows.length]);
+  expect((await words(selected)).slice(0, rows.length)).toEqual(rows.map(row => identifiers[row]));
+}
+
+/** Overwrite stale outputs before replay to distinguish a missed dispatch from a correct result. */
+function poison(target: Targets) {
+  for (const vector of Object.values(target))
+    vector.data[0].buffer.write(new Uint32Array(vector.length).fill(99));
 }
 
 for (const name of Object.keys(replayCases) as (keyof typeof replayCases)[]) {
@@ -156,15 +194,10 @@ for (const name of Object.keys(replayCases) as (keyof typeof replayCases)[]) {
       const graph = new GPUGraph();
       const inputs: Columns[] = [{}, {}];
       const owned: GPUVector[] = [];
-      function column(name: string, format: Format, values: number[]) {
-        const vector = makeColumn(device!, name, format, values);
-        owned.push(vector);
-        return vector;
-      }
       const input: Input = (key, format, first, second) => {
         graph.addInput(key, {type: 'vector', format});
-        inputs[0][key] = column(key, format, first);
-        inputs[1][key] = column(key, format, second);
+        inputs[0][key] = makeColumn(device, owned, key, format, first);
+        inputs[1][key] = makeColumn(device, owned, key, format, second);
       };
       try {
         const rows = configure(graph, input);
@@ -178,34 +211,19 @@ for (const name of Object.keys(replayCases) as (keyof typeof replayCases)[]) {
           outputs: ['selected', 'count', 'flags']
         });
         const targets = inputs.map(() => ({
-          selected: column('selected', 'uint32', [99, 99, 99, 99]),
-          count: column('count', 'uint32', [99]),
-          flags: column('flags', 'uint32', [99, 99, 99, 99])
+          selected: makeColumn(device, owned, 'selected', 'uint32', [99, 99, 99, 99]),
+          count: makeColumn(device, owned, 'count', 'uint32', [99]),
+          flags: makeColumn(device, owned, 'flags', 'uint32', [99, 99, 99, 99])
         }));
-        const wrong = column('ids', 'uint32', [11, 12, 13]);
-        async function verify(index: number) {
-          const {selected, count, flags} = targets[index];
-          expect(await words(flags)).toEqual(
-            identifiers[index].map((_, row) => Number(rows[index].includes(row)))
-          );
-          const [length] = await words(count);
-          expect(length).toBe(rows[index].length);
-          expect((await words(selected)).slice(0, length)).toEqual(
-            rows[index].map(row => identifiers[index][row])
-          );
-        }
-        function poison(index: number) {
-          for (const vector of Object.values(targets[index]))
-            vector.data[0].buffer.write(new Uint32Array(vector.length).fill(99));
-        }
+        const wrong = makeColumn(device, owned, 'ids', 'uint32', [11, 12, 13]);
         try {
           for (const index of [0, 1, 0]) {
-            poison(index);
+            poison(targets[index]);
             const {counts} = await captureGraphWork(device, () =>
               compiled.run({inputs: inputs[index], outputTargets: targets[index]})
             );
             expect(counts.submissions).toBe(1);
-            await verify(index);
+            await verify(targets[index], identifiers[index], rows[index]);
           }
           expect(compiled.inspect().cache?.hits).toBe(2);
           const executable = compiled.instantiate({inputs: inputs[0], outputTargets: targets[0]});
@@ -224,7 +242,7 @@ for (const name of Object.keys(replayCases) as (keyof typeof replayCases)[]) {
               expect(() =>
                 executable.rebind({outputTargets: {selected: inputs[index]['ids']}})
               ).toThrow(/Aliased/);
-              poison(index);
+              poison(targets[index]);
               const encoder = device.createCommandEncoder();
               try {
                 const {counts} = await captureGraphWork(device, () => {
@@ -240,7 +258,7 @@ for (const name of Object.keys(replayCases) as (keyof typeof replayCases)[]) {
               } finally {
                 encoder.destroy();
               }
-              await verify(index);
+              await verify(targets[index], identifiers[index], rows[index]);
             }
             expect(executable.getStats().cpuReadbackCount).toBe(0);
           } finally {
