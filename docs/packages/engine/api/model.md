@@ -5,181 +5,107 @@ import {DocumentationContract} from '@site/src/components/docs/foundation-docs';
 
 <EngineDocsTabs group="model" active="model" />
 
-`Model` is the main engine-level rendering class in luma.gl.
-It assembles shaders, manages geometry and bindings, reuses immutable cached
-pipelines, and applies its dynamic draw state to a
-[`RenderPass`](/docs/packages/core/api/resources/render-pass).
+Use `Model` to draw geometry in a [render pass](/docs/packages/core/api/resources/render-pass).
+The model combines shaders, geometry, and resource bindings. It can reuse a cached render pipeline.
 
 <DocumentationContract title="Model" rows={[
   {label: 'Role', value: 'Connect shaders, inputs, geometry, pipelines, and draw state'},
   {label: 'Construction', value: 'Device plus ModelProps'},
   {label: 'Updates', value: 'Update inputs, bindings, attributes, counts, or pipeline-defining props'},
-  {label: 'Ownership', value: 'Owns internal pipelines; caller retains explicitly supplied resources'},
+  {label: 'Ownership', value: 'Can take ownership of GPU geometry and textures during construction'},
   {label: 'Portability', value: 'Provide WGSL and GLSL for WebGPU and WebGL portability'},
-  {label: 'Performance', value: 'Reuse models and honor redraw state instead of rebuilding per frame'}
+  {label: 'Performance', value: 'Reuse the model across frames'}
 ]} />
-
-## GPUVectorModel base
-
-`Model` extends `GPUVectorModel`, owned and exported by `@luma.gl/engine`.
-Import GPUVectorModel, GPUVectorGeometry, and their batching helpers from engine;
-gpgpu/gpu-data provides the GPUData and GPUVector inputs.
-The base owns the shared rendering state, contiguous vector `setGPUVectors()` API,
-and aligned vector `drawBatches()` API. Vector byte offsets are preserved.
-`GPUVectorModel` supports shader assembly, uniforms, and resource bindings. `Model`
-also adapts `Geometry` and `GPUGeometry` inputs and manages material bindings and uniforms.
-Vector inputs supply formats, strides, and offsets for layout inference. Explicit layouts
-can describe packed groups and override inferred bindings.
-`BufferTransform` and `TextureTransform` use `GPUVectorModel` directly; `TableTransform`
-inherits that implementation through `BufferTransform`.
-
-## GPU vector geometry and attributes
-
-`GPUVectorModel` accepts GPU vectors and constants. `GPUVectorGeometry` groups borrowed
-per-vertex columns, an optional contiguous `uint16` or `uint32` index vector (`uint8` on WebGL), and topology.
-CPU `Geometry` and buffer-based `GPUGeometry` inputs are accepted by `Model`.
-
-```typescript
-import {GPUVectorGeometry, GPUVectorModel} from '@luma.gl/engine/api';
-
-const model = new GPUVectorModel(device, {
-  ...shaders,
-  isInstanced: true,
-  geometry: new GPUVectorGeometry({
-    attributes: {positions, normals},
-    indices,
-    topology: 'triangle-list'
-  }),
-  attributeVectors: {instancePositions, colors}
-});
-
-model.setGeometryVectors({positions, normals});
-model.setAttributeVectors({instancePositions, colors});
-```
-
-`setGeometry()` applies topology, geometry vectors, and indices together. The granular
-`setGeometryVectors()`, `setIndexVector()`, and `setTopology()` methods update them
-independently. `setAttributeVectors()` replaces supplemental attributes while preserving
-geometry. Supplemental vectors default to instance step mode on instanced models and
-vertex step mode otherwise. Constants broadcast without determining draw counts.
-
-Both vector setters accept an optional second `bufferLayouts` argument. The
-`setGPUAttributes(columns, bufferLayouts)` method applies caller-resolved supplemental
-layouts, including packed buffers and mixed WebGPU vector/constant bindings. WebGL
-constants are converted to shader values; WebGPU constants use model-owned vertex buffers.
-All caller-supplied vectors and buffers remain borrowed.
-
-Omit `bufferLayouts` to infer formats, strides, and offsets from the inputs:
-
-```typescript
-model.setAttributeVectors({positions, colors, radius});
-```
-
-Within each vector input group, inferred constants share one model-owned, zero-stride
-vertex buffer on WebGPU. WebGL continues to use constant attribute values. Inferred
-vector views share one layout when every corresponding chunk uses the same buffer,
-stride, and relative attribute offsets within a row. This recognizes existing interleaved
-storage without copying it. Separate column allocations remain separate bindings;
-inference does not interleave or concatenate their data to fit device limits.
-
-Explicit layouts and layouts carried by packed vectors remain authoritative and are not
-consolidated. Geometry and supplemental attribute groups are consolidated independently.
-
-
-Geometry vectors must share logical length and chunk boundaries, as must supplemental
-attribute vectors. Non-instanced models require both groups to share their batch structure.
-`draw()` renders matching batches together for non-instanced models. Instanced models draw
-each geometry batch with each instance-stepped attribute batch. Supplemental vertex
-inputs share the geometry batch structure. Buffer layouts and model draw counts are
-restored after batched rendering. Indices remain a single contiguous stream shared by
-geometry batches.
-
-`validateGPUVectorBatchStructure(vectors)`, exported from `@luma.gl/engine` and
-`@luma.gl/graph/api`, validates row counts, chunk counts, and per-chunk row counts.
-It accepts a named map or array of vectors, ignores constants and undefined entries, and
-neither modifies nor repacks input storage.
-
-### Per-batch uniforms
-
-`drawBatches()` invokes `onBatch` before each aligned vector chunk. Set managed shader-input
-uniforms in the callback to supply batch-local state such as a picking row offset:
-
-```typescript
-model.drawBatches(renderPass, {
-  vectors: {positions, colors},
-  onBatch: ({rowIndexOffset, rowCount}) => {
-    model.shaderInputs.setProps({picking: {indexOffset: rowIndexOffset}});
-  }
-});
-```
-
-`rowIndexOffset` is cumulative within the supplied vectors; `rowCount` is the current chunk's
-length. Corresponding vectors must have equal lengths, chunk counts, and per-chunk row counts.
-This API does not pad, split, concatenate, or realign chunks. As with other `drawBatches()`
-inputs, configure matching model buffer layouts and initial attribute bindings first.
-
-On WebGPU, the model reserves one buffer for all managed uniform blocks and batches in the
-call. Each batch binds a distinct `{buffer, offset, size}` range, aligned to the device's
-`minUniformBufferOffsetAlignment`. The model grows the allocation before drawing when needed,
-keeps it for reuse, and destroys it with the model. WebGL updates uniforms immediately.
-
-**Slots are reused on every `drawBatches()` call.** Submit previous draws before another call
-changes their uniform values or requires a larger allocation:
-
-```typescript
-const pass = encoder.beginRenderPass({framebuffer});
-model.drawBatches(pass, {vectors, onBatch}, {
-  pipelineParameters: {depthWriteEnabled: false}
-});
-pass.end();
-device.submit(encoder.finish());
-// The model's batch slots can now be reused with different values.
-```
-
-This matches the proposed GPU layers' per-batch style-buffer pattern. It is not an immutable
-snapshot across multiple calls before submission. Keep the model alive while pending commands
-or reusable render bundles reference its buffers. Re-record or stop replaying bundles before
-changing the slots they reference. Explicit external buffer bindings remain caller-managed.
-The callback's shader-input values remain set after the call; temporary buffer bindings,
-attributes, and draw counts are restored, including when a callback throws.
-The optional third argument accepts the same `ModelDrawOptions` as `draw()`.
-Fixed and dynamic overrides apply across the batch call, including its callbacks, and
-the previous state is restored on return or error.
-
-### `ArrowPolygonRenderer.draw()`
-
-Pass the viewport aspect ratio and any optional `ModelDrawOptions` fields in one object.
-Overrides apply across all polygon batches in the current call. A separate
-`renderer.pick()` call uses its own picking configuration.
-
-```typescript
-renderer.draw(renderPass, {
-  aspect: width / height,
-  pipelineParameters: {depthWriteEnabled: false}
-});
-```
 
 ## Usage
 
+Use a [Device](/docs/packages/core/api/device) with a canvas context.
+Call `await drawTriangle(device)` to draw one red triangle on a black background.
+The device selects the WGSL source for WebGPU or the two GLSL shaders for WebGL.
+
 ```typescript
-import {CubeGeometry, Model} from '@luma.gl/engine/api';
-import {DynamicTexture} from '@luma.gl/graph/api';
+import type {Device} from '@luma.gl/core/api';
+import {Geometry, Model} from '@luma.gl/engine/api';
+import {GPUConstant} from '@luma.gl/graph/api';
 
-const dynamicTexture = new DynamicTexture(device, {data: loadImageBitmap(url)});
+export async function drawTriangle(device: Device) {
+  const model = await Model.createAsync(device, {
+    geometry: new Geometry({
+      topology: 'triangle-list',
+      attributes: {
+        positions: {size: 2, value: new Float32Array([-0.8, -0.8, 0.8, -0.8, 0, 0.8])}
+      }
+    }),
+    attributeVectors: {
+      tint: new GPUConstant({format: 'float32x4', value: new Float32Array([1, 0, 0, 1])})
+    },
+    shaderLayout: {
+      attributes: [
+        {name: 'positions', location: 0, type: 'vec2<f32>'},
+        {name: 'tint', location: 1, type: 'vec4<f32>'}
+      ],
+      bindings: []
+    },
+    source: `
+      struct Output {
+        @builtin(position) position: vec4f,
+        @location(0) color: vec4f
+      }
+      @vertex fn vertexMain(@location(0) positions: vec2f, @location(1) tint: vec4f) -> Output {
+        return Output(vec4f(positions, 0.0, 1.0), tint);
+      }
+      @fragment fn fragmentMain(input: Output) -> @location(0) vec4f {
+        return input.color;
+      }
+    `,
+    vs: `#version 300 es
+      in vec2 positions;
+      in vec4 tint;
+      out vec4 color;
+      void main() {
+        gl_Position = vec4(positions, 0.0, 1.0);
+        color = tint;
+      }
+    `,
+    fs: `#version 300 es
+      precision highp float;
+      in vec4 color;
+      out vec4 fragColor;
+      void main() {
+        fragColor = color;
+      }
+    `
+  });
 
-const model = await Model.createAsync(device, {
-  vs: GLSL_VERTEX_SHADER,
-  fs: GLSL_FRAGMENT_SHADER,
-  geometry: new CubeGeometry(),
-  bindings: {
-    uSampler: dynamicTexture
+  try {
+    const pass = device.beginRenderPass({clearColor: [0, 0, 0, 1]});
+    let drawn: boolean;
+    try {
+      drawn = model.draw(pass);
+    } finally {
+      pass.end();
+    }
+    device.submit();
+    return drawn;
+  } finally {
+    model.destroy();
   }
-});
-
-const renderPass = device.beginRenderPass({framebuffer});
-model.draw(renderPass);
-renderPass.end();
+}
 ```
+
+The geometry supplies three positions. The constant supplies the same color for each vertex.
+The shader input names must match the attribute names.
+
+### Draw more than one frame
+
+Create the model once before the first frame. Keep the model until you submit the last frame.
+
+1. Update the data that changed. For example, use `setAttributeVectors({tint})` to replace the color.
+2. Begin a render pass and call `model.draw(pass)`.
+3. End the pass and submit the commands.
+4. If `draw()` returns `false`, try again on a subsequent frame. The model does not schedule a frame.
+
+Call `model.destroy()` after the last submission. Keep shared buffers available until all models finish using them.
 
 ## Types
 
@@ -187,23 +113,34 @@ renderPass.end();
 
 | Property | Type | Description |
 | --- | --- | --- |
+| `sourceLanguage?` | `string` | Input language for a transpiler that you register with the shader assembler. |
+| `shaderLayout?` | `ShaderLayout \| null` | Shader attributes and resource bindings. |
+| `bufferLayout?` | `BufferLayout[]` | Formats, offsets, strides, and step modes for vertex buffers. |
+| `topology?` | `PrimitiveTopology` | Primitive type for the draw. |
 | `source?` | `string` | Unified WGSL source that contains both stages. |
 | `vs?` | `string \| null` | GLSL vertex shader source. |
 | `fs?` | `string \| null` | GLSL fragment shader source. |
 | `modules?` | `ShaderModule[]` | Shader modules to assemble into the shader source. |
-| `defines?` | `Record<string, boolean>` | Shader module defines. |
-| `plugins?` | `ShaderPlugin[]` | Reusable shader assembly plugins resolved for the active GLSL or WGSL backend. Plugin `vertexInputs` add shader-facing attributes; callers still own buffer layout and attribute data. |
+| `defines?` | `Record<string, boolean \| number>` | Shader module defines. |
+| `plugins?` | `ShaderPlugin[]` | Plugins for GLSL or WGSL. Supply layouts and data for the attributes that `vertexInputs` adds. |
 | `shaderInputs?` | `ShaderInputs` | Pre-created shader input manager. |
 | `bindings?` | `Record<string, Binding \| DynamicBuffer \| DynamicBufferRange \| TextureBindingSource>` | Textures, samplers, uniform buffers, dynamic buffers, and texture binding sources such as `DynamicTexture` and `VideoTexture`. |
-| `parameters?` | `RenderPipelineParameters` | Pipeline parameters baked into the model's pipeline. |
+| `parameters?` | `RenderPipelineParameters` | Default parameters for draw calls. |
 | `geometry?` | `GPUVectorGeometry \| Geometry \| GPUGeometry \| null` | Geometry source for attributes and indices. |
-| `isInstanced?` | `boolean` | Optional override for instancing. |
+| `sourceGeometry?` | `Geometry` | Original CPU geometry for an adapted GPU geometry. |
+| `material?` | `Material` | Supplies uniforms and bindings for group 3. |
+| `attributeVectors?` | `GPUVectorModelAttributes` | Additional vectors and constants. |
+| `inferDrawCount?` | `'vertex' \| 'instance' \| 'no'` | Select the count to get from vector lengths. The default is `'no'`. |
+| `enforceMatchingVectorLengths?` | `boolean` | Require matching lengths and chunks. The default is `true`. |
+| `firstVertex?` | `number` | First vertex for a non-indexed draw. For a WebGL indexed draw, specify a byte offset. |
+| `firstIndex?` | `number` | First index element for a WebGPU indexed draw. |
+| `isInstanced?` | `boolean` | Deprecated override for instancing. |
 | `instanceCount?` | `number` | Number of instances to draw. |
 | `vertexCount?` | `number` | Number of vertices to draw. For indexed models, this is used as the index count when `indexCount` is not provided, including an explicit value of `0`. |
 | `indexBuffer?` | `Buffer \| DynamicBuffer \| null` | Optional index buffer. |
-| `indexCount?` | `number` | Number of indices to draw. Takes precedence over `vertexCount`; if neither is provided, the full index buffer is drawn. |
+| `indexCount?` | `number` | Number of indices to draw. Takes precedence over `vertexCount`. If you omit both counts, the model uses the full index buffer. |
 | `attributes?` | `Record<string, Buffer \| DynamicBuffer>` | Buffer-valued attributes. |
-| `constantAttributes?` | `Record<string, TypedArray>` | Constant attributes, primarily for WebGL. |
+| `constantAttributes?` | `Record<string, TypedArray>` | WebGL only. Use `GPUConstant` in `attributeVectors` for both backends. |
 | `disableWarnings?` | `boolean` | Suppress warnings for unused attributes and bindings. |
 | `varyings?` | `string[]` | WebGL transform-feedback varyings. |
 | `transformFeedback?` | `TransformFeedback` | Optional transform feedback object. |
@@ -238,7 +175,11 @@ Draw-count state for the model.
 
 ### `indexBuffer`, `bufferAttributes`, `constantAttributes`
 
-Attribute and index data currently bound to the model.
+`indexBuffer` identifies the current index buffer. The two attribute maps do not track all changes to the vertex array.
+
+### `sourceGeometry`, `material`
+
+The geometry source and the current material.
 
 ### `bindings`
 
@@ -279,7 +220,8 @@ compatibility path.
 
 ### `destroy(): void`
 
-Releases cached pipeline and shader references and destroys the internal uniform store.
+Releases references to cached pipelines and shaders. Destroys the uniform store and resources that the model owns.
+The model borrows the buffers and vectors that you supply. Release them separately.
 
 A scope-owned model also supports [scoped cleanup](/docs/packages/core/api/device#scoped-cleanup).
 
@@ -293,7 +235,7 @@ Marks the model as needing redraw.
 
 ### `predraw(commandEncoder: CommandEncoder): void`
 
-Updates shader inputs and rebuilds the pipeline if necessary, encoding any managed uniform uploads onto the supplied command encoder before the render pass begins.
+Updates shader inputs and rebuilds the pipeline if necessary. Call this method before the pass to record uniform uploads on the specified encoder.
 
 ### `draw(renderPass: RenderPass, options?: ModelDrawOptions): boolean`
 
@@ -311,13 +253,6 @@ culling, applied over the model's effective parameters. WebGPU selects a pipelin
 variant. For WebGPU point and line models, pipeline selection omits depth bias,
 slope scale, and clamp. WebGL applies the overrides as draw state. Both options
 apply across all of the draw's internal batches.
-
-```typescript
-model.draw(renderPass, {
-  pipelineParameters: {cullMode: 'back', blend: false},
-  renderPassParameters: {scissorRect: [0, 0, 256, 256]}
-});
-```
 
 Dynamic overrides cannot be recorded into a render bundle. Set them on the executing
 render pass instead. Native-handle parameter mutations bypass luma's state tracking.
@@ -352,7 +287,7 @@ Replaces the buffer layout and marks the pipeline dirty.
 
 ### `setParameters(parameters: RenderPipelineParameters): void`
 
-Updates pipeline parameters. On WebGPU, where parameters are part of the render
+Replaces the pipeline parameters. On WebGPU, where parameters are part of the render
 pipeline, this marks the pipeline dirty when the parameters change. On WebGL the
 model keeps its pipeline and passes its parameters to each draw call, so
 `model.pipeline.props.parameters` keeps the parameters the retained pipeline was created with.
@@ -381,7 +316,7 @@ Flushes current `ShaderInputs` values into the model's internal uniform store an
 
 The constructor adopts direct texture bindings whose owner is undefined. Later calls to `setBindings()` borrow their inputs and preserve each resource’s owner.
 
-Sets textures, samplers, uniform buffers, dynamic buffers, and texture binding sources.
+Updates the specified bindings. Other bindings keep their values.
 
 ### `setTransformFeedback(transformFeedback: TransformFeedback | null): void`
 
@@ -397,12 +332,49 @@ Sets buffer-valued attributes.
 
 - `options.disableWarnings` suppresses warnings for buffers without a matching layout or attribute.
 - `options.byteOffsets` maps buffer names to the byte offset where their vertex data starts.
-  Buffers without an entry are bound at offset `0`. Use this for views into a shared buffer;
-  the buffer layout and render pipeline do not change.
+  Buffers without an entry are bound at offset `0`. Use this for views into a shared buffer.
+  The buffer layout and render pipeline do not change.
 
 ### `setConstantAttributes(attributes: Record<string, TypedArray>, options?): void`
 
-Sets constant-valued attributes.
+Sets WebGL constant attributes. For WebGPU, use `setAttributeVectors()` with a `GPUConstant`.
+
+### `setMaterial(material: Material | null): void`
+
+Sets or removes the material and requests a redraw.
+
+### `setDrawOffsets({firstVertex, firstIndex}): void`
+
+Sets both start offsets. Use `0` for the unused offset. See `ModelProps` for the units on each backend.
+
+### `getBindingDebugTable()`
+
+Returns the WGSL binding table for shader diagnostics. For GLSL, the table is empty.
+
+### `setGeometryVectors(vectors, bufferLayouts?)`
+
+Replaces the geometry columns. Omit the layouts to get the formats, strides, and offsets from the vectors.
+
+### `setAttributeVectors(vectors, bufferLayouts?)`
+
+Replaces the additional attributes and keeps the geometry. Supply all the additional attributes that you want to keep.
+
+### `setGPUAttributes(vectors, bufferLayouts)`
+
+Applies explicit layouts to additional vectors and constants. Use this method for packed data.
+
+### `setIndexVector(vector)`
+
+Sets a contiguous index vector. Use `uint16` or `uint32`. WebGL also accepts `uint8`.
+
+### `setGPUVectors(vectors, options?)`
+
+Binds vectors to matching buffer layouts and keeps their byte offsets. Each vector can have at most one chunk.
+
+### `drawBatches(renderPass, {vectors, onBatch}, options?)`
+
+Draws one batch for each set of matching chunks. Configure the layouts and initial bindings first.
+Use `onBatch` to set [per-batch uniforms](#per-batch-uniforms).
 
 ## Remarks
 
@@ -420,3 +392,64 @@ other count. `'no'` preserves both caller-supplied counts.
 with `inferDrawCount: 'no'` to bind attributes with independent lengths and
 single physical chunks. Layout and buffer validation still apply.
 `drawBatches()` always requires matching lengths and chunk boundaries.
+
+## GPUVectorModel base
+
+`Model` extends `GPUVectorModel`. Import both classes and `GPUVectorGeometry` from `@luma.gl/engine/api`.
+Import `GPUData`, `GPUVector`, and `GPUConstant` from `@luma.gl/graph/api`.
+The base class manages shaders, uniforms, bindings, and draws. `Model` adds CPU geometry, `GPUGeometry`, and materials.
+`BufferTransform` and `TextureTransform` use the base class directly. `TableTransform` inherits from `BufferTransform`.
+
+## GPU vector geometry and attributes
+
+`GPUVectorGeometry` groups vertex columns, topology, and an optional index vector.
+Use `setGeometry()` to change all three together.
+Additional vectors use the instance step mode for instanced models and the vertex step mode for other models.
+A constant supplies one value for all rows. It does not set the draw count.
+
+Within each vector input group, inferred constants share one model-owned, zero-stride
+vertex buffer on WebGPU. WebGL continues to use constant attribute values. Inferred
+vector views share one layout when every corresponding chunk uses the same buffer,
+stride, and relative attribute offsets within a row. This recognizes existing interleaved
+storage without copying it. Separate column allocations remain separate bindings.
+Layout inference does not interleave or concatenate their data to fit device limits.
+
+Explicit layouts and layouts carried by packed vectors remain authoritative and are not
+consolidated. Geometry and supplemental attribute groups are consolidated independently.
+
+Geometry vectors must share logical length and chunk boundaries, as must supplemental
+attribute vectors. Non-instanced models require both groups to share their batch structure.
+`draw()` renders matching batches together for non-instanced models. Instanced models draw
+each geometry batch with each instance-stepped attribute batch. Supplemental vertex
+inputs share the geometry batch structure. Buffer layouts and model draw counts are
+restored after batched rendering. Indices remain a single contiguous stream shared by
+geometry batches.
+
+`validateGPUVectorBatchStructure(vectors)`, exported from `@luma.gl/engine/api`, validates row counts, chunk counts, and per-chunk row counts.
+It accepts a named map or array of vectors, ignores constants and undefined entries, and
+neither modifies nor repacks input storage.
+
+### Per-batch uniforms
+
+`drawBatches()` calls `onBatch` before each draw. The callback receives the first row number
+(`rowIndexOffset`) and the number of rows (`rowCount`) for the current chunk.
+For example, use `model.shaderInputs.setProps({picking: {indexOffset: rowIndexOffset}})` with a picking module.
+
+WebGL updates uniforms immediately. WebGPU uses a separate range in one uniform buffer for each block and batch.
+Each range starts at a multiple of `minUniformBufferOffsetAlignment`.
+The model increases the buffer size as necessary and releases the buffer when you destroy the model.
+
+**Submit the commands before you call `drawBatches()` again on the same model.**
+The next call can overwrite the uniform values or replace the buffer.
+Keep the model available while pending commands or render bundles use its buffers.
+Record the bundles again if their buffer references change.
+
+The callback's shader input values stay set. The model restores temporary bindings, attributes,
+draw counts, and draw overrides even if the callback throws.
+The third argument accepts the same `ModelDrawOptions` as `draw()`. The overrides apply to all batches and callbacks.
+
+### `ArrowPolygonRenderer.draw()`
+
+Pass the viewport aspect ratio and any optional `ModelDrawOptions` fields in one object.
+Overrides apply across all polygon batches in the current call. A separate
+`renderer.pick()` call uses its own picking configuration.
