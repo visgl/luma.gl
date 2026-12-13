@@ -155,11 +155,27 @@ Both shared versions also reused visible lists and draw order. The test cannot i
 
 Across both sizes, 672 image comparisons passed on the RTX 4090. These included partial motion and changes after a return to individual updates. One separate local Chrome run reported a mismatch in the pass change test. Five repeats passed. The cause remains unknown.
 
+### Independent motion in a separate renderer
+
+A second WebGPU study used the same GPU and resolution. It kept 1,024 vessels visible. Each active vessel received four independent angles. A compute pass calculated the part matrices. The camera and spotlight moved throughout the test.
+
+| Active vessels | Full light update | Update five fields and keep CPU values current |
+| ---: | ---: | ---: |
+| 128 | 0.852 ms | 0.667 ms |
+| 1,024 | 0.898 ms | 0.683 ms |
+
+Each value is the mean CPU submission time per frame for 192 control frames across four trials. All methods shared projection buffers within a pass. One partial update method supplied five fields to the standard writer. The other updated the same fields in saved copies of the lighting and shadow blocks. The table compares the full update with the second method. All methods uploaded the complete blocks. All 240 image comparisons with the full update matched.
+
+The median frame interval stayed at 16.7 ms. With 1,024 active vessels, the median combined GPU pass time stayed at 3.277 ms. These results apply to the test scene only. They do not measure the proposed factory.
+
+The study supports a separation of shared geometry and mutable state. A future animation extension must keep independent poses separate from the immutable asset. A partial update must preserve the poses of inactive placements. A change in visible order must preserve the association between each placement and its pose. Animation and uniform packing remain outside this proposal.
+
 ### Acceptance tests
 
 Before accepting the first implementation:
 
 - Compare each update with a full refresh for both strategies. Move one placement, hide and restore it, change the order, then remove and replace it. Check the visible count and record values. Repeat after a camera change and a change between passes.
+- Share one geometry between two placements. Update one placement and check that the other placement retains its transform. Repeat after a change in visible order.
 - Run the two-graph lifetime test with real asset batches. Check capacity overflow, teardown after failure, repeated updates and device isolation.
 - Compare a nested assembly against separate reference draws on WebGL 2 and WebGPU. Include nonuniform scales, a repeated leaf name in different groups and a hidden placement. Verify winding, normals, material boundaries and part lookup.
 - Compare instance and merge strategies at equal detail. Record preparation time, geometry and instance bytes, draw count, CPU submission time and GPU time separately. Vary the number of parts and placements independently. Report missing GPU timer support explicitly.
