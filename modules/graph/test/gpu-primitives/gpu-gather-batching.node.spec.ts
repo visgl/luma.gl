@@ -31,6 +31,30 @@ test('gather validates every chunk and lowers without allocating or copying buff
     const strided = fixture.column('strided', 'uint32', Array(5).fill(0), [1, 4], {stride: 2});
     for (const Operation of [GPUGather, GPUUint32Gather]) {
       expect(() => new Operation({...props, source: strided})).not.toThrow();
+      const count = fixture.output('count-' + Operation.name, 'uint32', 1);
+      expect(
+        () =>
+          new Operation({
+            ...props,
+            count: fixture.output('long-count-' + Operation.name, 'uint32', 2)
+          })
+      ).toThrow(/count/);
+      expect(() =>
+        new Operation({
+          ...props,
+          count: foreign.output('count-' + Operation.name, 'uint32', 1)
+        }).getCommandNodes(fixture.graph)
+      ).toThrow(/target graph/);
+      expect(
+        () =>
+          new Operation({
+            ...props,
+            count,
+            indices: fixture.output('index-' + Operation.name, 'uint32', 1),
+            output: count
+          })
+      ).toThrow(/separate buffer/);
+      expect(new Operation({...props, count}).getCommandNodes(fixture.graph)).toHaveLength(6);
       for (const name of ['indices', 'output'] as const) {
         expect(() => new Operation({...props, [name]: strided})).toThrow(/packed/);
       }
