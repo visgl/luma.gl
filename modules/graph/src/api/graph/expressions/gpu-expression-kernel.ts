@@ -34,8 +34,10 @@ export class GPUExpressionKernel {
     readonly program: GPUExpressionProgram,
     readonly plan: GPUExpressionPlan
   ) {
-    this.vectorNames = plan.references.filter(name =>
-      program.vectors.some(value => value.id === name)
+    this.vectorNames = plan.references.filter(
+      name =>
+        (!plan.stateUpdate || name !== plan.operation.output) &&
+        program.vectors.some(value => value.id === name)
     );
     this.scalarNames = plan.references.filter(name =>
       program.scalars.some(value => value.id === name)
@@ -105,6 +107,9 @@ export class GPUExpressionKernel {
           return expression.operator === '>' ? `select(0u, 1u, ${result})` : result;
         }
         case 'reference': {
+          if (plan.stateUpdate && expression.name === plan.operation.output) {
+            return `outputValues[${metadata(1)} + index]`;
+          }
           const index = this.vectorNames.indexOf(expression.name);
           const {components, componentType} = getGPUExpressionRowInfo(
             plan.formats.get(expression.name)!
@@ -212,7 +217,16 @@ fn main(@builtin(workgroup_id) workgroup: vec3u, @builtin(num_workgroups) dimens
       if (y > limit) throw new Error('Expression chunk exceeds dispatch limits');
       const resources = [
         ...inputs.map(buffer => ({buffer, usage: 'storage-read' as const})),
-        ...(outputVector ? [{buffer: output, usage: 'storage-write' as const}] : []),
+        ...(outputVector
+          ? [
+              {
+                buffer: output,
+                usage: this.plan.stateUpdate
+                  ? ('storage-read-write' as const)
+                  : ('storage-write' as const)
+              }
+            ]
+          : []),
         ...(arena
           ? [
               {
@@ -260,10 +274,20 @@ fn main(@builtin(workgroup_id) workgroup: vec3u, @builtin(num_workgroups) dimens
     context.recordDecision({
       operationId: this.plan.operation.id,
       operationType: 'expression',
-      lowering: 'webgpu-expression',
+      lowering: this.plan.stateUpdate ? 'webgpu-state-update' : 'webgpu-expression',
       shaderSource: this.kernel.source,
-      reason: 'shape-independent expression shader with execution-time chunk dimensions'
+      reason: this.plan.stateUpdate
+        ? 'Each invocation reads and updates its own state row'
+        : 'shape-independent expression shader with execution-time chunk dimensions'
     });
+    if (this.plan.stateUpdate) {
+      context.recordDecision({
+        operationId: this.plan.stateUpdate.copyId,
+        operationType: 'vector-copy',
+        lowering: 'elided-state-copy',
+        reason: 'The preceding expression writes the state target directly'
+      });
+    }
   }
 
   destroy(): void {

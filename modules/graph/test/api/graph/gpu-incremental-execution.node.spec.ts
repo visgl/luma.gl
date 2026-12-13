@@ -271,3 +271,46 @@ test('merge revisions redraw cached partials and commit only after successful su
     fixture.destroy();
   }
 });
+
+test('incremental publication reports recomputed and moved slots with retry and rotation', () => {
+  const device = new NullDevice({});
+  Object.defineProperty(device, 'type', {value: 'webgpu'});
+  const changes: number[][] = [];
+  let fail = false;
+  const execution = new GPUIncrementalExecution<string, string>(device, {
+    createPartial: data => data,
+    merge: (_partials, graph, indices) => {
+      changes.push([...indices]);
+      if (fail) throw new Error('failed publication');
+      graph.addCopyPass({id: 'publish', compile: () => ({encode: () => {}})});
+    }
+  });
+  const first = {id: 'a', data: 'constant', revision: 0};
+  const second = {id: 'b', data: 'constant', revision: 0};
+  try {
+    execution.update([first, second]);
+    expect(changes.pop()).toEqual([0, 1]);
+    first.revision++;
+    fail = true;
+    expect(() => execution.update([first, second])).toThrow('failed publication');
+    expect(changes.pop()).toEqual([0]);
+    fail = false;
+    execution.update([first, second]);
+    expect(changes.pop()).toEqual([0]);
+    execution.update([second, first]);
+    expect(changes.pop()).toEqual([0, 1]);
+    execution.update([second]);
+    expect(changes.pop()).toEqual([]);
+    execution.update([second], 0, 1);
+    expect(changes.pop()).toEqual([0]);
+    execution.update([second, first], 0, 2);
+    expect(changes.pop()).toEqual([0, 1]);
+    execution.update([second, first], 1, 2);
+    expect(changes.pop()).toEqual([0, 1]);
+    expect(execution.update([second, first], 1, 2).submitted).toBe(false);
+    expect(changes).toEqual([]);
+  } finally {
+    execution.destroy();
+    device.destroy();
+  }
+});

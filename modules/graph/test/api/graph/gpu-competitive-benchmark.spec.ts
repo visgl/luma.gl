@@ -26,12 +26,16 @@ import {
   GPUVector,
   gpuExpression,
   gpuCopy,
+  gpuGroupAggregate,
   GPUIncrementalExecution,
   gpuDrawFullscreen,
   GPUCommandGraph,
   GPUVisibilityWorkflow,
   DrawCommandBuffer
 } from '@luma.gl/graph/api';
+import {gpuTraceTimeWindow} from '@luma.gl/graph/gpu-trace';
+import {gpuTimeSeriesEnvelope} from '@luma.gl/graph/gpu-timeseries';
+import {GPUMatMul, GPUScan} from '@luma.gl/graph/gpu-primitives';
 import {captureGraphWork} from './graph-performance';
 import {makeScatter, ROW_COUNT} from './graph-scatter-fixture';
 import {Model} from '@luma.gl/engine/api';
@@ -116,6 +120,33 @@ async function compare(
         entry.name.startsWith('Web') || entry.name.startsWith('Three')
           ? undefined
           : (await captureGraphWork(device, entry.run)).counts;
+      if (workload === 'trace-analysis') {
+        expect(counters).toMatchObject({
+          commandCompilations: 0,
+          bufferAllocations: 0,
+          copyCommands: 0,
+          submissions: 1,
+          dispatches: entry.name === 'shared selection' ? 6 : 7
+        });
+      }
+      if (workload === 'particle-update' && entry.name === 'GPUGraph') {
+        expect(counters).toMatchObject({
+          dispatches: 1,
+          copyCommands: 0,
+          deviceCopyBytes: 0,
+          submissions: 1,
+          bufferAllocations: 0
+        });
+        expect(entry.peakLiveTransientBytes).toBe(0);
+      }
+      if (device.type === 'webgpu' && entry.name === 'publish dirty slots') {
+        expect(counters).toMatchObject({
+          commandCompilations: 2,
+          copyCommands: 2,
+          deviceCopyBytes: 524288,
+          submissions: 1
+        });
+      }
       console.info(
         'GRAPH_RESULT ' +
           JSON.stringify({
@@ -188,36 +219,48 @@ function graphParticles(device: WebGPUDevice): Case {
   };
 }
 
-function nativeParticles(device: GPUDevice): Case {
+/** Hold workgroup width fixed across raw controls to isolate copy traffic. */
+function nativeParticles(device: GPUDevice, copyBack = false, workgroupSize = 64): Case {
   const buffer = device.createBuffer({
     size: length * 4,
-    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC
+    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST
   });
+  const scratch = copyBack
+    ? device.createBuffer({
+        size: length * 4,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC
+      })
+    : undefined;
   const pipeline = device.createComputePipeline({
     layout: 'auto',
     compute: {
       module: device.createShaderModule({
         code: `
-@group(0) @binding(0) var<storage,read_write> positions:array<f32>;
-@compute @workgroup_size(256) fn main(@builtin(global_invocation_id) id:vec3u){
-  if(id.x<arrayLength(&positions)){ positions[id.x]+=1.; }
+@group(0) @binding(0) var<storage,${copyBack ? 'read' : 'read_write'}> positions:array<f32>;
+${copyBack ? '@group(0) @binding(1) var<storage,read_write> next:array<f32>;' : ''}
+@compute @workgroup_size(${workgroupSize}) fn main(@builtin(global_invocation_id) id:vec3u){
+  if(id.x<arrayLength(&positions)){ ${copyBack ? 'next' : 'positions'}[id.x]=positions[id.x]+1.; }
 }`
       })
     }
   });
   const bindings = device.createBindGroup({
     layout: pipeline.getBindGroupLayout(0),
-    entries: [{binding: 0, resource: {buffer}}]
+    entries: [
+      {binding: 0, resource: {buffer}},
+      ...(scratch ? [{binding: 1, resource: {buffer: scratch}}] : [])
+    ]
   });
   return {
-    name: 'WebGPU in-place',
+    name: copyBack ? 'WebGPU copy-back 64' : `WebGPU in-place ${workgroupSize}`,
     run() {
       const encoder = device.createCommandEncoder();
       const pass = encoder.beginComputePass();
       pass.setPipeline(pipeline);
       pass.setBindGroup(0, bindings);
-      pass.dispatchWorkgroups(Math.ceil(length / 256));
+      pass.dispatchWorkgroups(Math.ceil(length / workgroupSize));
       pass.end();
+      if (scratch) encoder.copyBufferToBuffer(scratch, 0, buffer, 0, length * 4);
       device.queue.submit([encoder.finish()]);
     },
     async verify(frames) {
@@ -235,7 +278,10 @@ function nativeParticles(device: GPUDevice): Case {
         staging.destroy();
       }
     },
-    destroy: () => buffer.destroy()
+    destroy: () => {
+      scratch?.destroy();
+      buffer.destroy();
+    }
   };
 }
 
@@ -277,6 +323,8 @@ test('one million particle coordinates', async ({skip}) => {
   await compare(device, 'particle-update', [
     () => graphParticles(device),
     () => nativeParticles(device.handle),
+    () => nativeParticles(device.handle, false, 256),
+    () => nativeParticles(device.handle, true),
     () => threeParticles(device.handle)
   ]);
 }, 120000);
@@ -308,7 +356,8 @@ afterAll(async () => {
   for (const pending of devices.values()) (await pending).destroy();
 });
 
-function stream(device: Device, full: boolean): Case {
+/** Compare query invalidation, partial reuse and retained output publication. */
+function stream(device: Device, full: boolean, retained = false): Case {
   const rows = 65536;
   const batches = Array.from({length: 8}, (_, index) => ({
     id: String(index),
@@ -344,20 +393,21 @@ function stream(device: Device, full: boolean): Case {
       });
       return partial;
     },
-    merge(partials, graph) {
-      partials.forEach((data, index) =>
+    merge(partials, graph, changedIndices) {
+      for (const index of retained ? changedIndices : partials.keys()) {
+        const data = partials[index];
         graph.add({
           id: 'publish' + index,
           command: 'copyRows',
           source: graph.importGPUData('source' + index, data),
           destination: graph.importGPUData('target' + index, destination[index])
-        })
-      );
+        });
+      }
     }
   });
   let frame = 0;
   return {
-    name: full ? 'invalidate all' : 'one dirty batch',
+    name: full ? 'invalidate all' : retained ? 'publish dirty slots' : 'one dirty batch',
     run() {
       frame++;
       batches[0].revision++;
@@ -386,7 +436,11 @@ for (const [backend, getDevice] of [
   test(backend + ' streaming 8 batches', async ({skip}) => {
     const device = await getDevice();
     if (!device) return skip();
-    await compare(device, 'streaming', [() => stream(device, true), () => stream(device, false)]);
+    await compare(device, 'streaming', [
+      () => stream(device, true),
+      () => stream(device, false),
+      () => stream(device, false, true)
+    ]);
   }, 120000);
 }
 
@@ -925,3 +979,393 @@ async function measureQueueSpan(device: Device, entry: Case) {
     queries.destroy();
   }
 }
+
+/** Rectangular edge tiles and exactly representable operands expose indexing mistakes. */
+function denseProduct(device: WebGPUDevice, native: boolean): Case {
+  const rows = 127;
+  const inner = 129;
+  const columns = 131;
+  const left = Float32Array.from({length: rows * inner}, (_, index) => ((index * 7) % 17) - 8);
+  const right = Float32Array.from({length: inner * columns}, (_, index) => ((index * 5) % 13) - 6);
+  const resources = [left, right, new Float32Array(rows * columns)].map(data =>
+    device.createBuffer({data, usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST})
+  );
+  let executable: ReturnType<GPUCommandGraph['compile']> | undefined;
+  let run: () => void;
+  if (native) {
+    const backend = device.handle;
+    const pipeline = backend.createComputePipeline({
+      layout: 'auto',
+      compute: {
+        module: backend.createShaderModule({
+          code: `
+@group(0) @binding(0) var<storage, read> left: array<f32>;
+@group(0) @binding(1) var<storage, read> right: array<f32>;
+@group(0) @binding(2) var<storage, read_write> result: array<f32>;
+var<workgroup> tileLeft: array<array<f32, 16>, 16>;
+var<workgroup> tileRight: array<array<f32, 16>, 16>;
+@compute @workgroup_size(16, 16)
+fn main(@builtin(global_invocation_id) position: vec3u, @builtin(local_invocation_id) lane: vec3u) {
+  var sum = 0.0;
+  for (var start = 0u; start < ${inner}u; start += 16u) {
+    var a = 0.0;
+    var b = 0.0;
+    if (position.y < ${rows}u && start + lane.x < ${inner}u) {
+      a = left[position.y * ${inner}u + start + lane.x];
+    }
+    if (position.x < ${columns}u && start + lane.y < ${inner}u) {
+      b = right[(start + lane.y) * ${columns}u + position.x];
+    }
+    tileLeft[lane.y][lane.x] = a;
+    tileRight[lane.y][lane.x] = b;
+    workgroupBarrier();
+    for (var offset = 0u; offset < 16u; offset++) {
+      sum += tileLeft[lane.y][offset] * tileRight[offset][lane.x];
+    }
+    workgroupBarrier();
+  }
+  if (position.x < ${columns}u && position.y < ${rows}u) {
+    result[position.y * ${columns}u + position.x] = sum;
+  }
+}`
+        })
+      }
+    });
+    const group = backend.createBindGroup({
+      layout: pipeline.getBindGroupLayout(0),
+      entries: resources.map((buffer, binding) => ({binding, resource: {buffer: buffer.handle}}))
+    });
+    run = () => {
+      const encoder = backend.createCommandEncoder();
+      const pass = encoder.beginComputePass();
+      pass.setPipeline(pipeline);
+      pass.setBindGroup(0, group);
+      pass.dispatchWorkgroups(Math.ceil(columns / 16), Math.ceil(rows / 16));
+      pass.end();
+      backend.queue.submit([encoder.finish()]);
+    };
+  } else {
+    const graph = new GPUCommandGraph(device);
+    const views = resources.map((buffer, index) =>
+      graph.createDataView(
+        graph.importBuffer(
+          {id: 'matrix-' + index, usage: buffer.usage, byteLength: buffer.byteLength},
+          buffer
+        ),
+        {
+          format: 'float32',
+          length: buffer.byteLength / 4
+        }
+      )
+    );
+    graph.add(
+      new GPUMatMul({
+        left: views[0],
+        right: views[1],
+        output: views[2],
+        m: rows,
+        k: inner,
+        n: columns
+      })
+    );
+    const compiled = graph.compile();
+    executable = compiled;
+    run = () => {
+      const encoder = device.createCommandEncoder();
+      try {
+        compiled.encode(encoder, {parameters: undefined});
+        device.submit(encoder.finish());
+      } finally {
+        encoder.destroy();
+      }
+    };
+  }
+  return {
+    name: native ? 'WebGPU tiled 16x16' : 'GPUMatMul',
+    run,
+    peakLiveTransientBytes: executable?.stats.peakLiveTransientBytes,
+    async verify() {
+      const bytes = await resources[2].readAsync();
+      const product = new Float32Array(bytes.buffer, bytes.byteOffset, rows * columns);
+      for (let index = 0; index < product.length; index++) {
+        const row = Math.floor(index / columns);
+        const column = index % columns;
+        let expected = 0;
+        for (let offset = 0; offset < inner; offset++) {
+          expected += left[row * inner + offset] * right[offset * columns + column];
+        }
+        if (product[index] !== expected) throw new Error('Incorrect product at ' + index);
+      }
+    },
+    destroy() {
+      executable?.destroy();
+      for (const buffer of resources) buffer.destroy();
+    }
+  };
+}
+
+test('dense matrix product with partial tiles', async ({skip}) => {
+  const device = await getBenchmarkWebGPUDevice();
+  if (!(device instanceof WebGPUDevice)) return skip();
+  await compare(device, 'dense-product', [
+    () => denseProduct(device, true),
+    () => denseProduct(device, false)
+  ]);
+}, 120000);
+
+/** Compare exclusive uint32 scans over the same resident input, including integer wraparound. */
+function prefixScan(device: WebGPUDevice, native: boolean): Case {
+  const count = 256 * 256;
+  const values = Uint32Array.from({length: count}, (_, index) =>
+    index % 257 === 0 ? 0xffffffff : index % 11
+  );
+  const input = device.createBuffer({data: values, usage: Buffer.STORAGE | Buffer.COPY_DST});
+  const output = device.createBuffer({
+    byteLength: values.byteLength,
+    usage: Buffer.STORAGE | Buffer.COPY_SRC
+  });
+  let executable: ReturnType<GPUCommandGraph['compile']> | undefined;
+  let totals: GPUBuffer | undefined;
+  let run: () => void;
+  if (native) {
+    const backend = device.handle;
+    totals = backend.createBuffer({size: 256 * 4, usage: GPUBufferUsage.STORAGE});
+    const module = backend.createShaderModule({
+      code: `
+@group(0) @binding(0) var<storage, read> source: array<u32>;
+@group(0) @binding(1) var<storage, read_write> result: array<u32>;
+@group(0) @binding(2) var<storage, read_write> blocks: array<u32>;
+var<workgroup> sums: array<u32, 256>;
+fn exclusive(value: u32, lane: u32) -> u32 {
+  sums[lane] = value;
+  workgroupBarrier();
+  for (var stride = 1u; stride < 256u; stride *= 2u) {
+    var prior = 0u;
+    if (lane >= stride) { prior = sums[lane - stride]; }
+    workgroupBarrier();
+    sums[lane] += prior;
+    workgroupBarrier();
+  }
+  return sums[lane] - value;
+}
+@compute @workgroup_size(256) fn localScan(@builtin(global_invocation_id) position: vec3u,
+    @builtin(local_invocation_index) lane: u32) {
+  result[position.x] = exclusive(source[position.x], lane);
+  if (lane == 255u) { blocks[position.x / 256u] = sums[lane]; }
+}
+@compute @workgroup_size(256) fn blockScan(@builtin(local_invocation_index) lane: u32) {
+  blocks[lane] = exclusive(blocks[lane], lane);
+}
+@compute @workgroup_size(256) fn scatterOffsets(@builtin(global_invocation_id) position: vec3u) {
+  result[position.x] += blocks[position.x / 256u];
+}`
+    });
+    const buffers = [input.handle, output.handle, totals];
+    const passes = ['localScan', 'blockScan', 'scatterOffsets'].map((entryPoint, index) => {
+      const pipeline = backend.createComputePipeline({
+        layout: 'auto',
+        compute: {module, entryPoint}
+      });
+      const bindings = index === 0 ? [0, 1, 2] : index === 1 ? [2] : [1, 2];
+      const group = backend.createBindGroup({
+        layout: pipeline.getBindGroupLayout(0),
+        entries: bindings.map(binding => ({binding, resource: {buffer: buffers[binding]}}))
+      });
+      return {pipeline, group, groups: index === 1 ? 1 : 256};
+    });
+    run = () => {
+      const encoder = backend.createCommandEncoder();
+      const pass = encoder.beginComputePass();
+      for (const {pipeline, group, groups} of passes) {
+        pass.setPipeline(pipeline);
+        pass.setBindGroup(0, group);
+        pass.dispatchWorkgroups(groups);
+      }
+      pass.end();
+      backend.queue.submit([encoder.finish()]);
+    };
+  } else {
+    const graph = new GPUCommandGraph(device);
+    const views = [input, output].map((buffer, index) =>
+      graph.createDataView(
+        graph.importBuffer(
+          {id: 'scan-' + index, byteLength: buffer.byteLength, usage: buffer.usage},
+          buffer
+        ),
+        {format: 'uint32', length: count}
+      )
+    );
+    graph.add(new GPUScan({input: views[0], output: views[1], mode: 'exclusive'}));
+    const compiled = graph.compile();
+    executable = compiled;
+    run = () => {
+      const encoder = device.createCommandEncoder();
+      try {
+        compiled.encode(encoder, {parameters: undefined});
+        device.submit(encoder.finish());
+      } finally {
+        encoder.destroy();
+      }
+    };
+  }
+  return {
+    name: native ? 'WebGPU three dispatch scan' : 'GPUScan',
+    run,
+    peakLiveTransientBytes: executable?.stats.peakLiveTransientBytes ?? 1024,
+    async verify() {
+      const bytes = await output.readAsync();
+      const actual = new Uint32Array(bytes.buffer, bytes.byteOffset, count);
+      let sum = 0;
+      for (let index = 0; index < count; index++) {
+        if (actual[index] !== sum) throw new Error('Incorrect prefix at ' + index);
+        sum = (sum + values[index]) >>> 0;
+      }
+    },
+    destroy() {
+      executable?.destroy();
+      totals?.destroy();
+      input.destroy();
+      output.destroy();
+    }
+  };
+}
+
+test('exclusive prefix scan over 65536 words', async ({skip}) => {
+  const device = await getBenchmarkWebGPUDevice();
+  if (!(device instanceof WebGPUDevice)) return skip();
+  await compare(device, 'prefix-scan', [
+    () => prefixScan(device, true),
+    () => prefixScan(device, false)
+  ]);
+}, 120000);
+
+/** Same GPU-resident analytics job with one shared selection or two independent selections. */
+function traceAnalysis(device: Device, shared: boolean): Case {
+  const rows = 65536;
+  const bins = 256;
+  const groupCount = 16;
+  const starts = Float32Array.from({length: rows}, (_, index) => index);
+  const durations = Float32Array.from(starts, value => value % 13);
+  const groups = Uint32Array.from(starts, value => value % groupCount);
+  const window = Float32Array.of(1003, rows - 999);
+  const expectedTotals = new Float32Array(groupCount);
+  const expectedCoverage = new Uint32Array(bins * 2);
+  const expectedSpans = new Float32Array(bins);
+  const minima = new Float32Array(bins).fill(Infinity);
+  const maxima = new Float32Array(bins).fill(-Infinity);
+  for (let index = 0; index < rows; index++) {
+    const duration = durations[index];
+    if (!duration || starts[index] >= window[1] || starts[index] + duration <= window[0]) continue;
+    const bin = Math.floor((index * bins) / rows);
+    expectedTotals[groups[index]] += duration;
+    expectedCoverage[bin * 2]++;
+    minima[bin] = Math.min(minima[bin], duration);
+    maxima[bin] = Math.max(maxima[bin], duration);
+    expectedSpans[bin] = maxima[bin] - minima[bin];
+  }
+  function column<Format extends 'uint32' | 'float32' | 'uint32x2'>(
+    name: string,
+    format: Format,
+    data: Float32Array | Uint32Array
+  ) {
+    const buffer = device.createBuffer({data, usage: Buffer.STORAGE | Buffer.COPY_SRC});
+    return new GPUVector({
+      name,
+      type: 'data',
+      format,
+      ownsData: true,
+      data: [new GPUData({buffer, format, length: format === 'uint32x2' ? 1 : data.length})]
+    });
+  }
+  const graph = new GPUGraph();
+  graph.addInput('starts', {type: 'vector', format: 'float32'});
+  graph.addInput('durations', {type: 'vector', format: 'float32'});
+  graph.addInput('window', {type: 'vector', format: 'float32'});
+  graph.addInput('groups', {type: 'vector', format: 'uint32'});
+  graph.addInput('range', {type: 'vector', format: 'uint32x2'});
+  for (const output of shared ? ['visible'] : ['visible', 'secondMask']) {
+    graph.add(gpuTraceTimeWindow, {
+      startTimes: 'starts',
+      durations: 'durations',
+      domain: 'window',
+      output
+    });
+  }
+  graph.add(gpuGroupAggregate, {
+    keys: 'groups',
+    values: 'durations',
+    mask: 'visible',
+    operation: 'sum',
+    groupCount,
+    output: 'totals'
+  });
+  graph.add(gpuTimeSeriesEnvelope, {
+    values: 'durations',
+    selection: shared ? 'visible' : 'secondMask',
+    range: 'range',
+    bins,
+    output: 'envelope',
+    sourceIds: 'sampleIds',
+    counts: 'coverage'
+  });
+  graph.add(gpuExpression, {expression: 'envelope.y - envelope.x', output: 'spans'});
+  const compiled = graph.compile(device, {
+    outputs: {
+      totals: {type: 'vector', format: 'float32'},
+      coverage: {type: 'vector', format: 'uint32x2'},
+      spans: {type: 'vector', format: 'float32'}
+    }
+  });
+  const inputs = {
+    starts: column('starts', 'float32', starts),
+    durations: column('durations', 'float32', durations),
+    window: column('window', 'float32', window),
+    groups: column('groups', 'uint32', groups),
+    range: column('range', 'uint32x2', Uint32Array.of(0, rows))
+  };
+  const executable = compiled.instantiate({inputs});
+  const emptyWindow = column('window', 'float32', Float32Array.of(rows + 20, rows + 40));
+  return {
+    name: shared ? 'shared selection' : 'independent selections',
+    peakLiveTransientBytes: executable.inspect().memory.peakLiveTransientBytes,
+    run: () => executable.execute(),
+    async verify() {
+      for (const [key, expected] of [
+        ['totals', expectedTotals],
+        ['coverage', expectedCoverage],
+        ['spans', expectedSpans]
+      ] as const) {
+        const source = executable.outputs[key].data[0].buffer;
+        const bytes = await (source instanceof Buffer ? source : source.buffer).readAsync();
+        const values =
+          expected instanceof Float32Array
+            ? new Float32Array(bytes.buffer, bytes.byteOffset, expected.length)
+            : new Uint32Array(bytes.buffer, bytes.byteOffset, expected.length);
+        expect(values).toEqual(expected);
+      }
+      executable.rebind({inputs: {window: emptyWindow}});
+      executable.execute();
+      for (const output of Object.values(executable.outputs)) {
+        const source = output.data[0].buffer;
+        const bytes = await (source instanceof Buffer ? source : source.buffer).readAsync();
+        expect(bytes.every(value => value === 0)).toBe(true);
+      }
+      executable.rebind({inputs: {window: inputs.window}});
+    },
+    destroy() {
+      executable.destroy();
+      emptyWindow.destroy();
+      compiled.destroy();
+      for (const vector of Object.values(inputs)) vector.destroy();
+    }
+  };
+}
+
+test('trace window to grouped totals and time-series spans', async ({skip}) => {
+  const device = await getBenchmarkWebGPUDevice();
+  if (!device) return skip();
+  await compare(device, 'trace-analysis', [
+    () => traceAnalysis(device, false),
+    () => traceAnalysis(device, true)
+  ]);
+});

@@ -32,8 +32,17 @@ export type GPUIncrementalExecutionProps<Data, Partial> = {
   id?: string;
   /** Record work for one batch; allocate persistent results through context.createData(). */
   createPartial: (data: Data, context: GPUIncrementalContext) => Partial;
-  /** Record the final result, including the empty-input identity, into caller-owned outputs. */
-  merge: (partials: readonly Partial[], graph: GPUCommandGraph) => void;
+  /**
+   * Record the final result, including the empty-input identity, into caller-owned outputs.
+   * changedIndices lists recomputed or moved slots, or every slot on a new merge revision.
+   * Only skip other slots for retained, independent destinations with stable offsets.
+   * The callback remains responsible for removing stale trailing results on shrink.
+   */
+  merge: (
+    partials: readonly Partial[],
+    graph: GPUCommandGraph,
+    changedIndices: readonly number[]
+  ) => void;
 };
 
 /** Actual work recorded and submitted by one update, without GPU readback. */
@@ -128,7 +137,7 @@ export class GPUIncrementalExecution<Data, Partial> {
         if (this.mergeRevision === mergeRevision) return this.unchanged;
         this.updating = true;
         try {
-          const counts = this.submitMerge(this.values, []);
+          const counts = this.submitMerge(this.values, [], [...this.values.keys()]);
           this.mergeRevision = mergeRevision;
           return Object.freeze({...this.unchanged, ...counts, mergeOnly: true, submitted: true});
         } finally {
@@ -194,7 +203,18 @@ export class GPUIncrementalExecution<Data, Partial> {
         computedBatchIds.push(batch.id);
       }
       const values = Object.freeze([...next.values()].map(partial => partial.value));
-      const {batchNodeCount, mergeNodeCount} = this.submitMerge(values, compiled);
+      // Compare cache entries, not partial values. A callback can return the
+      // same object even when it records a new computation.
+      const previousOrder = this.cache.values();
+      const changedIndices: number[] = [];
+      let index = 0;
+      for (const partial of next.values()) {
+        if (mergeRevision !== this.mergeRevision || previousOrder.next().value !== partial) {
+          changedIndices.push(index);
+        }
+        index++;
+      }
+      const {batchNodeCount, mergeNodeCount} = this.submitMerge(values, compiled, changedIndices);
       this.values = values;
       const previousCache = this.cache;
       this.cache = next;
@@ -237,10 +257,14 @@ export class GPUIncrementalExecution<Data, Partial> {
   }
 
   /** Encode the changed batch commands and final pass into a single submission. */
-  private submitMerge(values: readonly Partial[], compiled: readonly CompiledGPUCommandGraph[]) {
+  private submitMerge(
+    values: readonly Partial[],
+    compiled: readonly CompiledGPUCommandGraph[],
+    changedIndices: number[]
+  ) {
     const Graph = this.device.type === 'webgl' ? GPUCommandGraphBuilder : GPUCommandGraph;
     using graph = new Graph(this.device, {id: `${this.id}-merge`});
-    this.props.merge(values, graph);
+    this.props.merge(values, graph, Object.freeze(changedIndices));
     const merge = graph.compile();
     try {
       const encoder = this.device.createCommandEncoder({id: this.id});

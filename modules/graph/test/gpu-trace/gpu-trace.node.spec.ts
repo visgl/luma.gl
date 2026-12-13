@@ -11,6 +11,7 @@ import {
   GPUGraphBufferHandle,
   GPUGraphDataView
 } from '../../src/api/graph/commands/gpu-command-graph';
+import {rebindable} from '../../src/api/graph/compiler/gpu-graph-lowering';
 import * as traceModule from '@luma.gl/graph/gpu-trace';
 import {
   GPUTraceAnalyticsOutputLayout,
@@ -20,6 +21,18 @@ import {
   getGPUTracePickingShader
 } from '@luma.gl/graph/gpu-trace';
 import {describe, expect, test} from 'vitest';
+
+test('trace commands do not pass replay permission to custom copies', () => {
+  const configured = traceModule.gpuTraceTimeWindow.configure({
+    startTimes: 'starts',
+    durations: 'durations',
+    domain: [0, 10],
+    output: 'selected'
+  });
+  const custom = {...configured, createNodes: () => []};
+  expect(Object.hasOwn(configured, rebindable)).toBe(true);
+  expect(Object.hasOwn(custom, rebindable)).toBe(false);
+});
 
 const TRACE_RUNTIME_EXPORTS = [
   'GPUTraceScene',
