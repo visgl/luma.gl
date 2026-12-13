@@ -167,6 +167,34 @@ Top-K sorts each changed source batch and retains only `min(K, batch.length)` ca
 
 For dense grouped sums with floating contributions, use the existing primitive's finite-value semantics. Unsigned sums and histogram/group counts retain uint32 overflow semantics. Cache contents are GPU results, not a mechanism for correcting numeric overflow.
 
+## Publishing changed slots[​](#publishing-changed-slots "Direct link to Publishing changed slots")
+
+When each partial maps to an independent persistent output, the third callback argument lets you publish only changed positions. Existing two-argument callbacks keep working.
+
+```
+merge(partials, graph, changedIndices) {
+
+  for (const index of changedIndices) {
+
+    graph.add({
+
+      id: 'publish' + index,
+
+      command: 'copyRows',
+
+      source: graph.importGPUData('source' + index, partials[index]),
+
+      destination: graph.importGPUData('target' + index, destination[index])
+
+    });
+
+  }
+
+}
+```
+
+Indices are in the new snapshot's order and include new, recomputed and moved slots. A new merge revision marks every live slot. Advance it whenever the destination is replaced or invalidated, including after a partial write outside the executor's control. On shrink the callback must retire trailing positions itself, even if the list is empty. Use all partials for a global reduction or when preceding lengths determine offsets.
+
 ## Lifecycle, failures, and instrumentation[​](#lifecycle-failures-and-instrumentation "Direct link to Lifecycle, failures, and instrumentation")
 
 * `createPartial(data, context)` records commands into `context.graph` and returns any typed partial description. `context.createData(format, length)` allocates executor-owned persistent scalar storage, distinct from graph-owned transient scratch. Supported formats are `uint32`, `sint32`, and `float32`; each allocation must fit the device storage-binding limit.
@@ -176,4 +204,4 @@ For dense grouped sums with floating contributions, use the existing primitive's
 * Partial buffers are retained until replacement, removal, or `destroy()`. Compiled graphs and transient scratch are released after submission. Source buffers remain caller-owned throughout. Source changes and queue writes must precede `update()` on the same device.
 * Returned frozen statistics include `computedBatchIds`, `reusedBatchIds`, `removedBatchIds`, `invalidation`, `batchNodeCount`, `mergeNodeCount`, `cachedByteLength`, and `submitted`. Node counts come from actual graph encoding; they include compute and copy commands, not GPU timing measurements. Cache bytes count persistent allocations, including minimum empty-buffer capacity; they exclude borrowed sources, final outputs, and temporary merge scratch.
 
-The cache retains every live batch partial. Bound memory by removing old batches, as the example's six-batch rolling window does. The current merge rebuilds and reads all live partials after a change: it avoids unchanged **source** work, but does not promise O(1) total append cost. Hierarchical merge caches, automatic eviction, asynchronous compilation, and incremental query planning remain future optimizations.
+The cache retains every live batch partial. Bound memory by removing old batches, as the example's six-batch rolling window does. Snapshot comparison still visits all live entries on a change. Publishing only changed slots reduces GPU traffic while global reductions still read all partials. Hierarchical merge caches, automatic eviction, asynchronous compilation, and incremental query planning remain future optimizations.
