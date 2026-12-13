@@ -118,7 +118,7 @@ for (const [backend, getDevice] of [
       particles.add(gpuExpression, {output: 'next', expression: 'positions + 1'});
       particles.add(gpuCopy, {input: 'next', target: 'positions'});
       let frames = 0;
-      await measure(
+      const update = await measure(
         device,
         'particles',
         () => {
@@ -134,6 +134,14 @@ for (const [backend, getDevice] of [
         },
         annotate
       );
+      if (backend === 'webgpu') {
+        expect(update).toMatchObject({
+          copyCommands: 0,
+          deviceCopyBytes: 0,
+          dispatches: 1,
+          commandCompilations: 0
+        });
+      }
       expect(await readFloats(values)).toEqual(Array(ROW_COUNT).fill(1 + frames));
     } finally {
       values.destroy();
@@ -427,5 +435,43 @@ test('mixed residency counts one upload and one terminal readback', async ({skip
     await annotate(JSON.stringify({workload: 'mixed', backend: device.type, ...summary}));
   } finally {
     compiled.destroy();
+  }
+});
+
+test('direct state updates preserve chunk identity and keep selected snapshots independent', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  for (const selected of [false, true]) {
+    const positions = makeColumn(device, 2);
+    const buffers = positions.data.map(chunk => chunk.buffer);
+    const graph = new GPUGraph({state: {positions: {type: 'vector', format: 'float32'}}});
+    graph.add(gpuExpression, {output: 'next', expression: 'positions + positions'});
+    graph.add(gpuCopy, {input: 'next', target: 'positions'});
+    const compiled = graph.compile<Record<string, GPUVector>>(device, {
+      outputs: selected ? ['next'] : []
+    });
+    try {
+      const executable = compiled.instantiate({state: {positions}});
+      try {
+        const {counts} = await captureGraphWork(device, () => executable.execute());
+        expect(counts.copyCommands).toBe(selected ? 2 : 0);
+        expect(counts.dispatches).toBe(2);
+        if (!selected) expect(executable.inspect().memory.physicalTransientResourceBytes).toBe(0);
+        expect(positions.data.map(chunk => chunk.buffer)).toEqual(buffers);
+        const expected = [...Array(ROW_COUNT / 2).fill(2), ...Array(ROW_COUNT / 2).fill(4)];
+        expect(await readFloats(positions)).toEqual(expected);
+        if (selected) {
+          expect(executable.outputs['next'].data[0].buffer).not.toBe(buffers[0]);
+          expect(await readFloats(executable.outputs['next'])).toEqual(expected);
+        }
+      } finally {
+        executable.destroy();
+      }
+    } finally {
+      compiled.destroy();
+      positions.destroy();
+    }
   }
 });

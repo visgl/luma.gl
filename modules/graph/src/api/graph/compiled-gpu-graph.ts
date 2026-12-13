@@ -41,6 +41,7 @@ import {
   type GPUGraphExecutionBindings,
   type GPUGraphRunOptions
 } from './compiler/gpu-expression-plan';
+import {planStateUpdate} from './compiler/gpu-state-update';
 import {planExpressionFusion} from './compiler/gpu-expression-fusion';
 import type {GPUExpressionKernel} from './expressions/gpu-expression-kernel';
 import {GPUFullscreenDrawStep} from './operations/gpu-fullscreen-draw-step';
@@ -107,6 +108,8 @@ export class CompiledGPUGraph<
   private readonly cacheCounters = {hits: 0, misses: 0, bypasses: 0, capacityEvictions: 0};
   /** Optimized physical operations and their source decisions. */
   private readonly fusion: ReturnType<typeof planExpressionFusion>;
+  /** Candidate for a direct write after execution bindings pass alias validation. */
+  private readonly stateUpdate?: ReturnType<typeof planStateUpdate>;
   private readonly fuseExpressions: boolean;
   private readonly maxCachedExecutables: number;
   /** Per-stage idle scratch budget, in bytes. */
@@ -164,6 +167,9 @@ export class CompiledGPUGraph<
       device.limits.maxStorageBuffersPerShaderStage,
       this.stageLowerings.length > 0
     );
+    if (device.type === 'webgpu' && !this.stageLowerings.length) {
+      this.stateUpdate = planStateUpdate(this.program);
+    }
     this.compiler = new GPUGraphCompiler(device, [
       ...(lowerings ?? options.lowerings ?? []),
       {
@@ -222,7 +228,7 @@ export class CompiledGPUGraph<
       this.program.operationContracts
     );
     try {
-      for (const plan of this.fusion.plans)
+      for (const plan of this.stateUpdate ? [this.stateUpdate] : this.fusion.plans)
         this.kernels.set(
           plan.operation,
           new plan.operation.definition[device.type === 'webgl' ? 'lowerWebGL' : 'lowerWebGPU'](
@@ -536,6 +542,19 @@ export class CompiledGPUGraph<
         }
         return this.leaseExecutable(invocation, entry, slots, 'hit', releaseState);
       }
+      // Slot validation requires disjoint, dense storage for every chunk and
+      // every other input. Fall back to the original copy for unknown aliases.
+      const update = slots ? this.stateUpdate : undefined;
+      if (this.stateUpdate && !update) {
+        // Build the fallback pipeline only when a binding requires it.
+        const original = this.program.expressions[0];
+        if (!this.kernels.has(original.operation)) {
+          this.kernels.set(
+            original.operation,
+            new original.operation.definition.lowerWebGPU(this.device, this.program, original)
+          );
+        }
+      }
       const resolved = new GPUGraph();
       for (const scalar of this.program.scalars) resolved.compiler.scalar(scalar.id, scalar.format);
       const vectors: Record<string, GPUVector> = Object.create(null);
@@ -552,7 +571,8 @@ export class CompiledGPUGraph<
         if (typeof value === 'number') scalars[name] = value;
       }
       for (const vector of this.program.vectors) {
-        if (this.fusion.removed.has(vector.id)) continue;
+        if (this.fusion.removed.has(vector.id) || update?.stateUpdate?.intermediate === vector.id)
+          continue;
         const binding = vectors[vector.id];
         const transient = invocation.transientVectors.get(vector.id);
         if (transient) {
@@ -597,7 +617,7 @@ export class CompiledGPUGraph<
         });
         textures[texture.id] = binding;
       }
-      resolved.add(this.fusion.operations);
+      resolved.add(update ? update.operation : this.fusion.operations);
       if (persistent)
         packed = new GPUExecutableParameters(this.device, this.program.scalars, scalars);
       const compilation = this.compiler.compile(resolved, {
