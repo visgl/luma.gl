@@ -166,6 +166,7 @@ const browserBenchmarkTestPatterns = [
   'modules/graph/test/api/graph/gpu-expression-reuse-benchmark.spec.ts',
   'modules/graph/test/api/graph/gpu-fragmentation-benchmark.spec.ts',
   'modules/graph/test/gpu-primitives/gpu-group-aggregation-benchmark.spec.ts',
+  'modules/graph/test/geospatial/gpu-spatial-analytics-benchmark.spec.ts',
   'modules/graph/test/geospatial/gpu-spatial-query-benchmark.spec.ts',
   'modules/graph/test/api/graph/gpu-workgroup-reduction-benchmark.spec.ts',
   'modules/graph/test/api/graph/gpu-workgroup-scan-benchmark.spec.ts',

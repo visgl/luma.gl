@@ -42,6 +42,7 @@ A Yes applies to the exact pipeline and layout listed. Untested means no claim a
 | Parquet PLAIN BOOLEAN → dataframe filter → stable compaction | Two packed pages, three and two rows | Untested | Untested | Yes | Untested | Short second page |
 | Point radius → grouped counts + compaction → gather → indirect draw | Six points, one invalid, repeated labels and a shrinking instance count | Untested | Untested | Yes | Untested | Invalid gather count view |
 | Crossfilter → trace window → envelope + compacted detail gather | Eight spans, two bins, changing brush and independent sample validity | Untested | Untested | Yes | Untested | Invalid gather count view |
+| Arrow → projection → polygon → regional counts + indirect map | Three uneven batches, a hole, batch replacement and target resize | Untested | Untested | Yes | Untested | Changed batch layout |
 <!-- compatibility -->
 
 ## From a selection to a consumer
