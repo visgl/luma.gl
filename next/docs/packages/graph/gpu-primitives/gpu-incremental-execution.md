@@ -111,7 +111,7 @@ execution.destroy(); // Releases cached partials, never source vectors or output
 
 ## Change tracking and invalidation[​](#change-tracking-and-invalidation "Direct link to Change tracking and invalidation")
 
-`update(batches, revision = 0)` accepts a **complete ordered snapshot**, not a list of deltas. Each entry contains a unique string `id`, a nonnegative safe-integer `revision`, and `data`. Revisions are equality tokens; increasing them is a convenient application convention.
+`update(batches, revision = 0, mergeRevision = 0)` accepts a **complete ordered snapshot**, not a list of deltas. Each entry contains a unique string `id`, a nonnegative safe-integer `revision`, and `data`. Revisions are equality tokens; increasing them is a convenient application convention.
 
 | Change                                         | Batch work                                        | Merge work                               |
 | ---------------------------------------------- | ------------------------------------------------- | ---------------------------------------- |
@@ -121,11 +121,30 @@ execution.destroy(); // Releases cached partials, never source vectors or output
 | Omit an ID                                     | None for surviving batches; free removed partials | All remaining partials                   |
 | Reorder IDs                                    | None                                              | Merge in new order                       |
 | Identical ordered snapshot                     | None                                              | None; no submission                      |
+| Change only the merge revision                 | None                                              | Redraw or publish to a new target        |
 | Change the update-level revision               | Every live batch                                  | All new partials                         |
 
 **Input byte changes are explicit.** After writing a borrowed buffer, changing a mask, changing chunk topology inside an existing vector, or replacing a dynamic buffer's physical storage, bump that batch's revision. If a shared parameter changes the meaning of all partials, bump the update-level revision. A new wrapper identity conservatively invalidates the batch even when its revision is unchanged. Never use batch position as a stable source-row identity.
 
 Callbacks must be deterministic for their declared batch and query revision. A batch callback must not depend on other batches, the snapshot position, or unversioned mutable state. Split independent views into separate executors to avoid invalidating unrelated statistics when only one parameter changes. The example deliberately uses one composite query and invalidates all its partials when histogram domain changes.
+
+### Redraw from cached batches[​](#redraw-from-cached-batches "Direct link to Redraw from cached batches")
+
+For a camera change, a different framebuffer or a style applied only in the final draw, change the third argument. Keep the batch and query revisions stable. A new merge revision invokes the existing merge callback with the same ordered partials, so it can capture the new target. The returned statistics report `mergeOnly: true`, zero batch nodes and `invalidation: 'none'` because the partials are still valid.
+
+```
+execution.update(batches, queryRevision, viewRevision);
+
+viewRevision++;
+
+const redraw = execution.update(batches, queryRevision, viewRevision);
+
+const unchanged = execution.update(batches, queryRevision, viewRevision);
+```
+
+The last call compares IDs, revisions and data identities in order. It reuses the frozen statistics for an unchanged frame and skips command compilation and submission. Use a new merge revision on each frame when presenting to a changing surface.
+
+On WebGL 2, use buffer copies and render passes in both callbacks. Compute passes require WebGPU. Partial buffers created by `createData` support vertex attributes on both backends. Import each partial with `graph.importGPUData` and use the resulting view in `GPURenderInputs`. This keeps chunks separate as batches arrive and expire. WebGL executes draws during encoding. If a later operation throws, retry the update to redraw the caller-owned target. Already issued draws cannot be undone.
 
 ## Supported decompositions and broader recomputation[​](#supported-decompositions-and-broader-recomputation "Direct link to Supported decompositions and broader recomputation")
 
