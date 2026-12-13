@@ -37,4 +37,10 @@ The [benchmark](../../modules/graph/test/geospatial/gpu-spatial-analytics-benchm
 
 The first measurement starts with parsed CSV fields. The second subtracts Arrow construction from that same observation. Both rebuild the job on a warm device with existing targets. The full resident computation reruns projection, selection, grouping and drawing on uploaded inputs. File I/O, CSV parsing, device startup, validation readbacks and disposal are excluded. These are wall times including CPU work and synchronization. They do not isolate shader time or establish a lead over another framework.
 
-The fixture assumes immutable batches with the same schema and lengths on replacement. Each nonempty batch needs one storage binding for its partial histogram, plus one shared output binding. More batches would require a hierarchical merge. Timing is opt-in and there is no latency gate.
+These measurements use immutable, fixed-length batches. Timing is opt-in and there is no latency gate.
+
+## Changing batch layouts
+
+Call the fixture’s `resize(sources)` before `run` when lengths or batch counts change. Replacements stage new allocations and the reduction before releasing the old layout. A failed allocation leaves the previous job usable. Same-length slots keep their storage, and unchanged Arrow objects keep their projected data. Shrinking the list still refreshes the totals when every remaining slot is clean.
+
+Each reduction pass binds up to `maxStorageBuffersPerShaderStage - 1` partial histograms. The first overwrites the result and subsequent passes accumulate into it in order. This bounds the number of bindings per pass. Storage for individual batches still grows with the number of resident rows. The resize and multi-pass tests are correctness checks outside the timing runs.

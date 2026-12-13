@@ -26,10 +26,10 @@ This evidence covers specific operations and shapes. Track each handoff independ
 
 | Tranche | Coverage in the stack | Remaining work |
 | --- | --- | --- |
-| 1. Compatibility matrix | #4335 generates [seven WebGPU rows](https://github.com/visgl/luma.gl/blob/9b32b65250168b0f50a6642d75570c37b6c42c9e/dev-docs/roadmaps/gpugraph-compatibility.md) with a drift check and rejection cases. | Record internal copy bytes per path. Keep untested backends and execution modes explicit. |
-| 2. Reusable commands | #4331 qualifies three analytics operations. #4335 tests six pipelines with alternating inputs and targets, rejection and recovery. | Add a failure-path disposal check and qualify new operations individually. Parquet has caller encoding only. |
+| 1. Compatibility matrix | #4335 generates [seven WebGPU rows](https://github.com/visgl/luma.gl/blob/9b32b65250168b0f50a6642d75570c37b6c42c9e/dev-docs/roadmaps/gpugraph-compatibility.md) with a drift check and rejection cases. | Extend copy counters to Parquet. Keep untested backends and execution modes explicit. |
+| 2. Reusable commands | #4331 qualifies three analytics operations. #4335 tests six pipelines with alternating inputs and targets, rejection and recovery. | Qualify new operations individually. Parquet has caller encoding only. |
 | 3. Selection and identity | #4335 checks stable prefixes, repeated IDs, empty selections, validity and a shrinking result. [#4337](../../modules/graph/test/api/graph/gpu-selection-consumers.spec.ts) adds grouped counts, indirect drawing and trace summaries. | Measure conversion costs at scale and validate the same contracts across uneven source batches. |
-| 4. Spatial analytics | [Arrow batches to a map](../benchmarks/gpu-spatial-analytics.md) covers projection, polygon masks, grouped counts, stable IDs and indirect draws. | Measure file I/O and decoding separately. Extend the fixed-layout workload to changing batch sizes and more batches than one merge dispatch can bind. |
+| 4. Spatial analytics | [Arrow batches to a map](../benchmarks/gpu-spatial-analytics.md) covers projection, polygon masks, grouped counts, stable IDs and indirect draws. | Explicit resize, allocation rollback and multi-pass merging are covered. Measure file I/O and decoding separately. |
 | 5. Similarity and graph algorithms | Planned after the identity contract in tranche 3. | Build exact neighbors, adjacency and PageRank with a reversible ID map. |
 | 6. Grids and iterative state | #4335 covers raster and volume masks to compaction. #4331 covers a scalar state update. | Verify cross-tile components and solver history as separate workloads. |
 

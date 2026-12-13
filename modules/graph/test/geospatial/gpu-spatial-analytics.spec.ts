@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {expect, test} from 'vitest';
+import {expect, test, vi} from 'vitest';
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {spatialCase} from '../api/graph/gpu-module-interop-cases';
@@ -164,3 +164,68 @@ test('polygon selection keeps boundaries, excludes holes and rejects null and ou
     target.destroy();
   }
 });
+
+test('resize retains unchanged slots, rolls back partial allocations and merges beyond one pass', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const original = makeBatches();
+  const middle = makeBatch([
+    [45, 30, 0, 18],
+    [60, 20, 1, 19]
+  ]);
+  const resized = [original[0], middle, original[2]];
+  const target = createMapTarget(device, 64);
+  const job = createSpatialAnalytics(device, original);
+  try {
+    job.run(original, initial, target);
+    const prior = [...job.batches];
+    const allocate = device.createBuffer.bind(device);
+    const allocated: Buffer[] = [];
+    const failure = vi.spyOn(device, 'createBuffer').mockImplementation(options => {
+      if (allocated.length === 4) throw new Error('injected allocation failure');
+      const buffer = allocate(options);
+      allocated.push(buffer);
+      return buffer;
+    });
+    try {
+      expect(() => job.resize(resized)).toThrow(/injected/);
+    } finally {
+      failure.mockRestore();
+    }
+    expect(allocated).toHaveLength(4);
+    expect(allocated.every(buffer => buffer.destroyed)).toBe(true);
+    expect(job.run(original, initial, target)).toEqual({projected: [], selected: []});
+    await verify(device, job, original, initial, target);
+    job.resize(resized);
+    expect(job.batches[0]).toBe(prior[0]);
+    expect(job.batches[2]).toBe(prior[2]);
+    expect(prior[1].visible.destroyed).toBe(true);
+    const change = await captureGraphWork(device, () => job.run(resized, initial, target));
+    expect(change.result).toEqual({projected: [1], selected: [1]});
+    expect(change.counts).toMatchObject({deviceCopyBytes: 8, submissions: 1, bufferAllocations: 0});
+    await verify(device, job, resized, initial, target);
+    const expanded = [
+      ...resized,
+      ...Array.from({length: device.limits.maxStorageBuffersPerShaderStage - 3}, (_, index) =>
+        makeBatch([[45, 30, 0, index]])
+      )
+    ];
+    job.resize(expanded);
+    job.run(expanded, initial, target);
+    await verify(device, job, expanded, initial, target);
+    job.run(expanded, edited, target);
+    await verify(device, job, expanded, edited, target);
+    const retired = job.batches.slice(resized.length);
+    job.resize(resized);
+    expect(retired.every(batch => batch.visible.destroyed)).toBe(true);
+    const shrink = await captureGraphWork(device, () => job.run(resized, edited, target));
+    expect(shrink.result).toEqual({projected: [], selected: []});
+    expect(shrink.counts).toMatchObject({dispatches: 1, copyCommands: 0, submissions: 1});
+    await verify(device, job, resized, edited, target);
+  } finally {
+    job.destroy();
+    target.destroy();
+  }
+}, 60000);
