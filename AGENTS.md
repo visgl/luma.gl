@@ -57,6 +57,13 @@
 - Always import individual symbols from `'apache-arrow'` in `modules/*/src`.
 - It is preferred to use `import * as arrow from 'apache-arrow'` in tests, examples, and docs.
 
+## Images in examples
+- Store local runtime images under `examples/<category>/<example>/public/`. Keep nested paths for related files such as font atlases and model textures. Preserve licenses and attribution when moving assets.
+- Follow `examples/tutorials/hello-cube`. Load `public/vis-logo.png` with `loadImageBitmap('vis-logo.png')`. Use paths relative to the public directory, without a leading slash, `public/`, or a hardcoded website base URL. Avoid imports from another example, bundler-specific image imports, and custom Vite copy plugins.
+- Let the host own `setPathPrefix()`. The website's `LumaExample` sets it to the example's published asset directory before constructing the app. Standalone pages and iframes use the default empty prefix. Do not reset this shared state in an example. Keep remote asset URLs absolute.
+- Vite copies public files into the standalone build. The website asset sync removes the `public/` path segment. Check both production builds in a browser, including nested pages. Verify that the expected images load successfully and the scene renders. A working Vite dev server alone does not verify packaging.
+- For StackBlitz exports, list small binary files in `package.json` under `exampleAssets` using their on-disk paths, including `public/`. See [Publishing example source](docs/developer-guide/example-projects.md).
+
 ## Geometry attribute naming
 - Built-in engine geometries and `@luma.gl/engine/gltf` geometry use glTF mesh attribute semantics such as `POSITION`, `NORMAL`, and `TEXCOORD_0`.
 - `Geometry.attributes` preserves source keys. Do not camelCase or alias those keys in the CPU geometry container.

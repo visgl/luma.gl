@@ -5,6 +5,23 @@ The website asset sync script traces local TypeScript imports from each example'
 source. Name paired shader files `wgsl.ts` and `glsl.ts` to show the active backend
 in the source viewer. Both files go to the editor.
 
+## Local images
+
+Put images in the example's `public/` directory. For example, load
+`public/vis-logo.png` with `loadImageBitmap('vis-logo.png')`. Omit both the
+leading slash and `public/` so the same code works under a website subpath.
+
+Vite serves the contents of `public/` at the example root and copies them into
+`dist/` on build. The website publishes the same files under
+`example-assets/<category>/<example>/`. Its `LumaExample` host calls
+`setPathPrefix()` before creating the example. Leave that shared prefix alone
+in the app. Standalone pages and standalone iframes use the default empty prefix.
+
+Check the production build as well as the development server. Vite can serve
+files next to `app.ts` during development even when the build omits them.
+
+## StackBlitz
+
 For binary assets loaded by URL, add an `exampleAssets` array to the example's
 package.json. Paths are relative to the package, for example
 `["public/vis-logo.png"]`. Vite serves this file as `vis-logo.png`. The editor
