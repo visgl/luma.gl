@@ -320,7 +320,7 @@ export function createMapTarget(device: Device, width: number) {
 
 /** Rebuild the reduction only when its input allocations change. */
 function createMerge(device: Device, batches: ReturnType<typeof createBatch>[], totals: Buffer) {
-  const mergeGraph = new GPUCommandGraph(device);
+  const mergeGraph = new GPUCommandGraph(device, {id: 'spatial-merge'});
   try {
     const output = mergeGraph.importBuffer(
       {id: 'total', byteLength: totals.byteLength, usage: totals.usage},

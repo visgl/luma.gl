@@ -5,6 +5,7 @@
 import {expect, test, vi} from 'vitest';
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
+import {GPUCommandGraph} from '@luma.gl/graph/api';
 import {spatialCase} from '../api/graph/gpu-module-interop-cases';
 import {captureGraphWork} from '../api/graph/graph-performance';
 import {
@@ -198,6 +199,28 @@ test('resize retains unchanged slots, rolls back partial allocations and merges 
     expect(allocated.every(buffer => buffer.destroyed)).toBe(true);
     expect(job.run(original, initial, target)).toEqual({projected: [], selected: []});
     await verify(device, job, original, initial, target);
+    // Fail after the replacement batch has compiled but before the old reduction is retired.
+    const compile = GPUCommandGraph.prototype.compile;
+    const staged = vi.spyOn(device, 'createBuffer');
+    const mergeFailure = vi
+      .spyOn(GPUCommandGraph.prototype, 'compile')
+      .mockImplementation(function (this: GPUCommandGraph, options) {
+        if (this.id === 'spatial-merge') throw new Error('injected merge failure');
+        return compile.call(this, options);
+      });
+    try {
+      expect(() => job.resize(resized)).toThrow(/injected merge/);
+      // The first allocation is the replacement's coordinate buffer, owned by that batch.
+      expect(staged.mock.results[0].value.destroyed).toBe(true);
+    } finally {
+      mergeFailure.mockRestore();
+      staged.mockRestore();
+    }
+    expect(
+      prior.every((batch, index) => batch === job.batches[index] && !batch.visible.destroyed)
+    ).toBe(true);
+    expect(job.run(original, initial, target)).toEqual({projected: [], selected: []});
+    await verify(device, job, original, initial, target);
     job.resize(resized);
     expect(job.batches[0]).toBe(prior[0]);
     expect(job.batches[2]).toBe(prior[2]);
@@ -206,6 +229,26 @@ test('resize retains unchanged slots, rolls back partial allocations and merges 
     expect(change.result).toEqual({projected: [1], selected: [1]});
     expect(change.counts).toMatchObject({deviceCopyBytes: 8, submissions: 1, bufferAllocations: 0});
     await verify(device, job, resized, initial, target);
+    // A new object with the same layout still needs an upload, without recompiling the merge.
+    const sameLayout = [
+      original[0],
+      makeBatch([
+        [0, 0, 0, 20],
+        [70, 40, 1, 21]
+      ]),
+      original[2]
+    ];
+    const reuse = await captureGraphWork(device, () => {
+      job.resize(sameLayout);
+      return job.run(sameLayout, initial, target);
+    });
+    expect(reuse.result).toEqual({projected: [1], selected: [1]});
+    expect(reuse.counts).toMatchObject({
+      commandCompilations: 0,
+      bufferAllocations: 0,
+      deviceCopyBytes: 8
+    });
+    await verify(device, job, sameLayout, initial, target);
     const expanded = [
       ...resized,
       ...Array.from({length: device.limits.maxStorageBuffersPerShaderStage - 3}, (_, index) =>
