@@ -683,3 +683,48 @@ async function readFloat32VectorChunks(vector: GPUVector): Promise<number[][]> {
     vector.data.map(chunk => readFloat32Buffer(getGPUDataBuffer(chunk), chunk.length))
   );
 }
+
+it('shares a live query mask with grouped predicates across unequal and empty chunks', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const {frame, sourceBuffers} = createGPUGroupedFixture(device);
+  const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
+  try {
+    graph.add(
+      frame.query().filter(column('distance').greaterThan(parameter('minimumDistance', 0))),
+      {id: 'selection'}
+    );
+    const filterMask =
+      graph.getContribution<GPUDataFrameQueryContribution>('selection').selectionMask;
+    const groups = frame
+      .query()
+      .filter(column('fare').greaterThan(literal(10)))
+      .groupBy('category')
+      .aggregate({count: 'count'});
+    graph.add(groups, {id: 'groups', filterMask});
+    const result =
+      graph.getContribution<
+        GPUDataFrameGroupedAggregationContribution<{category: 'uint32'; count: 'uint32'}>
+      >('groups');
+    const compiled = graph.compile();
+    try {
+      for (const minimumDistance of [-3, 0, 10, -3]) {
+        const encoder = device.createCommandEncoder();
+        compiled.encode(encoder, {parameters: {minimumDistance}});
+        device.submit(encoder.finish());
+        expect(await readUint32VectorChunks(result.table.gpuVectors['count'])).toEqual([
+          [Number(minimumDistance < -1), Number(minimumDistance < 3), 0, 0]
+        ]);
+      }
+    } finally {
+      compiled.destroy();
+    }
+    expect(sourceBuffers.every(buffer => !buffer.destroyed)).toBe(true);
+  } finally {
+    graph.destroy();
+    frame.destroy();
+    for (const buffer of sourceBuffers) buffer.destroy();
+  }
+});

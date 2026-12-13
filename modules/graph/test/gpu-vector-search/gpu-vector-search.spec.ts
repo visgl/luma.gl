@@ -61,6 +61,7 @@ type SimilaritySearchFixture = {
   chunkedFilterMask?: readonly (readonly number[])[];
   queryFilterMask?: readonly number[];
   candidateIds?: readonly number[];
+  candidateIdCount?: number;
   excludeSelf?: boolean;
   tileSize?: number;
   candidateCounts?: boolean;
@@ -148,6 +149,7 @@ it('composes a graph-managed shortlist with GPU reranking across source chunks',
       k: 3,
       metric: 'cosine',
       candidateIds: shortlist.outputIds,
+      candidateIdCount: shortlist.resultCounts,
       outputIds,
       candidateCounts,
       resultCounts
@@ -1536,6 +1538,12 @@ fn main(@builtin(global_invocation_id) globalInvocationId: vec3u) {
       'the real GPU build reports overflow after every hash-table key is removed'
     ).toBe(true);
     expect(result.candidateCounts, 'no allowlisted row disappears').toEqual([sourceRowIds.length]);
+    const restricted = {...fixture, candidateIdCount: 3};
+    assertMatchesIndependentCPU(
+      restricted,
+      await runGPUSimilaritySearch(device, restricted),
+      'overflow fallback excludes stale IDs'
+    );
   } finally {
     GPUHashIndex.prototype.getCommandNodes = originalGetCommandNodes;
   }
@@ -2110,7 +2118,9 @@ function getIndependentCPUSimilarityResults(
   const scores: number[] = [];
   const resultCounts: number[] = [];
   const candidateCounts: number[] = [];
-  const candidateIdSet = fixture.candidateIds ? new Set(fixture.candidateIds) : undefined;
+  const candidateIdSet = fixture.candidateIds
+    ? new Set(fixture.candidateIds.slice(0, fixture.candidateIdCount))
+    : undefined;
 
   for (const [queryIndex, query] of queries.entries()) {
     const matches: {sourceRowId: number; score: number}[] = [];
@@ -2313,6 +2323,17 @@ async function runGPUSimilaritySearch(
     ...(filterMask ? {filterMask} : {}),
     ...(queryFilterMask ? {queryFilterMask} : {}),
     ...(candidateIds ? {candidateIds} : {}),
+    ...(fixture.candidateIdCount === undefined
+      ? {}
+      : {
+          candidateIdCount: createUint32View(
+            graph,
+            ownedVectors,
+            identifier + '-live',
+            1,
+            new Uint32Array([fixture.candidateIdCount])
+          )
+        }),
     ...(fixture.metric ? {metric: fixture.metric} : {}),
     ...(fixture.tileSize ? {tileSize: fixture.tileSize} : {}),
     excludeSelf: fixture.excludeSelf,
@@ -2636,4 +2657,91 @@ async function withReducedDeviceLimits<Result>(
       });
     }
   }
+}
+
+for (const capacity of [16, 17]) {
+  it(`ignores stale candidate IDs across live count edits at capacity ${capacity}`, async ({
+    skip
+  }) => {
+    const device = await getWebGPUTestDevice();
+    if (!device) return skip();
+    const graph = new GPUCommandGraph(device);
+    const ownedVectors: GPUVector[] = [];
+    try {
+      const dataset = importEmbeddingFixture(
+        graph,
+        createEmbeddingVector(
+          device,
+          'dataset',
+          2,
+          [
+            {
+              rows: [
+                [3, 0],
+                [1, 0]
+              ],
+              sourceRowIds: [90, 20]
+            }
+          ],
+          ownedVectors
+        ),
+        'dataset'
+      );
+      const queries = importEmbeddingFixture(
+        graph,
+        createEmbeddingVector(device, 'query', 2, [{rows: [[0, 0]]}], ownedVectors),
+        'query'
+      );
+      const ids = new Uint32Array(capacity + 1).fill(20);
+      ids[1] = 90;
+      const storage = createUint32View(graph, ownedVectors, 'ids', ids.length, ids);
+      const candidateIds = graph.createDataView(storage.buffer, {
+        format: 'uint32',
+        length: capacity,
+        byteOffset: 4
+      });
+      const count = createOwnedUint32Vector(
+        device,
+        ownedVectors,
+        'live',
+        new Uint32Array([0, capacity])
+      );
+      const candidateIdCount = graph.createDataView(
+        graph.importGPUData('live', count.data[0]).buffer,
+        {format: 'uint32', length: 1, byteOffset: 4}
+      );
+      const outputIds = createUint32View(graph, ownedVectors, 'output', 2);
+      const resultCounts = createUint32View(graph, ownedVectors, 'counts', 1);
+      graph.add(gpuSimilaritySearch, {
+        id: 'live-search',
+        dataset,
+        queries,
+        k: 2,
+        candidateIds,
+        candidateIdCount,
+        outputIds,
+        resultCounts
+      });
+      const compiled = graph.compile();
+      try {
+        for (const length of [capacity, 1, 0, capacity + 1, capacity]) {
+          count.data[0].buffer.write(new Uint32Array([0, length]));
+          const encoder = device.createCommandEncoder();
+          compiled.encode(encoder, {parameters: undefined});
+          device.submit(encoder.finish());
+          expect(await readUint32View(ownedVectors, resultCounts, 1)).toEqual([
+            Math.min(length, 2)
+          ]);
+          expect(await readUint32View(ownedVectors, outputIds, 2)).toEqual(
+            length > 1 ? [20, 90] : [length ? 90 : INVALID_SOURCE_ROW_ID, INVALID_SOURCE_ROW_ID]
+          );
+        }
+      } finally {
+        compiled.destroy();
+      }
+    } finally {
+      graph.destroy();
+      for (const vector of ownedVectors) vector.destroy();
+    }
+  });
 }
