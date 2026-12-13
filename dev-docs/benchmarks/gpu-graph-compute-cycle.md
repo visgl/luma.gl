@@ -11,7 +11,7 @@ Three independent local runs of [2c840ecadc](https://github.com/visgl/luma.gl/co
 
 ## Measurements
 
-Milliseconds, median of three run-level statistics. Each run shuffles interleaved cases for 100 measured rounds after one cold execution and five warmups. Latency includes submission and a queue drain. The separate ten-execution queue span uses timestamp markers and includes possible starvation between submissions. It is not an isolated kernel timestamp. Browser timer granularity makes small latency ratios unstable.
+Milliseconds, median of three run-level statistics. Each run shuffles interleaved cases for 100 measured rounds after five warmup executions including the cold execution. Latency includes submission and a queue drain. The separate ten-execution queue span uses timestamp markers and includes possible starvation between submissions. It is not an isolated kernel timestamp. Browser timer granularity makes small latency ratios unstable.
 
 | Workload | Implementation | p50 | p95 | Queue span per iteration |
 | --- | --- | ---: | ---: | ---: |
@@ -32,6 +32,6 @@ Milliseconds, median of three run-level statistics. Each run shuffles interleave
 
 ## Reproduction
 
-Run `yarn test-browser-benchmarks --silent=false gpu-competitive-benchmark.spec.ts` three times on an idle device. Keep each GRAPH_RESULT object, omit the samples field for the summary file and group by workload, API and implementation. Use the median of each group's three latency.p50, latency.p95 and queueSpanPerFrame values.
+Run `yarn test-browser-benchmarks --silent=false gpu-competitive-benchmark.spec.ts` three times on an idle device. Check for 11 passing tests and 29 results per run with both backends available. Keep each GRAPH_RESULT object, omit the samples field for the summary file and group by workload, API and implementation. Use the median of each group's three latency.p50, latency.p95 and queueSpanPerFrame values.
 
 The [suite](../../modules/graph/test/api/graph/gpu-competitive-benchmark.spec.ts) checks output outside the timed interval. The matrix case multiplies 127 × 129 by 129 × 131 with partial tiles. The exclusive scan covers 65,536 uint32 inputs including wraparound. Both compare every output with a CPU reference. The 65,536-span trace case checks group totals, valid and missing counts and ranges, then rebinds a disjoint window and checks for stale results. See the [interoperability plan](../roadmaps/gpugraph-interoperability.md) for the next workloads.

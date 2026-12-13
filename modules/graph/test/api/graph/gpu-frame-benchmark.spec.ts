@@ -5,11 +5,12 @@
 import {expect, test} from 'vitest';
 import {Texture, type Device} from '@luma.gl/core/api';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {ROW_COUNT, makeColumn, makeScatter, firstPixel} from './graph-scatter-fixture';
+import {ROW_COUNT, USAGE, makeColumn, makeScatter, firstPixel} from './graph-scatter-fixture';
 import {
   GPUGraph,
   CPUVector,
   CPUData,
+  GPUData,
   GPUVector,
   gpuExpression,
   gpuCopy,
@@ -435,6 +436,62 @@ test('mixed residency counts one upload and one terminal readback', async ({skip
     await annotate(JSON.stringify({workload: 'mixed', backend: device.type, ...summary}));
   } finally {
     compiled.destroy();
+  }
+});
+
+test('state updates respect view offsets and alternating bindings with and without caching', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUGraph({
+    inputs: {delta: {type: 'vector', format: 'float32'}},
+    state: {positions: {type: 'vector', format: 'float32'}}
+  });
+  graph.add(gpuExpression, {output: 'next', expression: 'delta + positions'});
+  graph.add(gpuCopy, {input: 'next', target: 'positions'});
+  for (const maxCachedExecutables of [0, 1]) {
+    const compiled = graph.compile(device, {outputs: [], maxCachedExecutables});
+    const buffer = device.createBuffer({data: Float32Array.of(-10, 1, 2, -20), usage: USAGE});
+    const positions = new GPUVector({
+      name: 'positions',
+      type: 'data',
+      format: 'float32',
+      ownsData: true,
+      data: [new GPUData({buffer, format: 'float32', length: 2, byteOffset: 4})]
+    });
+    const deltas = [3, 7].map(
+      value =>
+        new GPUVector({
+          name: 'delta',
+          type: 'data',
+          format: 'float32',
+          ownsData: true,
+          data: [
+            new GPUData({
+              buffer: device.createBuffer({data: Float32Array.of(value, value), usage: USAGE}),
+              format: 'float32',
+              length: 2
+            })
+          ]
+        })
+    );
+    try {
+      for (const index of [0, 1, 0]) {
+        const {counts} = await captureGraphWork(device, () =>
+          compiled.run({inputs: {delta: deltas[index]}, state: {positions}})
+        );
+        expect(counts.copyCommands).toBe(maxCachedExecutables ? 0 : 1);
+      }
+      const bytes = await buffer.readAsync();
+      expect(Array.from(new Float32Array(bytes.buffer, bytes.byteOffset, 4))).toEqual([
+        -10, 14, 15, -20
+      ]);
+    } finally {
+      compiled.destroy();
+      positions.destroy();
+      for (const delta of deltas) delta.destroy();
+    }
   }
 });
 

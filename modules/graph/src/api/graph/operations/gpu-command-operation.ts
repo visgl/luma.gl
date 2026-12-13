@@ -14,7 +14,10 @@ import type {GPUGraphVectorFormat} from '../gpu-graph-value';
 import type {GPUScalar} from '../scalars/gpu-scalar';
 import type {GPUGraphStep} from '../gpu-operation';
 import type {GPUGraphOperationContract} from '../gpu-operation-contract';
-import {rebindable, type GPUGraphOperationLoweringContext} from '../compiler/gpu-graph-lowering';
+import {
+  markRebindable,
+  type GPUGraphOperationLoweringContext
+} from '../compiler/gpu-graph-lowering';
 import type {GPUCommandGraphEntry} from '../commands/gpu-command-node';
 
 export type GPUCommandContext<Parameters = void> = {
@@ -80,7 +83,7 @@ export class GPUCommandOperation<Parameters = void> implements GPUGraphStep {
  * @internal
  */
 export function configureRebindableCommand(props: GPUCommandProps): GPUCommandOperation {
-  return Object.assign(gpuCommand.configure(props), {[rebindable]: true});
+  return markRebindable(gpuCommand.configure(props));
 }
 
 /** Describe work lowered to command nodes for each invocation. */

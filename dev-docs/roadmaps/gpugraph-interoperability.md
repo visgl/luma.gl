@@ -18,25 +18,40 @@ This evidence covers specific operations and shapes. Track each handoff independ
 | Who schedules the work? | Caller encoding, executor submission, CPU dependency and exact bytes crossing the device boundary |
 | What survives a change? | Parameter update, resource replacement, shape specialization, selective invalidation or full rebuild |
 
-## Proposed sequence
+## Interoperability tranches
 
-Each row is a reviewable change with a useful stop point. Establish the first two before scaling across domains. The later vertical workflows can proceed independently once their listed dependencies exist.
+[Tranche 11 of the execution work](https://github.com/visgl/luma.gl/pull/4325) landed the benchmark harness. The six interoperability tranches below have their own numbering. [#4331](https://github.com/visgl/luma.gl/pull/4331) provides the first trace replay, direct state writes and changed-slot publication. [#4335](https://github.com/visgl/luma.gl/pull/4335) builds on it. The table distinguishes coverage in those PRs from planned work.
+
+| Tranche | Coverage in the stack | Remaining work |
+| --- | --- | --- |
+| 1. Compatibility matrix | #4335 generates [seven WebGPU rows](https://github.com/visgl/luma.gl/blob/9b32b65250168b0f50a6642d75570c37b6c42c9e/dev-docs/roadmaps/gpugraph-compatibility.md) with a drift check and rejection cases. | Record internal copy bytes per path. Keep untested backends and execution modes explicit. |
+| 2. Reusable commands | #4331 qualifies three analytics operations. #4335 tests six pipelines with alternating inputs and targets, rejection and recovery. | Add a failure-path disposal check and qualify new operations individually. Parquet has caller encoding only. |
+| 3. Selection and identity | #4335 checks stable prefixes, repeated IDs, empty selections, validity and a shrinking result. | **Next PR** — test a second consumer of the selection and a downstream consumer of the GPU count. |
+| 4. Spatial analytics | #4335 covers two PLAIN BOOLEAN pages through filtering and compaction. | Add coordinates, projection, polygon selection and grouped results. Measure file preparation and resident updates separately. |
+| 5. Similarity and graph algorithms | Planned after the identity contract in tranche 3. | Build exact neighbors, adjacency and PageRank with a reversible ID map. |
+| 6. Grids and iterative state | #4335 covers raster and volume masks to compaction. #4331 covers a scalar state update. | Verify cross-tile components and solver history as separate workloads. |
+
+The [compute measurements](../benchmarks/gpu-graph-compute-cycle.md) quantify the shared trace mask, direct state writes and retained batch outputs. The six replay fixtures in #4335 verify command reuse and allocation counts. They establish no latency advantage. The seventh fixture updates bytes in one packed Parquet buffer and does not establish page rebinding.
+
+## Acceptance criteria
 
 ### 1. Publish a compatibility matrix from executable tests
 
-Start with the trace case above, point-cloud radius mask to compaction, and Parquet page decode to a dataframe filter. Add test fixtures alongside the relevant modules and a generated developer table. Record producer, consumer, backend, supported logical and physical layouts, execution modes, hidden copies and blockers. Use separate columns for ordinary invocation, caller encoding, cached replay and persistent rebinding. Leave untested cells explicitly unknown.
+Maintain the generated table alongside the executable fixtures. Use the trace, point-cloud and Parquet rows as examples of different guarantees. Record producer, consumer, backend, supported logical and physical layouts, execution modes, hidden copies and blockers. Use separate columns for ordinary invocation, caller encoding, cached replay and persistent rebinding. Leave untested cells explicitly unknown.
 
 **Exit criterion.** A failing edge names the operation, binding and reason. A checked-in positive example and intentional rejection cover each of the first three pairs. A CPU result or forced submission stays visible even where values are correct.
 
 ### 2. Qualify reusable command contributions
 
-Review built-ins that adapt command nodes to semantic values. Require declared reads, writes, shape and usage. Inspect closures for captured physical buffers and mutable configuration. Resolve resources at encoding. Keep arbitrary callbacks conservative. Add a shared fixture that alternates A → B → A bindings with different data and fresh output targets, then exercises an incompatible layout and destruction after failure.
+Review built-ins that adapt command nodes to semantic values. Require declared reads, writes, shape and usage. Inspect closures for captured physical buffers and mutable configuration. Resolve resources at encoding. Keep arbitrary callbacks conservative. Extend the shared fixture that alternates A → B → A bindings with different data and fresh output targets, then exercises an incompatible layout and destruction after failure.
 
 **Exit criterion.** Outputs agree with a fresh execution for all three runs. Compatible replay performs no command compilation or allocation. Invalid replacements fail before encoding and leave the previous executable usable. Extend the trace case to time-series range and validity replacement. Never mark a module wholesale as reusable.
 
 ### 3. Standardize selection, identity and population counts
 
-Document existing conventions in the core graph package and provide explicit adapters only where two producers genuinely disagree. A row mask must declare chunk alignment. A compacted list must identify its source row space. A stable application ID may be sparse or repeated. A fixed-capacity vector carrying a GPU count must never expose an uninitialized tail. Keep validity independent from selection. Start with point-cloud radius selection → compaction → grouped statistics and crossfilter → trace envelope.
+Start with the point-cloud fixture from #4335. Feed its mask to both stable compaction and grouped statistics over the original rows. Separately, pass the compacted IDs and GPU count to a consumer that ignores the unused tail. Compare both branches with the same CPU oracle. Rebind from many matches to one to zero and back, with sentinel values in unused slots. Report any conversion or count read explicitly.
+
+Document existing conventions in the core graph package and provide explicit adapters only where two producers genuinely disagree. A row mask must declare chunk alignment. A compacted list must identify its source row space. A stable application ID may be sparse or repeated. A fixed-capacity vector carrying a GPU count must never expose an uninitialized tail. Keep validity independent from selection. Then repeat the contract checks for crossfilter → trace envelope before generalizing any adapter.
 
 **Exit criterion.** Empty chunks, all-selected, none-selected, nulls, duplicate IDs and a shrinking count pass CPU differential checks. Poison unused capacity. No host count read or implicit concatenation occurs on the resident path. If existing values cannot express a case, document it for focused API review.
 
