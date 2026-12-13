@@ -81,6 +81,7 @@ export {
 import {validateGPUVectorBatchStructure} from '../utils/gpu-vector-batch-structure';
 import {drawGPUVectorGroups} from './gpu-vector-draw-batches';
 import {GPUVectorGeometry} from '../geometry/gpu-vector-geometry';
+import {ModelGraphBindings, type ModelGraphOutputs} from './model-graph-outputs';
 import {GPUVectorBindings, type GPUVectorModelAttributes} from './gpu-vector-bindings';
 import {ShaderInputs} from '../shader-inputs';
 import {DynamicBuffer} from '@luma.gl/graph/api';
@@ -125,6 +126,8 @@ export type GPUVectorModelProps = Omit<RenderPipelineProps, 'vs' | 'fs' | 'bindi
   geometry?: GPUVectorGeometry | null;
   /** Supplemental vertex or instance vectors and constants. */
   attributeVectors?: GPUVectorModelAttributes;
+  /** Borrow graph attributes and shader bindings, resolving replaceable outputs before drawing. */
+  graphOutputs?: ModelGraphOutputs;
   /**
    * Count inferred from vector rows or each explicit batch. `no` preserves both counts.
    * @default 'no'
@@ -247,6 +250,7 @@ export class GPUVectorModel extends Resource {
     enforceMatchingVectorLengths: true,
     geometry: null,
     attributeVectors: undefined!,
+    graphOutputs: undefined!,
     source: undefined!,
     sourceLanguage: undefined!,
     vs: null,
@@ -360,6 +364,7 @@ export class GPUVectorModel extends Resource {
   _attributeInfos: Record<string, AttributeInfo> = {};
   protected props: Required<GPUVectorModelProps>;
   private batchUniformBuffer?: BatchUniformBuffer;
+  private graphBindings?: ModelGraphBindings;
   private geometryVectorBindings!: GPUVectorBindings;
   private attributeVectorBindings!: GPUVectorBindings;
   private explicitBufferLayout: BufferLayout[] = [];
@@ -581,6 +586,16 @@ export class GPUVectorModel extends Resource {
   protected _initializeProps(props: GPUVectorModelProps): void {
     if (props.geometry) this.setGeometry(props.geometry);
     if (props.attributeVectors) this.setAttributeVectors(props.attributeVectors);
+    if (props.graphOutputs) {
+      // Vector groups are replaced as one unit. Don't silently overwrite another source.
+      assert(!props.graphOutputs.attributes || !props.attributeVectors);
+      for (const name of Object.keys(props.graphOutputs.attributes ?? {}))
+        assert(!props.attributes?.[name]);
+      for (const name of Object.keys(props.graphOutputs.bindings ?? {}))
+        assert(!props.bindings?.[name]);
+      this.graphBindings = new ModelGraphBindings(props.graphOutputs);
+      this.graphBindings.updateAttributes(this);
+    }
   }
 
   /** Whether this model manages the uniform buffer for a shader-input module. */
@@ -623,6 +638,7 @@ export class GPUVectorModel extends Resource {
     if (props.attributes) this.setAttributes(props.attributes);
     if (props.constantAttributes) this.setConstantAttributes(props.constantAttributes);
     if (props.bindings) this.applyBindings(props.bindings);
+    this.graphBindings?.updateBindings(this);
     if (props.transformFeedback) this.transformFeedback = props.transformFeedback;
   }
 
@@ -729,6 +745,10 @@ export class GPUVectorModel extends Resource {
   }
 
   private _draw(renderPass: RenderPass, indirectBuffer?: Buffer, byteOffset = 0): boolean {
+    if (this.graphBindings && !this.drawingVectorBatches) {
+      this.graphBindings.updateAttributes(this);
+      this.graphBindings.updateBindings(this);
+    }
     if (this.indexVector?.length === 0) {
       this._lastDrawTimestamp = this.device.timestamp;
       this._needsRedraw = false;

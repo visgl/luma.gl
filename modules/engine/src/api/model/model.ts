@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Texture, assert} from '@luma.gl/core/api';
+import type {GPUCommandGraphRenderExecutable, GPURenderInputs} from '@luma.gl/graph/api';
 import type {Geometry} from '@math.gl/geometry/primitives';
 import type {CommandEncoder, Device, Binding, BindingsByGroup, Resource} from '@luma.gl/core/api';
 import {
@@ -36,6 +37,28 @@ export class Model extends GPUVectorModel {
     ...GPUVectorModel.defaultProps,
     material: undefined!
   };
+
+  /** Compile a graph-owned model using the render node's dependency and binding plan. */
+  static createRenderExecutable<Parameters = void>(
+    device: Device,
+    inputs: GPURenderInputs,
+    props: ModelProps
+  ): GPUCommandGraphRenderExecutable<Parameters> {
+    const model = new Model(device, {
+      ...props,
+      bufferLayout: [...(props.bufferLayout ?? []), ...inputs.bufferLayout]
+    });
+    return {
+      prepare(context) {
+        inputs.apply(model, context);
+        model.predraw(context.commandEncoder);
+      },
+      encode(context) {
+        model.draw(context.renderPass);
+      },
+      destroy: () => model.destroy()
+    };
+  }
 
   declare material: Material | null;
   declare _gpuGeometry: GPUGeometry | null;

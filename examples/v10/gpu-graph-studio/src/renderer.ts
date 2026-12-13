@@ -80,7 +80,7 @@ export function renderField(
               }
             ]
           },
-          bindings: {image: value.view}
+          graphOutputs: {bindings: {image: value}}
         })
       );
     } else {
@@ -97,7 +97,7 @@ export function renderField(
               attributes: [],
               bindings: [{name: 'heights', type: 'read-only-storage', location: 0, group: 0}]
             },
-            bindings: {heights: chunk.buffer},
+            graphOutputs: {bindings: {heights: chunk}},
             parameters: {
               depthCompare: 'always',
               depthWriteEnabled: false,

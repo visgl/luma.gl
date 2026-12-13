@@ -197,7 +197,10 @@ function makeVector(
     data: chunkLengths.map(
       length =>
         new GPUData({
-          buffer: device.createBuffer({byteLength: length * byteStride}),
+          buffer: device.createBuffer({
+            byteLength: length * byteStride,
+            usage: Buffer.VERTEX | Buffer.STORAGE
+          }),
           format,
           length
         })
@@ -407,4 +410,80 @@ it.each([
   expect(model.instanceCount).toBe(inferDrawCount === 'instance' ? 2 : 5);
   model.destroy();
   buffer.destroy();
+});
+
+it('Model borrows graph batches and rejects implicit storage concatenation', () => {
+  const device = new NullDevice({});
+  const positions = makeVector(device, 'positions', 'float32x2', [2, 3]);
+  const props = {
+    vs: VERTEX_SHADER,
+    fs: FRAGMENT_SHADER,
+    shaderLayout: SHADER_LAYOUT,
+    isInstanced: true,
+    vertexCount: 1
+  };
+  const model = new Model(device, {
+    ...props,
+    graphOutputs: {attributes: {positions}},
+    inferDrawCount: 'instance'
+  });
+  const pass = device.getDefaultRenderPass();
+  const counts: (number | undefined)[] = [];
+  const draw = pass.draw.bind(pass);
+  pass.draw = options => {
+    counts.push(options.instanceCount);
+    return draw(options);
+  };
+  try {
+    expect(model.draw(pass)).toBe(true);
+    expect(counts).toEqual([2, 3]);
+    expect(
+      () =>
+        new Model(device, {
+          ...props,
+          shaderLayout: {
+            ...SHADER_LAYOUT,
+            bindings: [{name: 'values', type: 'read-only-storage', location: 0}]
+          },
+          graphOutputs: {bindings: {values: positions}}
+        })
+    ).toThrow();
+  } finally {
+    model.destroy();
+    pass.destroy();
+    expect(positions.destroyed).toBe(false);
+    positions.destroy();
+  }
+});
+
+it('Model borrows graph textures, views and exact uniform ranges', () => {
+  const device = new NullDevice({});
+  const image = device.createTexture({width: 1, height: 1, format: 'rgba8unorm'});
+  const buffer = device.createBuffer({byteLength: 512, usage: Buffer.UNIFORM});
+  const scale = new GPUData({buffer, format: 'float32', byteOffset: 256, length: 4});
+  const model = new Model(device, {
+    vs: VERTEX_SHADER,
+    fs: FRAGMENT_SHADER,
+    shaderLayout: {
+      ...SHADER_LAYOUT,
+      bindings: [
+        {name: 'image', type: 'texture', viewDimension: '2d', sampleType: 'float', location: 0},
+        {name: 'previous', type: 'texture', viewDimension: '2d', sampleType: 'float', location: 1},
+        {name: 'scale', type: 'uniform', location: 2}
+      ]
+    },
+    graphOutputs: {bindings: {image, previous: image.view, scale}}
+  });
+  try {
+    const bindings = model._getBindings();
+    expect(bindings.image).toBe(image.view);
+    expect(bindings.previous).toBe(image.view);
+    expect(bindings.scale).toEqual({buffer, offset: 256, size: 16});
+  } finally {
+    model.destroy();
+    expect(image.destroyed).toBe(false);
+    expect(buffer.destroyed).toBe(false);
+    image.destroy();
+    scale.destroy();
+  }
 });
