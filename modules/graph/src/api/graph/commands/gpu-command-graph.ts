@@ -8,6 +8,7 @@ import {readGPUResourcePreview, type GPUResourcePreview} from '../diagnostics/gp
 import {
   Buffer,
   Texture,
+  textureFormatDecoder,
   type CommandEncoder,
   type ComputePass,
   type Device,
@@ -37,6 +38,7 @@ import {
   isGraphBufferUse,
   isBufferWriteUsage,
   isGraphTextureUse,
+  textureUsesOverlap,
   validateGraphNodeBufferBindingAliasing,
   type BufferTransientAllocation,
   type CompiledNode,
@@ -501,8 +503,12 @@ type CachedTextureView = {
   frameId?: number;
 };
 
+/** Deferred constraints for passes sampling their own depth or stencil aspect. */
+const requiresReadOnlyDepth = Symbol();
+/** Stencil can be sampled independently of depth. */
+const requiresReadOnlyStencil = Symbol();
+
 type CachedFramebuffer = {
-  nodeId: string;
   colorAttachments: TextureView[];
   depthStencilAttachment?: TextureView;
   framebuffer: Framebuffer;
@@ -1127,15 +1133,43 @@ export class GPUCommandGraphBuilder<Parameters = void> {
             : [])
         ]
       : [];
-    this.addNode({
+    const resources = [...(node.resources ?? []), ...(node.inputs?.getResourceUses() ?? [])];
+    let samplesDepth = false;
+    let samplesStencil = false;
+    // Check logical ranges before creating pipelines or allocating scratch. A
+    // different layer or mip of the same texture remains independently usable.
+    for (const attachment of attachmentUses) {
+      for (const resource of resources) {
+        if (isGraphTextureUse(resource) && textureUsesOverlap(attachment, resource)) {
+          // Copies in prepare finish before the render pass opens.
+          if (resource.usage === 'copy-source' || resource.usage === 'copy-destination') continue;
+          if (
+            this.device.type === 'webgpu' &&
+            resource.usage === 'sampled' &&
+            attachment.texture === node.attachments?.depthStencilAttachment
+          ) {
+            // Read-only flags can vary per encoding. Check only the sampled aspects.
+            const format = textureFormatDecoder.getInfo(attachment.texture.format).attachment;
+            const aspect = 'aspect' in resource.texture ? resource.texture.aspect : 'all';
+            samplesDepth ||= format !== 'stencil' && aspect !== 'stencil-only';
+            samplesStencil ||= format !== 'depth' && aspect !== 'depth-only';
+            continue;
+          }
+          throw new Error(
+            `Render pass "${node.id}" overlaps attachment "${getTextureHandle(attachment.texture).id}" with ${resource.usage}`
+          );
+        }
+      }
+      resources.push(attachment);
+    }
+    const renderNode = {
       ...node,
-      resources: [
-        ...(node.resources ?? []),
-        ...(node.inputs?.getResourceUses() ?? []),
-        ...attachmentUses
-      ],
-      type: 'render'
-    });
+      resources,
+      type: 'render' as const,
+      [requiresReadOnlyDepth]: samplesDepth,
+      [requiresReadOnlyStencil]: samplesStencil
+    };
+    this.addNode(renderNode);
   }
 
   /**
@@ -1519,7 +1553,24 @@ export class GPUCommandGraphBuilder<Parameters = void> {
       ...attachments.colorAttachments,
       ...(attachments.depthStencilAttachment ? [attachments.depthStencilAttachment] : [])
     ];
-    for (const attachment of allAttachments) {
+    for (const [index, attachment] of allAttachments.entries()) {
+      const depthStencil = index === attachments.colorAttachments.length;
+      const format = textureFormatDecoder.getInfo(attachment.format);
+      if (
+        depthStencil
+          ? format.attachment === 'color'
+          : format.attachment !== 'color' || format.compressed
+      ) {
+        throw new Error(
+          `Render pass "${id}" requires a ${depthStencil ? 'depth/stencil' : 'color'} format for "${attachment.texture.id}"`
+        );
+      }
+      // A render attachment must expose all aspects of its format.
+      if (attachment.aspect !== 'all' && attachment.aspect !== format.attachment + '-only') {
+        throw new Error(
+          `Render pass "${id}" requires all attachment aspects for "${attachment.texture.id}"`
+        );
+      }
       this.assertTexture(attachment.texture);
       if (
         attachment.dimension !== '2d' ||
@@ -1652,6 +1703,8 @@ export class CompiledGPUCommandGraph<Parameters = void> {
   private readonly textureTransientAllocations: TextureTransientAllocation[];
   private readonly cachedTextureViews: CachedTextureView[] = [];
   private readonly cachedFramebuffers: CachedFramebuffer[] = [];
+  /** Borrowed default views used to retire framebuffers when frame imports rotate. */
+  private readonly frameDefaultViews = new Map<GPUGraphTextureHandle, TextureView>();
   private readonly lastFrameIds = new Map<GPUGraphTextureHandle, number>();
   private readonly lastExternalTextureFrameIds = new Map<GPUGraphExternalTextureHandle, number>();
   private readonly consumedExternalTextures = new WeakSet<ExternalTexture>();
@@ -1861,6 +1914,11 @@ export class CompiledGPUCommandGraph<Parameters = void> {
     const externalTextureResult =
       imports?.external ?? this.resolveExternalTextures(options.externalTextures ?? {});
     for (const [handle, nextFrameId] of importedTextureResult.frameIds) {
+      const previousView = this.frameDefaultViews.get(handle);
+      if (previousView && previousView !== importedTextureResult.textures.get(handle)!.view) {
+        this.destroyFramebuffersUsingView(previousView);
+        this.frameDefaultViews.delete(handle);
+      }
       this.lastFrameIds.set(handle, nextFrameId);
     }
     for (const [handle, nextFrameId] of externalTextureResult.frameIds) {
@@ -2067,6 +2125,18 @@ export class CompiledGPUCommandGraph<Parameters = void> {
             const renderPassProps = renderExecutable.getRenderPassProps?.(baseContext) ?? {
               id: node.id
             };
+            if (
+              (requiresReadOnlyDepth in node &&
+                node[requiresReadOnlyDepth] &&
+                !renderPassProps.depthReadOnly) ||
+              (requiresReadOnlyStencil in node &&
+                node[requiresReadOnlyStencil] &&
+                !renderPassProps.stencilReadOnly)
+            ) {
+              throw new Error(
+                `Render pass "${node.id}" requires sampled attachment aspects to be read-only`
+              );
+            }
             if (node.attachments && renderPassProps.framebuffer !== undefined) {
               throw new Error(
                 `GPUCommandGraph render node "${node.id}" cannot supply framebuffer with graph attachments`
@@ -2204,6 +2274,7 @@ export class CompiledGPUCommandGraph<Parameters = void> {
 
   /** Drop per-invocation references before returning a specialization to the idle cache. @internal */
   releaseTextureBindings(): void {
+    this.frameDefaultViews.clear();
     for (const cached of this.cachedFramebuffers.splice(0)) cached.framebuffer.destroy();
     for (const cached of this.cachedTextureViews.splice(0)) cached.view.destroy();
   }
@@ -2374,9 +2445,10 @@ export class CompiledGPUCommandGraph<Parameters = void> {
     const depthStencilAttachment = attachments.depthStencilAttachment
       ? getTextureView(attachments.depthStencilAttachment)
       : undefined;
+    // Pass state and resolve targets live on the render pass. Identical ordered
+    // attachment views can share the framebuffer across different pass IDs.
     const cached = this.cachedFramebuffers.find(
       entry =>
-        entry.nodeId === nodeId &&
         entry.depthStencilAttachment === depthStencilAttachment &&
         entry.colorAttachments.length === colorAttachments.length &&
         entry.colorAttachments.every((view, index) => view === colorAttachments[index])
@@ -2393,8 +2465,17 @@ export class CompiledGPUCommandGraph<Parameters = void> {
       colorAttachments,
       depthStencilAttachment: depthStencilAttachment ?? null
     });
+    // Non-default views already retire their framebuffers when their frame expires.
+    for (const [index, view] of attachments.colorAttachments.entries()) {
+      if (view.texture.frameScoped && isDefaultGraphTextureView(view)) {
+        this.frameDefaultViews.set(view.texture, colorAttachments[index]);
+      }
+    }
+    const depthView = attachments.depthStencilAttachment;
+    if (depthView?.texture.frameScoped && isDefaultGraphTextureView(depthView)) {
+      this.frameDefaultViews.set(depthView.texture, depthStencilAttachment!);
+    }
     this.cachedFramebuffers.push({
-      nodeId,
       colorAttachments,
       depthStencilAttachment,
       framebuffer
