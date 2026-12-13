@@ -289,6 +289,10 @@ export function createMapTarget(device: Device, width: number) {
     format: 'rgba8unorm',
     usage: Texture.RENDER | Texture.COPY_SRC
   });
+  const dimensions = device.createBuffer({
+    data: Float32Array.of(width, width),
+    usage: Buffer.UNIFORM
+  });
   const framebuffer = device.createFramebuffer({
     width,
     height: width,
@@ -297,9 +301,11 @@ export function createMapTarget(device: Device, width: number) {
   });
   return {
     texture,
+    dimensions,
     framebuffer,
     /** Release owned resources after the last submission. */
     destroy() {
+      dimensions.destroy();
       framebuffer.destroy();
       texture.destroy();
     }
@@ -368,14 +374,15 @@ export function createSpatialAnalytics(device: Device, input: Batch[]) {
     topology: 'point-list',
     vertexCount: 1,
     colorAttachmentFormats: ['rgba8unorm'],
-    bindings: {positions: batches[0].projected, indices: batches[0].selected},
     source: `
  @group(0) @binding(0) var<storage,read> positions:array<vec2f>;
  @group(0) @binding(1) var<storage,read> indices:array<u32>;
+ @group(0) @binding(2) var<uniform> dimensions:vec2f;
  @vertex fn vertexMain(@builtin(instance_index) index:u32)->@builtin(position) vec4f{
- // Snap to a map cell center to avoid hardware-dependent subpixel tie breaks.
- let cell = floor(positions[indices[index]]*vec2f(512.,-1024.));
- return vec4f((cell+0.5)*vec2f(1./512.,-1./512.),0.,1.);
+ // Center the point in the actual target pixel, including after a resize.
+ let uv = positions[indices[index]]*vec2f(0.5,-1.)+0.5;
+ let center = (floor(uv*dimensions)+0.5)/dimensions;
+ return vec4f(center*vec2f(2.,-2.)+vec2f(-1.,1.),0.,1.);
  }
  @fragment fn fragmentMain()->@location(0) vec4f{return vec4f(1.,0.,0.,1.);}`
   });
@@ -420,7 +427,11 @@ export function createSpatialAnalytics(device: Device, input: Batch[]) {
         });
         pass.setPipeline(model.pipeline);
         for (const batch of batches) {
-          pass.setBindings({positions: batch.projected, indices: batch.selected});
+          pass.setBindings({
+            positions: batch.projected,
+            indices: batch.selected,
+            dimensions: target.dimensions
+          });
           batch.commands.draw(pass, 0);
         }
         pass.end();
