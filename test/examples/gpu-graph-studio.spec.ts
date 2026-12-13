@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {expect, test} from 'vitest';
+import {expect, test, vi} from 'vitest';
 import {
   StudioProgram,
   scenarios,
@@ -86,3 +86,49 @@ for (const scenario of Object.keys(scenarios) as Scenario[]) {
     }
   });
 }
+
+test('Studio snapshots the compiled recipe and releases cancelled replays', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const formulas = scenarios.waves.slice(1);
+  const program = new StudioProgram(device, {
+    scenario: 'waves',
+    side: 64,
+    chunks: 1,
+    cpu: false,
+    pin: false,
+    formulas
+  });
+  try {
+    expect(() => program.capture()).toThrow(/completed runs/);
+    await program.run(1, 0, false);
+    await program.run(1, 0.2, false);
+    const snapshot = program.capture();
+    formulas[0] = 'axis';
+    expect(program.capture()).toBe(snapshot);
+    const controller = new AbortController();
+    const original = StudioProgram.prototype.run;
+    const destroy = vi.spyOn(StudioProgram.prototype, 'destroy');
+    const run = vi.spyOn(StudioProgram.prototype, 'run').mockImplementationOnce(async function (
+      this: StudioProgram,
+      ...args
+    ) {
+      const report = await original.apply(this, args);
+      controller.abort();
+      return report;
+    });
+    try {
+      await expect(StudioProgram.replay(device, snapshot, controller.signal)).rejects.toMatchObject(
+        {name: 'AbortError'}
+      );
+      expect(run).toHaveBeenCalledTimes(1);
+      expect(destroy).toHaveBeenCalledTimes(1);
+      expect(program.capture()).toBe(snapshot);
+    } finally {
+      run.mockRestore();
+      destroy.mockRestore();
+    }
+  } finally {
+    program.destroy();
+  }
+});

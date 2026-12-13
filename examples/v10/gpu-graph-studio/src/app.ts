@@ -62,6 +62,7 @@ export function mountStudio(root: HTMLElement) {
   let selected = 'result';
   let tab = 'Plan';
   let busy = false;
+  const lifetime = new AbortController();
   let disposed = false;
   let history: number[] = [];
   let snapshot: string | undefined;
@@ -290,7 +291,7 @@ export function mountStudio(root: HTMLElement) {
         status.textContent = 'Capture a run first.';
         return;
       }
-      const replay = await StudioProgram.replay(device, snapshot);
+      const replay = await StudioProgram.replay(device, snapshot, lifetime.signal);
       program?.destroy();
       program = replay.program;
       if (disposed) return;
@@ -375,6 +376,7 @@ export function mountStudio(root: HTMLElement) {
   });
   return () => {
     disposed = true;
+    lifetime.abort();
     frame.remove();
     if (!busy) release();
   };
