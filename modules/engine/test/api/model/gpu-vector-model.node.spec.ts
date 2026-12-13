@@ -266,7 +266,7 @@ it.each([
       vectors: {positions},
       onBatch: batch => {
         // Inferred batch chunks retain the full GPUData API, including ownership metadata.
-        expect(batch.data.positions.buffer.owner).toBe(batch.data.positions);
+        expect(batch.data['positions'].buffer.owner).toBe(batch.data['positions']);
         expect(model.vertexCount).toBe(inferDrawCount === 'vertex' ? 2 : 7);
         expect(model.instanceCount).toBe(inferDrawCount === 'instance' ? 2 : 5);
         model.setBindings({temporary: previousBuffer});
@@ -344,6 +344,7 @@ it('GPUVectorModel binds independent lengths without changing caller draw counts
     (buffer, index) =>
       new GPUVector({
         type: 'data',
+        name: index ? 'other' : 'positions',
         format: 'float32x2',
         data: [
           new GPUData({
@@ -443,7 +444,7 @@ it('Model borrows graph batches and rejects implicit storage concatenation', () 
           ...props,
           shaderLayout: {
             ...SHADER_LAYOUT,
-            bindings: [{name: 'values', type: 'read-only-storage', location: 0}]
+            bindings: [{name: 'values', type: 'read-only-storage', group: 0, location: 0}]
           },
           graphOutputs: {bindings: {values: positions}}
         })
@@ -467,18 +468,32 @@ it('Model borrows graph textures, views and exact uniform ranges', () => {
     shaderLayout: {
       ...SHADER_LAYOUT,
       bindings: [
-        {name: 'image', type: 'texture', viewDimension: '2d', sampleType: 'float', location: 0},
-        {name: 'previous', type: 'texture', viewDimension: '2d', sampleType: 'float', location: 1},
-        {name: 'scale', type: 'uniform', location: 2}
+        {
+          name: 'image',
+          type: 'texture',
+          viewDimension: '2d',
+          sampleType: 'float',
+          group: 0,
+          location: 0
+        },
+        {
+          name: 'previous',
+          type: 'texture',
+          viewDimension: '2d',
+          sampleType: 'float',
+          group: 0,
+          location: 1
+        },
+        {name: 'scale', type: 'uniform', group: 0, location: 2}
       ]
     },
     graphOutputs: {bindings: {image, previous: image.view, scale}}
   });
   try {
     const bindings = model._getBindings();
-    expect(bindings.image).toBe(image.view);
-    expect(bindings.previous).toBe(image.view);
-    expect(bindings.scale).toEqual({buffer, offset: 256, size: 16});
+    expect(bindings['image']).toBe(image.view);
+    expect(bindings['previous']).toBe(image.view);
+    expect(bindings['scale']).toEqual({buffer, offset: 256, size: 16});
   } finally {
     model.destroy();
     expect(image.destroyed).toBe(false);

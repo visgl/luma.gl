@@ -13,7 +13,7 @@ it('Model follows graph output targets in a single compute and render submission
 }) => {
   const device = await getWebGPUTestDevice();
   if (!device) return skip();
-  const makeVector = (value: number) =>
+  const makeVector = (value: number, usage = 0) =>
     new GPUVector<'float32'>({
       name: 'values',
       type: 'buffer',
@@ -22,34 +22,48 @@ it('Model follows graph output targets in a single compute and render submission
       ownsBuffer: true,
       buffer: device.createBuffer({
         data: new Float32Array([value]),
-        usage: Buffer.STORAGE | Buffer.VERTEX | Buffer.COPY_SRC | Buffer.COPY_DST
+        usage: usage | Buffer.STORAGE | Buffer.VERTEX | Buffer.COPY_SRC | Buffer.COPY_DST
       })
     });
   const values = makeVector(0);
-  const replacement = makeVector(1);
+  const replacement = makeVector(2);
   const target = makeVector(0);
+  const uniform = makeVector(0, Buffer.UNIFORM);
   const graph = new GPUGraph({inputs: {values: {type: 'vector', format: 'float32'}}});
   graph.add(gpuExpression, {output: 'color', expression: 'values * 0.5'});
-  const compiled = graph.compile(device, {outputs: {color: {type: 'vector', format: 'float32'}}});
-  const executable = compiled.instantiate({inputs: {values}});
+  graph.add(gpuExpression, {output: 'inverse', expression: '1 - values * 0.5'});
+  const compiled = graph.compile(device, {
+    outputs: {
+      color: {type: 'vector', format: 'float32'},
+      inverse: {type: 'vector', format: 'float32'}
+    }
+  });
+  const executable = compiled.instantiate({inputs: {values}, outputTargets: {inverse: uniform}});
   const getColor = () => executable.outputs.color;
   const model = new Model(device, {
     source: `@group(0) @binding(0) var<storage, read> values:array<f32>;
+@group(0) @binding(1) var<uniform> inverse:f32;
 struct Vertex { @builtin(position) position:vec4f, @location(0) red:f32 };
 @vertex fn vertexMain(@location(0) red:f32) -> Vertex {
   return Vertex(vec4f(0.,0.,0.,1.), red);
 }
 @fragment fn fragmentMain(input:Vertex) -> @location(0) vec4f {
-  return vec4f(input.red, values[0], 0., 1.);
+  return vec4f(input.red, values[0], inverse, 1.);
 }`,
     shaderLayout: {
       attributes: [{name: 'red', location: 0, type: 'f32'}],
-      bindings: [{name: 'values', type: 'read-only-storage', location: 0, group: 0}]
+      bindings: [
+        {name: 'values', type: 'read-only-storage', location: 0, group: 0},
+        {name: 'inverse', type: 'uniform', location: 1, group: 0}
+      ]
     },
     topology: 'point-list',
     vertexCount: 1,
     colorAttachmentFormats: ['rgba8unorm'],
-    graphOutputs: {attributes: {red: getColor}, bindings: {values: getColor}}
+    graphOutputs: {
+      attributes: {red: getColor},
+      bindings: {values: getColor, inverse: executable.outputs.inverse}
+    }
   });
   const texture = device.createTexture({
     width: 1,
@@ -86,11 +100,11 @@ struct Vertex { @builtin(position) position:vec4f, @location(0) red:f32 };
         encoder.destroy();
       }
       texture.readBuffer({width: 1, height: 1, depthOrArrayLayers: 1}, readback);
-      const expected = frame === 0 ? 0 : 128;
+      const expected = frame === 0 ? 0 : 255;
       expect(Array.from((await readback.readAsync()).subarray(0, 4))).toEqual([
         expected,
         expected,
-        0,
+        255 - expected,
         255
       ]);
     }
@@ -99,6 +113,7 @@ struct Vertex { @builtin(position) position:vec4f, @location(0) red:f32 };
     executable.destroy();
     compiled.destroy();
     expect(target.destroyed).toBe(false);
+    uniform.destroy();
     target.destroy();
     values.destroy();
     replacement.destroy();
