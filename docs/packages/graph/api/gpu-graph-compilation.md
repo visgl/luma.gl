@@ -385,3 +385,36 @@ Port names are local to the operation. Every port maps to a value declared in th
 Use `resolveScalar`, `resolveVector`, `resolveTexture`, or `resolveTextureView` with a port name.
 The resolved format must match the producer's input contract. The normal command graph checks
 resource ownership and hazards, and preserves vector chunk boundaries.
+
+## Check the device before allocating resources
+
+Pass the device as the optional third argument to `validateGPUGraph`. The second
+argument uses the compiler's binding groups (`vectors`, `scalars` and `textures`).
+For a self-contained graph that uploads its own inputs, use an empty object.
+
+```ts
+import {validateGPUGraph} from '@luma.gl/graph/api';
+
+const report = validateGPUGraph(graph, {}, device);
+if (!report.valid) {
+  for (const issue of report.issues) {
+    console.warn(issue.code, issue.operationId ?? issue.valueId, issue.message);
+  }
+}
+```
+
+Device checks include backend implementations on configured operations, declared
+features, fixed texture extents and formats, resource ownership and device loss.
+The check does not create shaders, allocate GPU resources or invoke render callbacks.
+Dynamic extents, packed binding sizes, custom lowerings and shader compatibility
+still require compilation or preparation. Omit the device for declaration checks alone.
+
+Choose the fallback explicitly. For example, if WebGL reports `missing-backend`
+for a reduction, choose a WebGPU device or supply an application-specific implementation.
+The validator performs no readback or backend switch.
+
+After `device-lost`, stop issuing frames and dispose of invocations, persistent
+executables, incremental caches and compiled programs. Keep the logical graph and
+the source data needed to recreate inputs. Create a replacement device, upload
+fresh resources, recreate state and any captured render dependencies, and compile
+again. Discard unsubmitted work. GPU-only state requires a checkpoint or recomputation.
