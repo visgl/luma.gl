@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import type {Buffer} from '@luma.gl/core/api';
 import {getNullTestDevice, getResourceCounts} from '@luma.gl/core/test-utils';
 import {Matrix4} from '@math.gl/core/matrix';
 import {BoxGeometry} from '@math.gl/geometry/primitives';
@@ -13,7 +14,7 @@ import {
   type GeometryAssetOptions,
   type ScenegraphView
 } from '@luma.gl/engine/scenegraph';
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
 /** Two named branches share one source mesh. */
 function example() {
@@ -42,8 +43,85 @@ const options: GeometryAssetOptions = {
 /** Camera for draw submission. */
 const view: ScenegraphView = {viewProjectionMatrix: new Matrix4(), cameraPosition: [0, 0, 4]};
 
+/** Read the clip-space X translation of each visible placement in a single-slot batch. */
+async function readTranslations(buffer: Buffer, count: number): Promise<number[]> {
+  const bytes = await buffer.readAsync();
+  const records = new Float32Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 4);
+  return Array.from({length: count}, (_, index) => records[index * 32 + 12]);
+}
+
 describe('Geometry asset', () => {
   for (const strategy of ['instance', 'merge-static'] as const) {
+    test(strategy + ' updates visible placements in draw order', async () => {
+      const device = await getNullTestDevice();
+      const start = getResourceCounts();
+      const root = new GroupNode({
+        id: 'platform',
+        children: [new GeometryNode({id: 'deck', geometry: new Geometry(new BoxGeometry())})]
+      });
+      const asset = createScenegraphAssetFromGeometry(device, root, {...options, strategy});
+      root.destroy();
+      const graph = new Scenegraph();
+      const pass = device.beginRenderPass({});
+      const draw = vi.spyOn(pass, 'draw');
+      const createBuffer = vi.spyOn(device, 'createBuffer');
+      try {
+        const first = graph.instantiate(asset);
+        const second = graph.instantiate(asset);
+        const allocation = createBuffer.mock.results.find(
+          result =>
+            result.type === 'return' && result.value.byteLength === asset.groups[0].instanceBytes
+        );
+        if (allocation?.type !== 'return') throw Error('Missing placement buffer');
+        const buffer = allocation.value;
+        first.setMatrix(new Matrix4().translate([1, 0, 0]));
+        second.setMatrix(new Matrix4().translate([2, 0, 0]));
+        expect(graph.draw(pass, view)).toBe(1);
+        expect(await readTranslations(buffer, 2)).toEqual([1, 2]);
+
+        second.matrix.translate([3, 0, 0]);
+        expect(graph.draw(pass, view)).toBe(1);
+        expect(await readTranslations(buffer, 2)).toEqual([1, 5]);
+        const movedView = {...view, viewProjectionMatrix: new Matrix4().translate([-2, 0, 0])};
+        expect(graph.draw(pass, movedView)).toBe(1);
+        expect(await readTranslations(buffer, 2)).toEqual([-1, 3]);
+        first.display = false;
+        expect(graph.draw(pass, view)).toBe(1);
+        expect(await readTranslations(buffer, 1)).toEqual([5]);
+        second.display = false;
+        expect(graph.draw(pass, view)).toBe(0);
+
+        first.display = true;
+        second.display = true;
+        graph.root.remove(first).add(first);
+        graph.root.setMatrix(new Matrix4().translate([10, 0, 0]));
+        expect(graph.draw(pass, view)).toBe(1);
+        expect(await readTranslations(buffer, 2)).toEqual([15, 11]);
+        second.destroy();
+        expect(graph.draw(pass, view)).toBe(1);
+        expect(await readTranslations(buffer, 1)).toEqual([11]);
+        const replacement = graph.instantiate(asset);
+        replacement.setMatrix(new Matrix4().translate([7, 0, 0]));
+        expect(graph.draw(pass, view)).toBe(1);
+        expect(await readTranslations(buffer, 2)).toEqual([11, 17]);
+        expect(draw.mock.calls.map(([parameters]) => parameters.instanceCount)).toEqual([
+          2, 2, 2, 1, 2, 1, 2
+        ]);
+        first.destroy();
+        expect(buffer.destroyed).toBe(false);
+        replacement.destroy();
+        expect(buffer.destroyed).toBe(true);
+        expect(graph.draw(pass, view)).toBe(0);
+      } finally {
+        draw.mockRestore();
+        createBuffer.mockRestore();
+        pass.end();
+        graph.destroy();
+        asset.destroy();
+      }
+      expect(getResourceCounts()).toEqual(start);
+    });
+
     test(strategy + ' retains paths and shares geometry across graphs', async () => {
       const device = await getNullTestDevice();
       const start = getResourceCounts();

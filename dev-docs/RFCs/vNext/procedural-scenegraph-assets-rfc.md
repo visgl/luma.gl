@@ -101,6 +101,15 @@ With `strategy: 'instance'`, the hulls share one draw and the support uses a sec
 4. Expose an immutable list of draw groups on the asset. Each group provides a CPU lookup, `getPartPath(localSlot, triangleIndex)`, with zero-based indices. A local slot identifies a part instance within one placement. For merged meshes, keep triangle ranges. For repeated geometry, keep a slot-to-path table. This lookup identifies the part within an asset. The existing batch callback receives transforms without stable placement IDs. Application-level picking needs a separate placement identity contract.
 5. Reuse the graph's render pass and view. The batch records draws and returns the number submitted. The caller owns submission. Moving a placement must leave the geometry buffers intact.
 
+### Placement updates and ownership
+
+The draft batch writes all visible records on each draw. A later implementation can update only changed ranges. Both methods must produce the same result.
+
+- Keep mutable placement records in the graph's batch. Two graphs can share an asset and have different placement orders and views. Release the records with the batch when its last placement is destroyed. Hiding a placement does not destroy it.
+- Use the current visible order on each draw. A change to visibility, insertion, removal or reordering can move unchanged placements to different buffer slots. Update the affected slots and instance count. Submit no draw for an empty list.
+- Detect changes to the root and placement matrices, including edits to an existing matrix. Refresh view-dependent data when the camera or pass changes. A placement can move between the shadow and color passes.
+- Check capacity before updating any range in the batch. After a failed update, retry from valid data or refresh the full batch. Never reuse records from a released batch.
+
 ## Division of work
 
 | Project | Proposed responsibility | First deliverable |
@@ -129,10 +138,28 @@ Three Chrome runs on an RTX 4090 used WebGL 2 with one sample per pixel at 802 Ã
 
 A second test measured the CPU time to calculate matrices and fill the instance arrays for 128 stationary vessels. Shared shapes required 7,168 records per frame (8.83 ms). Merged meshes required 640 (0.79 ms). With the same records already in GPU buffers, both methods took about 0.67 ms per frame including the final wait. Each method matched its own reference image. Reuse requires valid placement, part, material and camera data.
 
-A separate WebGL 2 prototype stores the camera matrix in a uniform buffer. Each batch compares placement matrices by value and updates contiguous groups of changed placements. In 11 Chrome checks, every cached image matched a full refresh of the same shader byte for byte. Camera movement required a 64-byte uniform write and zero instance records. Rotating one vessel updated 56 records (7,168 bytes). Changing the fleet size moved all vessels in the grid. The prototype tests correctness only. WebGPU checks and timing for this change remain open.
+A separate WebGL 2 prototype stores the camera matrix in a uniform buffer. Each batch compares placement matrices by value and updates contiguous groups of changed placements. In 11 Chrome checks, every cached image matched a full refresh of the same shader byte for byte. Camera movement required a 64-byte uniform write and zero instance records. Rotating one vessel updated 56 records (7,168 bytes). Changing the fleet size moved all vessels in the grid. The prototype tests correctness only. The WebGPU study below uses a different renderer. Timing and WebGPU validation of this specific WebGL change remain open.
+
+### Separate WebGPU study
+
+A local prototype used Chrome and WebGPU on an RTX 4090 at 1280 Ã— 800 pixels. It drew opaque vessels with a moving camera, a spotlight and a shadow pass. All vessels had fixed positions and the same radar and propeller angles. The camera and light moved for 12 frames and stopped for 12 frames. The rotating parts continued to move.
+
+| Vessels | Individual pose updates | Shared rotations on the CPU | Shared rotations with compute |
+| ---: | ---: | ---: | ---: |
+| 128 | 1.144 ms | 0.766 ms | 0.839 ms |
+| 1,024 | 3.601 ms | 0.866 ms | 0.834 ms |
+
+Each value is the mean CPU submission time per frame for 192 control frames across four trials. The times exclude setup and presentation. They can include GPU waits. The study did not measure GPU execution time.
+
+Both shared versions also reused visible lists and draw order. The test cannot isolate the effect of each change. These results apply to synchronized motion in the prototype. They do not measure the factory in this draft or predict performance for independent motion.
+
+Across both sizes, 672 image comparisons passed on the RTX 4090. These included partial motion and changes after a return to individual updates. One separate local Chrome run reported a mismatch in the pass change test. Five repeats passed. The cause remains unknown.
+
+### Acceptance tests
 
 Before accepting the first implementation:
 
+- Compare each update with a full refresh for both strategies. Move one placement, hide and restore it, change the order, then remove and replace it. Check the visible count and record values. Repeat after a camera change and a change between passes.
 - Run the two-graph lifetime test with real asset batches. Check capacity overflow, teardown after failure, repeated updates and device isolation.
 - Compare a nested assembly against separate reference draws on WebGL 2 and WebGPU. Include nonuniform scales, a repeated leaf name in different groups and a hidden placement. Verify winding, normals, material boundaries and part lookup.
 - Compare instance and merge strategies at equal detail. Record preparation time, geometry and instance bytes, draw count, CPU submission time and GPU time separately. Vary the number of parts and placements independently. Report missing GPU timer support explicitly.
