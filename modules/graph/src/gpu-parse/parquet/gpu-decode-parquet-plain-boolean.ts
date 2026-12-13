@@ -49,6 +49,9 @@ export const gpuDecodeParquetPlainBoolean = {
       validateBooleanPage(pageId, input, valueCount);
       if (input.buffer.graph !== graph)
         throw new Error(pageId + ' input belongs to a different GPUCommandGraph');
+      // A nonempty page must be readable by the compute shader before we register any outputs.
+      if (valueCount && !(input.buffer.usage & Buffer.STORAGE))
+        throw new Error(pageId + ' input requires STORAGE');
       const bytes = Math.max(1, valueCount) * Uint32Array.BYTES_PER_ELEMENT;
       if (
         bytes >

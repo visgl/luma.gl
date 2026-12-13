@@ -217,12 +217,18 @@ for (const name of Object.keys(replayCases) as (keyof typeof replayCases)[]) {
         }));
         const wrong = makeColumn(device, owned, 'ids', 'uint32', [11, 12, 13]);
         try {
-          for (const index of [0, 1, 0]) {
+          for (const [iteration, index] of [0, 1, 0].entries()) {
             poison(targets[index]);
             const {counts} = await captureGraphWork(device, () =>
               compiled.run({inputs: inputs[index], outputTargets: targets[index]})
             );
             expect(counts.submissions).toBe(1);
+            if (iteration > 0)
+              expect(counts).toMatchObject({
+                commandCompilations: 0,
+                bufferAllocations: 0,
+                textureAllocations: 0
+              });
             await verify(targets[index], identifiers[index], rows[index]);
           }
           expect(compiled.inspect().cache?.hits).toBe(2);

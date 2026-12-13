@@ -69,6 +69,19 @@ it('GPUParquetPlainBooleanDecoder expands booleans across word boundaries', asyn
   }
 });
 
+/** Borrow one packed column from the surrounding query graph. */
+function importWords(
+  graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
+  id: string,
+  buffer: Buffer
+) {
+  const handle = graph.importBuffer(
+    {id, byteLength: buffer.byteLength, usage: buffer.usage},
+    buffer
+  );
+  return graph.createDataView(handle, {format: 'uint32', length: buffer.byteLength / 4});
+}
+
 it(parquetCase + ' preserves batches in the same submission', async ({skip}) => {
   const device = await getWebGPUTestDevice();
   if (!device) return skip();
@@ -85,13 +98,6 @@ it(parquetCase + ' preserves batches in the same submission', async ({skip}) => 
     usage: Buffer.STORAGE | Buffer.COPY_SRC
   });
   const count = device.createBuffer({byteLength: 4, usage: Buffer.STORAGE | Buffer.COPY_SRC});
-  function importWords(id: string, buffer: Buffer) {
-    const handle = graph.importBuffer(
-      {id, byteLength: buffer.byteLength, usage: buffer.usage},
-      buffer
-    );
-    return graph.createDataView(handle, {format: 'uint32', length: buffer.byteLength / 4});
-  }
   const readback = device.createBuffer({
     byteLength: 5 * Uint32Array.BYTES_PER_ELEMENT,
     usage: Buffer.COPY_DST | Buffer.MAP_READ
@@ -102,6 +108,10 @@ it(parquetCase + ' preserves batches in the same submission', async ({skip}) => 
       input
     );
     const shortPage = graph.createDataView(packed, {format: 'uint32', length: 1});
+    const copyOnly = graph.createDataView(
+      graph.createTransientBuffer({id: 'copy-only', byteLength: 4, usage: Buffer.COPY_DST}),
+      {format: 'uint32', length: 1}
+    );
     const rejected = await captureGraphWork(device, () => {
       expect(() =>
         graph.add(gpuDecodeParquetPlainBoolean, {
@@ -113,6 +123,16 @@ it(parquetCase + ' preserves batches in the same submission', async ({skip}) => 
           ]
         })
       ).toThrow(/parquet-page-1 input is shorter/);
+      expect(() =>
+        graph.add(gpuDecodeParquetPlainBoolean, {
+          id: 'parquet',
+          column: 'visible',
+          pages: [
+            {input: shortPage, valueCount: 3},
+            {input: copyOnly, valueCount: 2}
+          ]
+        })
+      ).toThrow(/parquet-page-1.*STORAGE/);
     });
     expect(rejected.counts).toMatchObject({bufferAllocations: 0, submissions: 0});
     const sourceInfo = {sourceBatchIndex: 8, sourceRowIndexOffset: 20, sourceRowCount: 2};
@@ -144,10 +164,10 @@ it(parquetCase + ' preserves batches in the same submission', async ({skip}) => 
     // Align the two mask chunks to one borrowed ID column without packing them on the host.
     graph.add(
       new GPUCompaction({
-        input: importWords('ids', identifiers),
+        input: importWords(graph, 'ids', identifiers),
         flags: selectionMask,
-        output: importWords('selected', selected),
-        count: importWords('count', count)
+        output: importWords(graph, 'selected', selected),
+        count: importWords(graph, 'count', count)
       })
     );
     const destination = graph.importBuffer(
