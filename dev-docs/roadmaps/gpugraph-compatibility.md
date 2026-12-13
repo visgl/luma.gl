@@ -69,3 +69,11 @@ The [Parquet test](../../modules/graph/test/gpu-parse/parquet/gpu-parquet-plain-
 4. Run `yarn test-headless --no-coverage gpu-module-interop.spec.ts` and `yarn test-headless --no-coverage gpu-parquet-plain-boolean-decoder.spec.ts`. Check for skipped tests on machines without WebGPU.
 
 See the [interoperability roadmap](./gpugraph-interoperability.md) for larger workflows and remaining boundaries.
+
+## Replay copy accounting
+
+The six cached and persistent workflows above each record one four-byte device copy per execution, including the first ordinary run. Rebinding records zero copies. The [browser regression](../../modules/graph/test/api/graph/gpu-module-interop.spec.ts) creates the caller encoder inside the instrumentation scope so the same counter observes both execution paths. This counts encoder copy commands. Queue writes and shader loads are outside that number.
+
+The [Parquet workflow](../../modules/graph/test/gpu-parse/parquet/gpu-parquet-plain-boolean-decoder.spec.ts) records three copies totaling 28 bytes. Eight bytes supply the DataFrame comparison control. The other 20 bytes copy the two mask chunks into a validation buffer. Reading that buffer after submission is outside the measured scope.
+
+The [spatial workflow](../benchmarks/gpu-spatial-analytics.md) separately checks eight bytes per updated batch and zero copies on a pure shrink.
