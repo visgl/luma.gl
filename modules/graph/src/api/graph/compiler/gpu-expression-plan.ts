@@ -125,6 +125,7 @@ export class GPUExpressionProgram {
   /** Required usages for replaceable slots. Direct imports may need fewer flags for a specific layout. */
   readonly slotUsages = new Map<string, number>();
   readonly contracts = new Map<GPUGraphEntry, GPUGraphOperationContract>();
+  /** Private textures fully initialized and consumed by visible command operations. */
   private readonly transientTextures = new Set<string>();
   private readonly resultNames: ReadonlySet<string>;
   readonly expressions: readonly GPUExpressionPlan[];

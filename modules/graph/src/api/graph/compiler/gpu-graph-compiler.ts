@@ -433,7 +433,6 @@ export class GPUGraphCompiler<Parameters = void> {
       vectors.set(vector.id, resolved);
     }
     const textures = new Map<string, GPUGraphTextureHandle>();
-
     const textureViews = new Map<string, TextureView>();
     for (const texture of program.textures) {
       // Reusable declarations must have execution-resolved dimensions before low-level lowering.

@@ -144,9 +144,9 @@ export function compileGPUCommandGraph<Parameters>(
 
   const compiledNodes: CompiledNode<Parameters>[] = [];
   try {
-    for (const allocation of bufferPlan) {
+    for (const [index, allocation] of bufferPlan.entries()) {
       allocation.buffer = props.device.createBuffer({
-        id: `${props.id}-transient-buffer-${bufferPlan.indexOf(allocation)}`,
+        id: `${props.id}-transient-buffer-${index}`,
         byteLength: allocation.byteLength,
         usage: allocation.usage
       });
@@ -154,10 +154,10 @@ export function compileGPUCommandGraph<Parameters>(
         transientBuffers.set(handle, allocation.buffer);
       }
     }
-    for (const allocation of texturePlan) {
+    for (const [index, allocation] of texturePlan.entries()) {
       allocation.texture = props.device.createTexture({
         ...allocation.descriptor,
-        id: `${props.id}-transient-texture-${texturePlan.indexOf(allocation)}`
+        id: `${props.id}-transient-texture-${index}`
       });
       for (const handle of allocation.handles) {
         transientTextures.set(handle, allocation.texture);
@@ -216,9 +216,9 @@ export async function compileGPUCommandGraphAsync<Parameters>(
   const transientTextures = new Map<GPUGraphTextureHandle, Texture>();
 
   try {
-    for (const allocation of bufferPlan) {
+    for (const [index, allocation] of bufferPlan.entries()) {
       allocation.buffer = props.device.createBuffer({
-        id: `${props.id}-transient-buffer-${bufferPlan.indexOf(allocation)}`,
+        id: `${props.id}-transient-buffer-${index}`,
         byteLength: allocation.byteLength,
         usage: allocation.usage
       });
@@ -226,10 +226,10 @@ export async function compileGPUCommandGraphAsync<Parameters>(
         transientBuffers.set(handle, allocation.buffer);
       }
     }
-    for (const allocation of texturePlan) {
+    for (const [index, allocation] of texturePlan.entries()) {
       allocation.texture = props.device.createTexture({
         ...allocation.descriptor,
-        id: `${props.id}-transient-texture-${texturePlan.indexOf(allocation)}`
+        id: `${props.id}-transient-texture-${index}`
       });
       for (const handle of allocation.handles) {
         transientTextures.set(handle, allocation.texture);

@@ -101,12 +101,15 @@ export class CompiledGPUGraph<
 > {
   /** Least recently released first. Active leases never share scratch. */
   private readonly cached = new Map<string, GPUExpressionExecutable>();
+  /** Physical scratch retained by idle entries only. */
+  private cachedTransientBytes = 0;
   /** Cumulative lookups of the local idle cache. */
   private readonly cacheCounters = {hits: 0, misses: 0, bypasses: 0, capacityEvictions: 0};
   /** Optimized physical operations and their source decisions. */
   private readonly fusion: ReturnType<typeof planExpressionFusion>;
   private readonly fuseExpressions: boolean;
   private readonly maxCachedExecutables: number;
+  /** Per-stage idle scratch budget, in bytes. */
   private readonly maxCachedTransientBytes: number;
   private readonly program: GPUExpressionProgram;
   private readonly stageLowerings: readonly GPUGraphOperationLowering[];
@@ -269,14 +272,11 @@ export class CompiledGPUGraph<
   /** Inspect logical stages without allocating or binding resources. */
   inspect(): GPUGraphExecutionPlan {
     const plan = inspectExecutionPlan(this.program);
-    let transientBytes = 0;
-    for (const entry of this.cached.values())
-      transientBytes += entry.executable.stats.physicalTransientResourceBytes;
     plan.cache = {
       ...this.cacheCounters,
       capacity: this.maxCachedExecutables,
       idle: this.cached.size,
-      transientBytes
+      transientBytes: this.cachedTransientBytes
     };
     if (this.fusion.changes.length) plan.optimizations = this.fusion.changes;
     if (!this.program.requiresCPUExecution && this.fusion.decisions.length)
@@ -523,7 +523,7 @@ export class CompiledGPUGraph<
         else this.cacheCounters.misses++;
       }
       if (slots && entry) {
-        this.cached.delete(slots.key);
+        this.removeIdleEntry(entry);
         executable = entry.executable;
         for (const name of Object.keys(entry.parameters)) {
           const value = bindings[name];
@@ -602,7 +602,6 @@ export class CompiledGPUGraph<
         scalars,
         textures,
         [invocationParameters]: slots ? scalars : undefined,
-
         [compiledOperationContracts]: this.program.operationContracts
       });
       for (const scalar of this.program.scalars) {
@@ -705,23 +704,24 @@ export class CompiledGPUGraph<
           entry.executable.destroy();
         } else {
           if (Object.keys(slots.textures).length) entry.executable.releaseTextureBindings();
-          this.cached.get(entry.key)?.executable.destroy();
-          this.cached.delete(entry.key);
-          this.cached.set(entry.key, entry);
-          let total = 0;
-          if (this.maxCachedTransientBytes !== Number.MAX_SAFE_INTEGER)
-            for (const item of this.cached.values())
-              total += item.executable.stats.physicalTransientResourceBytes;
+          // Concurrent leases of the same layout can finish in either order.
+          const previous = this.cached.get(entry.key);
+          if (previous) {
+            this.removeIdleEntry(previous);
+            previous.executable.destroy();
+          }
+          const bytes = entry.executable.stats.physicalTransientResourceBytes;
           while (
-            this.cached.size > this.maxCachedExecutables ||
-            total > this.maxCachedTransientBytes
+            this.cached.size >= this.maxCachedExecutables ||
+            this.cachedTransientBytes > this.maxCachedTransientBytes - bytes
           ) {
             this.cacheCounters.capacityEvictions++;
             const oldest = this.cached.values().next().value!;
-            total -= oldest.executable.stats.physicalTransientResourceBytes;
-            this.cached.delete(oldest.key);
+            this.removeIdleEntry(oldest);
             oldest.executable.destroy();
           }
+          this.cached.set(entry.key, entry);
+          this.cachedTransientBytes += bytes;
         }
       },
       this.fusion.decisions,
@@ -733,10 +733,17 @@ export class CompiledGPUGraph<
     );
   }
 
+  /** Transfer a cached entry to a lease or evict it without rescanning other layouts. */
+  private removeIdleEntry(entry: GPUExpressionExecutable): void {
+    this.cached.delete(entry.key);
+    this.cachedTransientBytes -= entry.executable.stats.physicalTransientResourceBytes;
+  }
+
   /** Release idle specializations without affecting outstanding preparations or outputs. */
   clearCache(): void {
     for (const entry of this.cached.values()) entry.executable.destroy();
     this.cached.clear();
+    this.cachedTransientBytes = 0;
     this.cpuExecution?.clearCache();
   }
 

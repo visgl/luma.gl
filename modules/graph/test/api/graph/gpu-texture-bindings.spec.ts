@@ -308,6 +308,7 @@ test(`cube views default to six layers within cube arrays`, async ({skip}) => {
   }
   try {
     for (const baseArrayLayer of [0, 6]) {
+      // @ts-expect-error Exercise runtime defaults for JavaScript callers omitting both counts.
       const image = input.createView({dimension: 'cube', baseArrayLayer});
       try {
         const {result} = await compiled.run({inputs: {image}});

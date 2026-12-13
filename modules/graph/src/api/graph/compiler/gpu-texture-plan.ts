@@ -109,7 +109,9 @@ const TEXTURE_USAGE: Record<GPUGraphTextureUsage, number> = {
 /** Per-invocation texture allocation and ownership, shared by independent executors. @internal */
 export class GPUTextureInvocation {
   readonly values = new Map<string, GPUGraphTextureBinding>();
+  /** Deferred private allocations keyed by logical texture ID. */
   readonly transient = new Map<string, NormalizedGraphTextureDescriptor>();
+  /** Resolve shape and format before command scratch is materialized. */
   getInfo(name: string) {
     const binding = this.values.get(name);
     return binding ? getTextureBindingInfo(binding) : this.transient.get(name);

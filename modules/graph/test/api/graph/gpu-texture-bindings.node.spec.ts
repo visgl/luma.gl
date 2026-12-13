@@ -63,6 +63,62 @@ test(`texture declarations and preparation are allocation/submission independent
   device.destroy();
 });
 
+test('idle texture bytes follow overlapping leases, replacement and cache clearing', () => {
+  const device = makeDevice();
+  const compiled = makeGraph().compile<{result: Texture}>(device, {
+    maxCachedExecutables: 2,
+    maxCachedTransientBytes: 80
+  });
+  const small = makeTexture(device, 2);
+  const large = makeTexture(device, 4);
+  const smallTarget = makeTexture(device, 2);
+  const largeTarget = makeTexture(device, 4);
+  const otherTarget = makeTexture(device, 4);
+  try {
+    compiled
+      .createInvocation({inputs: {image: small}, outputTargets: {result: smallTarget}})
+      .destroy();
+    const first = compiled.createInvocation({
+      inputs: {image: large},
+      outputTargets: {result: largeTarget}
+    });
+    const second = compiled.createInvocation({
+      inputs: {image: large},
+      outputTargets: {result: otherTarget}
+    });
+    try {
+      expect(compiled.inspect().cache).toMatchObject({idle: 1, transientBytes: 16});
+      second.destroy();
+      expect(compiled.inspect().cache).toMatchObject({idle: 2, transientBytes: 80});
+      first.destroy();
+      expect(compiled.inspect().cache).toMatchObject({
+        idle: 2,
+        transientBytes: 80,
+        capacityEvictions: 0
+      });
+    } finally {
+      first.destroy();
+      second.destroy();
+    }
+    const reused = compiled.createInvocation({
+      inputs: {image: large},
+      outputTargets: {result: largeTarget}
+    });
+    try {
+      expect(compiled.inspect().cache).toMatchObject({hits: 1, idle: 1, transientBytes: 16});
+      compiled.clearCache();
+      expect(compiled.inspect().cache).toMatchObject({idle: 0, transientBytes: 0});
+    } finally {
+      reused.destroy();
+    }
+    expect(compiled.inspect().cache).toMatchObject({idle: 1, transientBytes: 64});
+  } finally {
+    compiled.destroy();
+    for (const texture of [small, large, smallTarget, largeTarget, otherTarget]) texture.destroy();
+    device.destroy();
+  }
+});
+
 test(`texture targets stay borrowed and invalid targets release allocations`, () => {
   const device = makeDevice();
   const compiled = makeGraph().compile<{result: Texture}>(device, {maxCachedTransientBytes: 0});
@@ -83,6 +139,7 @@ test(`texture targets stay borrowed and invalid targets release allocations`, ()
   ).toThrow();
   expect(allocate).not.toHaveBeenCalled();
   expect(() =>
+    // @ts-expect-error An input cannot be used as a selected output target.
     compiled.createInvocation({inputs: {image: input}, outputTargets: {image: target}})
   ).toThrow('Invalid graph output target');
   expect(() => compiled.createInvocation({inputs: {}})).toThrow('Missing input');
