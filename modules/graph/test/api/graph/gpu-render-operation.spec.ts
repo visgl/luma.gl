@@ -6,13 +6,114 @@ import {expect, it, vi} from 'vitest';
 import {Buffer, Texture, type Device} from '@luma.gl/core/api';
 import {Model} from '@luma.gl/engine/api';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUCommandGraph} from '../../../src/api/graph/commands/gpu-command-graph';
-import {GPURenderOperation} from '../../../src/api/graph/operations/gpu-render-operation';
+import {
+  GPUCommandGraph,
+  type GPUGraphRenderPassAttachments,
+  type GPUCommandGraphRenderNode
+} from '../../../src/api/graph/commands/gpu-command-graph';
+import {
+  GPURenderOperation,
+  type GPURenderOperationResources
+} from '../../../src/api/graph/operations/gpu-render-operation';
 import {GPURenderInputs} from '../../../src/api/graph/execution/gpu-render-inputs';
 import {GPUGraph} from '../../../src/api/graph/gpu-graph';
 import {GPUGraphCompiler} from '../../../src/api/graph/compiler/gpu-graph-compiler';
 import {gpuUpload, gpuExpression} from '@luma.gl/graph/api';
-function makeOperation(output: Texture, destroy: () => void): GPURenderOperation {
+
+/** Full-screen geometry shared by the light and scene passes. */
+const triangle = `@vertex fn vertexMain(@builtin(vertex_index) index: u32) -> @builtin(position) vec4<f32> {
+  let positions = array<vec2<f32>, 3>(vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
+  return vec4(positions[index], 0.5, 1.0);
+}`;
+
+/** Orthographic light looking along the view axis. A near occluder covers the left half. */
+function makeShadowScene(
+  graph: GPURenderOperationResources,
+  attachments: GPUGraphRenderPassAttachments
+): GPUCommandGraphRenderNode<unknown>[] {
+  const shadow = graph.createTextureView(
+    graph.createTransientTexture({
+      id: 'light-depth',
+      width: 4,
+      height: 4,
+      format: 'depth32float',
+      usage: Texture.RENDER | Texture.SAMPLE
+    })
+  );
+  const inputs = new GPURenderInputs({textures: {lightDepth: {source: shadow}}});
+  return [
+    {
+      type: 'render',
+      id: 'shadow',
+      attachments: {colorAttachments: [], depthStencilAttachment: shadow},
+      compile: ({device}) => {
+        const model = new Model(device, {
+          source:
+            triangle +
+            `
+ @fragment fn fragmentMain(@builtin(position) position:vec4f)->@builtin(frag_depth) f32 {
+   if (position.x>=2.0) { discard; }
+   return 0.25;
+ }`,
+          vertexCount: 3,
+          colorAttachmentFormats: [],
+          depthStencilAttachmentFormat: 'depth32float',
+          parameters: {depthWriteEnabled: true, depthCompare: 'always'}
+        });
+        return {
+          getRenderPassProps: () => ({clearDepth: 1}),
+          encode: ({renderPass}) => {
+            model.draw(renderPass);
+          },
+          destroy: () => model.destroy()
+        };
+      }
+    },
+    {
+      type: 'render',
+      id: 'scene',
+      inputs,
+      attachments,
+      compile: ({device}) => {
+        const model = new Model(device, {
+          source:
+            triangle +
+            `
+ @group(0) @binding(0) var lightDepth:texture_depth_2d;
+ @fragment fn fragmentMain(@builtin(position) position:vec4f)->@location(0) vec4f {
+   let occluded=position.z>textureLoad(lightDepth,vec2i(position.xy),0);
+   return select(vec4f(0,1,0,1),vec4f(1,0,0,1),occluded);
+ }`,
+          vertexCount: 3,
+          colorAttachmentFormats: ['rgba8unorm'],
+          depthStencilAttachmentFormat: 'depth24plus',
+          parameters: {depthWriteEnabled: true, depthCompare: 'less', sampleCount: 4},
+          shaderLayout: {
+            attributes: [],
+            bindings: [
+              {name: 'lightDepth', type: 'texture', group: 0, location: 0, sampleType: 'depth'}
+            ]
+          }
+        });
+        return {
+          getRenderPassProps: () => ({clearDepth: 1, clearColor: [0, 0, 1, 1]}),
+          encode: context => {
+            inputs.apply(model, context);
+            model.draw(context.renderPass);
+          },
+          destroy: () => model.destroy()
+        };
+      }
+    }
+  ];
+}
+
+/** Draw directly or resolve a multisampled scene before presentation. */
+function makeOperation(
+  output: Texture,
+  destroy: () => void,
+  multisample = false
+): GPURenderOperation {
   return new GPURenderOperation({
     id: 'two-passes',
     createNodes: graph => {
@@ -35,16 +136,59 @@ function makeOperation(output: Texture, destroy: () => void): GPURenderOperation
       );
       const temporaryView = graph.createTextureView(temporary);
       const inputs = new GPURenderInputs({textures: {image: {source: temporaryView}}});
+      const attachments = multisample
+        ? {
+            colorAttachments: [
+              graph.createTextureView(
+                graph.createTransientTexture({
+                  id: 'scene-color',
+                  width: 4,
+                  height: 4,
+                  samples: 4,
+                  format: 'rgba8unorm',
+                  usage: Texture.RENDER
+                })
+              )
+            ],
+            depthStencilAttachment: graph.createTextureView(
+              graph.createTransientTexture({
+                id: 'scene-depth',
+                width: 4,
+                height: 4,
+                samples: 4,
+                format: 'depth24plus',
+                usage: Texture.RENDER
+              })
+            )
+          }
+        : {colorAttachments: [temporaryView]};
       return [
         {
           type: 'render',
           id: 'clear',
-          attachments: {colorAttachments: [temporaryView]},
+          attachments,
           compile: () => ({
             getRenderPassProps: () => ({clearColor: [1, 0, 0, 1]}),
             encode: () => {}
           })
         },
+        ...(multisample ? makeShadowScene(graph, attachments) : []),
+        ...(multisample
+          ? [
+              {
+                type: 'render' as const,
+                id: 'overlay',
+                attachments: {...attachments, resolveTargets: [temporaryView]},
+                compile: () => ({
+                  getRenderPassProps: () => ({
+                    clearColor: false as const,
+                    clearDepth: false as const
+                  }),
+                  encode: () => {}
+                })
+              }
+            ]
+          : []),
         {
           type: 'render',
           id: 'sample',
@@ -105,7 +249,8 @@ function makeTarget(device: Device): Texture {
   });
 }
 
-async function readFirstPixel(texture: Texture): Promise<number[]> {
+/** Read a pixel in the first row, accounting for the padded copy layout. */
+async function readFirstPixel(texture: Texture, column = 0): Promise<number[]> {
   const layout = texture.computeMemoryLayout({width: 4, height: 4});
   const buffer = texture.device.createBuffer({
     byteLength: layout.byteLength,
@@ -113,7 +258,7 @@ async function readFirstPixel(texture: Texture): Promise<number[]> {
   });
   try {
     texture.readBuffer({width: 4, height: 4}, buffer);
-    return Array.from(new Uint8Array(await buffer.readAsync()).slice(0, 4));
+    return Array.from(new Uint8Array(await buffer.readAsync()).slice(column * 4, column * 4 + 4));
   } finally {
     buffer.destroy();
   }
@@ -124,7 +269,7 @@ for (const [backend, getDevice] of [
   ['webgpu', getWebGPUTestDevice]
 ] as const) {
   it(`reuses compiled GPUGraph render passes across frames on ${backend}`, async ({skip}) => {
-    const device = await getDevice();
+    const device: Device | null | undefined = await getDevice();
     if (!device) return skip();
     const output = makeTarget(device);
     const destroy = vi.fn();
@@ -227,8 +372,14 @@ for (const [backend, getDevice] of [
         id: 'draw-colors',
         vectors: ['colors'],
         createNodes: (resources, vectors) => {
+          const colors = vectors['colors'].data[0];
+          expect(colors.format).toBe('float32');
           const inputs = new GPURenderInputs({
-            attributes: {colorValue: {source: vectors.colors.data[0]}}
+            attributes: {
+              colorValue: {
+                source: resources.createDataView(colors.buffer, {...colors, format: 'float32'})
+              }
+            }
           });
           const texture = resources.importTexture(
             {id: 'target', format: 'rgba8unorm', width: 4, height: 4, usage: Texture.RENDER},
@@ -436,6 +587,236 @@ it('renders packed attributes with a two-byte field offset on WebGPU', async ({s
   } finally {
     compiled.destroy();
     buffer.destroy();
+    output.destroy();
+  }
+});
+
+it('rejects feedback, duplicate attachments and format mismatches while preserving disjoint layers', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUCommandGraph(device);
+  const layers = graph.createTransientTexture({
+    id: 'layers',
+    format: 'rgba8unorm',
+    width: 4,
+    height: 4,
+    depth: 2,
+    dimension: '2d-array',
+    usage: Texture.RENDER | Texture.SAMPLE
+  });
+  const layer = (baseArrayLayer: number) =>
+    graph.createTextureView(layers, {dimension: '2d', baseArrayLayer, arrayLayerCount: 1});
+  const color = layer(0);
+  const depth = graph.createTextureView(
+    graph.createTransientTexture({
+      id: 'depth',
+      width: 4,
+      height: 4,
+      format: 'depth24plus',
+      usage: Texture.RENDER
+    })
+  );
+  const compile = () => ({encode: () => {}});
+  expect(() =>
+    graph.addRenderPass({
+      id: 'feedback',
+      attachments: {colorAttachments: [color]},
+      inputs: new GPURenderInputs({textures: {previous: {source: layer(0)}}}),
+      compile
+    })
+  ).toThrow(/feedback.*layers.*sampled/);
+  expect(() =>
+    graph.addRenderPass({
+      id: 'duplicate',
+      attachments: {colorAttachments: [color, layer(0)]},
+      compile
+    })
+  ).toThrow(/duplicate.*layers/);
+  expect(() =>
+    graph.addRenderPass({id: 'wrong-color', attachments: {colorAttachments: [depth]}, compile})
+  ).toThrow(/color format/);
+  expect(() =>
+    graph.addRenderPass({
+      id: 'wrong-depth',
+      attachments: {colorAttachments: [], depthStencilAttachment: color},
+      compile
+    })
+  ).toThrow(/depth\/stencil format/);
+  expect(() =>
+    graph.addRenderPass({
+      id: 'wrong-aspect',
+      attachments: {
+        colorAttachments: [],
+        depthStencilAttachment: graph.createTextureView(depth.texture, {aspect: 'stencil-only'})
+      },
+      compile
+    })
+  ).toThrow(/attachment aspects/);
+  graph.addRenderPass({
+    id: 'separate',
+    attachments: {colorAttachments: [color], depthStencilAttachment: depth},
+    resources: [{texture: layer(1), usage: 'sampled'}],
+    compile
+  });
+  graph.compile().destroy();
+});
+
+it('allows prepare to copy into an attachment before a load pass', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUCommandGraph(device);
+  const descriptor = {format: 'rgba8unorm' as const, width: 4, height: 4};
+  const source = graph.createTransientTexture({
+    ...descriptor,
+    id: 'source',
+    usage: Texture.COPY_SRC
+  });
+  const target = graph.createTransientTexture({
+    ...descriptor,
+    id: 'target',
+    usage: Texture.RENDER | Texture.COPY_DST
+  });
+  graph.addRenderPass({
+    id: 'load',
+    attachments: {colorAttachments: [graph.createTextureView(target)]},
+    resources: [
+      {texture: source, usage: 'copy-source'},
+      {texture: target, usage: 'copy-destination'}
+    ],
+    compile: () => ({
+      prepare: ({commandEncoder, getTexture}) => {
+        commandEncoder.copyTextureToTexture({
+          sourceTexture: getTexture(source),
+          destinationTexture: getTexture(target),
+          width: 4,
+          height: 4
+        });
+      },
+      getRenderPassProps: () => ({clearColor: false}),
+      encode: () => {}
+    })
+  });
+  const executable = graph.compile();
+  const encoder = device.createCommandEncoder();
+  try {
+    executable.encode(encoder, {parameters: undefined});
+    device.submit(encoder.finish());
+  } finally {
+    encoder.destroy();
+    executable.destroy();
+  }
+});
+
+it('checks sampled depth against the read-only flag on each encoding', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUCommandGraph<boolean>(device);
+  const depth = graph.createTextureView(
+    graph.createTransientTexture({
+      id: 'depth',
+      width: 4,
+      height: 4,
+      format: 'depth32float',
+      usage: Texture.RENDER | Texture.SAMPLE
+    })
+  );
+  graph.addRenderPass({
+    id: 'sample-depth',
+    attachments: {colorAttachments: [], depthStencilAttachment: depth},
+    inputs: new GPURenderInputs({textures: {previous: {source: depth}}}),
+    compile: () => ({
+      getRenderPassProps: ({parameters}) => ({depthReadOnly: parameters}),
+      encode: () => {}
+    })
+  });
+  const executable = graph.compile();
+  const encoder = device.createCommandEncoder();
+  try {
+    executable.encode(encoder, {parameters: true});
+    expect(() => executable.encode(encoder, {parameters: false})).toThrow(
+      /sample-depth.*read-only/
+    );
+    device.submit(encoder.finish());
+  } finally {
+    encoder.destroy();
+    executable.destroy();
+  }
+});
+
+it('retires shared framebuffers when the default frame texture changes', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUCommandGraph(device);
+  const frame = graph.importFrameTexture({
+    id: 'output',
+    format: 'rgba8unorm',
+    width: 4,
+    height: 4,
+    usage: Texture.RENDER
+  });
+  const color = graph.createTextureView(frame);
+  for (const id of ['scene', 'overlay']) {
+    graph.addRenderPass({
+      id,
+      attachments: {colorAttachments: [color]},
+      compile: () => ({encode: () => {}})
+    });
+  }
+  const executable = graph.compile();
+  const targets = [makeTarget(device), makeTarget(device)];
+  const active = device.statsManager.getStats('Resource Counts').get('Framebuffers Active');
+  const baseline = active.count;
+  try {
+    for (const [frameId, texture] of targets.entries()) {
+      const encoder = device.createCommandEncoder();
+      try {
+        executable.encode(encoder, {
+          parameters: undefined,
+          frameTextures: {output: {frameId, texture}}
+        });
+        device.submit(encoder.finish());
+      } finally {
+        encoder.destroy();
+      }
+      expect(active.count).toBe(baseline + 1);
+      expect(targets[0].view.destroyed).toBe(false);
+    }
+  } finally {
+    executable.destroy();
+    for (const texture of targets) texture.destroy();
+  }
+  expect(active.count).toBe(baseline);
+});
+
+it('samples a shadow map in a multisampled scene, preserves color on load and presents the resolve', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const output = makeTarget(device);
+  const program = new GPUGraph();
+  program.add(makeOperation(output, () => {}, true));
+  const compilation = new GPUGraphCompiler(device).compile(program);
+  const executable = compilation.graph.compile();
+  const framebuffer = vi.spyOn(device, 'createFramebuffer');
+  try {
+    for (let frame = 0; frame < 2; frame++) {
+      const encoder = device.createCommandEncoder();
+      try {
+        executable.encode(encoder, {parameters: undefined});
+        device.submit(encoder.finish());
+        expect(await readFirstPixel(output)).toEqual([255, 0, 0, 255]);
+      } finally {
+        encoder.destroy();
+      }
+    }
+    expect(await readFirstPixel(output, 3)).toEqual([0, 255, 0, 255]);
+    expect(framebuffer).toHaveBeenCalledTimes(3);
+  } finally {
+    framebuffer.mockRestore();
+    executable.destroy();
     output.destroy();
   }
 });
