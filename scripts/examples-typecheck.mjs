@@ -10,6 +10,7 @@ const tscPath = join(repoRoot, 'node_modules', '.bin', 'tsc');
 const SUPPORTED_EXAMPLE_WORKSPACES = new Set([
   'gltf/features',
   'api/blending',
+  'api/cubemap',
   'gltf/physics',
   'gltf/authored-scene-stress',
   'deck/gltf-interactivity',
@@ -55,6 +56,7 @@ const SUPPORTED_EXAMPLE_WORKSPACES = new Set([
   'showcase/algebraic-varieties',
   'anari/scenes',
   'showcase/dof',
+  'showcase/globe',
   'showcase/gaussian-splats',
   'showcase/billion-point-spatial-atlas',
   'showcase/lightstorm-megacity',

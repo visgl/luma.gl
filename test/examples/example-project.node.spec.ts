@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import path from 'node:path';
-import {readFileSync} from 'node:fs';
+import {globSync, readFileSync} from 'node:fs';
 import {expect, test, vi} from 'vitest';
 import {getExampleProject} from '../../website/scripts/example-project.mjs';
 import {
@@ -11,6 +11,15 @@ import {
   loadExampleProject,
   makeEditorProject
 } from '../../examples/example-project';
+
+test('keeps local images in the public directory of their example', () => {
+  const images = globSync('*/*/**/*.{avif,bmp,gif,jpeg,jpg,png,svg,webp}', {
+    cwd: path.resolve('examples'),
+    exclude: ['**/node_modules/**', '**/dist/**', '**/build/**']
+  });
+  expect(images).toContain(path.join('tutorials', 'hello-cube', 'public', 'vis-logo.png'));
+  expect(images.filter(filename => filename.split(path.sep)[2] !== 'public')).toEqual([]);
+});
 
 test('publishes both shader sources, displays the current backend and exports the texture', () => {
   const root = path.resolve('examples');
