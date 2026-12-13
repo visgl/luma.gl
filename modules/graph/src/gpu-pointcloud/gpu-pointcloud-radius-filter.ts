@@ -4,7 +4,7 @@
 
 import {assert} from '@luma.gl/core/api';
 import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
-import {gpuCommand} from '../api/graph/operations/gpu-command-operation';
+import {configureRebindableCommand} from '../api/graph/operations/gpu-command-operation';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
@@ -113,7 +113,7 @@ export const gpuPointCloudRadiusFilter = {
     const outputs = [counts, mask];
     // The two outputs must be distinct from each other and from the inputs.
     assert(new Set([...inputs, ...outputs]).size === inputs.length + outputs.length);
-    return gpuCommand.configure({
+    return configureRebindableCommand({
       id,
       ports: {positions, counts, mask, ...(validity === undefined ? {} : {validity})},
       contract: {

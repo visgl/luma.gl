@@ -88,7 +88,7 @@ export function getExpressionBindings(
       layout.push(name);
       continue;
     }
-    if (value.bufferLayout) return 'Interleaved layout';
+    if (value.bufferLayout) return 'Interleaved layout for ' + name;
     const scalar = program.scalars.some(declaration => declaration.id === name);
     const id = scalar ? name + '-result' : name;
     layout.push([name, value.format, value.length, value.data.length]);
@@ -96,8 +96,8 @@ export function getExpressionBindings(
       const buffer = chunk.buffer;
       // Shared physical identity needs the ordinary compiler's alias tracking.
       if (!(buffer instanceof Buffer) || seen.has(buffer) || chunk.nullBitmap || chunk.valueOffsets)
-        return 'Aliased or non-dense buffer';
-      if (!scalar && !(buffer.usage & Buffer.STORAGE)) return 'Copy-only buffer';
+        return 'Aliased or non-dense buffer for ' + name + ' chunk ' + index;
+      if (!scalar && !(buffer.usage & Buffer.STORAGE)) return 'Copy-only buffer for ' + name;
       const usage = program.slotUsages.get(name) ?? 0;
       if ((buffer.usage & usage) !== usage) return 'Missing reusable buffer usage for ' + name;
       seen.add(buffer);

@@ -209,7 +209,12 @@ export class GPUGraphExecutable<
     if (typeof slots === 'string' || slots.key !== this.key)
       throw new Error(
         'Incompatible executable layout: ' +
-          (typeof slots === 'string' ? slots : 'instantiate a new shape')
+          (typeof slots === 'string'
+            ? slots
+            : 'instantiate a new shape for ' +
+              [...Object.keys(patch.inputs ?? {}), ...Object.keys(patch.outputTargets ?? {})].join(
+                ', '
+              ))
       );
     const record = this.commands.bindResources({
       parameters: undefined,

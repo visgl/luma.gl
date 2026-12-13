@@ -23,6 +23,21 @@ export type GPUParquetPlainBooleanDecoderProps = {
   valueCount: number;
 };
 
+/** Check a resident page before allocating any decoded columns. @internal */
+export function validateBooleanPage(
+  id: string,
+  input: GPUGraphDataView<'uint32'>,
+  valueCount: number
+): void {
+  validatePackedUint32View(input, `${id} input`);
+  if (!Number.isSafeInteger(valueCount) || valueCount < 0 || valueCount > 0xffffffff) {
+    throw new Error(`${id} valueCount must be a non-negative uint32`);
+  }
+  if (input.length < Math.ceil(valueCount / 32)) {
+    throw new Error(`${id} input is shorter than the packed boolean payload`);
+  }
+}
+
 /** Expands Parquet PLAIN LSB-first boolean bits to one uint32 value per row. */
 export class GPUParquetPlainBooleanDecoder {
   readonly id: string;
@@ -35,18 +50,8 @@ export class GPUParquetPlainBooleanDecoder {
     this.input = props.input;
     this.output = props.output;
     this.valueCount = props.valueCount;
-    validatePackedUint32View(this.input, `${this.id} input`);
+    validateBooleanPage(this.id, this.input, this.valueCount);
     validatePackedUint32View(this.output, `${this.id} output`);
-    if (
-      !Number.isSafeInteger(this.valueCount) ||
-      this.valueCount < 0 ||
-      this.valueCount > 0xffffffff
-    ) {
-      throw new Error(`${this.id} valueCount must be a non-negative uint32`);
-    }
-    if (this.input.length < Math.ceil(this.valueCount / 32)) {
-      throw new Error(`${this.id} input is shorter than the packed boolean payload`);
-    }
     if (this.output.length < this.valueCount) {
       throw new Error(`${this.id} output is shorter than valueCount`);
     }
