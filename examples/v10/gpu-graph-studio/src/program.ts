@@ -77,7 +77,7 @@ export type Settings = {
   /** Request a CPU result from the scheduler. */
   cpu: boolean;
   /** Three editable numeric expressions. */
-  formulas: string[];
+  formulas: readonly string[];
 };
 
 /** Build a graph from the same definitions shown in the source pane. */
@@ -111,7 +111,7 @@ function buildGraph(settings: Settings) {
       inputs: {values: 'wave'},
       outputs: {quantized: {type: 'vector', format: 'float32'}},
       execute({inputs}) {
-        const values = inputs.values;
+        const values = inputs['values'];
         if (typeof values === 'number') throw new Error('Expected vector input');
         return {
           quantized: {
@@ -160,6 +160,43 @@ function makeField(device: Device, settings: Settings, name: string, values: Flo
 
 /** Owns one compiled graph, persistent inputs and the latest result for explicit inspection. */
 export class StudioProgram {
+  private readonly frames: {gain: number; phase: number; profile: boolean}[] = [];
+
+  /** Capture generated inputs by recipe and retain every step for feedback workloads. */
+  capture() {
+    if (!this.frames.length || this.frames.length > 1024)
+      throw new Error('Capture requires 1–1024 completed runs. Reset to begin a new session.');
+    return JSON.stringify({settings: this.settings, frames: this.frames});
+  }
+
+  /** Recreate an in-memory Studio capture from its initial state on this device. */
+  static async replay(device: Device, snapshot: string, signal?: AbortSignal) {
+    signal?.throwIfAborted();
+    const {settings, frames}: {settings: Settings; frames: StudioProgram['frames']} =
+      JSON.parse(snapshot);
+    if (!frames.length || frames.length > 1024) throw new Error('Invalid Studio session length');
+    const program = new StudioProgram(device, settings);
+    const history: number[] = [];
+    try {
+      let report: GPUGraphExecutionReport | undefined;
+      for (const frame of frames) {
+        // GPU-only runs can resolve in microtasks. Let the browser process unmounts
+        // between batches instead of queuing the entire session in one turn.
+        if (history.length && history.length % 16 === 0) {
+          await new Promise(resolve => setTimeout(resolve, 0));
+          signal?.throwIfAborted();
+        }
+        report = await program.run(frame.gain, frame.phase, frame.profile);
+        signal?.throwIfAborted();
+        history.push(report.elapsedMilliseconds);
+      }
+      if (!report) throw new Error('Empty session');
+      return {program, report, history, last: frames[frames.length - 1]};
+    } catch (error) {
+      program.destroy();
+      throw error;
+    }
+  }
   /** Current compiler artifact. */
   readonly compiled: CompiledGPUGraph;
   /** Borrowed by each invocation. */
@@ -175,8 +212,9 @@ export class StudioProgram {
     private device: Device,
     readonly settings: Settings
   ) {
-    const {scenario, side, pin, cpu} = settings;
-    const graph = buildGraph(settings);
+    this.settings = Object.freeze({...settings, formulas: Object.freeze([...settings.formulas])});
+    const {scenario, side, pin, cpu} = this.settings;
+    const graph = buildGraph(this.settings);
     const names = pin && scenario !== 'texture' ? ['wave', 'field', 'result'] : ['result'];
     this.compiled = graph.compile(device, {
       outputs: names,
@@ -220,10 +258,15 @@ export class StudioProgram {
           data: pixels
         });
       } else {
-        this.fields.radius = makeField(device, settings, 'radius', radius);
-        this.fields.axis = makeField(device, settings, 'axis', axis);
+        this.fields['radius'] = makeField(device, settings, 'radius', radius);
+        this.fields['axis'] = makeField(device, settings, 'axis', axis);
         if (scenario === 'particles' || scenario === 'solver')
-          this.fields.previous = makeField(device, settings, 'previous', new Float32Array(length));
+          this.fields['previous'] = makeField(
+            device,
+            settings,
+            'previous',
+            new Float32Array(length)
+          );
       }
     } catch (error) {
       this.destroy();
@@ -235,14 +278,15 @@ export class StudioProgram {
     const bindings: GPUGraphExecutionBindings = this.image
       ? {inputs: {image: this.image, gain}}
       : {
-          inputs: {radius: this.fields.radius, axis: this.fields.axis, gain, phase},
-          state: this.fields.previous ? {previous: this.fields.previous} : undefined
+          inputs: {radius: this.fields['radius'], axis: this.fields['axis'], gain, phase},
+          state: this.fields['previous'] ? {previous: this.fields['previous']} : undefined
         };
     const {outputs, report} = await this.compiled.runWithReport(bindings, {gpuTiming: profile});
     this.releaseOutputs();
     this.outputs = outputs;
-    if (outputs.result instanceof CPUVector)
-      this.display = makeGPUVectorFromCPUVector(this.device, outputs.result);
+    if (this.frames.length <= 1024) this.frames.push({gain, phase, profile});
+    if (outputs['result'] instanceof CPUVector)
+      this.display = makeGPUVectorFromCPUVector(this.device, outputs['result']);
     return report;
   }
   /** Return a live GPU handle for rendering, with no diagnostic reads. */
