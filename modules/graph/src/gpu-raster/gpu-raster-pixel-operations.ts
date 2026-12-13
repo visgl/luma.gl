@@ -5,6 +5,7 @@
 import {assert} from '@luma.gl/core/api';
 import {
   gpuCommand,
+  configureRebindableCommand,
   type GPUCommandContext,
   type GPUCommandProps
 } from '../api/graph/operations/gpu-command-operation';
@@ -150,9 +151,11 @@ export const gpuRasterThreshold = {
     input,
     output,
     outputValidity,
-    threshold,
+    threshold: suppliedThreshold,
     ...props
   }: GPURasterThresholdOperationProps) {
+    const threshold =
+      typeof suppliedThreshold === 'object' ? ([...suppliedThreshold] as const) : suppliedThreshold;
     const id = props.id ?? output + '-raster-threshold';
     const inputBand = {...input};
     const length = props.width * props.height;
@@ -180,7 +183,8 @@ export const gpuRasterThreshold = {
             typeof threshold === 'string'
               ? resolvePackedView<'float32'>(context, threshold)
               : threshold
-        })
+        }),
+      configureRebindableCommand
     );
   },
   commands: bindThresholdCommands,
@@ -382,7 +386,8 @@ export function bindRasterOperation(
   bands: readonly GPURasterBandBinding[],
   inputFormats: Readonly<Record<string, RasterPortFormat>>,
   outputs: Readonly<Record<string, {format: RasterPortFormat; length: number}>>,
-  createNodes: GPUCommandProps['createNodes']
+  createNodes: GPUCommandProps['createNodes'],
+  configure: typeof configureRebindableCommand = gpuCommand.configure
 ) {
   const bandValues = bands.map(band => band.values);
   const masks = bands.flatMap(band => (band.validity === undefined ? [] : [band.validity]));
@@ -390,7 +395,7 @@ export function bindRasterOperation(
   const outputNames = Object.keys(outputs);
   // Outputs must produce new values.
   assert(outputNames.every(name => !inputs.has(name)));
-  return gpuCommand.configure({
+  return configure({
     id,
     ports: Object.fromEntries([...inputs, ...outputNames].map(name => [name, name])),
     contract: {

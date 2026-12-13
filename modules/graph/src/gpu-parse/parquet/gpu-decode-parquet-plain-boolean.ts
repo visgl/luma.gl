@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {assert, Buffer} from '@luma.gl/core/api';
+import {Buffer} from '@luma.gl/core/api';
 import {GPUData} from '../../api/data/gpu-data';
 import type {GPUCommandGraph} from '../../api/graph/commands/gpu-command-graph';
 import type {GPUGraphDataView} from '../../api/graph/commands/gpu-command-graph-types';
@@ -13,7 +13,10 @@ import {
 } from '../../api/graph/commands/gpu-command-node';
 import {GPURecordBatch, type GPURecordBatchSourceInfo} from '../../api/tables/gpu-record-batch';
 import {GPUTable} from '../../api/tables/gpu-table';
-import {GPUParquetPlainBooleanDecoder} from './gpu-parquet-plain-boolean-decoder';
+import {
+  GPUParquetPlainBooleanDecoder,
+  validateBooleanPage
+} from './gpu-parquet-plain-boolean-decoder';
 
 /** Resident PLAIN payloads for a required Parquet BOOLEAN column, in source order. */
 export type GPUDecodeParquetPlainBooleanProps<Name extends string = string> = {
@@ -39,12 +42,24 @@ export const gpuDecodeParquetPlainBoolean = {
     graph: GPUCommandGraph<Parameters>,
     {id, column, pages}: GPUDecodeParquetPlainBooleanProps<Name>
   ): GPUCommandGraphContribution<GPUDecodeParquetPlainBooleanResult<Name>> {
+    // Validate the complete batch first. A malformed late page must not leave
+    // earlier decoders in the caller's graph or allocate a partial table.
+    for (const [index, {input, valueCount}] of pages.entries()) {
+      const pageId = `${id}-page-${index}`;
+      validateBooleanPage(pageId, input, valueCount);
+      if (input.buffer.graph !== graph)
+        throw new Error(pageId + ' input belongs to a different GPUCommandGraph');
+      const bytes = Math.max(1, valueCount) * Uint32Array.BYTES_PER_ELEMENT;
+      if (
+        bytes >
+        Math.min(graph.device.limits.maxBufferSize, graph.device.limits.maxStorageBufferBindingSize)
+      )
+        throw new Error(pageId + ' decoded column exceeds device limits');
+    }
     const fields = [{name: column, format: 'uint32' as const}];
     const chunks: GPUData<'uint32'>[] = [];
     try {
       const batches = pages.map(({input, valueCount, sourceInfo}, pageIndex) => {
-        // Reject invalid counts before allocating an output buffer.
-        assert(Number.isSafeInteger(valueCount) && valueCount >= 0 && valueCount <= 0xffffffff);
         const pageId = `${id}-page-${pageIndex}`;
         const buffer = graph.device.createBuffer({
           id: pageId,
