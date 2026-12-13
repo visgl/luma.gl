@@ -29,7 +29,7 @@ Indexed gather is one of the basic data-movement operations behind sorting, join
 
 ## Concepts[​](#concepts "Direct link to Concepts")
 
-For every output row `i`, gather performs:
+For each active row `i`, gather evaluates the following expression.
 
 ```
 output[i] = source[indices[i]]
@@ -51,13 +51,29 @@ graph.add(new GPUGather({
 
 Rows are copied as 32-bit words. This preserves the bit representation of fixed-width float and integer rows without making the movement primitive responsible for numeric conversion.
 
+## Consume a GPU selection[​](#consume-a-gpu-selection "Direct link to Consume a GPU selection")
+
+A compacted index buffer has a fixed capacity and a changing number of valid rows. Pass the same one-row `uint32` view to compaction and gather. This example also lets an indirect draw consume the count without a CPU read.
+
+```
+const count = graph.importGPUData('visible-count', commands.getInstanceCountData(0));
+
+graph.add(new GPUCompaction({input: rowPositions, flags: mask, output: selectedRows, count}));
+
+graph.add(new GPUGather({source: applicationIds, indices: selectedRows, output: labels, count}));
+```
+
+Use dense zero-based positions for `rowPositions`. Application IDs can repeat or exceed the source length. Bind the ID column as payload and keep `labels` separate from the input and count buffers.
+
+The optional `count` applies across all chunks. Each invocation checks the logical row against the count before reading an index. Gather writes the first `min(count, indices.length)` rows and leaves the remaining storage untouched, including after a shrink to zero. A downstream consumer must honor the same bound. When using a draw record, ensure its producer never publishes more instances than the output capacity. Dispatch size still follows capacity. This option applies to the WebGPU command primitives `GPUGather` and `GPUUint32Gather`.
+
 ## Batching contract[​](#batching-contract "Direct link to Batching contract")
 
 `source`, `indices`, and `output` accept either `GPUGraphDataView` or `GPUGraphVectorView`, independently. Source indices address the global logical source row, including across chunk boundaries. The source length may differ from the index count. Index order and duplicate indices are preserved.
 
-Output capacity must cover the index count. Only that prefix is written; spare rows and padding remain untouched. Empty indices perform no writes. An empty source fills the active destination with invalid rows. Empty chunks do not contribute logical rows. Every encoding rebuilds results, so source values and indices may change without recompiling when their layout stays fixed.
+Output capacity must cover the index count. Only the active prefix is written. Spare rows and padding remain untouched. Empty indices perform no writes. An empty source fills the active destination with invalid rows. Empty chunks do not contribute logical rows. Every encoding rebuilds results, so source values and indices may change without recompiling when their layout stays fixed.
 
-Chunks must contain packed rows with four-byte-aligned offsets and row widths divisible by four. This includes fixed-size-list rows. Output storage must use buffers separate from every source and index chunk, and output chunks must not overlap one another. Variable-length and strided rows remain outside this operation's contract.
+Indices and output must be packed. Source rows may have a word-aligned stride. Offsets and payload widths must be divisible by four. This includes fixed-size-list rows. Output storage must use buffers separate from every source and index chunk and the optional count. Output chunks must not overlap one another. Variable-length rows remain outside this operation's contract.
 
 ## When to use it[​](#when-to-use-it "Direct link to When to use it")
 
