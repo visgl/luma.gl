@@ -6,6 +6,8 @@ import {expect, test, vi} from 'vitest';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
   GPUGraph,
+  GPUData,
+  GPUVector,
   gpuUpload,
   gpuReduce,
   gpuExpression,
@@ -147,5 +149,76 @@ test('preflight detects incompatible devices and impossible texture dimensions w
     expect(image.destroyed).toBe(false);
   } finally {
     image.destroy();
+  }
+});
+
+test('preflight rejects disposed wrappers and views without taking ownership', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUGraph();
+  graph.addInput('values', {type: 'vector', format: 'float32'});
+  graph.addInput('image', {type: 'texture', format: 'rgba8unorm'});
+  const buffer = device.createBuffer({data: new Float32Array([1])});
+  const chunk = new GPUData({buffer, bufferOwnership: 'borrow', length: 1, format: 'float32'});
+  const vector = new GPUVector({
+    name: 'values',
+    type: 'data',
+    format: 'float32',
+    ownsData: false,
+    data: [chunk]
+  });
+  const image = device.createTexture({width: 2, height: 2, format: 'rgba8unorm'});
+  const view = image.createView({mipLevelCount: 1, arrayLayerCount: 1});
+  try {
+    const textures = {image: view};
+    expect(validateGPUGraph(graph, {vectors: {values: vector}, textures}, device).valid).toBe(true);
+    vector.destroy();
+    expect(chunk.destroyed).toBe(false);
+    expect(
+      validateGPUGraph(graph, {vectors: {values: vector}, textures}, device).issues
+    ).toContainEqual(expect.objectContaining({code: 'invalid-device-resource', valueId: 'values'}));
+    chunk.destroy();
+    image.destroy();
+    for (const values of [chunk, [chunk]]) {
+      expect(validateGPUGraph(graph, {vectors: {values}, textures}, device).issues).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({code: 'invalid-device-resource', valueId: 'values'}),
+          expect.objectContaining({code: 'invalid-device-resource', valueId: 'image'})
+        ])
+      );
+    }
+    expect(buffer.destroyed).toBe(false);
+  } finally {
+    view.destroy();
+    image.destroy();
+    vector.destroy();
+    chunk.destroy();
+    buffer.destroy();
+  }
+});
+
+test('preflight checks feature requirements without executing the command producer', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUGraph();
+  const getCommandNodes = vi.fn(() => []);
+  graph.add({
+    id: 'timer',
+    type: 'timed',
+    contract: {values: [], requiredFeatures: ['timestamp-query']},
+    getCommandNodes
+  });
+  const features = vi.spyOn(device.features, 'has').mockReturnValue(false);
+  try {
+    expect(validateGPUGraph(graph, {}, device).issues).toContainEqual(
+      expect.objectContaining({code: 'missing-feature', operationId: 'timer'})
+    );
+    features.mockReturnValue(true);
+    expect(validateGPUGraph(graph, {}, device).valid).toBe(true);
+    expect(getCommandNodes).not.toHaveBeenCalled();
+  } finally {
+    features.mockRestore();
   }
 });

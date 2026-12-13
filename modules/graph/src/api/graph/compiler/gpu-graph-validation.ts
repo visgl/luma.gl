@@ -133,7 +133,16 @@ export function validateResolvedGraph(
           valueId: texture.id,
           message: 'Texture exceeds device extent limits: ' + texture.id
         });
-      if (binding && (binding.device !== device || binding.destroyed))
+      // A view can outlive its texture. A pending dynamic texture has no backing
+      // resource yet, so avoid invoking its throwing getter during preflight.
+      if (
+        binding &&
+        (binding.device !== device ||
+          binding.destroyed ||
+          ('texture' in binding &&
+            (!('isReady' in binding) || binding.isReady) &&
+            binding.texture.destroyed))
+      )
         issues.push({
           level: 'error',
           code: 'invalid-device-resource',
@@ -145,7 +154,17 @@ export function validateResolvedGraph(
       const binding = bindings.vectors?.[vector.id];
       if (!binding) continue;
       const chunks = 'data' in binding ? binding.data : 'buffer' in binding ? [binding] : binding;
-      if (chunks.some(chunk => chunk.buffer.device !== device || chunk.buffer.destroyed))
+      // Borrowed storage can remain live after its vector or chunk is disposed.
+      if (
+        ('destroyed' in binding && binding.destroyed) ||
+        chunks.some(
+          chunk =>
+            chunk.destroyed ||
+            chunk.buffer.device !== device ||
+            chunk.buffer.destroyed ||
+            ('buffer' in chunk.buffer && chunk.buffer.buffer.destroyed)
+        )
+      )
         issues.push({
           level: 'error',
           code: 'invalid-device-resource',
