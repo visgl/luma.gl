@@ -66,6 +66,7 @@ export class GPUCompaction {
   readonly output: GPUCompactionInput;
   /** Caller-owned accepted-count destination. */
   readonly count: GPUGraphDataView<'uint32'>;
+  /** Optional indirect work generated from the accepted count. */
   readonly dispatch?: GPUCompactionProps['dispatch'];
 
   /**
@@ -81,22 +82,12 @@ export class GPUCompaction {
     this.output = props.output;
     this.count = props.count;
     if (props.dispatch) {
-      const {record, rowsPerWorkgroup} = props.dispatch;
-      validatePackedUint32View(record, this.id);
-      if (
-        record.length !== 3 ||
-        !(record.buffer.usage & Buffer.INDIRECT) ||
-        !(record.buffer.usage & Buffer.STORAGE) ||
-        record.buffer === this.count.buffer ||
-        [this.input, this.flags, this.output].some(input =>
-          getCompactionChunks(input).some(chunk => chunk.buffer === record.buffer)
-        ) ||
-        !Number.isSafeInteger(rowsPerWorkgroup) ||
-        rowsPerWorkgroup < 1 ||
-        rowsPerWorkgroup > 0xffffffff
-      )
-        throw new Error('Invalid compaction dispatch record or row count');
-      this.dispatch = {record, rowsPerWorkgroup};
+      this.dispatch = validateCompactionDispatch(this.id, props.dispatch, [
+        this.input,
+        this.flags,
+        this.output,
+        this.count
+      ]);
     }
     validateCompactionInput(this.input, `${this.id} input`);
     validateCompactionInput(this.flags, `${this.id} flags`);
@@ -154,12 +145,11 @@ export function getGPUCompactionCommandNodesWithDispatchLimit<Parameters>(
     }
   }
 
-  if (
-    compaction.dispatch &&
-    Math.ceil(compaction.input.length / compaction.dispatch.rowsPerWorkgroup) >
-      maxComputeWorkgroupsPerDimension
-  )
-    throw new Error('Compaction indirect dispatch exceeds device limit');
+  validateCompactionDispatchLimit(
+    compaction.dispatch,
+    compaction.input.length,
+    maxComputeWorkgroupsPerDimension
+  );
   if (compaction.input.length === 0) {
     nodes.push(...addClearCountPass(graph, compaction.id, compaction.count, compaction.dispatch));
     return nodes;
@@ -475,6 +465,41 @@ function addCompactionPass<Parameters>(
 /** Normalizes one compaction input or vector into its ordered atomic chunks. */
 function getCompactionChunks(input: GPUCompactionInput): readonly GPUGraphDataView<'uint32'>[] {
   return input instanceof GPUGraphVectorView ? input.data : [input];
+}
+
+/** Check all caller-owned buffers, including masks composed before compaction. @internal */
+export function validateCompactionDispatch(
+  id: string,
+  dispatch: NonNullable<GPUCompactionProps['dispatch']>,
+  inputs: readonly GPUCompactionInput[]
+) {
+  const {record, rowsPerWorkgroup} = dispatch;
+  validatePackedUint32View(record, id);
+  if (
+    record.length !== 3 ||
+    !(record.buffer.usage & Buffer.INDIRECT) ||
+    !(record.buffer.usage & Buffer.STORAGE) ||
+    inputs.some(input =>
+      getCompactionChunks(input).some(chunk => chunk.buffer === record.buffer)
+    ) ||
+    !Number.isSafeInteger(rowsPerWorkgroup) ||
+    rowsPerWorkgroup < 1 ||
+    rowsPerWorkgroup > 0xffffffff
+  ) {
+    throw new Error('Invalid compaction dispatch record or row count');
+  }
+  return Object.freeze({record, rowsPerWorkgroup});
+}
+
+/** Check the worst case before allocating any graph resources. @internal */
+export function validateCompactionDispatchLimit(
+  dispatch: GPUCompactionProps['dispatch'],
+  length: number,
+  maximum: number
+): void {
+  if (dispatch && Math.ceil(length / dispatch.rowsPerWorkgroup) > maximum) {
+    throw new Error('Compaction indirect dispatch exceeds device limit');
+  }
 }
 
 /** Validates every atomic chunk accepted by a compaction input. */

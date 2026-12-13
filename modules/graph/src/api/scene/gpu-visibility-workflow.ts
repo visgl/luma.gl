@@ -16,6 +16,8 @@ import {
 import {
   getGPUCompactionCommandNodesWithDispatchLimit,
   GPUCompaction,
+  validateCompactionDispatch,
+  validateCompactionDispatchLimit,
   type GPUCompactionProps,
   type GPUCompactionInput
 } from '../../gpu-primitives/gpu-compaction';
@@ -85,6 +87,7 @@ export class GPUVisibilityWorkflow {
   readonly output: GPUCompactionInput;
   /** Visible count or indirect instance-count destination. */
   readonly count: GPUGraphDataView<'uint32'>;
+  /** Optional indirect work generated from the visible count. */
   readonly dispatch?: GPUCompactionProps['dispatch'];
   /** Optional caller-visible canonical mask. */
   readonly outputMask?: GPUCompactionInput;
@@ -98,7 +101,15 @@ export class GPUVisibilityWorkflow {
     this.predicates = props.predicates;
     this.output = props.output;
     this.count = props.count;
-    this.dispatch = props.dispatch;
+    if (props.dispatch) {
+      this.dispatch = validateCompactionDispatch(this.id, props.dispatch, [
+        ...props.predicates.map(predicate => predicate.mask),
+        props.output,
+        props.count,
+        ...(props.outputMask ? [props.outputMask] : []),
+        ...(props.sourceIds ? [props.sourceIds] : [])
+      ]);
+    }
     this.outputMask = props.outputMask;
     this.sourceIds = props.sourceIds;
     this.firstSourceIndex = props.firstSourceIndex ?? 0;
@@ -174,13 +185,19 @@ export function getGPUVisibilityWorkflowCommandNodesWithDispatchLimit<Parameters
     ...getVisibilityChunks(workflow.output),
     ...(workflow.outputMask ? getVisibilityChunks(workflow.outputMask) : []),
     ...(workflow.sourceIds ? getVisibilityChunks(workflow.sourceIds) : []),
-    workflow.count
+    workflow.count,
+    ...(workflow.dispatch ? [workflow.dispatch.record] : [])
   ]) {
     if (view.buffer.graph !== graph) {
       throw new Error(`${workflow.id} views must belong to the target graph`);
     }
   }
 
+  validateCompactionDispatchLimit(
+    workflow.dispatch,
+    template.length,
+    maxComputeWorkgroupsPerDimension
+  );
   const finalMask =
     workflow.outputMask ?? createTransientVisibilityInput(graph, `${workflow.id}-mask`, template);
   if (finalMask !== template || workflow.predicates.length > 1) {

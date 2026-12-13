@@ -76,6 +76,14 @@ it('ignores undersampled profiles even when automatic exploration is disabled', 
     variant: 'subgroups',
     reason: 'calibrated'
   });
+  autotuner.observeKernel({...observation, workloadSize: 2048, durationMilliseconds: 20});
+  for (const workloadSize of [2048, 4096]) {
+    expect(autotuner.selectKernel({...request, workloadSize})).toMatchObject({
+      variant: 'subgroups',
+      reason: 'calibrated',
+      sampleCount: 2
+    });
+  }
 });
 
 it('GPUCommandGraphAutotuner respects support and persists adapter-local calibration', () => {

@@ -140,4 +140,4 @@ graph.add({
 });
 ```
 
-The final scatter writes `[ceil(count / 64), 1, 1]`. An empty selection writes zero workgroups, including when reusing a previously populated record. No additional pass or CPU count read is needed. Bind the count in the consumer and guard excess lanes in the last group. The maximum input length divided by the chosen rows per group, rounded up, must fit the device's one-dimensional dispatch limit. Use separate storage for the draw count and dispatch record.
+The final scatter writes `[ceil(count / 64), 1, 1]`. An empty selection writes zero workgroups, including when reusing a previously populated record. No additional pass or CPU count read is needed. Bind the count in the consumer and guard excess lanes in the last group. The maximum input length divided by the chosen rows per group, rounded up, must fit the device's one-dimensional dispatch limit. Use a dedicated buffer with `STORAGE` and `INDIRECT` usage for the dispatch record. Sharing it with a predicate, source IDs, output, mask, or count could overwrite data needed on replay.

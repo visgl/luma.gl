@@ -117,6 +117,42 @@ describe('bounded GPU visibility dispatch', () => {
     }
   });
 
+  test('rejects predicate aliasing and oversized indirect work before allocating scratch buffers', () => {
+    const {device, graph, workflow} = createVisibilityGraphFixture(9);
+    try {
+      const buffer = graph.createTransientBuffer({
+        id: 'commands',
+        byteLength: 36,
+        usage: Buffer.INDIRECT | Buffer.STORAGE
+      });
+      const record = graph.createDataView(buffer, {format: 'uint32', length: 3});
+      const mask = graph.createDataView(buffer, {format: 'uint32', length: 9});
+      const props = {
+        output: workflow.output,
+        count: workflow.count,
+        dispatch: {record, rowsPerWorkgroup: 4}
+      };
+      expect(
+        () =>
+          new GPUVisibilityWorkflow({
+            ...props,
+            predicates: [...workflow.predicates, {kind: 'bounds', mask}]
+          })
+      ).toThrow(/dispatch/);
+      const valid = new GPUVisibilityWorkflow({...props, predicates: workflow.predicates});
+      const allocate = vi.spyOn(graph, 'createTransientBuffer');
+      expect(() => getGPUVisibilityWorkflowCommandNodesWithDispatchLimit(valid, graph, 2)).toThrow(
+        /limit/
+      );
+      expect(allocate).not.toHaveBeenCalled();
+      expect(
+        getGPUVisibilityWorkflowCommandNodesWithDispatchLimit(valid, graph, 3).length
+      ).toBeGreaterThan(0);
+    } finally {
+      device.destroy();
+    }
+  });
+
   test('retains the existing single-workgroup clear-count path for empty compaction', () => {
     const device = new NullDevice({id: 'empty-compaction-node-device'});
     Object.defineProperty(device, 'type', {value: 'webgpu'});
