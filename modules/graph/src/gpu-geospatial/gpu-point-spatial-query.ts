@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuSpatial.
 
+import {makePolygonShader, validateSpatialPolygon} from './gpu-spatial-polygon';
 import {GPU_GRID_COORDINATE_WGSL} from './gpu-grid-coordinate';
 import {type Binding, Buffer} from '@luma.gl/core/api';
 import {assembleComputeKernel} from '../utils/assemble-compute-kernel';
@@ -164,18 +165,7 @@ export class GPUPointSpatialQuery {
     if (this.query.length !== expectedQueryLength) {
       throw new Error(`${this.id} ${this.kind} query must contain ${expectedQueryLength} floats`);
     }
-    if (this.kind === 'polygon') {
-      if (this.dimension !== 2 || !this.polygon) {
-        throw new Error(`${this.id} polygon queries require two-dimensional polygon data`);
-      }
-      validatePackedView(this.polygon.positions, ['float32x2'], `${this.id} polygon positions`);
-      validatePackedUint32View(this.polygon.ringOffsets, `${this.id} polygon ringOffsets`);
-      if (this.polygon.ringOffsets.length < 2) {
-        throw new Error(`${this.id} polygon ringOffsets must contain at least two offsets`);
-      }
-    } else if (this.polygon) {
-      throw new Error(`${this.id} polygon data is only valid for polygon queries`);
-    }
+    validateSpatialPolygon(this);
     validateDisjointQueryViews(this.id, this);
   }
 
@@ -362,8 +352,8 @@ function addRefinementPass<Parameters>(
   const resultStateBinding = nextBinding++;
   const outputIdsBinding = nextBinding++;
   const sourceIdsBinding = query.sourceIds ? nextBinding++ : undefined;
-  const polygonPositionsBinding = query.polygon ? nextBinding++ : undefined;
-  const ringOffsetsBinding = query.polygon ? nextBinding++ : undefined;
+  /** First free binding for the optional pair of polygon inputs. */
+  const polygonPositionsBinding = nextBinding;
   const indexedBindings = index
     ? `@group(0) @binding(${cellOffsetsBinding}) var<storage, read> cellOffsets: array<u32>;
 @group(0) @binding(${rowIndicesBinding}) var<storage, read> rowIndices: array<u32>;`
@@ -375,16 +365,6 @@ const INDEX_CAPACITY: u32 = ${index.rowIndices.length}u;
 const CELL_COUNT: u32 = ${index.cellOffsets.length - 1}u;
 const WIDTH: u32 = ${index.gridSize[0]}u;
 const HEIGHT: u32 = ${index.gridSize[1]}u;`
-    : '';
-  const polygonBindings = query.polygon
-    ? `@group(0) @binding(${polygonPositionsBinding}) var<storage, read> polygonPositions: array<f32>;
-@group(0) @binding(${ringOffsetsBinding}) var<storage, read> ringOffsets: array<u32>;`
-    : '';
-  const polygonConstants = query.polygon
-    ? `const POLYGON_POSITIONS_OFFSET: u32 = ${getViewElementOffset(query.polygon.positions)}u;
-const POLYGON_POSITION_COUNT: u32 = ${query.polygon.positions.length}u;
-const RING_OFFSETS_OFFSET: u32 = ${getViewElementOffset(query.polygon.ringOffsets)}u;
-const RING_COUNT: u32 = ${query.polygon.ringOffsets.length - 1}u;`
     : '';
   const indexedCandidateCount = query.candidateCount
     ? 'if (localId.x == 0u) { atomicAdd(&resultState[RESULT_OFFSET + 2u], cellEnd - cellStart); }'
@@ -444,7 +424,7 @@ const RESULT_OFFSET: u32 = ${getViewElementOffset(resultState)}u;
 const OUTPUT_OFFSET: u32 = ${getViewElementOffset(query.output.ids)}u;
 const OUTPUT_CAPACITY: u32 = ${query.output.ids.length}u;
 ${indexedConstants}
-${polygonConstants}
+
 @group(0) @binding(0) var<storage, read> positions: array<f32>;
 ${queryValuesBinding === undefined ? '' : `@group(0) @binding(${queryValuesBinding}) var<storage, read> queryValues: array<f32>;`}
 struct QueryState {
@@ -457,13 +437,13 @@ ${indexedBindings}
 @group(0) @binding(${resultStateBinding}) var<storage, read_write> resultState: array<atomic<u32>>;
 @group(0) @binding(${outputIdsBinding}) var<storage, read_write> outputIds: array<u32>;
 ${sourceIdDeclaration}
-${polygonBindings}
+
 
 fn finite(value: f32) -> bool {
   return value == value && abs(value) <= 3.402823466e+38;
 }
 
-${makePolygonHelpers(query)}
+${makePolygonShader(query.polygon, polygonPositionsBinding)}
 
 fn appendRow(rowIndex: u32) {
   let outputIndex = atomicAdd(&resultState[RESULT_OFFSET], 1u);
@@ -791,49 +771,6 @@ function makeExactPredicate(query: GPUPointSpatialQuery): string {
   return `${positions}
   ${bounds}
   let selected = ${finitePosition} && ${validBounds} && ${inside};`;
-}
-
-function makePolygonHelpers(query: GPUPointSpatialQuery): string {
-  if (!query.polygon) return '';
-  return /* wgsl */ `
-fn readPolygonPosition(index: u32) -> vec2<f32> {
-  let offset = POLYGON_POSITIONS_OFFSET + index * 2u;
-  return vec2<f32>(polygonPositions[offset], polygonPositions[offset + 1u]);
-}
-
-fn pointOnSegment(point: vec2<f32>, start: vec2<f32>, end: vec2<f32>) -> bool {
-  let segment = end - start;
-  let relative = point - start;
-  let leftProduct = segment.x * relative.y;
-  let rightProduct = segment.y * relative.x;
-  let crossProduct = leftProduct - rightProduct;
-  let tolerance = max(1.0e-12, (abs(leftProduct) + abs(rightProduct)) * 9.5367431640625e-7);
-  return abs(crossProduct) <= tolerance &&
-    dot(relative, point - end) <= 0.0;
-}
-
-fn pointInPolygon(point: vec2<f32>) -> bool {
-  var inside = false;
-  for (var ring = 0u; ring < RING_COUNT; ring++) {
-    let first = min(ringOffsets[RING_OFFSETS_OFFSET + ring], POLYGON_POSITION_COUNT);
-    let end = min(ringOffsets[RING_OFFSETS_OFFSET + ring + 1u], POLYGON_POSITION_COUNT);
-    if (end <= first) { continue; }
-    var previous = readPolygonPosition(end - 1u);
-    if (!finite(previous.x) || !finite(previous.y)) { return false; }
-    for (var vertexIndex = first; vertexIndex < end; vertexIndex++) {
-      let current = readPolygonPosition(vertexIndex);
-      if (!finite(current.x) || !finite(current.y)) { return false; }
-      if (pointOnSegment(point, previous, current)) { return true; }
-      if ((current.y > point.y) != (previous.y > point.y)) {
-        let intersectionX = (previous.x - current.x) * (point.y - current.y) /
-          (previous.y - current.y) + current.x;
-        if (point.x < intersectionX) { inside = !inside; }
-      }
-      previous = current;
-    }
-  }
-  return inside;
-}`;
 }
 
 function validateQueryOutput(id: string, output: GPUSpatialQueryOutput): void {

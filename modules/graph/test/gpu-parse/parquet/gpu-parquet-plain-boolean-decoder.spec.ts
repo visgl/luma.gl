@@ -207,29 +207,36 @@ it(parquetCase + ' preserves batches in the same submission', async ({skip}) => 
         [5, 2]
       ]) {
         input.write(Uint32Array.from(words));
-        const encoder = device.createCommandEncoder();
-        try {
-          const {counts} = await captureGraphWork(device, () => {
+        const {counts} = await captureGraphWork(device, () => {
+          const encoder = device.createCommandEncoder();
+          try {
             compiled.encode(encoder, {parameters: {}});
             device.submit(encoder.finish());
-          });
-          expect(counts).toMatchObject({submissions: 1, commandCompilations: 0});
-          const bytes = await readback.readAsync();
-          const expected = words.flatMap((word, index) =>
-            Array.from({length: index === 0 ? 3 : 2}, (_, bit) => (word >>> bit) & 1)
-          );
-          expect(Array.from(new Uint32Array(bytes.buffer, bytes.byteOffset, 5))).toEqual(expected);
-          const expectedIds = Array.from(sourceIds).filter((_, index) => expected[index]);
-          const countBytes = await count.readAsync();
-          const length = new Uint32Array(countBytes.buffer, countBytes.byteOffset, 1)[0];
-          expect(length).toBe(expectedIds.length);
-          const selectedBytes = await selected.readAsync();
-          expect(
-            Array.from(new Uint32Array(selectedBytes.buffer, selectedBytes.byteOffset, length))
-          ).toEqual(expectedIds);
-        } finally {
-          encoder.destroy();
-        }
+          } finally {
+            encoder.destroy();
+          }
+        });
+        // Include the two mask copies for validation in the encoder totals.
+        expect(counts).toMatchObject({
+          submissions: 1,
+          commandCompilations: 0,
+          bufferAllocations: 0,
+          copyCommands: 3,
+          deviceCopyBytes: 28
+        });
+        const bytes = await readback.readAsync();
+        const expected = words.flatMap((word, index) =>
+          Array.from({length: index === 0 ? 3 : 2}, (_, bit) => (word >>> bit) & 1)
+        );
+        expect(Array.from(new Uint32Array(bytes.buffer, bytes.byteOffset, 5))).toEqual(expected);
+        const expectedIds = Array.from(sourceIds).filter((_, index) => expected[index]);
+        const countBytes = await count.readAsync();
+        const length = new Uint32Array(countBytes.buffer, countBytes.byteOffset, 1)[0];
+        expect(length).toBe(expectedIds.length);
+        const selectedBytes = await selected.readAsync();
+        expect(
+          Array.from(new Uint32Array(selectedBytes.buffer, selectedBytes.byteOffset, length))
+        ).toEqual(expectedIds);
       }
     } finally {
       compiled.destroy();
