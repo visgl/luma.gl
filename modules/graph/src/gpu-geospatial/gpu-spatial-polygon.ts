@@ -64,7 +64,8 @@ fn pointOnSegment(point: vec2<f32>, start: vec2<f32>, end: vec2<f32>) -> bool {
   let leftProduct = segment.x * relative.y;
   let rightProduct = segment.y * relative.x;
   let crossProduct = leftProduct - rightProduct;
-  let tolerance = max(1.0e-12, (abs(leftProduct) + abs(rightProduct)) * 9.5367431640625e-7);
+  // Cross products scale quadratically. A fixed minimum makes tiny triangles fill their bounds.
+  let tolerance = (abs(leftProduct) + abs(rightProduct)) * 9.5367431640625e-7;
   return abs(crossProduct) <= tolerance &&
     dot(relative, point - end) <= 0.0;
 }

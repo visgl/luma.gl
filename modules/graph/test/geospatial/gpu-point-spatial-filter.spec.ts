@@ -147,6 +147,34 @@ it('refines indexed polygon candidates and scans with the same hole and boundary
   }
 });
 
+it('keeps polygon edges distinct from nearby exterior points at small scales', async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  // The triangle spans y <= x. All three points lie within its bounding box.
+  for (const scale of [1, 2 ** -23]) {
+    const fixture = createFixture(device, {
+      positions: Float32Array.from([1, 3, 2, 2, 3, 1], value => value * scale),
+      dimension: 2,
+      gridSize: [2, 2],
+      bounds: [0, 0, 4 * scale, 4 * scale],
+      kind: 'bounds',
+      query: Float32Array.of(0, 0, 4 * scale, 4 * scale),
+      polygon: {
+        positions: Float32Array.from([0, 0, 4, 0, 4, 4], value => value * scale),
+        offsets: Uint32Array.of(0, 3)
+      }
+    });
+    try {
+      encode(device, fixture.compiled);
+      for (const result of [fixture.unindexed, fixture.indexed]) {
+        expect(await readVisible(result), `triangle at scale ${scale}`).toEqual([1, 2]);
+      }
+    } finally {
+      destroyFixture(fixture);
+    }
+  }
+});
+
 type ResultBuffers = {
   ids: Buffer;
   count: Buffer;
