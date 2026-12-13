@@ -19,6 +19,7 @@ import type {GPUFullscreenDrawOperation} from './gpu-fullscreen-draw-operation';
 import type {GPUExpressionProgram} from '../compiler/gpu-expression-plan';
 import type {GPUGraphOperationLoweringContext} from '../compiler/gpu-graph-lowering';
 import {getGPUScalarWGSLType} from '../scalars/gpu-scalar';
+import type {NormalizedGraphTextureDescriptor} from '../commands/gpu-command-graph-types';
 import {getTextureBindingInfo, type GPUGraphTextureBinding} from '../compiler/gpu-texture-plan';
 
 import {fullscreenVertexWGSL} from './gpu-fullscreen-command';
@@ -126,13 +127,16 @@ export class GPUShaderPassKernel {
   }
 
   /** Validate selected view geometry before either executor records commands. */
-  validateTextures(textures: ReadonlyMap<string, GPUGraphTextureBinding>): void {
+  validateTextures(
+    textures: ReadonlyMap<string, GPUGraphTextureBinding>,
+    transient?: ReadonlyMap<string, NormalizedGraphTextureDescriptor>
+  ): void {
     for (const name of [...Object.values(this.operation.inputs), this.operation.output]) {
       const binding = textures.get(name);
-      assert(binding);
-      const info = getTextureBindingInfo(binding);
+      const info = binding ? getTextureBindingInfo(binding) : transient?.get(name);
+      assert(info);
       assert(
-        info.texture.device === this.device &&
+        (!('texture' in info) || info.texture.device === this.device) &&
           info.dimension === '2d' &&
           info.depth === 1 &&
           info.samples === 1

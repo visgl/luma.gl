@@ -112,6 +112,8 @@ export type GPUGraphCompileOptions<
   fuseExpressions?: boolean;
   /** Number of idle shape specializations retained per GPU stage. Zero disables reuse. Defaults to one. */
   maxCachedExecutables?: number;
+  /** Maximum combined estimated scratch bytes in each GPU stage's idle cache. Unlimited by default. */
+  maxCachedTransientBytes?: number;
   /** Additional backend lowerers registered for custom operation discriminators. */
   lowerings?: readonly GPUGraphOperationLowering[];
   /** Names or checked value descriptors selecting results exposed to callers. */

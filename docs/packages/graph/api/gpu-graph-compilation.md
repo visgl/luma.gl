@@ -159,6 +159,21 @@ two for workloads that alternate between two shapes. The least recently released
 is evicted first. The limit counts idle layouts per stage, excluding active preparations.
 Zero disables reuse. Larger limits can retain more scratch until `clearCache()` or destruction.
 
+Use `maxCachedTransientBytes` to cap the estimated physical buffer and texture storage
+in each stage's idle cache. For example, `{maxCachedExecutables: 4, maxCachedTransientBytes: 64 * 1024 * 1024}`
+keeps up to four layouts within 64 MiB. A larger frame can still run. Its executable
+is released after use without evicting the smaller layouts. The byte limit defaults
+to unlimited and excludes active invocations, persistent instances, caller resources,
+pipelines and driver overhead. Inspect `compiled.inspect().cache?.transientBytes`
+to check the local idle estimate.
+
+Private texture outputs of copies and fullscreen draws now use the same command
+lifetime analysis as scratch buffers, including in graphs with vector operations.
+Two compatible textures can share storage when the last use of one precedes the
+first use of the other. Selecting an intermediate keeps its storage independent.
+On a cache hit, the executable still owns its scratch textures. Call `clearCache()`
+to release idle resources while keeping selected outputs alive.
+
 ```ts
 const compiledGraph = graph.compile(device, {
   outputs: {result: {type: 'vector', format: 'float32'}}
