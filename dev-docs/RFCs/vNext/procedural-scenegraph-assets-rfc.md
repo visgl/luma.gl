@@ -95,9 +95,9 @@ With `strategy: 'instance'`, the hulls share one draw and the support uses a sec
 
 ### Preparation and drawing
 
-1. Compose part transforms relative to the asset origin once. The graph supplies the scene and placement transforms. Apply each transform exactly once. Transform normals with the inverse transpose and normalize them. Reject singular transforms. The prototype also rejects reflections until the winding policy is settled.
+1. Compose part transforms relative to the asset origin once. The graph supplies the scene and placement transforms. Apply each transform exactly once. Apply the inverse transpose to each normal. Normalize the result before interpolation and again in the fragment shader. Reject singular transforms. The prototype also rejects reflections until the winding policy is settled.
 2. With `instance`, share geometry by identity within the asset. Group leaves with compatible vertex layouts, topology, shader inputs, bindings and render state. Keep local part transforms and compatible material factors in instance data. Check the product of part count and placement capacity before allocating buffers.
-3. With an optional `merge-static` strategy, bake the local transforms and combine opaque triangles with the same material and compatible layout. Select an index width that covers the combined vertex range. This can duplicate repeated geometry. Keep `instance` as the default until measurements justify another choice.
+3. With an optional `merge-static` strategy, use math.gl to apply the local transforms and combine opaque triangles with the same material and compatible layout. Select an index width that covers the combined vertex range. This can duplicate repeated geometry. Keep `instance` as the default until measurements justify another choice.
 4. Expose an immutable list of draw groups on the asset. Each group provides a CPU lookup, `getPartPath(localSlot, triangleIndex)`, with zero-based indices. A local slot identifies a part instance within one placement. For merged meshes, keep triangle ranges. For repeated geometry, keep a slot-to-path table. This lookup identifies the part within an asset. The existing batch callback receives transforms without stable placement IDs. Application-level picking needs a separate placement identity contract.
 5. Reuse the graph's render pass and view. The batch records draws and returns the number submitted. The caller owns submission. Moving a placement must leave the geometry buffers intact.
 
@@ -108,6 +108,7 @@ The draft batch writes all visible records on each draw. A later implementation 
 - Keep mutable placement records in the graph's batch. Two graphs can share an asset and have different placement orders and views. Release the records with the batch when its last placement is destroyed. Hiding a placement does not destroy it.
 - Use the current visible order on each draw. A change to visibility, insertion, removal or reordering can move unchanged placements to different buffer slots. Update the affected slots and instance count. Submit no draw for an empty list.
 - Detect changes to the root and placement matrices, including edits to an existing matrix. Refresh view-dependent data when the camera or pass changes. A placement can move between the shadow and color passes.
+- Keep the instance data for each pending WebGPU draw until submission or discard. Two views of a graph can share one submission. Reuse released buffers for subsequent draws.
 - Check capacity before updating any range in the batch. After a failed update, retry from valid data or refresh the full batch. Never reuse records from a released batch.
 
 ## Division of work

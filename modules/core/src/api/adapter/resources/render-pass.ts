@@ -4,6 +4,7 @@
 
 import type {NumberArray4, TypedArray} from '@math.gl/core/types';
 import {DISPOSE_SYMBOL} from '../../utils/disposal-symbols';
+import type {CommandEncoder} from './command-encoder';
 import type {Device} from '../device';
 import type {RenderPassParameters} from '../types/parameters';
 import type {PrimitiveTopology, RenderPipelineParameters} from '../types/parameters';
@@ -116,6 +117,9 @@ export type RenderPassProps = DeviceResourceProps & {
  * - a couple of mutable parameters ()
  */
 export abstract class RenderPass extends DeviceResource<RenderPassProps> {
+  /** @internal Encoder that owns deferred draw resources for this pass. */
+  declare _commandEncoder?: CommandEncoder;
+
   /** TODO - should be [0, 0, 0, 0], update once deck.gl tests run clean */
   static defaultClearColor: [number, number, number, number] = [0, 0, 0, 1];
   /** Depth 1.0 represents the far plance */

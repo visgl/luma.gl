@@ -21,7 +21,7 @@ export type GeometryDrawGroup = {
   readonly triangles: number;
   /** Position, normal and index bytes excluding instance buffers. */
   readonly geometryBytes: number;
-  /** Bytes reserved in the instance buffer for each graph. */
+  /** Bytes per instance buffer. Each pending WebGPU draw needs one buffer. */
   readonly instanceBytes: number;
   /** Resolve a local slot and zero-based triangle number to a path. */
   getPartPath(slot: number, triangle: number): readonly string[] | undefined;
@@ -107,7 +107,13 @@ class GeometryAsset extends ScenegraphAsset {
 /** Graph-owned rendering state. */
 class GeometryBatch extends ScenegraphBatch {
   /** Per-draw resources. */
-  private readonly draws: {model: Model; buffer: Buffer; data: Float32Array; slots: Slot[]}[] = [];
+  private readonly draws: {
+    model: Model;
+    bound: Buffer;
+    available: Buffer[];
+    data: Float32Array;
+    slots: Slot[];
+  }[] = [];
   /** Create interleaved per-instance attributes. */
   constructor(
     private readonly device: Device,
@@ -118,9 +124,7 @@ class GeometryBatch extends ScenegraphBatch {
     try {
       for (const {geometry, slots} of meshes) {
         const data = new Float32Array(capacity * slots.length * stride);
-        const buffer = device
-          .createBuffer({usage: Buffer.VERTEX | Buffer.COPY_DST, byteLength: data.byteLength})
-          .transferOwnershipTo(this);
+        const buffer = this.createInstanceBuffer(data.byteLength);
         const model = new Model(device, {
           geometry,
           vs,
@@ -150,13 +154,20 @@ class GeometryBatch extends ScenegraphBatch {
           ],
           attributes: {placements: buffer}
         }).transferOwnershipTo(this);
-        this.draws.push({model, buffer, data, slots});
+        this.draws.push({model, bound: buffer, available: [buffer], data, slots});
       }
     } catch (error) {
       this.destroy();
       throw error;
     }
   }
+  /** Allocate one buffer for a draw group at full capacity. */
+  private createInstanceBuffer(byteLength: number): Buffer {
+    return this.device
+      .createBuffer({usage: Buffer.VERTEX | Buffer.COPY_DST, byteLength})
+      .transferOwnershipTo(this);
+  }
+
   /** Update the used prefix of each buffer and record draws in the caller's pass. */
   override draw(pass: RenderPass, transforms: readonly Matrix4[], view: ScenegraphView): number {
     if (pass.device !== this.device) throw Error('Wrong device');
@@ -168,7 +179,8 @@ class GeometryBatch extends ScenegraphBatch {
     const world = new Matrix4(),
       clip = new Matrix4(),
       normal = new Matrix4();
-    for (const {model, buffer, data, slots} of this.draws) {
+    for (const draw of this.draws) {
+      const {model, available, data, slots} = draw;
       let offset = 0;
       for (const placement of transforms)
         for (const slot of slots) {
@@ -181,7 +193,17 @@ class GeometryBatch extends ScenegraphBatch {
           for (let k = 0; k < 4; k++) data[offset + 28 + k] = slot.surface[k];
           offset += stride;
         }
-      buffer.write(data.subarray(0, offset));
+      // Queue writes precede all draws in a submission. Keep each pending draw separate.
+      const encoder = pass._commandEncoder;
+      if (encoder?.onSubmittedOrDiscarded) {
+        const buffer = available.pop() ?? this.createInstanceBuffer(data.byteLength);
+        encoder.onSubmittedOrDiscarded(() => available.push(buffer));
+        if (draw.bound !== buffer) {
+          model.setAttributes({placements: buffer});
+          draw.bound = buffer;
+        }
+      }
+      draw.bound.write(data.subarray(0, offset));
       model.setInstanceCount(offset / stride);
       if (model.draw(pass)) count++;
     }

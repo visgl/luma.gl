@@ -14,7 +14,7 @@ flat out vec4 paint;
 flat out float roughness;
 void main(){
  gl_Position=mat4(clip0,clip1,clip2,clip3)*vec4(positions,1.);
- surfaceNormal=mat3(axis0.xyz,axis1.xyz,axis2.xyz)*normals;
+ surfaceNormal=normalize(mat3(axis0.xyz,axis1.xyz,axis2.xyz)*normals);
  paint=tint;
  roughness=axis0.w;
 }`;
@@ -46,7 +46,7 @@ struct Output {
 @vertex fn vertexMain(@location(0) positions:vec3f,@location(1) normals:vec3f,
 ${columns.map((name, i) => '@location(' + (i + 2) + ') ' + name + ':vec4f').join(',\n')}) -> Output {
  return Output(mat4x4f(clip0,clip1,clip2,clip3)*vec4f(positions,1.0),
- mat3x3f(axis0.xyz,axis1.xyz,axis2.xyz)*normals,tint,axis0.w);
+ normalize(mat3x3f(axis0.xyz,axis1.xyz,axis2.xyz)*normals),tint,axis0.w);
 }
 @fragment fn fragmentMain(input:Output) -> @location(0) vec4f {
  let n=normalize(input.normal);

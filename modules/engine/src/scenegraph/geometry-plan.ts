@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Matrix4} from '@math.gl/core/matrix';
+import {mergeGeometries, transformGeometry} from '@math.gl/geometry/processing';
 import {Geometry} from '../api/geometry/geometry';
 import {GroupNode} from './group-node';
 import {GeometryNode} from './geometry-node';
@@ -90,39 +91,22 @@ function surfaceGeometry(source: Geometry, path: string): Geometry {
 
 /** Combine compatible parts. Preserve winding and transform normals separately. */
 function merge(parts: Plan[]): Plan {
-  const positions: number[] = [],
-    normals: number[] = [],
-    indices: number[] = [],
-    ranges: Range[] = [];
-  for (const {
-    geometry,
-    slots: [slot]
-  } of parts) {
-    const offset = positions.length / 3;
-    const points = geometry.attributes['POSITION'].value;
-    const vectors = geometry.attributes['NORMAL'].value;
-    const normalMatrix = new Matrix4(slot.matrix).invert().transpose();
-    for (let i = 0; i < points.length; i += 3) {
-      positions.push(...slot.matrix.transformAsPoint([points[i], points[i + 1], points[i + 2]]));
-      const vector = [0, 1, 2].map(
-        k =>
-          normalMatrix[k] * vectors[i] +
-          normalMatrix[k + 4] * vectors[i + 1] +
-          normalMatrix[k + 8] * vectors[i + 2]
-      );
-      const length = Math.hypot(...vector);
-      normals.push(...vector.map(v => v / length));
-    }
-    const first = indices.length / 3;
-    for (let i = 0; i < geometry.vertexCount; i++)
-      indices.push(offset + (geometry.indices?.value[i] ?? i));
-    ranges.push({first, end: indices.length / 3, path: slot.ranges[0].path});
-  }
-  const Index = positions.length / 3 > 65535 ? Uint32Array : Uint16Array;
+  const ranges: Range[] = [];
+  let end = 0;
+  const meshes = parts.map(({geometry, slots: [slot]}) => {
+    const first = end;
+    end += geometry.vertexCount / 3;
+    ranges.push({first, end, path: slot.ranges[0].path});
+    return transformGeometry(geometry, slot.matrix);
+  });
+  const {attributes, indices} = mergeGeometries(meshes);
+  const positions = attributes['POSITION'].value!;
+  const normals = attributes['NORMAL'].value!;
+  if (!(indices instanceof Uint32Array)) throw Error('Expected packed triangle indices');
   return {
     geometry: new Geometry({
       topology: 'triangle-list',
-      indices: new Index(indices),
+      indices: positions.length / 3 <= 65536 ? new Uint16Array(indices) : indices,
       attributes: {
         POSITION: {size: 3, value: new Float32Array(positions)},
         NORMAL: {size: 3, value: new Float32Array(normals)}
