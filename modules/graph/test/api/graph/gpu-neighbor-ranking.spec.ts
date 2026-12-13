@@ -7,7 +7,11 @@ import {Buffer, type Device} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPUCommandGraph, GPUVector} from '@luma.gl/graph/api';
 import {GPUHashIndex, GPUHashIndexQuery} from '@luma.gl/graph/gpu-primitives';
-import {GPUSimilaritySearch, GPUIVFFlatIndex} from '@luma.gl/graph/gpu-vector-search';
+import {
+  GPUSimilaritySearch,
+  GPUIVFFlatIndex,
+  importGPUIVFFlatIndex
+} from '@luma.gl/graph/gpu-vector-search';
 import {
   GPUGraphAlgorithmsData,
   GPUGraphAlgorithmsTopology,
@@ -95,9 +99,12 @@ class Storage {
 /** Build the reversible ID dictionary and search on original unsigned IDs. */
 function makeSearch(storage: Storage, probeCount: number) {
   const graph = storage.own(new GPUCommandGraph(storage.device));
+  /** Stable IDs and embeddings are unchanged across the filter sequence. */
+  const buildGraph = storage.own(new GPUCommandGraph(storage.device));
+  const datasetGraph = probeCount ? buildGraph : graph;
   const length = IDENTIFIERS.length;
   const identifiers = storage.column('identifiers', 'uint32', length, IDENTIFIERS);
-  const sourceRowIds = identifiers.import(graph);
+  const sourceRowIds = identifiers.import(datasetGraph);
   const values = storage
     .column(
       'coordinates',
@@ -105,7 +112,7 @@ function makeSearch(storage: Storage, probeCount: number) {
       length * 2,
       COORDINATES.flatMap(value => [value, 0])
     )
-    .import(graph);
+    .import(datasetGraph);
   const validity = storage
     .column(
       'validity',
@@ -113,7 +120,7 @@ function makeSearch(storage: Storage, probeCount: number) {
       length,
       IDENTIFIERS.map((_, row) => Number(row < length - 1))
     )
-    .import(graph);
+    .import(datasetGraph);
   const dataset = {
     dimensions: 2,
     rowCount: length,
@@ -134,7 +141,6 @@ function makeSearch(storage: Storage, probeCount: number) {
   const ids = storage.column('results', 'uint32', slots);
   const counts = storage.column('counts', 'uint32', length);
   const search = {
-    queries: dataset,
     outputIds: ids.import(graph),
     outputScores: storage.column('scores', 'float32', slots).import(graph),
     resultCounts: counts.import(graph),
@@ -142,30 +148,44 @@ function makeSearch(storage: Storage, probeCount: number) {
     k: DEGREE + 1
   };
   const assignments = probeCount ? storage.column('labels', 'uint32', length) : undefined;
-  if (!assignments) new GPUSimilaritySearch({dataset, ...search}).addToGraph(graph);
+  if (!assignments)
+    new GPUSimilaritySearch({dataset, queries: dataset, ...search}).addToGraph(graph);
   else {
     const index = new GPUIVFFlatIndex({
       dataset,
       listCount: 2,
-      centroids: storage.column('centroids', 'float32', 4).import(graph),
-      labels: assignments.import(graph),
-      listCounts: storage.column('listCounts', 'uint32', 2).import(graph),
-      listOffsets: storage.column('listOffsets', 'uint32', 3).import(graph),
-      listSourceIds: storage.column('listSourceIds', 'uint32', length).import(graph),
-      listRowIndices: storage.column('listRows', 'uint32', length).import(graph),
+      centroids: storage.column('centroids', 'float32', 4).import(buildGraph),
+      labels: assignments.import(buildGraph),
+      listCounts: storage.column('listCounts', 'uint32', 2).import(buildGraph),
+      listOffsets: storage.column('listOffsets', 'uint32', 3).import(buildGraph),
+      listSourceIds: storage.column('listSourceIds', 'uint32', length).import(buildGraph),
+      listRowIndices: storage.column('listRows', 'uint32', length).import(buildGraph),
       maxIterations: 4
     });
-    index.addBuildToGraph(graph);
-    index.addSearchToGraph(graph, {...search, probeCount, fallback: 'none'});
+    index.addBuildToGraph(buildGraph);
+    const retained = importGPUIVFFlatIndex(graph, index);
+    retained.addSearchToGraph(graph, {
+      ...search,
+      queries: retained.dataset,
+      probeCount,
+      fallback: 'none'
+    });
   }
   const statistics = storage.column('statistics', 'uint32', 6);
-  const index = new GPUHashIndex({
-    keys: sourceRowIds,
-    tableKeys: storage.column('keys', 'uint32', 16).import(graph),
-    tableValues: storage.column('rows', 'uint32', 16).import(graph),
-    statistics: statistics.import(graph)
+  const keys = storage.column('keys', 'uint32', 16);
+  const rows = storage.column('rows', 'uint32', 16);
+  const dictionary = new GPUHashIndex({
+    keys: probeCount ? sourceRowIds : identifiers.import(buildGraph),
+    tableKeys: keys.import(buildGraph),
+    tableValues: rows.import(buildGraph),
+    statistics: statistics.import(buildGraph)
   });
-  graph.add(index);
+  buildGraph.add(dictionary);
+  const index = {
+    tableKeys: keys.import(graph),
+    tableValues: rows.import(graph),
+    maxProbeCount: dictionary.maxProbeCount
+  };
   const dense = storage.column('dense', 'uint32', slots).import(graph);
   graph.add(
     new GPUHashIndexQuery({
@@ -214,6 +234,7 @@ function makeSearch(storage: Storage, probeCount: number) {
  }`
   });
   return {
+    initialize: storage.own(buildGraph.compile()),
     compiled: storage.own(graph.compile()),
     assignments,
     filter,
@@ -394,10 +415,21 @@ for (const probes of [0, 2, 1]) {
       const search = makeSearch(storage, probes);
       const ranking = makeRanking(storage, search);
       const all = IDENTIFIERS.map(() => 1);
-      for (const mask of [all, [1, 0, 1, 0, 1, 0, 0, 0], all.map(() => 0), all]) {
+      const masks = [all, [1, 0, 1, 0, 1, 0, 0, 0], all.map(() => 0), all];
+      let coldDispatches = 0;
+      for (const [iteration, mask] of masks.entries()) {
         search.filter.buffer.write(Uint32Array.from(mask));
         ranking.tolerance.buffer.write(Float32Array.of(0.00001));
-        await submit(device, [search.compiled, ranking.build, ranking.rank, ranking.check]);
+        const work = await submit(device, [
+          ...(iteration === 0 ? [search.initialize] : []),
+          search.compiled,
+          ranking.build,
+          ranking.rank,
+          ranking.check
+        ]);
+        if (iteration === 0) coldDispatches = work.dispatches;
+        // Compare identical unrestricted inputs on first and last submission.
+        else if (mask === all) expect(work.dispatches).toBeLessThan(coldDispatches);
         expect((await read(search.statistics)).slice(0, 4)).toEqual([IDENTIFIERS.length, 0, 0, 0]);
         const mapped = await read(search.identifiers);
         expect(mapped).toEqual(IDENTIFIERS);

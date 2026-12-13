@@ -14,7 +14,7 @@ GPUHashIndex maps each stable ID to its source row. GPUHashIndexQuery translates
 
 ## What the test measures
 
-The fixture runs exact search and two-list IVF-Flat with expansion disabled. Each full submission includes index construction, search, mapping, both adjacency directions, 12 PageRank iterations and an L1 residual check. The comparison uses a double-precision CPU scatter implementation with damping 0.85 and uniform dangling mass. Only the final comparison runs again when the tolerance changes. It reports convergence at the fixed budget and does not terminate iterations early.
+The fixture runs exact search and two-list IVF-Flat with expansion disabled. The first submission builds the ID dictionary and, for IVF, the index. Filter edits reuse both while the dataset stays fixed. Restoring the initial filter must take fewer dispatches than the first submission and match the same CPU reference. Each filter submission includes search, mapping, both adjacency directions, 12 PageRank iterations and an L1 residual check. The comparison uses a double-precision CPU scatter implementation with damping 0.85 and uniform dangling mass. Only the final comparison runs again when the tolerance changes. It reports convergence at the fixed budget and does not terminate iterations early.
 
 | All eligible candidates | Directed neighbor recall | L1 distance from exact reference ranks |
 | --- | ---: | ---: |
