@@ -15,6 +15,7 @@ import {
   RGBAFormat,
   NearestFilter,
   StorageBufferAttribute,
+  WebGPUBackend,
   WebGPURenderer,
   REVISION
 } from 'three/webgpu';
@@ -32,7 +33,7 @@ import {
   DrawCommandBuffer
 } from '@luma.gl/graph/api';
 import {captureGraphWork} from './graph-performance';
-import {makeScatter, firstPixel} from './graph-scatter-fixture';
+import {makeScatter, ROW_COUNT} from './graph-scatter-fixture';
 import {Model} from '@luma.gl/engine/api';
 
 type Case = {
@@ -238,9 +239,20 @@ function nativeParticles(device: GPUDevice): Case {
   };
 }
 
-async function threeParticles(device: GPUDevice): Promise<Case> {
+async function createThreeRenderer(device: GPUDevice) {
   const renderer = new WebGPURenderer({device});
   await renderer.init();
+  // Only the supplied queue is drained and timestamped. Reject a backend fallback.
+  const backend = renderer.backend;
+  if (!(backend instanceof WebGPUBackend) || !('device' in backend) || backend.device !== device) {
+    renderer.dispose();
+    throw new Error('Three.js must use the benchmark WebGPU device');
+  }
+  return renderer;
+}
+
+async function threeParticles(device: GPUDevice): Promise<Case> {
+  const renderer = await createThreeRenderer(device);
   const attribute = new StorageBufferAttribute(new Float32Array(length), 1);
   const values = storage(attribute, 'float', length);
   const compute = Fn(() => {
@@ -503,8 +515,7 @@ function nativeHDR(device: GPUDevice): Case {
   };
 }
 async function threeHDR(device: GPUDevice): Promise<Case> {
-  const renderer = new WebGPURenderer({device});
-  await renderer.init();
+  const renderer = await createThreeRenderer(device);
   const image = new DataTexture(pixels, side, side, RGBAFormat, HalfFloatType);
   image.needsUpdate = true;
   const targets = Array.from(
@@ -560,6 +571,15 @@ test('three HDR passes', async ({skip}) => {
   ]);
 }, 120000);
 
+function verifyScatter(pixels: Uint8Array) {
+  const expected = [128, 0, 0, 255];
+  expect(pixels.length).toBe(ROW_COUNT * 4);
+  expect(
+    pixels.findIndex((value, index) => value !== expected[index % 4]),
+    'first mismatched scatter channel'
+  ).toBe(-1);
+}
+
 function scatter(device: Device, persistent: boolean): Case {
   const {graph, values, output} = makeScatter(device);
   const compiled = graph.compile(device, {outputs: []});
@@ -570,7 +590,19 @@ function scatter(device: Device, persistent: boolean): Case {
     name: persistent ? 'persistent' : 'cached invocation',
     run: () => (executable ? executable.execute() : compiled.run(bindings)),
     async verify() {
-      expect(await firstPixel(output)).toEqual([128, 0, 0, 255]);
+      const readback = device.createBuffer({
+        byteLength: ROW_COUNT * 4,
+        usage: Buffer.MAP_READ | Buffer.COPY_DST
+      });
+      try {
+        output.readBuffer(
+          {width: output.width, height: output.height, depthOrArrayLayers: 1},
+          readback
+        );
+        verifyScatter(await readback.readAsync());
+      } finally {
+        readback.destroy();
+      }
     },
     destroy() {
       executable?.destroy();
@@ -710,9 +742,18 @@ function spatial(device: WebGPUDevice, draw: boolean, generate: boolean): Case {
         try {
           target.readBuffer({width, height: width}, read);
           const pixels = await read.readAsync();
-          expect(pixels.filter((value, index) => index % 4 === 0 && value === 255).length).toBe(
-            expected.length
-          );
+          // WebGPU copies from the top row, whereas the vertex shader starts at y = -1.
+          expect(pixels.length).toBe(rows * 4);
+          expect(
+            pixels.findIndex((value, offset) => {
+              const channel = offset % 4;
+              if (channel === 3) return value !== 255;
+              const pixel = Math.floor(offset / 4);
+              const point = (width - 1 - Math.floor(pixel / width)) * width + (pixel % width);
+              return value !== (channel === 0 && included(point) ? 255 : 0);
+            }),
+            'first mismatched scene channel'
+          ).toBe(-1);
         } finally {
           read.destroy();
         }
@@ -819,12 +860,12 @@ function nativeScatter(device: WebGLDevice): Case {
       device.popState();
     },
     async verify() {
-      const pixel = new Uint8Array(4);
+      const pixels = new Uint8Array(rows * 4);
       device.pushState();
       gl.bindFramebuffer(gl.FRAMEBUFFER, target);
-      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+      gl.readPixels(0, 0, width, width, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
       device.popState();
-      expect([...pixel]).toEqual([128, 0, 0, 255]);
+      verifyScatter(pixels);
       expect(gl.getError()).toBe(gl.NO_ERROR);
     },
     destroy() {
@@ -877,7 +918,7 @@ async function measureQueueSpan(device: Device, entry: Case) {
     gpu.queue.submit([end.finish()]);
     await readback.mapAsync(GPUMapMode.READ);
     const [first, last] = new BigUint64Array(readback.getMappedRange());
-    return last > first ? Number(last - first) / 1e6 / frames : undefined;
+    return first > 0n && last > first ? Number(last - first) / 1e6 / frames : undefined;
   } finally {
     readback.destroy();
     resolved.destroy();
