@@ -162,6 +162,7 @@ export class GPUGraphExecutable<
   private check() {
     assert(!this.destroyed);
     this.checkProgram();
+    if (this.device.isLost) throw new Error('Cannot reuse executable after device loss');
   }
   /** Stage scalar changes without queue work. */
   update(values: GPUGraphParameterUpdates<Inputs>): void {

@@ -210,7 +210,14 @@ module.exports = {
               }
             ]
           : item.type === 'html' && item.value?.includes('openvisualization.org')
-            ? [{...item, value: item.value.replace('https://openvisualization.org', 'https://openvisualization.com')}]
+            ? [
+                {
+                  ...item,
+                  value: item.value
+                    .replace('https://openvisualization.org', 'https://openvisualization.com')
+                    .replace('/openjs-foundation.svg', prefixWebsiteRoute('/openjs-foundation.svg'))
+                }
+              ]
             : [item]
       )
     },

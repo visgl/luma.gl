@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer} from '@luma.gl/core/api';
+import {gpuCommandGraphContribution} from '../../../src/api/graph/commands/gpu-command-node';
 import {GPUData} from '@luma.gl/graph/api';
 import {
   GPUIncrementalExecution,
@@ -197,6 +198,75 @@ test('initial empty input publishes its identity once', () => {
       mergeNodeCount: 1
     });
     expect(fixture.execution.update([])).toMatchObject({submitted: false, mergeNodeCount: 0});
+  } finally {
+    fixture.destroy();
+  }
+});
+
+test('abandoned incremental builders release contributions and allow retry', () => {
+  const device = new NullDevice({});
+  Object.defineProperty(device, 'type', {value: 'webgpu'});
+  const release = vi.fn();
+  const contribution = {[gpuCommandGraphContribution]: () => ({result: {}, destroy: release})};
+  let failure = 'partial';
+  const execution = new GPUIncrementalExecution<number, number>(device, {
+    createPartial(data, {graph}) {
+      graph.add(contribution, {id: 'batch-resource'});
+      if (failure === 'partial') throw new Error('partial failed');
+      return data;
+    },
+    merge(_values, graph) {
+      graph.add(contribution, {id: 'merge-resource'});
+      if (failure === 'merge') throw new Error('merge failed');
+      graph.addCopyPass({id: 'publish', compile: () => ({encode: () => {}})});
+    }
+  });
+  const batches = [{id: 'batch', revision: 0, data: 1}];
+  try {
+    expect(() => execution.update(batches)).toThrow('partial failed');
+    expect(release).toHaveBeenCalledTimes(1);
+    failure = '';
+    execution.update(batches);
+    expect(release).toHaveBeenCalledTimes(3);
+    failure = 'merge';
+    expect(() => execution.update(batches, 0, 1)).toThrow('merge failed');
+    expect(release).toHaveBeenCalledTimes(4);
+    failure = '';
+    expect(execution.update(batches, 0, 1).mergeOnly).toBe(true);
+    expect(release).toHaveBeenCalledTimes(5);
+  } finally {
+    execution.destroy();
+    device.destroy();
+  }
+});
+
+test('merge revisions redraw cached partials and commit only after successful submission', () => {
+  const fixture = createFixture();
+  const {execution, batch, partials, merged} = fixture;
+  try {
+    const batches = [batch('a'), batch('b')];
+    execution.update(batches, 3, 8);
+    const unchanged = execution.update(batches, 3, 8);
+    expect(execution.update([...batches], 3, 8)).toBe(unchanged);
+    expect(Object.isFrozen(unchanged.reusedBatchIds)).toBe(true);
+    expect(() => execution.update(batches, 3, -1)).toThrow(/revision/);
+    fixture.setFailure('merge');
+    expect(() => execution.update(batches, 3, 9)).toThrow(/merge failed/);
+    fixture.setFailure(undefined);
+    expect(execution.update(batches, 3, 8)).toBe(unchanged);
+    expect(execution.update(batches, 3, 9)).toMatchObject({
+      mergeOnly: true,
+      batchNodeCount: 0,
+      mergeNodeCount: 1,
+      computedBatchIds: [],
+      reusedBatchIds: ['a', 'b'],
+      submitted: true,
+      cachedByteLength: 8
+    });
+    expect(merged[1]).toEqual(merged[0]);
+    expect(partials).toHaveLength(2);
+    expect(execution.update(batches, 3, 9).submitted).toBe(false);
+    expect(execution.update(batches, 4, 9).computedBatchIds).toEqual(['a', 'b']);
   } finally {
     fixture.destroy();
   }
