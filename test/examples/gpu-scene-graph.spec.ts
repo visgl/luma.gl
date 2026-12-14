@@ -75,7 +75,26 @@ describe('GPU conventional scene graph explorer', () => {
       host.querySelector<HTMLButtonElement>('[data-remove]')!.click();
       expect(state.resources.scene.activeCount).toBe(SCENE_GRAPH_CAPACITY - 1);
       expect(state.resources.scene.getRecordIndex(10_003)).toBeUndefined();
-      expect(explorer.graphInspector.getSnapshot().graphs).toHaveLength(1);
+      const canvasContext = device.getDefaultCanvasContext();
+      const size = canvasContext.getDrawingBufferSize();
+      const {compiled, scene, commands} = state.resources;
+      const order = compiled.stats.nodeOrder;
+      expect(order.indexOf('scene-graph-render')).toBeGreaterThan(
+        order.indexOf('scene-graph-visibility')
+      );
+      expect(order.at(-1)).toContain('scene-antialias');
+      try {
+        canvasContext.setDrawingBufferSize(size[0] + 1, size[1] + 1);
+        explorer.onRender({device});
+        device.submit();
+        expect(state.resources.compiled).not.toBe(compiled);
+        expect(state.resources.scene).toBe(scene);
+        expect(state.resources.commands).toBe(commands);
+        expect(scene.activeCount).toBe(SCENE_GRAPH_CAPACITY - 1);
+        expect(explorer.graphInspector.getSnapshot().graphs).toHaveLength(1);
+      } finally {
+        canvasContext.setDrawingBufferSize(...size);
+      }
     } finally {
       explorer?.onFinalize();
       host.remove();

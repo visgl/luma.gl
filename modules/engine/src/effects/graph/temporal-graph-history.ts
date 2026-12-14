@@ -4,11 +4,51 @@
 
 import {assert, type Texture, type TextureFormat} from '@luma.gl/core/api';
 import type {
+  GPUGraphFrame,
+  GPUGraphFrameHistory,
   GPUCommandGraph,
   GPUTextureHistory,
   GPUGraphTextureView,
   GPUGraphFrameHistoryTexture
 } from '@luma.gl/graph/api';
+
+import type {TemporalFrame, TemporalJitter} from '../passes/screen-space/temporal-frame';
+
+/** Snapshot of the rendered view, independent of rotating presentation textures. */
+export type TemporalSceneState = {
+  width: number;
+  height: number;
+  format: TextureFormat;
+  /** Change when camera continuity or the interpretation of auxiliary attachments changes. */
+  revision?: number;
+  jitter: TemporalJitter;
+};
+
+/** Reserve roles and derive jitter from the last submitted frame. Recreate size-dependent
+ * history textures and the graph when the render extent changes. */
+export function beginTemporalGraphFrame<State extends TemporalSceneState>(
+  history: GPUGraphFrameHistory<State>,
+  frame: GPUGraphFrame,
+  state: Readonly<State>
+): {textures: Readonly<Record<string, Texture>>; parameters: TemporalFrame} {
+  // A lost device requires fresh histories on the replacement device.
+  assert(!frame.device.isLost);
+  const {textures, valid, previousState: previous} = history.beginFrame(frame, state);
+  const resetHistory =
+    !valid ||
+    previous.width !== state.width ||
+    previous.height !== state.height ||
+    previous.format !== state.format ||
+    previous.revision !== state.revision;
+  return {
+    textures,
+    parameters: {
+      currentJitter: state.jitter,
+      previousJitter: resetHistory ? state.jitter : previous.jitter,
+      resetHistory
+    }
+  };
+}
 
 /** Stable graph views for the previous and current roles of a borrowed history pair. */
 export type TemporalGraphHistory<Format extends TextureFormat = TextureFormat> = {

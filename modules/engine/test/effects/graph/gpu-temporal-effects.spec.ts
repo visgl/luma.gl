@@ -18,11 +18,14 @@ import {
   gtao,
   ssgi,
   ssr,
+  beginTemporalGraphFrame,
+  type TemporalSceneState,
   addGraphTAA,
   importTemporalGraphHistory,
   type GraphEffectsProps,
   type GTAOEffectOptions,
   type SSGIEffectOptions,
+  type SSREffectOptions,
   type GPUGraphEffectsResult,
   type TemporalFrame
 } from '@luma.gl/engine/effects';
@@ -115,24 +118,27 @@ it('uses retained color and depth on the next graph frame and discards them on r
     usage: Buffer.COPY_DST | Buffer.MAP_READ
   });
 
-  const history = new GPUGraphFrameHistory(
+  const history = new GPUGraphFrameHistory<TemporalSceneState & {camera: number}>(
     device,
     [colorRoles.historyTexture, depthRoles.historyTexture],
-    {camera: 0}
+    {width, height, format: colorFormat, jitter: [0, 0], revision: 0, camera: 0}
   );
   /** Record into the existing graph and publish both histories only after submission. */
-  async function renderFrame(
+  const renderFrame = async (
     center: number,
     hardwareDepth: number,
     resetHistory = false,
     submit = true
-  ) {
+  ) => {
     source.writeData(makePixels(center));
     const encoder = device.createCommandEncoder();
     const frame = new GPUGraphFrame(encoder);
     try {
-      if (resetHistory) history.invalidate();
-      const bindings = history.beginFrame(frame, {camera: center});
+      const bindings = beginTemporalGraphFrame(history, frame, {
+        ...history.previousState,
+        revision: (history.previousState.revision ?? 0) + Number(resetHistory),
+        camera: center
+      });
       encoder
         .beginRenderPass({
           framebuffer: depthTarget,
@@ -140,10 +146,7 @@ it('uses retained color and depth on the next graph frame and discards them on r
           clearDepth: hardwareDepth
         })
         .end();
-      compiled.encode(encoder, {
-        parameters: {currentJitter: [0, 0], previousJitter: [0, 0], resetHistory: !bindings.valid},
-        textures: bindings.textures
-      });
+      compiled.encode(frame, bindings);
       if (!submit) return undefined;
       encoder.copyTextureToBuffer({
         sourceTexture: output,
@@ -157,7 +160,7 @@ it('uses retained color and depth on the next graph frame and discards them on r
     } finally {
       frame.complete();
     }
-  }
+  };
 
   try {
     const missingBindings = device.createCommandEncoder();
@@ -174,7 +177,7 @@ it('uses retained color and depth on the next graph frame and discards them on r
     const submittedCamera = history.previousState;
     const submittedColor = colorHistory.previousTexture;
     const submittedDepth = depthHistory.previousTexture;
-    expect(await renderFrame(250, 0.7, false, false)).toBeUndefined();
+    expect(await renderFrame(250, 0.7, true, false)).toBeUndefined();
     expect(history.previousState).toBe(submittedCamera);
     expect(colorHistory.previousTexture).toBe(submittedColor);
     expect(depthHistory.previousTexture).toBe(submittedDepth);
@@ -428,7 +431,7 @@ it('publishes independently supplied GTAO and SSGI histories only on submitted f
   }
 });
 
-it.each([
+it.for([
   'velocity',
   'camera'
 ] as const)('graph SSR restores $0 history weight after a reset and rejects disocclusion', async (reprojection, context) => {
@@ -529,7 +532,7 @@ it.each([
       ...(previousNormal ? {ssrHistoryNormal: previousNormal.roles} : {})
     };
     graph.add(
-      new GPUCommandEffectOperation<TemporalFrame>({
+      new GPUCommandEffectOperation<TemporalFrame, [SSREffectOptions]>({
         id: 'ssr',
         input: makeView('color', source, 'rgba8unorm'),
         output: makeView('output', output, 'rgba8unorm'),
@@ -622,4 +625,37 @@ it.each([
   } finally {
     for (const resource of resources.reverse()) resource.destroy();
   }
+});
+
+it('resets jitter on extent, format and camera changes but ignores abandoned frames', async context => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return context.skip();
+  const initial: TemporalSceneState = {width: 16, height: 16, format: 'rgba8unorm', jitter: [0, 0]};
+  const history = new GPUGraphFrameHistory<TemporalSceneState>(device, [], initial);
+  const record = (state: TemporalSceneState, submit = true) => {
+    const frame = new GPUGraphFrame(device.createCommandEncoder());
+    try {
+      const {parameters} = beginTemporalGraphFrame(history, frame, state);
+      if (submit) frame.submit();
+      return parameters;
+    } finally {
+      frame.complete();
+    }
+  };
+  expect(record(initial).resetHistory).toBe(true);
+  const moved: TemporalSceneState = {...initial, jitter: [0.1, 0.2]};
+  expect(record(moved)).toMatchObject({previousJitter: [0, 0], resetHistory: false});
+  for (const change of [
+    {width: 32},
+    {height: 32},
+    {format: 'rgba16float' as const},
+    {revision: 1}
+  ]) {
+    expect(record({...initial, ...change}, false)).toMatchObject({
+      previousJitter: [0, 0],
+      resetHistory: true
+    });
+    expect(history.previousState).toBe(moved);
+  }
+  expect(record(initial)).toMatchObject({previousJitter: moved.jitter, resetHistory: false});
 });
