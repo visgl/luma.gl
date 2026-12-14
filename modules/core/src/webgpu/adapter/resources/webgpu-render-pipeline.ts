@@ -78,7 +78,9 @@ export class WebGPURenderPipeline extends RenderPipeline {
     if (!this.handle) {
       descriptor = this._getRenderPipelineDescriptor();
       log.groupCollapsed(1, `new WebGPURenderPipeline(${this.id})`)();
-      log.probe(1, JSON.stringify(descriptor, null, 2))();
+      if (log.level >= 1) {
+        log.probe(1, JSON.stringify(descriptor, null, 2))();
+      }
       log.groupEnd(1)();
 
       if (!deferPipelineCreation) {
