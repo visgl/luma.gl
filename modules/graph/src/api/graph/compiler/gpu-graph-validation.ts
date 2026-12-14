@@ -94,28 +94,35 @@ export function supportsWebGLDrawTexture(
     (texture.mipLevels ?? 1) !== 1
   )
     return false;
+  return checkDrawTextureUses(texture.id, operations, contracts) === true;
+}
+
+/** Return undefined for unused textures, false for unsupported consumers, or true for portable draws. */
+function checkDrawTextureUses(
+  texture: string,
+  operations: readonly GPUGraphEntry[],
+  contracts: GPUGraphOperationContracts
+): boolean | undefined {
   let used = false;
-  function visit(entries: readonly GPUGraphEntry[]): boolean {
-    for (const operation of entries) {
-      if (operation instanceof GPUCompositeOperation) {
-        if (!visit(operation.operations)) return false;
-        continue;
-      }
-      for (const use of contracts.get(operation)?.values ?? []) {
-        if (getGPUOperationValueName(use.value) !== texture.id) continue;
-        if (
-          !isGPUGraphStep(operation) ||
-          operation.type !== 'draw' ||
-          !operation.backendLowerings?.lowerWebGL
-        )
-          return false;
-        used = true;
-      }
+  for (const operation of operations) {
+    if (operation instanceof GPUCompositeOperation) {
+      const result = checkDrawTextureUses(texture, operation.operations, contracts);
+      if (result === false) return false;
+      used ||= result === true;
+      continue;
     }
-    return true;
+    for (const use of contracts.get(operation)?.values ?? []) {
+      if (getGPUOperationValueName(use.value) !== texture) continue;
+      if (
+        !isGPUGraphStep(operation) ||
+        operation.type !== 'draw' ||
+        !operation.backendLowerings?.lowerWebGL
+      )
+        return false;
+      used = true;
+    }
   }
-  if (!visit(operations)) return false;
-  return used;
+  return used || undefined;
 }
 
 /** Check concrete bindings and control flow after declaration resolution. @internal */

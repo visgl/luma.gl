@@ -217,6 +217,8 @@ Concrete index views can use uint16 or uint32. Set the buffer's `indexType` to m
 Concrete attachments also accept `clear: false` to load existing contents. Shader inputs
 use the same names as `GPURenderInputs`, including `textures`, `samplers`, `uniforms` and
 WebGPU `storage`. WebGL 2 supports direct draws with full 2D color textures.
+On WebGL, upload or import indices. Transform feedback cannot write an element buffer,
+so generating indices with `gpuExpression` requires WebGPU.
 
 Keep using `new Model(device, props)` and `model.draw(pass)` for imperative rendering.
 Use `addSceneCapturePass` for custom draws inside the same graph.

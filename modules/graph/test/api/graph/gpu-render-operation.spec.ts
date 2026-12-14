@@ -15,6 +15,7 @@ import {
   GPURenderOperation,
   type GPURenderOperationResources
 } from '../../../src/api/graph/operations/gpu-render-operation';
+import {createTransientView} from '../../../src/api/graph/utils/graph-data-view-utils';
 import {GPURenderInputs} from '../../../src/api/graph/execution/gpu-render-inputs';
 import {GPUGraph} from '../../../src/api/graph/gpu-graph';
 import {GPUGraphCompiler} from '../../../src/api/graph/compiler/gpu-graph-compiler';
@@ -883,8 +884,22 @@ it('preserves byte offsets and stride and rejects implicit chunk packing', async
   graph.addInput('values', {type: 'vector', format: 'float32'});
   const source = {source: 'values'};
   const draw = {vertexCount: 3};
-  graph.add(colorModel, {
+  graph.add(gpuUpload, {output: 'scale', format: 'float32', data: new Float32Array([0.5])});
+  const scaledModel = gpuModel({
+    source:
+      '@group(0) @binding(0) var<storage, read> factors: array<f32>;\n' +
+      colorShader.source.replace(
+        'output.color = colorValue;',
+        'output.color = colorValue * factors[0];'
+      ),
+    shaderLayout: {
+      attributes: colorShader.shaderLayout.attributes,
+      bindings: [{name: 'factors', group: 0, location: 0, type: 'read-only-storage'}]
+    }
+  });
+  graph.add(scaledModel, {
     id: 'draw-strided',
+    storage: {factors: {source: 'scale', access: 'read'}},
     attributes: {colorValue: source},
     draw,
     colors: [{output: 'result', format: 'rgba8unorm', extent: {width: 4, height: 4}}]
@@ -917,7 +932,7 @@ it('preserves byte offsets and stride and rejects implicit chunk packing', async
   const multiple = makeValues([1, 2]);
   try {
     await compiled.run({inputs: {values: single}, outputTargets: {result: output}});
-    expect(await readFirstPixel(output)).toEqual([255, 0, 0, 255]);
+    expect(await readFirstPixel(output)).toEqual([128, 0, 0, 255]);
     await expect(
       compiled.run({inputs: {values: multiple}, outputTargets: {result: output}})
     ).rejects.toThrow();
@@ -1111,4 +1126,103 @@ it('binds the requested uint16 index range and checks replacement index types', 
     values.destroy();
     output.destroy();
   }
+});
+
+it('loads existing WebGPU colors alongside cleared attachments', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUCommandGraph(device);
+  const targets = [makeTarget(device), makeTarget(device)];
+  const [first, second] = targets.map((texture, index) =>
+    graph.createTextureView(
+      graph.importTexture(
+        {id: 'target-' + index, width: 4, height: 4, format: 'rgba8unorm', usage: Texture.RENDER},
+        texture
+      )
+    )
+  );
+  const model = gpuModel({
+    source:
+      triangle +
+      `
+struct Colors { @location(0) first: vec4f, @location(1) second: vec4f }
+@fragment fn fragmentMain() -> Colors { return Colors(vec4f(0), vec4f(0)); }`,
+    topology: 'triangle-list'
+  });
+  graph.add(model, {
+    id: 'initialize',
+    draw: {vertexCount: 0},
+    colors: [
+      {output: first, clear: [1, 0, 0, 1]},
+      {output: second, clear: [0, 0, 1, 1]}
+    ]
+  });
+  graph.add(model, {
+    id: 'mixed',
+    draw: {vertexCount: 0},
+    colors: [
+      {output: first, clear: false},
+      {output: second, clear: [0, 1, 0, 1]}
+    ]
+  });
+  graph.add(model, {
+    id: 'load',
+    draw: {vertexCount: 0},
+    colors: [
+      {output: first, clear: false},
+      {output: second, clear: false}
+    ]
+  });
+  const compiled = graph.compile();
+  try {
+    compiled.encode(device.commandEncoder, {parameters: undefined});
+    device.submit();
+    expect(await readFirstPixel(targets[0])).toEqual([255, 0, 0, 255]);
+    expect(await readFirstPixel(targets[1])).toEqual([0, 255, 0, 255]);
+  } finally {
+    compiled.destroy();
+    for (const target of targets) target.destroy();
+  }
+});
+
+for (const indices of ['elements', 'computed']) {
+  it(`checks WebGL indexed draws with ${indices} as the index stream`, async ({skip}) => {
+    const device = await getWebGLTestDevice();
+    if (!device) return skip();
+    const graph = new GPUGraph();
+    graph.add(gpuUpload, {output: 'colors', format: 'float32', data: new Float32Array([1, 1, 1])});
+    graph.add(gpuUpload, {output: 'elements', format: 'uint32', data: new Uint32Array([0, 1, 2])});
+    if (indices === 'computed')
+      graph.add(gpuExpression, {output: 'computed', expression: 'elements'});
+    graph.add(colorModel, {
+      id: 'indexed',
+      attributes: {colorValue: {source: 'colors'}},
+      indices,
+      draw: {indexCount: 3},
+      colors: [{output: 'result', format: 'rgba8unorm', extent: {width: 4, height: 4}}]
+    });
+    const compiled = graph.compile<{result: Texture}>(device, {outputs: ['result']});
+    const output = makeTarget(device);
+    try {
+      const result = compiled.run({}, {outputTargets: {result: output}});
+      if (indices === 'computed') {
+        await expect(result).rejects.toThrow();
+      } else {
+        await result;
+        expect(await readFirstPixel(output)).toEqual([255, 0, 0, 255]);
+      }
+    } finally {
+      compiled.destroy();
+      output.destroy();
+    }
+  });
+}
+
+it('retains uint16 index width for transient element streams', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUCommandGraph(device);
+  const indices = createTransientView(graph, 'indices', 'uint16', 4, Buffer.INDEX | Buffer.STORAGE);
+  expect(indices.buffer.indexType).toBe('uint16');
+  expect(new GPURenderInputs({indices}).indices).toBe(indices);
 });
