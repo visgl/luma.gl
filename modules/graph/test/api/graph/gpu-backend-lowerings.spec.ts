@@ -6,6 +6,7 @@ import {expect, test} from 'vitest';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {Buffer} from '@luma.gl/core/api';
 import {
+  runGPUGraphWithReport,
   type GPUGraphExecutionReport,
   type GPUGraphOperation,
   GPUData,
@@ -36,7 +37,7 @@ for (const [backend, getDevice] of [
     });
     try {
       for (let iteration = 0; iteration < 2; iteration++) {
-        const {outputs, report} = await compiled.runWithReport({});
+        const {outputs, report} = await runGPUGraphWithReport(compiled, {});
         try {
           expect(outputs.result.data.map(chunk => chunk.length)).toEqual([2, 1]);
           const values = await Promise.all(
@@ -105,7 +106,7 @@ for (const [expression, evaluate] of [
       outputs: {result: {type: 'vector', format: 'float32'}}
     });
     try {
-      const {outputs, report} = await compiled.runWithReport({});
+      const {outputs, report} = await runGPUGraphWithReport(compiled, {});
       try {
         expectNativeWebGLExpression(report);
         const bytes = await outputs.result.data[0].buffer.readAsync(0, source.byteLength);
@@ -133,7 +134,7 @@ test('WebGL schedules copies around a native transform feedback expression', asy
   graph.add(gpuCopy, {input: 'scaled', output: 'result'});
   const compiled = graph.compile(device, {outputs: {result: {type: 'vector', format: 'float32'}}});
   try {
-    const {outputs, report} = await compiled.runWithReport({});
+    const {outputs, report} = await runGPUGraphWithReport(compiled, {});
     try {
       const bytes = await outputs.result.data[0].buffer.readAsync(0, 12);
       expect(Array.from(new Float32Array(bytes.buffer, bytes.byteOffset, 3))).toEqual([3, -3, 7]);
@@ -177,7 +178,7 @@ for (const operation of ['copy', 'expression'] as const) {
           ]
         });
         try {
-          const {outputs, report} = await compiled.runWithReport({inputs: {source}});
+          const {outputs, report} = await runGPUGraphWithReport(compiled, {inputs: {source}});
           try {
             const bytes = await outputs.scaled.data[0].buffer.readAsync(0, 8);
             const factor = operation === 'copy' ? 1 : 2;
@@ -270,7 +271,10 @@ test('WebGL evaluates strided rows into a borrowed target without overwriting pa
   const compiled = graph.compile(device, {outputs: {result: {type: 'vector', format: 'float32'}}});
   try {
     for (const scale of [2, 3]) {
-      const run = await compiled.runWithReport({inputs: {source, scale}, outputTargets: {result}});
+      const run = await runGPUGraphWithReport(compiled, {
+        inputs: {source, scale},
+        outputTargets: {result}
+      });
       expectNativeWebGLExpression(run.report);
       expect(run.outputs.result).toBe(result);
       const bytes = await result.data[0].buffer.readAsync();

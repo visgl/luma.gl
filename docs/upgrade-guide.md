@@ -1,5 +1,19 @@
 # Upgrading
 
+## GPU Graph budgeting and diagnostics
+
+Import the helpers you use from `@luma.gl/graph/api`. The following instance methods have been removed so ordinary graph runs can omit their implementations.
+
+| Previous call | Replacement |
+| --- | --- |
+| `compiled.inspect()` | `inspectCompiledGPUGraph(compiled)` |
+| `compiled.explain()` | `explainGPUGraph(inspectCompiledGPUGraph(compiled))` |
+| `compiled.runWithReport(bindings, options)` | `runGPUGraphWithReport(compiled, bindings, options)` |
+| `commands.getExecutionPlan(budget, options)` | `getGPUCommandGraphExecutionPlan(commands.preflight, budget, options)` |
+| `commands.createExecution(budget, options)` | `createGPUCommandGraphExecution(commands, budget, options)` |
+
+Here `compiled` is a `CompiledGPUGraph` and `commands` is a `CompiledGPUCommandGraph`. The formatted explanation uses the shared plan formatter. Prepared invocations and persistent executables still expose `inspect()`.
+
 ## WGSL automatic binding locations
 
 `WGSLShaderAssembler` now assigns `@binding(auto)` slots independently for

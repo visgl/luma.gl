@@ -543,7 +543,7 @@ readback share one dependency-ordered execution without taking ownership of the 
 | `addCopyPass()` | Express transfers or encoder-level operations in the same ordered graph. | Explicit compact-result readback, staging uploads, and copying finished render targets. |
 | `dependsOn` | Describe an ordering requirement that no shared graph resource can express. | External side effects, timestamp boundaries, and application-owned synchronization. |
 | Repeated `encode()` | Reuse compiled pipelines and scratch allocations with new parameters or imports. | Interactive filters, animation frames, changing selections, and reusable query plans. |
-| `createExecution()` | Advance one graph invocation through bounded dependency-ordered submissions. | Large aggregations, index builds, and background analysis that must not monopolize a frame. |
+| `createGPUCommandGraphExecution(compiledGraph, budget)` | Advance one graph invocation through bounded dependency-ordered submissions. | Large aggregations, index builds, and background analysis that must not monopolize a frame. |
 
 ### Declare commands
 
@@ -667,13 +667,15 @@ across encodings.
 
 ### Budgeted execution across frames
 
-`compiledGraph.createExecution({maximumInvocationCount})` creates a resumable cursor over one graph
+`createGPUCommandGraphExecution(compiledGraph, {maximumInvocationCount})` creates a resumable cursor over one graph
 invocation. Budgets can additionally cap nodes, commands, bytes read, and bytes written per
 submission. Each `encodeNext()` call records the next contiguous dependency-ordered range fitting
 all supplied limits. The graph still does not own submission or animation scheduling: applications
 submit one returned step when their frame loop admits background work.
 
 ```ts
+import {getGPUCommandGraphExecutionPlan, createGPUCommandGraphExecution} from '@luma.gl/graph/api';
+
 const budget = {
   maximumInvocationCount: 262_144,
   maximumReadByteLength: 16 * 1024 * 1024,
@@ -683,11 +685,11 @@ const executionOptions = {
   latencyPriority: 'background' as const,
   publicationPolicy: 'progressive' as const
 };
-const plan = compiledGraph.getExecutionPlan(budget, executionOptions);
+const plan = getGPUCommandGraphExecutionPlan(compiledGraph.preflight, budget, executionOptions);
 if (plan.oversizedStepCount > 0) {
   showWarning(`${plan.oversizedStepCount} indivisible operations exceed the frame budget`);
 }
-const execution = compiledGraph.createExecution(budget, executionOptions);
+const execution = createGPUCommandGraphExecution(compiledGraph, budget, executionOptions);
 
 function encodeBackgroundStep(): void {
   const commandEncoder = device.createCommandEncoder();
@@ -697,7 +699,7 @@ function encodeBackgroundStep(): void {
 }
 ```
 
-`getExecutionPlan()` is a dry run: it returns immutable step boundaries, complete static cost
+`getGPUCommandGraphExecutionPlan(compiledGraph.preflight, budget)` is a dry run: it returns immutable step boundaries, complete static cost
 totals, and an oversized-step count before commands enter the GPU queue. This lets an application
 explain expensive work, lower its budget, or require confirmation without speculative execution.
 Progress from `encodeNext()` is based on planned submissions, so it remains stable when nodes have
@@ -752,12 +754,14 @@ normalized by their consumed fraction of the current budget, so a small final pa
 incorrectly inflate the next execution.
 
 ```ts
+import {createGPUCommandGraphExecution} from '@luma.gl/graph/api';
+
 const controller = new GPUCommandGraphExecutionBudgetController({
   initialBudget: budget,
   latencyPriority: 'interactive'
 });
 
-const execution = compiledGraph.createExecution(controller.budget);
+const execution = createGPUCommandGraphExecution(compiledGraph, controller.budget);
 while (!execution.completed) {
   const encoder = device.createCommandEncoder();
   const step = execution.encodeNext(encoder, {parameters});

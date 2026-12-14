@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {
+  createGPUCommandGraphExecution,
   addGPUCommandNodes,
   type CompiledGPUCommandGraph,
   GPUCommandGraph,
@@ -2701,7 +2702,8 @@ export default class GPUTraceViewerAnimationLoopTemplate extends AnimationLoopTe
     this.aggregationPublication = 'none';
     this.updateInspector();
     if (this.analysisScope === 'trace' && resources.spanCount >= 1_000_000) {
-      this.aggregationExecution = aggregationCompiled.createExecution(
+      this.aggregationExecution = createGPUCommandGraphExecution(
+        aggregationCompiled,
         this.aggregationExecutionBudgetController.budget,
         {
           latencyPriority: this.aggregationExecutionBudgetController.latencyPriority,
@@ -6822,7 +6824,7 @@ async function executeGPUCommandGraphInFrames(props: {
   onProgress: (progress: number, stepIndex: number, stepCount: number) => void;
 }): Promise<boolean> {
   const executionBudget = props.budgetController?.budget ?? props.budget;
-  const execution = props.compiled.createExecution(executionBudget, {
+  const execution = createGPUCommandGraphExecution(props.compiled, executionBudget, {
     latencyPriority: props.budgetController?.latencyPriority ?? 'normal'
   });
   props.onPlan?.(execution.plan);

@@ -2,7 +2,16 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUExpressionProgram} from '../compiler/gpu-expression-plan';
+import {
+  inspectGraph,
+  type CompiledGPUGraph,
+  type GPUGraphBindingsFor,
+  type InputSchema,
+  type StateSchema
+} from '../compiled-gpu-graph';
+import {executeGraph} from '../execution/execute-graph';
+import type {GPUGraphOutputs} from '../compiler/gpu-texture-plan';
+import type {GPUExpressionProgram, GPUGraphRunOptions} from '../compiler/gpu-expression-plan';
 import {GPUUploadOperation} from '../operations/gpu-transfer-operation';
 import {planGPUStages} from '../compiler/gpu-stage-plan';
 import {GPUCPUOperation} from '../operations/gpu-cpu-operation';
@@ -236,4 +245,44 @@ function collectUploads(
   for (const operation of operations)
     if (operation instanceof GPUUploadOperation)
       transfers.push({name: operation.output, direction: 'upload', reason: 'Vector upload'});
+}
+
+/** Inspect logical operations, cache usage and scheduling without binding resources. */
+export function inspectCompiledGPUGraph<
+  Outputs extends GPUGraphOutputs,
+  Inputs extends InputSchema,
+  State extends StateSchema
+>(graph: CompiledGPUGraph<Outputs, Inputs, State>): GPUGraphExecutionPlan {
+  return graph[inspectGraph](inspectExecutionPlan);
+}
+
+/** Run once with transfer and submission diagnostics. GPU timing can introduce synchronization. */
+export async function runGPUGraphWithReport<
+  Outputs extends GPUGraphOutputs,
+  Inputs extends InputSchema,
+  State extends StateSchema
+>(
+  graph: CompiledGPUGraph<Outputs, Inputs, State>,
+  supplied: GPUGraphBindingsFor<NoInfer<Outputs>, NoInfer<Inputs>, NoInfer<State>>,
+  options: GPUGraphRunOptions<NoInfer<Outputs>> & {gpuTiming?: boolean} = {}
+): Promise<{outputs: Outputs; report: GPUGraphExecutionReport}> {
+  const start = performance.now();
+  const report: GPUGraphExecutionReport = {
+    plan: inspectCompiledGPUGraph(graph),
+    stages: [],
+    transfers: [],
+    submissionCount: 0,
+    commandGraphCompilationCount: 0,
+    cpuReadbackCount: 0,
+    uploadCount: 0,
+    elapsedMilliseconds: 0
+  };
+  const {gpuTiming, ...runOptions} = options;
+  const outputs = await graph[executeGraph](supplied, runOptions, report, gpuTiming);
+  report.elapsedMilliseconds = performance.now() - start;
+  report.cpuReadbackCount = report.transfers.filter(
+    transfer => transfer.direction === 'readback'
+  ).length;
+  report.uploadCount = report.transfers.length - report.cpuReadbackCount;
+  return {outputs, report};
 }

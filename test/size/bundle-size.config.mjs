@@ -1,5 +1,7 @@
 const graphOptionalResources = ['dynamic-buffer', 'dynamic-texture', 'wgsl-interface-scan'];
 const graphDiagnostics = [
+  'gpu-command-execution',
+  'gpu-execution-report',
   'gpu-command-graph-autotuner',
   'gpu-command-graph-budget-controller',
   'gpu-command-graph-submission-pacer',

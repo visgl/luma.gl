@@ -19,7 +19,13 @@ import {createTransientView} from '../../../src/api/graph/utils/graph-data-view-
 import {GPURenderInputs} from '../../../src/api/graph/execution/gpu-render-inputs';
 import {GPUGraph} from '../../../src/api/graph/gpu-graph';
 import {GPUGraphCompiler} from '../../../src/api/graph/compiler/gpu-graph-compiler';
-import {GPUData, GPUVector, gpuUpload, gpuExpression} from '@luma.gl/graph/api';
+import {
+  runGPUGraphWithReport,
+  GPUData,
+  GPUVector,
+  gpuUpload,
+  gpuExpression
+} from '@luma.gl/graph/api';
 
 /** Full-screen geometry shared by the light and scene passes. */
 const triangle = `@vertex fn vertexMain(@builtin(vertex_index) index: u32) -> @builtin(position) vec4<f32> {
@@ -403,7 +409,7 @@ for (const [backend, getDevice] of [
     const compiled = graph.compile<{result: Texture}>(device, {outputs: ['result']});
     const output = makeTarget(device);
     try {
-      const {report} = await compiled.runWithReport({}, {outputTargets: {result: output}});
+      const {report} = await runGPUGraphWithReport(compiled, {}, {outputTargets: {result: output}});
       expect(report.cpuReadbackCount).toBe(0);
       expect(await readFirstPixel(output)).toEqual([255, 0, 0, 255]);
     } finally {
@@ -462,7 +468,7 @@ for (const [backend, getDevice] of [
     );
     const compiled = graph.compile(device, {outputs: []});
     try {
-      const {report} = await compiled.runWithReport({});
+      const {report} = await runGPUGraphWithReport(compiled, {});
       expect(report.cpuReadbackCount).toBe(0);
       expect(await readFirstPixel(output)).toEqual([255, 0, 0, 255]);
     } finally {

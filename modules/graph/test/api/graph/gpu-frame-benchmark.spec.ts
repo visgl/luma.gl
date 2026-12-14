@@ -7,6 +7,7 @@ import {Texture, type Device} from '@luma.gl/core/api';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {ROW_COUNT, USAGE, makeColumn, makeScatter, firstPixel} from './graph-scatter-fixture';
 import {
+  runGPUGraphWithReport,
   GPUGraph,
   CPUVector,
   CPUData,
@@ -95,7 +96,8 @@ for (const [backend, getDevice] of [
           return {
             run: async gpuTiming =>
               (
-                await compiled.runWithReport(
+                await runGPUGraphWithReport(
+                  compiled,
                   {inputs: {values}, outputTargets: {result}},
                   {gpuTiming}
                 )
@@ -127,8 +129,9 @@ for (const [backend, getDevice] of [
           return {
             run: async gpuTiming => {
               frames++;
-              return (await compiled.runWithReport({state: {positions: values}}, {gpuTiming}))
-                .report;
+              return (
+                await runGPUGraphWithReport(compiled, {state: {positions: values}}, {gpuTiming})
+              ).report;
             },
             destroy: () => compiled.destroy()
           };
@@ -176,7 +179,7 @@ for (const [backend, getDevice] of [
           return {
             run: async gpuTiming => {
               last?.destroy();
-              const {outputs, report} = await compiled.runWithReport({}, {gpuTiming});
+              const {outputs, report} = await runGPUGraphWithReport(compiled, {}, {gpuTiming});
               last = outputs.packed;
               return report;
             },
@@ -215,7 +218,8 @@ for (const [backend, getDevice] of [
             run: async gpuTiming => {
               last?.destroy();
               const values = inputs[frame++ % inputs.length];
-              const {outputs, report} = await compiled.runWithReport(
+              const {outputs, report} = await runGPUGraphWithReport(
+                compiled,
                 {inputs: {values}},
                 {gpuTiming}
               );
@@ -271,7 +275,7 @@ test('WebGPU spatial mask and compaction', async ({skip, annotate}) => {
         return {
           run: async gpuTiming => {
             release();
-            const {outputs, report} = await compiled.runWithReport({}, {gpuTiming});
+            const {outputs, report} = await runGPUGraphWithReport(compiled, {}, {gpuTiming});
             last = outputs;
             return report;
           },
@@ -325,7 +329,11 @@ test('WebGPU fullscreen postprocessing chain', async ({skip, annotate}) => {
         return {
           run: async gpuTiming => {
             last?.destroy();
-            const {outputs, report} = await compiled.runWithReport({inputs: {image}}, {gpuTiming});
+            const {outputs, report} = await runGPUGraphWithReport(
+              compiled,
+              {inputs: {image}},
+              {gpuTiming}
+            );
             last = outputs.result;
             return report;
           },
@@ -358,7 +366,7 @@ for (const [backend, getDevice] of [
           const compiled = graph.compile(device, {outputs: []});
           return {
             run: async gpuTiming =>
-              (await compiled.runWithReport({inputs: {values}}, {gpuTiming})).report,
+              (await runGPUGraphWithReport(compiled, {inputs: {values}}, {gpuTiming})).report,
             destroy: () => compiled.destroy()
           };
         },
@@ -425,7 +433,7 @@ test('mixed residency counts one upload and one terminal readback', async ({skip
     ]
   });
   try {
-    const {outputs, report} = await compiled.runWithReport({inputs: {values}});
+    const {outputs, report} = await runGPUGraphWithReport(compiled, {inputs: {values}});
     const summary = summarizeGraphReport(report);
     expect(summary).toMatchObject({uploadBytes: ROW_COUNT * 4, readbackBytes: ROW_COUNT * 4});
     expect(report.cpuReadbackCount).toBe(1);

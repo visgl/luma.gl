@@ -48,12 +48,13 @@ import type {GPUExpressionKernel} from './expressions/gpu-expression-kernel';
 import {GPUFullscreenDrawStep} from './operations/gpu-fullscreen-draw-step';
 import type {GPUShaderPassKernel} from './operations/gpu-shader-pass-kernel';
 import {
-  inspectExecutionPlan,
+  type inspectExecutionPlan,
   type GPUGraphExecutionReport,
   type GPUGraphInvocationPlan,
   type GPUGraphExecutionPlan
 } from './diagnostics/gpu-execution-report';
 import {GPUUploadOperation} from './operations/gpu-transfer-operation';
+import {executeGraph} from './execution/execute-graph';
 import {GPUCPUExecution} from './execution/gpu-cpu-execution';
 
 import {
@@ -64,9 +65,9 @@ import {
 import type {GPUGraphValueDescriptor, GPUGraphVectorDescriptor} from './gpu-graph-value';
 
 /** Logical names mapped to input descriptors. */
-type InputSchema = Record<string, GPUGraphValueDescriptor>;
+export type InputSchema = Record<string, GPUGraphValueDescriptor>;
 /** Mutable vector declarations indexed by state name. */
-type StateSchema = Record<string, GPUGraphVectorDescriptor>;
+export type StateSchema = Record<string, GPUGraphVectorDescriptor>;
 /** Runtime binding for a declared input, excluding host vectors for synchronous preparation. */
 type InputBinding<Descriptor, AllowCPU> =
   Descriptor extends GPUGraphVectorDescriptor<infer Format>
@@ -94,6 +95,9 @@ export type GPUGraphBindingsFor<
       (string extends keyof State
         ? {state?: GPUGraphStateBindings | GPUGraphState}
         : {state: StateBindings<State> | GPUGraphState<StateBindings<State>>});
+
+/** @internal Attach cache and optimization metadata only when a plan is requested. */
+export const inspectGraph = Symbol();
 
 /** Reusable WebGPU program. Returned output vectors belong to the caller. */
 export class CompiledGPUGraph<
@@ -282,12 +286,12 @@ export class CompiledGPUGraph<
     supplied: GPUGraphBindingsFor<Outputs, Inputs, State>,
     options: GPUGraphRunOptions<Outputs> = {}
   ): Promise<Outputs> {
-    return this.execute(supplied, options);
+    return this[executeGraph](supplied, options);
   }
 
   /** Inspect logical stages without allocating or binding resources. */
-  inspect(): GPUGraphExecutionPlan {
-    const plan = inspectExecutionPlan(this.program);
+  [inspectGraph](describe: typeof inspectExecutionPlan): GPUGraphExecutionPlan {
+    const plan = describe(this.program);
     plan.cache = {
       ...this.cacheCounters,
       capacity: this.maxCachedExecutables,
@@ -298,52 +302,6 @@ export class CompiledGPUGraph<
     if (!this.program.requiresCPUExecution && this.fusion.decisions.length)
       plan.fusion = this.fusion.decisions;
     return plan;
-  }
-
-  /** Format the logical plan for logging. */
-  explain(): string {
-    const plan = this.inspect();
-    return [
-      ...plan.stages.map(
-        (stage, index) =>
-          `Stage ${index} ${stage.location.toUpperCase()} — ${stage.operations.join(', ')} (${stage.reason})`
-      ),
-      ...(plan.optimizations ?? []),
-      ...(plan.fusion ?? []).map(
-        pair =>
-          `${pair.producer} → ${pair.consumer} · ${pair.fused ? 'fused' : 'separate'} (${pair.reason})`
-      ),
-      ...plan.transfers.map(
-        transfer => `${transfer.direction} ${transfer.name} (${transfer.reason})`
-      ),
-      ...plan.outputs.map(output => `${output.name} → ${output.location.toUpperCase()}`)
-    ].join('\n');
-  }
-
-  /** Collect per-invocation diagnostics. GPU timing can introduce synchronization. */
-  async runWithReport(
-    supplied: GPUGraphBindingsFor<Outputs, Inputs, State>,
-    options: GPUGraphRunOptions<Outputs> & {gpuTiming?: boolean} = {}
-  ): Promise<{outputs: Outputs; report: GPUGraphExecutionReport}> {
-    const start = performance.now();
-    const report: GPUGraphExecutionReport = {
-      plan: this.inspect(),
-      stages: [],
-      transfers: [],
-      submissionCount: 0,
-      commandGraphCompilationCount: 0,
-      cpuReadbackCount: 0,
-      uploadCount: 0,
-      elapsedMilliseconds: 0
-    };
-    const {gpuTiming, ...runOptions} = options;
-    const outputs = await this.execute(supplied, runOptions, report, gpuTiming);
-    report.elapsedMilliseconds = performance.now() - start;
-    report.cpuReadbackCount = report.transfers.filter(
-      transfer => transfer.direction === 'readback'
-    ).length;
-    report.uploadCount = report.transfers.length - report.cpuReadbackCount;
-    return {outputs, report};
   }
 
   private createCPUExecution(): GPUCPUExecution {
@@ -366,7 +324,8 @@ export class CompiledGPUGraph<
     );
   }
 
-  private async execute(
+  /** @internal Execute with optional instrumentation supplied by the reporting helper. */
+  async [executeGraph](
     supplied: GPUGraphBindingsFor<Outputs, Inputs, State>,
     options: GPUGraphRunOptions<Outputs>,
     report?: GPUGraphExecutionReport,

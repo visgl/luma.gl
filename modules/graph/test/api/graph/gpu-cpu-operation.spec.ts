@@ -3,6 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {
+  inspectCompiledGPUGraph,
+  runGPUGraphWithReport,
   explainGPUGraph,
   gpuUpload,
   CPUData,
@@ -50,7 +52,7 @@ test('GPUGraph CPU outputs resolve shapes per run and retain caller-owned result
     expect(() => compiled.createInvocation({inputs: {count: 2}})).toThrow(
       'CPU operations require asynchronous run()'
     );
-    const {outputs: first, report} = await compiled.runWithReport({inputs: {count: 2}});
+    const {outputs: first, report} = await runGPUGraphWithReport(compiled, {inputs: {count: 2}});
     expect(report.stages.map(stage => stage.location)).toEqual(['cpu', 'gpu', 'gpu', 'gpu']);
     expect(report.transfers.map(transfer => transfer.bytes)).toEqual([16, 8]);
     expect(report.cpuReadbackCount).toBe(0);
@@ -138,7 +140,11 @@ test('keeps intermediate scalars on the GPU before terminal readback', async ({s
     outputLocations: {result: 'cpu'}
   });
   try {
-    const {outputs, report} = await compiled.runWithReport({inputs: {scale: 2}}, {gpuTiming: true});
+    const {outputs, report} = await runGPUGraphWithReport(
+      compiled,
+      {inputs: {scale: 2}},
+      {gpuTiming: true}
+    );
     expect(outputs.result.length).toBe(1);
     expect(report.submissionCount).toBe(1);
     expect(report.transfers).toEqual([
@@ -166,10 +172,10 @@ test('vector pipeline reports one upload and one terminal readback for CPU bindi
     data: [new CPUData({format: 'float32', length: 3, buffer: new Float32Array([1, 2, 3]).buffer})]
   });
   try {
-    const plan = compiled.inspect();
+    const plan = inspectCompiledGPUGraph(compiled);
     expect(plan.stages).toHaveLength(1);
     expect(plan.transfers).toEqual([{name: 'result', direction: 'readback', reason: 'CPU output'}]);
-    const {outputs, report} = await compiled.runWithReport({inputs: {values}});
+    const {outputs, report} = await runGPUGraphWithReport(compiled, {inputs: {values}});
     expect(report.commandGraphCompilationCount).toBe(2);
     expect(report.uploadCount).toBe(1);
     expect(report.cpuReadbackCount).toBe(1);
@@ -204,7 +210,7 @@ test('explicit uploads and CPU barriers agree with the observed stage plan', asy
     outputLocations: {result: 'cpu'}
   });
   try {
-    const {outputs, report} = await compiled.runWithReport({});
+    const {outputs, report} = await runGPUGraphWithReport(compiled, {});
     expect(report.plan.stages.map(stage => stage.location)).toEqual(['gpu', 'cpu', 'gpu']);
     expect(report.plan.transfers.map(transfer => transfer.name)).toEqual([
       'rows',

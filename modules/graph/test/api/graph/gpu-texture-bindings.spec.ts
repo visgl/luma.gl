@@ -6,6 +6,8 @@ import {expect, test, vi} from 'vitest';
 import {Buffer, Texture, TextureView, type Device} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
+  inspectCompiledGPUGraph,
+  runGPUGraphWithReport,
   GPUGraph,
   GPUCommandGraph,
   gpuCopy,
@@ -55,7 +57,7 @@ for (const keepFirst of [false, true]) {
     const target = makeTexture(device, 2);
     const create = vi.spyOn(device, 'createTexture');
     try {
-      const {outputs, report} = await compiled.runWithReport({
+      const {outputs, report} = await runGPUGraphWithReport(compiled, {
         inputs: {source},
         outputTargets: {result: target}
       });
@@ -74,7 +76,7 @@ for (const keepFirst of [false, true]) {
         }
         const second = await compiled.run({inputs: {source}, outputTargets: {result: target}});
         try {
-          expect(compiled.inspect().cache?.hits).toBe(1);
+          expect(inspectCompiledGPUGraph(compiled).cache?.hits).toBe(1);
           expect(create).toHaveBeenCalledTimes(keepFirst ? 1 : 0);
           expect(await readPixel(target)).toEqual([91, 91, 91, 91]);
         } finally {
@@ -120,7 +122,9 @@ test(`texture copies and numeric operations preserve independent outputs on repe
       [4, 173]
     ]) {
       const input = makeTexture(device, width, value);
-      const {outputs: result, report} = await compiled.runWithReport({inputs: {image: input}});
+      const {outputs: result, report} = await runGPUGraphWithReport(compiled, {
+        inputs: {image: input}
+      });
       try {
         if (!(result.result instanceof Texture)) throw new Error('Expected allocated texture');
         const stage = report.stages[0];
@@ -483,7 +487,10 @@ test('texture scratch budget evicts least recently used layouts and bypasses ove
       try {
         const {result} = await compiled.run({inputs: {image}});
         try {
-          expect(compiled.inspect().cache).toMatchObject({transientBytes: bytes, hits});
+          expect(inspectCompiledGPUGraph(compiled).cache).toMatchObject({
+            transientBytes: bytes,
+            hits
+          });
           expect(await readPixel(result)).toEqual([42, 42, 42, 42]);
         } finally {
           result.destroy();
@@ -492,7 +499,7 @@ test('texture scratch budget evicts least recently used layouts and bypasses ove
         image.destroy();
       }
     }
-    expect(compiled.inspect().cache).toMatchObject({capacityEvictions: 2, idle: 2});
+    expect(inspectCompiledGPUGraph(compiled).cache).toMatchObject({capacityEvictions: 2, idle: 2});
   } finally {
     compiled.destroy();
   }
