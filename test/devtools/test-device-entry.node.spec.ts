@@ -121,7 +121,11 @@ test('browser group selection fails closed on unknown values', () => {
 });
 
 test('release selection keeps simulation qualification in the endurance suite', () => {
-  expect(getReleaseQualificationExcludes('release')).toEqual(PHYSICS_ENDURANCE_TEST_PATTERNS);
+  const highFrequency = 'modules/graph/test/gpu-physics/rigid-body-stack-high-frequency.spec.ts';
+  expect(PHYSICS_ENDURANCE_TEST_PATTERNS).toContain(highFrequency);
+  expect(getReleaseQualificationExcludes('release')).toEqual(
+    PHYSICS_ENDURANCE_TEST_PATTERNS.filter(path => path !== highFrequency)
+  );
   expect(getReleaseQualificationExcludes('release')).toContain(
     'modules/graph/test/gpu-physics/domino-spiral.spec.ts'
   );

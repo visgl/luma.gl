@@ -9,7 +9,7 @@ export type BrowserTestGroup =
   | 'physics-endurance'
   | 'render-conformance'
   | (typeof BROWSER_TEST_GROUPS)[number];
-export const PHYSICS_ENDURANCE_TEST_PATTERNS = [
+const LONG_RUNNING_PHYSICS_TEST_PATTERNS = [
   'modules/graph/test/gpu-physics/domino-spiral.spec.ts',
   'modules/graph/test/gpu-physics/rigid-body-block-contacts-endurance.spec.ts',
   'modules/graph/test/gpu-physics/rigid-body-difficult-stacks.spec.ts',
@@ -17,6 +17,11 @@ export const PHYSICS_ENDURANCE_TEST_PATTERNS = [
   'modules/graph/test/gpu-physics/rigid-body-offset-stacks.spec.ts',
   'modules/graph/test/gpu-physics/rigid-body-stack-stability-endurance.spec.ts',
   'modules/graph/test/gpu-physics/rigid-body-rotating-contact-endurance.spec.ts'
+];
+// The short 240 Hz permutations also remain part of local and release testing.
+export const PHYSICS_ENDURANCE_TEST_PATTERNS = [
+  ...LONG_RUNNING_PHYSICS_TEST_PATTERNS,
+  'modules/graph/test/gpu-physics/rigid-body-stack-high-frequency.spec.ts'
 ];
 /** Full material transport matrices run nightly and when their implementation changes. */
 export const RENDER_CONFORMANCE_TEST_PATTERNS = [
@@ -63,5 +68,5 @@ export function getBrowserTestGroup(value: string | undefined): BrowserTestGroup
 
 /** Keep application-scale simulation qualification in physics CI, outside npm release gates. */
 export function getReleaseQualificationExcludes(group: BrowserTestGroup): string[] {
-  return group === 'release' ? PHYSICS_ENDURANCE_TEST_PATTERNS : [];
+  return group === 'release' ? LONG_RUNNING_PHYSICS_TEST_PATTERNS : [];
 }
