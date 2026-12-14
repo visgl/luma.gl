@@ -151,6 +151,9 @@ export class CompiledGPUGraph<
     this.checkDevice();
     this.program = new GPUExpressionProgram(source, options);
     if (device.type === 'webgl') {
+      // Check before fusion can eliminate a WebGPU-only producer.
+      if (this.program.expressions.some(plan => !plan.operation.definition.lowerWebGL))
+        throw new Error('Expression requires WebGPU');
       if (
         this.program.textures.some(
           texture =>
@@ -171,7 +174,7 @@ export class CompiledGPUGraph<
     this.maxCachedTransientBytes = options.maxCachedTransientBytes ?? Number.MAX_SAFE_INTEGER;
     if (!Number.isSafeInteger(this.maxCachedTransientBytes) || this.maxCachedTransientBytes < 0)
       throw new Error('Invalid transient cache budget');
-    // All expression steps share the same definition, including mixed operation graphs.
+    // All expression definitions share the same planner, including mixed operation graphs.
     const planner = this.program.expressions[0]?.operation.definition[expressionPlanner];
     this.fusion = planner
       ? planner.planExpressionFusion(
@@ -236,7 +239,7 @@ export class CompiledGPUGraph<
       for (const plan of this.stateUpdate ? [this.stateUpdate] : this.fusion.plans)
         this.kernels.set(
           plan.operation,
-          new plan.operation.definition[device.type === 'webgl' ? 'lowerWebGL' : 'lowerWebGPU'](
+          new plan.operation.definition[device.type === 'webgl' ? 'lowerWebGL' : 'lowerWebGPU']!(
             device,
             this.program,
             plan

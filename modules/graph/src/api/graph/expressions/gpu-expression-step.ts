@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {markRebindable} from '../compiler/gpu-graph-lowering';
-import type {gpuExpression} from './gpu-expression-operation';
+import type {GPUExpressionDefinition} from './gpu-expression-operation';
 
 import {parse, type Expression} from '@math.gl/sql/expressions';
 import {getGPUVectorFormatInfo} from '../../data/gpu-vector-format';
@@ -35,7 +35,7 @@ export const supportsStateUpdate = Symbol();
 /** A named, backend-independent numeric expression. Parsing and validation happen at compilation. */
 export abstract class GPUExpressionStep implements GPUGraphStep {
   /** @internal Definition associated with this step. */
-  abstract readonly definition: typeof gpuExpression;
+  abstract readonly definition: GPUExpressionDefinition;
   get contract(): GPUGraphOperationContract & {[parsedExpression]?: GPUExpression} {
     return this.definition.getContract(this);
   }
@@ -111,6 +111,11 @@ export type GPUExpression =
 
 /** @internal */
 export function parseGPUExpression(expression: string | GPUExpressionAST): GPUExpression {
+  return normalizeGPUExpression(typeof expression === 'string' ? parse(expression) : expression);
+}
+
+/** Validate a pre-parsed expression without pulling in the string parser. @internal */
+export function normalizeGPUExpression(expression: GPUExpressionAST): GPUExpression {
   const visit = (syntax: GPUExpressionAST): GPUExpression => {
     const node = syntax as Expression;
     switch (node.type) {
@@ -187,7 +192,7 @@ export function parseGPUExpression(expression: string | GPUExpressionAST): GPUEx
     }
     throw new Error(`Unsupported GPU expression syntax: ${node.type}`);
   };
-  return visit(typeof expression === 'string' ? parse(expression) : expression);
+  return visit(expression);
 }
 
 /** @internal */

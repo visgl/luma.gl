@@ -5,7 +5,16 @@
 import {expect, test, vi} from 'vitest';
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUData, GPUVector, GPUGraph, gpuExpression} from '@luma.gl/graph/api';
+import {parse} from '@math.gl/sql/expressions';
+import {
+  GPUData,
+  GPUVector,
+  GPUGraph,
+  gpuExpression,
+  gpuExpressionWebGPU,
+  gpuExpressionFromAST,
+  gpuExpressionFromASTWebGPU
+} from '@luma.gl/graph/api';
 
 import type {GPUExpressionFormat} from '../../../src/api/graph/expressions/gpu-expression-operation';
 
@@ -53,6 +62,46 @@ async function readVector(vector: GPUVector): Promise<number[]> {
 
 for (const backend of ['webgl', 'webgpu'] as const) {
   const getDevice = backend === 'webgl' ? getWebGLTestDevice : getWebGPUTestDevice;
+  test(`${backend} selects expression parsers and backends before fusion`, async () => {
+    const device = await getDevice();
+    if (!device) return;
+    const graph = new GPUGraph({inputs: {input: {type: 'vector', format: 'float32'}}});
+    graph.add(gpuExpressionFromAST, {output: 'double', expression: parse('input * 2')});
+    graph.add(gpuExpression, {output: 'plusOne', expression: 'double + 1'});
+    const input = makeVector(device, [[1, 3]]);
+    try {
+      const compiled = graph.compile<{plusOne: GPUVector}>(device, {fuseExpressions: true});
+      try {
+        const {plusOne} = await compiled.run({inputs: {input}});
+        try {
+          expect(await readVector(plusOne)).toEqual([3, 7]);
+        } finally {
+          plusOne.destroy();
+        }
+      } finally {
+        compiled.destroy();
+      }
+      graph.add(gpuExpressionWebGPU, {output: 'scaled', expression: 'plusOne * 2'});
+      graph.add(gpuExpressionFromASTWebGPU, {output: 'result', expression: parse('scaled - 1')});
+      if (backend === 'webgl') {
+        expect(() => graph.compile(device, {fuseExpressions: true})).toThrow('requires WebGPU');
+        return;
+      }
+      const compiledWebGPU = graph.compile<{result: GPUVector}>(device);
+      try {
+        const {result} = await compiledWebGPU.run({inputs: {input}});
+        try {
+          expect(await readVector(result)).toEqual([5, 13]);
+        } finally {
+          result.destroy();
+        }
+      } finally {
+        compiledWebGPU.destroy();
+      }
+    } finally {
+      input.destroy();
+    }
+  });
   test(`${backend} accepts finite scalar bindings that overflow float32`, async () => {
     const device = await getDevice();
     if (!device) return;
