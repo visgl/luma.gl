@@ -1,5 +1,25 @@
 # Upgrading
 
+## Empty canvas targets[​](#empty-canvas-targets "Direct link to Empty canvas targets")
+
+`CanvasContext.getCurrentFramebuffer()` and `PresentationContext.getCurrentFramebuffer()` now return `Framebuffer | null`. [Zero-sized canvases](https://luma.gl/next/docs/packages/core/api/canvas-context.md#zero-sized-canvases) have no drawable target. Check the result before computing an aspect ratio or starting a pass.
+
+```
+const framebuffer = context.getCurrentFramebuffer();
+
+if (!framebuffer) return;
+
+const pass = device.beginRenderPass({framebuffer});
+
+// Draw here.
+
+pass.end();
+
+device.submit();
+```
+
+When rendering multiple canvases, use `continue` to skip only the empty destination and its `present()` call. Keep scheduling frames so rendering resumes after a resize.
+
 ## GPU Graph compatibility exports[​](#gpu-graph-compatibility-exports "Direct link to GPU Graph compatibility exports")
 
 | Removed import or export                                                               | Replacement                                                                                                                               |

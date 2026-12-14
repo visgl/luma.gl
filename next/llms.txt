@@ -1610,9 +1610,9 @@ Plain-language definitions for the GPU, rendering, shader, and command-graph ter
 
 ### upgrade-guide
 
-GPU Graph compatibility exports
+Empty canvas targets
 
-- [Upgrading](https://luma.gl/next/docs/upgrade-guide.md): GPU Graph compatibility exports
+- [Upgrading](https://luma.gl/next/docs/upgrade-guide.md): Empty canvas targets
 
 ### whats-new
 

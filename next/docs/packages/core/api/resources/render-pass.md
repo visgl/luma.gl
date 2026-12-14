@@ -19,6 +19,8 @@ To select the same target explicitly, get the current framebuffer for this frame
 ```
 const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
 
+if (!framebuffer) return;
+
 const renderPass = device.beginRenderPass({framebuffer});
 
 renderPass.end();

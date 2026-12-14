@@ -31,18 +31,20 @@ const presentationContext = device.createPresentationContext({canvas});
 
 const framebuffer = presentationContext.getCurrentFramebuffer();
 
+if (framebuffer) {
 
+  const renderPass = device.beginRenderPass({framebuffer});
 
-const renderPass = device.beginRenderPass({framebuffer});
+  // Draw here.
 
-// draw...
+  renderPass.end();
 
-renderPass.end();
+  presentationContext.present();
 
-
-
-presentationContext.present();
+}
 ```
+
+If the [destination canvas is empty](https://luma.gl/next/docs/packages/core/api/canvas-context.md#zero-sized-canvases), skip both rendering and `present()` for that destination. Continue drawing any other canvases.
 
 ## Remarks[​](#remarks "Direct link to Remarks")
 
@@ -121,7 +123,9 @@ info
 
 `PresentationContext` should not be constructed directly. Use `device.createPresentationContext(...)`.
 
-### `getCurrentFramebuffer(): Framebuffer`[​](#getcurrentframebuffer-framebuffer "Direct link to getcurrentframebuffer-framebuffer")
+### `getCurrentFramebuffer(): Framebuffer | null`[​](#getcurrentframebuffer-framebuffer--null "Direct link to getcurrentframebuffer-framebuffer--null")
+
+Returns `null` for a zero-sized destination. Skip this destination and continue with the next one.
 
 Returns the framebuffer that should be used for the current frame.
 
