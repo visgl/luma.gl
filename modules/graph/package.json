@@ -196,19 +196,25 @@
   "peerDependencies": {
     "@luma.gl/core": "~10.0.0",
     "@luma.gl/shaders": "~10.0.0",
-    "apache-arrow": ">=17.0.0"
+    "apache-arrow": ">=17.0.0",
+    "ml-matrix": "^6.12.1"
   },
   "peerDependenciesMeta": {
     "apache-arrow": {
       "optional": true
+    },
+    "ml-matrix": {
+      "optional": true
     }
+  },
+  "devDependencies": {
+    "ml-matrix": "^6.12.1"
   },
   "dependencies": {
     "@math.gl/core": "^5.0.6",
     "@math.gl/geometry": "^5.0.6",
     "@math.gl/geospatial": "^5.0.6",
     "@math.gl/sql": "^5.0.6",
-    "ml-matrix": "^6.12.1",
     "probe.gl": "^5.0.0"
   }
 }

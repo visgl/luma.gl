@@ -64,7 +64,7 @@ export const gpuExpression = {
    */
   getContract(
     props: GPUExpressionProps
-  ): GPUGraphOperationContract & {[parsedExpression]?: GPUExpression} {
+  ): GPUGraphOperationContract & {[parsedExpression]: GPUExpression} {
     const expression = parseGPUExpression(props.expression);
     const references = getGPUExpressionReferences(expression);
     return {

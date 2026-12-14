@@ -19,8 +19,11 @@ import {
   type TextureFormat,
   type TextureView
 } from '@luma.gl/core/api';
-import {DynamicBuffer} from '../../dynamic-resources/dynamic-buffer';
-import {DynamicTexture} from '../../dynamic-resources/dynamic-texture';
+import type {DynamicBuffer} from '../../dynamic-resources/dynamic-buffer';
+import {
+  dynamicBufferBrand,
+  dynamicTextureBrand
+} from '../../dynamic-resources/dynamic-resource-brands';
 import {type GPUData} from '../../data/gpu-data';
 import {type GPUVectorLike} from '../../data/gpu-vector-like';
 import {
@@ -761,7 +764,7 @@ export class GPUCommandGraphBuilder<Parameters = void> {
       if (!this.importedBufferHandles.has(coreBuffer)) {
         this.importedBufferHandles.set(coreBuffer, handle);
       }
-      if (defaultBuffer instanceof DynamicBuffer && !this.dynamicBufferHandles.has(defaultBuffer)) {
+      if (dynamicBufferBrand in defaultBuffer && !this.dynamicBufferHandles.has(defaultBuffer)) {
         this.dynamicBufferHandles.set(defaultBuffer, handle);
       }
     }
@@ -1438,7 +1441,7 @@ export class GPUCommandGraphBuilder<Parameters = void> {
       usage: coreBuffer.usage
     };
     let handle =
-      data.buffer instanceof DynamicBuffer
+      dynamicBufferBrand in data.buffer
         ? this.getDynamicBufferHandle(data.buffer, requirements)
         : this.getImportedBufferHandle(coreBuffer, requirements);
     if (!handle) {
@@ -1446,7 +1449,7 @@ export class GPUCommandGraphBuilder<Parameters = void> {
         {id, byteLength: coreBuffer.byteLength, usage: coreBuffer.usage},
         data.buffer
       );
-      if (data.buffer instanceof DynamicBuffer) {
+      if (dynamicBufferBrand in data.buffer) {
         this.dynamicBufferHandles.set(data.buffer, handle);
       } else {
         this.importedBufferHandles.set(coreBuffer, handle);
@@ -2499,7 +2502,7 @@ export class CompiledGPUCommandGraph<Parameters = void> {
 
 /** Unwraps a dynamic import to the concrete buffer used for validation and encoding. */
 function getCoreBuffer(buffer: GPUGraphImportedBuffer): Buffer {
-  return buffer instanceof DynamicBuffer ? buffer.buffer : buffer;
+  return dynamicBufferBrand in buffer ? buffer.buffer : buffer;
 }
 
 /** Returns the exclusive physical byte offset required by one typed GPU data import. */
@@ -2522,7 +2525,7 @@ function doesGraphBufferHandleCoverRequirements(
 
 /** Unwraps a ready dynamic import to the concrete texture used for validation and encoding. */
 function getCoreTexture(texture: GPUGraphImportedTexture): Texture {
-  if (texture instanceof DynamicTexture) {
+  if (dynamicTextureBrand in texture) {
     if (!texture.isReady) {
       throw new Error(`GPUCommandGraph dynamic texture "${texture.id}" is not ready`);
     }

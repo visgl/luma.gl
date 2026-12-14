@@ -33,7 +33,6 @@ import {GPUCompositeOperation, isGPUGraphStep, type GPUGraphEntry} from '../gpu-
 import {GPUConditionalOperation, GPULoopOperation} from '../operations/gpu-control-flow-operation';
 import {
   GPUExpressionStep,
-  parseGPUExpression,
   parsedExpression,
   getGPUExpressionReferences,
   type GPUExpression,
@@ -266,7 +265,7 @@ export class GPUExpressionProgram {
           );
         const expression =
           (contract as GPUExpressionStep['contract'])?.[parsedExpression] ??
-          parseGPUExpression(operation.expression);
+          operation.definition.getContract(operation)[parsedExpression];
         const references = getGPUExpressionReferences(expression);
         if (references.includes(operation.output))
           throw new Error(`Reads ${operation.output} before it is produced`);
