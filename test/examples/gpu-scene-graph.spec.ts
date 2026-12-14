@@ -28,6 +28,8 @@ describe('GPU conventional scene graph explorer', () => {
       explorer = new GPUSceneGraphAnimationLoopTemplate({device});
       const state = explorer as unknown as {
         resources: {
+          width: number;
+          height: number;
           compiled: {stats: {nodeOrder: string[]}};
           scene: {
             activeCount: number;
@@ -75,7 +77,36 @@ describe('GPU conventional scene graph explorer', () => {
       host.querySelector<HTMLButtonElement>('[data-remove]')!.click();
       expect(state.resources.scene.activeCount).toBe(SCENE_GRAPH_CAPACITY - 1);
       expect(state.resources.scene.getRecordIndex(10_003)).toBeUndefined();
-      expect(explorer.graphInspector.getSnapshot().graphs).toHaveLength(1);
+      const canvasContext = device.getDefaultCanvasContext();
+      const size = canvasContext.getDrawingBufferSize();
+      const {compiled, scene, commands} = state.resources;
+      const order = compiled.stats.nodeOrder;
+      expect(order.indexOf('scene-graph-render')).toBeGreaterThan(
+        order.indexOf('scene-graph-visibility')
+      );
+      expect(order.at(-1)).toContain('scene-antialias');
+      try {
+        canvasContext.canvas.width = 0;
+        explorer.onRender({device});
+        expect(state.resources.compiled).toBe(compiled);
+        canvasContext.setDrawingBufferSize(size[0] + 1, size[1] + 1);
+        explorer.onRender({device});
+        device.submit();
+        expect(state.resources.compiled).not.toBe(compiled);
+        // A host resize can supersede a deferred request during framebuffer acquisition.
+        canvasContext.setDrawingBufferSize(size[0] + 2, size[1] + 2);
+        canvasContext.canvas.width = size[0] + 3;
+        canvasContext.canvas.height = size[1] + 3;
+        explorer.onRender({device});
+        device.submit();
+        expect([state.resources.width, state.resources.height]).toEqual([size[0] + 3, size[1] + 3]);
+        expect(state.resources.scene).toBe(scene);
+        expect(state.resources.commands).toBe(commands);
+        expect(scene.activeCount).toBe(SCENE_GRAPH_CAPACITY - 1);
+        expect(explorer.graphInspector.getSnapshot().graphs).toHaveLength(1);
+      } finally {
+        canvasContext.setDrawingBufferSize(...size);
+      }
     } finally {
       explorer?.onFinalize();
       host.remove();

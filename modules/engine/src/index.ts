@@ -355,6 +355,7 @@ export {
   /** @deprecated Import from `@luma.gl/engine/api`. */
   EffectRenderer,
   /** @deprecated Import from `@luma.gl/engine/api`. */
+  addSceneCapturePass,
   encodeSceneCapturePass,
   /** @deprecated Import from `@luma.gl/engine/api`. */
   Swap,

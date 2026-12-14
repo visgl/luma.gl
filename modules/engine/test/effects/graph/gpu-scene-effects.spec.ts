@@ -6,13 +6,21 @@ import {expect, it} from 'vitest';
 import {Buffer, Texture} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
+  gpuEffects,
+  fxaaEffect,
   appendEffects,
   effectOperationLowering,
   hdrBloom,
   ssaoEffect,
   sepiaEffect
 } from '@luma.gl/engine/effects';
-import {GPUGraph, type GPUGraphStep, type GPUGraphOperationLowering} from '@luma.gl/graph/api';
+import {addSceneCapturePass} from '@luma.gl/engine/api';
+import {
+  GPUCommandGraph,
+  GPUGraph,
+  type GPUGraphStep,
+  type GPUGraphOperationLowering
+} from '@luma.gl/graph/api';
 
 /** Small MRT scene whose color, encoded view normal and depth remain graph values. */
 const sceneSource = /* wgsl */ `
@@ -149,5 +157,87 @@ it('composes scene capture, SSAO and bloom into a caller-owned destination', asy
     expect(destination.destroyed).toBe(false);
     destination.destroy();
     expect(error).toBeNull();
+  }
+});
+
+it('reuses capture storage after its last read and rebinds the presentation target', async context => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return context.skip();
+  const graph = new GPUCommandGraph<number>(device);
+  const descriptor = {
+    ...extent,
+    format: 'rgba8unorm',
+    usage: Texture.RENDER | Texture.SAMPLE
+  } as const;
+  const color = graph.createTextureView(graph.createTransientTexture({...descriptor, id: 'color'}));
+  const output = graph.createTextureView(
+    graph.importFrameTexture({...descriptor, id: 'display', usage: Texture.RENDER})
+  );
+  const calls: string[] = [];
+  addSceneCapturePass(
+    graph,
+    {
+      name: 'capture',
+      target: 'scene',
+      pass: {clearColor: [0, 0, 1, 1]},
+      getPassProps: red => ({clearColor: [red, 1 - red, 0, 1]}),
+      prepare: () => {
+        calls.push('prepare');
+      },
+      draw: () => {
+        calls.push('draw');
+      }
+    },
+    {targets: {scene: {colorAttachments: [color]}}}
+  );
+  graph.add(gpuEffects, {
+    id: 'finish',
+    input: color,
+    output,
+    effects: [fxaaEffect, fxaaEffect, fxaaEffect]
+  });
+  const compiled = graph.compile();
+  const destinations = [0, 1].map(() =>
+    device.createTexture({...descriptor, usage: Texture.RENDER | Texture.COPY_SRC})
+  );
+  const layout = destinations[0].computeMemoryLayout();
+  const readback = device.createBuffer({
+    byteLength: layout.byteLength,
+    usage: Buffer.COPY_DST | Buffer.MAP_READ
+  });
+  try {
+    expect(compiled.stats.physicalTransientTextureCount).toBeLessThan(
+      compiled.stats.logicalTransientTextureCount
+    );
+    for (const [frameId, texture] of destinations.entries()) {
+      const encoder = device.createCommandEncoder();
+      try {
+        compiled.encode(encoder, {
+          parameters: frameId,
+          frameTextures: {display: {frameId, texture}}
+        });
+        encoder.copyTextureToBuffer({
+          sourceTexture: texture,
+          destinationBuffer: readback,
+          bytesPerRow: layout.bytesPerRow,
+          ...extent
+        });
+        device.submit(encoder.finish());
+        const bytes = await readback.readAsync();
+        expect(Array.from(bytes.slice(0, 4))).toEqual(
+          frameId ? [255, 0, 0, 255] : [0, 255, 0, 255]
+        );
+      } finally {
+        encoder.destroy();
+      }
+    }
+    expect(calls).toEqual(['prepare', 'draw', 'prepare', 'draw']);
+  } finally {
+    compiled.destroy();
+    readback.destroy();
+    for (const texture of destinations) {
+      expect(texture.destroyed).toBe(false);
+      texture.destroy();
+    }
   }
 });

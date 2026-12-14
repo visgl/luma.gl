@@ -29,6 +29,7 @@ import {
   gpuGroupAggregate,
   GPUIncrementalExecution,
   gpuDrawFullscreen,
+  GPURenderInputs,
   GPUCommandGraph,
   GPUVisibilityWorkflow,
   DrawCommandBuffer
@@ -38,7 +39,8 @@ import {gpuTimeSeriesEnvelope} from '@luma.gl/graph/gpu-timeseries';
 import {GPUMatMul, GPUScan} from '@luma.gl/graph/gpu-primitives';
 import {captureGraphWork} from './graph-performance';
 import {makeScatter, ROW_COUNT} from './graph-scatter-fixture';
-import {Model} from '@luma.gl/engine/api';
+import {Model, type EffectDefinition} from '@luma.gl/engine/api';
+import {gpuEffects} from '@luma.gl/engine/effects';
 
 type Case = {
   peakLiveTransientBytes?: number;
@@ -120,6 +122,9 @@ async function compare(
         entry.name.startsWith('Web') || entry.name.startsWith('Three')
           ? undefined
           : (await captureGraphWork(device, entry.run)).counts;
+      if (entry.name === 'Model + gpuEffects') {
+        expect(counters).toMatchObject({submissions: 1, commandCompilations: 0});
+      }
       if (workload === 'trace-analysis') {
         expect(counters).toMatchObject({
           commandCompilations: 0,
@@ -507,6 +512,102 @@ function graphHDR(device: WebGPUDevice): Case {
     }
   };
 }
+const hdrShader = `
+  @group(0) @binding(0) var image:texture_2d<f32>;
+  @group(0) @binding(1) var imageSampler:sampler;
+  @vertex fn vertexMain(@builtin(vertex_index) index:u32)->@builtin(position) vec4f{
+    return vec4f(array<vec2f,3>(vec2f(-1,-1),vec2f(3,-1),vec2f(-1,3))[index],0,1);
+  }
+  @fragment fn fragmentMain(@builtin(position) point:vec4f)->@location(0) vec4f{
+    return textureSample(image,imageSampler,point.xy/vec2f(textureDimensions(image)))*0.5;
+  }`;
+
+/** The same three halvings with a Model draw and two engine postprocessing passes. */
+function sceneHDR(device: WebGPUDevice): Case {
+  const graph = new GPUCommandGraph(device);
+  const descriptor = {
+    width: side,
+    height: side,
+    format,
+    usage: Texture.SAMPLE | Texture.RENDER
+  } as const;
+  const image = device.createTexture({
+    ...descriptor,
+    data: pixels,
+    usage: Texture.SAMPLE | Texture.COPY_DST
+  });
+  const result = device.createTexture({...descriptor, usage: Texture.RENDER | Texture.COPY_SRC});
+  const source = graph.importTexture({...descriptor, id: 'image', usage: Texture.SAMPLE}, image);
+  const output = graph.createTextureView(
+    graph.importTexture({...descriptor, id: 'result', usage: Texture.RENDER}, result)
+  );
+  const color = graph.createTextureView(
+    graph.createTransientTexture({...descriptor, id: 'capture'})
+  );
+  const sampler = device.createSampler({});
+  const inputs = new GPURenderInputs({
+    textures: {image: {source}},
+    samplers: {imageSampler: sampler}
+  });
+  graph.addRenderPass({
+    id: 'capture-hdr',
+    inputs,
+    attachments: {colorAttachments: [color]},
+    compile: () =>
+      Model.createRenderExecutable(device, inputs, {
+        source: hdrShader,
+        topology: 'triangle-list',
+        vertexCount: 3,
+        colorAttachmentFormats: [format],
+        shaderLayout: {
+          attributes: [],
+          bindings: [
+            {name: 'image', type: 'texture', location: 0, group: 0},
+            {name: 'imageSampler', type: 'sampler', location: 1, group: 0}
+          ]
+        }
+      })
+  });
+  const halve: EffectDefinition = {
+    name: 'halve',
+    resources: {},
+    passes: [
+      {
+        kind: 'fullscreen',
+        output: 'previous',
+        shaderPass: {
+          name: 'halve',
+          source: /* wgsl */ `
+            fn halve_sampleColor(
+              sourceTexture: texture_2d<f32>, sourceTextureSampler: sampler,
+              texSize: vec2f, texCoord: vec2f
+            ) -> vec4f {
+              return textureSample(sourceTexture, sourceTextureSampler, texCoord) * 0.5;
+            }`,
+          passes: [{sampler: true}]
+        }
+      }
+    ]
+  };
+  graph.add(gpuEffects, {id: 'finish', input: color, output, effects: [halve, halve]});
+  const compiled = graph.compile();
+  return {
+    name: 'Model + gpuEffects',
+    peakLiveTransientBytes: compiled.stats.peakLiveTransientBytes,
+    run() {
+      compiled.encode(device.commandEncoder, {parameters: undefined});
+      device.submit();
+    },
+    verify: () => verifyHDR(device.handle, result.handle),
+    destroy() {
+      compiled.destroy();
+      sampler.destroy();
+      image.destroy();
+      result.destroy();
+    }
+  };
+}
+
 function nativeHDR(device: GPUDevice): Case {
   const textures = Array.from({length: 4}, () =>
     device.createTexture({
@@ -521,17 +622,7 @@ function nativeHDR(device: GPUDevice): Case {
   );
   device.queue.writeTexture({texture: textures[0]}, pixels, {bytesPerRow: side * 8}, [side, side]);
   const views = textures.map(texture => texture.createView());
-  const module = device.createShaderModule({
-    code: `
-  @group(0) @binding(0) var image:texture_2d<f32>;
-  @group(0) @binding(1) var imageSampler:sampler;
-  @vertex fn vertexMain(@builtin(vertex_index) index:u32)->@builtin(position) vec4f{
-    return vec4f(array<vec2f,3>(vec2f(-1,-1),vec2f(3,-1),vec2f(-1,3))[index],0,1);
-  }
-  @fragment fn fragmentMain(@builtin(position) point:vec4f)->@location(0) vec4f{
-    return textureSample(image,imageSampler,point.xy/vec2f(textureDimensions(image)))*0.5;
-  }`
-  });
+  const module = device.createShaderModule({code: hdrShader});
   const pipeline = device.createRenderPipeline({
     layout: 'auto',
     vertex: {module},
@@ -620,6 +711,7 @@ test('three HDR passes', async ({skip}) => {
   if (!(device instanceof WebGPUDevice)) return skip();
   await compare(device, 'HDR', [
     () => graphHDR(device),
+    () => sceneHDR(device),
     () => nativeHDR(device.handle),
     () => threeHDR(device.handle)
   ]);
