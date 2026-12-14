@@ -498,6 +498,7 @@ export class GPUVectorModel extends Resource {
         const shaderAssembler = this.props.shaderAssembler;
         // WGSL sources require an assembler with WGSL-specific hooks and binding state.
         assert(isShaderAssemblerForLanguage(shaderAssembler, 'wgsl'));
+        const debugShaders = this.props.debugShaders ?? device.props.debugShaders;
         const {
           source,
           getUniforms,
@@ -507,6 +508,7 @@ export class GPUVectorModel extends Resource {
         } = shaderAssembler.assembleWGSLShader({
           platformInfo,
           ...this.props,
+          cacheWGSL: !device.props.debug && (!debugShaders || debugShaders === 'never'),
           modules,
           defines,
           pluginInjectionTargets: resolvedPlugins.injectionTargets,
