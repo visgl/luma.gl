@@ -11,7 +11,7 @@ import {STACK_QUALIFICATION_SCENARIOS} from '../../modules/graph/test/gpu-physic
 
 test('nightly physics selects all full endurance entries', () => {
   expect(getBrowserTestGroup('physics-endurance')).toBe('physics-endurance');
-  expect(PHYSICS_ENDURANCE_TEST_PATTERNS).toHaveLength(7);
+  expect(PHYSICS_ENDURANCE_TEST_PATTERNS).toHaveLength(8);
   for (const filename of PHYSICS_ENDURANCE_TEST_PATTERNS) {
     expect(existsSync(fileURLToPath(new URL(`../../${filename}`, import.meta.url)))).toBe(true);
   }
@@ -39,6 +39,11 @@ test('nightly physics is scheduled, manually runnable, and fails on test failure
   const step = workflow.jobs.endurance.steps.find(
     (entry: {name?: string}) => entry.name === 'Run full endurance matrix'
   );
+  const verification = workflow.jobs.endurance.steps.find(
+    (entry: {name?: string}) => entry.name === 'Verify the entire matrix executed'
+  );
+  expect(verification.run).toContain('tests="26"');
+  expect(verification.run).toContain('<skipped');
   expect(step.shell).toBe('bash');
   expect(step.run).toContain('yarn test-physics-endurance');
   const manifest = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));

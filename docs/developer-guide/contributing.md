@@ -244,6 +244,9 @@ without coverage instrumentation. The standard local headless suite includes the
 full-duration specs; release CI uses a separate group that excludes the endurance
 qualification. Scheduled and manually dispatched physics workflows run both the
 regular native physics suite and the full endurance matrix on the same Mac.
+Master retains 120 Hz coverage for all three stack scenarios and 240 Hz coverage
+for the eight-box stack. Six short 240 Hz heavy-load and offset-stack cases run
+in the nightly and manual endurance group and remain in release and local suites.
 To qualify a branch before merging, dispatch **Physics endurance** on that branch.
 
 #### Benchmarks and visual checks
