@@ -20,6 +20,8 @@ on:
       - 'modules/three/**'
       - 'examples/experimental/three/**'
       - 'modules/anari/test/anari-emitter-sampling*'
+      - 'modules/anari/test/engine/ray-gltf-unlit-tangents.spec.ts'
+      - 'modules/anari/test/engine/ray-shadow-visibility.spec.ts'
       - 'modules/anari/test/engine/ray-material*'
       - 'modules/anari/test/engine/ray-alpha-pixels.spec.ts'
       - 'modules/anari/test/engine/ray-secondary-emitter-mis.spec.ts'
@@ -130,5 +132,5 @@ jobs:
             assert.doesNotMatch(report, /<skipped(?:\s|\/>|>)/, `Shard ${shard} skipped a case`);
             totalTests += Number(testCount[1]);
           }
-          assert.equal(totalTests, 44, 'Expected all 44 material transport cases');
+          assert.equal(totalTests, 52, 'Expected all 52 material transport cases');
           NODE
