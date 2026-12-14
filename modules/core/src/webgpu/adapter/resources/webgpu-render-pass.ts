@@ -142,7 +142,9 @@ export class WebGPURenderPass extends RenderPass {
         this.setParameters(this.props.parameters);
       }
       log.groupCollapsed(3, `new WebGPURenderPass(${this.id})`)();
-      log.probe(3, JSON.stringify(renderPassDescriptor, null, 2))();
+      if (log.level >= 3) {
+        log.probe(3, JSON.stringify(renderPassDescriptor, null, 2))();
+      }
       log.groupEnd(3)();
     } finally {
       if (profiler) {
