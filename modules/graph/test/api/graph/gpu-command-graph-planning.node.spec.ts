@@ -8,7 +8,7 @@ import {
   getGPUCommandGraphExecutionPlan,
   type GPUCommandGraphExecutionPlanStep,
   type GPUCommandGraphNodePreflight
-} from '../../../src/api/graph/commands/gpu-command-graph';
+} from '@luma.gl/graph/api';
 
 function makeNode(
   id: string,

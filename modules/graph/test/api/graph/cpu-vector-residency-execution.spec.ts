@@ -5,7 +5,14 @@
 import {Buffer} from '@luma.gl/core/api';
 import {describe, expect, test, vi} from 'vitest';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {CPUData, CPUVector, GPUVector, cpuCallback, gpuExpression} from '@luma.gl/graph/api';
+import {
+  runGPUGraphWithReport,
+  CPUData,
+  CPUVector,
+  GPUVector,
+  cpuCallback,
+  gpuExpression
+} from '@luma.gl/graph/api';
 import {GPUGraph} from '@luma.gl/graph/api';
 
 for (const backend of ['webgl', 'webgpu'] as const) {
@@ -117,7 +124,7 @@ for (const backend of ['webgl', 'webgpu'] as const) {
         data: [new CPUData({buffer: new Float32Array([2, 4]), format: 'float32', length: 2})]
       });
       try {
-        const {outputs, report} = await compiled.runWithReport({inputs: {source}});
+        const {outputs, report} = await runGPUGraphWithReport(compiled, {inputs: {source}});
         expect(report.uploadCount).toBe(1);
         expect(report.cpuReadbackCount).toBe(0);
         for (const output of Object.values(outputs)) output.destroy();

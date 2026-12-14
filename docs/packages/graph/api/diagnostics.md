@@ -5,7 +5,7 @@ Inspect a compiled graph with `inspectGPUGraphCompilation`. Observe command enco
 
 ## Trace one execution
 
-Use `compiled.inspect()` for the schedule without running it. Use `compiled.runWithReport()` to observe the transfers, cache decisions and commands for actual inputs. See [Compiling GPU Graphs](./gpu-graph-compilation.md) for execution and cleanup.
+Use `inspectCompiledGPUGraph(compiled)` for the schedule without running it. Use `runGPUGraphWithReport(compiled, bindings)` to observe the transfers, cache decisions and commands for actual inputs. See [Compiling GPU Graphs](./gpu-graph-compilation.md) for execution and cleanup.
 
 ### Explain a plan or run
 
@@ -14,7 +14,7 @@ The formatter returns plain text and does no GPU work. Give it the snapshot that
 
 | Call | What it explains |
 | --- | --- |
-| `explainGPUGraph(compiled.inspect())` | Planned CPU and GPU regions, fusion decisions and expected transfers assuming GPU vector inputs |
+| `explainGPUGraph(inspectCompiledGPUGraph(compiled))` | Planned CPU and GPU regions, fusion decisions and expected transfers assuming GPU vector inputs |
 | `explainGPUGraph(invocation.inspect())` | Bound commands in execution order, backend choices, cache status and transient capacity |
 | `explainGPUGraph(report)` | Observed stages, submission and compilation counts, transfer reasons and actual byte counts |
 
@@ -104,7 +104,7 @@ comparing runs. The frame suite uses the following workloads.
   These structural samples instrument the synchronous graph compiler, default pipeline factory,
   device and newly created encoders and passes. Their host times include instrumentation cost.
   Run tests serially within a browser context. The harness restores the methods on failure.
-- **Samples** are eight further calls to `runWithReport` without the structural counters.
+- **Samples** are eight further calls to `runGPUGraphWithReport` without the structural counters.
   Preparation includes binding and any physical compilation. Encoding measures CPU work.
   Elapsed time includes reporting and submission. Queue completion is separate. An additional
   profiling run requests GPU timestamps. Missing durations mean unavailable measurements.

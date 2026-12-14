@@ -108,3 +108,16 @@ describe('GPU Graph package entry points', () => {
     expect('GPUScan' in graph).toBe(false);
   });
 });
+
+it('exposes budgeting and diagnostics as standalone helpers', () => {
+  expect(graph.getGPUCommandGraphExecutionPlan).toBeTypeOf('function');
+  expect(graph.createGPUCommandGraphExecution).toBeTypeOf('function');
+  expect(graph.inspectCompiledGPUGraph).toBeTypeOf('function');
+  expect(graph.explainGPUGraph).toBeTypeOf('function');
+  expect(graph.runGPUGraphWithReport).toBeTypeOf('function');
+  expect(graph.CompiledGPUCommandGraph.prototype).not.toHaveProperty('getExecutionPlan');
+  expect(graph.CompiledGPUCommandGraph.prototype).not.toHaveProperty('createExecution');
+  expect(graph.CompiledGPUGraph.prototype).not.toHaveProperty('inspect');
+  expect(graph.CompiledGPUGraph.prototype).not.toHaveProperty('explain');
+  expect(graph.CompiledGPUGraph.prototype).not.toHaveProperty('runWithReport');
+});

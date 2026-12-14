@@ -5,6 +5,7 @@
 import {expect, test, vi} from 'vitest';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
+  inspectCompiledGPUGraph,
   GPUGraph,
   GPUData,
   GPUVector,
@@ -86,7 +87,7 @@ for (const [backend, getDevice] of [
             expect(() => incremental.update([])).toThrow(/device loss/);
             await expect(compiled.run({})).rejects.toThrow(/device loss/);
             invocation.destroy();
-            expect(compiled.inspect().cache?.idle).toBe(0);
+            expect(inspectCompiledGPUGraph(compiled).cache?.idle).toBe(0);
           });
           expect(counts).toMatchObject({
             submissions: 0,
