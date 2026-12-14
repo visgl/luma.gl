@@ -139,6 +139,17 @@ test('grouped bindings separate initialized inputs, state and selected targets',
     expect(
       program.resolveBindings({inputs: {factor: 2}, state: {state: vector}}).bindings.state
     ).toBe(vector);
+
+    graph.add(gpuExpression, {output: 'final', expression: 'result + factor'});
+    const selected = new GPUExpressionProgram(graph, {outputs: ['final']});
+    const bindings = {inputs: {factor: 2}, state: {state: vector}};
+    expect(() => selected.resolveBindings({...bindings, outputTargets: {result: vector}})).toThrow(
+      'Invalid graph output target result'
+    );
+    expect(
+      selected.resolveBindings({...bindings, outputTargets: {final: vector}}).options.outputTargets
+        ?.final
+    ).toBe(vector);
   } finally {
     vector.destroy();
     device.destroy();

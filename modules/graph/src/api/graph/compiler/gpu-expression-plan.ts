@@ -132,6 +132,8 @@ export class GPUExpressionProgram {
   >;
   /** Required grouped bindings in declaration order for deterministic missing-input errors. */
   private readonly requiredBindings: readonly (GPUGraphScalar | GPUGraphVector | GPUGraphTexture)[];
+  /** Selected results in lookup form for target validation and storage planning. */
+  private readonly selectedOutputs: ReadonlySet<string>;
   private readonly resultNames: ReadonlySet<string>;
   readonly expressions: readonly GPUExpressionPlan[];
   /** CPU callbacks and requested readbacks require asynchronous execution on every invocation. */
@@ -320,16 +322,17 @@ export class GPUExpressionProgram {
           ? [...this.resultNames].filter(name => !consumed.has(name))
           : expressions.map(operation => operation.output)))
     ];
+    this.selectedOutputs = new Set(this.outputs);
     for (const [name, location] of Object.entries(this.outputLocations)) {
       if (
-        !this.outputs.includes(name) ||
+        !this.selectedOutputs.has(name) ||
         (location !== 'cpu' && location !== 'gpu') ||
         (location === 'cpu' && declarations.get(name) instanceof GPUGraphTexture)
       )
         throw new Error(`Invalid output location for ${name}`);
     }
     for (const name of this.guardedOutputs) {
-      if (this.scalars.some(value => value.id === name) || !this.outputs.includes(name))
+      if (declarations.get(name) instanceof GPUGraphScalar || !this.selectedOutputs.has(name))
         throw new Error(`Guarded result ${name} requires a selected vector or texture target`);
     }
     // A texture may share command scratch only if all uses are visible and
@@ -338,10 +341,9 @@ export class GPUExpressionProgram {
       this.textures.length &&
       !this.operations.some(operation => operation instanceof GPUCompositeOperation)
     ) {
-      const selected = new Set(this.outputs);
       const candidates = new Set(
         this.textures
-          .filter(texture => texture.role === 'value' && !selected.has(texture.id))
+          .filter(texture => texture.role === 'value' && !this.selectedOutputs.has(texture.id))
           .map(texture => texture.id)
       );
       for (const operation of operations) {
@@ -365,7 +367,7 @@ export class GPUExpressionProgram {
     for (const name of this.outputs) {
       if (!declarations.has(name)) throw new Error(`Undeclared output ${name}`);
       if (
-        this.scalars.some(scalar => scalar.id === name) &&
+        declarations.get(name) instanceof GPUGraphScalar &&
         !producers.has(name) &&
         !scalarProducers.has(name)
       )
@@ -397,7 +399,7 @@ export class GPUExpressionProgram {
         if (declarations.get(name)?.role === 'value')
           throw new Error(`Use outputTargets for graph result ${name}`);
       for (const name of Object.keys(options.outputTargets ?? {}))
-        if (!this.outputs.includes(name)) throw new Error(`Invalid graph output target ${name}`);
+        if (!this.selectedOutputs.has(name)) throw new Error(`Invalid graph output target ${name}`);
       return {bindings: supplied as GPUGraphRunBindings, options};
     }
     for (const name of Object.keys(supplied))
@@ -439,7 +441,7 @@ export class GPUExpressionProgram {
       throw new Error('Duplicate output targets');
     const outputTargets = execution.outputTargets ?? options.outputTargets;
     for (const name of Object.keys(outputTargets ?? {}))
-      if (!this.resultNames.has(name) || !this.outputs.includes(name))
+      if (!this.resultNames.has(name) || !this.selectedOutputs.has(name))
         throw new Error(`Invalid graph output target ${name}`);
     return {bindings, options: {outputTargets}};
   }
@@ -483,7 +485,7 @@ export class GPUExpressionProgram {
     ): void => {
       if (
         deferStorage &&
-        !this.outputs.includes(name) &&
+        !this.selectedOutputs.has(name) &&
         (omitted?.has(name) || this.vectorDeclarations.get(name)?.role === 'value')
       ) {
         transientVectors.set(name, {
@@ -635,7 +637,8 @@ export class GPUExpressionProgram {
       }
       for (const name of Object.keys(options.outputTargets ?? {})) {
         const declaration = this.declarations.get(name);
-        const scalarOutput = declaration instanceof GPUGraphScalar && this.outputs.includes(name);
+        const scalarOutput =
+          declaration instanceof GPUGraphScalar && this.selectedOutputs.has(name);
         if (
           !produced.has(name) &&
           !writableVectors.has(name) &&
