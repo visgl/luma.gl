@@ -10,11 +10,12 @@ import {
   GPUData,
   GPURecordBatch,
   GPUTable,
+  GPURowSelection,
   DrawCommandBuffer
 } from '@luma.gl/graph/api';
 import {GPUProjection, compileProjectionPlan} from '@luma.gl/graph/gpu-project';
 import {GPUPointSpatialFilter} from '@luma.gl/graph/gpu-geospatial';
-import {GPUCompaction, GPUGather, GPUMask} from '@luma.gl/graph/gpu-primitives';
+import {GPUMask} from '@luma.gl/graph/gpu-primitives';
 import {
   GPUDataFrame,
   column,
@@ -210,21 +211,16 @@ function createBatch(device: Device, batch: Batch, plan: ReturnType<typeof compi
         output: mask
       })
     );
-    const count = graph.importGPUData('count', commands.getInstanceCountData(0));
-    const indices = view(graph, 'selected', selected, 'uint32');
+    const selection = new GPURowSelection({
+      identity: view(graph, 'rows', rows, 'uint32'),
+      mask,
+      indices: view(graph, 'selected', selected, 'uint32'),
+      count: commands.importToGraph(graph).getCommand(0).instanceCount
+    });
+    graph.add(selection);
     graph.add(
-      new GPUCompaction({
-        input: view(graph, 'rows', rows, 'uint32'),
-        flags: mask,
-        output: indices,
-        count
-      })
-    );
-    graph.add(
-      new GPUGather({
+      selection.gather({
         source: view(graph, 'ids', identifiers, 'uint32'),
-        indices,
-        count,
         output: view(graph, 'labels', labels, 'uint32')
       })
     );
@@ -505,14 +501,13 @@ export function createSpatialAnalytics(device: Device, input: Batch[]) {
           framebuffer: target.framebuffer,
           clearColor: [0, 0, 0, 1]
         });
-        pass.setPipeline(model.pipeline);
         for (const batch of batches) {
-          pass.setBindings({
+          model.setBindings({
             positions: batch.projected,
             indices: batch.selected,
             dimensions: target.dimensions
           });
-          batch.commands.draw(pass, 0);
+          model.drawCommand(pass, batch.commands);
         }
         pass.end();
         device.submit(encoder.finish());
