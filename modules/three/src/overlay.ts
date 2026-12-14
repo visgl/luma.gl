@@ -175,8 +175,7 @@ export class ThreeDeckOverlay {
     // ResizeObserver runs after the host frame. Synchronize this owned surface now so deck's
     // CSS-to-device ratio and viewport agree on the very first frame after a resize.
     const canvasContext = this.deck.getCanvasContext()!;
-    canvasContext.cssWidth = width;
-    canvasContext.cssHeight = height;
+    canvasContext.setCSSSize(width, height);
     const viewport = makeDeckViewportFromThreeCamera(camera, width, height, this.target);
     const viewState: ThreeCameraViewState = {
       zoom: viewport.zoom,

@@ -140,7 +140,8 @@ export class CrossfilterRenderer {
     const canvasContext = options.canvasContext ?? this.device.getDefaultCanvasContext();
     // Model's WebGPU pipelines retain the canvas depth format even with depth writes disabled.
     const framebuffer = canvasContext.getCurrentFramebuffer();
-    const [canvasWidth, canvasHeight] = canvasContext.getDrawingBufferSize();
+    if (!framebuffer) return;
+    const {width: canvasWidth, height: canvasHeight} = framebuffer;
     const mapViewport = constrainViewport(options.mapViewport, canvasWidth, canvasHeight);
     const scatterViewport = constrainViewport(options.scatterViewport, canvasWidth, canvasHeight);
 

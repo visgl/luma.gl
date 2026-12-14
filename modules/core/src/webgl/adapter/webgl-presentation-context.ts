@@ -87,7 +87,7 @@ export class WebGLPresentationContext extends PresentationContext {
 
   protected override _getCurrentFramebuffer(options?: {
     depthStencilFormat?: TextureFormatDepthStencil | false;
-  }): Framebuffer {
+  }): Framebuffer | null {
     const defaultCanvasContext = this.device.getDefaultCanvasContext();
     defaultCanvasContext.setDrawingBufferSize(this.drawingBufferWidth, this.drawingBufferHeight);
     return defaultCanvasContext.getCurrentFramebuffer(options);

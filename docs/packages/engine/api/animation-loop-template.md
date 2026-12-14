@@ -23,6 +23,7 @@ class AppAnimationLoopTemplate extends AnimationLoopTemplate {
 
   onRender({device, canvasContext}) {
     const framebuffer = canvasContext.getCurrentFramebuffer();
+    if (!framebuffer) return;
     const renderPass = device.beginRenderPass({framebuffer});
     this.clipSpaceQuad.draw(renderPass);
     renderPass.end();

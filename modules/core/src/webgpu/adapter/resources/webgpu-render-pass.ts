@@ -58,12 +58,13 @@ export class WebGPURenderPass extends RenderPass {
       // WebGPU clip-space depth is always 'zero-to-one'.
       throw new Error('clipDepthMode');
     }
+    // Resolve the target before registering a render pass with the device.
+    const framebuffer = props.framebuffer ?? device.getCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) throw new Error('Cannot begin a render pass on an empty canvas');
     super(device, props);
     this.device = device;
     const {props: renderPassProps} = this;
-    this.framebuffer =
-      (renderPassProps.framebuffer as WebGPUFramebuffer) ||
-      device.getCanvasContext().getCurrentFramebuffer();
+    this.framebuffer = framebuffer as WebGPUFramebuffer;
 
     // Existing attachment views determine the native render area, not framebuffer props.
     const attachment =
