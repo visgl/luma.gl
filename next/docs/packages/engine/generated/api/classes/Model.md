@@ -19,7 +19,7 @@ Rendering model with geometry adaptation and material bindings.
 
 > **new Model**(`device`, `props`): `Model`
 
-Defined in: [modules/engine/src/api/model/model.ts:75](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L75)
+Defined in: [modules/engine/src/api/model/model.ts:84](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L84)
 
 #### Parameters[​](#parameters "Direct link to Parameters")
 
@@ -45,7 +45,7 @@ Defined in: [modules/engine/src/api/model/model.ts:75](https://github.com/visgl/
 
 > **\_attributeInfos**: `Record`<`string`, `AttributeInfo`> = `{}`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:364](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L364)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:365](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L365)
 
 #### Inherited from[​](#inherited-from "Direct link to Inherited from")
 
@@ -57,7 +57,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:364](https://githu
 
 > **\_gpuGeometry**: [`GPUGeometry`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUGeometry.md) | `null`
 
-Defined in: [modules/engine/src/api/model/model.ts:66](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L66)
+Defined in: [modules/engine/src/api/model/model.ts:75](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L75)
 
 ***
 
@@ -65,7 +65,7 @@ Defined in: [modules/engine/src/api/model/model.ts:66](https://github.com/visgl/
 
 > **\_lastDrawTimestamp**: `number` = `-1`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:394](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L394)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:395](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L395)
 
 "Time" of last draw. Monotonically increasing timestamp
 
@@ -79,7 +79,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:394](https://githu
 
 > **\_lastLogTime**: `number` = `0`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1917](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1917)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1936](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1936)
 
 Throttle draw call logging
 
@@ -93,7 +93,7 @@ Throttle draw call logging
 
 > **\_logOpen**: `boolean` = `false`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1918](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1918)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1937](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1937)
 
 #### Inherited from[​](#inherited-from-3 "Direct link to Inherited from")
 
@@ -105,7 +105,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1918](https://gith
 
 > **\_pipelineNeedsUpdate**: `string` | `false` = `'newly created'`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:386](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L386)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:387](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L387)
 
 #### Inherited from[​](#inherited-from-4 "Direct link to Inherited from")
 
@@ -117,7 +117,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:386](https://githu
 
 > **\_uniformStore**: `UniformStore`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:362](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L362)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:363](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L363)
 
 #### Inherited from[​](#inherited-from-5 "Direct link to Inherited from")
 
@@ -129,7 +129,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:362](https://githu
 
 > **bindings**: `Record`<`string`, `ModelBinding`> = `{}`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:343](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L343)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:344](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L344)
 
 Bindings (textures, samplers, uniform buffers)
 
@@ -143,7 +143,7 @@ Bindings (textures, samplers, uniform buffers)
 
 > **bufferAttributes**: `Record`<`string`, `Buffer`> = `{}`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:339](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L339)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:340](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L340)
 
 Buffer-valued attributes
 
@@ -157,7 +157,7 @@ Buffer-valued attributes
 
 > **bufferLayout**: `BufferLayout`\[]
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:319](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L319)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:320](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L320)
 
 Buffer layout
 
@@ -171,7 +171,7 @@ Buffer layout
 
 > **constantAttributes**: `Record`<`string`, `TypedArray`> = `{}`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:341](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L341)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:342](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L342)
 
 Constant-valued attributes
 
@@ -185,7 +185,7 @@ Constant-valued attributes
 
 > `readonly` **device**: `Device`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:289](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L289)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:290](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L290)
 
 Device that created this model
 
@@ -199,7 +199,7 @@ Device that created this model
 
 > **firstIndex**: `number`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:334](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L334)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:335](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L335)
 
 First index element for WebGPU indexed draws.
 
@@ -213,7 +213,7 @@ First index element for WebGPU indexed draws.
 
 > **firstVertex**: `number`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:332](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L332)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:333](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L333)
 
 First vertex byte offset for WebGL indexed draws or first vertex for non-indexed draws.
 
@@ -227,7 +227,7 @@ First vertex byte offset for WebGL indexed draws or first vertex for non-indexed
 
 > `readonly` **fs**: `string`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:300](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L300)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:301](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L301)
 
 GLSL fragment shader source
 
@@ -241,7 +241,7 @@ GLSL fragment shader source
 
 > `readonly` **id**: `string`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:291](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L291)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:292](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L292)
 
 Application provided identifier
 
@@ -255,7 +255,7 @@ Application provided identifier
 
 > **indexBuffer**: `Buffer` | `null` = `null`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:337](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L337)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:338](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L338)
 
 Index buffer
 
@@ -269,7 +269,7 @@ Index buffer
 
 > **indexCount**: `number` | `undefined`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:330](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L330)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:331](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L331)
 
 Indexed draw count override. Undefined uses vertexCount, then the full bound index buffer.
 
@@ -283,7 +283,7 @@ Indexed draw count override. Undefined uses vertexCount, then the full bound ind
 
 > **instanceCount**: `number` = `0`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:326](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L326)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:327](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L327)
 
 instance count. `undefined` means not instanced
 
@@ -297,7 +297,7 @@ instance count. `undefined` means not instanced
 
 > **isInstanced**: `boolean` | `undefined` = `undefined`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:324](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L324)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:325](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L325)
 
 Use instanced rendering
 
@@ -311,7 +311,7 @@ Use instanced rendering
 
 > **material**: [`Material`](https://luma.gl/next/docs/packages/engine/generated/materials/classes/Material.md)<`Partial`<`Record`<`string`, `Record`<`string`, `unknown`>>>, `MaterialBindings`> | `null`
 
-Defined in: [modules/engine/src/api/model/model.ts:65](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L65)
+Defined in: [modules/engine/src/api/model/model.ts:74](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L74)
 
 ***
 
@@ -319,7 +319,7 @@ Defined in: [modules/engine/src/api/model/model.ts:65](https://github.com/visgl/
 
 > **parameters**: `RenderPipelineParameters`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:311](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L311)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:312](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L312)
 
 The render pipeline GPU parameters, depth testing etc
 
@@ -333,7 +333,7 @@ The render pipeline GPU parameters, depth testing etc
 
 > **pipeline**: `RenderPipeline`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:356](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L356)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:357](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L357)
 
 The underlying GPU "program".
 
@@ -351,7 +351,7 @@ May be recreated if parameters change
 
 > `readonly` **pipelineFactory**: `PipelineFactory`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:302](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L302)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:303](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L303)
 
 Factory used to create render pipelines
 
@@ -365,7 +365,7 @@ Factory used to create render pipelines
 
 > `readonly` **shaderFactory**: `ShaderFactory`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:304](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L304)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:305](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L305)
 
 Factory used to create shaders
 
@@ -379,7 +379,7 @@ Factory used to create shaders
 
 > **shaderInputs**: [`ShaderInputs`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ShaderInputs.md)
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:360](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L360)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:361](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L361)
 
 ShaderInputs instance
 
@@ -393,7 +393,7 @@ ShaderInputs instance
 
 > `readonly` **source**: `string`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:294](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L294)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:295](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L295)
 
 WGSL shader source when using unified shader
 
@@ -407,7 +407,7 @@ WGSL shader source when using unified shader
 
 > **topology**: `PrimitiveTopology`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:317](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L317)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:318](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L318)
 
 The primitive topology
 
@@ -421,7 +421,7 @@ The primitive topology
 
 > **transformFeedback**: `TransformFeedback` | `null` = `null`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:353](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L353)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:354](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L354)
 
 TransformFeedback, WebGL 2 only.
 
@@ -435,7 +435,7 @@ TransformFeedback, WebGL 2 only.
 
 > **userData**: `object` = `{}`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:306](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L306)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:307](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L307)
 
 User-supplied per-model data
 
@@ -453,7 +453,7 @@ User-supplied per-model data
 
 > **vertexArray**: `VertexArray`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:350](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L350)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:351](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L351)
 
 VertexArray
 
@@ -475,7 +475,7 @@ not implemented: if bufferLayout is updated, vertex array has to be rebuilt!
 
 > **vertexCount**: `number`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:328](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L328)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:329](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L329)
 
 Vertex count
 
@@ -489,7 +489,7 @@ Vertex count
 
 > `readonly` **vs**: `string`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:297](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L297)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:298](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L298)
 
 GLSL vertex shader source
 
@@ -523,7 +523,7 @@ Defined in: [modules/engine/src/api/model/model.ts:36](https://github.com/visgl/
 
 > **get** **\[toStringTag]**(): `string`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:398](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L398)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:399](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L399)
 
 ##### Returns[​](#returns-1 "Direct link to Returns")
 
@@ -601,7 +601,7 @@ The owner, null for caller-managed lifetime, or undefined when available for ado
 
 > **get** **sourceGeometry**(): `Geometry` | [`GPUVectorGeometry`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorGeometry.md) | [`GPUGeometry`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUGeometry.md) | `null` | `undefined`
 
-Defined in: [modules/engine/src/api/model/model.ts:71](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L71)
+Defined in: [modules/engine/src/api/model/model.ts:80](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L80)
 
 Borrowed source geometry, retained for scene adapters such as physics cooking.
 
@@ -615,7 +615,7 @@ Borrowed source geometry, retained for scene adapters such as physics cooking.
 
 > **\_areBindingsLoading**(): `string` | `false`
 
-Defined in: [modules/engine/src/api/model/model.ts:216](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L216)
+Defined in: [modules/engine/src/api/model/model.ts:225](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L225)
 
 Check that bindings are loaded. Returns id of first binding that is still loading.
 
@@ -633,7 +633,7 @@ Check that bindings are loaded. Returns id of first binding that is still loadin
 
 > **\_getAttributeDebugTable**(): `Record`<`string`, `Record`<`string`, `unknown`>>
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1969](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1969)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1988](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1988)
 
 #### Returns[​](#returns-7 "Direct link to Returns")
 
@@ -649,7 +649,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1969](https://gith
 
 > **\_getBindGroupCacheKeys**(): `Partial`<`Record`<`number`, `object`>>
 
-Defined in: [modules/engine/src/api/model/model.ts:239](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L239)
+Defined in: [modules/engine/src/api/model/model.ts:248](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L248)
 
 #### Returns[​](#returns-8 "Direct link to Returns")
 
@@ -665,7 +665,7 @@ Defined in: [modules/engine/src/api/model/model.ts:239](https://github.com/visgl
 
 > **\_getBindGroups**(`shaderLayout?`, `bindings?`): `BindingsByGroup`
 
-Defined in: [modules/engine/src/api/model/model.ts:225](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L225)
+Defined in: [modules/engine/src/api/model/model.ts:234](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L234)
 
 Groups resolved resource bindings for the current shader layout.
 
@@ -697,7 +697,7 @@ GPUVectorModel bindings already resolved for this draw preparation.
 
 > **\_getBindings**(`shaderLayout?`): `Record`<`string`, `Binding`>
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1636](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1636)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1655](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1655)
 
 Resolves ready model bindings for the current shader layout.
 
@@ -723,7 +723,7 @@ Reflected bindings used to select copied or external texture resolution.
 
 > **\_getBindingsUpdateTimestamp**(): `number`
 
-Defined in: [modules/engine/src/api/model/model.ts:244](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L244)
+Defined in: [modules/engine/src/api/model/model.ts:253](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L253)
 
 Get the timestamp of the latest updated bound GPU memory resource (buffer/texture).
 
@@ -741,7 +741,7 @@ Get the timestamp of the latest updated bound GPU memory resource (buffer/textur
 
 > **\_getBufferOrConstantValues**(`attribute`, `dataType`): `string`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1997](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1997)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:2016](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L2016)
 
 #### Parameters[​](#parameters-4 "Direct link to Parameters")
 
@@ -767,7 +767,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1997](https://gith
 
 > **\_logDrawCallEnd**(): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1933](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1933)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1952](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1952)
 
 #### Returns[​](#returns-13 "Direct link to Returns")
 
@@ -783,7 +783,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1933](https://gith
 
 > **\_logDrawCallStart**(): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1920](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1920)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1939](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1939)
 
 #### Returns[​](#returns-14 "Direct link to Returns")
 
@@ -799,7 +799,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1920](https://gith
 
 > **\_logFramebuffer**(`renderPass`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1954](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1954)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1973](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1973)
 
 #### Parameters[​](#parameters-5 "Direct link to Parameters")
 
@@ -821,7 +821,7 @@ Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1954](https://gith
 
 > **\_setPipelineNeedsUpdate**(`reason`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1707](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1707)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1726](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1726)
 
 Mark pipeline as needing update
 
@@ -845,7 +845,7 @@ Mark pipeline as needing update
 
 > **\_updatePipeline**(): `RenderPipeline`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1719](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1719)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1738](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1738)
 
 Update pipeline if needed
 
@@ -863,7 +863,7 @@ Update pipeline if needed
 
 > **\_updatePipelineAsync**(): `Promise`<`RenderPipeline`>
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1736](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1736)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1755](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1755)
 
 Creates or replaces the render pipeline through the backend's asynchronous compilation path.
 
@@ -947,7 +947,7 @@ Destroy children before this resource. Subclasses implement hooks instead of ove
 
 > **draw**(`renderPass`, `options?`): `boolean`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:697](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L697)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:698](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L698)
 
 Issue one draw call.
 
@@ -981,7 +981,7 @@ Optional dynamic pass state and fixed pipeline overrides for this draw.
 
 > **drawBatches**<`Inputs`>(`renderPass`, `batches`, `options?`): `boolean`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1155](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1155)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1174](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1174)
 
 Draws each aligned physical chunk without taking ownership of input vectors. Each batch uses a separate aligned slot for managed shader-input uniforms set by `onBatch`. Slots are reused on each call: submit previous draws before changing their values or growing the allocation. Explicit buffers remain caller-managed. Vector lengths and physical chunk boundaries must match. Draw options apply to all batches and are restored after the call, including when an `onBatch` callback throws.
 
@@ -1015,17 +1015,53 @@ Draws each aligned physical chunk without taking ownership of input vectors. Eac
 
 ***
 
-### drawIndirect()[​](#drawindirect "Direct link to drawIndirect()")
+### drawCommand()[​](#drawcommand "Direct link to drawCommand()")
 
-> **drawIndirect**(`renderPass`, `buffer`, `byteOffset?`, `options?`): `boolean`
+> **drawCommand**(`renderPass`, `commands`, `commandIndex?`, `options?`): `boolean`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:733](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L733)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:727](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L727)
 
-Draws one caller-owned WebGPU indirect record in the open pass. The active index buffer selects the indexed (20-byte) or non-indexed (16-byte) layout. The record supplies all counts and offsets for this call. Subsequent direct draws use the model's own counts.
+Draw a typed record by index. The command buffer and all counts stay caller-owned.
 
 #### Parameters[​](#parameters-10 "Direct link to Parameters")
 
 ##### renderPass[​](#renderpass-3 "Direct link to renderPass")
+
+`RenderPass`
+
+##### commands[​](#commands "Direct link to commands")
+
+`DrawCommandBuffer`
+
+##### commandIndex?[​](#commandindex "Direct link to commandIndex?")
+
+`number` = `0`
+
+##### options?[​](#options-2 "Direct link to options?")
+
+[`ModelDrawOptions`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/ModelDrawOptions.md)
+
+#### Returns[​](#returns-24 "Direct link to Returns")
+
+`boolean`
+
+#### Inherited from[​](#inherited-from-49 "Direct link to Inherited from")
+
+[`GPUVectorModel`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md).[`drawCommand`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md#drawcommand)
+
+***
+
+### drawIndirect()[​](#drawindirect "Direct link to drawIndirect()")
+
+> **drawIndirect**(`renderPass`, `buffer`, `byteOffset?`, `options?`): `boolean`
+
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:752](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L752)
+
+Draws one caller-owned WebGPU indirect record in the open pass. The active index buffer selects the indexed (20-byte) or non-indexed (16-byte) layout. The record supplies all counts and offsets for this call. Subsequent direct draws use the model's own counts.
+
+#### Parameters[​](#parameters-11 "Direct link to Parameters")
+
+##### renderPass[​](#renderpass-4 "Direct link to renderPass")
 
 `RenderPass`
 
@@ -1039,19 +1075,19 @@ Draws one caller-owned WebGPU indirect record in the open pass. The active index
 
 Four-byte-aligned start of the record in a buffer with INDIRECT usage.
 
-##### options?[​](#options-2 "Direct link to options?")
+##### options?[​](#options-3 "Direct link to options?")
 
 [`ModelDrawOptions`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/ModelDrawOptions.md)
 
 Draw-scoped pipeline and render-pass overrides.
 
-#### Returns[​](#returns-24 "Direct link to Returns")
+#### Returns[​](#returns-25 "Direct link to Returns")
 
 `boolean`
 
 Whether the draw completed using the same readiness rules as draw().
 
-#### Inherited from[​](#inherited-from-49 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-50 "Direct link to Inherited from")
 
 [`GPUVectorModel`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md).[`drawIndirect`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md#drawindirect)
 
@@ -1061,15 +1097,15 @@ Whether the draw completed using the same readiness rules as draw().
 
 > **getBindingDebugTable**(): readonly `ShaderBindingDebugRow`\[]
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:673](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L673)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:674](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L674)
 
 Returns WGSL binding debug rows for the assembled shader. Returns an empty array for GLSL models.
 
-#### Returns[​](#returns-25 "Direct link to Returns")
+#### Returns[​](#returns-26 "Direct link to Returns")
 
 readonly `ShaderBindingDebugRow`\[]
 
-#### Inherited from[​](#inherited-from-50 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-51 "Direct link to Inherited from")
 
 [`GPUVectorModel`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md).[`getBindingDebugTable`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md#getbindingdebugtable)
 
@@ -1079,15 +1115,15 @@ readonly `ShaderBindingDebugRow`\[]
 
 > **needsRedraw**(): `string` | `false`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:657](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L657)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:658](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L658)
 
 Query redraw status. Clears the status.
 
-#### Returns[​](#returns-26 "Direct link to Returns")
+#### Returns[​](#returns-27 "Direct link to Returns")
 
 `string` | `false`
 
-#### Inherited from[​](#inherited-from-51 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-52 "Direct link to Inherited from")
 
 [`GPUVectorModel`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md).[`needsRedraw`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md#needsredraw)
 
@@ -1097,11 +1133,11 @@ Query redraw status. Clears the status.
 
 > **predraw**(`commandEncoder`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:683](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L683)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:684](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L684)
 
 Updates uniforms and pipeline state before opening a render pass.
 
-#### Parameters[​](#parameters-11 "Direct link to Parameters")
+#### Parameters[​](#parameters-12 "Direct link to Parameters")
 
 ##### commandEncoder[​](#commandencoder "Direct link to commandEncoder")
 
@@ -1109,11 +1145,11 @@ Updates uniforms and pipeline state before opening a render pass.
 
 Encoder that should own any GPU uploads emitted during draw preparation.
 
-#### Returns[​](#returns-27 "Direct link to Returns")
+#### Returns[​](#returns-28 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-52 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-53 "Direct link to Inherited from")
 
 [`GPUVectorModel`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md).[`predraw`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md#predraw)
 
@@ -1133,17 +1169,17 @@ Return a direct child to caller-managed lifetime.
 
 `T` *extends* `Resource`
 
-#### Parameters[​](#parameters-12 "Direct link to Parameters")
+#### Parameters[​](#parameters-13 "Direct link to Parameters")
 
 ##### child[​](#child-1 "Direct link to child")
 
 `T`
 
-#### Returns[​](#returns-28 "Direct link to Returns")
+#### Returns[​](#returns-29 "Direct link to Returns")
 
 `T`
 
-#### Inherited from[​](#inherited-from-53 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-54 "Direct link to Inherited from")
 
 [`GPUVectorModel`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md).[`releaseOwnershipOf`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md#releaseownershipof)
 
@@ -1153,17 +1189,17 @@ Return a direct child to caller-managed lifetime.
 
 > **setAttributes**(`buffers`, `options?`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1517](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1517)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1536](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1536)
 
 Sets attributes (buffers)
 
-#### Parameters[​](#parameters-13 "Direct link to Parameters")
+#### Parameters[​](#parameters-14 "Direct link to Parameters")
 
 ##### buffers[​](#buffers "Direct link to buffers")
 
 `Record`<`string`, `ModelBuffer`>
 
-##### options?[​](#options-3 "Direct link to options?")
+##### options?[​](#options-4 "Direct link to options?")
 
 ###### byteOffsets?[​](#byteoffsets "Direct link to byteOffsets?")
 
@@ -1175,7 +1211,7 @@ Optional byte offsets, keyed by buffer name, where each buffer's vertex data sta
 
 `boolean`
 
-#### Returns[​](#returns-29 "Direct link to Returns")
+#### Returns[​](#returns-30 "Direct link to Returns")
 
 `void`
 
@@ -1183,7 +1219,7 @@ Optional byte offsets, keyed by buffer name, where each buffer's vertex data sta
 
 Overrides any attributes previously set with the same name
 
-#### Inherited from[​](#inherited-from-54 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-55 "Direct link to Inherited from")
 
 [`GPUVectorModel`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md).[`setAttributes`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md#setattributes)
 
@@ -1193,11 +1229,11 @@ Overrides any attributes previously set with the same name
 
 > **setAttributeVectors**(`vectors`, `bufferLayouts?`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:948](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L948)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:967](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L967)
 
 Replaces supplemental vectors; instanced models default these inputs to instance step mode.
 
-#### Parameters[​](#parameters-14 "Direct link to Parameters")
+#### Parameters[​](#parameters-15 "Direct link to Parameters")
 
 ##### vectors[​](#vectors "Direct link to vectors")
 
@@ -1207,11 +1243,11 @@ Replaces supplemental vectors; instanced models default these inputs to instance
 
 `BufferLayout`\[]
 
-#### Returns[​](#returns-30 "Direct link to Returns")
+#### Returns[​](#returns-31 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-55 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-56 "Direct link to Inherited from")
 
 [`GPUVectorModel`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md).[`setAttributeVectors`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md#setattributevectors)
 
@@ -1221,21 +1257,21 @@ Replaces supplemental vectors; instanced models default these inputs to instance
 
 > **setBindings**(`bindings`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1473](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1473)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1492](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1492)
 
 Sets bindings (textures, samplers, uniform buffers)
 
-#### Parameters[​](#parameters-15 "Direct link to Parameters")
+#### Parameters[​](#parameters-16 "Direct link to Parameters")
 
 ##### bindings[​](#bindings-2 "Direct link to bindings")
 
 `Record`<`string`, `ModelBinding`>
 
-#### Returns[​](#returns-31 "Direct link to Returns")
+#### Returns[​](#returns-32 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-56 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-57 "Direct link to Inherited from")
 
 [`GPUVectorModel`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md).[`setBindings`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md#setbindings)
 
@@ -1245,17 +1281,17 @@ Sets bindings (textures, samplers, uniform buffers)
 
 > **setBufferLayout**(`bufferLayout`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1296](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1296)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1315](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1315)
 
 Updates the buffer layout.
 
-#### Parameters[​](#parameters-16 "Direct link to Parameters")
+#### Parameters[​](#parameters-17 "Direct link to Parameters")
 
 ##### bufferLayout[​](#bufferlayout-1 "Direct link to bufferLayout")
 
 `BufferLayout`\[]
 
-#### Returns[​](#returns-32 "Direct link to Returns")
+#### Returns[​](#returns-33 "Direct link to Returns")
 
 `void`
 
@@ -1263,7 +1299,7 @@ Updates the buffer layout.
 
 Triggers a pipeline rebuild / pipeline cache fetch
 
-#### Inherited from[​](#inherited-from-57 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-58 "Direct link to Inherited from")
 
 [`GPUVectorModel`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md).[`setBufferLayout`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md#setbufferlayout)
 
@@ -1273,23 +1309,23 @@ Triggers a pipeline rebuild / pipeline cache fetch
 
 > **setConstantAttributes**(`attributes`, `options?`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1603](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1603)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1622](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1622)
 
 Sets constant attributes
 
-#### Parameters[​](#parameters-17 "Direct link to Parameters")
+#### Parameters[​](#parameters-18 "Direct link to Parameters")
 
 ##### attributes[​](#attributes "Direct link to attributes")
 
 `Record`<`string`, `TypedArray`>
 
-##### options?[​](#options-4 "Direct link to options?")
+##### options?[​](#options-5 "Direct link to options?")
 
 ###### disableWarnings?[​](#disablewarnings-1 "Direct link to disableWarnings?")
 
 `boolean`
 
-#### Returns[​](#returns-33 "Direct link to Returns")
+#### Returns[​](#returns-34 "Direct link to Returns")
 
 `void`
 
@@ -1297,7 +1333,7 @@ Sets constant attributes
 
 Overrides any attributes previously set with the same name Constant attributes are only supported in WebGL, not in WebGPU Any attribute that is disabled in the current vertex array object is read from the context's global constant value for that attribute location.
 
-#### Inherited from[​](#inherited-from-58 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-59 "Direct link to Inherited from")
 
 [`GPUVectorModel`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md).[`setConstantAttributes`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md#setconstantattributes)
 
@@ -1307,11 +1343,11 @@ Overrides any attributes previously set with the same name Constant attributes a
 
 > **setDrawOffsets**(`__namedParameters`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1409](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1409)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1428](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1428)
 
 Updates the first indexed/non-indexed draw offsets.
 
-#### Parameters[​](#parameters-18 "Direct link to Parameters")
+#### Parameters[​](#parameters-19 "Direct link to Parameters")
 
 ##### \_\_namedParameters[​](#__namedparameters "Direct link to __namedParameters")
 
@@ -1323,11 +1359,11 @@ Updates the first indexed/non-indexed draw offsets.
 
 `number`
 
-#### Returns[​](#returns-34 "Direct link to Returns")
+#### Returns[​](#returns-35 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-59 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-60 "Direct link to Inherited from")
 
 [`GPUVectorModel`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md).[`setDrawOffsets`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md#setdrawoffsets)
 
@@ -1337,17 +1373,17 @@ Updates the first indexed/non-indexed draw offsets.
 
 > **setGeometry**(`geometry`): `void`
 
-Defined in: [modules/engine/src/api/model/model.ts:148](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L148)
+Defined in: [modules/engine/src/api/model/model.ts:157](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L157)
 
 Adapts CPU and legacy buffer geometry into the GPU vector geometry API.
 
-#### Parameters[​](#parameters-19 "Direct link to Parameters")
+#### Parameters[​](#parameters-20 "Direct link to Parameters")
 
 ##### geometry[​](#geometry "Direct link to geometry")
 
 `Geometry` | [`GPUVectorGeometry`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorGeometry.md) | [`GPUGeometry`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUGeometry.md) | `null`
 
-#### Returns[​](#returns-35 "Direct link to Returns")
+#### Returns[​](#returns-36 "Direct link to Returns")
 
 `void`
 
@@ -1361,11 +1397,11 @@ Adapts CPU and legacy buffer geometry into the GPU vector geometry API.
 
 > **setGeometryVectors**(`vectors`, `bufferLayouts?`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:915](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L915)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:934](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L934)
 
 Replaces per-vertex mesh vectors while preserving supplemental attributes.
 
-#### Parameters[​](#parameters-20 "Direct link to Parameters")
+#### Parameters[​](#parameters-21 "Direct link to Parameters")
 
 ##### vectors[​](#vectors-1 "Direct link to vectors")
 
@@ -1375,11 +1411,11 @@ Replaces per-vertex mesh vectors while preserving supplemental attributes.
 
 `BufferLayout`\[]
 
-#### Returns[​](#returns-36 "Direct link to Returns")
+#### Returns[​](#returns-37 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-60 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-61 "Direct link to Inherited from")
 
 [`GPUVectorModel`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md).[`setGeometryVectors`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md#setgeometryvectors)
 
@@ -1389,11 +1425,11 @@ Replaces per-vertex mesh vectors while preserving supplemental attributes.
 
 > **setGPUAttributes**(`vectors`, `bufferLayouts`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1001](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1001)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1020](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1020)
 
 Binds typed columns using caller-resolved layouts, including packed groups.
 
-#### Parameters[​](#parameters-21 "Direct link to Parameters")
+#### Parameters[​](#parameters-22 "Direct link to Parameters")
 
 ##### vectors[​](#vectors-2 "Direct link to vectors")
 
@@ -1403,11 +1439,11 @@ Binds typed columns using caller-resolved layouts, including packed groups.
 
 `BufferLayout`\[]
 
-#### Returns[​](#returns-37 "Direct link to Returns")
+#### Returns[​](#returns-38 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-61 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-62 "Direct link to Inherited from")
 
 [`GPUVectorModel`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md).[`setGPUAttributes`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md#setgpuattributes)
 
@@ -1417,27 +1453,27 @@ Binds typed columns using caller-resolved layouts, including packed groups.
 
 > **setGPUVectors**(`vectors`, `options?`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1114](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1114)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1133](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1133)
 
 Binds contiguous borrowed vectors; use drawBatches() for multi-chunk inputs.
 
-#### Parameters[​](#parameters-22 "Direct link to Parameters")
+#### Parameters[​](#parameters-23 "Direct link to Parameters")
 
 ##### vectors[​](#vectors-3 "Direct link to vectors")
 
 [`GPUVectorModelInputs`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUVectorModelInputs.md)
 
-##### options?[​](#options-5 "Direct link to options?")
+##### options?[​](#options-6 "Direct link to options?")
 
 ###### count?[​](#count "Direct link to count?")
 
 [`GPUVectorModelCount`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUVectorModelCount.md)
 
-#### Returns[​](#returns-38 "Direct link to Returns")
+#### Returns[​](#returns-39 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-62 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-63 "Direct link to Inherited from")
 
 [`GPUVectorModel`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md).[`setGPUVectors`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md#setgpuvectors)
 
@@ -1447,17 +1483,17 @@ Binds contiguous borrowed vectors; use drawBatches() for multi-chunk inputs.
 
 > **setIndexBuffer**(`indexBuffer`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1494](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1494)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1513](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1513)
 
 Sets the index buffer
 
-#### Parameters[​](#parameters-23 "Direct link to Parameters")
+#### Parameters[​](#parameters-24 "Direct link to Parameters")
 
 ##### indexBuffer[​](#indexbuffer-1 "Direct link to indexBuffer")
 
 `ModelBuffer` | `null`
 
-#### Returns[​](#returns-39 "Direct link to Returns")
+#### Returns[​](#returns-40 "Direct link to Returns")
 
 `void`
 
@@ -1465,7 +1501,7 @@ Sets the index buffer
 
 * how to unset it if we change geometry?
 
-#### Inherited from[​](#inherited-from-63 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-64 "Direct link to Inherited from")
 
 [`GPUVectorModel`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md).[`setIndexBuffer`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md#setindexbuffer)
 
@@ -1475,17 +1511,17 @@ Sets the index buffer
 
 > **setIndexCount**(`indexCount`): `void`
 
-Defined in: [modules/engine/src/api/model/model.ts:188](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L188)
+Defined in: [modules/engine/src/api/model/model.ts:197](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L197)
 
 Updates the indexed draw count override.
 
-#### Parameters[​](#parameters-24 "Direct link to Parameters")
+#### Parameters[​](#parameters-25 "Direct link to Parameters")
 
 ##### indexCount[​](#indexcount-1 "Direct link to indexCount")
 
 `number` | `undefined`
 
-#### Returns[​](#returns-40 "Direct link to Returns")
+#### Returns[​](#returns-41 "Direct link to Returns")
 
 `void`
 
@@ -1499,21 +1535,21 @@ Updates the indexed draw count override.
 
 > **setIndexVector**(`vector`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1006](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1006)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1025](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1025)
 
 Replaces the borrowed contiguous uint16/uint32 index vector.
 
-#### Parameters[​](#parameters-25 "Direct link to Parameters")
+#### Parameters[​](#parameters-26 "Direct link to Parameters")
 
 ##### vector[​](#vector "Direct link to vector")
 
 [`GPUVectorModelInput`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUVectorModelInput.md) | `null`
 
-#### Returns[​](#returns-41 "Direct link to Returns")
+#### Returns[​](#returns-42 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-64 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-65 "Direct link to Inherited from")
 
 [`GPUVectorModel`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md).[`setIndexVector`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md#setindexvector)
 
@@ -1523,17 +1559,17 @@ Replaces the borrowed contiguous uint16/uint32 index vector.
 
 > **setInstanceCount**(`instanceCount`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1382](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1382)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1401](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1401)
 
 Updates the instance count (used in draw calls)
 
-#### Parameters[​](#parameters-26 "Direct link to Parameters")
+#### Parameters[​](#parameters-27 "Direct link to Parameters")
 
 ##### instanceCount[​](#instancecount-1 "Direct link to instanceCount")
 
 `number`
 
-#### Returns[​](#returns-42 "Direct link to Returns")
+#### Returns[​](#returns-43 "Direct link to Returns")
 
 `void`
 
@@ -1541,7 +1577,7 @@ Updates the instance count (used in draw calls)
 
 Any attributes with stepMode=instance need to be at least this big
 
-#### Inherited from[​](#inherited-from-65 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-66 "Direct link to Inherited from")
 
 [`GPUVectorModel`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md).[`setInstanceCount`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md#setinstancecount)
 
@@ -1551,15 +1587,15 @@ Any attributes with stepMode=instance need to be at least this big
 
 > **setMaterial**(`material`): `void`
 
-Defined in: [modules/engine/src/api/model/model.ts:193](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L193)
+Defined in: [modules/engine/src/api/model/model.ts:202](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L202)
 
-#### Parameters[​](#parameters-27 "Direct link to Parameters")
+#### Parameters[​](#parameters-28 "Direct link to Parameters")
 
 ##### material[​](#material-2 "Direct link to material")
 
 [`Material`](https://luma.gl/next/docs/packages/engine/generated/materials/classes/Material.md)<`Partial`<`Record`<`string`, `Record`<`string`, `unknown`>>>, `MaterialBindings`> | `null`
 
-#### Returns[​](#returns-43 "Direct link to Returns")
+#### Returns[​](#returns-44 "Direct link to Returns")
 
 `void`
 
@@ -1569,21 +1605,21 @@ Defined in: [modules/engine/src/api/model/model.ts:193](https://github.com/visgl
 
 > **setNeedsRedraw**(`reason`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:668](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L668)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:669](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L669)
 
 Mark the model as needing a redraw
 
-#### Parameters[​](#parameters-28 "Direct link to Parameters")
+#### Parameters[​](#parameters-29 "Direct link to Parameters")
 
 ##### reason[​](#reason-1 "Direct link to reason")
 
 `string`
 
-#### Returns[​](#returns-44 "Direct link to Returns")
+#### Returns[​](#returns-45 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-66 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-67 "Direct link to Inherited from")
 
 [`GPUVectorModel`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md).[`setNeedsRedraw`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md#setneedsredraw)
 
@@ -1593,17 +1629,17 @@ Mark the model as needing a redraw
 
 > **setParameters**(`parameters`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1365](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1365)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1384](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1384)
 
 Set GPU parameters.
 
-#### Parameters[​](#parameters-29 "Direct link to Parameters")
+#### Parameters[​](#parameters-30 "Direct link to Parameters")
 
-##### parameters[​](#parameters-30 "Direct link to parameters")
+##### parameters[​](#parameters-31 "Direct link to parameters")
 
 `RenderPipelineParameters`
 
-#### Returns[​](#returns-45 "Direct link to Returns")
+#### Returns[​](#returns-46 "Direct link to Returns")
 
 `void`
 
@@ -1611,7 +1647,7 @@ Set GPU parameters.
 
 Can trigger a pipeline rebuild / pipeline cache fetch on WebGPU. On WebGL, parameters are applied at each draw call, so the pipeline is kept.
 
-#### Inherited from[​](#inherited-from-67 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-68 "Direct link to Inherited from")
 
 [`GPUVectorModel`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md).[`setParameters`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md#setparameters)
 
@@ -1621,21 +1657,21 @@ Can trigger a pipeline rebuild / pipeline cache fetch on WebGPU. On WebGL, param
 
 > **setShaderInputs**(`shaderInputs`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1416](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1416)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1435](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1435)
 
 Replaces shader inputs and retires the previous managed uniform buffers.
 
-#### Parameters[​](#parameters-31 "Direct link to Parameters")
+#### Parameters[​](#parameters-32 "Direct link to Parameters")
 
 ##### shaderInputs[​](#shaderinputs-1 "Direct link to shaderInputs")
 
 [`ShaderInputs`](https://luma.gl/next/docs/packages/engine/generated/api/classes/ShaderInputs.md)
 
-#### Returns[​](#returns-46 "Direct link to Returns")
+#### Returns[​](#returns-47 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-68 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-69 "Direct link to Inherited from")
 
 [`GPUVectorModel`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md).[`setShaderInputs`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md#setshaderinputs)
 
@@ -1645,17 +1681,17 @@ Replaces shader inputs and retires the previous managed uniform buffers.
 
 > **setTopology**(`topology`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1285](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1285)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1304](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1304)
 
 Updates the primitive topology ('triangle-list', 'triangle-strip' etc).
 
-#### Parameters[​](#parameters-32 "Direct link to Parameters")
+#### Parameters[​](#parameters-33 "Direct link to Parameters")
 
 ##### topology[​](#topology-1 "Direct link to topology")
 
 `PrimitiveTopology`
 
-#### Returns[​](#returns-47 "Direct link to Returns")
+#### Returns[​](#returns-48 "Direct link to Returns")
 
 `void`
 
@@ -1663,7 +1699,7 @@ Updates the primitive topology ('triangle-list', 'triangle-strip' etc).
 
 Triggers a pipeline rebuild / pipeline cache fetch on WebGPU
 
-#### Inherited from[​](#inherited-from-69 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-70 "Direct link to Inherited from")
 
 [`GPUVectorModel`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md).[`setTopology`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md#settopology)
 
@@ -1673,21 +1709,21 @@ Triggers a pipeline rebuild / pipeline cache fetch on WebGPU
 
 > **setTransformFeedback**(`transformFeedback`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1485](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1485)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1504](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1504)
 
 Updates optional transform feedback. WebGL only.
 
-#### Parameters[​](#parameters-33 "Direct link to Parameters")
+#### Parameters[​](#parameters-34 "Direct link to Parameters")
 
 ##### transformFeedback[​](#transformfeedback-1 "Direct link to transformFeedback")
 
 `TransformFeedback` | `null`
 
-#### Returns[​](#returns-48 "Direct link to Returns")
+#### Returns[​](#returns-49 "Direct link to Returns")
 
 `void`
 
-#### Inherited from[​](#inherited-from-70 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-71 "Direct link to Inherited from")
 
 [`GPUVectorModel`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md).[`setTransformFeedback`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md#settransformfeedback)
 
@@ -1697,17 +1733,17 @@ Updates optional transform feedback. WebGL only.
 
 > **setVertexCount**(`vertexCount`): `void`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1396](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1396)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:1415](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L1415)
 
 Updates the vertex count (used in draw calls)
 
-#### Parameters[​](#parameters-34 "Direct link to Parameters")
+#### Parameters[​](#parameters-35 "Direct link to Parameters")
 
 ##### vertexCount[​](#vertexcount-1 "Direct link to vertexCount")
 
 `number`
 
-#### Returns[​](#returns-49 "Direct link to Returns")
+#### Returns[​](#returns-50 "Direct link to Returns")
 
 `void`
 
@@ -1715,7 +1751,7 @@ Updates the vertex count (used in draw calls)
 
 Any attributes with stepMode=vertex need to be at least this big
 
-#### Inherited from[​](#inherited-from-71 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-72 "Direct link to Inherited from")
 
 [`GPUVectorModel`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md).[`setVertexCount`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md#setvertexcount)
 
@@ -1735,17 +1771,17 @@ Move a live child into this resource's lifetime.
 
 `T` *extends* `Resource`
 
-#### Parameters[​](#parameters-35 "Direct link to Parameters")
+#### Parameters[​](#parameters-36 "Direct link to Parameters")
 
 ##### child[​](#child-2 "Direct link to child")
 
 `T`
 
-#### Returns[​](#returns-50 "Direct link to Returns")
+#### Returns[​](#returns-51 "Direct link to Returns")
 
 `T`
 
-#### Inherited from[​](#inherited-from-72 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-73 "Direct link to Inherited from")
 
 [`GPUVectorModel`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md).[`takeOwnershipOf`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md#takeownershipof)
 
@@ -1755,15 +1791,15 @@ Move a live child into this resource's lifetime.
 
 > **toString**(): `string`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:402](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L402)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:403](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L403)
 
 Returns a string representation of an object.
 
-#### Returns[​](#returns-51 "Direct link to Returns")
+#### Returns[​](#returns-52 "Direct link to Returns")
 
 `string`
 
-#### Inherited from[​](#inherited-from-73 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-74 "Direct link to Inherited from")
 
 [`GPUVectorModel`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md).[`toString`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md#tostring)
 
@@ -1777,17 +1813,17 @@ Defined in: modules/core/dist/api/adapter/resources/resource.d.ts:40
 
 Transfer exclusive ownership, use null for caller management, or undefined to allow adoption.
 
-#### Parameters[​](#parameters-36 "Direct link to Parameters")
+#### Parameters[​](#parameters-37 "Direct link to Parameters")
 
 ##### owner[​](#owner-1 "Direct link to owner")
 
 `Resource` | `null` | `undefined`
 
-#### Returns[​](#returns-52 "Direct link to Returns")
+#### Returns[​](#returns-53 "Direct link to Returns")
 
 `this`
 
-#### Inherited from[​](#inherited-from-74 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-75 "Direct link to Inherited from")
 
 [`GPUVectorModel`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md).[`transferOwnershipTo`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md#transferownershipto)
 
@@ -1797,11 +1833,11 @@ Transfer exclusive ownership, use null for caller management, or undefined to al
 
 > **updateShaderInputs**(`commandEncoder?`): `void`
 
-Defined in: [modules/engine/src/api/model/model.ts:202](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L202)
+Defined in: [modules/engine/src/api/model/model.ts:211](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/model.ts#L211)
 
 Flushes current shader-input values into managed uniform buffers and resource bindings.
 
-#### Parameters[​](#parameters-37 "Direct link to Parameters")
+#### Parameters[​](#parameters-38 "Direct link to Parameters")
 
 ##### commandEncoder?[​](#commandencoder-1 "Direct link to commandEncoder?")
 
@@ -1809,7 +1845,7 @@ Flushes current shader-input values into managed uniform buffers and resource bi
 
 Optional encoder used to order uniform uploads with subsequent draw commands.
 
-#### Returns[​](#returns-53 "Direct link to Returns")
+#### Returns[​](#returns-54 "Direct link to Returns")
 
 `void`
 
@@ -1823,7 +1859,7 @@ Optional encoder used to order uniform uploads with subsequent draw commands.
 
 > `static` **createAsync**<`ModelType`, `Props`>(`this`, `device`, `props`): `Promise`<`ModelType`>
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:216](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L216)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:217](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L217)
 
 Creates a model while allowing the backend to compile its render pipeline asynchronously.
 
@@ -1837,7 +1873,7 @@ Creates a model while allowing the backend to compile its render pipeline asynch
 
 `Props` = [`GPUVectorModelProps`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/GPUVectorModelProps.md)
 
-#### Parameters[​](#parameters-38 "Direct link to Parameters")
+#### Parameters[​](#parameters-39 "Direct link to Parameters")
 
 ##### this[​](#this "Direct link to this")
 
@@ -1851,11 +1887,11 @@ Creates a model while allowing the backend to compile its render pipeline asynch
 
 `Props`
 
-#### Returns[​](#returns-54 "Direct link to Returns")
+#### Returns[​](#returns-55 "Direct link to Returns")
 
 `Promise`<`ModelType`>
 
-#### Inherited from[​](#inherited-from-75 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-76 "Direct link to Inherited from")
 
 [`GPUVectorModel`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md).[`createAsync`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md#createasync)
 
@@ -1871,11 +1907,11 @@ Compile a graph-owned model using the render node's dependency and binding plan.
 
 #### Type Parameters[​](#type-parameters-5 "Direct link to Type Parameters")
 
-##### Parameters[​](#parameters-39 "Direct link to Parameters")
+##### Parameters[​](#parameters-40 "Direct link to Parameters")
 
 `Parameters` = `void`
 
-#### Parameters[​](#parameters-40 "Direct link to Parameters")
+#### Parameters[​](#parameters-41 "Direct link to Parameters")
 
 ##### device[​](#device-3 "Direct link to device")
 
@@ -1889,6 +1925,6 @@ Compile a graph-owned model using the render node's dependency and binding plan.
 
 [`ModelProps`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/ModelProps.md)
 
-#### Returns[​](#returns-55 "Direct link to Returns")
+#### Returns[​](#returns-56 "Direct link to Returns")
 
 `GPUCommandGraphRenderExecutable`<`Parameters`>

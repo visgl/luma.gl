@@ -47,6 +47,8 @@ const commands = new DrawCommandBuffer(device, {
 commands.draw(renderBundleEncoder, 0);
 ```
 
+Import once with `const records = commands.importToGraph(graph)`. `records.getCommand(index)` returns a `DrawCommandView` for that record, including its type, buffer handle, byte offset and a packed one-word `instanceCount` view. Write that word with [GPURowSelection](https://luma.gl/next/docs/packages/graph/gpu-primitives/gpu-visibility-workflow.md#share-a-row-selection) and pass the same record as `GPURenderInputs.indirect` to a graph-managed Model draw.
+
 Supported layouts are:
 
 | Type           | 32-bit fields                                                                     |

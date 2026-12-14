@@ -15,7 +15,7 @@ import {
   GPUCommandGraphInspector,
   GPUSceneDrawGeneration,
   GPUSceneResourceGroups,
-  GPUVisibilityWorkflow,
+  GPURowSelection,
   GPU_SCENE_INVALID_REFERENCE,
   type GPUScene
 } from '@luma.gl/graph/api';
@@ -82,7 +82,7 @@ export default class GPUSceneGraphAnimationLoopTemplate extends AnimationLoopTem
   private viewBounds: [number, number, number, number] = [-1.1, -1.1, 1.1, 1.1];
   private frameIndex = 0;
 
-  constructor({device}: AnimationProps) {
+  constructor({device}: Pick<AnimationProps, 'device'>) {
     super();
     if (device.type !== 'webgpu' || !device.features.has('indirect-first-instance')) {
       throw new Error('GPU Scene Graph Explorer requires indirect-first-instance');
@@ -133,7 +133,7 @@ export default class GPUSceneGraphAnimationLoopTemplate extends AnimationLoopTem
     }
   }
 
-  override onRender({device}: AnimationProps): void {
+  override onRender({device}: Pick<AnimationProps, 'device'>): void {
     this.writeView();
     this.resources.pickResult.write(Uint32Array.of(GPU_SCENE_INVALID_REFERENCE));
     const request = new ArrayBuffer(16);
@@ -257,17 +257,18 @@ export default class GPUSceneGraphAnimationLoopTemplate extends AnimationLoopTem
         };
       }
     });
+    const selection = new GPURowSelection({
+      id: 'scene-graph-visible-rows',
+      mask: visibility.view,
+      indices: visibleRows.view,
+      count: visibleCount.view
+    });
     graph.add([
-      new GPUVisibilityWorkflow({
-        id: 'scene-graph-visible-rows',
-        predicates: [{kind: 'bounds', mask: visibility.view}],
-        output: visibleRows.view,
-        count: visibleCount.view
-      }),
+      selection,
       new GPUSceneDrawGeneration({
         id: 'scene-graph-draw-generation',
         scene: source,
-        visibility: visibility.view,
+        visibility: selection.mask,
         commands: commandViews,
         requiredCount: requiredCount.view,
         publishedCount: publishedCount.view,
@@ -292,7 +293,8 @@ export default class GPUSceneGraphAnimationLoopTemplate extends AnimationLoopTem
       id: 'scene-graph-picking',
       resources: [
         {buffer: source.records, usage: 'storage-read'},
-        {buffer: visibility.view, usage: 'storage-read'},
+        {buffer: selection.indices, usage: 'storage-read'},
+        {buffer: selection.count, usage: 'storage-read'},
         {buffer: pickRequest.view, usage: 'storage-read'},
         {buffer: pickResult.view, usage: 'storage-write'}
       ],
@@ -303,7 +305,8 @@ export default class GPUSceneGraphAnimationLoopTemplate extends AnimationLoopTem
           shaderLayout: {
             bindings: [
               {name: 'records', type: 'storage', group: 0, location: 0},
-              {name: 'visibility', type: 'storage', group: 0, location: 1},
+              {name: 'visibleRows', type: 'storage', group: 0, location: 1},
+              {name: 'visibleCount', type: 'storage', group: 0, location: 4},
               {name: 'request', type: 'storage', group: 0, location: 2},
               {name: 'result', type: 'storage', group: 0, location: 3}
             ]
@@ -313,7 +316,8 @@ export default class GPUSceneGraphAnimationLoopTemplate extends AnimationLoopTem
           encode: ({computePass, getBuffer}) => {
             computation.setBindings({
               records: getBuffer(source.records),
-              visibility: getBuffer(visibility.view),
+              visibleRows: getBuffer(selection.indices),
+              visibleCount: getBuffer(selection.count),
               request: getBuffer(pickRequest.view),
               result: getBuffer(pickResult.view)
             });
@@ -397,8 +401,8 @@ export default class GPUSceneGraphAnimationLoopTemplate extends AnimationLoopTem
 
   private handleControlChange = (event: Event): void => {
     const target = event.target;
-    if (!(target instanceof HTMLInputElement) || target.dataset.group === undefined) return;
-    const groupBit = 1 << Number(target.dataset.group);
+    if (!(target instanceof HTMLInputElement) || target.dataset['group'] === undefined) return;
+    const groupBit = 1 << Number(target.dataset['group']);
     this.enabledGroups = target.checked
       ? this.enabledGroups | groupBit
       : this.enabledGroups & ~groupBit;
@@ -407,8 +411,8 @@ export default class GPUSceneGraphAnimationLoopTemplate extends AnimationLoopTem
   private handleControlClick = (event: Event): void => {
     const target = event.target;
     if (!(target instanceof HTMLButtonElement)) return;
-    if (target.dataset.move !== undefined) this.moveSelection();
-    if (target.dataset.remove !== undefined) this.removeSelection();
+    if (target.dataset['move'] !== undefined) this.moveSelection();
+    if (target.dataset['remove'] !== undefined) this.removeSelection();
   };
 
   private handleCanvasClick = (event: MouseEvent): void => {

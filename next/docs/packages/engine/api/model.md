@@ -389,6 +389,12 @@ Draws once into the supplied render pass. The model selects its pipeline, bindin
 
 Dynamic overrides cannot be recorded into a render bundle. Set them on the executing render pass instead. Native-handle parameter mutations bypass luma's state tracking.
 
+### `drawCommand(renderPass, commands, commandIndex = 0, options?: ModelDrawOptions): boolean`[​](#drawcommandrenderpass-commands-commandindex--0-options-modeldrawoptions-boolean "Direct link to drawcommandrenderpass-commands-commandindex--0-options-modeldrawoptions-boolean")
+
+Draw one record from a borrowed [DrawCommandBuffer](https://luma.gl/next/docs/packages/graph/gpu-primitives/draw-command-buffer.md). Pass a record index. The model checks the indexed or non-indexed layout and resolves the byte offset. One record drives one physical batch. The instance count can come directly from a [GPU row selection](https://luma.gl/next/docs/packages/graph/gpu-primitives/gpu-visibility-workflow.md#share-a-row-selection).
+
+For graph-managed passes, supply `indirect: commands.importToGraph(graph).getCommand(0)` in the node's `GPURenderInputs` and use `Model.createRenderExecutable`. This declares indirect access to the command buffer and resolves the current buffer during encoding.
+
 ### `drawIndirect(renderPass, buffer, byteOffset = 0, options?: ModelDrawOptions): boolean`[​](#drawindirectrenderpass-buffer-byteoffset--0-options-modeldrawoptions-boolean "Direct link to drawindirectrenderpass-buffer-byteoffset--0-options-modeldrawoptions-boolean")
 
 Records one WebGPU draw using the model's pipeline and bindings. Supply a caller-owned `Buffer.INDIRECT` buffer and a four-byte-aligned byte offset. A model with an index buffer reads five words (index count, instance count, first index, signed base vertex, first instance). Other models read four (vertex count, instance count, first vertex, first instance). The producer writes the complete record before the render pass. A later `draw()` uses the model's regular counts. Each indirect draw supports a single physical vector batch. The optional draw options scope pipeline and render-pass overrides to the recorded draw. Pass `0` as the byte offset when the record starts at the beginning of the buffer.
