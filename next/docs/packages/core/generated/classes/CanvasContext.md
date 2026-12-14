@@ -14,7 +14,7 @@ Manages a renderable backend canvas. Supports both HTML or offscreen canvas and 
 
 > **new CanvasContext**(`props?`): `CanvasContext`
 
-Defined in: [modules/core/src/api/adapter/canvas-surface.ts:154](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L154)
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:172](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L172)
 
 #### Parameters[​](#parameters "Direct link to Parameters")
 
@@ -126,34 +126,6 @@ Exact width of canvas in physical pixels (tracked by a ResizeObserver)
 
 ***
 
-### drawingBufferHeight[​](#drawingbufferheight "Direct link to drawingBufferHeight")
-
-> **drawingBufferHeight**: `number`
-
-Defined in: [modules/core/src/api/adapter/canvas-surface.ts:132](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L132)
-
-Height of drawing buffer: automatically tracks this.pixelHeight if props.autoResize is true
-
-#### Inherited from[​](#inherited-from-8 "Direct link to Inherited from")
-
-`CanvasSurface.drawingBufferHeight`
-
-***
-
-### drawingBufferWidth[​](#drawingbufferwidth "Direct link to drawingBufferWidth")
-
-> **drawingBufferWidth**: `number`
-
-Defined in: [modules/core/src/api/adapter/canvas-surface.ts:130](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L130)
-
-Width of drawing buffer: automatically tracks this.pixelWidth if props.autoResize is true
-
-#### Inherited from[​](#inherited-from-9 "Direct link to Inherited from")
-
-`CanvasSurface.drawingBufferWidth`
-
-***
-
 ### handle[​](#handle "Direct link to handle")
 
 > `abstract` `readonly` **handle**: `unknown`
@@ -174,7 +146,7 @@ Defined in: [modules/core/src/api/adapter/canvas-surface.ts:105](https://github.
 
 Handle to HTML canvas
 
-#### Inherited from[​](#inherited-from-10 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-8 "Direct link to Inherited from")
 
 `CanvasSurface.htmlCanvas`
 
@@ -186,7 +158,7 @@ Handle to HTML canvas
 
 Defined in: [modules/core/src/api/adapter/canvas-surface.ts:100](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L100)
 
-#### Inherited from[​](#inherited-from-11 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-9 "Direct link to Inherited from")
 
 `CanvasSurface.id`
 
@@ -200,7 +172,7 @@ Defined in: [modules/core/src/api/adapter/canvas-surface.ts:111](https://github.
 
 Promise that resolved once the resize observer has updated the pixel size
 
-#### Inherited from[​](#inherited-from-12 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-10 "Direct link to Inherited from")
 
 `CanvasSurface.initialized`
 
@@ -212,7 +184,7 @@ Promise that resolved once the resize observer has updated the pixel size
 
 Defined in: [modules/core/src/api/adapter/canvas-surface.ts:112](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L112)
 
-#### Inherited from[​](#inherited-from-13 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-11 "Direct link to Inherited from")
 
 `CanvasSurface.isInitialized`
 
@@ -226,7 +198,7 @@ Defined in: [modules/core/src/api/adapter/canvas-surface.ts:115](https://github.
 
 Visibility is automatically updated (via an IntersectionObserver)
 
-#### Inherited from[​](#inherited-from-14 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-12 "Direct link to Inherited from")
 
 `CanvasSurface.isVisible`
 
@@ -240,7 +212,7 @@ Defined in: [modules/core/src/api/adapter/canvas-surface.ts:107](https://github.
 
 Handle to wrapped OffScreenCanvas
 
-#### Inherited from[​](#inherited-from-15 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-13 "Direct link to Inherited from")
 
 `CanvasSurface.offscreenCanvas`
 
@@ -252,7 +224,7 @@ Handle to wrapped OffScreenCanvas
 
 Defined in: [modules/core/src/api/adapter/canvas-surface.ts:102](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L102)
 
-#### Inherited from[​](#inherited-from-16 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-14 "Direct link to Inherited from")
 
 `CanvasSurface.props`
 
@@ -264,7 +236,7 @@ Defined in: [modules/core/src/api/adapter/canvas-surface.ts:102](https://github.
 
 Defined in: [modules/core/src/api/adapter/canvas-surface.ts:108](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L108)
 
-#### Inherited from[​](#inherited-from-17 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-15 "Direct link to Inherited from")
 
 `CanvasSurface.type`
 
@@ -288,15 +260,91 @@ Defined in: [modules/core/src/api/adapter/canvas-context.ts:13](https://github.c
 
 > **get** `abstract` **\[toStringTag]**(): `string`
 
-Defined in: [modules/core/src/api/adapter/canvas-surface.ts:148](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L148)
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:166](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L166)
 
 ##### Returns[​](#returns-1 "Direct link to Returns")
 
 `string`
 
-#### Inherited from[​](#inherited-from-18 "Direct link to Inherited from")
+#### Inherited from[​](#inherited-from-16 "Direct link to Inherited from")
 
 `CanvasSurface.[toStringTag]`
+
+***
+
+### drawingBufferHeight[​](#drawingbufferheight "Direct link to drawingBufferHeight")
+
+#### Get Signature[​](#get-signature-1 "Direct link to Get Signature")
+
+> **get** **drawingBufferHeight**(): `number`
+
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:140](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L140)
+
+Effective drawing buffer height, including any pending request.
+
+##### Returns[​](#returns-2 "Direct link to Returns")
+
+`number`
+
+#### Set Signature[​](#set-signature "Direct link to Set Signature")
+
+> **set** **drawingBufferHeight**(`height`): `void`
+
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:145](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L145)
+
+Request a height change while preserving the requested or current canvas width.
+
+##### Parameters[​](#parameters-1 "Direct link to Parameters")
+
+###### height[​](#height "Direct link to height")
+
+`number`
+
+##### Returns[​](#returns-3 "Direct link to Returns")
+
+`void`
+
+#### Inherited from[​](#inherited-from-17 "Direct link to Inherited from")
+
+`CanvasSurface.drawingBufferHeight`
+
+***
+
+### drawingBufferWidth[​](#drawingbufferwidth "Direct link to drawingBufferWidth")
+
+#### Get Signature[​](#get-signature-2 "Direct link to Get Signature")
+
+> **get** **drawingBufferWidth**(): `number`
+
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:130](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L130)
+
+Effective drawing buffer width, including any pending request.
+
+##### Returns[​](#returns-4 "Direct link to Returns")
+
+`number`
+
+#### Set Signature[​](#set-signature-1 "Direct link to Set Signature")
+
+> **set** **drawingBufferWidth**(`width`): `void`
+
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:135](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L135)
+
+Request a width change while preserving the requested or current canvas height.
+
+##### Parameters[​](#parameters-2 "Direct link to Parameters")
+
+###### width[​](#width "Direct link to width")
+
+`number`
+
+##### Returns[​](#returns-5 "Direct link to Returns")
+
+`void`
+
+#### Inherited from[​](#inherited-from-18 "Direct link to Inherited from")
+
+`CanvasSurface.drawingBufferWidth`
 
 ## Methods[​](#methods "Direct link to Methods")
 
@@ -304,9 +352,9 @@ Defined in: [modules/core/src/api/adapter/canvas-surface.ts:148](https://github.
 
 > **\_observeDevicePixelRatio**(): `void`
 
-Defined in: [modules/core/src/api/adapter/canvas-surface.ts:483](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L483)
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:496](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L496)
 
-#### Returns[​](#returns-2 "Direct link to Returns")
+#### Returns[​](#returns-6 "Direct link to Returns")
 
 `void`
 
@@ -320,9 +368,11 @@ Defined in: [modules/core/src/api/adapter/canvas-surface.ts:483](https://github.
 
 > **\_resizeDrawingBufferIfNeeded**(): `void`
 
-Defined in: [modules/core/src/api/adapter/canvas-surface.ts:449](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L449)
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:482](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L482)
 
-#### Returns[​](#returns-3 "Direct link to Returns")
+Commit a valid request and reconcile the backend even if the owner resized the canvas.
+
+#### Returns[​](#returns-7 "Direct link to Returns")
 
 `void`
 
@@ -336,13 +386,13 @@ Defined in: [modules/core/src/api/adapter/canvas-surface.ts:449](https://github.
 
 > **\_startObservers**(): `void`
 
-Defined in: [modules/core/src/api/adapter/canvas-surface.ts:337](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L337)
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:359](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L359)
 
 Starts DOM observation after the derived context and its device are fully initialized.
 
 `CanvasSurface` construction runs before subclasses can assign `this.device`, and the default WebGL canvas context is created before `WebGLDevice` has initialized `limits`, `features`, and the rest of its runtime state. Deferring observer startup avoids early `ResizeObserver` and DPR callbacks running against a partially initialized device.
 
-#### Returns[​](#returns-4 "Direct link to Returns")
+#### Returns[​](#returns-8 "Direct link to Returns")
 
 `void`
 
@@ -356,13 +406,13 @@ Starts DOM observation after the derived context and its device are fully initia
 
 > **\_stopObservers**(): `void`
 
-Defined in: [modules/core/src/api/adapter/canvas-surface.ts:352](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L352)
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:374](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L374)
 
 Stops all DOM observation and timers associated with a canvas surface.
 
 This pairs with `_startObservers()` so teardown uses the same lifecycle whether a context is explicitly destroyed, abandoned during device reuse, or temporarily has not started observing yet. Centralizing shutdown here keeps resize/DPR/position watchers from surviving past the lifetime of the owning device.
 
-#### Returns[​](#returns-5 "Direct link to Returns")
+#### Returns[​](#returns-9 "Direct link to Returns")
 
 `void`
 
@@ -376,9 +426,9 @@ This pairs with `_startObservers()` so teardown uses the same lifecycle whether 
 
 > **cssToDevicePixels**(`cssPixel`, `yInvert?`): `object`
 
-Defined in: [modules/core/src/api/adapter/canvas-surface.ts:276](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L276)
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:293](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L293)
 
-#### Parameters[​](#parameters-1 "Direct link to Parameters")
+#### Parameters[​](#parameters-3 "Direct link to Parameters")
 
 ##### cssPixel[​](#csspixel "Direct link to cssPixel")
 
@@ -388,15 +438,15 @@ Defined in: [modules/core/src/api/adapter/canvas-surface.ts:276](https://github.
 
 `boolean` = `true`
 
-#### Returns[​](#returns-6 "Direct link to Returns")
+#### Returns[​](#returns-10 "Direct link to Returns")
 
 `object`
 
-##### height[​](#height "Direct link to height")
+##### height[​](#height-1 "Direct link to height")
 
 > **height**: `number`
 
-##### width[​](#width "Direct link to width")
+##### width[​](#width-1 "Direct link to width")
 
 > **width**: `number`
 
@@ -418,9 +468,9 @@ Defined in: [modules/core/src/api/adapter/canvas-surface.ts:276](https://github.
 
 > **cssToDeviceRatio**(): `number`
 
-Defined in: [modules/core/src/api/adapter/canvas-surface.ts:302](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L302)
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:319](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L319)
 
-#### Returns[​](#returns-7 "Direct link to Returns")
+#### Returns[​](#returns-11 "Direct link to Returns")
 
 `number`
 
@@ -438,9 +488,9 @@ Returns multiplier need to convert CSS size to Device size
 
 > **destroy**(): `void`
 
-Defined in: [modules/core/src/api/adapter/canvas-surface.ts:205](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L205)
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:220](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L220)
 
-#### Returns[​](#returns-8 "Direct link to Returns")
+#### Returns[​](#returns-12 "Direct link to Returns")
 
 `void`
 
@@ -454,9 +504,9 @@ Defined in: [modules/core/src/api/adapter/canvas-surface.ts:205](https://github.
 
 > **getAspect**(): `number`
 
-Defined in: [modules/core/src/api/adapter/canvas-surface.ts:296](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L296)
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:313](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L313)
 
-#### Returns[​](#returns-9 "Direct link to Returns")
+#### Returns[​](#returns-13 "Direct link to Returns")
 
 `number`
 
@@ -474,9 +524,9 @@ Use the current drawing buffer size for projection setup.
 
 > **getCSSSize**(): \[`number`, `number`]
 
-Defined in: [modules/core/src/api/adapter/canvas-surface.ts:230](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L230)
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:245](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L245)
 
-#### Returns[​](#returns-10 "Direct link to Returns")
+#### Returns[​](#returns-14 "Direct link to Returns")
 
 \[`number`, `number`]
 
@@ -490,11 +540,11 @@ Defined in: [modules/core/src/api/adapter/canvas-surface.ts:230](https://github.
 
 > **getCurrentFramebuffer**(`options?`): [`Framebuffer`](https://luma.gl/next/docs/packages/core/generated/classes/Framebuffer.md)
 
-Defined in: [modules/core/src/api/adapter/canvas-surface.ts:223](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L223)
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:238](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L238)
 
 Returns a framebuffer with properly resized current 'swap chain' textures
 
-#### Parameters[​](#parameters-2 "Direct link to Parameters")
+#### Parameters[​](#parameters-4 "Direct link to Parameters")
 
 ##### options?[​](#options "Direct link to options?")
 
@@ -502,7 +552,7 @@ Returns a framebuffer with properly resized current 'swap chain' textures
 
 `false` | [`TextureFormatDepthStencil`](https://luma.gl/next/docs/packages/core/generated/type-aliases/TextureFormatDepthStencil.md)
 
-#### Returns[​](#returns-11 "Direct link to Returns")
+#### Returns[​](#returns-15 "Direct link to Returns")
 
 [`Framebuffer`](https://luma.gl/next/docs/packages/core/generated/classes/Framebuffer.md)
 
@@ -516,9 +566,9 @@ Returns a framebuffer with properly resized current 'swap chain' textures
 
 > **getDevicePixelRatio**(): `number`
 
-Defined in: [modules/core/src/api/adapter/canvas-surface.ts:271](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L271)
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:288](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L288)
 
-#### Returns[​](#returns-12 "Direct link to Returns")
+#### Returns[​](#returns-16 "Direct link to Returns")
 
 `number`
 
@@ -532,9 +582,9 @@ Defined in: [modules/core/src/api/adapter/canvas-surface.ts:271](https://github.
 
 > **getDevicePixelSize**(): \[`number`, `number`]
 
-Defined in: [modules/core/src/api/adapter/canvas-surface.ts:238](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L238)
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:253](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L253)
 
-#### Returns[​](#returns-13 "Direct link to Returns")
+#### Returns[​](#returns-17 "Direct link to Returns")
 
 \[`number`, `number`]
 
@@ -548,9 +598,11 @@ Defined in: [modules/core/src/api/adapter/canvas-surface.ts:238](https://github.
 
 > **getDrawingBufferSize**(): \[`number`, `number`]
 
-Defined in: [modules/core/src/api/adapter/canvas-surface.ts:242](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L242)
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:258](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L258)
 
-#### Returns[​](#returns-14 "Direct link to Returns")
+Returns the requested size if it still applies, otherwise the current drawing buffer size.
+
+#### Returns[​](#returns-18 "Direct link to Returns")
 
 \[`number`, `number`]
 
@@ -564,9 +616,9 @@ Defined in: [modules/core/src/api/adapter/canvas-surface.ts:242](https://github.
 
 > **getMaxDrawingBufferSize**(): \[`number`, `number`]
 
-Defined in: [modules/core/src/api/adapter/canvas-surface.ts:246](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L246)
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:268](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L268)
 
-#### Returns[​](#returns-15 "Direct link to Returns")
+#### Returns[​](#returns-19 "Direct link to Returns")
 
 \[`number`, `number`]
 
@@ -580,9 +632,9 @@ Defined in: [modules/core/src/api/adapter/canvas-surface.ts:246](https://github.
 
 > **getPixelSize**(): \[`number`, `number`]
 
-Defined in: [modules/core/src/api/adapter/canvas-surface.ts:291](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L291)
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:308](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L308)
 
-#### Returns[​](#returns-16 "Direct link to Returns")
+#### Returns[​](#returns-20 "Direct link to Returns")
 
 \[`number`, `number`]
 
@@ -600,9 +652,9 @@ Defined in: [modules/core/src/api/adapter/canvas-surface.ts:291](https://github.
 
 > **getPosition**(): \[`number`, `number`]
 
-Defined in: [modules/core/src/api/adapter/canvas-surface.ts:234](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L234)
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:249](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L249)
 
-#### Returns[​](#returns-17 "Direct link to Returns")
+#### Returns[​](#returns-21 "Direct link to Returns")
 
 \[`number`, `number`]
 
@@ -616,21 +668,21 @@ Defined in: [modules/core/src/api/adapter/canvas-surface.ts:234](https://github.
 
 > **resize**(`size`): `void`
 
-Defined in: [modules/core/src/api/adapter/canvas-surface.ts:313](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L313)
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:330](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L330)
 
-#### Parameters[​](#parameters-3 "Direct link to Parameters")
+#### Parameters[​](#parameters-5 "Direct link to Parameters")
 
 ##### size[​](#size "Direct link to size")
 
-###### height[​](#height-1 "Direct link to height")
+###### height[​](#height-2 "Direct link to height")
 
 `number`
 
-###### width[​](#width-1 "Direct link to width")
+###### width[​](#width-2 "Direct link to width")
 
 `number`
 
-#### Returns[​](#returns-18 "Direct link to Returns")
+#### Returns[​](#returns-22 "Direct link to Returns")
 
 `void`
 
@@ -648,21 +700,21 @@ Use canvasContext.setDrawingBufferSize()
 
 > **setDrawingBufferSize**(`width`, `height`): `void`
 
-Defined in: [modules/core/src/api/adapter/canvas-surface.ts:255](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L255)
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:277](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L277)
 
 Request a deferred resize. If canvas dimensions differ from their values at the latest pending request when it is applied, the current canvas dimensions take precedence.
 
-#### Parameters[​](#parameters-4 "Direct link to Parameters")
+#### Parameters[​](#parameters-6 "Direct link to Parameters")
 
-##### width[​](#width-2 "Direct link to width")
-
-`number`
-
-##### height[​](#height-2 "Direct link to height")
+##### width[​](#width-3 "Direct link to width")
 
 `number`
 
-#### Returns[​](#returns-19 "Direct link to Returns")
+##### height[​](#height-3 "Direct link to height")
+
+`number`
+
+#### Returns[​](#returns-23 "Direct link to Returns")
 
 `void`
 
@@ -676,15 +728,15 @@ Request a deferred resize. If canvas dimensions differ from their values at the 
 
 > **setProps**(`props`): `this`
 
-Defined in: [modules/core/src/api/adapter/canvas-surface.ts:214](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L214)
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:229](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L229)
 
-#### Parameters[​](#parameters-5 "Direct link to Parameters")
+#### Parameters[​](#parameters-7 "Direct link to Parameters")
 
 ##### props[​](#props-2 "Direct link to props")
 
 `MutableCanvasContextProps`
 
-#### Returns[​](#returns-20 "Direct link to Returns")
+#### Returns[​](#returns-24 "Direct link to Returns")
 
 `this`
 
@@ -698,9 +750,9 @@ Defined in: [modules/core/src/api/adapter/canvas-surface.ts:214](https://github.
 
 > **toString**(): `string`
 
-Defined in: [modules/core/src/api/adapter/canvas-surface.ts:150](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L150)
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:168](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L168)
 
-#### Returns[​](#returns-21 "Direct link to Returns")
+#### Returns[​](#returns-25 "Direct link to Returns")
 
 `string`
 
@@ -714,9 +766,9 @@ Defined in: [modules/core/src/api/adapter/canvas-surface.ts:150](https://github.
 
 > **updatePosition**(): `void`
 
-Defined in: [modules/core/src/api/adapter/canvas-surface.ts:506](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L506)
+Defined in: [modules/core/src/api/adapter/canvas-surface.ts:519](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L519)
 
-#### Returns[​](#returns-22 "Direct link to Returns")
+#### Returns[​](#returns-26 "Direct link to Returns")
 
 `void`
 
@@ -732,13 +784,13 @@ Defined in: [modules/core/src/api/adapter/canvas-surface.ts:506](https://github.
 
 Defined in: [modules/core/src/api/adapter/canvas-surface.ts:73](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L73)
 
-#### Parameters[​](#parameters-6 "Direct link to Parameters")
+#### Parameters[​](#parameters-8 "Direct link to Parameters")
 
 ##### canvas[​](#canvas-1 "Direct link to canvas")
 
 `unknown`
 
-#### Returns[​](#returns-23 "Direct link to Returns")
+#### Returns[​](#returns-27 "Direct link to Returns")
 
 `canvas is HTMLCanvasElement`
 
@@ -754,13 +806,13 @@ Defined in: [modules/core/src/api/adapter/canvas-surface.ts:73](https://github.c
 
 Defined in: [modules/core/src/api/adapter/canvas-surface.ts:77](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L77)
 
-#### Parameters[​](#parameters-7 "Direct link to Parameters")
+#### Parameters[​](#parameters-9 "Direct link to Parameters")
 
 ##### canvas[​](#canvas-2 "Direct link to canvas")
 
 `unknown`
 
-#### Returns[​](#returns-24 "Direct link to Returns")
+#### Returns[​](#returns-28 "Direct link to Returns")
 
 `canvas is OffscreenCanvas`
 

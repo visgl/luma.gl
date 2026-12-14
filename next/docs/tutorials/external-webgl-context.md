@@ -53,17 +53,7 @@ map.on('load', async () => {
 
   const webglContext = map.getCanvas().getContext('webgl2') as WebGL2RenderingContext
 
-  const device = await webgl2Adapter.attach(webglContext, {
-
-    createCanvasContext: {autoResize: false}
-
-  })
-
-
-
-  // Keep the WebGLCanvasContext aligned with MapLibre's drawing buffer
-
-  device.canvasContext.resize({width: webglContext.drawingBufferWidth, height: webglContext.drawingBufferHeight})
+  const device = await webgl2Adapter.attach(webglContext)
 
 
 
@@ -140,43 +130,9 @@ map.on('load', async () => {
 })
 ```
 
-## Handle map resizes[​](#handle-map-resizes "Direct link to Handle map resizes")
+## Map resizes[​](#map-resizes "Direct link to Map resizes")
 
-Because the context comes from MapLibre, luma.gl cannot resize it automatically. Listen for MapLibre `resize` events and keep the `WebGLCanvasContext` in sync:
-
-```
-map.on('resize', () => {
-
-  const webglContext = map.getCanvas().getContext('webgl2') as WebGL2RenderingContext
-
-  device.canvasContext.resize({
-
-    width: webglContext.drawingBufferWidth,
-
-    height: webglContext.drawingBufferHeight
-
-  })
-
-})
-```
-
-If you are matching an overlaid map canvas such as deck.gl `MapboxOverlay` or a MapLibre custom overlay that still sizes its drawing buffer with legacy `Math.round(css * devicePixelRatio)` logic, opt into compatibility sizing when creating the canvas context:
-
-```
-const device = await webgl2Adapter.attach(webglContext, {
-
-  createCanvasContext: {
-
-    autoResize: false,
-
-    pixelSizeSource: 'css-dpr'
-
-  }
-
-})
-```
-
-Keep the default `'exact'` mode when you want luma.gl to track the browser's precise device-pixel content box.
+MapLibre sizes its canvas. When attaching to a WebGL context, luma.gl disables automatic resize requests by default and follows the drawing buffer on each frame. You can omit the map resize listener. Call `setDrawingBufferSize()` only when you intend to resize the shared canvas, since changing its dimensions clears the map's buffers.
 
 ## See it in action[​](#see-it-in-action "Direct link to See it in action")
 

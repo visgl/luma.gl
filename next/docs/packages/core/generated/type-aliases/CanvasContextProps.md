@@ -26,7 +26,7 @@ Defined in: [modules/core/src/api/adapter/canvas-surface.ts:44](https://github.c
 
 Defined in: [modules/core/src/api/adapter/canvas-surface.ts:42](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L42)
 
-Whether to track window resizes.
+Whether CSS and pixel ratio changes request drawing buffer resizes. Defaults to true.
 
 ***
 
