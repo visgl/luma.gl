@@ -28,17 +28,14 @@ import {
   GPUGraphOperationContracts,
   resolveGPUGraphDeclarations
 } from './gpu-graph-declarations';
-import {GPUGraphVector, type GPUGraphScalar, type GPUGraphVectorFormat} from '../gpu-graph-value';
+import type {GPUGraphVector, GPUGraphScalar, GPUGraphVectorFormat} from '../gpu-graph-value';
 import {GPUCompositeOperation, isGPUGraphStep, type GPUGraphEntry} from '../gpu-operation';
 import {GPUConditionalOperation, GPULoopOperation} from '../operations/gpu-control-flow-operation';
 import {
   GPUExpressionStep,
-  parsedExpression,
-  getGPUExpressionReferences,
+  expressionPlanner,
   type GPUExpression,
-  type GPUExpressionRowFormat,
-  isGPUExpressionRowFormat,
-  getGPUExpressionFormat
+  type GPUExpressionRowFormat
 } from '../expressions/gpu-expression-step';
 
 import {
@@ -258,56 +255,16 @@ export class GPUExpressionProgram {
         continue;
       }
       try {
-        const output = declarations.get(operation.output);
-        if (!output || !isGPUExpressionRowFormat(output.format))
-          throw new Error(
-            `Expression output ${operation.output} must declare a 32-bit numeric row of width 1–4`
-          );
-        const expression =
-          (contract as GPUExpressionStep['contract'])?.[parsedExpression] ??
-          operation.definition.getContract(operation)[parsedExpression];
-        const references = getGPUExpressionReferences(expression);
-        if (references.includes(operation.output))
-          throw new Error(`Reads ${operation.output} before it is produced`);
-        const formats = new Map<string, GPUExpressionRowFormat>();
-        for (const name of references) {
-          const declaration = declarations.get(name);
-          if (!declaration || !isGPUExpressionRowFormat(declaration.format))
-            throw new Error(
-              `Expression input ${name} must declare a 32-bit numeric row of width 1–4`
-            );
-          formats.set(name, declaration.format);
-          if (!available.has(name)) throw new Error(`Reads ${name} before it is produced`);
-        }
-        if (
-          this.scalars.some(scalar => scalar.id === output.id) &&
-          references.some(name => this.vectors.some(vector => vector.id === name))
-        )
-          throw new Error(`Vector expression cannot write scalar ${operation.output}`);
-        if (
-          this.vectors.some(vector => vector.id === operation.output) &&
-          !references.some(name => this.vectors.some(vector => vector.id === name)) &&
-          !(
-            output instanceof GPUGraphVector &&
-            output.role === 'value' &&
-            output.length !== undefined
+        expressionPlans.push(
+          operation.definition[expressionPlanner].planExpressionStep(
+            operation,
+            contract,
+            declarations,
+            available,
+            this.initializedScalars[index]
           )
-        )
-          throw new Error(
-            `Vector expression ${operation.output} requires a vector input to determine its shape`
-          );
-        const format = getGPUExpressionFormat(expression, formats);
-        if (output.format !== format)
-          throw new Error('Expression result type must match its output declaration');
+        );
         available.add(operation.output);
-        expressionPlans.push({
-          operation,
-          expression,
-          format,
-          formats,
-          references,
-          gpuScalarInputs: references.filter(name => this.initializedScalars[index].has(name))
-        });
       } catch (error) {
         if (error instanceof Error)
           throw new Error(`${operation.id}: ${error.message}`, {cause: error});

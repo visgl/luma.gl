@@ -23,7 +23,7 @@ export const BUNDLE_SIZE_FIXTURES = [
     excludeModules: [
       ...graphDiagnostics,
       ...graphOptionalResources,
-      'vendor/jsep/runtime',
+      'vendor/jsep/runtime', 'gpu-expression-validation', 'gpu-expression-fusion', 'gpu-state-update',
       'gpu-group-aggregation', 'gpu-reduction', 'gpu-adaptive-spmv', 'gpu-dot-product-scalar',
       'gpu-expression-kernel', 'webgl-expression-kernel', 'gpu-shader-pass-kernel', 'backend-registry'
     ],
