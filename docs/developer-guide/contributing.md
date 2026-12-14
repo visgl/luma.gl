@@ -66,6 +66,8 @@ Use Vitest for new coverage, and remove temporary `test.only` calls before commi
 The `test` workflow runs on `merge_group: checks_requested` so GitHub can validate
 queued changes against the current `master` and earlier queue entries. Its concurrency
 key uses the queue ref, keeping independent merge groups separate from PR runs.
+New commits cancel superseded runs on a PR. On master, the active run finishes
+and only the latest pending push waits for it.
 
 Queue runs include three general browser shards, two compute shards, Node tests,
 package builds, GPU presentation, lint, examples, and the website build. PRs that touch
@@ -244,6 +246,9 @@ without coverage instrumentation. The standard local headless suite includes the
 full-duration specs; release CI uses a separate group that excludes the endurance
 qualification. Scheduled and manually dispatched physics workflows run both the
 regular native physics suite and the full endurance matrix on the same Mac.
+Master retains 120 Hz coverage for all three stack scenarios and 240 Hz coverage
+for the eight-box stack. Six short 240 Hz heavy-load and offset-stack cases run
+in the nightly and manual endurance group and remain in release and local suites.
 To qualify a branch before merging, dispatch **Physics endurance** on that branch.
 
 #### Benchmarks and visual checks

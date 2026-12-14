@@ -91,6 +91,7 @@ test.each([
   expect(entries.filter(entry => entry.runner === 'macos-15')).toHaveLength(
     eventName === 'push' ? 1 : 0
   );
+  expect(workflow.concurrency['cancel-in-progress']).toBe("${{ github.event_name != 'push' }}");
   expect(workflow.on.merge_group.types).toEqual(['checks_requested']);
   expect(workflow.jobs.test.needs).toContain('browser_coverage');
 });
@@ -121,7 +122,11 @@ test('browser group selection fails closed on unknown values', () => {
 });
 
 test('release selection keeps simulation qualification in the endurance suite', () => {
-  expect(getReleaseQualificationExcludes('release')).toEqual(PHYSICS_ENDURANCE_TEST_PATTERNS);
+  const highFrequency = 'modules/graph/test/gpu-physics/rigid-body-stack-high-frequency.spec.ts';
+  expect(PHYSICS_ENDURANCE_TEST_PATTERNS).toContain(highFrequency);
+  expect(getReleaseQualificationExcludes('release')).toEqual(
+    PHYSICS_ENDURANCE_TEST_PATTERNS.filter(path => path !== highFrequency)
+  );
   expect(getReleaseQualificationExcludes('release')).toContain(
     'modules/graph/test/gpu-physics/domino-spiral.spec.ts'
   );
@@ -169,6 +174,7 @@ test('full material conformance remains scheduled and cannot silently omit a cas
       'modules/anari/test/engine/ray-gltf-unlit-tangents.spec.ts',
       'modules/anari/test/engine/ray-shadow-visibility.spec.ts',
       'modules/anari/test/engine/ray-material*',
+      'modules/anari/test/engine/ray-secondary-emitter-*',
       'modules/shaders/src/**',
       'modules/core/src/**'
     ])
@@ -202,9 +208,11 @@ test('full material conformance remains scheduled and cannot silently omit a cas
   expect(verification).toContain('<skipped');
   for (const path of RENDER_CONFORMANCE_TEST_PATTERNS) {
     const source = readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
-    if (path.endsWith('ray-secondary-emitter-mis.spec.ts')) {
-      expect(source).toContain("const TRANSPORT_MODES = ['diffuse', 'pbr']");
-      expect(source.match(/^it\.each\(\s*TRANSPORT_MODES\s*\)/gm), path).toHaveLength(3);
+    if (path.endsWith('ray-secondary-emitter-unfiltered.spec.ts')) {
+      expect(source).toContain('it.for(');
+    } else if (path.includes('/ray-secondary-emitter-')) {
+      const transportMode = path.endsWith('-diffuse.spec.ts') ? 'diffuse' : 'pbr';
+      expect(source).toContain(`registerEmitterTests('${transportMode}')`);
     } else if (path.endsWith('ray-gltf-unlit-tangents.spec.ts')) {
       expect(source.match(/^it\.each\(/gm), path).toHaveLength(1);
       expect(source.match(/^it\(/gm), path).toHaveLength(2);

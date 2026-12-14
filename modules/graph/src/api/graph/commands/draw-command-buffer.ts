@@ -57,6 +57,32 @@ export type DrawCommandBufferProps = {
   ownsBuffer?: boolean;
 };
 
+/** A single graph record shared by compute producers and a render pass. */
+export type DrawCommandView = {
+  readonly type: 'draw' | 'draw-indexed';
+  readonly buffer: GPUGraphBufferHandle;
+  readonly byteOffset: number;
+  /** Packed one-word view suitable for compaction and bounded gathers. */
+  readonly instanceCount: GPUGraphDataView<'uint32'>;
+};
+
+/** Reference one packed record in a named uint32 graph vector. */
+export type GraphDrawCommand = {
+  /** Named vector containing the records. */
+  source: string;
+  /** Layout shared by all records in the vector. */
+  type: DrawCommandView['type'];
+  /** Zero-based record position within the vector. */
+  index: number;
+};
+
+/** Byte stride of one packed indirect draw record. */
+export function getDrawRecordByteLength(type: DrawCommandView['type']): number {
+  return (
+    (type === 'draw-indexed' ? DRAW_INDEXED_RECORD_WORDS : DRAW_RECORD_WORDS) * UINT32_BYTE_LENGTH
+  );
+}
+
 /** Typed command-graph views over one indirect-command buffer. */
 export type DrawCommandBufferView = {
   type: 'draw' | 'draw-indexed';
@@ -115,9 +141,7 @@ export class DrawCommandBuffer {
     this.id = props.id ?? 'draw-command-buffer';
     this.type = props.type;
     this.capacity = capacity;
-    this.recordByteLength =
-      (props.type === 'draw-indexed' ? DRAW_INDEXED_RECORD_WORDS : DRAW_RECORD_WORDS) *
-      UINT32_BYTE_LENGTH;
+    this.recordByteLength = getDrawRecordByteLength(props.type);
     const byteLength = capacity * this.recordByteLength;
     const requiredUsage = Buffer.STORAGE | Buffer.INDIRECT | Buffer.COPY_DST | Buffer.COPY_SRC;
 
@@ -177,7 +201,7 @@ export class DrawCommandBuffer {
   importToGraph<Parameters>(
     graph: GPUCommandGraph<Parameters>,
     id: string = this.id
-  ): DrawCommandBufferView {
+  ): DrawCommandBufferView & {getCommand(index: number): DrawCommandView} {
     if (graph.device !== this.device) {
       throw new Error('DrawCommandBuffer graph must use the command buffer device');
     }
@@ -191,6 +215,16 @@ export class DrawCommandBuffer {
       capacity: this.capacity,
       recordByteLength: this.recordByteLength,
       buffer,
+      getCommand: index => ({
+        type: this.type,
+        buffer,
+        byteOffset: this.getCommandByteOffset(index),
+        instanceCount: graph.createDataView(buffer, {
+          format: 'uint32',
+          length: 1,
+          byteOffset: this.getInstanceCountByteOffset(index)
+        })
+      }),
       words: graph.createDataView(buffer, {
         format: 'uint32',
         length: this.capacity * recordWords
@@ -250,8 +284,7 @@ function makeCommandData(
   capacity: number,
   commands: DrawCommand[] | DrawIndexedCommand[]
 ): Uint32Array {
-  const recordByteLength =
-    (type === 'draw-indexed' ? DRAW_INDEXED_RECORD_WORDS : DRAW_RECORD_WORDS) * UINT32_BYTE_LENGTH;
+  const recordByteLength = getDrawRecordByteLength(type);
   const data = new ArrayBuffer(capacity * recordByteLength);
   const view = new DataView(data);
   commands.forEach((command, commandIndex) => {

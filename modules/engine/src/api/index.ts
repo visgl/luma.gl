@@ -76,6 +76,8 @@ export {FlatController, RectangleSelectController} from './controls/flat-control
 export type {ModelDrawOptions} from './model/gpu-vector-model';
 export type {ModelGraphOutputs} from './model/model-graph-outputs';
 export type {ModelProps} from './model/model';
+export {gpuModel} from './model/gpu-model';
+export type {GPUModelProps} from './model/gpu-model';
 export {Model} from './model/model';
 
 // Transforms
@@ -194,7 +196,7 @@ export type {
 } from './passes/effect-renderer';
 export {EffectRenderer} from './passes/effect-renderer';
 export type {SceneCapturePassDefinition} from './passes/scene-capture-pass';
-export {encodeSceneCapturePass} from './passes/scene-capture-pass';
+export {addSceneCapturePass, encodeSceneCapturePass} from './passes/scene-capture-pass';
 
 export {Swap} from './compute/swap';
 export {SwapBuffers} from './compute/swap';

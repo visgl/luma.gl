@@ -24,7 +24,7 @@ on:
       - 'modules/anari/test/engine/ray-shadow-visibility.spec.ts'
       - 'modules/anari/test/engine/ray-material*'
       - 'modules/anari/test/engine/ray-alpha-pixels.spec.ts'
-      - 'modules/anari/test/engine/ray-secondary-emitter-mis.spec.ts'
+      - 'modules/anari/test/engine/ray-secondary-emitter-*'
       - 'modules/anari/test/engine/ray-environment-lighting.spec.ts'
       - 'modules/anari/test/engine/ray-secondary-texture-filtering.spec.ts'
       - 'modules/shaders/src/**'
@@ -132,5 +132,5 @@ jobs:
             assert.doesNotMatch(report, /<skipped(?:\s|\/>|>)/, `Shard ${shard} skipped a case`);
             totalTests += Number(testCount[1]);
           }
-          assert.equal(totalTests, 52, 'Expected all 52 material transport cases');
+          assert.equal(totalTests, 54, 'Expected all 54 material transport cases');
           NODE

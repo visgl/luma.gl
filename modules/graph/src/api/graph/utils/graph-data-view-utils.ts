@@ -149,6 +149,9 @@ export function createTransientView<T extends GPUVectorFormat, Parameters>(
   const buffer = graph.createTransientBuffer({
     id,
     byteLength: Math.max(length, 1) * formatInfo.byteLength,
+    ...(usage & Buffer.INDEX && (format === 'uint32' || format === 'uint16')
+      ? {indexType: format}
+      : {}),
     usage
   });
   return graph.createDataView(buffer, {format, length});

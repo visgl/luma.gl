@@ -14,7 +14,7 @@ native physics weights separately with `scripts/ci/browser-timings.mjs`. Compare
 actual job durations after changing weights, not only predicted bucket totals.
 
 **Render conformance** runs nightly, on manual dispatch, and on PRs changing
-the relevant tests, renderer dependencies, or scheduling. Its 52 cases include
+the relevant tests, renderer dependencies, or scheduling. Its 54 cases include
 glTF unlit shading, tangent handedness, and shadow visibility. The workflow checks
 GPU availability and rejects skipped cases. Every PR still runs the material smoke
 test and the remaining general ray tracing regressions.

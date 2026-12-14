@@ -156,8 +156,10 @@ export class GPUExpressionProgram {
       const contract = this.contracts.get(operation);
       if (!contract) return false;
       if (!contract.values.some(use => getGPUOperationValueName(use.value) === name)) continue;
-      if (!(acceptsStridedRows in operation) && !(operation instanceof GPUCopyOperation))
-        return false;
+      if (!(operation instanceof GPUCopyOperation)) {
+        const supported = acceptsStridedRows in operation && operation[acceptsStridedRows];
+        if (supported !== true && !(supported && supported.has(name))) return false;
+      }
       used = true;
     }
     return used;

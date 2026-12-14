@@ -9,7 +9,7 @@ export type BrowserTestGroup =
   | 'physics-endurance'
   | 'render-conformance'
   | (typeof BROWSER_TEST_GROUPS)[number];
-export const PHYSICS_ENDURANCE_TEST_PATTERNS = [
+const LONG_RUNNING_PHYSICS_TEST_PATTERNS = [
   'modules/graph/test/gpu-physics/domino-spiral.spec.ts',
   'modules/graph/test/gpu-physics/rigid-body-block-contacts-endurance.spec.ts',
   'modules/graph/test/gpu-physics/rigid-body-difficult-stacks.spec.ts',
@@ -17,6 +17,11 @@ export const PHYSICS_ENDURANCE_TEST_PATTERNS = [
   'modules/graph/test/gpu-physics/rigid-body-offset-stacks.spec.ts',
   'modules/graph/test/gpu-physics/rigid-body-stack-stability-endurance.spec.ts',
   'modules/graph/test/gpu-physics/rigid-body-rotating-contact-endurance.spec.ts'
+];
+// The short 240 Hz permutations also remain part of local and release testing.
+export const PHYSICS_ENDURANCE_TEST_PATTERNS = [
+  ...LONG_RUNNING_PHYSICS_TEST_PATTERNS,
+  'modules/graph/test/gpu-physics/rigid-body-stack-high-frequency.spec.ts'
 ];
 /** Full material transport matrices run nightly and when their implementation changes. */
 export const RENDER_CONFORMANCE_TEST_PATTERNS = [
@@ -37,7 +42,9 @@ export const RENDER_CONFORMANCE_TEST_PATTERNS = [
   'modules/anari/test/engine/ray-material-dispersion.spec.ts',
   'modules/anari/test/engine/ray-material-rough-dielectric.spec.ts',
   'modules/anari/test/engine/ray-material-sidedness.spec.ts',
-  'modules/anari/test/engine/ray-secondary-emitter-mis.spec.ts',
+  'modules/anari/test/engine/ray-secondary-emitter-diffuse.spec.ts',
+  'modules/anari/test/engine/ray-secondary-emitter-pbr.spec.ts',
+  'modules/anari/test/engine/ray-secondary-emitter-unfiltered.spec.ts',
   'modules/anari/test/engine/ray-environment-lighting.spec.ts',
   'modules/anari/test/engine/ray-material-occlusion.spec.ts',
   'modules/anari/test/engine/ray-secondary-texture-filtering.spec.ts',
@@ -63,5 +70,5 @@ export function getBrowserTestGroup(value: string | undefined): BrowserTestGroup
 
 /** Keep application-scale simulation qualification in physics CI, outside npm release gates. */
 export function getReleaseQualificationExcludes(group: BrowserTestGroup): string[] {
-  return group === 'release' ? PHYSICS_ENDURANCE_TEST_PATTERNS : [];
+  return group === 'release' ? LONG_RUNNING_PHYSICS_TEST_PATTERNS : [];
 }

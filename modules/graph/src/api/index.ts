@@ -174,6 +174,8 @@ export {GPUSceneDrawGeneration} from './scene/gpu-scene-draw-generation';
 export type {GPUSceneRecord} from './scene/gpu-scene';
 export {GPUSceneResourceGroups} from './scene/gpu-scene-resource-groups';
 export {GPUVirtualGeometrySelection} from './scene/gpu-virtual-geometry-selection';
+export {GPURowSelection, type GPURowSelectionProps} from './scene/gpu-row-selection';
+export type {GPURowSelectionMask} from './graph/utils/graph-data-view-utils';
 export {GPUVisibilityWorkflow} from './scene/gpu-visibility-workflow';
 export type {GPUVisibilityWorkflowProps} from './scene/gpu-visibility-workflow';
 export type {GPUVirtualGeometrySelectionProps} from './scene/gpu-virtual-geometry-selection';
@@ -457,6 +459,14 @@ export type {
 } from './graph/operations/gpu-semantic-vector-operation';
 export {GPUGraphCSRMatrix, gpuSparseMatVec} from './graph/operations/gpu-semantic-spmv';
 export type {GPUSparseMatVecProps} from './graph/operations/gpu-semantic-spmv';
+export {createDrawOperation} from './graph/operations/gpu-draw-operation';
+export type {
+  GPUDrawProps,
+  GPUCommandDrawProps,
+  GPUDrawOperation,
+  GPUDrawPipeline
+} from './graph/operations/gpu-draw-operation';
+export type {GraphDrawCommand} from './graph/commands/draw-command-buffer';
 export {gpuRender} from './graph/operations/gpu-render-operation';
 export type {GPURenderProps} from './graph/operations/gpu-render-operation';
 
@@ -491,7 +501,7 @@ export {DispatchCommandBuffer} from './graph/commands/dispatch-command-buffer';
 
 export {DrawCommandBuffer} from './graph/commands/draw-command-buffer';
 
-export type {DrawCommandBufferView} from './graph/commands/draw-command-buffer';
+export type {DrawCommandBufferView, DrawCommandView} from './graph/commands/draw-command-buffer';
 
 export {GPUReadbackRing, GPUReadbackTicket} from './graph/execution/gpu-readback-ring';
 
