@@ -73,12 +73,10 @@ export class WebGLPresentationContext extends PresentationContext {
       canvas.height !== height ||
       sourceWidth > width ||
       sourceHeight > height ||
-      (sourceWidth < width && sourceWidth !== gl.drawingBufferWidth) ||
-      (sourceHeight < height && sourceHeight !== gl.drawingBufferHeight)
+      sourceWidth !== gl.drawingBufferWidth ||
+      sourceHeight !== gl.drawingBufferHeight
     ) {
-      throw new Error(
-        `${this[Symbol.toStringTag]}(${this.id}): Default canvas ${canvas.width}x${canvas.height} (buffer ${sourceWidth}x${sourceHeight}) does not match presentation size ${width}x${height}`
-      );
+      throw new Error(`${this}: Source size does not match presentation canvas`);
     }
 
     this.context2d.clearRect(0, 0, width, height);
