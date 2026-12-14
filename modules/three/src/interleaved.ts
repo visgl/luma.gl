@@ -144,9 +144,6 @@ export class ThreeDeckInterleaved {
       const canvasContext = this.deck.getCanvasContext()!;
       canvasContext.cssWidth = width;
       canvasContext.cssHeight = height;
-      // Follow Three's existing drawing buffer without assigning canvas.width/height (which
-      // would erase its depth). luma only updates framebuffer metadata when sizes agree.
-      canvasContext.setDrawingBufferSize(canvas.width, canvas.height);
       this.deck.setProps({
         useDevicePixels: this.renderer.getPixelRatio(),
         views: new ThreeCameraView({id: 'three-camera', width, height, controller: false}),

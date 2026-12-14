@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {expect, it} from 'vitest';
+import {expect, it, vi} from 'vitest';
 import type {CanvasContextProps, PresentationContextProps} from '@luma.gl/core/api';
 import {CanvasContext, PresentationContext, Framebuffer} from '@luma.gl/core/api';
 import {isBrowser} from 'probe.gl/env';
@@ -106,6 +106,33 @@ function createContextSuite(
   label: string,
   createContext: () => CanvasContext | PresentationContext
 ) {
+  it(`${label} follows the canvas between requests and only reconciles the backend on a size change`, () => {
+    const context = createContext();
+    const {canvas} = context;
+    const resize = vi.spyOn(context as any, '_resizeDevice');
+    try {
+      context._resizeDrawingBufferIfNeeded();
+      canvas.width = 321;
+      expect(context.getDrawingBufferSize()).toEqual([321, canvas.height]);
+      expect(context.drawingBufferWidth).toBe(321);
+      expect(resize).not.toHaveBeenCalled();
+      context._resizeDrawingBufferIfNeeded();
+      context._resizeDrawingBufferIfNeeded();
+      expect(resize).toHaveBeenCalledTimes(1);
+
+      context.setDrawingBufferSize(200, 100);
+      expect(context.getDrawingBufferSize()).toEqual([200, 100]);
+      expect(canvas.width).toBe(321);
+      context.setDrawingBufferSize(canvas.width, canvas.height);
+      expect(context.drawingBufferWidth).toBe(321);
+      context._resizeDrawingBufferIfNeeded();
+      expect(resize).toHaveBeenCalledTimes(1);
+    } finally {
+      resize.mockRestore();
+      context.destroy();
+    }
+  });
+
   it(`${label} applies a pending resize when canvas dimensions return to their snapshot`, () => {
     const canvasContext = createContext();
     canvasContext.setDrawingBufferSize(100, 50);
@@ -128,6 +155,8 @@ function createContextSuite(
     canvasContext.setDrawingBufferSize(300, 150);
     canvasContext.canvas.width = 640;
     canvasContext.canvas.height = 480;
+    expect(canvasContext.getDrawingBufferSize()).toEqual([640, 480]);
+    expect(canvasContext.drawingBufferHeight).toBe(480);
     canvasContext._resizeDrawingBufferIfNeeded();
     expect(canvasContext.getDrawingBufferSize()).toEqual([640, 480]);
     canvasContext.destroy();
