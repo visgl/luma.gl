@@ -2,6 +2,14 @@
 
 ## v10.0
 
+### v10.0.6
+
+- Reuse GPU Graph schedules, framebuffers, and scratch storage. Redraw incremental frames from cached GPU batches and skip unused expression work.
+- Add Graph device compatibility checks, command tracing and replay, and GPU-driven visibility for indirect draws.
+- Share GPU selections across Arrow workflows, raster summaries, neighbor search, and grouped aggregation. Draw Graph results directly with Model.
+- Follow canvas resizes and skip rendering when a canvas is empty. Breaking change: getCurrentFramebuffer can return null. See the [upgrade guide](docs/upgrade-guide.md).
+- Fix standalone example assets and persistence, and reduce Graph bundle size.
+
 ### v10.0.5
 
 - Move SimpleGraph workloads to GPUGraph and remove the SimpleGraph import. GPUGraph now runs supported expression, row, and render operations on WebGL 2.
