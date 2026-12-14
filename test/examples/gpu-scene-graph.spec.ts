@@ -28,6 +28,8 @@ describe('GPU conventional scene graph explorer', () => {
       explorer = new GPUSceneGraphAnimationLoopTemplate({device});
       const state = explorer as unknown as {
         resources: {
+          width: number;
+          height: number;
           compiled: {stats: {nodeOrder: string[]}};
           scene: {
             activeCount: number;
@@ -88,6 +90,13 @@ describe('GPU conventional scene graph explorer', () => {
         explorer.onRender({device});
         device.submit();
         expect(state.resources.compiled).not.toBe(compiled);
+        // A host resize can supersede a deferred request during framebuffer acquisition.
+        canvasContext.setDrawingBufferSize(size[0] + 2, size[1] + 2);
+        canvasContext.canvas.width = size[0] + 3;
+        canvasContext.canvas.height = size[1] + 3;
+        explorer.onRender({device});
+        device.submit();
+        expect([state.resources.width, state.resources.height]).toEqual([size[0] + 3, size[1] + 3]);
         expect(state.resources.scene).toBe(scene);
         expect(state.resources.commands).toBe(commands);
         expect(scene.activeCount).toBe(SCENE_GRAPH_CAPACITY - 1);
