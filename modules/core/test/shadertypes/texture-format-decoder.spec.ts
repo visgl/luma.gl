@@ -4,10 +4,12 @@
 
 import {expect, it} from 'vitest';
 import {
+  DeviceFeatures,
   textureFormatDecoder,
   type TextureFormat,
   type TextureFormatCapabilities
 } from '@luma.gl/core/api';
+import {NullDevice} from '@luma.gl/core/test-utils';
 
 // biome-ignore format: preserve layout
 const TEST_CASES: {format: TextureFormat, result: any}[] = [
@@ -96,4 +98,30 @@ it('bytesPerPixelFromFormat', () => {
   expect(bytesPerPixelFromFormat('r32float'), 'r32float = 4 B/px').toBe(4);
   expect(bytesPerPixelFromFormat('rgba32float'), 'rgba32float = 16 B/px').toBe(16);
   void 0;
+});
+
+it('checks float texture filtering against the device features', () => {
+  const without = new NullDevice({});
+  const withFeature = new NullDevice({});
+  try {
+    withFeature.features = new DeviceFeatures(['float32-filterable']);
+    for (const format of ['rgba32float', 'rg32float', 'r32float'] as const) {
+      expect(without.isTextureFormatFilterable(format)).toBe(false);
+      expect(withFeature.isTextureFormatFilterable(format)).toBe(true);
+    }
+    expect(without.isTextureFormatFilterable('rgba8unorm')).toBe(true);
+    expect(without.isTextureFormatFilterable('r16uint')).toBe(false);
+  } finally {
+    without.destroy();
+    withFeature.destroy();
+  }
+});
+
+it('preserves the feature required for linear float filtering', () => {
+  for (const format of ['r32float', 'rg32float', 'rgba32float'] as const) {
+    expect(textureFormatDecoder.getCapabilities(format).filter).toBe('float32-filterable');
+  }
+  for (const format of ['r16float', 'rg16float', 'rgba16float'] as const) {
+    expect(textureFormatDecoder.getCapabilities(format).filter).toBe('float16-filterable-webgl');
+  }
 });

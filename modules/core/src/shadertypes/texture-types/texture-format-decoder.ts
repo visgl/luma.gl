@@ -149,7 +149,9 @@ function getTextureFormatCapabilities(format: TextureFormat): TextureFormatCapab
   // Only uncompressed color formats can be used as color-renderable attachments.
   formatCapabilities.render &&= !isDepthStencil && !isCompressed;
   // signed and integer formats are not filterable
-  formatCapabilities.filter &&= !isDepthStencil && !isSigned && !isInteger && !isWebGLSpecific;
+  if (isDepthStencil || isSigned || isInteger || isWebGLSpecific) {
+    formatCapabilities.filter = false;
+  }
 
   return formatCapabilities;
 }
