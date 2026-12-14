@@ -18,8 +18,6 @@ import type {ShaderTranspilerEntryPoints} from '../api/shader-transpiler/shader-
 /** Stateful assembler for unified WGSL shaders. */
 export class WGSLShaderAssembler extends ShaderAssembler {
   readonly shaderLanguage: 'wgsl' = 'wgsl';
-  /** Stable per-run WGSL auto-binding assignments keyed by group/module/binding. */
-  private readonly _wgslBindingRegistry = new Map<string, number>();
 
   /**
    * Assemble a WGSL unified shader.
@@ -63,7 +61,6 @@ export class WGSLShaderAssembler extends ShaderAssembler {
       vertexEntryPoint: entryPoints.vertex,
       fragmentEntryPoint: entryPoints.fragment,
       defines,
-      _bindingRegistry: this._wgslBindingRegistry,
       modules: translated.modules,
       injectionTargets
     });
