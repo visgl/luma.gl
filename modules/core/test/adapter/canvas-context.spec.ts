@@ -72,15 +72,15 @@ class TestPresentationContext extends PresentationContext {
   }
 }
 
-it('getCurrentFramebufferOrNull respects host resizes and propagates backend errors', () => {
+it('getCurrentFramebuffer respects host resizes and propagates backend errors', () => {
   const context = new TestCanvasContext({autoResize: false}, false);
   try {
     context.setDrawingBufferSize(40, 20);
     context.canvas.width = 0;
-    expect(context.getCurrentFramebufferOrNull()).toBeNull();
+    expect(context.getCurrentFramebuffer()).toBeNull();
     expect(context.canvas.width).toBe(0);
     context.canvas.width = 60;
-    expect(() => context.getCurrentFramebufferOrNull()).toThrow('test');
+    expect(() => context.getCurrentFramebuffer()).toThrow('test');
   } finally {
     context.destroy();
   }

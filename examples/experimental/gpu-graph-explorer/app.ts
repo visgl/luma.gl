@@ -454,6 +454,7 @@ export default class GPUGraphExplorerAnimationLoopTemplate extends AnimationLoop
     const framebuffer = device
       .getDefaultCanvasContext()
       .getCurrentFramebuffer({depthStencilFormat: 'depth24plus'});
+    if (!framebuffer) return;
     const frameEncoding = this.diagnostics.encode(this.frameGraph, device.commandEncoder, {
       parameters: {width, height},
       frameTextures: {

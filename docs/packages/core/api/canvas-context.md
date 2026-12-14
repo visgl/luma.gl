@@ -19,13 +19,14 @@ Acquire the current framebuffer once per draw, after any canvas changes. The ren
 ```ts
 const context = device.getDefaultCanvasContext();
 const framebuffer = context.getCurrentFramebuffer();
+if (!framebuffer) return;
 const pass = device.beginRenderPass({framebuffer});
 // Draw here.
 pass.end();
 device.submit();
 ```
 
-If the host can collapse the drawing buffer, use [`getCurrentFramebufferOrNull()`](#zero-sized-canvases) instead.
+The guard skips [zero-sized canvases](#zero-sized-canvases).
 
 ## Canvas Size Management
 
@@ -54,21 +55,11 @@ A canvas is empty for rendering when either `canvas.width` or `canvas.height` is
 
 A CSS width or height of zero alone does not tell you whether the buffer is empty. Automatic resizing requests at least one pixel per axis, even when the element is hidden.
 
-Use `getCurrentFramebufferOrNull()` when the drawing buffer can be empty. It applies any valid pending resize and returns `null` before requesting a WebGPU texture from an empty canvas. Skip the draw and try again on the next frame. Once both dimensions are positive, the same call returns the real framebuffer.
+`getCurrentFramebuffer()` applies any valid pending resize and returns `null` before requesting a WebGPU texture from an empty canvas. Skip that destination, including `present()`, and try again on the next frame. Once both dimensions are positive, the same call returns the real framebuffer.
 
-```ts
-function draw() {
-  const framebuffer = context.getCurrentFramebufferOrNull();
-  if (!framebuffer) return;
+`getDrawingBufferSize()` reports the pending or current size without applying a resize. Use the acquired framebuffer for projection setup because a WebGL allocation may be smaller than requested.
 
-  const pass = device.beginRenderPass({framebuffer});
-  // Draw here.
-  pass.end();
-  device.submit();
-}
-```
-
-`getDrawingBufferSize()` reports the pending or current size without applying a resize. `getCurrentFramebuffer()` assumes a drawable canvas and has no `null` result. Neither getter substitutes a placeholder framebuffer.
+Omitting the framebuffer in `beginRenderPass()` selects the default canvas. On WebGPU that call throws if the default canvas is empty. Acquire explicitly and check for `null` when either dimension can be zero.
 
 ## Canvas Monitoring
 
@@ -147,11 +138,12 @@ device.submit();
 For an explicit target, get the current framebuffer in each frame. Use this example as an alternative to the previous pass.
 
 ```ts
-const renderPass = device.beginRenderPass({
-  framebuffer: device.getDefaultCanvasContext().getCurrentFramebuffer()
-});
-renderPass.end();
-device.submit();
+const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+if (framebuffer) {
+  const renderPass = device.beginRenderPass({framebuffer});
+  renderPass.end();
+  device.submit();
+}
 ```
 
 ### Multiple presentation contexts
@@ -174,11 +166,12 @@ Use a WebGPU device to create another canvas. Keep the context for subsequent fr
 
 ```typescript
 const newCanvasContext = device.createCanvasContext({useDevicePixels: true});
-const renderPass = device.beginRenderPass({
-  framebuffer: newCanvasContext.getCurrentFramebuffer()
-});
-renderPass.end();
-device.submit();
+const framebuffer = newCanvasContext.getCurrentFramebuffer();
+if (framebuffer) {
+  const renderPass = device.beginRenderPass({framebuffer});
+  renderPass.end();
+  device.submit();
+}
 ```
 
 On high-DPI screens, an `HTMLCanvasElement` covers more device pixels than CSS pixels.
@@ -261,17 +254,13 @@ On `Device` instances that support it (see remarks below) additional canvas cont
 - creates a new canvas element with the specified properties,
 - or attaches the context to an existing canvas element
 
-### getCurrentFramebufferOrNull(options?): Framebuffer | null
+### getCurrentFramebuffer(options?): Framebuffer | null
 
-Applies pending resizes synchronously. Returns `null` for an empty canvas before acquiring a WebGPU texture, or if the acquired framebuffer has a zero dimension. The next call can draw normally once the owner restores a positive size. Backend errors still propagate. Accepts the same depth options as `getCurrentFramebuffer()`.
+Applies pending resizes synchronously. Returns `null` for an empty canvas before acquiring a WebGPU texture, or if the acquired framebuffer has a zero dimension. The next call can draw normally once the owner restores a positive size. Backend errors still propagate. Pass `{depthStencilFormat: false}` to omit the WebGPU depth attachment.
 
 ### cssToDevicePixels([x, y], yInvert = true, target?)
 
 Returns the pixel rectangle covered by one CSS pixel. Each axis scales independently. Pass the picking framebuffer as `target` if its dimensions differ from the drawing buffer. Use `false` for a top-left origin.
-
-### getCurrentFramebuffer(): Framebuffer
-
-Acquires the current render target for a drawable canvas. Call once per redraw. If either dimension can be zero, use [`getCurrentFramebufferOrNull()`](#zero-sized-canvases).
 
 ### `setCSSSize(width, height)`
 

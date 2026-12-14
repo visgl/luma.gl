@@ -45,6 +45,7 @@ it('WebGLPresentationContext delegates framebuffer sizing and present()', async 
 
   const presentationContext = device.createPresentationContext({canvas: destinationCanvas});
   const framebuffer = presentationContext.getCurrentFramebuffer();
+  if (!framebuffer) throw new Error('Expected a drawable test canvas');
 
   expect(Boolean(framebuffer), 'presentation context returns a framebuffer').toBe(true);
   expect(defaultCanvas.width, 'default canvas width matches presentation width').toBe(64);
@@ -241,6 +242,7 @@ it('WebGPUPresentationContext renders directly to its destination canvas', async
   destinationCanvas.width = 48;
   expect(presentationContext.getDrawingBufferSize()).toEqual([48, 16]);
   const resized = presentationContext.getCurrentFramebuffer();
+  if (!resized) throw new Error('Expected a drawable test canvas');
   expect(resized.colorAttachments[0].texture.width).toBe(48);
   expect(resized.depthStencilAttachment?.texture.width).toBe(48);
 
@@ -273,6 +275,7 @@ it('WebGPUPresentationContext destroy() releases its depth attachment', async ()
   });
 
   const framebuffer = presentationContext.getCurrentFramebuffer();
+  if (!framebuffer) throw new Error('Expected a drawable test canvas');
   const destroyDepth = vi.spyOn(framebuffer.depthStencilAttachment!.texture, 'destroy');
   const destroyColor = vi.spyOn(framebuffer.colorAttachments[0].texture, 'destroy');
   const destroyFramebuffer = vi.spyOn(framebuffer, 'destroy');
@@ -307,6 +310,7 @@ it('WebGL presentation accepts a clamped buffer but rejects a different source c
   const height = vi.spyOn(device.gl, 'drawingBufferHeight', 'get').mockReturnValue(32);
   try {
     const framebuffer = context.getCurrentFramebuffer();
+    if (!framebuffer) throw new Error('Expected a drawable test canvas');
     expect([framebuffer.width, framebuffer.height]).toEqual([48, 32]);
     context.present();
     expect(drawImage).toHaveBeenCalledWith(source.canvas, 0, 0, 64, 32);
@@ -347,10 +351,21 @@ for (const kind of ['canvas', 'presentation']) {
       const handle = canvas.getContext('webgpu')!;
       const ownerTexture = handle.getCurrentTexture();
       const framebuffer = context.getCurrentFramebuffer();
+      if (!framebuffer) throw new Error('Expected a drawable test canvas');
       expect(handle.getCurrentTexture()).toBe(ownerTexture);
       expect(framebuffer.colorAttachments[0].texture.handle).toBe(ownerTexture);
       expect(framebuffer.depthStencilAttachment?.texture.width).toBe(83);
       expect(framebuffer.depthStencilAttachment?.texture.height).toBe(47);
+      canvas.height = 0;
+      const acquire = vi.spyOn(handle, 'getCurrentTexture');
+      try {
+        expect(context.getCurrentFramebuffer()).toBeNull();
+        expect(acquire).not.toHaveBeenCalled();
+        canvas.height = 31;
+        expect(context.getCurrentFramebuffer()?.getViewport()).toEqual([0, 0, 83, 31]);
+      } finally {
+        acquire.mockRestore();
+      }
     } finally {
       context.destroy();
     }
@@ -376,14 +391,14 @@ for (const backend of ['webgpu', 'webgl']) {
     const acquire =
       device.type === 'webgpu' ? vi.spyOn(canvas.getContext('webgpu')!, 'getCurrentTexture') : null;
     try {
-      expect(context.getCurrentFramebufferOrNull()).toBeNull();
+      expect(context.getCurrentFramebuffer()).toBeNull();
       context.setDrawingBufferSize(12, 0);
-      expect(context.getCurrentFramebufferOrNull()).toBeNull();
+      expect(context.getCurrentFramebuffer()).toBeNull();
       expect(canvas.height).toBe(0);
 
       if (acquire) expect(acquire).not.toHaveBeenCalled();
       context.setDrawingBufferSize(24, 12);
-      const framebuffer = context.getCurrentFramebufferOrNull({depthStencilFormat: false});
+      const framebuffer = context.getCurrentFramebuffer({depthStencilFormat: false});
       expect(framebuffer).not.toBeNull();
       if (acquire) expect(framebuffer?.depthStencilAttachment).toBeFalsy();
       expect([framebuffer?.width, framebuffer?.height]).toEqual([24, 12]);

@@ -53,6 +53,7 @@ export function renderField(
   columns: boolean,
   framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer()
 ) {
+  if (!framebuffer) return;
   const encoder = device.createCommandEncoder();
   const models: Model[] = [];
   try {

@@ -74,6 +74,7 @@ export default class VolumeLabAnimationLoopTemplate extends AnimationLoopTemplat
       setTimeout(() => void this.readAnalysisStatus(version, token), 0);
     }
     const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
     this.renderer.render(device.commandEncoder, framebuffer, this.settings);
   }
 

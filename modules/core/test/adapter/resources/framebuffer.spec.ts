@@ -335,6 +335,7 @@ it('Framebuffer#getDefaultFramebuffer', async () => {
   for (const testDevice of await getTestDevices()) {
     if (testDevice.type === 'webgl') {
       const framebuffer = testDevice.getDefaultCanvasContext().getCurrentFramebuffer();
+      if (!framebuffer) throw new Error('Expected a drawable test canvas');
       expect(Boolean(framebuffer instanceof Framebuffer), 'getDefaultFramebuffer successful').toBe(
         true
       );

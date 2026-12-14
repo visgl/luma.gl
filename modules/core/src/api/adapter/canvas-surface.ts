@@ -234,26 +234,18 @@ export abstract class CanvasSurface {
     return this;
   }
 
-  /** Returns a framebuffer with properly resized current 'swap chain' textures */
-  getCurrentFramebuffer(options?: {
-    depthStencilFormat?: TextureFormatDepthStencil | false;
-  }): Framebuffer {
-    this._resizeDrawingBufferIfNeeded();
-    return this._getCurrentFramebuffer(options);
-  }
-
   /**
    * Apply pending resizes and return null for an empty canvas or framebuffer.
    * Acquisition is synchronous. Backend errors still propagate to the caller.
    */
-  getCurrentFramebufferOrNull(options?: {
+  getCurrentFramebuffer(options?: {
     depthStencilFormat?: TextureFormatDepthStencil | false;
   }): Framebuffer | null {
     this._resizeDrawingBufferIfNeeded();
     // A zero-sized WebGPU canvas cannot supply a valid current texture.
     if (!this.canvas.width || !this.canvas.height) return null;
     const framebuffer = this._getCurrentFramebuffer(options);
-    return framebuffer.width && framebuffer.height ? framebuffer : null;
+    return framebuffer?.width && framebuffer.height ? framebuffer : null;
   }
 
   /**
@@ -365,7 +357,7 @@ export abstract class CanvasSurface {
 
   protected abstract _getCurrentFramebuffer(options?: {
     depthStencilFormat?: TextureFormatDepthStencil | false;
-  }): Framebuffer;
+  }): Framebuffer | null;
 
   protected _setAutoCreatedCanvasId(id: string) {
     if (this.htmlCanvas?.id === 'lumagl-auto-created-canvas') {

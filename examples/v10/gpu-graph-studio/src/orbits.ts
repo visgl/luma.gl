@@ -114,12 +114,17 @@ async function start() {
   const render = (time: number) => {
     const delta = Math.max(0, Math.min(0.05, (time - previous) * 0.001)) * speed.valueAsNumber;
     previous = time;
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) {
+      if (playing) scheduled = requestAnimationFrame(render);
+      return;
+    }
     const encoder = device.createCommandEncoder();
     try {
       executable.update({delta});
       executable.encode(encoder);
       const pass = encoder.beginRenderPass({
-        framebuffer: device.getDefaultCanvasContext().getCurrentFramebuffer(),
+        framebuffer,
         clearColor: [0.018, 0.032, 0.075, 1],
         clearDepth: 1
       });

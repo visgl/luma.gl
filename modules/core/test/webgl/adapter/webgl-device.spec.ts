@@ -245,6 +245,7 @@ it('attached WebGL follows owner resizes across reuse without clearing the canva
   const context = device.getDefaultCanvasContext();
   try {
     const framebuffer = context.getCurrentFramebuffer();
+    if (!framebuffer) throw new Error('Expected a drawable test canvas');
     canvas.width = 128;
     canvas.height = 64;
     const reattached = await webgl2Adapter.attach(gl);
@@ -265,7 +266,12 @@ it('attached WebGL follows owner resizes across reuse without clearing the canva
     context.getCurrentFramebuffer();
     expect([canvas.width, canvas.height]).toEqual([100, 50]);
     canvas.height = 60;
-    expect(context.getCurrentFramebuffer().height).toBe(60);
+    expect(context.getCurrentFramebuffer()?.height).toBe(60);
+    canvas.width = 0;
+    expect(context.getCurrentFramebuffer()).toBeNull();
+    expect(canvas.width).toBe(0);
+    canvas.width = 42;
+    expect(context.getCurrentFramebuffer()?.getViewport()).toEqual([0, 0, 42, 60]);
   } finally {
     device.destroy();
     gl.getExtension('WEBGL_lose_context')?.loseContext();

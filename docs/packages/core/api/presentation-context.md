@@ -25,7 +25,7 @@ const device = await luma.createDevice({
 });
 
 const presentationContext = device.createPresentationContext({canvas});
-const framebuffer = presentationContext.getCurrentFramebufferOrNull();
+const framebuffer = presentationContext.getCurrentFramebuffer();
 if (framebuffer) {
   const renderPass = device.beginRenderPass({framebuffer});
   // Draw here.
@@ -113,7 +113,9 @@ This method is experimental and may change in a future release.
 `PresentationContext` should not be constructed directly. Use `device.createPresentationContext(...)`.
 :::
 
-### `getCurrentFramebuffer(): Framebuffer`
+### `getCurrentFramebuffer(): Framebuffer | null`
+
+Returns `null` for a zero-sized destination. Skip this destination and continue with the next one.
 
 Returns the framebuffer that should be used for the current frame.
 

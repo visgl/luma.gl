@@ -104,6 +104,7 @@ export class HDRCanvasCaptureController {
       const framebuffer = animationProps.canvasContext.getCurrentFramebuffer({
         depthStencilFormat: false
       });
+if (!framebuffer) return false;
       const texture = framebuffer.colorAttachments[0]?.texture;
       if (!texture || texture.format !== 'rgba16float') {
         throw new Error(
