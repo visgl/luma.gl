@@ -455,6 +455,15 @@ it('GPUSimilaritySearch validates generic matrix shape and independent writable 
     () => new GPUSimilaritySearch({...validProps, resultCounts: outputIds}),
     'rejects aliased writable result buffers'
   ).toThrow(/must not overlap/);
+  const candidateIds = createUint32View(graph, ownedVectors, 'allowlist', 2);
+  const candidateIdCount = createUint32View(graph, ownedVectors, 'active-count', 1);
+  expect(() => new GPUSimilaritySearch({...validProps, candidateIdCount})).toThrow();
+  expect(
+    () => new GPUSimilaritySearch({...validProps, candidateIds, candidateIdCount: candidateIds})
+  ).toThrow();
+  expect(
+    () => new GPUSimilaritySearch({...validProps, candidateIds, candidateIdCount: resultCounts})
+  ).toThrow(/must not overlap/);
   const malformedStride = new GPUData<FixedSizeList<'float32', 2>>({
     buffer: dataset.vector.data[0].buffer,
     bufferOwnership: 'borrow',
@@ -613,10 +622,12 @@ it('importGPUEmbeddingTable borrows fixed-size-list batches and row-aligned tabl
     'validity remains a table-owned column'
   ).toBe(true);
   expect(
-    table.gpuVectors.embedding.length,
+    table.gpuVectors['embedding'].length,
     'the aggregate source column remains row-oriented'
   ).toBe(3);
-  expect(table.gpuVectors.embedding.valueLength, 'flattened value count remains separate').toBe(9);
+  expect(table.gpuVectors['embedding'].valueLength, 'flattened value count remains separate').toBe(
+    9
+  );
 
   const singleBatch = importGPUEmbeddingTable(graph, batches[0], {
     column: 'embedding',
@@ -827,10 +838,12 @@ it('GPUSimilaritySearch consumes nullable Arrow fixed-size lists through ordinar
     compiled.encode(encoder, {parameters: undefined});
     device.submit(encoder.finish());
 
-    expect(datasetTable.gpuVectors.embedding.format).toBe('fixed-size-list<float32,4>');
-    expect(datasetTable.gpuVectors.embedding.length, 'embedding values remain table rows').toBe(4);
+    expect(datasetTable.gpuVectors['embedding'].format).toBe('fixed-size-list<float32,4>');
+    expect(datasetTable.gpuVectors['embedding'].length, 'embedding values remain table rows').toBe(
+      4
+    );
     expect(
-      datasetTable.gpuVectors.embedding.valueLength,
+      datasetTable.gpuVectors['embedding'].valueLength,
       'physical coordinates remain values'
     ).toBe(16);
     expect(
@@ -1016,7 +1029,7 @@ it('importGPUEmbeddingTable rejects sliced nullable Arrow source IDs across pres
   try {
     expect(table.batches.length, 'the Arrow upload retains both source record batches').toBe(2);
     expect(
-      Boolean(table.batches[0].gpuData.sourceIds.nullBitmap),
+      Boolean(table.batches[0].gpuData['sourceIds'].nullBitmap),
       'nullable numeric IDs retain generic validity'
     ).toBe(true);
     expect(
@@ -1852,12 +1865,34 @@ it('composes named fixed-list embeddings, source filters, and downstream scores'
     )
   });
   ownedVectors.push(selection);
+  // ID 30 would win the first query if search read the inactive suffix.
+  const allowlist = createOwnedUint32Vector(
+    device,
+    ownedVectors,
+    'allowlist',
+    Uint32Array.of(12, 30)
+  );
+  const liveCount = createOwnedUint32Vector(device, ownedVectors, 'live-count', Uint32Array.of(1));
   const graph = new GPUGraph();
   graph.addInput('dataset', {type: 'vector', format: 'fixed-size-list<float32,2>'});
   graph.addInput('queries', {type: 'vector', format: 'fixed-size-list<float32,2>'});
   graph.addInput('ids', {type: 'vector', format: 'uint32'});
   graph.addInput('validity', {type: 'vector', format: 'uint32'});
   graph.addInput('selection', {type: 'vector', format: 'uint32'});
+  graph.addInput('allowlist', {type: 'vector', format: 'uint32'});
+  graph.addInput('liveCount', {type: 'vector', format: 'uint32'});
+  const restricted = {
+    dataset: {values: 'dataset', sourceRowIds: 'ids', validity: 'validity'},
+    queries: {values: 'queries'},
+    filterMask: 'selection',
+    k: 1,
+    candidateIdCount: 'liveCount',
+    outputIds: 'restrictedIds',
+    outputScores: 'restrictedScores',
+    resultCounts: 'restrictedCounts'
+  };
+  expect(() => gpuSimilaritySearch.configure(restricted)).toThrow();
+  graph.add(gpuSimilaritySearch, {...restricted, candidateIds: 'allowlist'});
   graph
     .add(gpuSimilaritySearch, {
       dataset: {values: 'dataset', sourceRowIds: 'ids', validity: 'validity'},
@@ -1875,11 +1910,12 @@ it('composes named fixed-list embeddings, source filters, and downstream scores'
       neighbors: {type: 'vector', format: 'uint32'},
       distances: {type: 'vector', format: 'float32'},
       counts: {type: 'vector', format: 'uint32'},
-      candidates: {type: 'vector', format: 'uint32'}
+      candidates: {type: 'vector', format: 'uint32'},
+      restrictedIds: {type: 'vector', format: 'uint32'}
     }
   });
   const encoder = device.createCommandEncoder();
-  const readback = device.createBuffer({byteLength: 48, usage: Buffer.COPY_DST | Buffer.MAP_READ});
+  const readback = device.createBuffer({byteLength: 56, usage: Buffer.COPY_DST | Buffer.MAP_READ});
   const submit = vi.spyOn(device, 'submit');
   try {
     const missingValidity = new GPUGraph();
@@ -1907,11 +1943,13 @@ it('composes named fixed-list embeddings, source filters, and downstream scores'
         queries: queries.vector,
         ids: dataset.sourceRowIds!,
         validity: dataset.validity!,
-        selection
+        selection,
+        allowlist,
+        liveCount
       }
     });
     const {neighbors, distances, counts, candidates} = execution.outputs;
-    const outputs = [neighbors, distances, counts, candidates];
+    const outputs = [neighbors, distances, counts, candidates, execution.outputs['restrictedIds']];
     try {
       expect(dataset.vector.data.map(chunk => chunk.byteStride)).toEqual([16, 12]);
       expect(neighbors.data.map((chunk: GPUData) => chunk.length)).toEqual([4]);
@@ -1941,6 +1979,7 @@ it('composes named fixed-list embeddings, source filters, and downstream scores'
       expect(Array.from(new Uint32Array(bytes.buffer, bytes.byteOffset + 32, 4))).toEqual([
         2, 2, 2, 2
       ]);
+      expect(Array.from(new Uint32Array(bytes.buffer, bytes.byteOffset + 48, 2))).toEqual([12, 12]);
     } finally {
       execution.destroy();
       for (const output of outputs) output.destroy();

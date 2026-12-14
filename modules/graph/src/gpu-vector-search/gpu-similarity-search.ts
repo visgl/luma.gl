@@ -319,6 +319,8 @@ export const gpuSimilaritySearch = {
       ...binding,
       sourceRowOffsets: sourceRowOffsets && [...sourceRowOffsets]
     });
+    // The live count limits an explicit allowlist, never the dataset itself.
+    assert(candidateIdCount === undefined || candidateIds !== undefined);
     const datasetBinding = snapshot(dataset);
     const queryBinding = snapshot(queries);
     const id = options.id ?? outputIds + '-similarity-search';
