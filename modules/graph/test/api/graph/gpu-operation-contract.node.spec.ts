@@ -216,6 +216,61 @@ test('generic vector allocation honors typed formats, fixed shapes and empty chu
   }
 });
 
+test('mixed operations preserve expression shapes across invocations and deferred storage', () => {
+  const device = new NullDevice({});
+  try {
+    const graph = new GPUGraph();
+    graph.compiler.vector('input', 'float32');
+    graph.add(gpuExpression, {output: 'scale', expression: '2.0'});
+    graph.add(
+      makeOperation({
+        values: [{value: 'input', access: 'write', shape: {length: 3, chunkLengths: [1, 0, 2]}}]
+      })
+    );
+    graph.add(gpuExpression, {output: 'scaled', expression: 'scale * input'});
+    graph.add(gpuExpression, {output: 'result', expression: 'scaled + input'});
+    const program = new GPUExpressionProgram(graph, {outputs: ['result']});
+    for (const deferred of [true, false]) {
+      const invocation = program.prepare(device, {}, {}, deferred);
+      try {
+        expect(invocation.transientVectors.has('scaled')).toBe(deferred);
+        const {result} = invocation.finish();
+        try {
+          expect(result.data.map(chunk => chunk.length)).toEqual([1, 0, 2]);
+        } finally {
+          result.destroy();
+        }
+      } finally {
+        invocation.destroy();
+      }
+    }
+  } finally {
+    device.destroy();
+  }
+});
+
+test('expression inputs with equal lengths must share runtime chunk boundaries', () => {
+  const device = new NullDevice({});
+  try {
+    const graph = new GPUGraph();
+    graph.compiler.vector('left', 'float32');
+    graph.compiler.vector('right', 'float32');
+    graph.add(
+      makeOperation({
+        values: [
+          {value: 'left', access: 'write', shape: {length: 3, chunkLengths: [1, 2]}},
+          {value: 'right', access: 'write', shape: {length: 3, chunkLengths: [2, 1]}}
+        ]
+      })
+    );
+    graph.add(gpuExpression, {output: 'result', expression: 'left + right'});
+    const program = new GPUExpressionProgram(graph);
+    expect(() => program.prepare(device, {})).toThrow('matching vector chunk boundaries');
+  } finally {
+    device.destroy();
+  }
+});
+
 test('contracts enforce declared length and chunk constraints', () => {
   const device = new NullDevice({});
   try {

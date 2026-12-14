@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import type {GPUVector} from '../../data/gpu-vector';
 import {GPUGraphScalar, GPUGraphVector, type GPUGraphTexture} from '../gpu-graph-value';
 import type {GPUGraphOperationContract} from '../gpu-operation-contract';
-import type {GPUExpressionPlan} from './gpu-expression-plan';
+import type {GPUExpressionPlan, GPUExpressionVectorShape} from './gpu-expression-plan';
 import {
   type GPUExpressionStep,
   parsedExpression,
@@ -66,4 +67,40 @@ export function planExpressionStep(
     references,
     gpuScalarInputs: references.filter(name => initializedScalars.has(name))
   };
+}
+
+/** Resolve row counts from this invocation, including vectors with deferred storage. */
+export function resolveExpressionShape(
+  plan: GPUExpressionPlan,
+  vectors: ReadonlyMap<string, GPUGraphVector>,
+  values: ReadonlyMap<string, GPUVector | number>,
+  getShape: (name: string) => GPUExpressionVectorShape | undefined
+): GPUExpressionVectorShape {
+  let chunkLengths: readonly number[] | undefined;
+  for (const name of plan.references) {
+    const shape = getShape(name);
+    if (!shape && !values.has(name) && !plan.gpuScalarInputs.includes(name))
+      throw new Error(`Missing execution binding ${name}`);
+    // A scalar produced on the GPU also has storage, but cannot determine the row count.
+    if (!shape || !vectors.has(name)) continue;
+    if (chunkLengths && !haveMatchingChunks(chunkLengths, shape.chunkLengths))
+      throw new Error(`Expression ${plan.operation.id} requires matching vector chunk boundaries`);
+    chunkLengths ??= shape.chunkLengths;
+  }
+  const output = vectors.get(plan.operation.output);
+  if (!output) return {length: 1, chunkLengths: [1]};
+  chunkLengths ??=
+    output.chunkLengths ?? (output.length === undefined ? undefined : [output.length]);
+  if (!chunkLengths) throw new Error(`Cannot infer length of ${output.id}`);
+  const length = chunkLengths.reduce((total, count) => total + count, 0);
+  if (output.length !== undefined && output.length !== length)
+    throw new Error(`Length constraint failed for ${output.id}`);
+  if (output.chunkLengths && !haveMatchingChunks(chunkLengths, output.chunkLengths))
+    throw new Error(`Chunk constraint failed for ${output.id}`);
+  return {length, chunkLengths};
+}
+
+/** Compare ordered chunk boundaries, including empty chunks. */
+function haveMatchingChunks(left: readonly number[], right: readonly number[]): boolean {
+  return left.length === right.length && left.every((count, index) => count === right[index]);
 }
