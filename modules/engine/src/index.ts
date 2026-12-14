@@ -57,6 +57,7 @@ export type {
   ModelDrawOptions,
   /** @deprecated Import from `@luma.gl/engine/api`. */
   ModelProps,
+  ModelGraphOutputs,
   /** @deprecated Import from `@luma.gl/engine/api`. */
   BufferTransformProps,
   /** @deprecated Import from `@luma.gl/engine/api`. */

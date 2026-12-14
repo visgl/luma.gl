@@ -99,7 +99,7 @@ async function start() {
       attributes: [],
       bindings: [{name: 'angles', type: 'read-only-storage', location: 0, group: 0}]
     },
-    bindings: {angles: executable.outputs.angles.data[0].buffer},
+    graphOutputs: {bindings: {angles: () => executable.outputs.angles}},
     parameters: {
       blend: true,
       blendColorSrcFactor: 'src-alpha',
@@ -118,6 +118,7 @@ async function start() {
     try {
       executable.update({delta});
       executable.encode(encoder);
+      model.predraw(encoder);
       const pass = encoder.beginRenderPass({
         framebuffer: device.getDefaultCanvasContext().getCurrentFramebuffer(),
         clearColor: [0.018, 0.032, 0.075, 1],

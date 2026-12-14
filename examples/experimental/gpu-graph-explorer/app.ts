@@ -790,17 +790,18 @@ export default class GPUGraphExplorerAnimationLoopTemplate extends AnimationLoop
       instanceCount: this.graph.vertexCount,
       colorAttachmentFormats: [this.device.preferredColorFormat],
       depthStencilAttachmentFormat: 'depth24plus',
-      attributes: {nodePosition: this.getVectorBuffer(this.layout.positions)},
-      bufferLayout: [{name: 'nodePosition', format: 'float32x2', stepMode: 'instance'}],
-      bindings: {
-        importance: this.getVectorBuffer(this.pageRank.output),
-        components: this.getVectorBuffer(this.components.output),
-        communities: this.getVectorBuffer(this.communities.output),
-        degrees: this.getVectorBuffer(this.degree.output),
-        distances: this.getVectorBuffer(this.search.distances),
-        selectionMask: this.getVectorBuffer(this.neighborhoodMask),
-        view: this.viewUniforms
+      graphOutputs: {
+        attributes: {nodePosition: this.layout.positions},
+        bindings: {
+          importance: this.pageRank.output,
+          components: this.components.output,
+          communities: this.communities.output,
+          degrees: this.degree.output,
+          distances: this.search.distances,
+          selectionMask: this.neighborhoodMask
+        }
       },
+      bindings: {view: this.viewUniforms},
       shaderLayout: {
         attributes: [{name: 'nodePosition', location: 0, type: 'vec2<f32>'}],
         bindings: [
@@ -842,13 +843,15 @@ export default class GPUGraphExplorerAnimationLoopTemplate extends AnimationLoop
           instanceCount: visibleEdges,
           colorAttachmentFormats: [this.device.preferredColorFormat],
           depthStencilAttachmentFormat: 'depth24plus',
-          bindings: {
-            positions: this.getVectorBuffer(this.layout.positions),
-            sourceVertices: source.buffer,
-            targetVertices: target.buffer,
-            distances: this.getVectorBuffer(this.search.distances),
-            view: this.viewUniforms
+          graphOutputs: {
+            bindings: {
+              positions: this.layout.positions,
+              sourceVertices: source,
+              targetVertices: target,
+              distances: this.search.distances
+            }
           },
+          bindings: {view: this.viewUniforms},
           shaderLayout: {
             attributes: [],
             bindings: [
@@ -877,13 +880,14 @@ export default class GPUGraphExplorerAnimationLoopTemplate extends AnimationLoop
       instanceCount: this.graph.vertexCount,
       colorAttachmentFormats: ['rgba8unorm', 'rg32sint'],
       depthStencilAttachmentFormat: 'depth24plus',
-      attributes: {nodePosition: this.getVectorBuffer(this.layout.positions)},
-      bufferLayout: [{name: 'nodePosition', format: 'float32x2', stepMode: 'instance'}],
-      bindings: {
-        importance: this.getVectorBuffer(this.pageRank.output),
-        degrees: this.getVectorBuffer(this.degree.output),
-        view: this.viewUniforms
+      graphOutputs: {
+        attributes: {nodePosition: this.layout.positions},
+        bindings: {
+          importance: this.pageRank.output,
+          degrees: this.degree.output
+        }
       },
+      bindings: {view: this.viewUniforms},
       shaderLayout: {
         attributes: [{name: 'nodePosition', location: 0, type: 'vec2<f32>'}],
         bindings: [
