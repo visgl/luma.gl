@@ -242,19 +242,18 @@ export abstract class CanvasSurface {
     return this._getCurrentFramebuffer(options);
   }
 
-  /** Run draw synchronously when the canvas has a drawable framebuffer. The caller submits. */
-  withCurrentFramebuffer(
-    draw: (framebuffer: Framebuffer) => void,
-    options?: {depthStencilFormat?: TextureFormatDepthStencil | false}
-  ): void {
+  /**
+   * Apply pending resizes and return null for an empty canvas or framebuffer.
+   * Acquisition is synchronous. Backend errors still propagate to the caller.
+   */
+  getCurrentFramebufferOrNull(options?: {
+    depthStencilFormat?: TextureFormatDepthStencil | false;
+  }): Framebuffer | null {
     this._resizeDrawingBufferIfNeeded();
     // A zero-sized WebGPU canvas cannot supply a valid current texture.
-    if (this.canvas.width && this.canvas.height) {
-      const framebuffer = this._getCurrentFramebuffer(options);
-      if (framebuffer.width && framebuffer.height) {
-        draw(framebuffer);
-      }
-    }
+    if (!this.canvas.width || !this.canvas.height) return null;
+    const framebuffer = this._getCurrentFramebuffer(options);
+    return framebuffer.width && framebuffer.height ? framebuffer : null;
   }
 
   /**

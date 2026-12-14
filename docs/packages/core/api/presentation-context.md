@@ -25,13 +25,16 @@ const device = await luma.createDevice({
 });
 
 const presentationContext = device.createPresentationContext({canvas});
-presentationContext.withCurrentFramebuffer(framebuffer => {
+const framebuffer = presentationContext.getCurrentFramebufferOrNull();
+if (framebuffer) {
   const renderPass = device.beginRenderPass({framebuffer});
   // Draw here.
   renderPass.end();
   presentationContext.present();
-});
+}
 ```
+
+If the [destination canvas is empty](./canvas-context.md#zero-sized-canvases), skip both rendering and `present()` for that destination. Continue drawing any other canvases.
 
 ## Remarks
 

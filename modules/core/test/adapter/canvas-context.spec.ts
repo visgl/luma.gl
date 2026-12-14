@@ -72,6 +72,20 @@ class TestPresentationContext extends PresentationContext {
   }
 }
 
+it('getCurrentFramebufferOrNull respects host resizes and propagates backend errors', () => {
+  const context = new TestCanvasContext({autoResize: false}, false);
+  try {
+    context.setDrawingBufferSize(40, 20);
+    context.canvas.width = 0;
+    expect(context.getCurrentFramebufferOrNull()).toBeNull();
+    expect(context.canvas.width).toBe(0);
+    context.canvas.width = 60;
+    expect(() => context.getCurrentFramebufferOrNull()).toThrow('test');
+  } finally {
+    context.destroy();
+  }
+});
+
 it('non-DOM contexts start initialized without a resize request', async () => {
   if (isBrowser() && typeof OffscreenCanvas === 'undefined') return;
   const context = new TestCanvasContext({

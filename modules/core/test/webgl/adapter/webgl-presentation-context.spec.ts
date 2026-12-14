@@ -373,29 +373,24 @@ for (const backend of ['webgpu', 'webgl']) {
     const canvas = document.createElement('canvas');
     canvas.width = 0;
     const context = device.createPresentationContext({canvas, autoResize: false});
-    const draw = vi.fn();
     const acquire =
       device.type === 'webgpu' ? vi.spyOn(canvas.getContext('webgpu')!, 'getCurrentTexture') : null;
     try {
-      context.withCurrentFramebuffer(draw);
+      expect(context.getCurrentFramebufferOrNull()).toBeNull();
       context.setDrawingBufferSize(12, 0);
-      context.withCurrentFramebuffer(draw);
+      expect(context.getCurrentFramebufferOrNull()).toBeNull();
       expect(canvas.height).toBe(0);
-      expect(draw).not.toHaveBeenCalled();
+
       if (acquire) expect(acquire).not.toHaveBeenCalled();
       context.setDrawingBufferSize(24, 12);
-      context.withCurrentFramebuffer(
-        framebuffer => {
-          draw(framebuffer.width, framebuffer.height);
-          if (acquire) expect(framebuffer.depthStencilAttachment).toBeFalsy();
-          context.present();
-        },
-        {depthStencilFormat: false}
-      );
+      const framebuffer = context.getCurrentFramebufferOrNull({depthStencilFormat: false});
+      expect(framebuffer).not.toBeNull();
+      if (acquire) expect(framebuffer?.depthStencilAttachment).toBeFalsy();
+      expect([framebuffer?.width, framebuffer?.height]).toEqual([24, 12]);
+      context.present();
       expect([canvas.width, canvas.height]).toEqual([24, 12]);
       if (device.type === 'webgl')
         expect(device.getDefaultCanvasContext().getDrawingBufferSize()).toEqual([24, 12]);
-      expect(draw).toHaveBeenCalledExactlyOnceWith(24, 12);
     } finally {
       acquire?.mockRestore();
       context.destroy();
