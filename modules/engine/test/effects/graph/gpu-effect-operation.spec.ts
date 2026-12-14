@@ -8,6 +8,8 @@ import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils'
 import {GPUGraph} from '@luma.gl/graph/api';
 import {EffectRenderer} from '@luma.gl/engine/api';
 import {
+  type BloomEffectOptions,
+  type SelectiveGlowProps,
   GPUEffectOperation,
   gpuEffectStack,
   createEffectRenderOperation,
@@ -17,7 +19,7 @@ import {
   sepiaEffect
 } from '@luma.gl/engine/effects';
 
-it.each([
+it.for([
   {downsample: 'auto', flipY: true},
   {downsample: 'render', flipY: true},
   {downsample: 'auto', flipY: false},
@@ -61,13 +63,18 @@ it.each([
           {effect: hdrBloom, options: bloomOptions},
           {effect: sepiaEffect, uniforms: {sepia: {amount: 0.65}}}
         ] as const);
-  const renderer = new EffectRenderer(device, {effects, colorFormat: 'rgba8unorm', flipY});
+  type StackOptions = readonly [] | readonly [unknown, BloomEffectOptions, unknown];
+  const renderer = new EffectRenderer<StackOptions>(device, {
+    effects,
+    colorFormat: 'rgba8unorm',
+    flipY
+  });
   renderer.resize([width, height]);
 
   const program = new GPUGraph();
   program.addInput('image', {type: 'texture', format: 'rgba8unorm'});
   program.add(
-    new GPUEffectOperation({
+    new GPUEffectOperation<StackOptions>({
       input: 'image',
       output: 'result',
       outputDescriptor: {type: 'texture', format: 'rgba8unorm', extent: {like: 'image'}},
@@ -134,7 +141,7 @@ it.each([
   }
 });
 
-it.each([
+it.for([
   false,
   true
 ])('runs compatible effects in GPUGraph on WebGL (in place=%s)', async (inPlace, context) => {
@@ -199,7 +206,7 @@ it.each([
   }
 });
 
-it.each([
+it.for([
   'adapter',
   'native'
 ])('keeps HDR intermediates and occurrence texture overrides in the %s graph path', async (path, context) => {
@@ -222,12 +229,14 @@ it.each([
   });
   const effect = selectiveGlowEffect;
   const options = {radius: 0};
-  const renderer = new EffectRenderer(device, {
+  const renderer = new EffectRenderer<readonly [SelectiveGlowProps]>(device, {
     effects: [{effect, options, bindings: {highlightTexture}}],
     colorFormat: format
   });
 
-  const finish = gpuEffectStack([{effect, options, bindings: {highlightTexture: 'mask'}}]);
+  const finish = gpuEffectStack<readonly [SelectiveGlowProps]>([
+    {effect, options, bindings: {highlightTexture: 'mask'}}
+  ]);
   try {
     for (const [width, height] of [
       [5, 3],
@@ -247,7 +256,7 @@ it.each([
         });
       } else {
         graph.add(
-          new GPUEffectOperation({
+          new GPUEffectOperation<readonly [SelectiveGlowProps]>({
             input: 'color',
             output: 'result',
             outputDescriptor: {type: 'texture', format, extent: {width, height}},
