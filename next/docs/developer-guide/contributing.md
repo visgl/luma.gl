@@ -56,7 +56,7 @@ yarn website:build
 
 The `test` workflow runs on `merge_group: checks_requested` so GitHub can validate queued changes against the current `master` and earlier queue entries. Its concurrency key uses the queue ref, keeping independent merge groups separate from PR runs. New commits cancel superseded runs on a PR. On master, the active run finishes and only the latest pending push waits for it.
 
-Queue runs include three general browser shards, two compute shards, Node tests, package builds, GPU presentation, lint, examples, and the website build. PRs that touch physics or its dependencies run selected physics regressions on Ubuntu using SwiftShader. PRs and merge groups run without coverage instrumentation and do not request macOS runners. Each master push runs the complete regular physics suite on one Mac and publishes combined browser and Node coverage to Coveralls.
+Queue runs include three general browser shards, two compute shards, Node tests, package builds, GPU presentation, lint, examples, and the website build. Master pushes and PRs that touch physics or its dependencies run selected physics regressions on Ubuntu using SwiftShader. PRs and merge groups run without coverage instrumentation. Master publishes combined browser and Node coverage to Coveralls, including the selected physics regressions. The nightly and manual physics workflow runs the full regular and endurance suites on one Mac.
 
 After merging the workflow preparation, a repository administrator can enable the queue for `master` in Settings → Branches (the existing protection rule), or in a branch ruleset:
 
@@ -361,7 +361,7 @@ git push origin refs/tags/v10.0.0-alpha.7
 
 Substitute the release branch for `master` when appropriate. The workflow runs Node tests and six headless release-suite shards. After those pass, it builds packages, checks the changelog, creates the GitHub release, and publishes through OIDC. Monitor the whole workflow through completion.
 
-The release suite uses `LUMA_TEST_BROWSER_GROUP=release`. It keeps rendering, data processing, and ordinary physics correctness checks, while application-scale domino and endurance qualification stays in physics CI. Their assertions and thresholds are unchanged. Default local tests and PR physics coverage still exercise the domino scenario; the full endurance matrix also runs through the scheduled/manual physics workflow. The qualification list lives in `test/utils/browser-test-groups.ts`.
+The release suite uses `LUMA_TEST_BROWSER_GROUP=release`. It keeps rendering, data processing, and ordinary physics correctness checks, while application-scale domino and endurance qualification stays in physics CI. Their assertions and thresholds are unchanged. Default local tests and the scheduled/manual endurance suite exercise the domino scenario. The qualification list lives in `test/utils/browser-test-groups.ts`.
 
 ### 4. Verify the published release[​](#4-verify-the-published-release "Direct link to 4. Verify the published release")
 
