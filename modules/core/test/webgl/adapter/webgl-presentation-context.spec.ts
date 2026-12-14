@@ -356,11 +356,19 @@ it('WebGL presentation accepts a clamped buffer but rejects a different source c
   const context = device.createPresentationContext({canvas, autoResize: false});
   const source = device.getDefaultCanvasContext();
   const drawImage = vi.spyOn(canvas.getContext('2d')!, 'drawImage');
+  // Simulate the entire allocation independently of the runner's backing store.
   const width = vi.spyOn(device.gl, 'drawingBufferWidth', 'get').mockReturnValue(48);
+  const height = vi.spyOn(device.gl, 'drawingBufferHeight', 'get').mockReturnValue(32);
   try {
-    expect(context.getCurrentFramebuffer().width).toBe(48);
+    const framebuffer = context.getCurrentFramebuffer();
+    expect([framebuffer.width, framebuffer.height]).toEqual([48, 32]);
     context.present();
     expect(drawImage).toHaveBeenCalledWith(source.canvas, 0, 0, 64, 32);
+
+    height.mockReturnValue(0);
+    context.present();
+    expect(drawImage).toHaveBeenCalledTimes(1);
+    height.mockReturnValue(32);
 
     source.setDrawingBufferSize(32, 16);
     expect(() => context.present()).toThrow(/does not match/);
@@ -370,6 +378,7 @@ it('WebGL presentation accepts a clamped buffer but rejects a different source c
     expect(drawImage).toHaveBeenCalledTimes(1);
   } finally {
     width.mockRestore();
+    height.mockRestore();
     drawImage.mockRestore();
     context.destroy();
   }
