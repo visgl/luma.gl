@@ -1271,7 +1271,7 @@ Assemble reusable WGSL and GLSL shader modules, injection targets, injections, p
 - [@luma.gl/shaders generated API](https://luma.gl/next/docs/packages/shaders/generated.md): Classes
 - [Class: GLSLShaderAssembler](https://luma.gl/next/docs/packages/shaders/generated/classes/GLSLShaderAssembler.md): Defined in14
 - [Abstract Class: ShaderAssembler](https://luma.gl/next/docs/packages/shaders/generated/classes/ShaderAssembler.md): Defined in21
-- [Class: WGSLShaderAssembler](https://luma.gl/next/docs/packages/shaders/generated/classes/WGSLShaderAssembler.md): Defined in19
+- [Class: WGSLShaderAssembler](https://luma.gl/next/docs/packages/shaders/generated/classes/WGSLShaderAssembler.md): Defined in22
 - [Function: assembleGLSLShaderPair()](https://luma.gl/next/docs/packages/shaders/generated/functions/assembleGLSLShaderPair.md): assembleGLSLShaderPair(options): object
 - [Function: capitalize()](https://luma.gl/next/docs/packages/shaders/generated/functions/capitalize.md): capitalize(str): string
 - [Function: checkShaderModuleDeprecations()](https://luma.gl/next/docs/packages/shaders/generated/functions/checkShaderModuleDeprecations.md): checkShaderModuleDeprecations(shaderModule, shaderSource, log): void
