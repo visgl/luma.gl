@@ -39,6 +39,7 @@ export const RENDER_CONFORMANCE_TEST_PATTERNS = [
   'modules/anari/test/engine/ray-material-sidedness.spec.ts',
   'modules/anari/test/engine/ray-secondary-emitter-diffuse.spec.ts',
   'modules/anari/test/engine/ray-secondary-emitter-pbr.spec.ts',
+  'modules/anari/test/engine/ray-secondary-emitter-unfiltered.spec.ts',
   'modules/anari/test/engine/ray-environment-lighting.spec.ts',
   'modules/anari/test/engine/ray-material-occlusion.spec.ts',
   'modules/anari/test/engine/ray-secondary-texture-filtering.spec.ts',

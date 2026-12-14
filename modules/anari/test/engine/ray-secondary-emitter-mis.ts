@@ -9,7 +9,7 @@ import {createMaterialFixture} from './ray-material-fixture';
 
 type TransportMode = 'diffuse' | 'pbr';
 // Keep the conformance budget for cold PBR shader compilation on software WebGPU.
-const SOFTWARE_WEBGPU_TIMEOUT = 240_000;
+export const SOFTWARE_WEBGPU_TIMEOUT = 240_000;
 
 /** Share only reference radiance. Each comparison owns its GPU resources. */
 export function registerEmitterTests(transportMode: TransportMode): void {
@@ -51,7 +51,6 @@ export function registerEmitterTests(transportMode: TransportMode): void {
           options.emitterSampling = true;
           options.emitterSelection = 'power';
           setCutoutEmitter();
-          expect(await estimate()).toBe(0);
           options.filteredCutouts = true;
           expect(Math.abs((await estimate()) - bsdfOnly)).toBeLessThan(12);
         } finally {
@@ -75,6 +74,8 @@ export function registerEmitterTests(transportMode: TransportMode): void {
           expect(await estimate()).toBeGreaterThan(0);
           options.filteredCutouts = false;
           expect(await estimate()).toBe(0);
+          options.filteredCutouts = true;
+          expect(await estimate()).toBeGreaterThan(0);
         } finally {
           destroy();
         }
@@ -85,7 +86,7 @@ export function registerEmitterTests(transportMode: TransportMode): void {
 }
 
 /** Creates a matched emitter scene and a 12-seed estimate shared by the sampling cases. */
-async function createEmitterFixture(transportMode: TransportMode) {
+export async function createEmitterFixture(transportMode: TransportMode) {
   const {options, surface, geometry, mipMap, readPixel, destroy} = await createMaterialFixture();
   options.surfaces = [
     {

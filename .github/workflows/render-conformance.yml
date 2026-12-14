@@ -132,5 +132,5 @@ jobs:
             assert.doesNotMatch(report, /<skipped(?:\s|\/>|>)/, `Shard ${shard} skipped a case`);
             totalTests += Number(testCount[1]);
           }
-          assert.equal(totalTests, 52, 'Expected all 52 material transport cases');
+          assert.equal(totalTests, 54, 'Expected all 54 material transport cases');
           NODE

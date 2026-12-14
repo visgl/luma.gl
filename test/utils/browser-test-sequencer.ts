@@ -49,8 +49,9 @@ export const SLOW_BROWSER_TEST_WEIGHTS: Readonly<Record<string, number>> = {
   'modules/anari/test/engine/ray-radiance-readback.spec.ts': 7,
   'modules/anari/test/engine/ray-reconstruction.spec.ts': 35,
   // Split transport timings estimated from runs 49346525575 and 49350066885.
-  'modules/anari/test/engine/ray-secondary-emitter-diffuse.spec.ts': 84,
-  'modules/anari/test/engine/ray-secondary-emitter-pbr.spec.ts': 205,
+  'modules/anari/test/engine/ray-secondary-emitter-diffuse.spec.ts': 62,
+  'modules/anari/test/engine/ray-secondary-emitter-pbr.spec.ts': 135,
+  'modules/anari/test/engine/ray-secondary-emitter-unfiltered.spec.ts': 95,
   'modules/anari/test/engine/ray-secondary-texture-filtering.spec.ts': 56,
   'modules/anari/test/engine/ray-shadow-visibility.spec.ts': 95,
   'modules/anari/test/engine/ray-tracing-image-export-retained.spec.ts': 8,

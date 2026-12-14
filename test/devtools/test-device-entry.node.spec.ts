@@ -199,12 +199,14 @@ test('full material conformance remains scheduled and cannot silently omit a cas
     (step: {name: string}) => step.name === 'Verify the entire matrix executed'
   ).run;
   expect(verification).toContain(
-    `assert.equal(totalTests, ${RENDER_CONFORMANCE_TEST_PATTERNS.length + 23},`
+    `assert.equal(totalTests, ${RENDER_CONFORMANCE_TEST_PATTERNS.length + 24},`
   );
   expect(verification).toContain('<skipped');
   for (const path of RENDER_CONFORMANCE_TEST_PATTERNS) {
     const source = readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
-    if (path.includes('/ray-secondary-emitter-')) {
+    if (path.endsWith('ray-secondary-emitter-unfiltered.spec.ts')) {
+      expect(source).toContain('it.for(');
+    } else if (path.includes('/ray-secondary-emitter-')) {
       const transportMode = path.endsWith('-diffuse.spec.ts') ? 'diffuse' : 'pbr';
       expect(source).toContain(`registerEmitterTests('${transportMode}')`);
     } else if (path.endsWith('ray-gltf-unlit-tangents.spec.ts')) {
