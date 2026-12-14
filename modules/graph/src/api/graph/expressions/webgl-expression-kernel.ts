@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type BufferLayout, type Device} from '@luma.gl/core/api';
+import {assert, Buffer, type BufferLayout, type Device} from '@luma.gl/core/api';
 import {RenderKernel} from '../../../kernels/render-kernel';
 import {GPU_EXPRESSION_CAST_GLSL, getGLSLExpressionCast} from './gpu-expression-cast';
 import {createTransientView} from '../utils/graph-data-view-utils';
@@ -176,6 +176,8 @@ export class WebGLExpressionKernel {
     });
     for (const [index, target] of outputs.entries()) {
       if (!target.length) continue;
+      // WebGL element buffers cannot be bound as transform feedback destinations.
+      assert(!(target.buffer.usage & Buffer.INDEX));
       // Transform feedback is tightly packed. Scatter rows only when the caller requests padding.
       const destination =
         target.byteStride === target.rowByteLength

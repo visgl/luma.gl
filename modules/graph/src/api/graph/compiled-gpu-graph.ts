@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {supportsWebGLDrawTexture} from './compiler/gpu-graph-validation';
 import {GPUGraphExecutable} from './gpu-graph-executable';
 import {GPUExecutableParameters} from './execution/gpu-executable-parameters';
 import {graphDispose} from '../../utils/graph-dispose';
@@ -150,7 +151,16 @@ export class CompiledGPUGraph<
     this.checkDevice();
     this.program = new GPUExpressionProgram(source, options);
     if (device.type === 'webgl') {
-      if (this.program.textures.length)
+      if (
+        this.program.textures.some(
+          texture =>
+            !supportsWebGLDrawTexture(
+              texture,
+              this.program.bindingOperations,
+              this.program.operationContracts
+            )
+        )
+      )
         throw new Error('GPUGraph texture execution requires WebGPU');
     }
     this.stageLowerings = lowerings ?? options.lowerings ?? [];

@@ -349,7 +349,8 @@ export class WebGPURenderPass extends RenderPass {
     renderPassDescriptor.colorAttachments = framebuffer.colorAttachments.map(
       (colorAttachment, index) => ({
         // clear values
-        loadOp: this.props.clearColor !== false ? 'clear' : 'load',
+        loadOp:
+          (this.props.clearColors?.[index] ?? this.props.clearColor) === false ? 'load' : 'clear',
         clearValue: convertColor(
           this.props.clearColors?.[index] || this.props.clearColor || RenderPass.defaultClearColor
         ),

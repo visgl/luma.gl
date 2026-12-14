@@ -20,7 +20,17 @@ export function lowerGPUUpload<Parameters>(
       id: `${operation.id}-${index}`,
       resources: [{buffer: destination, usage: 'copy-destination'}],
       compile: ({device}) => {
-        const staging = device.createBuffer({data, usage: Buffer.COPY_SRC});
+        // WebGL copies require matching element-buffer classifications at both ends.
+        const isElementBuffer = device.type === 'webgl' && destination.buffer.usage & Buffer.INDEX;
+        // The upload snapshot contains packed uint32 elements. Uint8 indices would be widened.
+        const staging = device.createBuffer(
+          isElementBuffer
+            ? {
+                data: new Uint32Array(data.buffer, data.byteOffset, data.byteLength / 4),
+                usage: Buffer.COPY_SRC | Buffer.INDEX
+              }
+            : {data, usage: Buffer.COPY_SRC}
+        );
         return {
           encode: ({commandEncoder, getBuffer}) => {
             const packed = destination.byteStride === destination.rowByteLength;
