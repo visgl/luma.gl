@@ -8,6 +8,9 @@ import type {
   AssembleShaderProps,
   GetUniformsFunc
 } from '../api/shader-assembly/shader-assembly-types';
+import {getShaderModuleDependencies} from '../api/shader-module/shader-module-dependencies';
+import {assembleGetUniforms} from '../api/shader-assembly/shader-assembly-shared';
+import {WGSLAssemblyCache, getAssemblyKey} from './wgsl-assembly-cache';
 import {assembleWGSLSource} from './assemble-wgsl-shaders';
 import {getShaderBindingDebugRowsFromWGSL, type ShaderBindingDebugRow} from './wgsl-binding-debug';
 import {preprocess} from '../api/preprocessor/preprocessor';
@@ -17,6 +20,8 @@ import type {ShaderTranspilerEntryPoints} from '../api/shader-transpiler/shader-
 
 /** Stateful assembler for unified WGSL shaders. */
 export class WGSLShaderAssembler extends ShaderAssembler {
+  /** Completed render shaders for this assembler. */
+  private readonly _cache = new WGSLAssemblyCache();
   readonly shaderLanguage: 'wgsl' = 'wgsl';
 
   /**
@@ -24,7 +29,12 @@ export class WGSLShaderAssembler extends ShaderAssembler {
    * @param props WGSL source, platform information, shader modules, defines, and injections.
    * @returns Assembled WGSL source, resolved modules, uniforms, and binding debug metadata.
    */
-  assembleWGSLShader(props: AssembleShaderProps): {
+  assembleWGSLShader(
+    props: AssembleShaderProps & {
+      /** Set to false to skip cache reads and writes for this request. */
+      cacheWGSL?: boolean;
+    }
+  ): {
     source: string;
     getUniforms: GetUniformsFunc;
     modules: ShaderModule[];
@@ -47,6 +57,39 @@ export class WGSLShaderAssembler extends ShaderAssembler {
       compute: translated.entryPoints?.compute ?? props.computeEntryPoint
     };
     const defines = WGSLShaderAssembler.getShaderPreprocessorDefines(props, modules);
+    // Use the translated inputs. Never retain module callbacks or model resources.
+    const resolved =
+      props.cacheWGSL !== false &&
+      props.platformInfo.shaderLanguage === 'wgsl' &&
+      !props.shaderStage &&
+      !entryPoints.compute
+        ? getShaderModuleDependencies(translated.modules || [])
+        : undefined;
+    const cacheable = resolved && !resolved.some(module => module.deprecations?.length);
+    const key = cacheable
+      ? getAssemblyKey([
+          translated.code,
+          resolved.map(module => [
+            module.name,
+            module.source,
+            module.firstBindingSlot,
+            module.uniformTypes
+          ]),
+          defines,
+          injectionTargets,
+          props.pluginInjectionTargets,
+          props.inject,
+          props.pluginInjections,
+          props.pluginVertexInputs,
+          props.pluginInterStageVariables,
+          entryPoints,
+          props.scanVertexAttributes
+        ])
+      : '';
+    const cached = key && this._cache.get(key);
+    if (cached && resolved) {
+      return {...cached, modules, entryPoints, getUniforms: assembleGetUniforms(resolved)};
+    }
     const preprocessedApplicationSource =
       props.platformInfo.shaderLanguage === 'wgsl' && translated.code
         ? preprocess(translated.code, {defines})
@@ -69,11 +112,8 @@ export class WGSLShaderAssembler extends ShaderAssembler {
       props.platformInfo.shaderLanguage === 'wgsl'
         ? preprocess(assembledSource, {defines})
         : assembledSource;
-    return {
+    const result = {
       source: preprocessedSource,
-      entryPoints,
-      getUniforms,
-      modules,
       bindingAssignments,
       bindingTable: getShaderBindingDebugRowsFromWGSL(preprocessedSource, bindingAssignments),
       shaderLayout: scanWGSLInterface(preprocessedSource, {
@@ -81,6 +121,8 @@ export class WGSLShaderAssembler extends ShaderAssembler {
         scanVertexAttributes: props.scanVertexAttributes
       })
     };
+    if (key) this._cache.put(key, result);
+    return {...result, entryPoints, getUniforms, modules};
   }
 
   private static getShaderPreprocessorDefines(
