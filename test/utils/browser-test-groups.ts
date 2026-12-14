@@ -20,6 +20,8 @@ export const PHYSICS_ENDURANCE_TEST_PATTERNS = [
 ];
 /** Full material transport matrices run nightly and when their implementation changes. */
 export const RENDER_CONFORMANCE_TEST_PATTERNS = [
+  'modules/anari/test/engine/ray-gltf-unlit-tangents.spec.ts',
+  'modules/anari/test/engine/ray-shadow-visibility.spec.ts',
   'modules/engine/test/gltf/gltf/gltf-area-lights-render.spec.ts',
   'modules/three/test/geographic-renderer.spec.ts',
   'modules/anari/test/engine/ray-tracing-image-export.spec.ts',

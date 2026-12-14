@@ -87,13 +87,12 @@ export const SLOW_BROWSER_TEST_WEIGHTS: Readonly<Record<string, number>> = {
   'modules/graph/test/gpu-primitives/gpu-elementwise-batching.spec.ts': 4,
   'modules/graph/test/gpu-primitives/gpu-finite-difference-batching.spec.ts': 8,
   'modules/graph/test/api/graph/gpu-fragmentation.spec.ts': 6,
-  // Estimated after shrinking the scratch reset, partitioning and independent chunk fixtures.
-  'modules/graph/test/gpu-primitives/gpu-group-aggregation-sums.spec.ts': 48,
+  // Linux aggregation timing after fixture reductions in PR run 49319932864.
+  'modules/graph/test/gpu-primitives/gpu-group-aggregation-sums.spec.ts': 46,
   'modules/graph/test/gpu-primitives/gpu-hash-batching.spec.ts': 6,
   'modules/graph/test/gpu-primitives/gpu-reduction-mask.spec.ts': 6,
   'modules/graph/test/gpu-spatial-index/gpu-segmented-bvh.spec.ts': 4,
   'modules/graph/test/gpu-primitives/gpu-segmented-layout-batching.spec.ts': 4,
-  'modules/graph/test/gpu-primitives/gpu-segmented-scan.spec.ts': 35,
   'modules/graph/test/gpu-primitives/gpu-sort.spec.ts': 9,
   'modules/graph/test/geospatial/gpu-spatial-batching.spec.ts': 19,
   'modules/graph/test/gpu-primitives/gpu-transform-batching.spec.ts': 9,
