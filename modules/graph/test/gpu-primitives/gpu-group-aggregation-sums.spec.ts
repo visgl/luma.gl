@@ -68,7 +68,8 @@ it('GPUGroupAggregation reduces fractional floats deterministically under a scra
   const device = await getWebGPUTestDevice();
   if (!device) return;
 
-  const rowCount = 200_000;
+  // Exceed one 4,096-row block after the split so the budget still forces a larger block.
+  const rowCount = 8_193;
   const keys = makeKeys(rowCount, 16);
   const values = Float32Array.from(
     {length: rowCount},
@@ -185,19 +186,19 @@ it('GPUGroupAggregation sums accept keys, values, and masks chunked independentl
   const device = await getWebGPUTestDevice();
   if (!device) return;
 
-  // Each vector splits the same 70,001 rows at different places, including empty and one-row
+  // Each vector splits the same rows at different places, including empty and one-row
   // chunks, so row blocks must be cut at the union of all three sets of boundaries.
-  const rowCount = 70_001;
+  const rowCount = 10_001;
   const flatKeys = makeKeys(rowCount, 40);
   const flatValues = Float32Array.from(
     {length: rowCount},
     (_, index) => (hashUint32(index * 11 + 5) % 15) - 7
   );
   const flatMask = Uint32Array.from({length: rowCount}, (_, index) => hashUint32(index + 3) % 3);
-  const keyLengths = [30_000, 0, 40_001];
-  const valueLengths = [1, 12_345, 0, 50_000, 7_655];
-  const maskLengths = [69_999, 1, 1];
-  for (const groupCount of [37, 20_000]) {
+  const keyLengths = [3_000, 0, 7_001];
+  const valueLengths = [1, 1_234, 0, 7_000, 1_766];
+  const maskLengths = [rowCount - 2, 1, 1];
+  for (const groupCount of [37, 2_049]) {
     for (const operation of ['sum', 'mean'] as const) {
       const input = {
         keyChunks: rechunk(flatKeys, keyLengths),
@@ -240,10 +241,11 @@ it('GPUGroupAggregation sums re-encode one compiled graph with changed inputs', 
   const device = await getWebGPUTestDevice();
   if (!device) return;
 
-  // 20,000 groups force scratch columns to be shared across row blocks and passes, so a second
-  // encode would add onto the first one's partials unless the graph resets them.
-  const groupCount = 20_000;
-  const chunkLengths = [5_000, 52 * 4_096, 1, 300];
+  // Just exceed the 8 KiB workgroup accumulator and cap each scratch array at three
+  // columns. The middle chunk wraps onto earlier partials, which each encode must reset.
+  const groupCount = 2_049;
+  const chunkLengths = [5_000, 3 * 4_096, 1, 300];
+  const scratchArrayBytes = 3 * groupCount * Float32Array.BYTES_PER_ELEMENT;
   const makeInput = (seed: number, operation: SumOperation): GroupSumInput => ({
     keyChunks: chunkLengths.map((length, chunkIndex) =>
       makeKeys(length, 64, seed + chunkIndex * 100_000)
@@ -258,9 +260,19 @@ it('GPUGroupAggregation sums re-encode one compiled graph with changed inputs', 
       Uint32Array.from({length}, (_, index) => hashUint32(seed + chunkIndex * 13 + index) % 5)
     ),
     groupCount,
-    operation
+    operation,
+    maxReductionScratchBytes: scratchArrayBytes * (operation === 'mean' ? 2 : 1)
   });
   for (const operation of ['sum', 'mean'] as const) {
+    const plan = getGPUGroupSumPlan(
+      chunkLengths,
+      groupCount,
+      operation,
+      device.limits.maxComputeWorkgroupStorageSize,
+      scratchArrayBytes
+    );
+    expect(plan.accumulateInWorkgroup).toBe(false);
+    expect(plan.columnCount).toBeLessThan(plan.rowBlockCount);
     const inputs = [
       makeInput(0, operation),
       makeInput(1_000_003, operation),

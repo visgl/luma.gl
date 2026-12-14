@@ -139,7 +139,10 @@ for (const [scenario, operations, chunks] of [
         // Clear the sentinel so an earlier strategy cannot mask a missing dispatch.
         for (const target of Object.values(outputTargets))
           for (const chunk of target.data) chunk.buffer.write(new Float32Array([0]));
-        const batchSize = operations >= 20 ? 4 : 32;
+        // Two alternating pairs exercise reuse and rebinding without collecting timing samples.
+        const measure = process.env.LUMA_TEST_BROWSER_BENCHMARKS === 'true';
+        const batchCount = measure ? 23 : 1;
+        const batchSize = measure && operations < 20 ? 32 : 4;
         const start = performance.now();
         const native =
           strategy === 'native'
@@ -161,7 +164,7 @@ for (const [scenario, operations, chunks] of [
         const samples: number[] = [];
         try {
           // Warm each strategy and alternate exact binary factors. Avoid a readback in the timed loop.
-          for (let batch = 0; batch < 23; batch++) {
+          for (let batch = 0; batch < batchCount; batch++) {
             const beginning = performance.now();
             for (let iteration = 0; iteration < batchSize; iteration++) {
               const index = scenario === 'rotating' ? iteration % 2 : 0;
@@ -185,9 +188,10 @@ for (const [scenario, operations, chunks] of [
           if (stats)
             expect(stats).toMatchObject({
               commandGraphCompilationCount: 1,
-              executionCount: 23 * batchSize,
-              submissionCount: 23 * batchSize
+              executionCount: batchCount * batchSize,
+              submissionCount: batchCount * batchSize
             });
+          if (!measure) continue;
           const summary = JSON.stringify({
             scenario,
             strategy,

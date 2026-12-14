@@ -5,8 +5,9 @@ This guidance is now in the [Testing guide](/docs/developer-guide/contributing#h
 
 ## Browser CI cadence and shard timing
 
-Ordinary PR coverage runs three general shards, one compute shard, and two native
-physics shards. The sequencer uses measured file durations; refresh Linux and
+PRs run three general browser shards and two Graph compute shards. PRs that
+change physics inputs and all master pushes also run two native physics shards.
+The sequencer uses measured file durations. Refresh Linux and
 native physics weights separately with `scripts/ci/browser-timings.mjs`. Compare
 actual job durations after changing weights, not only predicted bucket totals.
 
