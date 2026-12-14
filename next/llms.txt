@@ -1613,9 +1613,9 @@ Plain-language definitions for the GPU, rendering, shader, and command-graph ter
 
 ### upgrade-guide
 
-WGSL automatic binding locations
+GPU Graph budgeting and diagnostics
 
-- [Upgrading](https://luma.gl/next/docs/upgrade-guide.md): WGSL automatic binding locations
+- [Upgrading](https://luma.gl/next/docs/upgrade-guide.md): GPU Graph budgeting and diagnostics
 
 ### whats-new
 

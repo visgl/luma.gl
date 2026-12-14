@@ -133,6 +133,10 @@ graph.addComputePass({
 Use resumable execution for work that is useful but cannot monopolize an interactive frame. The operation exposes legal steps; the application selects a bounded set using an explicit budget and retains continuation state. Data batches remain data batches—an execution slice only controls how much scheduled work advances now.
 
 ```
+import {getGPUCommandGraphExecutionPlan, createGPUCommandGraphExecution} from '@luma.gl/graph/api';
+
+
+
 const budget = {
 
   maximumInvocationCount: 262_144,
@@ -141,9 +145,9 @@ const budget = {
 
 };
 
-const plan = compiledGraph.getExecutionPlan(budget, {latencyPriority: 'background'});
+const plan = getGPUCommandGraphExecutionPlan(compiledGraph.preflight, budget, {latencyPriority: 'background'});
 
-const execution = compiledGraph.createExecution(budget, {latencyPriority: 'background'});
+const execution = createGPUCommandGraphExecution(compiledGraph, budget, {latencyPriority: 'background'});
 
 
 

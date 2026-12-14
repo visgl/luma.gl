@@ -548,14 +548,14 @@ Because an application-provided framebuffer is not a declared graph resource, th
 
 A graph command is a reusable description of GPU work, not a second command queue or a hidden submission API. `compile()` or `await compileAsync()` prepares node executables once; `encode(commandEncoder, options)` records them into the application's existing `CommandEncoder`; the application decides when to submit that encoder. This distinction lets analytics, rendering, and explicitly requested readback share one dependency-ordered execution without taking ownership of the frame loop.
 
-| Feature             | Why it exists                                                                            | Typical use                                                                                       |
-| ------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `addComputePass()`  | Schedule shader dispatch alongside its declared buffer and texture hazards.              | Filtering, scans, sorting, hash-index construction, aggregation, and indirect-command generation. |
-| `addRenderPass()`   | Schedule drawing with graph-managed attachments or compatible caller-owned framebuffers. | Scene rendering, picking, off-screen layers, and multisampled frame composition.                  |
-| `addCopyPass()`     | Express transfers or encoder-level operations in the same ordered graph.                 | Explicit compact-result readback, staging uploads, and copying finished render targets.           |
-| `dependsOn`         | Describe an ordering requirement that no shared graph resource can express.              | External side effects, timestamp boundaries, and application-owned synchronization.               |
-| Repeated `encode()` | Reuse compiled pipelines and scratch allocations with new parameters or imports.         | Interactive filters, animation frames, changing selections, and reusable query plans.             |
-| `createExecution()` | Advance one graph invocation through bounded dependency-ordered submissions.             | Large aggregations, index builds, and background analysis that must not monopolize a frame.       |
+| Feature                                                 | Why it exists                                                                            | Typical use                                                                                       |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `addComputePass()`                                      | Schedule shader dispatch alongside its declared buffer and texture hazards.              | Filtering, scans, sorting, hash-index construction, aggregation, and indirect-command generation. |
+| `addRenderPass()`                                       | Schedule drawing with graph-managed attachments or compatible caller-owned framebuffers. | Scene rendering, picking, off-screen layers, and multisampled frame composition.                  |
+| `addCopyPass()`                                         | Express transfers or encoder-level operations in the same ordered graph.                 | Explicit compact-result readback, staging uploads, and copying finished render targets.           |
+| `dependsOn`                                             | Describe an ordering requirement that no shared graph resource can express.              | External side effects, timestamp boundaries, and application-owned synchronization.               |
+| Repeated `encode()`                                     | Reuse compiled pipelines and scratch allocations with new parameters or imports.         | Interactive filters, animation frames, changing selections, and reusable query plans.             |
+| `createGPUCommandGraphExecution(compiledGraph, budget)` | Advance one graph invocation through bounded dependency-ordered submissions.             | Large aggregations, index builds, and background analysis that must not monopolize a frame.       |
 
 ### Declare commands[​](#declare-commands "Direct link to Declare commands")
 
@@ -693,9 +693,13 @@ Here `valueBuffer` is a caller-owned storage buffer of float32 values. Both enco
 
 ### Budgeted execution across frames[​](#budgeted-execution-across-frames "Direct link to Budgeted execution across frames")
 
-`compiledGraph.createExecution({maximumInvocationCount})` creates a resumable cursor over one graph invocation. Budgets can additionally cap nodes, commands, bytes read, and bytes written per submission. Each `encodeNext()` call records the next contiguous dependency-ordered range fitting all supplied limits. The graph still does not own submission or animation scheduling: applications submit one returned step when their frame loop admits background work.
+`createGPUCommandGraphExecution(compiledGraph, {maximumInvocationCount})` creates a resumable cursor over one graph invocation. Budgets can additionally cap nodes, commands, bytes read, and bytes written per submission. Each `encodeNext()` call records the next contiguous dependency-ordered range fitting all supplied limits. The graph still does not own submission or animation scheduling: applications submit one returned step when their frame loop admits background work.
 
 ```
+import {getGPUCommandGraphExecutionPlan, createGPUCommandGraphExecution} from '@luma.gl/graph/api';
+
+
+
 const budget = {
 
   maximumInvocationCount: 262_144,
@@ -714,7 +718,7 @@ const executionOptions = {
 
 };
 
-const plan = compiledGraph.getExecutionPlan(budget, executionOptions);
+const plan = getGPUCommandGraphExecutionPlan(compiledGraph.preflight, budget, executionOptions);
 
 if (plan.oversizedStepCount > 0) {
 
@@ -722,7 +726,7 @@ if (plan.oversizedStepCount > 0) {
 
 }
 
-const execution = compiledGraph.createExecution(budget, executionOptions);
+const execution = createGPUCommandGraphExecution(compiledGraph, budget, executionOptions);
 
 
 
@@ -739,7 +743,7 @@ function encodeBackgroundStep(): void {
 }
 ```
 
-`getExecutionPlan()` is a dry run: it returns immutable step boundaries, complete static cost totals, and an oversized-step count before commands enter the GPU queue. This lets an application explain expensive work, lower its budget, or require confirmation without speculative execution. Progress from `encodeNext()` is based on planned submissions, so it remains stable when nodes have very different costs.
+`getGPUCommandGraphExecutionPlan(compiledGraph.preflight, budget)` is a dry run: it returns immutable step boundaries, complete static cost totals, and an oversized-step count before commands enter the GPU queue. This lets an application explain expensive work, lower its budget, or require confirmation without speculative execution. Progress from `encodeNext()` is based on planned submissions, so it remains stable when nodes have very different costs.
 
 Use `{breakBeforeNode: 'present'}` when a caller owns the timing of a specific scheduled node. For example, a splat renderer can encode projection and sorting, draw the prepared data into a host pass, and resume its standalone presentation later. The named node starts a new step. Tighter budgets can split the preceding work into multiple steps. Submit steps in order on the same queue.
 
@@ -772,6 +776,10 @@ The resource read makes the coherence boundary depend on all prior summary write
 `GPUCommandGraphExecutionBudgetController` calibrates the next execution from measured queue-completion time. It scales every configured budget dimension together, preventing a faster invocation target from silently violating command or memory-traffic constraints. Tail steps are normalized by their consumed fraction of the current budget, so a small final partition does not incorrectly inflate the next execution.
 
 ```
+import {createGPUCommandGraphExecution} from '@luma.gl/graph/api';
+
+
+
 const controller = new GPUCommandGraphExecutionBudgetController({
 
   initialBudget: budget,
@@ -782,7 +790,7 @@ const controller = new GPUCommandGraphExecutionBudgetController({
 
 
 
-const execution = compiledGraph.createExecution(controller.budget);
+const execution = createGPUCommandGraphExecution(compiledGraph, controller.budget);
 
 while (!execution.completed) {
 

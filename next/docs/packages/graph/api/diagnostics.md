@@ -4,17 +4,17 @@ Inspect a compiled graph with `inspectGPUGraphCompilation`. Observe command enco
 
 ## Trace one execution[​](#trace-one-execution "Direct link to Trace one execution")
 
-Use `compiled.inspect()` for the schedule without running it. Use `compiled.runWithReport()` to observe the transfers, cache decisions and commands for actual inputs. See [Compiling GPU Graphs](https://luma.gl/next/docs/packages/graph/api/gpu-graph-compilation.md) for execution and cleanup.
+Use `inspectCompiledGPUGraph(compiled)` for the schedule without running it. Use `runGPUGraphWithReport(compiled, bindings)` to observe the transfers, cache decisions and commands for actual inputs. See [Compiling GPU Graphs](https://luma.gl/next/docs/packages/graph/api/gpu-graph-compilation.md) for execution and cleanup.
 
 ### Explain a plan or run[​](#explain-a-plan-or-run "Direct link to Explain a plan or run")
 
 Import `explainGPUGraph` and `traceGPUGraphOperation` from `@luma.gl/graph/api`. The formatter returns plain text and does no GPU work. Give it the snapshot that answers your question.
 
-| Call                                    | What it explains                                                                                |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `explainGPUGraph(compiled.inspect())`   | Planned CPU and GPU regions, fusion decisions and expected transfers assuming GPU vector inputs |
-| `explainGPUGraph(invocation.inspect())` | Bound commands in execution order, backend choices, cache status and transient capacity         |
-| `explainGPUGraph(report)`               | Observed stages, submission and compilation counts, transfer reasons and actual byte counts     |
+| Call                                                 | What it explains                                                                                |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `explainGPUGraph(inspectCompiledGPUGraph(compiled))` | Planned CPU and GPU regions, fusion decisions and expected transfers assuming GPU vector inputs |
+| `explainGPUGraph(invocation.inspect())`              | Bound commands in execution order, backend choices, cache status and transient capacity         |
+| `explainGPUGraph(report)`                            | Observed stages, submission and compilation counts, transfer reasons and actual byte counts     |
 
 For example, selecting a three-row float32 result on the CPU can produce `readback result · CPU output` in the plan and `readback result · 12 B · CPU output` in the report. Passing a CPU vector can also introduce an upload that the plan did not predict.
 
@@ -70,7 +70,7 @@ The tests attach JSON to the Vitest results. Check device availability and skips
 ### Interpret the measurements[​](#interpret-the-measurements "Direct link to Interpret the measurements")
 
 * **Setup** includes semantic compilation. **Cold** is the first invocation of that program. **Warm** is the next invocation. A device may have existing pipeline cache entries. These structural samples instrument the synchronous graph compiler, default pipeline factory, device and newly created encoders and passes. Their host times include instrumentation cost. Run tests serially within a browser context. The harness restores the methods on failure.
-* **Samples** are eight further calls to `runWithReport` without the structural counters. Preparation includes binding and any physical compilation. Encoding measures CPU work. Elapsed time includes reporting and submission. Queue completion is separate. An additional profiling run requests GPU timestamps. Missing durations mean unavailable measurements. Profiled passes can have different coalescing behavior.
+* **Samples** are eight further calls to `runGPUGraphWithReport` without the structural counters. Preparation includes binding and any physical compilation. Encoding measures CPU work. Elapsed time includes reporting and submission. Queue completion is separate. An additional profiling run requests GPU timestamps. Missing durations mean unavailable measurements. Profiled passes can have different coalescing behavior.
 * Device copy bytes count the payload of encoder buffer and color texture copies. Upload and readback bytes come from scheduler transfers. These categories can describe different steps of the same transfer. Do not sum them as total memory bandwidth. Shader memory accesses, metadata writes and driver-internal copies are outside these counters.
 * Allocation counts cover calls to device buffer and texture creation during the sample. Peak stage bytes describe simultaneous logical transient storage in the largest GPU stage. They exclude imports, retained results, application allocations and driver memory.
 * Pipeline requests measure synchronous default factory calls. A reused pipeline is a returned object that did not require a corresponding device pipeline creation in that sample. WebGL transform feedback contributes render passes and draws.

@@ -23,6 +23,10 @@ Import these declarations from `@luma.gl/graph/gpu-primitives` and add them to a
 Two segments of lengths two and three need five colors. The segment map provides a segment number and an offset for each row. Select the segment number with `.x` and use it to look up the color. All intermediate values stay on the GPU.
 
 ```
+import {runGPUGraphWithReport} from '@luma.gl/graph/api';
+
+
+
 import {GPUGraph, gpuExpression, gpuUpload} from '@luma.gl/graph/api';
 
 import {gpuGather, gpuSegmentMap} from '@luma.gl/graph/gpu-primitives';
@@ -55,7 +59,7 @@ const compiled = graph.compile(device, {outputs: {colors: {type: 'vector', forma
 
 try {
 
-  const {outputs, report} = await compiled.runWithReport({});
+  const {outputs, report} = await runGPUGraphWithReport(compiled, {});
 
   try {
 
