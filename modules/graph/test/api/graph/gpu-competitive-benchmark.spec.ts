@@ -39,7 +39,7 @@ import {gpuTimeSeriesEnvelope} from '@luma.gl/graph/gpu-timeseries';
 import {GPUMatMul, GPUScan} from '@luma.gl/graph/gpu-primitives';
 import {captureGraphWork} from './graph-performance';
 import {makeScatter, ROW_COUNT} from './graph-scatter-fixture';
-import {Model, type EffectDefinition} from '@luma.gl/engine/api';
+import {gpuModel, Model, type GPUModelProps, type EffectDefinition} from '@luma.gl/engine/api';
 import {gpuEffects} from '@luma.gl/engine/effects';
 
 type Case = {
@@ -122,7 +122,7 @@ async function compare(
         entry.name.startsWith('Web') || entry.name.startsWith('Three')
           ? undefined
           : (await captureGraphWork(device, entry.run)).counts;
-      if (entry.name === 'Model + gpuEffects') {
+      if (entry.name.endsWith(' + gpuEffects')) {
         expect(counters).toMatchObject({submissions: 1, commandCompilations: 0});
       }
       if (workload === 'trace-analysis') {
@@ -523,7 +523,7 @@ const hdrShader = `
   }`;
 
 /** The same three halvings with a Model draw and two engine postprocessing passes. */
-function sceneHDR(device: WebGPUDevice): Case {
+function sceneHDR(device: WebGPUDevice, nativeDraw = false): Case {
   const graph = new GPUCommandGraph(device);
   const descriptor = {
     width: side,
@@ -545,29 +545,39 @@ function sceneHDR(device: WebGPUDevice): Case {
     graph.createTransientTexture({...descriptor, id: 'capture'})
   );
   const sampler = device.createSampler({});
-  const inputs = new GPURenderInputs({
-    textures: {image: {source}},
-    samplers: {imageSampler: sampler}
-  });
-  graph.addRenderPass({
-    id: 'capture-hdr',
-    inputs,
-    attachments: {colorAttachments: [color]},
-    compile: () =>
-      Model.createRenderExecutable(device, inputs, {
-        source: hdrShader,
-        topology: 'triangle-list',
-        vertexCount: 3,
-        colorAttachmentFormats: [format],
-        shaderLayout: {
-          attributes: [],
-          bindings: [
-            {name: 'image', type: 'texture', location: 0, group: 0},
-            {name: 'imageSampler', type: 'sampler', location: 1, group: 0}
-          ]
-        }
-      })
-  });
+  const shader = {
+    source: hdrShader,
+    topology: 'triangle-list',
+    shaderLayout: {
+      attributes: [],
+      bindings: [
+        {name: 'image', type: 'texture', location: 0, group: 0},
+        {name: 'imageSampler', type: 'sampler', location: 1, group: 0}
+      ]
+    }
+  } satisfies GPUModelProps;
+  const bindings = {textures: {image: {source}}, samplers: {imageSampler: sampler}};
+  if (nativeDraw) {
+    graph.add(gpuModel(shader), {
+      id: 'capture-hdr',
+      ...bindings,
+      draw: {vertexCount: 3},
+      colors: [{output: color}]
+    });
+  } else {
+    const inputs = new GPURenderInputs(bindings);
+    graph.addRenderPass({
+      id: 'capture-hdr',
+      inputs,
+      attachments: {colorAttachments: [color]},
+      compile: () =>
+        Model.createRenderExecutable(device, inputs, {
+          ...shader,
+          vertexCount: 3,
+          colorAttachmentFormats: [format]
+        })
+    });
+  }
   const halve: EffectDefinition = {
     name: 'halve',
     resources: {},
@@ -592,7 +602,7 @@ function sceneHDR(device: WebGPUDevice): Case {
   graph.add(gpuEffects, {id: 'finish', input: color, output, effects: [halve, halve]});
   const compiled = graph.compile();
   return {
-    name: 'Model + gpuEffects',
+    name: nativeDraw ? 'gpuModel + gpuEffects' : 'Model + gpuEffects',
     peakLiveTransientBytes: compiled.stats.peakLiveTransientBytes,
     run() {
       compiled.encode(device.commandEncoder, {parameters: undefined});
@@ -712,6 +722,7 @@ test('three HDR passes', async ({skip}) => {
   await compare(device, 'HDR', [
     () => graphHDR(device),
     () => sceneHDR(device),
+    () => sceneHDR(device, true),
     () => nativeHDR(device.handle),
     () => threeHDR(device.handle)
   ]);

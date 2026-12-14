@@ -5,7 +5,7 @@
 import {expect, test} from 'vitest';
 import {Buffer, Texture, type CommandEncoder, type Device} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {Model} from '@luma.gl/engine/api';
+import {Model, gpuModel, type GPUModelProps} from '@luma.gl/engine/api';
 import {
   GPUCommandGraph,
   GPUData,
@@ -94,7 +94,7 @@ async function read(buffer: Buffer, floating = false) {
     : Array.from(new Uint32Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 4));
 }
 
-test(selectionCases.points[0], async ({skip}) => {
+test.for([false, true])(selectionCases.points[0] + ' (native draw %s)', async (native, {skip}) => {
   const device = await getWebGPUTestDevice();
   if (!device) return skip();
   const fixture = createFixture(device);
@@ -163,30 +163,16 @@ test(selectionCases.points[0], async ({skip}) => {
     {id: 'pixels', format: 'rgba8unorm', width: 64, height: 1, usage: Texture.RENDER},
     target
   );
-  const inputs = new GPURenderInputs({
-    indirect: command,
-    storage: {
-      selected: {source: selection.indices, access: 'read'},
-      labels: {source: labels.view, access: 'read'}
-    }
-  });
-  graph.addRenderPass({
-    id: 'scatter',
-    inputs,
-    attachments: {colorAttachments: [graph.createTextureView(attachment)]},
-    compile: () => ({
-      ...Model.createRenderExecutable(device, inputs, {
-        shaderLayout: {
-          attributes: [],
-          bindings: [
-            {name: 'selected', type: 'read-only-storage', location: 0, group: 0},
-            {name: 'labels', type: 'read-only-storage', location: 1, group: 0}
-          ]
-        },
-        vertexCount: 1,
-        topology: 'point-list',
-        colorAttachmentFormats: ['rgba8unorm'],
-        source: `
+  const shader = {
+    shaderLayout: {
+      attributes: [],
+      bindings: [
+        {name: 'selected', type: 'read-only-storage', location: 0, group: 0},
+        {name: 'labels', type: 'read-only-storage', location: 1, group: 0}
+      ]
+    },
+    topology: 'point-list',
+    source: `
  @group(0) @binding(0) var<storage,read> selected:array<u32>;
  @group(0) @binding(1) var<storage,read> labels:array<u32>;
  struct Vertex { @builtin(position) position: vec4f, @location(0) label:f32 };
@@ -194,10 +180,35 @@ test(selectionCases.points[0], async ({skip}) => {
  return Vertex(vec4f((f32(selected[index])+0.5)/32.-1.,0.,0.,1.),f32(labels[index])/255.);
  }
  @fragment fn fragmentMain(input:Vertex)->@location(0) vec4f{return vec4f(1.,input.label,0.,1.);}`
-      }),
-      getRenderPassProps: () => ({clearColor: [0, 0, 0, 1]})
-    })
-  });
+  } satisfies GPUModelProps;
+  const storage = {
+    selected: {source: selection.indices, access: 'read'},
+    labels: {source: labels.view, access: 'read'}
+  } as const;
+  const output = graph.createTextureView(attachment);
+  if (native) {
+    graph.add(gpuModel(shader), {
+      id: 'scatter',
+      storage,
+      indirect: command,
+      colors: [{output, clear: [0, 0, 0, 1]}]
+    });
+  } else {
+    const inputs = new GPURenderInputs({indirect: command, storage});
+    graph.addRenderPass({
+      id: 'scatter',
+      inputs,
+      attachments: {colorAttachments: [output]},
+      compile: () => ({
+        ...Model.createRenderExecutable(device, inputs, {
+          ...shader,
+          vertexCount: 1,
+          colorAttachmentFormats: ['rgba8unorm']
+        }),
+        getRenderPassProps: () => ({clearColor: [0, 0, 0, 1]})
+      })
+    });
+  }
   const compiled = graph.compile();
   const pixels = device.createBuffer({byteLength: 256, usage: Buffer.MAP_READ | Buffer.COPY_DST});
   try {
