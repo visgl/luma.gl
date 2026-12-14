@@ -1,5 +1,13 @@
 # Upgrading
 
+## WGSL automatic binding locations
+
+`WGSLShaderAssembler` now assigns `@binding(auto)` slots independently for
+each shader. A resource can have different locations in different shader
+variants assembled by the same instance. If you supply a layout with fixed
+locations, declare those slots explicitly in WGSL. Otherwise, bind by name
+or use the [current assembly's assignments](./packages/shaders/api/shader-assembler.md).
+
 ## Empty canvas targets
 
 `CanvasContext.getCurrentFramebuffer()` and `PresentationContext.getCurrentFramebuffer()` now return `Framebuffer | null`. [Zero-sized canvases](./packages/core/api/canvas-context.md#zero-sized-canvases) have no drawable target. Check the result before computing an aspect ratio or starting a pass.
