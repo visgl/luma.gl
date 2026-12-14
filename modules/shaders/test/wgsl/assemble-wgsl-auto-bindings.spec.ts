@@ -513,27 +513,27 @@ struct BindingFirstAutoUniforms {
 `
 };
 
-const GROUP_2_REGISTRY_A: ShaderModule = {
-  name: 'group2RegistryA',
-  bindingLayout: [{name: 'group2RegistryA', group: 2}],
+const GROUP_2_AUTO_A: ShaderModule = {
+  name: 'group2AutoA',
+  bindingLayout: [{name: 'group2AutoA', group: 2}],
   source: /* wgsl */ `\
-struct Group2RegistryAUniforms {
+struct Group2AutoAUniforms {
   value: f32
 };
 
-@group(2) @binding(auto) var<uniform> group2RegistryA: Group2RegistryAUniforms;
+@group(2) @binding(auto) var<uniform> group2AutoA: Group2AutoAUniforms;
 `
 };
 
-const GROUP_2_REGISTRY_B: ShaderModule = {
-  name: 'group2RegistryB',
-  bindingLayout: [{name: 'group2RegistryB', group: 2}],
+const GROUP_2_AUTO_B: ShaderModule = {
+  name: 'group2AutoB',
+  bindingLayout: [{name: 'group2AutoB', group: 2}],
   source: /* wgsl */ `\
-struct Group2RegistryBUniforms {
+struct Group2AutoBUniforms {
   value: f32
 };
 
-@group(2) @binding(auto) var<uniform> group2RegistryB: Group2RegistryBUniforms;
+@group(2) @binding(auto) var<uniform> group2AutoB: Group2AutoBUniforms;
 `
 };
 
@@ -565,15 +565,15 @@ struct PermutedMaterialUniforms {
 `
 };
 
-const GROUP_3_EXPLICIT_REGISTRY_MODULE: ShaderModule = {
+const GROUP_3_EXPLICIT_MODULE: ShaderModule = {
   name: 'group3ExplicitRegistryModule',
-  bindingLayout: [{name: 'group3ExplicitRegistryBinding', group: 3}],
+  bindingLayout: [{name: 'group3ExplicitBinding', group: 3}],
   source: /* wgsl */ `\
-struct Group3ExplicitRegistryUniforms {
+struct Group3ExplicitUniforms {
   value: f32
 };
 
-@group(3) @binding(1) var<uniform> group3ExplicitRegistryBinding: Group3ExplicitRegistryUniforms;
+@group(3) @binding(1) var<uniform> group3ExplicitBinding: Group3ExplicitUniforms;
 `
 };
 
@@ -1250,37 +1250,24 @@ it('assembleWGSLShader#application auto bindings allocate before modules in non-
   void 0;
 });
 
-it('assembleWGSLShader#keeps module auto allocations stable within one assembler', () => {
+it('assembleWGSLShader#assigns slots in resolved order independently of prior assemblies', () => {
   const shaderAssembler = new WGSLShaderAssembler();
+  const assemble = (modules: ShaderModule[]) =>
+    shaderAssembler.assembleWGSLShader({platformInfo: PLATFORM_INFO, source: APP_WGSL, modules});
 
-  const firstShader = shaderAssembler.assembleWGSLShader({
-    platformInfo: PLATFORM_INFO,
-    source: APP_WGSL,
-    modules: [GROUP_2_REGISTRY_A]
-  });
-  const secondShader = shaderAssembler.assembleWGSLShader({
-    platformInfo: PLATFORM_INFO,
-    source: APP_WGSL,
-    modules: [GROUP_2_REGISTRY_B, GROUP_2_REGISTRY_A]
-  });
-
-  expect(
-    firstShader.bindingTable.find(row => row.name === 'group2RegistryA')?.binding,
-    'first assembly allocates the initial slot'
-  ).toBe(0);
-  expect(
-    secondShader.bindingTable.find(row => row.name === 'group2RegistryA')?.binding,
-    'same module binding keeps its slot in a later shader assembled by the same assembler'
-  ).toBe(0);
-  expect(
-    secondShader.bindingTable.find(row => row.name === 'group2RegistryB')?.binding,
-    'new module binding is allocated around the existing registry assignment'
-  ).toBe(1);
-
-  void 0;
+  const first = assemble([GROUP_2_AUTO_A]);
+  const combined = assemble([GROUP_2_AUTO_B, GROUP_2_AUTO_A]);
+  expect(combined.bindingAssignments.map(({name, location}) => [name, location])).toEqual([
+    ['group2AutoB', 0],
+    ['group2AutoA', 1]
+  ]);
+  const repeated = assemble([GROUP_2_AUTO_A]);
+  expect(repeated.source).toBe(first.source);
+  expect(repeated.shaderLayout).toEqual(first.shaderLayout);
+  expect(repeated.bindingTable).toEqual(first.bindingTable);
 });
 
-it('assembleWGSLShader#keeps disjoint texture permutations compatible when combined', () => {
+it('assembleWGSLShader#allocates only active texture pairs in declaration order', () => {
   const shaderAssembler = new WGSLShaderAssembler();
   const assemblePermutation = (defines: Record<string, boolean>) =>
     shaderAssembler.assembleWGSLShader({
@@ -1294,25 +1281,28 @@ it('assembleWGSLShader#keeps disjoint texture permutations compatible when combi
   const baseColorOnly = assemblePermutation({HAS_BASECOLORMAP: true});
   const combined = assemblePermutation({HAS_BASECOLORMAP: true, HAS_TRANSMISSIONMAP: true});
 
-  const getBindingLocation = (
-    assembledShader: ReturnType<typeof assemblePermutation>,
-    name: string
-  ): number | undefined =>
-    assembledShader.bindingTable.find(binding => binding.name === name)?.binding;
+  const getSlots = (shader: ReturnType<typeof assemblePermutation>) =>
+    shader.bindingAssignments.map(({name, location}) => [name, location]);
 
-  expect(getBindingLocation(transmissionOnly, 'pbr_transmissionSampler'), '').toBe(1);
-  expect(getBindingLocation(transmissionOnly, 'pbr_transmissionSamplerSampler'), '').toBe(2);
-  expect(getBindingLocation(baseColorOnly, 'pbr_baseColorSampler'), '').toBe(3);
-  expect(getBindingLocation(baseColorOnly, 'pbr_baseColorSamplerSampler'), '').toBe(4);
-  expect(getBindingLocation(combined, 'pbr_transmissionSampler'), '').toBe(1);
-  expect(getBindingLocation(combined, 'pbr_transmissionSamplerSampler'), '').toBe(2);
-  expect(getBindingLocation(combined, 'pbr_baseColorSampler'), '').toBe(3);
-  expect(getBindingLocation(combined, 'pbr_baseColorSamplerSampler'), '').toBe(4);
-
-  void 0;
+  expect(getSlots(transmissionOnly)).toEqual([
+    ['permutedMaterial', 0],
+    ['pbr_transmissionSampler', 1],
+    ['pbr_transmissionSamplerSampler', 2]
+  ]);
+  expect(getSlots(baseColorOnly)).toEqual([
+    ['permutedMaterial', 0],
+    ['pbr_baseColorSampler', 1],
+    ['pbr_baseColorSamplerSampler', 2]
+  ]);
+  expect(getSlots(combined)).toEqual([
+    ...getSlots(baseColorOnly),
+    ['pbr_transmissionSampler', 3],
+    ['pbr_transmissionSamplerSampler', 4]
+  ]);
+  expect(assemblePermutation({HAS_TRANSMISSIONMAP: true}).source).toBe(transmissionOnly.source);
 });
 
-it('assembleWGSLShader#reclaims bindings from inactive runtime-generated modules', () => {
+it('assembleWGSLShader#reuses slots across runtime-generated modules', () => {
   const shaderAssembler = new WGSLShaderAssembler();
   const maximumBindingsPerGroup = 16;
   let highestBindingLocation = 0;
@@ -1366,7 +1356,7 @@ it('assembleWGSLShader#reclaims bindings from inactive runtime-generated modules
   void 0;
 });
 
-it('assembleWGSLShader#scopes inactive reservations to automatic bindings in their group', () => {
+it('assembleWGSLShader#isolates explicit and automatic bindings across shaders and groups', () => {
   const shaderAssembler = new WGSLShaderAssembler();
 
   shaderAssembler.assembleWGSLShader({
@@ -1379,21 +1369,20 @@ it('assembleWGSLShader#scopes inactive reservations to automatic bindings in the
   const explicitShader = shaderAssembler.assembleWGSLShader({
     platformInfo: PLATFORM_INFO,
     source: APP_WGSL,
-    modules: [GROUP_3_EXPLICIT_REGISTRY_MODULE]
+    modules: [GROUP_3_EXPLICIT_MODULE]
   });
   const isolatedGroupShader = shaderAssembler.assembleWGSLShader({
     platformInfo: PLATFORM_INFO,
     source: APP_WGSL,
-    modules: [GROUP_2_REGISTRY_A]
+    modules: [GROUP_2_AUTO_A]
   });
 
   expect(
-    explicitShader.bindingTable.find(binding => binding.name === 'group3ExplicitRegistryBinding')
-      ?.binding,
+    explicitShader.bindingTable.find(binding => binding.name === 'group3ExplicitBinding')?.binding,
     'inactive automatic reservations do not invalidate explicit bindings in a different shader'
   ).toBe(1);
   expect(
-    isolatedGroupShader.bindingTable.find(binding => binding.name === 'group2RegistryA')?.binding,
+    isolatedGroupShader.bindingTable.find(binding => binding.name === 'group2AutoA')?.binding,
     'inactive locations in another binding group do not change automatic allocation'
   ).toBe(0);
 
@@ -1502,7 +1491,7 @@ it('assembleWGSLShader#avoids explicit bindings in every module permutation', ()
     name: 'reservationExplicit',
     source: '@group(2) @binding(1) var<uniform> reservationExplicit: f32;'
   };
-  const modules = [explicitModule, GROUP_2_REGISTRY_A, GROUP_2_REGISTRY_B];
+  const modules = [explicitModule, GROUP_2_AUTO_A, GROUP_2_AUTO_B];
   for (const firstModule of modules) {
     for (const secondModule of modules.filter(module => module !== firstModule)) {
       const thirdModule = modules.find(
@@ -1520,14 +1509,11 @@ it('assembleWGSLShader#avoids explicit bindings in every module permutation', ()
           ?.location
       ).toBe(1);
       expect(new Set(firstShader.bindingAssignments.map(binding => binding.location)).size).toBe(3);
-      const repeatedShader = shaderAssembler.assembleWGSLShader({
-        platformInfo: PLATFORM_INFO,
-        source: APP_WGSL,
-        modules: [...orderedModules].reverse()
-      });
-      for (const binding of firstShader.bindingAssignments) {
-        expect(repeatedShader.bindingAssignments).toContainEqual(binding);
-      }
+      expect(
+        firstShader.bindingAssignments
+          .filter(binding => binding.location !== 1)
+          .map(binding => binding.location)
+      ).toEqual([2, 3]);
       const sourceOffsets = orderedModules.map(module =>
         firstShader.source.indexOf(`// ----- MODULE ${module.name} `)
       );
@@ -1594,18 +1580,12 @@ it('assembleWGSLShader#reserves only active explicit declarations', () => {
   }
 });
 
-it('assembleWGSLShader#rejects explicit conflicts with active registry assignments', () => {
+it('assembleWGSLShader#reserves explicit slots even if a previous shader used them', () => {
   const shaderAssembler = new WGSLShaderAssembler();
-  shaderAssembler.assembleWGSLShader({
-    platformInfo: PLATFORM_INFO,
-    source: APP_WGSL,
-    modules: [GROUP_2_REGISTRY_A]
-  });
-  expect(() =>
-    shaderAssembler.assembleWGSLShader({
-      platformInfo: PLATFORM_INFO,
-      source: APP_WGSL,
-      modules: [GROUP_2_REGISTRY_A, DUPLICATE_GROUP_2_MODULE_A]
-    })
-  ).toThrow(/Duplicate WGSL binding assignment/);
+  const assemble = (modules: ShaderModule[]) =>
+    shaderAssembler.assembleWGSLShader({platformInfo: PLATFORM_INFO, source: APP_WGSL, modules});
+
+  expect(assemble([GROUP_2_AUTO_A]).bindingAssignments[0].location).toBe(0);
+  const combined = assemble([GROUP_2_AUTO_A, DUPLICATE_GROUP_2_MODULE_A]);
+  expect(combined.bindingAssignments.map(binding => binding.location)).toEqual([1, 0]);
 });
