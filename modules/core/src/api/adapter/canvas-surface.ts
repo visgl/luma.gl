@@ -131,9 +131,9 @@ export abstract class CanvasSurface {
     return this.getDrawingBufferSize()[0];
   }
 
-  /** Request a width change while keeping the effective height. */
+  /** Request a width change while preserving the requested or current canvas height. */
   set drawingBufferWidth(width: number) {
-    this.setDrawingBufferSize(width, this.drawingBufferHeight);
+    this.setDrawingBufferSize(width, this.#getPendingResize()?.height ?? this.canvas.height);
   }
 
   /** Effective drawing buffer height, including any pending request. */
@@ -141,9 +141,9 @@ export abstract class CanvasSurface {
     return this.getDrawingBufferSize()[1];
   }
 
-  /** Request a height change while keeping the effective width. */
+  /** Request a height change while preserving the requested or current canvas width. */
   set drawingBufferHeight(height: number) {
-    this.setDrawingBufferSize(this.drawingBufferWidth, height);
+    this.setDrawingBufferSize(this.#getPendingResize()?.width ?? this.canvas.width, height);
   }
 
   /** Resolves when the canvas is initialized, i.e. when the ResizeObserver has updated the pixel size */
@@ -160,8 +160,8 @@ export abstract class CanvasSurface {
     canvasWidth: number;
     canvasHeight: number;
   } | null = null;
-  /** Canvas dimensions at the last backend configuration. */
-  #configuredCanvasSize: [number, number];
+  /** Canvas dimensions last reconciled with the backend. */
+  #lastCanvasSize: [number, number];
 
   abstract get [Symbol.toStringTag](): string;
 
@@ -202,7 +202,7 @@ export abstract class CanvasSurface {
     this.cssHeight = this.htmlCanvas?.clientHeight || this.canvas.height;
     this.devicePixelWidth = this.canvas.width;
     this.devicePixelHeight = this.canvas.height;
-    this.#configuredCanvasSize = [this.canvas.width, this.canvas.height];
+    this.#lastCanvasSize = [this.canvas.width, this.canvas.height];
     this.devicePixelRatio = globalThis.devicePixelRatio || 1;
     this._position = [0, 0];
     this._canvasObserver = new CanvasObserver({
@@ -332,6 +332,11 @@ export abstract class CanvasSurface {
   }
 
   protected abstract _configureDevice(): void;
+
+  /** Reconcile size-dependent resources after the canvas dimensions change. */
+  protected _resizeDevice(): void {
+    this._configureDevice();
+  }
 
   protected abstract _getCurrentFramebuffer(options?: {
     depthStencilFormat?: TextureFormatDepthStencil | false;
@@ -482,9 +487,9 @@ export abstract class CanvasSurface {
       if (request.height !== this.canvas.height) this.canvas.height = request.height;
     }
     const {width, height} = this.canvas;
-    if (width !== this.#configuredCanvasSize[0] || height !== this.#configuredCanvasSize[1]) {
-      this._configureDevice();
-      this.#configuredCanvasSize = [width, height];
+    if (width !== this.#lastCanvasSize[0] || height !== this.#lastCanvasSize[1]) {
+      this._resizeDevice();
+      this.#lastCanvasSize = [width, height];
     }
   }
 

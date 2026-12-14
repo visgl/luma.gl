@@ -106,19 +106,19 @@ function createContextSuite(
   label: string,
   createContext: () => CanvasContext | PresentationContext
 ) {
-  it(`${label} follows the canvas between requests and only reconfigures on a size change`, () => {
+  it(`${label} follows the canvas between requests and only reconciles the backend on a size change`, () => {
     const context = createContext();
     const {canvas} = context;
-    const configure = vi.spyOn(context as any, '_configureDevice');
+    const resize = vi.spyOn(context as any, '_resizeDevice');
     try {
       context._resizeDrawingBufferIfNeeded();
       canvas.width = 321;
       expect(context.getDrawingBufferSize()).toEqual([321, canvas.height]);
       expect(context.drawingBufferWidth).toBe(321);
-      expect(configure).not.toHaveBeenCalled();
+      expect(resize).not.toHaveBeenCalled();
       context._resizeDrawingBufferIfNeeded();
       context._resizeDrawingBufferIfNeeded();
-      expect(configure).toHaveBeenCalledTimes(1);
+      expect(resize).toHaveBeenCalledTimes(1);
 
       context.setDrawingBufferSize(200, 100);
       expect(context.getDrawingBufferSize()).toEqual([200, 100]);
@@ -126,9 +126,9 @@ function createContextSuite(
       context.setDrawingBufferSize(canvas.width, canvas.height);
       expect(context.drawingBufferWidth).toBe(321);
       context._resizeDrawingBufferIfNeeded();
-      expect(configure).toHaveBeenCalledTimes(1);
+      expect(resize).toHaveBeenCalledTimes(1);
     } finally {
-      configure.mockRestore();
+      resize.mockRestore();
       context.destroy();
     }
   });

@@ -271,3 +271,32 @@ it('attached WebGL follows owner resizes across reuse without clearing the canva
     gl.getExtension('WEBGL_lose_context')?.loseContext();
   }
 });
+
+it('WebGL single-axis requests preserve the other canvas dimension or pending request', async () => {
+  const canvas = document.createElement('canvas');
+  const gl = canvas.getContext('webgl2')!;
+  const device = await webgl2Adapter.attach(gl);
+  const context = device.getDefaultCanvasContext();
+  const width = vi.spyOn(gl, 'drawingBufferWidth', 'get').mockReturnValue(0);
+  const height = vi.spyOn(gl, 'drawingBufferHeight', 'get').mockReturnValue(64);
+  try {
+    context.drawingBufferWidth = 200;
+    context._resizeDrawingBufferIfNeeded();
+    expect([canvas.width, canvas.height]).toEqual([200, 150]);
+    context.drawingBufferHeight = 100;
+    context._resizeDrawingBufferIfNeeded();
+    expect([canvas.width, canvas.height]).toEqual([200, 100]);
+
+    context.drawingBufferWidth = 250;
+    context.drawingBufferHeight = 125;
+    expect(context.getDrawingBufferSize()).toEqual([250, 125]);
+    canvas.height = 120;
+    context.drawingBufferWidth = 240;
+    expect(context.getDrawingBufferSize()).toEqual([240, 120]);
+  } finally {
+    width.mockRestore();
+    height.mockRestore();
+    device.destroy();
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+  }
+});

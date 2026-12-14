@@ -100,7 +100,6 @@ export class WebGPUCanvasContext extends CanvasContext {
           : Texture.RENDER_ATTACHMENT
     };
 
-    // Reconfigure the canvas size.
     this.handle.configure(requestedConfiguration);
 
     let configuredConfiguration = requestedConfiguration;
@@ -130,6 +129,9 @@ export class WebGPUCanvasContext extends CanvasContext {
 
     this._createDepthStencilAttachment(this.device.preferredDepthFormat);
   }
+
+  // configure() discards the owner's current texture. Acquisition already sizes depth to color.
+  protected override _resizeDevice(): void {}
 
   /** Update framebuffer with properly resized "swap chain" texture views */
   _getCurrentFramebuffer(

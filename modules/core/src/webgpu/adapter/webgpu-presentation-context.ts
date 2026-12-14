@@ -85,6 +85,9 @@ export class WebGPUPresentationContext extends PresentationContext {
     this._createDepthStencilAttachment(this.device.preferredDepthFormat);
   }
 
+  // configure() discards the owner's current texture. Acquisition already sizes depth to color.
+  protected override _resizeDevice(): void {}
+
   protected override _getCurrentFramebuffer(
     options: {depthStencilFormat?: TextureFormatDepthStencil | false} = {
       depthStencilFormat: 'depth24plus'
