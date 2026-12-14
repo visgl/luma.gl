@@ -100,8 +100,6 @@ export type AssembleStageOptions = {
   prologue?: boolean;
   /** logger object */
   log?: ShaderAssemblyLog;
-  /** @internal Stable per-assembler WGSL binding assignments. */
-  _bindingRegistry?: Map<string, number>;
 };
 
 /**
@@ -112,14 +110,10 @@ export type GetUniformsFunc = (opts: Record<string, any>) => Record<string, any>
 export type AssembleWGSLShaderOptions = AssembleShaderOptions & {
   /** Single WGSL shader */
   source: string;
-  /** @internal Stable per-assembler WGSL binding assignments. */
-  _bindingRegistry?: Map<string, number>;
 };
 
 export type BindingRelocationContext = {
   usedBindingsByGroup: Map<number, Set<number>>;
-  bindingRegistry?: Map<string, number>;
-  reservedBindingKeysByGroup: Map<number, Map<number, string>>;
 };
 
 export type WGSLBindingAssignment = {
