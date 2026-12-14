@@ -9,7 +9,7 @@ import {
   type MaterialVariant,
   type MaterialVariantBinding,
   type PrimitiveMaterialVariants
-} from '@luma.gl/engine';
+} from '@luma.gl/engine/scenegraph';
 import type {GLTFPostprocessed} from '../types/gltf-postprocessed-schema';
 
 /** Resolve glTF variant declarations and primitive mappings for the engine runtime. */
@@ -19,7 +19,13 @@ export function parseGLTFMaterialVariants(
 ): MaterialVariantsProps {
   const sourceVariants = gltf.extensions?.['KHR_materials_variants']?.['variants'] || [];
   const variants: MaterialVariant[] = sourceVariants.map(
-    (variant: {name?: string}, index: number) => ({
+    (
+      variant: {
+        /** Optional author-provided name. */
+        name?: string;
+      },
+      index: number
+    ) => ({
       name: variant.name || `Variant-${index}`,
       index
     })

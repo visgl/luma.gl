@@ -2,13 +2,20 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {RenderPipelineParameters} from '@luma.gl/core';
-import type {Material} from '../../material/material';
+import type {RenderPipelineParameters} from '@luma.gl/core/api';
+import type {Material} from '../../materials/material';
 import type {ModelNode} from '../model-node';
 
-export type MaterialVariantBinding = PrimitiveMaterialVariants & {modelNode: ModelNode};
+/** Data describing material variant binding. */
+export type MaterialVariantBinding = PrimitiveMaterialVariants & {
+  /** Model node. */
+  modelNode: ModelNode;
+};
+/** Options for material variants. */
 export type MaterialVariantsProps = {
+  /** Variants. */
   variants: readonly MaterialVariant[];
+  /** Bindings. */
   bindings: readonly MaterialVariantBinding[];
 };
 
@@ -22,9 +29,20 @@ export type MaterialVariant = {
 
 /** Material and pipeline state captured for one source primitive. */
 export type PrimitiveMaterialVariants = {
+  /** Default material. */
   defaultMaterial: Material | null;
+  /** Default parameters. */
   defaultParameters: RenderPipelineParameters;
-  mappings: ReadonlyMap<number, {material: Material; parameters: RenderPipelineParameters}>;
+  /** Mappings. */
+  mappings: ReadonlyMap<
+    number,
+    {
+      /** Material. */
+      material: Material;
+      /** Parameters. */
+      parameters: RenderPipelineParameters;
+    }
+  >;
 };
 
 /** Selects authored source material variants without rebuilding scenegraph topology. */
@@ -36,8 +54,10 @@ export class MaterialVariants {
   /** Currently selected variant, or `null` when source defaults are active. */
   activeVariant: string | null = null;
 
+  /** Bindings. */
   private readonly bindings: readonly MaterialVariantBinding[];
 
+  /** Creates a material variants with the supplied inputs. */
   constructor(props: MaterialVariantsProps) {
     this.variants = props.variants;
     this.names = this.variants.map(variant => variant.name);

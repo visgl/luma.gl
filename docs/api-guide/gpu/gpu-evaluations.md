@@ -10,7 +10,7 @@ ordered data chunks, so streaming data can stay in its original batches without 
 Use it to compose supported operations and materialize the result when it is needed.
 
 For named inputs rebound on each execution, see
-[reusable graph expressions](/docs/api-reference/graph/getting-started). This page covers the
+[reusable graph expressions](/docs/packages/graph/api/getting-started). This page covers the
 lazy evaluator API and its cached, evaluator-owned results.
 
 ## Evaluate a vector expression
@@ -18,7 +18,7 @@ lazy evaluator API and its cached, evaluator-owned results.
 Given an existing `GPUVector` named `vector` and a luma.gl `device`:
 
 ```ts
-import {GPUDataEvaluator, GPUVectorEvaluator, add, cleanEvaluate} from '@luma.gl/graph/gpu-simple-graph';
+import {GPUDataEvaluator, GPUVectorEvaluator, add, cleanEvaluate} from '@luma.gl/graph/gpgpu';
 
 const offset = GPUDataEvaluator.fromConstant(0.5);
 const adjusted = GPUVectorEvaluator.fromGPUVector(vector).mapGPUData(data =>
@@ -53,7 +53,7 @@ for the broader choice of APIs.
 
 Evaluators borrow source GPU data. Destroying an evaluator does not destroy borrowed input
 chunks or buffers. Automatically allocated operation outputs are owned by their evaluators;
-follow the [evaluator ownership rules](/docs/api-reference/graph/gpu-data-evaluator)
+follow the [evaluator ownership rules](/docs/packages/graph/gpgpu#evaluators)
 when retaining outputs or supplying target buffers.
 
 Keep results on the GPU between operations. Read them back only when the CPU needs their values.
@@ -61,12 +61,12 @@ Keep results on the GPU between operations. Read them back only when the CPU nee
 ## When to use GPU Graph
 
 Use vector evaluations when supported operations and expression composition express the computation.
-Use [GPU Graph](/docs/api-reference/experimental/gpu-core/concepts) when you need explicit
+Use [GPU Graph](/docs/packages/graph/api/concepts) when you need explicit
 WebGPU scheduling across compute, rendering, and copies, including indirect work and transient
 resource planning.
 
 ## Related APIs
 
-- [GPUVectorEvaluator reference](/docs/api-reference/graph/gpu-data-evaluator#gpuvectorevaluator)
-- [Operation catalog](/docs/api-reference/graph/operations)
-- [cleanEvaluate](/docs/api-reference/graph/clean-evaluate)
+- [GPUVectorEvaluator reference](/docs/packages/graph/gpgpu#evaluators)
+- [Operation catalog](/docs/packages/graph/gpgpu#operations)
+- [cleanEvaluate](/docs/packages/graph/gpgpu#cleanup)

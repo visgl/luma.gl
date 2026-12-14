@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {expect, it} from 'vitest';
-import type {CanvasContextProps, PresentationContextProps} from '@luma.gl/core';
-import {CanvasContext, PresentationContext, Framebuffer} from '@luma.gl/core';
+import {expect, it, vi} from 'vitest';
+import type {CanvasContextProps, PresentationContextProps} from '@luma.gl/core/api';
+import {CanvasContext, PresentationContext, Framebuffer} from '@luma.gl/core/api';
 import {isBrowser} from 'probe.gl/env';
 import {getTestDevices, getWebGLTestDevice} from '@luma.gl/core/test-utils';
 
@@ -27,6 +27,14 @@ class TestCanvasContext extends CanvasContext {
     if (startObservers) {
       this._startObservers();
     }
+  }
+  measure(width: number, height: number) {
+    this._handleResize([
+      {
+        target: this.canvas,
+        contentBoxSize: [{inlineSize: width, blockSize: height}]
+      } as unknown as ResizeObserverEntry
+    ]);
   }
   protected override _getCurrentFramebuffer(): Framebuffer {
     throw new Error('test');
@@ -63,6 +71,73 @@ class TestPresentationContext extends PresentationContext {
     // Mock update device
   }
 }
+
+it('getCurrentFramebuffer respects host resizes and propagates backend errors', () => {
+  const context = new TestCanvasContext({autoResize: false}, false);
+  try {
+    context.setDrawingBufferSize(40, 20);
+    context.canvas.width = 0;
+    expect(context.getCurrentFramebuffer()).toBeNull();
+    expect(context.canvas.width).toBe(0);
+    context.canvas.width = 60;
+    expect(() => context.getCurrentFramebuffer()).toThrow('test');
+  } finally {
+    context.destroy();
+  }
+});
+
+it('non-DOM contexts start initialized without a resize request', async () => {
+  if (isBrowser() && typeof OffscreenCanvas === 'undefined') return;
+  const context = new TestCanvasContext({
+    canvas: isBrowser() ? new OffscreenCanvas(24, 13) : null,
+    width: 24,
+    height: 13,
+    autoResize: false
+  });
+  expect(context.isInitialized).toBe(true);
+  await context.initialized;
+  expect(context.getDrawingBufferSize()).toEqual([24, 13]);
+  context.destroy();
+});
+
+it('HTML readiness requires a measurement even with manual sizing', async () => {
+  if (!isBrowser()) return;
+  const context = new TestCanvasContext({autoResize: false}, false);
+  context.setProps({useDevicePixels: false});
+  expect(context.isInitialized).toBe(false);
+  context.measure(0, 0);
+  await context.initialized;
+  expect(context.isInitialized).toBe(true);
+  context.destroy();
+  const abandoned = new TestCanvasContext({}, false);
+  abandoned.destroy();
+  abandoned.measure(5, 5);
+  expect(abandoned.isInitialized).toBe(false);
+});
+
+it('maps CSS pixels independently on each axis and against a picking target', () => {
+  const context = new TestCanvasContext({autoResize: false}, false);
+  context.setCSSSize(200, 100);
+  expect(context.getDrawingBufferSize()).toEqual([800, 600]);
+  context.setDrawingBufferSize(400, 100);
+  expect(context.cssToDevicePixels([100, 50], false)).toEqual({x: 200, y: 50, width: 2, height: 1});
+  const target = {width: 300, height: 200};
+  expect(context.cssToDevicePixels([199, 99], true, target)).toEqual({
+    x: 299,
+    y: 0,
+    width: 1,
+    height: 2
+  });
+  expect(context.cssToDevicePixels([0, 0], true, target)).toEqual({
+    x: 0,
+    y: 198,
+    width: 2,
+    height: 2
+  });
+  context.setDrawingBufferSize(0, 0);
+  expect(context.cssToDevicePixels([0, 0])).toEqual({x: 0, y: 0, width: 0, height: 0});
+  context.destroy();
+});
 
 it('CanvasContext preserves HDR presentation options', () => {
   const canvasContext = new TestCanvasContext(
@@ -106,6 +181,33 @@ function createContextSuite(
   label: string,
   createContext: () => CanvasContext | PresentationContext
 ) {
+  it(`${label} follows the canvas between requests and only reconciles the backend on a size change`, () => {
+    const context = createContext();
+    const {canvas} = context;
+    const resize = vi.spyOn(context as any, '_resizeDevice');
+    try {
+      context._resizeDrawingBufferIfNeeded();
+      canvas.width = 321;
+      expect(context.getDrawingBufferSize()).toEqual([321, canvas.height]);
+      expect(context.drawingBufferWidth).toBe(321);
+      expect(resize).not.toHaveBeenCalled();
+      context._resizeDrawingBufferIfNeeded();
+      context._resizeDrawingBufferIfNeeded();
+      expect(resize).toHaveBeenCalledTimes(1);
+
+      context.setDrawingBufferSize(200, 100);
+      expect(context.getDrawingBufferSize()).toEqual([200, 100]);
+      expect(canvas.width).toBe(321);
+      context.setDrawingBufferSize(canvas.width, canvas.height);
+      expect(context.drawingBufferWidth).toBe(321);
+      context._resizeDrawingBufferIfNeeded();
+      expect(resize).toHaveBeenCalledTimes(1);
+    } finally {
+      resize.mockRestore();
+      context.destroy();
+    }
+  });
+
   it(`${label} applies a pending resize when canvas dimensions return to their snapshot`, () => {
     const canvasContext = createContext();
     canvasContext.setDrawingBufferSize(100, 50);
@@ -128,6 +230,8 @@ function createContextSuite(
     canvasContext.setDrawingBufferSize(300, 150);
     canvasContext.canvas.width = 640;
     canvasContext.canvas.height = 480;
+    expect(canvasContext.getDrawingBufferSize()).toEqual([640, 480]);
+    expect(canvasContext.drawingBufferHeight).toBe(480);
     canvasContext._resizeDrawingBufferIfNeeded();
     expect(canvasContext.getDrawingBufferSize()).toEqual([640, 480]);
     canvasContext.destroy();
@@ -348,6 +452,35 @@ it('CanvasContext#_handleResize supports css-dpr compatibility sizing', () => {
   }
 
   void 0;
+});
+
+it('CanvasContext keeps automatic drawing buffers renderable across hidden and visible layout', () => {
+  if (!isBrowser()) {
+    return;
+  }
+
+  for (const useDevicePixels of [false, 1.5] as const) {
+    const canvasContext = new TestCanvasContext({useDevicePixels}, false);
+    try {
+      const resize = (width: number, height: number) => {
+        (canvasContext as any)._handleResize([
+          {
+            target: canvasContext.canvas,
+            contentBoxSize: [{inlineSize: width, blockSize: height}]
+          }
+        ]);
+      };
+
+      resize(0, 0);
+      expect(canvasContext.getCSSSize()).toEqual([0, 0]);
+      expect(canvasContext.getDrawingBufferSize()).toEqual([1, 1]);
+
+      resize(100, 50);
+      expect(canvasContext.getDrawingBufferSize()).toEqual(useDevicePixels ? [150, 75] : [100, 50]);
+    } finally {
+      canvasContext.destroy();
+    }
+  }
 });
 
 it('CanvasContext#_handleResize keeps numeric useDevicePixels override across pixel size modes', () => {

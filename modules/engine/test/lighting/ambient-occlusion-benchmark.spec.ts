@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Texture} from '@luma.gl/core';
+import {Buffer, type Texture} from '@luma.gl/core/api';
 import {expect, test} from 'vitest';
 import {webgpuAdapter} from '@luma.gl/core/webgpu';
 import {AmbientOcclusionPass, CORTAOPass} from '@luma.gl/engine/lighting';
@@ -12,10 +12,12 @@ test('measure CORTAO and GTAO GPU pass time and scaled CORTAO reconstruction', a
   const device = await webgpuAdapter.create({
     createCanvasContext: {canvas},
     featureLevel: 'core-max',
-    debugGPUTime: true
+    optionalFeatures: ['timestamp-query']
   });
+  const timestamps = device.features.has('timestamp-query')
+    ? device.createQuerySet({type: 'timestamp', count: 256})
+    : null;
   try {
-    const timestamps = device._enableDebugGPUTime();
     if (!timestamps) return context.skip('WebGPU timestamp queries unavailable');
     for (const [width, height] of [
       [640, 360],
@@ -46,9 +48,13 @@ test('measure CORTAO and GTAO GPU pass time and scaled CORTAO reconstruction', a
           for (let offset = 0; offset < methods.length; offset++) {
             const method = methods[(iteration + offset) % methods.length];
             const encoder = device.commandEncoder;
-            method.record();
-            const slotCount = encoder.getTimeProfilingSlotCount();
-            const snapshot = encoder.captureTimestampQuerySet(timestamps);
+            const {slotCount, snapshot} = encoder.withTimeProfilingQuerySet(timestamps, () => {
+              method.record();
+              return {
+                slotCount: encoder.getTimeProfilingSlotCount(),
+                snapshot: encoder.captureTimestampQuerySet(timestamps)
+              };
+            });
             device.submit();
             const values = await snapshot.readResults({firstQuery: 0, queryCount: slotCount});
             let total = 0n;
@@ -72,7 +78,6 @@ test('measure CORTAO and GTAO GPU pass time and scaled CORTAO reconstruction', a
         if (width === 1920) {
           const detail = createOcclusionFixture(device, width, height, 'depth32float', true);
           try {
-            device._disableDebugGPUTime();
             const masks = [];
             for (const pass of passes) {
               const output = pass.render({
@@ -103,7 +108,7 @@ test('measure CORTAO and GTAO GPU pass time and scaled CORTAO reconstruction', a
       }
     }
   } finally {
-    device._disableDebugGPUTime();
+    timestamps?.destroy();
     device.destroy();
   }
 }, 120_000);

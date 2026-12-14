@@ -3,7 +3,7 @@
 - **Status:** Active; foundation, tiled analysis, dense components, region metrics, and complete cross-tile segmentation implemented
 - **Experimental API:** `@luma.gl/graph/gpu-raster`
 - **Execution model:** WebGPU `GPUCommandGraph` contributors
-- **Positioning:** GPU-resident raster analytics complementing `@luma.gl/graph/geospatial`
+- **Positioning:** GPU-resident raster analytics complementing `@luma.gl/graph/gpu-geospatial`
 - **Next tranche:** 6.3, seam-safe contour ownership and external vector overlays
 
 ## Overview
@@ -32,9 +32,9 @@ algorithms are separate, evidence-gated extensions.
 
 ### Reading this roadmap
 
-Start with [GPURaster Concepts and Execution Model](/docs/api-reference/experimental/gpu-raster/concepts)
+Start with [GPURaster Concepts and Execution Model](/docs/packages/graph/gpu-raster/concepts)
 for the user-facing vocabulary, data-flow model, operation selection, and ownership rules. The
-[GPURaster API reference](/docs/api-reference/experimental/gpu-raster) documents shipped classes and
+[GPURaster API reference](/docs/packages/graph/gpu-raster) documents shipped classes and
 their precise contracts; the [Satellite Raster Lab](/examples/showcase/raster-lab) exercises those
 contracts interactively. This roadmap distinguishes those implemented contracts from planned
 extensions, engineering prerequisites, and explicit decision gates.
@@ -120,7 +120,7 @@ Official cuCIM references:
 - Assuming the existing `GPUFFT2D` primitive is already a graph-native raster convolution
   contributor or supports arbitrary image dimensions.
 - Claiming a repository package named `luSpatial`: the implemented vector sibling is
-  `@luma.gl/graph/geospatial`.
+  `@luma.gl/graph/gpu-geospatial`.
 - Shipping a public npm package without a deliberate decision about the existing experimental
   package's current `"private": true` setting.
 - Promising complete cuCIM feature parity. NDVI, marching squares, and possible watershed support
@@ -130,35 +130,34 @@ Official cuCIM references:
 
 | Capability                        | Existing location                                                                        | GPURaster implication                                                                          |
 | --------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Graph contributor contract        | `modules/graph/src/gpu-core/gpu-command-graph.ts`                                  | Algorithms implement `addToGraph(graph)`; no registry is needed.                              |
+| Graph contributor contract        | `modules/graph/src/api/graph/commands/gpu-command-graph.ts`                                  | Algorithms implement `addToGraph(graph)`; no registry is needed.                              |
 | Optional algorithm subpaths       | `modules/experimental/package.json`; `src/geospatial/index.ts`; `src/gpu-crossfilter/index.ts` | Add `./gpu-raster` beside `./geospatial` and `./gpu-crossfilter`.                                     |
-| Imported/transient graph textures | `gpu-command-graph.ts`; `gpu-command-graph-types.ts`                                     | Borrow input/output textures and declare graph-owned intermediate textures.                   |
-| Texture graph integration tests   | `modules/graph/test/gpu-core/gpu-command-graph-textures.spec.ts`                   | Existing coverage proves storage-texture compute followed by sampled rendering.               |
-| Typed packed buffer views         | `gpu-command-graph-types.ts`; `graph-data-view-utils.ts`                                 | Existing analysis primitives consume buffers, so texture bridges must be explicit.            |
-| Hierarchical reduction            | `modules/graph/src/gpu-core/gpu-reduction.ts`                                      | Reuse `sum`, `min`, `max`, and `extent` with their additive validity-mask option.             |
-| Masked scalar histogram           | `modules/graph/src/gpu-core/gpu-histogram.ts`                                      | Reuse equal-width/irregular histograms, but provide explicit valid-pixel domains.             |
-| Unsigned scans                    | `modules/graph/src/gpu-core/gpu-scan.ts`                                           | Reuse for cumulative distributions, dense labels, and contour offsets.                        |
-| Bounded multidimensional dispatch | `modules/graph/src/gpu-core/gpu-dispatch-utils.ts`                                 | Reuse existing 3D planning/index helpers; `GPUScan` already uses them correctly.              |
-| Unsigned compaction               | `modules/graph/src/gpu-core/gpu-compaction.ts`                                     | Reuse only for `uint32` IDs; float values and vertices require typed scatter.                 |
-| Grouped statistics                | `modules/graph/src/gpu-core/gpu-group-aggregation.ts`                              | Reuse dense label keys with masked count, sum, min, max, and mean.                            |
-| Two-dimensional complex FFT       | `modules/graph/src/gpu-core/gpu-fft2d.ts`                                          | Reuse bounded power-of-two transforms after designing an explicit graph-native adapter.       |
-| Indirect drawing                  | `modules/graph/src/gpu-core/draw-command-buffer.ts`                                | Write capacity-clamped segment counts directly into indirect draw records.                    |
-| Indirect compute                  | `modules/engine/src/compute/computation.ts`                                              | Predeclared iterative passes may receive GPU-generated zero-work dispatches.                  |
+| Imported/transient graph textures | `commands/gpu-command-graph.ts`; `commands/gpu-command-graph-types.ts`                                     | Borrow input/output textures and declare graph-owned intermediate textures.                   |
+| Texture graph integration tests   | `modules/graph/test/api/graph/gpu-command-graph-textures.spec.ts`                   | Existing coverage proves storage-texture compute followed by sampled rendering.               |
+| Typed packed buffer views         | `commands/gpu-command-graph-types.ts`; `utils/graph-data-view-utils.ts`                                 | Existing analysis primitives consume buffers, so texture bridges must be explicit.            |
+| Hierarchical reduction            | `modules/graph/src/gpu-primitives/gpu-reduction.ts`                                      | Reuse `sum`, `min`, `max`, and `extent` with their additive validity-mask option.             |
+| Masked scalar histogram           | `modules/graph/src/gpu-primitives/gpu-histogram.ts`                                      | Reuse equal-width/irregular histograms, but provide explicit valid-pixel domains.             |
+| Unsigned scans                    | `modules/graph/src/gpu-primitives/gpu-scan.ts`                                           | Reuse for cumulative distributions, dense labels, and contour offsets.                        |
+| Bounded multidimensional dispatch | `modules/graph/src/api/graph/commands/gpu-dispatch-utils.ts`                                 | Reuse existing 3D planning/index helpers; `GPUScan` already uses them correctly.              |
+| Unsigned compaction               | `modules/graph/src/gpu-primitives/gpu-compaction.ts`                                     | Reuse only for `uint32` IDs; float values and vertices require typed scatter.                 |
+| Grouped statistics                | `modules/graph/src/gpu-primitives/gpu-group-aggregation.ts`                              | Reuse dense label keys with masked count, sum, min, max, and mean.                            |
+| Two-dimensional complex FFT       | `modules/graph/src/gpu-primitives/gpu-fft2d.ts`                                          | Reuse bounded power-of-two transforms after designing an explicit graph-native adapter.       |
+| Indirect drawing                  | `modules/graph/src/api/graph/commands/draw-command-buffer.ts`                                | Write capacity-clamped segment counts directly into indirect draw records.                    |
+| Indirect compute                  | `modules/engine/src/api/compute/computation.ts`                                              | Predeclared iterative passes may receive GPU-generated zero-work dispatches.                  |
 | Existing subpath verification     | `scripts/verify-experimental-geospatial-package.mjs`                                     | Generalize or extend built ESM/CommonJS/declaration and root-isolation checks.                |
 | Existing streaming example        | `examples/showcase/billion-point-spatial-atlas/ept-source.ts`                            | Adapt bounded source, cancellation, selection, and cache patterns; it is not a raster loader. |
 
-Paths in the existing-location column's GPU primitive references are relative to
-`modules/graph/src/gpu-core/` when only a filename is shown.
+Paths starting with `commands/` or `utils/` are relative to `modules/graph/src/api/graph/`.
 
 ### Existing contracts that must not change accidentally
 
 `GPUHistogram({mask, domain: 'auto'})` deliberately computes its domain from the entire input,
 then applies the mask only while counting. This behavior is explicitly covered by
-`modules/graph/test/gpu-core/gpu-histogram-mask.spec.ts` and supports stable linked
+`modules/graph/test/gpu-primitives/gpu-histogram-mask.spec.ts` and supports stable linked
 dashboard ranges. A finite nodata sentinel therefore corrupts a raster-specific automatic range
 unless GPURaster computes a separate masked extent and passes it as an explicit GPU domain.
 
-`GPUCompaction` accepts only `GraphDataView<'uint32'>` and matching `GraphVectorView<'uint32'>`.
+`GPUCompaction` accepts only `GPUGraphDataView<'uint32'>` and matching `GPUGraphVectorView<'uint32'>`.
 It cannot compact `float32` samples, `float32x2` vertices, or label-pair records. Use `GPUScan`
 over unsigned flags/counts followed by an appropriately typed scatter kernel when those outputs
 are required.
@@ -193,7 +192,7 @@ as an explicitly temporary adapter, not the intended architecture.
 
 The preferred graph-native contributor should:
 
-1. Accept separate, packed `GraphDataView<'float32x2'>` complex input and output views plus
+1. Accept separate, packed `GPUGraphDataView<'float32x2'>` complex input and output views plus
    explicit dimensions and transform direction.
 2. Reuse the existing radix-2 WGSL, stage planner, normalization rules, and capability checks
    instead of copying ocean-specific kernels.
@@ -245,7 +244,7 @@ flowchart LR
 The implementation belongs under `modules/graph/src/gpu-raster/` and is imported as:
 
 ```ts
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import {GPUCommandGraph} from '@luma.gl/graph/api';
 import {
   GPURaster,
   GPURasterContours,
@@ -255,7 +254,7 @@ import {
 ```
 
 Proposed runtime dependencies remain limited to existing experimental-package dependencies:
-`@luma.gl/core`, `@luma.gl/engine`, `@luma.gl/shaders`, and `@luma.gl/graph/gpu-simple-graph`. No
+`@luma.gl/core`, `@luma.gl/engine`, `@luma.gl/shaders`, and `@luma.gl/graph/api`. No
 `apache-arrow`, deck.gl, loaders.gl, GeoTIFF decoder, projection database, browser fetch client,
 or codec belongs in this package.
 
@@ -272,7 +271,7 @@ therefore emits the new ESM files and declarations. An additional build system i
 The core scalar, band, CRS, metadata, and tile types below correspond to existing public
 experimental exports. `GPURasterContourOutput` illustrates a possible future aggregate shape and
 is not itself an exported API. Use the
-[GPURaster API reference](/docs/api-reference/experimental/gpu-raster) for authoritative signatures.
+[GPURaster API reference](/docs/packages/graph/gpu-raster) for authoritative signatures.
 
 ```ts
 type GPURasterScalarFormat = 'float32' | 'uint32' | 'sint32';
@@ -289,13 +288,13 @@ type GPURasterBand<Format extends GPURasterScalarFormat = GPURasterScalarFormat>
         id: string;
         format: Format;
         storage:
-          | {kind: 'buffer'; values: GraphDataView<Format>}
+          | {kind: 'buffer'; values: GPUGraphDataView<Format>}
           | {
               kind: 'texture';
-              view: GraphTextureView<GPURasterTextureFormat<Format>>;
+              view: GPUGraphTextureView<GPURasterTextureFormat<Format>>;
               channel?: 0 | 1 | 2 | 3;
             };
-        validity?: GraphDataView<'uint32'>;
+        validity?: GPUGraphDataView<'uint32'>;
         noDataValue?: number;
         scale?: number;
         offset?: number;
@@ -331,13 +330,13 @@ type GPURasterTile = {
 
 type GPURasterContourOutput = {
   /** Two consecutive local positions for each retained segment. */
-  positions: GraphDataView<'float32x2'>;
+  positions: GPUGraphDataView<'float32x2'>;
   /** Optional level identifier for each retained segment. */
-  levels?: GraphDataView<'uint32'>;
+  levels?: GPUGraphDataView<'uint32'>;
   /** Retained segment count, clamped to the available segment capacity. */
-  count: GraphDataView<'uint32'>;
-  overflow: GraphDataView<'uint32'>;
-  totalCount?: GraphDataView<'uint32'>;
+  count: GPUGraphDataView<'uint32'>;
+  overflow: GPUGraphDataView<'uint32'>;
+  totalCount?: GPUGraphDataView<'uint32'>;
   /** Double-precision world-space origin for local float32 positions. */
   origin: readonly [number, number];
   affine: readonly [number, number, number, number, number, number];
@@ -773,7 +772,7 @@ borrowed-resource survival after graph destruction.
 **Entry:** Tranches 1.1 and 0.3.
 
 **Work:** Implement an explicit texture-gather contributor that uses compute `textureLoad` to
-produce tightly packed `GraphDataView` values and a canonical `uint32` validity mask. Add the
+produce tightly packed `GPUGraphDataView` values and a canonical `uint32` validity mask. Add the
 reverse scatter contributor and explicit display conversion. Apply raw nodata before
 calibration; preserve raw scalar format unless a caller explicitly requests calibrated
 floating-point conversion. Fractional calibration and large-integer precision loss are visible
@@ -1391,7 +1390,7 @@ walkthroughs, published benchmark baselines, and final complete website/release 
 remain later productization work.
 
 **Work:** Add `modules/graph/src/gpu-raster/README.md` and
-`docs/api-reference/experimental/gpu-raster/` guides. Add the raster category to both experimental
+`docs/packages/experimental/gpu-raster/` guides. Add the raster category to both experimental
 sections of `docs/table-of-contents.json`, update the experimental overview, and document new
 features in `docs/whats-new.md`. Keep new features out of `docs/upgrade-guide.md`.
 
@@ -1490,15 +1489,15 @@ later tranches.
 
 - `modules/experimental/package.json`: conditional `./gpu-raster` subpath.
 - `modules/experimental/test/index.ts`: browser/headless raster test registration.
-- `modules/graph/src/gpu-core/gpu-reduction.ts`: separately reviewed opt-in masks.
-- `modules/graph/test/gpu-core/`: masked reduction and dispatch-limit regressions.
+- `modules/graph/src/gpu-primitives/gpu-reduction.ts`: separately reviewed opt-in masks.
+- `modules/graph/test/gpu-primitives/`: masked reduction and dispatch-limit regressions.
 - `scripts/verify-experimental-geospatial-package.mjs`: generalize optional subpath verification,
   or introduce an equivalently scoped additional verifier.
 - `package.json`: expose an explicit built-package verification command without changing
   unrelated scripts.
-- `docs/api-reference/experimental/gpu-raster/`: public runtime documentation.
+- `docs/packages/experimental/gpu-raster/`: public runtime documentation.
 - `docs/table-of-contents.json`: both experimental navigation branches.
-- `docs/api-reference/experimental/README.md` and `docs/whats-new.md`: feature discovery.
+- `docs/packages/experimental/README.md` and `docs/whats-new.md`: feature discovery.
 - `examples/showcase/raster-lab/`: synthetic satellite/NDVI, bounded tile residency, reusable
   graphs, explicit seam-safe cumulative halos and owned cores, source-nearest versus GPU-mean
   overviews, exact categorical policies, replayable full-dataset extrema/histograms/Otsu, and
@@ -1546,7 +1545,7 @@ For every selected dataset, record separately:
 - CPU graph encoding p50/p95 without output readback.
 - Optional per-pass and total GPU timing collected explicitly after submission.
 - Input, output, logical transient, and physically allocated transient bytes.
-- Buffer and texture allocation reuse reported by `compiled.stats`.
+- Buffer and texture allocation reuse reported by `compiledGraph.stats`.
 - CPU decode time, worker time, tile transfer, and GPU compute as separate measurements.
 - Resident tile count, cache hit rate, canceled requests, and peak host/GPU memory.
 - Replay/merge pass count, persistent global accumulator size, pinned in-flight tiles, and

@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Device} from '@luma.gl/core';
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import type {Device} from '@luma.gl/core/api';
+import {GPUCommandGraph} from '../../api/graph/commands/gpu-command-graph';
 import {takeArrowTableRows} from '@math.gl/core/arrow';
 import type {parseSQLSelectStatement} from '@math.gl/sql/parser';
 import {Field, RecordBatch, Schema, Struct, Table, makeData, vectorFromArray} from 'apache-arrow';
@@ -15,6 +15,7 @@ import {
   planGPUSQLExpandedSelect,
   readGPUSQLColumn,
   type GPUSQLColumnReference,
+  type GPUSQLGraphContributionCapability,
   type GPUSQLQueryOptions
 } from '../../gpu-sql/gpu-sql';
 import {makeGPUAnalyticsTableFromArrowTable} from './arrow-gpu-analytics-adapters';
@@ -64,6 +65,8 @@ export type ArrowGPUSQLSpillOptions = Readonly<{
 
 /** Execution stages selected by a spill-backed SQL plan. */
 export type ArrowGPUSQLSpillPlan = Readonly<{
+  /** The host execution boundary that requires streaming this query. */
+  graphContribution: Extract<GPUSQLGraphContributionCapability, {executeWith: 'execute'}>;
   /** Planned process in execution order. */
   explain(): readonly ('external-join' | 'gpu-select' | 'external-sort' | 'page')[];
   /** Streams bounded Arrow result chunks and cleans up spill storage on cancellation. */
@@ -339,7 +342,10 @@ export function makeArrowGPUSQLSpillContext(
         if (!remaining) return;
       }
     }
+    // Prefer the specialized host boundary when a query plans an external operator.
+    const stage = join ? 'external-join' : keys.length ? 'external-sort' : 'gpu-select';
     return Object.freeze({
+      graphContribution: Object.freeze({supported: false, executeWith: 'execute', stage} as const),
       explain: () => [
         ...(join ? ['external-join' as const] : []),
         'gpu-select' as const,

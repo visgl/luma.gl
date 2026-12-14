@@ -1,3 +1,4 @@
+import {GlassInlineExample} from '@site/src/components/docs/glass-inline-example';
 import {ShaderLevelDocsTabs} from '@site/src/components/docs/shader-level-docs-tabs';
 
 # Glass Effects
@@ -7,6 +8,35 @@ import {ShaderLevelDocsTabs} from '@site/src/components/docs/shader-level-docs-t
 Glass combines transmission, reflection, absorption, surface roughness, and translucent fragment
 ordering. The experimental optical materials package these visual behaviors as reusable WGSL and
 GLSL shader modules, while transparency renderers remain responsible for compositing.
+
+## Refraction
+
+Light bends as it enters glass at an angle. The
+[`glassMaterial`](/docs/packages/engine/materials/glass-material) shader approximates
+this effect by sampling a captured image of the scene at a displaced position.
+`refractionStrength` scales the displacement independently of glass thickness.
+
+Drag the divider across the sphere. On the left, each strip lines up with the
+background. On the right, refraction bends the strips near the rim.
+
+<GlassInlineExample effect="refractionStrength" />
+
+Drag either side to orbit both views. Hold Command (Ctrl on Windows or Linux) while
+scrolling to zoom. Set the slider to zero to match the reference.
+
+## Chromatic Dispersion
+
+Glass bends blue light more than red light. With dispersion disabled on the left, all
+three color channels sample the same position. On the right, they sample slightly
+different positions. Look for colored fringes along the edges of the white strips.
+
+<GlassInlineExample effect="dispersion" />
+
+The right side starts with exaggerated dispersion so the fringes are easy to see.
+Try `0.33` for a subtler effect typical of crown glass. The shader follows
+`KHR_materials_dispersion`, where `dispersion` equals `20 / Abbe number`. Red uses
+the lowest index of refraction, green retains the material index, and blue uses the
+highest. The volume extension refracts each channel at both entry and exit surfaces.
 
 ## Optical Building Blocks
 
@@ -34,8 +64,8 @@ GLSL shader modules, while transparency renderers remain responsible for composi
 | Focused raster caustics | Projects bounded colored glass-lens contributions onto nearby reflective receivers. | Active switches concentrate moving red and green light onto adjacent links and servers. |
 | Fault-driven distortion | Modulates refraction and narrow internal filaments only on warm fault-tinted glass. | Congested and failed switches acquire subtle animated optical instability. |
 
-[`glassMaterial`](/docs/api-reference/engine/experimental/glass-material) provides the transmissive
-surface model. [`reflectiveMaterial`](/docs/api-reference/engine/experimental/reflective-material)
+[`glassMaterial`](/docs/packages/engine/materials/glass-material) provides the transmissive
+surface model. [`reflectiveMaterial`](/docs/packages/engine/materials/reflective-material)
 provides a lower-cost glossy treatment for links and other non-glass surfaces. Both depend on the
 shared `opticalLighting` shader module.
 
@@ -57,8 +87,8 @@ color from adjacent metallic server surfaces.
 ## Attach a Glass Material
 
 ```ts
-import {Model, ShaderInputs} from '@luma.gl/engine';
-import {glassMaterial, glassMaterialPlugin} from '@luma.gl/engine/experimental-materials';
+import {Model, ShaderInputs} from '@luma.gl/engine/api';
+import {glassMaterial, glassMaterialPlugin} from '@luma.gl/engine/materials';
 
 const shaderInputs = new ShaderInputs({glassMaterial});
 
@@ -103,17 +133,10 @@ let color = glassMaterial_getColor(
 `inputs.position` must be the fragment's built-in framebuffer position. Keep `viewportSize` in
 physical pixels and update it whenever the scene-color texture is resized.
 
-`refractionStrength` controls the lens displacement independently of material thickness. The
-refracted ray is projected into the current camera basis, so links and other background geometry
-remain correctly distorted as the camera orbits. Transmission coverage is kept high enough that
-the displaced scene remains visible instead of being overwhelmed by the original background during
-translucent compositing.
-
-The `dispersion` value follows `KHR_materials_dispersion`: it represents `20 / Abbe number`, not
-an arbitrary pixel offset. Crown glass is approximately `0.33`; larger values increase the
-wavelength-dependent index spread. The red channel receives the lowest index of refraction, the
-green channel retains the authored material index, and the blue channel receives the highest.
-The volume extension refracts each channel at both the entry and exit surfaces.
+The shader projects the refracted ray into the camera basis so the distortion follows
+the view as you orbit. These previews display the resulting RGB color directly because
+it already includes the captured background. When compositing multiple surfaces, the
+material also supplies alpha to control how much of the displaced scene remains visible.
 
 ## Relationship to Physically Based Materials
 
@@ -157,7 +180,7 @@ RGB channels contain the encoded world normal and whose alpha channel contains f
 The opaque scene depth must remain available as a sampleable depth texture.
 
 ```ts
-import {glassTransmission, glassTransmissionPlugin} from '@luma.gl/engine/experimental-materials';
+import {glassTransmission, glassTransmissionPlugin} from '@luma.gl/engine/materials';
 
 const shaderInputs = new ShaderInputs({glassMaterial, glassTransmission});
 
@@ -208,7 +231,7 @@ the receiving material, update nearby lens colors from actual scene lights, and 
 RGB contribution to the receiver's fragment color.
 
 ```ts
-import {MAX_OPTICAL_CAUSTIC_LENSES, opticalCaustics, opticalCausticsPlugin} from '@luma.gl/engine/experimental-materials';
+import {MAX_OPTICAL_CAUSTIC_LENSES, opticalCaustics, opticalCausticsPlugin} from '@luma.gl/engine/materials';
 
 const shaderInputs = new ShaderInputs({reflectiveMaterial, opticalCaustics});
 

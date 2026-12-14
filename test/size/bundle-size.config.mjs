@@ -1,8 +1,44 @@
+const graphOptionalResources = ['dynamic-buffer', 'dynamic-texture', 'wgsl-interface-scan'];
+const graphDiagnostics = [
+  'gpu-command-graph-autotuner',
+  'gpu-command-graph-budget-controller',
+  'gpu-command-graph-submission-pacer',
+  'gpu-graph-inspector',
+  'gpu-command-graph-inspector',
+  'gpu-value-arena-inspector',
+  'gpu-graph-explanation',
+  'gpu-buffer-capture'
+];
+
 /**
  * Bundle ceilings protect the current release from regressions. gzip goals track the intended
  * end-state from issue #2852 and can become ceilings as the implementation gets leaner.
  */
 export const BUNDLE_SIZE_FIXTURES = [
+  {
+    name: 'gpu-graph-copy',
+    label: 'GPU Graph vector copy',
+    entry: 'test/size/gpu-graph-copy.ts',
+    external: [],
+    excludeModules: [
+      ...graphDiagnostics,
+      ...graphOptionalResources,
+      'vendor/jsep/runtime', 'gpu-expression-validation', 'gpu-expression-fusion', 'gpu-state-update',
+      'gpu-group-aggregation', 'gpu-reduction', 'gpu-adaptive-spmv', 'gpu-dot-product-scalar',
+      'gpu-expression-kernel', 'webgl-expression-kernel', 'gpu-shader-pass-kernel', 'backend-registry'
+    ],
+    maximum: {minified: 300000, gzip: 86000, brotli: 78000},
+    targetGzip: 75000
+  },
+  {
+    name:'gpu-graph-expression',
+    label:'GPU Graph single expression',
+    entry:'test/size/gpu-graph-expression.ts',
+    external:[],
+    excludeModules: [...graphDiagnostics, ...graphOptionalResources],
+    maximum:{minified:365000,gzip:104000,brotli:93000},
+    targetGzip:75000
+  },
   {
     name: 'wgsl-inspect',
     label: 'WGSL declaration inspector',
@@ -62,7 +98,7 @@ export const BUNDLE_SIZE_FIXTURES = [
   {
     name: 'slang',
     label: '`@luma.gl/slang` compiler (optional)',
-    entry: 'modules/slang/src/index.ts',
+    entry: 'modules/slang/src/api/index.ts',
     external: [],
     // WGSL ordering and typed operation emission add ~0.5 KB gzip; frontends stay separate.
     maximum: {minified: 113_500, gzip: 32_400, brotli: 28_700},
@@ -86,33 +122,37 @@ export const BUNDLE_SIZE_FIXTURES = [
   },
   {
     name: 'core',
-    label: '`@luma.gl/core`',
-    entry: 'modules/core/src/index.ts',
+    label: '`@luma.gl/core/api`',
+    entry: 'modules/core/src/api/index.ts',
     external: [],
     // Includes device-creation error reporting (#3147), probe.gl v5 logging, and deferred canvas resize arbitration.
     // Resource ownership adds 1,592 B minified / 445 B gzip / 347 B Brotli versus the PR base.
     // Null-adapter fallback measures 105,356 B minified and 29,723 B gzip.
-    maximum: {minified: 106_150, gzip: 29_975, brotli: 26_275},
+    // Explicit resource management adds scoped teardown and device queue draining.
+    // Canonical render-pipeline keys add 604 B gzip while avoiding per-lookup object copies.
+    maximum: {minified: 107_050, gzip: 30_700, brotli: 26_925},
     targetGzip: 24_000
   },
   {
     name: 'webgl',
     label: '`@luma.gl/core/webgl` backend',
     entry: 'modules/core/src/webgl/index.ts',
-    external: ['@luma.gl/core'],
+    external: ['@luma.gl/core/api'],
     // Unpack fast path trades ~0.6 KB minified for fewer upload allocations.
     // Scalar setters and deletion tracking together measure 141,425 B / 39,931 B gzip.
     // Resnapshotting native state on reattachment adds about 0.15 KB minified.
     // Clip control, depth clamp and polygon offset clamp together measure 142,944 B / 40,366 B gzip.
     // Per-face stencil operations and scoped stencil clears.
-    maximum: {minified: 114_150, gzip: 34_025, brotli: 29_725},
+    // Spelling the external import as @luma.gl/core/api adds 100 B minified and 8 B gzip.
+    // Required device feature validation adds 204 B minified and 73 B gzip.
+    maximum: {minified: 114_850, gzip: 34_225, brotli: 29_900},
     targetGzip: 30_000
   },
   {
     name: 'webgpu',
     label: '`@luma.gl/core/webgpu` backend',
     entry: 'modules/core/src/webgpu/index.ts',
-    external: ['@luma.gl/core'],
+    external: ['@luma.gl/core/api'],
     maximum: {minified: 280_000, gzip: 58_000, brotli: 49_000},
     targetGzip: 22_000
   },
@@ -122,7 +162,7 @@ export const BUNDLE_SIZE_FIXTURES = [
     sum: ['core', 'webgl'],
     // Includes both allocation-saving changes; shared ceiling avoids merge-order regressions.
     // Combined depth-extension stack: 247,308 B minified / 69,711 B gzip / 60,325 B Brotli.
-    maximum: {minified: 220_300, gzip: 64_000, brotli: 56_000},
+    maximum: {minified: 221_875, gzip: 64_900, brotli: 56_775},
     targetGzip: 54_000
   },
   {

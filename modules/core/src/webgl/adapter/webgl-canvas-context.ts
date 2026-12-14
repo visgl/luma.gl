@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {CanvasContextProps} from '../../index';
-import {CanvasContext} from '../../index';
+import type {CanvasContextProps} from '../../api/index';
+import {CanvasContext} from '../../api/index';
 import {WebGLDevice} from './webgl-device';
 import {WEBGLFramebuffer} from './resources/webgl-framebuffer';
 
@@ -38,13 +38,16 @@ export class WebGLCanvasContext extends CanvasContext {
     super.destroy();
   }
 
+  /** WebGL may clamp the backing store to a smaller size than the canvas requests. */
+  protected override _getCurrentDrawingBufferSize(): [number, number] {
+    const {gl} = this.device;
+    return gl && this.canvas.width && this.canvas.height
+      ? [gl.drawingBufferWidth, gl.drawingBufferHeight]
+      : super._getCurrentDrawingBufferSize();
+  }
+
   _configureDevice(): void {
-    const shouldResize =
-      this.drawingBufferWidth !== this._framebuffer?.width ||
-      this.drawingBufferHeight !== this._framebuffer?.height;
-    if (shouldResize) {
-      this._framebuffer?.resize([this.drawingBufferWidth, this.drawingBufferHeight]);
-    }
+    this._framebuffer?.resize(this.getDrawingBufferSize());
   }
 
   _getCurrentFramebuffer(): WEBGLFramebuffer {

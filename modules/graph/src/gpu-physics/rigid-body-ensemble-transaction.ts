@@ -6,15 +6,15 @@ import {
   type BoundKernel,
   createBoundKernel,
   createBoundKernelAsync
-} from '../gpu-core/utils/bound-kernel';
+} from '../api/graph/utils/bound-kernel';
 
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 
 import {VEHICLE_STRIDE} from './rigid-body-vehicle';
 import {getEnsembleContactLayout} from './rigid-body-ensemble-layout';
-import type {GPUCommandGraph, GraphBufferHandle} from '../gpu-core/gpu-command-graph';
+import type {GPUCommandGraph, GPUGraphBufferHandle} from '../api/graph/commands/gpu-command-graph';
 
-type Resource = {buffer: Buffer; resource: GraphBufferHandle};
+type Resource = {buffer: Buffer; resource: GPUGraphBufferHandle};
 
 /** Snapshot active bodies and journal contact writes and restore failed contact partitions or an entire failed shared step. */
 export function addEnsembleCheckpoint<GraphParameters>(

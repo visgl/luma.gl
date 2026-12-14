@@ -11,7 +11,7 @@ import {STACK_QUALIFICATION_SCENARIOS} from '../../modules/graph/test/gpu-physic
 
 test('nightly physics selects all full endurance entries', () => {
   expect(getBrowserTestGroup('physics-endurance')).toBe('physics-endurance');
-  expect(PHYSICS_ENDURANCE_TEST_PATTERNS).toHaveLength(7);
+  expect(PHYSICS_ENDURANCE_TEST_PATTERNS).toHaveLength(8);
   for (const filename of PHYSICS_ENDURANCE_TEST_PATTERNS) {
     expect(existsSync(fileURLToPath(new URL(`../../${filename}`, import.meta.url)))).toBe(true);
   }
@@ -28,29 +28,22 @@ test('nightly physics is scheduled, manually runnable, and fails on test failure
   );
   expect(workflow.on.schedule).toEqual([{cron: '17 7 * * *'}]);
   expect(workflow.on).toHaveProperty('workflow_dispatch');
-  expect(workflow.on.pull_request.paths).toEqual(
-    expect.arrayContaining([
-      '.nvmrc',
-      'package.json',
-      'yarn.lock',
-      'test/utils/browser-process-shim.mjs',
-      'modules/graph/test/gpu-physics/physics-test-utils.ts'
-    ])
+  expect(workflow.on).not.toHaveProperty('pull_request');
+  expect(workflow.jobs.endurance['runs-on']).toBe('macos-15');
+  expect(workflow.jobs.endurance).not.toHaveProperty('strategy');
+  const native = workflow.jobs.endurance.steps.find(
+    (entry: {name?: string}) => entry.name === 'Run native physics'
   );
-  const alternatives = [
-    ...workflow.jobs.endurance.strategy.matrix.include.matchAll(/'(\[[^']+\])'/g)
-  ].map((match: RegExpMatchArray) => JSON.parse(match[1]));
-  expect(alternatives[0]).toEqual([
-    expect.objectContaining({group: 'physics-endurance', shard: '1/1'})
-  ]);
-  expect(alternatives[1]).toEqual([
-    expect.objectContaining({group: 'physics-endurance', shard: '1/1'}),
-    expect.objectContaining({group: 'physics', shard: '1/2'}),
-    expect.objectContaining({group: 'physics', shard: '2/2'})
-  ]);
+  expect(native.env.LUMA_TEST_BROWSER_GROUP).toBe('physics');
+  expect(native.run).toContain('yarn test-headless --no-coverage');
   const step = workflow.jobs.endurance.steps.find(
     (entry: {name?: string}) => entry.name === 'Run full endurance matrix'
   );
+  const verification = workflow.jobs.endurance.steps.find(
+    (entry: {name?: string}) => entry.name === 'Verify the entire matrix executed'
+  );
+  expect(verification.run).toContain('tests="26"');
+  expect(verification.run).toContain('<skipped');
   expect(step.shell).toBe('bash');
   expect(step.run).toContain('yarn test-physics-endurance');
   const manifest = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));

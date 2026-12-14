@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type CanvasContext, type Device} from '@luma.gl/core';
-import {Model} from '@luma.gl/engine';
+import {Buffer, type CanvasContext, type Device} from '@luma.gl/core/api';
+import {Model} from '@luma.gl/engine/api';
 import type {QuantumStateEngine} from './quantum-engine';
 
 const QUANTUM_VISUALIZATION_SHADER = /* wgsl */ `
@@ -228,7 +228,8 @@ export class QuantumStateRenderer {
 
   render(canvasContext: CanvasContext, timeMilliseconds: number): void {
     const framebuffer = canvasContext.getCurrentFramebuffer();
-    const [width, height] = canvasContext.getDrawingBufferSize();
+    if (!framebuffer) return;
+    const {width, height} = framebuffer;
     const bytes = new ArrayBuffer(32);
     new Uint32Array(bytes, 0, 4).set([
       this.selectedStep,

@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it} from 'vitest';
-import {Buffer, _getDefaultBindGroupFactory} from '@luma.gl/core';
+import {Buffer, _getDefaultBindGroupFactory} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 const RENDER_SOURCE = /* WGSL */ `
@@ -256,6 +256,7 @@ it('RenderPass owns pipeline, bindings, vertex array, and draw state', async () 
   const framebuffer = webgpuDevice
     .getDefaultCanvasContext()
     .getCurrentFramebuffer({depthStencilFormat: false});
+  if (!framebuffer) throw new Error('Expected a drawable test canvas');
   const renderPass = webgpuDevice.beginRenderPass({framebuffer, clearColor: [0, 0, 0, 0]});
 
   expect(
@@ -342,6 +343,7 @@ it('WebGPU RenderPipeline skips draw when marked errored', async () => {
   const framebuffer = webgpuDevice
     .getDefaultCanvasContext()
     .getCurrentFramebuffer({depthStencilFormat: false});
+  if (!framebuffer) throw new Error('Expected a drawable test canvas');
   const renderPass = webgpuDevice.beginRenderPass({framebuffer, clearColor: [0, 0, 0, 0]});
 
   expect(

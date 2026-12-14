@@ -12,7 +12,7 @@ import type {
   Bindings,
   BindingsByGroup,
   VertexArray
-} from '../../../index';
+} from '../../../api/index';
 import {
   Buffer,
   RenderPass,
@@ -20,7 +20,7 @@ import {
   _getDefaultBindGroupFactory,
   log,
   textureFormatDecoder
-} from '../../../index';
+} from '../../../api/index';
 import {WebGPUDevice} from '../webgpu-device';
 import {WebGPUBuffer} from './webgpu-buffer';
 // import {WebGPUCommandEncoder} from './webgpu-command-encoder';
@@ -58,12 +58,13 @@ export class WebGPURenderPass extends RenderPass {
       // WebGPU clip-space depth is always 'zero-to-one'.
       throw new Error('clipDepthMode');
     }
+    // Resolve the target before registering a render pass with the device.
+    const framebuffer = props.framebuffer ?? device.getCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) throw new Error('Cannot begin a render pass on an empty canvas');
     super(device, props);
     this.device = device;
     const {props: renderPassProps} = this;
-    this.framebuffer =
-      (renderPassProps.framebuffer as WebGPUFramebuffer) ||
-      device.getCanvasContext().getCurrentFramebuffer();
+    this.framebuffer = framebuffer as WebGPUFramebuffer;
 
     // Existing attachment views determine the native render area, not framebuffer props.
     const attachment =
@@ -142,7 +143,9 @@ export class WebGPURenderPass extends RenderPass {
         this.setParameters(this.props.parameters);
       }
       log.groupCollapsed(3, `new WebGPURenderPass(${this.id})`)();
-      log.probe(3, JSON.stringify(renderPassDescriptor, null, 2))();
+      if (log.level >= 3) {
+        log.probe(3, JSON.stringify(renderPassDescriptor, null, 2))();
+      }
       log.groupEnd(3)();
     } finally {
       if (profiler) {
@@ -346,7 +349,8 @@ export class WebGPURenderPass extends RenderPass {
     renderPassDescriptor.colorAttachments = framebuffer.colorAttachments.map(
       (colorAttachment, index) => ({
         // clear values
-        loadOp: this.props.clearColor !== false ? 'clear' : 'load',
+        loadOp:
+          (this.props.clearColors?.[index] ?? this.props.clearColor) === false ? 'load' : 'clear',
         clearValue: convertColor(
           this.props.clearColors?.[index] || this.props.clearColor || RenderPass.defaultClearColor
         ),

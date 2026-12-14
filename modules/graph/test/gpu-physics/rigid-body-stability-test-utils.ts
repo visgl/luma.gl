@@ -5,7 +5,7 @@
 import {expect} from 'vitest';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {waitForSubmittedPhysicsWork} from './physics-test-utils';
-import {GPUCommandGraph} from '../../src/gpu-core';
+import {GPUCommandGraph} from '../../src/api/graph/commands/gpu-command-graph';
 import {GPURigidBodyWorld, type GPURigidBodyWorldProps} from '../../src/gpu-physics';
 
 export async function runRigidBodyWorld(properties: GPURigidBodyWorldProps, steps: number) {

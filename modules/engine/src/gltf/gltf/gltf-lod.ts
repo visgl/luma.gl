@@ -8,8 +8,8 @@ import type {
   GLTFNodePostprocessed,
   GLTFPostprocessed
 } from '../types/gltf-postprocessed-schema';
-import {assert} from '@luma.gl/core';
-import {simplifyMesh, type MeshSimplificationAttribute} from '@luma.gl/engine';
+import {assert} from '@luma.gl/core/api';
+import {simplifyMesh, type MeshSimplificationAttribute} from '@luma.gl/engine/api';
 
 const DEFAULT_LOD_RATIOS = [0.5, 0.25] as const;
 const DEFAULT_SCREEN_COVERAGE = [0.5, 0.2, 0.01] as const;
@@ -53,7 +53,12 @@ export function getGLTFNodeLODs(
     return null;
   }
 
-  const extension = sourceNode.extensions?.[LOD_EXTENSION_NAME] as {ids?: unknown} | undefined;
+  const extension = sourceNode.extensions?.[LOD_EXTENSION_NAME] as
+    | {
+        /** IDs when supplied. */
+        ids?: unknown;
+      }
+    | undefined;
   if (!extension) {
     return null;
   }
@@ -207,6 +212,7 @@ export function generateGLTFLODLevels(
   };
 }
 
+/** Returns reachable node indices. */
 function getReachableNodeIndices(
   gltf: GLTFPostprocessed,
   sourceNodeIndices: ReadonlyMap<GLTFNodePostprocessed, number>
@@ -226,6 +232,7 @@ function getReachableNodeIndices(
   return reachableNodeIndices;
 }
 
+/** Builds simplified mesh geometry for an imported level of detail. */
 function simplifyGLTFMesh(
   sourceMesh: GLTFMeshPostprocessed,
   accessors: GLTFAccessorPostprocessed[],
@@ -318,6 +325,7 @@ function getExtrasObject(extras: unknown): Record<string, unknown> {
   return typeof extras === 'string' ? Object.fromEntries(Object.entries(extras)) : {};
 }
 
+/** Checks whether the asset extras can be inspected as an object. */
 function isExtrasObject(extras: unknown): extras is Record<string, unknown> {
   return typeof extras === 'object' && extras !== null;
 }
@@ -332,6 +340,7 @@ function getNumericAccessorValues(
   return accessor.value;
 }
 
+/** Returns primitive indices. */
 function getPrimitiveIndices(
   accessor: GLTFAccessorPostprocessed | undefined,
   vertexCount: number
@@ -356,10 +365,12 @@ function getPrimitiveIndices(
   return indices;
 }
 
+/** Returns index component type. */
 function getIndexComponentType(indices: Uint8Array | Uint16Array | Uint32Array): number {
   return indices instanceof Uint8Array ? 5121 : indices instanceof Uint16Array ? 5123 : 5125;
 }
 
+/** Resolves screen coverage. */
 function resolveScreenCoverage(levelCount: number, authored?: readonly number[]): number[] {
   return Array.from({length: levelCount}, (_, level) => {
     const value =

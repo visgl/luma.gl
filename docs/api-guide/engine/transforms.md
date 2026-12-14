@@ -16,11 +16,11 @@ shape, and number of stagesâ€”not merely because all of them are described as â€
 
 | Need | Preferred API | Backend |
 | --- | --- | --- |
-| General compute over storage buffers or textures | [`Computation`](/docs/api-reference/engine/compute/computation) | WebGPU |
-| Buffer-to-buffer vertex transform feedback | [`BufferTransform`](/docs/api-reference/engine/compute/buffer-transform) | WebGL 2 |
-| Existing texture-to-texture transform code | [`TextureTransform`](/docs/api-reference/engine/compute/texture-transform) | Compatibility helper; deprecated |
+| General compute over storage buffers or textures | [`Computation`](/docs/packages/engine/api/compute/computation) | WebGPU |
+| Buffer-to-buffer vertex transform feedback | [`BufferTransform`](/docs/packages/engine/api/compute/buffer-transform) | WebGL 2 |
+| Existing texture-to-texture transform code | [`TextureTransform`](/docs/packages/engine/api/compute/texture-transform) | Compatibility helper; deprecated |
 | Exact pass, pipeline, or synchronization control | [Core compute commands](/docs/api-guide/gpu/gpu-commands) | Backend-dependent |
-| Several dependent operations with shared resources | [GPU Core](/docs/api-reference/experimental/gpu-core) | WebGPU |
+| Several dependent operations with shared resources | [GPU Core](/docs/packages/graph/gpu-primitives) | WebGPU |
 
 The conclusion is intentionally narrow: use an Engine helper for one reusable operation. Move
 down to Core for exact control or up to GPU Core when the operation becomes a pipeline.
@@ -45,7 +45,7 @@ owns the input/output resources and submission lifecycle.
 caller-owned `ComputePass`.
 
 ```ts
-import {Computation} from '@luma.gl/engine';
+import {Computation} from '@luma.gl/engine/api';
 
 const computation = new Computation(device, {
   source: computeShader,
@@ -72,7 +72,7 @@ outputs into buffers. It is useful when an existing WebGL 2 workflow needs buffe
 processing, but it is not a portable substitute for general WebGPU compute.
 
 ```ts
-import {BufferTransform} from '@luma.gl/engine';
+import {BufferTransform} from '@luma.gl/engine/api';
 
 const transform = new BufferTransform(device, {
   vs: vertexShader,
@@ -139,8 +139,8 @@ several Engine helpers.
 
 ## Related pages
 
-- [`Computation`](/docs/api-reference/engine/compute/computation)
-- [`BufferTransform`](/docs/api-reference/engine/compute/buffer-transform)
-- [`TextureTransform`](/docs/api-reference/engine/compute/texture-transform)
+- [`Computation`](/docs/packages/engine/api/compute/computation)
+- [`BufferTransform`](/docs/packages/engine/api/compute/buffer-transform)
+- [`TextureTransform`](/docs/packages/engine/api/compute/texture-transform)
 - [Core GPU data processing](/docs/api-guide/gpu/gpu-data-processing)
-- [GPU Core tutorial](/docs/api-reference/experimental/gpu-core/tutorial)
+- [GPU Core tutorial](/docs/packages/graph/api/tutorial)

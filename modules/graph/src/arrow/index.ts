@@ -89,29 +89,25 @@ export {
   type PreparedDggsCellPathGPUVector
 } from './dggs/dggs-gpu-polygons';
 
-// luma.gl
-// SPDX-License-Identifier: MIT
-// SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
-
 export type {NumericArrowType, ArrowColumnInfo} from './arrow-utils/arrow-types';
 export {
   getArrowListNestingLevel,
-  isNumericArrowType
-  // isInstanceArrowType,
-  // isVertexArrowType,
+  isNumericArrowType,
+  isInstanceArrowType,
+  isVariableLengthAttributeArrowType
 } from './arrow-utils/arrow-types';
 export {
   getArrowPaths,
   getArrowDataByPath,
-  getArrowVectorByPath
+  getArrowVectorByPath,
+  getArrowFieldByPath
 } from './arrow-utils/arrow-paths';
 export {analyzeArrowTable, getArrowColumnInfo} from './arrow-utils/arrow-column-info';
 export {
   makeArrowVectorFromArray,
   makeArrowFixedSizeListVector,
   isArrowFixedSizeListVector,
-  getArrowFixedSizeListValues,
-  getArrowVectorBufferSource
+  getArrowFixedSizeListValues
 } from './vectors/arrow-fixed-size-list';
 export {
   convertArrowMatrixToGPUVector,
@@ -192,14 +188,19 @@ export {
   type PreparedArrowGPUVector
 } from './gpu/arrow-gpu-vector-conversion';
 export {
-  getRequiredArrowGPUVectorDataType,
   getGPUVectorFormatFromArrowDataType,
   makeGPUDataFromArrowData,
   makeGPUVectorFromArrow,
   readArrowGPUDataAsync,
   readArrowGPUVectorAsync,
   type GPUVectorFromArrowProps,
-  type GPUVectorFormatForArrowType
+  type GPUVectorFormatForArrowType,
+  type ArrowGPUDataProps,
+  getSignedArrowDataType,
+  isArrowUtf8DictionaryType,
+  isStorageFixedSizeListArrowType,
+  getGPUVectorFormatForArrowType,
+  isCanonicalFloat32ArrowMatrixInfo
 } from './gpu/arrow-gpu-vector-adapters';
 export {
   getArrowVertexFormat,
@@ -213,7 +214,6 @@ export {
   makeArrowVectorFromCPUVector
 } from './cpu/arrow-cpu-vector-adapters';
 export {
-  projectCPUVector,
   tessellateCPUVectorPolygons,
   tessellateGeoArrowColumnToCPUVectors
 } from './cpu/arrow-cpu-pipelines';
@@ -230,7 +230,12 @@ export {
 } from './gpu/arrow-column-stream';
 export type {ArrowConversionStreamOptions} from './gpu/arrow-conversion-stream';
 
-export {compileGPUUnnestFromArrow} from './gpu/arrow-gpu-unnest';
+export {
+  compileGPUUnnestFromArrow,
+  gpuUnnestFromArrow,
+  type ArrowGPUUnnestContribution,
+  type ArrowGPUUnnestProps
+} from './gpu/arrow-gpu-unnest';
 export {
   compileArrowGPUSQLUnnest,
   CompiledArrowGPUSQLUnnest,
@@ -267,3 +272,32 @@ export {
   type ArrowGPUSQLSpillPlan,
   type ArrowGPUSQLBatchSource
 } from './gpu/arrow-gpu-sql-spill';
+export {
+  tesselateAsync,
+  tessellateArrowPolygons,
+  type ArrowPolygonSourceVectors,
+  type ArrowPolygonTessellationOptions,
+  type ArrowPolygonTessellationResult,
+  type ArrowGeoArrowGeometryType,
+  type ArrowMultiPolygonType,
+  type ArrowMultiPolygonVertexColorType,
+  type ArrowPolygonColorType,
+  type ArrowPolygonCoordinateType,
+  type ArrowPolygonInputCoordinateType,
+  type ArrowPolygonInputType,
+  type ArrowPolygonRowColorType,
+  type ArrowSeparatedPolygonCoordinateType,
+  type ArrowPolygonType,
+  type ArrowPolygonVertexColorType,
+  type ArrowTessellatedPolygonType,
+  type ArrowTessellatedPolygonVertexColorType
+} from './geoarrow/arrow-polygon-tessellation';
+export {createArrowComputeKernel} from './gpu/arrow-compute-kernel';
+export {
+  getArrowUtf8DataBufferSource,
+  getArrowFixedSizeListRowValidity,
+  getArrowDataBufferSource,
+  getArrowVariableLengthAttributeDataBufferSource,
+  getArrowVectorBufferSource,
+  getRequiredArrowGPUVectorDataType
+} from './gpu/arrow-gpu-data';

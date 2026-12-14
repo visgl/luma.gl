@@ -110,6 +110,36 @@ it('WebGLDevice#destroy marks the device lost', async () => {
   expect(device.isLost, 'destroy synchronously marks the device lost').toBe(true);
 });
 
+it('WebGLDevice async disposal drains a borrowed context and releases its fence', async () => {
+  const gl = document.createElement('canvas').getContext('webgl2')!;
+  const device = await webgl2Adapter.attach(gl);
+  const fence = device.createFence();
+  const createFence = vi.spyOn(device, 'createFence').mockReturnValueOnce(fence);
+
+  await device[Symbol.asyncDispose]();
+
+  expect(createFence).toHaveBeenCalledOnce();
+  expect(fence.isSignaled()).toBe(true);
+  expect(fence.destroyed).toBe(true);
+  expect(device.isLost).toBe(true);
+  expect(gl.isContextLost()).toBe(false);
+});
+
+it('WebGLDevice drains again when a reused wrapper enters another scope', async () => {
+  const device = await webgl2Adapter.create({createCanvasContext: true, _reuseDevices: true});
+  const createFence = vi.spyOn(device, 'createFence');
+
+  try {
+    await device[Symbol.asyncDispose]();
+    expect(device.isLost).toBe(false);
+    await device[Symbol.asyncDispose]();
+    expect(createFence).toHaveBeenCalledTimes(2);
+    expect(device.isLost).toBe(false);
+  } finally {
+    device.loseDevice();
+  }
+});
+
 it('WebGLDevice rejects resource creation while its context is lost', async () => {
   const device = await webgl2Adapter.create({createCanvasContext: true, debug: false});
   const resourceCounts = device.statsManager.getStats('Resource Counts');
@@ -206,4 +236,73 @@ it('reports no ownership for implicit WebGL device reuse', async () => {
   device.destroy();
   expect(device.isLost).toBe(false);
   device.loseDevice();
+});
+
+it('attached WebGL follows owner resizes across reuse without clearing the canvas', async () => {
+  const canvas = document.createElement('canvas');
+  const gl = canvas.getContext('webgl2')!;
+  const device = await webgl2Adapter.attach(gl);
+  const context = device.getDefaultCanvasContext();
+  try {
+    const framebuffer = context.getCurrentFramebuffer();
+    if (!framebuffer) throw new Error('Expected a drawable test canvas');
+    canvas.width = 128;
+    canvas.height = 64;
+    const reattached = await webgl2Adapter.attach(gl);
+    expect(reattached).toBe(device);
+    expect(context.getDrawingBufferSize()).toEqual([128, 64]);
+    expect([context.drawingBufferWidth, context.drawingBufferHeight]).toEqual([128, 64]);
+
+    gl.clearColor(1, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    expect(context.getCurrentFramebuffer()).toBe(framebuffer);
+    expect([framebuffer.width, framebuffer.height]).toEqual([128, 64]);
+    const pixel = new Uint8Array(4);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    expect([...pixel]).toEqual([255, 0, 0, 255]);
+
+    context.setDrawingBufferSize(100, 50);
+    expect(canvas.width).toBe(128);
+    context.getCurrentFramebuffer();
+    expect([canvas.width, canvas.height]).toEqual([100, 50]);
+    canvas.height = 60;
+    expect(context.getCurrentFramebuffer()?.height).toBe(60);
+    canvas.width = 0;
+    expect(context.getCurrentFramebuffer()).toBeNull();
+    expect(canvas.width).toBe(0);
+    canvas.width = 42;
+    expect(context.getCurrentFramebuffer()?.getViewport()).toEqual([0, 0, 42, 60]);
+  } finally {
+    device.destroy();
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+  }
+});
+
+it('WebGL single-axis requests preserve the other canvas dimension or pending request', async () => {
+  const canvas = document.createElement('canvas');
+  const gl = canvas.getContext('webgl2')!;
+  const device = await webgl2Adapter.attach(gl);
+  const context = device.getDefaultCanvasContext();
+  const width = vi.spyOn(gl, 'drawingBufferWidth', 'get').mockReturnValue(0);
+  const height = vi.spyOn(gl, 'drawingBufferHeight', 'get').mockReturnValue(64);
+  try {
+    context.drawingBufferWidth = 200;
+    context._resizeDrawingBufferIfNeeded();
+    expect([canvas.width, canvas.height]).toEqual([200, 150]);
+    context.drawingBufferHeight = 100;
+    context._resizeDrawingBufferIfNeeded();
+    expect([canvas.width, canvas.height]).toEqual([200, 100]);
+
+    context.drawingBufferWidth = 250;
+    context.drawingBufferHeight = 125;
+    expect(context.getDrawingBufferSize()).toEqual([250, 125]);
+    canvas.height = 120;
+    context.drawingBufferWidth = 240;
+    expect(context.getDrawingBufferSize()).toEqual([240, 120]);
+  } finally {
+    width.mockRestore();
+    height.mockRestore();
+    device.destroy();
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+  }
 });

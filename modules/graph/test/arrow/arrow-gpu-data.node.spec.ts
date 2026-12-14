@@ -8,7 +8,7 @@ import {
   makeGPUDataFromArrowData,
   readArrowGPUDataAsync
 } from '@luma.gl/graph/arrow';
-import {GPUData} from '@luma.gl/graph/gpu-data';
+import {GPUData} from '@luma.gl/graph/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import * as arrow from 'apache-arrow';
 
@@ -144,6 +144,7 @@ it('readArrowGPUDataAsync derives legacy variable-length value counts from byte 
   });
   const legacyGPUData = new GPUData({
     buffer: uploadedGPUData.buffer,
+    bufferOwnership: 'borrow',
     dataType: uploadedGPUData.dataType,
     format: 'vertex-list<float32x2>',
     length: uploadedGPUData.length,

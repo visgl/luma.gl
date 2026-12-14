@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {CommandEncoder, Device} from '@luma.gl/core';
+import {graphDispose} from '../utils/graph-dispose';
+import type {CommandEncoder, Device} from '@luma.gl/core/api';
 import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
   type GPUCommandGraphEncoding
-} from '../gpu-core/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {
   GPURigidBodyWorld,
   type GPURigidBodyHeightFieldEdit,
@@ -354,6 +355,11 @@ export class GPUPhysicsEnsemble {
       checkpointBytes: this.resetBytes,
       terrainAtlas: this.world.getTerrainAtlasStats()
     };
+  }
+
+  /** Releases this object at scope exit. */
+  [graphDispose](): void {
+    this.destroy();
   }
 
   destroy(): void {

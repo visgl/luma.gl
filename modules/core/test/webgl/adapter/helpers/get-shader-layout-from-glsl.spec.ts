@@ -4,7 +4,7 @@
 
 import {afterEach, expect, it, vi} from 'vitest';
 
-import {log} from '@luma.gl/core';
+import {log} from '@luma.gl/core/api';
 import {GL} from '@luma.gl/core/webgl-constants';
 import {getShaderLayoutFromGLSL} from '@luma.gl/core/webgl';
 
@@ -12,7 +12,6 @@ type ReflectionOptions = {
   activeBlockCount?: number;
   activeUniformInfo?: WebGLActiveInfo | null;
   activeUniformInfos?: (WebGLActiveInfo | null)[];
-  blockIndexByName?: Record<string, number>;
   blockByteLength?: number;
   blockName?: string | null;
   nullBlockParameter?: number;
@@ -74,8 +73,7 @@ function makeReflectionContext(options: ReflectionOptions = {}): {
           throw new Error(`Unexpected program parameter ${parameter}`);
       }
     },
-    getUniformBlockIndex: (_program: WebGLProgram, name: string) =>
-      options.blockIndexByName?.[name] ?? GL.INVALID_INDEX,
+    getUniformBlockIndex: () => 0,
     getActiveUniformBlockName: () => blockName,
     getActiveUniformBlockParameter: (
       _program: WebGLProgram,
@@ -122,7 +120,7 @@ afterEach(() => {
 
 it('getShaderLayoutFromGLSL uses module std140 metadata when getActiveUniforms returns null', () => {
   const {gl, getActiveUniforms} = makeReflectionContext({
-    blockIndexByName: {moduleUniforms: 0},
+    blockName: 'moduleUniforms',
     uniformTypes: null
   });
 
@@ -176,7 +174,7 @@ it('getShaderLayoutFromGLSL rejects cross-block active uniform indices for raw G
 
 it('getShaderLayoutFromGLSL falls back before indexing an empty reflected uniform array', () => {
   const {gl} = makeReflectionContext({
-    blockIndexByName: {moduleUniforms: 0},
+    blockName: 'moduleUniforms',
     uniformTypes: []
   });
 
@@ -193,7 +191,7 @@ it('getShaderLayoutFromGLSL falls back before indexing an empty reflected unifor
 
 it('getShaderLayoutFromGLSL keeps module metadata when driver indices name another block', () => {
   const {gl} = makeReflectionContext({
-    blockIndexByName: {layerUniforms: 0},
+    blockName: 'layerUniforms',
     uniformBlockIndex: 1,
     activeUniformInfo: {name: 'arcUniforms.width', size: 1, type: GL.FLOAT}
   });
@@ -218,7 +216,7 @@ it('getShaderLayoutFromGLSL validates GLSL bools against integer module metadata
   const logOnce = vi.spyOn(log, 'once').mockReturnValue(() => {});
   const {gl} = makeReflectionContext({
     activeUniformInfo: {name: 'moduleUniforms.enabled', size: 1, type: GL.BOOL},
-    blockIndexByName: {moduleUniforms: 0},
+    blockName: 'moduleUniforms',
     uniformTypes: [GL.BOOL]
   });
 
@@ -245,7 +243,7 @@ it('getShaderLayoutFromGLSL validates expanded array-of-struct reflection', () =
       {name: 'lightingUniforms.lights[1].position', size: 1, type: GL.FLOAT_VEC3}
     ],
     blockByteLength: 64,
-    blockIndexByName: {lightingUniforms: 0},
+    blockName: 'lightingUniforms',
     uniformIndices,
     uniformOffsets: [0, 16, 32, 48],
     uniformTypes
@@ -294,7 +292,7 @@ it('getShaderLayoutFromGLSL rejects an invalid expanded array-of-struct offset',
       type: GL.FLOAT_VEC3
     },
     blockByteLength: 64,
-    blockIndexByName: {lightingUniforms: 0},
+    blockName: 'lightingUniforms',
     uniformOffsets: [36],
     uniformTypes: [GL.FLOAT_VEC3]
   });
@@ -314,6 +312,23 @@ it('getShaderLayoutFromGLSL rejects an invalid expanded array-of-struct offset',
     0,
     expect.stringMatching(/lights\[1\]\.color.*does not match supplied std140 metadata/)
   );
+});
+
+it.each([
+  false,
+  true
+])('prefers an exact block layout over an alias (alias first: %s)', aliasFirst => {
+  const {gl} = makeReflectionContext({blockName: 'layerUniforms'});
+  const layouts = [
+    {name: 'layerUniforms', uniformTypes: {value: 'f32' as const}},
+    {name: 'layer', uniformTypes: {value: 'vec4<f32>' as const}}
+  ];
+  const layout = getShaderLayoutFromGLSL(gl, program, {
+    uniformBlockLayouts: aliasFirst ? layouts.reverse() : layouts
+  });
+  expect(layout.bindings).toMatchObject([
+    {name: 'layerUniforms', uniforms: [{name: 'value', format: 'f32'}]}
+  ]);
 });
 
 it('getShaderLayoutFromGLSL omits module blocks optimized out by the linker', () => {

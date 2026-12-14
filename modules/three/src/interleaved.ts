@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {type DeckProps} from '@deck.gl/core';
-import {luma, log, assert} from '@luma.gl/core';
+import {luma, log, assert} from '@luma.gl/core/api';
 import {webgl2Adapter} from '@luma.gl/core/webgl';
 import {type Camera, type Vector3Like, Vector2, Vector4, WebGLRenderer} from 'three';
 import {HostDrivenDeck, ThreeCameraView} from './host-driven-deck';
@@ -142,11 +142,7 @@ export class ThreeDeckInterleaved {
     this.renderer.resetState();
     try {
       const canvasContext = this.deck.getCanvasContext()!;
-      canvasContext.cssWidth = width;
-      canvasContext.cssHeight = height;
-      // Follow Three's existing drawing buffer without assigning canvas.width/height (which
-      // would erase its depth). luma only updates framebuffer metadata when sizes agree.
-      canvasContext.setDrawingBufferSize(canvas.width, canvas.height);
+      canvasContext.setCSSSize(width, height);
       this.deck.setProps({
         useDevicePixels: this.renderer.getPixelRatio(),
         views: new ThreeCameraView({id: 'three-camera', width, height, controller: false}),

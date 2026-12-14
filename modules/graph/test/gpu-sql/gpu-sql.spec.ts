@@ -2,27 +2,32 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {compileDataFrameQueryForTest} from '../gpu-dataframe/compile-dataframe-test-query';
 import {
   makeArrowTableFromGPUAnalyticsTable,
   makeGPUAnalyticsTableFromArrowTable
 } from '@luma.gl/graph/arrow';
 import {planGPUDataFrameQuery} from '../../../../examples/experimental/gpu-data-analysis/src/loaders-sql-query';
 import {parseSQLPredicate} from '@loaders.gl/sql';
-import {Buffer} from '@luma.gl/core';
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {Buffer} from '@luma.gl/core/api';
+import {GPUCommandGraph} from '../../src/api/graph/commands/gpu-command-graph';
+import {GPUData, GPUVector, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
 import {
   CompiledGPUDataFrameAggregation as CompiledGPUDataFrameAggregation,
   CompiledGPUDataFrameGlobalSort as CompiledGPUDataFrameGlobalSort,
   CompiledGPUDataFrameGroupedAggregation as CompiledGPUDataFrameGroupedAggregation,
   CompiledGPUDataFrameJoin as CompiledGPUDataFrameJoin,
-  GPUDataFrame
+  GPUDataFrame,
+  type GPUDataFrameQueryContribution,
+  type GPUDataFrameJoinContribution,
+  type GPUDataFrameUnionAllContribution,
+  type GPUDataFrameQueryParameters
 } from '@luma.gl/graph/gpu-dataframe';
-import {GPUSQLContext} from '@luma.gl/graph/gpu-sql';
-import {GPURecordBatch, GPUTable} from '@luma.gl/graph/gpu-tables';
+import {GPUSQLContext, type GPUSQLQueryContribution} from '@luma.gl/graph/gpu-sql';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import * as arrow from 'apache-arrow';
 import {expect, it, vi} from 'vitest';
+import {addGPUAnalyticsWordPass} from '../../src/gpu-dataframe/gpu-analytics-compiler-utils';
 
 it('GPUSQL executes Arrow filters, derived columns, global ordering, and selected Arrow output on WebGPU', async () => {
   const device = await getWebGPUTestDevice();
@@ -234,11 +239,14 @@ it('loaders.gl SQL predicates compile into reusable GPU-resident dataframe resul
   const predicate = parseSQLPredicate('fare >= :minimum AND category IN (0, 1)', {
     preserveParameters: true
   });
-  const compiled = planGPUDataFrameQuery(frame, {
-    predicate,
-    columns: ['fare', 'category'],
-    parameters: {minimum: 8}
-  }).compile(new GPUCommandGraph(device, {id: 'loaders-sql-gpu-dataframe'}));
+  const compiled = compileDataFrameQueryForTest(
+    planGPUDataFrameQuery(frame, {
+      predicate,
+      columns: ['fare', 'category'],
+      parameters: {minimum: 8}
+    }),
+    new GPUCommandGraph(device, {id: 'loaders-sql-gpu-dataframe'})
+  );
 
   try {
     const encoder = device.createCommandEncoder({id: 'loaders-sql-gpu-dataframe'});
@@ -281,8 +289,7 @@ it('SQL projection-only plans do not bind arbitrary source columns', async () =>
           usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
         }),
         format: 'float32x3',
-        length: 2,
-        ownsBuffer: true
+        length: 2
       }),
       category: new GPUData({
         buffer: device.createBuffer({
@@ -290,8 +297,7 @@ it('SQL projection-only plans do not bind arbitrary source columns', async () =>
           usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
         }),
         format: 'uint32',
-        length: 2,
-        ownsBuffer: true
+        length: 2
       })
     },
     fields: [
@@ -309,28 +315,20 @@ it('SQL projection-only plans do not bind arbitrary source columns', async () =>
       planGPUDataFrameQuery(frame, {columns: ['category']}),
       context.query('SELECT category FROM samples')
     ]) {
-      const compiled = plan.compile(new GPUCommandGraph(device, {id: 'sql-projection-only'}));
-      try {
-        const encoder = device.createCommandEncoder({id: 'loaders-sql-projection-only'});
-        compiled.encode(encoder);
-        device.submit(encoder.finish());
-
-        const result = await makeArrowTableFromGPUAnalyticsTable({
-          table: compiled.table,
-          validity: compiled.validity,
-          dictionaries: compiled.dictionaries,
-          rowIndices: compiled.rowIndices,
-          selectedCounts: compiled.selectedCounts
-        });
-        expect(Array.from(result.getChild('category') ?? []), '').toEqual([7, 9]);
-      } finally {
-        compiled.destroy();
-      }
+      using graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
+      graph.add(plan, {id: 'projection'});
+      const {table, validity} = graph.getContribution<GPUDataFrameQueryContribution>('projection');
+      using compiled = graph.compile();
+      using encoder = device.createCommandEncoder({id: 'loaders-sql-projection-only'});
+      compiled.encode(encoder, {parameters: {}});
+      device.submit(encoder.finish());
+      const result = await makeArrowTableFromGPUAnalyticsTable({table, validity});
+      expect(Array.from(result.getChild('category') ?? [])).toEqual([7, 9]);
     }
 
     const packedCount = context
       .query('SELECT COUNT(position) AS known FROM samples')
-      .compile(new GPUCommandGraph(device, {id: 'sql-packed-count'}));
+      .compile(new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {id: 'sql-packed-count'}));
     try {
       const encoder = device.createCommandEncoder();
       packedCount.encode(encoder);
@@ -343,13 +341,15 @@ it('SQL projection-only plans do not bind arbitrary source columns', async () =>
 
     const packedProjection = context
       .query('SELECT position FROM samples')
-      .compile(new GPUCommandGraph(device, {id: 'sql-packed-projection'}));
+      .compile(
+        new GPUCommandGraph<GPUDataFrameQueryParameters>(device, {id: 'sql-packed-projection'})
+      );
     try {
       expect(packedProjection.table.schema.fields.map(field => field.format)).toEqual([
         'float32x3'
       ]);
       expect(packedProjection.table.gpuVectors['position']?.data[0].buffer).toBe(
-        frame.table.gpuVectors.position?.data[0].buffer
+        frame.table.gpuVectors['position']?.data[0].buffer
       );
       const encoder = device.createCommandEncoder();
       packedProjection.encode(encoder);
@@ -836,7 +836,7 @@ it('GPU SQL and typed joins project nullable packed right vectors with and witho
   });
   const context = new GPUSQLContext({trips: left, accounts: right});
   const selectedLeft = left.select(['identifier']);
-  const join = selectedLeft.leftJoin(right, {leftOn: 'identifier', rightOn: 'identifier'});
+  const join = selectedLeft.query().leftJoin(right, {leftOn: 'identifier', rightOn: 'identifier'});
   try {
     expect(() =>
       join.compileWithRightColumns(new GPUCommandGraph(device), {
@@ -927,8 +927,7 @@ it.each([
           identifier: new GPUData({
             buffer: device.createBuffer({data: Uint32Array.of(identifier), usage: Buffer.STORAGE}),
             format: 'uint32',
-            length: 1,
-            ownsBuffer: true
+            length: 1
           }),
           position: new GPUData({
             buffer: device.createBuffer({
@@ -936,8 +935,7 @@ it.each([
               usage: Buffer.STORAGE | (index === 1 && copyableSecondChunk ? Buffer.COPY_SRC : 0)
             }),
             format: 'float32x3',
-            length: 1,
-            ownsBuffer: true
+            length: 1
           })
         },
         fields: [
@@ -958,8 +956,7 @@ it.each([
             usage: Buffer.STORAGE | (index === 1 && copyableSecondChunk ? Buffer.COPY_SRC : 0)
           }),
           format: 'uint32',
-          length: 1,
-          ownsBuffer: true
+          length: 1
         })
     ),
     ownsData: true
@@ -1905,3 +1902,332 @@ function createGPUSQLArrowTable(includeService = false, empty = false): arrow.Ta
   );
   return new arrow.Table(schema, batches);
 }
+
+it('GPUSQL contributes filtered projection results to an enclosing WebGPU graph', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+
+  const frame = new GPUDataFrame({
+    ...makeGPUAnalyticsTableFromArrowTable(
+      device,
+      arrow.tableFromArrays({fare: Float32Array.of(2, 5)})
+    ),
+    ownership: 'owned'
+  });
+  const query = new GPUSQLContext({trips: frame}).query(
+    'SELECT fare * 2 AS adjusted FROM trips WHERE fare >= :minimum',
+    {parameters: {minimum: 1}}
+  );
+  const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
+  expect(graph.add(query, {id: 'adjusted'})).toBe(graph);
+  const result = graph.getContribution<GPUDataFrameQueryContribution>('adjusted');
+  const readback = device.createBuffer({byteLength: 16, usage: Buffer.COPY_DST | Buffer.MAP_READ});
+  try {
+    const value = result.getColumn('adjusted').values.data[0];
+    const mask = result.selectionMask.data[0];
+    const destination = graph.importBuffer(
+      {id: 'readback', byteLength: readback.byteLength, usage: readback.usage},
+      readback
+    );
+    graph.addCopyPass({
+      id: 'consume-sql-result',
+      resources: [
+        {buffer: value, usage: 'copy-source'},
+        {buffer: mask, usage: 'copy-source'},
+        {buffer: destination, usage: 'copy-destination'}
+      ],
+      compile: () => ({
+        encode: ({commandEncoder, getBuffer}) => {
+          [mask, value].forEach((source, index) => {
+            commandEncoder.copyBufferToBuffer({
+              sourceBuffer: getBuffer(source),
+              sourceOffset: source.byteOffset,
+              destinationBuffer: getBuffer(destination),
+              destinationOffset: index * 8,
+              size: 8
+            });
+          });
+        }
+      })
+    });
+    const compiled = graph.compile();
+    const encoder = device.createCommandEncoder();
+    try {
+      compiled.encode(encoder, {parameters: {minimum: 4}});
+      device.submit(encoder.finish());
+      const bytes = await readback.readAsync();
+      expect(Array.from(new Uint32Array(bytes.buffer, bytes.byteOffset, 2))).toEqual([0, 1]);
+      expect(new Float32Array(bytes.buffer, bytes.byteOffset + 8, 2)[1]).toBe(10);
+    } finally {
+      encoder.destroy();
+      compiled.destroy();
+    }
+  } finally {
+    readback.destroy();
+    graph.destroy();
+    frame.destroy();
+  }
+});
+
+it('contributes grouped SQL values, HAVING selection, and paged ordering to a downstream pass', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const frame = new GPUDataFrame({
+    ...makeGPUAnalyticsTableFromArrowTable(
+      device,
+      arrow.tableFromArrays({
+        category: Uint32Array.of(7, 3, 7, 9, 9)
+      })
+    ),
+    ownership: 'owned'
+  });
+  const context = new GPUSQLContext({trips: frame});
+  const query = context.query(
+    'SELECT category, COUNT(*) AS trips FROM trips GROUP BY category HAVING COUNT(*) >= 2 ORDER BY category ASC LIMIT 1'
+  );
+  expect(query.supportsGraphContribution).toBe(true);
+  expect(query.explain().execution).toBe('observed-grouping');
+  const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
+  const readback = device.createBuffer({byteLength: 32, usage: Buffer.COPY_DST | Buffer.MAP_READ});
+  try {
+    graph.add(query, {id: 'ranked-groups'});
+    const result = graph.getContribution<GPUSQLQueryContribution>('ranked-groups');
+    if (
+      !('ordering' in result) ||
+      !result.ordering ||
+      !('selection' in result) ||
+      !result.selection
+    ) {
+      throw new Error('Expected selected and ordered groups');
+    }
+    expect(result.supportsQueryChaining).toBe(false);
+    const values = result.getColumn('category').values.data[0];
+    const selected = result.selection.selectedCounts.data[0];
+    const ordered = result.ordering.rowIndices.data[0];
+    const orderedCount = result.ordering.selectedCounts.data[0];
+    const sources = [
+      [values, 20],
+      [selected, 4],
+      [ordered, 4],
+      [orderedCount, 4]
+    ] as const;
+    const destination = graph.importBuffer(
+      {
+        id: 'readback',
+        byteLength: readback.byteLength,
+        usage: readback.usage
+      },
+      readback
+    );
+    graph.addCopyPass({
+      id: 'consume-ranked-groups',
+      resources: [
+        ...sources.map(([buffer]) => ({buffer, usage: 'copy-source' as const})),
+        {buffer: destination, usage: 'copy-destination'}
+      ],
+      compile: () => ({
+        encode: ({commandEncoder, getBuffer}) => {
+          let destinationOffset = 0;
+          for (const [source, size] of sources) {
+            commandEncoder.copyBufferToBuffer({
+              sourceBuffer: getBuffer(source),
+              sourceOffset: source.byteOffset,
+              destinationBuffer: getBuffer(destination),
+              destinationOffset,
+              size
+            });
+            destinationOffset += size;
+          }
+        }
+      })
+    });
+    const compiled = graph.compile();
+    try {
+      const encoder = device.createCommandEncoder();
+      compiled.encode(encoder, {parameters: {}});
+      device.submit(encoder.finish());
+      const bytes = await readback.readAsync();
+      const words = new Uint32Array(bytes.buffer, bytes.byteOffset, 8);
+      expect(words[5]).toBe(1);
+      expect(words[7]).toBe(1);
+      expect(words[words[6]]).toBe(7);
+    } finally {
+      compiled.destroy();
+    }
+  } finally {
+    readback.destroy();
+    graph.destroy();
+    frame.destroy();
+  }
+});
+
+it('contributes projected SQL joins with NULL-extended right columns for downstream passes', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const trips = new GPUDataFrame({
+    ...makeGPUAnalyticsTableFromArrowTable(
+      device,
+      arrow.tableFromArrays({
+        identifier: Uint32Array.of(1, 2, 3)
+      })
+    ),
+    ownership: 'owned'
+  });
+  const accounts = new GPUDataFrame({
+    ...makeGPUAnalyticsTableFromArrowTable(
+      device,
+      arrow.tableFromArrays({
+        identifier: Uint32Array.of(1, 3),
+        score: Float32Array.of(11, 33)
+      })
+    ),
+    ownership: 'owned'
+  });
+  const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
+  const readback = device.createBuffer({byteLength: 28, usage: Buffer.COPY_DST | Buffer.MAP_READ});
+  try {
+    const query = new GPUSQLContext({trips, accounts}).query(
+      'SELECT trips.identifier, accounts.score AS weight FROM trips LEFT JOIN accounts ON trips.identifier = accounts.identifier'
+    );
+    expect(query.supportsGraphContribution).toBe(true);
+    graph.add(query, {id: 'accounts'});
+    const result = graph.getContribution<GPUDataFrameJoinContribution>('accounts');
+    const weight = result.getColumn('weight');
+    const sources = [
+      [weight.values.data[0], 12],
+      [weight.validity!.data[0], 12],
+      [result.selectedCounts.data[0], 4]
+    ] as const;
+    const destination = graph.importBuffer(
+      {
+        id: 'readback',
+        byteLength: readback.byteLength,
+        usage: readback.usage
+      },
+      readback
+    );
+    graph.addCopyPass({
+      id: 'consume-join-payload',
+      resources: [
+        ...sources.map(([buffer]) => ({buffer, usage: 'copy-source' as const})),
+        {buffer: destination, usage: 'copy-destination'}
+      ],
+      compile: () => ({
+        encode: ({commandEncoder, getBuffer}) => {
+          let destinationOffset = 0;
+          for (const [source, size] of sources) {
+            commandEncoder.copyBufferToBuffer({
+              sourceBuffer: getBuffer(source),
+              sourceOffset: source.byteOffset,
+              destinationBuffer: getBuffer(destination),
+              destinationOffset,
+              size
+            });
+            destinationOffset += size;
+          }
+        }
+      })
+    });
+    const compiled = graph.compile();
+    try {
+      const encoder = device.createCommandEncoder();
+      compiled.encode(encoder, {parameters: {}});
+      device.submit(encoder.finish());
+      const bytes = await readback.readAsync();
+      expect(Array.from(new Uint32Array(bytes.buffer, bytes.byteOffset + 12, 4))).toEqual([
+        1, 0, 1, 3
+      ]);
+      const values = new Float32Array(bytes.buffer, bytes.byteOffset, 3);
+      expect([values[0], values[2]]).toEqual([11, 33]);
+    } finally {
+      compiled.destroy();
+    }
+  } finally {
+    readback.destroy();
+    graph.destroy();
+    trips.destroy();
+    accounts.destroy();
+  }
+});
+
+it('contributes UNION ALL with an ordered page over a join and projection', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+
+  using left = new GPUDataFrame({
+    ...makeGPUAnalyticsTableFromArrowTable(
+      device,
+      arrow.tableFromArrays({id: Uint32Array.of(1, 2, 3), value: Uint32Array.of(7, 1, 8)})
+    ),
+    ownership: 'owned'
+  });
+  using right = new GPUDataFrame({
+    ...makeGPUAnalyticsTableFromArrowTable(
+      device,
+      arrow.tableFromArrays({id: Uint32Array.of(2, 3), value: Uint32Array.of(10, 4)})
+    ),
+    ownership: 'owned'
+  });
+  const query = new GPUSQLContext({left_rows: left, right_rows: right}).query(
+    `SELECT l.id, r.value + 1 AS amount FROM left_rows l INNER JOIN right_rows r ON l.id = r.id
+     WHERE r.value >= :minimum
+     UNION ALL SELECT id, value + 0 AS other FROM left_rows WHERE value >= 6
+     ORDER BY amount LIMIT 2 OFFSET 1`,
+    {parameters: {minimum: 100}}
+  );
+  expect(query.supportsGraphContribution).toBe(true);
+  using graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
+  graph.add(query, {id: 'compound'});
+  const result = graph.getContribution<GPUDataFrameUnionAllContribution>('compound');
+  expect(result.table.schema.fields.map(field => field.name)).toEqual(['id', 'amount']);
+  expect(result.getColumn('amount').values.data.map(chunk => chunk.length)).toEqual([3, 3]);
+  const {ordering} = result;
+  expect(ordering).toBeDefined();
+  expect(result.supportsQueryChaining).toBe(false);
+  const summary = device.createBuffer({byteLength: 12, usage: Buffer.STORAGE | Buffer.COPY_SRC});
+  try {
+    const handle = graph.importBuffer(
+      {id: 'compound-summary', byteLength: summary.byteLength, usage: summary.usage},
+      summary
+    );
+    addGPUAnalyticsWordPass(
+      graph,
+      'consume-compound-page',
+      1,
+      {
+        rows: {view: ordering!.rowIndices.data[0], access: 'read'},
+        counts: {view: ordering!.selectedCounts.data[0], access: 'read'},
+        summary: {
+          view: graph.createDataView(handle, {format: 'uint32', length: 3}),
+          access: 'write'
+        }
+      },
+      `
+let count = counts[0];
+summary[0] = count;
+if (count > 0u) {
+  summary[1] = rows[0];
+  summary[2] = rows[count - 1u];
+}
+`
+    );
+    using compiled = graph.compile();
+    const encoder = device.createCommandEncoder();
+    try {
+      compiled.encode(encoder, {parameters: {minimum: 3}});
+      device.submit(encoder.finish());
+      const bytes = await summary.readAsync();
+      expect(Array.from(new Uint32Array(bytes.buffer, bytes.byteOffset, 3))).toEqual([2, 3, 5]);
+    } finally {
+      encoder.destroy();
+    }
+  } finally {
+    summary.destroy();
+  }
+});

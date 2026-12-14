@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Device} from '@luma.gl/core';
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import type {Device} from '@luma.gl/core/api';
+import {GPUCommandGraph} from '@luma.gl/graph/api';
 import {DESTINATION_ANGLE, GRIPPER_PHASES, REACH, makeGripperTrial} from './gripper';
 
 const stepsPerPhase = 180;

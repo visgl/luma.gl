@@ -3,8 +3,11 @@ import {expect, it} from 'vitest';
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUCommandGraph, type GraphDataView} from '@luma.gl/graph/gpu-core';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {
+  GPUCommandGraph,
+  type GPUGraphDataView
+} from '../../../src/api/graph/commands/gpu-command-graph';
 import {
   GPUParquetEncodedPageBatchStream,
   getGPUParquetEncodedPageBatchLayoutKey,
@@ -192,7 +195,7 @@ function createReadbackBuffer(device: Device, byteLength: number): Buffer {
 
 function addReadbackCopy(
   graph: GPUCommandGraph,
-  source: GraphDataView<'uint32'>,
+  source: GPUGraphDataView<'uint32'>,
   destination: Buffer,
   id: string
 ): void {

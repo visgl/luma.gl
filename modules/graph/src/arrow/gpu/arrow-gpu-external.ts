@@ -2,16 +2,16 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
-import type {GPUVector} from '@luma.gl/graph/gpu-data';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUCommandGraph} from '../../api/graph/commands/gpu-command-graph';
+import type {GPUVector} from '../../api/data/gpu-vector';
 import {takeArrowTableRows} from '@math.gl/core/arrow';
 import {compareUTF8} from '@math.gl/core/utf8';
 import {DataType, type Table, type TypeMap, type Vector} from 'apache-arrow';
 import {GPUDataFrame} from '../../gpu-dataframe/gpu-data-frame';
 import {GPU_SQL_TEXT_KEY} from '../../gpu-sql/gpu-sql-text-key-metadata';
 import {
-  compileGPUDataFrameGlobalSort,
+  planGPUDataFrameGlobalSort,
   type GPUGlobalSortKey
 } from '../../gpu-dataframe/gpu-global-sort-compiler';
 import {
@@ -248,17 +248,16 @@ export async function sortGPURun(
   });
   try {
     /** Existing GPU global sort produces a stable numeric permutation. */
-    const compiled = compileGPUDataFrameGlobalSort(
+    const compiled = planGPUDataFrameGlobalSort(
       frame,
       [],
       columns,
       [],
       keys[0].column,
       keys[0].options,
-      new GPUCommandGraph(device),
       undefined,
       keys.slice(1)
-    );
+    ).compile(new GPUCommandGraph(device));
     try {
       /** Submission writes all order identities before the explicit readback. */
       const encoder = device.createCommandEncoder();

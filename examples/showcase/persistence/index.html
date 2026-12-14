@@ -1,10 +1,18 @@
 <!doctype html>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { margin: 0; background: #020617; }
+  canvas { display: block; width: 100vw !important; height: 100vh !important; }
+</style>
 <script type="module">
-  import {makeAnimationLoop} from '@luma.gl/engine';
+  import {makeAnimationLoop} from '@luma.gl/engine/api';
   import {webgpuAdapter} from '@luma.gl/core/webgpu';
   import {webgl2Adapter} from '@luma.gl/core/webgl';
   import AnimationLoopTemplate from './app.ts';
-  const animationLoop = makeAnimationLoop(AnimationLoopTemplate, {adapters: [/* webgpuAdapter, */ webgl2Adapter]})
+
+  const animationLoop = makeAnimationLoop(AnimationLoopTemplate, {
+    adapters: [webgpuAdapter, webgl2Adapter]
+  });
   animationLoop.start();
 </script>
 <body>

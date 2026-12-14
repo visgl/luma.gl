@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, Device, Texture} from '@luma.gl/core';
-import type {AnimationProps} from '@luma.gl/engine';
+import {Buffer, Device, Texture} from '@luma.gl/core/api';
+import type {AnimationProps} from '@luma.gl/engine/api';
 import {
   type EffectDefinition,
   type EffectRendererProps,
@@ -14,7 +14,7 @@ import {
   ShaderInputs,
   EffectRenderer,
   SphereGeometry
-} from '@luma.gl/engine';
+} from '@luma.gl/engine/api';
 import {
   hdrBloom,
   clusteredVolumetricLighting,
@@ -31,8 +31,8 @@ import {
   makeDeferredPointLightBufferData,
   MAX_CLUSTERED_POINT_LIGHTS,
   type DeferredPointLight
-} from '@luma.gl/anari';
-import type {ShaderModule} from '@luma.gl/shaders';
+} from '@luma.gl/anari/api';
+import type {ShaderModule} from '@luma.gl/shaders/api';
 import {Matrix4, radians} from '@math.gl/core/matrix';
 import {type NumberArray3} from '@math.gl/core/types';
 import {type Panel, type SettingsChangeDescriptor} from '@deck.gl-community/panels';

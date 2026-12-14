@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, Texture, type CommandEncoder, type Device} from '@luma.gl/core';
+import {Buffer, Texture, type Device} from '@luma.gl/core/api';
 import {webgpuAdapter} from '@luma.gl/core/webgpu';
-import {CubeGeometry, EffectRenderer, Model} from '@luma.gl/engine';
+import {CubeGeometry, EffectRenderer, Model} from '@luma.gl/engine/api';
 import {gtao, ssr} from '@luma.gl/engine/effects';
 import type {ShaderModule} from '@luma.gl/shaders';
 import {Matrix4} from '@math.gl/core/matrix';
@@ -221,10 +221,12 @@ test('measures rendered GTAO and SSR pass time and temporal stability', async co
   const device = await webgpuAdapter.create({
     createCanvasContext: {canvas: document.createElement('canvas')},
     featureLevel: 'core-max',
-    debugGPUTime: true
+    optionalFeatures: ['timestamp-query']
   });
+  const timestamps = device.features.has('timestamp-query')
+    ? device.createQuerySet({type: 'timestamp', count: 256})
+    : null;
   try {
-    const timestamps = device._enableDebugGPUTime();
     if (!timestamps) return context.skip('WebGPU timestamp queries unavailable');
     device.getCanvasContext().setDrawingBufferSize(WIDTH, HEIGHT);
     const scene = createScene(device);
@@ -263,7 +265,7 @@ test('measures rendered GTAO and SSR pass time and temporal stability', async co
                 -0.8 + 1.6 * Math.min(1, Math.max(0, (frame - PHASE_FRAMES + 1) / PHASE_FRAMES));
               scene.draw(position, previousPosition);
               previousPosition = position;
-              const encoder: CommandEncoder = device.commandEncoder;
+              const encoder = device.createCommandEncoder({timeProfilingQuerySet: timestamps});
               const {projection, inverseProjectionMatrix} = scene;
               const output = renderer.encodeToTexture(encoder, {
                 sourceTexture: scene.color,
@@ -298,7 +300,7 @@ test('measures rendered GTAO and SSR pass time and temporal stability', async co
               const slots = encoder.getTimeProfilingSlotCount();
               const snapshot = encoder.captureTimestampQuerySet?.(timestamps);
               if (!snapshot) throw new Error('Missing GPU timestamp snapshot');
-              device.submit();
+              device.submit(encoder.finish());
               const values = await snapshot.readResults({firstQuery: 0, queryCount: slots});
               let nanoseconds = 0n;
               for (let slot = 0; slot < slots; slot += 2)
@@ -363,7 +365,7 @@ test('measures rendered GTAO and SSR pass time and temporal stability', async co
       scene.destroy();
     }
   } finally {
-    device._disableDebugGPUTime();
+    timestamps?.destroy();
     device.destroy();
   }
 }, 180_000);

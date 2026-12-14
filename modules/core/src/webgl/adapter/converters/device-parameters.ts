@@ -2,8 +2,13 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {CompareFunction, StencilOperation, BlendOperation, BlendFactor} from '../../../index';
-import {Device, Parameters, PolygonMode, ProvokingVertex} from '../../../index';
+import type {
+  CompareFunction,
+  StencilOperation,
+  BlendOperation,
+  BlendFactor
+} from '../../../api/index';
+import {Device, Parameters, PolygonMode, ProvokingVertex} from '../../../api/index';
 import {hasStencilFaceState, resolveStencilFace} from '../../../api/adapter/types/stencil-state';
 import {GL} from '../../../webgl-constants/index';
 import type {
@@ -297,7 +302,16 @@ export function setDeviceParameters(device: Device, parameters: Parameters) {
     // leave WebGL blend state unchanged if `parameters.blend` is not set
   }
 
-  if (parameters.blendColorOperation || parameters.blendAlphaOperation) {
+  // A factor without an operation still sets the blend function, as it does on WebGPU, where
+  // the operation defaults to 'add'.
+  const setsBlendFunction =
+    parameters.blendColorOperation !== undefined ||
+    parameters.blendAlphaOperation !== undefined ||
+    parameters.blendColorSrcFactor !== undefined ||
+    parameters.blendColorDstFactor !== undefined ||
+    parameters.blendAlphaSrcFactor !== undefined ||
+    parameters.blendAlphaDstFactor !== undefined;
+  if (setsBlendFunction) {
     const colorEquation = convertBlendOperationToEquation(
       'blendColorOperation',
       parameters.blendColorOperation || 'add'

@@ -1,12 +1,12 @@
 import {readFile} from 'node:fs/promises';
-import * as coreANARI from '@luma.gl/anari';
-import {type ANARIAnimationSceneDescription, ANARIDevice} from '@luma.gl/anari';
+import * as coreANARI from '@luma.gl/anari/api';
+import {type ANARIAnimationSceneDescription, ANARIDevice} from '@luma.gl/anari/api';
 import {
   makeANARIAnimationClipsFromGLTF,
   makeANARIAnimationDataFromGLTF,
   makeANARIAnimationScene
 } from '@luma.gl/anari/gltf';
-import {GroupNode} from '@luma.gl/engine';
+import {GroupNode} from '@luma.gl/engine/scenegraph';
 import type {
   GLTFAnimation,
   GLTFMaterialAnimationProperty,

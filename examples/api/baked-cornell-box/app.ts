@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {AnimationLoopTemplate, OrbitControls, type AnimationProps} from '@luma.gl/engine';
+import {AnimationLoopTemplate, OrbitControls, type AnimationProps} from '@luma.gl/engine/api';
 import {
-  createPBRMaterial,
   createPBRModel,
   createLightmapFromData,
   type LightmapBakeResult
 } from '@luma.gl/engine/lighting';
+import {createPBRMaterial} from '@luma.gl/engine/materials';
 import {Matrix4} from '@math.gl/core/matrix';
 import {loadCornellScene, prepareCornellAtlas} from '../lightmap-baking/cornell-scene';
 import {
@@ -115,6 +115,7 @@ export default class BakedCornellBox extends AnimationLoopTemplate {
     this.controls.update(time);
     if (!this.model) return;
     const framebuffer = canvasContext.getCurrentFramebuffer();
+    if (!framebuffer) return;
     const eye = this.controls.getEyePosition();
     const view = new Matrix4().lookAt({eye, center: [0, 1, 0]});
     const projection = new Matrix4().perspective({

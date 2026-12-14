@@ -1,0 +1,99 @@
+---
+title: "@luma.gl/graph"
+description: Describe GPU computations, bind data, and compose execution with rendering.
+---
+
+import {ModuleFeatureCard} from '@site/src/components/docs/foundation-docs';
+
+# @luma.gl/graph
+
+`@luma.gl/graph` provides operations, GPU data, and execution infrastructure. Start with
+[Getting started with graphs](api/getting-started.md) for a complete computation and cleanup example.
+
+## Feature card
+
+<ModuleFeatureCard features={[
+  {name: "Compose operations", outcome: "Connect named inputs and outputs and reuse the compiled computation on WebGPU.", href: "/docs/packages/graph/api/getting-started"},
+  {name: "Keep data on the GPU", outcome: "Share vectors and tables across operations.", href: "/docs/packages/graph/api"},
+  {name: "Control execution", outcome: "Branch or repeat work using GPU-resident scalar predicates.", href: "/docs/packages/graph/api/gpu-graph#control-flow"},
+]} />
+
+[Compare GPU data and compute support](/docs/capabilities/gpu-data-compute).
+
+## Choose an import
+
+Paths below are relative to `@luma.gl/graph`. Import from a named entry point.
+These are the imports used for each task in this guide.
+
+| Task | Import | Start with |
+| --- | --- | --- |
+| Author a reusable program with [WebGPU or limited WebGL 2 support](./api/README.md#backend-support) | `/api` | `GPUGraph`, `gpuExpression`. Both `run()` and caller-owned encoding use this entry. |
+| Implement a lowering or encode concrete passes | [`/api`](api/README.md) | `GPUGraphCompiler`, `GPUCommandGraph`, resource handles and execution plans |
+| Inspect, capture, or tune graph execution | `/api` | `GPUCommandGraphInspector`, `GPUBufferCapture`, `GPUCommandGraphAutotuner`, `GPUCommandGraphSubmissionPacer` |
+| Dispatch a standalone compute or render kernel | [`/api`](api/kernels.md) | `Kernel`, `RenderKernel` |
+| Use a built-in numerical primitive | `/gpu-primitives` | `GPUMatVec` and `GPUMatMul` |
+| Supply storage or convert Arrow data | [`/api`](api/README.md), [`/arrow`](arrow/README.mdx) | `GPUData` and `GPUVector` hold chunks. Describe input formats with plain objects. |
+| Evaluate lazy data or vector operations | [`/gpgpu`](gpgpu/README.md) | Load a backend on demand. |
+| Analyze vertices and edges | `/gpu-graph-algorithms` | Graph topology and analytics. Other domain entries are listed below. |
+
+Import flow and fluid simulations from `/gpu-simulation` and path or polygon models from `@luma.gl/engine/models`.
+
+## Learn in this order
+
+1. [Getting started](api/getting-started.md): inputs → operations → selected results → execution.
+2. [Inputs, results, and state](api/gpu-graph-values.md): types, dimensions, ownership, storage reuse, and caller-owned encoding. For persistent simulations, continue with [mutable state](api/gpu-graph-state.md).
+3. [Expression syntax](api/gpu-expression-operation.md): arithmetic, functions, casts, components, and typed rows.
+4. [Upload and copy](api/gpu-transfer-operations.md) and [capacity/count results](api/gpu-compaction-operation.md): data movement and GPU-sized selection.
+5. [Texture values](api/gpu-graph-textures.md) and [fullscreen shader passes](api/gpu-fullscreen-draw-operation.md): image inputs, operation-owned results, and shared WebGPU effects.
+6. [Operation contracts](api/gpu-operation.md): extend the graph with explicit logical effects and lowerings. [Operation naming](api/operation-naming.md) shows how graph and domain operation definitions compose.
+7. [Command-graph concepts](/docs/packages/graph/api/concepts): scheduling and physical resources when implementing a lowering or diagnosing execution.
+
+Read [CPU and GPU data flow](api/data-flow.md) for residency, transfer diagrams, Arrow/GeoArrow adapters, and layer preparation.
+
+## Choose an interface
+
+| Interface | Use it for | Execution |
+| --- | --- | --- |
+| `GPUGraph` | Named inputs/state and operation-defined results, including custom WebGPU operations | `compile(device)`, then `run(bindings)` or `createInvocation(bindings)` and caller-owned encoding |
+| `GPUCommandGraph` | Explicit compute, render, and copy passes, textures, and advanced scheduling | Compile fixed resource descriptors, encode into a caller-owned encoder, submit explicitly |
+
+See the [backend matrix](api/README.md#backend-support) for operation support on WebGPU and WebGL 2.
+
+## How the layers fit
+
+`GPUGraph` describes logical operations. Reusable compilation checks their contracts and builds
+expression kernels. Preparing an invocation resolves dimensions and lowers operations through
+`GPUGraphCompiler` into a `GPUCommandGraph`. The command graph schedules concrete passes,
+tracks hazards, and plans compatible transient reuse. Encoding appends those commands; the
+application or `run()` submits them.
+
+Applications normally use `graph.compile(device)`. The lower-level `GPUGraphCompiler.compile()`
+returns command-graph declarations for advanced composition and requires concrete vector
+sizes. See the [GPUGraph reference](/docs/packages/graph/api/gpu-graph) and
+[command-graph reference](/docs/packages/graph/api/gpu-command-graph).
+
+## Data and processing modules
+
+GPU data primitives live in `@luma.gl/graph/api`. A `GPUData` owns or borrows one buffer;
+a `GPUVector` describes an ordered sequence of chunks. Engine renderers consume these shared
+types. Logical graph declarations describe values; they do not own the input buffers.
+
+Optional processing modules use explicit subpaths. Their individual references identify whether
+they provide semantic operations, command-graph contributors, or higher-level workflows; sharing
+the graph package does not imply every algorithm accepts the reusable expression interface.
+
+| Subpath | Capability |
+| --- | --- |
+|  `gpu-primitives` | Standalone buffer algorithms, including scan, sort, and reduction |
+| `gpu-graph-algorithms` | Graph topology, analytics, and layouts |
+| `gpu-parse` | Encoded columnar page decoding |
+| [`gpu-sfm`](./gpu-sfm/README.md) | Calibrated two-view structure from motion |
+| `gpu-vector-search` | Similarity search and clustering |
+| `gpu-dggs`, `gpu-spatial-index`, `gpu-geospatial`, `gpu-project` | Spatial indexing and coordinate processing |
+| `gpu-physics`, `gpu-geometry`, `gpu-pointcloud`, `gpu-timeseries` | Physics and domain computations |
+| `@luma.gl/graph/api`, `gpu-dataframe`, `gpu-sql`, `gpu-crossfilter` | Tables, queries, and selection |
+| `gpu-raster`, `gpu-volume` | Raster and volume processing |
+| `gpu-simulation`, `gpu-effects` | Particle, flow, fluid, ocean and fire simulations, and FFT bloom |
+| `gpu-trace` | Trace analytics |
+
+For image processing, see [texture values and execution bindings](api/gpu-graph-textures.md).

@@ -5,15 +5,16 @@ import {execFileSync} from 'node:child_process';
 import {appendFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 
-/** Directories containing native physics suites, dependencies, fixtures, and browser tools. */
+/** Directories containing physics suites, dependencies, fixtures, and browser tools. */
 const PHYSICS_PATH_PREFIXES = [
   '.yarn/',
   'examples/experimental/gpu-rigid-body-world/',
   'modules/core/',
   'modules/engine/',
-  'modules/graph/src/execution/',
-  'modules/graph/src/gpu-core/',
-  'modules/graph/src/gpu-data/',
+  'modules/graph/src/kernels/',
+  'modules/graph/src/gpu-primitives/',
+  'modules/graph/src/gpu-spatial-index/',
+  'modules/graph/src/api/',
   'modules/graph/src/gpu-physics/',
   'modules/graph/src/utils/',
   'modules/graph/test/gpu-physics/',
@@ -22,14 +23,14 @@ const PHYSICS_PATH_PREFIXES = [
   'scripts/playwright/'
 ];
 
-/** Individual configuration and entry files that can change native physics coverage. */
+/** Individual configuration and entry files that can change physics coverage. */
 const PHYSICS_PATHS = new Set([
   '.github/workflows/test.yml',
+  '.github/workflows/physics-endurance.yml',
   '.nvmrc',
   '.ocularrc.js',
   '.yarnrc.yml',
   'modules/graph/package.json',
-  'modules/graph/src/index.ts',
   'modules/graph/tsconfig.json',
   'package.json',
   'scripts/ci/browser-coverage-matrix.mjs',
@@ -43,7 +44,7 @@ const PHYSICS_PATHS = new Set([
   'yarn.lock'
 ]);
 
-/** Selects native physics on master and for relevant PR changes. */
+/** Selects physics on master and for relevant PR changes. */
 export function getBrowserCoverageMatrix(eventName, changedPaths) {
   const physics =
     eventName === 'push' ||
@@ -57,14 +58,15 @@ export function getBrowserCoverageMatrix(eventName, changedPaths) {
     {group: 'compute', runner: 'ubuntu-22.04', count: 2}
   ];
   if (physics) {
-    groups.push({group: 'physics', runner: 'macos-15', count: 2});
+    // Keep scarce native runners off the PR path. Only master publishes full coverage.
+    groups.push({group: 'physics', runner: eventName === 'push' ? 'macos-15' : 'ubuntu-22.04', count: 1});
   }
   const matrix = {
     include: groups.flatMap(({group, runner, count}) =>
       Array.from({length: count}, (_, index) => ({group, runner, shard: `${index + 1}/${count}`}))
     )
   };
-  return {matrix, physics};
+  return {matrix};
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -77,6 +79,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
           encoding: 'utf8'
         }).split('\0')
       : [];
-  const {matrix, physics} = getBrowserCoverageMatrix(eventName, changedPaths);
-  appendFileSync(process.env.GITHUB_OUTPUT, `matrix=${JSON.stringify(matrix)}\nphysics=${physics}\n`);
+  const {matrix} = getBrowserCoverageMatrix(eventName, changedPaths);
+  appendFileSync(process.env.GITHUB_OUTPUT, `matrix=${JSON.stringify(matrix)}\n`);
 }

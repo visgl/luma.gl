@@ -6,11 +6,11 @@ import {readFileSync} from 'node:fs';
 import {describe, expect, test} from 'vitest';
 
 const conceptsGuide = readFileSync(
-  new URL('../../docs/api-reference/experimental/gpu-raster/concepts.md', import.meta.url),
+  new URL('../../docs/packages/graph/gpu-raster/concepts.md', import.meta.url),
   'utf8'
 );
 const rasterOverview = readFileSync(
-  new URL('../../docs/api-reference/experimental/gpu-raster/README.md', import.meta.url),
+  new URL('../../docs/packages/graph/gpu-raster/README.md', import.meta.url),
   'utf8'
 );
 const rasterOperations = [
@@ -24,14 +24,14 @@ const rasterOperations = [
 ]
   .map(fileName =>
     readFileSync(
-      new URL(`../../docs/api-reference/experimental/gpu-raster/${fileName}`, import.meta.url),
+      new URL(`../../docs/packages/graph/gpu-raster/${fileName}`, import.meta.url),
       'utf8'
     )
   )
   .join('\n');
 const rasterReference = `${rasterOverview}\n${rasterOperations}`;
 const experimentalOverview = readFileSync(
-  new URL('../../docs/api-reference/experimental/README.md', import.meta.url),
+  new URL('../../docs/packages/experimental/README.md', import.meta.url),
   'utf8'
 );
 const experimentalTabs = readFileSync(
@@ -61,17 +61,13 @@ describe('GPURaster raster concepts and execution documentation', () => {
     expect(conceptsGuide).toContain('<ExperimentalDocsTabs active="gpu-raster-concepts" />');
     expect(rasterReference).toContain('<ExperimentalDocsTabs active="gpu-raster" />');
     expect(experimentalTabs).toContain("| 'gpu-raster'");
-    expect(experimentalTabs).toContain("href: '/docs/api-reference/experimental/gpu-raster'");
+    expect(experimentalTabs).toContain("href: '/docs/packages/graph/gpu-raster'");
     expect(experimentalOverview).toContain('### GPU Core and GPU analytics');
-    expect(experimentalOverview).toContain(
-      '| [GPU Raster](/docs/api-reference/experimental/gpu-raster) |'
-    );
-    expect(
-      documentationSidebar.match(/"api-reference\/experimental\/gpu-raster\/concepts"/gu)
-    ).toHaveLength(1);
+    expect(experimentalOverview).toContain('| [GPU Raster](/docs/packages/graph/gpu-raster) |');
+    expect(documentationSidebar.match(/"packages\/graph\/gpu-raster\/concepts"/gu)).toHaveLength(1);
 
     for (const documentation of [rasterReference, rasterLabGuide, rasterRoadmap]) {
-      expect(documentation).toContain('/docs/api-reference/experimental/gpu-raster/concepts');
+      expect(documentation).toContain('/docs/packages/graph/gpu-raster/concepts');
     }
   });
 
@@ -131,7 +127,7 @@ describe('GPURaster raster concepts and execution documentation', () => {
     expect(frameworkCapabilities).toContain(
       '| Indirect contour overlays | Experimental | WebGPU |'
     );
-    expect(frameworkCapabilities).toContain('/docs/api-reference/experimental/gpu-raster/concepts');
+    expect(frameworkCapabilities).toContain('/docs/packages/graph/gpu-raster/concepts');
     expect(frameworkCapabilities).not.toContain(
       '| Seam-safe multi-tile raster analysis | Opportunity'
     );

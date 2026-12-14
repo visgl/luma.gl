@@ -10,8 +10,8 @@ import {
 } from '@luma.gl/engine/arrow';
 import {makeArrowFixedSizeListVector} from '@luma.gl/graph/arrow';
 import {makeGPUTableFromArrowTable} from '@luma.gl/graph/arrow';
-import {Device, type CommandEncoder, type RenderPass, type ShaderLayout} from '@luma.gl/core';
-import type {ModelProps, PickingShouldPickOptions} from '@luma.gl/engine';
+import {Device, type CommandEncoder, type RenderPass, type ShaderLayout} from '@luma.gl/core/api';
+import type {ModelProps, PickingShouldPickOptions} from '@luma.gl/engine/api';
 import {
   CubeGeometry,
   Geometry,
@@ -21,11 +21,11 @@ import {
   picking,
   indexPicking,
   type PickingManager
-} from '@luma.gl/engine';
-import {dirlight, ShaderModule} from '@luma.gl/shaders';
-import {getGPUDataBuffersForLayout} from '@luma.gl/graph/gpu-data';
-import {GPURenderable, GPUTable} from '@luma.gl/graph/gpu-tables';
-import {GPUTableModel} from '@luma.gl/engine/tables';
+} from '@luma.gl/engine/api';
+import {ShaderModule} from '@luma.gl/shaders/api';
+import {dirlight} from '@luma.gl/shaders/modules';
+import {getGPUDataBuffersForLayout, GPURenderable, GPUTable} from '@luma.gl/graph/api';
+import {GPUTableModel} from '@luma.gl/engine/api';
 import {Matrix4} from '@math.gl/core/matrix';
 import * as arrow from 'apache-arrow';
 

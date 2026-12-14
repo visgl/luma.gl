@@ -2,21 +2,17 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device, type Resource} from '@luma.gl/core/api';
+import {GPUData} from '../../api/data/gpu-data';
+import {GPUVector, type GPUVectorBufferProps} from '../../api/data/gpu-vector';
+import {getGPUVectorFormatInfo} from '../../api/data/gpu-vector-format';
+import {GPURecordBatch} from '../../api/tables/gpu-record-batch';
+import {GPUTable, type GPUTablePackBatchesOptions} from '../../api/tables/gpu-table';
 import {
-  GPUData,
-  GPUVector,
-  getGPUVectorFormatInfo,
-  type GPUVectorBufferProps
-} from '@luma.gl/graph/gpu-data';
-import {
-  GPURecordBatch,
-  GPUTable,
   isGPUTableIndexColumnName,
   type GPUField,
-  type GPUTablePackBatchesOptions,
   type GPUTypeMap
-} from '@luma.gl/graph/gpu-tables';
+} from '../../api/tables/gpu-schema';
 import {
   DataType,
   Dictionary,
@@ -38,7 +34,7 @@ import {
   getArrowGPUDataReadbackMetadata,
   type GPUDataReadbackMetadata
 } from './arrow-gpu-data';
-import {makeGPUDataFromArrowData} from '@luma.gl/graph/arrow';
+import {makeGPUDataFromArrowData} from './arrow-gpu-vector-adapters';
 
 /** Supported scalar and categorical index formats. */
 type GPUAnalyticsScalarFormat = 'float32' | 'sint32' | 'uint32';
@@ -90,6 +86,8 @@ export type GPUAnalyticsTableFromArrowTableProps<T extends GPUTypeMap = GPUTypeM
   columns?: readonly (keyof T & string)[];
   /** Additional buffer properties; required storage and copy usage are always retained. */
   bufferProps?: GPUVectorBufferProps;
+  /** Optional owner for every uploaded value and validity buffer. The upload borrows its storage. */
+  storageOwner?: Resource;
   /**
    * Uploads adjacent source record batches into shared per-column buffers instead of one buffer
    * per source batch. `true` packs every source batch into one GPU record batch; `minBatchSize`
@@ -268,6 +266,11 @@ export function makeGPUAnalyticsTableFromArrowTable<T extends GPUTypeMap = GPUTy
       });
     }
 
+    if (options.storageOwner) {
+      for (const {buffer} of [...allocatedData, ...allocatedValidityData]) {
+        options.storageOwner.takeOwnershipOf(buffer);
+      }
+    }
     return {table: gpuTable, validity, dictionaries, nullCounts};
   } catch (error) {
     gpuTable?.destroy();
@@ -631,8 +634,7 @@ function makeGPUAnalyticsData(
       format,
       length: 0,
 
-      dataType: source.type,
-      ownsBuffer: true
+      dataType: source.type
     });
   } catch (error) {
     buffer.destroy();
@@ -671,7 +673,6 @@ function makePackedGPUAnalyticsData(
       byteStride: formatInfo.byteLength,
       rowByteLength: formatInfo.byteLength,
       dataType: sources[0].type,
-      ownsBuffer: true,
       ...(readbackMetadata ? {readbackMetadata} : {}),
       ...(nullBitmap ? {nullBitmap} : {})
     });
@@ -792,8 +793,7 @@ function makeGPUAnalyticsValidityData(
     return new GPUData({
       buffer,
       format: 'uint32',
-      length: validity.reduce((length, values) => length + values.length, 0),
-      ownsBuffer: true
+      length: validity.reduce((length, values) => length + values.length, 0)
     });
   } catch (error) {
     buffer.destroy();

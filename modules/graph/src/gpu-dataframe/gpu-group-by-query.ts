@@ -3,13 +3,18 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
-import type {GPUTypeMap} from '@luma.gl/graph/gpu-tables';
-import type {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import type {GPUTypeMap} from '../api/tables/gpu-schema';
+import {gpuCommandGraphContribution} from '../api/graph/commands/gpu-command-node';
+import {
+  type GPUCommandGraph,
+  type GPUGraphDataView,
+  type GPUGraphVectorView
+} from '../api/graph/commands/gpu-command-graph';
 import type {GPUDataFrameDictionary} from './gpu-data-frame';
 import type {GPUDataFrameQuery} from './gpu-data-frame-query';
 import {getGPUExpressionResultFormats} from './gpu-expression';
 import {
-  compileGPUDataFrameGroupedAggregation,
+  planGPUDataFrameGroupedAggregation,
   type CompiledGPUDataFrameGroupedAggregation
 } from './gpu-group-aggregation-compiler';
 import type {GPUDataFrameQueryParameters} from './gpu-query-compiler';
@@ -86,7 +91,7 @@ export class GPUDataFrameGroupByQuery<
   Key extends GPUDataFrameColumnNamesOfFormat<Logical, SelectedColumns, 'uint32'>,
   Source extends GPUTypeMap = Logical
 > {
-  /** Complete immutable source/filter/derived query retained without acquiring a resource lease. */
+  /** Complete immutable source/filter/derived query retained as CPU metadata. */
   readonly query: GPUDataFrameQuery<Logical, SelectedColumns, Source>;
   /** Existing unsigned logical column providing dense categorical row keys. */
   readonly key: Key;
@@ -207,7 +212,20 @@ export class GPUDataFrameGroupedAggregationQuery<
   ): CompiledGPUDataFrameGroupedAggregation<
     GPUDataFrameGroupedAggregationResult<Key, Definitions>
   > {
-    return compileGPUDataFrameGroupedAggregation<
+    return this.createPlan().compile(graph);
+  }
+
+  /** Groups rows matching both the optional source-aligned mask and query predicates.
+   * The caller retains the mask. Its chunks must match the source table. */
+  [gpuCommandGraphContribution](
+    graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
+    options: {id: string; filterMask?: GPUGraphDataView<'uint32'> | GPUGraphVectorView<'uint32'>}
+  ) {
+    return this.createPlan()[gpuCommandGraphContribution](graph, options);
+  }
+
+  private createPlan() {
+    return planGPUDataFrameGroupedAggregation<
       Source,
       Pick<Logical, SelectedColumns>,
       GPUDataFrameGroupedAggregationResult<Key, Definitions>
@@ -219,7 +237,6 @@ export class GPUDataFrameGroupedAggregationQuery<
       this.key,
       this.groupCount,
       this.definitions,
-      graph,
       undefined,
       undefined,
       undefined,

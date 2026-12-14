@@ -3,29 +3,31 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
-import {GPURecordBatch, GPUTable, type GPUField, type GPUTypeMap} from '@luma.gl/graph/gpu-tables';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {GPUData} from '../api/data/gpu-data';
+import {GPUVector} from '../api/data/gpu-vector';
+import {GPURecordBatch} from '../api/tables/gpu-record-batch';
+import {GPUTable} from '../api/tables/gpu-table';
+import {type GPUField, type GPUTypeMap} from '../api/tables/gpu-schema';
 import {
-  GraphVectorView,
+  GPUGraphVectorView,
   type GPUCommandGraph,
-  type GraphDataView,
-  type GraphBufferUse
-} from '@luma.gl/graph/gpu-core';
-import {
-  GPUGroupAggregation,
-  GPUGather,
-  GPUReduction,
-  GPUScan,
-  GPUSort,
-  createTransientView
-} from '@luma.gl/graph/gpu-core';
-import {GPUMask, GPUVisibilityWorkflow} from '@luma.gl/graph/gpu-core';
+  type GPUGraphDataView,
+  type GPUGraphBufferUse
+} from '../api/graph/commands/gpu-command-graph';
+import {GPUGroupAggregation} from '../gpu-primitives/gpu-group-aggregation';
+import {GPUGather} from '../gpu-primitives/gpu-gather';
+import {GPUReduction} from '../gpu-primitives/gpu-reduction';
+import {GPUScan} from '../gpu-primitives/gpu-scan';
+import {GPUSort} from '../gpu-primitives/gpu-sort';
+import {createTransientView} from '../api/graph/utils/graph-data-view-utils';
+import {GPUMask} from '../gpu-primitives/gpu-mask';
+import {GPUVisibilityWorkflow} from '../api/scene/gpu-visibility-workflow';
 import {
   createTransientVectorView,
   getViewElementOffset,
   validatePackedUint32View
-} from '@luma.gl/graph/gpu-core';
+} from '../api/graph/utils/graph-data-view-utils';
 import {
   LU_ANALYTICS_WORKGROUP_SIZE,
   type GPUAnalyticsScalarFormat,
@@ -48,7 +50,8 @@ import {
   addGPUDataFrameResultProjection,
   CompiledGPUDataFrameQuery,
   projectGPUDataFrameQueryResult,
-  compileGPUDataFrameQuery,
+  planGPUDataFrameExtendedQuery,
+  type GPUDataFrameQueryCompilationExtension,
   type CompiledGPUDataFrameQueryProps,
   type GPUDataFrameQueryExtensionContext,
   type GPUDataFrameQueryExtensionResult,
@@ -67,8 +70,8 @@ const UINT32_BYTE_LENGTH = Uint32Array.BYTES_PER_ELEMENT;
 const MAXIMUM_UINT32 = 0xffffffff;
 
 type GPUGroupedMetricState = {
-  values: GraphVectorView<'float32'>;
-  mask: GraphVectorView<'uint32'>;
+  values: GPUGraphVectorView<'float32'>;
+  mask: GPUGraphVectorView<'uint32'>;
   validity: GPUVector<'uint32'>;
 };
 
@@ -109,14 +112,13 @@ export type GPUGroupedOutputProjection = Readonly<{
 type GPUGroupingKeys = readonly Readonly<{source: string; output?: string}>[];
 
 /** Adds observed numeric and composite grouping bounded by the source row count. @internal */
-export function compileGPUDataFrameObservedAggregation(
+export function planGPUDataFrameObservedAggregation(
   source: GPUDataFrame,
   predicates: readonly GPUExpression<boolean, string>[],
   selectedColumns: readonly string[],
   derivedColumns: readonly GPUDataFrameDerivedColumn[],
   keys: GPUGroupingKeys,
   definitions: readonly GPUDataFrameAggregationDefinition[],
-  graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   columns: readonly string[],
   ordering?: readonly GPUGlobalSortKey[],
   having?: GPUExpression<boolean, string>,
@@ -126,43 +128,46 @@ export function compileGPUDataFrameObservedAggregation(
   page?: {offset: number; limit: number},
   sortExpressions: readonly GPUDataFrameDerivedColumn[] = [],
   resultExpressions: readonly GPUDataFrameDerivedColumn[] = []
-): CompiledGPUDataFrameGroupedAggregation {
-  if (source.numRows > 0) validateGPUGroupingCapacity(source, source.numRows, graph);
-  validateGPUGroupingSourceColumns(
+) {
+  return createGroupedQueryPlan<GPUTypeMap, GPUTypeMap, GPUTypeMap>(
     source,
-    keys.map(key => key.source),
-    definitions
-  );
-  return compileGPUDataFrameQuery<
-    GPUTypeMap,
-    GPUTypeMap,
-    GPUTypeMap,
-    CompiledGPUDataFrameGroupedAggregation
-  >(source, predicates, selectedColumns, graph, derivedColumns, {
-    prepare: context => {
-      const prepare = (input: typeof context) =>
-        addGPUGroupedAggregationToGraph(
-          input,
-          keys,
-          source.numRows,
-          definitions,
-          columns,
-          true,
-          ordering,
-          having,
-          maxMeanScratchBytes,
-          maxReductionScratchBytes,
-          page,
-          sortExpressions,
-          resultExpressions
-        );
-      return join ? prepareGPUJoinAggregation(source, context, join, prepare) : prepare(context);
+    predicates,
+    selectedColumns,
+    derivedColumns,
+    graph => {
+      if (source.numRows > 0) validateGPUGroupingCapacity(source, source.numRows, graph);
+      validateGPUGroupingSourceColumns(
+        source,
+        keys.map(key => key.source),
+        definitions
+      );
+    },
+    {
+      prepare: context => {
+        const prepare = (input: typeof context) =>
+          addGPUGroupedAggregationToGraph(
+            input,
+            keys,
+            source.numRows,
+            definitions,
+            columns,
+            true,
+            ordering,
+            having,
+            maxMeanScratchBytes,
+            maxReductionScratchBytes,
+            page,
+            sortExpressions,
+            resultExpressions
+          );
+        return join ? prepareGPUJoinAggregation(source, context, join, prepare) : prepare(context);
+      }
     }
-  });
+  );
 }
 
 /** Adds dense categorical aggregation to source-row work before the shared graph is frozen. */
-export function compileGPUDataFrameGroupedAggregation<
+export function planGPUDataFrameGroupedAggregation<
   Source extends GPUTypeMap,
   Selection extends GPUTypeMap,
   Result extends GPUTypeMap
@@ -174,7 +179,6 @@ export function compileGPUDataFrameGroupedAggregation<
   key: keyof Selection & string,
   groupCount: number,
   definitions: readonly GPUDataFrameAggregationDefinition[],
-  graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   projection?: GPUGroupedOutputProjection,
   ordering?: readonly GPUGlobalSortKey<keyof Result & string>[],
   having?: GPUExpression<boolean, string>,
@@ -184,35 +188,65 @@ export function compileGPUDataFrameGroupedAggregation<
   page?: {offset: number; limit: number},
   sortExpressions: readonly GPUDataFrameDerivedColumn[] = [],
   resultExpressions: readonly GPUDataFrameDerivedColumn[] = []
-): CompiledGPUDataFrameGroupedAggregation<Result> {
-  validateGPUGroupingCapacity(source, groupCount, graph);
-  validateGPUGroupingSourceColumns(source, [key], definitions);
-  return compileGPUDataFrameQuery<
-    Source,
+) {
+  return createGroupedQueryPlan<Source, Selection, Result>(
+    source,
+    predicates,
+    selectedColumns,
+    derivedColumns,
+    graph => {
+      validateGPUGroupingCapacity(source, groupCount, graph);
+      validateGPUGroupingSourceColumns(source, [key], definitions);
+    },
+    {
+      prepare: context => {
+        const prepare = (input: typeof context) =>
+          addGPUGroupedAggregationToGraph<Selection, Result>(
+            input,
+            [{source: key, output: projection?.key ?? key}],
+            groupCount,
+            definitions,
+            projection?.columns,
+            false,
+            ordering,
+            having,
+            maxMeanScratchBytes,
+            maxReductionScratchBytes,
+            page,
+            sortExpressions,
+            resultExpressions
+          );
+        return join ? prepareGPUJoinAggregation(source, context, join, prepare) : prepare(context);
+      }
+    }
+  );
+}
+
+function createGroupedQueryPlan<
+  Source extends GPUTypeMap,
+  Selection extends GPUTypeMap,
+  Result extends GPUTypeMap
+>(
+  source: GPUDataFrame<Source>,
+  predicates: readonly GPUExpression<boolean, string>[],
+  selectedColumns: readonly (keyof Selection & string)[],
+  derivedColumns: readonly GPUDataFrameDerivedColumn[],
+  validate: (graph: GPUCommandGraph<GPUDataFrameQueryParameters>) => void,
+  extension: GPUDataFrameQueryCompilationExtension<
     Selection,
     Result,
     CompiledGPUDataFrameGroupedAggregation<Result>
-  >(source, predicates, selectedColumns, graph, derivedColumns, {
-    prepare: context => {
-      const prepare = (input: typeof context) =>
-        addGPUGroupedAggregationToGraph<Selection, Result>(
-          input,
-          [{source: key, output: projection?.key ?? key}],
-          groupCount,
-          definitions,
-          projection?.columns,
-          false,
-          ordering,
-          having,
-          maxMeanScratchBytes,
-          maxReductionScratchBytes,
-          page,
-          sortExpressions,
-          resultExpressions
-        );
-      return join ? prepareGPUJoinAggregation(source, context, join, prepare) : prepare(context);
-    }
-  });
+  >
+) {
+  return planGPUDataFrameExtendedQuery(
+    source,
+    predicates,
+    selectedColumns,
+    derivedColumns,
+    extension,
+    (_views, selection, ordering) => ({selection, ordering}),
+    validate
+  );
 }
 
 /** Rejects unsupported constants and explicitly unknown source nullability before GPU allocation. */
@@ -340,12 +374,12 @@ function addGPUGroupedAggregationToGraph<Selection extends GPUTypeMap, Result ex
     let rowSelection = observed
       ? addGPUObservedGroups(context, prefix, inputs, outputs, nullableKeys, ownedVectors)
       : undefined;
-    const keys = rowSelection?.keys ?? (inputs[0] as GraphVectorView<'uint32'>);
+    const keys = rowSelection?.keys ?? (inputs[0] as GPUGraphVectorView<'uint32'>);
     if (!observed)
       addGPUGroupIdentityPass(
         graph,
         `${prefix}-output-key-identity`,
-        outputs[0] as GraphDataView<'uint32'>
+        outputs[0] as GPUGraphDataView<'uint32'>
       );
 
     const metricStates = new Map<string, GPUGroupedMetricState>();
@@ -618,6 +652,15 @@ function addGPUGroupedAggregationToGraph<Selection extends GPUTypeMap, Result ex
         resultTable
       ],
       ownedVectors,
+      resultSelection: rowSelection && {
+        selectionMask: rowSelection.mask,
+        rowIndices: rowSelection.rows,
+        selectedCounts: rowSelection.count
+      },
+      resultOrdering: ordering && {
+        rowIndices: ordering.globalRowIndices,
+        selectedCounts: ordering.globalSelectedCount
+      },
       createCompiled: props =>
         new CompiledGPUDataFrameGroupedAggregation(
           rowSelection
@@ -659,15 +702,15 @@ function addGPUGroupedAggregationToGraph<Selection extends GPUTypeMap, Result ex
 function addGPUObservedGroups(
   context: Pick<GPUDataFrameQueryExtensionContext<GPUTypeMap>, 'graph' | 'selectionMask'>,
   prefix: string,
-  inputs: readonly GraphVectorView<GPUAnalyticsScalarFormat>[],
-  outputs: readonly (GraphDataView<GPUAnalyticsScalarFormat> | undefined)[],
+  inputs: readonly GPUGraphVectorView<GPUAnalyticsScalarFormat>[],
+  outputs: readonly (GPUGraphDataView<GPUAnalyticsScalarFormat> | undefined)[],
   nullableKeys: readonly (
-    | {input?: GraphVectorView<'uint32'>; output?: GraphDataView<'uint32'>}
+    | {input?: GPUGraphVectorView<'uint32'>; output?: GPUGraphDataView<'uint32'>}
     | undefined
   )[],
   ownedVectors: GPUVector[]
 ): {
-  keys: GraphVectorView<'uint32'>;
+  keys: GPUGraphVectorView<'uint32'>;
   rows: GPUVector<'uint32'>;
   count: GPUVector<'uint32'>;
   mask: GPUVector<'uint32'>;
@@ -688,7 +731,7 @@ function addGPUObservedGroups(
     return {keys: selectionMask, rows, count, mask};
   }
 
-  const words = (view: GraphDataView<GPUAnalyticsScalarFormat>) => {
+  const words = (view: GPUGraphDataView<GPUAnalyticsScalarFormat>) => {
     const packed = graph.createDataView(view.buffer, {
       format: 'uint32',
       length: view.length,
@@ -853,7 +896,7 @@ function addGPUObservedGroups(
     byteOffset += chunk.length * UINT32_BYTE_LENGTH;
     return view;
   });
-  const keys = new GraphVectorView({...selectionMask, id: prefix + '-ids', data});
+  const keys = new GPUGraphVectorView({...selectionMask, id: prefix + '-ids', data});
   return {keys, rows, count, mask};
 }
 
@@ -862,12 +905,12 @@ function addGPUGroupingPass(
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   id: string,
   length: number,
-  reads: Record<string, GraphDataView<'uint32'>>,
-  writes: Record<string, GraphDataView<'uint32'>>,
+  reads: Record<string, GPUGraphDataView<'uint32'>>,
+  writes: Record<string, GPUGraphDataView<'uint32'>>,
   body: string
 ): void {
   const bindings = {...reads, ...writes};
-  const resources: GraphBufferUse[] = [];
+  const resources: GPUGraphBufferUse[] = [];
   const declarations = Object.entries(bindings).map(([name, view], binding) => {
     const write = Object.hasOwn(writes, name);
     resources.push({buffer: view, usage: write ? 'storage-write' : 'storage-read'});
@@ -938,8 +981,8 @@ function getGPUGroupingVector<
 function getGPUGroupingValidity<Selection extends GPUTypeMap>(
   context: GPUDataFrameQueryExtensionContext<Selection>,
   name: string,
-  template: GraphVectorView
-): GraphVectorView<'uint32'> | undefined {
+  template: GPUGraphVectorView
+): GPUGraphVectorView<'uint32'> | undefined {
   const field = context.table.schema.fields.find(candidate => candidate.name === name);
   if (!field?.nullable) {
     return undefined;
@@ -958,9 +1001,9 @@ function getGPUGroupingValidity<Selection extends GPUTypeMap>(
 function combineGPUGroupingMasks(
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   id: string,
-  first: GraphVectorView<'uint32'>,
-  second: GraphVectorView<'uint32'>
-): GraphVectorView<'uint32'> {
+  first: GPUGraphVectorView<'uint32'>,
+  second: GPUGraphVectorView<'uint32'>
+): GPUGraphVectorView<'uint32'> {
   const output = createTransientVectorView(graph, id, first);
   graph.add(new GPUMask({id: `${id}-compose`, inputs: [first, second], output}));
   return output;
@@ -969,8 +1012,8 @@ function combineGPUGroupingMasks(
 /** Shares null/NaN-filtered source masks and group validity across every metric on one column. */
 function createGPUGroupedMetricState<Selection extends GPUTypeMap>(
   context: GPUDataFrameQueryExtensionContext<Selection>,
-  keys: GraphVectorView<'uint32'>,
-  baseMask: GraphVectorView<'uint32'>,
+  keys: GPUGraphVectorView<'uint32'>,
+  baseMask: GPUGraphVectorView<'uint32'>,
   name: string,
   groupCount: number,
   id: string,
@@ -1021,7 +1064,7 @@ function createGPUGroupedOutputVector<Format extends GPUAnalyticsScalarFormat>(
     usage: Buffer.STORAGE | Buffer.VERTEX | Buffer.COPY_SRC | Buffer.COPY_DST
   });
   try {
-    const data = new GPUData({buffer, format, length, ownsBuffer: true});
+    const data = new GPUData({buffer, format, length});
     return new GPUVector({type: 'data', name, format, data: [data], ownsData: true});
   } catch (error) {
     buffer.destroy();
@@ -1070,9 +1113,9 @@ function createGPUGroupedResultTable<Source extends GPUTypeMap, Result extends G
     }
     gpuData[field.name] = new GPUData({
       buffer: sourceData.buffer,
+      bufferOwnership: 'borrow',
       format: sourceData.format,
-      length: sourceData.length,
-      ownsBuffer: false
+      length: sourceData.length
     });
   }
   const batch = new GPURecordBatch<Result>({
@@ -1092,7 +1135,7 @@ function createGPUGroupedResultTable<Source extends GPUTypeMap, Result extends G
 function addGPUGroupIdentityPass(
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   id: string,
-  output: GraphDataView<'uint32'>
+  output: GPUGraphDataView<'uint32'>
 ): void {
   const source = /* wgsl */ `
 const ELEMENT_COUNT: u32 = ${output.length}u;
@@ -1122,9 +1165,9 @@ fn main(
 function addGPUGroupFiniteMaskPasses(
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   id: string,
-  values: GraphVectorView<'float32'>,
-  input: GraphVectorView<'uint32'>,
-  output: GraphVectorView<'uint32'>
+  values: GPUGraphVectorView<'float32'>,
+  input: GPUGraphVectorView<'uint32'>,
+  output: GPUGraphVectorView<'uint32'>
 ): void {
   for (const [chunkIndex, mask] of output.data.entries()) {
     if (mask.length === 0) {
@@ -1175,7 +1218,7 @@ fn main(
 function addGPUNormalizeGroupValidityPass(
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   id: string,
-  validity: GraphDataView<'uint32'>
+  validity: GPUGraphDataView<'uint32'>
 ): void {
   const source = /* wgsl */ `
 const ELEMENT_COUNT: u32 = ${validity.length}u;

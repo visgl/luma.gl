@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {assert, type Device} from '@luma.gl/core';
-import type {Material} from '../material/material';
-import {Model, type ModelProps} from '../model/model';
+import {Matrix4} from '@math.gl/core/matrix';
+import type {PBRProjectionProps} from '@luma.gl/shaders/modules';
+import {assert, type Buffer, type Device} from '@luma.gl/core/api';
+import type {Material} from '../materials/material';
+import {Model, type ModelProps} from '../api/model/model';
 import {
   pbrMaterial,
   lightmapBake,
@@ -173,9 +175,7 @@ ${
 #endif`
 }
 {
-#ifdef DOUBLE_SIDED
-  pbr_frontFacing = frontFacing;
-#endif
+  pbr_setFrontFacing(frontFacing);
   fragmentInputs.pbr_vPosition = inputs.pbrPosition;
   fragmentInputs.pbr_vUV0 = inputs.pbrUV0;
   fragmentInputs.pbr_vUV1 = inputs.pbrUV1;
@@ -436,10 +436,34 @@ void main(void) {
 }
 `;
 
+/**
+ * Builds world-space PBR uniforms without mutating the supplied transforms.
+ * The caller supplies a nonsingular model transform and backend-correct clip depth.
+ */
+export function getPBRProjectionProps(
+  modelMatrix: Matrix4,
+  viewProjectionMatrix: Matrix4,
+  camera: PBRProjectionProps['camera']
+) {
+  return {
+    camera,
+    modelMatrix,
+    normalMatrix: new Matrix4(modelMatrix).invert().transpose(),
+    modelViewProjectionMatrix: new Matrix4(viewProjectionMatrix).multiplyRight(modelMatrix)
+  } satisfies PBRProjectionProps;
+}
+
 /** Model properties accepted by the shared physically based model factory. */
 export type CreatePBRModelOptions = ModelProps & {
   /** Shared PBR material that owns the canonical material binding group. */
   material: Material;
+  /** Borrowed, tightly packed column-major float32 matrices, one per instance. */
+  instanceMatrices?: {
+    /** Vertex buffer borrowed for the lifetime of the model. */
+    buffer: Buffer;
+    /** Number of packed transforms to draw. */
+    count: number;
+  };
   /** Include shadow sampling for directional, point and spot direct lights. */
   receiveShadows?: boolean;
   /** Include screen-space visibility for the first directional light. */
@@ -451,11 +475,42 @@ export type CreatePBRModelOptions = ModelProps & {
 /** Creates a standalone WebGPU/WebGL PBR model with a borrowed material. */
 export function createPBRModel(device: Device, options: CreatePBRModelOptions): Model {
   const {
+    instanceMatrices,
     receiveShadows = false,
     receiveContactShadows = false,
     receiveAmbientOcclusion = false,
     ...modelOptions
   } = options;
+  if (instanceMatrices) {
+    const columnNames = [0, 1, 2, 3].map(column => `instanceModelMatrixCol${column}`);
+    // Explicit instance layouts and the packed matrix shorthand are mutually exclusive.
+    assert(
+      !options.attributes?.['instanceMatrices'] &&
+        !columnNames.some(name => options.attributes?.[name]) &&
+        !options.bufferLayout?.some(
+          layout =>
+            layout.name === 'instanceMatrices' ||
+            columnNames.includes(layout.name) ||
+            layout.attributes?.some(({attribute}) => columnNames.includes(attribute))
+        )
+    );
+    modelOptions.attributes = {...options.attributes, instanceMatrices: instanceMatrices.buffer};
+    modelOptions.bufferLayout = [
+      ...(options.bufferLayout ?? []),
+      {
+        name: 'instanceMatrices',
+        byteStride: 64,
+        stepMode: 'instance',
+        attributes: columnNames.map((attribute, column) => ({
+          attribute,
+          format: 'float32x4' as const,
+          byteOffset: column * 16
+        }))
+      }
+    ];
+    modelOptions.instanceCount = instanceMatrices.count;
+    modelOptions.isInstanced = true;
+  }
   const shaderModules = [
     pbrScene,
     pbrMaterial,
@@ -488,7 +543,8 @@ export function createPBRModel(device: Device, options: CreatePBRModelOptions): 
       PBR_RECEIVE_AMBIENT_OCCLUSION: receiveAmbientOcclusion,
       ...geometryDefines,
       ...getPBRTextureDefines(options.material.getResourceBindings()),
-      ...options.defines
+      ...options.defines,
+      ...(instanceMatrices && {HAS_INSTANCING: true})
     }
   });
   if (!options.shaderInputs) {

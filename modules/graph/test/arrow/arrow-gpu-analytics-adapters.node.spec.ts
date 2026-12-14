@@ -10,10 +10,9 @@ import {
   readArrowGPUDataAsync
 } from '@luma.gl/graph/arrow';
 import {resolveArrowPickInfo} from '@luma.gl/engine/arrow';
-import {Buffer, type BufferProps} from '@luma.gl/core';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
+import {Buffer, Resource, type BufferProps} from '@luma.gl/core/api';
+import {GPUData, GPUVector, GPURecordBatch, GPUTable} from '@luma.gl/graph/api';
 import {GPUDataFrame} from '@luma.gl/graph/gpu-dataframe';
-import {GPURecordBatch, GPUTable} from '@luma.gl/graph/gpu-tables';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import * as arrow from 'apache-arrow';
 import {describe, expect, test, vi} from 'vitest';
@@ -91,6 +90,28 @@ describe('makeArrowTableFromGPUAnalyticsTable explicit materialization', () => {
 });
 
 describe('makeGPUAnalyticsTableFromArrowTable source preservation', () => {
+  test('shares an explicit storage owner across value and validity uploads', async () => {
+    using storageOwner = new (class extends Resource {})();
+    const device = new NullDevice({id: 'arrow-analytics-storage-owner'});
+    const source = createAnalyticsTable();
+    const uploaded = makeGPUAnalyticsTableFromArrowTable(device, source, {storageOwner});
+    const valueChunk = uploaded.table.batches[0].gpuData.fare;
+    const validityChunk = uploaded.validity.fare!.data[0];
+
+    expect(valueChunk.buffer.owner).toBe(storageOwner);
+    expect(validityChunk.buffer.owner).toBe(storageOwner);
+    expect(
+      Array.from((await makeArrowTableFromGPUAnalyticsTable(uploaded)).getChild('fare')!)
+    ).toEqual(Array.from(source.getChild('fare')!));
+
+    destroyAnalyticsResult(uploaded);
+    expect(valueChunk.buffer.destroyed).toBe(false);
+    expect(validityChunk.buffer.destroyed).toBe(false);
+    storageOwner.destroy();
+    expect(valueChunk.buffer.destroyed).toBe(true);
+    expect(validityChunk.buffer.destroyed).toBe(true);
+  });
+
   test('uploads analytics columns without shader metadata while preserving source batches', async () => {
     const device = new NullDevice({id: 'arrow-analytics-source'});
     const source = createAnalyticsTable();
@@ -131,7 +152,7 @@ describe('makeGPUAnalyticsTableFromArrowTable source preservation', () => {
     for (const batch of result.table.batches) {
       for (const data of Object.values(batch.gpuData)) {
         expect(data).toBeInstanceOf(GPUData);
-        expect(data.ownsBuffer).toBe(true);
+        expect(data.buffer.owner).toBe(data);
         expect(data.buffer.usage & Buffer.STORAGE).not.toBe(0);
       }
     }
@@ -438,8 +459,7 @@ describe('makeGPUAnalyticsTableFromArrowTable packed batches', () => {
           value: new GPUData({
             buffer: device.createBuffer({byteLength: 8}),
             format: 'float32',
-            length: 2,
-            ownsBuffer: true
+            length: 2
           })
         },
         numRows: 2
@@ -685,7 +705,7 @@ describe('makeGPUAnalyticsTableFromArrowTable GPU validity', () => {
 
     for (const [columnName, validity] of Object.entries(result.validity)) {
       for (const [batchIndex, data] of validity!.data.entries()) {
-        expect(data.ownsBuffer).toBe(true);
+        expect(data.buffer.owner).toBe(data);
         expect(data.buffer.usage & Buffer.STORAGE).not.toBe(0);
         expect(data.buffer).not.toBe(result.table.batches[batchIndex].gpuData[columnName].buffer);
       }

@@ -9,8 +9,8 @@ import type {
   CopyTextureToTextureOptions,
   CopyTextureToBufferOptions,
   QuerySet
-} from '../../../index';
-import {CommandEncoder, CommandEncoderProps, Buffer} from '../../../index';
+} from '../../../api/index';
+import {CommandEncoder, CommandEncoderProps, Buffer} from '../../../api/index';
 import {WebGPUDevice} from '../webgpu-device';
 import {WebGPUCommandBuffer} from './webgpu-command-buffer';
 import {WebGPUBuffer} from './webgpu-buffer';
@@ -56,7 +56,24 @@ export class WebGPUCommandEncoder extends CommandEncoder {
     this.handle.label = this.props.id;
   }
 
+  /** Reservations follow the commands into the finished command buffer. */
+  private reservations?: (() => void)[];
+
+  /** @internal Retain a staging slot until queue submission or abandonment. */
+  override onSubmittedOrDiscarded(release: () => void): void {
+    this.reservations ??= [];
+    this.reservations.push(release);
+  }
+
+  /** @internal Transfer ownership exactly once when finishing. */
+  takeReservations() {
+    const reservations = this.reservations;
+    this.reservations = undefined;
+    return reservations;
+  }
+
   protected override destroyHandle(): void {
+    this.takeReservations()?.forEach(release => release());
     for (const uploadBuffer of this._transientUploadBuffers) {
       uploadBuffer.destroy();
     }

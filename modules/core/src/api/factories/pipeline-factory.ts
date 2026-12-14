@@ -14,6 +14,7 @@ import type {SharedRenderPipeline} from '../adapter/resources/shared-render-pipe
 import {log} from '../utils/log';
 import {uid} from '../utils/uid';
 import type {CoreModuleState} from './core-module-state';
+import {getRenderPipelineParameterKey} from './render-pipeline-parameter-key';
 
 export type PipelineFactoryProps = RenderPipelineProps;
 
@@ -70,8 +71,8 @@ export class PipelineFactory {
 
   readonly device: Device;
 
-  private _hashCounter: number = 0;
-  private readonly _hashes: Record<string, number> = {};
+  private _hashCounter: number = 1;
+  private readonly _hashes: Record<string, number> = Object.create(null);
   private readonly _renderPipelineCache: Record<string, CacheItem<RenderPipeline>> = {};
   private readonly _computePipelineCache: Record<string, CacheItem<ComputePipeline>> = {};
   private readonly _pendingRenderPipelineCache: Record<string, PendingCacheItem<RenderPipeline>> =
@@ -110,22 +111,12 @@ export class PipelineFactory {
       return this.device.createRenderPipeline(props);
     }
 
-    const allProps: Required<RenderPipelineProps> = {...RenderPipeline.defaultProps, ...props};
-
     const cache = this._renderPipelineCache;
-    const hash = this._hashRenderPipeline(allProps);
+    const hash = this._hashRenderPipeline(props);
 
     let pipeline: RenderPipeline = cache[hash]?.resource;
     if (!pipeline) {
-      const sharedRenderPipeline =
-        this.device.type === 'webgl' && this.device.props._sharePipelines
-          ? this.createSharedRenderPipeline(allProps)
-          : undefined;
-      pipeline = this.device.createRenderPipeline({
-        ...allProps,
-        id: allProps.id ? `${allProps.id}-cached` : uid('unnamed-cached'),
-        _sharedRenderPipeline: sharedRenderPipeline
-      });
+      pipeline = this.device.createRenderPipeline(this._getCachedRenderPipelineProps(props));
       pipeline.hash = hash;
       cache[hash] = {resource: pipeline, useCount: 1};
       if (this.device.props.debugFactories) {
@@ -154,23 +145,12 @@ export class PipelineFactory {
       return await this.device.createRenderPipelineAsync(props);
     }
 
-    const allProps: Required<RenderPipelineProps> = {...RenderPipeline.defaultProps, ...props};
-    const hash = this._hashRenderPipeline(allProps);
+    const hash = this._hashRenderPipeline(props);
     return await this._createPipelineAsync(
       this._renderPipelineCache,
       this._pendingRenderPipelineCache,
       hash,
-      () => {
-        const sharedRenderPipeline =
-          this.device.type === 'webgl' && this.device.props._sharePipelines
-            ? this.createSharedRenderPipeline(allProps)
-            : undefined;
-        return this.device.createRenderPipelineAsync({
-          ...allProps,
-          id: allProps.id ? `${allProps.id}-cached` : uid('unnamed-cached'),
-          _sharedRenderPipeline: sharedRenderPipeline
-        });
-      }
+      () => this.device.createRenderPipelineAsync(this._getCachedRenderPipelineProps(props))
     );
   }
 
@@ -379,6 +359,20 @@ export class PipelineFactory {
     return `${shaderHash}/${configurationHash}`;
   }
 
+  /** Builds backend creation props only on a cache miss, including WebGL program sharing. */
+  private _getCachedRenderPipelineProps(props: RenderPipelineProps): RenderPipelineProps {
+    const id = Object.hasOwn(props, 'id') ? props.id : RenderPipeline.defaultProps.id;
+    const sharedRenderPipeline =
+      this.device.type === 'webgl' && this.device.props._sharePipelines
+        ? this.createSharedRenderPipeline(props)
+        : undefined;
+    return {
+      ...props,
+      id: id ? `${id}-cached` : uid('unnamed-cached'),
+      _sharedRenderPipeline: sharedRenderPipeline
+    };
+  }
+
   /** Calculate a hash based on all the inputs for a render pipeline */
   private _hashRenderPipeline(props: RenderPipelineProps): string {
     // Backend-specific hashing requirements:
@@ -395,39 +389,42 @@ export class PipelineFactory {
     // - `vsConstants`, `fsConstants`: currently unused by pipeline creation
     const vsHash = props.vs ? this._getHash(props.vs.source) : 0;
     const fsHash = props.fs ? this._getHash(props.fs.source) : 0;
-    const varyingHash = this._getWebGLVaryingHash(props);
-    const shaderLayoutHash = this._getHash(JSON.stringify(props.shaderLayout));
-    const uniformBlockLayoutHash = this._getHash(JSON.stringify(props._uniformBlockLayouts));
-    const bufferLayoutHash = this._getHash(JSON.stringify(props.bufferLayout));
+    const shaderLayoutHash = this._getHash(JSON.stringify(props.shaderLayout ?? null));
+    const bufferLayoutHash = this._getHash(JSON.stringify(props.bufferLayout) ?? '[]');
+    const topology = props.topology ?? RenderPipeline.defaultProps.topology;
 
-    const {type} = this.device;
-    switch (type) {
-      case 'webgl':
-        // WebGL wrappers preserve default topology and parameter semantics for direct
-        // callers, even though the underlying linked program may be shared separately.
-        // Future WebGL-only additions here must not turn wrapper reuse into a prerequisite
-        // for shared `WebGLProgram` reuse.
-        const webglParameterHash = this._getHash(JSON.stringify(props.parameters));
-        return `${type}/R/${vsHash}/${fsHash}V${varyingHash}T${props.topology}P${webglParameterHash}SL${shaderLayoutHash}UBL${uniformBlockLayoutHash}BL${bufferLayoutHash}`;
-
-      case 'webgpu':
-      default:
-        // On WebGPU we need to rebuild the pipeline if topology, entry points,
-        // shader/layout data, parameters, bufferLayout or attachment formats change.
-        // Attachment formats must stay in the key so screen and offscreen passes do not
-        // accidentally alias the same cached `GPURenderPipeline`.
-        const entryPointHash = this._getHash(
-          JSON.stringify({
-            vertexEntryPoint: props.vertexEntryPoint,
-            fragmentEntryPoint: props.fragmentEntryPoint
-          })
-        );
-        const parameterHash = this._getHash(JSON.stringify(props.parameters));
-        const attachmentHash = this._getWebGPUAttachmentHash(props);
-        // TODO - Can json.stringify() generate different strings for equivalent objects if order of params is different?
-        // create a deepHash() to deduplicate?
-        return `${type}/R/${vsHash}/${fsHash}V${varyingHash}T${props.topology}EP${entryPointHash}P${parameterHash}SL${shaderLayoutHash}BL${bufferLayoutHash}A${attachmentHash}`;
+    if (this.device.type === 'webgl') {
+      const varyingHash = this._getWebGLVaryingHash(props);
+      const uniformBlockLayoutHash = this._getHash(
+        JSON.stringify(props._uniformBlockLayouts) ?? '[]'
+      );
+      const parameterHash = this._getHash(
+        getRenderPipelineParameterKey(props.parameters, true, true)
+      );
+      return `webgl/R/${vsHash}/${fsHash}V${varyingHash}T${topology}P${parameterHash}SL${shaderLayoutHash}UBL${uniformBlockLayoutHash}BL${bufferLayoutHash}`;
     }
+
+    const vertexEntryPoint =
+      (props.vertexEntryPoint ?? RenderPipeline.defaultProps.vertexEntryPoint) || 'main';
+    const fragmentEntryPoint =
+      (props.fragmentEntryPoint ?? RenderPipeline.defaultProps.fragmentEntryPoint) || 'main';
+    const entryPointHash = this._getHash(
+      `${vertexEntryPoint.length}:${vertexEntryPoint}${fragmentEntryPoint}`
+    );
+    const colorAttachmentFormats = props.colorAttachmentFormats;
+    const hasColorTarget = Boolean(
+      props.fs &&
+        (colorAttachmentFormats ? colorAttachmentFormats[0] : this.device.preferredColorFormat)
+    );
+    const parameterHash = this._getHash(
+      getRenderPipelineParameterKey(props.parameters, false, hasColorTarget)
+    );
+    const stripIndexFormat =
+      topology === 'line-strip' || topology === 'triangle-strip'
+        ? (props.parameters?.stripIndexFormat ?? '')
+        : '';
+    const attachmentHash = this._getWebGPUAttachmentHash(props);
+    return `webgpu/R/${vsHash}/${fsHash}T${topology}I${stripIndexFormat}EP${entryPointHash}P${parameterHash}SL${shaderLayoutHash}BL${bufferLayoutHash}A${attachmentHash}`;
   }
 
   // This is the only gate for shared `WebGLProgram` reuse.
@@ -449,21 +446,14 @@ export class PipelineFactory {
   }
 
   private _getWebGLVaryingHash(props: RenderPipelineProps): number {
-    const {varyings = [], bufferMode = null} = props;
-    return this._getHash(JSON.stringify({varyings, bufferMode}));
+    return this._getHash(`${JSON.stringify(props.varyings) ?? '[]'}/${props.bufferMode ?? ''}`);
   }
 
   private _getWebGPUAttachmentHash(props: RenderPipelineProps): number {
-    const colorAttachmentFormats = props.colorAttachmentFormats ?? [
-      this.device.preferredColorFormat
-    ];
-    const depthStencilAttachmentFormat = getPipelineDepthStencilFormat(this.device, props) ?? null;
-
-    return this._getHash(
-      JSON.stringify({
-        colorAttachmentFormats,
-        depthStencilAttachmentFormat
-      })
-    );
+    const colorFormats = props.colorAttachmentFormats
+      ? JSON.stringify(props.colorAttachmentFormats)
+      : `["${this.device.preferredColorFormat}"]`;
+    const depthFormat = getPipelineDepthStencilFormat(this.device, props);
+    return this._getHash(`${colorFormats}/${depthFormat ?? ''}`);
   }
 }

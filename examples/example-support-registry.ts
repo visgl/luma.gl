@@ -34,6 +34,7 @@ import standaloneSupport0 from './api/texture-compressed/mobile-support';
 import standaloneSupport1 from './integrations/hello-react/mobile-support';
 import standaloneSupport2 from './showcase/algebraic-varieties/mobile-support';
 import support0 from './showcase/gaussian-splat-viewer/mobile-support';
+import reconstructionSupport from './showcase/gaussian-splats/reconstruction/mobile-support';
 import support1 from './showcase/gaussian-splats/mobile-support';
 import support2 from './showcase/instancing/mobile-support';
 import support3 from './showcase/globe/mobile-support';
@@ -47,7 +48,7 @@ import support8 from './gltf/asset-studio/mobile-support';
 import support9 from './anari/scenes/mobile-support';
 import support10 from './showcase/lightstorm-megacity/mobile-support';
 import support11 from './showcase/llm-network/mobile-support';
-import support12 from './experimental/lucim-volume-lab/mobile-support';
+import support12 from './experimental/gpu-volume-lab/mobile-support';
 import support13 from './experimental/volumetric-fire-forge/mobile-support';
 import support14 from './showcase/tempest-ocean/mobile-support';
 import support15 from './experimental/spectral-caustics/mobile-support';
@@ -57,7 +58,8 @@ import support18 from './experimental/advanced-effects/mobile-support';
 import support19 from './experimental/deferred-rendering/mobile-support';
 import support20 from './experimental/shadow-map/mobile-support';
 import support21 from './v10/gpgpu/mobile-support';
-import gpuSimpleGraphSupport from './v10/gpu-simple-graph/mobile-support';
+import graphStudioSupport from './v10/gpu-graph-studio/mobile-support';
+import gpuGraphCalculatorSupport from './v10/gpu-graph-calculator/mobile-support';
 import support22 from './experimental/gpu-frustum-culling/mobile-support';
 import parquetSupport from './experimental/gpu-parquet-constellation/mobile-support';
 import support23 from './experimental/gpu-trace-viewer/mobile-support';
@@ -133,6 +135,7 @@ import support85 from './showcase/spectral-wave-lab/mobile-support';
  */
 export const EXAMPLE_SUPPORT_REGISTRY: Readonly<Record<string, ExampleSupportDefinition>> = {
   'showcase/gaussian-splat-viewer': support0,
+  'showcase/gaussian-splats/reconstruction': reconstructionSupport,
   'showcase/gaussian-splats': support1,
   'showcase/instancing': support2,
   'showcase/globe': support3,
@@ -153,7 +156,7 @@ export const EXAMPLE_SUPPORT_REGISTRY: Readonly<Record<string, ExampleSupportDef
   'anari/scenes': support9,
   'showcase/lightstorm-megacity': support10,
   'showcase/llm-network': support11,
-  'experimental/lucim-volume-lab': support12,
+  'experimental/gpu-volume-lab': support12,
   'experimental/volumetric-fire-forge': support13,
   'showcase/tempest-ocean': support14,
   'experimental/spectral-caustics': support15,
@@ -163,7 +166,8 @@ export const EXAMPLE_SUPPORT_REGISTRY: Readonly<Record<string, ExampleSupportDef
   'experimental/deferred-rendering': support19,
   'experimental/shadow-map': support20,
   'v10/gpgpu': support21,
-  'v10/gpu-simple-graph': gpuSimpleGraphSupport,
+  'v10/gpu-graph-studio': graphStudioSupport,
+  'v10/gpu-graph-calculator': gpuGraphCalculatorSupport,
   'experimental/gpu-frustum-culling': support22,
   'experimental/gpu-trace-viewer': support23,
   'experimental/gpu-graph-explorer': support24,

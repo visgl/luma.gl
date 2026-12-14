@@ -6,17 +6,21 @@
 import {
   getGPUVectorWGSLLayout,
   type GPUVectorWGSLFormat as GPUExpressionNumericFormat
-} from '@luma.gl/graph/gpu-data';
-import {getGPUExpressionCastWGSL, GPU_EXPRESSION_CAST_WGSL} from '../gpu-core/gpu-expression-cast';
-import type {GPUTypeMap} from '@luma.gl/graph/gpu-tables';
+} from '../api/data/gpu-vector-wgsl-layout';
+import {type GPUTypeMap} from '../api/tables/gpu-schema';
+import {
+  getGPUExpressionCastWGSL,
+  GPU_EXPRESSION_CAST_WGSL
+} from '../api/graph/expressions/gpu-expression-cast';
 import type {GPUDataFrame} from './gpu-data-frame';
 import type {GPUDataFrameDerivedColumn} from './gpu-data-frame-query';
-import {isGPUScalarFunction, type GPUExpressionUnaryOperator} from './gpu-expression';
-import type {
-  GPUExpression,
-  GPUExpressionBinaryOperator,
-  GPUExpressionNode,
-  GPUExpressionValue
+import {
+  isGPUScalarFunction,
+  type GPUExpressionUnaryOperator,
+  type GPUExpression,
+  type GPUExpressionBinaryOperator,
+  type GPUExpressionNode,
+  type GPUExpressionValue
 } from './gpu-expression';
 
 const MINIMUM_SINT32 = -0x80000000;

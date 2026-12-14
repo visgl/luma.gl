@@ -2,33 +2,47 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Binding, Device} from '@luma.gl/core';
-import {Kernel} from '../../execution/compute/kernel';
+import type {Device} from '@luma.gl/core/api';
+import {GPUCommandGraph, type GPUGraphDataView} from '../../api/graph/commands/gpu-command-graph';
 import {
-  GPUCommandGraph,
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource,
-  getViewBinding,
+  type GPUBoundedDispatchLayout
+} from '../../api/graph/commands/gpu-dispatch-utils';
+import {
   getViewElementOffset,
-  validatePackedUint32View,
-  type GPUBoundedDispatchLayout,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-core';
+  validatePackedUint32View
+} from '../../api/graph/utils/graph-data-view-utils';
 
 export const GPU_PARQUET_PLAIN_BOOLEAN_WORKGROUP_SIZE = 256;
 
 export type GPUParquetPlainBooleanDecoderProps = {
   id?: string;
-  input: GraphDataView<'uint32'>;
-  output: GraphDataView<'uint32'>;
+  input: GPUGraphDataView<'uint32'>;
+  output: GPUGraphDataView<'uint32'>;
   valueCount: number;
 };
+
+/** Check a resident page before allocating any decoded columns. @internal */
+export function validateBooleanPage(
+  id: string,
+  input: GPUGraphDataView<'uint32'>,
+  valueCount: number
+): void {
+  validatePackedUint32View(input, `${id} input`);
+  if (!Number.isSafeInteger(valueCount) || valueCount < 0 || valueCount > 0xffffffff) {
+    throw new Error(`${id} valueCount must be a non-negative uint32`);
+  }
+  if (input.length < Math.ceil(valueCount / 32)) {
+    throw new Error(`${id} input is shorter than the packed boolean payload`);
+  }
+}
 
 /** Expands Parquet PLAIN LSB-first boolean bits to one uint32 value per row. */
 export class GPUParquetPlainBooleanDecoder {
   readonly id: string;
-  readonly input: GraphDataView<'uint32'>;
-  readonly output: GraphDataView<'uint32'>;
+  readonly input: GPUGraphDataView<'uint32'>;
+  readonly output: GPUGraphDataView<'uint32'>;
   readonly valueCount: number;
 
   constructor(props: GPUParquetPlainBooleanDecoderProps) {
@@ -36,18 +50,8 @@ export class GPUParquetPlainBooleanDecoder {
     this.input = props.input;
     this.output = props.output;
     this.valueCount = props.valueCount;
-    validatePackedUint32View(this.input, `${this.id} input`);
+    validateBooleanPage(this.id, this.input, this.valueCount);
     validatePackedUint32View(this.output, `${this.id} output`);
-    if (
-      !Number.isSafeInteger(this.valueCount) ||
-      this.valueCount < 0 ||
-      this.valueCount > 0xffffffff
-    ) {
-      throw new Error(`${this.id} valueCount must be a non-negative uint32`);
-    }
-    if (this.input.length < Math.ceil(this.valueCount / 32)) {
-      throw new Error(`${this.id} input is shorter than the packed boolean payload`);
-    }
     if (this.output.length < this.valueCount) {
       throw new Error(`${this.id} output is shorter than valueCount`);
     }
@@ -104,7 +108,8 @@ function addDecodePass<Parameters>(
 ): void {
   const source = getGPUParquetPlainBooleanShaderSource(decoder, dispatchLayout);
   const workgroupCount = Math.ceil(decoder.valueCount / GPU_PARQUET_PLAIN_BOOLEAN_WORKGROUP_SIZE);
-  graph.addComputePass({
+  graph.add({
+    command: 'dispatch',
     id: decoder.id,
     workload: {
       operation: 'GPUParquetPlainBooleanDecoder',
@@ -114,44 +119,18 @@ function addDecodePass<Parameters>(
       readByteLength: Math.ceil(decoder.valueCount / 8),
       writeByteLength: decoder.valueCount * Uint32Array.BYTES_PER_ELEMENT
     },
-    resources: [
-      {buffer: decoder.input, usage: 'storage-read'},
-      {buffer: decoder.output, usage: 'storage-write'}
-    ],
-    compile: ({device}) => {
-      const kernel = new Kernel(device, {
-        id: decoder.id,
-        source,
-        shaderLayout: {
-          bindings: [
-            {name: 'inputWords', type: 'read-only-storage', group: 0, location: 0},
-            {name: 'outputValues', type: 'storage', group: 0, location: 1}
-          ]
-        }
-      });
-      return {
-        encode: ({computePass, getBuffer}) => {
-          const bindings: Record<string, Binding> = {
-            inputWords: getViewBinding(decoder.input, getBuffer),
-            outputValues: getViewBinding(decoder.output, getBuffer)
-          };
-          const kernelBindings = bindings;
-          kernel.dispatch(computePass, {
-            bindings: kernelBindings,
-            x: dispatchLayout.x,
-            y: dispatchLayout.y,
-            z: dispatchLayout.z
-          });
-        },
-        destroy: () => kernel.destroy()
-      };
-    }
+    source,
+    workgroups: [dispatchLayout.x, dispatchLayout.y, dispatchLayout.z],
+    bindings: [
+      {name: 'inputWords', buffer: decoder.input, usage: 'storage-read'},
+      {name: 'outputValues', buffer: decoder.output, usage: 'storage-write'}
+    ]
   });
 }
 
 function validateOwnership<Parameters>(
   graph: GPUCommandGraph<Parameters>,
-  view: GraphDataView,
+  view: GPUGraphDataView,
   name: string
 ): void {
   if (view.buffer.graph !== graph) {

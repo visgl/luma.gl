@@ -3,28 +3,35 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
-import {type GPUTable, type GPUTypeMap} from '@luma.gl/graph/gpu-tables';
-import {GPUBatchHashIndex} from '@luma.gl/graph/gpu-core';
+import {assert, Buffer, type Device} from '@luma.gl/core/api';
+import {GPUData} from '../api/data/gpu-data';
+import {GPUVector} from '../api/data/gpu-vector';
+import {type GPUTable} from '../api/tables/gpu-table';
+import {type GPUTypeMap} from '../api/tables/gpu-schema';
+import {GPUBatchHashIndex} from '../gpu-primitives/gpu-batch-hash-index';
+import {
+  gpuCommandGraphContribution,
+  type GPUCommandGraphContribution
+} from '../api/graph/commands/gpu-command-node';
 import {
   type GPUCommandGraph,
-  type GraphBufferUse,
-  type GraphDataView,
-  GraphVectorView
-} from '@luma.gl/graph/gpu-core';
+  type GPUGraphBufferUse,
+  type GPUGraphDataView,
+  GPUGraphVectorView
+} from '../api/graph/commands/gpu-command-graph';
 import {
   GPUHashIndexQuery,
   GPU_HASH_INDEX_EMPTY_KEY,
   GPU_HASH_INDEX_STATISTICS_LENGTH,
   GPU_HASH_QUERY_STATISTICS_LENGTH
-} from '@luma.gl/graph/gpu-core';
-import {GPUMask, GPUScan} from '@luma.gl/graph/gpu-core';
+} from '../gpu-primitives/gpu-hash-index';
+import {GPUMask} from '../gpu-primitives/gpu-mask';
+import {GPUScan} from '../gpu-primitives/gpu-scan';
 import {
   createTransientVectorView,
   createTransientView,
   getViewElementOffset
-} from '@luma.gl/graph/gpu-core';
+} from '../api/graph/utils/graph-data-view-utils';
 import {
   LU_ANALYTICS_WORKGROUP_SIZE,
   addGPUAnalyticsComputePass,
@@ -49,6 +56,10 @@ import {
   addGPUDataFrameResultProjection,
   CompiledGPUDataFrameQuery,
   compileGPUDataFrameQuery,
+  addGPUDataFrameExtendedQueryToGraph,
+  type GPUDataFrameQueryCompilationExtension,
+  type GPUDataFrameQueryContribution,
+  type GPUDataFrameContributionOrdering,
   projectGPUDataFrameQueryResult,
   type CompiledGPUDataFrameQueryProps,
   type GPUDataFrameQueryExtensionContext,
@@ -63,9 +74,9 @@ type GPUJoinIndexState = {
   index: GPUBatchHashIndex;
   indexStatistics: GPUVector<'uint32'>;
   contractViolation: GPUVector<'uint32'>;
-  maskedLeftKeys: GraphVectorView<'uint32'>;
+  maskedLeftKeys: GPUGraphVectorView<'uint32'>;
   /** Int32 -1 is represented outside the hash table's reserved uint32 key. */
-  reserved?: {right: GraphDataView<'uint32'>; left: GraphVectorView<'uint32'>};
+  reserved?: {right: GPUGraphDataView<'uint32'>; left: GPUGraphVectorView<'uint32'>};
 };
 
 /** Final fields and derived outputs evaluated after the right payload gather. */
@@ -110,7 +121,7 @@ type GPULookupResources<Right extends GPUTypeMap> = GPUJoinCommonResources<Right
   probeCounts: GPUVector<'uint32'>;
 };
 
-/** Shared right-source lease and explicit GPU diagnostics retained by bounded hash consumers. */
+/** Borrowed right-source view and explicit GPU diagnostics retained by bounded hash consumers. */
 abstract class CompiledGPUDataFrameHashQuery<
   Left extends GPUTypeMap,
   Right extends GPUTypeMap
@@ -142,7 +153,7 @@ abstract class CompiledGPUDataFrameHashQuery<
     this.contractViolation = resources.contractViolation;
   }
 
-  /** Releases graph-owned work, both sets of owned outputs, and both retained source leases. */
+  /** Releases graph-owned work, both sets of owned outputs, and both borrowed source views. */
   override destroy(): void {
     super.destroy();
     this.retainedRight.destroy();
@@ -197,8 +208,25 @@ export class CompiledGPUDataFrameLookup<
   }
 }
 
-/** Compiles a nullable, filtered, bounded join against an independently batched right side. */
-export function compileGPUDataFrameJoin<
+/** Borrowed bounded join results and the GPU diagnostics needed to consume them. */
+export type GPUDataFrameJoinContribution<T extends GPUTypeMap = GPUTypeMap> =
+  GPUDataFrameQueryContribution<T> & {
+    /** Compacted right row IDs aligned to the selected left row IDs. */
+    readonly rightRowIndices: GPUGraphVectorView<'uint32'>;
+    /** One validity flag per published right row ID. */
+    readonly rightValidity: GPUGraphVectorView<'uint32'>;
+    /** Required pair count per left batch before publication capacity. */
+    readonly requiredCounts: GPUGraphVectorView<'uint32'>;
+    /** Nonzero per-batch publication or index overflow. */
+    readonly overflows: GPUGraphVectorView<'uint32'>;
+    /** One nonzero word when the unique-right hash index cannot publish valid matches. */
+    readonly contractViolation: GPUGraphDataView<'uint32'>;
+    /** Ordered source-row indices and active count when the plan sorts the join. */
+    readonly ordering?: GPUDataFrameContributionOrdering;
+  };
+
+/** Plans a nullable bounded join against independently batched right data. */
+export function planGPUDataFrameJoin<
   Source extends GPUTypeMap,
   Selection extends GPUTypeMap,
   Right extends GPUTypeMap
@@ -210,23 +238,27 @@ export function compileGPUDataFrameJoin<
   right: GPUDataFrame<Right>,
   options: GPUDataFrameNormalizedJoinOptions,
   joinType: GPUDataFrameJoinType,
-  graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   resultColumns?: readonly (keyof Selection & string)[],
   rightColumns: readonly GPUJoinRightColumn[] = [],
   maxProjectionScratchBytes = Infinity,
   resultExpressions?: GPUJoinResultExpressions,
   window?: GPUJoinResultWindow
-): CompiledGPUDataFrameJoin<Selection, Right> {
-  validateGPUJoinSources(source, right, options, graph);
-  if (window?.ordering) validateGPUGlobalSortCapacity(source, graph);
-  const retainedRight = right.select(right.columnNames);
-  try {
-    return compileGPUDataFrameQuery<
-      Source,
-      Selection,
-      Selection,
-      CompiledGPUDataFrameJoin<Selection, Right>
-    >(source, predicates, selectedColumns, graph, derivedColumns, {
+) {
+  function retainRight(graph: GPUCommandGraph<GPUDataFrameQueryParameters>) {
+    validateGPUJoinSources(source, right, options, graph);
+    if (window?.ordering) validateGPUGlobalSortCapacity(source, graph);
+    return right.select(right.columnNames);
+  }
+
+  function createExtension(
+    retainedRight: GPUDataFrame<Right>,
+    publish?: (fields: GPUJoinContributionFields) => void
+  ): GPUDataFrameQueryCompilationExtension<
+    Selection,
+    Selection,
+    CompiledGPUDataFrameJoin<Selection, Right>
+  > {
+    return {
       prepare: context =>
         addGPUJoinToGraph(
           context,
@@ -237,14 +269,75 @@ export function compileGPUDataFrameJoin<
           rightColumns,
           maxProjectionScratchBytes,
           resultExpressions,
-          window
+          window,
+          publish
         )
-    });
-  } catch (error) {
-    retainedRight.destroy();
-    throw error;
+    };
   }
+
+  return {
+    compile(
+      graph: GPUCommandGraph<GPUDataFrameQueryParameters>
+    ): CompiledGPUDataFrameJoin<Selection, Right> {
+      const retainedRight = retainRight(graph);
+      try {
+        return compileGPUDataFrameQuery(
+          source,
+          predicates,
+          selectedColumns,
+          graph,
+          derivedColumns,
+          createExtension(retainedRight)
+        );
+      } catch (error) {
+        retainedRight.destroy();
+        throw error;
+      }
+    },
+    [gpuCommandGraphContribution](
+      graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
+      {id}: {id: string}
+    ): GPUCommandGraphContribution<GPUDataFrameJoinContribution<Selection>> {
+      const retainedRight = retainRight(graph);
+      let fields: GPUJoinContributionFields | undefined;
+      try {
+        const contribution = addGPUDataFrameExtendedQueryToGraph(
+          source,
+          predicates,
+          selectedColumns,
+          graph,
+          derivedColumns,
+          id,
+          createExtension(retainedRight, value => {
+            fields = value;
+          }),
+          (views, _selection, ordering) => {
+            assert(fields);
+            return {...views, ...fields, ordering};
+          }
+        );
+        return {
+          result: contribution.result,
+          destroy() {
+            try {
+              contribution.destroy?.();
+            } finally {
+              retainedRight.destroy();
+            }
+          }
+        };
+      } catch (error) {
+        retainedRight.destroy();
+        throw error;
+      }
+    }
+  };
 }
+
+type GPUJoinContributionFields = Pick<
+  GPUDataFrameJoinContribution,
+  'rightRowIndices' | 'rightValidity' | 'requiredCounts' | 'overflows' | 'contractViolation'
+>;
 
 /** Compiles a nullable, filtered, source-aligned lookup without changing source batch boundaries. */
 export function compileGPUDataFrameLookup<
@@ -323,7 +416,8 @@ function addGPUJoinToGraph<Left extends GPUTypeMap, Right extends GPUTypeMap>(
   rightColumns: readonly GPUJoinRightColumn[],
   maxProjectionScratchBytes: number,
   resultExpressions?: GPUJoinResultExpressions,
-  window?: GPUJoinResultWindow
+  window?: GPUJoinResultWindow,
+  publish?: (fields: GPUJoinContributionFields) => void
 ): GPUDataFrameQueryExtensionResult<Left, CompiledGPUDataFrameJoin<Left, Right>> {
   const ownedVectors: GPUVector[] = [];
   const ownedTables: {destroy(): void}[] = [];
@@ -562,12 +656,23 @@ function addGPUJoinToGraph<Left extends GPUTypeMap, Right extends GPUTypeMap>(
         ownedTables.push(projection);
       }
     }
+    publish?.({
+      rightRowIndices: rightRows,
+      rightValidity: rightValid,
+      requiredCounts: required,
+      overflows: overflow,
+      contractViolation: violation
+    });
     return {
       table: projection?.table ?? context.table,
       validity: projection?.validity ?? context.validity,
       dictionaries: projection?.dictionaries ?? context.dictionaries,
       ownedTables,
       ownedVectors,
+      resultOrdering: resources.ordering && {
+        rowIndices: resources.ordering.globalRowIndices,
+        selectedCounts: resources.ordering.globalSelectedCount
+      },
       createCompiled: props => new CompiledGPUDataFrameJoin(props, resources)
     };
   } catch (error) {
@@ -779,8 +884,8 @@ function addGPUJoinedPredicate<Selection extends GPUTypeMap>(
   id: string,
   projection: Pick<GPUDataFrame<Selection>, 'table' | 'validity' | 'dictionaries'>,
   predicate: GPUExpression<boolean, string>,
-  included: GraphVectorView<'uint32'>
-): GraphVectorView<'uint32'> {
+  included: GPUGraphVectorView<'uint32'>
+): GPUGraphVectorView<'uint32'> {
   const {graph} = context;
   /** Shader result treats false and SQL unknown as excluded. */
   const predicateMask = createTransientVectorView(graph, id + '-predicate-mask', included);
@@ -907,7 +1012,7 @@ function buildGPUJoinIndex<Left extends GPUTypeMap, Right extends GPUTypeMap>(
           reservedRight,
           integerTarget
         )
-      : {keys: rightKeys as GraphVectorView<'uint32'>, validity: rightValidityView};
+      : {keys: rightKeys as GPUGraphVectorView<'uint32'>, validity: rightValidityView};
   const index = new GPUBatchHashIndex({
     id: `${id}-right-index`,
     keys: numericRight.keys,
@@ -971,10 +1076,10 @@ function addGPUJoinIndexQuery(
   batchIndex: number,
   query: {
     id: string;
-    values: GraphDataView<'uint32'>;
-    found: GraphDataView<'uint32'>;
-    probes: GraphDataView<'uint32'>;
-    statistics: GraphDataView<'uint32'>;
+    values: GPUGraphDataView<'uint32'>;
+    found: GPUGraphDataView<'uint32'>;
+    probes: GPUGraphDataView<'uint32'>;
+    statistics: GPUGraphDataView<'uint32'>;
     maxProbeCount: number;
   }
 ): void {
@@ -1026,16 +1131,16 @@ fn main(
 function normalizeGPUJoinKeys(
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   id: string,
-  source: GraphVectorView<'uint32' | 'float32' | 'sint32'>,
-  sourceValidity: GraphVectorView<'uint32'> | undefined,
+  source: GPUGraphVectorView<'uint32' | 'float32' | 'sint32'>,
+  sourceValidity: GPUGraphVectorView<'uint32'> | undefined,
   firstValues: readonly number[],
-  reserved?: GraphDataView<'uint32'>,
+  reserved?: GPUGraphDataView<'uint32'>,
   integerTarget?: 'sint32' | 'uint32'
-): {keys: GraphVectorView<'uint32'>; validity: GraphVectorView<'uint32'>} {
+): {keys: GPUGraphVectorView<'uint32'>; validity: GPUGraphVectorView<'uint32'>} {
   /** Packed keys for the ordinary table probe. */
-  const keys: GraphDataView<'uint32'>[] = [];
+  const keys: GPUGraphDataView<'uint32'>[] = [];
   /** Right key validity in original source batch order. */
-  const validity: GraphDataView<'uint32'>[] = [];
+  const validity: GPUGraphDataView<'uint32'>[] = [];
   for (const [batchIndex, input] of source.data.entries()) {
     /** Identifier for one source batch normalization pass. */
     const batchId = id + '-' + batchIndex;
@@ -1058,7 +1163,7 @@ function normalizeGPUJoinKeys(
       ...(reserved ? {reserved} : {})
     };
     /** Graph accesses used to order normalization before indexing. */
-    const resources: GraphBufferUse[] = [
+    const resources: GPUGraphBufferUse[] = [
       {buffer: input, usage: 'storage-read'},
       {buffer: output, usage: 'storage-write'},
       {buffer: mask, usage: 'storage-write'}
@@ -1118,14 +1223,14 @@ fn main(
     });
   }
   return {
-    keys: new GraphVectorView({
+    keys: new GPUGraphVectorView({
       ...source,
       id: id + '-keys',
       name: id + '-keys',
       format: 'uint32',
       data: keys
     }),
-    validity: new GraphVectorView({
+    validity: new GPUGraphVectorView({
       ...source,
       id: id + '-validity',
       name: id + '-validity',
@@ -1150,7 +1255,7 @@ function createGPUJoinOutputVector(
         usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST | Buffer.VERTEX
       });
       try {
-        chunks.push(new GPUData({buffer, format: 'uint32', length, ownsBuffer: true}));
+        chunks.push(new GPUData({buffer, format: 'uint32', length}));
       } catch (error) {
         buffer.destroy();
         throw error;
@@ -1169,9 +1274,9 @@ function createGPUJoinOutputVector(
 function addGPUJoinContractPass(
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   id: string,
-  statistics: GraphDataView<'uint32'>,
-  violation: GraphDataView<'uint32'>,
-  reserved?: GraphDataView<'uint32'>
+  statistics: GPUGraphDataView<'uint32'>,
+  violation: GPUGraphDataView<'uint32'>,
+  reserved?: GPUGraphDataView<'uint32'>
 ): void {
   const source = /* wgsl */ `
 const STATISTICS_OFFSET: u32 = ${getViewElementOffset(statistics)}u;
@@ -1220,12 +1325,12 @@ function addGPUJoinPrepareKeysPass(
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   id: string,
   props: {
-    input: GraphDataView<'uint32' | 'float32' | 'sint32'>;
-    selection: GraphDataView<'uint32'>;
-    validity?: GraphDataView<'uint32'>;
-    violation: GraphDataView<'uint32'>;
-    output: GraphDataView<'uint32'>;
-    reserved?: GraphDataView<'uint32'>;
+    input: GPUGraphDataView<'uint32' | 'float32' | 'sint32'>;
+    selection: GPUGraphDataView<'uint32'>;
+    validity?: GPUGraphDataView<'uint32'>;
+    violation: GPUGraphDataView<'uint32'>;
+    output: GPUGraphDataView<'uint32'>;
+    reserved?: GPUGraphDataView<'uint32'>;
     nonnegativeSignedRange: boolean;
     /** Exact integer target for a Float32 peer in a mixed numeric join. */
     integerTarget?: 'sint32' | 'uint32';
@@ -1277,11 +1382,11 @@ fn main(
     );
   }
 }`;
-  const resources: GraphBufferUse[] = [
+  const resources: GPUGraphBufferUse[] = [
     {buffer: props.input, usage: 'storage-read'},
     {buffer: props.selection, usage: 'storage-read'}
   ];
-  const bindings: Record<string, GraphDataView> = {
+  const bindings: Record<string, GPUGraphDataView> = {
     sourceKeys: props.input,
     selectionMask: props.selection
   };
@@ -1313,10 +1418,10 @@ function addGPUJoinClassifyPass(
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   id: string,
   props: {
-    matches: GraphDataView<'uint32'>;
-    selection: GraphDataView<'uint32'>;
-    violation: GraphDataView<'uint32'>;
-    included: GraphDataView<'uint32'>;
+    matches: GPUGraphDataView<'uint32'>;
+    selection: GPUGraphDataView<'uint32'>;
+    violation: GPUGraphDataView<'uint32'>;
+    included: GPUGraphDataView<'uint32'>;
     joinType: GPUDataFrameJoinType;
   }
 ): void {
@@ -1374,13 +1479,13 @@ function addGPUJoinCountPass(
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   id: string,
   props: {
-    included: GraphDataView<'uint32'>;
-    offsets: GraphDataView<'uint32'>;
-    selection: GraphDataView<'uint32'>;
-    required: GraphDataView<'uint32'>;
-    published: GraphDataView<'uint32'>;
-    overflow: GraphDataView<'uint32'>;
-    indexStatistics: GraphDataView<'uint32'>;
+    included: GPUGraphDataView<'uint32'>;
+    offsets: GPUGraphDataView<'uint32'>;
+    selection: GPUGraphDataView<'uint32'>;
+    required: GPUGraphDataView<'uint32'>;
+    published: GPUGraphDataView<'uint32'>;
+    overflow: GPUGraphDataView<'uint32'>;
+    indexStatistics: GPUGraphDataView<'uint32'>;
     capacity: number;
   }
 ): void {
@@ -1455,13 +1560,13 @@ function addGPUJoinScatterPass(
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   id: string,
   props: {
-    included: GraphDataView<'uint32'>;
-    matches: GraphDataView<'uint32'>;
-    offsets: GraphDataView<'uint32'>;
-    matchedRightRows: GraphDataView<'uint32'>;
-    leftRows: GraphDataView<'uint32'>;
-    rightRows: GraphDataView<'uint32'>;
-    rightValidity: GraphDataView<'uint32'>;
+    included: GPUGraphDataView<'uint32'>;
+    matches: GPUGraphDataView<'uint32'>;
+    offsets: GPUGraphDataView<'uint32'>;
+    matchedRightRows: GPUGraphDataView<'uint32'>;
+    leftRows: GPUGraphDataView<'uint32'>;
+    rightRows: GPUGraphDataView<'uint32'>;
+    rightValidity: GPUGraphDataView<'uint32'>;
     firstLeftRow: number;
     capacity: number;
   }

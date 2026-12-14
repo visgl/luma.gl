@@ -401,9 +401,9 @@ export async function runSuite(options = {}) {
 }
 async function runGPUReplay({root, props, settings, quality, profile = false}) {
   const [{luma}, {webgpuAdapter}, {GPUCommandGraph}, {GPURigidBodyWorld}] = await Promise.all([
-    import(`${root}/modules/core/src/index.ts`),
+    import(`${root}/modules/core/src/api/index.ts`),
     import(`${root}/modules/core/src/webgpu/index.ts`),
-    import(`${root}/modules/graph/src/gpu-core/gpu-command-graph.ts`),
+    import(`${root}/modules/graph/src/api/graph/commands/gpu-command-graph.ts`),
     import(`${root}/modules/graph/src/gpu-physics/gpu-rigid-body-world.ts`)
   ]);
   const device = await luma.createDevice({

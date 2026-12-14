@@ -3,11 +3,10 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it} from 'vitest';
-import {Buffer, Texture} from '@luma.gl/core';
+import {Buffer, Texture} from '@luma.gl/core/api';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUGraph, gpuGraph} from '@luma.gl/graph';
-import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
-import {EffectRenderer} from '@luma.gl/engine';
+import {GPUGraph} from '@luma.gl/graph/api';
+import {EffectRenderer} from '@luma.gl/engine/api';
 import {
   GPUEffectOperation,
   createEffectRenderOperation,
@@ -65,12 +64,12 @@ it.each([
   renderer.resize([width, height]);
 
   const program = new GPUGraph();
-  program.addInput('image', gpuGraph.texture({format: 'rgba8unorm'}));
+  program.addInput('image', {type: 'texture', format: 'rgba8unorm'});
   program.add(
     new GPUEffectOperation({
       input: 'image',
       output: 'result',
-      outputDescriptor: gpuGraph.texture({format: 'rgba8unorm', extent: {like: 'image'}}),
+      outputDescriptor: {type: 'texture', format: 'rgba8unorm', extent: {like: 'image'}},
       effects,
       flipY
     })
@@ -78,7 +77,7 @@ it.each([
   const compiled = program.compile<{result: Texture}>(device, {
     lowerings: [effectOperationLowering]
   });
-  const execution = compiled.prepare({inputs: {image: source}});
+  const execution = compiled.createInvocation({inputs: {image: source}});
   const encoder = device.createCommandEncoder();
   const layout = execution.outputs.result.computeMemoryLayout();
   const expected = device.createBuffer({
@@ -137,7 +136,7 @@ it.each([
 it.each([
   false,
   true
-])('runs compatible effects in GPUSimpleGraph on WebGL (in place=%s)', async (inPlace, context) => {
+])('runs compatible effects in GPUGraph on WebGL (in place=%s)', async (inPlace, context) => {
   const device = await getWebGLTestDevice();
   if (!device) return context.skip();
   const source = device.createTexture({
@@ -155,8 +154,8 @@ it.each([
         format: 'rgba8unorm',
         usage: Texture.RENDER | Texture.COPY_SRC
       });
-  const graph = new GPUSimpleGraph(device);
-  graph.addRenderOperation(
+  const graph = new GPUGraph();
+  graph.add(
     createEffectRenderOperation({
       id: 'webgl-sepia',
       input: source,
@@ -167,7 +166,7 @@ it.each([
       ]
     })
   );
-  const compiled = graph.compile();
+  const compiled = graph.compile(device, {outputs: []});
   const encoder = device.createCommandEncoder();
   const layout = target.computeMemoryLayout();
   const readback = device.createBuffer({
@@ -175,7 +174,7 @@ it.each([
     usage: Buffer.COPY_DST | Buffer.MAP_READ
   });
   try {
-    await compiled.run();
+    await compiled.run({});
     encoder.copyTextureToBuffer({
       sourceTexture: target,
       destinationBuffer: readback,
@@ -230,13 +229,13 @@ it('keeps HDR intermediates and occurrence texture overrides in renderer and gra
       [7, 5]
     ]) {
       const graph = new GPUGraph();
-      graph.addInput('color', gpuGraph.texture({format}));
-      graph.addInput('highlight', gpuGraph.texture({format}));
+      graph.addInput('color', {type: 'texture', format});
+      graph.addInput('highlight', {type: 'texture', format});
       graph.add(
         new GPUEffectOperation({
           input: 'color',
           output: 'result',
-          outputDescriptor: gpuGraph.texture({format, extent: {width, height}}),
+          outputDescriptor: {type: 'texture', format, extent: {width, height}},
           bindings: {highlightTexture: 'color'},
           effects: [{effect, options, bindings: {highlightTexture: 'highlight'}}]
         })
@@ -244,7 +243,7 @@ it('keeps HDR intermediates and occurrence texture overrides in renderer and gra
       const compiled = graph.compile<{result: Texture}>(device, {
         lowerings: [effectOperationLowering]
       });
-      const execution = compiled.prepare({
+      const execution = compiled.createInvocation({
         inputs: {color: sourceTexture, highlight: highlightTexture}
       });
       const encoder = device.createCommandEncoder();

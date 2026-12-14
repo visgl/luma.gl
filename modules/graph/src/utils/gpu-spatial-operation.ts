@@ -2,24 +2,37 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {assert} from '@luma.gl/core';
-import {getGPUVectorFormatInfo} from '../gpu-data/gpu-vector-format';
-import type {GPUCommandGraph, GraphDataView} from '../gpu-core/gpu-command-graph';
-import {createChunkNode, validateChunkViews} from '../gpu-core/gpu-chunk-utils';
+import {assert} from '@luma.gl/core/api';
+import {getGPUVectorFormatInfo} from '../api/data/gpu-vector-format';
+import type {
+  GPUCommandGraph,
+  GPUGraphDataView,
+  GPUGraphVectorView
+} from '../api/graph/commands/gpu-command-graph';
+import {createChunkNode, validateChunkViews} from '../api/graph/utils/gpu-chunk-utils';
 import {
   getViewElementOffset,
   getViewBindingRange,
   validatePackedView
-} from '../gpu-core/graph-data-view-utils';
+} from '../api/graph/utils/graph-data-view-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../gpu-core/gpu-dispatch-utils';
+} from '../api/graph/commands/gpu-dispatch-utils';
 
 /** Packed scalar and float-vector formats supported by spatial kernels. */
 const SPATIAL_FORMATS = ['float32x2', 'float32x3', 'float32x4', 'uint32', 'float32'] as const;
 /** A graph view with a format supported by the spatial WGSL accessors. */
-type SpatialView = GraphDataView<(typeof SPATIAL_FORMATS)[number]>;
+type SpatialView = GPUGraphDataView<(typeof SPATIAL_FORMATS)[number]>;
+
+/** Resolves a single packed view for kernels that address a whole topology. @internal */
+export function getPackedSpatialView<Format extends SpatialView['format']>(
+  vector: GPUGraphVectorView<Format>
+): GPUGraphDataView<Format> {
+  // Vertex and incidence IDs address one packed domain.
+  assert(vector.data.length === 1 && vector.data[0].length === vector.length);
+  return vector.data[0];
+}
 
 /** Shared packed spatial kernel plumbing. No allocation, submission, or ownership transfer. @internal */
 export function getSpatialOperationNodes<Parameters>(

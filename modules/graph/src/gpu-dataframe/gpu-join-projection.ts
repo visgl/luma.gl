@@ -3,20 +3,16 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
+import {getGPUVectorWGSLLayout, type GPUVectorWGSLFormat} from '../api/data/gpu-vector-wgsl-layout';
+import {type GPUVector} from '../api/data/gpu-vector';
+import {type GPUTypeMap} from '../api/tables/gpu-schema';
+import {createTransientView, getViewElementOffset} from '../api/graph/utils/graph-data-view-utils';
 import {
-  getGPUVectorWGSLLayout,
-  type GPUVector,
-  type GPUVectorWGSLFormat
-} from '@luma.gl/graph/gpu-data';
-import type {GPUTypeMap} from '@luma.gl/graph/gpu-tables';
-import {
-  createTransientView,
-  getViewElementOffset,
   type GPUCommandGraph,
-  type GraphDataView,
-  type GraphVectorView
-} from '@luma.gl/graph/gpu-core';
+  type GPUGraphDataView,
+  type GPUGraphVectorView
+} from '../api/graph/commands/gpu-command-graph';
 import {
   addGPUAnalyticsComputePass,
   getGPUAnalyticsInvocationIndexSource,
@@ -40,8 +36,8 @@ export function projectGPUJoinColumns<Left extends GPUTypeMap, Right extends GPU
   right: GPUDataFrame<Right>,
   columns: readonly (keyof Left & string)[],
   rightColumns: readonly GPUJoinRightColumn[],
-  matchedRows: GraphVectorView<'uint32'>,
-  matches: GraphVectorView<'uint32'>,
+  matchedRows: GPUGraphVectorView<'uint32'>,
+  matches: GPUGraphVectorView<'uint32'>,
   ownedVectors: GPUVector[],
   maxScratchBytes: number
 ) {
@@ -115,7 +111,7 @@ export function projectGPUJoinColumns<Left extends GPUTypeMap, Right extends GPU
         const validOutput = graph.importGPUVector(id + '-output-validity', valid);
         const chunks = sortedRanges.map(({batchIndex, first}) => ({
           first,
-          input: input.data[batchIndex] as GraphDataView<GPUVectorWGSLFormat>,
+          input: input.data[batchIndex] as GPUGraphDataView<GPUVectorWGSLFormat>,
           inputValidity: validInput?.data[batchIndex]
         }));
         const projection =
@@ -168,9 +164,9 @@ type GPUJoinProjectionChunk = {
   /** Source-row ID of the first value in the range. */
   first: number;
   /** Packed numeric payload for every row in the range. */
-  input: GraphDataView<GPUVectorWGSLFormat>;
+  input: GPUGraphDataView<GPUVectorWGSLFormat>;
   /** Optional validity words aligned one-to-one with the payload rows. */
-  inputValidity?: GraphDataView<'uint32'>;
+  inputValidity?: GPUGraphDataView<'uint32'>;
 };
 
 /** Stages consecutive chunks when they fit the budget and reduce the compute pass count. */
@@ -309,7 +305,7 @@ function packGPUJoinProjectionRange(
 function addGPUJoinProjectionStagingPass(
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   id: string,
-  copies: readonly {source: GraphDataView; target: GraphDataView}[]
+  copies: readonly {source: GPUGraphDataView; target: GPUGraphDataView}[]
 ): void {
   const length = copies[0].source.length;
   const declarations = copies.map(
@@ -358,12 +354,12 @@ export function addGPUJoinProjectionPass(
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
   id: string,
   props: {
-    rows: GraphDataView<'uint32'>;
-    matches: GraphDataView<'uint32'>;
-    input: GraphDataView<GPUVectorWGSLFormat>;
-    inputValidity?: GraphDataView<'uint32'>;
-    output: GraphDataView<GPUVectorWGSLFormat>;
-    outputValidity: GraphDataView<'uint32'>;
+    rows: GPUGraphDataView<'uint32'>;
+    matches: GPUGraphDataView<'uint32'>;
+    input: GPUGraphDataView<GPUVectorWGSLFormat>;
+    inputValidity?: GPUGraphDataView<'uint32'>;
+    output: GPUGraphDataView<GPUVectorWGSLFormat>;
+    outputValidity: GPUGraphDataView<'uint32'>;
     first: number;
     initialize: boolean;
   }

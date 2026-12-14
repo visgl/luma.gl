@@ -11,6 +11,12 @@
   <a href="https://coveralls.io/github/visgl/luma.gl?branch=master">
     <img src="https://img.shields.io/coveralls/visgl/luma.gl.svg?style=flat-square&label=coverage" alt="coverage" />
   </a>
+  <a href="https://github.com/visgl/luma.gl/actions/workflows/physics-endurance.yml?query=event%3Aschedule">
+    <img src="https://github.com/visgl/luma.gl/actions/workflows/physics-endurance.yml/badge.svg?event=schedule" alt="Nightly physics endurance" />
+  </a>
+  <a href="https://github.com/visgl/luma.gl/actions/workflows/render-conformance.yml?query=event%3Aschedule">
+    <img src="https://github.com/visgl/luma.gl/actions/workflows/render-conformance.yml/badge.svg?event=schedule" alt="Nightly render conformance" />
+  </a>
   <a href="https://github.com/visgl/luma.gl/stargazers">
     <img src="https://img.shields.io/github/stars/visgl/luma.gl.svg?style=flat-square&label=stars" alt="GitHub stars" />
   </a>
@@ -40,10 +46,10 @@
 
 <p align="center"><small>WebGPU logo by <a href="https://www.w3.org/">W3C</a>, licensed under CC BY 4.0. Khronos marks belong to The Khronos Group.</small></p>
 
-## References and credits
+## Attribution
 
 We gratefully acknowledge the people, projects, research, and assets behind luma.gl.
-See [References and credits](docs/references-and-credits.md) and each package’s
+See [Attribution](docs/references-and-credits.md) and each package’s
 shipped third-party notices for implementation provenance and full terms.
 
 ## Overview
@@ -78,5 +84,3 @@ While generic enough to be used for general 3D rendering, luma.gl's mandate is p
 # Installation, Running Examples etc
 
 For details, please refer to the extensive [online website](https://luma.gl).
-
-See [Attributions and Credits](https://luma.gl/docs/credits) for upstream sources, research citations, and example asset credits.

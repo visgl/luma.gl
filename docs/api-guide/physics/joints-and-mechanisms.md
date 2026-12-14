@@ -47,7 +47,7 @@ joint count is bounded to 64; this is not a general articulation solver.
 Attachment frames determine axes. Hinge angular limits use wrapped radians; sliders use
 linear distance. Velocity motors and position drives have force/torque caps. Springs and
 dampers provide compliance and energy loss instead of assuming perfectly rigid, lossless
-motion. Check the [joint reference](/docs/api-reference/graph/gpu-rigid-body-world#ordered-joints-and-mechanisms)
+motion. Check the [joint reference](/docs/packages/graph/gpu-physics/gpu-rigid-body-world#ordered-joints-and-mechanisms)
 for exact frame conventions and supported controls.
 
 More iterations can reduce coupled constraint error, while smaller fixed steps resolve

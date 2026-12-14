@@ -2,13 +2,25 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUCommandGraph, type GraphDataView} from '@luma.gl/graph/gpu-core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {
-  GPURasterConnectedComponents,
-  GPURasterCrossTileComponents,
-  GPURasterDenseComponents,
-  GPURasterRegionMeasurements,
+  GPUCommandGraph,
+  type GPUGraphDataView
+} from '../../src/api/graph/commands/gpu-command-graph';
+import {
+  GPURasterTileCache,
+  GPURasterTileReader,
+  GPURasterThreshold,
+  type GPURasterTileLease,
+  type GPURasterTileSource,
+  gpuRasterConnectedComponents,
+  type GPURasterConnectedComponentsResult,
+  gpuRasterCrossTileComponents,
+  type GPURasterCrossTileComponentsResult,
+  gpuRasterDenseComponents,
+  type GPURasterDenseComponentsResult,
+  gpuRasterRegionMeasurements,
+  type GPURasterRegionMeasurementsResult,
   getRasterRegionWorldCentroid,
   type GPURasterConnectivity,
   type GPURasterCrossTile,
@@ -20,7 +32,7 @@ import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it} from 'vitest';
 
 type OutputRecord<Format extends 'float32' | 'uint32'> = {
-  view: GraphDataView<Format>;
+  view: GPUGraphDataView<Format>;
   buffer: Buffer;
   prefixLength: number;
 };
@@ -54,6 +66,8 @@ type RegionReference = {
 };
 
 type CrossTileScenario = {
+  /** Borrow threshold inputs directly from the live tile leases. */
+  resident?: readonly Buffer[];
   metadata: GPURasterMetadata;
   bounds: readonly GPURasterPixelBounds[];
   foreground: Uint32Array;
@@ -308,6 +322,115 @@ it('GPU Raster cross-tile global capacity publishes exact demand and fails close
   void 0;
 });
 
+/** One row of three tiles. Both seams cross the inclusive threshold. */
+const SAMPLES = [0, 5, 7, 9, 8, 3, 4, 6, 9, 8, 0, 5];
+
+/** Load two adjacent tiles at a time, keeping the overlap resident while the window slides. */
+it('thresholds cached tiles and reconciles region measurements after eviction', async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const metadata: GPURasterMetadata = {
+    width: 12,
+    height: 1,
+    affine: [1, 0, 0, 0, 1, 0],
+    pixelInterpretation: 'area',
+    levelZeroOrigin: [0, 0],
+    level: 0
+  };
+  const source: GPURasterTileSource = {
+    metadata: {
+      ...metadata,
+      id: 'threshold-window',
+      bands: [{id: 'source', format: 'float32'}],
+      levels: [{level: 0, width: 12, height: 1, tileWidth: 4, tileHeight: 1, downsample: [1, 1]}]
+    },
+    /** Decode a single requested column. */
+    async readTile(request, signal) {
+      signal.throwIfAborted();
+      const column = request.column ?? 0;
+      const bounds: GPURasterPixelBounds = [column * 4, 0, column * 4 + 4, 1];
+      return {
+        level: 0,
+        row: 0,
+        column,
+        pixelBounds: bounds,
+        levelZeroBounds: bounds,
+        metadata: makeTileMetadata(metadata, bounds),
+        bands: [
+          {
+            id: 'source',
+            format: 'float32',
+            values: Float32Array.from(SAMPLES.slice(bounds[0], bounds[2]))
+          }
+        ]
+      };
+    }
+  };
+  const cache = new GPURasterTileCache({
+    device,
+    reader: new GPURasterTileReader(source),
+    maxTiles: 2,
+    maxGraphs: 1,
+    maxCpuBytes: 128,
+    maxGpuBytes: 128
+  });
+  const seen = new Set<Buffer>();
+  try {
+    for (const columns of [
+      [0, 1],
+      [1, 2],
+      [1, 0]
+    ]) {
+      const leases: GPURasterTileLease[] = [];
+      try {
+        for (const column of columns) {
+          const lease = await cache.acquire({level: 0, column, row: 0});
+          leases.push(lease);
+          seen.add(lease.bands[0].buffer);
+        }
+        const start = Math.min(...columns) * 4;
+        const values = SAMPLES.slice(start, start + 8);
+        const scenario: CrossTileScenario = {
+          metadata: makeTileMetadata(metadata, [start, 0, start + 8, 1]),
+          bounds: columns.map(column => [column * 4 - start, 0, column * 4 - start + 4, 1]),
+          resident: leases.map(lease => lease.bands[0].buffer),
+          foreground: Uint32Array.from(values, value => Number(value >= 5)),
+          validity: makeValidity(8),
+          intensity: Float32Array.from(values),
+          intensityValidity: makeValidity(8),
+          connectivity: 4,
+          capacity: 8
+        };
+        const result = await runCrossTileScenario(device, scenario);
+        const reference = makeMonolithicReference(scenario);
+        expect(result.labels).toEqual(reference.labels);
+        expect(result.validity).toEqual(reference.validity);
+        expect(result.outputGuards.every(value => value === GUARD_VALUE)).toBe(true);
+        expect(result.required).toBe(reference.count);
+        expect(result.count).toBe(reference.count);
+        expect(result.converged).toBe(1);
+        expect(result.overflow).toBe(0);
+        assertMeasurements(result.measurements, reference.measurements, 'cache window');
+        expect(cache.stats.residentTiles).toBe(2);
+        expect(cache.stats.gpuBytes).toBeLessThanOrEqual(128);
+      } finally {
+        const fence = device.createFence();
+        try {
+          await Promise.all(leases.map(lease => lease.releaseAfter(fence)));
+        } finally {
+          fence.destroy();
+        }
+      }
+    }
+    expect(cache.stats.tileEvictions).toBe(2);
+    expect(cache.stats.tileHits).toBe(2);
+    expect(Array.from(seen).filter(buffer => !buffer.destroyed)).toHaveLength(2);
+  } finally {
+    cache.destroy();
+  }
+  expect(Array.from(seen).every(buffer => buffer.destroyed)).toBe(true);
+}, 60000);
+
 async function runCrossTileScenario(
   device: Device,
   scenario: CrossTileScenario
@@ -316,86 +439,122 @@ async function runCrossTileScenario(
     id: `cross-tile-integration-${scenario.connectivity}-${scenario.capacity}`
   });
   const ownedBuffers: Buffer[] = [];
-  const tiles = scenario.bounds.map((bounds, tileIndex) =>
-    makeTileRecords(graph, device, ownedBuffers, scenario, bounds, tileIndex)
-  );
-  const globalCapacity = Math.max(1, scenario.capacity);
-  const measurements = makeMeasurementRecords(
-    graph,
-    device,
-    ownedBuffers,
-    'global',
-    globalCapacity
-  );
-  const count = makeOutputRecord(graph, device, ownedBuffers, 'global-count', 'uint32', 1, 1);
-  const required = makeOutputRecord(graph, device, ownedBuffers, 'global-required', 'uint32', 1, 2);
-  const convergence = makeOutputRecord(
-    graph,
-    device,
-    ownedBuffers,
-    'global-convergence',
-    'uint32',
-    1,
-    1
-  );
-  const overflow = makeOutputRecord(graph, device, ownedBuffers, 'global-overflow', 'uint32', 1, 2);
+  try {
+    const tiles = scenario.bounds.map((bounds, tileIndex) =>
+      makeTileRecords(graph, device, ownedBuffers, scenario, bounds, tileIndex)
+    );
+    const globalCapacity = Math.max(1, scenario.capacity);
+    const measurements = makeMeasurementRecords(
+      graph,
+      device,
+      ownedBuffers,
+      'global',
+      globalCapacity
+    );
+    const count = makeOutputRecord(graph, device, ownedBuffers, 'global-count', 'uint32', 1, 1);
+    const required = makeOutputRecord(
+      graph,
+      device,
+      ownedBuffers,
+      'global-required',
+      'uint32',
+      1,
+      2
+    );
+    const convergence = makeOutputRecord(
+      graph,
+      device,
+      ownedBuffers,
+      'global-convergence',
+      'uint32',
+      1,
+      1
+    );
+    const overflow = makeOutputRecord(
+      graph,
+      device,
+      ownedBuffers,
+      'global-overflow',
+      'uint32',
+      1,
+      2
+    );
 
-  new GPURasterCrossTileComponents({
-    id: 'integrated-global-components',
-    metadata: scenario.metadata,
-    tiles: (scenario.reverseArrival ? [...tiles].reverse() : tiles).map(record => record.tile),
-    connectivity: scenario.connectivity,
-    maximumIterations: scenario.maximumIterations ?? 24,
-    componentCount: count.view,
-    requiredComponentCount: required.view,
-    converged: convergence.view,
-    overflow: overflow.view,
-    output: getMeasurementViews(measurements),
-    capacity: scenario.capacity
-  }).addToGraph(graph);
+    const globalId = 'integrated-global-components';
+    const reconcileTiles = (scenario.reverseArrival ? [...tiles].reverse() : tiles).map(
+      record => record.tile
+    );
+    graph.add(gpuRasterCrossTileComponents, {
+      id: globalId,
+      metadata: scenario.metadata,
+      tiles: reconcileTiles,
+      connectivity: scenario.connectivity,
+      maximumIterations: scenario.maximumIterations ?? 24,
+      componentCount: count.view,
+      requiredComponentCount: required.view,
+      converged: convergence.view,
+      overflow: overflow.view,
+      output: getMeasurementViews(measurements),
+      capacity: scenario.capacity
+    });
+    const stitched = graph.getContribution<GPURasterCrossTileComponentsResult>(globalId);
+    expect(stitched.output.pixelCounts).toBe(measurements.pixelCounts.view);
+    expect(stitched.tiles.map(tile => tile.outputLabels)).toEqual(
+      reconcileTiles.map(tile => tile.outputLabels)
+    );
 
-  const compiled = graph.compile();
-  const encoder = device.createCommandEncoder({id: 'cross-tile-integration-submit'});
-  compiled.encode(encoder, {parameters: undefined});
-  device.submit(encoder.finish());
-
-  const pixelCount = scenario.metadata.width * scenario.metadata.height;
-  const labels = new Array<number>(pixelCount).fill(0);
-  const validity = new Array<number>(pixelCount).fill(0);
-  for (const record of tiles) {
-    const tileLabels = await readRecord(record.outputLabels);
-    const tileValidity = await readRecord(record.outputValidity);
-    const [minimumColumn, minimumRow, maximumColumn, maximumRow] = record.bounds;
-    const width = maximumColumn - minimumColumn;
-    for (let row = minimumRow; row < maximumRow; row++) {
-      for (let column = minimumColumn; column < maximumColumn; column++) {
-        const localIndex = (row - minimumRow) * width + column - minimumColumn;
-        const globalIndex = row * scenario.metadata.width + column;
-        labels[globalIndex] = tileLabels[localIndex]!;
-        validity[globalIndex] = tileValidity[localIndex]!;
+    const compiled = graph.compile();
+    try {
+      const encoder = device.createCommandEncoder({id: 'cross-tile-integration-submit'});
+      try {
+        compiled.encode(encoder, {parameters: undefined});
+        device.submit(encoder.finish());
+      } finally {
+        encoder.destroy();
       }
-    }
-  }
 
-  const result: CrossTileResult = {
-    labels,
-    validity,
-    count: (await readRecord(count))[0]!,
-    required: (await readRecord(required))[0]!,
-    converged: (await readRecord(convergence))[0]!,
-    overflow: (await readRecord(overflow))[0]!,
-    measurements: await readMeasurements(measurements),
-    outputGuards: [
-      ...(await readPrefixGuards(count)),
-      ...(await readPrefixGuards(required)),
-      ...(await readPrefixGuards(measurements.pixelCounts)),
-      ...(await readPrefixGuards(measurements.intensityCounts)),
-      ...(await Promise.all(tiles.map(record => readPrefixGuards(record.outputLabels)))).flat()
-    ]
-  };
-  compiled.destroy();
-  for (const buffer of ownedBuffers) buffer.destroy();
-  return result;
+      const pixelCount = scenario.metadata.width * scenario.metadata.height;
+      const labels = new Array<number>(pixelCount).fill(0);
+      const validity = new Array<number>(pixelCount).fill(0);
+      for (const record of tiles) {
+        const tileLabels = await readRecord(record.outputLabels);
+        const tileValidity = await readRecord(record.outputValidity);
+        const [minimumColumn, minimumRow, maximumColumn, maximumRow] = record.bounds;
+        const width = maximumColumn - minimumColumn;
+        for (let row = minimumRow; row < maximumRow; row++) {
+          for (let column = minimumColumn; column < maximumColumn; column++) {
+            const localIndex = (row - minimumRow) * width + column - minimumColumn;
+            const globalIndex = row * scenario.metadata.width + column;
+            labels[globalIndex] = tileLabels[localIndex]!;
+            validity[globalIndex] = tileValidity[localIndex]!;
+          }
+        }
+      }
+
+      const result: CrossTileResult = {
+        labels,
+        validity,
+        count: (await readRecord(count))[0]!,
+        required: (await readRecord(required))[0]!,
+        converged: (await readRecord(convergence))[0]!,
+        overflow: (await readRecord(overflow))[0]!,
+        measurements: await readMeasurements(measurements),
+        outputGuards: [
+          ...(await readPrefixGuards(count)),
+          ...(await readPrefixGuards(required)),
+          ...(await readPrefixGuards(measurements.pixelCounts)),
+          ...(await readPrefixGuards(measurements.intensityCounts)),
+          ...(await Promise.all(tiles.map(record => readPrefixGuards(record.outputLabels)))).flat()
+        ]
+      };
+      return result;
+    } finally {
+      compiled.destroy();
+    }
+  } finally {
+    graph.destroy();
+    for (const buffer of ownedBuffers) buffer.destroy();
+  }
 }
 
 function makeTileRecords(
@@ -425,7 +584,6 @@ function makeTileRecords(
     }
   }
 
-  const source = importInput(graph, device, ownedBuffers, `source-${tileIndex}`, 'uint32', values);
   const sourceValidity = importInput(
     graph,
     device,
@@ -434,14 +592,41 @@ function makeTileRecords(
     'uint32',
     validity
   );
-  const intensityValues = importInput(
-    graph,
-    device,
-    ownedBuffers,
-    `intensity-${tileIndex}`,
-    'float32',
-    intensity
-  );
+  const resident = scenario.resident?.[tileIndex];
+  const intensityValues = resident
+    ? graph.createDataView(
+        graph.importBuffer(
+          {id: 'resident-' + tileIndex, byteLength: resident.byteLength, usage: resident.usage},
+          resident
+        ),
+        {format: 'float32', length: pixelCount}
+      )
+    : importInput(graph, device, ownedBuffers, 'intensity-' + tileIndex, 'float32', intensity);
+  const source = resident
+    ? graph.createDataView(
+        graph.createTransientBuffer({
+          id: 'mask-' + tileIndex,
+          byteLength: pixelCount * 4,
+          usage: Buffer.STORAGE
+        }),
+        {format: 'uint32', length: pixelCount}
+      )
+    : importInput(graph, device, ownedBuffers, `source-${tileIndex}`, 'uint32', values);
+  if (resident) {
+    new GPURasterThreshold({
+      id: 'threshold-' + tileIndex,
+      width,
+      height,
+      input: {
+        id: 'raw-' + tileIndex,
+        format: 'float32',
+        storage: {kind: 'buffer', values: intensityValues},
+        validity: sourceValidity
+      },
+      threshold: 5,
+      output: source
+    }).addToGraph(graph);
+  }
   const intensityMask = importInput(
     graph,
     device,
@@ -450,118 +635,46 @@ function makeTileRecords(
     'uint32',
     intensityValidity
   );
-  const sparseLabels = makeOutputRecord(
-    graph,
-    device,
-    ownedBuffers,
-    `sparse-${tileIndex}`,
-    'uint32',
-    pixelCount,
-    1
-  );
-  const sparseValidity = makeOutputRecord(
-    graph,
-    device,
-    ownedBuffers,
-    `sparse-validity-${tileIndex}`,
-    'uint32',
-    pixelCount,
-    2
-  );
-  const convergence = makeOutputRecord(
-    graph,
-    device,
-    ownedBuffers,
-    `convergence-${tileIndex}`,
-    'uint32',
-    1,
-    1
-  );
-  new GPURasterConnectedComponents({
-    id: `local-sparse-${tileIndex}`,
+  const sparseId = 'local-sparse-' + tileIndex;
+  graph.add(gpuRasterConnectedComponents, {
+    id: sparseId,
     width,
     height,
     input: {
-      id: `foreground-${tileIndex}`,
+      id: 'foreground-' + tileIndex,
       format: 'uint32',
       storage: {kind: 'buffer', values: source},
       validity: sourceValidity
     },
-    output: sparseLabels.view,
-    outputValidity: sparseValidity.view,
-    converged: convergence.view,
     connectivity: scenario.connectivity,
     maximumIterations: scenario.maximumIterations ?? 24
-  }).addToGraph(graph);
+  });
+  const sparse = graph.getContribution<GPURasterConnectedComponentsResult>(sparseId);
 
-  const denseLabels = makeOutputRecord(
-    graph,
-    device,
-    ownedBuffers,
-    `dense-${tileIndex}`,
-    'uint32',
-    pixelCount,
-    1
-  );
-  const denseValidity = makeOutputRecord(
-    graph,
-    device,
-    ownedBuffers,
-    `dense-validity-${tileIndex}`,
-    'uint32',
-    pixelCount,
-    2
-  );
-  const componentCount = makeOutputRecord(
-    graph,
-    device,
-    ownedBuffers,
-    `count-${tileIndex}`,
-    'uint32',
-    1,
-    1
-  );
-  const overflow = makeOutputRecord(
-    graph,
-    device,
-    ownedBuffers,
-    `overflow-${tileIndex}`,
-    'uint32',
-    1,
-    2
-  );
-  new GPURasterDenseComponents({
-    id: `local-dense-${tileIndex}`,
+  const denseId = 'local-dense-' + tileIndex;
+  graph.add(gpuRasterDenseComponents, {
+    id: denseId,
     width,
     height,
-    input: sparseLabels.view,
-    inputValidity: sparseValidity.view,
-    converged: convergence.view,
-    output: denseLabels.view,
-    outputValidity: denseValidity.view,
-    componentCount: componentCount.view,
-    overflow: overflow.view,
+    input: sparse.output,
+    inputValidity: sparse.outputValidity,
+    converged: sparse.converged,
     capacity: pixelCount
-  }).addToGraph(graph);
+  });
+  const dense = graph.getContribution<GPURasterDenseComponentsResult>(denseId);
 
   const metadata = makeTileMetadata(scenario.metadata, bounds);
-  const measurements = makeMeasurementRecords(
-    graph,
-    device,
-    ownedBuffers,
-    `local-${tileIndex}`,
-    pixelCount
-  );
-  new GPURasterRegionMeasurements({
-    id: `local-measurements-${tileIndex}`,
+  const measurementsId = 'local-measurements-' + tileIndex;
+  graph.add(gpuRasterRegionMeasurements, {
+    id: measurementsId,
     metadata,
-    labels: denseLabels.view,
-    labelValidity: denseValidity.view,
-    converged: convergence.view,
-    componentCount: componentCount.view,
-    overflow: overflow.view,
+    labels: dense.output,
+    labelValidity: dense.outputValidity,
+    converged: sparse.converged,
+    componentCount: dense.componentCount,
+    overflow: dense.overflow,
     intensity: {
-      id: `local-intensity-${tileIndex}`,
+      id: 'local-intensity-' + tileIndex,
       format: 'float32',
       storage: {kind: 'buffer', values: intensityValues},
       validity: intensityMask,
@@ -569,9 +682,9 @@ function makeTileRecords(
       scale: INTENSITY_SCALE,
       offset: INTENSITY_OFFSET
     },
-    output: getMeasurementViews(measurements),
     capacity: pixelCount
-  }).addToGraph(graph);
+  });
+  const measurements = graph.getContribution<GPURasterRegionMeasurementsResult>(measurementsId);
 
   const outputLabels = makeOutputRecord(
     graph,
@@ -598,12 +711,12 @@ function makeTileRecords(
     tile: {
       metadata,
       pixelBounds: bounds,
-      labels: denseLabels.view,
-      labelValidity: denseValidity.view,
-      componentCount: componentCount.view,
-      converged: convergence.view,
-      overflow: overflow.view,
-      measurements: getMeasurementViews(measurements),
+      labels: dense.output,
+      labelValidity: dense.outputValidity,
+      componentCount: dense.componentCount,
+      converged: sparse.converged,
+      overflow: dense.overflow,
+      measurements,
       outputLabels: outputLabels.view,
       outputValidity: outputValidity.view
     }
@@ -957,7 +1070,7 @@ function importInput<Format extends 'float32' | 'uint32'>(
   id: string,
   format: Format,
   data: Float32Array | Uint32Array
-): GraphDataView<Format> {
+): GPUGraphDataView<Format> {
   const buffer = device.createBuffer({
     id,
     data,

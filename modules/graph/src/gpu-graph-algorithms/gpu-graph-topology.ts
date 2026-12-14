@@ -3,10 +3,11 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuGraph.
 
-import type {Buffer} from '@luma.gl/core';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
-import type {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
-import type {GPUCommandGraph} from '../gpu-core/gpu-command-graph';
+import type {Buffer} from '@luma.gl/core/api';
+import {DynamicBuffer} from '../api/dynamic-resources/dynamic-buffer';
+import type {GPUData} from '../api/data/gpu-data';
+import type {GPUVector} from '../api/data/gpu-vector';
+import type {GPUCommandGraph} from '../api/graph/commands/gpu-command-graph';
 import type {GPUGraphAlgorithmsData} from './gpu-graph';
 import {addGPUGraphAlgorithmsTopologyToGraphWithDispatchLimit} from './gpu-graph-topology-internals';
 
@@ -61,6 +62,16 @@ export class GPUGraphAlgorithmsTopology {
   readonly reverse?: GPUGraphAlgorithmsAdjacency;
   /** Caller-owned invalid source edge count. */
   readonly invalidEdgeCount: GPUVector<'uint32'>;
+
+  /** Physical bytes of the packed CSR destinations, excluding source edges and scratch. */
+  get outputByteLength(): number {
+    const forward = getAdjacencyOutputs(this.forward, 'forward');
+    const reverse = this.reverse ? getAdjacencyOutputs(this.reverse, 'reverse') : [];
+    return [...forward, ...reverse].reduce(
+      (total, {vector}) => total + getPhysicalBuffer(vector.data[0]).byteLength,
+      getPhysicalBuffer(this.invalidEdgeCount.data[0]).byteLength
+    );
+  }
 
   /** Validates existing source and destination metadata without allocating or submitting work. */
   constructor(props: GPUGraphAlgorithmsTopologyProps) {

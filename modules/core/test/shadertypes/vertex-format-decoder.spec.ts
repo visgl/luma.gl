@@ -4,7 +4,7 @@
 
 import {expect, it} from 'vitest';
 import {type TypedArray} from '@math.gl/core/types';
-import {vertexFormatDecoder, VertexFormat} from '@luma.gl/core';
+import {vertexFormatDecoder, VertexFormat} from '@luma.gl/core/api';
 
 // biome-ignore format: preserve layout
 const TEST_CASES: {format: VertexFormat, result: any}[] = [
@@ -47,6 +47,14 @@ it('shadertypes#vertexFormatDecoder.getVertexFormatInfo validates parsed formats
     byteLength: 4,
     integer: false,
     signed: false,
+    normalized: true
+  });
+  expect(vertexFormatDecoder.getVertexFormatInfo('snorm10-10-10-2')).toEqual({
+    type: 'snorm8',
+    components: 4,
+    byteLength: 4,
+    integer: false,
+    signed: true,
     normalized: true
   });
   expect(
@@ -112,6 +120,8 @@ const TEST_CASES_2: {
   {typedArray: new Uint16Array(), size: 2, normalized: true, result: 'unorm16x2'},
   {typedArray: new Int16Array(), size: 4, normalized: true, result: 'snorm16x4'},
 
+  {typedArray: new Uint8Array(), size: 3, result: 'uint8x3-webgl'},
+  {typedArray: new Int8Array(), size: 3, result: 'sint8x3-webgl'},
   {typedArray: new Int16Array(), size: 3, result: 'sint16x3-webgl'},
   {typedArray: new Uint16Array(), size: 3, result: 'uint16x3-webgl'},
   {typedArray: new Uint16Array(), size: 3, normalized: true, result: 'unorm16x3-webgl'},

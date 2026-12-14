@@ -78,7 +78,7 @@ describe('standards identity and accessible module branding', () => {
   });
 
   test('identifies both portable graphics backends on the core module card', () => {
-    const coreCard = readModuleCard('/docs/api-reference/core');
+    const coreCard = readModuleCard('/docs/packages/core');
 
     expect(readCardLogos(coreCard)).toEqual(['WebGPU', 'WebGL']);
     expect(coreCard).toContain('/img/standards/webgpu.svg');
@@ -87,7 +87,7 @@ describe('standards identity and accessible module branding', () => {
   });
 
   test('presents ANARI as the primary scene mark with smaller glTF and OpenUSD format marks', () => {
-    const sceneCard = readModuleCard('/docs/api-reference/anari');
+    const sceneCard = readModuleCard('/docs/packages/anari');
 
     expect(readCardLogos(sceneCard)).toEqual(['ANARI', 'glTF', 'OpenUSD']);
     expect(readLogoClasses(sceneCard, 'ANARI')).toContain('docs-api-card__logo--primary');
@@ -100,7 +100,7 @@ describe('standards identity and accessible module branding', () => {
   });
 
   test('presents glTF as the primary format mark with smaller portable backend marks', () => {
-    const assetCard = readModuleCard('/docs/api-reference/gltf');
+    const assetCard = readModuleCard('/docs/packages/engine/gltf');
 
     expect(readCardLogos(assetCard)).toEqual(['glTF', 'WebGPU', 'WebGL']);
     expect(readLogoClasses(assetCard, 'glTF')).toContain('docs-api-card__logo--primary');
@@ -121,9 +121,9 @@ describe('standards identity and accessible module branding', () => {
     // expect(attribution).toContain('do not imply endorsement, certification, or conformance');
 
     for (const route of [
-      '/docs/api-reference/core',
-      '/docs/api-reference/anari',
-      '/docs/api-reference/gltf'
+      '/docs/packages/core',
+      '/docs/packages/anari',
+      '/docs/packages/engine/gltf'
     ]) {
       expect(readModuleCard(route)).not.toMatch(/<a\b/);
     }

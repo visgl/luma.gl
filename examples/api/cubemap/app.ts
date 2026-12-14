@@ -7,19 +7,24 @@ import {
   AnimationProps,
   loadImageBitmap,
   ShaderInputs
-} from '@luma.gl/engine';
-import {DynamicTexture} from '@luma.gl/core/dynamic';
+} from '@luma.gl/engine/api';
+import {DynamicTexture} from '@luma.gl/graph/api';
 import {Matrix4, radians} from '@math.gl/core/matrix';
 
+import {loadCubeImages} from '../../load-cube-images';
 import {CUBEMAP_INFO_HTML} from './app-ui';
-import type {NumberArray3, NumberArray16} from '@math.gl/core/types';
-import type {Device} from '@luma.gl/core';
-import {CubeGeometry, Model, type ModelProps} from '@luma.gl/engine';
-import type {ShaderModule} from '@luma.gl/shaders';
+import type {NumberArray3} from '@math.gl/core/types';
+import type {Device} from '@luma.gl/core/api';
+import {CubeGeometry, Model, type ModelProps} from '@luma.gl/engine/api';
+import type {ShaderModule} from '@luma.gl/shaders/api';
 
 export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
   static info = CUBEMAP_INFO_HTML;
 
+  /** Environment owned by the loop and shared by the room and reflective prism. */
+  readonly cubeTexture: DynamicTexture;
+  /** Surface color map owned by the loop and released after the prism. */
+  readonly prismTexture: DynamicTexture;
   cube: RoomCube;
   prism: Prism;
 
@@ -34,18 +39,10 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
   constructor({device}: AnimationProps) {
     super();
 
-    const cubeTexture = new DynamicTexture(device, {
+    this.cubeTexture = new DynamicTexture(device, {
       dimension: 'cube',
       mipmaps: true,
-      // @ts-ignore
-      data: (async () => ({
-        '+X': await loadImageBitmap('sky-posx.png'),
-        '-X': await loadImageBitmap('sky-negx.png'),
-        '+Y': await loadImageBitmap('sky-posy.png'),
-        '-Y': await loadImageBitmap('sky-negy.png'),
-        '+Z': await loadImageBitmap('sky-posz.png'),
-        '-Z': await loadImageBitmap('sky-negz.png')
-      }))(),
+      data: loadCubeImages('sky', 'png'),
       sampler: {
         magFilter: 'linear',
         minFilter: 'linear',
@@ -53,7 +50,7 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
       }
     });
 
-    const prismTexture = new DynamicTexture(device, {
+    this.prismTexture = new DynamicTexture(device, {
       data: loadImageBitmap('vis-logo.png'),
       mipmaps: true,
       sampler: {
@@ -67,7 +64,7 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
       shaderInputs: this.roomShaderInputs,
       instanceCount: 1,
       bindings: {
-        cubeTexture
+        cubeTexture: this.cubeTexture
       },
       parameters: {
         depthWriteEnabled: true,
@@ -79,8 +76,8 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
       shaderInputs: this.prismShaderInputs,
       instanceCount: 1,
       bindings: {
-        prismTexture,
-        cubeTexture
+        prismTexture: this.prismTexture,
+        cubeTexture: this.cubeTexture
       },
       parameters: {
         depthWriteEnabled: true,
@@ -92,21 +89,18 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
   onFinalize(): void {
     this.prism.destroy();
     this.cube.destroy();
+    this.cubeTexture.destroy();
+    this.prismTexture.destroy();
   }
 
-  onRender({device, aspect, tick}: AnimationProps): void {
-    // const eyePosition = [5, -3, 5];
-
-    const radius = 7.0;
-    const speed = 0.01; // radians per tick (adjust for desired speed)
-    const angle = tick * speed;
-
-    // Simple horizontal rotation around origin
-    const eyeX = -Math.abs(Math.cos(angle)) * radius;
-    const eyeZ = -Math.abs(Math.sin(angle)) * radius;
-    const eyeY = -Math.abs(Math.sin(angle)) * radius * 2; // keep constant height
-
-    const eyePosition: [number, number, number] = [eyeX, eyeY, eyeZ];
+  onRender({device, aspect, time}: AnimationProps): void {
+    const angle = Math.PI / 4 + time * 0.00025;
+    const radius = 6 / Math.min(1, aspect);
+    const eyePosition: [number, number, number] = [
+      Math.cos(angle) * radius,
+      2.3,
+      Math.sin(angle) * radius
+    ];
 
     const view = new Matrix4().lookAt({eye: eyePosition});
     const projection = new Matrix4().perspective({
@@ -135,7 +129,7 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
         eyePosition,
         viewMatrix: view,
         projectionMatrix: projection,
-        modelMatrix: new Matrix4() // s.rotateX(tick * 0.01).rotateY(tick * 0.013)
+        modelMatrix: new Matrix4()
       }
     });
     this.prism.draw(renderPass);
@@ -147,9 +141,9 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
 // ROOM CUBE
 
 type AppUniforms = {
-  modelMatrix: NumberArray16;
-  viewMatrix: NumberArray16;
-  projectionMatrix: NumberArray16;
+  modelMatrix: Matrix4;
+  viewMatrix: Matrix4;
+  projectionMatrix: Matrix4;
   eyePosition: NumberArray3;
 };
 

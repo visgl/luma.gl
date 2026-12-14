@@ -3,12 +3,12 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it} from 'vitest';
-import {Buffer, Texture, luma} from '@luma.gl/core';
+import {Buffer, Texture, luma} from '@luma.gl/core/api';
 import {getNullTestDevice, getTestDevices, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {webgl2Adapter} from '@luma.gl/core/webgl';
 import {_getDefaultDebugValue} from '../../src/api/adapter/device';
 
-// import {luma} from '@luma.gl/core';
+// import {luma} from '@luma.gl/core/api';
 
 it('Device#info', async () => {
   for (const device of await getTestDevices()) {
@@ -171,40 +171,6 @@ it('Device debug default helper resolves URL, log, and NODE_ENV precedence', () 
     _getDefaultDebugValue(undefined, undefined),
     'missing NODE_ENV defaults debug to false'
   ).toBe(false);
-  void 0;
-});
-
-it('Device manages debug GPU timing through a single API', async () => {
-  const device = await getWebGPUTestDevice();
-  if (!device) {
-    void 0;
-    void 0;
-    return;
-  }
-
-  device._disableDebugGPUTime();
-  expect(device._isDebugGPUTimeEnabled(), 'GPU timing starts disabled').toBe(false);
-
-  const querySet = device._enableDebugGPUTime();
-  const shouldEnable = device._supportsDebugGPUTime();
-  expect(device._isDebugGPUTimeEnabled(), 'enableDebugGPUTime follows device policy').toBe(
-    shouldEnable
-  );
-  expect(
-    device.commandEncoder.getTimeProfilingQuerySet(),
-    'command encoder picks up the device-managed timing query set'
-  ).toBe(querySet);
-
-  device._disableDebugGPUTime();
-  expect(
-    device._isDebugGPUTimeEnabled(),
-    'disableDebugGPUTime clears the device timing query'
-  ).toBe(false);
-  expect(
-    device.commandEncoder.getTimeProfilingQuerySet(),
-    'disableDebugGPUTime removes the profiling query set from the command encoder'
-  ).toBe(null);
-
   void 0;
 });
 

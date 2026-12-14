@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {
-  GPUCommandGraphInspectorSnapshot,
-  GPUCommandGraphInspector,
-  GPUCommandGraphResourceSummary,
-  GPUResourcePreview
-} from '@luma.gl/graph/gpu-core';
+import {
+  type GPUCommandGraphInspectorSnapshot,
+  type GPUCommandGraphInspector,
+  type GPUResourcePreview,
+  type GPUCommandGraphResourceSummary
+} from '@luma.gl/graph/api';
 import {makeTexturePreviewCanvas} from './gpu-texture-preview';
 import {CompactDropdown} from './compact-dropdown';
 import {

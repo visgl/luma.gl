@@ -7,10 +7,9 @@ import {
   GPUTableMapPointSource,
   type MaterializedMapProjectionSource
 } from '@deck.gl-community/gpu-layers';
-import {Buffer, type Device} from '@luma.gl/core';
+import {Buffer, type Device} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {GPUData, GPUVector} from '@luma.gl/graph/gpu-data';
-import {GPUTable} from '@luma.gl/graph/gpu-tables';
+import {GPUData, GPUVector, GPUTable} from '@luma.gl/graph/api';
 import {expect, it, vi} from 'vitest';
 
 /** Shared geographic test region in the source CRS. */
@@ -35,7 +34,6 @@ function makeInput<Format extends 'uint32x2' | 'uint32x4'>(
         new GPUData({
           format,
           length,
-          ownsBuffer: true,
           buffer: device.createBuffer({
             byteLength: Math.max(1, length) * bytesPerRow,
             usage: Buffer.STORAGE

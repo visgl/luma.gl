@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {luma, Buffer} from '@luma.gl/core';
+import {luma, Buffer} from '@luma.gl/core/api';
 import {webgpuAdapter} from '@luma.gl/core/webgpu';
-import {Model} from '@luma.gl/engine';
-import {createPBRModel, shadow} from '@luma.gl/anari';
+import {Model} from '@luma.gl/engine/api';
+import {createPBRModel, shadow} from '@luma.gl/anari/api';
 import {RigidBodyShadows, LAB_SPOTLIGHT} from './rigid-body-shadows';
 import {makeRigidBodyVertexShader, rigidBodyPose} from './rigid-body-shaders';
 import {createLabMaterial} from './lab-material';
 import {DominoAudio} from './domino-audio';
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import {GPUCommandGraph} from '@luma.gl/graph/api';
 import {GPURigidBodyWorld} from '@luma.gl/graph/gpu-physics';
 import {PerspectiveCamera} from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -83,7 +83,9 @@ try {
   });
   const camera = new PerspectiveCamera(45, 1, 0.1, 200);
   camera.up.set(0, 0, 1);
-  if (scene.value === 'wreckingBall') camera.position.set(19, -21, 16);
+  const cradleCameraPosition = [5, -10, 6] as const;
+  if (scene.value === 'cradle') camera.position.set(...cradleCameraPosition);
+  else if (scene.value === 'wreckingBall') camera.position.set(19, -21, 16);
   else if (scene.value === 'robotArm') camera.position.set(...ARM_CAMERA_POSITION);
   else camera.position.set(13, -19, 19);
   const controls = new OrbitControls(camera, canvas);
@@ -477,7 +479,10 @@ const endpoints = array<vec2u, ${tethers.length}>(${tethers.map(joint => `vec2u(
       resources = replacement;
       configureArm();
       if (changedScene) {
-        if (resources.sceneName === 'wreckingBall') {
+        if (resources.sceneName === 'cradle') {
+          camera.position.set(...cradleCameraPosition);
+          controls.target.set(0, 0, 2);
+        } else if (resources.sceneName === 'wreckingBall') {
           camera.position.set(19, -21, 16);
           controls.target.set(-2, 0, 4);
         } else if (resources.sceneName === 'robotArm') {

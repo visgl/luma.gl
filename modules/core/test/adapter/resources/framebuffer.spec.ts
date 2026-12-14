@@ -5,7 +5,7 @@
 /* eslint-disable max-len */
 import {expect, it} from 'vitest';
 import {getTestDevices, getWebGLTestDevice} from '@luma.gl/core/test-utils';
-import {Framebuffer} from '@luma.gl/core';
+import {Framebuffer} from '@luma.gl/core/api';
 import {GL} from '@luma.gl/core/webgl-constants';
 import {WEBGLFramebuffer} from '@luma.gl/core/webgl';
 
@@ -94,6 +94,33 @@ it('WebGLDevice.createFramebuffer()', async () => {
     ).toBe(true);
   }
   void 0;
+});
+
+it('Framebuffer#getViewport restores the full viewport after resizing', async () => {
+  for (const device of await getTestDevices()) {
+    const framebuffer = device.createFramebuffer({
+      width: 8,
+      height: 4,
+      colorAttachments: ['rgba8unorm']
+    });
+    try {
+      const original = framebuffer.getViewport();
+      framebuffer.resize([12, 6]);
+      expect(original).toEqual([0, 0, 8, 4]);
+      expect(framebuffer.getViewport()).toEqual([0, 0, 12, 6]);
+      const pass = device.beginRenderPass({framebuffer});
+      try {
+        pass.setParameters({viewport: [1, 1, 4, 2]});
+        pass.setParameters({viewport: framebuffer.getViewport()});
+        expect(pass.getParameters().viewport?.slice(0, 4)).toEqual([0, 0, 12, 6]);
+      } finally {
+        pass.end();
+        device.submit();
+      }
+    } finally {
+      framebuffer.destroy();
+    }
+  }
 });
 
 it('Framebuffer#clone overrides size', async () => {
@@ -262,7 +289,7 @@ it('WebGLFramebuffer resize', async () => {
     framebuffer.resize({width: 2, height: 2});
     expect(framebuffer.width, 'Framebuffer width updated correctly on resize').toBe(2);
     expect(framebuffer.height, 'Framebuffer height updated correctly on resize').toBe(2);
-    framebuffer.delete();
+    framebuffer.destroy();
   }
 
   void 0;
@@ -298,7 +325,7 @@ it('WebGLFramebuffer contents', async () => {
         255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255
       ]);
     }
-    framebuffer.delete();
+    framebuffer.destroy();
   }
 
   void 0;
@@ -308,6 +335,7 @@ it('Framebuffer#getDefaultFramebuffer', async () => {
   for (const testDevice of await getTestDevices()) {
     if (testDevice.type === 'webgl') {
       const framebuffer = testDevice.getDefaultCanvasContext().getCurrentFramebuffer();
+      if (!framebuffer) throw new Error('Expected a drawable test canvas');
       expect(Boolean(framebuffer instanceof Framebuffer), 'getDefaultFramebuffer successful').toBe(
         true
       );

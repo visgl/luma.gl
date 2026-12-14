@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type CommandEncoder, type Device, type ShaderLayout} from '@luma.gl/core';
+import {type CommandEncoder, type Device, type ShaderLayout} from '@luma.gl/core/api';
 import {getArrowPickingModules, makeArrowRecordBatchSourceInfo} from '../../../arrow-picking';
 import {getArrowVectorByteLength} from '@luma.gl/graph/arrow';
 import {
@@ -11,16 +11,11 @@ import {
 } from '@luma.gl/graph/arrow';
 import {readArrowGPUVectorAsync} from '@luma.gl/graph/arrow';
 import {convertArrowToGPUVector} from '@luma.gl/graph/arrow';
-import {type ModelProps} from '@luma.gl/engine';
+import {type ModelProps} from '@luma.gl/engine/api';
 import {GLSLShaderAssembler, WGSLShaderAssembler} from '@luma.gl/shaders';
-import {GPUVector, getRequiredGPUVector} from '@luma.gl/graph/gpu-data';
-import {GPURenderable, GPUTable} from '@luma.gl/graph/gpu-tables';
-import {
-  GPUTextResources,
-  TextRenderer,
-  type FontAtlas,
-  type GPUTextData
-} from '@luma.gl/engine/text';
+import {GPUVector, getRequiredGPUVector, GPURenderable, GPUTable} from '@luma.gl/graph/api';
+import {type FontAtlas} from '@luma.gl/engine/text';
+import {GPUTextResources, TextRenderer, type GPUTextData} from '@luma.gl/engine/text/2d';
 import {canConvertColors} from '@luma.gl/graph/arrow';
 import {
   TextAttributeModel,
@@ -30,7 +25,7 @@ import {
   getFontAtlasShaderProps,
   getTextRendererModel,
   supportsGpuTextExpansion
-} from '@luma.gl/engine/text-experimental';
+} from '@luma.gl/engine/text/experimental';
 import {
   type ArrowTextSourceVectors,
   type ArrowUtf8TextVector,
@@ -1208,10 +1203,7 @@ function appendArrowTextInputBatch(
     if (!targetVector || !sourceVector) {
       continue;
     }
-    for (const data of [...sourceVector.data]) {
-      targetVector.addData(data);
-    }
-    sourceVector.data.splice(0, sourceVector.data.length);
+    sourceVector.moveDataTo(targetVector);
   }
   appendArrowTextInputSourceMetadata(target, source);
   return target;

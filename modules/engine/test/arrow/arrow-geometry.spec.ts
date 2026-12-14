@@ -38,8 +38,9 @@ it('ArrowTableGeometry creates interleaved GPU geometry from a Mesh Arrow table'
   ]);
   expect(geometry.attributes.geometry.byteLength, 'uploads packed interleaved bytes').toBe(108);
 
+  const buffer = geometry.attributes.geometry;
   geometry.destroy();
-  void 0;
+  expect(buffer.destroyed, 'releases the interleaved upload').toBe(true);
 });
 
 it('ArrowTableGeometry creates separate GPU buffers when interleaving is disabled', () => {
@@ -60,8 +61,12 @@ it('ArrowTableGeometry creates separate GPU buffers when interleaving is disable
     {name: 'texCoords', stepMode: 'vertex', format: 'float32x2'}
   ]);
 
+  const buffers = Object.values(geometry.attributes);
   geometry.destroy();
-  void 0;
+  expect(
+    buffers.every(buffer => buffer.destroyed),
+    'releases all separate uploads'
+  ).toBe(true);
 });
 
 it('ArrowTableGeometry reads indexed Mesh Arrow indices from row 0', () => {

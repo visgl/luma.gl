@@ -4,9 +4,14 @@
 
 import {existsSync, readFileSync} from 'node:fs';
 
-import * as graphRootModule from '@luma.gl/graph';
-import * as gpuCoreModule from '@luma.gl/graph/gpu-core';
-import {GraphBufferHandle, GraphDataView} from '@luma.gl/graph/gpu-core';
+import * as graphAuthoringModule from '@luma.gl/graph/api';
+import {GPUHierarchyLayout, GPUGallopingSearch} from '@luma.gl/graph/gpu-primitives';
+import {GPUGraphTraversal} from '@luma.gl/graph/gpu-graph-algorithms';
+import {
+  GPUGraphBufferHandle,
+  GPUGraphDataView
+} from '../../src/api/graph/commands/gpu-command-graph';
+import {rebindable} from '../../src/api/graph/compiler/gpu-graph-lowering';
 import * as traceModule from '@luma.gl/graph/gpu-trace';
 import {
   GPUTraceAnalyticsOutputLayout,
@@ -16,6 +21,18 @@ import {
   getGPUTracePickingShader
 } from '@luma.gl/graph/gpu-trace';
 import {describe, expect, test} from 'vitest';
+
+test('trace commands do not pass replay permission to custom copies', () => {
+  const configured = traceModule.gpuTraceTimeWindow.configure({
+    startTimes: 'starts',
+    durations: 'durations',
+    domain: [0, 10],
+    output: 'selected'
+  });
+  const custom = {...configured, createNodes: () => []};
+  expect(Object.hasOwn(configured, rebindable)).toBe(true);
+  expect(Object.hasOwn(custom, rebindable)).toBe(false);
+});
 
 const TRACE_RUNTIME_EXPORTS = [
   'GPUTraceScene',
@@ -32,6 +49,13 @@ const TRACE_RUNTIME_EXPORTS = [
   'GPUTraceTemporalIndex',
   'GPUTraceTemporalIndexBuilder',
   'GPUTraceTimeBuckets',
+  'gpuTraceTimeBuckets',
+  'gpuTraceTimeWindow',
+  'gpuTracePixelMipmap',
+  'gpuTraceAnomalyScoring',
+  'gpuTraceComparison',
+  'gpuTraceCriticalPath',
+  'gpuTraceLaneIndex',
   'GPU_TRACE_ANOMALY_INVALID_BASELINE',
   'GPU_TRACE_ANOMALY_INVALID_DURATION',
   'GPU_TRACE_ANOMALY_INVALID_GROUP',
@@ -80,20 +104,23 @@ describe('@luma.gl/graph/gpu-trace package boundary', () => {
 
     for (const exportName of TRACE_RUNTIME_EXPORTS) {
       expect(traceModule[exportName]).toBeDefined();
-      expect(exportName in graphRootModule).toBe(false);
+      expect(exportName in graphAuthoringModule).toBe(false);
     }
 
-    expect(gpuCoreModule.GPUCommandGraph).toBeTypeOf('function');
-    expect(gpuCoreModule.GPUHierarchyLayout).toBeTypeOf('function');
-    expect(gpuCoreModule.GPUGraphTraversal).toBeTypeOf('function');
-    expect(gpuCoreModule.GPUGallopingSearch).toBeTypeOf('function');
-    expect(gpuCoreModule.GPUIndexPickingTarget).toBeTypeOf('function');
-    expect('GPUCommandGraph' in graphRootModule).toBe(true);
+    expect(graphAuthoringModule.GPUCommandGraph).toBeTypeOf('function');
+    expect(graphAuthoringModule).not.toHaveProperty('GPUHierarchyLayout');
+    expect(GPUHierarchyLayout).toBeTypeOf('function');
+    expect(graphAuthoringModule).not.toHaveProperty('GPUGraphTraversal');
+    expect(GPUGraphTraversal).toBeTypeOf('function');
+    expect(graphAuthoringModule).not.toHaveProperty('GPUGallopingSearch');
+    expect(GPUGallopingSearch).toBeTypeOf('function');
+    expect(traceModule).not.toHaveProperty('GPUIndexPickingTarget');
+    expect(graphAuthoringModule.GPUIndexPickingTarget).toBeTypeOf('function');
   });
 
   test('does not leave trace implementations or reverse imports in generic graph primitives', () => {
     const primitiveExports = readFileSync(
-      new URL('../../src/gpu-core/index.ts', import.meta.url),
+      new URL('../../src/api/index.ts', import.meta.url),
       'utf8'
     );
 
@@ -105,11 +132,11 @@ describe('@luma.gl/graph/gpu-trace package boundary', () => {
     expect(primitiveExports).not.toContain('GPUTraceTemporalIndex');
     expect(primitiveExports).not.toContain('GPUTraceTemporalIndexBuilder');
     expect(primitiveExports).not.toContain('GPUTraceTimeBuckets');
-    expect(existsSync(new URL('../../src/gpu-core/gpu-trace-scene.ts', import.meta.url))).toBe(
+    expect(existsSync(new URL('../../src/api/graph/gpu-trace-scene.ts', import.meta.url))).toBe(
       false
     );
     expect(
-      existsSync(new URL('../../src/gpu-core/gpu-trace-interaction.ts', import.meta.url))
+      existsSync(new URL('../../src/api/graph/gpu-trace-interaction.ts', import.meta.url))
     ).toBe(false);
   });
 
@@ -145,22 +172,22 @@ describe('@luma.gl/graph/gpu-trace package boundary', () => {
 
   test('rejects occupancy output ranges that overlap the count output', () => {
     const owner = {id: 'time-bucket-overlap-test'};
-    const sourceHandle = new GraphBufferHandle(
+    const sourceHandle = new GPUGraphBufferHandle(
       owner,
       {id: 'time-bucket-source', byteLength: 16, usage: 0},
       false
     );
-    const outputHandle = new GraphBufferHandle(
+    const outputHandle = new GPUGraphBufferHandle(
       owner,
       {id: 'time-bucket-output', byteLength: 32, usage: 0},
       false
     );
     const makeView = <Format extends 'float32' | 'uint32'>(
-      buffer: GraphBufferHandle,
+      buffer: GPUGraphBufferHandle,
       format: Format,
       byteOffset: number
-    ): GraphDataView<Format> =>
-      new GraphDataView(buffer, {
+    ): GPUGraphDataView<Format> =>
+      new GPUGraphDataView(buffer, {
         format,
         length: 2,
         byteOffset,

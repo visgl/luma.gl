@@ -16,9 +16,9 @@ const excludePatterns = [
   'modules/graph/test/arrow/arrow-column-info.spec.ts',
   'modules/graph/test/arrow/get-arrow-data.spec.ts',
   'modules/core/test/shadertypes/shader-types.spec.ts',
-  'modules/engine/test/shader-inputs-types.spec.ts',
-  'modules/engine/test/geometry/gpu-geometry.spec.ts',
-  'modules/shaders/test/lib/uniform-types.spec.ts',
+  'modules/engine/test/api/shader-inputs-types.spec.ts',
+  'modules/engine/test/api/geometry/gpu-geometry.spec.ts',
+  'modules/shaders/test/api/utils/uniform-types.spec.ts',
   'modules/shaders/test/modules/lighting/dirlight.spec.ts',
   'modules/core/test/webgl/adapter/helpers/get-shader-layout.spec.ts',
   'test/browser.ts',
@@ -46,17 +46,18 @@ const nodeOnlyTestPatterns = [
   'modules/core/test/adapter/helpers/parse-shader-compiler-log.spec.{ts,js}',
   'modules/core/test/portable/**/*.spec.{ts,js}',
   'modules/core/test/utils/**/*.spec.{ts,js}',
-  'modules/engine/test/animation/**/*.spec.{ts,js}',
-  'modules/engine/test/application-utils/**/*.spec.{ts,js}',
-  'modules/engine/test/debug/**/*.spec.{ts,js}',
-  'modules/engine/test/geometry/{geometries,geometry,geometry-utils}.spec.{ts,js}',
-  'modules/engine/test/lib/picking-manager.spec.{ts,js}',
+  'modules/engine/test/api/animation/**/*.spec.{ts,js}',
+  'modules/engine/test/api/application-utils/**/*.spec.{ts,js}',
+  'modules/engine/test/api/debug/**/*.spec.{ts,js}',
+  'modules/engine/test/api/geometry/{geometries,geometry,geometry-utils}.spec.{ts,js}',
+  'modules/engine/test/api/modules/picking/picking-manager.spec.{ts,js}',
   'modules/engine/test/scenegraph/scenegraph-node.spec.{ts,js}',
-  'modules/engine/test/utils/**/*.spec.{ts,js}',
-  'modules/engine/test/shader-inputs.spec.{ts,js}',
+  'modules/engine/test/api/utils/**/*.spec.{ts,js}',
+  'modules/engine/test/api/shader-inputs.spec.{ts,js}',
   'modules/engine/test/text/text-2d/{text-layout,arrow-text,text-utils}.spec.{ts,js}',
   'modules/engine/test/text/text-3d/**/*.spec.{ts,js}',
-  'modules/graph/test/gpu-tables/{gpu-table-model,generated-buffer-batches,table-buffer-planner}.spec.{ts,js}',
+  'modules/graph/test/api/bindings/gpu-table-model.spec.{ts,js}',
+  'modules/graph/test/api/tables/{generated-buffer-batches,table-buffer-planner}.spec.{ts,js}',
   'modules/core/test/webgpu/adapter/helpers/get-vertex-buffer-layout.spec.{ts,js}',
   'modules/core/test/webgpu/adapter/resources/webgpu-render-pass.spec.{ts,js}',
   'modules/core/test/webgpu/wgsl/**/*.spec.{ts,js}',
@@ -72,19 +73,20 @@ const nodeOnlyTestPatterns = [
   'modules/engine/test/gltf/webgl-to-webgpu/**/*.spec.{ts,js}',
   'modules/graph/test/gpu-vector/gpu-data-evaluator-types.spec.{ts,js}',
   'modules/graph/test/operations/arithmetic-operation.spec.{ts,js}',
-  'modules/graph/test/gpu-core/{gpu-scalar,gpu-matvec,gpu-matmul,gpu-elementwise,gpu-coo-to-csr}.spec.{ts,js}',
+  'modules/graph/test/api/graph/gpu-scalar.spec.{ts,js}',
+  'modules/graph/test/gpu-primitives/{gpu-matvec,gpu-matmul,gpu-elementwise,gpu-coo-to-csr}.spec.{ts,js}',
   'modules/graph/test/utils/{expression,webgpu-dispatch}.spec.{ts,js}',
   'modules/engine/test/splats/{splat-rad-hierarchy,splat-browser-coverage}.spec.{ts,js}',
   'modules/core/test/test-utils/null-device/**/*.spec.{ts,js}',
   'modules/graph/test/geospatial/geospatial-types.spec.{ts,js}',
-  'modules/engine/test/experimental/textures/packed-pixels.spec.{ts,js}',
-  'modules/engine/test/experimental/webxr/webxr-animation-frame-provider.spec.{ts,js}',
-  'modules/shaders/test/lib/preprocessor/**/*.spec.{ts,js}',
-  'modules/shaders/test/lib/generator/**/*.spec.{ts,js}',
-  'modules/shaders/test/lib/glsl-utils/**/*.spec.{ts,js}',
-  'modules/shaders/test/lib/shader-assembly/assemble-wgsl-auto-bindings.spec.{ts,js}',
-  'modules/shaders/test/lib/shader-module/{shader-module-dependencies,shader-module}.spec.{ts,js}',
-  'modules/shaders/test/lib/{uniform-types,shader-plugin,shader-assembler}.spec.{ts,js}',
+  'modules/engine/test/api/textures/packed-pixels.spec.{ts,js}',
+  'modules/engine/test/webxr/webxr-animation-frame-provider.spec.{ts,js}',
+  'modules/shaders/test/api/preprocessor/**/*.spec.{ts,js}',
+  'modules/shaders/test/api/shader-generator/**/*.spec.{ts,js}',
+  'modules/shaders/test/glsl/**/*.spec.{ts,js}',
+  'modules/shaders/test/wgsl/assemble-wgsl-auto-bindings.spec.{ts,js}',
+  'modules/shaders/test/api/shader-module/{shader-module-dependencies,shader-module}.spec.{ts,js}',
+  'modules/shaders/test/api/{utils/uniform-types,shader-plugin,shader-assembler}.spec.{ts,js}',
   'modules/shaders/test/modules/lighting/{lambert-material,lights,gouraud-material,water-material,phong-material,dirlight,pbr-scene}.spec.{ts,js}',
   'modules/shaders/test/modules/math/{fp16-utils,fp64-utils}.spec.{ts,js}',
   'modules/shaders/test/modules/utils/random.spec.{ts,js}',
@@ -103,18 +105,18 @@ const nodeWrapperSourcePatterns = [
   'modules/core/test/adapter-utils/format-compiler-log.spec.{ts,js}',
   'modules/core/test/shadertypes/data-type-utils.spec.{ts,js}',
   'modules/core/test/shadertypes/textures/texture-layout.spec.{ts,js}',
-  'modules/engine/test/animation/{animation-mixer,key-frames,morph-targets,timeline}.spec.{ts,js}',
-  'modules/engine/test/geometry/geometries.spec.{ts,js}',
-  'modules/engine/test/utils/{deep-equal,split-uniforms-and-bindings}.spec.{ts,js}',
+  'modules/engine/test/api/animation/{animation-mixer,key-frames,morph-targets,timeline}.spec.{ts,js}',
+  'modules/engine/test/api/geometry/geometries.spec.{ts,js}',
+  'modules/engine/test/api/utils/{deep-equal,split-uniforms-and-bindings}.spec.{ts,js}',
   'modules/engine/test/gltf/gltf/gltf-animator.spec.{ts,js}',
   'modules/engine/test/gltf/parsers/parse-gltf-animations.spec.{ts,js}',
   'modules/engine/test/gltf/webgl-to-webgpu/convert-webgl-sampler.spec.{ts,js}',
-  'modules/shaders/test/lib/generator/{captialize,generate-shader}.spec.{ts,js}',
-  'modules/shaders/test/lib/glsl-utils/shader-utils.spec.{ts,js}',
-  'modules/shaders/test/lib/preprocessor/preprocessor.spec.{ts,js}',
+  'modules/shaders/test/api/shader-generator/{captialize,generate-shader}.spec.{ts,js}',
+  'modules/shaders/test/glsl/shader-utils.spec.{ts,js}',
+  'modules/shaders/test/api/preprocessor/preprocessor.spec.{ts,js}',
   'modules/shaders/test/modules/lighting/{gouraud-material,lambert-material,lights,phong-material}.spec.{ts,js}',
   'modules/engine/test/splats/{splat-browser-coverage,splat-rad-hierarchy}.spec.{ts,js}',
-  'modules/graph/test/gpu-tables/gpu-table-model.spec.{ts,js}',
+  'modules/graph/test/api/bindings/gpu-table-model.spec.{ts,js}',
   'modules/core/test/webgl/adapter/helpers/{parse-shader-compiler-log,webgl-topology-utils}.spec.{ts,js}'
 ];
 const nodeCoverageIncludePatterns = [
@@ -132,7 +134,7 @@ const nodeCoverageNativePatterns = [
   'modules/{graph,engine}/test/arrow/{arrow-colors,arrow-gpu-conversion,arrow-gpu-data,arrow-renderer-preparation}.node.spec.{ts,js}',
   'modules/engine/test/arrow/geoarrow/{geoarrow-dense-union,arrow-polygon-tessellation}.node.spec.{ts,js}',
   'modules/engine/test/splats/{splat-renderer,gpu-paged-splat-renderer,splat-residency,splat-hierarchy}.node.spec.{ts,js}',
-  'modules/graph/test/gpu-core/gpu-command-graph-{history,passes,planning}.node.spec.{ts,js}',
+  'modules/graph/test/api/graph/gpu-command-graph-{history,passes,planning}.node.spec.{ts,js}',
   'modules/graph/test/operations/{cast-data,convert-colors}.node.spec.{ts,js}',
   'modules/deck-arrow-layers/test/layers/arrow-layers.node.spec.{ts,js}',
   'modules/deck-gpu-layers/test/materialized-projection-contract.node.spec.{ts,js}',
@@ -146,6 +148,9 @@ const nodeCoveragePatterns = [
 // Benchmarks answer performance questions but do not add stable correctness coverage. Keep them
 // out of every pull request's instrumented browser run and expose them through an opt-in project.
 const browserBenchmarkTestPatterns = [
+  'modules/graph/test/api/graph/gpu-competitive-benchmark.spec.ts',
+  'modules/graph/test/gpu-sfm/capture-benchmark.spec.ts',
+  'modules/engine/test/splats/training/capture-benchmark.spec.ts',
   'modules/deck-gpu-layers/test/gpu-projected-point-performance.spec.ts',
   'modules/engine/test/lighting/ambient-occlusion-benchmark.spec.ts',
   'modules/engine/test/effects/screen-space-effects-benchmark.spec.ts',
@@ -155,22 +160,29 @@ const browserBenchmarkTestPatterns = [
   'modules/graph/test/gpu-sql/gpu-join-projection-benchmark.spec.ts',
   'modules/engine/test/lighting/indirect-convergence.spec.ts',
 
-  'modules/graph/test/experimental/simulation/scientific-flow-benchmark.spec.ts',
-  'modules/graph/test/experimental/simulation/scientific-flow-gfs-benchmark.spec.ts',
-  'modules/graph/test/gpu-core/gpu-kernel-benchmark.spec.ts',
-  'modules/graph/test/gpu-core/gpu-fragmentation-benchmark.spec.ts',
-  'modules/graph/test/gpu-core/gpu-group-aggregation-benchmark.spec.ts',
-  'modules/graph/test/gpu-core/gpu-spatial-query-benchmark.spec.ts',
-  'modules/graph/test/gpu-core/gpu-workgroup-reduction-benchmark.spec.ts',
-  'modules/graph/test/gpu-core/gpu-workgroup-scan-benchmark.spec.ts',
+  'modules/graph/test/gpu-simulation/scientific-flow-benchmark.spec.ts',
+  'modules/graph/test/gpu-simulation/scientific-flow-gfs-benchmark.spec.ts',
+  'modules/graph/test/api/graph/gpu-kernel-benchmark.spec.ts',
+  'modules/graph/test/api/graph/gpu-expression-reuse-benchmark.spec.ts',
+  'modules/graph/test/api/graph/gpu-fragmentation-benchmark.spec.ts',
+  'modules/graph/test/gpu-primitives/gpu-group-aggregation-benchmark.spec.ts',
+  'modules/graph/test/geospatial/gpu-spatial-analytics-benchmark.spec.ts',
+  'modules/graph/test/geospatial/gpu-spatial-query-benchmark.spec.ts',
+  'modules/graph/test/api/graph/gpu-workgroup-reduction-benchmark.spec.ts',
+  'modules/graph/test/api/graph/gpu-workgroup-scan-benchmark.spec.ts',
   'modules/graph/test/gpu-dataframe/gpu-data-frame-batch-scaling-benchmark.spec.ts',
-  'modules/graph/test/gpu-graph/gpu-graph-benchmark.spec.ts',
+  'modules/graph/test/gpu-graph-algorithms/gpu-graph-benchmark.spec.ts',
   'modules/graph/test/gpu-project/projection-benchmark.spec.ts',
   'modules/graph/test/gpu-project/projection-performance.spec.ts',
   'modules/graph/test/gpu-project/projection-conic-performance.spec.ts',
   'modules/graph/test/gpu-project/projection-routing-performance.spec.ts',
   'modules/graph/test/gpu-project/projection-table-performance.spec.ts',
   'modules/graph/test/gpu-project/projection-program-benchmark.spec.ts'
+];
+// The executable suite also runs a short correctness pass with ordinary browser tests.
+const benchmarkIncludes = [
+  ...browserBenchmarkTestPatterns,
+  'modules/graph/test/api/graph/gpu-executable-benchmark.spec.ts'
 ];
 const runBrowserBenchmarks = process.env.LUMA_TEST_BROWSER_BENCHMARKS === 'true';
 const browserTestGroup = getBrowserTestGroup(process.env.LUMA_TEST_BROWSER_GROUP);
@@ -215,6 +227,7 @@ const vitestConfig = getVitestConfig({
     args: launchArguments
   },
   overrides: {
+    define: {'process.env.LUMA_TEST_BROWSER_BENCHMARKS': JSON.stringify(String(runBrowserBenchmarks))},
     // Keep Deck and its published 9.x shader dependency in Vite's graph so their core
     // imports resolve to the same workspace runtime. This does not alias the old shader package.
     ssr: {noExternal: ['@deck.gl/core', '@deck.gl/layers', '@luma.gl/shadertools']},
@@ -223,7 +236,7 @@ const vitestConfig = getVitestConfig({
     optimizeDeps: {
       exclude: ['@deck.gl/core', '@deck.gl/layers', '@luma.gl/shadertools'],
       // Keep source packages visible while bundling their CommonJS dependencies.
-      include: ['@deck.gl/layers > earcut', '@math.gl/dggs > open-location-code', '@math.gl/geospatial > cdt2d'],
+      include: ['ml-matrix', '@deck.gl/layers > earcut', '@math.gl/dggs > open-location-code', '@math.gl/geospatial > cdt2d'],
       noDiscovery: true
     }
   },
@@ -262,7 +275,7 @@ const vitestConfig = getVitestConfig({
         fileParallelism: false,
         setupFiles: ['./test/utils/browser-process-shim.mjs'],
         include: runBrowserBenchmarks
-          ? browserBenchmarkTestPatterns
+          ? benchmarkIncludes
           : browserIncludePatterns,
         exclude: runBrowserBenchmarks ? excludePatterns : browserExcludePatterns
       }
@@ -279,7 +292,7 @@ const vitestConfig = getVitestConfig({
         fileParallelism: false,
         setupFiles: ['./test/utils/browser-process-shim.mjs'],
         include: runBrowserBenchmarks
-          ? browserBenchmarkTestPatterns
+          ? benchmarkIncludes
           : browserIncludePatterns,
         exclude: runBrowserBenchmarks ? excludePatterns : browserExcludePatterns
       }

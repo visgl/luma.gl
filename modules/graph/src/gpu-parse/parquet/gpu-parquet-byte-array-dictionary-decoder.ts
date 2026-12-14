@@ -2,24 +2,21 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {
-  GPUByteRangeGather,
-  GPUCommandGraph,
-  GPUScan,
-  GPUUint32Gather,
-  createTransientView,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-core';
+import {GPUByteRangeGather} from '../../gpu-primitives/gpu-byte-range-gather';
+import {GPUCommandGraph, type GPUGraphDataView} from '../../api/graph/commands/gpu-command-graph';
+import {GPUScan} from '../../gpu-primitives/gpu-scan';
+import {GPUUint32Gather} from '../../gpu-primitives/gpu-uint32-gather';
+import {createTransientView} from '../../api/graph/utils/graph-data-view-utils';
 
 export type GPUParquetByteArrayDictionaryDecoderProps = {
   id?: string;
-  dictionary: GraphDataView<'uint32'>;
-  dictionaryLengths: GraphDataView<'uint32'>;
-  dictionaryOffsets: GraphDataView<'uint32'>;
-  indices: GraphDataView<'uint32'>;
-  outputLengths: GraphDataView<'uint32'>;
-  outputOffsets: GraphDataView<'uint32'>;
-  output: GraphDataView<'uint32'>;
+  dictionary: GPUGraphDataView<'uint32'>;
+  dictionaryLengths: GPUGraphDataView<'uint32'>;
+  dictionaryOffsets: GPUGraphDataView<'uint32'>;
+  indices: GPUGraphDataView<'uint32'>;
+  outputLengths: GPUGraphDataView<'uint32'>;
+  outputOffsets: GPUGraphDataView<'uint32'>;
+  output: GPUGraphDataView<'uint32'>;
   dictionaryByteLength: number;
   outputByteCapacity: number;
 };

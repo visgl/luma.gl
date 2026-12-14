@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, luma} from '@luma.gl/core';
+import {Buffer, luma} from '@luma.gl/core/api';
 import {webgpuAdapter, WebGPUDevice} from '@luma.gl/core/webgpu';
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import {GPUCommandGraph} from '@luma.gl/graph/api';
 import {GPURigidBodyWorld} from '@luma.gl/graph/gpu-physics';
 import {ThreeBufferBridge} from '@luma.gl/three/interop';
 import {

@@ -2,13 +2,15 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Buffer, Device, RenderPass, TextureFormatColor} from '@luma.gl/core';
-import {GroupNode, ModelNode} from '@luma.gl/engine';
-import type {DynamicTexture} from '@luma.gl/core/dynamic';
-import type {Geometry} from '@luma.gl/engine';
-import {createPBRMaterial, createPBRModel} from '@luma.gl/engine/lighting';
-import type {PBRMaterialUniforms} from '@luma.gl/shaders';
-import type {LightingProps, PBRProjectionProps} from '@luma.gl/shaders';
+import type {Buffer, Device, RenderPass, TextureFormatColor} from '@luma.gl/core/api';
+import {GroupNode, ModelNode} from '@luma.gl/engine/scenegraph';
+import type {DynamicTexture} from '@luma.gl/graph/api';
+import type {Geometry} from '@luma.gl/engine/api';
+import {getPBRProjectionProps} from './pbr-projection';
+import {createPBRModel} from '@luma.gl/engine/lighting';
+import {createPBRMaterial} from '@luma.gl/engine/materials';
+import type {PBRMaterialUniforms} from '@luma.gl/shaders/modules';
+import type {LightingProps, PBRProjectionProps} from '@luma.gl/shaders/modules';
 import {Matrix4} from '@math.gl/core/matrix';
 
 /** Creates a lit mesh from geometry with positions, normals, and a UV set. */
@@ -64,7 +66,9 @@ export function createPBRMesh(
     }
   });
 
-  return new ModelNode({model, managedResources: [material]});
+  const node = new ModelNode({model});
+  node.takeOwnershipOf(material);
+  return node;
 }
 
 /** Draws the PBR meshes with a shared camera and world-space lights. */
@@ -81,12 +85,7 @@ export function drawPBRScene(
       node.model.shaderInputs.setProps({
         lighting,
         pbrScene: {outputEncoding: 1},
-        pbrProjection: {
-          camera,
-          modelMatrix,
-          normalMatrix: new Matrix4(modelMatrix).invert().transpose(),
-          modelViewProjectionMatrix: new Matrix4(viewProjectionMatrix).multiplyRight(modelMatrix)
-        }
+        pbrProjection: getPBRProjectionProps(modelMatrix, viewProjectionMatrix, camera)
       });
       node.draw(renderPass);
     }

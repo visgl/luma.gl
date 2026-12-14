@@ -3,21 +3,25 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {GLTFPostprocessed} from '../types/gltf-postprocessed-schema';
-import {Buffer, type Device, Texture} from '@luma.gl/core';
+import {Buffer, type Device, Texture} from '@luma.gl/core/api';
 import {
   GroupNode,
   ModelNode,
   type SkinBinding,
   type SkinControllerProps,
   createSkinJointPaletteResource
-} from '@luma.gl/engine';
+} from '@luma.gl/engine/scenegraph';
 import {SKIN_MAX_JOINTS} from '@luma.gl/shaders';
 
 /** Inputs already produced by the canonical glTF scenegraph parser. */
 export type ParseGLTFSkinsProps = {
+  /** Device. */
   device: Device;
+  /** Postprocessed glTF asset used as the source. */
   gltf: GLTFPostprocessed;
+  /** Scenes. */
   scenes: readonly GroupNode[];
+  /** GlTF node index to node map. */
   gltfNodeIndexToNodeMap: ReadonlyMap<number, GroupNode>;
 };
 
@@ -26,6 +30,7 @@ export function parseGLTFSkins(props: ParseGLTFSkinsProps): SkinControllerProps 
   return {scenes: props.scenes, bindings: makeSkinBindings(props)};
 }
 
+/** Builds skin bindings. */
 function makeSkinBindings(props: ParseGLTFSkinsProps): SkinBinding[] {
   const {gltf, gltfNodeIndexToNodeMap} = props;
   const bindings: SkinBinding[] = [];
@@ -101,7 +106,16 @@ function makeSkinBindings(props: ParseGLTFSkinsProps): SkinBinding[] {
 /** Resolves both numeric and loaders.gl-postprocessed source skin references. */
 export function resolveGLTFSkinIndex(
   gltf: GLTFPostprocessed,
-  sourceSkin: number | {id?: string; joints?: readonly number[]; inverseBindMatrices?: unknown}
+  sourceSkin:
+    | number
+    | {
+        /** ID when supplied. */
+        id?: string;
+        /** Joints when supplied. */
+        joints?: readonly number[];
+        /** Matrices that transform mesh vertices into joint bind space. */
+        inverseBindMatrices?: unknown;
+      }
 ): number {
   if (typeof sourceSkin === 'number') {
     return sourceSkin;

@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it} from 'vitest';
-import {Buffer, type RenderPass} from '@luma.gl/core';
-import type {PickInfo} from '@luma.gl/engine';
+import {Buffer, type RenderPass} from '@luma.gl/core/api';
+import type {PickInfo} from '@luma.gl/engine/api';
 import {
   GPUSplatGraphRenderer,
   makeGPUSplatData,
@@ -219,8 +219,20 @@ it('GPUSplatGraphPicker reuses graph buffers and one GPU-visible indirect comman
     projectedRecordBuffer: {value: projectedRecordBuffer},
     sortedIndexBuffer: {value: sortedIndexBuffer},
     uniformBuffer: {value: uniformBuffer},
+    getPreparedDraw: {
+      value: () => ({
+        bindings: {
+          projectedRecords: projectedRecordBuffer,
+          sortedIds: sortedIndexBuffer,
+          graphUniforms: uniformBuffer
+        },
+        drawCommands: renderer.drawCommands,
+        batches: [...renderer.batches],
+        splatCapacity: renderer.capacity.splatCount
+      })
+    },
     capacity: {value: {splatCount: 3, batchCount: 2}},
-    encode: {
+    prepare: {
       value: () => {
         encodingCount++;
         return undefined;
@@ -345,8 +357,20 @@ it('GPUSplatGraphPicker serializes deferred readback across independently replac
     projectedRecordBuffer: {value: projectedRecordBuffer},
     sortedIndexBuffer: {value: sortedIndexBuffer},
     uniformBuffer: {value: uniformBuffer},
+    getPreparedDraw: {
+      value: () => ({
+        bindings: {
+          projectedRecords: projectedRecordBuffer,
+          sortedIds: sortedIndexBuffer,
+          graphUniforms: uniformBuffer
+        },
+        drawCommands: renderer.drawCommands,
+        batches: [...renderer.batches],
+        splatCapacity: renderer.capacity.splatCount
+      })
+    },
     capacity: {value: {splatCount: 1, batchCount: 1}},
-    encode: {
+    prepare: {
       value: () => {
         graphEncodingCount++;
         return undefined;
@@ -498,8 +522,20 @@ it('GPUSplatGraphMixedRenderer composites shared-depth meshes around one graph i
     projectedRecordBuffer: {value: projectedRecordBuffer},
     sortedIndexBuffer: {value: sortedIndexBuffer},
     uniformBuffer: {value: uniformBuffer},
+    getPreparedDraw: {
+      value: () => ({
+        bindings: {
+          projectedRecords: projectedRecordBuffer,
+          sortedIds: sortedIndexBuffer,
+          graphUniforms: uniformBuffer
+        },
+        drawCommands: renderer.drawCommands,
+        batches: [...renderer.batches],
+        splatCapacity: renderer.capacity.splatCount
+      })
+    },
     capacity: {value: {splatCount: 1, batchCount: 1}},
-    encode: {
+    prepare: {
       value: () => {
         graphEncodingCount++;
         return undefined;

@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type CanvasContext, type Device} from '@luma.gl/core';
-import {Model} from '@luma.gl/engine';
-import type {DrawCommandBuffer} from '@luma.gl/graph/gpu-core';
+import {Buffer, type CanvasContext, type Device} from '@luma.gl/core/api';
+import {Model} from '@luma.gl/engine/api';
+import type {DrawCommandBuffer} from '@luma.gl/graph/api';
 
 export type RasterLabDisplayMode = 'ndvi' | 'red' | 'near-infrared';
 export type RasterLabSmoothingMode = 'none' | 'gaussian' | 'box';
@@ -320,7 +320,8 @@ export class RasterLabRenderer {
   ): void {
     if (this.destroyed) return;
     const framebuffer = canvasContext.getCurrentFramebuffer();
-    const [canvasWidth, canvasHeight] = canvasContext.getDrawingBufferSize();
+    if (!framebuffer) return;
+    const {width: canvasWidth, height: canvasHeight} = framebuffer;
     const minimumX = Math.max(0, Math.floor(viewport.x));
     const minimumY = Math.max(0, Math.floor(viewport.y));
     const maximumX = Math.min(canvasWidth, Math.ceil(viewport.x + viewport.width));

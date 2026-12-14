@@ -1,3 +1,4 @@
+import {DepthInlineExample} from '@site/src/components/docs/depth-inline-example';
 import {BufferAtlas} from '@site/src/components/docs/buffer-atlas';
 import {GpuGuideDocsTabs} from '@site/src/components/docs/gpu-guide-docs-tabs';
 
@@ -11,9 +12,39 @@ For masks and per-sample tags, see [Stencil buffers](/docs/api-guide/gpu/stencil
 
 ## Canyon Echo
 
-Pull the relief angle slider to one side. Each point comes from a visible sample in one captured color and depth image. Look through the gaps behind the bridge to see which surfaces the camera never recorded.
+The cyan camera captured one color and depth image. Choose **Original image** to see what it saw, then **Orbit surface** to look behind the bridge. The dark gap there marks terrain the camera could not see.
+
+The demo uses each pixel’s depth to place it in 3D. It connects neighboring samples into triangles and skips triangles that cross a large depth change. This leaves the hidden parts of the canyon open.
 
 <BufferAtlas kind="canyon" />
+
+## Compare draw order and depth testing
+
+The two discs intersect. On the left, the last disc drawn covers the overlap. On the right,
+each fragment has to pass the depth test. Drag the divider across the intersection, then
+reverse the draw order. The nearer surface should still win on the right.
+
+<DepthInlineExample />
+
+Turn off **Write depth**. The first disc now leaves the cleared depth of 1 untouched, so
+the second disc passes everywhere it covers. Both sides follow draw order again.
+Drag either side to orbit both views. Hold Command or Ctrl while scrolling to zoom.
+
+## Reverse-Z
+
+When two distant surfaces round to the same depth, they can flicker as the camera moves.
+Reverse-Z maps distant surfaces toward zero, where floating-point depth values are closer together.
+
+The gold chevrons sit 0.05 units in front of a blue panel about 1,000 units away.
+Both views use `depth32float` and draw the chevrons first. On the left, conventional
+depth can round both surfaces to the same value. The panel wins ties and erases
+parts of the pattern. On the right, reverse-Z keeps the two depths distinct.
+
+<DepthInlineExample precision />
+
+Orbit the panel to see where the pattern breaks up. Move the near plane out toward
+100 to recover detail on the left. Moving it too far in a real scene would also clip
+nearby objects.
 
 ## Configure opaque rendering
 
@@ -50,7 +81,7 @@ Clearing to 1 starts each sample at the far end of the range. A closer fragment 
 | Decision | API | Effect |
 | --- | --- | --- |
 | Allocate storage | `FramebufferProps.depthStencilAttachment` | Choose `depth24plus` for ordinary rendering, `depth24plus-stencil8` when also using stencil, or `depth32float` for floating-point precision. Match attachment dimensions and sample counts. |
-| Declare attachment format | `parameters.depthFormat` | Use the same format as the pass attachment. Changing the pipeline format does not allocate storage. |
+| Declare attachment format | `parameters.depthFormat` | Use the same format as the pass attachment. On WebGPU, the engine selects a model pipeline for the current pass. It uses the configured format when the pass format is unknown and omits depth/stencil state for color-only passes. Changing the pipeline format does not allocate storage. |
 | Initialize or preserve depth | `RenderPassProps.clearDepth` | A number clears at pass start. `false` loads the existing attachment contents. |
 | Choose projection convention | `RenderPassProps.clipDepthMode` | Use the backend default or explicitly request a supported clip-space Z range. This setting does not change the projection matrix. |
 | Select visible samples | `parameters.depthCompare` | `less` and `greater` exclude ties. The corresponding `-equal` comparisons accept ties, including geometry at the clear value. |
@@ -69,6 +100,11 @@ Clearing to 1 starts each sample at the far end of the range. A closer fragment 
 
 Shader-defined clip planes are another capability. WebGPU exposes `clip-distances` and WebGL exposes `shader-clip-cull-distance-webgl` through `WEBGL_clip_cull_distance`. Use these when geometry must be clipped against application-defined planes.
 
+When mixing luma.gl render passes with a shared WebGL context, set the clip origin and depth
+mode through the tracked `setGLParameters` API. Direct calls on `EXT_clip_control` bypass that
+state tracking. See the [WebGL2 feature mappings](/docs/packages/core/webgl#devicefeatures) for
+the extension names.
+
 ### Check which operations are available
 
 The two `-webgl` flags below identify luma.gl capabilities named for their WebGL extensions. Both are true on WebGPU because WebGPU provides the corresponding operations in core. Use them directly in `device.features.has(...)`. WebGPU's fixed clip convention supports zero-to-one depth; it cannot switch to negative-one-to-one or change the clip origin through these flags.
@@ -82,7 +118,7 @@ The two `-webgl` flags below identify luma.gl capabilities named for their WebGL
 
 ## Depth formats and sampling
 
-WebGPU defines four core depth attachment formats. `depth16unorm` stores 16-bit fixed-point depth. `depth24plus` allows an implementation-selected representation with at least 24 bits of precision, and `depth24plus-stencil8` adds an 8-bit stencil aspect. Use `depth32float` to guarantee floating-point depth for reverse-Z. If both 32-bit float depth and stencil are needed on WebGPU, request `'depth32float-stencil8'` when creating the device and check that it was enabled. The format table shows luma.gl's per-device capabilities. [Texture formats](/docs/api-reference/core/texture-formats) · [WebGPU depth/stencil formats](https://gpuweb.github.io/gpuweb/#depth-formats)
+WebGPU defines four core depth attachment formats. `depth16unorm` stores 16-bit fixed-point depth. `depth24plus` allows an implementation-selected representation with at least 24 bits of precision, and `depth24plus-stencil8` adds an 8-bit stencil aspect. Use `depth32float` to guarantee floating-point depth for reverse-Z. If both 32-bit float depth and stencil are needed on WebGPU, request `'depth32float-stencil8'` when creating the device and check that it was enabled. The format table shows luma.gl's per-device capabilities. [Texture formats](/docs/packages/core/shadertypes/texture-formats) · [WebGPU depth/stencil formats](https://gpuweb.github.io/gpuweb/#depth-formats)
 
 For a shadow map, render depth from the light's projection. In the lighting pass, sample the depth aspect with a comparison sampler (WGSL `textureSampleCompare`, GLSL ES `sampler2DShadow`). Set the sampler comparison for the convention used to render the shadow map. For numeric depth, use a depth texture load or ordinary depth sample. A multisampled depth attachment stores separate samples. WebGPU's color resolve target does not resolve depth. Choose the sample or reduction your later pass needs. The depth representation of `depth24plus` is opaque on WebGPU, so direct depth-aspect buffer copies are unavailable. [WebGPU depth texture access](https://gpuweb.github.io/gpuweb/#depth-formats)
 
@@ -98,7 +134,7 @@ When the shader can guarantee the final depth only increases or only decreases r
 
 For an opaque pass followed by transparent geometry, draw opaque surfaces with depth writes enabled. Begin the second pass on the same framebuffer with `clearColor: false`, `clearDepth: false` and `depthReadOnly: true`. Use the same projection convention and depth comparison, turn off depth writes, and configure blending for the transparent draws. When using conventional alpha blending, sort those draws back to front. Clearing depth again would let transparent fragments behind opaque surfaces pass.
 
-## Reverse-Z
+## Configure reverse-Z
 
 Perspective depth concentrates precision near the camera. Two distant surfaces can round to the same stored value and flicker as the camera moves. Moving the near plane farther from the eye improves conventional precision. For large depth ranges, a reversed projection paired with floating-point storage places distant depths close to zero, where representable floats are closer together.
 
@@ -157,4 +193,4 @@ device.submit();
 | An overlay appears through the scene | Reuse the opaque pass's depth attachment and load its contents in the overlay pass. |
 | A sampled depth texture looks almost uniformly bright or dark | Perspective depth is nonlinear. Reconstruct view-space distance with the projection used to write the texture. For the infinite reverse-Z matrix above, distance is `near / depth` for positive depth. |
 
-See the [framebuffer reference](/docs/api-reference/core/resources/framebuffer), [render pass reference](/docs/api-reference/core/resources/render-pass), and [pipeline parameter reference](/docs/api-reference/core/parameters) for the full property definitions.
+See the [framebuffer reference](/docs/packages/core/api/resources/framebuffer), [render pass reference](/docs/packages/core/api/resources/render-pass), and [pipeline parameter reference](/docs/packages/core/api/parameters) for the full property definitions.

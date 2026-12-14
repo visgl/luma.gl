@@ -3,23 +3,30 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
-import type {CommandEncoder} from '@luma.gl/core';
-import type {GPUVector} from '@luma.gl/graph/gpu-data';
+import {graphDispose} from '../utils/graph-dispose';
+import type {CommandEncoder} from '@luma.gl/core/api';
+import {type GPUVector} from '../api/data/gpu-vector';
+import {type GPUTypeMap} from '../api/tables/gpu-schema';
 import {
-  GPUScan,
-  createTransientView,
-  getViewElementOffset,
+  gpuCommandGraphContribution,
+  type GPUCommandGraphContribution
+} from '../api/graph/commands/gpu-command-node';
+import {GPUScan} from '../gpu-primitives/gpu-scan';
+import {GPUScanUint64} from '../gpu-primitives/gpu-uint64-scan';
+import {createTransientView, getViewElementOffset} from '../api/graph/utils/graph-data-view-utils';
+import {
   type CompiledGPUCommandGraph,
   type GPUCommandGraph,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-core';
-import type {GPUTypeMap} from '@luma.gl/graph/gpu-tables';
+  type GPUGraphDataView
+} from '../api/graph/commands/gpu-command-graph';
 import type {GPUDataFrame} from './gpu-data-frame';
 import {
   assertCompatibleGPUDataFrameJoinDictionaries,
   type GPUDataFrameJoinType
 } from './gpu-join-query';
 import {
+  getGPUDataFrameCountWord,
+  type GPUDataFrameBoundedRowCounts,
   addGPUAnalyticsWordPass,
   createGPUAnalyticsOutputVector,
   validateGPUAnalyticsOutputLength,
@@ -43,42 +50,58 @@ export type GPUDataFrameJoinPairsOptions<
   keys: readonly Readonly<{left: Left; right: Right}>[];
   /** Maximum number of pairs to publish across all source batches. */
   capacity: number;
-  /** Right candidate strategy. Auto indexes larger right inputs that fit one binding. */
+  /** Right candidate strategy. Auto indexes larger right inputs in bounded segments. */
   strategy?: 'auto' | 'tiled' | 'indexed';
+  /** Optional maximum right tuples per index segment, capped by device binding limits. */
+  maxIndexRows?: number;
   /** Join semantics. Defaults to inner. */
   type?: GPUDataFrameJoinType;
 }>;
 
-/** Reusable join graph and its GPU-resident row-pair output vectors. */
-export class CompiledGPUDataFrameJoinPairs {
+type GPUDataFrameJoinPairOutputs = {
   /** Left source row IDs in left-batch and row order. */
   readonly leftRowIndices: GPUVector<'uint32'>;
   /** Right source row IDs in right-batch and row order within each left row. */
   readonly rightRowIndices: GPUVector<'uint32'>;
   /** Right ID validity, independent of the bit pattern used for missing IDs. */
   readonly rightValidity: GPUVector<'uint32'>;
-  /** Three uint32 words containing required count, published count, and 0/1 overflow. */
+  /** Required count low word, published count, overflow flag, and optional required count high word. */
   readonly counts: GPUVector<'uint32'>;
-  /** Candidate strategy chosen for this compilation. */
+  /** Candidate strategy selected for the join. */
   readonly strategy: 'tiled' | 'indexed';
-  /** Owns the transient join graph. */
-  private readonly graph: CompiledGPUCommandGraph<GPUDataFrameQueryParameters>;
-  /** Retains key buffers across application-side source destruction. */
-  private readonly retained: readonly {destroy(): void}[];
-  /** Makes destruction idempotent. */
+};
+
+/** Graph-owned join pair outputs, available to downstream passes in the same graph. */
+export type GPUDataFrameJoinPairsContribution = GPUDataFrameJoinPairOutputs & {
+  /** Count words borrowed from this contribution's packed diagnostics. */
+  readonly rowCounts: GPUDataFrameBoundedRowCounts;
+};
+
+/** Reusable join graph and its GPU-resident row-pair output vectors. */
+export class CompiledGPUDataFrameJoinPairs implements GPUDataFrameJoinPairOutputs {
+  /** Left source row IDs in left-batch and row order. */
+  readonly leftRowIndices: GPUVector<'uint32'>;
+  /** Right source row IDs in right-batch and row order within each left row. */
+  readonly rightRowIndices: GPUVector<'uint32'>;
+  /** Right ID validity, independent of the bit pattern used for missing IDs. */
+  readonly rightValidity: GPUVector<'uint32'>;
+  /** Required count low word, published count, overflow flag, and optional required count high word. */
+  readonly counts: GPUVector<'uint32'>;
+  /** Candidate strategy selected for the join. */
+  readonly strategy: 'tiled' | 'indexed';
   private destroyed = false;
 
   /** @internal */
   constructor(
-    graph: CompiledGPUCommandGraph<GPUDataFrameQueryParameters>,
-    retained: readonly {destroy(): void}[],
-    outputs: readonly GPUVector<'uint32'>[],
-    strategy: 'tiled' | 'indexed'
+    private readonly graph: CompiledGPUCommandGraph<GPUDataFrameQueryParameters>,
+    private readonly contribution: GPUCommandGraphContribution<GPUDataFrameJoinPairsContribution>
   ) {
-    this.graph = graph;
+    const {leftRowIndices, rightRowIndices, rightValidity, counts, strategy} = contribution.result;
+    this.leftRowIndices = leftRowIndices;
+    this.rightRowIndices = rightRowIndices;
+    this.rightValidity = rightValidity;
+    this.counts = counts;
     this.strategy = strategy;
-    this.retained = retained;
-    [this.leftRowIndices, this.rightRowIndices, this.rightValidity, this.counts] = outputs;
   }
 
   /** Encodes a fresh join into an application-owned encoder. */
@@ -87,16 +110,50 @@ export class CompiledGPUDataFrameJoinPairs {
     return this.graph.encode(encoder, {parameters: {}});
   }
 
+  /** Releases this object at scope exit. */
+  [graphDispose](): void {
+    this.destroy();
+  }
+
   /** Releases outputs, temporary storage, and retained inputs. */
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
-    this.graph.destroy();
-    this.leftRowIndices.destroy();
-    this.rightRowIndices.destroy();
-    this.rightValidity.destroy();
-    this.counts.destroy();
-    for (const source of this.retained) source.destroy();
+    try {
+      this.graph.destroy();
+    } finally {
+      this.contribution.destroy?.();
+    }
+  }
+}
+
+/** An immutable repeated-key or composite join over two existing GPU dataframes. */
+export class GPUDataFrameJoinPairsQuery<Left extends GPUTypeMap, Right extends GPUTypeMap> {
+  private readonly options: GPUDataFrameJoinPairsOptions<keyof Left & string, keyof Right & string>;
+
+  constructor(
+    private readonly left: GPUDataFrame<Left>,
+    private readonly right: GPUDataFrame<Right>,
+    options: GPUDataFrameJoinPairsOptions<keyof Left & string, keyof Right & string>
+  ) {
+    this.options = Object.freeze({
+      ...options,
+      keys: Object.freeze(options.keys.map(key => Object.freeze({...key})))
+    });
+    Object.freeze(this);
+  }
+
+  /** Adds both matching and bounded publication passes to an enclosing command graph. */
+  [gpuCommandGraphContribution](
+    graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
+    {id}: {id: string}
+  ): GPUCommandGraphContribution<GPUDataFrameJoinPairsContribution> {
+    return addGPUDataFrameJoinPairsToGraph(this.left, this.right, this.options, graph, id);
+  }
+
+  /** Compiles this join as its own reusable execution. */
+  compile(graph: GPUCommandGraph<GPUDataFrameQueryParameters>): CompiledGPUDataFrameJoinPairs {
+    return compileGPUDataFrameJoinPairs(this.left, this.right, this.options, graph);
   }
 }
 
@@ -110,8 +167,37 @@ export function compileGPUDataFrameJoinPairs<Left extends GPUTypeMap, Right exte
   left: GPUDataFrame<Left>,
   right: GPUDataFrame<Right>,
   options: GPUDataFrameJoinPairsOptions<keyof Left & string, keyof Right & string>,
-  graph: GPUCommandGraph<GPUDataFrameQueryParameters>
+  graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
+  leftSelection?: keyof Left & string,
+  rightSelection?: keyof Right & string
 ): CompiledGPUDataFrameJoinPairs {
+  const contribution = addGPUDataFrameJoinPairsToGraph(
+    left,
+    right,
+    options,
+    graph,
+    'join-pairs',
+    leftSelection,
+    rightSelection
+  );
+  try {
+    return new CompiledGPUDataFrameJoinPairs(graph.compile(), contribution);
+  } catch (error) {
+    contribution.destroy?.();
+    throw error;
+  }
+}
+
+/** Adds bounded join passes and their owned outputs before graph compilation. @internal */
+export function addGPUDataFrameJoinPairsToGraph<Left extends GPUTypeMap, Right extends GPUTypeMap>(
+  left: GPUDataFrame<Left>,
+  right: GPUDataFrame<Right>,
+  options: GPUDataFrameJoinPairsOptions<keyof Left & string, keyof Right & string>,
+  graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
+  id: string,
+  leftSelection?: keyof Left & string,
+  rightSelection?: keyof Right & string
+): GPUCommandGraphContribution<GPUDataFrameJoinPairsContribution> {
   /** Validated operation selects whether to emit every match or one existence result. */
   const type = options.type ?? 'inner';
   /** The output allocation never exceeds this number of pairs. */
@@ -121,12 +207,16 @@ export function compileGPUDataFrameJoinPairs<Left extends GPUTypeMap, Right exte
   if (!Number.isSafeInteger(capacity) || capacity < 0 || capacity > MAXIMUM_UINT32)
     throw new Error('GPU join pair capacity must fit uint32');
   if (!keys.length || keys.length > 4) throw new Error('GPU join pairs requires one to four keys');
+  if (left.numRows > MAXIMUM_UINT32 || right.numRows > MAXIMUM_UINT32)
+    throw new Error('GPU join input row counts must fit uint32');
   /** Guard prefix sums against overflow before allocating or scheduling any work. */
   const maximumPairs =
     left.numRows * (type === 'semi' || type === 'anti' ? 1 : Math.max(1, right.numRows));
-  if (maximumPairs > MAXIMUM_UINT32)
-    throw new Error('GPU join pair count upper bound exceeds uint32');
-  validateGPUAnalyticsOutputLength(graph, Math.max(capacity, 3));
+  /** Switches to split-word counts only when the worst-case pair count needs them. */
+  const wideCounts = maximumPairs > MAXIMUM_UINT32;
+  /** Preserves the three-word layout for joins that fit in uint32. */
+  const countWords = wideCounts ? 4 : 3;
+  validateGPUAnalyticsOutputLength(graph, Math.max(capacity, countWords));
   validateGPUAnalyticsSource(
     left,
     keys.map(key => key.left)
@@ -169,36 +259,45 @@ export function compileGPUDataFrameJoinPairs<Left extends GPUTypeMap, Right exte
         first + Math.max(0, batch.numRows - 1) > MAXIMUM_UINT32
       )
         throw new Error('GPU join pair source rows must fit uint32');
-      if (batch.numRows) validateGPUAnalyticsOutputLength(graph, batch.numRows * (keys.length + 1));
       offset += batch.numRows;
     }
   }
 
-  /** One staged indexed tuple includes the validity and original row-ID words. */
-  const stagedWords = right.numRows * (keys.length + 2);
-  /** The contiguous index must fit both buffer size and storage binding limits. */
-  const indexFits =
-    stagedWords * 4 <=
-    Math.min(graph.device.limits.maxBufferSize, graph.device.limits.maxStorageBufferBindingSize);
-  if (options.strategy === 'indexed' && !indexFits)
-    throw new Error('GPU join pair index exceeds the GPU storage binding limit');
-  /** Auto retains the tiled path for small or oversize builds. */
+  /** Each segment stages one validity word and one original ID alongside the key. */
+  const maximumIndexRows = Math.floor(
+    Math.min(graph.device.limits.maxBufferSize, graph.device.limits.maxStorageBufferBindingSize) /
+      (4 * (keys.length + 2))
+  );
+  /** Caller-provided row bound before device limits are applied. */
+  const configuredIndexRows = options.maxIndexRows ?? maximumIndexRows;
+  if (!Number.isSafeInteger(configuredIndexRows) || configuredIndexRows < 1)
+    throw new Error('GPU join index segment size must be a positive integer');
+  /** Effective number of staged tuples in one index binding. */
+  const indexRows = Math.min(maximumIndexRows, configuredIndexRows);
+  /** Indexes large or explicitly indexed right inputs instead of scanning raw tiles. */
   const indexRight =
     right.numRows > 0 &&
-    indexFits &&
     (options.strategy === 'indexed' ||
       (options.strategy !== 'tiled' && right.numRows > RIGHT_TILE_SIZE));
 
-  /** Lease only the key columns used by this compiled graph. */
+  /** Borrow only the key columns used by this compiled graph. */
   const retained: {destroy(): void}[] = [];
   /** Each independently allocated vector is tracked immediately for error cleanup. */
   const outputs: GPUVector<'uint32'>[] = [];
+  const destroy = () => {
+    for (const vector of outputs.splice(0)) vector.destroy();
+    for (const source of retained.splice(0)) source.destroy();
+  };
   try {
     /** Borrowed projection that keeps the left key buffers alive. */
-    const leftSource = left.select([...new Set(keys.map(key => key.left))]);
+    const leftSource = left.select([
+      ...new Set([...keys.map(key => key.left), ...(leftSelection ? [leftSelection] : [])])
+    ]);
     retained.push(leftSource);
     /** Borrowed projection that keeps the right key buffers alive. */
-    const rightSource = right.select([...new Set(keys.map(key => key.right))]);
+    const rightSource = right.select([
+      ...new Set([...keys.map(key => key.right), ...(rightSelection ? [rightSelection] : [])])
+    ]);
     retained.push(rightSource);
     /** Dense outputs sized by capacity plus fixed-size diagnostics. */
     const [leftRows, rightRows, rightValidity, counts] = (
@@ -206,70 +305,130 @@ export function compileGPUDataFrameJoinPairs<Left extends GPUTypeMap, Right exte
         ['left', capacity],
         ['right', capacity],
         ['right-validity', capacity],
-        ['counts', 3]
+        ['counts', countWords]
       ] as const
     ).map(([name, length]) => {
       /** Owned output allocated and tracked before its graph import. */
       const vector = createGPUAnalyticsOutputVector(
         graph.device,
-        'join-pairs-' + name,
+        id + '-' + name,
         'uint32',
         length
       );
       outputs.push(vector);
-      return graph.importGPUVector('join-pairs-' + name, vector).data[0];
+      return graph.importGPUVector(id + '-' + name, vector).data[0];
     });
     /** Packed tuples in left input batch order. */
     const leftBatches = prepareBatches(
       graph,
-      'join-pairs-left',
+      id + '-left',
       leftSource,
       keys.map(key => key.left),
       domains.map(({mixedInteger}) => mixedInteger),
-      domains.map(({leftTarget}) => leftTarget)
+      domains.map(({leftTarget}) => leftTarget),
+      leftSelection
     );
     /** Packed tuples in right input batch order. */
     const rightBatches = prepareBatches(
       graph,
-      'join-pairs-right',
+      id + '-right',
       rightSource,
       keys.map(key => key.right),
       domains.map(({mixedInteger}) => mixedInteger),
-      domains.map(({rightTarget}) => rightTarget)
+      domains.map(({rightTarget}) => rightTarget),
+      rightSelection
     );
-    /** Build one shared right-side index for all left probe batches. */
-    const index = indexRight ? buildGPUJoinPairIndex(graph, rightBatches, keys.length) : undefined;
+    /** Build right-side segments in source order and share them across every left probe batch. */
+    const indexes = indexRight
+      ? buildIndexSegments(graph, rightBatches, keys.length, indexRows, id)
+      : [];
     addGPUAnalyticsWordPass(
       graph,
-      'join-pairs-reset',
+      id + '-reset',
       1,
       {counts: {view: counts, access: 'write'}},
-      'counts[0] = 0u; counts[1] = 0u; counts[2] = 0u;'
+      `counts[0] = 0u; counts[1] = 0u; counts[2] = 0u;${wideCounts ? ' counts[3] = 0u;' : ''}`
     );
     for (const [batchIndex, batch] of leftBatches.entries()) {
       addBatchJoin(
         graph,
-        'join-pairs-' + batchIndex,
+        id + '-' + batchIndex,
         batch,
         rightBatches,
         keys.length,
         type,
         capacity,
         {leftRows, rightRows, rightValidity, counts},
-        index
+        indexes,
+        wideCounts
       );
     }
-    return new CompiledGPUDataFrameJoinPairs(
-      graph.compile(),
-      retained,
-      outputs,
-      index ? 'indexed' : 'tiled'
-    );
+    const [leftRowIndices, rightRowIndices, rightIdValidity, pairCounts] = outputs;
+    return {
+      result: {
+        leftRowIndices,
+        rightRowIndices,
+        rightValidity: rightIdValidity,
+        counts: pairCounts,
+        rowCounts: getGPUJoinPairRowCounts(graph, counts, capacity),
+        strategy: indexes.length ? 'indexed' : 'tiled'
+      },
+      destroy
+    };
   } catch (error) {
-    for (const vector of outputs) vector.destroy();
-    for (const source of retained) source.destroy();
+    destroy();
     throw error;
   }
+}
+
+/** Maps the packed join diagnostics to named views without allocating a new buffer. @internal */
+export function getGPUJoinPairRowCounts(
+  graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
+  counts: GPUGraphDataView<'uint32'>,
+  capacity: number
+): GPUDataFrameBoundedRowCounts {
+  return {
+    capacity,
+    requiredLow: getGPUDataFrameCountWord(graph, counts, 0),
+    published: getGPUDataFrameCountWord(graph, counts, 1),
+    overflow: getGPUDataFrameCountWord(graph, counts, 2),
+    ...(counts.length === 4 ? {requiredHigh: getGPUDataFrameCountWord(graph, counts, 3)} : {})
+  };
+}
+
+/** Groups ordered right tuples into independently bindable indexes. */
+function buildIndexSegments(
+  graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
+  batches: readonly GPUJoinPairBatch[],
+  keyCount: number,
+  maximumRows: number,
+  id: string
+): GPUJoinPairIndex[] {
+  /** Completed indexes in original right source order. */
+  const indexes: GPUJoinPairIndex[] = [];
+  /** Borrowed tuple spans waiting to be staged in the next index. */
+  let segment: GPUJoinPairBatch[] = [];
+  /** Number of tuples already assigned to the open segment. */
+  let rows = 0;
+  for (const batch of batches) {
+    for (let offset = 0; offset < batch.length; ) {
+      /** Span ends at either the source-batch or index-segment boundary. */
+      const length = Math.min(batch.length - offset, maximumRows - rows);
+      segment.push({keys: batch.keys, first: batch.first + offset, offset, length});
+      offset += length;
+      rows += length;
+      if (rows === maximumRows) {
+        indexes.push(
+          buildGPUJoinPairIndex(graph, segment, keyCount, id + '-index-' + indexes.length)
+        );
+        segment = [];
+        rows = 0;
+      }
+    }
+  }
+  if (rows)
+    indexes.push(buildGPUJoinPairIndex(graph, segment, keyCount, id + '-index-' + indexes.length));
+  return indexes;
 }
 
 /** Packs one tuple per source row, preserving batches and original row offsets. */
@@ -279,7 +438,8 @@ function prepareBatches<Source extends GPUTypeMap>(
   source: GPUDataFrame<Source>,
   names: readonly (keyof Source & string)[],
   mixed: readonly boolean[],
-  integerTargets: readonly ('sint32' | 'uint32' | undefined)[]
+  integerTargets: readonly ('sint32' | 'uint32' | undefined)[],
+  selectionColumn?: keyof Source & string
 ): GPUJoinPairBatch[] {
   /** Words per tuple, including the initial eligibility word. */
   const stride = names.length + 1;
@@ -292,6 +452,16 @@ function prepareBatches<Source extends GPUTypeMap>(
       ? graph.importGPUVector(id + '-validity-' + index, source.validity[name]!)
       : undefined
   }));
+  /** A packed composite tuple can exceed a binding before any individual input column does. */
+  const maximumRows = Math.floor(
+    Math.min(graph.device.limits.maxBufferSize, graph.device.limits.maxStorageBufferBindingSize) /
+      (stride * 4)
+  );
+  /** Optional publication mask supplied by a bounded upstream stage. */
+  const selection =
+    selectionColumn && source.numRows
+      ? graph.importGPUVector(id + '-selection', source.table.gpuVectors[selectionColumn])
+      : undefined;
   /** Prepared nonempty batches in source order. */
   const batches: GPUJoinPairBatch[] = [];
   /** Fallback source row offset for batches without explicit provenance. */
@@ -301,40 +471,50 @@ function prepareBatches<Source extends GPUTypeMap>(
     const first = batch.sourceInfo?.sourceRowIndexOffset ?? offset;
     offset += batch.numRows;
     if (!batch.numRows) continue;
-    /** Stable graph prefix for this source batch. */
-    const batchId = id + '-' + batchIndex;
-    /** Source-aligned tuple storage shared by its component passes. */
-    const packed = createTransientView(graph, batchId, 'uint32', stride * batch.numRows);
-    for (const [keyIndex, column] of columns.entries()) {
-      /** The packed source key component for this batch. */
-      const values = column.vector!.data[batchIndex];
-      /** Explicit validity for a nullable key component. */
-      const validity = column.validity?.data[batchIndex];
-      /** Float32 normalizes signed zero and excludes NaN keys. */
-      const floating = values.format === 'float32';
-      /** Mixed float keys only match representable integral values exactly. */
-      const integerTarget = integerTargets[keyIndex];
-      addGPUAnalyticsWordPass(
-        graph,
-        batchId + '-key-' + keyIndex,
-        batch.numRows,
-        {
-          values: {view: values, access: 'read'},
-          packed: {view: packed, access: keyIndex ? 'read-write' : 'write'},
-          ...(validity ? {validity: {view: validity, access: 'read' as const}} : {})
-        },
-        `
+    for (let start = 0; start < batch.numRows; start += maximumRows) {
+      /** Stable graph prefix for this source batch. */
+      const batchId = id + '-' + batchIndex + '-' + start;
+      /** Length of packed storage for this part of the original source batch. */
+      const length = Math.min(batch.numRows - start, maximumRows);
+      /** Source-aligned tuple storage shared by its component passes. */
+      const packed = createTransientView(graph, batchId, 'uint32', stride * length);
+      for (const [keyIndex, column] of columns.entries()) {
+        /** The packed source key component for this batch. */
+        const values = column.vector!.data[batchIndex];
+        /** Explicit validity for a nullable key component. */
+        const validity = column.validity?.data[batchIndex];
+        /** Float32 normalizes signed zero and excludes NaN keys. */
+        const floating = values.format === 'float32';
+        /** Mixed float keys only match representable integral values exactly. */
+        const integerTarget = integerTargets[keyIndex];
+        /** Reads publication state once, while packing the first key component. */
+        const mask = keyIndex === 0 ? selection?.data[batchIndex] : undefined;
+        addGPUAnalyticsWordPass(
+          graph,
+          batchId + '-key-' + keyIndex,
+          length,
+          {
+            values: {view: values, access: 'read'},
+            packed: {view: packed, access: keyIndex ? 'read-write' : 'write'},
+            ...(validity ? {validity: {view: validity, access: 'read' as const}} : {}),
+            ...(mask ? {mask: {view: mask, access: 'read' as const}} : {})
+          },
+          `
 let row = index * ${stride}u;
-let rawKey = values[${getViewElementOffset(values)}u + index];
+let sourceRow = ${start}u + index;
+let rawKey = values[${getViewElementOffset(values)}u + sourceRow];
 ${integerTarget ? makeGPUFloatJoinKeySource(integerTarget) : 'let key = rawKey;'}
-let valid = ${validity ? `validity[${getViewElementOffset(validity)}u + index] != 0u` : 'true'};
+let valid = ${validity ? `validity[${getViewElementOffset(validity)}u + sourceRow] != 0u` : 'true'};
 ${floating && !integerTarget ? 'let magnitude = key & 0x7fffffffu;' : ''}
 packed[row + ${keyIndex + 1}u] = ${floating && !integerTarget ? 'select(key, 0u, magnitude == 0u)' : 'key'};
+${keyIndex ? 'if (packed[row] == 2u) { return; }' : ''}
+${mask ? `if (mask[${getViewElementOffset(mask)}u + sourceRow] == 0u) { packed[row] = 2u; return; }` : ''}
 packed[row] = select(0u, 1u, valid${keyIndex ? ' && packed[row] != 0u' : ''}${integerTarget ? ' && fits' : floating ? ' && magnitude <= 0x7f800000u' : ''}${mixed[keyIndex] ? ' && key <= 0x7fffffffu' : ''});
 `
-      );
+        );
+      }
+      batches.push({keys: packed, length, first: first + start});
     }
-    batches.push({keys: packed, length: batch.numRows, first});
   }
   return batches;
 }
@@ -348,8 +528,9 @@ function addBatchJoin(
   keyCount: number,
   type: GPUDataFrameJoinType,
   capacity: number,
-  output: Record<'leftRows' | 'rightRows' | 'rightValidity' | 'counts', GraphDataView<'uint32'>>,
-  index?: GPUJoinPairIndex
+  output: Record<'leftRows' | 'rightRows' | 'rightValidity' | 'counts', GPUGraphDataView<'uint32'>>,
+  indexes: readonly GPUJoinPairIndex[],
+  wideCounts: boolean
 ): void {
   /** Exact candidate matches per left source row. */
   const counts = createTransientView(graph, id + '-match-counts', 'uint32', left.length);
@@ -376,40 +557,33 @@ function addBatchJoin(
   ).join(' && ');
   /** Semi and anti joins only need the first match. */
   const existence = type === 'semi' || type === 'anti';
-  /** Indexed probes share two read-only sidecars in both count and scatter passes. */
-  const indexBindings: Record<string, {view: GraphDataView<'uint32'>; access: 'read'}> = index
-    ? {
-        candidateHashes: {view: index.hashes, access: 'read' as const},
-        candidateOrdinals: {view: index.ordinals, access: 'read' as const}
-      }
-    : {};
-  /** Indexed candidates use the sorted permutation; tiles preserve the original nested scan. */
-  const tiles = index
-    ? [
-        {
-          batch: {keys: index.tuples, length: index.length, first: 0},
-          id: id + '-indexed',
-          start: 0,
-          end: index.length
-        }
-      ]
-    : rightBatches.flatMap((batch, batchIndex) => {
-        return Array.from({length: Math.ceil(batch.length / RIGHT_TILE_SIZE)}, (_, tileIndex) => {
-          /** First candidate in this tile. */
+  /** Indexed segments and tiles both preserve the order of original right rows. */
+  const candidates = indexes.length
+    ? indexes.map((index, position) =>
+        makeJoinCandidates(
+          {keys: index.tuples, length: index.length, first: 0},
+          keyCount,
+          id + '-indexed-' + position,
+          0,
+          index.length,
+          index
+        )
+      )
+    : rightBatches.flatMap((batch, batchIndex) =>
+        Array.from({length: Math.ceil(batch.length / RIGHT_TILE_SIZE)}, (_, tileIndex) => {
+          /** First tuple represented by the raw candidate tile. */
           const start = tileIndex * RIGHT_TILE_SIZE;
-          /** Exclusive end of this tile. */
-          const end = Math.min(start + RIGHT_TILE_SIZE, batch.length);
-          return {batch, id: id + '-right-' + batchIndex + '-' + tileIndex, start, end};
-        });
-      });
-  /** Hash probing supplies candidate bounds before full tuple equality checks. */
-  const probe = index ? makeGPUJoinPairProbeSource(keyCount, index.length) : '';
-  /** Indexed storage retains each original right row ID as the final tuple word. */
-  const rowAddress = index
-    ? `candidateOrdinals[candidate] * ${stride + 1}u`
-    : `candidate * ${stride}u`;
+          return makeJoinCandidates(
+            batch,
+            keyCount,
+            id + '-right-' + batchIndex + '-' + tileIndex,
+            start,
+            Math.min(start + RIGHT_TILE_SIZE, batch.length)
+          );
+        })
+      );
 
-  for (const tile of tiles) {
+  for (const tile of candidates) {
     addGPUAnalyticsWordPass(
       graph,
       tile.id + '-count',
@@ -418,16 +592,16 @@ function addBatchJoin(
         leftKeys: {view: left.keys, access: 'read'},
         rightKeys: {view: tile.batch.keys, access: 'read'},
         matches: matchCounts,
-        ...indexBindings
+        ...tile.bindings
       },
       `
 let leftRow = index * ${stride}u;
-if (leftKeys[leftRow] == 0u${existence ? ' || matches[index] != 0u' : ''}) { return; }
+if (leftKeys[leftRow] != 1u${existence ? ' || matches[index] != 0u' : ''}) { return; }
 var count = 0u;
-${probe}
-for (var candidate = ${index ? 'candidateStart' : tile.start + 'u'}; candidate < ${index ? 'candidateEnd' : tile.end + 'u'}; candidate++) {
-  let rightRow = ${rowAddress};
-  if (rightKeys[rightRow] != 0u && ${comparisons}) {
+${tile.probe}
+for (var candidate = ${tile.start}; candidate < ${tile.end}; candidate++) {
+  let rightRow = ${tile.rowAddress};
+  if (rightKeys[rightRow] == 1u && ${comparisons}) {
     count += 1u;
     ${existence ? 'break;' : ''}
   }
@@ -458,30 +632,36 @@ matches[index] += count;
       left.length,
       {
         matches: {view: counts, access: 'read'},
-        lengths: {view: lengths, access: 'write'}
+        lengths: {view: lengths, access: 'write'},
+        keys: {view: left.keys, access: 'read'}
       },
-      `lengths[index] = ${emitted};`
+      `lengths[index] = select(${emitted}, 0u, keys[index * ${stride}u] == 2u);`
     );
   }
-  graph.add(new GPUScan({id: id + '-scan', input: lengths, output: offsets}));
-  addGPUAnalyticsWordPass(
-    graph,
-    id + '-totals',
-    1,
-    {
-      offsets: {view: offsets, access: 'read'},
-      lengths: {view: lengths, access: 'read'},
-      base: {view: base, access: 'write'},
-      counts: {view: output.counts, access: 'read-write'}
-    },
-    `
+  /** The fast path uses the existing 32-bit exclusive scan. */
+  if (wideCounts) {
+    addWideJoinOffsets(graph, id, lengths, offsets, base, output.counts, capacity);
+  } else {
+    graph.add(new GPUScan({id: id + '-scan', input: lengths, output: offsets}));
+    addGPUAnalyticsWordPass(
+      graph,
+      id + '-totals',
+      1,
+      {
+        offsets: {view: offsets, access: 'read'},
+        lengths: {view: lengths, access: 'read'},
+        base: {view: base, access: 'write'},
+        counts: {view: output.counts, access: 'read-write'}
+      },
+      `
 let last = ${left.length - 1}u;
-base[0] = counts[0];
+base[0] = counts[1];
 counts[0] += offsets[last] + lengths[last];
 counts[1] = min(counts[0], ${capacity}u);
 counts[2] = select(0u, 1u, counts[0] > ${capacity}u);
 `
-  );
+    );
+  }
   if (!capacity) return;
 
   /** Dense output ranges shared by all left batches and tiles. */
@@ -500,11 +680,12 @@ counts[2] = select(0u, 1u, counts[0] > ${capacity}u);
         ...destinations,
         base: {view: base, access: 'read'},
         offsets: {view: offsets, access: 'read'},
-        matches: {view: counts, access: 'read'}
+        matches: {view: counts, access: 'read'},
+        keys: {view: left.keys, access: 'read'}
       },
       `
-let position = base[0] + offsets[index];
-if (position < ${capacity}u && matches[index] ${type === 'semi' ? '!=' : '=='} 0u) {
+let position = base[0] + min(offsets[index], ${capacity}u - base[0]);
+if (position < ${capacity}u && keys[index * ${stride}u] != 2u && matches[index] ${type === 'semi' ? '!=' : '=='} 0u) {
   leftRows[position] = ${left.first}u + index;
   rightRows[position] = 0xffffffffu;
   rightValidity[position] = 0u;
@@ -512,7 +693,7 @@ if (position < ${capacity}u && matches[index] ${type === 'semi' ? '!=' : '=='} 0
 `
     );
   }
-  if (existence || !tiles.length) return;
+  if (existence || !candidates.length) return;
 
   /** Capped absolute destinations advanced in right-tile order. */
   const cursors = createTransientView(graph, id + '-cursors', 'uint32', left.length);
@@ -525,9 +706,9 @@ if (position < ${capacity}u && matches[index] ${type === 'semi' ? '!=' : '=='} 0
       base: {view: base, access: 'read'},
       offsets: {view: offsets, access: 'read'}
     },
-    'cursors[index] = base[0] + offsets[index];'
+    `cursors[index] = base[0] + min(offsets[index], ${capacity}u - base[0]);`
   );
-  for (const tile of tiles) {
+  for (const tile of candidates) {
     addGPUAnalyticsWordPass(
       graph,
       tile.id + '-scatter',
@@ -537,18 +718,18 @@ if (position < ${capacity}u && matches[index] ${type === 'semi' ? '!=' : '=='} 0
         leftKeys: {view: left.keys, access: 'read'},
         rightKeys: {view: tile.batch.keys, access: 'read'},
         cursors: {view: cursors, access: 'read-write'},
-        ...indexBindings
+        ...tile.bindings
       },
       `
 let leftRow = index * ${stride}u;
 var position = cursors[index];
-if (leftKeys[leftRow] == 0u || position >= ${capacity}u) { return; }
-${probe}
-for (var candidate = ${index ? 'candidateStart' : tile.start + 'u'}; candidate < ${index ? 'candidateEnd' : tile.end + 'u'} && position < ${capacity}u; candidate++) {
-  let rightRow = ${rowAddress};
-  if (rightKeys[rightRow] != 0u && ${comparisons}) {
+if (leftKeys[leftRow] != 1u || position >= ${capacity}u) { return; }
+${tile.probe}
+for (var candidate = ${tile.start}; candidate < ${tile.end} && position < ${capacity}u; candidate++) {
+  let rightRow = ${tile.rowAddress};
+  if (rightKeys[rightRow] == 1u && ${comparisons}) {
     leftRows[position] = ${left.first}u + index;
-    rightRows[position] = ${index ? `rightKeys[rightRow + ${stride}u]` : tile.batch.first + 'u + candidate'};
+    rightRows[position] = ${tile.rightRow};
     rightValidity[position] = 1u;
     position += 1u;
   }
@@ -557,4 +738,107 @@ cursors[index] = position;
 `
     );
   }
+}
+
+/** Supplies common probe expressions for an indexed segment or a raw tile. */
+function makeJoinCandidates(
+  batch: GPUJoinPairBatch,
+  keyCount: number,
+  id: string,
+  start: number,
+  end: number,
+  index?: GPUJoinPairIndex
+) {
+  const stride = keyCount + 1;
+  /** Indexed candidate reads shared by both count and scatter passes. */
+  const bindings: Record<string, {view: GPUGraphDataView<'uint32'>; access: 'read'}> = index
+    ? {
+        candidateHashes: {view: index.hashes, access: 'read'},
+        candidateOrdinals: {view: index.ordinals, access: 'read'}
+      }
+    : {};
+  return {
+    batch,
+    id,
+    bindings,
+    probe: index ? makeGPUJoinPairProbeSource(keyCount, index.length) : '',
+    start: index ? 'candidateStart' : start + 'u',
+    end: index ? 'candidateEnd' : end + 'u',
+    rowAddress: index ? `candidateOrdinals[candidate] * ${stride + 1}u` : `candidate * ${stride}u`,
+    rightRow: index ? `rightKeys[rightRow + ${stride}u]` : `${batch.first}u + candidate`
+  };
+}
+
+/** Counts exact 64-bit cardinality while keeping all published offsets within capacity. */
+function addWideJoinOffsets(
+  graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
+  id: string,
+  lengths: GPUGraphDataView<'uint32'>,
+  offsets: GPUGraphDataView<'uint32'>,
+  base: GPUGraphDataView<'uint32'>,
+  counts: GPUGraphDataView<'uint32'>,
+  capacity: number
+): void {
+  /** Inclusive low-word prefix within the current left batch. */
+  const prefixLow = createTransientView(graph, id + '-prefix-low', 'uint32', lengths.length);
+  /** Inclusive carry-word prefix within the current left batch. */
+  const prefixHigh = createTransientView(graph, id + '-prefix-high', 'uint32', lengths.length);
+  /** Each individual left-row match count fits in the low word. */
+  const zeros = createTransientView(graph, id + '-zero-high', 'uint32', lengths.length);
+  addGPUAnalyticsWordPass(
+    graph,
+    id + '-zero-high',
+    lengths.length,
+    {
+      zeros: {view: zeros, access: 'write'}
+    },
+    'zeros[index] = 0u;'
+  );
+  graph.add(
+    new GPUScanUint64({
+      id: id + '-wide-scan',
+      inputLow: lengths,
+      inputHigh: zeros,
+      outputLow: prefixLow,
+      outputHigh: prefixHigh
+    })
+  );
+  addGPUAnalyticsWordPass(
+    graph,
+    id + '-capped-offsets',
+    lengths.length,
+    {
+      prefixLow: {view: prefixLow, access: 'read'},
+      prefixHigh: {view: prefixHigh, access: 'read'},
+      offsets: {view: offsets, access: 'write'}
+    },
+    `
+if (index == 0u) {
+  offsets[index] = 0u;
+} else {
+  offsets[index] = select(min(prefixLow[index - 1u], ${capacity}u), ${capacity}u, prefixHigh[index - 1u] != 0u);
+}
+`
+  );
+  addGPUAnalyticsWordPass(
+    graph,
+    id + '-wide-totals',
+    1,
+    {
+      prefixLow: {view: prefixLow, access: 'read'},
+      prefixHigh: {view: prefixHigh, access: 'read'},
+      base: {view: base, access: 'write'},
+      counts: {view: counts, access: 'read-write'}
+    },
+    `
+let last = ${lengths.length - 1}u;
+base[0] = counts[1];
+let low = counts[0] + prefixLow[last];
+let high = counts[3] + prefixHigh[last] + select(0u, 1u, low < counts[0]);
+counts[0] = low;
+counts[1] = select(min(low, ${capacity}u), ${capacity}u, high != 0u);
+counts[2] = select(0u, 1u, high != 0u || low > ${capacity}u);
+counts[3] = high;
+`
+  );
 }

@@ -3,10 +3,10 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it} from 'vitest';
-import {Buffer} from '@luma.gl/core';
-import {GPUDataEvaluator, interleave} from '@luma.gl/graph/gpu-simple-graph';
+import {Buffer} from '@luma.gl/core/api';
+import {GPUDataEvaluator, interleave} from '@luma.gl/graph/gpgpu';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {interleave as interleaveWebGPU} from '../../src/gpu-simple-graph/operations/webgpu/interleave';
+import {interleave as interleaveWebGPU} from '../../src/gpgpu/operations/webgpu/interleave';
 
 for (const limit of ['maxStorageBuffersPerShaderStage', 'maxBindingsPerBindGroup'] as const) {
   it(`interleave counts GPU-resident constants against ${limit}`, () => {

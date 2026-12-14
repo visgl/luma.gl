@@ -17,17 +17,45 @@ export type GLTFShape = {
     | 'cylinder region'
     | string;
   /** Box parameters, when `type` is `box`. */
-  box?: {size: [number, number, number]};
+  box?: {
+    /** Size. */
+    size: [number, number, number];
+  };
   /** Capsule parameters, when `type` is `capsule`. */
-  capsule?: {height: number; radiusBottom?: number; radiusTop?: number};
+  capsule?: {
+    /** Height of the resource or region. */
+    height: number;
+    /** Radius bottom when supplied. */
+    radiusBottom?: number;
+    /** Radius top when supplied. */
+    radiusTop?: number;
+  };
   /** Cylinder parameters, when `type` is `cylinder`. */
-  cylinder?: {height: number; radiusBottom?: number; radiusTop?: number};
+  cylinder?: {
+    /** Height of the resource or region. */
+    height: number;
+    /** Radius bottom when supplied. */
+    radiusBottom?: number;
+    /** Radius top when supplied. */
+    radiusTop?: number;
+  };
   /** Plane parameters, when `type` is `plane`. */
-  plane?: {sizeX?: number; sizeZ?: number};
+  plane?: {
+    /** Size x when supplied. */
+    sizeX?: number;
+    /** Size z when supplied. */
+    sizeZ?: number;
+  };
   /** Sphere parameters, when `type` is `sphere`. */
-  sphere?: {radius: number};
+  sphere?: {
+    /** Radius. */
+    radius: number;
+  };
+  /** Optional author-provided name. */
   name?: string;
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, unknown>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
 };
 
@@ -43,6 +71,8 @@ export type GLTFBoundingVolume = {
   rotation?: [number, number, number, number];
   /** Optional local scale, mutually exclusive with `matrix`. */
   scale?: [number, number, number];
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, unknown>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
 };

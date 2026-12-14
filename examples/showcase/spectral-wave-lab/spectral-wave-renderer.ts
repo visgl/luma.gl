@@ -1,8 +1,8 @@
 // luma.gl
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
-import {Buffer, type Device} from '@luma.gl/core';
-import {Model} from '@luma.gl/engine';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {Model} from '@luma.gl/engine/api';
 import {Matrix4, radians} from '@math.gl/core/matrix';
 const UNIFORM_BYTES = 80;
 /** Illuminated physical-space view sampling the inverse-FFT buffer directly. */
@@ -38,7 +38,9 @@ export class SpectralWaveRenderer {
   }
   render(timeSeconds: number, viewport?: readonly [number, number, number, number]): void {
     const canvas = this.device.getDefaultCanvasContext();
-    const [width, height] = canvas.getDrawingBufferSize();
+    const framebuffer = canvas.getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const {width, height} = framebuffer;
     const vp: [number, number, number, number] = viewport ? [...viewport] : [0, 0, width, height];
     const eye: [number, number, number] = [
       5.6 * Math.cos(timeSeconds * 0.08),
@@ -61,7 +63,7 @@ export class SpectralWaveRenderer {
     this.uniforms.write(data);
     const pass = this.device.beginRenderPass({
       id: 'spectral-wave-physical',
-      framebuffer: canvas.getCurrentFramebuffer(),
+      framebuffer,
       clearColor: false
     });
     pass.setParameters({viewport: vp, scissorRect: vp});

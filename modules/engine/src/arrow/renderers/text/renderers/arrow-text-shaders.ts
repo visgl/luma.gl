@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {ShaderLayout} from '@luma.gl/core';
-import {picking, ShaderInputs} from '@luma.gl/engine';
+import type {ShaderLayout} from '@luma.gl/core/api';
+import {picking, ShaderInputs} from '@luma.gl/engine/api';
 import {ShaderAssembler, type ShaderModule} from '@luma.gl/shaders';
 import {
   makeTextGlyphAlphaGlsl,
   makeTextGlyphAlphaWgsl,
   type TextGlyphAlphaShaderSettings
-} from '@luma.gl/engine/text-experimental';
+} from '@luma.gl/engine/text/experimental';
 
 const TEXT_VIEWPORT_FRAGMENT_SHADER_SETTINGS = {
   renderMode: {expression: 'textViewport.textFontRenderMode', kind: 'float'},

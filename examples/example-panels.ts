@@ -22,7 +22,7 @@ import {
   type TabbedPanelProps
 } from '@deck.gl-community/panels';
 import {Fragment, h, render} from 'preact';
-import {useEffect, useState} from 'preact/hooks';
+import {useEffect, useRef, useState} from 'preact/hooks';
 import {applyExampleTheme, clearExampleTheme, EXAMPLE_THEME_TOKENS} from './example-theme';
 
 const EXAMPLE_PANEL_HOST_ID = 'example-panel-host';
@@ -58,6 +58,12 @@ const EXAMPLE_PANEL_STYLE = `
   --range-track-color: rgba(71, 85, 105, 0.8) !important;
   color: var(--luma-example-text, rgb(226, 232, 240));
   color-scheme: dark;
+}
+[${EXAMPLE_PANEL_HOST_ATTRIBUTE}] [data-setting-row-for] input[type='range'] {
+  min-width: 0 !important;
+}
+[${EXAMPLE_PANEL_HOST_ATTRIBUTE}] [data-setting-row-for] input[type='range'] + input[type='number'] {
+  width: 60px !important;
 }
 [${EXAMPLE_SETTINGS_PANEL_ATTRIBUTE}] [data-setting-row-for] > label,
 [${EXAMPLE_SETTINGS_PANEL_ATTRIBUTE}] [data-setting-row-for] button,
@@ -96,6 +102,7 @@ export type ExampleSettingsPanelProps = {
 };
 
 type ExampleSourceResult = {
+  path?: string;
   source?: string;
   error?: string;
 };
@@ -126,7 +133,14 @@ export function renderExamplePanel(hostElement: HTMLElement, panel: Panel | null
       }
     });
     if (!mounted) {
-      const container = new BoxPanelContainer({title, panel: content, collapsible: true});
+      // Leave the scene visible on narrow screens until the user opens its controls.
+      const container = new BoxPanelContainer({
+        title,
+        panel: content,
+        collapsible: true,
+        defaultOpen:
+          !hostElement.hasAttribute('data-collapse-on-small-screens') || window.innerWidth >= 1024
+      });
       const resize = () => container.onViewportChange();
       mounted = {container, resize};
       standalonePanelContainers.set(hostElement, mounted);
@@ -227,17 +241,35 @@ function ExampleSourcePanelContent({
   sourcePaths?: readonly string[];
 }) {
   const [sourceResult, setSourceResult] = useState<ExampleSourceResult>({});
+  const [showGithub, setShowGithub] = useState(false);
+  const sourcePanelRef = useRef<HTMLDivElement>(null);
+  const [sourceUrl, setSourceUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    const sourcePaths = explicitSourcePaths ?? getCurrentExampleSourcePaths();
+    setSourceUrl(
+      sourcePanelRef.current
+        ?.closest('[data-example-source-url]')
+        ?.getAttribute('data-example-source-url') ?? null
+    );
+  }, []);
+
+  useEffect(() => {
+    // Presets can share an implementation even when their gallery URLs differ.
+    const sourceRoot = sourcePanelRef.current
+      ?.closest('[data-example-source-root]')
+      ?.getAttribute('data-example-source-root');
+    const sourcePaths = explicitSourcePaths ?? getCurrentExampleSourcePaths(sourceRoot);
     if (sourcePaths.length === 0) {
       setSourceResult({error: 'Unable to determine source code path.'});
       return;
     }
 
     const abortController = new AbortController();
-    void fetchCurrentExampleSource(sourcePaths, abortController.signal)
-      .then(source => setSourceResult({source}))
+    const configuredBasePath = sourcePanelRef.current
+      ?.closest('[data-example-source-base-url]')
+      ?.getAttribute('data-example-source-base-url');
+    void fetchCurrentExampleSource(sourcePaths, abortController.signal, configuredBasePath)
+      .then(file => setSourceResult(file))
       .catch(error => {
         if (!abortController.signal.aborted) {
           setSourceResult({
@@ -249,44 +281,79 @@ function ExampleSourcePanelContent({
     return () => abortController.abort();
   }, [explicitSourcePaths]);
 
-  if (sourceResult.error) {
-    return h(
-      'p',
-      {
-        role: 'alert',
-        style: {
-          margin: 0,
-          padding: '10px 12px',
-          borderLeft: '3px solid #f87171',
-          borderRadius: '0 6px 6px 0',
-          background: 'var(--luma-example-surface-raised, rgba(15, 23, 42, 0.72))',
-          color: 'var(--luma-example-text, rgb(226, 232, 240))',
-          font: '12px/1.5 ui-sans-serif, system-ui, sans-serif'
-        }
-      },
-      sourceResult.error
-    );
-  }
-
+  const content = sourceResult.error
+    ? h(
+        'p',
+        {
+          role: 'alert',
+          style: {
+            margin: 0,
+            padding: '10px 12px',
+            borderLeft: '3px solid #f87171',
+            borderRadius: '0 6px 6px 0',
+            background: 'var(--luma-example-surface-raised, rgba(15, 23, 42, 0.72))',
+            color: 'var(--luma-example-text, rgb(226, 232, 240))',
+            font: '12px/1.5 ui-sans-serif, system-ui, sans-serif'
+          }
+        },
+        sourceResult.error
+      )
+    : h(
+        'pre',
+        {
+          'data-example-source-viewer': '',
+          style: {
+            margin: 0,
+            padding: '13px 14px',
+            maxWidth: '100%',
+            overflow: 'auto',
+            border: '1px solid var(--luma-example-border, rgba(148, 163, 184, 0.24))',
+            borderRadius: '8px',
+            background: 'var(--luma-example-surface, rgb(8, 15, 27))',
+            color: 'var(--luma-example-text, rgb(226, 232, 240))',
+            font: '12px/1.45 ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace',
+            whiteSpace: 'pre-wrap',
+            wordBreak: 'break-word'
+          }
+        },
+        h('code', {}, sourceResult.source ?? '// Loading source…')
+      );
   return h(
-    'pre',
-    {
-      'data-example-source-viewer': '',
-      style: {
-        margin: 0,
-        padding: '13px 14px',
-        maxWidth: '100%',
-        overflow: 'auto',
-        border: '1px solid var(--luma-example-border, rgba(148, 163, 184, 0.24))',
-        borderRadius: '8px',
-        background: 'var(--luma-example-surface, rgb(8, 15, 27))',
-        color: 'var(--luma-example-text, rgb(226, 232, 240))',
-        font: '12px/1.45 ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace',
-        whiteSpace: 'pre-wrap',
-        wordBreak: 'break-word'
-      }
-    },
-    h('code', {}, sourceResult.source ?? '// Loading source…')
+    'div',
+    {ref: sourcePanelRef},
+    sourceUrl
+      ? h(
+          'div',
+          {role: 'tablist', 'aria-label': 'Example source files', className: 'luma-source-tabs'},
+          h(
+            'button',
+            {
+              type: 'button',
+              role: 'tab',
+              'aria-selected': !showGithub,
+              onClick: () => setShowGithub(false)
+            },
+            sourceResult.path?.split('/').at(-1) || 'Code'
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              role: 'tab',
+              'aria-selected': showGithub,
+              onClick: () => setShowGithub(true)
+            },
+            'GitHub'
+          )
+        )
+      : null,
+    showGithub && sourceUrl
+      ? h(
+          'a',
+          {className: 'luma-source-github', href: sourceUrl, target: '_blank', rel: 'noreferrer'},
+          'View on GitHub'
+        )
+      : content
   );
 }
 
@@ -294,7 +361,13 @@ function isWebsiteExample(): boolean {
   return typeof window !== 'undefined' && Boolean((window as Window & {website?: boolean}).website);
 }
 
-function getCurrentExampleSourcePaths(): string[] {
+function getCurrentExampleSourcePaths(sourceRoot?: string | null): string[] {
+  if (sourceRoot) {
+    return /\.[cm]?[jt]sx?$/.test(sourceRoot)
+      ? [sourceRoot]
+      : [`${sourceRoot}/app.ts`, `${sourceRoot}/app.tsx`];
+  }
+
   if (typeof window === 'undefined') {
     return [];
   }
@@ -316,15 +389,18 @@ function getCurrentExampleSourcePaths(): string[] {
 
 async function fetchCurrentExampleSource(
   sourcePaths: readonly string[],
-  signal: AbortSignal
-): Promise<string> {
+  signal: AbortSignal,
+  configuredBasePath?: string | null
+): Promise<{path: string; source: string}> {
   const examplesPathIndex = window.location.pathname.indexOf(EXAMPLES_PATH_PREFIX);
-  const websiteBasePath = window.location.pathname.slice(0, examplesPathIndex + 1);
+  const websiteBasePath =
+    configuredBasePath ??
+    (examplesPathIndex < 0 ? '/' : window.location.pathname.slice(0, examplesPathIndex + 1));
 
   for (const sourcePath of sourcePaths) {
     const response = await fetch(`${websiteBasePath}example-assets/${sourcePath}`, {signal});
     if (response.ok) {
-      return response.text();
+      return {path: sourcePath, source: await response.text()};
     }
   }
 

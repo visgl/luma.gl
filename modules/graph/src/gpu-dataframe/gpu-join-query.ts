@@ -3,14 +3,20 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
-import type {GPUTypeMap} from '@luma.gl/graph/gpu-tables';
-import type {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import type {Device} from '@luma.gl/core/api';
+import type {GPUTypeMap} from '../api/tables/gpu-schema';
+import {
+  gpuCommandGraphContribution,
+  type GPUCommandGraphContribution
+} from '../api/graph/commands/gpu-command-node';
+import {GPUCommandGraph} from '../api/graph/commands/gpu-command-graph';
 import type {GPUDataFrame, GPUDataFrameDictionary} from './gpu-data-frame';
 import type {GPUDataFrameQuery} from './gpu-data-frame-query';
 import {getGPUDataFrameAnalyticColumnFormat} from './gpu-global-aggregation-query';
 import type {GPUDataFrameColumnNamesOfFormat} from './gpu-group-by-query';
 import {
-  compileGPUDataFrameJoin,
+  planGPUDataFrameJoin,
+  type GPUDataFrameJoinContribution,
   compileGPUDataFrameLookup,
   type CompiledGPUDataFrameJoin,
   type CompiledGPUDataFrameLookup
@@ -115,19 +121,54 @@ export class GPUDataFrameJoinQuery<
     Object.freeze(this);
   }
 
-  /** Adds one chunk-preserving unique-right index and bounded joins to the caller-owned graph. */
-  compile(
-    graph: GPUCommandGraph<GPUDataFrameQueryParameters>
-  ): CompiledGPUDataFrameJoin<Pick<Logical, SelectedColumns>, Right> {
-    return compileGPUDataFrameJoin<Source, Pick<Logical, SelectedColumns>, Right>(
+  /** Creates a graph with this query registered under the contribution ID `query`.
+   * Keep the input storage owners alive until graph execution and readback are complete.
+   */
+  createGraph({device}: {device: Device}): GPUCommandGraph<GPUDataFrameQueryParameters> {
+    const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
+    try {
+      return graph.add(this, {id: 'query'});
+    } catch (error) {
+      graph.destroy();
+      throw error;
+    }
+  }
+
+  /** Contributes the join and optional right projections to an enclosing graph. */
+  [gpuCommandGraphContribution]<
+    const Columns extends Readonly<Record<string, keyof Right & string>> = Record<never, never>
+  >(
+    graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
+    options: {id: string} & (
+      | GPUDataFrameJoinProjectionOptions<Columns>
+      | {rightColumns?: undefined; maxJoinProjectionScratchBytes?: undefined}
+    )
+  ) {
+    type Result = Pick<Logical, SelectedColumns> & {
+      [Name in keyof Columns & string]: Right[Columns[Name]];
+    };
+    const plan = options.rightColumns
+      ? this.createPlanWithRightColumns({
+          rightColumns: options.rightColumns,
+          maxJoinProjectionScratchBytes: options.maxJoinProjectionScratchBytes
+        })
+      : this.createPlan();
+    const contribution = plan[gpuCommandGraphContribution](graph, options);
+    // Optional right aliases were validated against the right schema when forming the plan.
+    return contribution as unknown as GPUCommandGraphContribution<
+      GPUDataFrameJoinContribution<Result>
+    >;
+  }
+
+  private createPlan() {
+    return planGPUDataFrameJoin<Source, Pick<Logical, SelectedColumns>, Right>(
       this.query.source,
       this.query.predicates,
       this.query.selectedColumns,
       this.query.derivedColumns,
       this.right,
       this.options,
-      this.joinType,
-      graph
+      this.joinType
     );
   }
 
@@ -151,8 +192,18 @@ export class GPUDataFrameJoinQuery<
     Pick<Logical, SelectedColumns> & {[Name in keyof Columns & string]: Right[Columns[Name]]},
     Right
   > {
+    return this.createPlanWithRightColumns(options).compile(
+      graph
+    ) as unknown as CompiledGPUDataFrameJoin<
+      Pick<Logical, SelectedColumns> & {[Name in keyof Columns & string]: Right[Columns[Name]]},
+      Right
+    >;
+  }
+
+  private createPlanWithRightColumns<
+    Columns extends Readonly<Record<string, keyof Right & string>>
+  >(options: GPUDataFrameJoinProjectionOptions<Columns>) {
     type Selection = Pick<Logical, SelectedColumns>;
-    type Result = Selection & {[Name in keyof Columns & string]: Right[Columns[Name]]};
     if (this.joinType !== 'inner' && this.joinType !== 'left') {
       throw new Error('GPUDataFrame right projections require an inner or left join');
     }
@@ -180,7 +231,7 @@ export class GPUDataFrameJoinQuery<
       rightColumns.push({name, source});
     }
     // The graph compiler installs the validated right aliases alongside the original left fields.
-    return compileGPUDataFrameJoin<Source, Selection, Right>(
+    return planGPUDataFrameJoin<Source, Selection, Right>(
       this.query.source,
       this.query.predicates,
       this.query.selectedColumns,
@@ -188,11 +239,10 @@ export class GPUDataFrameJoinQuery<
       this.right,
       this.options,
       this.joinType,
-      graph,
       columns as (keyof Selection & string)[],
       rightColumns,
       maxJoinProjectionScratchBytes
-    ) as unknown as CompiledGPUDataFrameJoin<Result, Right>;
+    );
   }
 }
 

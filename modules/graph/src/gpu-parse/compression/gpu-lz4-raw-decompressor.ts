@@ -6,19 +6,21 @@ import {
   GPULZByteDecompressor,
   GPU_LZ_BYTE_WORKGROUP_SIZE,
   getGPULZByteDecompressorShaderSource,
-  type GPUBoundedDispatchLayout,
+  type GPULZByteDecompressorProps
+} from './gpu-lz-byte-decompressor';
+import {type GPUBoundedDispatchLayout} from '../../api/graph/commands/gpu-dispatch-utils';
+import {
   type GPUCommandGraph,
-  type GPULZByteDecompressorProps,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-core';
+  type GPUGraphDataView
+} from '../../api/graph/commands/gpu-command-graph';
 
 export const GPU_LZ4_RAW_WORKGROUP_SIZE = GPU_LZ_BYTE_WORKGROUP_SIZE;
 
 export type GPULZ4RawDecompressorProps = {
   id?: string;
-  input: GraphDataView<'uint32'>;
-  descriptors: GraphDataView<'uint32'>;
-  output: GraphDataView<'uint32'>;
+  input: GPUGraphDataView<'uint32'>;
+  descriptors: GPUGraphDataView<'uint32'>;
+  output: GPUGraphDataView<'uint32'>;
   compressedByteLength: number;
   outputByteLength: number;
   descriptorCount: number;

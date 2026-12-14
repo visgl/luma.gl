@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Bindings, BindingsByGroup, RenderPass, VertexArray} from '../../../index';
+import type {Bindings, BindingsByGroup, RenderPass, VertexArray} from '../../../api/index';
 import {
   RenderPipeline,
   RenderPipelineProps,
   assert,
   log,
   normalizeBindingsByGroup
-} from '../../../index';
+} from '../../../api/index';
 import {applyParametersToRenderPipelineDescriptor} from '../helpers/webgpu-parameters';
 import {getPipelineDepthStencilFormat} from '../../../api/adapter/resources/render-pipeline';
 import {getWebGPUTextureFormat} from '../helpers/convert-texture-format';
@@ -78,7 +78,9 @@ export class WebGPURenderPipeline extends RenderPipeline {
     if (!this.handle) {
       descriptor = this._getRenderPipelineDescriptor();
       log.groupCollapsed(1, `new WebGPURenderPipeline(${this.id})`)();
-      log.probe(1, JSON.stringify(descriptor, null, 2))();
+      if (log.level >= 1) {
+        log.probe(1, JSON.stringify(descriptor, null, 2))();
+      }
       log.groupEnd(1)();
 
       if (!deferPipelineCreation) {

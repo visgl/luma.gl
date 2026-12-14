@@ -2,26 +2,26 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, Texture, type Device, type RenderBundle} from '@luma.gl/core';
-import type {AnimationProps} from '@luma.gl/engine';
+import {Buffer, Texture, type Device, type RenderBundle} from '@luma.gl/core/api';
+import type {AnimationProps} from '@luma.gl/engine/api';
 import {
   AnimationLoopTemplate,
   Computation,
   CubeGeometry,
   Model,
   OrbitControls
-} from '@luma.gl/engine';
+} from '@luma.gl/engine/api';
 import {
   decodeGPUIndexPickInfo,
-  DrawCommandBuffer,
-  GPUCommandGraph,
   GPUIndexPickingTarget,
-  GPUReadbackRing,
-  GPUVisibilityWorkflow,
+  GPURowSelection,
   INDEX_PICKING_READBACK_BYTE_LENGTH,
-  type CompiledGPUCommandGraph,
-  type GPUReadbackTicket
-} from '@luma.gl/graph/gpu-core';
+  DrawCommandBuffer,
+  GPUReadbackRing,
+  type GPUReadbackTicket,
+  GPUCommandGraph,
+  type CompiledGPUCommandGraph
+} from '@luma.gl/graph/api';
 import {Matrix4} from '@math.gl/core/matrix';
 import {ColumnPanel, type Panel} from '@deck.gl-community/panels';
 import {
@@ -235,6 +235,7 @@ export default class GPUFrustumCullingAnimationLoopTemplate extends AnimationLoo
     const frame = device
       .getDefaultCanvasContext()
       .getCurrentFramebuffer({depthStencilFormat: 'depth24plus'});
+    if (!frame) return;
     resources.compiled.encode(device.commandEncoder, {
       parameters: viewports,
       frameTextures: {
@@ -394,14 +395,8 @@ export default class GPUFrustumCullingAnimationLoopTemplate extends AnimationLoo
       },
       this.overviewUniformBuffer
     );
-    const drawCommandBuffer = graph.importBuffer(
-      {
-        id: 'draw-command',
-        byteLength: drawCommands.buffer.byteLength,
-        usage: drawCommands.buffer.usage
-      },
-      drawCommands.buffer
-    );
+    const command = drawCommands.importToGraph(graph, 'draw-command').getCommand(0);
+    const drawCommandBuffer = command.buffer;
     const frameColor = graph.importFrameTexture({
       id: 'frame-color',
       format: this.device.preferredColorFormat,
@@ -426,12 +421,6 @@ export default class GPUFrustumCullingAnimationLoopTemplate extends AnimationLoo
       format: 'uint32',
       length: capacity
     });
-    const instanceCount = graph.createDataView(drawCommandBuffer, {
-      format: 'uint32',
-      length: 1,
-      byteOffset: drawCommands.getInstanceCountByteOffset(0)
-    });
-
     graph.addComputePass({
       id: 'frustum-visibility',
       resources: [
@@ -466,11 +455,11 @@ export default class GPUFrustumCullingAnimationLoopTemplate extends AnimationLoo
     });
 
     graph.add(
-      new GPUVisibilityWorkflow({
+      new GPURowSelection({
         id: 'visible-instances',
-        predicates: [{kind: 'bounds', mask: flags}],
-        output: visibleIdView,
-        count: instanceCount
+        mask: flags,
+        indices: visibleIdView,
+        count: command.instanceCount
       })
     );
 

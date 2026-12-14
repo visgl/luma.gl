@@ -25,8 +25,8 @@ import type {
   TransformFeedbackProps,
   QuerySetProps,
   DeviceLostInfo
-} from '@luma.gl/core';
-import {Device, DeviceFeatures} from '@luma.gl/core';
+} from '@luma.gl/core/api';
+import {Device, DeviceFeatures} from '@luma.gl/core/api';
 import type {NullCommandBuffer} from './resources/null-command-buffer';
 
 import {NullDeviceInfo} from './null-device-info';
@@ -107,24 +107,24 @@ export class NullDevice extends Device {
     return new NullRenderPass(this, {});
   }
 
-  createTexture(props: TextureProps): NullTexture {
-    return new NullTexture(this, props);
+  createTexture({owner, ...props}: TextureProps): NullTexture {
+    return new NullTexture(this, props)._initializeOwner(owner);
   }
 
   createExternalTexture(_props: ExternalTextureProps): never {
     throw new Error('ExternalTexture is not available on NullDevice');
   }
 
-  createSampler(props: SamplerProps): NullSampler {
-    return new NullSampler(this, props);
+  createSampler({owner, ...props}: SamplerProps): NullSampler {
+    return new NullSampler(this, props)._initializeOwner(owner);
   }
 
   createShader(props: ShaderProps): NullShader {
     return new NullShader(this, props);
   }
 
-  createFramebuffer(props: FramebufferProps): NullFramebuffer {
-    return new NullFramebuffer(this, props);
+  createFramebuffer({owner, ...props}: FramebufferProps): NullFramebuffer {
+    return new NullFramebuffer(this, props)._initializeOwner(owner);
   }
 
   createVertexArray(props: VertexArrayProps): VertexArray {

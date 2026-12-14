@@ -2,22 +2,27 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {type Device} from '@luma.gl/core';
-import {GPUVector} from '@luma.gl/graph/gpu-data';
-import {GPURecordBatch, GPUTable, type GPUField} from '@luma.gl/graph/gpu-tables';
+import {type Device} from '@luma.gl/core/api';
+import {GPUVector} from '../../api/data/gpu-vector';
+import {GPURecordBatch} from '../../api/tables/gpu-record-batch';
+import {GPUTable} from '../../api/tables/gpu-table';
+import {type GPUField} from '../../api/tables/gpu-schema';
 import {iterateSource} from './arrow-conversion-stream';
 import {RecordBatch, Table} from 'apache-arrow';
-import {getArrowFieldByPath} from '@luma.gl/graph/_internal/arrow';
-import {getArrowVectorByPath} from '@luma.gl/graph/arrow';
-import {getArrowTemporalVectorInfo, TEMPORAL_ORIGIN_METADATA_KEY} from '@luma.gl/graph/arrow';
+import {getArrowFieldByPath} from '../arrow-utils/arrow-paths';
+import {getArrowVectorByPath} from '../arrow-utils/arrow-paths';
 import {
-  ArrowGPUConversionCost,
-  ArrowGPUConversionOptions,
-  ArrowGPUConversionPlan,
-  PreparedArrowGPUVector,
+  getArrowTemporalVectorInfo,
+  TEMPORAL_ORIGIN_METADATA_KEY
+} from '../vectors/arrow-temporal-gpu-vector';
+import {
+  type ArrowGPUConversionCost,
+  type ArrowGPUConversionOptions,
+  type ArrowGPUConversionPlan,
+  type PreparedArrowGPUVector,
   planArrowGPUConversion,
   convertArrowToGPUVector
-} from '@luma.gl/graph/arrow';
+} from './arrow-gpu-vector-conversion';
 
 /** One named source-to-target mapping in an Arrow table conversion schema. */
 export type ArrowGPUTableConversionColumn = ArrowGPUConversionOptions & {
@@ -179,6 +184,11 @@ export async function convertArrowTableToGPUTable(
       });
     });
     const gpuTable = new GPUTable({batches: gpuBatches});
+    for (const batch of gpuBatches) {
+      for (const [name, data] of Object.entries(batch.gpuData)) {
+        if (data.owner === vectors[name]) batch.takeOwnershipOf(data);
+      }
+    }
     let destroyed = false;
     return {
       table: gpuTable,

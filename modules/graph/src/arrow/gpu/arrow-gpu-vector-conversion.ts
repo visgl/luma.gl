@@ -2,21 +2,20 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {getGPUDataBufferProps} from '../../gpu-data/gpu-data-buffer-props';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {getGPUDataBufferProps} from '../../api/data/gpu-data-buffer-props';
+import {DynamicBuffer} from '../../api/dynamic-resources/dynamic-buffer';
+import {GPUData} from '../../api/data/gpu-data';
+import {GPUVector, type GPUVectorBufferProps} from '../../api/data/gpu-vector';
 import {
-  GPUData,
-  GPUVector,
   getGPUVectorElementFormat,
   getGPUVectorFormatInfo,
-  type GPUVectorBufferProps,
   type GPUVectorFormat
-} from '@luma.gl/graph/gpu-data';
-import {resolveColorOutputFormat, type ColorOutputFormat} from '../../gpu-data/color-conversion';
-import {castData} from '../../gpu-simple-graph/operations/cast-data';
-import {fround} from '../../gpu-simple-graph/operations/fround';
-import {GPUDataEvaluator} from '../../gpu-simple-graph/operation/gpu-data-evaluator';
+} from '../../api/data/gpu-vector-format';
+import {resolveColorOutputFormat, type ColorOutputFormat} from '../../api/data/color-conversion';
+import {castData} from '../../gpgpu/operations/cast-data';
+import {fround} from '../../gpgpu/operations/fround';
+import {GPUDataEvaluator} from '../../gpgpu/gpu-data-evaluator';
 import {
   DataType,
   Field,
@@ -780,7 +779,6 @@ async function convertArrowFloat64VectorOnGPU(
       const rowByteLength = componentCount * Float32Array.BYTES_PER_ELEMENT;
       const readbackMetadata = getArrowGPUDataReadbackMetadata(sourceData);
       const commonGPUDataProps = {
-        buffer: outputBuffer,
         dataType: targetArrowType,
         format: plan.targetFormat,
         length: sourceData.length,
@@ -802,15 +800,16 @@ async function convertArrowFloat64VectorOnGPU(
       };
       outputData.push(
         new GPUData({
-          ...commonGPUDataProps,
-          ownsBuffer: true
+          buffer: outputBuffer,
+          ...commonGPUDataProps
         })
       );
       residualData.push(
         new GPUData({
+          buffer: outputBuffer,
+          bufferOwnership: 'borrow',
           ...commonGPUDataProps,
-          byteOffset: rowByteLength,
-          ownsBuffer: false
+          byteOffset: rowByteLength
         })
       );
     }
@@ -931,7 +930,6 @@ async function convertArrowNumericVectorOnGPU(
           stride: targetInfo.components * (targetInfo.listSize ?? 1),
           byteStride,
           rowByteLength: byteStride,
-          ownsBuffer: true,
           nullBitmap: sourceData.nullBitmap,
           valueOffsets: sourceData.valueOffsets,
           ...(readbackMetadata

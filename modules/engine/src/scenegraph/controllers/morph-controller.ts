@@ -2,23 +2,32 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {Geometry} from '../../geometry/geometry';
+import type {Geometry} from '../../api/geometry/geometry';
 import {GroupNode} from '../group-node';
 import {ModelNode} from '../model-node';
-import {type MorphTargetAttributes, updateMorphTargetBuffers} from '../../animation/morph-targets';
-import {Buffer, Texture} from '@luma.gl/core';
+import {
+  type MorphTargetAttributes,
+  updateMorphTargetBuffers
+} from '../../api/animation/morph-targets';
+import {Buffer, Texture} from '@luma.gl/core/api';
 
 /** Immutable primitive attributes and morph deltas retained by its existing model node. */
 export type MorphTargetState = {
+  /** Geometry. */
   geometry: Geometry;
+  /** Base attributes. */
   baseAttributes: MorphTargetAttributes;
+  /** Targets. */
   targets: readonly MorphTargetAttributes[];
 };
 
 /** GPU-owned morph weights for one ordinary primitive. */
 export type MorphWeightState = {
+  /** Values. */
   values: Float32Array;
+  /** Data. */
   data: Buffer | Texture;
+  /** Number of packed target entries. */
   packedTargetCount: number;
 };
 
@@ -50,6 +59,7 @@ export function setMorphWeights(node: GroupNode, weights: readonly number[]): vo
   }
 }
 
+/** Updates morph weights. */
 function updateMorphWeights(state: MorphWeightState, weights: readonly number[]): void {
   state.values.fill(0);
   state.values.set(weights.slice(0, state.values.length));

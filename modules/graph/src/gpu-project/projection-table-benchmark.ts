@@ -3,12 +3,15 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuProj.
 
-import {Buffer, type Device, type DeviceInfo} from '@luma.gl/core';
-import {GPUData} from '@luma.gl/graph/gpu-data';
-import {GPUCommandGraph, type CompiledGPUCommandGraph} from '@luma.gl/graph/gpu-core';
-import {GPURecordBatch} from '../gpu-tables/table/gpu-record-batch';
-import {GPUTable} from '../gpu-tables/table/gpu-table';
-import type {GPUTypeMap} from '../gpu-tables/table/gpu-schema';
+import {Buffer, type Device, type DeviceInfo} from '@luma.gl/core/api';
+import {GPUData} from '../api/data/gpu-data';
+import {
+  GPUCommandGraph,
+  type CompiledGPUCommandGraph
+} from '../api/graph/commands/gpu-command-graph';
+import {GPURecordBatch} from '../api/tables/gpu-record-batch';
+import {GPUTable} from '../api/tables/gpu-table';
+import type {GPUTypeMap} from '../api/tables/gpu-schema';
 import type {GPUProjectionTable} from './gpu-projection-table';
 import type {
   ProjectionTableTransform,
@@ -148,15 +151,15 @@ export async function runProjectionTableBenchmark(
           gpuData: {
             positions: new GPUData({
               buffer: positions,
+              bufferOwnership: 'borrow',
               format: 'uint32x4',
-              length: batchRowCounts[index],
-              ownsBuffer: false
+              length: batchRowCounts[index]
             }),
             validity: new GPUData({
               buffer: validity,
+              bufferOwnership: 'borrow',
               format: 'uint32',
-              length: batchRowCounts[index],
-              ownsBuffer: false
+              length: batchRowCounts[index]
             })
           },
           sourceInfo: batch.sourceInfo,

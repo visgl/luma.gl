@@ -4,7 +4,9 @@
 
 /** Recognize an exact box hull, never an approximate bounding-box collider. */
 export function getMeshBoxBounds(positions: ArrayLike<number>): {
+  /** Center. */
   center: [number, number, number];
+  /** Size. */
   size: [number, number, number];
 } {
   if (positions.length < 24 || positions.length % 3 !== 0)

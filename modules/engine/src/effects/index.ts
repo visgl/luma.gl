@@ -266,18 +266,20 @@ export {
   GPUEffectOperation,
   appendEffects,
   createEffectRenderOperation,
-  effectOperationLowering
+  effectOperationLowering,
+  gpuEffects
 } from './graph/gpu-effect-operation';
 export type {
   EffectRenderOperationProps,
   GPUEffectEntries,
-  GPUEffectOperationProps
+  GPUEffectOperationProps,
+  GPUGraphEffectsResult
 } from './graph/gpu-effect-operation';
 
 export {GPUCommandEffectOperation, addGraphTAA} from './graph/gpu-effect-operation';
 export type {GraphEffectsProps, GraphTAAProps} from './graph/gpu-effect-operation';
-export {importTemporalGraphHistory} from './graph/temporal-graph-history';
-export type {TemporalGraphHistory} from './graph/temporal-graph-history';
+export {beginTemporalGraphFrame, importTemporalGraphHistory} from './graph/temporal-graph-history';
+export type {TemporalSceneState, TemporalGraphHistory} from './graph/temporal-graph-history';
 export type {TemporalFrame} from './passes/screen-space/temporal-frame';
 
 export {

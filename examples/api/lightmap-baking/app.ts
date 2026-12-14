@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {AnimationLoopTemplate, OrbitControls, type AnimationProps} from '@luma.gl/engine';
+import {AnimationLoopTemplate, OrbitControls, type AnimationProps} from '@luma.gl/engine/api';
 import {getLightmapAtlasDebugData, validateLightmapAtlas} from '@luma.gl/engine/lighting';
 import {BAKING_SCENES, type BakingScene} from './scenes';
 import {
@@ -344,8 +344,8 @@ export default class LightmapExample extends AnimationLoopTemplate {
     if (!(canvasContext.canvas instanceof HTMLCanvasElement)) return;
     this.controls ??= new OrbitControls(canvasContext.canvas, {
       target: [0, 1, 0],
-      distance: 10,
-      yaw: 0.55,
+      distance: 8.5,
+      yaw: 0.4,
       pitch: 0.35,
       minDistance: 4,
       maxDistance: 18,
@@ -353,12 +353,9 @@ export default class LightmapExample extends AnimationLoopTemplate {
       enablePan: false
     });
     this.controls.update(time);
-    this.preview.render(
-      canvasContext.getCurrentFramebuffer(),
-      this.mode,
-      time,
-      this.controls.getEyePosition()
-    );
+    const framebuffer = canvasContext.getCurrentFramebuffer();
+    if (!framebuffer) return;
+    this.preview.render(framebuffer, this.mode, time, this.controls.getEyePosition());
   }
   onFinalize() {
     this.disposed = true;

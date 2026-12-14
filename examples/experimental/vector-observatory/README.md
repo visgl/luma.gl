@@ -32,7 +32,7 @@ shows pending particles plus queued simulation time when work falls behind.
 Particle positions stay on the GPU. The clock advances only when a requested
 horizon completes; particles can have different intermediate times while pending.
 The GPU timer, when available, measures compute only, excluding counter readback
-and rendering. See the [tracer API](../../../docs/api-reference/experimental/scientific-flow-tracer.md)
+and rendering. See the [tracer API](../../../docs/packages/graph/gpu-simulation/scientific-flow-tracer.md)
 for status codes, accuracy limits and the opt-in accuracy/cost benchmark.
 
 The example uses the shared cinematic InfoBox and schema-driven Settings panel.
@@ -67,8 +67,8 @@ are illustrative. The field is sampled at evolving 0.25-second intervals. Both p
 to zero at the exact poles. Periodic longitude sampling and wrapped particle
 states preserve trajectories across the antimeridian in all three integrators.
 Trail segments crossing the atlas boundary are drawn on both edges, and the globe
-uses wrapped bilinear sampling to avoid a visible texture seam. Earth imagery reuses
-`examples/showcase/globe/earth.jpg`; no remote data service is required.
+uses wrapped bilinear sampling to avoid a visible texture seam. The Earth texture in
+`public/earth.jpg` is a local copy of the Globe example’s map. It works offline.
 
 Scientific capabilities and remaining qualification work are tracked in the
 [advection roadmap](../../../dev-docs/roadmaps/advection-roadmap.md).
@@ -109,7 +109,7 @@ change the sampled field and are not pure integrator comparisons.
 Reproduce the same sweep without the UI:
 
 ```bash
-LUMA_TEST_BROWSER_BENCHMARKS=true yarn test-headless --no-coverage --silent=false modules/graph/test/experimental/simulation/scientific-flow-gfs-benchmark.spec.ts
+LUMA_TEST_BROWSER_BENCHMARKS=true yarn test-headless --no-coverage --silent=false modules/graph/test/gpu-simulation/scientific-flow-gfs-benchmark.spec.ts
 ```
 
 A local Apple/Metal run found 0.64 m maximum hourly error at the baseline settings,
@@ -152,7 +152,7 @@ The default weather globe uses fewer, wider streaks, adjustable persistence in s
 and bounded glow to keep Earth imagery readable. Trail decay follows elapsed wall
 time. The separate **Pole-crossing globe · spherical** preset uses equal-area seeds
 and Cartesian RK2/RK4 transport with Graph/Trace inspection. It is an illustrative
-evolving rotation, not observed weather. See the [spherical API](../../../docs/api-reference/experimental/spherical-flow-graph.md)
+evolving rotation, not observed weather. See the [spherical API](../../../docs/packages/graph/gpu-simulation/spherical-flow-graph.md)
 for units, seam/pole conventions, ownership and qualification limits.
 
 The spherical preset draws Cartesian history as four-piece great-circle ribbons,

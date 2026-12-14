@@ -18,4 +18,4 @@ export {
   select,
   sequence,
   swizzle
-} from './gpu-simple-graph/operations/webgpu/index';
+} from './gpgpu/operations/webgpu/index';

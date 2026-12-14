@@ -18,15 +18,15 @@
   </head>
   <body>
     <aside class="luma-example-infobox luma-example-infobox--overlay" aria-label="Prefiltered environment" data-info-box-appearance="cinematic">
-      <div id="example-panel-host" data-example-panel-host data-example-panel-title="Prefiltered environment"></div>
+      <div id="example-panel-host" data-example-panel-host data-collapse-on-small-screens data-example-panel-title="Prefiltered environment"></div>
     </aside>
     <script type="module">
       import {installStandaloneExampleSupport} from '../../example-support.ts';
       const exampleSupport = await installStandaloneExampleSupport();
       if (exampleSupport.supported) {
         const [{luma}, {makeAnimationLoop}, {webgpuAdapter}, {webgl2Adapter}, {default: AnimationLoopTemplate}] = await Promise.all([
-          import('@luma.gl/core'),
-          import('@luma.gl/engine'),
+          import('@luma.gl/core/api'),
+          import('@luma.gl/engine/api'),
           import('@luma.gl/core/webgpu'),
           import('@luma.gl/core/webgl'),
           import('./app.ts')

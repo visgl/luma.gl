@@ -83,3 +83,17 @@ it('WEBGLTexture keeps borrowed handles read-only', async () => {
     device.destroy();
   }
 });
+
+it('rejects a non-identity swizzle before allocating a WebGL texture or view', async () => {
+  const device = await getWebGLTestDevice();
+  expect(() => device.createTexture({width: 1, height: 1, view: {swizzle: 'rrr1'}})).toThrow();
+
+  const texture = device.createTexture({width: 1, height: 1, view: {swizzle: 'rgba'}});
+  try {
+    expect(() =>
+      texture.createView({swizzle: 'rrr1', mipLevelCount: 1, arrayLayerCount: 1})
+    ).toThrow();
+  } finally {
+    texture.destroy();
+  }
+});

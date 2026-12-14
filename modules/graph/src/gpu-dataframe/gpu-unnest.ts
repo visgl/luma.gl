@@ -3,18 +3,23 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
-import {Buffer, type CommandEncoder} from '@luma.gl/core';
-import {GPUData, type GPUVector} from '@luma.gl/graph/gpu-data';
+import {graphDispose} from '../utils/graph-dispose';
+import {Buffer, type CommandEncoder} from '@luma.gl/core/api';
+import {GPUData} from '../api/data/gpu-data';
+import {type GPUVector} from '../api/data/gpu-vector';
+import {type GPUTable} from '../api/tables/gpu-table';
+import {type GPUField} from '../api/tables/gpu-schema';
+import {GPUScan} from '../gpu-primitives/gpu-scan';
+import {createTransientView, getViewElementOffset} from '../api/graph/utils/graph-data-view-utils';
 import {
-  GPUScan,
-  createTransientView,
-  getViewElementOffset,
   type CompiledGPUCommandGraph,
   type GPUCommandGraph,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-core';
-import {type GPUTable, type GPUField} from '@luma.gl/graph/gpu-tables';
+  type GPUGraphDataView
+} from '../api/graph/commands/gpu-command-graph';
+import {type GPUCommandGraphContribution} from '../api/graph/commands/gpu-command-node';
 import {
+  getGPUDataFrameCountWord,
+  type GPUDataFrameBoundedRowCounts,
   addGPUAnalyticsWordPass,
   createGPUAnalyticsOutputVector,
   createGPUAnalyticsResultTable,
@@ -38,7 +43,9 @@ export type GPUUnnestField = Readonly<{
   /** Packed scalar type of the resulting buffer. */
   format: GPUAnalyticsScalarFormat;
   /** Input domain. Omit to read a flattened child value. */
-  source?: 'parent' | 'ordinality' | 'selection';
+  source?: 'parent' | 'parent-index' | 'ordinality' | 'selection';
+  /** Adapter metadata for the published field. */
+  metadata?: ReadonlyMap<string, string>;
 }>;
 
 /** One scalar input field uploaded from a parent or collection child. @internal */
@@ -103,6 +110,11 @@ export class CompiledGPUDataFrameUnnest {
     return this.graph.encode(encoder, {parameters: {}});
   }
 
+  /** Releases this object at scope exit. */
+  [graphDispose](): void {
+    this.destroy();
+  }
+
   /** Releases the graph, output table, and adopted inputs. */
   destroy(): void {
     if (this.destroyed) return;
@@ -113,6 +125,61 @@ export class CompiledGPUDataFrameUnnest {
   }
 }
 
+/** Capacity-backed GPU expansion borrowed by the enclosing command graph. */
+export type GPUDataFrameUnnestContribution = {
+  readonly table: GPUTable;
+  /** Dense result IDs. Only the prefix specified by selectedCount is initialized. */
+  readonly rowIndices: GPUGraphDataView<'uint32'>;
+  /** Number of published rows after applying the capacity limit. */
+  readonly selectedCount: GPUGraphDataView<'uint32'>;
+  /** Two words containing the required row count and overflow flag. */
+  readonly counts: GPUGraphDataView<'uint32'>;
+  /** Publication count and diagnostic words borrowed from the expansion. */
+  readonly rowCounts: GPUDataFrameBoundedRowCounts;
+  /** Resolve one result column and its optional validity mask in the enclosing graph. */
+  getColumn(name: string): {
+    values: GPUGraphDataView<GPUAnalyticsScalarFormat>;
+    validity?: GPUGraphDataView<'uint32'>;
+  };
+};
+
+/** Adds standalone Arrow expansion to an enclosing command graph. @internal */
+export function addGPUDataFrameUnnestToGraph(
+  graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
+  id: string,
+  fields: readonly GPUUnnestField[],
+  batches: readonly GPUUnnestBatch[],
+  options: GPUDataFrameUnnestOptions
+): GPUCommandGraphContribution<GPUDataFrameUnnestContribution> {
+  const prepared = prepareGPUDataFrameUnnest(graph, id, fields, batches, options, true);
+  const {table, validity, vectors, rowIndices, selected, counts} = prepared;
+  return {
+    result: {
+      table,
+      rowIndices: rowIndices.view,
+      selectedCount: selected.view,
+      counts: counts.view,
+      rowCounts: {
+        capacity: options.capacity,
+        published: selected.view,
+        requiredLow: getGPUDataFrameCountWord(graph, counts.view, 0),
+        overflow: getGPUDataFrameCountWord(graph, counts.view, 1)
+      },
+      getColumn(name) {
+        const vector = vectors.get(name);
+        if (!vector) throw new Error(`Unknown GPU unnest column "${name}"`);
+        const columnId = `${id}-result-${name}`;
+        const mask = Object.hasOwn(validity, name) ? validity[name] : undefined;
+        return {
+          values: graph.importGPUVector(columnId, vector).data[0],
+          validity: mask && graph.importGPUVector(`${columnId}-validity`, mask).data[0]
+        };
+      }
+    },
+    destroy: () => destroyPreparedGPUDataFrameUnnest(table, prepared.resources)
+  };
+}
+
 /** Counts expansion and publishes at most capacity rows without reading back GPU buffers. @internal */
 export function compileGPUDataFrameUnnest(
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
@@ -121,6 +188,38 @@ export function compileGPUDataFrameUnnest(
   options: GPUDataFrameUnnestOptions,
   includeIdentityColumns = true
 ): CompiledGPUDataFrameUnnest {
+  const {table, resources, validity, rowIndices, selected, counts} = prepareGPUDataFrameUnnest(
+    graph,
+    'unnest',
+    fields,
+    batches,
+    options,
+    includeIdentityColumns
+  );
+  try {
+    return new CompiledGPUDataFrameUnnest(
+      graph.compile(),
+      resources,
+      table,
+      validity,
+      rowIndices.vector,
+      selected.vector,
+      counts.vector
+    );
+  } catch (error) {
+    destroyPreparedGPUDataFrameUnnest(table, resources);
+    throw error;
+  }
+}
+
+function prepareGPUDataFrameUnnest(
+  graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
+  id: string,
+  fields: readonly GPUUnnestField[],
+  batches: readonly GPUUnnestBatch[],
+  options: GPUDataFrameUnnestOptions,
+  includeIdentityColumns: boolean
+) {
   /** The compiler adopts each flattened input buffer even when compilation fails. */
   const resources: {destroy(): void}[] = batches.flatMap(batch =>
     batch.children.flatMap(child => (child ? [child.data] : []))
@@ -151,7 +250,11 @@ export function compileGPUDataFrameUnnest(
         children.some((input, index) => {
           /** Field descriptor defining which data shape to validate. */
           const field = fields[index];
-          if (field.source === 'ordinality' || field.source === 'selection')
+          if (
+            field.source === 'ordinality' ||
+            field.source === 'selection' ||
+            field.source === 'parent-index'
+          )
             return input !== undefined;
           /** Match either the parent batch or the flattened child range. */
           const expectedLength = field.source === 'parent' ? length : elements;
@@ -178,9 +281,9 @@ export function compileGPUDataFrameUnnest(
       length = capacity
     ) => {
       /** Owned storage for an output field. */
-      const vector = createGPUAnalyticsOutputVector(graph.device, 'unnest-' + name, format, length);
+      const vector = createGPUAnalyticsOutputVector(graph.device, `${id}-${name}`, format, length);
       resources.push(vector);
-      return {vector, view: graph.importGPUVector('unnest-' + name, vector).data[0]};
+      return {vector, view: graph.importGPUVector(`${id}-${name}`, vector).data[0]};
     };
     /** Standalone expansion exposes diagnostic identities that SQL never consumes. */
     const identity = includeIdentityColumns
@@ -204,7 +307,7 @@ export function compileGPUDataFrameUnnest(
 
     addGPUAnalyticsWordPass(
       graph,
-      'unnest-reset',
+      `${id}-reset`,
       1,
       {
         counts: {view: counts.view, access: 'write'},
@@ -220,26 +323,27 @@ export function compileGPUDataFrameUnnest(
       const length = batch.offsets.length - 1;
       if (!length) continue;
       /** Pass prefix for the current source batch. */
-      const id = 'unnest-batch-' + batchIndex;
+      const batchId = `${id}-batch-${batchIndex}`;
       /** Original child offsets normalized to this batch. */
-      const offsets = importWords(graph, id + '-offsets', batch.offsets, resources);
+      const offsets = importWords(graph, batchId + '-offsets', batch.offsets, resources);
       /** Optional null mask for the outer collections. */
-      const mask = batch.validity && importWords(graph, id + '-parents', batch.validity, resources);
+      const mask =
+        batch.validity && importWords(graph, batchId + '-parents', batch.validity, resources);
       /** Expanded contribution of each input row. */
-      const lengths = createTransientView(graph, id + '-lengths', 'uint32', length);
+      const lengths = createTransientView(graph, batchId + '-lengths', 'uint32', length);
       /** Exclusive prefix of contributions within this batch. */
-      const starts = createTransientView(graph, id + '-starts', 'uint32', length);
+      const starts = createTransientView(graph, batchId + '-starts', 'uint32', length);
       /** Global offset reserved for this batch. */
-      const base = createTransientView(graph, id + '-base', 'uint32', 1);
+      const base = createTransientView(graph, batchId + '-base', 'uint32', 1);
       /** WGSL condition for a non-null collection. */
       const hasParent = mask ? 'parentValidity[index] != 0u' : 'true';
       /** Adds the optional outer validity buffer to each relevant pass. */
-      const parentMask: Record<string, {view: GraphDataView<'uint32'>; access: 'read'}> = mask
+      const parentMask: Record<string, {view: GPUGraphDataView<'uint32'>; access: 'read'}> = mask
         ? {parentValidity: {view: mask, access: 'read' as const}}
         : {};
       addGPUAnalyticsWordPass(
         graph,
-        id + '-count',
+        batchId + '-count',
         length,
         {
           offsets: {view: offsets, access: 'read'},
@@ -251,10 +355,10 @@ let count = select(0u, offsets[index + 1u] - offsets[index], ${hasParent});
 lengths[index] = ${type === 'left' ? 'max(1u, count)' : 'count'};
 `
       );
-      graph.add(new GPUScan({id: id + '-scan', input: lengths, output: starts}));
+      graph.add(new GPUScan({id: batchId + '-scan', input: lengths, output: starts}));
       addGPUAnalyticsWordPass(
         graph,
-        id + '-totals',
+        batchId + '-totals',
         1,
         {
           lengths: {view: lengths, access: 'read'},
@@ -289,7 +393,7 @@ let limit = min(length, ${capacity}u - start);
         if (identity) {
           addGPUAnalyticsWordPass(
             graph,
-            id + '-emit-identities',
+            batchId + '-emit-identities',
             length,
             {
               ...common,
@@ -314,14 +418,14 @@ for (var element = 0u; element < limit; element++) {
           const {source} = fields[childIndex];
           if (source === 'selection') continue;
           /** GPU-resident values for the current scalar input, when sourced from Arrow. */
-          const input = child && graph.importGPUData(id + '-child-' + childIndex, child.data);
+          const input = child && graph.importGPUData(batchId + '-child-' + childIndex, child.data);
           /** Optional child null mask or published result sidecars. */
           const validity =
             child?.validity &&
-            importWords(graph, id + '-child-mask-' + childIndex, child.validity, resources);
+            importWords(graph, batchId + '-child-mask-' + childIndex, child.validity, resources);
           addGPUAnalyticsWordPass(
             graph,
-            id + '-emit-child-' + childIndex,
+            batchId + '-emit-child-' + childIndex,
             length,
             {
               ...common,
@@ -333,12 +437,12 @@ for (var element = 0u; element < limit; element++) {
             `${initialize}
 for (var element = 0u; element < limit; element++) {
   let destination = start + element;
-  let hasValue = ${source === 'parent' ? 'true' : 'count != 0u'};
+  let hasValue = ${source === 'parent' || source === 'parent-index' ? 'true' : 'count != 0u'};
   var value = 0u;
   var valid = 0u;
   if (hasValue) {
     let sourceIndex = ${source === 'parent' ? 'index' : 'offsets[index] + element'};
-    value = ${input ? `input[${getViewElementOffset(input)}u + sourceIndex]` : 'element + 1u'};
+    value = ${input ? `input[${getViewElementOffset(input)}u + sourceIndex]` : source === 'parent-index' ? `${firstParent}u + index` : 'element + 1u'};
     valid = ${validity ? 'validity[sourceIndex]' : '1u'};
   }
   output[destination] = value;
@@ -356,7 +460,7 @@ for (var element = 0u; element < limit; element++) {
     if (capacity && selectionIndex >= 0) {
       addGPUAnalyticsWordPass(
         graph,
-        'unnest-published-mask',
+        `${id}-published-mask`,
         capacity,
         {
           selected: {view: selected.view, access: 'read'},
@@ -373,11 +477,11 @@ for (var element = 0u; element < limit; element++) {
             {name: 'ordinality', format: 'uint32', nullable: true, metadata: new Map()}
           ] as const)
         : []),
-      ...fields.map(({name, format, source}) => ({
+      ...fields.map(({name, format, source, metadata}) => ({
         name,
         format,
         nullable: source !== 'selection',
-        metadata: new Map()
+        metadata: new Map(metadata)
       }))
     ];
     /** Physical output vectors associated with schema names. */
@@ -400,20 +504,19 @@ for (var element = 0u; element < limit; element++) {
       ])
     );
     table = createGPUAnalyticsResultTable({schema: {metadata: new Map()}}, schema, vectors);
-    return new CompiledGPUDataFrameUnnest(
-      graph.compile(),
-      resources,
-      table,
-      validity,
-      rowIndices.vector,
-      selected.vector,
-      counts.vector
-    );
+    return {resources, table, validity, vectors, rowIndices, selected, counts};
   } catch (error) {
-    table?.destroy();
-    for (const resource of resources) resource.destroy();
+    destroyPreparedGPUDataFrameUnnest(table, resources);
     throw error;
   }
+}
+
+function destroyPreparedGPUDataFrameUnnest(
+  table: GPUTable | undefined,
+  resources: readonly {destroy(): void}[]
+): void {
+  table?.destroy();
+  for (const resource of resources) resource.destroy();
 }
 
 /** Uploads one packed offset or validity array and retains it until graph destruction. */
@@ -422,7 +525,7 @@ function importWords(
   id: string,
   words: Uint32Array,
   resources: {destroy(): void}[]
-): GraphDataView<'uint32'> {
+): GPUGraphDataView<'uint32'> {
   /** Owned GPU storage for offsets or validity. */
   const buffer = graph.device.createBuffer({
     id,
@@ -430,7 +533,7 @@ function importWords(
     data: words.length ? words : new Uint32Array(1)
   });
   /** Typed view of the uploaded packed word array. */
-  const data = new GPUData({buffer, format: 'uint32', length: words.length, ownsBuffer: true});
+  const data = new GPUData({buffer, format: 'uint32', length: words.length});
   resources.push(data);
   return graph.importGPUData(id, data);
 }

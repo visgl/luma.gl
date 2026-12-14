@@ -2,8 +2,11 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {GPUCommandGraph, type GraphDataView} from '@luma.gl/graph/gpu-core';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {
+  GPUCommandGraph,
+  type GPUGraphDataView
+} from '../../src/api/graph/commands/gpu-command-graph';
 import {
   GPURasterGlobalHistogramMerge,
   GPURasterGlobalInitialize,
@@ -440,7 +443,7 @@ function importView<Format extends GlobalFormat>(
   graph: GPUCommandGraph,
   entry: GuardedGlobalBuffer,
   format: Format
-): GraphDataView<Format> {
+): GPUGraphDataView<Format> {
   const handle = graph.importBuffer(
     {id: entry.buffer.id, byteLength: entry.buffer.byteLength, usage: entry.buffer.usage},
     entry.buffer

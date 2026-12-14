@@ -12,18 +12,17 @@ and whether the computation is a single transformation or a reusable multi-pass 
 
 | Start with | Use it when |
 | --- | --- |
-| [`GPUGraph`](/docs/api-reference/graph/getting-started) | You want named runtime inputs, operation-defined outputs, and compiler-managed intermediate storage on WebGPU, with convenient or caller-owned submission. |
-| [`GPUSimpleGraph` expressions](/docs/api-reference/graph/gpu-simple-graph) | You want the shared `GPUExpressionOperation` subset on WebGL and WebGPU, with new inputs on each execution. |
-| [`@luma.gl/graph/gpu-simple-graph`](/docs/api-reference/graph/gpu-evaluation) | You want portable, composable data operations that run on CPU, WebGL, or WebGPU. |
-| [`GPUCommandGraph`](/docs/api-reference/experimental/gpu-core/gpu-command-graph) | You are building a WebGPU-only, multi-pass workflow and need explicit control over resources, command encoding, and temporary memory. |
-| [`Computation`](/docs/api-reference/engine/compute/computation) | You want to write and dispatch one custom WebGPU compute shader directly. |
-| [`BufferTransform`](/docs/api-reference/engine/compute/buffer-transform) | You want to write a custom WebGL transform-feedback operation directly. |
+| [`GPUGraph`](/docs/packages/graph/api/getting-started) | You want named runtime inputs, operation-defined outputs, and compiler-managed intermediate storage on WebGPU, with convenient or caller-owned submission. |
+| [`@luma.gl/graph/gpgpu`](/docs/packages/graph/gpgpu) | You want portable, composable data operations that run on CPU, WebGL, or WebGPU. |
+| [`GPUCommandGraph`](/docs/packages/graph/api/gpu-command-graph) | You are building a WebGPU-only, multi-pass workflow and need explicit control over resources, command encoding, and temporary memory. |
+| [`Computation`](/docs/packages/engine/api/compute/computation) | You want to write and dispatch one custom WebGPU compute shader directly. |
+| [`BufferTransform`](/docs/packages/engine/api/compute/buffer-transform) | You want to write a custom WebGL transform-feedback operation directly. |
 
 Use reusable graph expressions when types and operations stay fixed while input data changes.
 Use evaluator operations for their broader lazy operation set and cached materialization.
 Choose the lower-level command graph when you need to author passes and resource descriptors
 directly. These APIs have distinct ownership and backend contracts; the
-[graph overview](/docs/api-reference/graph) compares them.
+[graph overview](/docs/packages/graph) compares them.
 
 ## GPUGraph
 
@@ -32,17 +31,17 @@ define their own results. `compile(device, {outputs})` creates a reusable progra
 `run({inputs, state, outputTargets})` prepares and submits one invocation. `prepare()` instead
 exposes outputs and lets the caller encode into a larger frame. Unselected operation-defined
 vectors can reuse transient storage within an invocation. See the
-[complete example](/docs/api-reference/graph/getting-started) and
-[ownership rules](/docs/api-reference/graph/gpu-graph-values).
+[complete example](/docs/packages/graph/api/getting-started) and
+[ownership rules](/docs/packages/graph/api/gpu-graph-values).
 
 ## GPGPU Evaluators
 
-The `@luma.gl/graph/gpu-simple-graph` module presents computation as lazy values. Operations such as `add()`,
+The `@luma.gl/graph/gpgpu` module presents computation as lazy values. Operations such as `add()`,
 `gather()`, and `interleave()` return a `GPUDataEvaluator`; no work runs until the result is
 evaluated.
 
 ```ts
-import {add, multiply} from '@luma.gl/graph/gpu-simple-graph';
+import {add, multiply} from '@luma.gl/graph/gpgpu';
 
 const adjusted = add(multiply(sourceData, 2), 1);
 const result = await adjusted.evaluate(device);
@@ -98,7 +97,7 @@ The two APIs exchange caller-owned table resources without repacking them. A mat
 result is a `GPUVector`, which can be imported into a command graph:
 
 ```ts
-import {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
+import {GPUCommandGraph} from '@luma.gl/graph/api';
 
 const evaluatedVector = await adjusted.evaluate(webgpuDevice);
 
@@ -139,9 +138,9 @@ the explicit resource boundary described above today.
 
 ## Related Pages
 
-- [GPGPU overview](/docs/api-reference/graph/gpu-evaluation)
-- [GPGPU operations](/docs/api-reference/graph/operations)
-- [GPU evaluators](/docs/api-reference/graph/gpu-data-evaluator)
-- [GPUCommandGraph](/docs/api-reference/experimental/gpu-core/gpu-command-graph)
+- [GPGPU overview](/docs/packages/graph/gpgpu)
+- [GPGPU operations](/docs/packages/graph/gpgpu#operations)
+- [GPU evaluators](/docs/packages/graph/gpgpu#evaluators)
+- [GPUCommandGraph](/docs/packages/graph/api/gpu-command-graph)
 - [GPU tables](/docs/api-guide/gpu/gpu-tables)
 - [Issuing GPU commands](/docs/api-guide/gpu/gpu-commands)

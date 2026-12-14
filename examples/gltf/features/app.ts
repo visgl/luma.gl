@@ -2,16 +2,17 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {BillboardController, AreaLightController} from '@luma.gl/engine';
+import {BillboardController, AreaLightController} from '@luma.gl/engine/scenegraph';
 import {parseGLTFAreaLights, parseGLTFBillboards} from '@luma.gl/engine/gltf';
-import {AnimationLoopTemplate, AnimationProps, ModelNode, OrbitControls} from '@luma.gl/engine';
-import {Device, log} from '@luma.gl/core';
+import {AnimationLoopTemplate, AnimationProps, OrbitControls} from '@luma.gl/engine/api';
+import {ModelNode} from '@luma.gl/engine/scenegraph';
+import {Device, log} from '@luma.gl/core/api';
 import {load} from '@loaders.gl/core';
 import {GLTFLoader} from '@loaders.gl/scene/gltf';
 import {postProcessGLTF} from '@luma.gl/engine/gltf';
 import {createScenegraphsFromGLTF} from '@luma.gl/engine/gltf';
-import {createAreaLightLTCTextures} from '@luma.gl/engine';
-import {Light, LightingProps, pbrMaterial, pbrScene, skin} from '@luma.gl/shaders';
+import {createAreaLightLTCTextures} from '@luma.gl/engine/api';
+import {Light, LightingProps, pbrMaterial, pbrScene, skin} from '@luma.gl/shaders/modules';
 import {Matrix4, Vector3} from '@math.gl/core/matrix';
 import {
   INFO_HTML,
@@ -83,7 +84,7 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
   areaLightOutlines?: AreaLightOutlines;
   showAreaLights = true;
   cutawayWalls = true;
-  areaScene: 'demo' | 'living-room' = 'living-room';
+  areaScene: 'demo' | 'living-room' = 'demo';
   loadGeneration = 0;
   readonly wallModels = new Set<ModelNode>();
   cameraFieldOfView = Math.PI / 3;
@@ -322,17 +323,23 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
         GLTFLoader,
         this.feature === 'area-lights'
           ? {
-              fetch: (input: RequestInfo | URL, options?: RequestInit) => {
-                const url =
-                  typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-                const resource =
-                  url === modelUrl
-                    ? url
-                    : url.replace(
-                        'https://raw.githubusercontent.com/',
-                        'https://media.githubusercontent.com/media/'
-                      );
-                return globalThis.fetch(resource, options);
+              core: {
+                fetch: (input: RequestInfo | URL, options?: RequestInit) => {
+                  const url =
+                    typeof input === 'string'
+                      ? input
+                      : input instanceof URL
+                        ? input.href
+                        : input.url;
+                  const resource =
+                    url === modelUrl
+                      ? url
+                      : url.replace(
+                          'https://raw.githubusercontent.com/',
+                          'https://media.githubusercontent.com/media/'
+                        );
+                  return globalThis.fetch(resource, options);
+                }
               }
             }
           : {}

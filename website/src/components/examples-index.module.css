@@ -97,7 +97,29 @@
 }
 
 .catalogControls select {
-  padding: 0 9px;
+  padding: 0 30px 0 9px;
+  appearance: none;
+  -webkit-appearance: none;
+  /* A caret drawn in the text colour: the native one sits on the border and ignores the theme. */
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    right 16px center,
+    right 11px center;
+  background-repeat: no-repeat;
+  background-size: 5px 5px;
+  text-overflow: ellipsis;
+}
+
+/* Forced colours remove gradient backgrounds, so the drawn caret is gone: use the native one. */
+@media (forced-colors: active) {
+  .catalogControls select {
+    /* Prefixed first: the website CSS minifier drops an unprefixed declaration that comes before it. */
+    -webkit-appearance: auto;
+    appearance: auto;
+    background-image: none;
+  }
 }
 
 .catalogControls input:focus-visible,
@@ -166,6 +188,11 @@
   font-weight: 740;
   letter-spacing: 0.085em;
   text-transform: uppercase;
+}
+
+/* The darkest primary shade is for light backgrounds; on the dark theme it is 2:1. */
+[data-theme='dark'] :is(.controlsEyebrow, .catalogCount, .clearFilters, .sectionEyebrow) {
+  color: var(--ifm-color-primary-lightest, #9abcf2);
 }
 
 .exampleHeader {

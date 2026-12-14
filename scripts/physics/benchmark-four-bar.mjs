@@ -23,9 +23,9 @@ try {
     async ({root, ordered, payloadMass}) => {
       const [{luma}, {webgpuAdapter}, {GPUCommandGraph}, {makeFourBar, fourBarTarget}] =
         await Promise.all([
-          import(root + '/modules/core/src/index.ts'),
+          import(root + '/modules/core/src/api/index.ts'),
           import(root + '/modules/core/src/webgpu/index.ts'),
-          import(root + '/modules/graph/src/gpu-core/gpu-command-graph.ts'),
+          import(root + '/modules/graph/src/api/graph/commands/gpu-command-graph.ts'),
           import('/four-bar.ts')
         ]);
       const device = await luma.createDevice({adapters: [webgpuAdapter], type: 'webgpu'});

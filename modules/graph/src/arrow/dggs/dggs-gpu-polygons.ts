@@ -2,19 +2,21 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device} from '@luma.gl/core';
-import {createArrowComputeKernel} from '@luma.gl/graph/_internal/arrow';
-import {DynamicBuffer} from '@luma.gl/core/dynamic';
+import {Buffer, type Device} from '@luma.gl/core/api';
+import {createArrowComputeKernel} from '../gpu/arrow-compute-kernel';
+import {DynamicBuffer} from '../../api/dynamic-resources/dynamic-buffer';
 import {dggs} from '@luma.gl/shaders';
-import {GPUCommandGraph} from '../../gpu-core/gpu-command-graph';
+import {GPUCommandGraph} from '../../api/graph/commands/gpu-command-graph';
 import {
-  GPUDGGSCellBoundary,
+  gpuDGGSCellBoundary,
   GPUH3CellBoundaryOffsets,
   GPUH3CompactCellBoundary,
   type DGGSCellBoundaryFamily,
   getDGGSCellBoundaryCapacity
 } from '../../gpu-dggs/gpu-dggs-cell-boundary';
-import {GPUData, GPUVector, type GPUVectorFormat} from '@luma.gl/graph/gpu-data';
+import {GPUData} from '../../api/data/gpu-data';
+import {GPUVector} from '../../api/data/gpu-vector';
+import {type GPUVectorFormat} from '../../api/data/gpu-vector-format';
 import {
   Data,
   DataType,
@@ -26,8 +28,8 @@ import {
   Utf8,
   Vector
 } from 'apache-arrow';
-import {makeGPUVectorFromArrow} from '@luma.gl/graph/arrow';
-import {getArrowUtf8DataBufferSource} from '@luma.gl/graph/_internal/arrow';
+import {makeGPUVectorFromArrow} from '../gpu/arrow-gpu-vector-adapters';
+import {getArrowUtf8DataBufferSource} from '../gpu/arrow-gpu-data';
 
 type DggsCellPathCoordinateType = List<FixedSizeList<Float32>>;
 export type DggsCellPathCoordinateFormat = 'float32' | 'fp64-split';
@@ -60,7 +62,7 @@ export type DggsCellKeyGPUVectorOptions = {
 /** Prepared DGGS Uint64 keys plus transient allocation accounting. */
 export type PreparedDggsCellKeyGPUVector = {
   /** GPU-only Uint64 keys, encoded for the selected DGGS format. */
-  keys: GPUVector;
+  keys: GPUVector<'uint32x2'>;
   /** Bytes in the generated key buffer. */
   keyByteLength: number;
   /** Bytes in transient string byte, offset, and config buffers. */
@@ -392,7 +394,6 @@ function makeBoundaryPathData(
     stride: components,
     byteStride: components * 4,
     rowByteLength: components * 4,
-    ownsBuffer: true,
     readbackMetadata: {
       kind: 'variable-length-attribute',
       valueOffsets,
@@ -450,7 +451,7 @@ export function convertDggsCellIdsToGPUKeys(
 
   const resourceIdentifier = options.id || `dggs-${options.encoding}-cell-keys`;
   const keyType = new Uint64();
-  const keyDataChunks: Array<GPUData> = [];
+  const keyDataChunks: GPUData<'uint32x2'>[] = [];
   let keyByteLength = 0;
   let transientByteLength = 0;
 
@@ -505,8 +506,7 @@ export function convertDggsCellIdsToGPUKeys(
         length: stringData.length,
         stride: 1,
         byteStride: BigUint64Array.BYTES_PER_ELEMENT,
-        rowByteLength: BigUint64Array.BYTES_PER_ELEMENT,
-        ownsBuffer: true
+        rowByteLength: BigUint64Array.BYTES_PER_ELEMENT
       })
     );
   }
@@ -556,7 +556,7 @@ function dispatchResidentBoundary(
     {id: `${id}-vertices`, byteLength: vertices.buffer.byteLength, usage: vertices.buffer.usage},
     vertices
   );
-  new GPUDGGSCellBoundary({
+  graph.add(gpuDGGSCellBoundary, {
     id: `${id}-extract`,
     family,
     cells: importBoundaryKeys(graph, keys),
@@ -564,7 +564,7 @@ function dispatchResidentBoundary(
       format,
       length: keys.length * getDGGSCellBoundaryCapacity(family)
     })
-  }).addToGraph(graph);
+  });
   submitBoundaryGraph(graph, id);
 }
 

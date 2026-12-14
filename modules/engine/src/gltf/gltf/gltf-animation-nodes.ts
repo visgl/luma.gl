@@ -2,17 +2,22 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {GroupNode} from '@luma.gl/engine';
+import {GroupNode} from '@luma.gl/engine/scenegraph';
 import type {GLTFScenegraphs} from './create-scenegraph-from-gltf';
 
 /** CPU-only hierarchy used during baking and independent actor playback. */
 export type GLTFAnimationNodes = {
+  /** Root. */
   root: GroupNode;
+  /** Scenes. */
   scenes: GroupNode[];
+  /** Runtime nodes keyed by source node index. */
   nodesByIndex: Map<number, GroupNode>;
+  /** Runtime nodes keyed by stable string ID. */
   nodesById: Map<string, GroupNode>;
 };
 
+/** Creates glTF animation nodes. */
 export function createGLTFAnimationNodes(
   scenegraphs: GLTFScenegraphs,
   id: string

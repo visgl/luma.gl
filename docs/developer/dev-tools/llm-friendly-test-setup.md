@@ -1,22 +1,23 @@
 # LLM-friendly test setup
 
-This guidance is now in the [Testing guide](/docs/developer-guide/testing#how-the-test-infrastructure-fits-together).
+This guidance is now in the [Testing guide](/docs/developer-guide/contributing#how-the-test-infrastructure-fits-together).
 
 
 ## Browser CI cadence and shard timing
 
-Ordinary PR coverage runs three general shards, one compute shard, and two native
-physics shards. The sequencer uses measured file durations; refresh Linux and
+PRs run three general browser shards and two Graph compute shards. PRs that
+change physics inputs also run 60 physics tests with SwiftShader on Ubuntu.
+Master pushes run all regular physics tests on one Mac. Scheduled and manual
+physics runs share one Mac between the regular suite and endurance tests.
+The sequencer uses measured file durations. Refresh Linux and
 native physics weights separately with `scripts/ci/browser-timings.mjs`. Compare
 actual job durations after changing weights, not only predicted bucket totals.
 
-The four extended ray-material matrices (maps, normals, dielectrics, and diffuse
-transmission) run in **Render conformance** nightly, on manual dispatch, and on
-PRs changing their tests, renderer dependencies, or scheduling. Their assertions
-are unchanged. Every PR retains a deterministic material smoke test, other ray
-material regressions, and the aggregate coverage gate with its existing source
-file denominator. The workflow checks GPU availability and requires all four
-cases to execute without skips.
+**Render conformance** runs nightly, on manual dispatch, and on PRs changing
+the relevant tests, renderer dependencies, or scheduling. Its 54 cases include
+glTF unlit shading, tangent handedness, and shadow visibility. The workflow checks
+GPU availability and rejects skipped cases. Every PR still runs the material smoke
+test and the remaining general ray tracing regressions.
 
 Run the extended matrix locally with:
 

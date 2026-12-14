@@ -25,9 +25,9 @@ try {
   const report = await page.evaluate(
     async ({root, bin, parts, reducedOnly}) => {
       const [{luma}, {webgpuAdapter}, {GPUCommandGraph}, {makeGripperTrial}] = await Promise.all([
-        import(root + '/modules/core/src/index.ts'),
+        import(root + '/modules/core/src/api/index.ts'),
         import(root + '/modules/core/src/webgpu/index.ts'),
-        import(root + '/modules/graph/src/gpu-core/gpu-command-graph.ts'),
+        import(root + '/modules/graph/src/api/graph/commands/gpu-command-graph.ts'),
         import('/gripper.ts')
       ]);
       const device = await luma.createDevice({adapters: [webgpuAdapter], type: 'webgpu'});

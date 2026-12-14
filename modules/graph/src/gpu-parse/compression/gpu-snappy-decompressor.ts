@@ -2,20 +2,19 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {GPULZByteDecompressor, GPU_LZ_BYTE_WORKGROUP_SIZE} from './gpu-lz-byte-decompressor';
 import {
-  GPULZByteDecompressor,
-  GPU_LZ_BYTE_WORKGROUP_SIZE,
   type GPUCommandGraph,
-  type GraphDataView
-} from '@luma.gl/graph/gpu-core';
+  type GPUGraphDataView
+} from '../../api/graph/commands/gpu-command-graph';
 
 export const GPU_SNAPPY_WORKGROUP_SIZE = GPU_LZ_BYTE_WORKGROUP_SIZE;
 
 export type GPUSnappyDecompressorProps = {
   id?: string;
-  input: GraphDataView<'uint32'>;
-  descriptors: GraphDataView<'uint32'>;
-  output: GraphDataView<'uint32'>;
+  input: GPUGraphDataView<'uint32'>;
+  descriptors: GPUGraphDataView<'uint32'>;
+  output: GPUGraphDataView<'uint32'>;
   compressedByteLength: number;
   outputByteLength: number;
   descriptorCount: number;

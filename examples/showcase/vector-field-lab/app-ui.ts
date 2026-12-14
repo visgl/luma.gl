@@ -12,26 +12,11 @@ export type VectorFieldOverlayElements = {
 export function getVectorFieldOverlayHtml(): string {
   return `
   <style>
-    #field-overlay { position:fixed; inset:0; pointer-events:none; color:#e7f7ff; z-index:2; }
-    .field-title { position:absolute; left:22px; top:18px; padding:12px 15px; border:1px solid rgb(99 199 224 / 25%); border-radius:10px; background:rgb(3 12 25 / 74%); backdrop-filter:blur(12px); }
-    .field-title h1 { margin:0; font:600 17px/1.2 inherit; letter-spacing:.01em; }
-    .field-title p { margin:5px 0 0; color:#8ec5d6; font:12px/1.3 ui-monospace,monospace; }
-    .panel-label { position:absolute; padding:6px 9px; border-radius:5px; background:rgb(1 9 19 / 72%); color:#d9f6ff; font:600 11px/1 ui-sans-serif,sans-serif; letter-spacing:.08em; text-transform:uppercase; }
-    .panel-label:nth-child(2) { left:14px; top:112px; }
-    .panel-label:nth-child(3) { left:calc(50% + 14px); top:14px; }
-    .panel-label:nth-child(4) { left:14px; top:calc(50% + 14px); }
-    .panel-label:nth-child(5) { left:calc(50% + 14px); top:calc(50% + 14px); }
-    .field-probe { position:absolute; right:18px; bottom:18px; display:grid; gap:3px; min-width:290px; padding:10px 12px; border:1px solid rgb(255 219 99 / 28%); border-radius:8px; background:rgb(4 12 25 / 82%); color:#a9c9d7; font:11px/1.35 ui-monospace,monospace; backdrop-filter:blur(10px); }
-    .field-probe strong { color:#ffe28a; }
-    @media (max-width:760px) { .field-title { display:none; } .field-probe { min-width:0; max-width:70vw; } }
+    .field-quadrants { position:absolute; inset:0; pointer-events:none; display:grid; grid-template:1fr 1fr / 1fr 1fr; }
+    .field-quadrants span { place-self:end center; margin:0 4px 10px; padding:5px 9px; border-radius:5px; background:rgb(1 9 19 / 80%); color:#d9f6ff; font:600 11px/1.3 system-ui,sans-serif; letter-spacing:.05em; text-align:center; }
   </style>
-  <div id="field-overlay">
-    <div class="field-title"><h1>Differential Field Observatory</h1><p data-field-formula>F(x,y,z) = (x, y, z)</p></div>
-    <div data-field-panel-label class="panel-label">Vector volume F</div>
-    <div data-field-panel-label class="panel-label">Divergence volume ∇·F</div>
-    <div data-field-panel-label class="panel-label">Curl / vorticity ∇×F</div>
-    <div data-field-panel-label class="panel-label">Flow topology</div>
-    <div data-field-probe class="field-probe"></div>
+  <div class="field-quadrants">
+    ${'<span data-field-panel-label></span>'.repeat(4)}
   </div>`;
 }
 
@@ -54,11 +39,13 @@ export function makeVectorFieldControlsHtml(props: {
     </style>
     <div data-vector-field-lab>
       <p>Orbit four synchronized ray-marched volumes. One sampled 3D field feeds four second-order WGSL operators.</p>
+      <p data-field-formula></p>
       <label>Field preset<select data-field-preset>
         ${props.presets.map((preset, index) => `<option value="${preset.id}"${index === props.defaultPresetIndex ? ' selected' : ''}>${preset.name}</option>`).join('')}
       </select></label>
       <label class="toggle"><input type="checkbox" data-field-playing checked /> Animate field evolution</label>
       <button type="button" data-field-center>Reset orbit camera</button>
+      <div data-field-probe class="card" style="display:grid;gap:3px;font-variant-numeric:tabular-nums"></div>
       <div class="card"><strong>${props.resolution}³ voxels · ${props.graphNodeCount} compute nodes</strong><br />Centered O(h²) interior · O(h²) one-sided edges · f32 storage · no volume readback</div>
       <div class="card">Drag to orbit every volume together. Use the wheel to fly closer or farther.</div>
     </div>`;
@@ -87,19 +74,19 @@ export function bindVectorFieldControls(
     ?.addEventListener('click', callbacks.onCenter);
 }
 
-export function getVectorFieldOverlayElements(): VectorFieldOverlayElements {
+export function getVectorFieldOverlayElements(root: HTMLElement): VectorFieldOverlayElements {
   return {
-    formula: document.querySelector('[data-field-formula]'),
-    probe: document.querySelector('[data-field-probe]')
+    formula: root.querySelector<HTMLElement>('[data-field-formula]'),
+    probe: root.querySelector<HTMLElement>('[data-field-probe]')
   };
 }
 
-export function updateVectorFieldPanelLabels(preset: VectorFieldPreset): void {
+export function updateVectorFieldPanelLabels(root: HTMLElement, preset: VectorFieldPreset): void {
   const labels =
     preset.kind === 'scalar'
       ? ['Scalar volume φ', 'Gradient volume ∇φ', 'Laplacian volume ∇²φ', 'Curvature topology']
       : ['Vector volume F', 'Divergence volume ∇·F', 'Curl / vorticity ∇×F', 'Flow topology'];
-  document.querySelectorAll<HTMLElement>('[data-field-panel-label]').forEach((element, index) => {
+  root.querySelectorAll<HTMLElement>('[data-field-panel-label]').forEach((element, index) => {
     element.textContent = labels[index] ?? '';
   });
 }

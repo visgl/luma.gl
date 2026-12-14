@@ -27,16 +27,16 @@ const runtimeValueExportNames = ['GPU_POINT_IN_POLYGON_CLASSIFICATION'];
 // GPUGridIndex predates the geospatial subpath as a generic GPU primitive.
 const preexistingRootExportNames = new Set();
 
-assert.deepEqual(packageJson.exports?.['./geospatial'], {
-  import: './dist/geospatial/index.js',
-  require: './dist/geospatial/index.cjs',
-  types: './dist/geospatial/index.d.ts'
+assert.deepEqual(packageJson.exports?.['./gpu-geospatial'], {
+  import: './dist/gpu-geospatial/index.js',
+  require: './dist/gpu-geospatial/index.cjs',
+  types: './dist/gpu-geospatial/index.d.ts'
 });
 
-const ecmaScriptGeospatialModule = await import('@luma.gl/graph/geospatial');
-const commonJsGeospatialModule = require('@luma.gl/graph/geospatial');
-const ecmaScriptRootModule = await import('@luma.gl/graph');
-const commonJsRootModule = require('@luma.gl/graph');
+const ecmaScriptGeospatialModule = await import('@luma.gl/graph/gpu-geospatial');
+const commonJsGeospatialModule = require('@luma.gl/graph/gpu-geospatial');
+const ecmaScriptRootModule = await import('@luma.gl/graph/api');
+const commonJsRootModule = require('@luma.gl/graph/api');
 
 for (const exportName of runtimeExportNames) {
   assert.equal(typeof ecmaScriptGeospatialModule[exportName], 'function');
@@ -60,7 +60,7 @@ function makeRootVector(rootModule, id, format, rowByteLength) {
     byteStride: rowByteLength,
     rowByteLength
   };
-  return new rootModule.GraphVectorView({
+  return new rootModule.GPUGraphVectorView({
     id,
     name: id,
     format,
@@ -81,7 +81,7 @@ for (const [rootModule, geospatialModule] of [
   const output = makeRootVector(rootModule, 'output', 'float32x2', 8);
   assert.doesNotThrow(
     () => new geospatialModule.GPUSinusoidalProjection({positions, output}),
-    'root GraphVectorView values must interoperate with the separately bundled geospatial subpath'
+    'root GPUGraphVectorView values must interoperate with the separately bundled geospatial subpath'
   );
 }
 
@@ -107,8 +107,8 @@ try {
   type GPUPointInPolygonClassification,
   type GPUPointSpatialQueryProps,
   type GPUSpatialQueryOutput
-} from '@luma.gl/graph/geospatial';
-import type {GPUGraphPrimitive} from '@luma.gl/graph/gpu-core';
+} from '@luma.gl/graph/gpu-geospatial';
+import type {GPUGraphCommandProducer} from '@luma.gl/graph/api';
 
 const constructors = [
   GPUHaversineDistance,
@@ -128,7 +128,7 @@ declare const classification: GPUPointInPolygonClassification;
 declare const queryProps: GPUPointSpatialQueryProps;
 declare const queryOutput: GPUSpatialQueryOutput;
 void constructors;
-const gridPrimitive: GPUGraphPrimitive = new GPUGridIndex(gridProps);
+const gridPrimitive: GPUGraphCommandProducer = new GPUGridIndex(gridProps);
 void gridPrimitive;
 void positions;
 void gridProps;
@@ -140,11 +140,11 @@ void queryOutput;
 void GPU_POINT_IN_POLYGON_CLASSIFICATION;
 
 // @ts-expect-error Geospatial algorithms stay isolated from the graph root.
-import {GPUHaversineDistance as RootGPUHaversineDistance} from '@luma.gl/graph';
+import {GPUHaversineDistance as RootGPUHaversineDistance} from '@luma.gl/graph/api';
 void RootGPUHaversineDistance;
 
 // @ts-expect-error The classification constant stays isolated from the graph root.
-import {GPU_POINT_IN_POLYGON_CLASSIFICATION as RootClassification} from '@luma.gl/graph';
+import {GPU_POINT_IN_POLYGON_CLASSIFICATION as RootClassification} from '@luma.gl/graph/api';
 void RootClassification;
 `
   );
@@ -172,4 +172,4 @@ void RootClassification;
   rmSync(temporaryDirectory, {force: true, recursive: true});
 }
 
-console.log('Verified @luma.gl/graph/geospatial ESM, CJS, and declaration imports.');
+console.log('Verified @luma.gl/graph/gpu-geospatial ESM, CJS, and declaration imports.');

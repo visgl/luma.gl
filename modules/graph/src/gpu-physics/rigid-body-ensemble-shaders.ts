@@ -6,15 +6,15 @@ import {
   type BoundKernel,
   createBoundKernel,
   createBoundKernelAsync
-} from '../gpu-core/utils/bound-kernel';
+} from '../api/graph/utils/bound-kernel';
 
-import {Buffer} from '@luma.gl/core';
+import {Buffer} from '@luma.gl/core/api';
 
 import type {
   GPUCommandGraph,
-  GraphBufferHandle,
+  GPUGraphBufferHandle,
   GPUCommandGraphComputeExecutable
-} from '../gpu-core/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 
 /** Schedule only enabled, awake instances that have no latched local failure. */
 export function getEnsembleShader(
@@ -92,11 +92,11 @@ export function addEnsembleStatus<Parameters>(
   id: string,
   instances: number,
   bodiesPerInstance: number,
-  bodies: {buffer: Buffer; resource: GraphBufferHandle},
-  sleepStates: {buffer: Buffer; resource: GraphBufferHandle},
-  ensemble: {buffer: Buffer; resource: GraphBufferHandle},
-  statistics: {buffer: Buffer; resource: GraphBufferHandle},
-  failureSource?: {buffer: Buffer; resource: GraphBufferHandle; wordOffset: number}
+  bodies: {buffer: Buffer; resource: GPUGraphBufferHandle},
+  sleepStates: {buffer: Buffer; resource: GPUGraphBufferHandle},
+  ensemble: {buffer: Buffer; resource: GPUGraphBufferHandle},
+  statistics: {buffer: Buffer; resource: GPUGraphBufferHandle},
+  failureSource?: {buffer: Buffer; resource: GPUGraphBufferHandle; wordOffset: number}
 ) {
   const properties = {
     id: `${id}-ensemble-status`,

@@ -17,9 +17,8 @@ import {
   makeArrowFixedSizeListVector,
   convertArrowTemporalToGPUVector
 } from '@luma.gl/graph/arrow';
-import {type CommandEncoder, type Device} from '@luma.gl/core';
-import {GPUVector, type GPUVectorFormat} from '@luma.gl/graph/gpu-data';
-import {GPURenderable} from '@luma.gl/graph/gpu-tables';
+import {type CommandEncoder, type Device} from '@luma.gl/core/api';
+import {GPUVector, type GPUVectorFormat, GPURenderable} from '@luma.gl/graph/api';
 import {
   PathAttributeModel,
   PathStorageModel,

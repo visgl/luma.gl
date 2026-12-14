@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {DeviceResourceProps} from '../../../index';
-import {CommandBuffer} from '../../../index';
+import type {DeviceResourceProps} from '../../../api/index';
+import {CommandBuffer} from '../../../api/index';
 
 import {WebGPUDevice} from '../webgpu-device';
 import type {WebGPUCommandEncoder} from './webgpu-command-encoder';
@@ -16,6 +16,9 @@ export class WebGPUCommandBuffer extends CommandBuffer {
   timestampSnapshots: WebGPUTimestampSnapshot[];
   transientUploadBuffers: WebGPUBuffer[];
 
+  /** Reservations released by submit or by explicitly abandoning this buffer. */
+  private readonly reservations?: (() => void)[];
+
   constructor(commandEncoder: WebGPUCommandEncoder, props: DeviceResourceProps) {
     super(commandEncoder.device, props);
     this.device = commandEncoder.device;
@@ -27,9 +30,11 @@ export class WebGPUCommandBuffer extends CommandBuffer {
       commandEncoder.handle.finish({
         label: props?.id || 'unnamed-command-buffer'
       });
+    this.reservations = commandEncoder.takeReservations();
   }
 
   protected override destroyHandle(): void {
+    this.reservations?.forEach(release => release());
     for (const snapshot of this.timestampSnapshots) snapshot.destroy();
     this.timestampSnapshots = [];
     for (const uploadBuffer of this.transientUploadBuffers) {

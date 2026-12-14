@@ -3,13 +3,19 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Deck, OrthographicView} from '@deck.gl/core';
-import {Buffer, Texture, type Device} from '@luma.gl/core';
+import {Buffer, Texture, type Device} from '@luma.gl/core/api';
 import {WebGPUDevice} from '@luma.gl/core/webgpu';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {cellToLatLng, latLngToCell} from 'h3-js';
-import {GPUH3CellProjection} from '@luma.gl/graph/gpu-h3';
-import {GPUCommandGraph, type CompiledGPUCommandGraph} from '@luma.gl/graph/gpu-core';
-import {GPUData, GPUVector, type GPUVectorFormat} from '@luma.gl/graph/gpu-data';
+import {gpuDGGSCellProjection} from '@luma.gl/graph/gpu-dggs';
+import {
+  GPUCommandGraph,
+  type CompiledGPUCommandGraph,
+  GPUData,
+  GPUVector,
+  type GPUVectorFormat
+} from '@luma.gl/graph/api';
+
 import {GPUProjectionProgram, type ProjectionCoordinates} from '@luma.gl/graph/gpu-project';
 import {
   prepareCRSProjection,
@@ -143,7 +149,7 @@ for (const rowCount of rowCounts) {
       console.log(
         `PROJECTION_RENDER_PERFORMANCE ${JSON.stringify({
           schemaVersion: 4,
-          producer: producerSweep ? 'GPUH3CellProjection' : undefined,
+          producer: producerSweep ? 'gpuDGGSCellProjection' : undefined,
           capturedAt: new Date().toISOString(),
           revision: import.meta.env['VITE_GPU_PROJECT_REVISION'] ?? 'unspecified',
           browser: navigator.userAgent,
@@ -216,7 +222,6 @@ function allocateVector<Format extends GPUVectorFormat>(
         new GPUData({
           format,
           length: inputValidity.length,
-          ownsBuffer: true,
           buffer: device.createBuffer({byteLength: bytesPerRow * inputValidity.length, usage})
         })
     )
@@ -300,12 +305,13 @@ async function measurePath(
       if (producedPositionViews) {
         const cellViews = graph.importGPUVector('h3-cells', producerCells[stateIndex]);
         for (const [index, cells] of cellViews.data.entries()) {
-          new GPUH3CellProjection({
+          graph.add(gpuDGGSCellProjection, {
+            family: 'h3',
             id: `h3-centers-${index}`,
             cells,
             output: producedPositionViews.data[index],
             validity: inputValidityViews.data[index]
-          }).addToGraph(graph);
+          });
         }
       }
       const program = new GPUProjectionProgram({

@@ -3,8 +3,10 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuProj.
 
-import {assert} from '@luma.gl/core';
-import {CPUData, CPUVector, getGPUVectorFormatInfo} from '@luma.gl/graph/gpu-data';
+import {assert} from '@luma.gl/core/api';
+import {CPUData} from '../api/data/cpu-data';
+import {CPUVector} from '../api/data/cpu-vector';
+import {getGPUVectorFormatInfo} from '../api/data/gpu-vector-format';
 import type {
   GeoArrowColumn,
   GeoArrowDimension,

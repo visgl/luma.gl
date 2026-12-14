@@ -3,21 +3,30 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
-import type {GPUExpressionNumericValue} from './gpu-expression';
+import type {Device} from '@luma.gl/core/api';
 import {
-  getGPUVectorWGSLLayout,
-  type GPUVectorWGSLFormat as GPUExpressionNumericFormat
-} from '@luma.gl/graph/gpu-data';
-import type {GPUTypeMap} from '@luma.gl/graph/gpu-tables';
-import type {GPUCommandGraph} from '@luma.gl/graph/gpu-core';
-import type {GPUDataFrame} from './gpu-data-frame';
-import {
+  type GPUExpressionNumericValue,
   getGPUExpressionColumnNames,
   GPUExpression,
   isBooleanExpressionNode,
   isGPUScalarFunction,
   type GPUExpressionNode
 } from './gpu-expression';
+import {
+  getGPUVectorWGSLLayout,
+  type GPUVectorWGSLFormat as GPUExpressionNumericFormat
+} from '../api/data/gpu-vector-wgsl-layout';
+import {type GPUTypeMap} from '../api/tables/gpu-schema';
+import {
+  gpuCommandGraphContribution,
+  type GPUCommandGraphContribution
+} from '../api/graph/commands/gpu-command-node';
+import {
+  GPUCommandGraph,
+  type GPUGraphDataView,
+  type GPUGraphVectorView
+} from '../api/graph/commands/gpu-command-graph';
+import type {GPUDataFrame} from './gpu-data-frame';
 import {
   GPUDataFrameAggregationQuery,
   type GPUDataFrameGlobalAggregationDefinitions,
@@ -37,8 +46,8 @@ import {
   type GPUDataFrameLookupOptions
 } from './gpu-join-query';
 import {
-  compileGPUDataFrameQuery,
-  type CompiledGPUDataFrameQuery,
+  addGPUDataFrameQueryToGraph,
+  type GPUDataFrameQueryContribution,
   type GPUDataFrameQueryParameters
 } from './gpu-query-compiler';
 import {
@@ -77,9 +86,8 @@ export type GPUDataFrameDerivedColumnFormatForExpression<
  * Immutable dataframe query planned entirely on the CPU.
  *
  * Predicates and derived expressions retain access to their complete source schema, while
- * projection changes only the eventual output columns. Planning borrows its source and never
- * acquires a resource lease; explicit compilation retains the source only for the compiled
- * graph's actual lifetime.
+ * projection changes only the eventual output columns. Planning and compilation borrow source storage. Keep its owner alive through
+ * execution of the compiled graph.
  */
 export class GPUDataFrameQuery<
   Logical extends GPUTypeMap = GPUTypeMap,
@@ -152,7 +160,7 @@ export class GPUDataFrameQuery<
     );
   }
 
-  /** Adds one selected derived column without allocating GPU storage or retaining source leases. */
+  /** Adds one selected derived column without allocating GPU storage. */
   withColumn<
     Name extends string,
     ReferencedColumns extends SelectedColumns,
@@ -327,17 +335,40 @@ export class GPUDataFrameQuery<
     return new GPUDataFrameLookupQuery(this, right, options);
   }
 
-  /** Materializes reusable GPU graph passes and compiler-owned selection/index/count outputs. */
-  compile(
-    graph: GPUCommandGraph<GPUDataFrameQueryParameters>
-  ): CompiledGPUDataFrameQuery<Pick<Logical, SelectedColumns>> {
-    return compileGPUDataFrameQuery<Source, Pick<Logical, SelectedColumns>>(
+  /**
+   * Adds this query to a caller-owned command graph under a unique ID and leaves it open for
+   * downstream operations. The enclosing graph owns the contribution. A source-aligned filter
+   * mask is combined with this query's predicates.
+   */
+  [gpuCommandGraphContribution](
+    graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
+    {
+      id,
+      filterMask
+    }: {id: string; filterMask?: GPUGraphDataView<'uint32'> | GPUGraphVectorView<'uint32'>}
+  ): GPUCommandGraphContribution<GPUDataFrameQueryContribution<Pick<Logical, SelectedColumns>>> {
+    return addGPUDataFrameQueryToGraph<Source, Pick<Logical, SelectedColumns>>(
       this.source,
       this.predicates,
       this.selectedColumns,
       graph,
-      this.derivedColumns
+      this.derivedColumns,
+      id,
+      filterMask
     );
+  }
+
+  /** Creates a graph with this query registered under the contribution ID `query`.
+   * Keep the input storage owners alive until graph execution and readback are complete.
+   */
+  createGraph({device}: {device: Device}): GPUCommandGraph<GPUDataFrameQueryParameters> {
+    const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
+    try {
+      return graph.add(this, {id: 'query'});
+    } catch (error) {
+      graph.destroy();
+      throw error;
+    }
   }
 }
 

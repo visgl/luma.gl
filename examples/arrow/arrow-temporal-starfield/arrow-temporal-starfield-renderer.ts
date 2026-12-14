@@ -11,17 +11,18 @@ import {
   type PreparedArrowTemporalGPUVector
 } from '@luma.gl/graph/arrow';
 import {loadArrowRecordBatches, type ArrowRecordBatchSource} from '@luma.gl/engine/arrow';
-import {type Buffer, type CommandEncoder, type Device, type RenderPass} from '@luma.gl/core';
-import {Model, ShaderInputs} from '@luma.gl/engine';
-import {type DynamicBuffer} from '@luma.gl/core/dynamic';
+import {type Buffer, type CommandEncoder, type Device, type RenderPass} from '@luma.gl/core/api';
+import {Model, ShaderInputs} from '@luma.gl/engine/api';
+import {type DynamicBuffer} from '@luma.gl/graph/api';
 import {
-  getGPUVectorBuffer,
   getGPUVectorData,
-  getRequiredGPUVector,
-  type GPUVector
-} from '@luma.gl/graph/gpu-data';
-import {GPURenderable, GPURecordBatch, GPUTable, type GPUTypeMap} from '@luma.gl/graph/gpu-tables';
-import {GPUTableModel} from '@luma.gl/engine/tables';
+  type GPUVector,
+  GPURenderable,
+  GPURecordBatch,
+  GPUTable,
+  type GPUTypeMap
+} from '@luma.gl/graph/api';
+import {GPUTableModel} from '@luma.gl/engine/api';
 import * as arrow from 'apache-arrow';
 import {
   CURRENT_TIME_RATE_MILLISECONDS_PER_SECOND,
@@ -665,28 +666,17 @@ function getPreparedScalarTemporalVector(
   return preparedTemporalColumn.temporal;
 }
 
-function getTemporalStarfieldStorageBindings(
-  temporalStarfieldTable: GPUTable<GPUTypeMap> | GPURecordBatch<GPUTypeMap>
-): Record<string, Buffer | DynamicBuffer> {
+// Bind the current batch directly. A table may span several independent buffers per column.
+function getTemporalStarfieldStorageBindings({
+  gpuData
+}: GPURecordBatch<GPUTypeMap>): Record<string, Buffer | DynamicBuffer> {
   return {
-    positions: getGPUVectorBuffer(
-      getRequiredGPUVector(temporalStarfieldTable, 'positions', 'Temporal starfield table')
-    ),
-    eventStarts: getGPUVectorBuffer(
-      getRequiredGPUVector(temporalStarfieldTable, 'eventStarts', 'Temporal starfield table')
-    ),
-    eventDurations: getGPUVectorBuffer(
-      getRequiredGPUVector(temporalStarfieldTable, 'eventDurations', 'Temporal starfield table')
-    ),
-    pulsePeriods: getGPUVectorBuffer(
-      getRequiredGPUVector(temporalStarfieldTable, 'pulsePeriods', 'Temporal starfield table')
-    ),
-    starSizes: getGPUVectorBuffer(
-      getRequiredGPUVector(temporalStarfieldTable, 'starSizes', 'Temporal starfield table')
-    ),
-    eventColors: getGPUVectorBuffer(
-      getRequiredGPUVector(temporalStarfieldTable, 'eventColors', 'Temporal starfield table')
-    )
+    positions: gpuData.positions.buffer,
+    eventStarts: gpuData.eventStarts.buffer,
+    eventDurations: gpuData.eventDurations.buffer,
+    pulsePeriods: gpuData.pulsePeriods.buffer,
+    starSizes: gpuData.starSizes.buffer,
+    eventColors: gpuData.eventColors.buffer
   };
 }
 

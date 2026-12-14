@@ -2,15 +2,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer} from '@luma.gl/core';
-import {
-  add,
-  fround,
-  GPUDataEvaluator,
-  GPUVectorEvaluator,
-  interleave
-} from '@luma.gl/graph/gpu-simple-graph';
-import {GPUVector, type GPUVectorFormat} from '@luma.gl/graph/gpu-data';
+import {Buffer} from '@luma.gl/core/api';
+import {add, fround, GPUDataEvaluator, GPUVectorEvaluator, interleave} from '@luma.gl/graph/gpgpu';
+import {GPUVector, type GPUVectorFormat} from '@luma.gl/graph/api';
 import {getTestDevice} from '@luma.gl/core/test-utils';
 import {expect, test} from 'vitest';
 import '../operations/fixtures';

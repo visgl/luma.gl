@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {AnimationLoopTemplate, type AnimationProps} from '@luma.gl/engine';
+import {AnimationLoopTemplate, type AnimationProps} from '@luma.gl/engine/api';
 import {AccordionPanel} from '@deck.gl-community/panels';
 import {
   ExamplePanelManager,
@@ -34,12 +34,14 @@ export default class SpectralWaveLab extends AnimationLoopTemplate {
   }
   override onRender({device, tick}: AnimationProps): void {
     const time = tick / 60;
-    this.engine.encode(time);
     const canvas = device.getDefaultCanvasContext();
-    const [w, h] = canvas.getDrawingBufferSize();
+    const framebuffer = canvas.getCurrentFramebuffer();
+    if (!framebuffer) return;
+    this.engine.encode(time);
+    const {width: w, height: h} = framebuffer;
     const pass = device.beginRenderPass({
       id: 'spectral-dual-view',
-      framebuffer: canvas.getCurrentFramebuffer(),
+      framebuffer,
       clearColor: [0.003, 0.006, 0.018, 1],
       clearDepth: 1
     });
@@ -47,7 +49,7 @@ export default class SpectralWaveLab extends AnimationLoopTemplate {
     this.physical.render(time, [0, 0, Math.ceil(w * 0.58), h]);
     const pass2 = device.beginRenderPass({
       id: 'spectral-fourier-view',
-      framebuffer: canvas.getCurrentFramebuffer(),
+      framebuffer,
       clearColor: false
     });
     this.fourier.draw(pass2, [Math.ceil(w * 0.58), 0, w - Math.ceil(w * 0.58), h], time);

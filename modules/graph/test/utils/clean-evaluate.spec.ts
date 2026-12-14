@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {GPUVector} from '@luma.gl/graph/gpu-data';
+import {GPUVector} from '@luma.gl/graph/api';
 import {expect, test} from 'vitest';
 import {
   add,
@@ -10,7 +10,7 @@ import {
   cleanEvaluateSync,
   GPUDataEvaluator,
   GPUVectorEvaluator
-} from '@luma.gl/graph/gpu-simple-graph';
+} from '@luma.gl/graph/gpgpu';
 import {getTestDevice} from '@luma.gl/core/test-utils';
 import '../operations/fixtures';
 

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Texture} from '@luma.gl/core';
+import {Texture} from '@luma.gl/core/api';
 import {
   type ANARICamera,
   ANARIDevice,
@@ -15,7 +15,7 @@ import {
   type ANARIRenderer,
   type ANARISurface,
   type ANARIWorld
-} from '@luma.gl/anari';
+} from '@luma.gl/anari/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {Matrix4} from '@math.gl/core/matrix';
 import {describe, expect, test} from 'vitest';

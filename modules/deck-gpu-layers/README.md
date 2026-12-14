@@ -89,7 +89,7 @@ axis order and signed unit scales. Map/globe viewports, model matrices, extra co
 altitude transforms are intentionally unsupported. The caller's `getSourcePosition(rowIndex)` CPU
 mirror provides exact retained-transform picking metadata without reading the input buffers back.
 
-See [GPU Project](https://luma.gl/docs/api-reference/experimental/gpu-project#inline-cartesian-rendering-and-cpu-picking)
+See [GPU Project](https://luma.gl/docs/packages/graph/gpu-project#inline-cartesian-rendering-and-cpu-picking)
 for the frame, validity, invalidation and ownership contracts. This is interoperability coverage,
 not a native projection optimization or a claim of GPU speedup.
 
@@ -99,27 +99,7 @@ The GPU layer family defines the rendering ABI below Arrow, classic JavaScript, 
 inputs. It consumes caller-owned GPU data, does not import Apache Arrow, and never destroys input
 vectors.
 
-The fixed-width primitives are `GPUArcLayer`, `GPUColumnLayer`, `GPUGridCellLayer`, `GPUIconLayer`,
-`GPULineLayer`, `GPUPointCloudLayer`, and `GPUScatterplotLayer`. They consume row-aligned
-`GPUVector` objects. Each layer owns one `GPUVectorModel`, which preserves every physical chunk as
-a separate draw call without creating a model or deck child layer per chunk. `GPUBitmapLayer`
-accepts an already loaded `Texture`; a bitmap has no tabular column to convert.
-
-```ts
-import {GPUScatterplotLayer} from '@deck.gl-community/gpu-layers';
-
-const layer = new GPUScatterplotLayer({
-  id: 'points',
-  getPosition: positions, // GPUVector<'float32x2'>
-  getRadius: radii, // number or GPUVector<'float32'>
-  getFillColor: colors // Color or GPUVector<'unorm8x4'>
-});
-```
-
-All non-constant vectors must have identical row counts and physical chunk boundaries. This makes
-streaming and ownership deterministic: adapters append batches explicitly, while the renderer
-neither combines nor repacks them. Picking uses global row indices and attaches physical batch
-provenance as `PickingInfo.gpuVector`.
+Use the standard deck.gl layers for fixed-width primitives and bitmaps.
 
 Variable geometry stays GPU-native as well:
 
@@ -294,4 +274,4 @@ for a selected row when the caller supplies that row's original coordinates.
 Resident XY projection emits one dispatch per selected nonempty batch. H3 may pair
 adjacent dirty chunks when explicitly enabled on an adapter with at least nine storage
 bindings. Inline projection stays deferred. H3 cell-center generation belongs to
-`@luma.gl/graph/gpu-h3`. The Deck H3 sources compose it with coordinate projection.
+`@luma.gl/graph/gpu-dggs`. The Deck H3 sources compose it with coordinate projection.

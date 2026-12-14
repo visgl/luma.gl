@@ -7,6 +7,7 @@
 
 import type {GLTFBoundingVolume, GLTFShape} from './gltf-shape-schema';
 
+/** Data describing glTF ID. */
 export type GLTFId = number;
 
 /**
@@ -25,7 +26,9 @@ export type GLTFAccessorSparseIndices = {
    * The indices data type.
    */
   componentType: 5121 | 5123 | 5125 | number;
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, any>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
   // [k: string]: any;
 };
@@ -42,7 +45,9 @@ export type GLTFAccessorSparseValues = {
    * The offset relative to the start of the bufferView in bytes. Must be aligned.
    */
   byteOffset?: number;
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, any>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
   // [k: string]: any;
 };
@@ -63,7 +68,9 @@ export type GLTFAccessorSparse = {
    * Array of size `count` times number of components, storing the displaced accessor attributes pointed by `indices`. Substituted values must have the same `componentType` and number of components as the base accessor.
    */
   values: GLTFAccessorSparseValues;
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, any>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
   // [k: string]: any;
 };
@@ -120,8 +127,11 @@ export type GLTFAccessor = {
    * Sparse storage of attributes that deviate from their initialization value.
    */
   sparse?: GLTFAccessorSparse;
+  /** Optional author-provided name. */
   name?: any;
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, any>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
   // [k: string]: any;
 };
@@ -138,7 +148,9 @@ export type GLTFAnimationChannelTarget = {
    * The name of the node's TRS property to modify, or the "weights" of the Morph Targets it instantiates. For the "translation" property, the values that are provided by the sampler are the translation along the x, y, and z axes. For the "rotation" property, the values are a quaternion in the order (x, y, z, w), where w is the scalar. For the "scale" property, the values are the scaling factors along the x, y, and z axes.
    */
   path: 'translation' | 'rotation' | 'scale' | 'weights' | string;
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, any>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
   // [k: string]: any;
 };
@@ -155,7 +167,9 @@ export type GLTFAnimationChannel = {
    * The index of the node and TRS property to target.
    */
   target: GLTFAnimationChannelTarget;
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, any>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
   // [k: string]: any;
 };
@@ -176,7 +190,9 @@ export type GLTFAnimationSampler = {
    * The index of an accessor, containing keyframe output values.
    */
   output: GLTFId;
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, any>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
   // [k: string]: any;
 };
@@ -193,8 +209,11 @@ export type GLTFAnimation = {
    * An array of samplers that combines input and output accessors with an interpolation algorithm to define a keyframe graph (but not its target).
    */
   samplers: GLTFAnimationSampler[];
+  /** Optional author-provided name. */
   name?: any;
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, any>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
   // [k: string]: any;
 };
@@ -224,7 +243,9 @@ export type GLTFAsset = {
    * Draft glTF 2.1.
    */
   thumbnail?: GLTFId;
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, any>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
   // [k: string]: any;
 };
@@ -246,8 +267,11 @@ export type GLTFBuffer = {
    * The length of the buffer in bytes.
    */
   byteLength: number;
+  /** Optional author-provided name. */
   name?: any;
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, any>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
   // [k: string]: any;
 };
@@ -276,8 +300,11 @@ export type GLTFBufferView = {
    * The target that the GPU buffer should be bound to.
    */
   target?: 34962 | 34963 | number;
+  /** Optional author-provided name. */
   name?: any;
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, any>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
   // [k: string]: any;
 };
@@ -302,7 +329,9 @@ export type GLTFCameraOrthographic = {
    * The floating-point distance to the near clipping plane.
    */
   znear: number;
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, any>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
   // [k: string]: any;
 };
@@ -327,7 +356,9 @@ export type GLTFCameraPerspective = {
    * The floating-point distance to the near clipping plane.
    */
   znear: number;
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, any>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
   // [k: string]: any;
 };
@@ -348,8 +379,11 @@ export type GLTFCamera = {
    * Specifies if the camera uses a perspective or orthographic projection.
    */
   type: 'perspective' | 'orthographic' | string;
+  /** Optional author-provided name. */
   name?: any;
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, any>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
   // [k: string]: any;
 };
@@ -370,8 +404,11 @@ export type GLTFImage = {
    * The index of the bufferView that contains the image. Use this instead of the image's uri property.
    */
   bufferView?: GLTFId;
+  /** Optional author-provided name. */
   name?: any;
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, any>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
   // [k: string]: any;
 };
@@ -388,7 +425,9 @@ export type GLTFFile = {
   mimeType: string;
   /** Name used to resolve references from embedded packaged assets. */
   name?: string;
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, any>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
 };
 
@@ -400,7 +439,9 @@ export type GLTFExternalAsset = {
   file: GLTFId;
   /** Optional application-facing name for this external asset. */
   name?: string;
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, any>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
 };
 
@@ -418,7 +459,9 @@ export type GLTFTextureInfo = {
    * @see https://github.com/CesiumGS/glTF/blob/3d-tiles-next/specification/2.0/schema/textureInfo.schema.json
    */
   texCoord?: number;
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, any>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
   // [k: string]: any;
 };
@@ -463,29 +506,41 @@ export type GLTFMaterialPbrMetallicRoughness = {
    * The metallic-roughness texture.
    */
   metallicRoughnessTexture?: GLTFTextureInfo;
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, any>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
   // [k: string]: any;
 };
+/** Data describing glTF material normal texture info. */
 export type GLTFMaterialNormalTextureInfo = {
+  /** Index of this entry in its containing collection. */
   index: any;
+  /** Tex coord when supplied. */
   texCoord?: any;
   /**
    * The scalar multiplier applied to each normal vector of the normal texture.
    */
   scale?: number;
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, any>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
   // [k: string]: any;
 };
+/** Data describing glTF material occlusion texture info. */
 export type GLTFMaterialOcclusionTextureInfo = {
+  /** Index of this entry in its containing collection. */
   index: any;
+  /** Tex coord when supplied. */
   texCoord?: any;
   /**
    * A scalar multiplier controlling the amount of occlusion applied.
    */
   strength?: number;
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, any>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
   // [k: string]: any;
 };
@@ -494,8 +549,11 @@ export type GLTFMaterialOcclusionTextureInfo = {
  * The material appearance of a primitive.
  */
 export type GLTFMaterial = {
+  /** Optional author-provided name. */
   name?: any;
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, any>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
   /**
    * A set of parameter values that are used to define the metallic-roughness material model from Physically-Based Rendering (PBR) methodology. When not specified, all the default values of `pbrMetallicRoughness` apply.
@@ -540,6 +598,7 @@ export type GLTFMeshPrimitive = {
    * A dictionary object, where each key corresponds to mesh attribute semantic and each value is the index of the accessor containing attribute's data.
    */
   attributes: {
+    /** Entries keyed by k. */
     [k: string]: GLTFId;
   };
   /**
@@ -558,9 +617,12 @@ export type GLTFMeshPrimitive = {
    * An array of Morph Targets, each  Morph Target is a dictionary mapping attributes (only `POSITION`, `NORMAL`, and `TANGENT` supported) to their deviations in the Morph Target.
    */
   targets?: {
+    /** Entries keyed by k. */
     [k: string]: GLTFId;
   }[];
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, unknown>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
   /** Loader-derived primitive-restart topology. This property is not serialized by glTF. */
   primitiveRestart?: import('./gltf-types').GLTFPrimitiveRestartData;
@@ -572,6 +634,7 @@ export type GLTFMeshPrimitive = {
  */
 
 export type GLTFMesh = {
+  /** ID when supplied. */
   id?: string;
   /**
    * An array of primitives, each defining geometry to be rendered with a material.
@@ -581,8 +644,11 @@ export type GLTFMesh = {
    * Array of weights to be applied to the Morph Targets.
    */
   weights?: number[];
+  /** Optional author-provided name. */
   name?: any;
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, any>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
   // [k: string]: any;
 };
@@ -631,8 +697,11 @@ export type GLTFNode = {
    * The weights of the instantiated Morph Target. Number of elements must match number of Morph Targets of used mesh.
    */
   weights?: number[];
+  /** Optional author-provided name. */
   name?: any;
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, any>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
   // [k: string]: any;
 };
@@ -657,8 +726,11 @@ export type GLTFSampler = {
    * t wrapping mode.
    */
   wrapT?: 33071 | 33648 | 10497 | number;
+  /** Optional author-provided name. */
   name?: any;
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, any>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
   // [k: string]: any;
 };
@@ -671,8 +743,11 @@ export type GLTFScene = {
    * The indices of each root node.
    */
   nodes?: GLTFId[];
+  /** Optional author-provided name. */
   name?: any;
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, any>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
   // [k: string]: any;
 };
@@ -681,6 +756,7 @@ export type GLTFScene = {
  * Joints and matrices defining a skin.
  */
 export type GLTFSkin = {
+  /** ID when supplied. */
   id?: string;
   /**
    * The index of the accessor containing the floating-point 4x4 inverse-bind matrices.  The default is that each matrix is a 4x4 identity matrix, which implies that inverse-bind matrices were pre-applied.
@@ -692,8 +768,11 @@ export type GLTFSkin = {
   skeleton?: GLTFId;
   /** Indices of skeleton nodes, used as joints in this skin. */
   joints: GLTFId[];
+  /** Optional author-provided name. */
   name?: any;
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, any>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
   // [k: string]: any;
 };
@@ -706,8 +785,11 @@ export type GLTFTexture = {
   sampler?: GLTFId;
   /** The index of the image used by this texture. */
   source?: GLTFId;
+  /** Optional author-provided name. */
   name?: any;
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, any>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
   // [k: string]: any;
 };
@@ -794,11 +876,15 @@ export type GLTF = {
    * An array of textures.
    */
   textures?: GLTFTexture[];
+  /** Extension payloads keyed by glTF extension name. */
   extensions?: Record<string, unknown>;
+  /** Application-specific data from the asset. */
   extras?: unknown;
+  /** Entries keyed by k. */
   [k: string]: unknown;
 };
 
+/** Data describing glTF object. */
 export type GLTFObject =
   | GLTFAccessor
   | GLTFBuffer
@@ -823,11 +909,16 @@ export type GLTFObject =
  * TODO - this can be used on both images and shaders
  */
 export type GLTF_KHR_binary_glTF = {
+  /** Buffer view containing the referenced bytes. */
   bufferView: number;
   // required for images but not shaders
+  /** Media type of the encoded payload. */
   mimeType?: string;
+  /** Height of the resource or region. */
   height?: number;
+  /** Width of the resource or region. */
   width?: number;
+  /** Application-specific data from the asset. */
   extras?: unknown;
 };
 
@@ -835,8 +926,14 @@ export type GLTF_KHR_binary_glTF = {
  * @see https://github.com/KhronosGroup/glTF/tree/master/extensions/2.0/Khronos/KHR_draco_mesh_compression
  */
 export type GLTF_KHR_draco_mesh_compression = {
+  /** Buffer view containing the referenced bytes. */
   bufferView: GLTFId;
-  attributes: {[name: string]: number};
+  /** Attributes. */
+  attributes: {
+    /** Entries keyed by name. */
+    [name: string]: number;
+  };
+  /** Application-specific data from the asset. */
   extras?: unknown;
 };
 
@@ -844,7 +941,9 @@ export type GLTF_KHR_draco_mesh_compression = {
  * @see https://github.com/KhronosGroup/glTF/tree/master/extensions/2.0/Khronos/KHR_texture_basisu
  */
 export type GLTF_KHR_texture_basisu = {
+  /** Source. */
   source: GLTFId;
+  /** Application-specific data from the asset. */
   extras?: unknown;
 };
 
@@ -908,7 +1007,9 @@ export type GLTF_KHR_meshopt_compression = {
  * @see https://github.com/KhronosGroup/glTF/tree/master/extensions/2.0/Vendor/EXT_texture_webp
  */
 export type GLTF_EXT_texture_webp = {
+  /** Source. */
   source: GLTFId;
+  /** Application-specific data from the asset. */
   extras?: unknown;
 };
 
@@ -926,6 +1027,8 @@ export type GLTF_EXT_texture_avif = {
  * @see https://github.com/KhronosGroup/glTF/tree/master/extensions/2.0/Vendor/MSFT_texture_dds
  */
 export type GLTF_MSFT_texture_dds = {
+  /** Source. */
   source: GLTFId;
+  /** Application-specific data from the asset. */
   extras?: unknown;
 };

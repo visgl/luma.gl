@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type CanvasContext, type Device} from '@luma.gl/core';
-import {Model} from '@luma.gl/engine';
+import {Buffer, type CanvasContext, type Device} from '@luma.gl/core/api';
+import {Model} from '@luma.gl/engine/api';
 
 const LLM_NETWORK_SHADER = /* wgsl */ `
 struct NetworkControls {
@@ -420,7 +420,8 @@ export class LLMNetworkRenderer {
     state: LLMNetworkRenderState
   ): void {
     const framebuffer = canvasContext.getCurrentFramebuffer();
-    const [width, height] = canvasContext.getDrawingBufferSize();
+    if (!framebuffer) return;
+    const {width, height} = framebuffer;
     this.controls.write(
       new Float32Array([
         width,

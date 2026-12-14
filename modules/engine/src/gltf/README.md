@@ -41,8 +41,8 @@ container encoding. Applications own those loader dependencies; `@luma.gl/engine
 loaders.gl v5 alpha release. Generic animation, scenegraph, and morph primitives remain in
 `@luma.gl/engine`; shared PBR, lighting, and skinning shaders remain in `@luma.gl/shaders`.
 
-- [glTF API overview](https://luma.gl/docs/api-reference/gltf)
-- [Materials, textures, and lighting](https://luma.gl/docs/api-reference/gltf/gltf-materials)
-- [Animation and deformation](https://luma.gl/docs/api-reference/gltf/gltf-animation)
-- [Asset interchange and GLB export](https://luma.gl/docs/api-reference/gltf/gltf-interchange)
-- [glTF extension support](https://luma.gl/docs/api-reference/gltf/gltf-extensions)
+- [glTF API overview](https://luma.gl/docs/packages/engine/gltf)
+- [Materials, textures, and lighting](https://luma.gl/docs/packages/engine/gltf/gltf-materials)
+- [Animation and deformation](https://luma.gl/docs/packages/engine/gltf/gltf-animation)
+- [Asset interchange and GLB export](https://luma.gl/docs/packages/engine/gltf/gltf-interchange)
+- [glTF extension support](https://luma.gl/docs/packages/engine/gltf/gltf-extensions)

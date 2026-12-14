@@ -123,7 +123,7 @@ const requiredIndexLinks = [
   'docs/capabilities.md',
   'docs/tutorials/hello-triangle.md',
   'docs/api-guide.md',
-  'docs/api-reference.md',
+  'docs/packages.md',
   'docs/developer-guide/installing.md',
   'docs/developer-guide/working-with-ai.md'
 ].map((relativePath) => new URL(relativePath, websiteUrl).href);
@@ -139,10 +139,10 @@ const workingWithAiPath = requireFile('docs/developer-guide/working-with-ai.md')
 requireFile('docs.md');
 requireFile('docs/capabilities.md');
 requireFile('docs/api-guide.md');
-requireFile('docs/api-reference.md');
+requireFile('docs/packages.md');
 
 const typedocMarkdownFiles = findFiles(
-  path.join(buildDirectory, 'docs/api-reference/generated/core'),
+  path.join(buildDirectory, 'docs/packages/core/generated'),
   '.md'
 );
 if (typedocMarkdownFiles.length === 0) {
