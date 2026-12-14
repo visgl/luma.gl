@@ -163,6 +163,6 @@ The [frame benchmark](https://github.com/visgl/luma.gl/blob/master/modules/graph
 
 ## Reproduce the performance comparison[​](#reproduce-the-performance-comparison "Direct link to Reproduce the performance comparison")
 
-Run `yarn test-headless --no-coverage modules/graph/test/api/graph/gpu-executable-benchmark.spec.ts` on a WebGPU device. The benchmark compares handwritten WebGPU, uncached and cached `run()`, persistent execution and persistent execution with fusion enabled. It covers one and two operations, a 20-operation chain, 100 independent outputs, four chunks and alternating input buffers. It verifies outputs outside the timing interval.
+Run `yarn test-browser-benchmarks modules/graph/test/api/graph/gpu-executable-benchmark.spec.ts` on a WebGPU device. The benchmark compares handwritten WebGPU, uncached and cached `run()`, persistent execution and persistent execution with fusion enabled. It covers one and two operations, a 20-operation chain, 100 independent outputs, four chunks and alternating input buffers. It verifies outputs outside the timing interval.
 
 The benchmark reports setup and instantiation separately. Median and p95 measure per-submission host time in batches after three warmup batches. The queue drains between batches. Small differences near the browser clock resolution are inconclusive. Use the companion `gpu-expression-reuse-benchmark.spec.ts` for preparation, encoding and optional GPU timestamps. A shorter submission time alone does not establish a GPU speedup.
