@@ -13,7 +13,8 @@ import {
   gpuExpression,
   gpuExpressionWebGPU,
   gpuExpressionFromAST,
-  gpuExpressionFromASTWebGPU
+  gpuExpressionFromASTWebGPU,
+  validateGPUGraph
 } from '@luma.gl/graph/api';
 
 import type {GPUExpressionFormat} from '../../../src/api/graph/expressions/gpu-expression-operation';
@@ -81,8 +82,31 @@ for (const backend of ['webgl', 'webgpu'] as const) {
       } finally {
         compiled.destroy();
       }
-      graph.add(gpuExpressionWebGPU, {output: 'scaled', expression: 'plusOne * 2'});
-      graph.add(gpuExpressionFromASTWebGPU, {output: 'result', expression: parse('scaled - 1')});
+      graph.add(gpuExpressionWebGPU, {
+        id: 'source-only',
+        output: 'scaled',
+        expression: 'plusOne * 2'
+      });
+      graph.add(gpuExpression, {output: 'shifted', expression: 'scaled + 1'});
+      if (backend === 'webgl') {
+        // Fusion into a portable consumer must not hide the producer's restriction.
+        expect(() => graph.compile(device, {fuseExpressions: true})).toThrow('requires WebGPU');
+      }
+      graph.add(gpuExpressionFromASTWebGPU, {
+        id: 'tree-only',
+        output: 'result',
+        expression: parse('shifted - 2')
+      });
+      const preflight = validateGPUGraph(graph, {vectors: {input}}, device);
+      expect(preflight.valid).toBe(backend === 'webgpu');
+      expect(preflight.issues.map(issue => [issue.operationId, issue.code])).toEqual(
+        backend === 'webgl'
+          ? [
+              ['source-only', 'missing-backend'],
+              ['tree-only', 'missing-backend']
+            ]
+          : []
+      );
       if (backend === 'webgl') {
         expect(() => graph.compile(device, {fuseExpressions: true})).toThrow('requires WebGPU');
         return;
