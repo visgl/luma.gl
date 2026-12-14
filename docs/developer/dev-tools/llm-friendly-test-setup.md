@@ -5,9 +5,9 @@ This guidance is now in the [Testing guide](/docs/developer-guide/contributing#h
 
 ## Browser CI cadence and shard timing
 
-PRs run three general browser shards and two Graph compute shards. PRs that
-change physics inputs also run 60 physics tests with SwiftShader on Ubuntu.
-Master pushes run all regular physics tests on one Mac. Scheduled and manual
+PRs run three general browser shards and two Graph compute shards. Master pushes
+and PRs that change physics inputs run 123 physics tests with SwiftShader
+on Ubuntu. Only pushes collect coverage. Scheduled and manual
 physics runs share one Mac between the regular suite and endurance tests.
 The sequencer uses measured file durations. Refresh Linux and
 native physics weights separately with `scripts/ci/browser-timings.mjs`. Compare

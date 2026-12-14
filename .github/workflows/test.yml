@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  # Finish the active master run even if another push arrives during native physics.
+  # Finish the active master run even if another push arrives during coverage collection.
   cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:
@@ -169,25 +169,37 @@ jobs:
         run: yarn test-headless --shard=${{ matrix.shard }} --no-coverage
 
       - name: Run physics regressions on software WebGPU
-        if: github.event_name != 'push' && matrix.group == 'physics'
+        if: matrix.group == 'physics'
+        shell: bash
         run: |
-          yarn test-headless --no-coverage --reporter=default --reporter=junit --outputFile.junit=physics.xml \
+          command=(yarn test-headless --no-coverage)
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            command=(yarn test-coverage --coverage.reporter=lcovonly)
+          fi
+          "${command[@]}" --reporter=default --reporter=junit --outputFile.junit=physics.xml \
+            modules/graph/test/gpu-physics/articulation-tree.spec.ts \
             modules/graph/test/gpu-physics/gpu-physics-batch.spec.ts \
             modules/graph/test/gpu-physics/rigid-body-broad-phase.spec.ts \
             modules/graph/test/gpu-physics/rigid-body-coverage.spec.ts \
             modules/graph/test/gpu-physics/rigid-body-event-compaction.spec.ts \
             modules/graph/test/gpu-physics/rigid-body-event-recovery.spec.ts \
-            modules/graph/test/gpu-physics/scenegraph-instance.spec.ts
+            modules/graph/test/gpu-physics/rigid-body-gameplay.spec.ts \
+            modules/graph/test/gpu-physics/rigid-body-general-joints.spec.ts \
+            modules/graph/test/gpu-physics/rigid-body-mutations.spec.ts \
+            modules/graph/test/gpu-physics/rigid-body-persistent-anchors.spec.ts \
+            modules/graph/test/gpu-physics/rigid-body-qualification.spec.ts \
+            modules/graph/test/gpu-physics/scenegraph-instance.spec.ts \
+            modules/graph/test/gpu-physics/scenegraph-session.spec.ts
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
           import {readFileSync} from 'node:fs';
           const report = readFileSync('physics.xml', 'utf8');
-          assert.match(report, /<testsuites\b[^>]*\btests="60"/);
+          assert.match(report, /<testsuites\b[^>]*\btests="123"/);
           assert.doesNotMatch(report, /<skipped\b/);
           NODE
 
       - name: Run headless tests and generate coverage
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && matrix.group != 'physics'
         env:
           # Include browser process failures alongside WebGPU test assertions.
           DEBUG: pw:browser
