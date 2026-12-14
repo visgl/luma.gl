@@ -11,6 +11,7 @@ import {
   GPUData,
   DrawCommandBuffer,
   GPURowSelection,
+  GPUGraphVectorView,
   GPURenderInputs,
   getGPUVectorFormatInfo
 } from '@luma.gl/graph/api';
@@ -117,6 +118,13 @@ test.for([false, true])(selectionCases.points[0] + ' (native draw %s)', async (n
   const records = commands.importToGraph(graph);
   const command = records.getCommand(1);
   expect(() => records.getCommand(2)).toThrow();
+  // Mixing record 0's count with record 1 would draw an unrelated number of rows.
+  expect(
+    () =>
+      new GPURenderInputs({
+        indirect: {...command, instanceCount: records.getCommand(0).instanceCount}
+      })
+  ).toThrow();
   const selection = new GPURowSelection({
     mask: mask.view,
     indices: selected.view,
@@ -371,6 +379,17 @@ test('a selection spans uneven chunks and keeps row positions distinct from repe
   const count = column('count', 'uint32', [0]);
   const props = {mask, indices: indices.view, count: count.view};
   const selection = new GPURowSelection(props);
+  const chunk = graph.createDataView(indices.view.buffer, {format: 'uint32', length: 3});
+  const overlapping = new GPUGraphVectorView({
+    ...mask,
+    id: 'overlap',
+    length: 6,
+    valueLength: 6,
+    data: [chunk, chunk]
+  });
+  expect(() =>
+    new GPURowSelection({...props, indices: overlapping}).getCommandNodes(graph)
+  ).toThrow(/overlap/);
   expect(() => new GPURowSelection({...props, count: identifiers.view})).toThrow();
   expect(() => new GPURowSelection({...props, indices: mask})).toThrow();
   expect(() => new GPURowSelection({...props, indices: flags[0].view})).toThrow();

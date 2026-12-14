@@ -107,6 +107,7 @@ For presentation, create `displayColorView` from `graph.importFrameTexture` with
 
 ```ts
 const target = canvasContext.getCurrentFramebuffer({depthStencilFormat: false});
+if (!target) return;
 compiled.encode(device.commandEncoder, {
   parameters: sceneFrame,
   frameTextures: {display: {texture: target.colorAttachments[0].texture, frameId}}

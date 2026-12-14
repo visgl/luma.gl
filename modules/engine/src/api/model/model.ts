@@ -44,6 +44,8 @@ export class Model extends GPUVectorModel {
     inputs: GPURenderInputs,
     props: ModelProps
   ): GPUCommandGraphRenderExecutable<Parameters> {
+    // Getter-backed outputs could bypass the node's declared render dependencies.
+    assert(!props.graphOutputs);
     const model = new Model(device, {
       ...props,
       bufferLayout: [...(props.bufferLayout ?? []), ...inputs.bufferLayout]

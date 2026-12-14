@@ -16,16 +16,22 @@ import type {TemporalFrame, TemporalJitter} from '../passes/screen-space/tempora
 
 /** Snapshot of the rendered view, independent of rotating presentation textures. */
 export type TemporalSceneState = {
+  /** Render width in pixels. */
   width: number;
+  /** Render height in pixels. */
   height: number;
+  /** Render target format used to detect incompatible history. */
   format: TextureFormat;
   /** Change when camera continuity or the interpretation of auxiliary attachments changes. */
   revision?: number;
+  /** Projection offset in top-left UV units at render resolution. */
   jitter: TemporalJitter;
 };
 
 /** Reserve roles and derive jitter from the last submitted frame. Recreate size-dependent
- * history textures and the graph when the render extent changes. */
+ * history textures and the graph when the render extent changes. History retains
+ * the state by reference. Pass an immutable snapshot for each frame.
+ */
 export function beginTemporalGraphFrame<State extends TemporalSceneState>(
   history: GPUGraphFrameHistory<State>,
   frame: GPUGraphFrame,
@@ -43,8 +49,8 @@ export function beginTemporalGraphFrame<State extends TemporalSceneState>(
   return {
     textures,
     parameters: {
-      currentJitter: state.jitter,
-      previousJitter: resetHistory ? state.jitter : previous.jitter,
+      currentJitter: [...state.jitter],
+      previousJitter: [...(resetHistory ? state.jitter : previous.jitter)],
       resetHistory
     }
   };

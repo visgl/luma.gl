@@ -59,13 +59,14 @@ export class SelectionOutline {
     if (options.selectedIdentifier === 0 || width === 0) return false;
     // The identifier texture must preserve exact uint32 snapshot identifiers.
     assert(options.identifierTexture.format === 'r32uint');
+    const framebuffer =
+      renderPass.props.framebuffer ?? renderPass.device.getCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return false;
     const bytes = new ArrayBuffer(32);
     new Float32Array(bytes, 0, 4).set(options.color ?? [1, 0.6, 0.05, 1]);
     new Uint32Array(bytes, 16, 2).set([options.selectedIdentifier, width]);
     new Int32Array(bytes, 24, 2).set(options.viewportOrigin ?? [0, 0]);
     this.uniforms.write(new Uint8Array(bytes));
-    const framebuffer =
-      renderPass.props.framebuffer ?? renderPass.device.getCanvasContext().getCurrentFramebuffer();
     this.model.setParameters({
       ...this.parameters,
       ...(framebuffer.depthStencilAttachment

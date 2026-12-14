@@ -1,5 +1,24 @@
 # Upgrading
 
+## Empty canvas targets
+
+`CanvasContext.getCurrentFramebuffer()` and `PresentationContext.getCurrentFramebuffer()` now return `Framebuffer | null`. [Zero-sized canvases](./packages/core/api/canvas-context.md#zero-sized-canvases) have no drawable target. Check the result before computing an aspect ratio or starting a pass.
+
+```ts
+const framebuffer = context.getCurrentFramebuffer();
+if (!framebuffer) return;
+const pass = device.beginRenderPass({framebuffer});
+// Draw here.
+pass.end();
+device.submit();
+```
+
+When rendering multiple canvases, use `continue` to skip only the empty destination and its `present()` call. Keep scheduling frames so rendering resumes after a resize.
+
+## GPU Graph structure from motion
+
+If you import `@luma.gl/graph/gpu-sfm` at runtime, add `ml-matrix@^6.12.1` to your application dependencies. Graph now declares it as an optional peer. Type-only imports need no additional installation.
+
 ## GPU Graph compatibility exports
 
 | Removed import or export | Replacement |

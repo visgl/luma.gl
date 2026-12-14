@@ -144,6 +144,8 @@ try {
   For uniforms, supply a compatible output target with `Buffer.UNIFORM` usage and the
   shader's uniform layout. Graph-created vectors normally have storage and vertex usage.
   Select chunks explicitly for storage bindings spanning several batches.
+- Sampled textures require `Texture.SAMPLE` and storage textures require `Texture.STORAGE`,
+  including when binding a view. Each attribute must have a single source.
 - The model borrows every graph resource, including textures. Keep the producer and its
   resources live through submission. Destroy the model before releasing the executable.
   The application owns the encoder and submission. No intermediate readback is required.
@@ -237,7 +239,7 @@ const node = {
 };
 ```
 
-Declare graph-managed inputs only once. Reserve `graphOutputs` for draws outside the
+`Model.createRenderExecutable` rejects `graphOutputs`. Reserve `graphOutputs` for draws outside the
 graph where the caller orders computation and rendering.
 
 ## Types

@@ -76,7 +76,16 @@ export class GPURenderInputs {
           byteOffset % byteStride === 0
       );
     }
-    this.indirect = props.indirect && Object.freeze({...props.indirect});
+    if (props.indirect) {
+      const {buffer, byteOffset, instanceCount} = props.indirect;
+      // The count producer and the draw must address the same record's second word.
+      assert(
+        instanceCount.buffer === buffer &&
+          instanceCount.length === 1 &&
+          instanceCount.byteOffset === byteOffset + Uint32Array.BYTES_PER_ELEMENT
+      );
+      this.indirect = Object.freeze({...props.indirect});
+    }
     this.attributes = copyEntries(props.attributes);
     this.storage = copyEntries(props.storage);
     this.textures = copyEntries(props.textures);

@@ -38,7 +38,9 @@ export class SpectralWaveRenderer {
   }
   render(timeSeconds: number, viewport?: readonly [number, number, number, number]): void {
     const canvas = this.device.getDefaultCanvasContext();
-    const [width, height] = canvas.getDrawingBufferSize();
+    const framebuffer = canvas.getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const {width, height} = framebuffer;
     const vp: [number, number, number, number] = viewport ? [...viewport] : [0, 0, width, height];
     const eye: [number, number, number] = [
       5.6 * Math.cos(timeSeconds * 0.08),
@@ -61,7 +63,7 @@ export class SpectralWaveRenderer {
     this.uniforms.write(data);
     const pass = this.device.beginRenderPass({
       id: 'spectral-wave-physical',
-      framebuffer: canvas.getCurrentFramebuffer(),
+      framebuffer,
       clearColor: false
     });
     pass.setParameters({viewport: vp, scissorRect: vp});

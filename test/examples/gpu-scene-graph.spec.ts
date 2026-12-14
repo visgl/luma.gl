@@ -86,6 +86,9 @@ describe('GPU conventional scene graph explorer', () => {
       );
       expect(order.at(-1)).toContain('scene-antialias');
       try {
+        canvasContext.canvas.width = 0;
+        explorer.onRender({device});
+        expect(state.resources.compiled).toBe(compiled);
         canvasContext.setDrawingBufferSize(size[0] + 1, size[1] + 1);
         explorer.onRender({device});
         device.submit();

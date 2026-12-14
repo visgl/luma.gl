@@ -644,7 +644,12 @@ it('resets jitter on extent, format and camera changes but ignores abandoned fra
   };
   expect(record(initial).resetHistory).toBe(true);
   const moved: TemporalSceneState = {...initial, jitter: [0.1, 0.2]};
-  expect(record(moved)).toMatchObject({previousJitter: [0, 0], resetHistory: false});
+  const parameters = record(moved);
+  expect(parameters).toMatchObject({previousJitter: [0, 0], resetHistory: false});
+  parameters.currentJitter[0] = 1;
+  parameters.previousJitter[0] = 1;
+  expect(history.previousState.jitter).toEqual([0.1, 0.2]);
+  expect(initial.jitter).toEqual([0, 0]);
   for (const change of [
     {width: 32},
     {height: 32},

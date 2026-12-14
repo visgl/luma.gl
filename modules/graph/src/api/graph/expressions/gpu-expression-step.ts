@@ -21,6 +21,9 @@ export type GPUExpressionProps = {
   integerRounding?: 'truncate' | 'nearest';
 };
 
+/** @internal Expression-only compiler passes carried by the imported definition. */
+export const expressionPlanner = Symbol();
+
 /** Carries the checked expression from declaration resolution into execution planning. @internal */
 export const parsedExpression = Symbol();
 /** @internal Built-in deterministic expression implementation. */

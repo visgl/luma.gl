@@ -410,7 +410,13 @@ export class GPUCrossfilter<Parameters = void> {
     const selectionMask = mask ?? this.createAllRowsMask(view.id);
     this.viewMasks.set(view.id, selectionMask);
     const id = `${this.id}/view/${view.id.length}:${view.id}`;
-    if (!view.sourceIds && view.firstSourceIndex === undefined && !view.outputMask) {
+    // Wider count views retain the visibility workflow's first-word write contract.
+    if (
+      view.count.length === 1 &&
+      !view.sourceIds &&
+      view.firstSourceIndex === undefined &&
+      !view.outputMask
+    ) {
       this.graph.add(
         new GPURowSelection({id, mask: selectionMask, indices: view.output, count: view.count})
       );

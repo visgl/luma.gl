@@ -365,6 +365,7 @@ export class GPUVectorModel extends Resource {
   _attributeInfos: Record<string, AttributeInfo> = {};
   protected props: Required<GPUVectorModelProps>;
   private batchUniformBuffer?: BatchUniformBuffer;
+  /** Borrowed graph outputs and the last resolved physical resources. */
   private graphBindings?: ModelGraphBindings;
   private geometryVectorBindings!: GPUVectorBindings;
   private attributeVectorBindings!: GPUVectorBindings;
@@ -591,7 +592,7 @@ export class GPUVectorModel extends Resource {
       // Vector groups are replaced as one unit. Don't silently overwrite another source.
       assert(!props.graphOutputs.attributes || !props.attributeVectors);
       for (const name of Object.keys(props.graphOutputs.attributes ?? {}))
-        assert(!props.attributes?.[name]);
+        assert(!props.attributes?.[name] && !props.constantAttributes?.[name]);
       for (const name of Object.keys(props.graphOutputs.bindings ?? {}))
         assert(!props.bindings?.[name]);
       this.graphBindings = new ModelGraphBindings(props.graphOutputs);
