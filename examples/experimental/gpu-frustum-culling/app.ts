@@ -235,6 +235,7 @@ export default class GPUFrustumCullingAnimationLoopTemplate extends AnimationLoo
     const frame = device
       .getDefaultCanvasContext()
       .getCurrentFramebuffer({depthStencilFormat: 'depth24plus'});
+    if (!frame) return;
     resources.compiled.encode(device.commandEncoder, {
       parameters: viewports,
       frameTextures: {

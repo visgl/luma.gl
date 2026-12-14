@@ -67,6 +67,11 @@ export abstract class Framebuffer extends DeviceResource<Omit<FramebufferProps, 
     }
   }
 
+  /** Return a viewport covering the current framebuffer dimensions in pixels. */
+  getViewport(): [number, number, number, number] {
+    return [0, 0, this.width, this.height];
+  }
+
   /**
    * Create a copy of this framebuffer with new attached textures, with same props but of the specified size.
    * @note Does not copy contents of the attached textures.

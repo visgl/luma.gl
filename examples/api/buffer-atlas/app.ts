@@ -88,7 +88,9 @@ export function createAtlas(device: Device, kind: 'river' | 'canyon') {
     });
     const buffers = Array.from({length: 6}, () => settingsBuffer());
     render = time => {
-      const pass = device.beginRenderPass({framebuffer: surface(), clearStencil: 0});
+      const target = surface();
+      if (!target) return false;
+      const pass = device.beginRenderPass({framebuffer: target, clearStencil: 0});
       for (const [index, writer] of writers.entries()) {
         pass.setPipeline(writer);
         pass.setParameters({stencilReference: index + 1});
@@ -144,6 +146,8 @@ export function createAtlas(device: Device, kind: 'river' | 'canyon') {
     /** Whether the one-time capture has successfully drawn and been submitted. */
     let captured = false;
     render = () => {
+      const target = surface();
+      if (!target) return false;
       if (!captured) {
         const capture = device.beginRenderPass({framebuffer, clearDepth: 1});
         capture.setPipeline(landscape);
@@ -155,7 +159,7 @@ export function createAtlas(device: Device, kind: 'river' | 'canyon') {
       }
       let drawn: boolean;
       const pass: RenderPass = device.beginRenderPass({
-        framebuffer: surface(),
+        framebuffer: target,
         clearColor: [0.025, 0.038, 0.065, 1],
         clearDepth: 1
       });

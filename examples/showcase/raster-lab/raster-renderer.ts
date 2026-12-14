@@ -320,7 +320,8 @@ export class RasterLabRenderer {
   ): void {
     if (this.destroyed) return;
     const framebuffer = canvasContext.getCurrentFramebuffer();
-    const [canvasWidth, canvasHeight] = canvasContext.getDrawingBufferSize();
+    if (!framebuffer) return;
+    const {width: canvasWidth, height: canvasHeight} = framebuffer;
     const minimumX = Math.max(0, Math.floor(viewport.x));
     const minimumY = Math.max(0, Math.floor(viewport.y));
     const maximumX = Math.min(canvasWidth, Math.ceil(viewport.x + viewport.width));

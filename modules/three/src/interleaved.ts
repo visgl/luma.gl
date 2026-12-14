@@ -142,8 +142,7 @@ export class ThreeDeckInterleaved {
     this.renderer.resetState();
     try {
       const canvasContext = this.deck.getCanvasContext()!;
-      canvasContext.cssWidth = width;
-      canvasContext.cssHeight = height;
+      canvasContext.setCSSSize(width, height);
       this.deck.setProps({
         useDevicePixels: this.renderer.getPixelRatio(),
         views: new ThreeCameraView({id: 'three-camera', width, height, controller: false}),

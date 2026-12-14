@@ -41,7 +41,9 @@ export class PoissonSurfaceRenderer {
   }
   render(time = 0): void {
     const canvas = this.device.getDefaultCanvasContext();
-    const [width, height] = canvas.getDrawingBufferSize();
+    const framebuffer = canvas.getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const {width, height} = framebuffer;
     const projection = new Matrix4().perspective({
       fovy: radians(43),
       aspect: width / Math.max(height, 1),
@@ -64,7 +66,7 @@ export class PoissonSurfaceRenderer {
     this.frameBuffer.write(data);
     const pass = this.device.beginRenderPass({
       id: 'poisson-surface-pass',
-      framebuffer: canvas.getCurrentFramebuffer(),
+      framebuffer,
       clearColor: [0.003, 0.008, 0.02, 1],
       clearDepth: 1
     });

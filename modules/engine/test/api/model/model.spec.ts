@@ -508,6 +508,7 @@ it('Model#draw skips WebGPU render pipelines that failed init', async () => {
   const framebuffer = webgpuDevice
     .getDefaultCanvasContext()
     .getCurrentFramebuffer({depthStencilFormat: false});
+  if (!framebuffer) throw new Error('Expected a drawable test canvas');
   const renderPass = webgpuDevice.beginRenderPass({framebuffer, clearColor: [0, 0, 0, 0]});
 
   expect(model.draw(renderPass), 'first draw is skipped when the pipeline is errored').toBe(false);
@@ -796,6 +797,7 @@ it('Model#topology', async () => {
     const framebuffer = device
       .getDefaultCanvasContext()
       .getCurrentFramebuffer({depthStencilFormat: false});
+    if (!framebuffer) throw new Error('Expected a drawable test canvas');
     const renderPass = device.beginRenderPass({framebuffer, clearColor: [0, 0, 0, 0]});
     model.draw(renderPass);
 

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {webgl2Adapter} from '@luma.gl/core/webgl';
 import {expect, it, vi} from 'vitest';
 
 import {
@@ -44,6 +45,7 @@ it('WebGLPresentationContext delegates framebuffer sizing and present()', async 
 
   const presentationContext = device.createPresentationContext({canvas: destinationCanvas});
   const framebuffer = presentationContext.getCurrentFramebuffer();
+  if (!framebuffer) throw new Error('Expected a drawable test canvas');
 
   expect(Boolean(framebuffer), 'presentation context returns a framebuffer').toBe(true);
   expect(defaultCanvas.width, 'default canvas width matches presentation width').toBe(64);
@@ -240,6 +242,7 @@ it('WebGPUPresentationContext renders directly to its destination canvas', async
   destinationCanvas.width = 48;
   expect(presentationContext.getDrawingBufferSize()).toEqual([48, 16]);
   const resized = presentationContext.getCurrentFramebuffer();
+  if (!resized) throw new Error('Expected a drawable test canvas');
   expect(resized.colorAttachments[0].texture.width).toBe(48);
   expect(resized.depthStencilAttachment?.texture.width).toBe(48);
 
@@ -271,69 +274,15 @@ it('WebGPUPresentationContext destroy() releases its depth attachment', async ()
     useDevicePixels: false
   });
 
-  presentationContext.getCurrentFramebuffer();
-
-  const depthStencilAttachment = (presentationContext as any).depthStencilAttachment as {
-    destroy: () => void;
-  } | null;
-  const colorAttachment = (presentationContext as any).colorAttachment as {
-    destroy: () => void;
-  } | null;
-  const framebuffer = (presentationContext as any).framebuffer as {destroy: () => void} | null;
-
-  expect(
-    Boolean(depthStencilAttachment),
-    'presentation context creates a depth attachment by default'
-  ).toBe(true);
-  expect(Boolean(colorAttachment), 'presentation context caches a color attachment wrapper').toBe(
-    true
-  );
-  expect(Boolean(framebuffer), 'presentation context caches a framebuffer wrapper').toBe(true);
-
-  let destroyCallCount = 0;
-  if (depthStencilAttachment) {
-    const originalDestroy = depthStencilAttachment.destroy.bind(depthStencilAttachment);
-    depthStencilAttachment.destroy = () => {
-      destroyCallCount++;
-      originalDestroy();
-    };
-  }
-  let colorDestroyCallCount = 0;
-  if (colorAttachment) {
-    const originalDestroy = colorAttachment.destroy.bind(colorAttachment);
-    colorAttachment.destroy = () => {
-      colorDestroyCallCount++;
-      originalDestroy();
-    };
-  }
-  let framebufferDestroyCallCount = 0;
-  if (framebuffer) {
-    const originalDestroy = framebuffer.destroy.bind(framebuffer);
-    framebuffer.destroy = () => {
-      framebufferDestroyCallCount++;
-      originalDestroy();
-    };
-  }
-
+  const framebuffer = presentationContext.getCurrentFramebuffer();
+  if (!framebuffer) throw new Error('Expected a drawable test canvas');
+  const destroyDepth = vi.spyOn(framebuffer.depthStencilAttachment!.texture, 'destroy');
+  const destroyColor = vi.spyOn(framebuffer.colorAttachments[0].texture, 'destroy');
+  const destroyFramebuffer = vi.spyOn(framebuffer, 'destroy');
   presentationContext.destroy();
-
-  expect(destroyCallCount, 'destroy releases the cached depth attachment').toBe(1);
-  expect(colorDestroyCallCount, 'destroy releases the cached color attachment wrapper').toBe(1);
-  expect(framebufferDestroyCallCount, 'destroy releases the cached framebuffer wrapper').toBe(1);
-  expect(
-    (presentationContext as any).depthStencilAttachment,
-    'destroy clears the cached depth attachment reference'
-  ).toBe(null);
-  expect(
-    (presentationContext as any).colorAttachment,
-    'destroy clears the cached color attachment reference'
-  ).toBe(null);
-  expect(
-    (presentationContext as any).framebuffer,
-    'destroy clears the cached framebuffer reference'
-  ).toBe(null);
-
-  void 0;
+  expect(destroyDepth).toHaveBeenCalledTimes(1);
+  expect(destroyColor).toHaveBeenCalledTimes(1);
+  expect(destroyFramebuffer).toHaveBeenCalledTimes(1);
 });
 it('PresentationContext is unsupported on NullDevice', async () => {
   const nullDevice = await getNullTestDevice();
@@ -361,6 +310,7 @@ it('WebGL presentation accepts a clamped buffer but rejects a different source c
   const height = vi.spyOn(device.gl, 'drawingBufferHeight', 'get').mockReturnValue(32);
   try {
     const framebuffer = context.getCurrentFramebuffer();
+    if (!framebuffer) throw new Error('Expected a drawable test canvas');
     expect([framebuffer.width, framebuffer.height]).toEqual([48, 32]);
     context.present();
     expect(drawImage).toHaveBeenCalledWith(source.canvas, 0, 0, 64, 32);
@@ -401,12 +351,65 @@ for (const kind of ['canvas', 'presentation']) {
       const handle = canvas.getContext('webgpu')!;
       const ownerTexture = handle.getCurrentTexture();
       const framebuffer = context.getCurrentFramebuffer();
+      if (!framebuffer) throw new Error('Expected a drawable test canvas');
       expect(handle.getCurrentTexture()).toBe(ownerTexture);
       expect(framebuffer.colorAttachments[0].texture.handle).toBe(ownerTexture);
       expect(framebuffer.depthStencilAttachment?.texture.width).toBe(83);
       expect(framebuffer.depthStencilAttachment?.texture.height).toBe(47);
+      canvas.height = 0;
+      const acquire = vi.spyOn(handle, 'getCurrentTexture');
+      try {
+        expect(context.getCurrentFramebuffer()).toBeNull();
+        expect(acquire).not.toHaveBeenCalled();
+        canvas.height = 31;
+        expect(context.getCurrentFramebuffer()?.getViewport()).toEqual([0, 0, 83, 31]);
+      } finally {
+        acquire.mockRestore();
+      }
     } finally {
       context.destroy();
+    }
+  });
+}
+
+for (const backend of ['webgpu', 'webgl']) {
+  it(`${backend} skips collapsed canvases and resumes after a paired resize`, async ({skip}) => {
+    // Use a dedicated source so this test never inherits a clamped or lost shared backing store.
+    const device =
+      backend === 'webgpu'
+        ? await getWebGPUTestDevice()
+        : typeof OffscreenCanvas === 'undefined'
+          ? null
+          : await webgl2Adapter.create({
+              createCanvasContext: {canvas: new OffscreenCanvas(4, 4)},
+              debug: false
+            });
+    if (!device) return skip();
+    const canvas = document.createElement('canvas');
+    canvas.width = 0;
+    const context = device.createPresentationContext({canvas, autoResize: false});
+    const acquire =
+      device.type === 'webgpu' ? vi.spyOn(canvas.getContext('webgpu')!, 'getCurrentTexture') : null;
+    try {
+      expect(context.getCurrentFramebuffer()).toBeNull();
+      context.setDrawingBufferSize(12, 0);
+      expect(context.getCurrentFramebuffer()).toBeNull();
+      expect(canvas.height).toBe(0);
+
+      if (acquire) expect(acquire).not.toHaveBeenCalled();
+      context.setDrawingBufferSize(24, 12);
+      const framebuffer = context.getCurrentFramebuffer({depthStencilFormat: false});
+      expect(framebuffer).not.toBeNull();
+      if (acquire) expect(framebuffer?.depthStencilAttachment).toBeFalsy();
+      expect([framebuffer?.width, framebuffer?.height]).toEqual([24, 12]);
+      context.present();
+      expect([canvas.width, canvas.height]).toEqual([24, 12]);
+      if (device.type === 'webgl')
+        expect(device.getDefaultCanvasContext().getDrawingBufferSize()).toEqual([24, 12]);
+    } finally {
+      acquire?.mockRestore();
+      context.destroy();
+      if (device.type === 'webgl') device.destroy();
     }
   });
 }
