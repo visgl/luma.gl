@@ -8,7 +8,10 @@ import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils'
 import {GPUGraph} from '@luma.gl/graph/api';
 import {EffectRenderer} from '@luma.gl/engine/api';
 import {
+  type BloomEffectOptions,
+  type SelectiveGlowProps,
   GPUEffectOperation,
+  gpuEffectStack,
   createEffectRenderOperation,
   effectOperationLowering,
   hdrBloom,
@@ -16,7 +19,7 @@ import {
   sepiaEffect
 } from '@luma.gl/engine/effects';
 
-it.each([
+it.for([
   {downsample: 'auto', flipY: true},
   {downsample: 'render', flipY: true},
   {downsample: 'auto', flipY: false},
@@ -60,13 +63,18 @@ it.each([
           {effect: hdrBloom, options: bloomOptions},
           {effect: sepiaEffect, uniforms: {sepia: {amount: 0.65}}}
         ] as const);
-  const renderer = new EffectRenderer(device, {effects, colorFormat: 'rgba8unorm', flipY});
+  type StackOptions = readonly [] | readonly [unknown, BloomEffectOptions, unknown];
+  const renderer = new EffectRenderer<StackOptions>(device, {
+    effects,
+    colorFormat: 'rgba8unorm',
+    flipY
+  });
   renderer.resize([width, height]);
 
   const program = new GPUGraph();
   program.addInput('image', {type: 'texture', format: 'rgba8unorm'});
   program.add(
-    new GPUEffectOperation({
+    new GPUEffectOperation<StackOptions>({
       input: 'image',
       output: 'result',
       outputDescriptor: {type: 'texture', format: 'rgba8unorm', extent: {like: 'image'}},
@@ -133,7 +141,7 @@ it.each([
   }
 });
 
-it.each([
+it.for([
   false,
   true
 ])('runs compatible effects in GPUGraph on WebGL (in place=%s)', async (inPlace, context) => {
@@ -198,7 +206,10 @@ it.each([
   }
 });
 
-it('keeps HDR intermediates and occurrence texture overrides in renderer and graph', async context => {
+it.for([
+  'adapter',
+  'native'
+])('keeps HDR intermediates and occurrence texture overrides in the %s graph path', async (path, context) => {
   const device = await getWebGPUTestDevice();
   if (!device) return context.skip();
   const format = 'rgba16float';
@@ -218,11 +229,14 @@ it('keeps HDR intermediates and occurrence texture overrides in renderer and gra
   });
   const effect = selectiveGlowEffect;
   const options = {radius: 0};
-  const renderer = new EffectRenderer(device, {
+  const renderer = new EffectRenderer<readonly [SelectiveGlowProps]>(device, {
     effects: [{effect, options, bindings: {highlightTexture}}],
     colorFormat: format
   });
 
+  const finish = gpuEffectStack<readonly [SelectiveGlowProps]>([
+    {effect, options, bindings: {highlightTexture: 'mask'}}
+  ]);
   try {
     for (const [width, height] of [
       [5, 3],
@@ -231,18 +245,30 @@ it('keeps HDR intermediates and occurrence texture overrides in renderer and gra
       const graph = new GPUGraph();
       graph.addInput('color', {type: 'texture', format});
       graph.addInput('highlight', {type: 'texture', format});
-      graph.add(
-        new GPUEffectOperation({
+      if (path === 'native') {
+        graph.add(finish, {
+          id: 'selective-glow',
           input: 'color',
           output: 'result',
-          outputDescriptor: {type: 'texture', format, extent: {width, height}},
-          bindings: {highlightTexture: 'color'},
-          effects: [{effect, options, bindings: {highlightTexture: 'highlight'}}]
-        })
+          format,
+          extent: {width, height},
+          bindings: {highlightTexture: 'color', mask: 'highlight'}
+        });
+      } else {
+        graph.add(
+          new GPUEffectOperation<readonly [SelectiveGlowProps]>({
+            input: 'color',
+            output: 'result',
+            outputDescriptor: {type: 'texture', format, extent: {width, height}},
+            bindings: {highlightTexture: 'color'},
+            effects: [{effect, options, bindings: {highlightTexture: 'highlight'}}]
+          })
+        );
+      }
+      const compiled = graph.compile<{result: Texture}>(
+        device,
+        path === 'native' ? {} : {lowerings: [effectOperationLowering]}
       );
-      const compiled = graph.compile<{result: Texture}>(device, {
-        lowerings: [effectOperationLowering]
-      });
       const execution = compiled.createInvocation({
         inputs: {color: sourceTexture, highlight: highlightTexture}
       });

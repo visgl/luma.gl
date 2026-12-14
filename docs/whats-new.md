@@ -2,6 +2,10 @@
 
 ## Upcoming
 
+- [Graph-native scene passes](./packages/engine/api/model.md#compose-a-scene-and-effects)
+  draw multiple models into shared color and depth attachments. Connect their outputs
+  to reusable `gpuEffectStack` definitions in named graphs or command graphs.
+
 - [CanvasContext](./packages/core/api/canvas-context.md) picks up canvas resizes made by
   other renderers between frames. Attached WebGL overlays no longer need to forward
   the host's dimensions on every frame. `getCurrentFramebuffer()` now returns `null` for an empty target.

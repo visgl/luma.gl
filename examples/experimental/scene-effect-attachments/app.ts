@@ -22,7 +22,7 @@ import {
 } from '@luma.gl/engine/api';
 import {GroupNode, ModelNode} from '@luma.gl/engine/scenegraph';
 import {
-  gpuEffects,
+  gpuEffectStack,
   bloomEffect,
   createEffectRenderOperation,
   fxaaEffect,
@@ -32,7 +32,6 @@ import {
   ssaoEffect,
   toneMappingEffect,
   type BloomEffectOptions,
-  type GraphEffectsProps,
   type SSAOEffectOptions,
   type SceneEffectAttachments
 } from '@luma.gl/engine/effects';
@@ -55,10 +54,6 @@ import {
 
 /** Camera and animation state for a single capture. */
 type SceneFrame = {time: number; aspect: number};
-type SceneEffects = GraphEffectsProps<
-  SceneFrame,
-  readonly [SSAOEffectOptions, BloomEffectOptions, ...unknown[]]
->;
 
 /** A compiled scene capture and color stack for the current canvas size. */
 type ScenePipeline = {
@@ -71,6 +66,21 @@ type ScenePipeline = {
 /** Hardware-depth projection bounds used by the scene and SSAO. */
 const NEAR = 0.15;
 const FAR = 25;
+
+/** Rebind the same effect definitions to new attachments after each resize. */
+const finishScene = gpuEffectStack<readonly [SSAOEffectOptions, BloomEffectOptions, ...unknown[]]>([
+  {
+    effect: ssaoEffect,
+    options: {normalSource: 'normal-texture', resolutionScale: 0.5},
+    uniforms: {ssaoEvaluate: {nearPlane: NEAR, farPlane: FAR}}
+  },
+  {effect: hdrBloom, options: {quality: 'low', colorFormat: 'rgba16float', intensity: 0.2}},
+  {effect: toneMappingEffect, uniforms: {toneMapping: {exposure: 1.15}}},
+  displayEncodingEffect,
+  {effect: sepiaEffect, uniforms: {sepia: {amount: 0.08}}},
+  fxaaEffect,
+  outputDitheringEffect
+]);
 
 /** WebGPU depth conversion from the math.gl projection convention. */
 const CLIP_TO_WEBGPU = new Matrix4([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 1]);
@@ -295,24 +305,11 @@ export default class SceneEffectsExample extends AnimationLoopTemplate {
       depthTexture
     } satisfies SceneEffectAttachments<GPUGraphTextureView>;
     const {color: input, ...bindings} = attachments;
-    graph.add<SceneEffects>(gpuEffects, {
+    graph.add(finishScene, {
       id: 'finish-hdr-scene',
       input,
       output: destination,
-      bindings,
-      effects: [
-        {
-          effect: ssaoEffect,
-          options: {normalSource: 'normal-texture', resolutionScale: 0.5},
-          uniforms: {ssaoEvaluate: {nearPlane: NEAR, farPlane: FAR}}
-        },
-        {effect: hdrBloom, options: {quality: 'low', colorFormat: 'rgba16float', intensity: 0.2}},
-        {effect: toneMappingEffect, uniforms: {toneMapping: {exposure: 1.15}}},
-        displayEncodingEffect,
-        {effect: sepiaEffect, uniforms: {sepia: {amount: 0.08}}},
-        fxaaEffect,
-        outputDitheringEffect
-      ]
+      bindings
     });
     const compiled = graph.compile();
     return {

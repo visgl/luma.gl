@@ -44,6 +44,7 @@ fallback.
 | [`gpuScalarCompare`](./gpu-operation.md#compiler-operations) | ✅ | ❌ | Produces an unsigned scalar predicate. |
 | [`gpuScalarLiteral`](./gpu-operation.md#compiler-operations) | ✅ | ❌ | Writes a constant into scalar storage. |
 | [`gpuCommand`](./gpu-operation.md#compiler-operations) | ✅ | ❌ | Supplies explicit command nodes. |
+| [`gpuScenePass`](../../engine/api/model.md#compose-a-scene-and-effects) | ✅ | ⚠️ | Shares attachments across ordered model draws. WebGL 2 requires direct draws, full 2D views and no storage bindings. |
 | [`gpuRender`](./gpu-operation.md#compiler-operations) | ✅ | ✅ | Contributes explicit render passes. |
 | [`cpuCallback`](./data-flow.md#stage-boundaries) | 🖥️ | 🖥️ | Transfers data at CPU/GPU boundaries. |
 

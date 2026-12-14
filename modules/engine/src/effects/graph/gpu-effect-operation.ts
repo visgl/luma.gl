@@ -74,6 +74,156 @@ function planEffectOccurrences<Options extends readonly unknown[], TextureBindin
   });
 }
 
+/** Named ports for one occurrence of a reusable effect stack. */
+export type GPUEffectStackProps = {
+  /** Scope of the lowered passes. */
+  id: string;
+  /** Source color texture. */
+  input: string;
+  /** Produced texture name. */
+  output: string;
+  /** Color format of the output. */
+  format: TextureFormatColor;
+  /** Defaults to the source dimensions. */
+  extent?: GPUGraphTextureDescriptor['extent'];
+  /** Auxiliary shader bindings and per-occurrence texture slots. */
+  bindings?: Readonly<Record<string, string>>;
+  /** Shared shader module uniforms. */
+  uniforms?: EffectOccurrenceOverrides<string>['uniforms'];
+  /** Override the backend orientation convention. */
+  flipY?: boolean;
+};
+
+/** Concrete command-graph ports for a reusable effect stack. */
+export type GPUCommandEffectStackProps = Pick<GPUEffectStackProps, 'id' | 'uniforms' | 'flipY'> & {
+  /** Source color view. */
+  input: GPUGraphTextureView<TextureFormatColor>;
+  /** Destination color view. */
+  output: GPUGraphTextureView<TextureFormatColor>;
+  /** Auxiliary shader bindings and per-occurrence texture slots. */
+  bindings?: Readonly<Record<string, GPUGraphTextureView>>;
+};
+
+/** Device-independent effect definition usable in either graph API. */
+export interface GPUEffectStack {
+  /** Semantic graph operation type. */
+  readonly type: 'effects';
+  /** Declare a named output and its texture dependencies. */
+  configure(props: GPUEffectStackProps): GPUGraphStep;
+  /** Emit ordinary render and compute commands using concrete views. */
+  [gpuCommandGraphContribution]<Frame>(
+    graph: GPUCommandGraph<Frame>,
+    props: GPUCommandEffectStackProps
+  ): GPUCommandGraphContribution<GPUGraphEffectsResult>;
+}
+
+/** Define a reusable stateless stack. Texture names in effect entries are binding slots. */
+export function gpuEffectStack<Options extends readonly unknown[]>(
+  entries: GPUEffectEntries<Options>
+): GPUEffectStack {
+  const effects = planEffectOccurrences<Options, string>(entries).map(effect => ({
+    ...effect,
+    uniforms: structuredClone(effect.uniforms)
+  }));
+  return Object.freeze({
+    type: 'effects' as const,
+    /** Snapshot the logical ports when the operation is added. */
+    configure(props: GPUEffectStackProps): GPUGraphStep {
+      return configureStack(effects, props);
+    },
+    /** Expand concrete bindings into the same pass planner used by named stacks. */
+    [gpuCommandGraphContribution]<Frame>(
+      graph: GPUCommandGraph<Frame>,
+      props: GPUCommandEffectStackProps
+    ) {
+      emitStack(graph, effects, props);
+      return {result: {output: props.output}};
+    }
+  });
+}
+
+/** Declare logical reads before resolving views for a particular compilation. */
+function configureStack(
+  effects: readonly PlannedEffectOccurrence<string>[],
+  props: GPUEffectStackProps
+): GPUGraphStep {
+  const {id, input, output, format, flipY} = props;
+  const bindings = {...props.bindings};
+  const uniforms = structuredClone(props.uniforms);
+  const extent = structuredClone(props.extent ?? {like: input});
+  const sources = new Set([input, ...Object.values(bindings)]);
+  // A named stack produces a new texture, never an alias of a sampled input.
+  assert(!sources.has(output));
+  const lowerings: NonNullable<GPUGraphStep['backendLowerings']> = {
+    /** Resolve named inputs and allocate intermediates in the enclosing graph. */
+    lowerWebGPU(_step, context, label) {
+      emitStack(context.graph, effects, {
+        id: label,
+        input: context.resolveTextureView<TextureFormatColor>(input),
+        output: context.resolveTextureView<TextureFormatColor>(output),
+        bindings: Object.fromEntries(
+          Object.entries(bindings).map(([name, source]) => [
+            name,
+            context.resolveTextureView(source)
+          ])
+        ),
+        uniforms,
+        flipY
+      });
+    }
+  };
+  lowerings.lowerWebGL = lowerings.lowerWebGPU;
+  return {
+    id,
+    type: 'effects',
+    metadata: {workload: {effectCount: effects.length}},
+    contract: {
+      values: [
+        ...Array.from(sources, value => ({
+          value,
+          access: 'read' as const,
+          textureUsage: 'sampled' as const
+        })),
+        {value: output, access: 'write', textureUsage: 'render-attachment'}
+      ],
+      outputs: {[output]: {type: 'texture', format, extent}}
+    },
+    backendLowerings: lowerings
+  };
+}
+
+/** Bind slots once per occurrence and record passes without a nested graph or submission. */
+function emitStack<Frame>(
+  graph: GPUCommandGraph<Frame>,
+  effects: readonly PlannedEffectOccurrence<string>[],
+  props: GPUCommandEffectStackProps
+): void {
+  const bindings = {...props.bindings};
+  const resolved = effects.map(effect => ({
+    ...effect,
+    bindings: Object.fromEntries(
+      Object.entries(effect.bindings ?? {}).map(([name, slot]) => {
+        // Each per-effect slot must have a concrete view on this occurrence.
+        assert(Object.hasOwn(bindings, slot));
+        return [name, bindings[slot]];
+      })
+    )
+  }));
+  graph.add(
+    buildEffectNodes<GPUGraphTextureView, Frame>(graph, {
+      id: graph.getUniqueResourceId(props.id),
+      source: props.input,
+      output: props.output,
+      effects: resolved,
+      bindings,
+      resolveTexture: view => view,
+      uniforms: structuredClone(props.uniforms),
+      flipY: props.flipY,
+      allowCompute: graph.device.type === 'webgpu'
+    })
+  );
+}
+
 /** An effect stack with named graph inputs and an operation-produced color result. */
 export type GPUEffectOperationProps<Options extends readonly unknown[]> = {
   id?: string;

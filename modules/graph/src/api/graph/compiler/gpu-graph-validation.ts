@@ -115,7 +115,7 @@ function checkDrawTextureUses(
       if (getGPUOperationValueName(use.value) !== texture) continue;
       if (
         !isGPUGraphStep(operation) ||
-        operation.type !== 'draw' ||
+        !['draw', 'scene', 'effects'].includes(operation.type) ||
         !operation.backendLowerings?.lowerWebGL
       )
         return false;

@@ -4,7 +4,14 @@
 
 import {expect, it, vi} from 'vitest';
 import {Buffer, Texture, type Device} from '@luma.gl/core/api';
-import {addSceneCapturePass, gpuModel, Model, type GPUModelProps} from '@luma.gl/engine/api';
+import {
+  addSceneCapturePass,
+  gpuModel,
+  gpuScenePass,
+  Model,
+  type GPUModelProps
+} from '@luma.gl/engine/api';
+import {gpuEffectStack, sepiaEffect} from '@luma.gl/engine/effects';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
   GPUCommandGraph,
@@ -19,7 +26,13 @@ import {createTransientView} from '../../../src/api/graph/utils/graph-data-view-
 import {GPURenderInputs} from '../../../src/api/graph/execution/gpu-render-inputs';
 import {GPUGraph} from '../../../src/api/graph/gpu-graph';
 import {GPUGraphCompiler} from '../../../src/api/graph/compiler/gpu-graph-compiler';
-import {GPUData, GPUVector, gpuUpload, gpuExpression} from '@luma.gl/graph/api';
+import {
+  GPUData,
+  GPUVector,
+  gpuUpload,
+  gpuExpression,
+  createDrawOperation
+} from '@luma.gl/graph/api';
 
 /** Full-screen geometry shared by the light and scene passes. */
 const triangle = `@vertex fn vertexMain(@builtin(vertex_index) index: u32) -> @builtin(position) vec4<f32> {
@@ -1225,4 +1238,147 @@ it('retains uint16 index width for transient element streams', async ({skip}) =>
   const indices = createTransientView(graph, 'indices', 'uint16', 4, Buffer.INDEX | Buffer.STORAGE);
   expect(indices.buffer.indexType).toBe('uint16');
   expect(new GPURenderInputs({indices}).indices).toBe(indices);
+});
+
+// A second model covers only the right half. Both draws must share their attachment.
+const rightModel = gpuModel({
+  ...colorShader,
+  source: colorShader.source.replace(
+    'return vec4(input.color',
+    'if (input.position.x < 2.0) { discard; } return vec4(input.color'
+  ),
+  fs: colorShader.fs.replace('result = vec4', 'if (gl_FragCoord.x < 2.0) discard; result = vec4')
+});
+
+for (const [backend, getDevice] of [
+  ['webgl', getWebGLTestDevice],
+  ['webgpu', getWebGPUTestDevice]
+] as const) {
+  it(`composes a computed scene with a native effect stack on ${backend}`, async ({skip}) => {
+    const device = await getDevice();
+    if (!device) return skip();
+    const graph = new GPUGraph();
+    graph.add(gpuUpload, {
+      output: 'values',
+      format: 'float32',
+      data: new Float32Array([0.5, 0.5, 0.5])
+    });
+    graph.add(gpuExpression, {output: 'bright', expression: 'values * 2'});
+    const stream = {source: 'bright'};
+    graph.add(gpuScenePass, {
+      id: 'scene',
+      draws: [
+        {model: colorModel, draw: {vertexCount: 3}, attributes: {colorValue: stream}},
+        {model: rightModel, draw: {vertexCount: 3}, attributes: {colorValue: {source: 'values'}}}
+      ],
+      colors: [{output: 'color', format: 'rgba8unorm', extent: {width: 4, height: 4}}],
+      depth: {output: 'depth', format: 'depth24plus', extent: {width: 4, height: 4}}
+    });
+    stream.source = 'mutated';
+    const uniforms = {sepia: {amount: 1}};
+    const finish = gpuEffectStack([{effect: sepiaEffect, uniforms}]);
+    uniforms.sepia.amount = 0;
+    graph.add(finish, {id: 'finish', input: 'color', output: 'image', format: 'rgba8unorm'});
+    expect(graph.operationTree.slice(-2).map(step => step.type)).toEqual(['scene', 'effects']);
+    const compiled = graph.compile<{image: Texture}>(device, {outputs: ['image']});
+    const output = makeTarget(device);
+    try {
+      const {report} = await compiled.runWithReport({}, {outputTargets: {image: output}});
+      expect(report.cpuReadbackCount).toBe(0);
+      expect((await readFirstPixel(output))[0]).toBeCloseTo(100, -1);
+      expect((await readFirstPixel(output, 3))[0]).toBeCloseTo(50, -1);
+    } finally {
+      compiled.destroy();
+      expect(output.destroyed).toBe(false);
+      output.destroy();
+    }
+  });
+}
+
+it('uses one command pass for multiple ordered draws and borrows imported resources', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUCommandGraph(device);
+  const data = device.createBuffer({
+    data: new Float32Array([1, 1, 1, 0.5, 0.5, 0.5]),
+    usage: Buffer.VERTEX | Buffer.STORAGE
+  });
+  const buffer = graph.importBuffer(
+    {id: 'values', byteLength: 24, usage: Buffer.VERTEX | Buffer.STORAGE},
+    data
+  );
+  const descriptor = {
+    width: 4,
+    height: 4,
+    format: 'rgba8unorm',
+    usage: Texture.RENDER | Texture.SAMPLE
+  } as const;
+  const color = graph.createTextureView(graph.createTransientTexture({...descriptor, id: 'color'}));
+  const output = makeTarget(device);
+  const target = graph.createTextureView(
+    graph.importTexture({...descriptor, id: 'image', usage: Texture.RENDER}, output)
+  );
+  const draws = [colorModel, rightModel].map((model, index) => ({
+    model,
+    draw: {vertexCount: 3},
+    attributes: {
+      colorValue: {
+        source: graph.createDataView(buffer, {format: 'float32', byteOffset: index * 12, length: 3})
+      }
+    }
+  }));
+  expect(() =>
+    graph.add(gpuScenePass, {
+      id: 'mixed-storage',
+      colors: [{output: color}],
+      draws: [draws[0], {...draws[1], storage: {result: {source: buffer, access: 'read-write'}}}]
+    })
+  ).toThrow();
+  graph.add(gpuScenePass, {id: 'scene', colors: [{output: color}], draws});
+  const finish = gpuEffectStack([]);
+  graph.add(finish, {id: 'finish', input: color, output: target});
+  const compiled = graph.compile();
+  const encoder = device.createCommandEncoder();
+  const passes = vi.spyOn(encoder, 'beginRenderPass');
+  try {
+    compiled.encode(encoder, {parameters: undefined});
+    device.submit(encoder.finish());
+    expect(passes.mock.calls.filter(([props]) => props?.id === 'scene')).toHaveLength(1);
+    expect(await readFirstPixel(output)).toEqual([255, 0, 0, 255]);
+    expect(await readFirstPixel(output, 3)).toEqual([128, 0, 0, 255]);
+  } finally {
+    passes.mockRestore();
+    compiled.destroy();
+    encoder.destroy();
+    expect(data.destroyed).toBe(false);
+    data.destroy();
+    output.destroy();
+  }
+});
+
+it('releases previously compiled scene models when a later pipeline fails', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUCommandGraph(device);
+  const destroy = vi.fn();
+  const first = createDrawOperation(() => ({encode: () => {}, destroy}));
+  const second = createDrawOperation(() => {
+    throw new Error('failed scene pipeline');
+  });
+  const texture = graph.createTransientTexture({
+    id: 'color',
+    width: 4,
+    height: 4,
+    format: 'rgba8unorm',
+    usage: Texture.RENDER
+  });
+  graph.add(gpuScenePass, {
+    id: 'scene',
+    colors: [{output: graph.createTextureView(texture)}],
+    draws: [first, second].map(model => ({model, draw: {vertexCount: 3}}))
+  });
+  expect(() => graph.compile()).toThrow(/failed scene pipeline/);
+  expect(destroy).toHaveBeenCalledTimes(1);
 });
