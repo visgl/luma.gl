@@ -89,6 +89,8 @@ function resolveBinding(
     const texture = value instanceof Texture ? value : value.texture;
     assert(textureBinding);
     assert(texture.device === device && !texture.destroyed);
+    // Check the underlying texture even when the caller supplies a view.
+    assert(texture.props.usage & (type === 'texture' ? Texture.SAMPLE : Texture.STORAGE));
     return value instanceof Texture ? value.view : value;
   }
   // A shader binding addresses one contiguous range. Select a chunk explicitly for batched draws.

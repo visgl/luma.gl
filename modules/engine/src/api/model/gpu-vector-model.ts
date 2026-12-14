@@ -590,7 +590,7 @@ export class GPUVectorModel extends Resource {
       // Vector groups are replaced as one unit. Don't silently overwrite another source.
       assert(!props.graphOutputs.attributes || !props.attributeVectors);
       for (const name of Object.keys(props.graphOutputs.attributes ?? {}))
-        assert(!props.attributes?.[name]);
+        assert(!props.attributes?.[name] && !props.constantAttributes?.[name]);
       for (const name of Object.keys(props.graphOutputs.bindings ?? {}))
         assert(!props.bindings?.[name]);
       this.graphBindings = new ModelGraphBindings(props.graphOutputs);
