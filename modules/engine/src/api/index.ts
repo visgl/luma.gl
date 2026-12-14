@@ -194,7 +194,7 @@ export type {
 } from './passes/effect-renderer';
 export {EffectRenderer} from './passes/effect-renderer';
 export type {SceneCapturePassDefinition} from './passes/scene-capture-pass';
-export {encodeSceneCapturePass} from './passes/scene-capture-pass';
+export {addSceneCapturePass, encodeSceneCapturePass} from './passes/scene-capture-pass';
 
 export {Swap} from './compute/swap';
 export {SwapBuffers} from './compute/swap';
