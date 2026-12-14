@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {webgl2Adapter} from '@luma.gl/core/webgl';
 import {expect, it, vi} from 'vitest';
 
 import {
@@ -356,18 +357,25 @@ for (const kind of ['canvas', 'presentation']) {
   });
 }
 
-it('skips collapsed presentation canvases and resumes after a paired resize', async () => {
-  if (typeof document === 'undefined') return;
-  for (const device of [await getWebGPUTestDevice(), await getPresentationWebGLTestDevice()]) {
-    if (!device) continue;
+for (const backend of ['webgpu', 'webgl']) {
+  it(`${backend} skips collapsed canvases and resumes after a paired resize`, async ({skip}) => {
+    // Use a dedicated source so this test never inherits a clamped or lost shared backing store.
+    const device =
+      backend === 'webgpu'
+        ? await getWebGPUTestDevice()
+        : typeof OffscreenCanvas === 'undefined'
+          ? null
+          : await webgl2Adapter.create({
+              createCanvasContext: {canvas: new OffscreenCanvas(4, 4)},
+              debug: false
+            });
+    if (!device) return skip();
     const canvas = document.createElement('canvas');
     canvas.width = 0;
     const context = device.createPresentationContext({canvas, autoResize: false});
     const draw = vi.fn();
     const acquire =
-      context.handle && device.type === 'webgpu'
-        ? vi.spyOn(context.handle as GPUCanvasContext, 'getCurrentTexture')
-        : null;
+      device.type === 'webgpu' ? vi.spyOn(canvas.getContext('webgpu')!, 'getCurrentTexture') : null;
     try {
       context.withCurrentFramebuffer(draw);
       context.setDrawingBufferSize(12, 0);
@@ -384,10 +392,14 @@ it('skips collapsed presentation canvases and resumes after a paired resize', as
         },
         {depthStencilFormat: false}
       );
+      expect([canvas.width, canvas.height]).toEqual([24, 12]);
+      if (device.type === 'webgl')
+        expect(device.getDefaultCanvasContext().getDrawingBufferSize()).toEqual([24, 12]);
       expect(draw).toHaveBeenCalledExactlyOnceWith(24, 12);
     } finally {
       acquire?.mockRestore();
       context.destroy();
+      if (device.type === 'webgl') device.destroy();
     }
-  }
-});
+  });
+}
