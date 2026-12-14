@@ -9,6 +9,7 @@ import {GPUGraph} from '@luma.gl/graph/api';
 import {EffectRenderer} from '@luma.gl/engine/api';
 import {
   GPUEffectOperation,
+  gpuEffectStack,
   createEffectRenderOperation,
   effectOperationLowering,
   hdrBloom,
@@ -198,7 +199,10 @@ it.each([
   }
 });
 
-it('keeps HDR intermediates and occurrence texture overrides in renderer and graph', async context => {
+it.each([
+  'adapter',
+  'native'
+])('keeps HDR intermediates and occurrence texture overrides in the %s graph path', async (path, context) => {
   const device = await getWebGPUTestDevice();
   if (!device) return context.skip();
   const format = 'rgba16float';
@@ -223,6 +227,7 @@ it('keeps HDR intermediates and occurrence texture overrides in renderer and gra
     colorFormat: format
   });
 
+  const finish = gpuEffectStack([{effect, options, bindings: {highlightTexture: 'mask'}}]);
   try {
     for (const [width, height] of [
       [5, 3],
@@ -231,18 +236,30 @@ it('keeps HDR intermediates and occurrence texture overrides in renderer and gra
       const graph = new GPUGraph();
       graph.addInput('color', {type: 'texture', format});
       graph.addInput('highlight', {type: 'texture', format});
-      graph.add(
-        new GPUEffectOperation({
+      if (path === 'native') {
+        graph.add(finish, {
+          id: 'selective-glow',
           input: 'color',
           output: 'result',
-          outputDescriptor: {type: 'texture', format, extent: {width, height}},
-          bindings: {highlightTexture: 'color'},
-          effects: [{effect, options, bindings: {highlightTexture: 'highlight'}}]
-        })
+          format,
+          extent: {width, height},
+          bindings: {highlightTexture: 'color', mask: 'highlight'}
+        });
+      } else {
+        graph.add(
+          new GPUEffectOperation({
+            input: 'color',
+            output: 'result',
+            outputDescriptor: {type: 'texture', format, extent: {width, height}},
+            bindings: {highlightTexture: 'color'},
+            effects: [{effect, options, bindings: {highlightTexture: 'highlight'}}]
+          })
+        );
+      }
+      const compiled = graph.compile<{result: Texture}>(
+        device,
+        path === 'native' ? {} : {lowerings: [effectOperationLowering]}
       );
-      const compiled = graph.compile<{result: Texture}>(device, {
-        lowerings: [effectOperationLowering]
-      });
       const execution = compiled.createInvocation({
         inputs: {color: sourceTexture, highlight: highlightTexture}
       });

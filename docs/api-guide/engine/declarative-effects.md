@@ -759,6 +759,33 @@ and override construction-time uniform defaults.
 
 ## Run effects in a GPU graph
 
+Use `gpuEffectStack` from `@luma.gl/engine/effects` to define a reusable stateless
+stack. Bind the inputs and outputs each time you add it to a graph. An entry's
+`bindings` map shader names to slots on the stack. For example, a highlight mask
+can come from the second color attachment of a [scene pass](../../packages/engine/api/model.md#compose-a-scene-and-effects).
+
+```ts
+import {gpuEffectStack, selectiveGlowEffect} from '@luma.gl/engine/effects';
+
+const glow = gpuEffectStack([
+  {effect: selectiveGlowEffect, bindings: {highlightTexture: 'mask'}}
+]);
+graph.add(glow, {
+  id: 'glow',
+  input: 'sceneColor',
+  bindings: {mask: 'highlights'},
+  output: 'filtered',
+  format: 'rgba16float'
+});
+```
+
+The output inherits the input dimensions unless you supply `extent`. On a WebGPU
+command graph, bind texture views directly and omit `format` and `extent`.
+The enclosing graph manages intermediate textures and records the passes. WebGPU
+can select compute implementations. WebGL 2 uses fragment passes and requires
+GLSL implementations and full single-sample 2D textures. Keep using `gpuEffects`
+for per-frame temporal bindings or `EffectRenderer` for imperative execution.
+
 Use the same effect entries in the WebGPU graph. Declare a graph texture input,
 then give the effect operation named shader bindings and an output.
 

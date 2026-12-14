@@ -459,8 +459,10 @@ export type {
 } from './graph/operations/gpu-semantic-vector-operation';
 export {GPUGraphCSRMatrix, gpuSparseMatVec} from './graph/operations/gpu-semantic-spmv';
 export type {GPUSparseMatVecProps} from './graph/operations/gpu-semantic-spmv';
-export {createDrawOperation} from './graph/operations/gpu-draw-operation';
+export {createDrawOperation, gpuScenePass} from './graph/operations/gpu-draw-operation';
 export type {
+  GPUScenePassProps,
+  GPUCommandScenePassProps,
   GPUDrawProps,
   GPUCommandDrawProps,
   GPUDrawOperation,

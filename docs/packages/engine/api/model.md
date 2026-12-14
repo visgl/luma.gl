@@ -223,6 +223,51 @@ so generating indices with `gpuExpression` requires WebGPU.
 Keep using `new Model(device, props)` and `model.draw(pass)` for imperative rendering.
 Use `addSceneCapturePass` for custom draws inside the same graph.
 
+### Compose a scene and effects
+
+Use `gpuScenePass` from `@luma.gl/engine/api` when several models share a render
+target. The graph prepares each model before opening one pass, clears the attachments
+once, and draws in array order. Each draw takes the same input bindings and direct
+or indirect arguments as a single `gpuModel` draw. The graph tracks the combined
+dependencies, including inputs used only by later draws.
+
+For example, given two `gpuModel` definitions and a computed `brightness` vector,
+draw the scene and filter its color without a CPU readback.
+
+```ts
+import {gpuScenePass} from '@luma.gl/engine/api';
+import {gpuEffectStack, fxaaEffect, sepiaEffect} from '@luma.gl/engine/effects';
+
+const finish = gpuEffectStack([
+  fxaaEffect,
+  {effect: sepiaEffect, uniforms: {sepia: {amount: 0.25}}}
+]);
+
+graph.add(gpuScenePass, {
+  id: 'scene',
+  draws: [
+    {model: background, draw: {vertexCount: 3}},
+    {
+      model: triangle,
+      attributes: {intensity: {source: 'brightness'}},
+      draw: {vertexCount: 3}
+    }
+  ],
+  colors: [{output: 'color', format: 'rgba8unorm', extent: {width, height}}],
+  depth: {output: 'depth', format: 'depth24plus', extent: {width, height}}
+});
+graph.add(finish, {id: 'finish', input: 'color', output: 'image', format: 'rgba8unorm'});
+const compiled = graph.compile(device, {outputs: ['image']});
+```
+
+Supply at least one draw. Use separate passes when a storage write must finish
+before another draw reads that buffer. For `GPUCommandGraph`, use concrete views for
+inputs and attachments and omit the output format and extent. Concrete attachments
+support `clear: false` to load previous contents.
+
+Existing scene callbacks, render bundles and application-owned models can keep using
+`addSceneCapturePass`. Its output views work with the same effect stacks.
+
 ### Render inside a graph
 
 Use the same `GPURenderInputs` instance for a render node's `inputs` and

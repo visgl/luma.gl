@@ -267,10 +267,14 @@ export {
   appendEffects,
   createEffectRenderOperation,
   effectOperationLowering,
+  gpuEffectStack,
   gpuEffects
 } from './graph/gpu-effect-operation';
 export type {
   EffectRenderOperationProps,
+  GPUEffectStack,
+  GPUEffectStackProps,
+  GPUCommandEffectStackProps,
   GPUEffectEntries,
   GPUEffectOperationProps,
   GPUGraphEffectsResult

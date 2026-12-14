@@ -48,9 +48,7 @@ type ColorClear = readonly [number, number, number, number];
 type Output<Format> = {output: string; format: Format; extent: GPUGraphTextureExtent};
 
 /** Logical ports of a single draw. Each vector must resolve to one chunk. */
-export type GPUDrawProps = DrawArguments<GraphDrawCommand> & {
-  /** Unique graph step name. */
-  id: string;
+type NamedDraw = DrawArguments<GraphDrawCommand> & {
   /** Shader attributes and their vertex or instance streams. */
   attributes?: Record<string, {source: string; stepMode?: 'vertex' | 'instance'}>;
   /** Packed uint32 index stream for indexed draws. */
@@ -63,25 +61,51 @@ export type GPUDrawProps = DrawArguments<GraphDrawCommand> & {
   textures?: Record<string, {source: string}>;
   /** Borrowed sampler bindings. */
   samplers?: GPURenderInputsProps['samplers'];
+};
+
+/** Attachments shared by all draws in one named pass. */
+type NamedPass = {
+  /** Unique graph step name. */
+  id: string;
   /** Render targets in shader location order. */
   colors: readonly (Output<TextureFormatColor> & {clear?: ColorClear})[];
   /** Optional depth target and clear value. */
   depth?: Output<TextureFormatDepthStencil> & {clear?: number};
 };
 
-/** Concrete ports for a draw on a GPUCommandGraph. */
-export type GPUCommandDrawProps = Omit<GPURenderInputsProps, 'indirect'> &
-  DrawArguments<DrawCommandView> & {
-    /** Unique render node name. */
-    id: string;
-    /** Color views in shader location order. Use false to load existing pixels. */
-    colors: readonly {
-      output: GPUGraphTextureView<TextureFormatColor>;
-      clear?: ColorClear | false;
-    }[];
-    /** Optional depth view. Use false to load existing depth. */
-    depth?: {output: GPUGraphTextureView<TextureFormatDepthStencil>; clear?: number | false};
-  };
+/** Logical inputs and outputs of one model. */
+export type GPUDrawProps = NamedDraw & NamedPass;
+
+/** Concrete input views and counts for one model. */
+type CommandDraw = Omit<GPURenderInputsProps, 'indirect'> & DrawArguments<DrawCommandView>;
+
+/** Concrete graph views shared by a render pass. */
+type CommandPass = {
+  /** Unique render node name. */
+  id: string;
+  /** Color views in shader location order. Use false to load existing pixels. */
+  colors: readonly {
+    output: GPUGraphTextureView<TextureFormatColor>;
+    clear?: ColorClear | false;
+  }[];
+  /** Optional depth view. Use false to load existing depth. */
+  depth?: {output: GPUGraphTextureView<TextureFormatDepthStencil>; clear?: number | false};
+};
+
+/** Concrete inputs and outputs of one model. */
+export type GPUCommandDrawProps = CommandDraw & CommandPass;
+
+/** Ordered model draws sharing one set of named graph attachments. */
+export type GPUScenePassProps = NamedPass & {
+  /** Models are prepared before the pass and drawn in declaration order. */
+  draws: readonly (NamedDraw & {model: GPUDrawOperation})[];
+};
+
+/** Ordered model draws sharing concrete command graph attachments. */
+export type GPUCommandScenePassProps = CommandPass & {
+  /** Each occurrence supplies its own bindings, counts and model definition. */
+  draws: readonly (CommandDraw & {model: GPUDrawOperation})[];
+};
 
 /** Pipeline state supplied to the engine once per compiled draw. */
 export type GPUDrawPipeline = {
@@ -103,10 +127,15 @@ type CreatePipeline = <Frame>(
   pipeline: GPUDrawPipeline
 ) => GPUCommandGraphRenderExecutable<Frame>;
 
+/** Internal bridge from a declarative model to its compiled executable. */
+const drawPipeline = Symbol.for('@luma.gl/graph/draw-pipeline');
+
 /** A draw definition accepted by named and command graphs. */
 export interface GPUDrawOperation {
   /** Graph operation discriminator. */
   readonly type: 'draw';
+  /** @internal Factory shared by single draws and scenes. */
+  readonly [drawPipeline]?: CreatePipeline;
   /** Declare a named draw. */
   configure(props: GPUDrawProps): GPUGraphStep;
   /** Register concrete views on a command graph. */
@@ -118,63 +147,110 @@ export interface GPUDrawOperation {
 
 /** A reusable draw definition with named and concrete graph entry points. */
 export function createDrawOperation(createPipeline: CreatePipeline): GPUDrawOperation {
-  return Object.freeze({
-    type: 'draw' as const,
-    /** Declare the resource contract and lowering for a named draw. */
-    configure(props: GPUDrawProps): GPUGraphStep {
-      const configuration = snapshotDraw(props);
-      const {id, indices, attributes, storage, uniforms, textures, colors, depth, indirect} =
-        configuration;
-      const values: GPUGraphOperationValueUse[] = [];
-      const outputs: Record<string, GPUGraphTextureDescriptor> = Object.create(null);
-      for (const {source} of attributes)
-        values.push({value: source, access: 'read', bufferUsage: Buffer.VERTEX});
-      for (const {source, access} of storage)
-        values.push({value: source, access, bufferUsage: Buffer.STORAGE});
-      for (const {source} of uniforms)
-        values.push({value: source, access: 'read', bufferUsage: Buffer.UNIFORM});
-      for (const {source} of textures)
-        values.push({value: source, access: 'read', textureUsage: 'sampled'});
-      if (indices) values.push({value: indices, access: 'read', bufferUsage: Buffer.INDEX});
-      if (indirect)
-        values.push({value: indirect.source, access: 'read', bufferUsage: Buffer.INDIRECT});
-      for (const {output, format, extent} of [...colors, ...(depth ? [depth] : [])]) {
-        assert(!outputs[output]);
-        values.push({value: output, access: 'write', textureUsage: 'render-attachment'});
-        outputs[output] = {type: 'texture', format, extent};
-      }
-      return {
-        id,
-        type: 'draw',
-        contract: {values, outputs},
-        [acceptsStridedRows]: new Set(
-          attributes
-            .map(attribute => attribute.source)
-            .filter(
-              source =>
-                source !== indices &&
-                source !== indirect?.source &&
-                !storage.some(input => input.source === source) &&
-                !uniforms.some(input => input.source === source)
-            )
-        ),
-        backendLowerings: createDrawLowerings(configuration, createPipeline)
-      };
+  const model: GPUDrawOperation = {
+    type: 'draw',
+    [drawPipeline]: createPipeline,
+    /** Configure one named model draw. */
+    configure(props) {
+      return configurePass('draw', props, [{...props, model}]);
     },
-    /** Register a draw using concrete graph resources. */
-    [gpuCommandGraphContribution]<Frame>(
-      graph: GPUCommandGraph<Frame>,
-      props: GPUCommandDrawProps
-    ) {
-      addDraw(graph, createPipeline, props);
+    /** Register one concrete model draw. */
+    [gpuCommandGraphContribution](graph, props) {
+      addPass(graph, props, [{...props, model}]);
       return {result: {}};
     }
-  });
+  };
+  return Object.freeze(model);
 }
 
-/** Copy mutable draw inputs while retaining borrowed samplers. */
-function snapshotDraw(props: GPUDrawProps) {
-  const {id, indices} = props;
+/** Draw multiple graph-native models into a single shared render pass. */
+export const gpuScenePass = {
+  /** Semantic operation discriminator. */
+  type: 'scene',
+  /** Emit a portable scene with direct draws. */
+  lowerWebGL: lowerPass,
+  /** Emit a WebGPU scene with direct or indirect draws. */
+  lowerWebGPU: lowerPass,
+  /** Declare named attachment outputs and all model inputs. */
+  configure(props: GPUScenePassProps): ConfiguredPass {
+    return configurePass('scene', props, props.draws);
+  },
+  /** Bind concrete views without importing or owning the caller's resources. */
+  [gpuCommandGraphContribution]<Frame>(
+    graph: GPUCommandGraph<Frame>,
+    props: GPUCommandScenePassProps
+  ) {
+    addPass(graph, props, props.draws);
+    return {result: {}};
+  }
+} as const;
+
+/** Captured inputs and shared attachments resolved by the selected backend. */
+interface ConfiguredPass extends GPUGraphStep {
+  /** Draw snapshots in submission order. */
+  readonly draws: readonly ReturnType<typeof snapshotDraw>[];
+  /** Color outputs in shader location order. */
+  readonly colors: NamedPass['colors'];
+  /** Shared depth attachment. */
+  readonly depth?: NamedPass['depth'];
+}
+
+/** Capture per-occurrence input bindings and declare shared attachments once. */
+function configurePass(
+  type: 'draw' | 'scene',
+  pass: NamedPass,
+  entries: GPUScenePassProps['draws']
+): ConfiguredPass {
+  // An empty scene has no model to compile.
+  assert(entries.length);
+  const {id} = pass;
+  const colors = structuredClone(pass.colors);
+  const depth = structuredClone(pass.depth);
+  const draws = entries.map(snapshotDraw);
+  const values: GPUGraphOperationValueUse[] = [];
+  const outputs: Record<string, GPUGraphTextureDescriptor> = Object.create(null);
+  for (const {indices, attributes, storage, uniforms, textures, indirect} of draws) {
+    for (const {source} of attributes)
+      values.push({value: source, access: 'read', bufferUsage: Buffer.VERTEX});
+    for (const {source, access} of storage)
+      values.push({value: source, access, bufferUsage: Buffer.STORAGE});
+    for (const {source} of uniforms)
+      values.push({value: source, access: 'read', bufferUsage: Buffer.UNIFORM});
+    for (const {source} of textures)
+      values.push({value: source, access: 'read', textureUsage: 'sampled'});
+    if (indices) values.push({value: indices, access: 'read', bufferUsage: Buffer.INDEX});
+    if (indirect)
+      values.push({value: indirect.source, access: 'read', bufferUsage: Buffer.INDIRECT});
+  }
+  // Any packed use of a stream takes precedence over its vertex uses.
+  const strided = new Set(draws.flatMap(draw => draw.attributes.map(input => input.source)));
+  for (const use of values) {
+    if (use.bufferUsage !== Buffer.VERTEX && typeof use.value === 'string')
+      strided.delete(use.value);
+  }
+  for (const {output, format, extent} of [...colors, ...(depth ? [depth] : [])]) {
+    assert(!outputs[output]);
+    values.push({value: output, access: 'write', textureUsage: 'render-attachment'});
+    outputs[output] = {type: 'texture', format, extent};
+  }
+  return {
+    id,
+    type,
+    metadata: {workload: {drawCount: draws.length}},
+    contract: {values, outputs},
+    [acceptsStridedRows]: strided,
+    draws,
+    colors,
+    depth,
+    backendLowerings: draws.every(draw => !draw.indirect && !draw.storage.length)
+      ? gpuScenePass
+      : {lowerWebGPU: lowerPass}
+  };
+}
+
+/** Copy mutable draw inputs while retaining borrowed samplers and immutable models. */
+function snapshotDraw(props: GPUScenePassProps['draws'][number]) {
+  const {model, indices} = props;
   const samplers = {...props.samplers};
   assert(Boolean(props.draw) !== Boolean(props.indirect));
   const attributes = Object.entries(props.attributes ?? {}).map(([name, input]) => ({
@@ -193,20 +269,16 @@ function snapshotDraw(props: GPUDrawProps) {
     name,
     source
   }));
-  const colors = structuredClone(props.colors);
-  const depth = structuredClone(props.depth);
   const draw = props.draw && {...props.draw};
   const indirect = props.indirect && {...props.indirect};
   return {
-    id,
+    model,
     indices,
     samplers,
     attributes,
     storage,
     uniforms,
     textures,
-    colors,
-    depth,
     draw,
     indirect
   };
@@ -251,44 +323,41 @@ function resolveRecord<Frame>(
   };
 }
 
-/** Bind one draw snapshot to each supported backend. */
-function createDrawLowerings(
-  configuration: ReturnType<typeof snapshotDraw>,
-  createPipeline: CreatePipeline
-): NonNullable<GPUGraphStep['backendLowerings']> {
-  const lowerings: NonNullable<GPUGraphStep['backendLowerings']> = {
-    /** Resolve the draw against the current compilation's resources. */
-    lowerWebGPU(_step, context, label) {
-      lowerDraw(configuration, createPipeline, context, label);
-    }
-  };
-  if (!configuration.indirect && !configuration.storage.length)
-    lowerings.lowerWebGL = lowerings.lowerWebGPU;
-  return lowerings;
-}
-
-/** Lower a named draw into the command graph for this invocation. */
-function lowerDraw<Frame>(
-  configuration: ReturnType<typeof snapshotDraw>,
-  createPipeline: CreatePipeline,
+/** Resolve the shared outputs once and lower all models on the selected backend. */
+function lowerPass<Frame>(
+  pass: ConfiguredPass,
   context: GPUGraphOperationLoweringContext<Frame>,
   label: string
-) {
-  const {
-    indices,
-    samplers,
-    attributes,
-    storage,
-    uniforms,
-    textures,
-    colors,
-    depth,
-    draw,
-    indirect
-  } = configuration;
-  const {graph, resolveTextureView} = context;
-  addDraw(graph, createPipeline, {
-    id: label,
+): void {
+  const {draws, colors, depth} = pass;
+  const {resolveTextureView} = context;
+  addPass(
+    context.graph,
+    {
+      id: label,
+      colors: colors.map(({output, clear}) => ({
+        output: resolveTextureView<TextureFormatColor>(output),
+        clear
+      })),
+      depth: depth && {
+        output: resolveTextureView<TextureFormatDepthStencil>(depth.output),
+        clear: depth.clear
+      }
+    },
+    draws.map(draw => resolveDraw(draw, context))
+  );
+}
+
+/** Resolve one model occurrence independently of the pass attachments. */
+function resolveDraw<Frame>(
+  configuration: ReturnType<typeof snapshotDraw>,
+  context: GPUGraphOperationLoweringContext<Frame>
+): GPUCommandScenePassProps['draws'][number] {
+  const {indices, samplers, attributes, storage, uniforms, textures, draw, indirect} =
+    configuration;
+  const {resolveTextureView} = context;
+  return {
+    model: configuration.model,
     ...(indirect ? {indirect: resolveRecord(context, indirect)} : {draw: draw!}),
     attributes: Object.fromEntries(
       attributes.map(({name, source, stepMode}) => {
@@ -318,25 +387,13 @@ function lowerDraw<Frame>(
     textures: Object.fromEntries(
       textures.map(({name, source}) => [name, {source: resolveTextureView(source)}])
     ),
-    samplers,
-    colors: colors.map(({output, clear}) => ({
-      output: resolveTextureView<TextureFormatColor>(output),
-      clear
-    })),
-    depth: depth && {
-      output: resolveTextureView<TextureFormatDepthStencil>(depth.output),
-      clear: depth.clear
-    }
-  });
+    samplers
+  };
 }
 
-/** Validate concrete draw inputs and register a graph-owned render pass. */
-function addDraw<Frame>(
-  graph: GPUCommandGraph<Frame>,
-  createPipeline: CreatePipeline,
-  props: GPUCommandDrawProps
-) {
-  const {id, indices, indirect, colors, depth} = props;
+/** Validate direct and indirect ranges before adding any graph nodes. */
+function prepareDraw(device: Device, props: GPUCommandScenePassProps['draws'][number]) {
+  const {indices, indirect} = props;
   const draw = props.draw && {...props.draw};
   assert(Boolean(draw) !== Boolean(indirect));
   if (draw) {
@@ -354,14 +411,14 @@ function addDraw<Frame>(
     }
   }
   // WebGL has no shader storage buffers or indirect draw calls.
-  if (graph.device.type === 'webgl') assert(!Object.keys(props.storage ?? {}).length);
+  if (device.type === 'webgl') assert(!Object.keys(props.storage ?? {}).length);
 
   assert(
     Boolean(indices) ===
       (indirect ? indirect.type === 'draw-indexed' : draw?.indexCount !== undefined)
   );
   if (indirect) {
-    assert(graph.device.type === 'webgpu');
+    assert(device.type === 'webgpu');
     const size = getDrawRecordByteLength(indirect.type);
     assert(
       indirect.byteOffset >= 0 &&
@@ -370,6 +427,39 @@ function addDraw<Frame>(
     );
   }
   const inputs = new GPURenderInputs(props);
+
+  const createPipeline = props.model[drawPipeline];
+  // Scenes require graph-native model definitions.
+  assert(createPipeline);
+  return {inputs, draw, createPipeline};
+}
+
+/** A WebGPU render pass cannot mix writable storage and read-only uses of one buffer. */
+function collectSceneResources(draws: readonly ReturnType<typeof prepareDraw>[]) {
+  const resources = draws.flatMap(draw => draw.inputs.getResourceUses());
+  const access = new Map<string, boolean>();
+  for (const resource of resources) {
+    if (!('buffer' in resource)) continue;
+    const buffer = 'buffer' in resource.buffer ? resource.buffer.buffer : resource.buffer;
+    const writable = resource.usage === 'storage-read-write';
+    // Use separate passes for a storage producer and its vertex or indirect consumer.
+    assert(!access.has(buffer.id) || access.get(buffer.id) === writable);
+    access.set(buffer.id, writable);
+  }
+  return resources;
+}
+
+/** Add one render node with the union of all model dependencies. */
+function addPass<Frame>(
+  graph: GPUCommandGraph<Frame>,
+  pass: CommandPass,
+  entries: GPUCommandScenePassProps['draws']
+) {
+  // An empty scene has no model to compile.
+  assert(entries.length);
+  const {id, colors, depth} = pass;
+  const draws = entries.map(entry => prepareDraw(graph.device, entry));
+  const depthStencilAttachment = depth?.output;
   const colorAttachments = colors.map(color => color.output);
   const clearColors = colors.map(({clear}) =>
     clear === false ? (false as const) : new Float32Array(clear ?? [0, 0, 0, 0])
@@ -380,17 +470,40 @@ function addDraw<Frame>(
   const clearDepth = depth?.clear ?? 1;
   graph.addRenderPass({
     id,
-    inputs,
-    attachments: {colorAttachments, depthStencilAttachment: depth?.output},
-    compile: ({device}) => {
-      const executable = createPipeline<Frame>(device, {
-        id,
-        inputs,
-        draw,
-        colorAttachmentFormats: colorAttachments.map(view => view.format),
-        depthStencilAttachmentFormat: depth?.output.format
-      });
-      return {...executable, getRenderPassProps: () => ({id, ...colorSettings, clearDepth})};
+    workload: {operation: draws.length === 1 ? 'draw' : 'scene', commandCount: draws.length},
+    ...(draws.length === 1 ? {inputs: draws[0].inputs} : {resources: collectSceneResources(draws)}),
+    attachments: {colorAttachments, depthStencilAttachment},
+    /** Compile every model before publishing the pass executable. */
+    compile({device}) {
+      const executables: GPUCommandGraphRenderExecutable<Frame>[] = [];
+      try {
+        for (const [index, {inputs, draw, createPipeline}] of draws.entries()) {
+          executables.push(
+            createPipeline<Frame>(device, {
+              id: draws.length === 1 ? id : id + '/' + index,
+              inputs,
+              draw,
+              colorAttachmentFormats: colorAttachments.map(view => view.format),
+              depthStencilAttachmentFormat: depthStencilAttachment?.format
+            })
+          );
+        }
+      } catch (error) {
+        for (const executable of executables) executable.destroy?.();
+        throw error;
+      }
+      return {
+        prepare: context => {
+          for (const executable of executables) executable.prepare?.(context);
+        },
+        getRenderPassProps: () => ({id, ...colorSettings, clearDepth}),
+        encode: context => {
+          for (const executable of executables) executable.encode(context);
+        },
+        destroy: () => {
+          for (const executable of executables) executable.destroy?.();
+        }
+      };
     }
   });
 }
