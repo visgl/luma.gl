@@ -88,9 +88,7 @@ test.each([
     const count = {general: 3, compute: 2, physics: 1}[group];
     expect(shards).toEqual(Array.from({length: count}, (_, index) => `${index + 1}/${count}`));
   }
-  expect(entries.filter(entry => entry.runner === 'macos-15')).toHaveLength(
-    eventName === 'push' ? 1 : 0
-  );
+  expect(entries.every(entry => entry.runner === 'ubuntu-22.04')).toBe(true);
   expect(workflow.concurrency['cancel-in-progress']).toBe("${{ github.event_name != 'push' }}");
   expect(workflow.on.merge_group.types).toEqual(['checks_requested']);
   expect(workflow.jobs.test.needs).toContain('browser_coverage');
@@ -104,10 +102,11 @@ test('browser coverage and fast browser testing use the same shard selection', (
   const coverage = steps.find(step => step.name === 'Run headless tests and generate coverage');
   const fast = steps.find(step => step.name === 'Run headless tests without coverage');
   const software = steps.find(step => step.name === 'Run physics regressions on software WebGPU');
-  expect(software?.if).toBe("github.event_name != 'push' && matrix.group == 'physics'");
+  expect(software?.if).toBe("matrix.group == 'physics'");
   expect(software?.run).toContain('yarn test-headless --no-coverage');
   expect(software?.run).toContain('<skipped');
-  expect(coverage?.if).toBe("github.event_name == 'push'");
+  expect(software?.run).toContain('yarn test-coverage --coverage.reporter=lcovonly');
+  expect(coverage?.if).toBe("github.event_name == 'push' && matrix.group != 'physics'");
   expect(fast?.if).toBe("github.event_name != 'push' && matrix.group != 'physics'");
   expect(coverage?.run).toContain('--shard=${{ matrix.shard }}');
   expect(fast?.run).toContain('--shard=${{ matrix.shard }} --no-coverage');

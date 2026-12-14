@@ -58,8 +58,7 @@ export function getBrowserCoverageMatrix(eventName, changedPaths) {
     {group: 'compute', runner: 'ubuntu-22.04', count: 2}
   ];
   if (physics) {
-    // Keep scarce native runners off the PR path. Only master publishes full coverage.
-    groups.push({group: 'physics', runner: eventName === 'push' ? 'macos-15' : 'ubuntu-22.04', count: 1});
+    groups.push({group: 'physics', runner: 'ubuntu-22.04', count: 1});
   }
   const matrix = {
     include: groups.flatMap(({group, runner, count}) =>
