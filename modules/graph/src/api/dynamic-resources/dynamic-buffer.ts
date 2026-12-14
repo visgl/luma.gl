@@ -10,6 +10,7 @@ import type {
   Binding as CoreBinding
 } from '@luma.gl/core/api';
 import {assert, Buffer, Resource} from '@luma.gl/core/api';
+import {dynamicBufferBrand} from './dynamic-resource-brands';
 import {uid} from './uid';
 
 /** Controls whether a {@link DynamicBuffer} keeps a CPU-side debug mirror of recent writes. */
@@ -63,6 +64,9 @@ const DEFAULT_MAX_DEBUG_DATA_BYTE_LENGTH = Buffer.DEBUG_DATA_MAX_LENGTH;
  * invalidate cached bindings when {@link generation} changes.
  */
 export class DynamicBuffer extends Resource {
+  /** @internal */
+  readonly [dynamicBufferBrand] = true;
+
   /** Device that owns the backing buffer. */
   readonly device: Device;
   /** Application-provided or generated identifier. */
