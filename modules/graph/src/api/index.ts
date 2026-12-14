@@ -361,7 +361,12 @@ export type {
   GPUGraphOperationBindings
 } from './graph/gpu-operation-definition';
 
-export {gpuExpression} from './graph/expressions/gpu-expression-operation';
+export {
+  gpuExpression,
+  gpuExpressionFromAST,
+  gpuExpressionWebGPU,
+  gpuExpressionFromASTWebGPU
+} from './graph/expressions/gpu-expression-operation';
 
 export type {
   GPUExpressionProps,
