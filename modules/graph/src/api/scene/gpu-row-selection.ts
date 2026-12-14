@@ -5,6 +5,7 @@
 import {assert} from '@luma.gl/core/api';
 import type {GPUCommandGraph, GPUGraphDataView} from '../graph/commands/gpu-command-graph';
 import type {GPURowSelectionMask} from '../graph/utils/graph-data-view-utils';
+import {validateChunkViews} from '../graph/utils/gpu-chunk-utils';
 import {getGraphVectorData} from '../graph/utils/graph-vector-view-utils';
 import {
   GPUGather,
@@ -68,6 +69,10 @@ export class GPURowSelection<
 
   /** Add this selection to the graph before adding any consumers. */
   getCommandNodes<Parameters>(graph: GPUCommandGraph<Parameters>) {
+    // Disjoint ranges in one buffer are legal, but compacted rows must not overwrite each other.
+    if ('data' in this.indices && this.indices.data.length > 1) {
+      validateChunkViews(graph, [], [this.indices]);
+    }
     return this.workflow.getCommandNodes(graph);
   }
 
