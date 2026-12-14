@@ -19,7 +19,6 @@ import {
 } from '../commands/draw-command-buffer';
 import type {
   GPUCommandGraph,
-  GPUGraphDataView,
   GPUGraphTextureView,
   GPUCommandGraphRenderExecutable
 } from '../commands/gpu-command-graph';
@@ -43,7 +42,6 @@ type DrawArguments<Indirect> =
   | {draw?: never; indirect: Indirect};
 type ColorClear = readonly [number, number, number, number];
 type Output<Format> = {output: string; format: Format; extent: GPUGraphTextureExtent};
-type IndexStream = GPUGraphDataView<'uint16' | 'uint32'>;
 
 /** Logical ports of a single draw. Each vector must resolve to one chunk. */
 export type GPUDrawProps = DrawArguments<GraphDrawCommand> & {
@@ -62,7 +60,7 @@ export type GPUDrawProps = DrawArguments<GraphDrawCommand> & {
 export type GPUCommandDrawProps = Omit<GPURenderInputsProps, 'indirect'> &
   DrawArguments<DrawCommandView> & {
     id: string;
-    indices?: IndexStream;
+
     colors: readonly {
       output: GPUGraphTextureView<TextureFormatColor>;
       clear?: ColorClear | false;
@@ -75,7 +73,7 @@ export type GPUDrawPipeline = {
   id: string;
   inputs: GPURenderInputs;
   draw?: DirectDraw;
-  indices?: IndexStream;
+
   colorAttachmentFormats: TextureFormatColor[];
   depthStencilAttachmentFormat?: TextureFormatDepthStencil;
 };
@@ -258,21 +256,12 @@ function addDraw<Frame>(
       (indirect ? indirect.type === 'draw-indexed' : draw?.indexCount !== undefined)
   );
   if (indirect) {
-    // Indirect records encode firstIndex relative to the beginning of the buffer.
-    assert(graph.device.type === 'webgpu' && !indices?.byteOffset);
+    assert(graph.device.type === 'webgpu');
     const size = getDrawRecordByteLength(indirect.type);
     assert(
       indirect.byteOffset >= 0 &&
         indirect.byteOffset % 4 === 0 &&
         indirect.byteOffset + size <= indirect.buffer.byteLength
-    );
-  }
-  if (indices) {
-    if (indices.buffer.transient) assert(indices.buffer.indexType === indices.format);
-    assert(
-      (indices.format === 'uint32' || indices.format === 'uint16') &&
-        indices.byteStride === (indices.format === 'uint32' ? 4 : 2) &&
-        indices.byteOffset % indices.byteStride === 0
     );
   }
   const inputs = new GPURenderInputs(props);
@@ -284,14 +273,13 @@ function addDraw<Frame>(
   graph.addRenderPass({
     id,
     inputs,
-    resources: indices ? [{buffer: indices, usage: 'index'}] : [],
+
     attachments: {colorAttachments, depthStencilAttachment: depth?.output},
     compile: ({device}) => {
       const executable = createPipeline<Frame>(device, {
         id,
         inputs,
         draw,
-        indices,
         colorAttachmentFormats: colorAttachments.map(view => view.format),
         depthStencilAttachmentFormat: depth?.output.format
       });

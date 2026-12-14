@@ -3,11 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Texture, assert} from '@luma.gl/core/api';
-import type {
-  GPUCommandGraphRenderExecutable,
-  GPURenderInputs,
-  GPUGraphDataView
-} from '@luma.gl/graph/api';
+import type {GPUCommandGraphRenderExecutable, GPURenderInputs} from '@luma.gl/graph/api';
 import type {Geometry} from '@math.gl/geometry/primitives';
 import type {CommandEncoder, Device, Binding, BindingsByGroup, Resource} from '@luma.gl/core/api';
 import {
@@ -46,8 +42,7 @@ export class Model extends GPUVectorModel {
   static createRenderExecutable<Parameters = void>(
     device: Device,
     inputs: GPURenderInputs,
-    props: ModelProps,
-    indices?: GPUGraphDataView<'uint16' | 'uint32'>
+    props: ModelProps
   ): GPUCommandGraphRenderExecutable<Parameters> {
     const model = new Model(device, {
       ...props,
@@ -55,12 +50,6 @@ export class Model extends GPUVectorModel {
     });
     return {
       prepare(context) {
-        if (indices) {
-          const buffer = context.getBuffer(indices);
-          // The backend binds index width from the physical buffer.
-          assert(buffer.indexType === indices.format);
-          model.setIndexBuffer(buffer);
-        }
         inputs.apply(model, context);
         model.predraw(context.commandEncoder);
       },

@@ -1032,3 +1032,54 @@ it('keeps an imperative model and borrowed resources usable after graph destruct
     values.destroy();
   }
 });
+
+it('binds the requested uint16 index range and checks replacement index types', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUCommandGraph(device);
+  const indices = device.createBuffer({
+    data: new Uint16Array([0, 0, 0, 0, 1, 2]),
+    usage: Buffer.INDEX
+  });
+  const wrong = device.createBuffer({data: new Uint32Array([0, 1, 2]), usage: Buffer.INDEX});
+  const values = device.createBuffer({data: new Float32Array([1, 1, 1]), usage: Buffer.VERTEX});
+  const output = makeTarget(device);
+  const target = graph.importTexture(
+    {id: 'pixels', width: 4, height: 4, format: 'rgba8unorm', usage: Texture.RENDER},
+    output
+  );
+  const elements = graph.importBuffer(
+    {id: 'elements', byteLength: 12, usage: Buffer.INDEX},
+    indices
+  );
+  const colors = graph.importBuffer({id: 'values', byteLength: 12, usage: Buffer.VERTEX}, values);
+  graph.add(colorModel, {
+    id: 'indexed-range',
+    attributes: {
+      colorValue: {source: graph.createDataView(colors, {format: 'float32', length: 3})}
+    },
+    indices: graph.createDataView(elements, {format: 'uint16', length: 3, byteOffset: 6}),
+    draw: {indexCount: 3},
+    colors: [{output: graph.createTextureView(target)}]
+  });
+  const compiled = graph.compile();
+  try {
+    compiled.encode(device.commandEncoder, {parameters: undefined});
+    device.submit();
+    expect(await readFirstPixel(output)).toEqual([255, 0, 0, 255]);
+    const discarded = device.createCommandEncoder();
+    try {
+      expect(() =>
+        compiled.encode(discarded, {parameters: undefined, buffers: {elements: wrong}})
+      ).toThrow();
+    } finally {
+      discarded.destroy();
+    }
+  } finally {
+    compiled.destroy();
+    indices.destroy();
+    wrong.destroy();
+    values.destroy();
+    output.destroy();
+  }
+});

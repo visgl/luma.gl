@@ -35,24 +35,16 @@ export function gpuModel(props: GPUModelProps): GPUDrawOperation {
     shaderLayout: props.shaderLayout && structuredClone(props.shaderLayout)
   });
   return createDrawOperation(<Frame>(device: Device, pipeline: GPUDrawPipeline) => {
-    const {id, inputs, draw, indices, colorAttachmentFormats, depthStencilAttachmentFormat} =
-      pipeline;
-    return Model.createRenderExecutable<Frame>(
-      device,
-      inputs,
-      {
-        ...definition,
-        id,
-        colorAttachmentFormats,
-        depthStencilAttachmentFormat,
-        vertexCount: draw?.vertexCount ?? 0,
-        indexCount: draw?.indexCount,
-        firstVertex: indices?.byteOffset ?? 0,
-        firstIndex: indices ? indices.byteOffset / indices.byteStride : 0,
-        isInstanced: draw?.instanceCount !== undefined,
-        instanceCount: draw?.instanceCount ?? 1
-      },
-      indices
-    );
+    const {id, inputs, draw, colorAttachmentFormats, depthStencilAttachmentFormat} = pipeline;
+    return Model.createRenderExecutable<Frame>(device, inputs, {
+      ...definition,
+      id,
+      colorAttachmentFormats,
+      depthStencilAttachmentFormat,
+      vertexCount: draw?.vertexCount ?? 0,
+      indexCount: draw?.indexCount,
+      isInstanced: draw?.instanceCount !== undefined,
+      instanceCount: draw?.instanceCount ?? 1
+    });
   });
 }
