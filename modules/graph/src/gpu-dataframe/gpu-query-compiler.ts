@@ -406,7 +406,7 @@ export type GPUDataFrameExtendedQueryPlan<Compiled, Result extends object> = {
   compile(graph: GPUCommandGraph<GPUDataFrameQueryParameters>): Compiled;
   [gpuCommandGraphContribution](
     graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
-    options: {id: string}
+    options: {id: string; filterMask?: GPUGraphDataView<'uint32'> | GPUGraphVectorView<'uint32'>}
   ): GPUCommandGraphContribution<Result>;
 };
 
@@ -444,7 +444,10 @@ export function planGPUDataFrameExtendedQuery<
     },
     [gpuCommandGraphContribution](
       graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
-      {id}: {id: string}
+      {
+        id,
+        filterMask
+      }: {id: string; filterMask?: GPUGraphDataView<'uint32'> | GPUGraphVectorView<'uint32'>}
     ) {
       validate?.(graph);
       return addGPUDataFrameExtendedQueryToGraph(
@@ -455,7 +458,8 @@ export function planGPUDataFrameExtendedQuery<
         derivedColumns,
         id,
         extension,
-        describe
+        describe,
+        filterMask
       );
     }
   };
@@ -480,7 +484,8 @@ export function addGPUDataFrameExtendedQueryToGraph<
     sourceSelection: GPUDataFrameContributionSelection,
     selection?: GPUDataFrameContributionSelection,
     ordering?: GPUDataFrameContributionOrdering
-  ) => Fields
+  ) => Fields,
+  filterMask?: GPUGraphDataView<'uint32'> | GPUGraphVectorView<'uint32'>
 ): GPUCommandGraphContribution<GPUDataFrameTableContribution<Result> & Fields> {
   const {resources, views, resultSelection, resultOrdering} = prepareGPUDataFrameQuery(
     source,
@@ -489,7 +494,8 @@ export function addGPUDataFrameExtendedQueryToGraph<
     graph,
     derivedColumns,
     id,
-    extension
+    extension,
+    filterMask
   );
   try {
     const selection = resultSelection && {
