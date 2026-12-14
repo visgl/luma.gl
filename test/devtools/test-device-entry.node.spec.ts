@@ -58,6 +58,11 @@ test.each([
     changedPath: 'examples/experimental/gpu-rigid-body-world/robot-arm.ts',
     physics: true
   },
+  {
+    eventName: 'pull_request',
+    changedPath: '.github/workflows/physics-endurance.yml',
+    physics: true
+  },
   {eventName: 'pull_request', changedPath: 'yarn.lock', physics: true},
   {eventName: 'pull_request', changedPath: 'modules/graph/src/gpu-sql/gpu-sql.ts', physics: false},
   {eventName: 'pull_request', changedPath: 'docs/developer-guide/contributing.md', physics: false},
@@ -75,16 +80,17 @@ test.each([
   expect(job.needs).toBe('browser_plan');
   expect(job.strategy.matrix).toBe('${{ fromJSON(needs.browser_plan.outputs.matrix) }}');
   const plan = getBrowserCoverageMatrix(eventName, [changedPath]);
-  expect(plan.physics).toBe(physics);
   const entries = plan.matrix.include;
   const expectedGroups = BROWSER_TEST_GROUPS.filter(group => physics || group !== 'physics');
   expect([...new Set(entries.map(entry => entry.group))]).toEqual(expectedGroups);
   for (const group of expectedGroups) {
     const shards = entries.filter(entry => entry.group === group).map(entry => entry.shard);
-    const count = group === 'general' ? 3 : 2;
+    const count = {general: 3, compute: 2, physics: 1}[group];
     expect(shards).toEqual(Array.from({length: count}, (_, index) => `${index + 1}/${count}`));
   }
-  expect(entries.filter(entry => entry.runner === 'macos-15')).toHaveLength(physics ? 2 : 0);
+  expect(entries.filter(entry => entry.runner === 'macos-15')).toHaveLength(
+    eventName === 'push' ? 1 : 0
+  );
   expect(workflow.on.merge_group.types).toEqual(['checks_requested']);
   expect(workflow.jobs.test.needs).toContain('browser_coverage');
 });
@@ -96,8 +102,12 @@ test('browser coverage and fast browser testing use the same shard selection', (
   const steps = workflow.jobs.browser_coverage.steps as {name: string; if?: string; run?: string}[];
   const coverage = steps.find(step => step.name === 'Run headless tests and generate coverage');
   const fast = steps.find(step => step.name === 'Run headless tests without coverage');
-  expect(coverage?.if).toBe("needs.browser_plan.outputs.physics == 'true'");
-  expect(fast?.if).toBe("needs.browser_plan.outputs.physics == 'false'");
+  const software = steps.find(step => step.name === 'Run physics regressions on software WebGPU');
+  expect(software?.if).toBe("github.event_name != 'push' && matrix.group == 'physics'");
+  expect(software?.run).toContain('yarn test-headless --no-coverage');
+  expect(software?.run).toContain('<skipped');
+  expect(coverage?.if).toBe("github.event_name == 'push'");
+  expect(fast?.if).toBe("github.event_name != 'push' && matrix.group != 'physics'");
   expect(coverage?.run).toContain('--shard=${{ matrix.shard }}');
   expect(fast?.run).toContain('--shard=${{ matrix.shard }} --no-coverage');
 });
