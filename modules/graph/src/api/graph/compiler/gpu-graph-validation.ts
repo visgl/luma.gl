@@ -254,14 +254,13 @@ export function validateResolvedGraph(
     const id = 'id' in operation && typeof operation.id === 'string' ? operation.id : undefined;
     if (device && isGPUGraphStep(operation)) {
       const definition =
-        operation instanceof BoundGraphOperation
+        operation instanceof BoundGraphOperation || operation instanceof GPUExpressionStep
           ? operation.definition
           : operation.backendLowerings;
       const key = device.type === 'webgl' ? 'lowerWebGL' : 'lowerWebGPU';
       const implicitWebGL =
         !definition &&
         device.type === 'webgl' &&
-        !(operation instanceof GPUExpressionStep) &&
         operation.type !== 'cpu' &&
         operation.type !== 'composite';
       if ((definition && !definition[key]) || implicitWebGL)

@@ -40,6 +40,15 @@ export const BUNDLE_SIZE_FIXTURES = [
     targetGzip:75000
   },
   {
+    name: 'gpu-graph-expression-ast-webgpu',
+    label: 'GPU Graph pre-parsed WebGPU expression',
+    entry: 'test/size/gpu-graph-expression-ast-webgpu.ts',
+    external: [],
+    excludeModules: [...graphDiagnostics, ...graphOptionalResources, 'vendor/jsep/runtime', 'webgl-expression-kernel'],
+    maximum: {minified: 285000, gzip: 80000, brotli: 71000},
+    targetGzip: 75000
+  },
+  {
     name: 'wgsl-inspect',
     label: 'WGSL declaration inspector',
     entry: 'test/size/wgsl-inspect.ts',
