@@ -24,7 +24,7 @@ on:
       - 'modules/anari/test/engine/ray-shadow-visibility.spec.ts'
       - 'modules/anari/test/engine/ray-material*'
       - 'modules/anari/test/engine/ray-alpha-pixels.spec.ts'
-      - 'modules/anari/test/engine/ray-secondary-emitter-mis.spec.ts'
+      - 'modules/anari/test/engine/ray-secondary-emitter-*'
       - 'modules/anari/test/engine/ray-environment-lighting.spec.ts'
       - 'modules/anari/test/engine/ray-secondary-texture-filtering.spec.ts'
       - 'modules/shaders/src/**'
