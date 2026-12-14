@@ -36,7 +36,7 @@ export class NullCommandEncoder extends CommandEncoder {
     return commandBuffer;
   }
 
-  beginRenderPass(props: RenderPassProps): NullRenderPass {
+  beginRenderPass(props: RenderPassProps = {}): NullRenderPass {
     return new NullRenderPass(this.device, props);
   }
 

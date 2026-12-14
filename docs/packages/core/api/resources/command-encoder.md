@@ -82,6 +82,8 @@ Completes recording and returns a finished `CommandBuffer`. The command buffer i
 
 ### `beginRenderPass(props?: RenderPassProps): RenderPass`
 
+Omit `framebuffer` to use the default canvas. Passing `framebuffer: null` throws.
+
 Begins a render pass recorded on this encoder.
 
 ### `beginComputePass(props?: ComputePassProps): ComputePass`

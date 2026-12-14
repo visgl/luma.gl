@@ -67,7 +67,7 @@ export class WEBGLRenderPass extends RenderPass {
     }
     super(device, props);
     this.device = device;
-    const webglFramebuffer = this.props.framebuffer as WEBGLFramebuffer | null;
+    const webglFramebuffer = this.props.framebuffer as WEBGLFramebuffer | undefined;
     const isDefaultFramebuffer = !webglFramebuffer || webglFramebuffer.handle === null;
 
     if (isDefaultFramebuffer) {
@@ -122,7 +122,7 @@ export class WEBGLRenderPass extends RenderPass {
     }
     if (this.props.stencilStoreOp === 'discard' && !this.props.stencilReadOnly) {
       const {gl} = this.device;
-      const framebuffer = this.props.framebuffer as WEBGLFramebuffer | null;
+      const framebuffer = this.props.framebuffer as WEBGLFramebuffer | undefined;
       const view = framebuffer?.depthStencilAttachment;
       if (framebuffer?.handle) {
         const format = framebuffer.multisampleHandle
@@ -138,7 +138,7 @@ export class WEBGLRenderPass extends RenderPass {
         gl.invalidateFramebuffer(GL.FRAMEBUFFER, [GL.STENCIL]);
       }
     }
-    (this.props.framebuffer as WEBGLFramebuffer | null)?.resolveMultisampleColors();
+    (this.props.framebuffer as WEBGLFramebuffer | undefined)?.resolveMultisampleColors();
     this.device.popState();
     // should add commands to CommandEncoder.
     this.destroy();
@@ -163,7 +163,7 @@ export class WEBGLRenderPass extends RenderPass {
     const glParameters: GLParameters = {...this.glParameters};
 
     // Framebuffers are specified using parameters in WebGL
-    const framebuffer = this.props.framebuffer as WEBGLFramebuffer | null;
+    const framebuffer = this.props.framebuffer as WEBGLFramebuffer | undefined;
     glParameters.framebuffer = framebuffer?.multisampleHandle ?? framebuffer;
 
     if (this.props.depthReadOnly) {

@@ -47,6 +47,11 @@ export class WebGLCanvasContext extends CanvasContext {
   }
 
   _configureDevice(): void {
+    this._resizeDevice();
+  }
+
+  /** Refresh an existing default framebuffer after the backing store changes. */
+  protected override _resizeDevice(): void {
     this._framebuffer?.resize(this.getDrawingBufferSize());
   }
 

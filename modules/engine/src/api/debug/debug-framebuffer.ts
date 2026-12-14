@@ -27,7 +27,7 @@ type DebugFramebufferState = {
  */
 export function debugFramebuffer(
   renderPass: RenderPass,
-  source: Framebuffer | Texture | null,
+  source: Framebuffer | Texture | null | undefined,
   options: DebugFramebufferOptions
 ): void {
   if (renderPass.device.type !== 'webgl') {
@@ -141,7 +141,7 @@ function isFramebuffer(value: Framebuffer | Texture): value is Framebuffer {
 }
 
 function isDefaultRenderPass(renderPass: RenderPass): boolean {
-  const framebuffer = renderPass.props.framebuffer as {handle?: unknown} | null;
+  const framebuffer = renderPass.props.framebuffer as {handle?: unknown} | undefined;
   return !framebuffer || framebuffer.handle === null;
 }
 

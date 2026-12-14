@@ -177,7 +177,8 @@ try {
 
   /** Publish the current gravity and synchronize the canvas projection used for picking. */
   function updatePlatform(): void {
-    const aspect = device.canvasContext!.getAspect();
+    const [width, height] = device.getDefaultCanvasContext().getDrawingBufferSize();
+    const aspect = width && height ? width / height : 1;
     if (orbitCamera.aspect !== aspect) {
       orbitCamera.aspect = aspect;
       orbitCamera.updateProjectionMatrix();
@@ -546,7 +547,7 @@ struct VertexOutput {@builtin(position) position: vec4f, @location(0) point: vec
       const matrix = new Matrix4()
         .perspective({
           fovy: Math.PI / 4,
-          aspect: device.canvasContext!.getAspect(),
+          aspect: orbitCamera.aspect,
           near: 0.1,
           far: 1000
         })

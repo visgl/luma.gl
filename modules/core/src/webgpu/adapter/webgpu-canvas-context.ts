@@ -113,9 +113,6 @@ export class WebGPUCanvasContext extends CanvasContext {
       acceptedConfiguration?.toneMapping?.mode || configuredConfiguration.toneMapping?.mode;
   }
 
-  // configure() discards the owner's current texture. Acquisition already sizes depth to color.
-  protected override _resizeDevice(): void {}
-
   /** Update framebuffer with properly resized "swap chain" texture views */
   _getCurrentFramebuffer(options?: {
     depthStencilFormat?: TextureFormatDepthStencil | false;

@@ -56,11 +56,11 @@ export type RenderPassBindingOptions = {
 export type ClipDepthMode = 'negative-one-to-one' | 'zero-to-one';
 
 /**
- * Properties for a RenderPass instance is a required parameter to all draw calls.
+ * Options for beginning a render pass on a device or command encoder.
  */
 export type RenderPassProps = DeviceResourceProps & {
-  /** Framebuffer specifies which textures to render into. Default gets framebuffer from canvas context. */
-  framebuffer?: Framebuffer | null;
+  /** Render target. Omit for the default canvas. An explicit null is invalid. */
+  framebuffer?: Framebuffer;
   /** Optional single-sample targets receiving resolved multisampled color attachments. WebGPU only. */
   resolveTargets?: (TextureView | null)[];
   /** Control viewport, scissor rect, blend constant and stencil ref */
@@ -104,6 +104,12 @@ export type RenderPassProps = DeviceResourceProps & {
   endTimestampIndex?: number;
 };
 
+/** Keep undefined in the stored type when DeviceResource makes all keys required. */
+type StoredRenderPassProps = Omit<RenderPassProps, 'framebuffer'> & {
+  /** Default canvas passes have no explicit target. */
+  framebuffer: Framebuffer | undefined;
+};
+
 /**
  * A RenderPass instance is a required parameter to all draw calls.
  *
@@ -112,7 +118,7 @@ export type RenderPassProps = DeviceResourceProps & {
  * - clear colors, read/write, discard information for the framebuffer attachments
  * - a couple of mutable parameters ()
  */
-export abstract class RenderPass extends DeviceResource<RenderPassProps> {
+export abstract class RenderPass extends DeviceResource<StoredRenderPassProps> {
   /** TODO - should be [0, 0, 0, 0], update once deck.gl tests run clean */
   static defaultClearColor: [number, number, number, number] = [0, 0, 0, 1];
   /** Depth 1.0 represents the far plance */
@@ -127,10 +133,11 @@ export abstract class RenderPass extends DeviceResource<RenderPassProps> {
   constructor(
     device: Device,
     props: RenderPassProps,
-    defaultProps: Required<RenderPassProps> = RenderPass.defaultProps
+    defaultProps: Required<StoredRenderPassProps> = RenderPass.defaultProps
   ) {
     props = RenderPass.normalizeProps(device, props);
-    super(device, props, defaultProps);
+    // DeviceResource fills omitted keys from defaultProps without another copy here.
+    super(device, props as StoredRenderPassProps, defaultProps);
   }
 
   /** Call when rendering is done in this pass. */
@@ -191,13 +198,16 @@ export abstract class RenderPass extends DeviceResource<RenderPassProps> {
   abstract insertDebugMarker(markerLabel: string): void;
 
   protected static normalizeProps(device: Device, props: RenderPassProps): RenderPassProps {
+    if (props.framebuffer === null) {
+      throw new TypeError('framebuffer cannot be null. Omit it for the default canvas.');
+    }
     return props;
   }
 
   /** Default properties for RenderPass */
-  static override defaultProps: Required<RenderPassProps> = {
+  static override defaultProps: Required<StoredRenderPassProps> = {
     ...DeviceResource.defaultProps,
-    framebuffer: null,
+    framebuffer: undefined,
     resolveTargets: undefined!,
     parameters: undefined!,
     clearColor: RenderPass.defaultClearColor,

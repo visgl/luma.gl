@@ -896,7 +896,7 @@ or create a device with the 'debug: true' prop.`;
     throw new Error('createFence() not implemented');
   }
 
-  /** Create a RenderPass using the default CommandEncoder */
+  /** Begin a render pass. Omit framebuffer for the default canvas. Passing null as framebuffer throws. */
   beginRenderPass(props?: RenderPassProps): RenderPass {
     return this.commandEncoder.beginRenderPass(props);
   }

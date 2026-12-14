@@ -67,9 +67,6 @@ export class WebGPUPresentationContext extends PresentationContext {
     });
   }
 
-  // configure() discards the owner's current texture. Acquisition already sizes depth to color.
-  protected override _resizeDevice(): void {}
-
   protected override _getCurrentFramebuffer(options?: {
     depthStencilFormat?: TextureFormatDepthStencil | false;
   }): WebGPUFramebuffer {

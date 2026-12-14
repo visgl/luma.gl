@@ -15,6 +15,24 @@ device.submit();
 
 When rendering multiple canvases, use `continue` to skip only the empty destination and its `present()` call. Keep scheduling frames so rendering resumes after a resize.
 
+## Render pass targets
+
+Both `device.beginRenderPass({framebuffer: null})` and `commandEncoder.beginRenderPass({framebuffer: null})` now throw a `TypeError`. Omit `framebuffer` or pass `undefined` to select the default canvas. If `null` means the intended target is unavailable, skip that pass to avoid drawing to another canvas.
+
+## Canvas sizing
+
+[CanvasContext](./packages/core/api/canvas-context.md) and [PresentationContext](./packages/core/api/presentation-context.md) expose read-only dimensions. Send both axes together so a clamped allocation cannot accidentally replace an owner dimension.
+
+| Previous API | Replacement |
+| --- | --- |
+| Assigning `drawingBufferWidth` or `drawingBufferHeight`, or calling `resize({width, height})` | `setDrawingBufferSize(width, height)`. To preserve an owner dimension use `context.canvas.width` or `context.canvas.height`. |
+| Assigning `cssWidth` or `cssHeight` | Let ResizeObserver measure layout or call `setCSSSize(width, height)` for synchronous host layout. |
+| Assigning `devicePixelWidth`, `devicePixelHeight` or `devicePixelRatio` | Use `setProps({useDevicePixels: ratio})` for automatic sizing or request a drawing buffer size directly. |
+| `getPixelSize()` | `getDevicePixelSize()` |
+| `getAspect()` | Use `framebuffer.width / framebuffer.height` after acquisition. For a canvas that can collapse, [skip empty frames](./packages/core/api/canvas-context.md#zero-sized-canvases) when `getCurrentFramebuffer()` returns `null`. |
+
+Custom backends should override `_resizeDevice()` to reconcile size-dependent resources. A resize no longer calls `_configureDevice()` automatically.
+
 ## GPU Graph compatibility exports
 
 | Removed import or export | Replacement |

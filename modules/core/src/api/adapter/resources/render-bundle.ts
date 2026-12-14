@@ -133,7 +133,7 @@ export abstract class RenderBundleEncoder extends RenderPass {
     throw new Error('RenderBundleEncoder.endOcclusionQuery() is not supported');
   }
 
-  private static bundleDefaultProps: Required<RenderPassProps> &
+  private static bundleDefaultProps: typeof RenderPass.defaultProps &
     Required<RenderBundleEncoderProps> = {
     ...RenderPass.defaultProps,
     colorAttachmentFormats: undefined!,

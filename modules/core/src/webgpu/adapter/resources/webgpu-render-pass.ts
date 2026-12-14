@@ -59,8 +59,12 @@ export class WebGPURenderPass extends RenderPass {
       throw new Error('clipDepthMode');
     }
     // Resolve the target before registering a render pass with the device.
-    const framebuffer = props.framebuffer ?? device.getCanvasContext().getCurrentFramebuffer();
-    if (!framebuffer) throw new Error('Cannot begin a render pass on an empty canvas');
+    let framebuffer = props.framebuffer;
+    if (framebuffer === undefined) {
+      const current = device.getCanvasContext().getCurrentFramebuffer();
+      if (!current) throw new Error('Cannot begin a render pass on an empty canvas');
+      framebuffer = current;
+    }
     super(device, props);
     this.device = device;
     const {props: renderPassProps} = this;

@@ -139,6 +139,26 @@ it('maps CSS pixels independently on each axis and against a picking target', ()
   context.destroy();
 });
 
+it('reports read-only measurements and applies paired requests', () => {
+  const context = new TestCanvasContext({}, false);
+  for (const field of [
+    'cssWidth',
+    'cssHeight',
+    'devicePixelWidth',
+    'devicePixelHeight',
+    'devicePixelRatio',
+    'drawingBufferWidth',
+    'drawingBufferHeight'
+  ]) {
+    expect(Reflect.set(context, field, 17), field).toBe(false);
+  }
+  context.setCSSSize(30, 20);
+  context.setDrawingBufferSize(60, 40);
+  expect([context.cssWidth, context.cssHeight]).toEqual([30, 20]);
+  expect([context.drawingBufferWidth, context.drawingBufferHeight]).toEqual([60, 40]);
+  context.destroy();
+});
+
 it('CanvasContext preserves HDR presentation options', () => {
   const canvasContext = new TestCanvasContext(
     {
@@ -1142,31 +1162,15 @@ function configureCanvasContext(
 ): () => void {
   const originalCanvasWidth = canvasContext.canvas.width;
   const originalCanvasHeight = canvasContext.canvas.height;
-  const originalCssWidth = canvasContext.cssWidth;
-  const originalCssHeight = canvasContext.cssHeight;
-  const originalDevicePixelWidth = canvasContext.devicePixelWidth;
-  const originalDevicePixelHeight = canvasContext.devicePixelHeight;
-  const originalDrawingBufferWidth = canvasContext.drawingBufferWidth;
-  const originalDrawingBufferHeight = canvasContext.drawingBufferHeight;
-
-  canvasContext.cssWidth = testCase.clientWidth;
-  canvasContext.cssHeight = testCase.clientHeight;
-  canvasContext.devicePixelWidth = testCase.drawingBufferWidth;
-  canvasContext.devicePixelHeight = testCase.drawingBufferHeight;
-  canvasContext.drawingBufferWidth = testCase.drawingBufferWidth;
-  canvasContext.drawingBufferHeight = testCase.drawingBufferHeight;
-  canvasContext.canvas.width = testCase.drawingBufferWidth;
-  canvasContext.canvas.height = testCase.drawingBufferHeight;
+  const originalCSSSize = canvasContext.getCSSSize();
+  canvasContext.setCSSSize(testCase.clientWidth, testCase.clientHeight);
+  canvasContext.setDrawingBufferSize(testCase.drawingBufferWidth, testCase.drawingBufferHeight);
+  canvasContext._resizeDrawingBufferIfNeeded();
 
   return () => {
-    canvasContext.cssWidth = originalCssWidth;
-    canvasContext.cssHeight = originalCssHeight;
-    canvasContext.devicePixelWidth = originalDevicePixelWidth;
-    canvasContext.devicePixelHeight = originalDevicePixelHeight;
-    canvasContext.drawingBufferWidth = originalDrawingBufferWidth;
-    canvasContext.drawingBufferHeight = originalDrawingBufferHeight;
-    canvasContext.canvas.width = originalCanvasWidth;
-    canvasContext.canvas.height = originalCanvasHeight;
+    canvasContext.setCSSSize(...originalCSSSize);
+    canvasContext.setDrawingBufferSize(originalCanvasWidth, originalCanvasHeight);
+    canvasContext._resizeDrawingBufferIfNeeded();
   };
 }
 

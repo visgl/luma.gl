@@ -181,7 +181,7 @@ export abstract class CommandEncoder extends DeviceResource<CommandEncoderProps>
    */
   abstract finish(): CommandBuffer;
 
-  /** Create a RenderPass using the default CommandEncoder */
+  /** Begin a render pass. Omit framebuffer for the default canvas. Passing null as framebuffer throws. */
   abstract beginRenderPass(props?: RenderPassProps): RenderPass;
 
   /** Create a ComputePass using the default CommandEncoder*/

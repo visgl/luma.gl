@@ -64,6 +64,7 @@
     }
   },
   "include": [
+    "./modules/core/test/adapter/resources/render-pass.types.ts",
     "./modules/shaders/test/api/utils/uniform-types.spec.ts",
     "./modules/engine/test/api/shader-inputs-types.spec.ts",
     "./modules/engine/test/api/passes/effect-renderer.types.ts",

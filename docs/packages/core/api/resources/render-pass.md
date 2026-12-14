@@ -18,6 +18,8 @@ renderPass.end();
 device.submit();
 ```
 
+If a canvas can be empty, [check for a drawable framebuffer](../canvas-context.md#zero-sized-canvases) before beginning the pass. Passing `framebuffer: null` throws.
+
 To select the same target explicitly, get the current framebuffer for this frame.
 
 ```typescript
@@ -61,7 +63,7 @@ If no value for the `viewport` parameter is provided, the following defaults wil
 
 | Property               | Type                                  | Default        | Description |
 | ---------------------- | ------------------------------------- | -------------- | ----------- |
-| `framebuffer?` | `Framebuffer \| null` | `null` | Render target that receives the output of the pass. When omitted, the default canvas framebuffer is used. |
+| `framebuffer?` | `Framebuffer` | `undefined` | Omit to render to the default canvas. Passing `null` throws a `TypeError`. |
 | `parameters?` | `RenderPassParameters` | `undefined` | Dynamic render-pass parameters such as viewport, scissor rectangle, blend constant and stencil reference. |
 | `clearColor?` | `NumberArray4 \| TypedArray \| false` | `[0, 0, 0, 1]` | Color used to clear the default color attachment. Set to `false` to preserve the previous value. |
 | `clearColors?` | `(TypedArray \| false)[]` | `undefined` | Per-attachment clear values for multiple color attachments. Takes precedence over `clearColor` when provided. |

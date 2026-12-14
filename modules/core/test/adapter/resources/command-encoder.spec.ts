@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {expect, it} from 'vitest';
+import {expect, it, vi} from 'vitest';
 import {
   Buffer,
   CommandBuffer,
@@ -121,6 +121,35 @@ class TestCommandEncoder extends CommandEncoder {
     throw new Error('not implemented');
   }
 }
+
+it('device and encoder reject a null framebuffer but allow the default canvas', async () => {
+  for (const device of await getTestDevices(['webgl', 'webgpu', 'null'])) {
+    const encoder = device.createCommandEncoder();
+    const acquire = vi.spyOn(device.getDefaultCanvasContext(), 'getCurrentFramebuffer');
+    try {
+      for (const target of [device, encoder]) {
+        // @ts-expect-error A missing destination must never silently select the default canvas.
+        expect(() => target.beginRenderPass({framebuffer: null})).toThrow(
+          /framebuffer cannot be null/
+        );
+      }
+      expect(acquire).not.toHaveBeenCalled();
+      if (device.type === 'webgpu') {
+        acquire.mockReturnValueOnce(null);
+        expect(() => encoder.beginRenderPass()).toThrow(/empty canvas/);
+      }
+      const pass = encoder.beginRenderPass();
+      pass.end();
+      device.submit(encoder.finish());
+      const defaultPass = device.beginRenderPass({framebuffer: undefined});
+      defaultPass.end();
+      device.submit();
+    } finally {
+      acquire.mockRestore();
+      encoder.destroy();
+    }
+  }
+});
 
 it('Transient command resources release core stats', async () => {
   for (const device of await getTestDevices(['webgl', 'webgpu', 'null'])) {

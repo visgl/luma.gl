@@ -278,7 +278,7 @@ it('attached WebGL follows owner resizes across reuse without clearing the canva
   }
 });
 
-it('WebGL single-axis requests preserve the other canvas dimension or pending request', async () => {
+it('WebGL paired requests can preserve an owner dimension despite clamping', async () => {
   const canvas = document.createElement('canvas');
   const gl = canvas.getContext('webgl2')!;
   const device = await webgl2Adapter.attach(gl);
@@ -286,18 +286,17 @@ it('WebGL single-axis requests preserve the other canvas dimension or pending re
   const width = vi.spyOn(gl, 'drawingBufferWidth', 'get').mockReturnValue(0);
   const height = vi.spyOn(gl, 'drawingBufferHeight', 'get').mockReturnValue(64);
   try {
-    context.drawingBufferWidth = 200;
+    context.setDrawingBufferSize(200, canvas.height);
     context._resizeDrawingBufferIfNeeded();
     expect([canvas.width, canvas.height]).toEqual([200, 150]);
-    context.drawingBufferHeight = 100;
+    context.setDrawingBufferSize(canvas.width, 100);
     context._resizeDrawingBufferIfNeeded();
     expect([canvas.width, canvas.height]).toEqual([200, 100]);
 
-    context.drawingBufferWidth = 250;
-    context.drawingBufferHeight = 125;
+    context.setDrawingBufferSize(250, 125);
     expect(context.getDrawingBufferSize()).toEqual([250, 125]);
     canvas.height = 120;
-    context.drawingBufferWidth = 240;
+    context.setDrawingBufferSize(240, canvas.height);
     expect(context.getDrawingBufferSize()).toEqual([240, 120]);
   } finally {
     width.mockRestore();

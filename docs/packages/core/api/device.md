@@ -521,7 +521,7 @@ beginRenderPass(props?: RenderPassProps): RenderPass
 
 Creates a [`RenderPass`](./resources/render-pass). See [`RenderPassProps`](./resources/render-pass.md#renderpassprops) for available options.
 
-- `props.framebuffer` If omitted, renders into the default canvas context's default framebuffer.
+- `props.framebuffer` If omitted, renders into the default canvas context's default framebuffer. Passing `null` throws.
 - See [GPU Commands](/docs/api-guide/gpu/gpu-commands) for the difference between pass recording on WebGPU and best-effort immediate behavior on WebGL.
 
 ### beginComputePass
