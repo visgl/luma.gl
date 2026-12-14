@@ -364,6 +364,7 @@ export class GPUVectorModel extends Resource {
   _attributeInfos: Record<string, AttributeInfo> = {};
   protected props: Required<GPUVectorModelProps>;
   private batchUniformBuffer?: BatchUniformBuffer;
+  /** Borrowed graph outputs and the last resolved physical resources. */
   private graphBindings?: ModelGraphBindings;
   private geometryVectorBindings!: GPUVectorBindings;
   private attributeVectorBindings!: GPUVectorBindings;

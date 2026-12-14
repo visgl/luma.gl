@@ -413,6 +413,58 @@ it.each([
   buffer.destroy();
 });
 
+it('refreshes borrowed attributes and bindings after in-place vector edits', () => {
+  const device = new NullDevice({});
+  const positions = new GPUVector({
+    type: 'appendable',
+    device,
+    name: 'positions',
+    format: 'float32x2'
+  });
+  const makeChunk = (length: number) =>
+    new GPUData({
+      buffer: device.createBuffer({byteLength: length * 8, usage: Buffer.VERTEX | Buffer.STORAGE}),
+      format: 'float32x2',
+      length
+    });
+  const first = makeChunk(2);
+  positions.appendDataChunk(first);
+  const model = new Model(device, {
+    vs: VERTEX_SHADER,
+    fs: FRAGMENT_SHADER,
+    shaderLayout: {
+      ...SHADER_LAYOUT,
+      bindings: [{name: 'values', type: 'read-only-storage', group: 0, location: 0}]
+    },
+    isInstanced: true,
+    vertexCount: 1,
+    inferDrawCount: 'instance',
+    graphOutputs: {attributes: {positions}, bindings: {values: positions}}
+  });
+  const pass = device.getDefaultRenderPass();
+  try {
+    expect(model._getBindings()['values']).toBe(first.buffer);
+    positions.resetLastBatch();
+    const replacement = makeChunk(2);
+    positions.appendDataChunk(replacement);
+    expect(first.destroyed).toBe(true);
+    expect(model.draw(pass)).toBe(true);
+    expect(model._getBindings()['values']).toBe(replacement.buffer);
+    positions.appendDataChunk(makeChunk(1));
+    expect(() => model.draw(pass)).toThrow();
+    positions.resetLastBatch();
+    const resized = makeChunk(4);
+    positions.appendDataChunk(resized);
+    expect(model.draw(pass)).toBe(true);
+    expect(model.instanceCount).toBe(4);
+    expect(model._getBindings()['values']).toBe(resized.buffer);
+  } finally {
+    pass.destroy();
+    model.destroy();
+    positions.destroy();
+  }
+});
+
 it('Model borrows graph batches and rejects implicit storage concatenation', () => {
   const device = new NullDevice({});
   const positions = makeVector(device, 'positions', 'float32x2', [2, 3]);

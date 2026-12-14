@@ -13,7 +13,9 @@ import {
 import type {GPUData, GPUVector} from '@luma.gl/graph/api';
 import type {ModelBinding, GPUVectorModel} from './gpu-vector-model';
 
+/** Static output or a getter for the currently bound graph target. */
 type OutputSource<Value> = Value | (() => Value);
+/** Supported dense buffer and texture sources for one shader slot. */
 type GraphBinding = GPUVector | GPUData | Texture | TextureView;
 
 /** Borrowed graph resources keyed by shader name. Use a getter for replaceable outputs. */
@@ -26,32 +28,45 @@ export type ModelGraphOutputs = {
 
 /** Keep attribute layouts and physical bindings stable until the producer replaces an output. */
 export class ModelGraphBindings {
+  /** Last successfully installed attribute vectors. */
   private attributes: Record<string, GPUVector> = {};
-  private readonly bindings: Record<string, GraphBinding> = {};
+  /** Snapshot the ordered chunks because appendable vectors keep their identity. */
+  private readonly attributeChunks: Record<string, readonly GPUData[]> = {};
+  /** Last resolved single chunk, texture or view per shader binding. */
+  private readonly bindings: Record<string, GPUData | Texture | TextureView> = {};
+  /** Attribute sources evaluated once per logical draw. */
   private readonly attributeSources;
+  /** Binding sources evaluated once per logical draw. */
   private readonly bindingSources;
 
+  /** Capture the declared slots without adopting their resources. */
   constructor(outputs: ModelGraphOutputs) {
     this.attributeSources = Object.entries(outputs.attributes ?? {});
     this.bindingSources = Object.entries(outputs.bindings ?? {});
   }
 
+  /** Refresh the complete batch layout whenever a vector or its chunk ranges change. */
   updateAttributes(model: GPUVectorModel): void {
     let next: Record<string, GPUVector> | undefined;
     for (const [name, source] of this.attributeSources) {
       const vector = typeof source === 'function' ? source() : source;
       assert(!vector.destroyed);
-      if (this.attributes[name] !== vector) {
-        for (const chunk of vector.data) {
-          const buffer = chunk.buffer instanceof Buffer ? chunk.buffer : chunk.buffer.buffer;
-          // Each physical batch must be vertex-bindable on the rendering device.
-          assert(
-            !chunk.destroyed &&
-              !buffer.destroyed &&
-              buffer.device === model.device &&
-              buffer.usage & Buffer.VERTEX
-          );
-        }
+      const previous = this.attributeChunks[name];
+      let changed = this.attributes[name] !== vector || previous?.length !== vector.data.length;
+      for (let index = 0; index < vector.data.length; index++) {
+        const chunk = vector.data[index];
+        // GPUData ranges are immutable. Replacing a chunk can change its range or buffer.
+        changed ||= previous?.[index] !== chunk;
+        const buffer = chunk.buffer instanceof Buffer ? chunk.buffer : chunk.buffer.buffer;
+        // Each physical batch must be vertex-bindable on the rendering device.
+        assert(
+          !chunk.destroyed &&
+            !buffer.destroyed &&
+            buffer.device === model.device &&
+            buffer.usage & Buffer.VERTEX
+        );
+      }
+      if (changed) {
         next ??= {...this.attributes};
         next[name] = vector;
       }
@@ -59,12 +74,19 @@ export class ModelGraphBindings {
     if (next) {
       model.setAttributeVectors(next);
       this.attributes = next;
+      for (const [name, vector] of Object.entries(next))
+        this.attributeChunks[name] = vector.data.slice();
     }
   }
 
+  /** Revalidate vector cardinality before reusing a cached physical binding. */
   updateBindings(model: GPUVectorModel): void {
     for (const [name, source] of this.bindingSources) {
-      const value = typeof source === 'function' ? source() : source;
+      const output = typeof source === 'function' ? source() : source;
+      assert(!output.destroyed);
+      // A shader binding addresses one contiguous range. Select a chunk explicitly for batched draws.
+      if ('data' in output) assert(output.data.length === 1);
+      const value = 'data' in output ? output.data[0] : output;
       assert(!value.destroyed);
       if (this.bindings[name] !== value) {
         const declaration = model.pipeline.shaderLayout.bindings?.find(
@@ -78,9 +100,10 @@ export class ModelGraphBindings {
   }
 }
 
+/** Resolve a borrowed shader resource while preserving the chunk's exact byte range. */
 function resolveBinding(
   device: Device,
-  value: GraphBinding,
+  value: GPUData | Texture | TextureView,
   declaration: NonNullable<ShaderLayout['bindings']>[number]
 ): ModelBinding {
   const {type} = declaration;
@@ -93,9 +116,7 @@ function resolveBinding(
     assert(texture.props.usage & (type === 'texture' ? Texture.SAMPLE : Texture.STORAGE));
     return value instanceof Texture ? value.view : value;
   }
-  // A shader binding addresses one contiguous range. Select a chunk explicitly for batched draws.
-  if ('data' in value) assert(value.data.length === 1);
-  const chunk = 'data' in value ? value.data[0] : value;
+  const chunk = value;
   const {buffer, byteOffset, length, byteStride, rowByteLength} = chunk;
   const resource = buffer instanceof Buffer ? buffer : buffer.buffer;
   const size = length * byteStride;
