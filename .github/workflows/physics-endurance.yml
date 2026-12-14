@@ -48,6 +48,7 @@ jobs:
         timeout-minutes: 2
         run: yarn test-presentation
       - name: Run native physics
+        id: native
         shell: bash
         env:
           LUMA_TEST_BROWSER_GROUP: physics
@@ -55,7 +56,7 @@ jobs:
           yarn test-headless --no-coverage --reporter=default --reporter=junit --outputFile.junit=test-results/physics.xml 2>&1 | tee physics.log
       - name: Run full endurance matrix
         id: endurance
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.native.outcome != 'skipped' }}
         shell: bash
         run: |
           yarn test-physics-endurance --reporter=default --reporter=junit --outputFile.junit=test-results/physics-endurance.xml 2>&1 | tee physics-endurance.log

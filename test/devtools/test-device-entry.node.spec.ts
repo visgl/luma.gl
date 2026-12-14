@@ -166,6 +166,8 @@ test('full material conformance remains scheduled and cannot silently omit a cas
       'vitest.config.ts',
       'test/utils/**',
       'modules/anari/src/**',
+      'modules/anari/test/engine/ray-gltf-unlit-tangents.spec.ts',
+      'modules/anari/test/engine/ray-shadow-visibility.spec.ts',
       'modules/anari/test/engine/ray-material*',
       'modules/shaders/src/**',
       'modules/core/src/**'
@@ -195,7 +197,7 @@ test('full material conformance remains scheduled and cannot silently omit a cas
     (step: {name: string}) => step.name === 'Verify the entire matrix executed'
   ).run;
   expect(verification).toContain(
-    `assert.equal(totalTests, ${RENDER_CONFORMANCE_TEST_PATTERNS.length + 18},`
+    `assert.equal(totalTests, ${RENDER_CONFORMANCE_TEST_PATTERNS.length + 24},`
   );
   expect(verification).toContain('<skipped');
   for (const path of RENDER_CONFORMANCE_TEST_PATTERNS) {
@@ -203,6 +205,11 @@ test('full material conformance remains scheduled and cannot silently omit a cas
     if (path.endsWith('ray-secondary-emitter-mis.spec.ts')) {
       expect(source).toContain("const TRANSPORT_MODES = ['diffuse', 'pbr']");
       expect(source.match(/^it\.each\(\s*TRANSPORT_MODES\s*\)/gm), path).toHaveLength(3);
+    } else if (path.endsWith('ray-gltf-unlit-tangents.spec.ts')) {
+      expect(source.match(/^it\.each\(/gm), path).toHaveLength(1);
+      expect(source.match(/^it\(/gm), path).toHaveLength(2);
+    } else if (path.endsWith('ray-shadow-visibility.spec.ts')) {
+      expect(source.match(/^it\(/gm), path).toHaveLength(4);
     } else if (path.endsWith('ray-environment-lighting.spec.ts')) {
       expect(source.match(/^it\.each\(/gm), path).toHaveLength(1);
       expect(source.match(/^it\(/gm), path).toHaveLength(1);
