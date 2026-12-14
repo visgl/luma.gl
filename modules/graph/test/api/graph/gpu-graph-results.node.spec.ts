@@ -281,3 +281,21 @@ test('mixed explicit and inferred results retain terminal outputs and caller tar
     device.destroy();
   }
 });
+
+test('indexed bindings validate each invocation independently in declaration order', () => {
+  const graph = new GPUGraph();
+  graph.addInput('first', {type: 'scalar', format: 'float32'});
+  graph.addInput('second', {type: 'scalar', format: 'float32'});
+  graph.add(gpuExpression, {output: 'total', expression: 'first + second'});
+  const program = new GPUExpressionProgram(graph);
+  const original = program.resolveBindings({inputs: {second: 2, first: 1}});
+  expect(() => program.resolveBindings({inputs: {}})).toThrow('Missing input binding first');
+  expect(() => program.resolveBindings({inputs: {first: 0}})).toThrow(
+    'Missing input binding second'
+  );
+  expect(() => program.resolveBindings({inputs: {total: 4}})).toThrow(
+    'Invalid input binding total'
+  );
+  expect(program.resolveBindings({inputs: {first: 0, second: 3}}).bindings.first).toBe(0);
+  expect(original.bindings.first).toBe(1);
+});
