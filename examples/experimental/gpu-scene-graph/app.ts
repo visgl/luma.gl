@@ -146,11 +146,10 @@ export default class GPUSceneGraphAnimationLoopTemplate extends AnimationLoopTem
   override onRender({device}: Pick<AnimationProps, 'device'>): void {
     if (device.isLost) return;
     const canvasContext = device.getDefaultCanvasContext();
-    const [requestedWidth, requestedHeight] = canvasContext.getDrawingBufferSize();
-    if (!requestedWidth || !requestedHeight) return;
-    // Acquiring the framebuffer resolves pending resizes against the current canvas.
-    const target = canvasContext.getCurrentFramebuffer({depthStencilFormat: false})
-      .colorAttachments[0].texture;
+    // Acquisition resolves pending resizes and skips empty canvases.
+    const framebuffer = canvasContext.getCurrentFramebuffer({depthStencilFormat: false});
+    if (!framebuffer) return;
+    const target = framebuffer.colorAttachments[0].texture;
     const {width, height} = target;
     if (width !== this.resources.width || height !== this.resources.height) {
       const previous = this.resources;
