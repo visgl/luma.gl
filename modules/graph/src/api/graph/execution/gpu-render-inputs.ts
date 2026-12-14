@@ -11,6 +11,7 @@ import {
   type VertexFormat,
   type ShaderLayout
 } from '@luma.gl/core/api';
+import type {DrawCommandView} from '../commands/draw-command-buffer';
 import {GPUGraphDataView} from '../commands/gpu-command-graph-types';
 import type {
   GPUGraphBufferHandle,
@@ -21,6 +22,8 @@ import type {
 } from '../commands/gpu-command-graph-types';
 
 export type GPURenderInputsProps = {
+  /** Optional graph-written draw record resolved on the render encoder. */
+  indirect?: DrawCommandView;
   /** Shader attribute names. Views retain stored format, stride, and starting offset. */
   attributes?: Readonly<
     Record<string, {source: GPUGraphDataView<VertexFormat>; stepMode?: 'vertex' | 'instance'}>
@@ -47,6 +50,7 @@ export type GPURenderInputsProps = {
 
 /** One immutable binding plan shared by graph render nodes on either backend. Owns no GPU resources. */
 export class GPURenderInputs {
+  readonly indirect?: DrawCommandView;
   private readonly attributeBufferLayout: BufferLayout[];
   private readonly attributes: NonNullable<GPURenderInputsProps['attributes']>;
   private readonly storage: NonNullable<GPURenderInputsProps['storage']>;
@@ -57,6 +61,16 @@ export class GPURenderInputs {
 
   /** Captures named shader resources that will be resolved against graph bindings at encode time. */
   constructor(props: GPURenderInputsProps) {
+    if (props.indirect) {
+      const {buffer, byteOffset, instanceCount} = props.indirect;
+      // The count producer and the draw must address the same record's second word.
+      assert(
+        instanceCount.buffer === buffer &&
+          instanceCount.length === 1 &&
+          instanceCount.byteOffset === byteOffset + Uint32Array.BYTES_PER_ELEMENT
+      );
+      this.indirect = Object.freeze({...props.indirect});
+    }
     this.attributes = copyEntries(props.attributes);
     this.storage = copyEntries(props.storage);
     this.textures = copyEntries(props.textures);
@@ -117,6 +131,7 @@ export class GPURenderInputs {
   /** Resource accesses are derived once from the same declarations used for binding. */
   getResourceUses(): GPUGraphResourceUse[] {
     return [
+      ...(this.indirect ? [{buffer: this.indirect.buffer, usage: 'indirect' as const}] : []),
       ...Object.values(this.attributes).map(({source}) => ({
         buffer: source,
         usage: 'vertex' as const

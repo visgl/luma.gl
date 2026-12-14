@@ -57,6 +57,15 @@ export type DrawCommandBufferProps = {
   ownsBuffer?: boolean;
 };
 
+/** A single graph record shared by compute producers and a render pass. */
+export type DrawCommandView = {
+  readonly type: 'draw' | 'draw-indexed';
+  readonly buffer: GPUGraphBufferHandle;
+  readonly byteOffset: number;
+  /** Packed one-word view suitable for compaction and bounded gathers. */
+  readonly instanceCount: GPUGraphDataView<'uint32'>;
+};
+
 /** Typed command-graph views over one indirect-command buffer. */
 export type DrawCommandBufferView = {
   type: 'draw' | 'draw-indexed';
@@ -177,7 +186,7 @@ export class DrawCommandBuffer {
   importToGraph<Parameters>(
     graph: GPUCommandGraph<Parameters>,
     id: string = this.id
-  ): DrawCommandBufferView {
+  ): DrawCommandBufferView & {getCommand(index: number): DrawCommandView} {
     if (graph.device !== this.device) {
       throw new Error('DrawCommandBuffer graph must use the command buffer device');
     }
@@ -191,6 +200,16 @@ export class DrawCommandBuffer {
       capacity: this.capacity,
       recordByteLength: this.recordByteLength,
       buffer,
+      getCommand: index => ({
+        type: this.type,
+        buffer,
+        byteOffset: this.getCommandByteOffset(index),
+        instanceCount: graph.createDataView(buffer, {
+          format: 'uint32',
+          length: 1,
+          byteOffset: this.getInstanceCountByteOffset(index)
+        })
+      }),
       words: graph.createDataView(buffer, {
         format: 'uint32',
         length: this.capacity * recordWords
