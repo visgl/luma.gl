@@ -28,6 +28,14 @@ class TestCanvasContext extends CanvasContext {
       this._startObservers();
     }
   }
+  measure(width: number, height: number) {
+    this._handleResize([
+      {
+        target: this.canvas,
+        contentBoxSize: [{inlineSize: width, blockSize: height}]
+      } as unknown as ResizeObserverEntry
+    ]);
+  }
   protected override _getCurrentFramebuffer(): Framebuffer {
     throw new Error('test');
   }
@@ -63,6 +71,59 @@ class TestPresentationContext extends PresentationContext {
     // Mock update device
   }
 }
+
+it('non-DOM contexts start initialized without a resize request', async () => {
+  if (isBrowser() && typeof OffscreenCanvas === 'undefined') return;
+  const context = new TestCanvasContext({
+    canvas: isBrowser() ? new OffscreenCanvas(24, 13) : null,
+    width: 24,
+    height: 13,
+    autoResize: false
+  });
+  expect(context.isInitialized).toBe(true);
+  await context.initialized;
+  expect(context.getDrawingBufferSize()).toEqual([24, 13]);
+  context.destroy();
+});
+
+it('HTML readiness requires a measurement even with manual sizing', async () => {
+  if (!isBrowser()) return;
+  const context = new TestCanvasContext({autoResize: false}, false);
+  context.setProps({useDevicePixels: false});
+  expect(context.isInitialized).toBe(false);
+  context.measure(0, 0);
+  await context.initialized;
+  expect(context.isInitialized).toBe(true);
+  context.destroy();
+  const abandoned = new TestCanvasContext({}, false);
+  abandoned.destroy();
+  abandoned.measure(5, 5);
+  expect(abandoned.isInitialized).toBe(false);
+});
+
+it('maps CSS pixels independently on each axis and against a picking target', () => {
+  const context = new TestCanvasContext({autoResize: false}, false);
+  context.setCSSSize(200, 100);
+  expect(context.getDrawingBufferSize()).toEqual([800, 600]);
+  context.setDrawingBufferSize(400, 100);
+  expect(context.cssToDevicePixels([100, 50], false)).toEqual({x: 200, y: 50, width: 2, height: 1});
+  const target = {width: 300, height: 200};
+  expect(context.cssToDevicePixels([199, 99], true, target)).toEqual({
+    x: 299,
+    y: 0,
+    width: 1,
+    height: 2
+  });
+  expect(context.cssToDevicePixels([0, 0], true, target)).toEqual({
+    x: 0,
+    y: 198,
+    width: 2,
+    height: 2
+  });
+  context.setDrawingBufferSize(0, 0);
+  expect(context.cssToDevicePixels([0, 0])).toEqual({x: 0, y: 0, width: 0, height: 0});
+  context.destroy();
+});
 
 it('CanvasContext preserves HDR presentation options', () => {
   const canvasContext = new TestCanvasContext(

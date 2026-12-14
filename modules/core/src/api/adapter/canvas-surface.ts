@@ -107,7 +107,7 @@ export abstract class CanvasSurface {
   readonly offscreenCanvas?: OffscreenCanvas;
   readonly type: 'html-canvas' | 'offscreen-canvas' | 'node';
 
-  /** Promise that resolved once the resize observer has updated the pixel size */
+  /** Resolves after the first HTML measurement or immediately for non-DOM canvases. */
   initialized: Promise<void>;
   isInitialized: boolean = false;
 
@@ -204,7 +204,7 @@ export abstract class CanvasSurface {
     this.devicePixelHeight = this.canvas.height;
     this.#lastCanvasSize = [this.canvas.width, this.canvas.height];
     this.devicePixelRatio = globalThis.devicePixelRatio || 1;
-    this._position = [0, 0];
+
     this._canvasObserver = new CanvasObserver({
       canvas: this.htmlCanvas,
       trackPosition: this.props.trackPosition,
@@ -240,6 +240,30 @@ export abstract class CanvasSurface {
   }): Framebuffer {
     this._resizeDrawingBufferIfNeeded();
     return this._getCurrentFramebuffer(options);
+  }
+
+  /** Run draw synchronously when the canvas has a drawable framebuffer. The caller submits. */
+  withCurrentFramebuffer(
+    draw: (framebuffer: Framebuffer) => void,
+    options?: {depthStencilFormat?: TextureFormatDepthStencil | false}
+  ): void {
+    this._resizeDrawingBufferIfNeeded();
+    // A zero-sized WebGPU canvas cannot supply a valid current texture.
+    if (this.canvas.width && this.canvas.height) {
+      const framebuffer = this._getCurrentFramebuffer(options);
+      if (framebuffer.width && framebuffer.height) {
+        draw(framebuffer);
+      }
+    }
+  }
+
+  /**
+   * Supply the host's CSS dimensions before its next ResizeObserver notification.
+   * Updates coordinate mapping only. The next observed layout replaces these dimensions.
+   */
+  setCSSSize(width: number, height: number): void {
+    this.cssWidth = width;
+    this.cssHeight = height;
   }
 
   getCSSSize(): [number, number] {
@@ -286,22 +310,24 @@ export abstract class CanvasSurface {
   }
 
   getDevicePixelRatio(): number {
-    const devicePixelRatio = typeof window !== 'undefined' && window.devicePixelRatio;
-    return devicePixelRatio || 1;
+    return globalThis.devicePixelRatio || 1;
   }
 
+  /** Map one CSS pixel to its integer bounds in the drawing buffer or a supplied target. */
   cssToDevicePixels(
     cssPixel: [number, number],
-    yInvert: boolean = true
+    yInvert: boolean = true,
+    target?: Pick<Framebuffer, 'width' | 'height'>
   ): {
     x: number;
     y: number;
     width: number;
     height: number;
   } {
-    const ratio = this.cssToDeviceRatio();
-    const [width, height] = this.getDrawingBufferSize();
-    return scalePixels(cssPixel, ratio, width, height, yInvert);
+    const [width, height] = target ? [target.width, target.height] : this.getDrawingBufferSize();
+    const [x, pixelWidth] = scalePixel(cssPixel[0], this.cssWidth, width);
+    const [y, pixelHeight] = scalePixel(cssPixel[1], this.cssHeight, height, yInvert);
+    return {x, y, width: pixelWidth, height: pixelHeight};
   }
 
   /** @deprecated - use .getDevicePixelSize() */
@@ -315,7 +341,7 @@ export abstract class CanvasSurface {
     return width > 0 && height > 0 ? width / height : 1;
   }
 
-  /** @deprecated Returns multiplier need to convert CSS size to Device size */
+  /** @deprecated Use cssToDevicePixels for independent axis scaling. This ratio uses width only. */
   cssToDeviceRatio(): number {
     try {
       const [drawingBufferWidth] = this.getDrawingBufferSize();
@@ -360,7 +386,16 @@ export abstract class CanvasSurface {
     if (this.destroyed) {
       return;
     }
-    this._canvasObserver.start();
+    if (this.htmlCanvas) {
+      this._canvasObserver.start();
+    } else {
+      this.#markInitialized();
+    }
+  }
+
+  #markInitialized(): void {
+    this.isInitialized = true;
+    this._initializedResolvers.resolve();
   }
 
   /**
@@ -402,12 +437,15 @@ export abstract class CanvasSurface {
     }
 
     const contentBoxSize = assertDefined(entry.contentBoxSize?.[0]);
-    this.cssWidth = contentBoxSize.inlineSize;
-    this.cssHeight = contentBoxSize.blockSize;
+    this.setCSSSize(contentBoxSize.inlineSize, contentBoxSize.blockSize);
 
+    this.#markInitialized();
+    this.#applyMeasurement(this._getDevicePixelSizeFromResizeEntry(entry));
+  }
+
+  #applyMeasurement(size: DevicePixelSize): void {
     const oldPixelSize = this.getDevicePixelSize();
-
-    this._setDevicePixelSize(this._getDevicePixelSizeFromResizeEntry(entry));
+    this._setDevicePixelSize(size);
 
     this._updateDrawingBufferSize();
 
@@ -428,14 +466,12 @@ export abstract class CanvasSurface {
       }
     }
 
-    this._initializedResolvers.resolve();
-    this.isInitialized = true;
-
     this.updatePosition();
   }
 
   protected _getDevicePixelSizeFromResizeEntry(entry: ResizeObserverEntry): DevicePixelSize {
     const contentBoxSize = assertDefined(entry.contentBoxSize?.[0]);
+    const pixels = entry.devicePixelContentBoxSize?.[0];
 
     if (this.props.pixelSizeSource === 'css-dpr') {
       return this._getDevicePixelSizeFromCSSSize(
@@ -445,12 +481,8 @@ export abstract class CanvasSurface {
     }
 
     return {
-      devicePixelWidth:
-        entry.devicePixelContentBoxSize?.[0]?.inlineSize ||
-        contentBoxSize.inlineSize * devicePixelRatio,
-      devicePixelHeight:
-        entry.devicePixelContentBoxSize?.[0]?.blockSize ||
-        contentBoxSize.blockSize * devicePixelRatio
+      devicePixelWidth: pixels?.inlineSize || contentBoxSize.inlineSize * devicePixelRatio,
+      devicePixelHeight: pixels?.blockSize || contentBoxSize.blockSize * devicePixelRatio
     };
   }
 
@@ -498,18 +530,15 @@ export abstract class CanvasSurface {
       return;
     }
     const oldRatio = this.devicePixelRatio;
-    this.devicePixelRatio = window.devicePixelRatio;
+    this.devicePixelRatio = this.getDevicePixelRatio();
 
     if (this.props.pixelSizeSource === 'css-dpr') {
       // In css-dpr mode the ResizeObserver watches content-box, which won't fire on a pure DPR
       // change (CSS size unchanged). Recalculate the drawing buffer from the new DPR here.
-      const oldPixelSize = this.getDevicePixelSize();
-      this._setDevicePixelSize(this._getDevicePixelSizeFromCSSSize(this.cssWidth, this.cssHeight));
-      this._updateDrawingBufferSize();
-      this.device.props.onResize(this as CanvasContext | PresentationContext, {oldPixelSize});
+      this.#applyMeasurement(this._getDevicePixelSizeFromCSSSize(this.cssWidth, this.cssHeight));
+    } else {
+      this.updatePosition();
     }
-
-    this.updatePosition();
 
     this.device.props.onDevicePixelRatioChange?.(this as CanvasContext | PresentationContext, {
       oldRatio
@@ -523,7 +552,7 @@ export abstract class CanvasSurface {
     const newRect = this.htmlCanvas?.getBoundingClientRect();
     if (newRect) {
       const position: [number, number] = [newRect.left, newRect.top];
-      this._position ??= position;
+
       const positionChanged =
         position[0] !== this._position[0] || position[1] !== this._position[1];
       if (positionChanged) {
@@ -545,10 +574,7 @@ function getContainer(container: HTMLElement | string | null): HTMLElement {
     }
     return element;
   }
-  if (container) {
-    return container;
-  }
-  return document.body;
+  return container || document.body;
 }
 
 function getCanvasFromDOM(canvasId: string): HTMLCanvasElement {
@@ -567,58 +593,25 @@ function createCanvasElement(props: CanvasContextProps) {
   newCanvas.height = height || 1;
   newCanvas.style.width = Number.isFinite(width) ? `${width}px` : '100%';
   newCanvas.style.height = Number.isFinite(height) ? `${height}px` : '100%';
-  if (!props?.visible) {
+  if (!props.visible) {
     newCanvas.style.visibility = 'hidden';
   }
-  const container = getContainer(props?.container || null);
+  const container = getContainer(props.container || null);
   container.insertBefore(newCanvas, container.firstChild);
 
   return newCanvas;
 }
 
-function scalePixels(
-  pixel: [number, number],
-  ratio: number,
-  width: number,
-  height: number,
-  yInvert: boolean
-): {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-} {
-  const point = pixel;
-
-  const x = scaleX(point[0], ratio, width);
-  let y = scaleY(point[1], ratio, height, yInvert);
-
-  let temporary = scaleX(point[0] + 1, ratio, width);
-  const xHigh = temporary === width - 1 ? temporary : temporary - 1;
-
-  temporary = scaleY(point[1] + 1, ratio, height, yInvert);
-  let yHigh;
-  if (yInvert) {
-    temporary = temporary === 0 ? temporary : temporary + 1;
-    yHigh = y;
-    y = temporary;
-  } else {
-    yHigh = temporary === height - 1 ? temporary : temporary - 1;
-  }
-  return {
-    x,
-    y,
-    width: Math.max(xHigh - x + 1, 1),
-    height: Math.max(yHigh - y + 1, 1)
-  };
-}
-
-function scaleX(x: number, ratio: number, width: number): number {
-  return Math.min(Math.round(x * ratio), width - 1);
-}
-
-function scaleY(y: number, ratio: number, height: number, yInvert: boolean): number {
-  return yInvert
-    ? Math.max(0, height - 1 - Math.round(y * ratio))
-    : Math.min(Math.round(y * ratio), height - 1);
+/** Round both pixel edges so adjacent CSS pixels share a boundary. */
+function scalePixel(
+  position: number,
+  cssSize: number,
+  size: number,
+  invert = false
+): [number, number] {
+  if (!size) return [0, 0];
+  const ratio = cssSize ? size / cssSize : 1;
+  const start = Math.max(0, Math.min(Math.round(position * ratio), size - 1));
+  const end = Math.max(1, Math.min(Math.round((position + 1) * ratio), size));
+  return [invert ? size - end : start, Math.max(1, end - start)];
 }

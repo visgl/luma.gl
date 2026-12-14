@@ -25,13 +25,12 @@ const device = await luma.createDevice({
 });
 
 const presentationContext = device.createPresentationContext({canvas});
-const framebuffer = presentationContext.getCurrentFramebuffer();
-
-const renderPass = device.beginRenderPass({framebuffer});
-// draw...
-renderPass.end();
-
-presentationContext.present();
+presentationContext.withCurrentFramebuffer(framebuffer => {
+  const renderPass = device.beginRenderPass({framebuffer});
+  // Draw here.
+  renderPass.end();
+  presentationContext.present();
+});
 ```
 
 ## Remarks

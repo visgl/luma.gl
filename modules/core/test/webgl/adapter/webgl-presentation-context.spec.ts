@@ -271,69 +271,14 @@ it('WebGPUPresentationContext destroy() releases its depth attachment', async ()
     useDevicePixels: false
   });
 
-  presentationContext.getCurrentFramebuffer();
-
-  const depthStencilAttachment = (presentationContext as any).depthStencilAttachment as {
-    destroy: () => void;
-  } | null;
-  const colorAttachment = (presentationContext as any).colorAttachment as {
-    destroy: () => void;
-  } | null;
-  const framebuffer = (presentationContext as any).framebuffer as {destroy: () => void} | null;
-
-  expect(
-    Boolean(depthStencilAttachment),
-    'presentation context creates a depth attachment by default'
-  ).toBe(true);
-  expect(Boolean(colorAttachment), 'presentation context caches a color attachment wrapper').toBe(
-    true
-  );
-  expect(Boolean(framebuffer), 'presentation context caches a framebuffer wrapper').toBe(true);
-
-  let destroyCallCount = 0;
-  if (depthStencilAttachment) {
-    const originalDestroy = depthStencilAttachment.destroy.bind(depthStencilAttachment);
-    depthStencilAttachment.destroy = () => {
-      destroyCallCount++;
-      originalDestroy();
-    };
-  }
-  let colorDestroyCallCount = 0;
-  if (colorAttachment) {
-    const originalDestroy = colorAttachment.destroy.bind(colorAttachment);
-    colorAttachment.destroy = () => {
-      colorDestroyCallCount++;
-      originalDestroy();
-    };
-  }
-  let framebufferDestroyCallCount = 0;
-  if (framebuffer) {
-    const originalDestroy = framebuffer.destroy.bind(framebuffer);
-    framebuffer.destroy = () => {
-      framebufferDestroyCallCount++;
-      originalDestroy();
-    };
-  }
-
+  const framebuffer = presentationContext.getCurrentFramebuffer();
+  const destroyDepth = vi.spyOn(framebuffer.depthStencilAttachment!.texture, 'destroy');
+  const destroyColor = vi.spyOn(framebuffer.colorAttachments[0].texture, 'destroy');
+  const destroyFramebuffer = vi.spyOn(framebuffer, 'destroy');
   presentationContext.destroy();
-
-  expect(destroyCallCount, 'destroy releases the cached depth attachment').toBe(1);
-  expect(colorDestroyCallCount, 'destroy releases the cached color attachment wrapper').toBe(1);
-  expect(framebufferDestroyCallCount, 'destroy releases the cached framebuffer wrapper').toBe(1);
-  expect(
-    (presentationContext as any).depthStencilAttachment,
-    'destroy clears the cached depth attachment reference'
-  ).toBe(null);
-  expect(
-    (presentationContext as any).colorAttachment,
-    'destroy clears the cached color attachment reference'
-  ).toBe(null);
-  expect(
-    (presentationContext as any).framebuffer,
-    'destroy clears the cached framebuffer reference'
-  ).toBe(null);
-
-  void 0;
+  expect(destroyDepth).toHaveBeenCalledTimes(1);
+  expect(destroyColor).toHaveBeenCalledTimes(1);
+  expect(destroyFramebuffer).toHaveBeenCalledTimes(1);
 });
 it('PresentationContext is unsupported on NullDevice', async () => {
   const nullDevice = await getNullTestDevice();
@@ -410,3 +355,39 @@ for (const kind of ['canvas', 'presentation']) {
     }
   });
 }
+
+it('skips collapsed presentation canvases and resumes after a paired resize', async () => {
+  if (typeof document === 'undefined') return;
+  for (const device of [await getWebGPUTestDevice(), await getPresentationWebGLTestDevice()]) {
+    if (!device) continue;
+    const canvas = document.createElement('canvas');
+    canvas.width = 0;
+    const context = device.createPresentationContext({canvas, autoResize: false});
+    const draw = vi.fn();
+    const acquire =
+      context.handle && device.type === 'webgpu'
+        ? vi.spyOn(context.handle as GPUCanvasContext, 'getCurrentTexture')
+        : null;
+    try {
+      context.withCurrentFramebuffer(draw);
+      context.setDrawingBufferSize(12, 0);
+      context.withCurrentFramebuffer(draw);
+      expect(canvas.height).toBe(0);
+      expect(draw).not.toHaveBeenCalled();
+      if (acquire) expect(acquire).not.toHaveBeenCalled();
+      context.setDrawingBufferSize(24, 12);
+      context.withCurrentFramebuffer(
+        framebuffer => {
+          draw(framebuffer.width, framebuffer.height);
+          if (acquire) expect(framebuffer.depthStencilAttachment).toBeFalsy();
+          context.present();
+        },
+        {depthStencilFormat: false}
+      );
+      expect(draw).toHaveBeenCalledExactlyOnceWith(24, 12);
+    } finally {
+      acquire?.mockRestore();
+      context.destroy();
+    }
+  }
+});

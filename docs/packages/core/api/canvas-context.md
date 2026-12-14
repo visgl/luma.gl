@@ -12,11 +12,27 @@ A `CanvasContext` connects a GPU `Device` to an `HTMLCanvasElement` or `Offscree
 - It also provides support for device pixel ratios (mapping between device pixels and CSS pixels)
 
 
+## Drawing a frame
+
+Use the framebuffer's dimensions for projection and viewport setup. Call this once per frame after the canvas owner has finished resizing it.
+
+~~~ts
+const context = device.getDefaultCanvasContext();
+context.withCurrentFramebuffer(framebuffer => {
+  const {width, height} = framebuffer;
+  const pass = device.beginRenderPass({framebuffer});
+  pass.setParameters({viewport: [0, 0, width, height]});
+  // Draw here.
+  pass.end();
+  device.submit();
+});
+~~~
+
 ## Canvas Size Management
 
 An `HTMLCanvasElement` has three relevant sizes:
 - The *CSS size*, being the size in "logical units" of the canvas
-- The *device pixel size*, being the exact number of "screen pixels" covered by the canvas
+- The *device pixel size*, the observed pixel coverage clamped to the device limits and at least one pixel per axis
 - The *drawing buffer size*, representing the "hidden" system texture created to render into the canvas.
 
 
@@ -206,11 +222,11 @@ Controls how `CanvasContext` derives tracked device-pixel size for HTML canvases
 
 ### `initialized: Promise<void>`
 
-A promise that resolves when the `CanvasContext` been able to obtain its true pixel size.
+Resolves on the first HTML size measurement, including a hidden element, even with `autoResize: false`. Offscreen and Node contexts resolve at startup. Destroying an HTML context before its first measurement leaves this promise pending.
 
 ### `isInitialized: boolean`
 
-Becomes `true` once the `CanvasContext` been able to obtain its true pixel size.
+Becomes `true` when the initial size is known. A measured canvas can still have zero width or height.
 
 ## Methods
 
@@ -224,9 +240,21 @@ On `Device` instances that support it (see remarks below) additional canvas cont
 - creates a new canvas element with the specified properties,
 - or attaches the context to an existing canvas element
 
+### withCurrentFramebuffer(draw, options?)
+
+Applies pending resizes, skips empty canvases and calls `draw(framebuffer)` synchronously for drawable frames. Pass the same depth options as for `getCurrentFramebuffer()`. Finish rendering and submit inside the callback. For a [PresentationContext](./presentation-context.md), call `present()` instead of `device.submit()`.
+
+### cssToDevicePixels([x, y], yInvert = true, target?)
+
+Returns the pixel rectangle covered by one CSS pixel. Each axis scales independently. Pass the picking framebuffer as `target` if its dimensions differ from the drawing buffer. Use `false` for a top-left origin.
+
 ### getCurrentFramebuffer(): Framebuffer
 
 Returns a framebuffer with properly resized current 'swap chain' textures. Rendering to this framebuffer will update the canvas associated with that `CanvasContext`. Note that a new `Framebuffer` must be requested on every redraw cycle.
+
+### `setCSSSize(width, height)`
+
+For integrations that render before the browser delivers its next resize notification, supply both CSS dimensions together. This updates logical coordinates without changing the DOM or requesting a drawing buffer resize. The next layout measurement replaces them.
 
 ### `getCSSSize(): [number, number]`
 

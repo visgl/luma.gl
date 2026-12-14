@@ -4,7 +4,7 @@
 
 - [CanvasContext](./packages/core/api/canvas-context.md) picks up canvas resizes made by
   other renderers between frames. Attached WebGL overlays no longer need to forward
-  the host's dimensions on every frame.
+  the host's dimensions on every frame. Use `withCurrentFramebuffer()` to skip empty canvases automatically.
 
 - [Persistent GPU Graph executables](./packages/graph/api/gpu-graph-executable.md) retain output
   storage and a compiled schedule across frames. Update scalars, rebind compatible resources
