@@ -5,6 +5,7 @@
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
   encodeArrowGPUTextKeys,
+  joinArrowBatchesWithGPU,
   makeArrowGPUPayloadOPFSSpill,
   makeArrowGPUSQLSpillContext,
   sortArrowBatchesWithGPU,
@@ -359,6 +360,61 @@ test('merges UTF-8 spill pages stably across runs and releases pages on read fai
     }
   }).rejects.toThrow('Injected retirement failure');
   expect(live).toBe(0);
+});
+
+test.each([
+  'join',
+  'sort'
+] as const)('aborting a %s spill write closes input before another pull', async operation => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const controller = new AbortController();
+  let released = 0;
+  let closed = false;
+  let pulledAgain = false;
+  const page = arrow.tableFromArrays({key: Int32Array.of(1)});
+  async function* batches() {
+    try {
+      yield page;
+      pulledAgain = true;
+      yield page;
+    } finally {
+      closed = true;
+    }
+  }
+  const payloadSpill: ArrowGPUPayloadSpill = {
+    async write(table) {
+      controller.abort(new Error('Cancelled during write'));
+      return {
+        async read() {
+          return table;
+        },
+        destroy() {
+          released++;
+        }
+      };
+    }
+  };
+  const options = {payloadSpill, signal: controller.signal};
+  const result =
+    operation === 'join'
+      ? joinArrowBatchesWithGPU(device, batches(), [page], {
+          ...options,
+          keys: [{left: 'key', right: 'key'}],
+          partitions: 1,
+          pageRows: 1,
+          tileRows: 1,
+          pairCapacity: 1
+        })
+      : sortArrowBatchesWithGPU(device, batches(), {
+          ...options,
+          keys: [{column: 'key'}],
+          runRows: 1
+        });
+  await expect(result.next()).rejects.toThrow('Cancelled during write');
+  expect(closed).toBe(true);
+  expect(released).toBe(1);
+  expect(pulledAgain).toBe(false);
 });
 
 test('serializes projected columns from a shared text codebook into OPFS payload pages', async () => {

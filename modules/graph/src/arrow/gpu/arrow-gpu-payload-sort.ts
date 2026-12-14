@@ -40,7 +40,7 @@ export type ArrowGPUPayloadSortOptions = Omit<ArrowGPUExternalSortOptions, 'spil
 };
 
 /** Stored handle and independent row extent for read validation. */
-type StoredPage = {handle: ArrowGPUPayloadPage; rows: number};
+export type StoredPage = {handle: ArrowGPUPayloadPage; rows: number};
 /** Pages in the stable order produced by a run. */
 type StoredRun = StoredPage[];
 /** One active page and logical position in a sorted run. */
@@ -103,15 +103,6 @@ export async function* sortArrowBatchesWithGPU(
   const live = new Set<ArrowGPUPayloadPage>();
   /** Current merge level in source order. */
   let runs: StoredRun[] = [];
-  /** Commits a page and immediately registers its ownership. */
-  const store = async (table: Table): Promise<StoredPage> => {
-    signal?.throwIfAborted();
-    /** Owned page published by the spill implementation. */
-    const handle = await payloadSpill.write(table);
-    live.add(handle);
-    return {handle, rows: table.numRows};
-  };
-
   try {
     for await (const batch of batches) {
       signal?.throwIfAborted();
@@ -131,7 +122,9 @@ export async function* sortArrowBatchesWithGPU(
           const rows = Int32Array.from(
             order.subarray(start, Math.min(start + spillPageRows, retained))
           );
-          pages.push(await store(takeArrowTableRows(run, rows)));
+          pages.push(
+            await storePayloadPage(takeArrowTableRows(run, rows), payloadSpill, live, signal)
+          );
         }
         if (pages.length) runs.push(pages);
       }
@@ -151,7 +144,7 @@ export async function* sortArrowBatchesWithGPU(
         /** Committed pages for the current output run. */
         const pages: StoredRun = [];
         for await (const table of mergePayloadRuns(group, keys, spillPageRows, 0, needed, signal))
-          pages.push(await store(table));
+          pages.push(await storePayloadPage(table, payloadSpill, live, signal));
         /** Previous-level pages superseded by the committed merged run. */
         const retired = group.flat().map(({handle}) => handle);
         await releaseArrowGPUPayloadPages(retired, live);
@@ -166,17 +159,39 @@ export async function* sortArrowBatchesWithGPU(
   }
 }
 
+/** Register ownership before observing cancellation so a completed write is always retired. @internal */
+export async function storePayloadPage(
+  table: Table,
+  payloadSpill: ArrowGPUPayloadSpill,
+  live: Set<ArrowGPUPayloadPage>,
+  signal?: AbortSignal
+): Promise<StoredPage> {
+  signal?.throwIfAborted();
+  /** The caller's cleanup sweep owns this page even if cancellation raced the write. */
+  const handle = await payloadSpill.write(table);
+  live.add(handle);
+  signal?.throwIfAborted();
+  return {handle, rows: table.numRows};
+}
+
+/** Validate the extent of each page as it returns from storage. @internal */
+export async function readPayloadPage(page: StoredPage, signal?: AbortSignal): Promise<Table> {
+  signal?.throwIfAborted();
+  /** Only this page is loaded from the backing store. */
+  const table = await page.handle.read();
+  signal?.throwIfAborted();
+  if (table.numRows !== page.rows) throw new Error('Unexpected external GPU payload page length');
+  return table;
+}
+
 /** Reads and checks a page before installing it as the current run head. */
 async function loadPayloadPage(
   page: StoredPage,
   keys: readonly ArrowGPUExternalSortKey[],
   signal?: AbortSignal
 ) {
-  signal?.throwIfAborted();
-  /** Only this page is loaded from the backing store. */
-  const table = await page.handle.read();
-  signal?.throwIfAborted();
-  if (table.numRows !== page.rows) throw new Error('Unexpected external GPU payload page length');
+  /** Current run head with its extent checked. */
+  const table = await readPayloadPage(page, signal);
   return {table, vectors: getArrowGPUExternalSortVectors(table, keys)};
 }
 
