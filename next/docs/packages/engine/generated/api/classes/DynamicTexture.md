@@ -1,6 +1,6 @@
 # Class: DynamicTexture
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:39
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:40
 
 Dynamic Textures
 
@@ -30,7 +30,7 @@ GPU Textures are quite complex objects, with many subresources and modes of usag
 
 > **new DynamicTexture**(`device`, `props`): `DynamicTexture`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:69
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:72
 
 #### Parameters[​](#parameters "Direct link to Parameters")
 
@@ -56,7 +56,7 @@ Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:69
 
 > `readonly` **device**: `Device`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:40
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:43
 
 ***
 
@@ -64,7 +64,7 @@ Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:40
 
 > **generation**: `number`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:52
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:55
 
 Monotonic version that increments whenever texture, view, or sampler identity changes.
 
@@ -78,7 +78,7 @@ Monotonic version that increments whenever texture, view, or sampler identity ch
 
 > `readonly` **id**: `string`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:41
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:44
 
 Stable resource identifier used in loading and debug messages.
 
@@ -92,7 +92,7 @@ Stable resource identifier used in loading and debug messages.
 
 > **isReady**: `boolean`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:50
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:53
 
 Whether the source can resolve a concrete binding for the current draw.
 
@@ -106,7 +106,7 @@ Whether the source can resolve a concrete binding for the current draw.
 
 > **props**: `Readonly`<`Required`<[`DynamicTextureProps`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/DynamicTextureProps.md)>>
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:43
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:46
 
 Props with defaults resolved (except `data` which is processed separately)
 
@@ -116,7 +116,7 @@ Props with defaults resolved (except `data` which is processed separately)
 
 > `readonly` **ready**: `Promise`<`Texture`>
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:49
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:52
 
 Ready when GPU texture has been created and data (if any) uploaded
 
@@ -126,7 +126,7 @@ Ready when GPU texture has been created and data (if any) uploaded
 
 > **updateTimestamp**: `number`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:54
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:57
 
 Last update timestamp for texture content, readiness, or identity changes.
 
@@ -140,7 +140,7 @@ Last update timestamp for texture content, readiness, or identity changes.
 
 > `static` **defaultProps**: `Required`<[`DynamicTextureProps`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/DynamicTextureProps.md)>
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:112
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:115
 
 ## Accessors[​](#accessors "Direct link to Accessors")
 
@@ -150,7 +150,7 @@ Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:112
 
 > **get** **\[toStringTag]**(): `string`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:61
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:64
 
 ##### Returns[​](#returns-1 "Direct link to Returns")
 
@@ -224,7 +224,7 @@ The owner, null for caller-managed lifetime, or undefined when available for ado
 
 > **get** **sampler**(): `Sampler`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:59
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:62
 
 ##### Returns[​](#returns-5 "Direct link to Returns")
 
@@ -238,7 +238,7 @@ Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:59
 
 > **get** **texture**(): `Texture`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:58
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:61
 
 ##### Returns[​](#returns-6 "Direct link to Returns")
 
@@ -252,7 +252,7 @@ Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:58
 
 > **get** **view**(): `TextureView`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:60
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:63
 
 ##### Returns[​](#returns-7 "Direct link to Returns")
 
@@ -330,7 +330,7 @@ Destroy children before this resource. Subclasses implement hooks instead of ove
 
 > **generateMipmaps**(): `void`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:73
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:76
 
 #### Returns[​](#returns-11 "Direct link to Returns")
 
@@ -342,7 +342,7 @@ Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:73
 
 > **getCubeArrayFaceIndex**(`cubeIndex`, `face`): `number`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:94
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:97
 
 Convert cube face label to texture slice index. Index can be used with `setTexture2DData()`.
 
@@ -366,7 +366,7 @@ Convert cube face label to texture slice index. Index can be used with `setTextu
 
 > **getCubeFaceIndex**(`face`): `number`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:92
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:95
 
 Convert cube face label to texture slice index. Index can be used with `setTexture2DData()`.
 
@@ -386,7 +386,7 @@ Convert cube face label to texture slice index. Index can be used with `setTextu
 
 > **initAsync**(`originalPropsWithAsyncData`): `Promise`<`void`>
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:71
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:74
 
 #### Parameters[​](#parameters-4 "Direct link to Parameters")
 
@@ -408,7 +408,7 @@ Fire and forget; caller can await `ready`
 
 > **readAsync**(`options?`): `Promise`<`ArrayBuffer`>
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:82
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:85
 
 Reads texture contents back to CPU memory.
 
@@ -428,7 +428,7 @@ Reads texture contents back to CPU memory.
 
 > **readBuffer**(`options?`): `Promise`<`Buffer`>
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:80
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:83
 
 Copies texture contents into a GPU buffer and waits until the copy is complete. The caller owns the returned buffer and must destroy it when finished.
 
@@ -478,7 +478,7 @@ Return a direct child to caller-managed lifetime.
 
 > **resize**(`size`): `boolean`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:87
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:90
 
 Resize by cloning the underlying immutable texture. Does not copy contents; caller may need to re-upload and/or regenerate mips.
 
@@ -504,7 +504,7 @@ Resize by cloning the underlying immutable texture. Does not copy contents; call
 
 > **resolveTextureBinding**(`_bindingLayout`): `Texture` | `null`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:68
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:71
 
 Resolves this ready dynamic texture as an ordinary copied texture binding.
 
@@ -532,7 +532,7 @@ The copied texture, or `null` while the source is not ready.
 
 > **setSampler**(`sampler?`): `void`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:75
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:78
 
 Set sampler or create one from props
 
@@ -552,7 +552,7 @@ Set sampler or create one from props
 
 > **setTexture1DData**(`data`): `void`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:96
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:99
 
 #### Parameters[​](#parameters-11 "Direct link to Parameters")
 
@@ -574,7 +574,7 @@ experimental: Set multiple mip levels (1D)
 
 > **setTexture2DData**(`lodData`, `z?`): `void`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:98
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:101
 
 #### Parameters[​](#parameters-12 "Direct link to Parameters")
 
@@ -600,7 +600,7 @@ experimental: Set multiple mip levels (2D), optionally at `z`, slice (depth/arra
 
 > **setTexture3DData**(`data`): `void`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:100
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:103
 
 3D: multiple depth slices, each may carry multiple mip levels
 
@@ -620,7 +620,7 @@ Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:100
 
 > **setTextureArrayData**(`data`): `void`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:102
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:105
 
 2D array: multiple layers, each may carry multiple mip levels
 
@@ -640,7 +640,7 @@ Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:102
 
 > **setTextureCubeArrayData**(`data`): `void`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:106
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:109
 
 Cube array: multiple cubes (faces×layers), each face may carry multiple mips
 
@@ -660,7 +660,7 @@ Cube array: multiple cubes (faces×layers), each face may carry multiple mips
 
 > **setTextureCubeData**(`data`): `void`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:104
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:107
 
 Cube: 6 faces, each may carry multiple mip levels
 
@@ -710,7 +710,7 @@ Move a live child into this resource's lifetime.
 
 > **toString**(): `string`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:62
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-texture.d.ts:65
 
 Returns a string representation of an object.
 

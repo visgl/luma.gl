@@ -627,8 +627,8 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Class: CubeGeometry](https://luma.gl/next/docs/packages/engine/generated/api/classes/CubeGeometry.md): Defined in43
 - [Class: CylinderGeometry](https://luma.gl/next/docs/packages/engine/generated/api/classes/CylinderGeometry.md): Defined in120
 - [Class: DirectionalLightModel](https://luma.gl/next/docs/packages/engine/generated/api/classes/DirectionalLightModel.md): Defined in22
-- [Class: DynamicBuffer](https://luma.gl/next/docs/packages/engine/generated/api/classes/DynamicBuffer.md): Defined in43
-- [Class: DynamicTexture](https://luma.gl/next/docs/packages/engine/generated/api/classes/DynamicTexture.md): Defined in39
+- [Class: DynamicBuffer](https://luma.gl/next/docs/packages/engine/generated/api/classes/DynamicBuffer.md): Defined in44
+- [Class: DynamicTexture](https://luma.gl/next/docs/packages/engine/generated/api/classes/DynamicTexture.md): Defined in40
 - [Class: EffectRenderer<Options>](https://luma.gl/next/docs/packages/engine/generated/api/classes/EffectRenderer.md): Defined in331
 - [Class: FlatController](https://luma.gl/next/docs/packages/engine/generated/api/classes/FlatController.md): Defined in50
 - [Class: Geometry](https://luma.gl/next/docs/packages/engine/generated/api/classes/Geometry.md): Defined in20
@@ -1216,7 +1216,7 @@ Describe GPU computations, bind data, and compose execution with rendering.
 - [GPUSceneDrawGeneration](https://luma.gl/next/docs/packages/graph/gpu-scene/gpu-scene-draw-generation.md): Overview
 - [GPUSceneResourceGroups](https://luma.gl/next/docs/packages/graph/gpu-scene/gpu-scene-resource-groups.md): Overview
 - [GPUScene](https://luma.gl/next/docs/packages/graph/gpu-scene/scene-api.md): Overview
-- [@luma.gl/graph/gpu-sfm](https://luma.gl/next/docs/packages/graph/gpu-sfm.md): reconstructImagePair(device, width, height, views) estimates relative camera pose and sparse scene geometry from two overlapping, undistorted images with known intrinsics. Pass an ordered pair of objects with an imageId, row-major grayscale Float32Array in [0, 1], and pixel intrinsics [fx, fy, cx, cy].
+- [@luma.gl/graph/gpu-sfm](https://luma.gl/next/docs/packages/graph/gpu-sfm.md): Install the optional ml-matrix peer for camera pose estimation, triangulation and bundle adjustment.
 - [@luma.gl/graph/gpu-simulation](https://luma.gl/next/docs/packages/graph/gpu-simulation.md): gpuStepVolumetricFire and gpuStepSpectralOcean contribute one simulation step to an
 - [MLSMPMFluidSimulation](https://luma.gl/next/docs/packages/graph/gpu-simulation/mls-mpm-fluid-simulation.md): MLSMPMFluidSimulation is an experimental WebGPU-only, fixed-capacity two-dimensional fluid
 - [ScientificFlowTracer (Experimental)](https://luma.gl/next/docs/packages/graph/gpu-simulation/scientific-flow-tracer.md): ScientificFlowTracer traces explicitly seeded particles through regular 2D
