@@ -456,11 +456,21 @@ const shortlist = graph.getContribution<GPUSimilaritySearchResults>('shortlist')
 
 graph.add(gpuSimilaritySearch, {
   id: 'ranked', dataset, queries: query, k: 8, metric: 'cosine',
-  candidateIds: shortlist.outputIds
+  candidateIds: shortlist.outputIds,
+  candidateIdCount: shortlist.resultCounts
 });
 const ranked = graph.getContribution<GPUSimilaritySearchResults>('ranked');
 // Bind ranked.outputIds and ranked.resultCounts in a downstream pass before compiling.
 ```
+
+For a single query, `candidateIdCount` reads one GPU `uint32` and limits membership to the live
+prefix of `candidateIds`. Zero selects nothing. Larger counts clamp to capacity. Check the
+producer's overflow flag separately if completeness matters. Omitting the count uses the full
+view. This is one shared allowlist across queries. Use `queryFilterMask` for per-query choices.
+The optional `candidateCounts` output measures eligible rows per query after filtering.
+
+Counted lists above 16 slots use one extra dispatch and four scratch bytes per slot to mask
+unused IDs before hashing. The overflow fallback reads the same masked list.
 
 The final cosine ranking is over the shortlist. The graph schedules both searches and
 manages their query-major output buffers. Retrieve the graph views while building and
