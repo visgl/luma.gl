@@ -66,6 +66,8 @@ Use Vitest for new coverage, and remove temporary `test.only` calls before commi
 The `test` workflow runs on `merge_group: checks_requested` so GitHub can validate
 queued changes against the current `master` and earlier queue entries. Its concurrency
 key uses the queue ref, keeping independent merge groups separate from PR runs.
+New commits cancel superseded runs on a PR. On master, the active run finishes
+and only the latest pending push waits for it.
 
 Queue runs include three general browser shards, two compute shards, Node tests,
 package builds, GPU presentation, lint, examples, and the website build. PRs that touch
