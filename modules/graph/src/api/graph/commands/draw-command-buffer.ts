@@ -68,11 +68,15 @@ export type DrawCommandView = {
 
 /** Reference one packed record in a named uint32 graph vector. */
 export type GraphDrawCommand = {
+  /** Named vector containing the records. */
   source: string;
+  /** Layout shared by all records in the vector. */
   type: DrawCommandView['type'];
+  /** Zero-based record position within the vector. */
   index: number;
 };
 
+/** Byte stride of one packed indirect draw record. */
 export function getDrawRecordByteLength(type: DrawCommandView['type']): number {
   return (
     (type === 'draw-indexed' ? DRAW_INDEXED_RECORD_WORDS : DRAW_RECORD_WORDS) * UINT32_BYTE_LENGTH

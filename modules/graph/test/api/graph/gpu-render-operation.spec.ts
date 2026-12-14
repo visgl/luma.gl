@@ -929,6 +929,35 @@ it('preserves byte offsets and stride and rejects implicit chunk packing', async
   }
 });
 
+it('bounds direct draws by the declared attribute views even with a larger buffer', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUCommandGraph(device);
+  const buffer = graph.createTransientBuffer({id: 'values', usage: Buffer.VERTEX, byteLength: 64});
+  const source = graph.createDataView(buffer, {format: 'float32', length: 2, byteOffset: 4});
+  const output = graph.createTextureView(
+    graph.createTransientTexture({
+      id: 'color',
+      format: 'rgba8unorm',
+      width: 4,
+      height: 4,
+      usage: Texture.RENDER
+    })
+  );
+  for (const stepMode of ['vertex', 'instance'] as const) {
+    expect(() =>
+      graph.add(colorModel, {
+        id: stepMode,
+        attributes: {colorValue: {source, stepMode}},
+        colors: [{output}],
+        draw: stepMode === 'vertex' ? {vertexCount: 3} : {vertexCount: 1, instanceCount: 3}
+      })
+    ).toThrow();
+  }
+});
+
 it('rejects invalid count and indirect record layouts before encoding', async ({skip}) => {
   const device = await getWebGPUTestDevice();
   if (!device) return skip();

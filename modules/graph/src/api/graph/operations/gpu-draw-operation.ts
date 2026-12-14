@@ -45,36 +45,51 @@ type Output<Format> = {output: string; format: Format; extent: GPUGraphTextureEx
 
 /** Logical ports of a single draw. Each vector must resolve to one chunk. */
 export type GPUDrawProps = DrawArguments<GraphDrawCommand> & {
+  /** Unique graph step name. */
   id: string;
+  /** Shader attributes and their vertex or instance streams. */
   attributes?: Record<string, {source: string; stepMode?: 'vertex' | 'instance'}>;
+  /** Packed uint32 index stream for indexed draws. */
   indices?: string;
+  /** WebGPU storage bindings and their access modes. */
   storage?: Record<string, {source: string; access: 'read' | 'read-write'}>;
+  /** Uniform buffers bound from the beginning of each stream. */
   uniforms?: Record<string, {source: string}>;
+  /** Sampled texture inputs by shader name. */
   textures?: Record<string, {source: string}>;
+  /** Borrowed sampler bindings. */
   samplers?: GPURenderInputsProps['samplers'];
+  /** Render targets in shader location order. */
   colors: readonly (Output<TextureFormatColor> & {clear?: ColorClear})[];
+  /** Optional depth target and clear value. */
   depth?: Output<TextureFormatDepthStencil> & {clear?: number};
 };
 
 /** Concrete ports for a draw on a GPUCommandGraph. */
 export type GPUCommandDrawProps = Omit<GPURenderInputsProps, 'indirect'> &
   DrawArguments<DrawCommandView> & {
+    /** Unique render node name. */
     id: string;
-
+    /** Color views in shader location order. Use false to load existing pixels. */
     colors: readonly {
       output: GPUGraphTextureView<TextureFormatColor>;
       clear?: ColorClear | false;
     }[];
+    /** Optional depth view. Use false to load existing depth. */
     depth?: {output: GPUGraphTextureView<TextureFormatDepthStencil>; clear?: number | false};
   };
 
 /** Pipeline state supplied to the engine once per compiled draw. */
 export type GPUDrawPipeline = {
+  /** Render node name. */
   id: string;
+  /** Compiled attribute and resource bindings. */
   inputs: GPURenderInputs;
+  /** Direct counts, omitted for an indirect draw. */
   draw?: DirectDraw;
-
+  /** Target formats in shader location order. */
   colorAttachmentFormats: TextureFormatColor[];
+  /** Format of the optional depth attachment. */
   depthStencilAttachmentFormat?: TextureFormatDepthStencil;
 };
 
@@ -83,6 +98,7 @@ type CreatePipeline = <Frame>(
   pipeline: GPUDrawPipeline
 ) => GPUCommandGraphRenderExecutable<Frame>;
 
+/** A draw definition accepted by named and command graphs. */
 export interface GPUDrawOperation {
   readonly type: 'draw';
   configure(props: GPUDrawProps): GPUGraphStep;
@@ -247,6 +263,12 @@ function addDraw<Frame>(
       assert(count !== undefined && Number.isInteger(count) && count >= 0 && count <= 0xffffffff);
     }
     if (indices) assert(draw.indexCount !== undefined && draw.indexCount <= indices.length);
+    // The backing buffer may extend beyond the declared graph read. Indexed vertex
+    // addresses depend on GPU data, but direct instance counts are still known.
+    for (const {source, stepMode} of Object.values(props.attributes ?? {})) {
+      const count = stepMode === 'instance' ? (draw.instanceCount ?? 1) : draw.vertexCount;
+      if (count !== undefined) assert(count <= source.length);
+    }
   }
   // WebGL has no shader storage buffers or indirect draw calls.
   if (graph.device.type === 'webgl') assert(!Object.keys(props.storage ?? {}).length);
@@ -273,7 +295,6 @@ function addDraw<Frame>(
   graph.addRenderPass({
     id,
     inputs,
-
     attachments: {colorAttachments, depthStencilAttachment: depth?.output},
     compile: ({device}) => {
       const executable = createPipeline<Frame>(device, {
