@@ -16,6 +16,19 @@ This page is the expression syntax reference as well as the operation API guide.
 * [Errors and unsupported syntax](#errors-and-unsupported-syntax)
 * [Chunking and ownership](#chunking-and-ownership)
 
+## Choosing an expression import[​](#choosing-an-expression-import "Direct link to Choosing an expression import")
+
+Import the operation that matches your inputs and devices from `@luma.gl/graph/api`. All four operations use the same validation, shape rules and fusion planner.
+
+| Operation                    | Expression input      | Devices            |
+| ---------------------------- | --------------------- | ------------------ |
+| `gpuExpression`              | String or syntax tree | WebGPU and WebGL 2 |
+| `gpuExpressionFromAST`       | Syntax tree           | WebGPU and WebGL 2 |
+| `gpuExpressionWebGPU`        | String or syntax tree | WebGPU             |
+| `gpuExpressionFromASTWebGPU` | Syntax tree           | WebGPU             |
+
+The AST variants accept a `GPUExpressionAST` from an upstream producer. They let bundlers omit the string parser when the application already receives syntax trees. Parsing strings in the same bundle still requires a parser. WebGPU-only operations reject compilation on WebGL 2, even when the planner could fuse them into another expression.
+
 ## Declare, compile, and bind[​](#declare-compile-and-bind "Direct link to Declare, compile, and bind")
 
 Declare external inputs; expressions define their own results. No output declaration is needed. See [Graph inputs, results, and state](https://luma.gl/next/docs/packages/graph/api/gpu-graph-values.md) for the shared ownership model.
