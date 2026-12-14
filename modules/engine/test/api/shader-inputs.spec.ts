@@ -434,3 +434,35 @@ it('ShaderInputs#lighting array-of-struct uniforms', () => {
 
   void 0;
 });
+
+it('ShaderInputs reuses equal values and sees changes to the same input', () => {
+  const inputs = new ShaderInputs<{test: {point: number[]}}>({
+    test: {name: 'test', uniformTypes: {point: 'vec2<f32>'}}
+  });
+  const props = {test: {point: [1, 2]}};
+  inputs.setProps(props);
+  const first = inputs.getUniformValues().test;
+  inputs.setProps({test: {point: [1, 2]}});
+  expect(inputs.getUniformValues().test).toBe(first);
+  props.test.point[0] = 3;
+  inputs.setProps(props);
+  expect(first?.['point']).toEqual([1, 2]);
+  expect(inputs.getUniformValues().test?.['point']).toEqual([3, 2]);
+});
+
+it('ShaderInputs calls a module that changes its input on every update', () => {
+  type Props = {point: number[]};
+  const test: ShaderModule<Props> = {
+    name: 'test',
+    uniformTypes: {point: 'vec2<f32>'},
+    getUniforms: props => {
+      if (props.point) props.point[0]++;
+      return props;
+    }
+  };
+  const inputs = new ShaderInputs<{test: Props}>({test});
+  const props = {test: {point: [0, 1]}};
+  inputs.setProps(props);
+  inputs.setProps(props);
+  expect(inputs.getUniformValues().test?.['point']).toEqual([2, 1]);
+});

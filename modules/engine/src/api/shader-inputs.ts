@@ -237,13 +237,33 @@ function mergeModuleUniforms(
   nextUniforms: Record<string, ShaderModuleUniformValue> = {},
   uniformTypes: Readonly<Record<string, CompositeShaderType>> = {}
 ): Record<string, ShaderModuleUniformValue> {
-  const mergedUniforms = {...currentUniforms};
-  for (const [key, value] of Object.entries(nextUniforms)) {
-    if (value !== undefined) {
-      mergedUniforms[key] = mergeModuleUniformValue(currentUniforms[key], value, uniformTypes[key]);
+  let mergedUniforms = currentUniforms;
+  for (const key in nextUniforms) {
+    if (!Object.hasOwn(nextUniforms, key)) continue;
+    const value = nextUniforms[key];
+    if (value === undefined || matchesModuleValue(currentUniforms[key], value)) continue;
+    if (mergedUniforms === currentUniforms) {
+      mergedUniforms = {...currentUniforms};
     }
+    mergedUniforms[key] = mergeModuleUniformValue(currentUniforms[key], value, uniformTypes[key]);
   }
   return mergedUniforms;
+}
+
+/** Compare callback results by value. Structs and sparse arrays require a schema merge. */
+function matchesModuleValue(current: unknown, next: unknown): boolean {
+  if (typeof next !== 'object') return Object.is(current, next);
+  if (
+    !Array.isArray(current) ||
+    !isPackedUniformArrayValue(next) ||
+    !('length' in next) ||
+    current.length !== next.length
+  )
+    return false;
+  for (let index = 0; index < current.length; index++) {
+    if (!Object.is(current[index], (next as ArrayLike<number>)[index])) return false;
+  }
+  return true;
 }
 
 function mergeModuleUniformValue(

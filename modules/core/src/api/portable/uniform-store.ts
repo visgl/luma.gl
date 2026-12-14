@@ -8,6 +8,7 @@ import type {Device} from '../adapter/device';
 import type {CommandEncoder} from '../adapter/resources/command-encoder';
 import {Resource, type ResourceProps} from '../adapter/resources/resource';
 import {Buffer} from '../adapter/resources/buffer';
+import {arrayEqual} from '../utils/array-equal';
 import {log} from '../utils/log';
 import {
   makeShaderBlockLayout,
@@ -106,17 +107,17 @@ export class UniformStore<
     uniforms: Partial<{[group in keyof TPropGroups]: Partial<TPropGroups[group]>}>,
     commandEncoder?: CommandEncoder
   ): void {
-    for (const [blockName, uniformValues] of Object.entries(uniforms)) {
-      const uniformBufferName = blockName as keyof TPropGroups;
-      const shaderBlockWriter = this.shaderBlockWriters.get(uniformBufferName);
-      const flattenedUniforms = shaderBlockWriter?.getFlatUniformValues(
-        (uniformValues || {}) as Record<string, CompositeUniformValue>
-      );
-      this.uniformBlocks.get(uniformBufferName)?.setUniforms(flattenedUniforms || {});
-      // We leverage logging in updateUniformBuffers(), even though slightly less efficient
-      // this.updateUniformBuffer(blockName);
+    for (const blockName in uniforms) {
+      if (!Object.hasOwn(uniforms, blockName)) continue;
+      const block = this.uniformBlocks.get(blockName);
+      const writer = this.shaderBlockWriters.get(blockName);
+      const values = uniforms[blockName] as Record<string, CompositeUniformValue> | undefined;
+      if (block && writer && values && !matchesUniformBlock(block, writer, values)) {
+        block.setUniforms(writer.getFlatUniformValues(values));
+      }
     }
 
+    // A direct block write may still need an upload even if all inputs match.
     this.updateUniformBuffers(commandEncoder);
   }
 
@@ -252,4 +253,21 @@ export class UniformStore<
  */
 function getDefaultUniformBufferLayout(device: Device): 'std140' | 'wgsl-uniform' | 'wgsl-storage' {
   return device.type === 'webgpu' ? 'wgsl-uniform' : 'std140';
+}
+
+/**
+ * Compare supplied leaves with the block's own copies. Direct writes change this
+ * baseline. Omitted fields retain their values. Always flatten composite inputs.
+ */
+function matchesUniformBlock(
+  block: UniformBlock,
+  writer: ShaderBlockWriter,
+  values: Record<string, CompositeUniformValue>
+): boolean {
+  for (const name in values) {
+    if (!writer.layout.fields[name] || !arrayEqual(block.uniforms[name], values[name])) {
+      return false;
+    }
+  }
+  return true;
 }
