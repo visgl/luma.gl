@@ -146,6 +146,10 @@ export class GPUExpressionProgram {
   readonly vectors: readonly GPUGraphVector[];
   /** Reuse the vector index when resolving binding shapes across invocations. */
   private readonly vectorDeclarations: ReadonlyMap<string, GPUGraphVector>;
+  /** Expression results can be supplied only as output targets. */
+  private readonly expressionOutputs = new Set<string>();
+  /** Vector targets written by at least one operation in this program. */
+  private readonly writableVectors = new Set<string>();
   readonly textures: readonly GPUGraphTexture[];
 
   /** Permit non-packed WebGPU storage only when every use supports the layout. */
@@ -218,6 +222,8 @@ export class GPUExpressionProgram {
         }
         for (const use of contract.values) {
           const name = getGPUOperationValueName(use.value);
+          if (use.access !== 'read' && this.vectorDeclarations.has(name))
+            this.writableVectors.add(name);
           if (use.access !== 'read' && this.scalars.some(value => value.id === name))
             scalarProducers.set(
               name,
@@ -231,7 +237,7 @@ export class GPUExpressionProgram {
         );
       }
     }
-    const producers = new Set<string>();
+    const producers = this.expressionOutputs;
     for (const operation of expressions) {
       if (producers.has(operation.output))
         throw new Error(`Multiple expression writers for ${operation.output}`);
@@ -482,7 +488,7 @@ export class GPUExpressionProgram {
         values.set(name, output);
       }
     };
-    const produced = new Set(this.expressions.map(plan => plan.operation.output));
+    const {expressionOutputs: produced, writableVectors} = this;
     const targets = new Map<string, GPUVector>();
     for (const [name, target] of Object.entries(options.outputTargets ?? {})) {
       if (this.textures.some(texture => texture.id === name)) continue;
@@ -493,18 +499,6 @@ export class GPUExpressionProgram {
       }
       targets.set(name, target);
     }
-    const writableVectors = new Set(
-      [...this.contracts.values()].flatMap(contract =>
-        contract.values
-          .filter(
-            use =>
-              use.access !== 'read' &&
-              this.vectorDeclarations.has(getGPUOperationValueName(use.value))
-          )
-          .map(use => getGPUOperationValueName(use.value))
-      )
-    );
-
     const readVectors = new Set<string>();
     try {
       for (const [name, binding] of Object.entries(bindings)) {

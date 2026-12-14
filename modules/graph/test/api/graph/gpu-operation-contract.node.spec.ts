@@ -249,6 +249,51 @@ test('mixed operations preserve expression shapes across invocations and deferre
   }
 });
 
+test('reusing an expression program resolves each new input layout after a failed binding', () => {
+  const device = new NullDevice({});
+  try {
+    const graph = new GPUGraph();
+    graph.compiler.vector('input', 'float32');
+    graph.add(gpuExpression, {output: 'scaled', expression: 'input * 2'});
+    graph.add(gpuExpression, {output: 'result', expression: 'scaled + input'});
+    const program = new GPUExpressionProgram(graph, {outputs: ['result']});
+    for (const lengths of [[1, 2], [2, 0, 1], [4]]) {
+      const input = new GPUVector({
+        type: 'data',
+        format: 'float32',
+        ownsData: true,
+        data: lengths.map(
+          length =>
+            new GPUData({
+              format: 'float32',
+              length,
+              buffer: device.createBuffer({byteLength: Math.max(1, length) * 4})
+            })
+        )
+      });
+      try {
+        expect(() => program.prepare(device, {})).toThrow('Missing execution binding input');
+        const invocation = program.prepare(device, {input}, {}, true);
+        try {
+          expect(invocation.transientVectors.get('scaled')?.chunkLengths).toEqual(lengths);
+          const {result} = invocation.finish();
+          try {
+            expect(result.data.map(chunk => chunk.length)).toEqual(lengths);
+          } finally {
+            result.destroy();
+          }
+        } finally {
+          invocation.destroy();
+        }
+      } finally {
+        input.destroy();
+      }
+    }
+  } finally {
+    device.destroy();
+  }
+});
+
 test('expression inputs with equal lengths must share runtime chunk boundaries', () => {
   const device = new NullDevice({});
   try {
