@@ -392,7 +392,7 @@ for (const [backend, getDevice] of [
               inputs,
               attachments: {colorAttachments: [resources.createTextureView(texture)]},
               compile: () => {
-                const model = new Model(device, {
+                return Model.createRenderExecutable(device, inputs, {
                   source: `struct VertexOutput { @builtin(position) position: vec4<f32>, @location(0) color: f32 };
 @vertex fn vertexMain(@builtin(vertex_index) index: u32, @location(0) colorValue: f32) -> VertexOutput {
   let positions = array<vec2<f32>, 3>(vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
@@ -414,19 +414,11 @@ out vec4 result;
 void main() { result = vec4(color, 0., 0., 1.); }`,
                   vertexCount: 3,
                   colorAttachmentFormats: ['rgba8unorm'],
-                  bufferLayout: inputs.bufferLayout,
                   shaderLayout: {
                     attributes: [{name: 'colorValue', location: 0, type: 'f32'}],
                     bindings: []
                   }
                 });
-                return {
-                  encode: context => {
-                    inputs.apply(model, context);
-                    model.draw(context.renderPass);
-                  },
-                  destroy: () => model.destroy()
-                };
               }
             }
           ];

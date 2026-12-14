@@ -58,7 +58,7 @@ supply separate output targets. The program must outlive every executable it cre
 ## Combine compute and drawing
 
 For a compiled program with the same inputs and result, record a calculation and its consumer
-in the same encoder. Here `addDownstreamCommands` records the application's draw.
+in the same encoder. See [Draw GPU Graph outputs](/docs/packages/engine/api/model#draw-gpu-graph-outputs) for a Model example that follows target replacements. Here `addDownstreamCommands` records the application's draw.
 
 ```ts
 const executable = compiledGraph.instantiate({inputs: {values, scale: 1}});

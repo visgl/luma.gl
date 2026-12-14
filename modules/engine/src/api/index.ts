@@ -74,6 +74,7 @@ export type {
 export {FlatController, RectangleSelectController} from './controls/flat-controller';
 
 export type {ModelDrawOptions} from './model/gpu-vector-model';
+export type {ModelGraphOutputs} from './model/model-graph-outputs';
 export type {ModelProps} from './model/model';
 export {Model} from './model/model';
 
