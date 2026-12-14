@@ -15,6 +15,10 @@ device.submit();
 
 When rendering multiple canvases, use `continue` to skip only the empty destination and its `present()` call. Keep scheduling frames so rendering resumes after a resize.
 
+## GPU Graph structure from motion
+
+If you import `@luma.gl/graph/gpu-sfm` at runtime, add `ml-matrix@^6.12.1` to your application dependencies. Graph now declares it as an optional peer. Type-only imports need no additional installation.
+
 ## GPU Graph compatibility exports
 
 | Removed import or export | Replacement |

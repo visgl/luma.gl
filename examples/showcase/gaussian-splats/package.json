@@ -19,6 +19,7 @@
     "@luma.gl/graph": "10.0.5",
     "@luma.gl/shaders": "10.0.5",
     "@math.gl/core": "^5.0.6",
+    "ml-matrix": "^6.12.1",
     "preact": "^10.17.0"
   },
   "devDependencies": {
