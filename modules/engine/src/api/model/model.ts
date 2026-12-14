@@ -54,7 +54,16 @@ export class Model extends GPUVectorModel {
         model.predraw(context.commandEncoder);
       },
       encode(context) {
-        model.draw(context.renderPass);
+        const command = inputs.indirect;
+        if (command) {
+          // Resolve the physical record at encode time so imported overrides are honored.
+          assert((command.type === 'draw-indexed') === Boolean(model.indexBuffer));
+          model.drawIndirect(
+            context.renderPass,
+            context.getBuffer(command.buffer),
+            command.byteOffset
+          );
+        } else model.draw(context.renderPass);
       },
       destroy: () => model.destroy()
     };

@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {describe, expect, test} from 'vitest';
-import type {AnimationProps} from '@luma.gl/engine/api';
+import type {Buffer} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import GPUSceneGraphAnimationLoopTemplate from '../../examples/experimental/gpu-scene-graph/app';
 import {SCENE_GRAPH_CAPACITY} from '../../examples/experimental/gpu-scene-graph/scene-graph-data';
@@ -25,7 +25,7 @@ describe('GPU conventional scene graph explorer', () => {
     document.body.append(host);
     let explorer: GPUSceneGraphAnimationLoopTemplate | null = null;
     try {
-      explorer = new GPUSceneGraphAnimationLoopTemplate({device} as AnimationProps);
+      explorer = new GPUSceneGraphAnimationLoopTemplate({device});
       const state = explorer as unknown as {
         resources: {
           compiled: {stats: {nodeOrder: string[]}};
@@ -34,7 +34,10 @@ describe('GPU conventional scene graph explorer', () => {
             getRecordIndex: (id: number) => number | undefined;
           };
           commands: {capacity: number};
+          visibleCount: Buffer;
+          pickResult: Buffer;
         };
+        pendingPick: [number, number];
         enabledGroups: number;
         selectedObjectId: number;
       };
@@ -53,6 +56,19 @@ describe('GPU conventional scene graph explorer', () => {
       structures!.dispatchEvent(new Event('change', {bubbles: true}));
       expect(state.enabledGroups).toBe(0b101);
 
+      // With the middle group hidden, compacted position 48 addresses scene slot 96.
+      const readWord = async (buffer: Buffer) => {
+        const bytes = await buffer.readAsync(0, 4);
+        return new Uint32Array(bytes.buffer, bytes.byteOffset, 1)[0];
+      };
+      for (const groups of [0b101, 0, 0b101]) {
+        state.enabledGroups = groups;
+        state.pendingPick = [-0.92, -0.91 + 8 * 0.164];
+        explorer.onRender({device});
+        device.submit();
+        expect(await readWord(state.resources.visibleCount)).toBe(groups ? 96 : 0);
+        expect(await readWord(state.resources.pickResult)).toBe(groups ? 96 : 0xffffffff);
+      }
       state.selectedObjectId = 10_003;
       host.querySelector<HTMLButtonElement>('[data-move]')!.click();
       expect(host.querySelector('[data-scene-graph-mutation]')?.textContent).toContain('bytes');

@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type CanvasContext, type Device} from '@luma.gl/core/api';
+import type {DrawCommandBuffer} from '@luma.gl/graph/api';
 import {Model} from '@luma.gl/engine/api';
 import {CROSS_FILTER_DOMAINS, CROSS_FILTER_MAP_DOMAIN} from './crossfilter-data';
 
@@ -23,6 +24,8 @@ export type CrossfilterRendererSources = {
   risk: Buffer;
   category: Buffer;
   selectionMask: Buffer;
+  visibleIndices: Buffer;
+  scatterCommands: DrawCommandBuffer;
 };
 
 /** Linked view rectangles rendered into one canvas acquisition and one render pass. */
@@ -46,6 +49,7 @@ struct RenderUniforms {
 @group(0) @binding(4) var<storage, read> transactionCategories: array<u32>;
 @group(0) @binding(5) var<storage, read> selectionMask: array<u32>;
 @group(0) @binding(6) var<uniform> uniforms: RenderUniforms;
+@group(0) @binding(7) var<storage, read> visibleIndices: array<u32>;
 
 struct VertexOutput {
   @builtin(position) position: vec4f,
@@ -80,20 +84,22 @@ fn getCategoryColor(category: u32) -> vec3f {
   @builtin(instance_index) instanceIndex: u32
 ) -> VertexOutput {
   let scatterView = uniforms.display.z > 0.5;
+  var row = instanceIndex;
+  if (scatterView) { row = visibleIndices[instanceIndex]; }
   let sourcePosition = select(
-    vec2f(longitudeValues[instanceIndex], latitudeValues[instanceIndex]),
-    vec2f(transactionValues[instanceIndex], transactionRisks[instanceIndex]),
+    vec2f(longitudeValues[row], latitudeValues[row]),
+    vec2f(transactionValues[row], transactionRisks[row]),
     scatterView
   );
   let normalized =
     (sourcePosition - uniforms.domain.xy) / max(uniforms.domain.zw - uniforms.domain.xy, vec2f(0.0001));
-  let selected = selectionMask[instanceIndex] != 0u;
+  let selected = selectionMask[row] != 0u;
   let corner = getCorner(vertexIndex);
   let pointRadius = select(0.76, select(1.18, 1.42, scatterView), selected);
   let pointOffset = corner * pointRadius * 2.0 / max(uniforms.display.xy, vec2f(1.0));
   let center = normalized * 2.0 - vec2f(1.0);
-  let categoryColor = getCategoryColor(transactionCategories[instanceIndex]);
-  let selectedColor = mix(categoryColor, vec3f(1.0, 0.28, 0.38), transactionRisks[instanceIndex] * 0.2);
+  let categoryColor = getCategoryColor(transactionCategories[row]);
+  let selectedColor = mix(categoryColor, vec3f(1.0, 0.28, 0.38), transactionRisks[row] * 0.2);
 
   var output: VertexOutput;
   output.position = vec4f(center + pointOffset, 0.0, 1.0);
@@ -122,11 +128,13 @@ export class CrossfilterRenderer {
   private readonly scatterUniformBuffer: Buffer;
   private readonly mapModel: Model;
   private readonly scatterModel: Model;
+  private readonly scatterCommands: DrawCommandBuffer;
   private destroyed = false;
 
   /** Creates two lightweight model bindings over the same resident columns and WGSL pipeline. */
   constructor(device: Device, sources: CrossfilterRendererSources) {
     this.device = device;
+    this.scatterCommands = sources.scatterCommands;
     this.mapUniformBuffer = createUniformBuffer(device, 'crossfilter-map-uniforms');
     this.scatterUniformBuffer = createUniformBuffer(device, 'crossfilter-scatter-uniforms');
     this.mapModel = this.createModel('map', sources, this.mapUniformBuffer);
@@ -190,7 +198,7 @@ export class CrossfilterRenderer {
     }
     if (scatterViewport) {
       setViewport(renderPass, scatterViewport);
-      this.scatterModel.draw(renderPass);
+      this.scatterModel.drawCommand(renderPass, this.scatterCommands);
     }
 
     renderPass.end();
@@ -228,7 +236,8 @@ export class CrossfilterRenderer {
           {name: 'transactionRisks', type: 'read-only-storage', group: 0, location: 3},
           {name: 'transactionCategories', type: 'read-only-storage', group: 0, location: 4},
           {name: 'selectionMask', type: 'read-only-storage', group: 0, location: 5},
-          {name: 'uniforms', type: 'uniform', group: 0, location: 6}
+          {name: 'uniforms', type: 'uniform', group: 0, location: 6},
+          {name: 'visibleIndices', type: 'read-only-storage', group: 0, location: 7}
         ]
       },
       bindings: {
@@ -238,6 +247,7 @@ export class CrossfilterRenderer {
         transactionRisks: sources.risk,
         transactionCategories: sources.category,
         selectionMask: sources.selectionMask,
+        visibleIndices: sources.visibleIndices,
         uniforms
       },
       parameters: {

@@ -320,6 +320,17 @@ apply across all of the draw's internal batches.
 Dynamic overrides cannot be recorded into a render bundle. Set them on the executing
 render pass instead. Native-handle parameter mutations bypass luma's state tracking.
 
+### `drawCommand(renderPass, commands, commandIndex = 0, options?: ModelDrawOptions): boolean`
+
+Draw one record from a borrowed [DrawCommandBuffer](/docs/packages/graph/gpu-primitives/draw-command-buffer).
+Pass a record index. The model checks the indexed or non-indexed layout and resolves
+the byte offset. One record drives one physical batch. The instance count can come
+directly from a [GPU row selection](/docs/packages/graph/gpu-primitives/gpu-visibility-workflow#share-a-row-selection).
+
+For graph-managed passes, supply `indirect: commands.importToGraph(graph).getCommand(0)`
+in the node's `GPURenderInputs` and use `Model.createRenderExecutable`. This declares
+indirect access to the command buffer and resolves the current buffer during encoding.
+
 ### `drawIndirect(renderPass, buffer, byteOffset = 0, options?: ModelDrawOptions): boolean`
 
 Records one WebGPU draw using the model's pipeline and bindings. Supply a caller-owned

@@ -331,11 +331,9 @@ export default class OctreeExample extends AnimationLoopTemplate {
     );
     const pass = device.beginRenderPass({clearColor: [0.018, 0.028, 0.055, 1], clearDepth: 1});
     pass.setParameters({viewport: [viewportLeft, 0, viewportWidth, height]});
-    const pointDraw = this.drawCommands.getCommandByteOffset(2 * this.detail);
-    this.pointModel.drawIndirect(pass, this.drawCommands.buffer, pointDraw);
+    this.pointModel.drawCommand(pass, this.drawCommands, 2 * this.detail);
     if (this.showTiles) {
-      const tileDraw = this.drawCommands.getCommandByteOffset(2 * this.detail + 1);
-      this.tileModel.drawIndirect(pass, this.drawCommands.buffer, tileDraw);
+      this.tileModel.drawCommand(pass, this.drawCommands, 2 * this.detail + 1);
     }
     pass.end();
   }

@@ -81,6 +81,7 @@ export {
 import {validateGPUVectorBatchStructure} from '../utils/gpu-vector-batch-structure';
 import {drawGPUVectorGroups} from './gpu-vector-draw-batches';
 import {GPUVectorGeometry} from '../geometry/gpu-vector-geometry';
+import type {DrawCommandBuffer} from '@luma.gl/graph/api';
 import {ModelGraphBindings, type ModelGraphOutputs} from './model-graph-outputs';
 import {GPUVectorBindings, type GPUVectorModelAttributes} from './gpu-vector-bindings';
 import {ShaderInputs} from '../shader-inputs';
@@ -719,6 +720,24 @@ export class GPUVectorModel extends Resource {
       this._drawPipelineOverrides = previousOverrides;
       if (previousPassParameters) renderPass.setParameters(previousPassParameters);
     }
+  }
+
+  /** Draw a typed record by index. The command buffer and all counts stay caller-owned. */
+  drawCommand(
+    renderPass: RenderPass,
+    commands: DrawCommandBuffer,
+    commandIndex = 0,
+    options?: ModelDrawOptions
+  ): boolean {
+    // Indexed and non-indexed commands have different record widths.
+    assert(commands.device === this.device && !commands.buffer.destroyed);
+    assert((commands.type === 'draw-indexed') === Boolean(this.indexBuffer));
+    return this.drawIndirect(
+      renderPass,
+      commands.buffer,
+      commands.getCommandByteOffset(commandIndex),
+      options
+    );
   }
 
   /**
