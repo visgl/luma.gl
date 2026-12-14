@@ -1613,9 +1613,9 @@ Plain-language definitions for the GPU, rendering, shader, and command-graph ter
 
 ### upgrade-guide
 
-Empty canvas targets
+WGSL automatic binding locations
 
-- [Upgrading](https://luma.gl/next/docs/upgrade-guide.md): Empty canvas targets
+- [Upgrading](https://luma.gl/next/docs/upgrade-guide.md): WGSL automatic binding locations
 
 ### whats-new
 

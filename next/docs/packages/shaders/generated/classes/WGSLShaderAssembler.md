@@ -142,7 +142,7 @@ Register or replace the compiler for one input language.
 
 > **assembleWGSLShader**(`props`): `object`
 
-Defined in: [wgsl/wgsl-shader-assembler.ts:29](https://github.com/visgl/luma.gl/blob/master/modules/shaders/src/wgsl/wgsl-shader-assembler.ts#L29)
+Defined in: [wgsl/wgsl-shader-assembler.ts:27](https://github.com/visgl/luma.gl/blob/master/modules/shaders/src/wgsl/wgsl-shader-assembler.ts#L27)
 
 Assemble a WGSL unified shader.
 

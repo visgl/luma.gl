@@ -1,5 +1,9 @@
 # Upgrading
 
+## WGSL automatic binding locations[​](#wgsl-automatic-binding-locations "Direct link to WGSL automatic binding locations")
+
+`WGSLShaderAssembler` now assigns `@binding(auto)` slots independently for each shader. A resource can have different locations in different shader variants assembled by the same instance. If you supply a layout with fixed locations, declare those slots explicitly in WGSL. Otherwise, bind by name or use the [current assembly's assignments](https://luma.gl/next/docs/packages/shaders/api/shader-assembler.md).
+
 ## Empty canvas targets[​](#empty-canvas-targets "Direct link to Empty canvas targets")
 
 `CanvasContext.getCurrentFramebuffer()` and `PresentationContext.getCurrentFramebuffer()` now return `Framebuffer | null`. [Zero-sized canvases](https://luma.gl/next/docs/packages/core/api/canvas-context.md#zero-sized-canvases) have no drawable target. Check the result before computing an aspect ratio or starting a pass.
