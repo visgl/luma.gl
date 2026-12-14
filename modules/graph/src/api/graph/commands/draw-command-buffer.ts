@@ -66,6 +66,19 @@ export type DrawCommandView = {
   readonly instanceCount: GPUGraphDataView<'uint32'>;
 };
 
+/** Reference one packed record in a named uint32 graph vector. */
+export type GraphDrawCommand = {
+  source: string;
+  type: DrawCommandView['type'];
+  index: number;
+};
+
+export function getDrawRecordByteLength(type: DrawCommandView['type']): number {
+  return (
+    (type === 'draw-indexed' ? DRAW_INDEXED_RECORD_WORDS : DRAW_RECORD_WORDS) * UINT32_BYTE_LENGTH
+  );
+}
+
 /** Typed command-graph views over one indirect-command buffer. */
 export type DrawCommandBufferView = {
   type: 'draw' | 'draw-indexed';
@@ -124,9 +137,7 @@ export class DrawCommandBuffer {
     this.id = props.id ?? 'draw-command-buffer';
     this.type = props.type;
     this.capacity = capacity;
-    this.recordByteLength =
-      (props.type === 'draw-indexed' ? DRAW_INDEXED_RECORD_WORDS : DRAW_RECORD_WORDS) *
-      UINT32_BYTE_LENGTH;
+    this.recordByteLength = getDrawRecordByteLength(props.type);
     const byteLength = capacity * this.recordByteLength;
     const requiredUsage = Buffer.STORAGE | Buffer.INDIRECT | Buffer.COPY_DST | Buffer.COPY_SRC;
 
@@ -269,8 +280,7 @@ function makeCommandData(
   capacity: number,
   commands: DrawCommand[] | DrawIndexedCommand[]
 ): Uint32Array {
-  const recordByteLength =
-    (type === 'draw-indexed' ? DRAW_INDEXED_RECORD_WORDS : DRAW_RECORD_WORDS) * UINT32_BYTE_LENGTH;
+  const recordByteLength = getDrawRecordByteLength(type);
   const data = new ArrayBuffer(capacity * recordByteLength);
   const view = new DataView(data);
   commands.forEach((command, commandIndex) => {

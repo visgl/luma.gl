@@ -97,6 +97,8 @@ export type GPUGraphExternalTextureBinding = {
 
 /** Descriptor for one imported or transient graph buffer. */
 export type GPUGraphBufferDescriptor = {
+  /** Index width for graph-allocated element buffers. */
+  indexType?: 'uint16' | 'uint32';
   /** Graph-wide resource identifier. */
   id: string;
   /** Required capacity in bytes. */
@@ -153,6 +155,8 @@ export type NormalizedGraphTextureDescriptor<Format extends TextureFormat = Text
  * concrete buffer is resolved while encoding a {@link CompiledGPUCommandGraph}.
  */
 export class GPUGraphBufferHandle {
+  /** Index width requested for a transient allocation. */
+  readonly indexType?: 'uint16' | 'uint32';
   /** Graph-wide resource identifier. */
   readonly id: string;
   /** Required capacity in bytes. */
@@ -176,6 +180,7 @@ export class GPUGraphBufferHandle {
     this.graph = graph;
     this.id = descriptor.id;
     this.byteLength = descriptor.byteLength;
+    this.indexType = descriptor.indexType;
     this.usage = descriptor.usage;
     this.transient = transient;
     this.defaultBuffer = defaultBuffer;

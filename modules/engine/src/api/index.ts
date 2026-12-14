@@ -76,6 +76,8 @@ export {FlatController, RectangleSelectController} from './controls/flat-control
 export type {ModelDrawOptions} from './model/gpu-vector-model';
 export type {ModelGraphOutputs} from './model/model-graph-outputs';
 export type {ModelProps} from './model/model';
+export {gpuModel} from './model/gpu-model';
+export type {GPUModelProps} from './model/gpu-model';
 export {Model} from './model/model';
 
 // Transforms
