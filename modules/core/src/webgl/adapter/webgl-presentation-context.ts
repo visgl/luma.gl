@@ -55,41 +55,39 @@ export class WebGLPresentationContext extends PresentationContext {
 
     const defaultCanvasContext = this.device.getDefaultCanvasContext();
     const [sourceWidth, sourceHeight] = defaultCanvasContext.getDrawingBufferSize();
+    const {canvas} = defaultCanvasContext;
+    const {width, height} = this.canvas;
 
     // Responsive layouts can transiently collapse presentation canvases to 0x0 during reflow.
     // In that case WebGL has nothing meaningful to present, and drawImage() would throw when the
     // offscreen source canvas has zero width or height.
-    if (
-      this.drawingBufferWidth === 0 ||
-      this.drawingBufferHeight === 0 ||
-      sourceWidth === 0 ||
-      sourceHeight === 0 ||
-      defaultCanvasContext.canvas.width === 0 ||
-      defaultCanvasContext.canvas.height === 0
-    ) {
+    if (!width || !height || !sourceWidth || !sourceHeight || !canvas.width || !canvas.height) {
       return;
     }
 
+    // A smaller WebGL allocation is valid only when the source canvas still matches
+    // the destination and the reported size is the actual backing store, not a pending resize.
+    const {gl} = this.device;
     if (
-      sourceWidth !== this.drawingBufferWidth ||
-      sourceHeight !== this.drawingBufferHeight ||
-      defaultCanvasContext.canvas.width !== this.drawingBufferWidth ||
-      defaultCanvasContext.canvas.height !== this.drawingBufferHeight
+      canvas.width !== width ||
+      canvas.height !== height ||
+      sourceWidth > width ||
+      sourceHeight > height ||
+      sourceWidth !== gl.drawingBufferWidth ||
+      sourceHeight !== gl.drawingBufferHeight
     ) {
-      throw new Error(
-        `${this[Symbol.toStringTag]}(${this.id}): Default canvas context size ${sourceWidth}x${sourceHeight} does not match presentation size ${this.drawingBufferWidth}x${this.drawingBufferHeight}`
-      );
+      throw new Error(`${this}: Source size does not match presentation canvas`);
     }
 
-    this.context2d.clearRect(0, 0, this.drawingBufferWidth, this.drawingBufferHeight);
-    this.context2d.drawImage(defaultCanvasContext.canvas, 0, 0);
+    this.context2d.clearRect(0, 0, width, height);
+    this.context2d.drawImage(canvas, 0, 0, width, height);
   }
 
   protected override _configureDevice(): void {}
 
   protected override _getCurrentFramebuffer(options?: {
     depthStencilFormat?: TextureFormatDepthStencil | false;
-  }): Framebuffer {
+  }): Framebuffer | null {
     const defaultCanvasContext = this.device.getDefaultCanvasContext();
     defaultCanvasContext.setDrawingBufferSize(this.drawingBufferWidth, this.drawingBufferHeight);
     return defaultCanvasContext.getCurrentFramebuffer(options);

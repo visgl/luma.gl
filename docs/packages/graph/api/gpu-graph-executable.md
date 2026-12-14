@@ -163,7 +163,7 @@ on WebGPU and WebGL 2.
 
 ## Reproduce the performance comparison
 
-Run `yarn test-headless --no-coverage modules/graph/test/api/graph/gpu-executable-benchmark.spec.ts`
+Run `yarn test-browser-benchmarks modules/graph/test/api/graph/gpu-executable-benchmark.spec.ts`
 on a WebGPU device. The benchmark compares handwritten WebGPU, uncached and cached
 `run()`, persistent execution and persistent execution with fusion enabled. It covers
 one and two operations, a 20-operation chain, 100 independent outputs, four chunks

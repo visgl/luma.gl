@@ -78,7 +78,9 @@ for (const diagonal of [0, -1]) {
     const values = fixture.column('values', 'float32', [diagonal], [1]);
     const rhs = fixture.column('rhs', 'float32', [1], [1]);
     const solution = fixture.column('solution', 'float32', [0], [1]);
+    const residualHistory = fixture.output('residual-history', 'float32', 4);
     const solver = new GPUJacobiPCG({
+      residualHistory,
       rowOffsets,
       columnIndices,
       values,
@@ -96,6 +98,7 @@ for (const diagonal of [0, -1]) {
       device.submit(encoder.finish());
       expect(await fixture.read(solution)).toEqual([0]);
       expect(await fixture.read(breakdown)).toEqual([1]);
+      expect(await fixture.read(residualHistory)).toEqual([1, 1, 1, 1]);
     } finally {
       compiled.destroy();
       fixture.destroy();
@@ -302,7 +305,7 @@ test('named Jacobi-PCG ports compose with a CPU consumer across repeated GPUGrap
     inputs: {solution: 'solution'},
     outputs: {sum: {type: 'vector', format: 'float32'}},
     execute: ({inputs}) => {
-      const solution = inputs.solution;
+      const solution = inputs['solution'];
       if (typeof solution === 'number') throw new Error('Expected a solution vector');
       const values = solution.pack();
       expect(values[0] * 2).toBeCloseTo(values[1], 5);

@@ -3,10 +3,10 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it} from 'vitest';
-import {Buffer, type ShaderLayout} from '@luma.gl/core/api';
+import {Buffer, Texture, type ShaderLayout} from '@luma.gl/core/api';
 import {GPUVectorModel, getGPUVectorModelBatches, Model} from '@luma.gl/engine/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {GPUData, GPUVector} from '@luma.gl/graph/api';
+import {GPUData, GPUVector, GPURenderInputs} from '@luma.gl/graph/api';
 
 const SHADER_LAYOUT = {
   attributes: [{name: 'positions', location: 0, type: 'vec2<f32>', stepMode: 'instance'}],
@@ -413,6 +413,58 @@ it.each([
   buffer.destroy();
 });
 
+it('refreshes borrowed attributes and bindings after in-place vector edits', () => {
+  const device = new NullDevice({});
+  const positions = new GPUVector({
+    type: 'appendable',
+    device,
+    name: 'positions',
+    format: 'float32x2'
+  });
+  const makeChunk = (length: number) =>
+    new GPUData({
+      buffer: device.createBuffer({byteLength: length * 8, usage: Buffer.VERTEX | Buffer.STORAGE}),
+      format: 'float32x2',
+      length
+    });
+  const first = makeChunk(2);
+  positions.appendDataChunk(first);
+  const model = new Model(device, {
+    vs: VERTEX_SHADER,
+    fs: FRAGMENT_SHADER,
+    shaderLayout: {
+      ...SHADER_LAYOUT,
+      bindings: [{name: 'values', type: 'read-only-storage', group: 0, location: 0}]
+    },
+    isInstanced: true,
+    vertexCount: 1,
+    inferDrawCount: 'instance',
+    graphOutputs: {attributes: {positions}, bindings: {values: positions}}
+  });
+  const pass = device.getDefaultRenderPass();
+  try {
+    expect(model._getBindings()['values']).toBe(first.buffer);
+    positions.resetLastBatch();
+    const replacement = makeChunk(2);
+    positions.appendDataChunk(replacement);
+    expect(first.destroyed).toBe(true);
+    expect(model.draw(pass)).toBe(true);
+    expect(model._getBindings()['values']).toBe(replacement.buffer);
+    positions.appendDataChunk(makeChunk(1));
+    expect(() => model.draw(pass)).toThrow();
+    positions.resetLastBatch();
+    const resized = makeChunk(4);
+    positions.appendDataChunk(resized);
+    expect(model.draw(pass)).toBe(true);
+    expect(model.instanceCount).toBe(4);
+    expect(model._getBindings()['values']).toBe(resized.buffer);
+  } finally {
+    pass.destroy();
+    model.destroy();
+    positions.destroy();
+  }
+});
+
 it('Model borrows graph batches and rejects implicit storage concatenation', () => {
   const device = new NullDevice({});
   const positions = makeVector(device, 'positions', 'float32x2', [2, 3]);
@@ -442,6 +494,14 @@ it('Model borrows graph batches and rejects implicit storage concatenation', () 
       () =>
         new Model(device, {
           ...props,
+          constantAttributes: {positions: new Float32Array(2)},
+          graphOutputs: {attributes: {positions}}
+        })
+    ).toThrow();
+    expect(
+      () =>
+        new Model(device, {
+          ...props,
           shaderLayout: {
             ...SHADER_LAYOUT,
             bindings: [{name: 'values', type: 'read-only-storage', group: 0, location: 0}]
@@ -454,6 +514,55 @@ it('Model borrows graph batches and rejects implicit storage concatenation', () 
     pass.destroy();
     expect(positions.destroyed).toBe(false);
     positions.destroy();
+  }
+});
+
+it('rejects undeclared render dependencies and incompatible borrowed texture views', () => {
+  const device = new NullDevice({});
+  const image = device.createTexture({
+    width: 1,
+    height: 1,
+    format: 'rgba8unorm',
+    usage: Texture.RENDER
+  });
+  const props = {
+    vs: VERTEX_SHADER,
+    fs: FRAGMENT_SHADER,
+    shaderLayout: {
+      ...SHADER_LAYOUT,
+      bindings: [
+        {
+          name: 'image',
+          type: 'texture',
+          viewDimension: '2d',
+          sampleType: 'float',
+          group: 0,
+          location: 0
+        }
+      ]
+    } satisfies ShaderLayout
+  };
+  const sampled = device.createTexture({
+    width: 1,
+    height: 1,
+    format: 'rgba8unorm',
+    usage: Texture.SAMPLE
+  });
+  try {
+    expect(() =>
+      Model.createRenderExecutable(device, new GPURenderInputs({}), {
+        ...props,
+        graphOutputs: {bindings: {image: () => sampled}}
+      })
+    ).toThrow();
+    expect(
+      () => new Model(device, {...props, graphOutputs: {bindings: {image: image.view}}})
+    ).toThrow();
+    expect(image.destroyed).toBe(false);
+    expect(sampled.destroyed).toBe(false);
+  } finally {
+    sampled.destroy();
+    image.destroy();
   }
 });
 

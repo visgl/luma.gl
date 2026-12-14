@@ -79,7 +79,8 @@ test runner treats them as file filters.
 
 ```sh
 yarn test-node --no-coverage modules/graph/test/api/graph/graph-performance.node.spec.ts
-yarn test-headless --no-coverage modules/graph/test/api/graph/gpu-frame-benchmark.spec.ts modules/graph/test/api/graph/gpu-webgl-calculator-benchmark.spec.ts modules/graph/test/api/graph/gpu-executable-benchmark.spec.ts
+yarn test-headless --no-coverage modules/graph/test/api/graph/gpu-frame-benchmark.spec.ts modules/graph/test/api/graph/gpu-webgl-calculator-benchmark.spec.ts
+yarn test-browser-benchmarks modules/graph/test/api/graph/gpu-executable-benchmark.spec.ts
 ```
 
 The tests attach JSON to the Vitest results. Check device availability and skips before

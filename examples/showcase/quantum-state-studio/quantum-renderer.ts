@@ -228,7 +228,8 @@ export class QuantumStateRenderer {
 
   render(canvasContext: CanvasContext, timeMilliseconds: number): void {
     const framebuffer = canvasContext.getCurrentFramebuffer();
-    const [width, height] = canvasContext.getDrawingBufferSize();
+    if (!framebuffer) return;
+    const {width, height} = framebuffer;
     const bytes = new ArrayBuffer(32);
     new Uint32Array(bytes, 0, 4).set([
       this.selectedStep,

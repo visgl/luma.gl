@@ -14,7 +14,7 @@ Import GPU data, vectors, tables, graph operations, diagnostics, and kernels fro
 - `gpu-graph-algorithms`
 - `gpu-parse`
 - `gpu-vector-search`
-- `gpu-sfm`
+- `gpu-sfm` (requires the optional `ml-matrix` peer)
 - `gpu-dggs`
 - `gpu-physics`
 - `gpu-geometry`

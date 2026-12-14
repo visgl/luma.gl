@@ -6,11 +6,11 @@
 // / <reference types="@webgpu/types" />
 
 import type {TextureFormatDepthStencil, CanvasContextProps} from '../../api/index';
-import {CanvasContext, Texture, log} from '../../api/index';
+import {CanvasContext, Texture} from '../../api/index';
 import {WebGPUDevice} from './webgpu-device';
-import {WebGPUFramebuffer} from './resources/webgpu-framebuffer';
-import {WebGPUTexture} from './resources/webgpu-texture';
-import {getCpuHotspotProfiler, getTimestamp} from './helpers/cpu-hotspot-profiler';
+import type {WebGPUFramebuffer} from './resources/webgpu-framebuffer';
+import type {WebGPUTexture} from './resources/webgpu-texture';
+import {WebGPUCanvasAttachments} from './webgpu-canvas-attachments';
 
 /**
  * Holds a WebGPU Canvas Context
@@ -26,9 +26,7 @@ export class WebGPUCanvasContext extends CanvasContext {
 
   /** Configuration the application set on this canvas before luma.gl configured it, restored by `destroy()`. */
   private readonly previousConfiguration: GPUCanvasConfiguration | null;
-  private colorAttachment: WebGPUTexture | null = null;
-  private depthStencilAttachment: WebGPUTexture | null = null;
-  private framebuffer: WebGPUFramebuffer | null = null;
+  private readonly attachments: WebGPUCanvasAttachments;
 
   get [Symbol.toStringTag](): string {
     return 'WebGPUCanvasContext';
@@ -43,6 +41,7 @@ export class WebGPUCanvasContext extends CanvasContext {
     }
     this.device = device;
     this.handle = context;
+    this.attachments = new WebGPUCanvasAttachments(device, this.id, context, true);
     // An application sharing its GPUDevice may already render to this canvas
     this.previousConfiguration = context.getConfiguration();
 
@@ -54,18 +53,7 @@ export class WebGPUCanvasContext extends CanvasContext {
 
   /** Destroy any textures produced while configured and restore the canvas configuration luma.gl found. */
   override destroy(): void {
-    if (this.framebuffer) {
-      this.framebuffer.destroy();
-      this.framebuffer = null;
-    }
-    if (this.colorAttachment) {
-      this.colorAttachment.destroy();
-      this.colorAttachment = null;
-    }
-    if (this.depthStencilAttachment) {
-      this.depthStencilAttachment.destroy();
-      this.depthStencilAttachment = null;
-    }
+    this.attachments.destroy();
     // Return the canvas as luma.gl found it. Unconfiguring releases the canvas textures,
     // which would otherwise stay alive with an application-owned GPUDevice.
     if (this.previousConfiguration) {
@@ -80,10 +68,7 @@ export class WebGPUCanvasContext extends CanvasContext {
 
   /** @see https://www.w3.org/TR/webgpu/#canvas-configuration */
   _configureDevice(): void {
-    if (this.depthStencilAttachment) {
-      this.depthStencilAttachment.destroy();
-      this.depthStencilAttachment = null;
-    }
+    this.attachments.destroy();
 
     const requestedColorFormat = this.colorFormat || this.device.preferredColorFormat;
     const requestedConfiguration: GPUCanvasConfiguration = {
@@ -100,7 +85,6 @@ export class WebGPUCanvasContext extends CanvasContext {
           : Texture.RENDER_ATTACHMENT
     };
 
-    // Reconfigure the canvas size.
     this.handle.configure(requestedConfiguration);
 
     let configuredConfiguration = requestedConfiguration;
@@ -127,117 +111,29 @@ export class WebGPUCanvasContext extends CanvasContext {
     this.colorSpace = acceptedConfiguration?.colorSpace || configuredConfiguration.colorSpace;
     this.toneMapping =
       acceptedConfiguration?.toneMapping?.mode || configuredConfiguration.toneMapping?.mode;
-
-    this._createDepthStencilAttachment(this.device.preferredDepthFormat);
   }
+
+  // configure() discards the owner's current texture. Acquisition already sizes depth to color.
+  protected override _resizeDevice(): void {}
 
   /** Update framebuffer with properly resized "swap chain" texture views */
-  _getCurrentFramebuffer(
-    options: {depthStencilFormat?: TextureFormatDepthStencil | false} = {
-      depthStencilFormat: 'depth24plus'
-    }
-  ): WebGPUFramebuffer {
-    const profiler = getCpuHotspotProfiler(this.device);
-    const startTime = getTimestamp();
-    if (profiler) {
-      profiler.framebufferAcquireCount = (profiler.framebufferAcquireCount || 0) + 1;
-      profiler.activeDefaultFramebufferAcquireDepth =
-        (profiler.activeDefaultFramebufferAcquireDepth || 0) + 1;
-    }
-
-    try {
-      // Wrap the current canvas context texture in a luma.gl texture
-      const currentColorAttachment = this._getCurrentTexture();
-      // TODO - temporary debug code
-      if (
-        currentColorAttachment.width !== this.drawingBufferWidth ||
-        currentColorAttachment.height !== this.drawingBufferHeight
-      ) {
-        const [oldWidth, oldHeight] = this.getDrawingBufferSize();
-        this.drawingBufferWidth = currentColorAttachment.width;
-        this.drawingBufferHeight = currentColorAttachment.height;
-        log.log(
-          1,
-          `${this}: Resized to compensate for initial canvas size mismatch ${oldWidth}x${oldHeight} => ${this.drawingBufferWidth}x${this.drawingBufferHeight}px`
-        )();
-      }
-
-      // Resize the depth stencil attachment
-      if (options?.depthStencilFormat) {
-        this._createDepthStencilAttachment(options?.depthStencilFormat);
-      }
-
-      this.framebuffer ||= new WebGPUFramebuffer(this.device, {
-        id: `${this.id}#framebuffer`,
-        colorAttachments: [currentColorAttachment],
-        depthStencilAttachment: null
-      });
-      this.framebuffer._reinitialize(
-        currentColorAttachment.view,
-        options?.depthStencilFormat ? this.depthStencilAttachment?.view || null : null
-      );
-      return this.framebuffer;
-    } finally {
-      const acquireTimeMs = getTimestamp() - startTime;
-      if (profiler) {
-        profiler.activeDefaultFramebufferAcquireDepth =
-          (profiler.activeDefaultFramebufferAcquireDepth || 1) - 1;
-        profiler.framebufferAcquireTimeMs =
-          (profiler.framebufferAcquireTimeMs || 0) + acquireTimeMs;
-      }
-    }
+  _getCurrentFramebuffer(options?: {
+    depthStencilFormat?: TextureFormatDepthStencil | false;
+  }): WebGPUFramebuffer {
+    return this.attachments.acquire(options);
   }
 
-  // PRIMARY METHODS
-
-  /** Wrap the current canvas context texture in a luma.gl texture */
+  /** Wrap the current swap chain texture. */
   _getCurrentTexture(): WebGPUTexture {
-    const profiler = getCpuHotspotProfiler(this.device);
-    const currentTextureStartTime = profiler ? getTimestamp() : 0;
-    const handle = this.handle.getCurrentTexture();
-    if (profiler) {
-      profiler.currentTextureAcquireCount = (profiler.currentTextureAcquireCount || 0) + 1;
-      profiler.currentTextureAcquireTimeMs =
-        (profiler.currentTextureAcquireTimeMs || 0) + (getTimestamp() - currentTextureStartTime);
-    }
-    if (!this.colorAttachment) {
-      this.colorAttachment = this.device.createTexture({
-        id: `${this.id}#color-texture`,
-        handle,
-        format: this.colorFormat || this.device.preferredColorFormat,
-        width: handle.width,
-        height: handle.height
-      });
-      return this.colorAttachment;
-    }
-
-    this.colorAttachment._reinitialize(handle, {
-      handle,
-      format: this.colorFormat || this.device.preferredColorFormat,
-      width: handle.width,
-      height: handle.height
-    });
-    return this.colorAttachment;
+    return this.attachments.getCurrentTexture();
   }
 
-  /** We build render targets on demand (i.e. not when size changes but when about to render) */
-  _createDepthStencilAttachment(depthStencilFormat: TextureFormatDepthStencil): WebGPUTexture {
-    const needsNewDepthStencilAttachment =
-      !this.depthStencilAttachment ||
-      this.depthStencilAttachment.width !== this.drawingBufferWidth ||
-      this.depthStencilAttachment.height !== this.drawingBufferHeight ||
-      this.depthStencilAttachment.format !== depthStencilFormat;
-    if (needsNewDepthStencilAttachment) {
-      this.depthStencilAttachment?.destroy();
-      this.depthStencilAttachment = this.device.createTexture({
-        id: `${this.id}#depth-stencil-texture`,
-        usage: Texture.RENDER_ATTACHMENT | Texture.SAMPLE,
-        format: depthStencilFormat,
-        width: this.drawingBufferWidth,
-        height: this.drawingBufferHeight
-      });
-    }
-    return this.depthStencilAttachment!;
+  /** Acquire a matching depth texture on demand. */
+  _createDepthStencilAttachment(
+    format: TextureFormatDepthStencil,
+    size = {width: this.canvas.width, height: this.canvas.height}
+  ): WebGPUTexture {
+    return this.attachments.getDepthStencilAttachment(format, size);
   }
 }
 

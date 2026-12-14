@@ -130,8 +130,8 @@ async function measureFixture(fixture) {
   if (fixture.excludeModules) {
     for (const output of Object.values(buildResult.metafile.outputs)) {
       for (const [path, contribution] of Object.entries(output.inputs)) {
-        const name = path.split('/').pop().replace(/\.[jt]s$/, '');
-        if (contribution.bytesInOutput && fixture.excludeModules.includes(name)) {
+        const modulePath = path.replace(/\.[jt]s$/, '');
+        if (contribution.bytesInOutput && fixture.excludeModules.some(name => modulePath.endsWith('/' + name))) {
           throw new Error(fixture.name + ' retained ' + path);
         }
       }

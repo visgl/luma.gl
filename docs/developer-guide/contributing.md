@@ -68,11 +68,11 @@ queued changes against the current `master` and earlier queue entries. Its concu
 key uses the queue ref, keeping independent merge groups separate from PR runs.
 
 Queue runs include three general browser shards, two compute shards, Node tests,
-package builds, GPU presentation, lint, examples, and the website build. Native
-physics runs on PRs that change its inputs and on every master push. The nightly
-physics workflow also runs the two native shards and the full endurance matrix.
-Runs without physics execute the scheduled tests without coverage instrumentation.
-Coveralls receives the complete reports from runs that include physics.
+package builds, GPU presentation, lint, examples, and the website build. PRs that touch
+physics or its dependencies run selected physics regressions on Ubuntu using
+SwiftShader. PRs and merge groups run without coverage instrumentation and do
+not request macOS runners. Each master push runs the complete regular physics
+suite on one Mac and publishes combined browser and Node coverage to Coveralls.
 
 After merging the workflow preparation, a repository administrator can enable the queue
 for `master` in Settings → Branches (the existing protection rule), or in a branch ruleset:
@@ -243,7 +243,8 @@ diagnostic. On Linux, an X display is required; use
 without coverage instrumentation. The standard local headless suite includes the
 full-duration specs; release CI uses a separate group that excludes the endurance
 qualification. Scheduled and manually dispatched physics workflows run both the
-regular native physics shards and the full endurance matrix.
+regular native physics suite and the full endurance matrix on the same Mac.
+To qualify a branch before merging, dispatch **Physics endurance** on that branch.
 
 #### Benchmarks and visual checks
 

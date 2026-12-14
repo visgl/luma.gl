@@ -342,6 +342,7 @@ it('Light models draw with zero, one, and multiple relevant lights', async () =>
     const framebuffer = device
       .getDefaultCanvasContext()
       .getCurrentFramebuffer({depthStencilFormat: false});
+    if (!framebuffer) throw new Error('Expected a drawable test canvas');
 
     const pointLightModel = new PointLightModel(device, {
       lights: [{type: 'ambient', color: [255, 255, 255], intensity: 1}],
