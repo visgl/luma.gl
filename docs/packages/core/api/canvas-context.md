@@ -14,14 +14,12 @@ A `CanvasContext` connects a GPU `Device` to an `HTMLCanvasElement` or `Offscree
 
 ## Drawing a frame
 
-Acquire the current framebuffer once per draw, after any canvas changes. Use its dimensions for projection and viewport setup.
+Acquire the current framebuffer once per draw, after any canvas changes. The render pass defaults to the full target. Use the framebuffer dimensions for projection setup.
 
 ```ts
 const context = device.getDefaultCanvasContext();
 const framebuffer = context.getCurrentFramebuffer();
-const {width, height} = framebuffer;
 const pass = device.beginRenderPass({framebuffer});
-pass.setParameters({viewport: [0, 0, width, height]});
 // Draw here.
 pass.end();
 device.submit();
@@ -63,9 +61,7 @@ function draw() {
   const framebuffer = context.getCurrentFramebufferOrNull();
   if (!framebuffer) return;
 
-  const {width, height} = framebuffer;
   const pass = device.beginRenderPass({framebuffer});
-  pass.setParameters({viewport: [0, 0, width, height]});
   // Draw here.
   pass.end();
   device.submit();
