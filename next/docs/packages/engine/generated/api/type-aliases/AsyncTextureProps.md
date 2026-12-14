@@ -2,7 +2,7 @@
 
 > **AsyncTextureProps** = [`DynamicTextureProps`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/DynamicTextureProps.md)
 
-Defined in: [modules/engine/src/api/index.ts:260](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/index.ts#L260)
+Defined in: [modules/engine/src/api/index.ts:261](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/index.ts#L261)
 
 ## Deprecated[​](#deprecated "Direct link to Deprecated")
 

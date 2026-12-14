@@ -76,7 +76,7 @@ try {
 
 ## Combine compute and drawing[​](#combine-compute-and-drawing "Direct link to Combine compute and drawing")
 
-For a compiled program with the same inputs and result, record a calculation and its consumer in the same encoder. Here `addDownstreamCommands` records the application's draw.
+For a compiled program with the same inputs and result, record a calculation and its consumer in the same encoder. See [Draw GPU Graph outputs](https://luma.gl/next/docs/packages/engine/api/model.md#draw-gpu-graph-outputs) for a Model example that follows target replacements. Here `addDownstreamCommands` records the application's draw.
 
 ```
 const executable = compiledGraph.instantiate({inputs: {values, scale: 1}});

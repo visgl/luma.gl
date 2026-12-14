@@ -2,7 +2,7 @@
 
 > **GPUVectorModelProps** = `Omit`<`RenderPipelineProps`, `"vs"` | `"fs"` | `"bindings"`> & `object`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:123](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L123)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:124](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L124)
 
 ## Type Declaration[​](#type-declaration "Direct link to Type Declaration")
 
@@ -73,6 +73,12 @@ First vertex byte offset for WebGL indexed draws or first vertex for non-indexed
 > `optional` **geometry?**: [`GPUVectorGeometry`](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorGeometry.md) | `null`
 
 GPU-only mesh inputs, indices, and topology.
+
+### graphOutputs?[​](#graphoutputs "Direct link to graphOutputs?")
+
+> `optional` **graphOutputs?**: [`ModelGraphOutputs`](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/ModelGraphOutputs.md)
+
+Borrow graph attributes and shader bindings, resolving replaceable outputs before drawing.
 
 ### indexBuffer?[​](#indexbuffer "Direct link to indexBuffer?")
 

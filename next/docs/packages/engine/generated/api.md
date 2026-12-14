@@ -147,6 +147,7 @@
 * [MeshSimplificationOptions](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/MeshSimplificationOptions.md)
 * [MeshSimplificationResult](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/MeshSimplificationResult.md)
 * [ModelDrawOptions](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/ModelDrawOptions.md)
+* [ModelGraphOutputs](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/ModelGraphOutputs.md)
 * [ModelProps](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/ModelProps.md)
 * [MorphTargetAttributes](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/MorphTargetAttributes.md)
 * [OrbitControlsProps](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/OrbitControlsProps.md)

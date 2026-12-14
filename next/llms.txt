@@ -636,14 +636,14 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Class: GPUTableGeometry](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUTableGeometry.md): Defined in30
 - [Class: GPUTableModel](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUTableModel.md): Defined in86
 - [Class: GPUVectorGeometry](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorGeometry.md): Defined in27
-- [Class: GPUVectorModel](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md): Defined in211
+- [Class: GPUVectorModel](https://luma.gl/next/docs/packages/engine/generated/api/classes/GPUVectorModel.md): Defined in214
 - [Class: HTMLTexture](https://luma.gl/next/docs/packages/engine/generated/api/classes/HTMLTexture.md): Defined in44
 - [Class: IcoSphereGeometry](https://luma.gl/next/docs/packages/engine/generated/api/classes/IcoSphereGeometry.md): Defined in99
 - [Class: Interactivity](https://luma.gl/next/docs/packages/engine/generated/api/classes/Interactivity.md): Defined in128
 - [Class: KeyFrames<T>](https://luma.gl/next/docs/packages/engine/generated/api/classes/KeyFrames.md): Defined in9
 - [Class: LegacyPickingManager](https://luma.gl/next/docs/packages/engine/generated/api/classes/LegacyPickingManager.md): Defined in13
 - [Class: MixerAnimationClip](https://luma.gl/next/docs/packages/engine/generated/api/classes/MixerAnimationClip.md): Defined in104
-- [Class: Model](https://luma.gl/next/docs/packages/engine/generated/api/classes/Model.md): Defined in34
+- [Class: Model](https://luma.gl/next/docs/packages/engine/generated/api/classes/Model.md): Defined in35
 - [Class: OrbitControls](https://luma.gl/next/docs/packages/engine/generated/api/classes/OrbitControls.md): Defined in69
 - [Class: PickingManager](https://luma.gl/next/docs/packages/engine/generated/api/classes/PickingManager.md): Defined in105
 - [Class: PlaneGeometry](https://luma.gl/next/docs/packages/engine/generated/api/classes/PlaneGeometry.md): Defined in156
@@ -787,6 +787,7 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Type Alias: MeshSimplificationOptions](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/MeshSimplificationOptions.md): MeshSimplificationOptions = object
 - [Type Alias: MeshSimplificationResult](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/MeshSimplificationResult.md): MeshSimplificationResult = object
 - [Type Alias: ModelDrawOptions](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/ModelDrawOptions.md): ModelDrawOptions = object
+- [Type Alias: ModelGraphOutputs](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/ModelGraphOutputs.md): ModelGraphOutputs = object
 - [Type Alias: ModelProps](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/ModelProps.md): ModelProps = Omit\ & object
 - [Type Alias: MorphTargetAttributes](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/MorphTargetAttributes.md): MorphTargetAttributes = object
 - [Type Alias: OrbitControlsProps](https://luma.gl/next/docs/packages/engine/generated/api/type-aliases/OrbitControlsProps.md): OrbitControlsProps = object

@@ -183,6 +183,75 @@ Create the model once before the first frame. Keep the model until you submit th
 
 Call `model.destroy()` after the last submission. Keep shared buffers available until all models finish using them.
 
+### Draw GPU Graph outputs[​](#draw-gpu-graph-outputs "Direct link to Draw GPU Graph outputs")
+
+A particle update can write the angles that the vertex shader reads in the same frame. Use a getter when [persistent execution](https://luma.gl/next/docs/packages/graph/api/gpu-graph-executable.md) can replace the output with `rebind()`. For fixed resources, pass the vector directly.
+
+```
+const model = new Model(device, {
+
+  ...particleProps,
+
+  graphOutputs: {bindings: {angles: () => executable.outputs.angles}}
+
+});
+
+
+
+// Each frame
+
+const encoder = device.createCommandEncoder();
+
+try {
+
+  executable.encode(encoder);
+
+  model.predraw(encoder);
+
+  const pass = encoder.beginRenderPass({framebuffer});
+
+  model.draw(pass);
+
+  pass.end();
+
+  device.submit(encoder.finish());
+
+} finally {
+
+  encoder.destroy();
+
+}
+```
+
+* `graphOutputs.attributes` maps shader names to vertex or instance vectors. For example, `{positions: () => executable.outputs.positions}` follows compatible target replacements. Use vertex-capable buffers and aligned chunk boundaries. Set `inferDrawCount` to `'vertex'` or `'instance'` for automatic per-chunk counts. This group occupies the `attributeVectors` slot. Conventional attributes can supply other names.
+* `graphOutputs.bindings` accepts a texture, texture view, single-chunk vector or individual `GPUData` chunk. The shader layout selects uniform or storage access. Use a dense, nonempty range with the corresponding buffer usage and device offset alignment. For uniforms, supply a compatible output target with `Buffer.UNIFORM` usage and the shader's uniform layout. Graph-created vectors normally have storage and vertex usage. Select chunks explicitly for storage bindings spanning several batches.
+* Sampled textures require `Texture.SAMPLE` and storage textures require `Texture.STORAGE`, including when binding a view. Each attribute must have a single source.
+* The model borrows every graph resource, including textures. Keep the producer and its resources live through submission. Destroy the model before releasing the executable. The application owns the encoder and submission. No intermediate readback is required.
+
+### Render inside a graph[​](#render-inside-a-graph "Direct link to Render inside a graph")
+
+Use the same `GPURenderInputs` instance for a render node's `inputs` and `Model.createRenderExecutable(device, inputs, props)`. The node derives dependencies from that plan. The helper adds its attribute layouts to the model, resolves current resources and calls `predraw` before the graph opens the pass. The compiled node owns the model.
+
+```
+const inputs = new GPURenderInputs({attributes: {color: {source: colorView}}});
+
+const node = {
+
+  type: 'render' as const,
+
+  id: 'points',
+
+  inputs,
+
+  attachments,
+
+  compile: () => Model.createRenderExecutable(device, inputs, pointProps)
+
+};
+```
+
+`Model.createRenderExecutable` rejects `graphOutputs`. Reserve `graphOutputs` for draws outside the graph where the caller orders computation and rendering.
+
 ## Types[​](#types "Direct link to Types")
 
 ### `ModelProps`[​](#modelprops "Direct link to modelprops")
@@ -205,6 +274,7 @@ Call `model.destroy()` after the last submission. Keep shared buffers available 
 | `geometry?`                     | `GPUVectorGeometry \| Geometry \| GPUGeometry \| null`                                   | Geometry source for attributes and indices.                                                                                                            |
 | `sourceGeometry?`               | `Geometry`                                                                               | Original CPU geometry for an adapted GPU geometry.                                                                                                     |
 | `material?`                     | `Material`                                                                               | Supplies uniforms and bindings for group 3.                                                                                                            |
+| `graphOutputs?`                 | `ModelGraphOutputs`                                                                      | Borrow graph vectors as attributes, or bind dense buffer ranges, textures and views by shader name.                                                    |
 | `attributeVectors?`             | `GPUVectorModelAttributes`                                                               | Additional vectors and constants.                                                                                                                      |
 | `inferDrawCount?`               | `'vertex' \| 'instance' \| 'no'`                                                         | Select the count to get from vector lengths. The default is `'no'`.                                                                                    |
 | `enforceMatchingVectorLengths?` | `boolean`                                                                                | Require matching lengths and chunks. The default is `true`.                                                                                            |
