@@ -2,7 +2,7 @@
 
 > **encodeSceneCapturePass**<`Frame`, `Target`, `DrawResult`>(`definition`, `options`): `DrawResult`
 
-Defined in: [modules/engine/src/api/passes/scene-capture-pass.ts:29](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/passes/scene-capture-pass.ts#L29)
+Defined in: [modules/engine/src/api/passes/scene-capture-pass.ts:36](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/passes/scene-capture-pass.ts#L36)
 
 Records a capture pass and returns its synchronous draw result.
 

@@ -665,6 +665,7 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Class: TorusGeometry](https://luma.gl/next/docs/packages/engine/generated/api/classes/TorusGeometry.md): Defined in27
 - [Class: TruncatedConeGeometry](https://luma.gl/next/docs/packages/engine/generated/api/classes/TruncatedConeGeometry.md): Defined in106
 - [Class: VideoTexture](https://luma.gl/next/docs/packages/engine/generated/api/classes/VideoTexture.md): Defined in35
+- [Function: addSceneCapturePass()](https://luma.gl/next/docs/packages/engine/generated/api/functions/addSceneCapturePass.md): addSceneCapturePass\(graph, definition, options): void
 - [Function: applyMorphTargets()](https://luma.gl/next/docs/packages/engine/generated/api/functions/applyMorphTargets.md): applyMorphTargets(baseAttributes, targets, weights): MorphTargetAttributes
 - [Function: bakeScenegraphGPUAnimation()](https://luma.gl/next/docs/packages/engine/generated/api/functions/bakeScenegraphGPUAnimation.md): bakeScenegraphGPUAnimation(namedParameters): ScenegraphGPUAnimationPlayback
 - [Function: cancelAnimationFramePolyfill()](https://luma.gl/next/docs/packages/engine/generated/api/functions/cancelAnimationFramePolyfill.md): cancelAnimationFramePolyfill(timerId): void

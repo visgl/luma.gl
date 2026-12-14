@@ -2,7 +2,7 @@
 
 > **SceneCapturePassDefinition**<`Frame`, `Target`, `DrawResult`> = `object`
 
-Defined in: [modules/engine/src/api/passes/scene-capture-pass.ts:13](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/passes/scene-capture-pass.ts#L13)
+Defined in: [modules/engine/src/api/passes/scene-capture-pass.ts:20](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/passes/scene-capture-pass.ts#L20)
 
 A scene draw into a named framebuffer. The scene owns the framebuffer and its attachments, so a definition can run against different views or slices on each frame.
 
@@ -26,7 +26,7 @@ A scene draw into a named framebuffer. The scene owns the framebuffer and its at
 
 > **draw**: (`renderPass`, `frame`) => `DrawResult`
 
-Defined in: [modules/engine/src/api/passes/scene-capture-pass.ts:25](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/passes/scene-capture-pass.ts#L25)
+Defined in: [modules/engine/src/api/passes/scene-capture-pass.ts:32](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/passes/scene-capture-pass.ts#L32)
 
 Records geometry using the active render pass.
 
@@ -50,7 +50,7 @@ Records geometry using the active render pass.
 
 > `optional` **getPassProps?**: (`frame`) => `SceneCapturePassProps`
 
-Defined in: [modules/engine/src/api/passes/scene-capture-pass.ts:21](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/passes/scene-capture-pass.ts#L21)
+Defined in: [modules/engine/src/api/passes/scene-capture-pass.ts:28](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/passes/scene-capture-pass.ts#L28)
 
 Frame-dependent settings, such as a slice scissor rectangle or attachment clear value.
 
@@ -70,7 +70,7 @@ Frame-dependent settings, such as a slice scissor rectangle or attachment clear 
 
 > **name**: `string`
 
-Defined in: [modules/engine/src/api/passes/scene-capture-pass.ts:15](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/passes/scene-capture-pass.ts#L15)
+Defined in: [modules/engine/src/api/passes/scene-capture-pass.ts:22](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/passes/scene-capture-pass.ts#L22)
 
 Default GPU command label. A caller can supply a label for a particular view.
 
@@ -80,7 +80,7 @@ Default GPU command label. A caller can supply a label for a particular view.
 
 > `optional` **pass?**: `SceneCapturePassProps`
 
-Defined in: [modules/engine/src/api/passes/scene-capture-pass.ts:19](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/passes/scene-capture-pass.ts#L19)
+Defined in: [modules/engine/src/api/passes/scene-capture-pass.ts:26](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/passes/scene-capture-pass.ts#L26)
 
 Static attachment clear, load, and access settings.
 
@@ -90,7 +90,7 @@ Static attachment clear, load, and access settings.
 
 > `optional` **prepare?**: (`commandEncoder`, `frame`) => `void`
 
-Defined in: [modules/engine/src/api/passes/scene-capture-pass.ts:23](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/passes/scene-capture-pass.ts#L23)
+Defined in: [modules/engine/src/api/passes/scene-capture-pass.ts:30](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/passes/scene-capture-pass.ts#L30)
 
 Prepare GPU resources before the render pass opens.
 
@@ -114,6 +114,6 @@ Prepare GPU resources before the render pass opens.
 
 > **target**: `Target`
 
-Defined in: [modules/engine/src/api/passes/scene-capture-pass.ts:17](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/passes/scene-capture-pass.ts#L17)
+Defined in: [modules/engine/src/api/passes/scene-capture-pass.ts:24](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/passes/scene-capture-pass.ts#L24)
 
 Name of the framebuffer bound for this draw.

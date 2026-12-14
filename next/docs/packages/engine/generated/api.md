@@ -214,6 +214,7 @@
 
 ## Functions[​](#functions "Direct link to Functions")
 
+* [addSceneCapturePass](https://luma.gl/next/docs/packages/engine/generated/api/functions/addSceneCapturePass.md)
 * [applyMorphTargets](https://luma.gl/next/docs/packages/engine/generated/api/functions/applyMorphTargets.md)
 * [bakeScenegraphGPUAnimation](https://luma.gl/next/docs/packages/engine/generated/api/functions/bakeScenegraphGPUAnimation.md)
 * [cancelAnimationFramePolyfill](https://luma.gl/next/docs/packages/engine/generated/api/functions/cancelAnimationFramePolyfill.md)

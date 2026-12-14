@@ -2,8 +2,15 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, type Device, type RenderBundle} from '@luma.gl/core/api';
-import {AnimationLoopTemplate, Computation, Model, type AnimationProps} from '@luma.gl/engine/api';
+import {Buffer, Texture, type Device, type RenderBundle} from '@luma.gl/core/api';
+import {gpuEffects, fxaaEffect} from '@luma.gl/engine/effects';
+import {
+  addSceneCapturePass,
+  AnimationLoopTemplate,
+  Computation,
+  Model,
+  type AnimationProps
+} from '@luma.gl/engine/api';
 import {
   DrawCommandBuffer,
   GPUReadbackRing,
@@ -40,7 +47,7 @@ import {
 
 export const title = 'GPU Scene Graph Explorer';
 export const description =
-  'A conventional CPU scene hierarchy feeds generic GPU visibility, resource groups, picking, indirect drawing, and measurable mutation.';
+  'A conventional CPU scene hierarchy feeds generic GPU visibility, resource groups, picking, indirect drawing, FXAA, and measurable mutation.';
 
 const STORAGE_USAGE = Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST;
 const VIEW_BYTE_LENGTH = 32;
@@ -52,7 +59,9 @@ type SceneGraphResources = {
   scene: GPUScene;
   commands: DrawCommandBuffer;
   bundle: RenderBundle;
-  ownedBuffers: Buffer[];
+  ownedBuffers: Map<string, Buffer>;
+  width: number;
+  height: number;
   visibility: Buffer;
   visibleCount: Buffer;
   groupCounts: Buffer;
@@ -113,7 +122,8 @@ export default class GPUSceneGraphAnimationLoopTemplate extends AnimationLoopTem
         ]
       }
     });
-    this.resources = this.createResources();
+    const [width, height] = device.getDefaultCanvasContext().getDrawingBufferSize();
+    this.resources = this.createResources(Math.max(1, width), Math.max(1, height));
     this.panels = new ExamplePanelManager({
       panel: makeHtmlCustomPanel({
         id: 'scene-graph-controls',
@@ -134,6 +144,18 @@ export default class GPUSceneGraphAnimationLoopTemplate extends AnimationLoopTem
   }
 
   override onRender({device}: Pick<AnimationProps, 'device'>): void {
+    if (device.isLost) return;
+    const canvasContext = device.getDefaultCanvasContext();
+    // Acquisition resolves pending resizes and skips empty canvases.
+    const framebuffer = canvasContext.getCurrentFramebuffer({depthStencilFormat: false});
+    if (!framebuffer) return;
+    const target = framebuffer.colorAttachments[0].texture;
+    const {width, height} = target;
+    if (width !== this.resources.width || height !== this.resources.height) {
+      const previous = this.resources;
+      this.resources = this.createResources(width, height, previous);
+      previous.compiled.destroy();
+    }
     this.writeView();
     this.resources.pickResult.write(Uint32Array.of(GPU_SCENE_INVALID_REFERENCE));
     const request = new ArrayBuffer(16);
@@ -142,7 +164,10 @@ export default class GPUSceneGraphAnimationLoopTemplate extends AnimationLoopTem
       new Uint32Array(request)[2] = 1;
     }
     this.resources.pickRequest.write(new Uint8Array(request));
-    const encoding = this.resources.compiled.encode(device.commandEncoder, {parameters: undefined});
+    const encoding = this.resources.compiled.encode(device.commandEncoder, {
+      parameters: undefined,
+      frameTextures: {display: {texture: target, frameId: this.frameIndex}}
+    });
     this.graphInspector.recordEncoding(this.resources.compiled.id, encoding);
     if (this.pendingPick) {
       const ticket = this.readbackRing.tryAcquire();
@@ -170,43 +195,53 @@ export default class GPUSceneGraphAnimationLoopTemplate extends AnimationLoopTem
     this.resources.bundle.destroy();
     this.resources.commands.destroy();
     this.resources.scene.destroy();
-    for (const buffer of this.resources.ownedBuffers) buffer.destroy();
+    for (const buffer of this.resources.ownedBuffers.values()) buffer.destroy();
     this.readbackRing.destroy();
     this.model.destroy();
     this.viewUniforms.destroy();
   }
 
-  private createResources(): SceneGraphResources {
-    const scene = makeGPUSceneFromCPUScene(this.device, {
-      id: 'scene-graph',
-      roots: makeSceneGraphRoots(),
-      getChildren: node => node.children,
-      getRecord: node => node.record ?? null,
-      capacity: SCENE_GRAPH_CAPACITY
-    });
+  private createResources(
+    width: number,
+    height: number,
+    previous?: SceneGraphResources
+  ): SceneGraphResources {
+    const scene =
+      previous?.scene ??
+      makeGPUSceneFromCPUScene(this.device, {
+        id: 'scene-graph',
+        roots: makeSceneGraphRoots(),
+        getChildren: node => node.children,
+        getRecord: node => node.record ?? null,
+        capacity: SCENE_GRAPH_CAPACITY
+      });
     const graph = new GPUCommandGraph<void>(this.device, {id: 'scene-graph-command-graph'});
     const source = scene.importToGraph(graph);
     const view = graph.importBuffer(
       {id: 'view', byteLength: this.viewUniforms.byteLength, usage: this.viewUniforms.usage},
       this.viewUniforms
     );
-    const commands = new DrawCommandBuffer(this.device, {
-      id: 'scene-graph-draws',
-      type: 'draw',
-      commands: Array.from({length: SCENE_GRAPH_CAPACITY}, () => ({
-        vertexCount: 6,
-        instanceCount: 0
-      }))
-    });
-    const commandViews = commands.importToGraph(graph);
-    const ownedBuffers: Buffer[] = [];
-    const makeUint32 = (identifier: string, length: number): OwnedUint32 => {
-      const buffer = this.device.createBuffer({
-        id: `scene-graph-${identifier}`,
-        data: new Uint32Array(length),
-        usage: STORAGE_USAGE
+    const commands =
+      previous?.commands ??
+      new DrawCommandBuffer(this.device, {
+        id: 'scene-graph-draws',
+        type: 'draw',
+        commands: Array.from({length: SCENE_GRAPH_CAPACITY}, () => ({
+          vertexCount: 6,
+          instanceCount: 0
+        }))
       });
-      ownedBuffers.push(buffer);
+    const commandViews = commands.importToGraph(graph);
+    const ownedBuffers = previous?.ownedBuffers ?? new Map<string, Buffer>();
+    const makeUint32 = (identifier: string, length: number): OwnedUint32 => {
+      const buffer =
+        ownedBuffers.get(identifier) ??
+        this.device.createBuffer({
+          id: `scene-graph-${identifier}`,
+          data: new Uint32Array(length),
+          usage: STORAGE_USAGE
+        });
+      ownedBuffers.set(identifier, buffer);
       const handle = graph.importBuffer(
         {id: identifier, byteLength: buffer.byteLength, usage: buffer.usage},
         buffer
@@ -328,38 +363,62 @@ export default class GPUSceneGraphAnimationLoopTemplate extends AnimationLoopTem
       }
     });
 
-    const encoder = this.device.createRenderBundleEncoder({
-      id: 'scene-graph-render-bundle',
-      colorAttachmentFormats: [this.device.preferredColorFormat],
-      depthStencilAttachmentFormat: 'depth24plus'
-    });
-    encoder.setPipeline(this.model.pipeline);
-    encoder.setVertexArray(this.model.vertexArray);
-    encoder.setBindings({records: scene.recordBuffer, view: this.viewUniforms});
-    for (let commandIndex = 0; commandIndex < commands.capacity; commandIndex++) {
-      commands.draw(encoder, commandIndex);
-    }
-    const bundle = encoder.finish();
-    graph.addRenderPass({
-      id: 'scene-graph-render',
-      resources: [
-        {buffer: source.records, usage: 'storage-read'},
-        {buffer: view, usage: 'uniform'},
-        {buffer: commandViews.buffer, usage: 'indirect'}
-      ],
-      compile: () => ({
-        getRenderPassProps: () => ({
-          id: 'scene-graph-render',
-          clearColor: [0.012, 0.018, 0.035, 1],
-          clearDepth: false,
-          clearStencil: false
-        }),
-        encode: ({renderPass}) => renderPass.executeBundles([bundle])
+    const bundle = previous?.bundle ?? this.createBundle(scene, commands);
+    const color = graph.createTextureView(
+      graph.createTransientTexture({
+        id: 'scene-color',
+        width,
+        height,
+        format: this.device.preferredColorFormat,
+        usage: Texture.RENDER | Texture.SAMPLE
       })
+    );
+    const depth = graph.createTextureView(
+      graph.createTransientTexture({
+        id: 'scene-depth',
+        width,
+        height,
+        format: 'depth24plus',
+        usage: Texture.RENDER
+      })
+    );
+    const display = graph.createTextureView(
+      graph.importFrameTexture({
+        id: 'display',
+        width,
+        height,
+        format: this.device.preferredColorFormat,
+        usage: Texture.RENDER
+      })
+    );
+    addSceneCapturePass(
+      graph,
+      {
+        name: 'scene-graph-render',
+        target: 'scene',
+        pass: {clearColor: [0.012, 0.018, 0.035, 1], clearDepth: 1, clearStencil: false},
+        draw: renderPass => renderPass.executeBundles([bundle])
+      },
+      {
+        targets: {scene: {colorAttachments: [color], depthStencilAttachment: depth}},
+        resources: [
+          {buffer: source.records, usage: 'storage-read'},
+          {buffer: view, usage: 'uniform'},
+          {buffer: commandViews.buffer, usage: 'indirect'}
+        ]
+      }
+    );
+    graph.add(gpuEffects, {
+      id: 'scene-antialias',
+      input: color,
+      output: display,
+      effects: [fxaaEffect]
     });
     const compiled = graph.compile();
     this.graphInspector.registerGraph(compiled);
     return {
+      width,
+      height,
       compiled,
       scene,
       commands,
@@ -371,6 +430,21 @@ export default class GPUSceneGraphAnimationLoopTemplate extends AnimationLoopTem
       pickRequest: pickRequest.buffer,
       pickResult: pickResult.buffer
     };
+  }
+
+  private createBundle(scene: GPUScene, commands: DrawCommandBuffer): RenderBundle {
+    const encoder = this.device.createRenderBundleEncoder({
+      id: 'scene-graph-render-bundle',
+      colorAttachmentFormats: [this.device.preferredColorFormat],
+      depthStencilAttachmentFormat: 'depth24plus'
+    });
+    encoder.setPipeline(this.model.pipeline);
+    encoder.setVertexArray(this.model.vertexArray);
+    encoder.setBindings({records: scene.recordBuffer, view: this.viewUniforms});
+    for (let commandIndex = 0; commandIndex < commands.capacity; commandIndex++) {
+      commands.draw(encoder, commandIndex);
+    }
+    return encoder.finish();
   }
 
   private writeView(): void {
@@ -385,7 +459,7 @@ export default class GPUSceneGraphAnimationLoopTemplate extends AnimationLoopTem
     const host = root.querySelector<HTMLElement>('[data-scene-graph-inspector]')!;
     this.inspectorPanel = new GPUCommandGraphInspectorPanel(host, {
       inspector: this.graphInspector,
-      graphLabels: {[this.resources.compiled.id]: 'Hierarchy → scene → visibility → draw'}
+      graphLabels: {[this.resources.compiled.id]: 'Hierarchy → scene → visibility → draw → FXAA'}
     });
     this.inspectorPanel.update(this.graphInspector.getSnapshot(), this.resources.compiled.id);
     root.addEventListener('change', this.handleControlChange);
