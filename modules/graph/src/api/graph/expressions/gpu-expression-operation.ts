@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {planExpressionStep} from '../compiler/gpu-expression-validation';
+import {planExpressionStep, resolveExpressionShape} from '../compiler/gpu-expression-validation';
 import {planExpressionFusion} from '../compiler/gpu-expression-fusion';
 import {planStateUpdate} from '../compiler/gpu-state-update';
 import {GPUExpressionKernel} from './gpu-expression-kernel';
@@ -58,7 +58,12 @@ export class GPUExpressionOperation extends GPUExpressionStep {
 /** Describe a named numeric graph expression. */
 export const gpuExpression = {
   /** @internal */
-  [expressionPlanner]: {planExpressionStep, planExpressionFusion, planStateUpdate},
+  [expressionPlanner]: {
+    planExpressionStep,
+    resolveExpressionShape,
+    planExpressionFusion,
+    planStateUpdate
+  },
   /** Backend-specific compiled kernel implementations. */
   lowerWebGPU: GPUExpressionKernel,
   lowerWebGL: WebGLExpressionKernel,

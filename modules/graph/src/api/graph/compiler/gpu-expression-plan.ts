@@ -144,6 +144,12 @@ export class GPUExpressionProgram {
   readonly outputs: readonly string[];
   readonly scalars: readonly GPUGraphScalar[];
   readonly vectors: readonly GPUGraphVector[];
+  /** Reuse the vector index when resolving binding shapes across invocations. */
+  private readonly vectorDeclarations: ReadonlyMap<string, GPUGraphVector>;
+  /** Expression results can be supplied only as output targets. */
+  private readonly expressionOutputs = new Set<string>();
+  /** Vector targets written by at least one operation in this program. */
+  private readonly writableVectors = new Set<string>();
   readonly textures: readonly GPUGraphTexture[];
 
   /** Permit non-packed WebGPU storage only when every use supports the layout. */
@@ -169,6 +175,7 @@ export class GPUExpressionProgram {
     const program = resolveGPUGraphDeclarations(source, this.operationContracts);
     this.scalars = program.scalars;
     this.vectors = program.vectors;
+    this.vectorDeclarations = new Map(this.vectors.map(vector => [vector.id, vector]));
     this.textures = program.textures;
     this.hierarchy = program.operationTree;
     this.operations = program.operations.flatMap(flattenGroups);
@@ -215,6 +222,8 @@ export class GPUExpressionProgram {
         }
         for (const use of contract.values) {
           const name = getGPUOperationValueName(use.value);
+          if (use.access !== 'read' && this.vectorDeclarations.has(name))
+            this.writableVectors.add(name);
           if (use.access !== 'read' && this.scalars.some(value => value.id === name))
             scalarProducers.set(
               name,
@@ -228,7 +237,7 @@ export class GPUExpressionProgram {
         );
       }
     }
-    const producers = new Set<string>();
+    const producers = this.expressionOutputs;
     for (const operation of expressions) {
       if (producers.has(operation.output))
         throw new Error(`Multiple expression writers for ${operation.output}`);
@@ -467,8 +476,7 @@ export class GPUExpressionProgram {
       if (
         deferStorage &&
         !this.outputs.includes(name) &&
-        (omitted?.has(name) ||
-          this.vectors.some(vector => vector.id === name && vector.role === 'value'))
+        (omitted?.has(name) || this.vectorDeclarations.get(name)?.role === 'value')
       ) {
         transientVectors.set(name, {
           length: chunkLengths.reduce((sum, count) => sum + count, 0),
@@ -480,7 +488,7 @@ export class GPUExpressionProgram {
         values.set(name, output);
       }
     };
-    const produced = new Set(this.expressions.map(plan => plan.operation.output));
+    const {expressionOutputs: produced, writableVectors} = this;
     const targets = new Map<string, GPUVector>();
     for (const [name, target] of Object.entries(options.outputTargets ?? {})) {
       if (this.textures.some(texture => texture.id === name)) continue;
@@ -491,25 +499,13 @@ export class GPUExpressionProgram {
       }
       targets.set(name, target);
     }
-    const writableVectors = new Set(
-      [...this.contracts.values()].flatMap(contract =>
-        contract.values
-          .filter(
-            use =>
-              use.access !== 'read' &&
-              this.vectors.some(vector => vector.id === getGPUOperationValueName(use.value))
-          )
-          .map(use => getGPUOperationValueName(use.value))
-      )
-    );
-
     const readVectors = new Set<string>();
     try {
       for (const [name, binding] of Object.entries(bindings)) {
         if (this.textures.some(texture => texture.id === name)) continue;
         if (produced.has(name)) throw new Error(`Use outputTargets for expression output ${name}`);
         const scalar = this.scalars.find(value => value.id === name);
-        const vector = this.vectors.find(value => value.id === name);
+        const vector = this.vectorDeclarations.get(name);
         if (scalar) {
           validateGraphScalar(name, scalar.format, binding);
         } else if (vector) {
@@ -525,6 +521,7 @@ export class GPUExpressionProgram {
         } else throw new Error(`Undeclared binding ${name}`);
         values.set(name, binding as GPUVector | number);
       }
+      let expressionIndex = 0;
       for (const [index, operation] of this.bindingOperations.entries()) {
         if (operation instanceof GPUCopyOperation) {
           const source = textures.getInfo(operation.input);
@@ -555,9 +552,7 @@ export class GPUExpressionProgram {
             if (!device.features.has(feature)) throw new Error(`Operation requires ${feature}`);
           for (const use of contract?.values ?? []) {
             if (use.access === 'read') continue;
-            const declaration = this.vectors.find(
-              vector => vector.id === getGPUOperationValueName(use.value)
-            );
+            const declaration = this.vectorDeclarations.get(getGPUOperationValueName(use.value));
             if (!declaration) continue;
             const existing = values.get(declaration.id);
             const target =
@@ -612,46 +607,15 @@ export class GPUExpressionProgram {
           }
           continue;
         }
-        const plan = this.expressions.find(expression => expression.operation === operation)!;
-        const vectorInputs: GPUExpressionVectorShape[] = [];
-        for (const name of plan.references) {
-          const value = values.get(name);
-          if (
-            value === undefined &&
-            !transientVectors.has(name) &&
-            !plan.gpuScalarInputs.includes(name)
-          )
-            throw new Error(`Missing execution binding ${name}`);
-          const shape = getShape(name);
-          if (shape && this.vectors.some(vector => vector.id === name)) vectorInputs.push(shape);
-        }
-        const declaration = this.vectors.find(value => value.id === plan.operation.output);
-
-        const template = vectorInputs[0];
-        const chunkLengths = declaration
-          ? (template?.chunkLengths ??
-            declaration.chunkLengths ??
-            (declaration.length === undefined ? undefined : [declaration.length]))
-          : [1];
-        if (!chunkLengths) throw new Error(`Cannot infer length of ${plan.operation.output}`);
-        for (const vector of vectorInputs) {
-          if (
-            vector.chunkLengths.length !== chunkLengths.length ||
-            vector.chunkLengths.some((length, index) => length !== chunkLengths[index])
-          )
-            throw new Error(
-              `Expression ${plan.operation.id} requires matching vector chunk boundaries`
-            );
-        }
-        const length = chunkLengths.reduce((total, count) => total + count, 0);
-        if (declaration?.length !== undefined && declaration.length !== length)
-          throw new Error(`Length constraint failed for ${declaration.id}`);
-        if (
-          declaration?.chunkLengths &&
-          (declaration.chunkLengths.length !== chunkLengths.length ||
-            declaration.chunkLengths.some((count, index) => count !== chunkLengths[index]))
-        )
-          throw new Error(`Chunk constraint failed for ${declaration.id}`);
+        // Plans follow binding order, even when lowering later fuses or reorders expressions.
+        const plan = this.expressions[expressionIndex++];
+        const planner = operation.definition[expressionPlanner];
+        const {length, chunkLengths} = planner.resolveExpressionShape(
+          plan,
+          this.vectorDeclarations,
+          values,
+          getShape
+        );
         const target = targets.get(plan.operation.output);
         if (target) {
           validateVector(device, target, plan.format, length, chunkLengths);
