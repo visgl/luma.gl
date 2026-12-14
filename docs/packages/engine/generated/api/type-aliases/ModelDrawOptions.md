@@ -2,7 +2,7 @@
 
 > **ModelDrawOptions** = `object`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:116](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L116)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:117](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L117)
 
 Per-draw overrides shared by Model and GPUVectorModel.
 
@@ -12,7 +12,7 @@ Per-draw overrides shared by Model and GPUVectorModel.
 
 > `optional` **pipelineParameters?**: `RenderPipelineParameters`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:118](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L118)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:119](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L119)
 
 Fixed pipeline state scoped to this draw and its internal batches.
 
@@ -22,6 +22,6 @@ Fixed pipeline state scoped to this draw and its internal batches.
 
 > `optional` **renderPassParameters?**: `RenderPassParameters`
 
-Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:120](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L120)
+Defined in: [modules/engine/src/api/model/gpu-vector-model.ts:121](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/model/gpu-vector-model.ts#L121)
 
 Dynamic render-pass state scoped to this draw and its internal batches.

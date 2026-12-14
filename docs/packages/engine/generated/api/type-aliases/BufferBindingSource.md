@@ -2,6 +2,6 @@
 
 > **BufferBindingSource** = `Buffer` | [`DynamicBuffer`](https://luma.gl/docs/packages/engine/generated/api/classes/DynamicBuffer.md)
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:16
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:17
 
 Buffer-like source accepted by dynamic buffer range helpers.

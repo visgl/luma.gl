@@ -69,6 +69,8 @@ const animationLoop = new AnimationLoop({
 
     const framebuffer = canvasContext.getCurrentFramebuffer();
 
+    if (!framebuffer) return;
+
     const renderPass = device.beginRenderPass({framebuffer, clearColor: [0, 0, 0, 1]});
 
     // Draw application models here.

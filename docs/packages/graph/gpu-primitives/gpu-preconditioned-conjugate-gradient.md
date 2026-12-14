@@ -161,6 +161,20 @@ compiledGraph.encode(encoder, {parameters: undefined});
 
 `iterations` is a maximum budget. `toleranceSquared` is an absolute squared residual threshold, defaulting to `1e-12`. Every encoding starts from the current solution and computes `rhs - A * solution`. An already-converged initial guess performs no solver updates. GPU predicates stop later updates when the residual reaches the tolerance; no per-iteration CPU readback is required.
 
+To plot convergence, supply `residualHistory` to `GPUJacobiPCG`. Use a packed `float32` graph data view with `iterations + 1` rows and `Buffer.COPY_DST` usage. Row zero holds the initial squared norm. Each subsequent row holds the norm after that iteration. Inactive steps repeat the last norm, including after breakdown. Check `breakdown` before interpreting a flat trace as convergence.
+
+For example, import a single-chunk history vector with storage and copy-destination usage, then reuse the same vector for the envelope.
+
+```
+const history = graph.importGPUVector('history', historyVector);
+
+graph.add(new GPUJacobiPCG({...system, iterations: 64, residualHistory: history.data[0]}));
+
+graph.add(gpuTimeSeriesEnvelope, {id: 'convergence', values: history, range, bins: 8});
+```
+
+Set the range to `[0, 65)` to include the initial norm. Recording costs one four-byte device copy per sample. Omit the history view to skip those copies.
+
 The result scalars can feed later graph operations or explicit diagnostic copies. `breakdown` is nonzero if a nonpositive preconditioned residual product or search curvature prevents a valid step. Such a solve preserves its last valid solution instead of dividing by zero. This is an SPD solver; these checks do not establish that an arbitrary input matrix is positive definite. Small positive curvature and ill-conditioned inputs remain subject to ordinary float32 accuracy limits.
 
 `createGPUConjugateGradientGraph()` provides the unpreconditioned semantic program path. It also checks the initial residual before entering its loop, stops on nonpositive curvature, and returns `residualSquared` and `breakdown` program scalars in addition to its resource bindings.

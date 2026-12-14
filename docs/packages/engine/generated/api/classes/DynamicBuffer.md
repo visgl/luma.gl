@@ -1,6 +1,6 @@
 # Class: DynamicBuffer
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:43
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:44
 
 Optional convenience wrapper around an immutable core Buffer.
 
@@ -16,7 +16,7 @@ Optional convenience wrapper around an immutable core Buffer.
 
 > **new DynamicBuffer**(`device`, `props`): `DynamicBuffer`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:76
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:79
 
 Creates a dynamic buffer and its initial backing Buffer.
 
@@ -44,7 +44,7 @@ Creates a dynamic buffer and its initial backing Buffer.
 
 > **debugData**: `ArrayBuffer`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:61
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:64
 
 Optional CPU-side mirror of recent writes and readbacks for debugging.
 
@@ -54,7 +54,7 @@ Optional CPU-side mirror of recent writes and readbacks for debugging.
 
 > `readonly` **device**: `Device`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:45
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:48
 
 Device that owns the backing buffer.
 
@@ -64,7 +64,7 @@ Device that owns the backing buffer.
 
 > **generation**: `number`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:57
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:60
 
 Monotonic version that increments whenever the backing buffer is replaced.
 
@@ -74,7 +74,7 @@ Monotonic version that increments whenever the backing buffer is replaced.
 
 > `readonly` **id**: `string`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:47
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:50
 
 Application-provided or generated identifier.
 
@@ -84,7 +84,7 @@ Application-provided or generated identifier.
 
 > **isReady**: `boolean`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:55
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:58
 
 Dynamic buffers are synchronously ready after construction.
 
@@ -94,7 +94,7 @@ Dynamic buffers are synchronously ready after construction.
 
 > `readonly` **props**: `Readonly`<[`DynamicBufferProps`](https://luma.gl/docs/packages/engine/generated/api/type-aliases/DynamicBufferProps.md)>
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:53
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:56
 
 Normalized buffer props reused when the backing buffer is recreated.
 
@@ -104,7 +104,7 @@ Normalized buffer props reused when the backing buffer is recreated.
 
 > `readonly` **ready**: `Promise`<`Buffer`>
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:49
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:52
 
 Ready promise provided for compatibility with other dynamic resources.
 
@@ -114,7 +114,7 @@ Ready promise provided for compatibility with other dynamic resources.
 
 > **updateTimestamp**: `number`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:59
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:62
 
 Last update timestamp for writes, reads that populate debug data, or resize operations.
 
@@ -124,7 +124,7 @@ Last update timestamp for writes, reads that populate debug data, or resize oper
 
 > `readonly` **usage**: `number`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:51
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:54
 
 Usage flags applied to every backing buffer created by this wrapper.
 
@@ -136,7 +136,7 @@ Usage flags applied to every backing buffer created by this wrapper.
 
 > **get** **\[toStringTag]**(): `string`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:70
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:73
 
 String tag used by `Object.prototype.toString`.
 
@@ -152,7 +152,7 @@ String tag used by `Object.prototype.toString`.
 
 > **get** **buffer**(): `Buffer`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:66
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:69
 
 Current immutable core buffer backing this dynamic wrapper.
 
@@ -168,7 +168,7 @@ Current immutable core buffer backing this dynamic wrapper.
 
 > **get** **byteLength**(): `number`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:68
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:71
 
 Current byte length of the backing buffer.
 
@@ -308,7 +308,7 @@ Destroy children before this resource. Subclasses implement hooks instead of ove
 
 > **ensureSize**(`byteLength`, `options?`): `boolean`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:127
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:130
 
 Grows the backing buffer when the requested size exceeds the current size.
 
@@ -340,7 +340,7 @@ Copies existing bytes when growth is required.
 
 > **getBinding**(`range?`): `Binding`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:135
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:138
 
 Returns the current backing buffer or a range binding over it.
 
@@ -368,7 +368,7 @@ Optional byte range for uniform/storage buffer bindings.
 
 > **mapAndReadAsync**<`T`>(`callback`, `byteOffset?`, `byteLength?`): `Promise`<`T`>
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:106
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:109
 
 Maps the current backing buffer for reading.
 
@@ -408,7 +408,7 @@ Byte length of the mapped range.
 
 > **mapAndWriteAsync**(`callback`, `byteOffset?`, `byteLength?`): `Promise`<`void`>
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:91
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:94
 
 Maps the current backing buffer for writing and mirrors the written range when debug data is enabled.
 
@@ -442,7 +442,7 @@ Byte length of the mapped range.
 
 > **readAsync**(`byteOffset?`, `byteLength?`): `Promise`<`Uint8Array`<`ArrayBufferLike`>>
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:98
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:101
 
 Reads bytes from the current backing buffer.
 
@@ -500,7 +500,7 @@ Return a direct child to caller-managed lifetime.
 
 > **resize**(`options`): `boolean`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:115
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:118
 
 Replaces the backing buffer with a new size.
 
@@ -568,7 +568,7 @@ Move a live child into this resource's lifetime.
 
 > **toJSON**(): `string`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:74
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:77
 
 Compact serialization for assertion diffs and structured debug logs.
 
@@ -582,7 +582,7 @@ Compact serialization for assertion diffs and structured debug logs.
 
 > **toString**(): `string`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:72
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:75
 
 Human-readable debug string.
 
@@ -620,7 +620,7 @@ Transfer exclusive ownership, use null for caller management, or undefined to al
 
 > **write**(`data`, `byteOffset?`): `void`
 
-Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:83
+Defined in: modules/graph/dist/api/dynamic-resources/dynamic-buffer.d.ts:86
 
 Writes bytes into the current backing buffer.
 

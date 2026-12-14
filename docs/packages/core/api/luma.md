@@ -1,82 +1,54 @@
 # luma
 
-The [`luma`](https://luma.gl/docs/packages/core/api/luma.md) namespace provides luma.gl applications with the ability to create `Device` class instances against GPU `Adapters` that bring support for different GPU backends such as WebGPU and WebGL.
-
-The returned [`Device`](https://luma.gl/docs/packages/core/api/device.md) instances provide luma.gl applications with a complete GPU API.
+Use `luma` to create a [Device](https://luma.gl/docs/packages/core/api/device.md) or attach to an existing GPU handle.
 
 ## Device Registration[​](#device-registration "Direct link to Device Registration")
 
-The `@luma.gl/core` module defines abstract API interfaces such as `Device`, `Buffer` etc and is not usable on its own.
+Install the core package once. It includes the WebGL 2 and WebGPU adapters.
 
-One or more GPU backend modules must be imported from a corresponding GPU API backend module (`@luma.gl/core/webgl` and/or `@luma.gl/core/webgpu`) and then registered with luma.gl.
+```
+yarn add @luma.gl/core
+```
+
+Pass adapters to `createDevice()` for one request. Use `registerAdapters()` to make adapters available to subsequent requests.
 
 ## Usage[​](#usage "Direct link to Usage")
 
-Create a WebGL 2 context (throws if WebGL2 not supported)
+Use `best-available` to request WebGPU with WebGL 2 as a fallback. Wait for device creation before you start a render pass.
 
 ```
 import {luma} from '@luma.gl/core/api';
 
 import {webgl2Adapter} from '@luma.gl/core/webgl';
 
+import {webgpuAdapter} from '@luma.gl/core/webgpu';
 
 
-const webgpuDevice = luma.createDevice({type: 'webgl', adapters: [webgl2Adapter], createCanvasContext: true});
-```
 
-```
-const webgpuDevice = luma.createDevice({
+const device = await luma.createDevice({
 
-  type: 'best-available', 
+  type: 'best-available',
 
-  createCanvasContext: true, 
+  adapters: [webgpuAdapter, webgl2Adapter],
 
-  adapters: [webgl2Adapter, WebGPUDevice]
+  createCanvasContext: true
 
 });
+
+
+
+const pass = device.beginRenderPass({clearColor: [0, 0, 1, 1]});
+
+pass.end();
+
+device.submit();
 ```
 
-To pre-register a device backend, import the corresponding device backend module and then call `luma.registerAdapters()`
-
-Register the WebGL backend, then create a WebGL2 context, auto creating a canvas
-
-```
-import {luma} from '@luma.gl/core/api';
-
-import {webgl2Adapter} from '@luma.gl/core/webgl';
-
-luma.registerAdapters([webgl2Adapter]);
-
-const webglDevice = luma.createDevice({type: 'webgl', createCanvasContext: {canvas: ...}});
-```
-
-It is possible to register more than one device to create an application that can work in both WebGL and WebGPU environments (choosing what to use depending on what the current browser supports).
-
-```
-import {luma} from '@luma.gl/core/api';
-
-import {webgl2Adapter} from '@luma.gl/core/webgl';
-
-import {webgpuDevice} from '@luma.gl/core/webgl';
-
-luma.registerAdapters([webgl2Adapter, webgpuDevice]);
-
-const device = luma.createDevice({type: 'best-available', createCanvasContext: {canvas: ...}});
-```
+This example clears the canvas to blue. Call `device.destroy()` when the application stops using the device.
 
 ## Registering Adapters[​](#registering-adapters "Direct link to Registering Adapters")
 
-Install device modules and register adapters to access backends
-
-```
-yarn add @luma.gl/core
-
-yarn add @luma.gl/core
-
-yarn add @luma.gl/core
-```
-
-To create a WebGPU device:
+This separate example registers one adapter and requires WebGPU.
 
 ```
 import {luma} from '@luma.gl/core/api';
@@ -87,23 +59,7 @@ import {webgpuAdapter} from '@luma.gl/core/webgpu';
 
 luma.registerAdapters([webgpuAdapter]);
 
-const device = await luma.createDevice({type: 'webgpu', createCanvasContext: ...});
-```
-
-Pre-register devices
-
-```
-import {luma} from '@luma.gl/core/api';
-
-import {webgl2Adapter} from '@luma.gl/core/webgl';
-
-import {webgpuAdapter} from '@luma.gl/core/webgpu';
-
-
-
-luma.registerAdapters([webgl2Adapter, webgpuAdapter]);
-
-const webgpuDevice = luma.createDevice({type: 'best-available', createCanvasContext: ...});
+const device = await luma.createDevice({type: 'webgpu', createCanvasContext: true});
 ```
 
 ## Types[​](#types "Direct link to Types")
@@ -117,7 +73,7 @@ type CreateDeviceProps = {
 
   /** Selects the type of device. `best-available` uses webgpu if available, then webgl. */
 
-  type?: 'webgl' | 'webgpu' | 'unknown' | 'best-available';
+  type?: 'webgl' | 'webgpu' | 'null' | 'unknown' | 'best-available';
 
   /** List of device types. Will also search any pre-registered device backends */
 
@@ -137,10 +93,6 @@ Properties for attaching an existing WebGL context or WebGPU device to a new lum
 ```
 export type AttachDeviceProps = {
 
-  /** Externally created WebGL context or WebGPU device */
-
-  handle: WebGL2RenderingContext | GPUDevice | null;
-
   /** List of device types. Will also search any pre-registered device backends */
 
   adapters?: Adapter[];
@@ -153,7 +105,7 @@ export type AttachDeviceProps = {
 ### `luma.createDevice()`[​](#lumacreatedevice "Direct link to lumacreatedevice")
 
 ```
-luma.createDevice({type, adapters, ...deviceProps}: CreateDeviceProps);
+createDevice(props?: CreateDeviceProps): Promise<Device>
 ```
 
 To create a Device instance, the application calls `luma.createDevice()`.
@@ -166,15 +118,12 @@ Unless a device `type` is specified a `Device` will be created using the `'best-
 
 When `debug` is enabled in a browser and device creation fails, luma.gl displays the error in a browser alert. To enable debugging from a browser URL, including on a mobile device, append the `debug` query parameter (for example, `?debug`). An explicit `debug` prop passed to `createDevice()` takes precedence over this default.
 
-Note: A specific device type is available and supported if both of the following are true:
-
-1. The backend module has been registered
-2. The browser supports that GPU API
+Supply the adapter in the request or register it first. The browser must support the selected backend.
 
 ### `luma.attachDevice()`[​](#lumaattachdevice "Direct link to lumaattachdevice")
 
 ```
-luma.attachDevice(handle: WebGL2RenderingContext | GPUDevice | null, {adapters, ...deviceProps}: AttachDeviceProps);
+attachDevice(handle: unknown, props: AttachDeviceProps): Promise<Device>
 ```
 
 A luma.gl Device can be attached to an externally created `WebGL2RenderingContext` or `GPUDevice`. This allows applications to use the luma.gl API to "interleave" rendering with other GPU libraries.
@@ -199,7 +148,7 @@ Note that while you cannot directly attach a luma.gl `Device` to a WebGL 1 `WebG
 ### `luma.registerAdapters()`[​](#lumaregisteradapters "Direct link to lumaregisteradapters")
 
 ```
-luma.registerAdapters(adapters?: Adapter[]): void;
+registerAdapters(adapters: Adapter[]): void
 ```
 
 Pre-registers one or more adapters so that they can be used to create `Device` instances against those GPU backends. The registered adapters types will be available to `luma.createDevice()` and `luma.attachDevice()` calls.
@@ -226,7 +175,7 @@ Since WebGL2 is a essentially a superset of WebGL1, a library written for WebGL 
 
 ## Remarks[​](#remarks "Direct link to Remarks")
 
-* At least one backend must be imported and registered with `luma.registerAdapters()` for `luma.createDevice()` or `luma.attachDevice()` calls to succeed (unless `Device` implementations are supplied to those calls).
+Supply at least one adapter to `createDevice()` or `attachDevice()` if you did not register one.
 
 ### Device ownership[​](#device-ownership "Direct link to Device ownership")
 

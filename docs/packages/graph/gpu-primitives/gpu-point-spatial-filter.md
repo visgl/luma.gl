@@ -4,7 +4,7 @@
 
 ## Overview[​](#overview "Direct link to Overview")
 
-`GPUPointSpatialFilter` evaluates exact bounds or radius predicates over packed 2D or 3D points. It can scan every source row or refine a compact candidate list from `GPUGridIndexQuery`. Both paths write the same source-row-aligned mask, so visibility, selection, compaction, picking, and indirect drawing do not need separate indexed and unindexed implementations.
+`GPUPointSpatialFilter` evaluates exact bounds and radius predicates over packed 2D or 3D points, and polygon predicates over 2D points. It can scan every source row or refine a compact candidate list from `GPUGridIndexQuery`. Both paths write the same source-row-aligned mask, so visibility, selection, compaction, picking, and indirect drawing do not need separate indexed and unindexed implementations.
 
 This primitive supplies the narrow phase that a grid deliberately does not. A grid knows which cells overlap a query; the filter knows whether each point is actually inside the bounds, circle, or sphere. Separating those jobs preserves exact results without teaching the index about every possible object representation.
 
@@ -41,10 +41,11 @@ Because both paths publish the same mask contract, an application can select a s
 
 ### What is exact[​](#what-is-exact "Direct link to What is exact")
 
-| Kind     | Query layout                              | Exact rule                                       | Example use cases                                   |
-| -------- | ----------------------------------------- | ------------------------------------------------ | --------------------------------------------------- |
-| `bounds` | 2D: `[minX, minY, maxX, maxY]`; 3D adds Z | Every coordinate is inside the inclusive bounds  | Box selection, viewport points, simulation regions  |
-| `radius` | Center followed by radius                 | Squared point distance is at most radius squared | Proximity, brush selection, influence neighborhoods |
+| Kind      | Query layout                                | Exact rule                                              | Example use cases                                   |
+| --------- | ------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------- |
+| `bounds`  | 2D: `[minX, minY, maxX, maxY]`; 3D adds Z   | Every coordinate is inside the inclusive bounds         | Box selection, viewport points, simulation regions  |
+| `radius`  | Center followed by radius                   | Squared point distance is at most radius squared        | Proximity, brush selection, influence neighborhoods |
+| `polygon` | `[minX, minY, maxX, maxY]` and packed rings | Inside the bounds and the polygon, including ring edges | Regions with holes, lasso selection                 |
 
 Non-finite positions or query values, reversed bounds, and negative radii do not match. The filter handles points, not object extents: a circle intersecting a polygon or a box touching a sphere needs an application-specific exact predicate over that geometry.
 
@@ -125,6 +126,30 @@ graph.add([
 ```
 
 Omit `candidates` to dispatch the identical exact predicate over every source point. Query-buffer updates require no graph recompilation. The primitive clears its output mask and overflow word on every encoding; it does not submit, read back, compact, or allocate caller-visible results.
+
+### Selecting a polygon with holes[​](#selecting-a-polygon-with-holes "Direct link to Selecting a polygon with holes")
+
+Use `GPUPointSpatialFilter` from `@luma.gl/graph/gpu-geospatial` when both aggregation and drawing need the same selection.
+
+```
+graph.add(new GPUPointSpatialFilter({
+
+  positions,
+
+  kind: 'polygon',
+
+  query: polygonBounds,
+
+  polygon: {positions: vertices, ringOffsets},
+
+  outputMask: selectedRows,
+
+  overflow
+
+}));
+```
+
+Supply packed `float32x2` vertices and a `uint32` offset per ring followed by the total vertex count. For example, `[0, 4, 8]` describes two quadrilaterals. Each ring closes automatically. The even–odd rule excludes the interior of a nested ring regardless of winding. Points on either ring boundary match. Use the same coordinate system for points, vertices and bounds. The bounds must enclose the polygon because the filter rejects points outside them first. Add `candidates` as above to test only grid hits. The mask can feed both a grouped count over the original rows and a compaction of row indices for an indirect draw.
 
 ## Chunked storage[​](#chunked-storage "Direct link to Chunked storage")
 

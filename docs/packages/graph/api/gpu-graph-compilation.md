@@ -72,6 +72,14 @@ For two expressions over a GPU vector, selecting a CPU result gives one GPU stag
 
 Inspect each stage's encoding statistics for actual node and pass counts. Memory estimates describe that stage's allocations and cannot be summed to obtain peak process memory. Elapsed time measures host time through return. Pass `{gpuTiming: true}` as the second argument to `runWithReport` to request timestamp queries where supported. This can separate passes and wait for GPU completion. Ordinary `run()` never requests profiling.
 
+## Inspect expression scheduling[​](#inspect-expression-scheduling "Direct link to Inspect expression scheduling")
+
+Selecting outputs also tells the compiler which private vector expressions it can skip. For example, given two independent chains ending in `color` and `weight`, selecting only `color` lets it drop the other chain unless another operation uses those values. All authored expressions still undergo type and shape checks. Inputs retain their declared binding requirements.
+
+On both WebGL and WebGPU, a straight-line graph of built-in vector expressions can share identical private results with the same rounding mode. Selected results keep independent storage. The planner tries completing one output at a time and adopts that order only if it reduces the estimated peak scratch bytes per row. This estimate ignores invocation-specific row counts. Inspect `compiled.inspect().optimizations` or call `compiled.explain()` to see which decisions changed the plan.
+
+Other operations retain their order and protect every value in their access contracts. Control flow and custom lowerings disable this optimization. These decisions are independent of the fusion option below.
+
 ## Fuse adjacent expressions[​](#fuse-adjacent-expressions "Direct link to Fuse adjacent expressions")
 
 Set `fuseExpressions: true` to let the WebGPU compiler inline a private, single-use float32 vector into its next consumer. The default is off. For example, `middle = values * 2` followed by `result = middle + 1` normally records two compute dispatches per nonempty chunk. With fusion, one shader reads `values` and writes `result`. The intermediate needs no buffer. Selecting `middle` as another output restores the dispatch and storage boundary.
@@ -138,9 +146,13 @@ Semantic compilation checks declarations and creates expression kernels. The fir
 | Custom lowering, aliased resources, dynamic buffers, texture views or conditional execution | Use ordinary per-invocation lowering         |
 | Different device                                                                            | Compile a new graph for that device          |
 
-Built-in WebGPU expressions, fullscreen draws, compatible copies and fixed-count loops can reuse commands. State vectors and whole textures are rebound for each invocation. The cache does not own your inputs or selected outputs. Aliased texture allocations, subresource views and unsupported layouts take the ordinary lowering path.
+Expressions, fixed uploads, compatible copies, portable row operations, supported reductions, compaction, fullscreen draws and fixed-count loops can reuse commands. Explicit render callbacks opt in with [reusable](https://luma.gl/docs/packages/graph/api/gpu-graph-executable.md#reusing-render-nodes). State vectors and whole textures are rebound for each invocation. The cache does not own your inputs or selected outputs. Aliased texture allocations, subresource views and unsupported layouts take the ordinary lowering path.
 
 Each stage retains one idle specialization by default. Set `maxCachedExecutables` to two for workloads that alternate between two shapes. The least recently released entry is evicted first. The limit counts idle layouts per stage, excluding active preparations. Zero disables reuse. Larger limits can retain more scratch until `clearCache()` or destruction.
+
+Use `maxCachedTransientBytes` to cap the estimated physical buffer and texture storage in each stage's idle cache. For example, `{maxCachedExecutables: 4, maxCachedTransientBytes: 64 * 1024 * 1024}` keeps up to four layouts within 64 MiB. A larger frame can still run. Its executable is released after use without evicting the smaller layouts. The byte limit defaults to unlimited and excludes active invocations, persistent instances, caller resources, pipelines and driver overhead. Inspect `compiled.inspect().cache?.transientBytes` to check the local idle estimate.
+
+Private texture outputs of copies and fullscreen draws now use the same command lifetime analysis as scratch buffers, including in graphs with vector operations. Two compatible textures can share storage when the last use of one precedes the first use of the other. Selecting an intermediate keeps its storage independent. On a cache hit, the executable still owns its scratch textures. Call `clearCache()` to release idle resources while keeping selected outputs alive.
 
 ```
 const compiledGraph = graph.compile(device, {
@@ -185,6 +197,8 @@ try {
 ```
 
 Read `cacheStatus` on a prepared execution or GPU stage. A **miss** means there was no idle entry. A **hit** reuses a compatible one. **layout-change** means no idle entry matched the new layout. Read `stage.cacheReason` for the matching rule or bypass reason. **bypass** means the stage uses ordinary lowering. `report.commandGraphCompilationCount` counts actual compilations across the entire run. A hit can reduce that count to zero while `report.submissionCount` remains one.
+
+`compiled.inspect().cache` reports the local idle cache capacity, idle layout count, physical transient bytes, cumulative hits, misses, bypasses and capacity evictions. Misses include layout changes. Clearing the cache releases idle storage and preserves counters. Active invocations and persistent instances own their storage separately. In a mixed program, each GPU region has its own cache. Use the stage reports to see which regions recompiled after a CPU callback changed the shape of its result.
 
 ### Resource lifetimes[​](#resource-lifetimes "Direct link to Resource lifetimes")
 
@@ -329,3 +343,31 @@ program.add(gpuCommand, {
 ```
 
 Factories can return a producer, concrete nodes, or nested groups accepted by `GPUCommandGraph.add`. Port names are local to the operation. Every port maps to a value declared in the contract. Use `resolveScalar`, `resolveVector`, `resolveTexture`, or `resolveTextureView` with a port name. The resolved format must match the producer's input contract. The normal command graph checks resource ownership and hazards, and preserves vector chunk boundaries.
+
+## Check the device before allocating resources[​](#check-the-device-before-allocating-resources "Direct link to Check the device before allocating resources")
+
+Pass the device as the optional third argument to `validateGPUGraph`. The second argument uses the compiler's binding groups (`vectors`, `scalars` and `textures`). For a self-contained graph that uploads its own inputs, use an empty object.
+
+```
+import {validateGPUGraph} from '@luma.gl/graph/api';
+
+
+
+const report = validateGPUGraph(graph, {}, device);
+
+if (!report.valid) {
+
+  for (const issue of report.issues) {
+
+    console.warn(issue.code, issue.operationId ?? issue.valueId, issue.message);
+
+  }
+
+}
+```
+
+Device checks include backend implementations on configured operations, declared features, fixed texture extents and formats, resource ownership and device loss. The check does not create shaders, allocate GPU resources or invoke render callbacks. Dynamic extents, packed binding sizes, custom lowerings and shader compatibility still require compilation or preparation. Omit the device for declaration checks alone.
+
+Choose the fallback explicitly. For example, if WebGL reports `missing-backend` for a reduction, choose a WebGPU device or supply an application-specific implementation. The validator performs no readback or backend switch.
+
+After `device-lost`, stop issuing frames and dispose of invocations, persistent executables, incremental caches and compiled programs. Keep the logical graph and the source data needed to recreate inputs. Create a replacement device, upload fresh resources, recreate state and any captured render dependencies, and compile again. Discard unsubmitted work. GPU-only state requires a checkpoint or recomputation.

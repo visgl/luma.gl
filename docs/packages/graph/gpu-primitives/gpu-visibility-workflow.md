@@ -119,3 +119,35 @@ Output capacity must cover every source row. All views must belong to the target
 The hierarchical trace viewer combines time-range, viewport, LOD, and focused-selection masks, then routes the workflow's stable IDs and counts into grouped indirect draws. The frustum-culling example supplies a bounds mask and consumes the same output contract for indexed indirect rendering. Neither consumer owns scan or compaction plumbing.
 
 Application-defined WGSL predicate callbacks remain deferred until these fixed mask contracts demonstrate which extension points are necessary.
+
+## Size follow-up work on the GPU[​](#size-follow-up-work-on-the-gpu "Direct link to Size follow-up work on the GPU")
+
+On WebGPU, pass the optional `dispatch` property to `GPUVisibilityWorkflow` or `GPUCompaction` to generate one indirect dispatch alongside the count. For example, import a dedicated `DispatchCommandBuffer` record into the same command graph.
+
+```
+const record = graph.importGPUData('visible-work', dispatchCommands.getCommandData(0));
+
+graph.add(new GPUVisibilityWorkflow({
+
+  predicates, output, count, dispatch: {record, rowsPerWorkgroup: 64}
+
+}));
+
+graph.add({
+
+  command: 'dispatchIndirect',
+
+  id: 'process-visible',
+
+  buffer: record.buffer,
+
+  byteOffset: record.byteOffset,
+
+  source,
+
+  bindings
+
+});
+```
+
+The final scatter writes `[ceil(count / 64), 1, 1]`. An empty selection writes zero workgroups, including when reusing a previously populated record. No additional pass or CPU count read is needed. Bind the count in the consumer and guard excess lanes in the last group. The maximum input length divided by the chosen rows per group, rounded up, must fit the device's one-dimensional dispatch limit. Use a dedicated buffer with `STORAGE` and `INDIRECT` usage for the dispatch record. Sharing it with a predicate, source IDs, output, mask, or count could overwrite data needed on replay.

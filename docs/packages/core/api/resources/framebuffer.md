@@ -66,6 +66,18 @@ At least one attachment is required. Supplied textures must support render-attac
 
 `Framebuffer` is abstract. Create one with `device.createFramebuffer(props)`. Attachments created from format strings are owned by the framebuffer. Caller-supplied textures and views are borrowed; the caller must destroy them separately.
 
+### `getViewport(): [number, number, number, number]`[​](#getviewport-number-number-number-number "Direct link to getviewport-number-number-number-number")
+
+Returns `[0, 0, width, height]` using the current framebuffer dimensions. A new pass already uses the full render area by default. Use this method to restore the full viewport after drawing into a subregion.
+
+```
+pass.setParameters({viewport: [0, 0, 128, 128]});
+
+// Draw a thumbnail.
+
+pass.setParameters({viewport: framebuffer.getViewport()});
+```
+
 ### `destroy(): void`[​](#destroy-void "Direct link to destroy-void")
 
 Releases the backend framebuffer and owned attachments. Borrowed attachments remain alive.

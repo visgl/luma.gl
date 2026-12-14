@@ -154,7 +154,7 @@ Width of all attachments in this framebuffer
 
 > `static` **defaultProps**: `Required`<`Omit`<[`FramebufferProps`](https://luma.gl/docs/packages/core/generated/type-aliases/FramebufferProps.md), `"owner"`>>
 
-Defined in: [modules/core/src/api/adapter/resources/framebuffer.ts:222](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/framebuffer.ts#L222)
+Defined in: [modules/core/src/api/adapter/resources/framebuffer.ts:227](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/framebuffer.ts#L227)
 
 Default properties for resource
 
@@ -334,7 +334,7 @@ Adopt a live child with an undefined owner. Caller-managed and already-owned chi
 
 > **clone**(`__namedParameters?`): `Framebuffer`
 
-Defined in: [modules/core/src/api/adapter/resources/framebuffer.ts:74](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/framebuffer.ts#L74)
+Defined in: [modules/core/src/api/adapter/resources/framebuffer.ts:79](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/framebuffer.ts#L79)
 
 Create a copy of this framebuffer with new attached textures, with same props but of the specified size.
 
@@ -392,6 +392,20 @@ returns a map of overridden default props
 
 ***
 
+### getViewport()[​](#getviewport "Direct link to getViewport()")
+
+> **getViewport**(): \[`number`, `number`, `number`, `number`]
+
+Defined in: [modules/core/src/api/adapter/resources/framebuffer.ts:71](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/framebuffer.ts#L71)
+
+Return a viewport covering the current framebuffer dimensions in pixels.
+
+#### Returns[​](#returns-12 "Direct link to Returns")
+
+\[`number`, `number`, `number`, `number`]
+
+***
+
 ### releaseOwnershipOf()[​](#releaseownershipof "Direct link to releaseOwnershipOf()")
 
 > **releaseOwnershipOf**<`T`>(`child`): `T`
@@ -412,7 +426,7 @@ Return a direct child to caller-managed lifetime.
 
 `T`
 
-#### Returns[​](#returns-12 "Direct link to Returns")
+#### Returns[​](#returns-13 "Direct link to Returns")
 
 `T`
 
@@ -428,7 +442,7 @@ Return a direct child to caller-managed lifetime.
 
 > **resize**(`size`): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/framebuffer.ts:109](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/framebuffer.ts#L109)
+Defined in: [modules/core/src/api/adapter/resources/framebuffer.ts:114](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/framebuffer.ts#L114)
 
 Resizes all attachments
 
@@ -444,7 +458,7 @@ Resizes all attachments
 
 `number`
 
-##### Returns[​](#returns-13 "Direct link to Returns")
+##### Returns[​](#returns-14 "Direct link to Returns")
 
 `void`
 
@@ -460,7 +474,7 @@ Use framebuffer.clone()
 
 > **resize**(`size`): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/framebuffer.ts:110](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/framebuffer.ts#L110)
+Defined in: [modules/core/src/api/adapter/resources/framebuffer.ts:115](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/framebuffer.ts#L115)
 
 Resizes all attachments
 
@@ -470,7 +484,7 @@ Resizes all attachments
 
 \[`number`, `number`]
 
-##### Returns[​](#returns-14 "Direct link to Returns")
+##### Returns[​](#returns-15 "Direct link to Returns")
 
 `void`
 
@@ -486,11 +500,11 @@ Use framebuffer.clone()
 
 > **resize**(): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/framebuffer.ts:111](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/framebuffer.ts#L111)
+Defined in: [modules/core/src/api/adapter/resources/framebuffer.ts:116](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/framebuffer.ts#L116)
 
 Resizes all attachments
 
-##### Returns[​](#returns-15 "Direct link to Returns")
+##### Returns[​](#returns-16 "Direct link to Returns")
 
 `void`
 
@@ -524,7 +538,7 @@ Move a live child into this resource's lifetime.
 
 `T`
 
-#### Returns[​](#returns-16 "Direct link to Returns")
+#### Returns[​](#returns-17 "Direct link to Returns")
 
 `T`
 
@@ -542,7 +556,7 @@ Defined in: [modules/core/src/api/adapter/resources/device-resource.ts:116](http
 
 Compact serialization for assertion diffs and structured debug logs.
 
-#### Returns[​](#returns-17 "Direct link to Returns")
+#### Returns[​](#returns-18 "Direct link to Returns")
 
 `string`
 
@@ -560,7 +574,7 @@ Defined in: [modules/core/src/api/adapter/resources/device-resource.ts:111](http
 
 Returns a string representation of an object.
 
-#### Returns[​](#returns-18 "Direct link to Returns")
+#### Returns[​](#returns-19 "Direct link to Returns")
 
 `string`
 
@@ -584,7 +598,7 @@ Transfer exclusive ownership, use null for caller management, or undefined to al
 
 [`Resource`](https://luma.gl/docs/packages/core/generated/classes/Resource.md) | `null` | `undefined`
 
-#### Returns[​](#returns-19 "Direct link to Returns")
+#### Returns[​](#returns-20 "Direct link to Returns")
 
 `this`
 

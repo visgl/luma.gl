@@ -253,10 +253,12 @@ export default class PBRShadowExample extends AnimationLoopTemplate {
 
   onRender({device, canvasContext, aspect, time}: AnimationProps) {
     if (this.bakeMode !== 'off') {
+      const framebuffer = canvasContext.getCurrentFramebuffer();
+      if (!framebuffer) return;
       this.lightmapPreview ??= new LightmapPreview(device);
       this.controls?.update(time);
       this.lightmapPreview.render(
-        canvasContext.getCurrentFramebuffer(),
+        framebuffer,
         this.bakeMode,
         time,
         this.controls?.getEyePosition()
@@ -283,10 +285,12 @@ export default class PBRShadowExample extends AnimationLoopTemplate {
     });
     const projection = new Matrix4().perspective({fovy: Math.PI / 4, aspect, near: 0.1, far: 40});
     if (this.showClusters && device.type === 'webgpu') {
+      const framebuffer = canvasContext.getCurrentFramebuffer();
+      if (!framebuffer) return;
       this.clusterPreview ??= new ClusterGridPreview(device);
       this.clusterPreview.encode(device, view, projection, time);
       const pass = device.beginRenderPass({
-        framebuffer: canvasContext.getCurrentFramebuffer(),
+        framebuffer,
         clearColor: [0, 0, 0, 1],
         clearDepth: 1
       });

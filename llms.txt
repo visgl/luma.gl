@@ -270,7 +270,7 @@ Create portable GPU resources, pipelines, passes, commands, and presentation con
 - [DeviceFeatures](https://luma.gl/docs/packages/core/api/device-features.md): Use device.features to check which GPU capabilities a device exposes. A DeviceFeatures
 - [DeviceInfo](https://luma.gl/docs/packages/core/api/device-info.md): Use device.info to identify the GPU, driver, and shader language reported for a Device.
 - [DeviceLimits](https://luma.gl/docs/packages/core/api/device-limits.md): Each platform, including its GPU, driver, and browser, limits how large GPU resources can be
-- [luma](https://luma.gl/docs/packages/core/api/luma.md): The luma namespace provides luma.gl applications
+- [luma](https://luma.gl/docs/packages/core/api/luma.md): Use luma to create a Device or attach to an existing GPU handle.
 - [GPU parameters](https://luma.gl/docs/packages/core/api/parameters.md): Pipeline parameters are fixed state; pass parameters describe a target and its mutable draw state.
 - [PipelineFactory](https://luma.gl/docs/packages/core/api/pipeline-factory.md): PipelineFactory caches and reuses RenderPipeline and ComputePipeline instances for one device.
 - [PresentationContext](https://luma.gl/docs/packages/core/api/presentation-context.md): From v9.3
@@ -549,7 +549,7 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [GPUGeometry](https://luma.gl/docs/packages/engine/api/geometry/gpu-geometry.md): GPUGeometry is the GPU-backed counterpart to Geometry.
 - [makeStrokeGeometry](https://luma.gl/docs/packages/engine/api/geometry/stroke-geometry.md): Triangulates a connected path into a local XY stroke, with butt, square, or round caps and miter, bevel, or round joins. Optional vertex elevations are preserved. Width and distance use the same units as the input coordinates; convert geographic coordinates to a local Cartesian system before calling this helper.
 - [loadImageBitmap](https://luma.gl/docs/packages/engine/api/load-image-bitmap.md): A simple small utility to load images from URLs. The loaded ImageBitmaps can be used to create textures.
-- [Model](https://luma.gl/docs/packages/engine/api/model.md): Model is the main engine-level rendering class in luma.gl.
+- [Model](https://luma.gl/docs/packages/engine/api/model.md): Use Model to draw geometry in a render pass.
 - [OrbitControls](https://luma.gl/docs/packages/engine/api/orbit-controls.md): OrbitControls adds pointer-driven orbiting, optional two-finger camera roll, wheel and pinch zoom, optional panning, automatic orbiting, and configurable camera bounds to an HTML canvas. The controls maintain a camera position and up direction around a target without depending on a specific renderer, scene graph, or GPU backend.
 - [PickingManager](https://luma.gl/docs/packages/engine/api/picking-manager.md): PickingManager manages an offscreen picking framebuffer and the shader-input updates needed for luma.gl's engine picking modules.
 - [Compute and passes](https://luma.gl/docs/packages/engine/api/sections/compute-and-passes.md): - EffectRenderer
@@ -627,8 +627,8 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Class: CubeGeometry](https://luma.gl/docs/packages/engine/generated/api/classes/CubeGeometry.md): Defined in43
 - [Class: CylinderGeometry](https://luma.gl/docs/packages/engine/generated/api/classes/CylinderGeometry.md): Defined in120
 - [Class: DirectionalLightModel](https://luma.gl/docs/packages/engine/generated/api/classes/DirectionalLightModel.md): Defined in22
-- [Class: DynamicBuffer](https://luma.gl/docs/packages/engine/generated/api/classes/DynamicBuffer.md): Defined in43
-- [Class: DynamicTexture](https://luma.gl/docs/packages/engine/generated/api/classes/DynamicTexture.md): Defined in39
+- [Class: DynamicBuffer](https://luma.gl/docs/packages/engine/generated/api/classes/DynamicBuffer.md): Defined in44
+- [Class: DynamicTexture](https://luma.gl/docs/packages/engine/generated/api/classes/DynamicTexture.md): Defined in40
 - [Class: EffectRenderer<Options>](https://luma.gl/docs/packages/engine/generated/api/classes/EffectRenderer.md): Defined in331
 - [Class: FlatController](https://luma.gl/docs/packages/engine/generated/api/classes/FlatController.md): Defined in50
 - [Class: Geometry](https://luma.gl/docs/packages/engine/generated/api/classes/Geometry.md): Defined in20
@@ -636,14 +636,14 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Class: GPUTableGeometry](https://luma.gl/docs/packages/engine/generated/api/classes/GPUTableGeometry.md): Defined in30
 - [Class: GPUTableModel](https://luma.gl/docs/packages/engine/generated/api/classes/GPUTableModel.md): Defined in86
 - [Class: GPUVectorGeometry](https://luma.gl/docs/packages/engine/generated/api/classes/GPUVectorGeometry.md): Defined in27
-- [Class: GPUVectorModel](https://luma.gl/docs/packages/engine/generated/api/classes/GPUVectorModel.md): Defined in211
+- [Class: GPUVectorModel](https://luma.gl/docs/packages/engine/generated/api/classes/GPUVectorModel.md): Defined in214
 - [Class: HTMLTexture](https://luma.gl/docs/packages/engine/generated/api/classes/HTMLTexture.md): Defined in44
 - [Class: IcoSphereGeometry](https://luma.gl/docs/packages/engine/generated/api/classes/IcoSphereGeometry.md): Defined in99
 - [Class: Interactivity](https://luma.gl/docs/packages/engine/generated/api/classes/Interactivity.md): Defined in128
 - [Class: KeyFrames<T>](https://luma.gl/docs/packages/engine/generated/api/classes/KeyFrames.md): Defined in9
 - [Class: LegacyPickingManager](https://luma.gl/docs/packages/engine/generated/api/classes/LegacyPickingManager.md): Defined in13
 - [Class: MixerAnimationClip](https://luma.gl/docs/packages/engine/generated/api/classes/MixerAnimationClip.md): Defined in104
-- [Class: Model](https://luma.gl/docs/packages/engine/generated/api/classes/Model.md): Defined in34
+- [Class: Model](https://luma.gl/docs/packages/engine/generated/api/classes/Model.md): Defined in35
 - [Class: OrbitControls](https://luma.gl/docs/packages/engine/generated/api/classes/OrbitControls.md): Defined in69
 - [Class: PickingManager](https://luma.gl/docs/packages/engine/generated/api/classes/PickingManager.md): Defined in105
 - [Class: PlaneGeometry](https://luma.gl/docs/packages/engine/generated/api/classes/PlaneGeometry.md): Defined in156
@@ -787,6 +787,7 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Type Alias: MeshSimplificationOptions](https://luma.gl/docs/packages/engine/generated/api/type-aliases/MeshSimplificationOptions.md): MeshSimplificationOptions = object
 - [Type Alias: MeshSimplificationResult](https://luma.gl/docs/packages/engine/generated/api/type-aliases/MeshSimplificationResult.md): MeshSimplificationResult = object
 - [Type Alias: ModelDrawOptions](https://luma.gl/docs/packages/engine/generated/api/type-aliases/ModelDrawOptions.md): ModelDrawOptions = object
+- [Type Alias: ModelGraphOutputs](https://luma.gl/docs/packages/engine/generated/api/type-aliases/ModelGraphOutputs.md): ModelGraphOutputs = object
 - [Type Alias: ModelProps](https://luma.gl/docs/packages/engine/generated/api/type-aliases/ModelProps.md): ModelProps = Omit\ & object
 - [Type Alias: MorphTargetAttributes](https://luma.gl/docs/packages/engine/generated/api/type-aliases/MorphTargetAttributes.md): MorphTargetAttributes = object
 - [Type Alias: OrbitControlsProps](https://luma.gl/docs/packages/engine/generated/api/type-aliases/OrbitControlsProps.md): OrbitControlsProps = object
@@ -1215,7 +1216,7 @@ Describe GPU computations, bind data, and compose execution with rendering.
 - [GPUSceneDrawGeneration](https://luma.gl/docs/packages/graph/gpu-scene/gpu-scene-draw-generation.md): Overview
 - [GPUSceneResourceGroups](https://luma.gl/docs/packages/graph/gpu-scene/gpu-scene-resource-groups.md): Overview
 - [GPUScene](https://luma.gl/docs/packages/graph/gpu-scene/scene-api.md): Overview
-- [@luma.gl/graph/gpu-sfm](https://luma.gl/docs/packages/graph/gpu-sfm.md): reconstructImagePair(device, width, height, views) estimates relative camera pose and sparse scene geometry from two overlapping, undistorted images with known intrinsics. Pass an ordered pair of objects with an imageId, row-major grayscale Float32Array in [0, 1], and pixel intrinsics [fx, fy, cx, cy].
+- [@luma.gl/graph/gpu-sfm](https://luma.gl/docs/packages/graph/gpu-sfm.md): Install the optional ml-matrix peer for camera pose estimation, triangulation and bundle adjustment.
 - [@luma.gl/graph/gpu-simulation](https://luma.gl/docs/packages/graph/gpu-simulation.md): gpuStepVolumetricFire and gpuStepSpectralOcean contribute one simulation step to an
 - [MLSMPMFluidSimulation](https://luma.gl/docs/packages/graph/gpu-simulation/mls-mpm-fluid-simulation.md): MLSMPMFluidSimulation is an experimental WebGPU-only, fixed-capacity two-dimensional fluid
 - [ScientificFlowTracer (Experimental)](https://luma.gl/docs/packages/graph/gpu-simulation/scientific-flow-tracer.md): ScientificFlowTracer traces explicitly seeded particles through regular 2D
@@ -1609,9 +1610,9 @@ Plain-language definitions for the GPU, rendering, shader, and command-graph ter
 
 ### upgrade-guide
 
-GPU Graph compatibility exports
+Empty canvas targets
 
-- [Upgrading](https://luma.gl/docs/upgrade-guide.md): GPU Graph compatibility exports
+- [Upgrading](https://luma.gl/docs/upgrade-guide.md): Empty canvas targets
 
 ### whats-new
 

@@ -76,7 +76,7 @@ try {
 
 ## Combine compute and drawing[​](#combine-compute-and-drawing "Direct link to Combine compute and drawing")
 
-For a compiled program with the same inputs and result, record a calculation and its consumer in the same encoder. Here `addDownstreamCommands` records the application's draw.
+For a compiled program with the same inputs and result, record a calculation and its consumer in the same encoder. See [Draw GPU Graph outputs](https://luma.gl/docs/packages/engine/api/model.md#draw-gpu-graph-outputs) for a Model example that follows target replacements. Here `addDownstreamCommands` records the application's draw.
 
 ```
 const executable = compiledGraph.instantiate({inputs: {values, scale: 1}});
@@ -149,12 +149,20 @@ Inputs, caller-provided targets and state stay caller-owned. Automatically alloc
 
 ## Supported work[​](#supported-work "Direct link to Supported work")
 
-Use dense, non-aliased GPU vectors with one or more chunks, scalar parameters, whole textures, expressions, fullscreen draws, vector copies and fixed loops. Each operation must support rebinding. CPU callbacks, CPU results, subresource views, aliased or interleaved buffers, conditional scopes and custom lowerings require the ordinary execution path. A rejected instantiation never silently switches to per-frame compilation.
+Use dense, non-aliased GPU vectors with one or more chunks, scalar parameters, whole textures, expressions, fullscreen draws, immutable uploads, vector copies, fixed loops and the portable sequence, gather, segment map, extent and interleave operations. WebGPU also supports persistent compaction, grouped aggregation, reduction, multiply-add and dot product when their layouts support rebinding. Each operation must support rebinding. CPU callbacks, CPU results, subresource views, aliased or interleaved buffers, conditional scopes and custom lowerings require the ordinary execution path. A rejected instantiation never silently switches to per-frame compilation.
 
 For a complete example, run `yarn vite examples/v10/gpu-graph-studio` and open `/orbits.html` on the printed server. [Particle orbits](https://github.com/visgl/luma.gl/blob/master/examples/v10/gpu-graph-studio/src/orbits.ts) updates the angular position of each particle, then draws the state in the same submission.
 
+## Reusing render nodes[​](#reusing-render-nodes "Direct link to Reusing render nodes")
+
+Set `reusable: true` in the existing `gpuRender` configuration only when the node factory and the compiled render passes can be reused for a fixed layout. The default is false. Read changing vector inputs through the supplied views at encode time. A compatible `rebind()` updates the graph imports. A captured application resource, such as a fixed offscreen target, stays attached to the specialization.
+
+Keep captured resources live through submission and until the specialization is released. On resize, release persistent executables and clear idle entries before replacing captured targets. Leave the option off if the factory must acquire a different framebuffer every frame. The graph will report the blocking operation ID. CPU callbacks create separate regions, so a layout change downstream can leave the upstream region warm.
+
+The [frame benchmark](https://github.com/visgl/luma.gl/blob/master/modules/graph/test/api/graph/gpu-frame-benchmark.spec.ts) uses one compiled scatterplot draw and verifies pixels while alternating the source buffer on WebGPU and WebGL 2.
+
 ## Reproduce the performance comparison[​](#reproduce-the-performance-comparison "Direct link to Reproduce the performance comparison")
 
-Run `yarn test-headless modules/graph/test/api/graph/gpu-executable-benchmark.spec.ts` on a WebGPU device. The benchmark compares handwritten WebGPU, uncached and cached `run()`, persistent execution and persistent execution with fusion enabled. It covers one and two operations, a 20-operation chain, 100 independent outputs, four chunks and alternating input buffers. It verifies outputs outside the timing interval.
+Run `yarn test-browser-benchmarks modules/graph/test/api/graph/gpu-executable-benchmark.spec.ts` on a WebGPU device. The benchmark compares handwritten WebGPU, uncached and cached `run()`, persistent execution and persistent execution with fusion enabled. It covers one and two operations, a 20-operation chain, 100 independent outputs, four chunks and alternating input buffers. It verifies outputs outside the timing interval.
 
 The benchmark reports setup and instantiation separately. Median and p95 measure per-submission host time in batches after three warmup batches. The queue drains between batches. Small differences near the browser clock resolution are inconclusive. Use the companion `gpu-expression-reuse-benchmark.spec.ts` for preparation, encoding and optional GPU timestamps. A shorter submission time alone does not establish a GPU speedup.

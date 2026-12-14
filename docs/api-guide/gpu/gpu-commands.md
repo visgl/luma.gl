@@ -200,27 +200,21 @@ const rightPresentationContext = device.createPresentationContext({canvas: right
 
 
 
-const leftFramebuffer = leftPresentationContext.getCurrentFramebuffer();
+for (const context of [leftPresentationContext, rightPresentationContext]) {
 
-const leftRenderPass = device.beginRenderPass({framebuffer: leftFramebuffer});
+  const framebuffer = context.getCurrentFramebuffer();
 
-// draw left view
+  if (!framebuffer) continue;
 
-leftRenderPass.end();
+  const pass = device.beginRenderPass({framebuffer});
 
-leftPresentationContext.present();
+  // Draw this view.
 
+  pass.end();
 
+  context.present();
 
-const rightFramebuffer = rightPresentationContext.getCurrentFramebuffer();
-
-const rightRenderPass = device.beginRenderPass({framebuffer: rightFramebuffer});
-
-// draw right view
-
-rightRenderPass.end();
-
-rightPresentationContext.present();
+}
 ```
 
 ## High-dynamic-range presentation[​](#high-dynamic-range-presentation "Direct link to High-dynamic-range presentation")

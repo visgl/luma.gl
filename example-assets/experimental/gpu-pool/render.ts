@@ -516,21 +516,24 @@ export function createPoolRenderer(device: Device, previewCanvas: HTMLCanvasElem
               ? [0.89, 0.67, 0.44, 1]
               : [0.5, 0.82, 0.94, 1];
       }
-      renderer.render({
-        scene,
-        framebuffer: device
-          .getCanvasContext()
-          .getCurrentFramebuffer({depthStencilFormat: 'depth24plus'}),
-        camera: {
-          viewMatrix: view,
-          projectionMatrix: orthographic(extent[0], extent[1]),
-          position: eye
-        },
-        lights,
-        background: [0.017, 0.022, 0.019, 1],
-        transmission: false
-      });
-      device.submit();
+      const framebuffer = device
+        .getCanvasContext()
+        .getCurrentFramebuffer({depthStencilFormat: 'depth24plus'});
+      if (framebuffer) {
+        renderer.render({
+          scene,
+          framebuffer,
+          camera: {
+            viewMatrix: view,
+            projectionMatrix: orthographic(extent[0], extent[1]),
+            position: eye
+          },
+          lights,
+          background: [0.017, 0.022, 0.019, 1],
+          transmission: false
+        });
+        device.submit();
+      }
       if (now - lastPreview < 32 || !previewCanvas.clientWidth || !previewCanvas.clientHeight)
         return;
       lastPreview = now;
@@ -544,9 +547,11 @@ export function createPoolRenderer(device: Device, previewCanvas: HTMLCanvasElem
           .scale([CUE_WIDTH_SCALE, 1, CUE_WIDTH_SCALE]),
         false
       );
+      const previewFramebuffer = preview.getCurrentFramebuffer({depthStencilFormat: 'depth24plus'});
+      if (!previewFramebuffer) return;
       renderer.render({
         scene: displayScene,
-        framebuffer: preview.getCurrentFramebuffer({depthStencilFormat: 'depth24plus'}),
+        framebuffer: previewFramebuffer,
         camera: {
           viewMatrix: view,
           projectionMatrix: orthographic(halfWidth, halfHeight),
