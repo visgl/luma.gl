@@ -42,7 +42,10 @@ void main() { fragmentColor = vec4(1.0); }`,
   });
 
   model.shaderInputs.setProps({filter: {enabled: true, min: 0.25, max: 0.75}});
-  const renderPass = device.beginRenderPass({clearColor: [0, 0, 0, 0]});
+  const renderPass = device.beginRenderPass({
+    framebuffer: device.getDefaultCanvasContext().getCurrentFramebuffer()!,
+    clearColor: [0, 0, 0, 0]
+  });
   expect(Boolean(model.draw(renderPass)), 'WebGL2 model draws through the filter plugin').toBe(
     true
   );
@@ -105,7 +108,10 @@ fn fragmentMain() -> @location(0) vec4<f32> {
     'reflected plugin attribute uses its public name'
   ).toBe(true);
   model.shaderInputs.setProps({filter: {enabled: true, min: 0.25, max: 0.75}});
-  const renderPass = device.beginRenderPass({clearColor: [0, 0, 0, 0]});
+  const renderPass = device.beginRenderPass({
+    framebuffer: device.getDefaultCanvasContext().getCurrentFramebuffer()!,
+    clearColor: [0, 0, 0, 0]
+  });
   expect(Boolean(model.draw(renderPass)), 'WebGPU model draws through the filter plugin').toBe(
     true
   );

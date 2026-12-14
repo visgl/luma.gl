@@ -78,7 +78,9 @@ export async function drawTriangle(device: Device) {
   });
 
   try {
-    const pass = device.beginRenderPass({clearColor: [0, 0, 0, 1]});
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const pass = device.beginRenderPass({framebuffer, clearColor: [0, 0, 0, 1]});
     let drawn: boolean;
     try {
       drawn = model.draw(pass);

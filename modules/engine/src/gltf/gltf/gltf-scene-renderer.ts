@@ -132,6 +132,8 @@ export class GLTFSceneRenderer {
     sceneIndex?: number;
   }): 'pending' | 'ready' | Error {
     const device = this.device;
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return 'pending';
     const scene = this.scenegraphs.scenes[sceneIndex];
     if (!scene) return new Error('The glTF asset contains no scene to render.');
     const sceneLights = lightingOverride
@@ -251,7 +253,7 @@ export class GLTFSceneRenderer {
       // Complete encoding before updating the same opaque models' output-encoding uniforms.
       device.submit();
     }
-    const renderPass = device.beginRenderPass({clearColor, clearDepth: 1});
+    const renderPass = device.beginRenderPass({framebuffer, clearColor, clearDepth: 1});
     drawScene(renderPass, false);
     renderPass.end();
     return ready ? 'ready' : hasPendingModel ? 'pending' : new Error(failureMessage);

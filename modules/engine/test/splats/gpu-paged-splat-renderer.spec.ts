@@ -333,7 +333,11 @@ it('GPUPagedSplatRenderer prepares before and draws repeatedly inside host-owned
     expect(renderer.prepare(frame)).toBeDefined();
     expect(beginRenderPass).not.toHaveBeenCalled();
     beginRenderPass.mockRestore();
-    const renderPass = encoder.beginRenderPass({clearColor: false, clearDepth: 1});
+    const renderPass = encoder.beginRenderPass({
+      framebuffer: encoder.device.getDefaultCanvasContext().getCurrentFramebuffer()!,
+      clearColor: false,
+      clearDepth: 1
+    });
     const draw = vi.spyOn(renderPass, 'drawIndirect');
     const end = vi.spyOn(renderPass, 'end');
     renderer.draw(renderPass);
@@ -345,7 +349,11 @@ it('GPUPagedSplatRenderer prepares before and draws repeatedly inside host-owned
     frame.complete();
     expect(renderer.prepare(device.commandEncoder)).toBeUndefined();
     renderer.setFrontier([]);
-    const emptyPass = device.beginRenderPass({clearColor: false, clearDepth: false});
+    const emptyPass = device.beginRenderPass({
+      framebuffer: device.getDefaultCanvasContext().getCurrentFramebuffer()!,
+      clearColor: false,
+      clearDepth: false
+    });
     const emptyDraw = vi.spyOn(emptyPass, 'drawIndirect');
     renderer.draw(emptyPass);
     expect(emptyDraw).not.toHaveBeenCalled();
@@ -382,7 +390,11 @@ it('GPUPagedSplatRenderer resumes presentation on the same graph when switching 
     expect(prepared).toBeDefined();
     expect(prepared?.stats.nodes.some(node => node.type === 'render')).toBe(false);
     expect(renderer.compiledGraph).toBe(internalGraph);
-    const renderPass = device.beginRenderPass({clearColor: false, clearDepth: 1});
+    const renderPass = device.beginRenderPass({
+      framebuffer: device.getDefaultCanvasContext().getCurrentFramebuffer()!,
+      clearColor: false,
+      clearDepth: 1
+    });
     const draw = vi.spyOn(renderPass, 'drawIndirect');
     renderer.draw(renderPass);
     expect(draw, 'draws prepared content inside the host-owned pass').toHaveBeenCalledTimes(1);

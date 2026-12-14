@@ -44,7 +44,9 @@ device.submit(commandEncoder.finish());
 Use the device's default encoder:
 
 ```ts
-const renderPass = device.beginRenderPass({clearColor: [0, 0, 0, 1]});
+const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+if (!framebuffer) return;
+const renderPass = device.beginRenderPass({framebuffer, clearColor: [0, 0, 0, 1]});
 model.draw(renderPass);
 renderPass.end();
 device.submit();
@@ -80,9 +82,9 @@ device.submit();
 
 Completes recording and returns a finished `CommandBuffer`. The command buffer inherits the encoder's `id` and `userData`.
 
-### `beginRenderPass(props?: RenderPassProps): RenderPass`
+### `beginRenderPass(props: RenderPassProps): RenderPass`
 
-Omit `framebuffer` to use the default canvas. Passing `framebuffer: null` throws.
+Supply a framebuffer for every pass. Only WebGL transform feedback with `discard: true` can use `framebuffer: null`.
 
 Begins a render pass recorded on this encoder.
 

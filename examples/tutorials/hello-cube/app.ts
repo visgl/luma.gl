@@ -84,7 +84,10 @@ export default class App extends AnimationLoopTemplate {
       app: {modelViewProjectionMatrix: this.modelViewProjectionMatrix}
     });
 
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
     const renderPass = device.beginRenderPass({
+      framebuffer,
       clearColor: [0.035, 0.055, 0.105, 1],
       clearDepth: 1
     });

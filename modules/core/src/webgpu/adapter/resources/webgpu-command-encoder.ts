@@ -111,11 +111,8 @@ export class WebGPUCommandEncoder extends CommandEncoder {
     return transientUploadBuffers;
   }
 
-  /**
-   * Allows a render pass to begin against a canvas context
-   * @todo need to support a "Framebuffer" equivalent (aka preconfigured RenderPassDescriptors?).
-   */
-  beginRenderPass(props: RenderPassProps = {}): WebGPURenderPass {
+  /** Begin a render pass on the supplied framebuffer. */
+  beginRenderPass(props: RenderPassProps): WebGPURenderPass {
     const pass = new WebGPURenderPass(
       this.device,
       this._applyTimeProfilingToPassProps(props),

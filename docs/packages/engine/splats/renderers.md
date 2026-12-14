@@ -166,7 +166,9 @@ import {GPUGraphFrame} from '@luma.gl/graph/api';
 using frame = new GPUGraphFrame(device.createCommandEncoder());
 renderer.prepare(frame);
 
-const renderPass = frame.commandEncoder.beginRenderPass({clearColor: [0, 0, 0, 0]});
+const framebuffer = frame.commandEncoder.device.getDefaultCanvasContext().getCurrentFramebuffer();
+if (!framebuffer) return;
+const renderPass = frame.commandEncoder.beginRenderPass({framebuffer, clearColor: [0, 0, 0, 0]});
 renderer.draw(renderPass);
 renderPass.end();
 
@@ -340,7 +342,9 @@ For composition with a host such as deck.gl, separate compute preparation from d
 renderer.setProps({modelViewProjectionMatrix, cameraPosition, viewportSize});
 renderer.prepare(commandEncoder); // Projection and sorting; no render pass is opened.
 
-const renderPass = commandEncoder.beginRenderPass({clearColor: [0, 0, 0, 0]});
+const framebuffer = commandEncoder.device.getDefaultCanvasContext().getCurrentFramebuffer();
+if (!framebuffer) return;
+const renderPass = commandEncoder.beginRenderPass({framebuffer, clearColor: [0, 0, 0, 0]});
 // Draw opaque host geometry here if it should occlude splats.
 renderer.draw(renderPass);
 renderPass.end();

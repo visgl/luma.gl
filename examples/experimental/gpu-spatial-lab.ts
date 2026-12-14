@@ -501,7 +501,13 @@ ${mode === 'pointcloud' ? '<label class="toggle">Voxel grid on input<input data-
           0
         ])
       );
-      const pass = device.beginRenderPass({clearColor: [0.018, 0.028, 0.055, 1], clearDepth: 1});
+      const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+      if (!framebuffer) return;
+      const pass = device.beginRenderPass({
+        framebuffer,
+        clearColor: [0.018, 0.028, 0.055, 1],
+        clearDepth: 1
+      });
       const halfWidth = Math.floor(width / 2);
       pass.setParameters({viewport: [0, 0, halfWidth, height]});
       this.models[0].draw(pass);

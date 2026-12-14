@@ -661,10 +661,17 @@ const endpoints = array<vec2u, ${tethers.length}>(${tethers.map(joint => `vec2u(
           )
         });
       }
-      const pass = device.beginRenderPass({clearColor: [0.9, 0.92, 0.89, 1], clearDepth: 1});
-      resources.model?.draw(pass);
-      resources.tether?.draw(pass);
-      pass.end();
+      const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+      if (framebuffer) {
+        const pass = device.beginRenderPass({
+          framebuffer,
+          clearColor: [0.9, 0.92, 0.89, 1],
+          clearDepth: 1
+        });
+        resources.model?.draw(pass);
+        resources.tether?.draw(pass);
+        pass.end();
+      }
     }
     device.submit();
     const fence = device.createFence();

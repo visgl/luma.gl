@@ -28,7 +28,9 @@ const device = await luma.createDevice({
   createCanvasContext: true
 });
 
-const pass = device.beginRenderPass({clearColor: [0, 0, 1, 1]});
+const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+if (!framebuffer) return;
+const pass = device.beginRenderPass({framebuffer, clearColor: [0, 0, 1, 1]});
 pass.end();
 device.submit();
 ```

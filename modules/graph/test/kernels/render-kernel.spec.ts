@@ -39,7 +39,7 @@ void main() {color = vec4(0.0);}`,
   });
   try {
     for (const offset of [5, 10]) {
-      const pass = device.beginRenderPass({discard: true});
+      const pass = device.beginRenderPass({framebuffer: null, discard: true});
       try {
         expect(
           kernel.draw(pass, {

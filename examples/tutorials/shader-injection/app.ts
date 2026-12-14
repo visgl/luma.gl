@@ -137,7 +137,9 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
   }
 
   onRender({device}: AnimationProps) {
-    const renderPass = device.beginRenderPass({clearColor: [0.014, 0.024, 0.052, 1]});
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const renderPass = device.beginRenderPass({framebuffer, clearColor: [0.014, 0.024, 0.052, 1]});
     this.model1.draw(renderPass);
     this.model2.draw(renderPass);
     renderPass.end();

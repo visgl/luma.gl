@@ -7,7 +7,9 @@ import {Model} from '@luma.gl/engine/api';
 import type {Device} from '@luma.gl/core/api';
 
 function drawFrame(device: Device, model: Model) {
-  const pass = device.beginRenderPass({clearColor: [0, 0, 0, 1]});
+  const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+  if (!framebuffer) return;
+  const pass = device.beginRenderPass({framebuffer, clearColor: [0, 0, 0, 1]});
   model.draw(pass);
   pass.end();
   device.submit();

@@ -411,7 +411,13 @@ export default class PBRShadowExample extends AnimationLoopTemplate {
           far: 40
         })
       : this.unoccluded;
-    const pass = device.beginRenderPass({clearColor: [0.025, 0.035, 0.055, 1], clearDepth: 1});
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const pass = device.beginRenderPass({
+      framebuffer,
+      clearColor: [0.025, 0.035, 0.055, 1],
+      clearDepth: 1
+    });
     for (const surface of this.surfaces) {
       surface.model.shaderInputs.setProps({
         pbrProjection: getPBRProjectionProps(surface.matrix, viewProjectionMatrix, camera),

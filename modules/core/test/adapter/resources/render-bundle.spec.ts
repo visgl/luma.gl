@@ -87,6 +87,7 @@ it('Render bundles are WebGPU only', async () => {
     ).toThrow(/Render bundles are only supported in WebGPU/);
 
     const renderPass = device.beginRenderPass({
+      framebuffer: device.getDefaultCanvasContext().getCurrentFramebuffer()!,
       clearColor: false,
       clearDepth: false,
       clearStencil: false

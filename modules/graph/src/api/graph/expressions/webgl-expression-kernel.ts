@@ -202,6 +202,7 @@ export class WebGLExpressionKernel {
           const kernel = this.kernel;
           return {
             getRenderPassProps: () => ({
+              framebuffer: null,
               discard: true,
               clearColor: false,
               clearDepth: false,

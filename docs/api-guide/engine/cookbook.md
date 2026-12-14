@@ -20,7 +20,9 @@ shader source and ordinary render-pass setup are omitted when they are not the p
 
 ```ts
 const model = new Model(device, {source, vs, fs, geometry});
-const renderPass = device.beginRenderPass({clearColor: [0, 0, 0, 1]});
+const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+if (!framebuffer) return;
+const renderPass = device.beginRenderPass({framebuffer, clearColor: [0, 0, 0, 1]});
 model.draw(renderPass);
 renderPass.end();
 device.submit();

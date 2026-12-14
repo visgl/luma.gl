@@ -25,9 +25,9 @@ export default class App extends AnimationLoopTemplate {
 
   /** Encode one frame for the animation loop. */
   override onRender({device}: AnimationProps): void {
-    const renderPass = device.beginRenderPass({
-      clearColor: [0.961, 0.961, 0.961, 1]
-    });
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const renderPass = device.beginRenderPass({framebuffer, clearColor: [0.961, 0.961, 0.961, 1]});
 
     this.model.draw(renderPass);
 

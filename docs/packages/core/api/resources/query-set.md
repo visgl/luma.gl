@@ -38,10 +38,13 @@ device.submit();
 
 ```typescript
 const querySet = device.createQuerySet({type: 'timestamp', count: 256});
+const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+if (!framebuffer) return;
 const commandEncoder = device.createCommandEncoder({timeProfilingQuerySet: querySet});
-commandEncoder.beginRenderPass({});
-// ... encode passes ...
-device.submit();
+const pass = commandEncoder.beginRenderPass({framebuffer});
+// ... draw ...
+pass.end();
+device.submit(commandEncoder.finish());
 ```
 
 Read the duration asynchronously:

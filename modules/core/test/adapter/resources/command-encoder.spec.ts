@@ -122,28 +122,23 @@ class TestCommandEncoder extends CommandEncoder {
   }
 }
 
-it('device and encoder reject a null framebuffer but allow the default canvas', async () => {
+it('only WebGL discard passes allow a null framebuffer', async () => {
   for (const device of await getTestDevices(['webgl', 'webgpu', 'null'])) {
     const encoder = device.createCommandEncoder();
     const acquire = vi.spyOn(device.getDefaultCanvasContext(), 'getCurrentFramebuffer');
     try {
       for (const target of [device, encoder]) {
-        // @ts-expect-error A missing destination must never silently select the default canvas.
-        expect(() => target.beginRenderPass({framebuffer: null})).toThrow(
-          /framebuffer cannot be null/
-        );
+        expect(() => target.beginRenderPass({framebuffer: null})).toThrow(/null framebuffer/);
+        const props = {framebuffer: null, discard: true};
+        if (device.type === 'webgl') {
+          const pass = target.beginRenderPass(props);
+          expect(pass.props.framebuffer).toBeNull();
+          pass.end();
+        } else {
+          expect(() => target.beginRenderPass(props)).toThrow(/null framebuffer/);
+        }
       }
       expect(acquire).not.toHaveBeenCalled();
-      if (device.type === 'webgpu') {
-        acquire.mockReturnValueOnce(null);
-        expect(() => encoder.beginRenderPass()).toThrow(/empty canvas/);
-      }
-      const pass = encoder.beginRenderPass();
-      pass.end();
-      device.submit(encoder.finish());
-      const defaultPass = device.beginRenderPass({framebuffer: undefined});
-      defaultPass.end();
-      device.submit();
     } finally {
       acquire.mockRestore();
       encoder.destroy();
@@ -246,6 +241,7 @@ it('Transient command resources release core stats', async () => {
   webgpuDevice.getDefaultSampler();
   const beforeCanvasStats = getResourceStats(webgpuDevice);
   const firstDefaultFramebufferRenderPass = webgpuDevice.beginRenderPass({
+    framebuffer: webgpuDevice.getDefaultCanvasContext().getCurrentFramebuffer()!,
     clearColor: [0, 0, 0, 1]
   });
   const duringFirstCanvasStats = getResourceStats(webgpuDevice);
@@ -276,6 +272,7 @@ it('Transient command resources release core stats', async () => {
   ).toBe(duringFirstCanvasStats.textureViewsActive);
 
   const secondDefaultFramebufferRenderPass = webgpuDevice.beginRenderPass({
+    framebuffer: webgpuDevice.getDefaultCanvasContext().getCurrentFramebuffer()!,
     clearColor: [0, 0, 0, 1]
   });
   const duringSecondCanvasStats = getResourceStats(webgpuDevice);

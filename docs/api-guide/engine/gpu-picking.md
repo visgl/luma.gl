@@ -52,7 +52,9 @@ const model = new Model(device, {
 const pickingManager = new PickingManager(device, {shaderInputs, mode: 'color'});
 
 function drawVisible(): void {
-  const renderPass = device.beginRenderPass({clearColor: [0, 0, 0, 1]});
+  const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+  if (!framebuffer) return;
+  const renderPass = device.beginRenderPass({framebuffer, clearColor: [0, 0, 0, 1]});
   model.draw(renderPass);
   renderPass.end();
   device.submit();

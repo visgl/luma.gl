@@ -51,24 +51,17 @@ export class WebGPURenderPass extends RenderPass {
 
   constructor(
     device: WebGPUDevice,
-    props: RenderPassProps = {},
+    props: RenderPassProps,
     commandEncoder: GPUCommandEncoder = device.commandEncoder.handle
   ) {
     if (props.clipDepthMode === 'negative-one-to-one') {
       // WebGPU clip-space depth is always 'zero-to-one'.
       throw new Error('clipDepthMode');
     }
-    // Resolve the target before registering a render pass with the device.
-    let framebuffer = props.framebuffer;
-    if (framebuffer === undefined) {
-      const current = device.getCanvasContext().getCurrentFramebuffer();
-      if (!current) throw new Error('Cannot begin a render pass on an empty canvas');
-      framebuffer = current;
-    }
     super(device, props);
     this.device = device;
     const {props: renderPassProps} = this;
-    this.framebuffer = framebuffer as WebGPUFramebuffer;
+    this.framebuffer = props.framebuffer as WebGPUFramebuffer;
 
     // Existing attachment views determine the native render area, not framebuffer props.
     const attachment =
@@ -92,9 +85,9 @@ export class WebGPURenderPass extends RenderPass {
     if (profiler) {
       const counterName:
         | 'explicitFramebufferRenderPassCount'
-        | 'defaultFramebufferRenderPassCount' = renderPassProps.framebuffer
-        ? 'explicitFramebufferRenderPassCount'
-        : 'defaultFramebufferRenderPassCount';
+        | 'defaultFramebufferRenderPassCount' = this.framebuffer._isDefaultFramebuffer
+        ? 'defaultFramebufferRenderPassCount'
+        : 'explicitFramebufferRenderPassCount';
       profiler[counterName] = (profiler[counterName] || 0) + 1;
     }
 

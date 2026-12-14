@@ -51,7 +51,9 @@ export default class ArrowPolygonAnimationLoopTemplate extends AnimationLoopTemp
     this.animationSeconds += Math.max(seconds - this.lastRenderSeconds, 0);
     this.lastRenderSeconds = seconds;
     this.layer.setProps({center: this.getScrollCenter(), scale: this.viewState?.scale ?? 1});
-    const renderPass = device.beginRenderPass({clearColor: [0.02, 0.04, 0.08, 1]});
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const renderPass = device.beginRenderPass({framebuffer, clearColor: [0.02, 0.04, 0.08, 1]});
     this.layer.draw(renderPass, {aspect});
     renderPass.end();
     this.layer.pick(_mousePosition, {force: true});

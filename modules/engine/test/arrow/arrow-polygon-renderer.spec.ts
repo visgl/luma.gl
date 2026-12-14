@@ -178,7 +178,9 @@ it('ArrowPolygonRenderer streaming uses one model over retained indexed batches'
 it('ArrowPolygonRenderer forwards scoped draw options to the polygon batches', async () => {
   const device = new NullDevice({});
   const renderer = new ArrowPolygonRenderer(device, {polygons: 'polygons', tessellated: true});
-  const pass = device.beginRenderPass({});
+  const pass = device.beginRenderPass({
+    framebuffer: device.getDefaultCanvasContext().getCurrentFramebuffer()!
+  });
   try {
     await waitForPolygonBatches(renderer, [
       makePolygonRecordBatch(

@@ -379,7 +379,10 @@ it('empty external preparation never opens or clears a caller render pass', () =
   const beginRenderPass = vi.spyOn(encoder, 'beginRenderPass');
   expect(renderer.prepare(encoder)).toBeUndefined();
   expect(beginRenderPass).not.toHaveBeenCalled();
-  const renderPass = device.beginRenderPass({clearColor: false});
+  const renderPass = device.beginRenderPass({
+    framebuffer: device.getDefaultCanvasContext().getCurrentFramebuffer()!,
+    clearColor: false
+  });
   const end = vi.spyOn(renderPass, 'end');
   renderer.draw(renderPass);
   renderer.draw(renderPass);

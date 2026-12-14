@@ -326,7 +326,10 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
       .multiplyRight(this.viewMatrix)
       .multiplyRight(this.modelMatrix);
     this.preparePortal({cameraMix: 0, texture: this.fallbackTexture, time});
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
     const renderPass = device.beginRenderPass({
+      framebuffer,
       clearColor: [0.006, 0.008, 0.028, 1],
       clearDepth: 1
     });

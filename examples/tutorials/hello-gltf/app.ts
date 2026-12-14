@@ -243,7 +243,13 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
 
   onRender({aspect, device, time}: AnimationProps): void {
     if (!this.scenegraphsFromGLTF?.scenes?.length) {
-      const renderPass = device.beginRenderPass({clearColor: this.getClearColor(), clearDepth: 1});
+      const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+      if (!framebuffer) return;
+      const renderPass = device.beginRenderPass({
+        framebuffer,
+        clearColor: this.getClearColor(),
+        clearDepth: 1
+      });
       if (!this.scenegraphsFromGLTF) {
         this.drawLoadingModel(renderPass, aspect, time);
       } else if (this.firstFrameStatus === 'loading') {
@@ -282,7 +288,13 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     });
     if (this.firstFrameStatus === 'loading' && status !== 'pending') this.firstFrameStatus = status;
     if (status === 'pending' && this.firstFrameStatus === 'loading') {
-      const pass = device.beginRenderPass({clearColor: this.getClearColor(), clearDepth: 1});
+      const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+      if (!framebuffer) return;
+      const pass = device.beginRenderPass({
+        framebuffer,
+        clearColor: this.getClearColor(),
+        clearDepth: 1
+      });
       this.drawLoadingModel(pass, aspect, time);
       pass.end();
     } else {

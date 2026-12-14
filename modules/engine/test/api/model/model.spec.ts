@@ -328,7 +328,10 @@ it('Model#draw', async () => {
     ]
   });
 
-  const renderPass = webglDevice.beginRenderPass({clearColor: [0, 0, 0, 0]});
+  const renderPass = webglDevice.beginRenderPass({
+    framebuffer: webglDevice.getDefaultCanvasContext().getCurrentFramebuffer()!,
+    clearColor: [0, 0, 0, 0]
+  });
 
   model.draw(renderPass);
 
@@ -353,7 +356,10 @@ it('Model#draw uses vertexCount for indexed draws when indexCount is unset', asy
     indexBuffer,
     vertexCount: 3
   });
-  const renderPass = webglDevice.beginRenderPass({clearColor: [0, 0, 0, 0]});
+  const renderPass = webglDevice.beginRenderPass({
+    framebuffer: webglDevice.getDefaultCanvasContext().getCurrentFramebuffer()!,
+    clearColor: [0, 0, 0, 0]
+  });
   const drawElements = gl.drawElements.bind(gl);
   const indexedDrawCounts: number[] = [];
   gl.drawElements = ((mode, count, type, offset) => {
@@ -829,7 +835,10 @@ it('Model#setParameters keeps the WebGL pipeline', async () => {
   });
   const pipeline = model.pipeline;
   const drawParameters: unknown[] = [];
-  const renderPass = webglDevice.beginRenderPass({clearColor: [0, 0, 0, 0]});
+  const renderPass = webglDevice.beginRenderPass({
+    framebuffer: webglDevice.getDefaultCanvasContext().getCurrentFramebuffer()!,
+    clearColor: [0, 0, 0, 0]
+  });
   const draw = renderPass.draw.bind(renderPass);
   renderPass.draw = options => {
     drawParameters.push(options.parameters);
@@ -922,7 +931,10 @@ it('Model#pipeline caching', async () => {
 
   expect(Boolean(model1.pipeline === model2.pipeline), 'Pipelines are shared.').toBe(true);
 
-  const renderPass = webglDevice.beginRenderPass({clearColor: [0, 0, 0, 0]});
+  const renderPass = webglDevice.beginRenderPass({
+    framebuffer: webglDevice.getDefaultCanvasContext().getCurrentFramebuffer()!,
+    clearColor: [0, 0, 0, 0]
+  });
 
   expect(Boolean(model1.draw(renderPass)), 'First model draw succeeded').toBe(true);
 
@@ -1373,7 +1385,10 @@ for (const backend of ['webgl', 'webgpu'] as const) {
       vertexCount: 3,
       parameters: {cullMode: 'front', blend: true}
     });
-    using renderPass = device.beginRenderPass({clearColor: [0, 0, 0, 0]});
+    using renderPass = device.beginRenderPass({
+      framebuffer: device.getDefaultCanvasContext().getCurrentFramebuffer()!,
+      clearColor: [0, 0, 0, 0]
+    });
     const setPipeline = vi.spyOn(renderPass, 'setPipeline');
     const draw = vi.spyOn(renderPass, 'draw');
     const initialPassParameters = renderPass.getParameters();

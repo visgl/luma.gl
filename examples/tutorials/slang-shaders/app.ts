@@ -160,7 +160,9 @@ export default class SlangShadersExample extends AnimationLoopTemplate {
     if (!this.paused) this.elapsedTime += Math.min(time - this.previousTime, 100) / 1000;
     this.previousTime = time;
     this.updateScene(this.elapsedTime, aspect);
-    const renderPass = device.beginRenderPass({clearColor: [0.01, 0.02, 0.04, 1]});
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const renderPass = device.beginRenderPass({framebuffer, clearColor: [0.01, 0.02, 0.04, 1]});
     this.model.draw(renderPass);
     renderPass.end();
   }

@@ -152,7 +152,9 @@ async function draw() {
     viewportSize: device.canvasContext?.getDrawingBufferSize() ?? [canvas.width, canvas.height]
   });
   renderer.predraw(device.commandEncoder);
-  const pass = device.beginRenderPass({clearColor: [0, 0, 0, 1], clearDepth: 0});
+  const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+  if (!framebuffer) return;
+  const pass = device.beginRenderPass({framebuffer, clearColor: [0, 0, 0, 1], clearDepth: 0});
   renderer.draw(pass);
   pass.end();
   device.submit();

@@ -183,7 +183,10 @@ export class ArrowMeshRenderer extends GPURenderable<[AnimationProps]> {
     });
     this.shaderInputs.setProps({picking: {isActive: false, batchIndex: 0}});
 
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
     const renderPass = device.beginRenderPass({
+      framebuffer,
       clearColor: this.props.clearColor ?? DEFAULT_CLEAR_COLOR,
       clearDepth: this.props.clearDepth ?? DEFAULT_CLEAR_DEPTH
     });

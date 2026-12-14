@@ -42,7 +42,13 @@ export class CubeAnimationLoopTemplate extends AnimationLoopTemplate {
       .perspective({fovy: Math.PI / 3, aspect})
       .multiplyRight(this.viewMatrix);
 
-    const renderPass = device.beginRenderPass({clearColor: [0, 0, 0, 1], clearDepth: 1});
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const renderPass = device.beginRenderPass({
+      framebuffer,
+      clearColor: [0, 0, 0, 1],
+      clearDepth: 1
+    });
     drawPBRScene(this.scene, renderPass, this.viewProjectionMatrix, camera, lighting);
     renderPass.end();
   }

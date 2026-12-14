@@ -99,7 +99,10 @@ export default class ArrowColumnRendererAnimationLoopTemplate extends AnimationL
 
     this.presentModel.setProps({backgroundTexture: outputTexture});
     this.presentModel.predraw(device.commandEncoder);
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
     const presentPass = device.beginRenderPass({
+      framebuffer,
       clearColor: [0.012, 0.024, 0.045, 1],
       clearDepth: 1
     });

@@ -60,7 +60,7 @@ To run a `TransformFeedback` operation, draw a Model with an associated `Transfo
 rasterization while performing the operation.
 
 ```typescript
-const renderPass = device.beginRenderPass({discard: true});
+const renderPass = device.beginRenderPass({framebuffer: null, discard: true});
 
 model.draw(renderPass);
 

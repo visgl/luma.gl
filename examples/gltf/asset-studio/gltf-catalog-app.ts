@@ -546,7 +546,13 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
   onRender({aspect, device, time}: AnimationProps): void {
     const frameStartTime = performance.now();
     let animationCpuMilliseconds = 0;
-    const renderPass = device.beginRenderPass({clearColor: this.getClearColor(), clearDepth: 1});
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const renderPass = device.beginRenderPass({
+      framebuffer,
+      clearColor: this.getClearColor(),
+      clearDepth: 1
+    });
     this.drawBackground(renderPass);
 
     if (!this.scenegraphsFromGLTF?.scenes?.length) {

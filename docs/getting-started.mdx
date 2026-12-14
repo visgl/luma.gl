@@ -85,7 +85,10 @@ class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     });
   }
   override onRender({device}: AnimationProps): void {
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
     const renderPass = device.beginRenderPass({
+      framebuffer,
       clearColor: [0.961, 0.961, 0.961, 1]
     });
 

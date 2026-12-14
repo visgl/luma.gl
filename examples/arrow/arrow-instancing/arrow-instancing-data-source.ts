@@ -64,7 +64,10 @@ export class ArrowInstancingDataSourceController extends AnimationLoopTemplate {
     const {timeChannel, eyeXChannel, eyeYChannel, eyeZChannel} = this.timelineChannels;
 
     this.controlPanel.initialize();
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
     const renderPass = device.beginRenderPass({
+      framebuffer,
       clearColor: [0, 0, 0, 1],
       clearDepth: 1
     });

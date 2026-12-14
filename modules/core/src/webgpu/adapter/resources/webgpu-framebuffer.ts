@@ -20,7 +20,12 @@ export class WebGPUFramebuffer extends Framebuffer {
   readonly colorAttachments: WebGPUTextureView[] = [];
   readonly depthStencilAttachment: WebGPUTextureView | null = null;
 
-  constructor(device: WebGPUDevice, props: FramebufferProps) {
+  constructor(
+    device: WebGPUDevice,
+    props: FramebufferProps,
+    /** Whether this wrapper belongs to the primary canvas, for profiling. */
+    readonly _isDefaultFramebuffer = false
+  ) {
     super(device, props);
     this.device = device;
 

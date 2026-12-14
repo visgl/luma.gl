@@ -311,7 +311,9 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     this.sourceModel.draw(offscreenPass);
     offscreenPass.end();
 
-    const screenPass = device.beginRenderPass({clearColor: [0.035, 0.04, 0.06, 1]});
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const screenPass = device.beginRenderPass({framebuffer, clearColor: [0.035, 0.04, 0.06, 1]});
     this.rgbDisplayModel.draw(screenPass);
     this.alphaDisplayModel.draw(screenPass);
     screenPass.end();

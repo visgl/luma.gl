@@ -155,7 +155,10 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
         });
       }
     } else {
+      const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+      if (!framebuffer) return;
       const renderPass = device.beginRenderPass({
+        framebuffer,
         clearColor: [0.015, 0.02, 0.05, 1],
         clearDepth: 1
       });

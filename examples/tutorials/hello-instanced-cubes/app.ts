@@ -80,7 +80,9 @@ export default class App extends AnimationLoopTemplate {
     }
     this.uniformBuffer.write(this.matrices);
 
-    const renderPass = device.beginRenderPass({clearColor: [0.035, 0.055, 0.105, 1]});
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const renderPass = device.beginRenderPass({framebuffer, clearColor: [0.035, 0.055, 0.105, 1]});
     this.cubeModel.draw(renderPass);
     renderPass.end();
   }

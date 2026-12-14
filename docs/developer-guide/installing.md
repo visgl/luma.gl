@@ -61,7 +61,10 @@ import {webgl2Adapter} from '@luma.gl/core/webgl';
 
 class App extends AnimationLoopTemplate {
   override onRender({device}: AnimationProps): void {
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
     const renderPass = device.beginRenderPass({
+      framebuffer,
       clearColor: [0.05, 0.08, 0.14, 1]
     });
     renderPass.end();

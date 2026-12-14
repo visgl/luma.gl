@@ -67,44 +67,23 @@ export class WEBGLRenderPass extends RenderPass {
     }
     super(device, props);
     this.device = device;
-    const webglFramebuffer = this.props.framebuffer as WEBGLFramebuffer | undefined;
-    const isDefaultFramebuffer = !webglFramebuffer || webglFramebuffer.handle === null;
-
-    if (isDefaultFramebuffer) {
-      // Treat an explicit wrapper around the default framebuffer the same as the
-      // implicit default path so draw buffer and viewport state stay valid.
-      device.getDefaultCanvasContext()._resizeDrawingBufferIfNeeded();
-    }
-
-    // If no viewport is provided, apply reasonably defaults
-    let viewport: NumberArray4 | undefined;
-    if (!props?.parameters?.viewport) {
-      if (!isDefaultFramebuffer && webglFramebuffer) {
-        // Set the viewport to the size of the framebuffer
-        const {width, height} = webglFramebuffer;
-        viewport = [0, 0, width, height];
-      } else {
-        // Instead of using our own book-keeping, we can just read the values from the WebGL context
-        const [width, height] = device.getDefaultCanvasContext().getDrawingBufferSize();
-        viewport = [0, 0, width, height];
-      }
-    }
-
-    // TODO - do parameters (scissorRect) affect the clear operation?
+    const webglFramebuffer = this.props.framebuffer as WEBGLFramebuffer | null;
     this.device.pushState();
-    this.setParameters({viewport, ...this.props.parameters});
-
-    // Specify mapping of draw buffer locations to color attachments
-    if (!isDefaultFramebuffer && webglFramebuffer?.colorAttachments.length) {
-      const drawBuffers = webglFramebuffer.colorAttachments.map((_, i) => GL.COLOR_ATTACHMENT0 + i);
-      this.device.gl.drawBuffers(drawBuffers);
-    } else if (isDefaultFramebuffer) {
-      // Default framebuffer only supports GL.BACK/GL.NONE draw buffers
-      this.device.gl.drawBuffers([GL.BACK]);
+    if (webglFramebuffer) {
+      // Canvas acquisition has already synchronized the backing store.
+      this.setParameters({viewport: webglFramebuffer.getViewport(), ...this.props.parameters});
+      if (webglFramebuffer.handle === null) {
+        device.gl.drawBuffers([GL.BACK]);
+      } else if (webglFramebuffer.colorAttachments.length) {
+        device.gl.drawBuffers(
+          webglFramebuffer.colorAttachments.map((_, i) => GL.COLOR_ATTACHMENT0 + i)
+        );
+      }
+      this.clear();
+    } else {
+      // Transform feedback writes buffers only. Leave the current canvas and its attachments alone.
+      this.setParameters(this.props.parameters);
     }
-
-    // Hack - for now WebGL draws in "immediate mode" (instead of queueing the operations)...
-    this.clear();
 
     if (this.props.timestampQuerySet && this.props.beginTimestampIndex !== undefined) {
       const webglQuerySet = this.props.timestampQuerySet as WEBGLQuerySet;
@@ -120,9 +99,13 @@ export class WEBGLRenderPass extends RenderPass {
       const webglQuerySet = this.props.timestampQuerySet as WEBGLQuerySet;
       webglQuerySet.writeTimestamp(this.props.endTimestampIndex);
     }
-    if (this.props.stencilStoreOp === 'discard' && !this.props.stencilReadOnly) {
+    if (
+      this.props.framebuffer &&
+      this.props.stencilStoreOp === 'discard' &&
+      !this.props.stencilReadOnly
+    ) {
       const {gl} = this.device;
-      const framebuffer = this.props.framebuffer as WEBGLFramebuffer | undefined;
+      const framebuffer = this.props.framebuffer as WEBGLFramebuffer | null;
       const view = framebuffer?.depthStencilAttachment;
       if (framebuffer?.handle) {
         const format = framebuffer.multisampleHandle
@@ -138,7 +121,7 @@ export class WEBGLRenderPass extends RenderPass {
         gl.invalidateFramebuffer(GL.FRAMEBUFFER, [GL.STENCIL]);
       }
     }
-    (this.props.framebuffer as WEBGLFramebuffer | undefined)?.resolveMultisampleColors();
+    (this.props.framebuffer as WEBGLFramebuffer | null)?.resolveMultisampleColors();
     this.device.popState();
     // should add commands to CommandEncoder.
     this.destroy();
@@ -163,8 +146,8 @@ export class WEBGLRenderPass extends RenderPass {
     const glParameters: GLParameters = {...this.glParameters};
 
     // Framebuffers are specified using parameters in WebGL
-    const framebuffer = this.props.framebuffer as WEBGLFramebuffer | undefined;
-    glParameters.framebuffer = framebuffer?.multisampleHandle ?? framebuffer;
+    const framebuffer = this.props.framebuffer as WEBGLFramebuffer | null;
+    if (framebuffer) glParameters.framebuffer = framebuffer.multisampleHandle ?? framebuffer;
 
     if (this.props.depthReadOnly) {
       glParameters.depthMask = !this.props.depthReadOnly;

@@ -322,6 +322,9 @@ export class SceneRenderer {
 
   /** Compiles, updates, orders, and draws one retained frame. */
   render(input: SceneRenderOptions | ScenegraphRenderOptions): SceneRenderStatistics {
+    const framebuffer =
+      input.framebuffer ?? this.device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return {surfaceCount: 0, instanceCount: 0, drawCount: 0, triangleCount: 0};
     const options = this.resolveSceneOptions(input);
     if (options.camera.gpuOrigin) {
       const origin = options.camera.gpuOrigin;
@@ -373,7 +376,7 @@ export class SceneRenderer {
     const scene = this.prepareScene(options, transmission?.colorTexture, shadowProps);
     const renderPass = this.device.beginRenderPass({
       id: `scene-${options.id}`,
-      framebuffer: options.framebuffer,
+      framebuffer,
       clearColor: getPresentedSceneBackground(this.device, options, background),
       clearDepth: 1
     });

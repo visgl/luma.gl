@@ -32,7 +32,9 @@ export default class ArrowParticlesAnimationLoopTemplate extends AnimationLoopTe
 
   override onRender({device, time}: AnimationProps): void {
     if (this.layer.update(time)) this.dataSource.restart();
-    const renderPass = device.beginRenderPass({clearColor: [0.01, 0.02, 0.05, 1]});
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const renderPass = device.beginRenderPass({framebuffer, clearColor: [0.01, 0.02, 0.05, 1]});
     this.layer.draw(renderPass);
     renderPass.end();
   }

@@ -896,8 +896,8 @@ or create a device with the 'debug: true' prop.`;
     throw new Error('createFence() not implemented');
   }
 
-  /** Begin a render pass. Omit framebuffer for the default canvas. Passing null as framebuffer throws. */
-  beginRenderPass(props?: RenderPassProps): RenderPass {
+  /** Begin a render pass. Supply a framebuffer, or null for a WebGL rasterizer-discard pass. */
+  beginRenderPass(props: RenderPassProps): RenderPass {
     return this.commandEncoder.beginRenderPass(props);
   }
 

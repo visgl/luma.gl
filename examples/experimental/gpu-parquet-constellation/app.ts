@@ -215,7 +215,12 @@ export default class GPUParquetConstellationAnimationLoopTemplate extends Animat
 
     const scene = this.scene;
     if (!scene) {
-      const renderPass = device.beginRenderPass({clearColor: [0.004, 0.006, 0.018, 1]});
+      const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+      if (!framebuffer) return;
+      const renderPass = device.beginRenderPass({
+        framebuffer,
+        clearColor: [0.004, 0.006, 0.018, 1]
+      });
       renderPass.end();
       return;
     }

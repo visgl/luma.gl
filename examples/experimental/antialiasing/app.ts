@@ -251,7 +251,9 @@ export default class AntialiasingAnimationLoopTemplate extends AnimationLoopTemp
     this.comparisonUniformStore.setUniforms({
       comparison: {split: this.settings.split}
     });
-    const renderPass = device.beginRenderPass({clearColor: [0.02, 0.02, 0.03, 1]});
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const renderPass = device.beginRenderPass({framebuffer, clearColor: [0.02, 0.02, 0.03, 1]});
     this.comparisonModel.draw(renderPass);
     renderPass.end();
   }

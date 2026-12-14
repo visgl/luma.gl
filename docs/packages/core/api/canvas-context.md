@@ -59,7 +59,7 @@ A CSS width or height of zero alone does not tell you whether the buffer is empt
 
 `getDrawingBufferSize()` reports the pending or current size without applying a resize. Use the acquired framebuffer for projection setup because a WebGL allocation may be smaller than requested.
 
-Omitting the framebuffer in `beginRenderPass()` selects the default canvas. On WebGPU that call throws if the default canvas is empty. Acquire explicitly and check for `null` when either dimension can be zero.
+Both device and command encoder render passes require an explicit framebuffer. Pass the result of acquisition only after checking for `null`.
 
 ## Canvas Monitoring
 
@@ -127,15 +127,7 @@ for the complete rendering pipeline and fallback guidance.
 
 ### Draw to the default canvas
 
-Use the device from the usage example. By default, `beginRenderPass()` uses the current framebuffer of the default canvas.
-
-```typescript
-const renderPass = device.beginRenderPass();
-renderPass.end();
-device.submit();
-```
-
-For an explicit target, get the current framebuffer in each frame. Use this example as an alternative to the previous pass.
+Acquire the current framebuffer once per frame. Skip the pass if the canvas is empty.
 
 ```ts
 const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();

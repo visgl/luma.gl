@@ -41,7 +41,9 @@ export default class ArrowTemporalStarfieldAnimationLoopTemplate extends Animati
 
   override onRender({device, time}: AnimationProps): void {
     if (this.streamError) throw this.streamError;
-    const renderPass = device.beginRenderPass({clearColor: [0.005, 0.008, 0.024, 1]});
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const renderPass = device.beginRenderPass({framebuffer, clearColor: [0.005, 0.008, 0.024, 1]});
     this.layer.draw(renderPass, {time});
     renderPass.end();
     this.dataSource.updateLabels(this.layer);

@@ -516,12 +516,12 @@ Creates a [`Fence`](./resources/fence) used to wait for completion of submitted 
 ### beginRenderPass
 
 ```typescript
-beginRenderPass(props?: RenderPassProps): RenderPass
+beginRenderPass(props: RenderPassProps): RenderPass
 ```
 
 Creates a [`RenderPass`](./resources/render-pass). See [`RenderPassProps`](./resources/render-pass.md#renderpassprops) for available options.
 
-- `props.framebuffer` If omitted, renders into the default canvas context's default framebuffer. Passing `null` throws.
+- `props.framebuffer` is required. Pass the current canvas framebuffer or an offscreen target. Only WebGL rasterizer discard accepts `null`.
 - See [GPU Commands](/docs/api-guide/gpu/gpu-commands) for the difference between pass recording on WebGPU and best-effort immediate behavior on WebGL.
 
 ### beginComputePass

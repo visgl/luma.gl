@@ -160,7 +160,10 @@ export default class EnvironmentExample extends AnimationLoopTemplate {
       projection.multiplyLeft(new Matrix4([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 1]));
     }
     const viewProjectionMatrix = new Matrix4(projection).multiplyRight(view);
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
     const renderPass = device.beginRenderPass({
+      framebuffer,
       clearColor: [0.035, 0.055, 0.105, 1],
       clearDepth: 1
     });

@@ -81,7 +81,7 @@ export function runTransformKernel(
       layout: kernel.pipeline.shaderLayout,
       buffers: buffers.outputBuffers
     });
-    const pass = device.beginRenderPass({discard: true});
+    const pass = device.beginRenderPass({framebuffer: null, discard: true});
     try {
       kernel.draw(pass, {
         vertexArray,

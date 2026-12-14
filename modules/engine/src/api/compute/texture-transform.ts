@@ -88,7 +88,7 @@ export class TextureTransform extends Resource {
   }
 
   /** Renders one transform pass and submits it to the device. */
-  run(options?: RenderPassProps & {inputVectors?: GPUVectorModelInputs}): void {
+  run(options?: Partial<RenderPassProps> & {inputVectors?: GPUVectorModelInputs}): void {
     const {inputVectors, ...renderPassProps} = options ?? {};
     if (inputVectors) this.model.setGPUVectors(inputVectors, {count: 'vertex'});
     const renderPass = this.device.beginRenderPass({

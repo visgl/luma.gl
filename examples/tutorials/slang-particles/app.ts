@@ -206,7 +206,9 @@ export default class SlangParticlesExample extends AnimationLoopTemplate {
       this.elapsedTime += delta;
       this.step(this.elapsedTime, delta, aspect);
     } else this.updateScene(this.elapsedTime, 0, aspect);
-    const pass = device.beginRenderPass({clearColor: [0.006, 0.01, 0.025, 1]});
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const pass = device.beginRenderPass({framebuffer, clearColor: [0.006, 0.01, 0.025, 1]});
     this.model.draw(pass);
     pass.end();
   }

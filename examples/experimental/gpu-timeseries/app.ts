@@ -296,7 +296,10 @@ export default class TimeSeriesExample extends AnimationLoopTemplate {
       this.encodeRange();
       this.dirty = false;
     }
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
     const renderPass = device.beginRenderPass({
+      framebuffer,
       clearColor: [0.025, 0.042, 0.075, 1],
       clearDepth: 1
     });

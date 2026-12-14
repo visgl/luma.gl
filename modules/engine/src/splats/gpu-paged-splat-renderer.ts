@@ -591,7 +591,10 @@ export class GPUPagedSplatRenderer {
       if (!includeRenderPass || !this.hasPresentedContent) {
         return undefined;
       }
+      const framebuffer = this.device.getDefaultCanvasContext().getCurrentFramebuffer();
+      if (!framebuffer) return undefined;
       const renderPass = commandEncoder.beginRenderPass({
+        framebuffer,
         id: 'paged-gaussian-splat-clear-pass',
         clearColor: this.clearColor,
         clearDepth: 1,

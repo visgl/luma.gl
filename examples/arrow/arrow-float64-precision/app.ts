@@ -45,7 +45,9 @@ export default class ArrowFloat64PrecisionAnimationLoopTemplate extends Animatio
       pan: this.dataSource.viewState.pan
     });
     this.renderer?.predraw(device.commandEncoder);
-    const renderPass = device.beginRenderPass({clearColor: [0.012, 0.026, 0.055, 1]});
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const renderPass = device.beginRenderPass({framebuffer, clearColor: [0.012, 0.026, 0.055, 1]});
     this.renderer?.draw(renderPass);
     renderPass.end();
   }

@@ -481,7 +481,10 @@ export default class ANARIPlayground extends AnimationLoopTemplate {
             channels.identifiers.findIndex(
               identity => identity.placementId === this.selectedPlacementId
             ) + 1;
+          const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+          if (!framebuffer) return;
           const renderPass = device.beginRenderPass({
+            framebuffer,
             clearColor: false,
             clearDepth: showChartLabels ? 1 : false,
             clearStencil: false

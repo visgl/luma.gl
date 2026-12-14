@@ -288,7 +288,10 @@ export default class OrderIndependentTransparencyExample extends AnimationLoopTe
 
     this.presentModel.setProps({backgroundTexture: outputTexture});
     this.presentModel.predraw(this.device.commandEncoder);
+    const framebuffer = this.device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
     const presentPass = this.device.beginRenderPass({
+      framebuffer,
       clearColor: [0.004, 0.008, 0.018, 1],
       clearDepth: 1
     });

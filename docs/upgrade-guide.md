@@ -17,7 +17,9 @@ When rendering multiple canvases, use `continue` to skip only the empty destinat
 
 ## Render pass targets
 
-Both `device.beginRenderPass({framebuffer: null})` and `commandEncoder.beginRenderPass({framebuffer: null})` now throw a `TypeError`. Omit `framebuffer` or pass `undefined` to select the default canvas. If `null` means the intended target is unavailable, skip that pass to avoid drawing to another canvas.
+Pass `framebuffer` explicitly to both `device.beginRenderPass()` and `commandEncoder.beginRenderPass()`. For the default canvas, acquire the framebuffer as shown above. Skip the pass when acquisition returns `null`. Omission and `undefined` are TypeScript errors.
+
+For WebGL transform feedback, use `{framebuffer: null, discard: true}` to write buffers without clearing the canvas. Other uses of `null` throw a `TypeError`. WebGPU requires an attachment even with `discard: true`. Use a compute pass for buffer-only work.
 
 ## Canvas sizing
 

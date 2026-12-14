@@ -211,7 +211,9 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     }
 
     if (!this.supported) {
-      const renderPass = device.beginRenderPass({clearColor: [0.05, 0.06, 0.08, 1]});
+      const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+      if (!framebuffer) return;
+      const renderPass = device.beginRenderPass({framebuffer, clearColor: [0.05, 0.06, 0.08, 1]});
       renderPass.end();
       return;
     }
@@ -221,7 +223,10 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
 
     this.projectionMatrix.perspective({fovy: Math.PI / 3, aspect, near: 0.1, far: 100});
 
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
     const renderPass = device.beginRenderPass({
+      framebuffer,
       clearColor: [0.05, 0.06, 0.08, 1],
       clearDepth: 1
     });

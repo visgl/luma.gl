@@ -340,7 +340,13 @@ export default class MarionetteTheater extends AnimationLoopTemplate {
       .perspective({fovy: Math.PI / 3.9, aspect, near: 0.05, far: 40})
       .multiplyRight(new Matrix4().lookAt({eye, center: [0, 1.29, 0]}));
     /** Draw the set and characters into one presentation pass. */
-    const pass = device.beginRenderPass({clearColor: [0.033, 0.025, 0.027, 1], clearDepth: 1});
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const pass = device.beginRenderPass({
+      framebuffer,
+      clearColor: [0.033, 0.025, 0.027, 1],
+      clearDepth: 1
+    });
     this.composition.root.scene.traverse((node, {worldMatrix}) => {
       if (!(node instanceof ModelNode)) return;
       node.model.shaderInputs.setProps({

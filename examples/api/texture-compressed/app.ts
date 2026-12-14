@@ -125,7 +125,13 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     this.mvpMatrix.perspective({fovy: Math.PI / 3, aspect}).multiplyRight(this.viewMatrix);
     this.uniformStore.setUniforms({app: {mvpMatrix: this.mvpMatrix}});
 
-    const renderPass = device.beginRenderPass({clearColor: [0, 0, 0, 1], clearDepth: 1});
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const renderPass = device.beginRenderPass({
+      framebuffer,
+      clearColor: [0, 0, 0, 1],
+      clearDepth: 1
+    });
     this.model?.draw(renderPass);
     renderPass.end();
   }

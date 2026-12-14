@@ -104,7 +104,9 @@ export class NullDevice extends Device {
   }
 
   getDefaultRenderPass(): NullRenderPass {
-    return new NullRenderPass(this, {});
+    const framebuffer = this.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) throw new Error('Empty canvas');
+    return new NullRenderPass(this, {framebuffer});
   }
 
   createTexture({owner, ...props}: TextureProps): NullTexture {

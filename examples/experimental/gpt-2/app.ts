@@ -303,7 +303,9 @@ export default class GPT2TransformerExample extends AnimationLoopTemplate {
       return;
     }
 
-    const renderPass = device.beginRenderPass({clearColor: [0.005, 0.007, 0.012, 1]});
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const renderPass = device.beginRenderPass({framebuffer, clearColor: [0.005, 0.007, 0.012, 1]});
     this.visualizationModel.draw(renderPass);
     renderPass.end();
   }

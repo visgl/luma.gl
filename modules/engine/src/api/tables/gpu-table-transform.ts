@@ -21,7 +21,7 @@ type TableTransformInputVectors = Record<string, GPUVector> | GPUVector[];
 export type TableTransformOutputCopyMap = Record<string, string>;
 
 /** Options supplied for one {@link TableTransform.dispatchBatches} dispatch. */
-export type TableTransformBatchOptions = RenderPassProps & {
+export type TableTransformBatchOptions = Partial<RenderPassProps> & {
   /** Output transform-feedback buffers for the current batch. */
   outputBuffers?:
     | TableTransformBufferMap

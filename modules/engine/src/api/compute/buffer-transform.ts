@@ -119,7 +119,7 @@ export class BufferTransform extends Resource {
 
   /** Run one transform loop. */
   run(
-    options?: RenderPassProps & {
+    options?: Partial<RenderPassProps> & {
       inputVectors?: GPUVectorModelInputs;
       outputVectors?: GPUVectorModelInputs;
       inputBuffers?: Record<string, Buffer>;
@@ -134,7 +134,11 @@ export class BufferTransform extends Resource {
     if (outputBuffers || outputVectors || Object.keys(this.outputVectorBindings).length > 0) {
       this.setOutputVectors(outputVectors ?? this.outputVectorBindings);
     }
-    const renderPass = this.device.beginRenderPass({discard: true, ...renderPassProps});
+    const renderPass = this.device.beginRenderPass({
+      framebuffer: null,
+      discard: true,
+      ...renderPassProps
+    });
     try {
       this.model.draw(renderPass);
     } finally {

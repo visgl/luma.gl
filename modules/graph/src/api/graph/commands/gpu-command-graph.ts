@@ -2149,13 +2149,16 @@ export class CompiledGPUCommandGraph<Parameters = void> {
             }
             const framebuffer = node.attachments
               ? this.getFramebuffer(node.id, node.attachments, getTextureView)
-              : undefined;
+              : renderPassProps.framebuffer === undefined
+                ? this.device.getDefaultCanvasContext().getCurrentFramebuffer()
+                : renderPassProps.framebuffer;
+            if (framebuffer === null && renderPassProps.framebuffer === undefined) break;
             const resolveTargets = node.attachments?.resolveTargets?.map(target =>
               target ? getTextureView(target) : null
             );
             const renderPass = commandEncoder.beginRenderPass({
               ...renderPassProps,
-              ...(framebuffer ? {framebuffer} : {}),
+              framebuffer,
               ...(resolveTargets ? {resolveTargets} : {})
             });
             timestamp = getPassTimestamp(renderPass, commandEncoder);

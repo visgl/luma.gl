@@ -85,7 +85,9 @@ export default class App extends AnimationLoopTemplate {
     modelViewProjectionMatrix.copy(viewMatrix).multiplyLeft(projectionMatrix);
     this.rightBuffer.write(new Float32Array(modelViewProjectionMatrix));
 
-    const renderPass = device.beginRenderPass({clearColor: [0.035, 0.055, 0.105, 1]});
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const renderPass = device.beginRenderPass({framebuffer, clearColor: [0.035, 0.055, 0.105, 1]});
     this.cubeModel.setBindings({app: this.leftBuffer});
     this.cubeModel.draw(renderPass);
 

@@ -33,7 +33,9 @@ export default class ArrowTimeColumnsAnimationLoopTemplate extends AnimationLoop
   }
 
   override onRender({device, time}: AnimationProps): void {
-    const renderPass = device.beginRenderPass({clearColor: [0.025, 0.04, 0.075, 1]});
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const renderPass = device.beginRenderPass({framebuffer, clearColor: [0.025, 0.04, 0.075, 1]});
     this.layer.draw(renderPass, {time});
     renderPass.end();
     this.dataSource.updateLabels(this.layer);

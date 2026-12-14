@@ -42,7 +42,7 @@ export class WEBGLCommandEncoder extends CommandEncoder {
     return this.commandBuffer;
   }
 
-  beginRenderPass(props: RenderPassProps = {}): WEBGLRenderPass {
+  beginRenderPass(props: RenderPassProps): WEBGLRenderPass {
     // WebGL render passes execute immediately. Run earlier queued copies first so
     // their results are visible to this pass and command order is preserved.
     this.commandBuffer.flushCommands();

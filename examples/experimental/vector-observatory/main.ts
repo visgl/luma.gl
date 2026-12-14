@@ -508,21 +508,24 @@ struct View {size: vec4f, options: vec4f};
       const sphericalDuration =
         controls.settings.trailPersistence * Math.max(controls.settings.timeScale, 0.01);
       sphericalTrails?.capture(graph.output, graph.time, sphericalDuration);
-      const screen = device.beginRenderPass({clearColor: [0.018, 0.035, 0.055, 1]});
-      present.draw(screen);
-      if (sphericalTrails) {
-        sphericalTrails.draw(screen, {
-          width: canvas.width,
-          height: canvas.height,
-          longitude: globeLongitude,
-          latitude: globeLatitude,
-          time: graph.time,
-          duration: sphericalDuration,
-          widthPixels: controls.settings.streakWidth,
-          exposure: controls.settings.exposure
-        });
+      const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+      if (framebuffer) {
+        const screen = device.beginRenderPass({framebuffer, clearColor: [0.018, 0.035, 0.055, 1]});
+        present.draw(screen);
+        if (sphericalTrails) {
+          sphericalTrails.draw(screen, {
+            width: canvas.width,
+            height: canvas.height,
+            longitude: globeLongitude,
+            latitude: globeLatitude,
+            time: graph.time,
+            duration: sphericalDuration,
+            widthPixels: controls.settings.streakWidth,
+            exposure: controls.settings.exposure
+          });
+        }
+        screen.end();
       }
-      screen.end();
       device.submit();
       if (benchmarkMode) {
         benchmarkFrame++;

@@ -43,7 +43,9 @@ const positions = device.createBuffer({
   usage: Buffer.VERTEX | Buffer.COPY_DST
 });
 
-const pass = device.beginRenderPass({clearColor: [0, 0, 0, 1]});
+const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+if (!framebuffer) return;
+const pass = device.beginRenderPass({framebuffer, clearColor: [0, 0, 0, 1]});
 pass.end();
 device.submit();
 ```

@@ -242,7 +242,11 @@ it('Reverse-Z resolves quads 100 units apart at 1e6 units, where standard depth 
       if (!device.features.has('clip-control-webgl')) {
         // Some drivers do not expose EXT_clip_control.
         expect(
-          () => device.beginRenderPass({clipDepthMode: 'zero-to-one'}),
+          () =>
+            device.beginRenderPass({
+              framebuffer: device.getDefaultCanvasContext().getCurrentFramebuffer()!,
+              clipDepthMode: 'zero-to-one'
+            }),
           'webgl: zero-to-one throws without EXT_clip_control'
         ).toThrow();
         continue;
@@ -276,7 +280,10 @@ it('WebGL clipDepthMode applies EXT_clip_control during the pass and restores it
 
   setGLParameters(gl, {[GL.CLIP_ORIGIN_EXT]: GL.UPPER_LEFT_EXT});
   try {
-    const renderPass = device.beginRenderPass({clipDepthMode: 'zero-to-one'});
+    const renderPass = device.beginRenderPass({
+      framebuffer: device.getDefaultCanvasContext().getCurrentFramebuffer()!,
+      clipDepthMode: 'zero-to-one'
+    });
     try {
       expect(readNativeParameter(extension.CLIP_DEPTH_MODE_EXT)).toBe(extension.ZERO_TO_ONE_EXT);
       expect(readNativeParameter(extension.CLIP_ORIGIN_EXT)).toBe(extension.UPPER_LEFT_EXT);
@@ -300,15 +307,24 @@ it('WebGL clipDepthMode zero-to-one throws when clip-control-webgl is not availa
   });
   try {
     expect(device.features.has('clip-control-webgl')).toBe(false);
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer()!;
     const active = device.statsManager.getStats('GPU Resource Counts').get('Resources Active');
     const count = active.count;
-    expect(() => device.beginRenderPass({clipDepthMode: 'zero-to-one'})).toThrow(
-      'clip-control-webgl'
-    );
+    expect(() =>
+      device.beginRenderPass({
+        framebuffer,
+        clipDepthMode: 'zero-to-one'
+      })
+    ).toThrow('clip-control-webgl');
     expect(active.count).toBe(count);
     // The default range needs no extension.
     expect(() =>
-      device.beginRenderPass({clipDepthMode: 'negative-one-to-one'}).end()
+      device
+        .beginRenderPass({
+          framebuffer,
+          clipDepthMode: 'negative-one-to-one'
+        })
+        .end()
     ).not.toThrow();
   } finally {
     device.destroy();
@@ -320,12 +336,24 @@ it('WebGPU clipDepthMode accepts zero-to-one and rejects negative-one-to-one', a
   if (!device) {
     return;
   }
-  expect(() => device.beginRenderPass({clipDepthMode: 'zero-to-one'}).end()).not.toThrow();
+  const firstFramebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer()!;
+  expect(() =>
+    device
+      .beginRenderPass({
+        framebuffer: firstFramebuffer,
+        clipDepthMode: 'zero-to-one'
+      })
+      .end()
+  ).not.toThrow();
   device.submit();
+  const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer()!;
   const active = device.statsManager.getStats('GPU Resource Counts').get('Resources Active');
   const count = active.count;
-  expect(() => device.beginRenderPass({clipDepthMode: 'negative-one-to-one'})).toThrow(
-    'clipDepthMode'
-  );
+  expect(() =>
+    device.beginRenderPass({
+      framebuffer,
+      clipDepthMode: 'negative-one-to-one'
+    })
+  ).toThrow('clipDepthMode');
   expect(active.count).toBe(count);
 });

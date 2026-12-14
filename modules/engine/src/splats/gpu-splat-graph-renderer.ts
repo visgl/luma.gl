@@ -498,7 +498,10 @@ export class GPUSplatGraphRenderer {
       if (!includeRenderPass || !this.hasPresentedContent) {
         return undefined;
       }
+      const framebuffer = this.device.getDefaultCanvasContext().getCurrentFramebuffer();
+      if (!framebuffer) return undefined;
       const renderPass = commandEncoder.beginRenderPass({
+        framebuffer,
         id: 'gaussian-splat-graph-clear-pass',
         clearColor: this.clearColor,
         clearDepth: 1,

@@ -325,7 +325,10 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     skyboxViewMatrix[13] = 0;
     skyboxViewMatrix[14] = 0;
 
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
     const renderPass = device.beginRenderPass({
+      framebuffer,
       clearColor: this.getClearColor(),
       clearDepth: 1
     });

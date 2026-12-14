@@ -6,7 +6,7 @@ import {getWebGLTestDevice} from '@luma.gl/core/test-utils';
 
 import {Device, Buffer} from '@luma.gl/core/api';
 import {Model} from '@luma.gl/engine/api';
-import {expect, it} from 'vitest';
+import {expect, it, vi} from 'vitest';
 
 const VS = /* glsl */ `\
 #version 300 es
@@ -93,6 +93,24 @@ it('WebGL#TransformFeedback#setBuffers', async () => {
   */
 });
 
+it('WebGL discard passes leave canvas attachments alone', async () => {
+  const device = await getWebGLTestDevice();
+  const clear = vi.spyOn(device.gl, 'clear');
+  const bind = vi.spyOn(device.gl, 'bindFramebuffer');
+  const drawBuffers = vi.spyOn(device.gl, 'drawBuffers');
+  try {
+    const pass = device.beginRenderPass({framebuffer: null, discard: true});
+    pass.end();
+    expect(clear).not.toHaveBeenCalled();
+    expect(bind).not.toHaveBeenCalled();
+    expect(drawBuffers).not.toHaveBeenCalled();
+  } finally {
+    clear.mockRestore();
+    bind.mockRestore();
+    drawBuffers.mockRestore();
+  }
+});
+
 it('WebGL#TransformFeedback#capture', async () => {
   const webglDevice = await getWebGLTestDevice();
 
@@ -114,7 +132,7 @@ it('WebGL#TransformFeedback#capture', async () => {
   });
   model.setTransformFeedback(transformFeedback);
 
-  const renderPass = webglDevice.beginRenderPass({discard: true});
+  const renderPass = webglDevice.beginRenderPass({framebuffer: null, discard: true});
   model.draw(renderPass);
   renderPass.end();
 

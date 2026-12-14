@@ -72,7 +72,9 @@ export class ArrowDggsPolygonDataSourceController extends AnimationLoopTemplate 
 
   override onRender({aspect, device}: AnimationProps): void {
     this.layer?.predraw(device.commandEncoder);
-    const renderPass = device.beginRenderPass({clearColor: [0.015, 0.035, 0.07, 1]});
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const renderPass = device.beginRenderPass({framebuffer, clearColor: [0.015, 0.035, 0.07, 1]});
     this.layer?.draw(renderPass, {aspect});
     renderPass.end();
   }

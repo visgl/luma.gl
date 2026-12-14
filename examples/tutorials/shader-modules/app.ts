@@ -77,7 +77,9 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     this.shaderInputs1.setProps({color: {hsv: [0.58, 0.9, 1.0], phase}});
     this.shaderInputs2.setProps({color: {hsv: [0.04, 0.95, 1.0], phase: Math.PI - phase}});
 
-    const renderPass = device.beginRenderPass({clearColor: [0, 0, 0, 1]});
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const renderPass = device.beginRenderPass({framebuffer, clearColor: [0, 0, 0, 1]});
     this.model1.draw(renderPass);
     this.model2.draw(renderPass);
     renderPass.end();

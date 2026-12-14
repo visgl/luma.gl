@@ -201,7 +201,10 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     }
 
     // Draw the cubes
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
     const renderPass = device.beginRenderPass({
+      framebuffer,
       clearColor: [0, 0, 0, 1],
       clearDepth: true
     });

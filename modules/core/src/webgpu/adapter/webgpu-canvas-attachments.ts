@@ -55,11 +55,15 @@ export class WebGPUCanvasAttachments {
         this.getDepthStencilAttachment(options.depthStencilFormat, currentColorAttachment);
       }
 
-      this.framebuffer ||= new WebGPUFramebuffer(this.device, {
-        id: `${this.id}#framebuffer`,
-        colorAttachments: [currentColorAttachment],
-        depthStencilAttachment: null
-      });
+      this.framebuffer ||= new WebGPUFramebuffer(
+        this.device,
+        {
+          id: `${this.id}#framebuffer`,
+          colorAttachments: [currentColorAttachment],
+          depthStencilAttachment: null
+        },
+        this.primary
+      );
       this.framebuffer._reinitialize(
         currentColorAttachment.view,
         options?.depthStencilFormat ? this.depthStencilAttachment?.view || null : null

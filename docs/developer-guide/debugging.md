@@ -286,7 +286,9 @@ the profiling query set:
 
 ```typescript
 const commandEncoder = device.createCommandEncoder({timeProfilingQuerySet: querySet});
-const pass = commandEncoder.beginRenderPass({});
+const framebuffer = commandEncoder.device.getDefaultCanvasContext().getCurrentFramebuffer();
+if (!framebuffer) return;
+const pass = commandEncoder.beginRenderPass({framebuffer});
 // no need to manually write begin/end timestamps
 pass.end();
 device.submit();

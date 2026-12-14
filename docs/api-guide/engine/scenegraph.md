@@ -264,7 +264,9 @@ try {
   const second = parkingLot.instantiate(cars);
   second.setMatrix(new Matrix4().translate([4, 0, 0]));
 
-  const renderPass = device.beginRenderPass();
+  const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+  if (!framebuffer) return;
+  const renderPass = device.beginRenderPass({framebuffer});
   parkingLot.draw(renderPass, {viewProjectionMatrix, cameraPosition});
   renderPass.end();
   device.submit();

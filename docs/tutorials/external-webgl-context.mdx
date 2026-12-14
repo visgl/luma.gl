@@ -66,7 +66,9 @@ map.on('load', async () => {
     render: (_, matrix) => {
       viewProjection.fromArray(matrix as number[])
       // Update uniforms and draw without clearing the map's buffers
-      const renderPass = device.beginRenderPass({clearColor: false, clearDepth: false})
+      const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+      if (!framebuffer) return;
+      const renderPass = device.beginRenderPass({framebuffer, clearColor: false, clearDepth: false})
       overlay.draw(renderPass)
       renderPass.end()
       map.triggerRepaint()

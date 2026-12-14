@@ -329,7 +329,13 @@ export default class OctreeExample extends AnimationLoopTemplate {
         0
       ])
     );
-    const pass = device.beginRenderPass({clearColor: [0.018, 0.028, 0.055, 1], clearDepth: 1});
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const pass = device.beginRenderPass({
+      framebuffer,
+      clearColor: [0.018, 0.028, 0.055, 1],
+      clearDepth: 1
+    });
     pass.setParameters({viewport: [viewportLeft, 0, viewportWidth, height]});
     const pointDraw = this.drawCommands.getCommandByteOffset(2 * this.detail);
     this.pointModel.drawIndirect(pass, this.drawCommands.buffer, pointDraw);

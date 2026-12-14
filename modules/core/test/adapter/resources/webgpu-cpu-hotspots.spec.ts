@@ -246,6 +246,8 @@ function measureScenario(device: Device, renderFrame: () => void): BenchmarkSumm
 
 function renderEmptyFrame(device: Device, renderPassProps: Partial<RenderPassProps>): void {
   const renderPass = device.beginRenderPass({
+    framebuffer:
+      renderPassProps.framebuffer ?? device.getDefaultCanvasContext().getCurrentFramebuffer()!,
     clearColor: [0, 0, 0, 0],
     ...renderPassProps
   });

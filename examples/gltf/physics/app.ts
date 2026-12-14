@@ -474,7 +474,13 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
         }
       }
     }
-    const renderPass = device.beginRenderPass({clearColor: this.getClearColor(), clearDepth: 1});
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const renderPass = device.beginRenderPass({
+      framebuffer,
+      clearColor: this.getClearColor(),
+      clearDepth: 1
+    });
 
     if (!this.scenegraphsFromGLTF?.scenes?.length) {
       renderPass.end();

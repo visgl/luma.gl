@@ -23,8 +23,7 @@ framebuffer.destroy();
 ```
 
 For canvas rendering, obtain the current framebuffer with
-`canvasContext.getCurrentFramebuffer()` each frame, or omit the framebuffer to use the
-device's default canvas. The canvas context owns those framebuffers.
+`canvasContext.getCurrentFramebuffer()` each frame. Skip rendering if acquisition returns `null`. The canvas context owns those framebuffers.
 
 ## Types
 

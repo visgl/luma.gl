@@ -111,7 +111,10 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     this.orbitControls?.update(time);
     this.updateFrameUniforms(aspect, time);
 
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
     const renderPass = device.beginRenderPass({
+      framebuffer,
       clearColor: [0.01, 0.01, 0.015, 1],
       clearDepth: 1
     });

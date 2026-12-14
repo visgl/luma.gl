@@ -18,7 +18,10 @@ if (channels) {
     const selectedIdentifier = channels.identifiers.findIndex(
       identity => identity.placementId === selectedPlacementId
     ) + 1;
+    const framebuffer = graphicsDevice.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
     const renderPass = graphicsDevice.beginRenderPass({
+      framebuffer,
       clearColor: false,
       clearDepth: false,
       clearStencil: false

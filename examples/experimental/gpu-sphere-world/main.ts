@@ -561,10 +561,17 @@ struct VertexOutput {@builtin(position) position: vec4f, @location(0) point: vec
       cameraData.set([right.x, right.y, right.z, resources.halfExtent], 16);
       cameraData.set([up.x, up.y, up.z, 0], 20);
       camera.write(cameraData);
-      const pass = device.beginRenderPass({clearColor: [0.04, 0.065, 0.1, 1], clearDepth: 1});
-      floor.draw(pass);
-      spheres.draw(pass);
-      pass.end();
+      const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+      if (framebuffer) {
+        const pass = device.beginRenderPass({
+          framebuffer,
+          clearColor: [0.04, 0.065, 0.1, 1],
+          clearDepth: 1
+        });
+        floor.draw(pass);
+        spheres.draw(pass);
+        pass.end();
+      }
       device.submit();
       if (scaleDemo && !benchmark) {
         /** Keep the queue short so a new tilt reaches the next physics batch. */

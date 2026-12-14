@@ -70,7 +70,13 @@ export default class Lighting extends AnimationLoopTemplate {
         outputEncoding: 1
       }
     });
-    const pass = device.beginRenderPass({clearColor: [0.035, 0.055, 0.105, 1], clearDepth: 1});
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const pass = device.beginRenderPass({
+      framebuffer,
+      clearColor: [0.035, 0.055, 0.105, 1],
+      clearDepth: 1
+    });
     this.sphere.draw(pass);
     pass.end();
   }

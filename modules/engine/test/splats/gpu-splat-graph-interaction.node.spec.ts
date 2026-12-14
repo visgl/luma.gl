@@ -576,7 +576,10 @@ it('GPUSplatGraphMixedRenderer composites shared-depth meshes around one graph i
     'supports explicitly requested Gaussian depth writes'
   ).toBe(true);
 
-  const renderPass = device.beginRenderPass({clearDepth: 0});
+  const renderPass = device.beginRenderPass({
+    framebuffer: device.getDefaultCanvasContext().getCurrentFramebuffer()!,
+    clearDepth: 0
+  });
   expect(
     Boolean(
       mixedRenderer.draw(renderPass, {

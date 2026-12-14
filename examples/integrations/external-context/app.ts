@@ -147,10 +147,9 @@ export async function initializeExternalWebGLContext(
       });
       uniformStore.updateUniformBuffers();
 
-      const renderPass = device.beginRenderPass({
-        clearColor: false,
-        clearDepth: 1.0
-      });
+      const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+      if (!framebuffer) return;
+      const renderPass = device.beginRenderPass({framebuffer, clearColor: false, clearDepth: 1.0});
       model.draw(renderPass);
       renderPass.end();
 

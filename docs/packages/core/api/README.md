@@ -35,7 +35,9 @@ The backend name alone tells you little about optional GPU capabilities. Three p
 Resources can survive across frames. A render pass records the work for one set of attachments. For example, this pass clears the canvas attached above. Ending the pass finishes recording it, and `device.submit()` sends the recorded commands to the GPU.
 
 ```ts
-const pass = device.beginRenderPass({clearColor: [0.05, 0.1, 0.2, 1]});
+const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+if (!framebuffer) return;
+const pass = device.beginRenderPass({framebuffer, clearColor: [0.05, 0.1, 0.2, 1]});
 pass.end();
 device.submit();
 ```

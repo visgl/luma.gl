@@ -404,6 +404,7 @@ void main(){
       const vertexArray = device.createVertexArray({shaderLayout: layout, bufferLayout: []});
       return {
         getRenderPassProps: () => ({
+          framebuffer: null,
           discard: true,
           clearColor: false,
           clearDepth: false,

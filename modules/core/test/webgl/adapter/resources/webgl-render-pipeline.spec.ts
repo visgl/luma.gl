@@ -118,7 +118,9 @@ async function createThreeBlockPipeline() {
   });
 
   const draw = () => {
-    const renderPass = new WEBGLRenderPass(device, {});
+    const renderPass = new WEBGLRenderPass(device, {
+      framebuffer: device.getDefaultCanvasContext().getCurrentFramebuffer()!
+    });
     renderPass.setPipeline(renderPipeline);
     renderPass.setBindings(bindings);
     renderPass.setVertexArray(vertexArray);
@@ -351,7 +353,9 @@ it('WEBGLRenderPipeline#uniformBlockBinding applies block indices in the correct
     shaderLayout: renderPipeline.shaderLayout,
     bufferLayout: renderPipeline.bufferLayout
   });
-  const renderPass = new WEBGLRenderPass(device, {});
+  const renderPass = new WEBGLRenderPass(device, {
+    framebuffer: device.getDefaultCanvasContext().getCurrentFramebuffer()!
+  });
 
   const didDraw = renderPipeline.draw({renderPass, vertexArray, vertexCount: 3});
   expect(Boolean(didDraw), 'draw triggers binding application').toBe(true);
@@ -376,7 +380,9 @@ it('WEBGLRenderPipeline#uniformBlockBinding applies block indices in the correct
 
   renderPass.end();
 
-  const canonicalRenderPass = new WEBGLRenderPass(device, {});
+  const canonicalRenderPass = new WEBGLRenderPass(device, {
+    framebuffer: device.getDefaultCanvasContext().getCurrentFramebuffer()!
+  });
   expect(
     () => canonicalRenderPass.setBindings({BlockA: bufferA}),
     'pass bindings require an active pipeline'
@@ -501,7 +507,9 @@ it('WEBGLRenderPipeline uses indexCount for indexed draws', async () => {
     bufferLayout: renderPipeline.bufferLayout
   });
   vertexArray.setIndexBuffer(indexBuffer);
-  const renderPass = new WEBGLRenderPass(device, {});
+  const renderPass = new WEBGLRenderPass(device, {
+    framebuffer: device.getDefaultCanvasContext().getCurrentFramebuffer()!
+  });
   const indexedDrawCounts: number[] = [];
   const indexedInstancedDrawCounts: number[] = [];
   const drawElements = gl.drawElements.bind(gl);

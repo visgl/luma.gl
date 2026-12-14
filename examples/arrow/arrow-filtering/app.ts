@@ -33,7 +33,9 @@ export default class ArrowFilteringAnimationLoopTemplate extends AnimationLoopTe
   }
 
   override onRender({device, aspect}: AnimationProps): void {
-    const renderPass = device.beginRenderPass({clearColor: [0.015, 0.02, 0.035, 1]});
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const renderPass = device.beginRenderPass({framebuffer, clearColor: [0.015, 0.02, 0.035, 1]});
     this.renderer?.draw(renderPass, aspect);
     renderPass.end();
   }

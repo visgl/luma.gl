@@ -216,6 +216,7 @@ it('WebGLRenderPass#setParameters stencil reference', async () => {
 
   try {
     renderPass = webglDevice.beginRenderPass({
+      framebuffer: webglDevice.getDefaultCanvasContext().getCurrentFramebuffer()!,
       parameters: {stencilReference: 5}
     });
 

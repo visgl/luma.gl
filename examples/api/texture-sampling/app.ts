@@ -320,7 +320,9 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
       this.depthTextureInitialized = true;
     }
 
-    const renderPass = device.beginRenderPass({clearColor: [0.025, 0.03, 0.05, 1]});
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const renderPass = device.beginRenderPass({framebuffer, clearColor: [0.025, 0.03, 0.05, 1]});
     const [width, height] = device.getDefaultCanvasContext().getDrawingBufferSize();
     this.renderComparisonView(renderPass, 'left', width, height);
     this.renderComparisonView(renderPass, 'right', width, height);

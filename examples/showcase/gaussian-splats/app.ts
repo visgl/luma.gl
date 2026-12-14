@@ -427,7 +427,13 @@ export default class GaussianSplatsAnimationLoopTemplate extends AnimationLoopTe
     }
     if (!this.glassPane && this.renderer instanceof SplatRenderer) {
       this.renderer.predraw(device.commandEncoder);
-      const renderPass = device.beginRenderPass({clearColor: this.clearColor, clearDepth: 1});
+      const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+      if (!framebuffer) return;
+      const renderPass = device.beginRenderPass({
+        framebuffer,
+        clearColor: this.clearColor,
+        clearDepth: 1
+      });
       this.renderer.draw(renderPass);
       renderPass.end();
     }

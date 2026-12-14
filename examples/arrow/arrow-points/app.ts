@@ -62,7 +62,9 @@ export default class ArrowPointAnimationLoopTemplate extends AnimationLoopTempla
       currentTime: this.currentTimeMilliseconds,
       trailLength: POINT_TRAIL_LENGTH_MILLISECONDS
     });
-    const renderPass = device.beginRenderPass({clearColor: [0.012, 0.026, 0.055, 1]});
+    const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const renderPass = device.beginRenderPass({framebuffer, clearColor: [0.012, 0.026, 0.055, 1]});
     this.layer.draw(renderPass, {aspect});
     renderPass.end();
     this.layer.pick(_mousePosition, {

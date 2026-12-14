@@ -34,7 +34,11 @@ it('SplatRenderer renders Gaussian source batches on WebGPU and WebGL2', async (
     });
     renderer.appendData(secondBatch);
     renderer.predraw(device.commandEncoder);
-    const renderPass = device.beginRenderPass({clearColor: [0, 0, 0, 0], clearDepth: 1});
+    const renderPass = device.beginRenderPass({
+      framebuffer: device.getDefaultCanvasContext().getCurrentFramebuffer()!,
+      clearColor: [0, 0, 0, 0],
+      clearDepth: 1
+    });
     expect(
       Boolean(renderer.draw(renderPass)),
       `${device.type}: renders preserved Gaussian source batches`
