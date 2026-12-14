@@ -5,7 +5,13 @@
 import {expect, test} from 'vitest';
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUGraph, GPUVector, gpuCompact, gpuExpression} from '@luma.gl/graph/api';
+import {
+  inspectCompiledGPUGraph,
+  GPUGraph,
+  GPUVector,
+  gpuCompact,
+  gpuExpression
+} from '@luma.gl/graph/api';
 import {gpuMeshFaceNormals, gpuMeshVertexNormals} from '@luma.gl/graph/gpu-geometry';
 import {gpuPointCloudRadiusFilter} from '@luma.gl/graph/gpu-pointcloud';
 import {gpuRasterThreshold} from '@luma.gl/graph/gpu-raster';
@@ -231,7 +237,7 @@ for (const name of Object.keys(replayCases) as (keyof typeof replayCases)[]) {
               });
             await verify(targets[index], identifiers[index], rows[index]);
           }
-          expect(compiled.inspect().cache?.hits).toBe(2);
+          expect(inspectCompiledGPUGraph(compiled).cache?.hits).toBe(2);
           const executable = compiled.instantiate({inputs: inputs[0], outputTargets: targets[0]});
           try {
             for (const index of [0, 1, 0]) {

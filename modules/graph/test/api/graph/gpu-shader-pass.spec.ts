@@ -5,7 +5,14 @@
 import {expect, test, vi} from 'vitest';
 import {Buffer, Texture, type Device, type TextureView} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUGraph, gpuDrawFullscreen, gpuCopy, gpuExpression} from '@luma.gl/graph/api';
+import {
+  inspectCompiledGPUGraph,
+  runGPUGraphWithReport,
+  GPUGraph,
+  gpuDrawFullscreen,
+  gpuCopy,
+  gpuExpression
+} from '@luma.gl/graph/api';
 import {compileColorAdjustment} from '../../../../../examples/v10/gpu-graph-calculator/src/color-adjustment';
 
 function makeImage(device: Device, width = 2) {
@@ -260,9 +267,9 @@ test(`shader-pass parameters consume GPU-produced scalars and typed input scalar
     try {
       expect(result.width).toBe(2);
       expect(await readPixel(result)).toEqual([25, 0, 255, 255]);
-      expect(compiled.inspect().cache?.transientBytes).toBeGreaterThanOrEqual(16);
+      expect(inspectCompiledGPUGraph(compiled).cache?.transientBytes).toBeGreaterThanOrEqual(16);
       compiled.clearCache();
-      expect(compiled.inspect().cache?.transientBytes).toBe(0);
+      expect(inspectCompiledGPUGraph(compiled).cache?.transientBytes).toBe(0);
       expect(result.destroyed).toBe(false);
       expect(image.destroyed).toBe(false);
       expect(
@@ -380,7 +387,7 @@ test('nested fullscreen guards preserve the previous attachment and take new sca
       [1, 1, 255],
       [0, 0, 255]
     ]) {
-      const {report} = await compiled.runWithReport({
+      const {report} = await runGPUGraphWithReport(compiled, {
         inputs: {outer: outerValue, inner: innerValue, gain: outerValue},
         outputTargets: {result}
       });
@@ -421,7 +428,7 @@ test('rebinds texture inputs and independent outputs on a fullscreen cache hit',
   try {
     const original = await compiled.run({inputs: {image: first}});
     try {
-      const {outputs, report} = await compiled.runWithReport({inputs: {image: second}});
+      const {outputs, report} = await runGPUGraphWithReport(compiled, {inputs: {image: second}});
       try {
         expect(report.commandGraphCompilationCount).toBe(0);
         expect(await readPixel(outputs.result)).toEqual([123, 123, 123, 123]);

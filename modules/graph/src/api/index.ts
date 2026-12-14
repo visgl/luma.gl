@@ -195,13 +195,30 @@ export type {
   GPUBatchHashJoinStats
 } from '../gpu-primitives/gpu-batch-hash-join';
 
+export {
+  inspectCompiledGPUGraph,
+  runGPUGraphWithReport
+} from './graph/diagnostics/gpu-execution-report';
+export {
+  GPUCommandGraphExecution,
+  getGPUCommandGraphExecutionPlan,
+  createGPUCommandGraphExecution
+} from './graph/commands/gpu-command-execution';
+export type {
+  GPUCommandGraphExecutionBudget,
+  GPUCommandGraphExecutionLatencyPriority,
+  GPUCommandGraphExecutionPublicationPolicy,
+  GPUCommandGraphExecutionOptions,
+  GPUCommandGraphExecutionPlanStep,
+  GPUCommandGraphExecutionPlan,
+  GPUCommandGraphExecutionStep
+} from './graph/commands/gpu-command-execution';
+
 /** GPU graph authoring and command execution. */
 export {
   GPUCommandGraph,
   CompiledGPUCommandGraph,
   GPUCommandGraphEncoding,
-  GPUCommandGraphExecution,
-  getGPUCommandGraphExecutionPlan,
   GPUGraphBufferHandle,
   GPUGraphDataView,
   GPUGraphExternalTextureHandle,
@@ -256,13 +273,6 @@ export type {
   GPUGraphTextureUsage,
   GPUGraphTextureUse,
   GPUGraphTextureViewProps,
-  GPUCommandGraphExecutionBudget,
-  GPUCommandGraphExecutionLatencyPriority,
-  GPUCommandGraphExecutionPublicationPolicy,
-  GPUCommandGraphExecutionOptions,
-  GPUCommandGraphExecutionPlanStep,
-  GPUCommandGraphExecutionPlan,
-  GPUCommandGraphExecutionStep,
   GPUCommandGraphBuilder
 } from './graph/commands/gpu-command-graph';
 

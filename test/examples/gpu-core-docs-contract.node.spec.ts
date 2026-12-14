@@ -96,7 +96,7 @@ describe('GPU module documentation contract', () => {
     expect(recipes).toContain('## Choose a recipe');
     expect(recipes).toContain('## Package a reusable operation');
     expect(recipes).toContain("source: 'cpu'");
-    expect(recipes).toContain('compiledGraph.getExecutionPlan(budget');
+    expect(recipes).toContain('getGPUCommandGraphExecutionPlan(compiledGraph.preflight, budget');
     expect(recipes).toMatch(
       /class VisibleItems[\s\S]*getCommandNodes\(\)[\s\S]*graph\.add\(new VisibleItems/
     );

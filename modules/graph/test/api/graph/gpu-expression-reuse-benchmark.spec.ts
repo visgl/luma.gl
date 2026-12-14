@@ -5,7 +5,13 @@
 import {expect, test} from 'vitest';
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUGraph, GPUData, GPUVector, gpuExpression} from '@luma.gl/graph/api';
+import {
+  runGPUGraphWithReport,
+  GPUGraph,
+  GPUData,
+  GPUVector,
+  gpuExpression
+} from '@luma.gl/graph/api';
 
 /** Use the same input, output target and shader for both scheduling paths. */
 function createVector(device: Device, name: string, length: number) {
@@ -56,7 +62,7 @@ test('measure command compilation versus warm expression preparation', async ({s
           compiled.clearCache();
           for (const reuse of [false, true]) {
             const scale = iteration * 2 + Number(reuse);
-            const {report} = await compiled.runWithReport({
+            const {report} = await runGPUGraphWithReport(compiled, {
               inputs: {values, scale},
               outputTargets: {result}
             });
@@ -142,7 +148,8 @@ test('compare fusion, residency and layout across cold and warm submissions', as
                 for (let sample = 0; sample < 15; sample++) {
                   if (cold) compiled.clearCache();
                   const profile = sample >= 12;
-                  const {outputs, report} = await compiled.runWithReport(
+                  const {outputs, report} = await runGPUGraphWithReport(
+                    compiled,
                     {inputs: {values, scale: sample}},
                     {gpuTiming: profile}
                   );

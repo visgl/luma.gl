@@ -6,7 +6,7 @@ import type {
   GPUCommandGraphExecutionBudget,
   GPUCommandGraphExecutionLatencyPriority,
   GPUCommandGraphExecutionPlanStep
-} from '../commands/gpu-command-graph';
+} from '../commands/gpu-command-execution';
 
 const TARGET_STEP_MILLISECONDS: Record<GPUCommandGraphExecutionLatencyPriority, number> = {
   interactive: 4,

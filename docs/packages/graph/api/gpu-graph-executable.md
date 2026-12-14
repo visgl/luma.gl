@@ -126,7 +126,7 @@ these allocations and scratch. Destroy retained state separately after releasing
   figures exclude staging, driver overhead and separately retained intermediate allocations.
 - `resetStats()` resets counters while preserving storage, parameters and state. After warmup,
   check that the compilation count stays zero. For optional device timestamps, use a profiled
-  command encoder or [runWithReport](./gpu-graph-compilation.md).
+  command encoder or [runGPUGraphWithReport](./gpu-graph-compilation.md).
 
 ## Supported work
 
