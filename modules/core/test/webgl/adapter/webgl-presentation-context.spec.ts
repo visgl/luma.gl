@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {expect, it} from 'vitest';
+import {expect, it, vi} from 'vitest';
 
 import {
   getNullTestDevice,
@@ -237,6 +237,12 @@ it('WebGPUPresentationContext renders directly to its destination canvas', async
   expect(destinationCanvas.width, 'destination canvas width is preserved').toBe(32);
   expect(destinationCanvas.height, 'destination canvas height is preserved').toBe(16);
 
+  destinationCanvas.width = 48;
+  expect(presentationContext.getDrawingBufferSize()).toEqual([48, 16]);
+  const resized = presentationContext.getCurrentFramebuffer();
+  expect(resized.colorAttachments[0].texture.width).toBe(48);
+  expect(resized.depthStencilAttachment?.texture.width).toBe(48);
+
   expect(() => presentationContext.present(), 'present submits without copy step').not.toThrow();
 
   presentationContext.destroy();
@@ -338,3 +344,69 @@ it('PresentationContext is unsupported on NullDevice', async () => {
 
   void 0;
 });
+
+it('WebGL presentation accepts a clamped buffer but rejects a different source canvas size', async ({
+  skip
+}) => {
+  const device = await getPresentationWebGLTestDevice();
+  if (!device) return skip();
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 32;
+  const context = device.createPresentationContext({canvas, autoResize: false});
+  const source = device.getDefaultCanvasContext();
+  const drawImage = vi.spyOn(canvas.getContext('2d')!, 'drawImage');
+  // Simulate the entire allocation independently of the runner's backing store.
+  const width = vi.spyOn(device.gl, 'drawingBufferWidth', 'get').mockReturnValue(48);
+  const height = vi.spyOn(device.gl, 'drawingBufferHeight', 'get').mockReturnValue(32);
+  try {
+    const framebuffer = context.getCurrentFramebuffer();
+    expect([framebuffer.width, framebuffer.height]).toEqual([48, 32]);
+    context.present();
+    expect(drawImage).toHaveBeenCalledWith(source.canvas, 0, 0, 64, 32);
+
+    height.mockReturnValue(0);
+    context.present();
+    expect(drawImage).toHaveBeenCalledTimes(1);
+    height.mockReturnValue(32);
+
+    source.setDrawingBufferSize(32, 16);
+    expect(() => context.present()).toThrow(/does not match/);
+    source.setDrawingBufferSize(64, 32);
+    source.canvas.width = 60;
+    expect(() => context.present()).toThrow(/does not match/);
+    expect(drawImage).toHaveBeenCalledTimes(1);
+  } finally {
+    width.mockRestore();
+    height.mockRestore();
+    drawImage.mockRestore();
+    context.destroy();
+  }
+});
+
+for (const kind of ['canvas', 'presentation']) {
+  it(`WebGPU ${kind} preserves the owner's current texture after a resize`, async ({skip}) => {
+    const device = await getWebGPUTestDevice();
+    if (!device) return skip();
+    const canvas = document.createElement('canvas');
+    const props = {canvas, autoResize: false};
+    const context =
+      kind === 'canvas'
+        ? device.createCanvasContext(props)
+        : device.createPresentationContext(props);
+    try {
+      context.getCurrentFramebuffer();
+      canvas.width = 83;
+      canvas.height = 47;
+      const handle = canvas.getContext('webgpu')!;
+      const ownerTexture = handle.getCurrentTexture();
+      const framebuffer = context.getCurrentFramebuffer();
+      expect(handle.getCurrentTexture()).toBe(ownerTexture);
+      expect(framebuffer.colorAttachments[0].texture.handle).toBe(ownerTexture);
+      expect(framebuffer.depthStencilAttachment?.texture.width).toBe(83);
+      expect(framebuffer.depthStencilAttachment?.texture.height).toBe(47);
+    } finally {
+      context.destroy();
+    }
+  });
+}
