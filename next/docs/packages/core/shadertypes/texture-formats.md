@@ -198,19 +198,18 @@ Remarks
 
 ## Texture Format Groups[​](#texture-format-groups "Direct link to Texture Format Groups")
 
+WebGL 2 and WebGPU support linear filtering of 16-bit float textures by default.
+
 Support for some types of texture formats come in groups. As an alternative to checking texture support format-by-format, [`Device.features`](https://luma.gl/next/docs/packages/core/api/device-features.md) can be queried to determine if specific groups or classes of texture formats are supported.
 
 | Feature                                | Optional capabilities                                     |
 | -------------------------------------- | --------------------------------------------------------- |
 | `texture-srgb-webgl1`                  | sRGB formats are supported                                |
 | `texture-depth-webgl`                  | depth texture formats are supported                       |
-| `texture-float32-webgl`                | Create floating point textures (`nearest` sampling only)  |
-| `texture-float16-webgl`                | Create half-floating point textures (`nearest` sampling)  |
 | `float32-renderable-webgl`             | Floating point textures are color-renderable and readable |
-| `texture-renderable-float15-webgl`     | Half float textures are color-renderable and readable     |
+| `float16-renderable-webgl`             | Half float textures are color-renderable and readable     |
 | `texture-filterable-anisotropic-webgl` | anisotropic filtering                                     |
-| `float32-filterable-linear-webgl`      | `linear` sampling of floating point textures              |
-| `float16-filterable-linear-webgl`      | `linear` sampling of half-floating point textures         |
+| `float32-filterable`                   | `linear` sampling of floating point textures              |
 
 ## Compressed Textures[​](#compressed-textures "Direct link to Compressed Textures")
 

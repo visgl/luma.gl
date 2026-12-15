@@ -311,7 +311,7 @@ Create portable GPU resources, pipelines, passes, commands, and presentation con
 - [Abstract Class: CommandEncoder](https://luma.gl/next/docs/packages/core/generated/classes/CommandEncoder.md): Defined in160
 - [Abstract Class: ComputePass](https://luma.gl/next/docs/packages/core/generated/classes/ComputePass.md): Defined in22
 - [Abstract Class: ComputePipeline](https://luma.gl/next/docs/packages/core/generated/classes/ComputePipeline.md): Defined in28
-- [Abstract Class: Device](https://luma.gl/next/docs/packages/core/generated/classes/Device.md): Defined in542
+- [Abstract Class: Device](https://luma.gl/next/docs/packages/core/generated/classes/Device.md): Defined in541
 - [Class: DeviceFeatures](https://luma.gl/next/docs/packages/core/generated/classes/DeviceFeatures.md): Defined in271
 - [Abstract Class: DeviceLimits](https://luma.gl/next/docs/packages/core/generated/classes/DeviceLimits.md): Defined in119
 - [Abstract Class: DeviceResource<Props>](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md): Defined in98
@@ -1613,9 +1613,9 @@ Plain-language definitions for the GPU, rendering, shader, and command-graph ter
 
 ### upgrade-guide
 
-GPU Graph budgeting and diagnostics
+Float texture capabilities
 
-- [Upgrading](https://luma.gl/next/docs/upgrade-guide.md): GPU Graph budgeting and diagnostics
+- [Upgrading](https://luma.gl/next/docs/upgrade-guide.md): Float texture capabilities
 
 ### whats-new
 
