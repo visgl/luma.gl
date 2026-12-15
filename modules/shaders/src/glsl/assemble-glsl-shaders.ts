@@ -55,6 +55,8 @@ export function assembleGLSLShaderPair(
     vs: string;
     /** Fragment shader */
     fs?: string;
+    /** Modules with their dependencies already resolved, to skip a second traversal. */
+    resolvedModules?: ReturnType<typeof getShaderModuleDependencies>;
   }
 ): {
   vs: string;
@@ -62,7 +64,7 @@ export function assembleGLSLShaderPair(
   getUniforms: GetUniformsFunc;
 } {
   const {vs, fs} = options;
-  const modules = getShaderModuleDependencies(options.modules || []);
+  const modules = options.resolvedModules || getShaderModuleDependencies(options.modules || []);
 
   return {
     vs: assembleShaderGLSL(options.platformInfo, {

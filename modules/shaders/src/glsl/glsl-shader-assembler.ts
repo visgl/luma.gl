@@ -47,8 +47,9 @@ export class GLSLShaderAssembler extends ShaderAssembler {
       props.cacheGLSL !== false && platformInfo.shaderLanguage === 'glsl'
         ? getShaderModuleDependencies(vertex.modules)
         : undefined;
-    // Use translated sources. The transpiler can depend on entry points and device limits.
-    // WebGL limits have lazy getters. Do not query the driver for unused limits.
+    // Use translated sources: they already include anything the transpiler read from the device.
+    // Do not key limits: GLSL assembly does not read them after translation, and reading a
+    // caller's limits object can call getters that throw or query the driver.
     // Do not key features: GLSL assembly does not read them, and a WebGL feature check can
     // log browser warnings (see WebGLDeviceFeatures.initializeFeatures).
     const key =
@@ -75,17 +76,21 @@ export class GLSLShaderAssembler extends ShaderAssembler {
             platformInfo.type,
             platformInfo.shaderLanguage,
             platformInfo.shaderLanguageVersion,
-            platformInfo.gpu,
-            Object.entries(platformInfo.limits ?? {}).filter(
-              ([, value]) => typeof value === 'number'
-            )
+            platformInfo.gpu
           ])
         : '';
     const cached = key && this._cache.get(key);
     if (cached && resolved) {
-      if (props.log?.warn) {
-        warnIfGLSLUniformBlocksAreNotStd140(cached.vs, 'vertex', props.log);
-        warnIfGLSLUniformBlocksAreNotStd140(cached.fs, 'fragment', props.log);
+      // A pair with only std140 blocks needs no scan on later logged hits. Other pairs warn
+      // with the current logger on every logged hit.
+      if (props.log?.warn && !this._cache.isMarked(key)) {
+        const vertexBlocks = warnIfGLSLUniformBlocksAreNotStd140(cached.vs, 'vertex', props.log);
+        const fragmentBlocks = warnIfGLSLUniformBlocksAreNotStd140(
+          cached.fs,
+          'fragment',
+          props.log
+        );
+        if (!vertexBlocks.length && !fragmentBlocks.length) this._cache.mark(key);
       }
       return {...cached, modules, getUniforms: assembleGetUniforms(resolved)};
     }
@@ -94,6 +99,7 @@ export class GLSLShaderAssembler extends ShaderAssembler {
       vs: vertex.code,
       fs,
       modules: vertex.modules,
+      resolvedModules: resolved,
       injectionTargets
     });
     if (key) this._cache.put(key, assembled);

@@ -79,9 +79,6 @@ const changes: Record<string, (input: AssembleShaderProps) => void> = {
   device: p => {
     p.platformInfo.type = 'unknown';
   },
-  limit: p => {
-    p.platformInfo.limits = {maxVertexAttributes: 8};
-  },
   version: p => {
     p.platformInfo.shaderLanguageVersion = 100;
   }
@@ -99,6 +96,57 @@ it.each(Object.keys(changes))('invalidates a change to %s and matches uncached a
   }
   expect(run(props).vs).toBe(original.vs);
   expect(store).toHaveBeenCalledTimes(2);
+});
+
+it('does not read device limits, because GLSL assembly does not use them', () => {
+  const {store, run} = fixture();
+  const read = vi.fn(() => {
+    throw new Error('unused limit');
+  });
+  const limits = {} as Record<string, number>;
+  Object.defineProperty(limits, 'maxVertexAttributes', {enumerable: true, get: read});
+  const input = {...props, platformInfo: {...props.platformInfo, limits}};
+  const expected = run({...input, cacheGLSL: false});
+  const first = run(input);
+  expect(first.vs).toBe(expected.vs);
+  expect(run(input).vs).toBe(first.vs);
+  expect(read).not.toHaveBeenCalled();
+  expect(store).toHaveBeenCalledTimes(1);
+});
+
+const blockSource = (layout: string) =>
+  `#version 300 es\n${layout}uniform Block { float value; } block;\nvoid main() {}`;
+
+it('warns on every logged hit of a pair with a non-std140 block', () => {
+  const {assembler, run} = fixture();
+  const mark = vi.spyOn(assembler['_cache'], 'mark');
+  const input = {...props, vs: blockSource(''), fs: source};
+  run(input);
+  const warn = vi.fn(() => () => {});
+  const log = {warn} as any;
+  run({...input, log});
+  run({...input, log});
+  expect(warn).toHaveBeenCalledTimes(2);
+  expect(mark).not.toHaveBeenCalled();
+});
+
+it('stops scanning a std140 pair after the first logged hit', () => {
+  const {assembler, run} = fixture();
+  const mark = vi.spyOn(assembler['_cache'], 'mark');
+  const isMarked = vi.spyOn(assembler['_cache'], 'isMarked');
+  const input = {...props, vs: blockSource('layout(std140) '), fs: source};
+  // A first call without a logger leaves the entry unchecked.
+  run(input);
+  expect(mark).not.toHaveBeenCalled();
+  const warn = vi.fn(() => () => {});
+  const log = {warn} as any;
+  const results = [run({...input, log}), run({...input, log}), run({...input, log})];
+  expect(warn).not.toHaveBeenCalled();
+  expect(mark).toHaveBeenCalledTimes(1);
+  expect(isMarked.mock.results.map(result => result.value)).toEqual([false, true, true]);
+  // Each hit returns a fresh pair.
+  expect(results[0]).not.toBe(results[1]);
+  expect(results[1].vs).toBe(results[0].vs);
 });
 
 it('does not check device features, because they do not change GLSL output', () => {
