@@ -49,6 +49,46 @@ Speedup is word time divided by view time. The range was 0.98× to 1.02×.
 This gives no reason to change the projector. Its small shared parameter block
 says little about indirect reads across a large column or about other GPUs.
 
+## Runnable proof of concept
+
+The [packed gather implementation](../../../modules/graph/test/api/graph/packed-gather.ts)
+is a test helper built on `Kernel`. It compiles one reader and borrows buffers at
+dispatch time. It adds no package export. The [browser tests](../../../modules/graph/test/api/graph/gpu-buffer-view.spec.ts)
+exercise both a graph pass and direct dispatch.
+
+```sh
+LUMA_TEST_BROWSER_GROUP=compute yarn test-headless --reporter=verbose modules/graph/test/api/graph/gpu-buffer-view.spec.ts
+```
+
+The typed-only case skips when the browser lacks `buffer_view`. The opt-in
+case still runs and verifies that the portable reader was selected. To run
+both readers, use a browser reporting the WGSL language feature.
+
+```ts
+// In a compute pass, read a subrange of a larger storage buffer.
+const gather = createPackedGather(device, {
+  capacity: 257,
+  headerWords: 3,
+  preferTypedReads: true
+});
+gather.dispatch(computePass, packed, result, byteOffset);
+// Reuse across passes. Call gather.destroy() when the last dispatch is submitted.
+```
+
+The binding starts at a storage-aligned byte offset. Its first word gives the
+active count. Two padding words precede the indices in this example. Values
+start immediately after the **active** indices, including when the count
+shrinks between dispatches. The input reserves space for the header plus
+eight bytes per capacity row. The output reserves four bytes per capacity row.
+
+The helper rejects short or misaligned ranges and aliased buffers before
+dispatch. The GPU checks the active count against output capacity before
+forming any views. An oversized count clears the output. An out-of-range
+index clears just that row. The tests also check empty input, one row,
+duplicates, the last index and multiple workgroups against a CPU reference.
+These are correctness checks. The projection timings above measure a separate
+workload.
+
 ## Proposed programming model
 
 Select a complete shader source before creating the kernel. An application

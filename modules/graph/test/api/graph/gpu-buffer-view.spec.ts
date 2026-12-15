@@ -5,7 +5,8 @@
 import {expect, it} from 'vitest';
 import {Buffer} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUCommandGraph, Kernel} from '@luma.gl/graph/api';
+import {GPUCommandGraph} from '@luma.gl/graph/api';
+import {createPackedGather} from './packed-gather';
 
 // One packed table with a row count, unsigned gather indices and float values.
 for (const useBufferView of [false, true]) {
@@ -36,22 +37,11 @@ for (const useBufferView of [false, true]) {
           {buffer: result, usage: 'storage-write'}
         ],
         compile: () => {
-          const kernel = new Kernel(device, {
-            source: getGatherSource(useBufferView),
-            shaderLayout: {
-              bindings: [
-                {name: 'packed', type: 'read-only-storage', group: 0, location: 0},
-                {name: 'result', type: 'storage', group: 0, location: 1}
-              ]
-            }
-          });
+          const gather = createPackedGather(device, {capacity: 3, preferTypedReads: useBufferView});
           return {
             encode: ({computePass, getBuffer}) =>
-              kernel.dispatch(computePass, {
-                bindings: {packed: getBuffer(sourceTable), result: getBuffer(result)},
-                x: 1
-              }),
-            destroy: () => kernel.destroy()
+              gather.dispatch(computePass, getBuffer(sourceTable), getBuffer(result)),
+            destroy: gather.destroy
           };
         }
       });
@@ -72,29 +62,57 @@ for (const useBufferView of [false, true]) {
   });
 }
 
-/** Generate the same packed gather using typed views or portable word loads. */
-function getGatherSource(useBufferView: boolean): string {
-  return `
-${useBufferView ? 'requires buffer_view;' : ''}
-@group(0) @binding(0) var<storage, read> packed: ${useBufferView ? 'buffer' : 'array<u32>'};
-@group(0) @binding(1) var<storage, read_write> result: array<f32>;
-
-@compute @workgroup_size(64)
-fn main(@builtin(global_invocation_id) invocation: vec3u) {
-  let row = invocation.x;
-  ${
-    useBufferView
-      ? `
-  let count = *bufferView<u32>(&packed, 0u);
-  if (row >= count) { return; }
-  let columnBytes = 4u * count;
-  let indices = bufferArrayView<array<u32>>(&packed, 4u, columnBytes);
-  let values = bufferArrayView<array<f32>>(&packed, 4u + columnBytes, columnBytes);
-  result[row] = (*values)[(*indices)[row]];`
-      : `
-  let count = packed[0];
-  if (row >= count) { return; }
-  result[row] = bitcast<f32>(packed[1u + count + packed[1u + row]]);`
+/** Reuse both shaders across changing counts and deliberately malformed GPU data. */
+it('packed gather validates ranges and reads a padded table at an aligned offset', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) skip('WebGPU unavailable');
+  const capacity = 257;
+  const headerWords = 3;
+  const byteOffset = device.limits.minStorageBufferOffsetAlignment;
+  const words = new Uint32Array(headerWords + 2 * capacity);
+  using packed = device.createBuffer({
+    byteLength: byteOffset + words.byteLength,
+    usage: Buffer.STORAGE | Buffer.COPY_DST
+  });
+  using output = device.createBuffer({
+    byteLength: 4 * capacity,
+    usage: Buffer.STORAGE | Buffer.COPY_SRC
+  });
+  for (const preferTypedReads of [false, true]) {
+    const gather = createPackedGather(device, {capacity, headerWords, preferTypedReads});
+    try {
+      expect(gather.typed).toBe(preferTypedReads && device.wgslLanguageFeatures.has('buffer_view'));
+      for (const count of [capacity, 0xffffffff, 1, 0]) {
+        words.fill(0xffffffff);
+        words[0] = count;
+        const expected = new Float32Array(capacity);
+        if (count <= capacity) {
+          const values = new Float32Array(words.buffer, 4 * (headerWords + count), count);
+          for (let row = 0; row < count; row++) values[row] = row - 110.5;
+          for (let row = 0; row < count; row++) {
+            const index = row === 3 ? count : row < 2 ? count - 1 : (row * 37) % count;
+            words[headerWords + row] = index;
+            if (index < count) expected[row] = values[index];
+          }
+        }
+        packed.write(words, byteOffset);
+        const pass = device.beginComputePass();
+        try {
+          expect(() => gather.dispatch(pass, packed, output, 1)).toThrow(RangeError);
+          expect(() => gather.dispatch(pass, packed, output, byteOffset * 2)).toThrow(RangeError);
+          expect(() => gather.dispatch(pass, packed, packed, 0)).toThrow(RangeError);
+          gather.dispatch(pass, packed, output, byteOffset);
+        } finally {
+          pass.end();
+        }
+        device.submit();
+        const bytes = await output.readAsync();
+        expect(new Float32Array(bytes.buffer, bytes.byteOffset, capacity)).toEqual(expected);
+      }
+    } finally {
+      gather.destroy();
+    }
   }
-}`;
-}
+});
