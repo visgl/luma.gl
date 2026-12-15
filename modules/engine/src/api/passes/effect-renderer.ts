@@ -399,8 +399,10 @@ export class EffectRenderer<Options extends readonly unknown[] = readonly unknow
       throw new Error('EffectRenderer requires resources from the same device');
     }
     const parameters = getRenderRegionParameters(this.device, framebuffer, region);
-    this.resize([region.bounds[2], region.bounds[3]]);
-    const output = this.#executor.encodeToTexture(commandEncoder, frame);
+    const output = this.#executor.encodeRegionToTexture(commandEncoder, frame, [
+      region.bounds[2],
+      region.bounds[3]
+    ]);
     if (!output) return false;
     this.#executor.drawOutput(commandEncoder, output, framebuffer, parameters);
     return true;

@@ -175,3 +175,56 @@ for (const strategy of ['shared renderer', 'per-view renderers', 'submit before 
     }
   });
 }
+
+for (const backend of ['webgpu', 'webgl'] as const) {
+  it(`samples a submitted borrowed result across a region resize on ${backend}`, async context => {
+    const device = await getTestDevice(backend);
+    if (!device) return context.skip();
+    const renderer = new EffectRenderer(device, {
+      effects: [sepiaEffect],
+      colorFormat: 'rgba8unorm'
+    });
+    const sourceTexture = device.createTexture({
+      width: 1,
+      height: 1,
+      format: 'rgba8unorm',
+      data: new Uint8Array([0, 255, 0, 255]),
+      usage: Texture.SAMPLE | Texture.COPY_DST
+    });
+    const color = device.createTexture({
+      width: 2,
+      height: 2,
+      format: 'rgba8unorm',
+      usage: Texture.RENDER | Texture.COPY_SRC
+    });
+    const target = device.createFramebuffer({width: 2, height: 2, colorAttachments: [color]});
+    const buffer = device.createBuffer({
+      byteLength: color.computeMemoryLayout({width: 1, height: 1}).byteLength,
+      usage: Buffer.COPY_DST | Buffer.MAP_READ
+    });
+    try {
+      renderer.resize([1, 1]);
+      const borrowed = renderer.renderToTexture({sourceTexture})!;
+      device.submit();
+      device.commandEncoder.beginRenderPass({framebuffer: target, clearColor: [0, 0, 0, 1]}).end();
+      expect(
+        renderer.renderToRegion({
+          sourceTexture: borrowed,
+          target,
+          region: {bounds: [0, 0, 2, 2]}
+        })
+      ).toBe(true);
+      device.submit();
+      color.readBuffer({width: 1, height: 1}, buffer);
+      const pixel = await buffer.readAsync();
+      expect(pixel[0]).toBeGreaterThan(100);
+      expect(pixel[1]).toBeGreaterThan(150);
+    } finally {
+      buffer.destroy();
+      target.destroy();
+      color.destroy();
+      renderer.destroy();
+      sourceTexture.destroy();
+    }
+  });
+}

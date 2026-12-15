@@ -243,14 +243,36 @@ export class FullscreenEffectExecutor {
     }
   }
 
-  /** Keep the current attachments alive for every WebGPU command stream that uses them. */
+  /** Keep a borrowed output alive when resizing the chain that owns it. */
+  encodeRegionToTexture(
+    commandEncoder: CommandEncoder,
+    options: FullscreenEffectExecutorRenderOptions,
+    size: [number, number]
+  ): Texture | null {
+    const {current, next} = this.swapFramebuffers;
+    const resizing = current.width !== size[0] || current.height !== size[1];
+    const borrowed =
+      resizing &&
+      (options.sourceTexture === getFramebufferTexture(current) ||
+        options.sourceTexture === getFramebufferTexture(next));
+    if (borrowed) this.trackTargetUses(commandEncoder);
+    try {
+      this.resize(size);
+      return this.encodeToTexture(commandEncoder, options);
+    } finally {
+      // WebGL consumes the source synchronously. WebGPU releases it on submit or discard.
+      if (borrowed && !commandEncoder.onSubmittedOrDiscarded)
+        this.releaseTargetUses(commandEncoder);
+    }
+  }
+
+  /** Keep the current attachments alive for every command stream that uses them. */
   private trackTargetUses(commandEncoder: CommandEncoder): void {
-    if (!commandEncoder.onSubmittedOrDiscarded) return;
     let targets = this.encodedTargets.get(commandEncoder);
     if (!targets) {
       targets = new Set();
       this.encodedTargets.set(commandEncoder, targets);
-      commandEncoder.onSubmittedOrDiscarded(() => this.releaseTargetUses(commandEncoder));
+      commandEncoder.onSubmittedOrDiscarded?.(() => this.releaseTargetUses(commandEncoder));
     }
 
     const {current, next} = this.swapFramebuffers;
@@ -323,7 +345,7 @@ export class FullscreenEffectExecutor {
       this.resetHistory();
     }
 
-    this.trackTargetUses(commandEncoder);
+    if (commandEncoder.onSubmittedOrDiscarded) this.trackTargetUses(commandEncoder);
 
     // Seed the first shared framebuffer with the original source. This normalizes the starting
     // point for later passes so `previous` always refers to a drawing-buffer-sized texture.
