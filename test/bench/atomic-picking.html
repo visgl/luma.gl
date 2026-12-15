@@ -1,8 +1,37 @@
 <!doctype html>
+<html lang="en">
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WebGPU point picking benchmark</title>
-<h1>Point picking with packed atomics</h1>
+<style>
+  body {max-width: 1000px; margin: 4vh auto; padding: 0 20px; font: 16px/1.5 system-ui; color: #192e3d}
+  h1 {margin-bottom: 0}
+  pre {white-space: pre-wrap; color: #176861}
+  section {overflow: auto}
+  table {border-collapse: collapse; width: 100%; white-space: nowrap; font-variant-numeric: tabular-nums}
+  th, td {text-align: right; padding: 6px 12px; border-bottom: 1px solid #dce5ea}
+  thead {background: #f2f6fa}
+  th[colspan] {text-align: center}
+  td:nth-child(5), td:nth-child(7), td:nth-child(9) {background: #effaf7; color: #096358}
+  canvas {display: block; max-width: 100%; cursor: crosshair}
+  output {font-weight: 600}
+</style>
+<h1>WebGPU point picking</h1>
+<p>Median milliseconds for a 512 × 512 viewport. GPU time includes clearing and visibility.
+Cached picks read one pixel. Fresh picks recompute visibility before reading it.
+Both pick times include submission and mapping.</p>
 <pre>Running…</pre>
-<canvas width="512" height="512"></canvas>
+<section>
+<table>
+  <thead>
+    <tr><th colspan="3">Workload</th><th colspan="2">GPU</th><th colspan="2">Cached pick</th><th colspan="2">Fresh pick</th></tr>
+    <tr><th>Diameter</th><th>Points</th><th>Region</th><th>Raster</th><th>Atomic</th><th>Raster</th><th>Atomic</th><th>Raster</th><th>Atomic</th></tr>
+  </thead>
+  <tbody></tbody>
+</table>
+</section>
+<p>Each row checks all pixel IDs and an equal-depth tie. The preview shows the last completed visibility pass.</p>
 <output></output>
+<canvas width="512" height="512"></canvas>
 <script src="./atomic-picking.js"></script>
+</html>

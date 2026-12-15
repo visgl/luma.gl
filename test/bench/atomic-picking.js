@@ -16,8 +16,8 @@ function createPoints(count, span) {
     return Math.floor((seed / 2 ** 32) * limit);
   }
   const points = new Float32Array(count * 4);
-  // Reserve the top left pixel for a tie. Other points are centered in the viewport.
-  points.set([0, 0, 0.25, 1, 0, 0, 0.25, 1]);
+  // Use two zero-depth points for a clipped corner tie. Other points are centered in the viewport.
+  points.set([0, 0, 0, 1, 0, 0, 0, 1]);
   for (let index = 2; index < count; index++) {
     const start = (SIZE - span) / 2;
     const x = start + randomInteger(span);
@@ -60,26 +60,6 @@ async function run() {
     format: 'depth32float',
     usage: GPUTextureUsage.RENDER_ATTACHMENT
   });
-  const vertex = device.createShaderModule({
-    code:
-      projection +
-      `
-struct Vertex {
-  @builtin(position) position: vec4f,
-  @location(0) @interpolate(flat) id: u32,
-}
-@vertex fn main(@builtin(vertex_index) index: u32) -> Vertex {
-  return Vertex(project(index), index + 1u);
-}
-@fragment fn fragment(input: Vertex) -> @location(0) u32 { return input.id; }`
-  });
-  const raster = await device.createRenderPipelineAsync({
-    layout: 'auto',
-    vertex: {module: vertex, entryPoint: 'main'},
-    fragment: {module: vertex, entryPoint: 'fragment', targets: [{format: 'r32uint'}]},
-    primitive: {topology: 'point-list'},
-    depthStencil: {format: 'depth32float', depthWriteEnabled: true, depthCompare: 'less'}
-  });
   async function createCompute(code) {
     return device.createComputePipelineAsync({
       layout: 'auto',
@@ -91,14 +71,62 @@ struct Vertex {
 @compute @workgroup_size(128) fn main(@builtin(global_invocation_id) invocation: vec3u) {
   winners[invocation.x] = vec2u(0xffffffffu);
 }`);
-  const atomic = await createCompute(`enable atomic_vec2u_min_max;
+  async function createPipelines(diameter) {
+    const radius = Math.floor(diameter / 2);
+    const vertex = device.createShaderModule({
+      code:
+        projection +
+        `
+struct Vertex {
+  @builtin(position) position: vec4f,
+  @location(0) @interpolate(flat) id: u32,
+  @location(1) @interpolate(flat) center: vec2f,
+}
+@vertex fn main(@builtin(vertex_index) vertex: u32, @builtin(instance_index) instance: u32) -> Vertex {
+  ${
+    diameter === 1
+      ? 'return Vertex(project(vertex), vertex + 1u, vec2f(0));'
+      : `
+  let corner = vec2f(f32(vertex & 1u), f32(vertex >> 1u)) * 2.0 - 1.0;
+  let offset = corner * ${diameter}.0 / ${SIZE}.0;
+  return Vertex(project(instance) + vec4f(offset, 0, 0), instance + 1u, points[instance].xy + 0.5);`
+  }
+}
+@fragment fn fragment(input: Vertex) -> @location(0) u32 {
+  ${
+    diameter === 1
+      ? ''
+      : `
+  let offset = input.position.xy - input.center;
+  if (dot(offset, offset) > ${radius * radius}.0) { discard; }`
+  }
+  return input.id;
+}`
+    });
+    const raster = await device.createRenderPipelineAsync({
+      layout: 'auto',
+      vertex: {module: vertex, entryPoint: 'main'},
+      fragment: {module: vertex, entryPoint: 'fragment', targets: [{format: 'r32uint'}]},
+      primitive: {topology: diameter === 1 ? 'point-list' : 'triangle-strip'},
+      depthStencil: {format: 'depth32float', depthWriteEnabled: true, depthCompare: 'less'}
+    });
+    const atomic = await createCompute(`enable atomic_vec2u_min_max;
 ${projection}
 @group(0) @binding(1) var<storage, read_write> winners: array<atomic<vec2u>>;
 @compute @workgroup_size(128) fn main(@builtin(global_invocation_id) invocation: vec3u) {
   let position = project(invocation.x);
-  let pixel = vec2u((position.xy * vec2f(0.5, -0.5) + 0.5) * ${SIZE}.0);
-  atomicStoreMin(&winners[pixel.y * ${SIZE}u + pixel.x], vec2u(invocation.x + 1u, bitcast<u32>(position.z)));
+  let center = vec2i((position.xy * vec2f(0.5, -0.5) + 0.5) * ${SIZE}.0);
+  for (var y = -${radius}i; y <= ${radius}i; y++) {
+    for (var x = -${radius}i; x <= ${radius}i; x++) {
+      if (x*x + y*y > ${radius * radius}i) { continue; }
+      let pixel = center + vec2i(x, y);
+      if (any(pixel < vec2i(0)) || any(pixel >= vec2i(${SIZE}))) { continue; }
+      atomicStoreMin(&winners[pixel.y * ${SIZE} + pixel.x], vec2u(invocation.x + 1u, bitcast<u32>(position.z)));
+    }
+  }
 }`);
+    return {raster, atomic};
+  }
   function bind(pipeline, ...buffers) {
     return device.createBindGroup({
       layout: pipeline.getBindGroupLayout(0),
@@ -131,36 +159,41 @@ ${projection}
     depthLoadOp: 'clear',
     depthStoreOp: 'discard'
   };
-  for (const [count, span] of [
-    [65536, 510],
-    [1048576, 64],
-    [1048576, 510]
-  ]) {
-    const points = createPoints(count, span);
-    const input = device.createBuffer({
-      size: points.byteLength,
-      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.STORAGE
-    });
-    device.queue.writeBuffer(input, 0, points);
-    const rasterGroup = bind(raster, input);
-    const atomicGroup = bind(atomic, input, visibility);
-    const samples = {raster: [], atomic: []};
-    for (let iteration = 0; iteration < WARMUP + SAMPLES; iteration++) {
-      for (const path of iteration % 2 ? ['atomic', 'raster'] : ['raster', 'atomic']) {
-        const encoder = device.createCommandEncoder();
+  const median = times =>
+    times.sort((first, second) => first - second)[Math.floor(SAMPLES / 2)].toFixed(3);
+  for (const diameter of [1, 3, 7]) {
+    const {raster, atomic} = await createPipelines(diameter);
+    for (const [count, span] of [
+      [65536, 510],
+      [1048576, 64],
+      [1048576, 510]
+    ]) {
+      const points = createPoints(count, span);
+      const input = device.createBuffer({
+        size: points.byteLength,
+        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.STORAGE
+      });
+      device.queue.writeBuffer(input, 0, points);
+      const rasterGroup = bind(raster, input);
+      const atomicGroup = bind(atomic, input, visibility);
+      function encodeVisibility(encoder, path, timed) {
+        const timestampWrites = timed
+          ? {querySet, beginningOfPassWriteIndex: 0, endOfPassWriteIndex: 1}
+          : undefined;
         if (path === 'raster') {
           const pass = encoder.beginRenderPass({
             colorAttachments,
             depthStencilAttachment,
-            timestampWrites: {querySet, beginningOfPassWriteIndex: 0, endOfPassWriteIndex: 1}
+            timestampWrites
           });
           pass.setPipeline(raster);
           pass.setBindGroup(0, rasterGroup);
-          pass.draw(count);
+          if (diameter === 1) pass.draw(count);
+          else pass.draw(4, count);
           pass.end();
         } else {
           const pass = encoder.beginComputePass({
-            timestampWrites: {querySet, beginningOfPassWriteIndex: 0, endOfPassWriteIndex: 1}
+            timestampWrites
           });
           pass.setPipeline(clear);
           pass.setBindGroup(0, clearGroup);
@@ -170,59 +203,76 @@ ${projection}
           pass.dispatchWorkgroups(count / 128);
           pass.end();
         }
-        encoder.resolveQuerySet(querySet, 0, 2, resolve, 0);
-        encoder.copyBufferToBuffer(resolve, 0, staging, 0, 16);
-        const [start, end] = new BigUint64Array(await read(encoder, 16));
-        if (iteration >= WARMUP) samples[path].push(Number(end - start) / 1e6);
       }
-    }
-    const copyIds = device.createCommandEncoder();
-    copyIds.copyTextureToBuffer({texture: ids}, {buffer: staging, bytesPerRow: SIZE * 4}, [
-      SIZE,
-      SIZE
-    ]);
-    const reference = new Uint32Array(await read(copyIds, PIXELS * 4));
-    const copyWinners = device.createCommandEncoder();
-    copyWinners.copyBufferToBuffer(visibility, 0, staging, 0, PIXELS * 8);
-    const winners = new Uint32Array(await read(copyWinners, PIXELS * 8));
-    if (winners[0] !== 1) throw new Error('Equal depth must select the first point');
-    const image = new ImageData(SIZE, SIZE);
-    for (let pixel = 0; pixel < PIXELS; pixel++) {
-      const id = winners[pixel * 2] === 0xffffffff ? 0 : winners[pixel * 2];
-      if (id !== reference[pixel])
-        throw new Error(`Pixel ${pixel}: raster ${reference[pixel]}, atomic ${id}`);
-      const brightness = id ? 1 - points[(id - 1) * 4 + 2] : 0;
-      image.data.set([brightness * 255, brightness * 205, id ? 170 : 0, 255], pixel * 4);
-    }
-    canvas.getContext('2d').putImageData(image, 0, 0);
-    const median = times =>
-      times.sort((first, second) => first - second)[Math.floor(SAMPLES / 2)].toFixed(3);
-    statusElement.textContent += `${count} points / ${span}²: raster ${median(samples.raster)}, atomic ${median(samples.atomic)}, IDs match\n`;
-    // Time a single central pick after visibility is complete, including submission and mapping.
-    const center = SIZE / 2;
-    const pixel = center * SIZE + center;
-    const latency = {raster: [], atomic: []};
-    for (let iteration = 0; iteration < WARMUP + SAMPLES; iteration++) {
-      for (const path of iteration % 2 ? ['atomic', 'raster'] : ['raster', 'atomic']) {
-        const start = performance.now();
-        const encoder = device.createCommandEncoder();
-        if (path === 'raster') {
-          encoder.copyTextureToBuffer(
-            {texture: ids, origin: [center, center]},
-            {buffer: staging},
-            [1, 1]
-          );
-        } else {
-          encoder.copyBufferToBuffer(visibility, pixel * 8, staging, 0, 8);
+      const samples = {raster: [], atomic: []};
+      for (let iteration = 0; iteration < WARMUP + SAMPLES; iteration++) {
+        for (const path of iteration % 2 ? ['atomic', 'raster'] : ['raster', 'atomic']) {
+          const encoder = device.createCommandEncoder();
+          encodeVisibility(encoder, path, true);
+          encoder.resolveQuerySet(querySet, 0, 2, resolve, 0);
+          encoder.copyBufferToBuffer(resolve, 0, staging, 0, 16);
+          const [start, end] = new BigUint64Array(await read(encoder, 16));
+          if (iteration >= WARMUP) samples[path].push(Number(end - start) / 1e6);
         }
-        const bytes = await read(encoder, path === 'raster' ? 4 : 8);
-        if (iteration >= WARMUP) latency[path].push(performance.now() - start);
-        const id = new Uint32Array(bytes)[0];
-        if ((id === 0xffffffff ? 0 : id) !== reference[pixel]) throw new Error('Pick mismatch');
       }
+      const copyIds = device.createCommandEncoder();
+      copyIds.copyTextureToBuffer({texture: ids}, {buffer: staging, bytesPerRow: SIZE * 4}, [
+        SIZE,
+        SIZE
+      ]);
+      const reference = new Uint32Array(await read(copyIds, PIXELS * 4));
+      const copyWinners = device.createCommandEncoder();
+      copyWinners.copyBufferToBuffer(visibility, 0, staging, 0, PIXELS * 8);
+      const winners = new Uint32Array(await read(copyWinners, PIXELS * 8));
+      if (winners[0] !== 1) throw new Error('Equal depth must select the first point');
+      const image = new ImageData(SIZE, SIZE);
+      for (let pixel = 0; pixel < PIXELS; pixel++) {
+        const id = winners[pixel * 2] === 0xffffffff ? 0 : winners[pixel * 2];
+        if (id !== reference[pixel])
+          throw new Error(`Pixel ${pixel}: raster ${reference[pixel]}, atomic ${id}`);
+        // Color by ID so overlapping point footprints remain visible at high density.
+        const color = Math.imul(id, 0x9e3779b1);
+        image.data.set([color & 255, (color >>> 8) & 255, (color >>> 16) & 255, 255], pixel * 4);
+      }
+      canvas.getContext('2d').putImageData(image, 0, 0);
+      const cells = [
+        `${diameter}px`,
+        count.toLocaleString('en-US'),
+        `${span}²`,
+        median(samples.raster),
+        median(samples.atomic)
+      ];
+      // Wall-clock time to pick one pixel from a cached or freshly computed visibility map.
+      const center = SIZE / 2;
+      const pixel = center * SIZE + center;
+      for (const redraw of [false, true]) {
+        const latency = {raster: [], atomic: []};
+        for (let iteration = 0; iteration < WARMUP + SAMPLES; iteration++) {
+          for (const path of iteration % 2 ? ['atomic', 'raster'] : ['raster', 'atomic']) {
+            const start = performance.now();
+            const encoder = device.createCommandEncoder();
+            if (redraw) encodeVisibility(encoder, path, false);
+            if (path === 'raster') {
+              encoder.copyTextureToBuffer(
+                {texture: ids, origin: [center, center]},
+                {buffer: staging},
+                [1, 1]
+              );
+            } else {
+              encoder.copyBufferToBuffer(visibility, pixel * 8, staging, 0, 8);
+            }
+            const bytes = await read(encoder, path === 'raster' ? 4 : 8);
+            if (iteration >= WARMUP) latency[path].push(performance.now() - start);
+            const id = new Uint32Array(bytes)[0];
+            if ((id === 0xffffffff ? 0 : id) !== reference[pixel]) throw new Error('Pick mismatch');
+          }
+        }
+        cells.push(median(latency.raster), median(latency.atomic));
+      }
+      const row = document.querySelector('tbody').insertRow();
+      for (const value of cells) row.insertCell().textContent = value;
+      input.destroy();
     }
-    statusElement.textContent += `  Pick readback (wall ms): raster ${median(latency.raster)}, atomic ${median(latency.atomic)}\n`;
-    input.destroy();
   }
   querySet.destroy();
   resolve.destroy();
@@ -233,7 +283,11 @@ ${projection}
     if (pending) return;
     pending = true;
     try {
-      const pixel = event.offsetY * SIZE + event.offsetX;
+      const bounds = canvas.getBoundingClientRect();
+      const x = Math.floor(((event.clientX - bounds.left) * SIZE) / bounds.width);
+      const y = Math.floor(((event.clientY - bounds.top) * SIZE) / bounds.height);
+      if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) return;
+      const pixel = y * SIZE + x;
       const encoder = device.createCommandEncoder();
       encoder.copyBufferToBuffer(visibility, pixel * 8, staging, 0, 8);
       const bytes = await read(encoder, 8);
@@ -244,7 +298,7 @@ ${projection}
       pending = false;
     }
   };
-  statusElement.textContent += 'Click to pick';
+  statusElement.textContent += 'All IDs matched. Click to pick a point in the preview.';
 }
 
 run().catch(error => {
