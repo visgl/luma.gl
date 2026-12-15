@@ -45,6 +45,9 @@ it('forwards native slot operations and pass bindings while borrowing entries', 
   };
   const base = new NullDevice({});
   const sampler = base.createSampler({});
+  const adopted = base.createSampler({});
+  const managed = base.createSampler({owner: null});
+  const owned = base.createSampler({owner: sampler});
   const texture = base.createTexture({width: 1, height: 1});
   const device = Object.assign(base, {
     handle,
@@ -81,8 +84,19 @@ it('forwards native slot operations and pass bindings while borrowing entries', 
     expect(setResourceTable.mock.calls).toEqual([[nativeTable], [null]]);
     table.remove(slot);
     expect(nativeTable.remove).toHaveBeenCalledWith(5);
+    expect(sampler.owner).toBeUndefined();
+    const adoptedSlot = table.insert(table.adopt(adopted));
+    table.update(adoptedSlot, table.adopt(managed));
+    table.remove(adoptedSlot);
+    expect(adopted.owner).toBe(table);
+    expect(adopted.destroyed).toBe(false);
+    expect(managed.owner).toBeNull();
+    expect(table.adopt(owned).owner).toBe(sampler);
     table.destroy();
     table.destroy();
+    expect(adopted.destroyed).toBe(true);
+    expect(managed.destroyed).toBe(false);
+    expect(owned.destroyed).toBe(false);
     expect(nativeTable.destroy).toHaveBeenCalledTimes(1);
     expect(sampler.destroyed).toBe(false);
     expect(texture.view.destroyed).toBe(false);
@@ -92,6 +106,8 @@ it('forwards native slot operations and pass bindings while borrowing entries', 
     pass.destroy();
     layout.destroy();
     table.destroy();
+    managed.destroy();
+    adopted.destroy();
     sampler.destroy();
     texture.destroy();
     base.destroy();

@@ -451,10 +451,37 @@ if (device.features.has('sampling-resource-table')) {
 }
 ```
 
-The size counts slots. Use `table.update(slot, otherTexture.view)` to replace an
-entry. The table borrows texture views and samplers. Keep them alive through
-submission. For compute, call `computePass.setResourceTable(table)` before
-dispatch and pass `null` to clear it. The API and WGSL syntax are experimental.
+#### Pass scope
+
+A render pass can use one resource table, selected when the pass begins. All
+draws in that pass share it. Start a new render pass to change tables. For
+compute, call `computePass.setResourceTable(table)` before dispatch. Only one
+table is active at a time, but you can switch tables between dispatches or
+clear the binding with `computePass.setResourceTable(null)`. Both kinds of pass
+can also use ordinary bind groups.
+
+#### Ownership and slots
+
+The size counts slots. `insert` and `update` borrow texture views and samplers,
+including resources available for adoption. This lets several slots or tables
+share an entry. Keep entries and their backing textures alive through submission.
+Use `table.update(slot, otherTexture.view)` to replace a binding. Replacing or
+removing a slot leaves resource ownership unchanged.
+
+To tie a sampler's lifetime to the table, explicitly adopt it:
+
+```ts
+const sampler = device.createSampler({});
+const slot = table.insert(table.adopt(sampler));
+table.remove(slot); // The table still owns the sampler.
+table.destroy(); // Also destroys the adopted sampler.
+```
+
+`table.adopt(resource)` takes ownership only when `resource.owner === undefined`.
+A resource with `owner: null` stays caller-managed. A resource with another owner
+keeps that owner. To keep an adopted resource alive beyond the table, call
+`table.releaseOwnershipOf(resource)` before destroying the table. Adopting a
+texture view does not transfer ownership of its underlying texture.
 
 ### createSampler
 
