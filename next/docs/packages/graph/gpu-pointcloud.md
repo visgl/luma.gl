@@ -1,12 +1,85 @@
 # @luma.gl/graph/gpu-pointcloud
 
-`@luma.gl/graph/gpu-pointcloud` provides experimental WebGPU voxel sampling, radius filtering and additive octree construction as operations in a caller-owned `GPUCommandGraph`.
+`@luma.gl/graph/gpu-pointcloud` provides experimental WebGPU voxel sampling, radius filtering, picking, visibility maps and additive octree construction as operations in a caller-owned `GPUCommandGraph`.
 
 | Operation                      | Result                                                                 | Cost                                                    |
 | ------------------------------ | ---------------------------------------------------------------------- | ------------------------------------------------------- |
 | `gpuPointCloudVoxelDownsample` | Representative source IDs, voxel populations, representative positions | O(points + voxels) time; O(voxels) output storage       |
 | `gpuPointCloudRadiusFilter`    | Exact other-point neighbor counts and an outlier selection mask        | O(points²) time; O(points) output storage               |
 | `GPUPointCloudOctree`          | Source-ID ranges and sparse additive octree nodes                      | Stable sort + O(points × depth) work; O(points) scratch |
+
+## Pick points or cache a visibility map[​](#pick-points-or-cache-a-visibility-map "Direct link to Pick points or cache a visibility map")
+
+Use `gpuPointCloudPick` for an occasional click. Use `gpuPointCloudVisibility` to answer many queries for the same view. Both are WebGPU `GPUCommandGraph` contributions. They select the nearest point in this cloud. Other scene geometry and transparency do not participate.
+
+| Operation                 | Result size       | Packed path                 | Portable path                               |
+| ------------------------- | ----------------- | --------------------------- | ------------------------------------------- |
+| `gpuPointCloudPick`       | 8 bytes           | One atomic winner           | Workgroup winners followed by one reduction |
+| `gpuPointCloudVisibility` | 8 bytes per pixel | One atomic winner per pixel | Minimum depth, then minimum matching row    |
+
+```
+import {gpuPointCloudPick, gpuPointCloudVisibility, readPointCloudPick} from '@luma.gl/graph/gpu-pointcloud';
+
+
+
+// Borrow packed storage views from the same command graph.
+
+const camera = {
+
+  positions,             // float32x3 world coordinates
+
+  viewProjectionMatrix,  // 16 column-major float32 values
+
+  viewport: [width, height] as const,
+
+  pointRadius: 2
+
+};
+
+
+
+graph.add(gpuPointCloudPick, {
+
+  ...camera,
+
+  id: 'cursor',
+
+  pixel,                 // uint32 view of length 2 with viewport-relative x and y
+
+  winners: pickOutput    // uint32 view of length 2
+
+});
+
+
+
+// Alternatively, build all pixels once and reuse the map while the view is unchanged.
+
+graph.add(gpuPointCloudVisibility, {
+
+  ...camera,
+
+  id: 'visibility',
+
+  winners: mapOutput     // uint32 view of length 2 * width * height
+
+});
+
+
+
+// After submitting the graph, read only one pair from the backing buffer.
+
+const hit = await readPointCloudPick(mapBuffer, mapOutput.byteOffset + 8 * (y * width + x));
+
+if (hit) highlight(hit.index, hit.depth);
+```
+
+* Use physical pixels with the origin at the viewport's top left. Radius zero selects the pixel containing the projected center. Positive radii test the distance from each pixel center to the projected center, inclusive. Disks can overlap the viewport edge. The clip volume requires positive W and depth Z/W in \[0, 1]. Smaller depth wins, then lower source index.
+* Supply an optional packed `uint32` `pointIndices` list to query a subset. Returned indices always refer to the original positions. Out-of-range source indices are ignored. An empty cloud or an offscreen query produces a miss.
+* Keep inputs and outputs in distinct buffers. Winners are eight-byte-aligned pairs of source index and float32 depth bits, row-major. Both words are `0xffffffff` on a miss. For readback, supply a destination with `Buffer.STORAGE | Buffer.COPY_SRC`. The helper returns `null` on a miss. Omit `winners` for graph-managed storage and get the view and chosen strategy with `graph.getContribution('cursor', gpuPointCloudPick)` before compiling.
+* Update the pixel and camera buffers without recompiling. Rebuild the map when the camera, viewport, source data, subset or radius changes. Recompile for changes to static dimensions, layouts or radius. One map must fit `maxStorageBufferBindingSize`. Budget about 63 MiB at 3840 × 2160. A single pick scans the candidate list once regardless of radius. Map work grows with the number of pixels and the sum of projected disk bounding-box areas.
+* Request `optionalFeatures: ['atomic-vec2u-min-max']` when creating the device. The default strategy chooses packed atomics when enabled. Set `strategy: 'portable'` to exercise the fallback on the same device.
+
+Try the [Additive Octree example](https://github.com/visgl/luma.gl/tree/master/examples/experimental/gpu-pointcloud-octree). Pause rotation, click a point and enable **Cache visibility map**. The next click builds a map for the visible detail prefix. Subsequent clicks read a single pair until the view changes.
 
 ## Select original point IDs in GPUGraph[​](#select-original-point-ids-in-gpugraph "Direct link to Select original point IDs in GPUGraph")
 

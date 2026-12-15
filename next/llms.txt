@@ -1139,7 +1139,7 @@ Describe GPU computations, bind data, and compose execution with rendering.
 - [@luma.gl/graph/gpu-physics](https://luma.gl/next/docs/packages/graph/gpu-physics.md): Choose a WebGPU physics world and integrate its simulation, rendering and diagnostics.
 - [GPURigidBodyWorld](https://luma.gl/next/docs/packages/graph/gpu-physics/gpu-rigid-body-world.md): General-shape GPU rigid bodies, solver configuration, capacity, diagnostics and resource ownership.
 - [GPUSphereWorld](https://luma.gl/next/docs/packages/graph/gpu-physics/gpu-sphere-world.md): GPU-resident sphere dynamics, controls, contacts, events and bounded continuous collision detection.
-- [@luma.gl/graph/gpu-pointcloud](https://luma.gl/next/docs/packages/graph/gpu-pointcloud.md): @luma.gl/graph/gpu-pointcloud provides experimental WebGPU voxel sampling, radius filtering and additive octree construction
+- [@luma.gl/graph/gpu-pointcloud](https://luma.gl/next/docs/packages/graph/gpu-pointcloud.md): @luma.gl/graph/gpu-pointcloud provides experimental WebGPU voxel sampling, radius filtering, picking, visibility maps and additive octree construction
 - [@luma.gl/graph/gpu-primitives](https://luma.gl/next/docs/packages/graph/gpu-primitives.md): From v10
 - [Compositional GPU architecture](https://luma.gl/next/docs/packages/graph/gpu-primitives/compositional-architecture.md): Overview
 - [DrawCommandBuffer](https://luma.gl/next/docs/packages/graph/gpu-primitives/draw-command-buffer.md): Overview
