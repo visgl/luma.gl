@@ -7,6 +7,7 @@ import type {ResourceProps} from './resource';
 import type {Sampler} from './sampler';
 import type {TextureView} from './texture-view';
 
+/** Shader indices mapped to borrowed sampling resources. */
 type InitialSlots = Readonly<Record<number, TextureView | Sampler>>;
 
 /** Supply a capacity, indexed initial slots, or both. */

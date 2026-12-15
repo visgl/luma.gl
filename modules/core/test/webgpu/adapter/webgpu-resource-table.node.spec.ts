@@ -10,19 +10,23 @@ import {WebGPURenderPass} from '../../../src/webgpu/adapter/resources/webgpu-ren
 import {WebGPUComputePass} from '../../../src/webgpu/adapter/resources/webgpu-compute-pass';
 import {WebGPUPipelineLayout} from '../../../src/webgpu/adapter/resources/webgpu-pipeline-layout';
 
+/** Portable device feature name. */
 const feature = 'sampling-resource-table';
+/** Native Chromium feature name. */
 const experimental = 'chromium-experimental-sampling-resource-table';
 
+/** Resolve the optional feature against a simulated adapter feature set. */
+function requestSamplingFeatures(...names: string[]) {
+  return getWebGPUFeaturesToRequest(new Set(names) as GPUSupportedFeatures, {
+    requestedFeatureLevel: 'core',
+    optionalFeatures: [feature]
+  });
+}
+
 it('requests the standard or Chromium name only when supported', () => {
-  function request(...names: string[]) {
-    return getWebGPUFeaturesToRequest(new Set(names) as GPUSupportedFeatures, {
-      requestedFeatureLevel: 'core',
-      optionalFeatures: [feature]
-    });
-  }
-  expect(request()).toEqual([]);
-  expect(request(experimental)).toEqual([experimental]);
-  expect(request(feature, experimental)).toEqual([feature]);
+  expect(requestSamplingFeatures()).toEqual([]);
+  expect(requestSamplingFeatures(experimental)).toEqual([experimental]);
+  expect(requestSamplingFeatures(feature, experimental)).toEqual([feature]);
 });
 
 it('rejects sampling tables on unsupported devices', () => {

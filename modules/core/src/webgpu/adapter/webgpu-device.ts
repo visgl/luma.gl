@@ -255,6 +255,7 @@ export class WebGPUDevice extends Device {
     return new WebGPUSampler(this, props as WebGPUSamplerProps)._initializeOwner(owner);
   }
 
+  /** Allocate a sampling table on a device with the feature enabled. */
   override createResourceTable({owner, ...props}: ResourceTableProps): WebGPUResourceTable {
     if (!this.features.has('sampling-resource-table')) {
       throw new Error('sampling-resource-table unavailable');

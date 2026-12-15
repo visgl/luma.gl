@@ -65,6 +65,7 @@ export class WebGPUComputePass extends ComputePass {
     this.destroy();
   }
 
+  /** Bind a sampling table for subsequent dispatches or clear the active binding. */
   override setResourceTable(table: ResourceTable | null): void {
     // Some experimental backends only implement resource tables for render passes.
     assert(!table || table.supportsCompute);
