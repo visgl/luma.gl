@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it} from 'vitest';
+import {Buffer, Texture} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
   getEffectiveWebGPUFeatureLevel,
@@ -235,4 +236,61 @@ it('isHighDynamicRangeCanvasConfiguration verifies accepted HDR presentation', (
     'an unavailable configuration cannot verify HDR support'
   ).toBe(false);
   void 0;
+});
+
+it('samples a texture and sampler from separate resource table slots', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device?.features.has('sampling-resource-table')) skip('No sampling resource tables');
+  using sampler = device.createSampler({});
+  using source = device.createTexture({
+    width: 1,
+    height: 1,
+    format: 'rgba8unorm',
+    usage: Texture.SAMPLE | Texture.COPY_DST
+  });
+  source.writeData(Uint8Array.of(255, 0, 0, 255));
+  using table = device.createResourceTable({slots: {0: source.view, 2: sampler}});
+  const slot = table.insert(source.view);
+  expect(slot).toBe(1);
+  table.remove(slot);
+
+  const extension = device.handle.features.has('chromium-experimental-sampling-resource-table')
+    ? 'chromium_experimental_resource_table'
+    : 'resource_table';
+  using shader = device.createShader({
+    source: `
+enable ${extension};
+@vertex fn vertex(@builtin(vertex_index) index: u32) -> @builtin(position) vec4f {
+  let positions = array(vec2f(-1, -1), vec2f(3, -1), vec2f(-1, 3));
+  return vec4f(positions[index], 0, 1);
+}
+@fragment fn fragment() -> @location(0) vec4f {
+  let view = getResource<texture_2d<f32>>(0u);
+  let sampling = getResource<sampler>(2u);
+  return textureSampleLevel(view, sampling, vec2f(0.5), 0.0);
+}`
+  });
+  using pipeline = device.createRenderPipeline({
+    vs: shader,
+    fs: shader,
+    vertexEntryPoint: 'vertex',
+    fragmentEntryPoint: 'fragment',
+    shaderLayout: {attributes: [], bindings: [], usesResourceTable: true},
+    colorAttachmentFormats: ['rgba8unorm']
+  });
+  using destination = device.createTexture({
+    width: 1,
+    height: 1,
+    format: 'rgba8unorm',
+    usage: Texture.RENDER | Texture.COPY_SRC
+  });
+  using framebuffer = device.createFramebuffer({colorAttachments: [destination]});
+  const pass = device.beginRenderPass({framebuffer, resourceTable: table});
+  pass.setPipeline(pipeline);
+  pass.draw({vertexCount: 3});
+  pass.end();
+  device.submit();
+  using readback = device.createBuffer({byteLength: 256, usage: Buffer.COPY_DST | Buffer.MAP_READ});
+  destination.readBuffer({}, readback);
+  expect(Array.from((await readback.readAsync()).slice(0, 4))).toEqual([255, 0, 0, 255]);
 });
