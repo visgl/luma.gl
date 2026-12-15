@@ -30,9 +30,17 @@ export class WebGPUResourceTable extends ResourceTable {
     super(device, props);
     this.device = device;
     this.handle = (device.handle as SamplingDevice).createResourceTable({
-      size: props.size,
+      size: this.size,
       label: this.id
     });
+    try {
+      props.slots?.forEach((resource, slot) => {
+        if (resource) this.update(slot, resource);
+      });
+    } catch (error) {
+      this.destroy();
+      throw error;
+    }
   }
 
   insert(resource: TextureView | Sampler): number {

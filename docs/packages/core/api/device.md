@@ -451,6 +451,26 @@ if (device.features.has('sampling-resource-table')) {
 }
 ```
 
+#### Initial slots
+
+Use `slots` to populate the table at creation. Each array index is the shader
+slot. Each slot holds one `TextureView` or one `Sampler`. A `null` entry leaves
+that slot available without shifting later entries. Multiple views can share
+a sampler by using the same sampler index.
+
+```ts
+const table = device.createResourceTable({
+  slots: [texture.view, null, sampler]
+});
+// The view is at slot 0 and the sampler at slot 2.
+table.update(1, otherTexture.view);
+// Both views can use the sampler at slot 2.
+```
+
+`table.size` defaults to the array length. Supply a larger `size` to reserve
+capacity or just `size` to start empty. Capacity must be positive and at least
+the array length. Initial slots have the same borrowing rules as `update`.
+
 #### Pass scope
 
 A render pass can use one resource table, selected when the pass begins. All
@@ -465,10 +485,13 @@ can also use ordinary bind groups.
 The size counts slots. `insert` and `update` borrow texture views and samplers,
 including resources available for adoption. This lets several slots or tables
 share an entry. Keep entries and their backing textures alive through submission.
-Use `table.update(slot, otherTexture.view)` to replace a binding. Replacing or
-removing a slot leaves resource ownership unchanged.
+Use `table.update(slot, resource)` to fill an available slot. To reuse an
+occupied index, remove its entry first. The current proposal keeps that index
+unavailable until previously submitted GPU work completes. Use `insert` to
+select an available slot when the exact index does not matter. Removing a
+slot leaves resource ownership unchanged.
 
-To tie a sampler's lifetime to the table, explicitly adopt it:
+To tie a sampler's lifetime to the table, explicitly adopt it.
 
 ```ts
 const sampler = device.createSampler({});

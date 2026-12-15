@@ -77,8 +77,8 @@ it('forwards native slot operations and pass bindings while borrowing entries', 
     const slot = table.insert(sampler);
     expect(slot).toBe(5);
     expect(nativeTable.insert).toHaveBeenCalledWith(sampler.handle);
-    table.update(slot, texture.view);
-    expect(nativeTable.update).toHaveBeenCalledWith(5, texture.view.handle);
+    table.update(2, texture.view);
+    expect(nativeTable.update).toHaveBeenCalledWith(2, texture.view.handle);
     pass.setResourceTable(table);
     pass.setResourceTable(null);
     expect(setResourceTable.mock.calls).toEqual([[nativeTable], [null]]);
@@ -86,7 +86,7 @@ it('forwards native slot operations and pass bindings while borrowing entries', 
     expect(nativeTable.remove).toHaveBeenCalledWith(5);
     expect(sampler.owner).toBeUndefined();
     const adoptedSlot = table.insert(table.adopt(adopted));
-    table.update(adoptedSlot, table.adopt(managed));
+    table.update(3, table.adopt(managed));
     table.remove(adoptedSlot);
     expect(adopted.owner).toBe(table);
     expect(adopted.destroyed).toBe(false);
@@ -110,6 +110,50 @@ it('forwards native slot operations and pass bindings while borrowing entries', 
     adopted.destroy();
     sampler.destroy();
     texture.destroy();
+    base.destroy();
+  }
+});
+
+it('initializes sparse borrowed slots by index and releases partial tables on failure', () => {
+  const base = new NullDevice({});
+  const sampler = base.createSampler({});
+  const texture = base.createTexture({width: 1, height: 1});
+  const slots = [texture.view, null, sampler] as const;
+  const update = vi.fn();
+  const destroy = vi.fn();
+  const createResourceTable = vi.fn(() => ({update, destroy}));
+  const device = Object.assign(base, {
+    handle: {createResourceTable},
+    features: new Set([feature])
+  }) as unknown as WebGPUDevice;
+  const create = WebGPUDevice.prototype.createResourceTable.bind(device);
+  try {
+    expect(() => create({size: 2, slots})).toThrow();
+    expect(createResourceTable).not.toHaveBeenCalled();
+    const table = create({slots});
+    expect(table.size).toBe(3);
+    expect(createResourceTable).toHaveBeenCalledWith({size: 3, label: table.id});
+    expect(update.mock.calls).toEqual([
+      [0, texture.view.handle],
+      [2, sampler.handle]
+    ]);
+    expect(table.props).not.toHaveProperty('slots');
+    table.destroy();
+    const reserved = create({size: 16, slots});
+    expect(reserved.size).toBe(16);
+    reserved.destroy();
+    update
+      .mockImplementationOnce(() => {})
+      .mockImplementationOnce(() => {
+        throw new Error('invalid slot');
+      });
+    expect(() => create({slots})).toThrow('invalid slot');
+    expect(destroy).toHaveBeenCalledTimes(3);
+    expect(texture.view.destroyed).toBe(false);
+    expect(sampler.destroyed).toBe(false);
+  } finally {
+    texture.destroy();
+    sampler.destroy();
     base.destroy();
   }
 });
