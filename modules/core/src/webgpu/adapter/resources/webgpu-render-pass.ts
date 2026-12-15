@@ -343,6 +343,7 @@ export class WebGPURenderPass extends RenderPass {
    */
   protected getRenderPassDescriptor(framebuffer: WebGPUFramebuffer): GPURenderPassDescriptor {
     const renderPassDescriptor: GPURenderPassDescriptor = {
+      ...(this.props.resourceTable && {resourceTable: this.props.resourceTable.handle}),
       colorAttachments: []
     };
 

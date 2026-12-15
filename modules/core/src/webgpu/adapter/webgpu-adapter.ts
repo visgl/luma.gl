@@ -172,6 +172,11 @@ export function getWebGPUFeaturesToRequest(
   }
 
   for (const deviceFeature of [...(requiredFeatures ?? []), ...(optionalFeatures ?? [])]) {
+    if (deviceFeature === 'sampling-resource-table' && !supportedFeatures.has(deviceFeature)) {
+      const experimental = 'chromium-experimental-sampling-resource-table' as GPUFeatureName;
+      if (supportedFeatures.has(experimental)) requestedFeatures.add(experimental);
+      continue;
+    }
     const feature = (WEBGPU_NATIVE_FEATURE_ALIASES[deviceFeature] ??
       deviceFeature) as GPUFeatureName;
     if (supportedFeatures.has(feature)) {

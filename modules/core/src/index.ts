@@ -44,6 +44,7 @@ export type {
   /** @deprecated Import from `@luma.gl/core/api`. */
   ShaderProps,
   /** @deprecated Import from `@luma.gl/core/api`. */
+  ResourceTableProps,
   SamplerProps,
   /** @deprecated Import from `@luma.gl/core/api`. */
   SamplerParameters,
@@ -313,6 +314,7 @@ export {
   /** @deprecated Import from `@luma.gl/core/api`. */
   Shader,
   /** @deprecated Import from `@luma.gl/core/api`. */
+  ResourceTable,
   Sampler,
   /** @deprecated Import from `@luma.gl/core/api`. */
   Framebuffer,

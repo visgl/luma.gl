@@ -19,6 +19,7 @@ import {Buffer} from './resources/buffer';
 import type {RenderPipeline, RenderPipelineProps} from './resources/render-pipeline';
 import type {SharedRenderPipeline} from './resources/shared-render-pipeline';
 import type {ComputePipeline, ComputePipelineProps} from './resources/compute-pipeline';
+import type {ResourceTable, ResourceTableProps} from './resources/resource-table';
 import type {Sampler, SamplerProps} from './resources/sampler';
 import type {Shader, ShaderProps} from './resources/shader';
 import type {Texture, TextureProps} from './resources/texture';
@@ -339,7 +340,8 @@ export type WebGPUDeviceFeature =
   | 'primitive-index'
   | 'texture-component-swizzle'
   | 'subgroup-size-control'
-  | 'atomic-vec2u-min-max';
+  | 'atomic-vec2u-min-max'
+  | 'sampling-resource-table';
 // | 'depth-clamping' // removed from the WebGPU spec...
 // | 'pipeline-statistics-query' // removed from the WebGPU spec...
 
@@ -839,6 +841,11 @@ or create a device with the 'debug: true' prop.`;
 
   /** Create a sampler */
   abstract createSampler(props: SamplerProps): Sampler;
+
+  /** Experimental. Requires the sampling-resource-table device feature. */
+  createResourceTable(_props: ResourceTableProps): ResourceTable {
+    throw new Error('sampling-resource-table unsupported');
+  }
 
   /** Create a Framebuffer. Must have at least one attachment. */
   abstract createFramebuffer(props: FramebufferProps): Framebuffer;

@@ -427,6 +427,35 @@ createTexture(data: Promise<TextureData>): Texture
 
 Creates a [`Texture`](./resources/texture), used to manage image data memory on the GPU. See [`TextureProps`](./resources/texture.md#textureprops) for available options.
 
+### createResourceTable
+
+Experimental WebGPU support for [bindless sampling](https://github.com/gpuweb/gpuweb/blob/main/proposals/bindless.md).
+Request `optionalFeatures: ['sampling-resource-table']` during device creation.
+luma.gl also recognizes Chrome's experimental feature name. Check the enabled
+device feature before creating a table. Other devices should keep using bind groups.
+
+```ts
+if (device.features.has('sampling-resource-table')) {
+  const table = device.createResourceTable({size: 1024});
+  const slot = table.insert(texture.view);
+  const samplerSlot = table.insert(sampler);
+  // Pass the slot indices to the shader through your own material data.
+  const pass = device.beginRenderPass({framebuffer, resourceTable: table});
+  // Draw with a pipeline whose explicit shaderLayout sets usesResourceTable: true.
+  pass.end();
+  device.submit();
+  // When the slots are no longer needed:
+  table.remove(slot);
+  table.remove(samplerSlot);
+  table.destroy();
+}
+```
+
+The size counts slots. Use `table.update(slot, otherTexture.view)` to replace an
+entry. The table borrows texture views and samplers. Keep them alive through
+submission. For compute, call `computePass.setResourceTable(table)` before
+dispatch and pass `null` to clear it. The API and WGSL syntax are experimental.
+
 ### createSampler
 
 ```typescript

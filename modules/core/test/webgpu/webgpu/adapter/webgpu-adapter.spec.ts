@@ -236,3 +236,19 @@ it('isHighDynamicRangeCanvasConfiguration verifies accepted HDR presentation', (
   ).toBe(false);
   void 0;
 });
+
+it('creates a native sampling table on supporting adapters', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device?.features.has('sampling-resource-table')) skip('No sampling resource tables');
+  const table = device.createResourceTable({size: 8});
+  const sampler = device.createSampler({});
+  try {
+    const slot = table.insert(sampler);
+    expect(slot).toBeGreaterThanOrEqual(0);
+    expect(slot).toBeLessThan(8);
+    table.remove(slot);
+  } finally {
+    table.destroy();
+    sampler.destroy();
+  }
+});

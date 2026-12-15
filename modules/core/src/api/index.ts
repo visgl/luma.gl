@@ -49,6 +49,7 @@ export {Shader} from './adapter/resources/shader';
 
 export type {SamplerProps, SamplerParameters} from './adapter/resources/sampler';
 
+export {ResourceTable, type ResourceTableProps} from './adapter/resources/resource-table';
 export {Sampler} from './adapter/resources/sampler';
 
 export type {FramebufferProps} from './adapter/resources/framebuffer';

@@ -5,6 +5,7 @@
 import {
   ComputePass,
   ComputePassProps,
+  type ResourceTable,
   ComputePipeline,
   Buffer,
   Bindings,
@@ -61,6 +62,11 @@ export class WebGPUComputePass extends ComputePass {
     }
     this.handle.end();
     this.destroy();
+  }
+
+  override setResourceTable(table: ResourceTable | null): void {
+    const pass = this.handle as GPUComputePassEncoder & {setResourceTable(handle: unknown): void};
+    pass.setResourceTable(table?.handle ?? null);
   }
 
   setPipeline(pipeline: ComputePipeline): void {
