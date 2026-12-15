@@ -61,7 +61,8 @@ export class WebGPUPresentationContext extends PresentationContext {
     this.handle.configure({
       device: this.device.handle,
       format: this.colorFormat,
-      colorSpace: this.props.colorSpace,
+      // DOM declarations predate the WebGPU linear color spaces.
+      colorSpace: this.props.colorSpace as GPUCanvasConfiguration['colorSpace'],
       alphaMode: this.props.alphaMode,
       toneMapping: {mode: this.props.toneMapping}
     });
