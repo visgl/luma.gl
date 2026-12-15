@@ -43,7 +43,7 @@ Open the printed local URL in a WebGPU browser. Change **Tile grid** to
 compare the two rendered images. The page decodes the globe example's local
 [Earth image](../../../examples/showcase/globe/public/earth.jpg) into a
 512 × 256 RGBA raster, splits it into independent textures and reads back
-both render targets. It checks every channel against the input, including
+the output of each path. It checks every channel against the input, including
 tile boundaries. It needs no network tile service.
 
 | Grid | Per-tile draws | Instanced draws with a table | Slots including sampler |
@@ -54,7 +54,7 @@ tile boundaries. It needs no network tile service.
 
 Chrome 159 on Apple M2 reproduced these counts with all 131,072 pixels
 matching for each grid. Chromium without the feature rendered the fallback
-and labeled it as such. The second panel then repeats the ordinary draws.
+and labeled it as such. The second panel then shows the same readback.
 The table path uses nearest filtering and explicit mip level zero. The
 prototype isolates sampling and draw count. It does not measure frame time,
 load a live tileset or simulate deck.gl's projection, picking or cache.
@@ -65,6 +65,35 @@ sampling errors and missing fragments. Run it with
 `yarn test-headless modules/engine/test/api/model/bindless-tiles.spec.ts`.
 Verify the resource-table result on a browser that exposes the feature.
 A fallback-only run establishes portable coverage.
+
+### CPU and GPU timings
+
+The page benchmarks all three grids. Use **Run again** to repeat the comparison.
+Each row shows median milliseconds per pass over 21 rounds after five warmups.
+The paths alternate order. Speedup divides the ordinary time by the table time
+before rounding. A value above 1× favors the table. Missing features and
+unresolved timings produce dashes.
+
+- CPU measures JavaScript encoding and submission for 32 passes, each submitted
+  separately, divided by 32. The queue wait is outside the timer.
+- GPU uses a separate submission of 32 passes. Divide the interval from the
+  first pass start to the last pass end by 32 to count overlapping work once.
+  This measures throughput. CPU and GPU measurements cannot be added.
+
+Both paths reuse resident textures and models. Setup, upload and readback are
+excluded. The final run of three on Apple M2 in headless Chrome 159 with
+`--enable-unsafe-webgpu --ignore-gpu-blocklist` produced these results.
+
+| Tiles | CPU baseline (ms) | CPU table (ms) | CPU speedup | GPU baseline (ms) | GPU table (ms) | GPU speedup |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 8 | 0.0563 | 0.0188 | 3.00× | 0.0423 | 0.0437 | 0.97× |
+| 32 | 0.1500 | 0.0188 | 8.00× | 0.0428 | 0.0451 | 0.95× |
+| 128 | 0.4719 | 0.0188 | 25.17× | 0.0474 | 0.0465 | 1.02× |
+
+CPU time fell on all grids in all three runs. At 128 tiles the CPU speedup
+ranged from 22.29× to 26.33× while GPU speedup ranged from 0.98× to 1.04×.
+This supports batching to reduce CPU work on this setup. It does not establish
+a GPU speedup or predict an end-to-end frame rate.
 
 ## luma.gl design
 
