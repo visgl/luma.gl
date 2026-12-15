@@ -87,3 +87,35 @@ The helper combines the base and attribute offsets and uses the layout's shared 
 ## Ownership[​](#ownership "Direct link to Ownership")
 
 A `GPUDataView` never destroys its buffer. The object that owns the backing `GPUData`, `Buffer`, or `DynamicBuffer` remains responsible for its lifetime.
+
+## Reading packed columns in a WebGPU kernel[​](#reading-packed-columns-in-a-webgpu-kernel "Direct link to Reading packed columns in a WebGPU kernel")
+
+For an already packed buffer, a kernel can bind the whole allocation once and interpret different regions as different types. This is useful when column offsets are aligned for scalar loads but unsuitable for separate storage bindings. Check `device.wgslLanguageFeatures.has('buffer_view')` before choosing this WGSL variant. No optional device feature request is needed.
+
+For example, store a row count followed by unsigned indices and then float values. Both columns have the same row count. The producer must validate the lengths and indices. The [WGSL view offset and size](https://gpuweb.github.io/gpuweb/wgsl/#bufferArrayView-builtin) are both measured in **bytes**.
+
+```
+requires buffer_view;
+
+@group(0) @binding(0) var<storage, read> packed: buffer;
+
+
+
+fn gather(row: u32) -> f32 {
+
+  let count = *bufferView<u32>(&packed, 0u);
+
+  if (row >= count) { return 0.0; }
+
+  let columnBytes = count * 4u;
+
+  let indices = bufferArrayView<array<u32>>(&packed, 4u, columnBytes);
+
+  let values = bufferArrayView<array<f32>>(&packed, 4u + columnBytes, columnBytes);
+
+  return (*values)[(*indices)[row]];
+
+}
+```
+
+For a portable alternative, bind the same bytes as `array<u32>` and read `bitcast<f32>(packed[1u + count + packed[1u + row]])`. Both paths use one graph input and preserve the original allocation. Keep separate source buffers and streaming chunks separate unless packing is explicitly requested. The executable comparison lives in `modules/graph/test/api/graph/gpu-buffer-view.spec.ts`.
