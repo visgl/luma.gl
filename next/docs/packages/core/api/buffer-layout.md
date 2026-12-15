@@ -94,7 +94,7 @@ Use these helpers from `@luma.gl/core/webgpu/vertex-upload` when an application'
 
 ### `getWebGPUVertexUploadLayout(source)`[​](#getwebgpuvertexuploadlayoutsource "Direct link to getwebgpuvertexuploadlayoutsource")
 
-Plans a layout from `format`, `byteStride`, and `byteOffset`, without reading any data. Offsets are relative to the CPU source view. The plan widens 8- and 16-bit XYZ formats to XYZW, uses portable x2 formats for small scalars, and realigns strided or offset rows. Both helpers reject `snorm10-10-10-2` because support varies across WebGPU implementations. When `requiresRepack` is true, use the planned layout with newly packed bytes. An existing GPU buffer with that source layout needs repacking by its owner before it can be bound with the planned layout.
+Plans a layout from `format`, `byteStride`, and `byteOffset`, without reading any data. Offsets are relative to the CPU source view. The plan widens 8- and 16-bit XYZ formats to XYZW, uses portable x2 formats for small scalars, and realigns strided or offset rows. Both helpers preserve packed 10-10-10-2 words without probing a device. Use `snorm10-10-10-2` on implementations that support it (Chrome 155–156 and later). For older browsers, supply a portable format such as `snorm16x4`. When `requiresRepack` is true, use the planned layout with newly packed bytes. An existing GPU buffer with that source layout needs repacking by its owner before it can be bound with the planned layout.
 
 ### `prepareWebGPUVertexUpload(data, source, vertexCount?)`[​](#preparewebgpuvertexuploaddata-source-vertexcount "Direct link to preparewebgpuvertexuploaddata-source-vertexcount")
 
