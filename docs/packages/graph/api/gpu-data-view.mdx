@@ -108,6 +108,7 @@ requires buffer_view;
 
 fn gather(row: u32) -> f32 {
   let count = *bufferView<u32>(&packed, 0u);
+  if (row >= count) { return 0.0; }
   let columnBytes = count * 4u;
   let indices = bufferArrayView<array<u32>>(&packed, 4u, columnBytes);
   let values = bufferArrayView<array<f32>>(&packed, 4u + columnBytes, columnBytes);

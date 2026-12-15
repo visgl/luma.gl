@@ -72,6 +72,7 @@ for (const useBufferView of [false, true]) {
   });
 }
 
+/** Generate the same packed gather using typed views or portable word loads. */
 function getGatherSource(useBufferView: boolean): string {
   return `
 ${useBufferView ? 'requires buffer_view;' : ''}
