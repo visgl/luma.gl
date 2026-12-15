@@ -204,7 +204,7 @@ const pixels = canvasContext.cssToDevicePixels([10, 20]);
 | `container?` | `HTMLElement \| string \| null` | Parent element or element ID for a new canvas. Defaults to `document.body`. |
 | `visible?` | `boolean` | Visibility (only used if new canvas is created). |
 | `alphaMode?` | `'opaque' \| 'premultiplied'` | WebGPU presentation alpha mode. |
-| `colorSpace?` | `'srgb' \| 'display-p3'` | Presentation color space. Use `'display-p3'` for wide-gamut HDR output. |
+| `colorSpace?` | `'srgb' \| 'display-p3' \| 'srgb-linear' \| 'display-p3-linear'` | Presentation color space. Use `'display-p3'` for wide-gamut HDR output. Use `rgba16float` and linear shader output for [linear WebGPU color spaces](https://developer.chrome.com/blog/new-in-webgpu-155-156). Older browsers can reject these values at configuration time. |
 | `colorFormat?` | `'rgba8unorm' \| 'bgra8unorm' \| 'rgba16float'` | Optional WebGPU presentation texture format. Use `'rgba16float'` to retain HDR values. |
 | `toneMapping?` | `'standard' \| 'extended'` | WebGPU presentation tone mapping. `'extended'` preserves colors brighter than SDR white. |
 

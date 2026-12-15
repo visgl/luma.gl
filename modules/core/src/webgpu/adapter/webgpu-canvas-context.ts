@@ -21,7 +21,7 @@ export class WebGPUCanvasContext extends CanvasContext {
   readonly device: WebGPUDevice;
   readonly handle: GPUCanvasContext;
   colorFormat?: 'rgba8unorm' | 'bgra8unorm' | 'rgba16float';
-  colorSpace?: 'srgb' | 'display-p3';
+  colorSpace?: CanvasContextProps['colorSpace'];
   toneMapping?: 'standard' | 'extended';
 
   /** Configuration the application set on this canvas before luma.gl configured it, restored by `destroy()`. */
@@ -70,13 +70,16 @@ export class WebGPUCanvasContext extends CanvasContext {
   _configureDevice(): void {
     this.attachments.destroy();
 
-    const requestedColorFormat = this.colorFormat || this.device.preferredColorFormat;
+    const requestedColorFormat =
+      this.colorFormat || this.props.colorFormat || this.device.preferredColorFormat;
     const requestedConfiguration: GPUCanvasConfiguration = {
       device: this.device.handle,
       format: requestedColorFormat,
       // Can be used to define e.g. -srgb views
       // viewFormats: [...]
-      colorSpace: this.colorSpace || this.props.colorSpace,
+      // DOM declarations predate the WebGPU linear color spaces.
+      colorSpace: (this.colorSpace ||
+        this.props.colorSpace) as GPUCanvasConfiguration['colorSpace'],
       alphaMode: this.props.alphaMode,
       toneMapping: {mode: this.toneMapping || this.props.toneMapping},
       usage:

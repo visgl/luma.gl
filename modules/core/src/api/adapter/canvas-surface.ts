@@ -43,7 +43,7 @@ export type CanvasContextProps = {
   /** @see https://developer.mozilla.org/en-US/docs/Web/API/GPUCanvasContext/configure#alphamode */
   alphaMode?: 'opaque' | 'premultiplied';
   /** @see https://developer.mozilla.org/en-US/docs/Web/API/GPUCanvasContext/configure#colorspace */
-  colorSpace?: 'srgb' | 'display-p3';
+  colorSpace?: 'srgb' | 'display-p3' | 'srgb-linear' | 'display-p3-linear';
   /** Optional WebGPU presentation texture format. Use rgba16float for HDR presentation. */
   colorFormat?: 'rgba8unorm' | 'bgra8unorm' | 'rgba16float';
   /** Whether WebGPU presentation preserves colors brighter than SDR white. */
