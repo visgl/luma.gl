@@ -49,6 +49,8 @@ export class GLSLShaderAssembler extends ShaderAssembler {
         : undefined;
     // Use translated sources. The transpiler can depend on entry points and device limits.
     // WebGL limits have lazy getters. Do not query the driver for unused limits.
+    // Do not key features: GLSL assembly does not read them, and a WebGL feature check can
+    // log browser warnings (see WebGLDeviceFeatures.initializeFeatures).
     const key =
       resolved && !resolved.some(module => module.deprecations?.length)
         ? getAssemblyKey([
@@ -74,7 +76,6 @@ export class GLSLShaderAssembler extends ShaderAssembler {
             platformInfo.shaderLanguage,
             platformInfo.shaderLanguageVersion,
             platformInfo.gpu,
-            [...platformInfo.features].filter(feature => platformInfo.features.has(feature)),
             Object.entries(platformInfo.limits ?? {}).filter(
               ([, value]) => typeof value === 'number'
             )

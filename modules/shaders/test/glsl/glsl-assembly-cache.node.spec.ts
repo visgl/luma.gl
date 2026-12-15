@@ -79,9 +79,6 @@ const changes: Record<string, (input: AssembleShaderProps) => void> = {
   device: p => {
     p.platformInfo.type = 'unknown';
   },
-  feature: p => {
-    p.platformInfo.features.add('test');
-  },
   limit: p => {
     p.platformInfo.limits = {maxVertexAttributes: 8};
   },
@@ -102,6 +99,24 @@ it.each(Object.keys(changes))('invalidates a change to %s and matches uncached a
   }
   expect(run(props).vs).toBe(original.vs);
   expect(store).toHaveBeenCalledTimes(2);
+});
+
+it('does not check device features, because they do not change GLSL output', () => {
+  const {store, run} = fixture();
+  // WebGLDeviceFeatures checks each feature as it yields it. Chrome logs a warning for
+  // 'polygon-mode-webgl', so the device does not check that feature by default.
+  const features = new Set<string>(['polygon-mode-webgl']);
+  const iterate = vi.spyOn(features, Symbol.iterator);
+  const has = vi.spyOn(features, 'has');
+  const input = {...props, platformInfo: {...props.platformInfo, features}};
+  const first = run(input);
+  const expected = run({...props, cacheGLSL: false});
+  expect(first.vs).toBe(expected.vs);
+  expect(first.fs).toBe(expected.fs);
+  expect(run(props).vs).toBe(first.vs);
+  expect(iterate).not.toHaveBeenCalled();
+  expect(has).not.toHaveBeenCalled();
+  expect(store).toHaveBeenCalledTimes(1);
 });
 
 it('uses current callbacks, their dependency order and fresh results on every hit', () => {
