@@ -24,6 +24,22 @@ it('WebGLDevice sets signed and unsigned integer constants with fewer than four 
   }
 });
 
+it('WebGLDevice filters 16-bit float formats without a WebGL 1 extension', async () => {
+  const device = await webgl2Adapter.create({createCanvasContext: true, debug: false});
+
+  try {
+    // OpenGL ES 3.0 makes 16-bit float formats filterable in the core specification.
+    for (const format of ['r16float', 'rg16float', 'rgba16float'] as const) {
+      expect(device.getTextureFormatCapabilities(format).filter, format).toBe(true);
+    }
+    // 32-bit float filtering still needs OES_texture_float_linear.
+    const hasFloat32Linear = Boolean(device.gl.getExtension('OES_texture_float_linear'));
+    expect(device.getTextureFormatCapabilities('rgba32float').filter).toBe(hasFloat32Linear);
+  } finally {
+    device.destroy();
+  }
+});
+
 // TODO - duplicates core spec?
 it('WebGLDevice#lost (Promise)', async () => {
   const device = await webgl2Adapter.create({createCanvasContext: true, debug: false});

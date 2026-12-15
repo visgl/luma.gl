@@ -55,7 +55,6 @@ export const TEXTURE_FEATURES: Partial<Record<DeviceFeature, TextureFeatureDefin
   'snorm16-renderable-webgl': {features: ['norm16-webgl'], extensions: [EXT_render_snorm]},
 
   'float32-filterable': {extensions: ['OES_texture_float_linear']},
-  'float16-filterable-webgl': {extensions: ['OES_texture_half_float_linear']},
   'texture-filterable-anisotropic-webgl': {extensions: ['EXT_texture_filter_anisotropic']},
 
   'texture-blend-float-webgl': {extensions: ['EXT_float_blend']},
