@@ -52,6 +52,8 @@ tile boundaries. It needs no network tile service.
 | 8 × 4 | 32 | 1 | 33 |
 | 16 × 8 | 128 | 1 | 129 |
 
+![At 128 tiles the baseline uses 128 draws and the instanced path uses one draw with 128 texture views and one sampler](./images/bindless-tiles-128.png)
+
 Chrome 159 on Apple M2 reproduced these counts with all 131,072 pixels
 matching for each grid. Chromium without the feature rendered the fallback
 and labeled it as such. The second panel then shows the same readback.
