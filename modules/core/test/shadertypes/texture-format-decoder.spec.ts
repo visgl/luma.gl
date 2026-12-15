@@ -104,7 +104,7 @@ it('checks float texture filtering against the device features', () => {
   const without = new NullDevice({});
   const withFeature = new NullDevice({});
   try {
-    withFeature.features = new DeviceFeatures(['float32-filterable']);
+    withFeature.features = new DeviceFeatures(['float32-filterable'], {});
     for (const format of ['rgba32float', 'rg32float', 'r32float'] as const) {
       expect(without.isTextureFormatFilterable(format)).toBe(false);
       expect(withFeature.isTextureFormatFilterable(format)).toBe(true);
