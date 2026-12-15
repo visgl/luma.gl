@@ -154,32 +154,27 @@ export class UniformStore<
     if (uniforms) {
       this.setUniforms(uniforms);
     }
-    const byteLength = this.getUniformBufferByteLength(uniformBufferName);
-    const uniformBuffer = this.device.createBuffer({
-      usage: Buffer.UNIFORM | Buffer.COPY_DST,
-      byteLength
-    });
-    // Note that this clears the needs redraw flag
-    const uniformBufferData = this.getUniformBufferData(uniformBufferName);
-    uniformBuffer.write(uniformBufferData);
-    return uniformBuffer;
+    const buffer = this._createBuffer(uniformBufferName);
+    buffer.write(this.getUniformBufferData(uniformBufferName));
+    return buffer;
   }
 
   /** Returns the managed uniform buffer for the named block. */
   getManagedUniformBuffer(uniformBufferName: keyof TPropGroups): Buffer {
-    if (!this.uniformBuffers.get(uniformBufferName)) {
-      const byteLength = this.getUniformBufferByteLength(uniformBufferName);
-      const uniformBuffer = this.device
-        .createBuffer({
-          usage: Buffer.UNIFORM | Buffer.COPY_DST,
-          byteLength
-        })
-        ._initializeOwner(this);
-      this.uniformBuffers.set(uniformBufferName, uniformBuffer);
+    let buffer = this.uniformBuffers.get(uniformBufferName);
+    if (!buffer) {
+      buffer = this._createBuffer(uniformBufferName)._initializeOwner(this);
+      this.uniformBuffers.set(uniformBufferName, buffer);
     }
-    // this.updateUniformBuffers();
-    // @ts-ignore
-    return this.uniformBuffers.get(uniformBufferName);
+    return buffer;
+  }
+
+  /** Allocate storage without clearing the block's redraw flag. */
+  private _createBuffer(name: keyof TPropGroups): Buffer {
+    return this.device.createBuffer({
+      usage: Buffer.UNIFORM | Buffer.COPY_DST,
+      byteLength: this.getUniformBufferByteLength(name)
+    });
   }
 
   /**
@@ -212,37 +207,23 @@ export class UniformStore<
     uniformBufferName: keyof TPropGroups,
     commandEncoder?: CommandEncoder
   ): false | string {
-    const uniformBlock = this.uniformBlocks.get(uniformBufferName);
-    let uniformBuffer = this.uniformBuffers.get(uniformBufferName);
+    const block = this.uniformBlocks.get(uniformBufferName);
+    const buffer = this.uniformBuffers.get(uniformBufferName);
+    if (!buffer || !block?.needsRedraw) {
+      return false;
+    }
 
-    let reason: false | string = false;
-    if (uniformBuffer && uniformBlock?.needsRedraw) {
-      reason ||= uniformBlock.needsRedraw;
-      // This clears the needs redraw flag
-      const uniformBufferData = this.getUniformBufferData(uniformBufferName);
+    // Reading the packed data clears the redraw flag.
+    const reason = block.needsRedraw;
+    const data = this.getUniformBufferData(uniformBufferName);
+    if (commandEncoder) {
+      this.device.writeBufferViaCommandEncoder(commandEncoder, buffer, data);
+    } else {
+      buffer.write(data);
+    }
 
-      uniformBuffer = this.uniformBuffers.get(uniformBufferName);
-      if (uniformBuffer) {
-        if (commandEncoder) {
-          this.device.writeBufferViaCommandEncoder(
-            commandEncoder,
-            uniformBuffer,
-            uniformBufferData
-          );
-        } else {
-          uniformBuffer.write(uniformBufferData);
-        }
-      }
-
-      if (log.level >= 4) {
-        const uniformValues = this.uniformBlocks.get(uniformBufferName)?.getAllUniforms();
-        log.log(
-          4,
-          `Writing to uniform buffer ${String(uniformBufferName)}`,
-          uniformBufferData,
-          uniformValues
-        )();
-      }
+    if (log.level >= 4) {
+      log.log(4, `Writing to uniform buffer ${String(uniformBufferName)}`, data, block.uniforms)();
     }
     return reason;
   }
