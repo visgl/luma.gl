@@ -450,6 +450,28 @@ it('ShaderInputs reuses equal values and sees changes to the same input', () => 
   expect(inputs.getUniformValues().test?.['point']).toEqual([3, 2]);
 });
 
+it('ShaderInputs compares arrays up to 16 values and copies longer arrays', () => {
+  const inputs = new ShaderInputs<{test: {matrix: number[]; values: number[]}}>({
+    test: {name: 'test', uniformTypes: {matrix: 'mat4x4<f32>', values: ['f32', 17] as any}}
+  });
+  const matrix = Array.from({length: 16}, (_, index) => index);
+  const values = Array.from({length: 17}, (_, index) => index);
+  inputs.setProps({test: {matrix, values}});
+  const first = inputs.getUniformValues().test;
+  // An equal mat4 is reused. An equal array above the limit is copied without a scan.
+  inputs.setProps({test: {matrix: [...matrix]}});
+  expect(inputs.getUniformValues().test).toBe(first);
+  inputs.setProps({test: {values: [...values]}});
+  const second = inputs.getUniformValues().test;
+  expect(second).not.toBe(first);
+  expect(second?.['matrix']).toBe(first?.['matrix']);
+  // A change after the limit is still applied.
+  values[16] = 99;
+  inputs.setProps({test: {values}});
+  expect(inputs.getUniformValues().test?.['values']).toEqual(values);
+  expect(second?.['values']).toEqual(Array.from({length: 17}, (_, index) => index));
+});
+
 it('ShaderInputs calls a module that changes its input on every update', () => {
   type Props = {point: number[]};
   const test: ShaderModule<Props> = {

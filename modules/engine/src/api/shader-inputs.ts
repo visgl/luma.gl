@@ -250,6 +250,9 @@ function mergeModuleUniforms(
   return mergedUniforms;
 }
 
+/** Arrays up to `mat4` are compared by value. Longer arrays are copied, as in core's `arrayEqual`. */
+const MAX_MATCH_LENGTH = 16;
+
 /** Compare callback results by value. Structs and sparse arrays require a schema merge. */
 function matchesModuleValue(current: unknown, next: unknown): boolean {
   if (typeof next !== 'object') return Object.is(current, next);
@@ -257,7 +260,8 @@ function matchesModuleValue(current: unknown, next: unknown): boolean {
     !Array.isArray(current) ||
     !isPackedUniformArrayValue(next) ||
     !('length' in next) ||
-    current.length !== next.length
+    current.length !== next.length ||
+    current.length > MAX_MATCH_LENGTH
   )
     return false;
   for (let index = 0; index < current.length; index++) {
