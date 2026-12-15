@@ -2,7 +2,7 @@
 
 > **UniformInfo** = `object`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:76
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:78
 
 ## Properties[​](#properties "Direct link to Properties")
 
@@ -10,7 +10,7 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:76
 
 > **arrayLength**: `number`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:80
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:82
 
 ***
 
@@ -18,7 +18,7 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:80
 
 > **byteOffset**: `number`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:81
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:83
 
 ***
 
@@ -26,7 +26,7 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:81
 
 > **byteStride**: `number`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:82
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:84
 
 ***
 
@@ -34,7 +34,7 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:82
 
 > **format**: [`VariableShaderType`](https://luma.gl/next/docs/packages/core/generated/type-aliases/VariableShaderType.md)
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:78
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:80
 
 ***
 
@@ -42,7 +42,7 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:78
 
 > **name**: `string`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:77
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:79
 
 ***
 
@@ -50,4 +50,4 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:77
 
 > `optional` **type?**: `string`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:79
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:81

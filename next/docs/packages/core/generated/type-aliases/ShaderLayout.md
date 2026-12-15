@@ -40,7 +40,7 @@ A ShaderLayout needs to be complemented by a BufferLayout that describes the act
 
 > **attributes**: [`AttributeDeclaration`](https://luma.gl/next/docs/packages/core/generated/type-aliases/AttributeDeclaration.md)\[]
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:27
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:29
 
 All attributes, their locations, and basic type information. Also an auto-deduced step mode
 
@@ -50,7 +50,7 @@ All attributes, their locations, and basic type information. Also an auto-deduce
 
 > **bindings**: [`BindingDeclaration`](https://luma.gl/next/docs/packages/core/generated/type-aliases/BindingDeclaration.md)\[]
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:29
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:31
 
 All binding points (textures, samplers, uniform buffers) with their locations and type
 
@@ -60,9 +60,19 @@ All binding points (textures, samplers, uniform buffers) with their locations an
 
 > `optional` **uniforms?**: `any`\[]
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:31
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:33
 
 WebGL only (WebGPU use bindings and uniform buffers)
+
+***
+
+### usesResourceTable?[​](#usesresourcetable "Direct link to usesResourceTable?")
+
+> `optional` **usesResourceTable?**: `boolean`
+
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:27
+
+Experimental WebGPU render pipelines that access the pass sampling table.
 
 ***
 
@@ -70,6 +80,6 @@ WebGL only (WebGPU use bindings and uniform buffers)
 
 > `optional` **varyings?**: [`VaryingBinding`](https://luma.gl/next/docs/packages/core/generated/type-aliases/VaryingBinding.md)\[]
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:33
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:35
 
 WebGL2 only (WebGPU use compute shaders)

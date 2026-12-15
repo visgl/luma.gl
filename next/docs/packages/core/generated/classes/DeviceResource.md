@@ -15,6 +15,7 @@ Base class for GPU (WebGPU/WebGL) Resources
 * [`TextureView`](https://luma.gl/next/docs/packages/core/generated/classes/TextureView.md)
 * [`ExternalTexture`](https://luma.gl/next/docs/packages/core/generated/classes/ExternalTexture.md)
 * [`Shader`](https://luma.gl/next/docs/packages/core/generated/classes/Shader.md)
+* [`ResourceTable`](https://luma.gl/next/docs/packages/core/generated/interfaces/ResourceTable.md)
 * [`Sampler`](https://luma.gl/next/docs/packages/core/generated/classes/Sampler.md)
 * [`Framebuffer`](https://luma.gl/next/docs/packages/core/generated/classes/Framebuffer.md)
 * [`RenderPipeline`](https://luma.gl/next/docs/packages/core/generated/classes/RenderPipeline.md)

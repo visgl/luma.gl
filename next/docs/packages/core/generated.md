@@ -39,6 +39,7 @@
 
 ## Interfaces[​](#interfaces "Direct link to Interfaces")
 
+* [ResourceTable](https://luma.gl/next/docs/packages/core/generated/interfaces/ResourceTable.md)
 * [StatsManager](https://luma.gl/next/docs/packages/core/generated/interfaces/StatsManager.md)
 * [TextureFormatDecoder](https://luma.gl/next/docs/packages/core/generated/interfaces/TextureFormatDecoder.md)
 
@@ -131,6 +132,7 @@
 * [RenderPipelineParameters](https://luma.gl/next/docs/packages/core/generated/type-aliases/RenderPipelineParameters.md)
 * [RenderPipelineProps](https://luma.gl/next/docs/packages/core/generated/type-aliases/RenderPipelineProps.md)
 * [ResourceProps](https://luma.gl/next/docs/packages/core/generated/type-aliases/ResourceProps.md)
+* [ResourceTableProps](https://luma.gl/next/docs/packages/core/generated/type-aliases/ResourceTableProps.md)
 * [SamplerBindingLayout](https://luma.gl/next/docs/packages/core/generated/type-aliases/SamplerBindingLayout.md)
 * [SamplerParameters](https://luma.gl/next/docs/packages/core/generated/type-aliases/SamplerParameters.md)
 * [SamplerProps](https://luma.gl/next/docs/packages/core/generated/type-aliases/SamplerProps.md)

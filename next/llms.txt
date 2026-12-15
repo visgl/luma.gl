@@ -309,11 +309,11 @@ Create portable GPU resources, pipelines, passes, commands, and presentation con
 - [Abstract Class: CanvasContext](https://luma.gl/next/docs/packages/core/generated/classes/CanvasContext.md): Defined in12
 - [Abstract Class: CommandBuffer](https://luma.gl/next/docs/packages/core/generated/classes/CommandBuffer.md): Defined in17
 - [Abstract Class: CommandEncoder](https://luma.gl/next/docs/packages/core/generated/classes/CommandEncoder.md): Defined in160
-- [Abstract Class: ComputePass](https://luma.gl/next/docs/packages/core/generated/classes/ComputePass.md): Defined in22
+- [Abstract Class: ComputePass](https://luma.gl/next/docs/packages/core/generated/classes/ComputePass.md): Defined in23
 - [Abstract Class: ComputePipeline](https://luma.gl/next/docs/packages/core/generated/classes/ComputePipeline.md): Defined in28
-- [Abstract Class: Device](https://luma.gl/next/docs/packages/core/generated/classes/Device.md): Defined in541
-- [Class: DeviceFeatures](https://luma.gl/next/docs/packages/core/generated/classes/DeviceFeatures.md): Defined in271
-- [Abstract Class: DeviceLimits](https://luma.gl/next/docs/packages/core/generated/classes/DeviceLimits.md): Defined in119
+- [Abstract Class: Device](https://luma.gl/next/docs/packages/core/generated/classes/Device.md): Defined in543
+- [Class: DeviceFeatures](https://luma.gl/next/docs/packages/core/generated/classes/DeviceFeatures.md): Defined in272
+- [Abstract Class: DeviceLimits](https://luma.gl/next/docs/packages/core/generated/classes/DeviceLimits.md): Defined in120
 - [Abstract Class: DeviceResource<Props>](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md): Defined in98
 - [Abstract Class: ExternalTexture](https://luma.gl/next/docs/packages/core/generated/classes/ExternalTexture.md): Defined in24
 - [Abstract Class: Fence](https://luma.gl/next/docs/packages/core/generated/classes/Fence.md): Defined in11
@@ -324,7 +324,7 @@ Create portable GPU resources, pipelines, passes, commands, and presentation con
 - [Abstract Class: QuerySet](https://luma.gl/next/docs/packages/core/generated/classes/QuerySet.md): Defined in28
 - [Abstract Class: RenderBundle](https://luma.gl/next/docs/packages/core/generated/classes/RenderBundle.md): Defined in53
 - [Abstract Class: RenderBundleEncoder](https://luma.gl/next/docs/packages/core/generated/classes/RenderBundleEncoder.md): Defined in75
-- [Abstract Class: RenderPass](https://luma.gl/next/docs/packages/core/generated/classes/RenderPass.md): Defined in115
+- [Abstract Class: RenderPass](https://luma.gl/next/docs/packages/core/generated/classes/RenderPass.md): Defined in118
 - [Abstract Class: RenderPipeline](https://luma.gl/next/docs/packages/core/generated/classes/RenderPipeline.md): Defined in124
 - [Abstract Class: Resource](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md): Defined in19
 - [Abstract Class: Sampler](https://luma.gl/next/docs/packages/core/generated/classes/Sampler.md): Defined in20
@@ -370,6 +370,7 @@ Create portable GPU resources, pipelines, passes, commands, and presentation con
 - [Function: resolveLogicalAttributeMappings()](https://luma.gl/next/docs/packages/core/generated/functions/resolveLogicalAttributeMappings.md): resolveLogicalAttributeMappings(shaderLayout, bufferLayout, options?): LogicalAttributeMapping[]
 - [Function: setTextureImageData()](https://luma.gl/next/docs/packages/core/generated/functions/setTextureImageData.md): setTextureImageData\(arrayBuffer, memoryLayout, format, data, image?): void
 - [Function: writePixel()](https://luma.gl/next/docs/packages/core/generated/functions/writePixel.md): writePixel(dataView, bitOffset, bitsPerChannel, pixel): void
+- [Interface: ResourceTable](https://luma.gl/next/docs/packages/core/generated/interfaces/ResourceTable.md): Defined in20
 - [Interface: StatsManager](https://luma.gl/next/docs/packages/core/generated/interfaces/StatsManager.md): Defined in32
 - [Interface: TextureFormatDecoder](https://luma.gl/next/docs/packages/core/generated/interfaces/TextureFormatDecoder.md): Defined in44
 - [Type Alias: ArrayShaderType](https://luma.gl/next/docs/packages/core/generated/type-aliases/ArrayShaderType.md): ArrayShaderType = readonly \[CompositeShaderType, number\]
@@ -459,6 +460,7 @@ Create portable GPU resources, pipelines, passes, commands, and presentation con
 - [Type Alias: RenderPipelineParameters](https://luma.gl/next/docs/packages/core/generated/type-aliases/RenderPipelineParameters.md): RenderPipelineParameters = RasterizationParameters & DepthStencilParameters & ColorParameters & MultisampleParameters
 - [Type Alias: RenderPipelineProps](https://luma.gl/next/docs/packages/core/generated/type-aliases/RenderPipelineProps.md): RenderPipelineProps = DeviceResourceProps & object
 - [Type Alias: ResourceProps](https://luma.gl/next/docs/packages/core/generated/type-aliases/ResourceProps.md): ResourceProps = object
+- [Type Alias: ResourceTableProps](https://luma.gl/next/docs/packages/core/generated/type-aliases/ResourceTableProps.md): ResourceTableProps = ResourceProps & object & \{ size InitialSlots; \} \| \{ size? InitialSlots; \}
 - [Type Alias: SamplerBindingLayout](https://luma.gl/next/docs/packages/core/generated/type-aliases/SamplerBindingLayout.md): SamplerBindingLayout = object
 - [Type Alias: SamplerParameters](https://luma.gl/next/docs/packages/core/generated/type-aliases/SamplerParameters.md): SamplerParameters = Omit\
 - [Type Alias: SamplerProps](https://luma.gl/next/docs/packages/core/generated/type-aliases/SamplerProps.md): SamplerProps = DeviceResourceProps & ResourceProps & ShaderSamplerProps
@@ -505,7 +507,7 @@ Create portable GPU resources, pipelines, passes, commands, and presentation con
 - [Type Alias: VertexArrayProps](https://luma.gl/next/docs/packages/core/generated/type-aliases/VertexArrayProps.md): VertexArrayProps = DeviceResourceProps & object
 - [Type Alias: VertexFormat](https://luma.gl/next/docs/packages/core/generated/type-aliases/VertexFormat.md): VertexFormat = "uint8" \| "uint8x2" \| "uint8x3-webgl" \| "uint8x4" \| "sint8" \| "sint8x2" \| "sint8x3-webgl" \| "sint8x4" \| "unorm8" \| "unorm8x2" \| "unorm8x3-webgl" \| "unorm8x4" \| "unorm8x4-bgra" \| "unorm10-10-10-2" \| "snorm10-10-10-2" \| "snorm8" \| "snorm8x2" \| "snorm8x3-webgl" \| "snorm8x4" \| "uint16" \| "sint16" \| "unorm16" \| "snorm16" \| "uint16x2" \| "uint16x3-webgl" \| "uint16x4" \| "sint16x2" \| "sint16x3-webgl" \| "sint16x4" \| "unorm16x2" \| "unorm16x3-webgl" \| "unorm16x4" \| "snorm16x2" \| "snorm16x3-webgl" \| "snorm16x4" \| "uint32" \| "uint32x2" \| "uint32x3" \| "uint32x4" \| "sint32" \| "sint32x2" \| "sint32x3" \| "sint32x4" \| "float16" \| "float16x2" \| "float16x4" \| "float32" \| "float32x2" \| "float32x3" \| "float32x4"
 - [Type Alias: VertexFormatDataTypeT<T>](https://luma.gl/next/docs/packages/core/generated/type-aliases/VertexFormatDataTypeT.md): VertexFormatDataTypeT\ = T extends VertexFormatUint8 ? "uint8" T extends VertexFormatUnorm8 ? "unorm8" T extends VertexFormatUint16 ? "uint16" T extends VertexFormatUnorm16 ? "unorm16" T extends VertexFormatUint32 ? "uint32" ... extends ... ? ... : ...
-- [Type Alias: WebGPUDeviceFeature](https://luma.gl/next/docs/packages/core/generated/type-aliases/WebGPUDeviceFeature.md): WebGPUDeviceFeature = "core-features-and-limits" \| "depth-clip-control" \| "depth32float-stencil8" \| "texture-compression-bc" \| "texture-compression-bc-sliced-3d" \| "texture-compression-etc2" \| "texture-compression-astc" \| "texture-compression-astc-sliced-3d" \| "texture-compression-unaligned" \| "timestamp-query" \| "indirect-first-instance" \| "shader-f16" \| "rg11b10ufloat-renderable" \| "bgra8unorm-storage" \| "float32-filterable" \| "float32-blendable" \| "texture-formats-tier1" \| "texture-formats-tier2" \| "clip-distances" \| "dual-source-blending" \| "subgroups" \| "primitive-index" \| "texture-component-swizzle" \| "subgroup-size-control" \| "atomic-vec2u-min-max"
+- [Type Alias: WebGPUDeviceFeature](https://luma.gl/next/docs/packages/core/generated/type-aliases/WebGPUDeviceFeature.md): WebGPUDeviceFeature = "core-features-and-limits" \| "depth-clip-control" \| "depth32float-stencil8" \| "texture-compression-bc" \| "texture-compression-bc-sliced-3d" \| "texture-compression-etc2" \| "texture-compression-astc" \| "texture-compression-astc-sliced-3d" \| "texture-compression-unaligned" \| "timestamp-query" \| "indirect-first-instance" \| "shader-f16" \| "rg11b10ufloat-renderable" \| "bgra8unorm-storage" \| "float32-filterable" \| "float32-blendable" \| "texture-formats-tier1" \| "texture-formats-tier2" \| "clip-distances" \| "dual-source-blending" \| "subgroups" \| "primitive-index" \| "texture-component-swizzle" \| "subgroup-size-control" \| "atomic-vec2u-min-max" \| "sampling-resource-table"
 - [Type Alias: WebGPUDeviceFeatureLevel](https://luma.gl/next/docs/packages/core/generated/type-aliases/WebGPUDeviceFeatureLevel.md): WebGPUDeviceFeatureLevel = Exclude\
 - [Type Alias: WebGPUFeatureLevel](https://luma.gl/next/docs/packages/core/generated/type-aliases/WebGPUFeatureLevel.md): WebGPUFeatureLevel = "core" \| "core-max" \| "compatibility" \| "compatibility-max" \| "best-available"
 - [Variable: dataTypeDecoder](https://luma.gl/next/docs/packages/core/generated/variables/dataTypeDecoder.md): const dataTypeDecoder: DataTypeDecoder

@@ -2,7 +2,7 @@
 
 > **ComputePassProps** = [`DeviceResourceProps`](https://luma.gl/next/docs/packages/core/generated/type-aliases/DeviceResourceProps.md) & `object`
 
-Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:13](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/compute-pass.ts#L13)
+Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:14](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/compute-pass.ts#L14)
 
 ## Type Declaration[​](#type-declaration "Direct link to Type Declaration")
 

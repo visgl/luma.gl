@@ -1,6 +1,6 @@
 # Abstract Class: ComputePass
 
-Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:22](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/compute-pass.ts#L22)
+Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:23](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/compute-pass.ts#L23)
 
 Base class for GPU (WebGPU/WebGL) Resources
 
@@ -14,7 +14,7 @@ Base class for GPU (WebGPU/WebGL) Resources
 
 > **new ComputePass**(`device`, `props`): `ComputePass`
 
-Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:23](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/compute-pass.ts#L23)
+Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:24](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/compute-pass.ts#L24)
 
 #### Parameters[​](#parameters "Direct link to Parameters")
 
@@ -110,7 +110,7 @@ User data object, reserved for the application
 
 > `static` **defaultProps**: `Required`<[`ComputePassProps`](https://luma.gl/next/docs/packages/core/generated/type-aliases/ComputePassProps.md)>
 
-Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:61](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/compute-pass.ts#L61)
+Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:67](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/compute-pass.ts#L67)
 
 Default properties for resource
 
@@ -126,7 +126,7 @@ Default properties for resource
 
 > **get** **\[toStringTag]**(): `string`
 
-Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:68](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/compute-pass.ts#L68)
+Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:74](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/compute-pass.ts#L74)
 
 ##### Returns[​](#returns-1 "Direct link to Returns")
 
@@ -242,7 +242,7 @@ Whether luma.gl created and owns the underlying resource handle.
 
 > **\[dispose]**(): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:30](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/compute-pass.ts#L30)
+Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:31](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/compute-pass.ts#L31)
 
 End the pass when leaving a using scope.
 
@@ -308,7 +308,7 @@ Destroy children before this resource. Subclasses implement hooks instead of ove
 
 > `abstract` **dispatch**(`x`, `y?`, `z?`): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:45](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/compute-pass.ts#L45)
+Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:51](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/compute-pass.ts#L51)
 
 Dispatch work to be performed with the current ComputePipeline.
 
@@ -342,7 +342,7 @@ Z dimension of the grid of workgroups to dispatch.
 
 > `abstract` **dispatchIndirect**(`indirectBuffer`, `indirectOffset?`): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:52](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/compute-pass.ts#L52)
+Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:58](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/compute-pass.ts#L58)
 
 Dispatch work to be performed with the current ComputePipeline.
 
@@ -368,7 +368,7 @@ buffer must be a tightly packed block of three 32-bit unsigned integer values (1
 
 > `abstract` **end**(): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:27](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/compute-pass.ts#L27)
+Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:28](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/compute-pass.ts#L28)
 
 #### Returns[​](#returns-12 "Direct link to Returns")
 
@@ -400,7 +400,7 @@ returns a map of overridden default props
 
 > `abstract` **insertDebugMarker**(`markerLabel`): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:59](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/compute-pass.ts#L59)
+Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:65](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/compute-pass.ts#L65)
 
 Marks a point in a stream of commands with a label
 
@@ -420,7 +420,7 @@ Marks a point in a stream of commands with a label
 
 > `abstract` **popDebugGroup**(): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:57](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/compute-pass.ts#L57)
+Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:63](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/compute-pass.ts#L63)
 
 Ends the labeled debug group most recently started by pushDebugGroup()
 
@@ -434,7 +434,7 @@ Ends the labeled debug group most recently started by pushDebugGroup()
 
 > `abstract` **pushDebugGroup**(`groupLabel`): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:55](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/compute-pass.ts#L55)
+Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:61](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/compute-pass.ts#L61)
 
 Begins a labeled debug group containing subsequent commands
 
@@ -484,7 +484,7 @@ Return a direct child to caller-managed lifetime.
 
 > `abstract` **setBindings**(`bindings`): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:37](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/compute-pass.ts#L37)
+Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:43](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/compute-pass.ts#L43)
 
 Replaces the bindings used by subsequent dispatch commands.
 
@@ -504,7 +504,7 @@ Replaces the bindings used by subsequent dispatch commands.
 
 > `abstract` **setPipeline**(`pipeline`): `void`
 
-Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:34](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/compute-pass.ts#L34)
+Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:40](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/compute-pass.ts#L40)
 
 #### Parameters[​](#parameters-8 "Direct link to Parameters")
 
@@ -513,6 +513,26 @@ Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:34](https://
 [`ComputePipeline`](https://luma.gl/next/docs/packages/core/generated/classes/ComputePipeline.md)
 
 #### Returns[​](#returns-19 "Direct link to Returns")
+
+`void`
+
+***
+
+### setResourceTable()[​](#setresourcetable "Direct link to setResourceTable()")
+
+> **setResourceTable**(`_table`): `void`
+
+Defined in: [modules/core/src/api/adapter/resources/compute-pass.ts:36](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/compute-pass.ts#L36)
+
+Set or clear the experimental sampling table for subsequent dispatches.
+
+#### Parameters[​](#parameters-9 "Direct link to Parameters")
+
+##### \_table[​](#_table "Direct link to _table")
+
+[`ResourceTable`](https://luma.gl/next/docs/packages/core/generated/interfaces/ResourceTable.md) | `null`
+
+#### Returns[​](#returns-20 "Direct link to Returns")
 
 `void`
 
@@ -532,13 +552,13 @@ Move a live child into this resource's lifetime.
 
 `T` *extends* [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md)
 
-#### Parameters[​](#parameters-9 "Direct link to Parameters")
+#### Parameters[​](#parameters-10 "Direct link to Parameters")
 
 ##### child[​](#child-2 "Direct link to child")
 
 `T`
 
-#### Returns[​](#returns-20 "Direct link to Returns")
+#### Returns[​](#returns-21 "Direct link to Returns")
 
 `T`
 
@@ -556,7 +576,7 @@ Defined in: [modules/core/src/api/adapter/resources/device-resource.ts:116](http
 
 Compact serialization for assertion diffs and structured debug logs.
 
-#### Returns[​](#returns-21 "Direct link to Returns")
+#### Returns[​](#returns-22 "Direct link to Returns")
 
 `string`
 
@@ -574,7 +594,7 @@ Defined in: [modules/core/src/api/adapter/resources/device-resource.ts:111](http
 
 Returns a string representation of an object.
 
-#### Returns[​](#returns-22 "Direct link to Returns")
+#### Returns[​](#returns-23 "Direct link to Returns")
 
 `string`
 
@@ -592,13 +612,13 @@ Defined in: [modules/core/src/api/adapter/resources/resource.ts:88](https://gith
 
 Transfer exclusive ownership, use null for caller management, or undefined to allow adoption.
 
-#### Parameters[​](#parameters-10 "Direct link to Parameters")
+#### Parameters[​](#parameters-11 "Direct link to Parameters")
 
 ##### owner[​](#owner-1 "Direct link to owner")
 
 [`Resource`](https://luma.gl/next/docs/packages/core/generated/classes/Resource.md) | `null` | `undefined`
 
-#### Returns[​](#returns-23 "Direct link to Returns")
+#### Returns[​](#returns-24 "Direct link to Returns")
 
 `this`
 

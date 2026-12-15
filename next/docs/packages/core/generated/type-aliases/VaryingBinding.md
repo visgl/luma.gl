@@ -2,7 +2,7 @@
 
 > **VaryingBinding** = `object`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:153
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:155
 
 Describes a varying binding for a program
 
@@ -16,7 +16,7 @@ Varyings are WebGL-only
 
 > **location**: `number`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:154
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:156
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:154
 
 > **name**: `string`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:155
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:157
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:155
 
 > **size**: `number`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:157
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:159
 
 ***
 
@@ -40,4 +40,4 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:157
 
 > **type**: [`AttributeShaderType`](https://luma.gl/next/docs/packages/core/generated/type-aliases/AttributeShaderType.md)
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:156
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:158

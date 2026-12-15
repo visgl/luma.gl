@@ -2,7 +2,7 @@
 
 > **StorageBufferBindingLayout** = `object`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:84
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:86
 
 ## Properties[​](#properties "Direct link to Properties")
 
@@ -10,7 +10,7 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:84
 
 > **group**: `number`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:89
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:91
 
 Bind group index. Always 0 in WebGL
 
@@ -20,7 +20,7 @@ Bind group index. Always 0 in WebGL
 
 > `optional` **hasDynamicOffset?**: `boolean`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:94
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:96
 
 ***
 
@@ -28,7 +28,7 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:94
 
 > **location**: `number`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:91
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:93
 
 Binding index within the bind group
 
@@ -38,7 +38,7 @@ Binding index within the bind group
 
 > `optional` **minBindingSize?**: `number`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:95
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:97
 
 ***
 
@@ -46,7 +46,7 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:95
 
 > **name**: `string`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:87
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:89
 
 Name of the binding. Used by luma to map bindings by name
 
@@ -56,7 +56,7 @@ Name of the binding. Used by luma to map bindings by name
 
 > **type**: `"storage"` | `"read-only-storage"`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:85
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:87
 
 ***
 
@@ -64,6 +64,6 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:85
 
 > `optional` **visibility?**: `number`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:93
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:95
 
 Which shader stages can access this binding

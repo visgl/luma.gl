@@ -2,7 +2,7 @@
 
 > **AttributeDeclaration** = `object`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:42
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:44
 
 Declares one for attributes
 
@@ -12,7 +12,7 @@ Declares one for attributes
 
 > **location**: `number`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:46
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:48
 
 The index into the GPU's vertex array buffer bank (usually between 0-15)
 
@@ -22,7 +22,7 @@ The index into the GPU's vertex array buffer bank (usually between 0-15)
 
 > **name**: `string`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:44
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:46
 
 The name of this attribute in the shader
 
@@ -32,7 +32,7 @@ The name of this attribute in the shader
 
 > `optional` **stepMode?**: `"vertex"` | `"instance"`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:50
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:52
 
 Inferred from attribute name.
 
@@ -46,6 +46,6 @@ Technically not part of static structure of shader
 
 > **type**: [`AttributeShaderType`](https://luma.gl/next/docs/packages/core/generated/type-aliases/AttributeShaderType.md)
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:48
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:50
 
 WebGPU-style shader type. The declared format of the attribute in the shader code. Buffer's vertex format needs to map to this.

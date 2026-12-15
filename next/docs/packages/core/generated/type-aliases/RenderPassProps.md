@@ -2,7 +2,7 @@
 
 > **RenderPassProps** = [`DeviceResourceProps`](https://luma.gl/next/docs/packages/core/generated/type-aliases/DeviceResourceProps.md) & `object`
 
-Defined in: [modules/core/src/api/adapter/resources/render-pass.ts:61](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pass.ts#L61)
+Defined in: [modules/core/src/api/adapter/resources/render-pass.ts:62](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/render-pass.ts#L62)
 
 Properties for a RenderPass instance is a required parameter to all draw calls.
 
@@ -85,6 +85,12 @@ Control viewport, scissor rect, blend constant and stencil ref
 > `optional` **resolveTargets?**: ([`TextureView`](https://luma.gl/next/docs/packages/core/generated/classes/TextureView.md) | `null`)\[]
 
 Optional single-sample targets receiving resolved multisampled color attachments. WebGPU only.
+
+### resourceTable?[​](#resourcetable "Direct link to resourceTable?")
+
+> `optional` **resourceTable?**: [`ResourceTable`](https://luma.gl/next/docs/packages/core/generated/interfaces/ResourceTable.md) | `null`
+
+Experimental WebGPU sampling table shared by draws in this pass.
 
 ### stencilReadOnly?[​](#stencilreadonly "Direct link to stencilReadOnly?")
 

@@ -2,7 +2,7 @@
 
 > **ComputeShaderLayout** = `object`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:35
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:37
 
 ## Properties[​](#properties "Direct link to Properties")
 
@@ -10,6 +10,6 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:35
 
 > **bindings**: [`BindingDeclaration`](https://luma.gl/next/docs/packages/core/generated/type-aliases/BindingDeclaration.md)\[]
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:37
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:39
 
 All binding points (textures, samplers, uniform buffers) with their locations and type

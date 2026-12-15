@@ -2,7 +2,7 @@
 
 > **UniformBlockBinding** = `object`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:160
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:162
 
 Describes a uniform block binding for a program
 
@@ -12,7 +12,7 @@ Describes a uniform block binding for a program
 
 > **byteLength**: `number`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:163
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:165
 
 ***
 
@@ -20,7 +20,7 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:163
 
 > **fragment**: `boolean`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:165
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:167
 
 ***
 
@@ -28,7 +28,7 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:165
 
 > **location**: `number`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:161
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:163
 
 ***
 
@@ -36,7 +36,7 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:161
 
 > **name**: `string`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:162
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:164
 
 ***
 
@@ -44,7 +44,7 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:162
 
 > **uniformCount**: `number`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:166
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:168
 
 ***
 
@@ -52,7 +52,7 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:166
 
 > `optional` **uniformIndices?**: `number`\[]
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:167
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:169
 
 ***
 
@@ -60,7 +60,7 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:167
 
 > **uniforms**: [`UniformInfo`](https://luma.gl/next/docs/packages/core/generated/type-aliases/UniformInfo.md)\[]
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:168
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:170
 
 ***
 
@@ -68,4 +68,4 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:168
 
 > **vertex**: `boolean`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:164
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:166

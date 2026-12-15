@@ -2,7 +2,7 @@
 
 > **SamplerBindingLayout** = `object`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:123
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:125
 
 ## Properties[​](#properties "Direct link to Properties")
 
@@ -10,7 +10,7 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:123
 
 > **group**: `number`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:128
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:130
 
 Bind group index. Always 0 in WebGL
 
@@ -20,7 +20,7 @@ Bind group index. Always 0 in WebGL
 
 > **location**: `number`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:130
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:132
 
 Binding index within the bind group
 
@@ -30,7 +30,7 @@ Binding index within the bind group
 
 > **name**: `string`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:126
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:128
 
 Name of the binding. Used by luma to map bindings by name
 
@@ -40,7 +40,7 @@ Name of the binding. Used by luma to map bindings by name
 
 > `optional` **samplerType?**: `"filtering"` | `"non-filtering"` | `"comparison"`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:133
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:135
 
 ***
 
@@ -48,7 +48,7 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:133
 
 > **type**: `"sampler"`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:124
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:126
 
 ***
 
@@ -56,6 +56,6 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:124
 
 > `optional` **visibility?**: `number`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:132
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:134
 
 Which shader stages can access this binding

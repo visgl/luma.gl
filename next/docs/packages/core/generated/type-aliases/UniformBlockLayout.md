@@ -2,7 +2,7 @@
 
 > **UniformBlockLayout** = `object`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:70
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:72
 
 Host-side std140 metadata for a named GLSL uniform block.
 
@@ -12,7 +12,7 @@ Host-side std140 metadata for a named GLSL uniform block.
 
 > **name**: `string`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:72
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:74
 
 GLSL uniform block name.
 
@@ -22,6 +22,6 @@ GLSL uniform block name.
 
 > **uniformTypes**: `Readonly`<`Record`<`string`, [`CompositeShaderType`](https://luma.gl/next/docs/packages/core/generated/type-aliases/CompositeShaderType.md)>>
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:74
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:76
 
 Ordered member types used to derive the std140 layout.

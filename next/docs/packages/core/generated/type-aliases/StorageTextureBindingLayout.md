@@ -2,7 +2,7 @@
 
 > **StorageTextureBindingLayout** = `object`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:135
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:137
 
 ## Properties[​](#properties "Direct link to Properties")
 
@@ -10,7 +10,7 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:135
 
 > `optional` **access?**: `"write-only"` | `"read-only"` | `"read-write"`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:145
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:147
 
 ***
 
@@ -18,7 +18,7 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:145
 
 > **format**: [`TextureFormat`](https://luma.gl/next/docs/packages/core/generated/type-aliases/TextureFormat.md)
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:146
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:148
 
 ***
 
@@ -26,7 +26,7 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:146
 
 > **group**: `number`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:140
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:142
 
 Bind group index. Always 0 in WebGL
 
@@ -36,7 +36,7 @@ Bind group index. Always 0 in WebGL
 
 > **location**: `number`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:142
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:144
 
 Binding index within the bind group
 
@@ -46,7 +46,7 @@ Binding index within the bind group
 
 > **name**: `string`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:138
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:140
 
 Name of the binding. Used by luma to map bindings by name
 
@@ -56,7 +56,7 @@ Name of the binding. Used by luma to map bindings by name
 
 > **type**: `"storage"`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:136
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:138
 
 ***
 
@@ -64,7 +64,7 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:136
 
 > `optional` **viewDimension?**: `"1d"` | `"2d"` | `"2d-array"` | `"cube"` | `"cube-array"` | `"3d"`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:147
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:149
 
 ***
 
@@ -72,6 +72,6 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:147
 
 > `optional` **visibility?**: `number`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:144
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:146
 
 Which shader stages can access this binding

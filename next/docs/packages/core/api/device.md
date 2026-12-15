@@ -413,6 +413,90 @@ createTexture(data: Promise<TextureData>): Texture
 
 Creates a [`Texture`](https://luma.gl/next/docs/packages/core/api/resources/texture.md), used to manage image data memory on the GPU. See [`TextureProps`](https://luma.gl/next/docs/packages/core/api/resources/texture.md#textureprops) for available options.
 
+### createResourceTable[​](#createresourcetable "Direct link to createResourceTable")
+
+Experimental WebGPU support for [bindless sampling](https://github.com/gpuweb/gpuweb/blob/main/proposals/bindless.md). Request `optionalFeatures: ['sampling-resource-table']` during device creation. luma.gl also recognizes Chrome's experimental feature name. Check the enabled device feature before creating a table. Other devices should keep using bind groups.
+
+```
+if (device.features.has('sampling-resource-table')) {
+
+  const texture = device.createTexture({width: 1, height: 1, usage: Texture.SAMPLE | Texture.COPY_DST});
+
+  const table = device.createResourceTable({size: 1024});
+
+  const slot = table.insert(texture.view);
+
+  const samplerSlot = table.insert(sampler);
+
+  // Pass the slot indices to the shader through your own material data.
+
+  const pass = device.beginRenderPass({framebuffer, resourceTable: table});
+
+  // Draw with a pipeline whose explicit shaderLayout sets usesResourceTable: true.
+
+  pass.end();
+
+  device.submit();
+
+  // When the slots are no longer needed:
+
+  table.remove(slot);
+
+  table.remove(samplerSlot);
+
+  table.destroy();
+
+  texture.destroy();
+
+}
+```
+
+Chromium's experimental implementation requires sample-only views. The default texture also allows rendering, so request `Texture.SAMPLE | Texture.COPY_DST` for textures that you upload and sample.
+
+#### Initial slots[​](#initial-slots "Direct link to Initial slots")
+
+Use `insert` when a material needs an index assigned at runtime. Use `slots` when the shader or material already defines the indices. Each index holds one `TextureView` or one `Sampler`. Several views can share one sampler index.
+
+```
+const BASE_COLOR = 0;
+
+const LINEAR_SAMPLER = 2;
+
+const table = device.createResourceTable({
+
+  slots: {[BASE_COLOR]: texture.view, [LINEAR_SAMPLER]: sampler}
+
+});
+
+table.update(1, otherTexture.view);
+```
+
+`table.size` defaults to the highest supplied index plus one. Omitted indices are vacant. Supply a larger `size` to reserve capacity or just `size` to start empty. Initial slots borrow their resources.
+
+#### Pass scope[​](#pass-scope "Direct link to Pass scope")
+
+A render pass can use one resource table, selected when the pass begins. All draws in that pass share it. Start a new render pass to change tables. For compute, first check `table.supportsCompute`. Chromium's experimental Metal implementation can lose the device when dispatching with a table. luma.gl rejects that binding on recognized Metal adapters. Keep a bind group fallback.
+
+Call `computePass.setResourceTable(table)` before dispatch. Only one table is active at a time, but you can switch tables between dispatches or clear the binding with `computePass.setResourceTable(null)`. Both kinds of pass can also use ordinary bind groups.
+
+#### Ownership and slots[​](#ownership-and-slots "Direct link to Ownership and slots")
+
+The size counts slots. `insert` and `update` borrow texture views and samplers, including resources available for adoption. This lets several slots or tables share an entry. Keep entries and their backing textures alive through submission. Use `table.update(slot, resource)` to fill an available slot. To reuse an occupied index, remove its entry first. The current proposal keeps that index unavailable until previously submitted GPU work completes. Use `insert` to select an available slot when the exact index does not matter. Removing a slot leaves resource ownership unchanged.
+
+To tie a sampler's lifetime to the table, explicitly adopt it.
+
+```
+const sampler = device.createSampler({});
+
+const slot = table.insert(table.adopt(sampler));
+
+table.remove(slot); // The table still owns the sampler.
+
+table.destroy(); // Also destroys the adopted sampler.
+```
+
+`table.adopt(resource)` takes ownership only when `resource.owner === undefined`. A resource with `owner: null` stays caller-managed. A resource with another owner keeps that owner. To keep an adopted resource alive beyond the table, call `table.releaseOwnershipOf(resource)` before destroying the table. Adopting a texture view does not transfer ownership of its underlying texture.
+
 ### createSampler[​](#createsampler "Direct link to createSampler")
 
 ```

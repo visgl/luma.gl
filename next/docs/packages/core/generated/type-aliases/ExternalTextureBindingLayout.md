@@ -2,7 +2,7 @@
 
 > **ExternalTextureBindingLayout** = `object`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:112
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:114
 
 Shader binding declaration for a WebGPU `texture_external` slot.
 
@@ -12,7 +12,7 @@ Shader binding declaration for a WebGPU `texture_external` slot.
 
 > **group**: `number`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:117
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:119
 
 Bind group index. Always 0 in WebGL
 
@@ -22,7 +22,7 @@ Bind group index. Always 0 in WebGL
 
 > **location**: `number`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:119
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:121
 
 Binding index within the bind group
 
@@ -32,7 +32,7 @@ Binding index within the bind group
 
 > **name**: `string`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:115
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:117
 
 Name of the binding. Used by luma to map bindings by name
 
@@ -42,7 +42,7 @@ Name of the binding. Used by luma to map bindings by name
 
 > **type**: `"external-texture"`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:113
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:115
 
 ***
 
@@ -50,6 +50,6 @@ Defined in: modules/shaders/dist/types/shader-layout.d.ts:113
 
 > `optional` **visibility?**: `number`
 
-Defined in: modules/shaders/dist/types/shader-layout.d.ts:121
+Defined in: modules/shaders/dist/types/shader-layout.d.ts:123
 
 Which shader stages can access this binding
