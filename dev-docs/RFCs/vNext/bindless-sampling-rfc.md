@@ -95,6 +95,15 @@ ranged from 22.29× to 26.33× while GPU speedup ranged from 0.98× to 1.04×.
 This supports batching to reduce CPU work on this setup. It does not establish
 a GPU speedup or predict an end-to-end frame rate.
 
+![Chrome 159 renders identical imagery with 32 ordinary draws and one resource-table draw, with timing results for all grids](./images/bindless-tiles.png)
+
+<details>
+<summary>Chromium 151 fallback without resource tables</summary>
+
+![Both previews show the ordinary rendering and only the baseline columns have timings](./images/bindless-tiles-fallback.png)
+
+</details>
+
 ## luma.gl design
 
 ### Request and select a path
