@@ -1,5 +1,46 @@
 # Upgrading
 
+## GPU Graph budgeting and diagnostics
+
+Import the helpers you use from `@luma.gl/graph/api`. The following instance methods have been removed so ordinary graph runs can omit their implementations.
+
+| Previous call | Replacement |
+| --- | --- |
+| `compiled.inspect()` | `inspectCompiledGPUGraph(compiled)` |
+| `compiled.explain()` | `explainGPUGraph(inspectCompiledGPUGraph(compiled))` |
+| `compiled.runWithReport(bindings, options)` | `runGPUGraphWithReport(compiled, bindings, options)` |
+| `commands.getExecutionPlan(budget, options)` | `getGPUCommandGraphExecutionPlan(commands.preflight, budget, options)` |
+| `commands.createExecution(budget, options)` | `createGPUCommandGraphExecution(commands, budget, options)` |
+
+Here `compiled` is a `CompiledGPUGraph` and `commands` is a `CompiledGPUCommandGraph`. The formatted explanation uses the shared plan formatter. Prepared invocations and persistent executables still expose `inspect()`.
+
+## WGSL automatic binding locations
+
+`WGSLShaderAssembler` now assigns `@binding(auto)` slots independently for
+each shader. A resource can have different locations in different shader
+variants assembled by the same instance. If you supply a layout with fixed
+locations, declare those slots explicitly in WGSL. Otherwise, bind by name
+or use the [current assembly's assignments](./packages/shaders/api/shader-assembler.md).
+
+## Empty canvas targets
+
+`CanvasContext.getCurrentFramebuffer()` and `PresentationContext.getCurrentFramebuffer()` now return `Framebuffer | null`. [Zero-sized canvases](./packages/core/api/canvas-context.md#zero-sized-canvases) have no drawable target. Check the result before computing an aspect ratio or starting a pass.
+
+```ts
+const framebuffer = context.getCurrentFramebuffer();
+if (!framebuffer) return;
+const pass = device.beginRenderPass({framebuffer});
+// Draw here.
+pass.end();
+device.submit();
+```
+
+When rendering multiple canvases, use `continue` to skip only the empty destination and its `present()` call. Keep scheduling frames so rendering resumes after a resize.
+
+## GPU Graph structure from motion
+
+If you import `@luma.gl/graph/gpu-sfm` at runtime, add `ml-matrix@^6.12.1` to your application dependencies. Graph now declares it as an optional peer. Type-only imports need no additional installation.
+
 ## GPU Graph compatibility exports
 
 | Removed import or export | Replacement |

@@ -5,14 +5,17 @@
 import {expect, test} from 'vitest';
 import {Buffer, Texture, type CommandEncoder, type Device} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {Model} from '@luma.gl/engine/api';
+import {Model, gpuModel, type GPUModelProps} from '@luma.gl/engine/api';
 import {
   GPUCommandGraph,
   GPUData,
   DrawCommandBuffer,
+  GPURowSelection,
+  GPUGraphVectorView,
+  GPURenderInputs,
   getGPUVectorFormatInfo
 } from '@luma.gl/graph/api';
-import {GPUCompaction, GPUGather, GPUGroupAggregation} from '@luma.gl/graph/gpu-primitives';
+import {GPUGroupAggregation} from '@luma.gl/graph/gpu-primitives';
 import {gpuPointCloudRadiusFilter} from '@luma.gl/graph/gpu-pointcloud';
 import {
   gpuCrossfilterSelection,
@@ -91,7 +94,7 @@ async function read(buffer: Buffer, floating = false) {
     : Array.from(new Uint32Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 4));
 }
 
-test(selectionCases.points[0], async ({skip}) => {
+test.for([false, true])(selectionCases.points[0] + ' (native draw %s)', async (native, {skip}) => {
   const device = await getWebGPUTestDevice();
   if (!device) return skip();
   const fixture = createFixture(device);
@@ -107,9 +110,27 @@ test(selectionCases.points[0], async ({skip}) => {
   const labels = column('labels', 'uint32', rows);
   const commands = new DrawCommandBuffer(device, {
     type: 'draw',
-    commands: [{vertexCount: 1, instanceCount: 0}]
+    commands: [
+      {vertexCount: 3, instanceCount: 7},
+      {vertexCount: 1, instanceCount: 0}
+    ]
   });
-  const count = graph.importGPUData('count', commands.getInstanceCountData(0));
+  const records = commands.importToGraph(graph);
+  const command = records.getCommand(1);
+  expect(() => records.getCommand(2)).toThrow();
+  // Mixing record 0's count with record 1 would draw an unrelated number of rows.
+  expect(
+    () =>
+      new GPURenderInputs({
+        indirect: {...command, instanceCount: records.getCommand(0).instanceCount}
+      })
+  ).toThrow();
+  const selection = new GPURowSelection({
+    mask: mask.view,
+    indices: selected.view,
+    count: command.instanceCount
+  });
+  expect(selection.capacity).toBe(rows.length);
   graph.add(gpuPointCloudRadiusFilter, {
     id: 'radius',
     positions: points.view,
@@ -121,45 +142,36 @@ test(selectionCases.points[0], async ({skip}) => {
   graph.add(
     new GPUGroupAggregation({
       keys: column('groups', 'uint32', groups).view,
-      mask: mask.view,
+      mask: selection.mask,
       output: totals.view
     })
   );
+  graph.add(selection);
   graph.add(
-    new GPUCompaction({
-      input: column('rows', 'uint32', rows).view,
-      flags: mask.view,
-      output: selected.view,
-      count
-    })
-  );
-  graph.add(
-    new GPUGather({
+    selection.gather({
       source: column('ids', 'uint32', identifiers).view,
-      indices: selected.view,
-      count,
       output: labels.view
     })
   );
-  const compiled = graph.compile();
   const target = device.createTexture({
     width: 64,
     height: 1,
     format: 'rgba8unorm',
     usage: Texture.RENDER | Texture.COPY_SRC
   });
-  const framebuffer = device.createFramebuffer({
-    width: 64,
-    height: 1,
-    colorAttachments: [target],
-    depthStencilAttachment: null
-  });
-  const bindings = {selected: selected.buffer, labels: labels.buffer};
-  const model = new Model(device, {
-    vertexCount: 1,
+  const attachment = graph.importTexture(
+    {id: 'pixels', format: 'rgba8unorm', width: 64, height: 1, usage: Texture.RENDER},
+    target
+  );
+  const shader = {
+    shaderLayout: {
+      attributes: [],
+      bindings: [
+        {name: 'selected', type: 'read-only-storage', location: 0, group: 0},
+        {name: 'labels', type: 'read-only-storage', location: 1, group: 0}
+      ]
+    },
     topology: 'point-list',
-    colorAttachmentFormats: ['rgba8unorm'],
-    bindings,
     source: `
  @group(0) @binding(0) var<storage,read> selected:array<u32>;
  @group(0) @binding(1) var<storage,read> labels:array<u32>;
@@ -168,7 +180,36 @@ test(selectionCases.points[0], async ({skip}) => {
  return Vertex(vec4f((f32(selected[index])+0.5)/32.-1.,0.,0.,1.),f32(labels[index])/255.);
  }
  @fragment fn fragmentMain(input:Vertex)->@location(0) vec4f{return vec4f(1.,input.label,0.,1.);}`
-  });
+  } satisfies GPUModelProps;
+  const storage = {
+    selected: {source: selection.indices, access: 'read'},
+    labels: {source: labels.view, access: 'read'}
+  } as const;
+  const output = graph.createTextureView(attachment);
+  if (native) {
+    graph.add(gpuModel(shader), {
+      id: 'scatter',
+      storage,
+      indirect: command,
+      colors: [{output, clear: [0, 0, 0, 1]}]
+    });
+  } else {
+    const inputs = new GPURenderInputs({indirect: command, storage});
+    graph.addRenderPass({
+      id: 'scatter',
+      inputs,
+      attachments: {colorAttachments: [output]},
+      compile: () => ({
+        ...Model.createRenderExecutable(device, inputs, {
+          ...shader,
+          vertexCount: 1,
+          colorAttachmentFormats: ['rgba8unorm']
+        }),
+        getRenderPassProps: () => ({clearColor: [0, 0, 0, 1]})
+      })
+    });
+  }
+  const compiled = graph.compile();
   const pixels = device.createBuffer({byteLength: 256, usage: Buffer.MAP_READ | Buffer.COPY_DST});
   try {
     const dense = [0, 0, 0, 0, 0, 0];
@@ -187,14 +228,9 @@ test(selectionCases.points[0], async ({skip}) => {
       labels.buffer.write(new Uint32Array(rows.length).fill(SENTINEL));
       const counts = await submitFrame(device, encoder => {
         compiled.encode(encoder, {parameters: undefined});
-        const pass = encoder.beginRenderPass({framebuffer, clearColor: [0, 0, 0, 1]});
-        pass.setPipeline(model.pipeline);
-        pass.setBindings(bindings);
-        commands.draw(pass, 0);
-        pass.end();
       });
       expect(counts.draws).toBe(1);
-      expect((await read(commands.buffer))[1]).toBe(expected.length);
+      expect(await read(commands.buffer)).toEqual([3, 7, 0, 0, 1, expected.length, 0, 0]);
       expect(await read(mask.buffer)).toEqual(rows.map(row => Number(expected.includes(row))));
       expect(await read(totals.buffer)).toEqual(
         [0, 1].map(group => expected.filter(row => groups[row] === group).length)
@@ -216,10 +252,8 @@ test(selectionCases.points[0], async ({skip}) => {
     }
   } finally {
     pixels.destroy();
-    model.destroy();
-    framebuffer.destroy();
-    target.destroy();
     compiled.destroy();
+    target.destroy();
     commands.destroy();
     fixture.destroy();
   }
@@ -271,22 +305,14 @@ test(selectionCases.trace[0], async ({skip}) => {
   const count = column('count', 'uint32', [0]);
   const selected = column('selected', 'uint32', rows);
   const details = column('details', 'float32', rows);
-  graph.add(
-    new GPUCompaction({
-      input: dimension.vector,
-      flags: mask.vector,
-      output: selected.vector,
-      count: count.view
-    })
-  );
-  graph.add(
-    new GPUGather({
-      source: samples.vector,
-      indices: selected.vector,
-      output: details.vector,
-      count: count.view
-    })
-  );
+  const selection = new GPURowSelection({
+    identity: dimension.vector,
+    mask: mask.vector,
+    indices: selected.vector,
+    count: count.view
+  });
+  graph.add(selection);
+  graph.add(selection.gather({source: samples.vector, output: details.vector}));
   const compiled = graph.compile();
   try {
     for (const range of [
@@ -324,5 +350,60 @@ test(selectionCases.trace[0], async ({skip}) => {
   } finally {
     compiled.destroy();
     fixture.destroy();
+  }
+});
+
+test('a selection spans uneven chunks and keeps row positions distinct from repeated IDs', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const {graph, column, destroy} = createFixture(device);
+  const flags = [column('first', 'uint32', [2, 0]), column('second', 'uint32', [0, 7, 1])];
+  const mask = graph.importGPUVector('flags', {
+    format: 'uint32',
+    length: 5,
+    data: flags.map(
+      ({buffer, view}) =>
+        new GPUData({
+          buffer,
+          bufferOwnership: 'borrow',
+          format: 'uint32',
+          length: view.length
+        })
+    )
+  });
+  const indices = column('rows', 'uint32', Array(6).fill(SENTINEL));
+  const identifiers = column('identifiers', 'uint32', [42, 2, 3, 42, 4000000000]);
+  const output = column('results', 'uint32', Array(6).fill(SENTINEL));
+  const count = column('count', 'uint32', [0]);
+  const props = {mask, indices: indices.view, count: count.view};
+  const selection = new GPURowSelection(props);
+  const chunk = graph.createDataView(indices.view.buffer, {format: 'uint32', length: 3});
+  const overlapping = new GPUGraphVectorView({
+    ...mask,
+    id: 'overlap',
+    length: 6,
+    valueLength: 6,
+    data: [chunk, chunk]
+  });
+  expect(() =>
+    new GPURowSelection({...props, indices: overlapping}).getCommandNodes(graph)
+  ).toThrow(/overlap/);
+  expect(() => new GPURowSelection({...props, count: identifiers.view})).toThrow();
+  expect(() => new GPURowSelection({...props, indices: mask})).toThrow();
+  expect(() => new GPURowSelection({...props, indices: flags[0].view})).toThrow();
+  expect(() => selection.gather({source: flags[1].view, output: output.view})).toThrow();
+  graph.add(selection);
+  graph.add(selection.gather({source: identifiers.view, output: output.view}));
+  const compiled = graph.compile();
+  try {
+    await submitFrame(device, encoder => compiled.encode(encoder, {parameters: undefined}));
+    expect(await read(count.buffer)).toEqual([3]);
+    expect(await read(indices.buffer)).toEqual([0, 3, 4, SENTINEL, SENTINEL, SENTINEL]);
+    expect(await read(output.buffer)).toEqual([42, 42, 4000000000, SENTINEL, SENTINEL, SENTINEL]);
+  } finally {
+    compiled.destroy();
+    destroy();
   }
 });

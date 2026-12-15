@@ -52,6 +52,7 @@ const SCALAR_BYTE_LENGTH = Uint32Array.BYTES_PER_ELEMENT;
 const LINEAR_CANDIDATE_ALLOWLIST_LIMIT = 16;
 
 type CandidateMembershipIndex = {
+  ids: GPUGraphDataView<'uint32'>;
   keys: GPUGraphDataView<'uint32'>;
   statistics: GPUGraphDataView<'uint32'>;
   capacity: number;
@@ -118,6 +119,8 @@ export class GPUSimilaritySearch {
   readonly filterMask?: GPUEmbeddingFilterMask;
   /** Optional stable-ID candidate allowlist. */
   readonly candidateIds?: GPUGraphDataView<'uint32'>;
+  /** GPU-resident live length of the candidate allowlist. */
+  readonly candidateIdCount?: GPUGraphDataView<'uint32'>;
   /** Optional query-major, source-row-aligned selection flags. */
   readonly queryFilterMask?: GPUGraphDataView<'uint32'>;
   /** Whether candidates sharing the query's stable ID are rejected. */
@@ -140,6 +143,7 @@ export class GPUSimilaritySearch {
     this.metric = props.metric ?? 'squared-euclidean';
     this.filterMask = props.filterMask;
     this.candidateIds = props.candidateIds;
+    this.candidateIdCount = props.candidateIdCount;
     this.queryFilterMask = props.queryFilterMask;
     this.excludeSelf = props.excludeSelf ?? false;
     this.tileSize = props.tileSize ?? INVALID_SOURCE_ROW_ID;
@@ -276,6 +280,7 @@ export type GPUSimilaritySearchOperationProps = Omit<
   | SimilaritySearchDestination
   | 'filterMask'
   | 'candidateIds'
+  | 'candidateIdCount'
   | 'queryFilterMask'
 > & {
   dataset: GPUEmbeddingBinding;
@@ -288,6 +293,8 @@ export type GPUSimilaritySearchOperationProps = Omit<
   filterMask?: string;
   /** Optional packed uint32 stable-ID allowlist. */
   candidateIds?: string;
+  /** GPU scalar containing the active length of candidateIds. */
+  candidateIdCount?: string;
   /** Optional packed, query-major uint32 selection over source-row positions. */
   queryFilterMask?: string;
 };
@@ -304,6 +311,7 @@ export const gpuSimilaritySearch = {
     candidateCounts,
     filterMask,
     candidateIds,
+    candidateIdCount,
     queryFilterMask,
     ...options
   }: GPUSimilaritySearchOperationProps) {
@@ -311,6 +319,8 @@ export const gpuSimilaritySearch = {
       ...binding,
       sourceRowOffsets: sourceRowOffsets && [...sourceRowOffsets]
     });
+    // The live count limits an explicit allowlist, never the dataset itself.
+    assert(candidateIdCount === undefined || candidateIds !== undefined);
     const datasetBinding = snapshot(dataset);
     const queryBinding = snapshot(queries);
     const id = options.id ?? outputIds + '-similarity-search';
@@ -321,6 +331,7 @@ export const gpuSimilaritySearch = {
       queryBinding.validity,
       filterMask,
       candidateIds,
+      candidateIdCount,
       queryFilterMask
     ].filter(name => name !== undefined);
     const inputs = new Set([datasetBinding.values, queryBinding.values, ...metadata]);
@@ -383,6 +394,10 @@ export const gpuSimilaritySearch = {
               : resolvePackedSearchView<'uint32'>(context, candidateCounts),
           filterMask:
             filterMask === undefined ? undefined : context.resolveVector<'uint32'>(filterMask),
+          candidateIdCount:
+            candidateIdCount === undefined
+              ? undefined
+              : resolvePackedSearchView<'uint32'>(context, candidateIdCount),
           candidateIds:
             candidateIds === undefined
               ? undefined
@@ -515,6 +530,11 @@ function validateSearchConfiguration(search: GPUSimilaritySearch): void {
   if (search.candidateIds) {
     validatePackedUint32View(search.candidateIds, `${search.id} candidate IDs`);
   }
+  if (search.candidateIdCount) {
+    validatePackedUint32View(search.candidateIdCount, search.id + ' candidate ID count');
+    // A live prefix needs an allowlist and a single count.
+    assert(search.candidateIds && search.candidateIdCount.length === 1);
+  }
   const sourceSpan = getSourceRowSpan(search.dataset);
   if (search.filterMask) {
     validateSearchFilterMask(search, sourceSpan);
@@ -600,6 +620,7 @@ function validateDistinctSearchOutputs(search: GPUSimilaritySearch): void {
         : [search.filterMask]
       : []),
     ...(search.candidateIds ? [search.candidateIds] : []),
+    ...(search.candidateIdCount ? [search.candidateIdCount] : []),
     ...(search.queryFilterMask ? [search.queryFilterMask] : [])
   ];
   const outputs: GPUGraphDataView[] = [
@@ -630,6 +651,7 @@ function validateSearchGraphOwnership<Parameters>(
     search.resultCounts,
     ...(search.candidateCounts ? [search.candidateCounts] : []),
     ...(search.candidateIds ? [search.candidateIds] : []),
+    ...(search.candidateIdCount ? [search.candidateIdCount] : []),
     ...(search.queryFilterMask ? [search.queryFilterMask] : []),
     ...(search.filterMask
       ? isGraphVectorView(search.filterMask)
@@ -910,6 +932,11 @@ function createCandidateMembershipIndex<Parameters>(
     );
   }
 
+  // Keep the hash lookup within eight storage bindings even with validity, IDs and a mask.
+  // Both the index and its linear fallback must see the same live IDs.
+  const ids = search.candidateIdCount
+    ? maskInactiveCandidateIds(graph, search.id, search.candidateIds, search.candidateIdCount)
+    : search.candidateIds;
   const tableKeys = createTransientView(
     graph,
     `${search.id}-candidate-index-keys`,
@@ -931,13 +958,46 @@ function createCandidateMembershipIndex<Parameters>(
   graph.add(
     new GPUHashIndex({
       id: `${search.id}-candidate-index`,
-      keys: search.candidateIds,
+      keys: ids,
       tableKeys,
       tableValues,
       statistics
     })
   );
-  return {keys: tableKeys, statistics, capacity};
+  return {ids, keys: tableKeys, statistics, capacity};
+}
+
+function maskInactiveCandidateIds<Parameters>(
+  graph: GPUCommandGraph<Parameters>,
+  prefix: string,
+  ids: GPUGraphDataView<'uint32'>,
+  count: GPUGraphDataView<'uint32'>
+) {
+  const id = prefix + '-active-candidates';
+  const activeIds = createTransientView(graph, id + '-ids', 'uint32', ids.length);
+  const source = /* wgsl */ `
+@group(0) @binding(auto) var<storage, read> ids: array<u32>;
+@group(0) @binding(auto) var<storage, read> liveCount: array<u32>;
+@group(0) @binding(auto) var<storage, read_write> activeIds: array<u32>;
+@compute @workgroup_size(${SEARCH_WORKGROUP_SIZE})
+fn main(@builtin(workgroup_id) workgroupId: vec3u, @builtin(local_invocation_index) localInvocationIndex: u32) {
+  ${getInvocationIndexSource(id, ids.length, graph)}
+  if (index >= ${ids.length}u) { return; }
+  var candidate = 0xffffffffu;
+  if (index < liveCount[${getViewElementOffset(count)}u]) {
+    candidate = ids[${getViewElementOffset(ids)}u + index];
+  }
+  activeIds[${getViewElementOffset(activeIds)}u + index] = candidate;
+}`;
+  addSearchComputationPass(
+    graph,
+    id,
+    source,
+    {ids, liveCount: count, activeIds},
+    ids.length,
+    new Set(['ids', 'liveCount'])
+  );
+  return activeIds;
 }
 
 function addInitializeQueryPass<Parameters>(
@@ -1019,7 +1079,9 @@ function addPrepareDatasetTilePass<Parameters>(
   candidateMembership: CandidateMembershipIndex | undefined
 ): void {
   const id = `${search.id}-prepare-dataset-tile-${tileIndex}`;
+  const liveCount = candidateMembership ? undefined : search.candidateIdCount;
   const bindings: Record<string, GPUGraphDataView> = {
+    ...(liveCount ? {liveCount} : {}),
     datasetValues: tile.values,
     eligibleSourceIds,
     ...(tile.sourceRowIds ? {sourceRowIds: tile.sourceRowIds} : {}),
@@ -1029,7 +1091,7 @@ function addPrepareDatasetTilePass<Parameters>(
       ? {
           candidateIndexKeys: candidateMembership.keys,
           candidateIndexStatistics: candidateMembership.statistics,
-          candidateIds: search.candidateIds!
+          candidateIds: candidateMembership.ids
         }
       : search.candidateIds
         ? {candidateIds: search.candidateIds}
@@ -1037,6 +1099,7 @@ function addPrepareDatasetTilePass<Parameters>(
   };
   const source = /* wgsl */ `
 ${getCommonWGSLConstants(search, tile.rowCount)}
+${liveCount ? '@group(0) @binding(auto) var<storage, read> liveCount: array<u32>;' : ''}
 const ROW_COUNT: u32 = ${tile.rowCount}u;
 const DATASET_OFFSET: u32 = ${getViewElementOffset(tile.values)}u;
 const DATASET_STRIDE: u32 = ${tile.chunk.rowStride}u;
@@ -1047,7 +1110,7 @@ ${tile.validity ? `const VALIDITY_OFFSET: u32 = ${getViewElementOffset(tile.vali
 ${tile.filterMask ? `const SELECTION_OFFSET: u32 = ${getViewElementOffset(tile.filterMask)}u;` : ''}
 ${
   candidateMembership
-    ? `const CANDIDATE_INDEX_OFFSET: u32 = ${getViewElementOffset(candidateMembership.keys)}u;\nconst CANDIDATE_INDEX_MASK: u32 = ${candidateMembership.capacity - 1}u;\nconst CANDIDATE_INDEX_CAPACITY: u32 = ${candidateMembership.capacity}u;\nconst CANDIDATE_STATISTICS_OFFSET: u32 = ${getViewElementOffset(candidateMembership.statistics)}u;\nconst CANDIDATE_ID_OFFSET: u32 = ${getViewElementOffset(search.candidateIds!)}u;\nconst CANDIDATE_ID_COUNT: u32 = ${search.candidateIds!.length}u;`
+    ? `const CANDIDATE_INDEX_OFFSET: u32 = ${getViewElementOffset(candidateMembership.keys)}u;\nconst CANDIDATE_INDEX_MASK: u32 = ${candidateMembership.capacity - 1}u;\nconst CANDIDATE_INDEX_CAPACITY: u32 = ${candidateMembership.capacity}u;\nconst CANDIDATE_STATISTICS_OFFSET: u32 = ${getViewElementOffset(candidateMembership.statistics)}u;\nconst CANDIDATE_ID_OFFSET: u32 = ${getViewElementOffset(candidateMembership.ids)}u;\nconst CANDIDATE_ID_COUNT: u32 = ${search.candidateIds!.length}u;`
     : search.candidateIds
       ? `const CANDIDATE_ID_OFFSET: u32 = ${getViewElementOffset(search.candidateIds)}u;\nconst CANDIDATE_ID_COUNT: u32 = ${search.candidateIds.length}u;`
       : ''
@@ -1089,7 +1152,7 @@ fn main(@builtin(workgroup_id) workgroupId: vec3u, @builtin(local_invocation_ind
     candidateMembership
       ? `var allowed = false;\n  if (candidateIndexStatistics[CANDIDATE_STATISTICS_OFFSET + 2u] == 0u) {\n    let firstSlot = hashCandidateKey(sourceId) & CANDIDATE_INDEX_MASK;\n    for (var probe = 0u; probe < CANDIDATE_INDEX_CAPACITY; probe++) {\n      let stored = candidateIndexKeys[CANDIDATE_INDEX_OFFSET + ((firstSlot + probe) & CANDIDATE_INDEX_MASK)];\n      if (stored == INVALID_ID) { break; }\n      if (stored == sourceId) { allowed = true; break; }\n    }\n  } else {\n    for (var candidateIndex = 0u; candidateIndex < CANDIDATE_ID_COUNT; candidateIndex++) {\n      allowed = allowed || candidateIds[CANDIDATE_ID_OFFSET + candidateIndex] == sourceId;\n    }\n  }\n  eligible = eligible && allowed;`
       : search.candidateIds
-        ? `var allowed = false;\n  for (var candidateIndex = 0u; candidateIndex < CANDIDATE_ID_COUNT; candidateIndex++) {\n    allowed = allowed || candidateIds[CANDIDATE_ID_OFFSET + candidateIndex] == sourceId;\n  }\n  eligible = eligible && allowed;`
+        ? `var allowed = false;\n  let limit = ${liveCount ? `min(CANDIDATE_ID_COUNT,liveCount[${getViewElementOffset(liveCount)}u])` : 'CANDIDATE_ID_COUNT'};\n  for (var candidateIndex = 0u; candidateIndex < limit; candidateIndex++) {\n    allowed = allowed || candidateIds[CANDIDATE_ID_OFFSET + candidateIndex] == sourceId;\n  }\n  eligible = eligible && allowed;`
         : ''
   }
   eligibleSourceIds[ELIGIBLE_OFFSET + index] = select(INVALID_ID, sourceId, eligible);

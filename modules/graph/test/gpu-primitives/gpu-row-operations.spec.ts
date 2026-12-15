@@ -4,7 +4,13 @@
 
 import {expect, test, vi} from 'vitest';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUGraph, gpuUpload, gpuExpression, type GPUVector} from '@luma.gl/graph/api';
+import {
+  runGPUGraphWithReport,
+  GPUGraph,
+  gpuUpload,
+  gpuExpression,
+  type GPUVector
+} from '@luma.gl/graph/api';
 import {gpuSequence, gpuGather, gpuSegmentMap, gpuExtent} from '@luma.gl/graph/gpu-primitives';
 
 async function readRows(vector: GPUVector) {
@@ -51,7 +57,7 @@ for (const [backend, getDevice] of [
     });
     try {
       for (let iteration = 0; iteration < 2; iteration++) {
-        const {outputs, report} = await compiled.runWithReport({});
+        const {outputs, report} = await runGPUGraphWithReport(compiled, {});
         try {
           expect(report.cpuReadbackCount).toBe(0);
           expect(outputs.gathered.data.map(chunk => chunk.length)).toEqual([3, 2]);
@@ -78,7 +84,7 @@ for (const [backend, getDevice] of [
       outputs: {mapping: {type: 'vector', format: 'uint32x2'}}
     });
     try {
-      const {outputs, report} = await compiled.runWithReport({});
+      const {outputs, report} = await runGPUGraphWithReport(compiled, {});
       try {
         expect(report.cpuReadbackCount).toBe(0);
         expect(await readRows(outputs.mapping)).toEqual([0, 0, 0, 1, 2, 0, 2, 1, 3, 0]);
@@ -102,7 +108,7 @@ for (const [backend, getDevice] of [
     graph.add(gpuExpression, {expression: 'bounds.y - bounds.x', output: 'span'});
     const compiled = graph.compile(device, {outputs: {span: {type: 'vector', format: 'float32'}}});
     try {
-      const {outputs, report} = await compiled.runWithReport({});
+      const {outputs, report} = await runGPUGraphWithReport(compiled, {});
       try {
         expect(report.cpuReadbackCount).toBe(0);
         expect(await readRows(outputs.span)).toEqual([12, 21]);

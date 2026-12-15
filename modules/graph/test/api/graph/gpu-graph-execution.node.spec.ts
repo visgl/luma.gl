@@ -6,6 +6,9 @@ import {expect, test, vi} from 'vitest';
 import {Buffer} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {
+  inspectCompiledGPUGraph,
+  runGPUGraphWithReport,
+  explainGPUGraph,
   GPUGraph,
   GPUGraphCompiler,
   type GPUGraphOperationLowering,
@@ -248,17 +251,17 @@ test('inspection and reports separate planned work from submissions and transfer
   const {device, input, compiled} = setup();
   try {
     const submit = vi.spyOn(device, 'submit');
-    expect(compiled.inspect().operations[1]).toMatchObject({
+    expect(inspectCompiledGPUGraph(compiled).operations[1]).toMatchObject({
       reads: ['scratch'],
       writes: ['result']
     });
-    expect(compiled.explain()).toContain('scratch, result');
+    expect(explainGPUGraph(inspectCompiledGPUGraph(compiled))).toContain('scratch, result');
     const execution = compiled.createInvocation({inputs: {input}});
     expect(execution.inspect().memory.nodeOrder).toEqual(['scratch', 'result']);
     expect(submit).not.toHaveBeenCalled();
     execution.destroy();
     execution.outputs.result.destroy();
-    const {outputs, report} = await compiled.runWithReport({inputs: {input}});
+    const {outputs, report} = await runGPUGraphWithReport(compiled, {inputs: {input}});
     try {
       expect(report.submissionCount).toBe(1);
       expect(report.cpuReadbackCount).toBe(0);

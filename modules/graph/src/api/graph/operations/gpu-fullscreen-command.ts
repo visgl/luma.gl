@@ -10,7 +10,7 @@ import {
   type TextureFormatColor,
   type TextureFormatDepthStencil
 } from '@luma.gl/core/api';
-import {scanWGSLInterface} from '@luma.gl/core/wgsl';
+import type {WebGPUDevice} from '@luma.gl/core/webgpu';
 import {RenderKernel} from '../../../kernels/render-kernel';
 import type {
   GPUCommandGraphRenderNode,
@@ -123,7 +123,7 @@ export function lowerFullscreenDraw<Parameters>({
       const shaderLayout =
         fragment &&
         (fragment.shaderLayout ??
-          scanWGSLInterface(fragment.source, {scanVertexAttributes: false}));
+          (device as WebGPUDevice).getShaderLayout(fragment.source, {scanVertexAttributes: false}));
       // Fragment stages outside the WGSL scanner's supported subset require an explicit layout.
       assert(!fragment || shaderLayout);
       const kernel =

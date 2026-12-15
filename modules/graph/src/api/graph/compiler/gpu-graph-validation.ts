@@ -7,7 +7,7 @@ import {BoundGraphOperation} from '../gpu-operation-definition';
 import {GPUExpressionStep} from '../expressions/gpu-expression-step';
 import type {GPUGraph} from '../gpu-graph';
 import {GPUGraphOperationContracts, resolveGPUGraphDeclarations} from './gpu-graph-declarations';
-import {validateGPUOperationContract} from '../gpu-operation-contract';
+import {getGPUOperationValueName, validateGPUOperationContract} from '../gpu-operation-contract';
 import {GPUCompositeOperation, isGPUGraphStep, type GPUGraphEntry} from '../gpu-operation';
 import {GPUConditionalOperation, GPULoopOperation} from '../operations/gpu-control-flow-operation';
 import type {GPUGraphBindings} from './gpu-graph-compiler';
@@ -78,6 +78,53 @@ export function validateGPUGraph(
   return validateResolvedGraph(program, bindings, contracts, device);
 }
 
+/**
+ * WebGL can bind full, single-sample 2D views used exclusively by portable draws.
+ * Keep storage operations, indirect draws and other texture workloads WebGPU-only.
+ * @internal
+ */
+export function supportsWebGLDrawTexture(
+  texture: GPUGraph['textures'][number],
+  operations: readonly GPUGraphEntry[],
+  contracts: GPUGraphOperationContracts
+): boolean {
+  if (
+    (texture.dimension ?? '2d') !== '2d' ||
+    (texture.samples ?? 1) !== 1 ||
+    (texture.mipLevels ?? 1) !== 1
+  )
+    return false;
+  return checkDrawTextureUses(texture.id, operations, contracts) === true;
+}
+
+/** Return undefined for unused textures, false for unsupported consumers, or true for portable draws. */
+function checkDrawTextureUses(
+  texture: string,
+  operations: readonly GPUGraphEntry[],
+  contracts: GPUGraphOperationContracts
+): boolean | undefined {
+  let used = false;
+  for (const operation of operations) {
+    if (operation instanceof GPUCompositeOperation) {
+      const result = checkDrawTextureUses(texture, operation.operations, contracts);
+      if (result === false) return false;
+      used ||= result === true;
+      continue;
+    }
+    for (const use of contracts.get(operation)?.values ?? []) {
+      if (getGPUOperationValueName(use.value) !== texture) continue;
+      if (
+        !isGPUGraphStep(operation) ||
+        operation.type !== 'draw' ||
+        !operation.backendLowerings?.lowerWebGL
+      )
+        return false;
+      used = true;
+    }
+  }
+  return used || undefined;
+}
+
 /** Check concrete bindings and control flow after declaration resolution. @internal */
 export function validateResolvedGraph(
   program: GPUGraph,
@@ -88,7 +135,10 @@ export function validateResolvedGraph(
   const issues: GPUGraphValidationIssue[] = [];
   if (device) {
     for (const texture of program.textures) {
-      if (device.type === 'webgl') {
+      if (
+        device.type === 'webgl' &&
+        !supportsWebGLDrawTexture(texture, program.operations, contracts)
+      ) {
         issues.push({
           level: 'error',
           code: 'unsupported-texture-graph',
@@ -204,14 +254,13 @@ export function validateResolvedGraph(
     const id = 'id' in operation && typeof operation.id === 'string' ? operation.id : undefined;
     if (device && isGPUGraphStep(operation)) {
       const definition =
-        operation instanceof BoundGraphOperation
+        operation instanceof BoundGraphOperation || operation instanceof GPUExpressionStep
           ? operation.definition
           : operation.backendLowerings;
       const key = device.type === 'webgl' ? 'lowerWebGL' : 'lowerWebGPU';
       const implicitWebGL =
         !definition &&
         device.type === 'webgl' &&
-        !(operation instanceof GPUExpressionStep) &&
         operation.type !== 'cpu' &&
         operation.type !== 'composite';
       if ((definition && !definition[key]) || implicitWebGL)

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {expect, it} from 'vitest';
+import {expect, it, vi} from 'vitest';
 import type {Device} from '@luma.gl/core/api';
 import {Model} from '@luma.gl/engine/api';
 import {GLSLShaderAssembler, WGSLShaderAssembler, type ShaderAssembler} from '@luma.gl/shaders';
@@ -81,3 +81,30 @@ function makeWebGPUDevice(): Device {
   });
   return webgpuDevice;
 }
+
+it.each([
+  {debug: true, debugShaders: 'never', enabled: false},
+  {debug: false, debugShaders: 'always', enabled: false},
+  {debug: false, debugShaders: 'never', enabled: true}
+] as const)('Model uses the WGSL cache only outside debug mode ($debug, $debugShaders)', ({
+  debug,
+  debugShaders,
+  enabled
+}) => {
+  const device = makeWebGPUDevice();
+  Object.defineProperty(device, 'props', {value: {...device.props, debug}});
+  const assembler = new WGSLShaderAssembler();
+  const assemble = vi.spyOn(assembler, 'assembleWGSLShader');
+  const model = new AssemblerModel(device, {
+    source: RENDER_SOURCE,
+    shaderAssembler: assembler,
+    debugShaders,
+    vertexCount: 1
+  });
+  try {
+    expect(assemble.mock.calls[0][0].cacheWGSL).toBe(enabled);
+  } finally {
+    model.destroy();
+    device.destroy();
+  }
+});

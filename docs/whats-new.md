@@ -2,6 +2,11 @@
 
 ## Upcoming
 
+- [CanvasContext](./packages/core/api/canvas-context.md) picks up canvas resizes made by
+  other renderers between frames. Attached WebGL overlays no longer need to forward
+  the host's dimensions on every frame. `getCurrentFramebuffer()` now returns `null` for an empty target.
+  [Framebuffer.getViewport()](./packages/core/api/resources/framebuffer.md) returns the full viewport for restoring it after drawing into a subregion.
+
 - [Persistent GPU Graph executables](./packages/graph/api/gpu-graph-executable.md) retain output
   storage and a compiled schedule across frames. Update scalars, rebind compatible resources
   and record computation and drawing in one submission.

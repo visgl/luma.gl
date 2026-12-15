@@ -74,7 +74,9 @@ export function explainGPUGraph(
       lines.push(
         `${stage.location.toUpperCase()} ${stage.operations.join(', ')} · ${stage.reason}`
       );
-    lines.push(...describeFusion(source.fusion));
+    lines.push(...(source.optimizations ?? []), ...describeFusion(source.fusion));
+    for (const output of source.outputs)
+      lines.push(`${output.name} → ${output.location.toUpperCase()}`);
   }
   for (const transfer of source.transfers) {
     const size = 'bytes' in transfer ? ` · ${transfer.bytes} B` : '';

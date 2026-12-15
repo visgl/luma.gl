@@ -58,7 +58,7 @@ Optional `{length, chunkLengths}` constraints are checked without repacking inpu
 ### Fixed shapes and state
 
 A row-wise expression preserves declared vector lengths and chunk boundaries across intermediate
-results. Inspect `compiled.inspect().values` to see which dimensions the compiler knows. For example,
+results. Inspect `inspectCompiledGPUGraph(compiled).values` to see which dimensions the compiler knows. For example,
 declare a vector with `{type: 'vector', format: 'float32', length: 3, chunkLengths: [1, 2]} as const`
 and select its doubled result with the same descriptor. TypeScript infers a result length of `3`.
 The compiler rejects conflicting shapes and any requested dimension it cannot prove. Omit shape

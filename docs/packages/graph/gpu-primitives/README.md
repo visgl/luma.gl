@@ -39,6 +39,8 @@ segment number and an offset for each row. Select the segment number with `.x` a
 it to look up the color. All intermediate values stay on the GPU.
 
 ```ts
+import {runGPUGraphWithReport} from '@luma.gl/graph/api';
+
 import {GPUGraph, gpuExpression, gpuUpload} from '@luma.gl/graph/api';
 import {gpuGather, gpuSegmentMap} from '@luma.gl/graph/gpu-primitives';
 
@@ -55,7 +57,7 @@ graph.add(gpuGather, {input: 'palette', indices: 'indices', output: 'colors'});
 
 const compiled = graph.compile(device, {outputs: {colors: {type: 'vector', format: 'float32x3'}}});
 try {
-  const {outputs, report} = await compiled.runWithReport({});
+  const {outputs, report} = await runGPUGraphWithReport(compiled, {});
   try {
     console.log(outputs.colors.length, report.cpuReadbackCount); // 5, 0
   } finally {

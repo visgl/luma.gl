@@ -126,7 +126,7 @@ export const gpuTraceLaneIndex = {
  *
  * This is construction work, not a per-view query. Applications should execute the containing
  * graph when source partitions change and retain the output for interactive frame graphs. Large
- * builds can use `CompiledGPUCommandGraph.createExecution()` to spread sort stages across frames.
+ * builds can use `createGPUCommandGraphExecution(compiledGraph, budget)` to spread sort stages across frames.
  */
 export class GPUTraceLaneIndexBuilder {
   readonly id: string;

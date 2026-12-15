@@ -33,6 +33,9 @@ fallback.
 | [`gpuUpload`](./gpu-transfer-operations.md#upload) | ✅ | ✅ | Uploads packed vector chunks without merging them. |
 | [`gpuCopy`](./gpu-transfer-operations.md#copy) | ✅ | ⚠️ | WebGL supports vectors. Graph texture copies require WebGPU to preserve mip and layer selection. |
 | [`gpuExpression`](./gpu-expression-operation.md) | ✅ | ✅ | WebGL 2 uses transform feedback. Each distinct input consumes one vertex attribute. |
+| [`gpuExpressionFromAST`](./gpu-expression-operation.md#choosing-an-expression-import) | ✅ | ✅ | Accepts pre-parsed expressions on either device. |
+| [`gpuExpressionWebGPU`](./gpu-expression-operation.md#choosing-an-expression-import) | ✅ | ❌ | Accepts strings and syntax trees on WebGPU. |
+| [`gpuExpressionFromASTWebGPU`](./gpu-expression-operation.md#choosing-an-expression-import) | ✅ | ❌ | Accepts pre-parsed expressions on WebGPU. |
 | [`gpuDrawFullscreen`](./gpu-fullscreen-draw-operation.md) | ✅ | ❌ | Runs a WGSL fragment shader over textures. |
 | [`gpuCompact`](./gpu-compaction-operation.md) | ✅ | ❌ | Compacts unsigned 32-bit values. |
 | [`gpuMultiplyAdd`](./gpu-operation.md#compiler-operations) | ✅ | ❌ | Multiplies a float32 vector by a scalar and adds a vector. |

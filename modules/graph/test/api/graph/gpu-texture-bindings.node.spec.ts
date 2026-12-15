@@ -5,7 +5,7 @@
 import {expect, test, vi} from 'vitest';
 import {Texture, TextureView} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {GPUGraph, gpuCopy, gpuExpression} from '@luma.gl/graph/api';
+import {inspectCompiledGPUGraph, GPUGraph, gpuCopy, gpuExpression} from '@luma.gl/graph/api';
 
 function makeDevice() {
   const device = new NullDevice({});
@@ -51,7 +51,7 @@ test(`texture declarations and preparation are allocation/submission independent
   execution.destroy();
   const scratch = created.find(texture => texture !== execution.outputs.result)!;
   expect(scratch.destroyed).toBe(false);
-  expect(compiled.inspect().cache).toMatchObject({idle: 1, transientBytes: 64});
+  expect(inspectCompiledGPUGraph(compiled).cache).toMatchObject({idle: 1, transientBytes: 64});
   compiled.clearCache();
   expect(scratch.destroyed).toBe(true);
   expect(execution.outputs.result.destroyed).toBe(false);
@@ -87,11 +87,11 @@ test('idle texture bytes follow overlapping leases, replacement and cache cleari
       outputTargets: {result: otherTarget}
     });
     try {
-      expect(compiled.inspect().cache).toMatchObject({idle: 1, transientBytes: 16});
+      expect(inspectCompiledGPUGraph(compiled).cache).toMatchObject({idle: 1, transientBytes: 16});
       second.destroy();
-      expect(compiled.inspect().cache).toMatchObject({idle: 2, transientBytes: 80});
+      expect(inspectCompiledGPUGraph(compiled).cache).toMatchObject({idle: 2, transientBytes: 80});
       first.destroy();
-      expect(compiled.inspect().cache).toMatchObject({
+      expect(inspectCompiledGPUGraph(compiled).cache).toMatchObject({
         idle: 2,
         transientBytes: 80,
         capacityEvictions: 0
@@ -105,13 +105,17 @@ test('idle texture bytes follow overlapping leases, replacement and cache cleari
       outputTargets: {result: largeTarget}
     });
     try {
-      expect(compiled.inspect().cache).toMatchObject({hits: 1, idle: 1, transientBytes: 16});
+      expect(inspectCompiledGPUGraph(compiled).cache).toMatchObject({
+        hits: 1,
+        idle: 1,
+        transientBytes: 16
+      });
       compiled.clearCache();
-      expect(compiled.inspect().cache).toMatchObject({idle: 0, transientBytes: 0});
+      expect(inspectCompiledGPUGraph(compiled).cache).toMatchObject({idle: 0, transientBytes: 0});
     } finally {
       reused.destroy();
     }
-    expect(compiled.inspect().cache).toMatchObject({idle: 1, transientBytes: 64});
+    expect(inspectCompiledGPUGraph(compiled).cache).toMatchObject({idle: 1, transientBytes: 64});
   } finally {
     compiled.destroy();
     for (const texture of [small, large, smallTarget, largeTarget, otherTarget]) texture.destroy();

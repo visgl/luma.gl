@@ -84,7 +84,7 @@ export function makeScatter(device: Device) {
           inputs,
           attachments: {colorAttachments: [resources.createTextureView(target)]},
           compile: () => {
-            const model = new Model(device, {
+            return Model.createRenderExecutable(device, inputs, {
               source: `struct VertexOutput { @builtin(position) position: vec4f, @location(0) color: f32 };
 @vertex fn vertexMain(@builtin(vertex_index) index: u32, @location(0) colorValue: f32) -> VertexOutput {
   let point = vec2f(f32(index % 64u), f32(index / 64u));
@@ -108,19 +108,11 @@ void main() { result = vec4(color,0.,0.,1.); }`,
               topology: 'point-list',
               vertexCount: ROW_COUNT,
               colorAttachmentFormats: ['rgba8unorm'],
-              bufferLayout: inputs.bufferLayout,
               shaderLayout: {
                 attributes: [{name: 'colorValue', location: 0, type: 'f32'}],
                 bindings: []
               }
             });
-            return {
-              encode: context => {
-                inputs.apply(model, context);
-                model.draw(context.renderPass);
-              },
-              destroy: () => model.destroy()
-            };
           }
         }
       ];

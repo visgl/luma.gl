@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUGraphOperationLoweringContext} from './compiler/gpu-graph-lowering';
+import type {
+  acceptsStridedRows,
+  GPUGraphOperationLoweringContext
+} from './compiler/gpu-graph-lowering';
 import type {GPUCommandGraphEntry} from './commands/gpu-command-node';
 import type {GPUGraphOperationContract} from './gpu-operation-contract';
 import type {GPUCommandGraph} from './commands/gpu-command-graph';
@@ -51,6 +54,8 @@ export type GPUGraphOperationMetadata = {
  * through GPUGraphCompiler. Concrete primitives construct execution nodes explicitly.
  */
 export interface GPUGraphStep {
+  /** @internal Accept strided rows on all inputs or only the named streams. */
+  readonly [acceptsStridedRows]?: true | ReadonlySet<string>;
   /** @internal Implementations shared by every occurrence of the configured definition. */
   readonly backendLowerings?: ConfiguredLowerings;
   /** Identifier for this configured occurrence in the semantic graph. */

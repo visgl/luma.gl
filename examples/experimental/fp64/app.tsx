@@ -900,7 +900,8 @@ function renderVisualization(
   const framebuffer = visualization.presentationContext.getCurrentFramebuffer({
     depthStencilFormat: false
   });
-  const [width, height] = visualization.presentationContext.getDrawingBufferSize();
+  if (!framebuffer) return;
+  const {width, height} = framebuffer;
   const aspectRatio = width / Math.max(height, 1);
   const centerX = zoomPreset.centerX;
   const centerY = zoomPreset.centerY;

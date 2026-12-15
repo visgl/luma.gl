@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {supportsWebGLDrawTexture} from './compiler/gpu-graph-validation';
 import {GPUGraphExecutable} from './gpu-graph-executable';
 import {GPUExecutableParameters} from './execution/gpu-executable-parameters';
 import {graphDispose} from '../../utils/graph-dispose';
@@ -33,7 +34,7 @@ import {
   type GPUGraphStateBindings,
   type GPUGraphStateOptions
 } from './gpu-graph-state';
-import {GPUExpressionStep} from './expressions/gpu-expression-step';
+import {expressionPlanner, type GPUExpressionStep} from './expressions/gpu-expression-step';
 import {
   GPUExpressionProgram,
   type GPUExpressionInvocation,
@@ -41,18 +42,19 @@ import {
   type GPUGraphExecutionBindings,
   type GPUGraphRunOptions
 } from './compiler/gpu-expression-plan';
-import {planStateUpdate} from './compiler/gpu-state-update';
-import {planExpressionFusion} from './compiler/gpu-expression-fusion';
+import type {planStateUpdate} from './compiler/gpu-state-update';
+import type {planExpressionFusion} from './compiler/gpu-expression-fusion';
 import type {GPUExpressionKernel} from './expressions/gpu-expression-kernel';
 import {GPUFullscreenDrawStep} from './operations/gpu-fullscreen-draw-step';
 import type {GPUShaderPassKernel} from './operations/gpu-shader-pass-kernel';
 import {
-  inspectExecutionPlan,
+  type inspectExecutionPlan,
   type GPUGraphExecutionReport,
   type GPUGraphInvocationPlan,
   type GPUGraphExecutionPlan
 } from './diagnostics/gpu-execution-report';
 import {GPUUploadOperation} from './operations/gpu-transfer-operation';
+import {executeGraph} from './execution/execute-graph';
 import {GPUCPUExecution} from './execution/gpu-cpu-execution';
 
 import {
@@ -63,9 +65,9 @@ import {
 import type {GPUGraphValueDescriptor, GPUGraphVectorDescriptor} from './gpu-graph-value';
 
 /** Logical names mapped to input descriptors. */
-type InputSchema = Record<string, GPUGraphValueDescriptor>;
+export type InputSchema = Record<string, GPUGraphValueDescriptor>;
 /** Mutable vector declarations indexed by state name. */
-type StateSchema = Record<string, GPUGraphVectorDescriptor>;
+export type StateSchema = Record<string, GPUGraphVectorDescriptor>;
 /** Runtime binding for a declared input, excluding host vectors for synchronous preparation. */
 type InputBinding<Descriptor, AllowCPU> =
   Descriptor extends GPUGraphVectorDescriptor<infer Format>
@@ -93,6 +95,9 @@ export type GPUGraphBindingsFor<
       (string extends keyof State
         ? {state?: GPUGraphStateBindings | GPUGraphState}
         : {state: StateBindings<State> | GPUGraphState<StateBindings<State>>});
+
+/** @internal Attach cache and optimization metadata only when a plan is requested. */
+export const inspectGraph = Symbol();
 
 /** Reusable WebGPU program. Returned output vectors belong to the caller. */
 export class CompiledGPUGraph<
@@ -150,7 +155,19 @@ export class CompiledGPUGraph<
     this.checkDevice();
     this.program = new GPUExpressionProgram(source, options);
     if (device.type === 'webgl') {
-      if (this.program.textures.length)
+      // Check before fusion can eliminate a WebGPU-only producer.
+      if (this.program.expressions.some(plan => !plan.operation.definition.lowerWebGL))
+        throw new Error('Expression requires WebGPU');
+      if (
+        this.program.textures.some(
+          texture =>
+            !supportsWebGLDrawTexture(
+              texture,
+              this.program.bindingOperations,
+              this.program.operationContracts
+            )
+        )
+      )
         throw new Error('GPUGraph texture execution requires WebGPU');
     }
     this.stageLowerings = lowerings ?? options.lowerings ?? [];
@@ -161,14 +178,25 @@ export class CompiledGPUGraph<
     this.maxCachedTransientBytes = options.maxCachedTransientBytes ?? Number.MAX_SAFE_INTEGER;
     if (!Number.isSafeInteger(this.maxCachedTransientBytes) || this.maxCachedTransientBytes < 0)
       throw new Error('Invalid transient cache budget');
-    this.fusion = planExpressionFusion(
-      this.program,
-      this.fuseExpressions,
-      device.limits.maxStorageBuffersPerShaderStage,
-      this.stageLowerings.length > 0
-    );
-    if (device.type === 'webgpu' && !this.stageLowerings.length) {
-      this.stateUpdate = planStateUpdate(this.program);
+    // All expression definitions share the same planner, including mixed operation graphs.
+    const planner = this.program.expressions[0]?.operation.definition[expressionPlanner];
+    this.fusion = planner
+      ? planner.planExpressionFusion(
+          this.program,
+          this.fuseExpressions,
+          device.limits.maxStorageBuffersPerShaderStage,
+          this.stageLowerings.length > 0
+        )
+      : {
+          operations: this.program.operations,
+          plans: [],
+          decisions: [],
+          removed: new Set<string>(),
+          changes: [],
+          eliminated: []
+        };
+    if (planner && device.type === 'webgpu' && !this.stageLowerings.length) {
+      this.stateUpdate = planner.planStateUpdate(this.program);
     }
     this.compiler = new GPUGraphCompiler(device, [
       ...(lowerings ?? options.lowerings ?? []),
@@ -203,23 +231,7 @@ export class CompiledGPUGraph<
       }
     ]);
     if (this.program.requiresCPUExecution) {
-      this.cpuExecution = new GPUCPUExecution(
-        device,
-        this.program,
-        (source, outputs, contracts) =>
-          new CompiledGPUGraph<Record<string, GPUVector>>(
-            device,
-            source,
-            {
-              outputs,
-              fuseExpressions: this.fuseExpressions,
-              maxCachedExecutables: this.maxCachedExecutables,
-              maxCachedTransientBytes: this.maxCachedTransientBytes,
-              [compiledOperationContracts]: contracts
-            },
-            lowerings ?? options.lowerings
-          )
-      );
+      this.cpuExecution = this.createCPUExecution();
       return;
     }
     validateBackendOperations(
@@ -231,7 +243,7 @@ export class CompiledGPUGraph<
       for (const plan of this.stateUpdate ? [this.stateUpdate] : this.fusion.plans)
         this.kernels.set(
           plan.operation,
-          new plan.operation.definition[device.type === 'webgl' ? 'lowerWebGL' : 'lowerWebGPU'](
+          new plan.operation.definition[device.type === 'webgl' ? 'lowerWebGL' : 'lowerWebGPU']!(
             device,
             this.program,
             plan
@@ -274,12 +286,12 @@ export class CompiledGPUGraph<
     supplied: GPUGraphBindingsFor<Outputs, Inputs, State>,
     options: GPUGraphRunOptions<Outputs> = {}
   ): Promise<Outputs> {
-    return this.execute(supplied, options);
+    return this[executeGraph](supplied, options);
   }
 
   /** Inspect logical stages without allocating or binding resources. */
-  inspect(): GPUGraphExecutionPlan {
-    const plan = inspectExecutionPlan(this.program);
+  [inspectGraph](describe: typeof inspectExecutionPlan): GPUGraphExecutionPlan {
+    const plan = describe(this.program);
     plan.cache = {
       ...this.cacheCounters,
       capacity: this.maxCachedExecutables,
@@ -292,53 +304,28 @@ export class CompiledGPUGraph<
     return plan;
   }
 
-  /** Format the logical plan for logging. */
-  explain(): string {
-    const plan = this.inspect();
-    return [
-      ...plan.stages.map(
-        (stage, index) =>
-          `Stage ${index} ${stage.location.toUpperCase()} — ${stage.operations.join(', ')} (${stage.reason})`
-      ),
-      ...(plan.optimizations ?? []),
-      ...(plan.fusion ?? []).map(
-        pair =>
-          `${pair.producer} → ${pair.consumer} · ${pair.fused ? 'fused' : 'separate'} (${pair.reason})`
-      ),
-      ...plan.transfers.map(
-        transfer => `${transfer.direction} ${transfer.name} (${transfer.reason})`
-      ),
-      ...plan.outputs.map(output => `${output.name} → ${output.location.toUpperCase()}`)
-    ].join('\n');
+  private createCPUExecution(): GPUCPUExecution {
+    return new GPUCPUExecution(
+      this.device,
+      this.program,
+      (source, outputs, contracts) =>
+        new CompiledGPUGraph<Record<string, GPUVector>>(
+          this.device,
+          source,
+          {
+            outputs,
+            fuseExpressions: this.fuseExpressions,
+            maxCachedExecutables: this.maxCachedExecutables,
+            maxCachedTransientBytes: this.maxCachedTransientBytes,
+            [compiledOperationContracts]: contracts
+          },
+          this.stageLowerings
+        )
+    );
   }
 
-  /** Collect per-invocation diagnostics. GPU timing can introduce synchronization. */
-  async runWithReport(
-    supplied: GPUGraphBindingsFor<Outputs, Inputs, State>,
-    options: GPUGraphRunOptions<Outputs> & {gpuTiming?: boolean} = {}
-  ): Promise<{outputs: Outputs; report: GPUGraphExecutionReport}> {
-    const start = performance.now();
-    const report: GPUGraphExecutionReport = {
-      plan: this.inspect(),
-      stages: [],
-      transfers: [],
-      submissionCount: 0,
-      commandGraphCompilationCount: 0,
-      cpuReadbackCount: 0,
-      uploadCount: 0,
-      elapsedMilliseconds: 0
-    };
-    const {gpuTiming, ...runOptions} = options;
-    const outputs = await this.execute(supplied, runOptions, report, gpuTiming);
-    report.elapsedMilliseconds = performance.now() - start;
-    report.cpuReadbackCount = report.transfers.filter(
-      transfer => transfer.direction === 'readback'
-    ).length;
-    report.uploadCount = report.transfers.length - report.cpuReadbackCount;
-    return {outputs, report};
-  }
-
-  private async execute(
+  /** @internal Execute with optional instrumentation supplied by the reporting helper. */
+  async [executeGraph](
     supplied: GPUGraphBindingsFor<Outputs, Inputs, State>,
     options: GPUGraphRunOptions<Outputs>,
     report?: GPUGraphExecutionReport,
@@ -351,24 +338,7 @@ export class CompiledGPUGraph<
     const useCPU =
       this.program.requiresCPUExecution ||
       Object.values(bindings).some(value => value instanceof CPUVector);
-    if (!this.cpuExecution && useCPU)
-      this.cpuExecution = new GPUCPUExecution(
-        this.device,
-        this.program,
-        (source, outputs, contracts) =>
-          new CompiledGPUGraph<Record<string, GPUVector>>(
-            this.device,
-            source,
-            {
-              outputs,
-              fuseExpressions: this.fuseExpressions,
-              maxCachedExecutables: this.maxCachedExecutables,
-              maxCachedTransientBytes: this.maxCachedTransientBytes,
-              [compiledOperationContracts]: contracts
-            },
-            this.stageLowerings
-          )
-      );
+    if (!this.cpuExecution && useCPU) this.cpuExecution = this.createCPUExecution();
     if (useCPU && this.cpuExecution) {
       // Dynamic CPU outputs are owned by the invocation, not caller-provided targets.
       assert(

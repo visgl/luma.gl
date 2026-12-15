@@ -179,6 +179,11 @@ const browserBenchmarkTestPatterns = [
   'modules/graph/test/gpu-project/projection-table-performance.spec.ts',
   'modules/graph/test/gpu-project/projection-program-benchmark.spec.ts'
 ];
+// The executable suite also runs a short correctness pass with ordinary browser tests.
+const benchmarkIncludes = [
+  ...browserBenchmarkTestPatterns,
+  'modules/graph/test/api/graph/gpu-executable-benchmark.spec.ts'
+];
 const runBrowserBenchmarks = process.env.LUMA_TEST_BROWSER_BENCHMARKS === 'true';
 const browserTestGroup = getBrowserTestGroup(process.env.LUMA_TEST_BROWSER_GROUP);
 const browserIncludePatterns = browserTestGroup === 'render-conformance'
@@ -222,6 +227,7 @@ const vitestConfig = getVitestConfig({
     args: launchArguments
   },
   overrides: {
+    define: {'process.env.LUMA_TEST_BROWSER_BENCHMARKS': JSON.stringify(String(runBrowserBenchmarks))},
     // Keep Deck and its published 9.x shader dependency in Vite's graph so their core
     // imports resolve to the same workspace runtime. This does not alias the old shader package.
     ssr: {noExternal: ['@deck.gl/core', '@deck.gl/layers', '@luma.gl/shadertools']},
@@ -269,7 +275,7 @@ const vitestConfig = getVitestConfig({
         fileParallelism: false,
         setupFiles: ['./test/utils/browser-process-shim.mjs'],
         include: runBrowserBenchmarks
-          ? browserBenchmarkTestPatterns
+          ? benchmarkIncludes
           : browserIncludePatterns,
         exclude: runBrowserBenchmarks ? excludePatterns : browserExcludePatterns
       }
@@ -286,7 +292,7 @@ const vitestConfig = getVitestConfig({
         fileParallelism: false,
         setupFiles: ['./test/utils/browser-process-shim.mjs'],
         include: runBrowserBenchmarks
-          ? browserBenchmarkTestPatterns
+          ? benchmarkIncludes
           : browserIncludePatterns,
         exclude: runBrowserBenchmarks ? excludePatterns : browserExcludePatterns
       }

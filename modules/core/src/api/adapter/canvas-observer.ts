@@ -31,17 +31,17 @@ export class CanvasObserver {
   /** Observer options and event callbacks. */
   readonly props: CanvasObserverProps;
 
-  private _resizeObserver: ResizeObserver | undefined;
-  private _intersectionObserver: IntersectionObserver | undefined;
-  private _observeDevicePixelRatioTimeout: ReturnType<typeof setTimeout> | null = null;
-  private _observeDevicePixelRatioMediaQuery: MediaQueryList | null = null;
-  private readonly _handleDevicePixelRatioChange = () => this._refreshDevicePixelRatio();
-  private _trackPositionInterval: ReturnType<typeof setInterval> | null = null;
-  private _started = false;
+  #resizeObserver: ResizeObserver | undefined;
+  #intersectionObserver: IntersectionObserver | undefined;
+  #observeDevicePixelRatioTimeout: ReturnType<typeof setTimeout> | null = null;
+  #observeDevicePixelRatioMediaQuery: MediaQueryList | null = null;
+  readonly #handleDevicePixelRatioChange = () => this.#refreshDevicePixelRatio();
+  #trackPositionInterval: ReturnType<typeof setInterval> | null = null;
+  #started = false;
 
   /** Whether the DOM observers and polling loops have been started. */
   get started(): boolean {
-    return this._started;
+    return this.#started;
   }
 
   /**
@@ -55,102 +55,82 @@ export class CanvasObserver {
 
   /** Starts DOM observation and optional position polling. */
   start(): void {
-    if (this._started || !this.props.canvas) {
+    if (this.#started || !this.props.canvas) {
       return;
     }
 
-    this._started = true;
-    this._intersectionObserver ||= new IntersectionObserver(entries =>
-      this.props.onIntersection(entries)
-    );
-    this._resizeObserver ||= new ResizeObserver(entries => this.props.onResize(entries));
+    this.#started = true;
+    this.#intersectionObserver ||= new IntersectionObserver(this.props.onIntersection);
+    this.#resizeObserver ||= new ResizeObserver(this.props.onResize);
 
-    this._intersectionObserver.observe(this.props.canvas);
+    this.#intersectionObserver.observe(this.props.canvas);
     const box = this.props.resizeObserverBox;
     try {
-      this._resizeObserver.observe(this.props.canvas, {box});
+      this.#resizeObserver.observe(this.props.canvas, {box});
     } catch {
-      this._resizeObserver.observe(this.props.canvas, {box: 'content-box'});
+      this.#resizeObserver.observe(this.props.canvas, {box: 'content-box'});
     }
 
-    this._observeDevicePixelRatioTimeout = setTimeout(() => this._refreshDevicePixelRatio(), 0);
+    this.#observeDevicePixelRatioTimeout = setTimeout(this.#handleDevicePixelRatioChange, 0);
 
     if (this.props.trackPosition) {
-      this._trackPosition();
+      this.#trackPositionInterval = setInterval(() => {
+        if (this.#started) this.props.onPositionChange();
+      }, 100);
     }
   }
 
   /** Stops DOM observation, media-query listeners, and position polling. */
   stop(): void {
-    if (!this._started) {
+    if (!this.#started) {
       return;
     }
 
-    this._started = false;
+    this.#started = false;
 
-    if (this._observeDevicePixelRatioTimeout) {
-      clearTimeout(this._observeDevicePixelRatioTimeout);
-      this._observeDevicePixelRatioTimeout = null;
+    if (this.#observeDevicePixelRatioTimeout) {
+      clearTimeout(this.#observeDevicePixelRatioTimeout);
+      this.#observeDevicePixelRatioTimeout = null;
     }
 
-    if (this._observeDevicePixelRatioMediaQuery) {
-      this._observeDevicePixelRatioMediaQuery.removeEventListener(
+    if (this.#observeDevicePixelRatioMediaQuery) {
+      this.#observeDevicePixelRatioMediaQuery.removeEventListener(
         'change',
-        this._handleDevicePixelRatioChange
+        this.#handleDevicePixelRatioChange
       );
-      this._observeDevicePixelRatioMediaQuery = null;
+      this.#observeDevicePixelRatioMediaQuery = null;
     }
 
-    if (this._trackPositionInterval) {
-      clearInterval(this._trackPositionInterval);
-      this._trackPositionInterval = null;
+    if (this.#trackPositionInterval) {
+      clearInterval(this.#trackPositionInterval);
+      this.#trackPositionInterval = null;
     }
 
-    this._resizeObserver?.disconnect();
-    this._intersectionObserver?.disconnect();
+    this.#resizeObserver?.disconnect();
+    this.#intersectionObserver?.disconnect();
   }
 
   /** Reports the current device pixel ratio and arms the media query for its next change. */
-  private _refreshDevicePixelRatio(): void {
-    if (!this._started) {
+  #refreshDevicePixelRatio(): void {
+    if (!this.#started) {
       return;
     }
 
     this.props.onDevicePixelRatioChange();
+    // The callback may have destroyed the surface.
+    if (!this.#started) return;
 
-    this._observeDevicePixelRatioMediaQuery?.removeEventListener(
+    this.#observeDevicePixelRatioMediaQuery?.removeEventListener(
       'change',
-      this._handleDevicePixelRatioChange
+      this.#handleDevicePixelRatioChange
     );
-    this._observeDevicePixelRatioMediaQuery = matchMedia(
+    this.#observeDevicePixelRatioMediaQuery = matchMedia(
       `(resolution: ${window.devicePixelRatio}dppx)`
     );
-    this._observeDevicePixelRatioMediaQuery.addEventListener(
+    this.#observeDevicePixelRatioMediaQuery.addEventListener(
       'change',
-      this._handleDevicePixelRatioChange,
+      this.#handleDevicePixelRatioChange,
       {once: true}
     );
-  }
-
-  /**
-   * Starts periodic position callbacks while the observer remains active.
-   *
-   * @param intervalMs - Poll interval in milliseconds.
-   */
-  private _trackPosition(intervalMs: number = 100): void {
-    if (this._trackPositionInterval) {
-      return;
-    }
-
-    this._trackPositionInterval = setInterval(() => {
-      if (!this._started) {
-        if (this._trackPositionInterval) {
-          clearInterval(this._trackPositionInterval);
-          this._trackPositionInterval = null;
-        }
-      } else {
-        this.props.onPositionChange();
-      }
-    }, intervalMs);
   }
 }

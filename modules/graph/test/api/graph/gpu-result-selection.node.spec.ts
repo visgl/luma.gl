@@ -6,6 +6,7 @@ import {expect, expectTypeOf, test, vi} from 'vitest';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import type {Device, Texture, TextureView} from '@luma.gl/core/api';
 import {
+  runGPUGraphWithReport,
   GPUGraph,
   type GPUGraphOperation,
   type GPUGraphEntry,
@@ -282,7 +283,7 @@ export function checkFixedSchema(
   });
   const inputs = {values, scale: 2};
   compiled.run({inputs, outputTargets: {result: values}});
-  compiled.runWithReport({inputs: {values: host, scale: 2}});
+  runGPUGraphWithReport(compiled, {inputs: {values: host, scale: 2}});
   compiled.createInvocation({inputs});
   const executable = compiled.instantiate({inputs});
   const persistent: GPUVector<'float32'> = executable.outputs.result;
@@ -305,7 +306,7 @@ export function checkFixedSchema(
   // @ts-expect-error Unknown input.
   compiled.run({inputs: {...inputs, extra: values}});
   // @ts-expect-error Missing scalar.
-  compiled.runWithReport({inputs: {values}});
+  runGPUGraphWithReport(compiled, {inputs: {values}});
   // @ts-expect-error Scalar values must be numbers.
   compiled.createInvocation({inputs: {values, scale: '2'}});
   // @ts-expect-error Wrong format.
