@@ -52,7 +52,7 @@ Optional WebGPU presentation texture format. Use rgba16float for HDR presentatio
 
 ### colorSpace?[​](#colorspace "Direct link to colorSpace?")
 
-> `optional` **colorSpace?**: `"srgb"` | `"display-p3"`
+> `optional` **colorSpace?**: `"srgb"` | `"display-p3"` | `"srgb-linear"` | `"display-p3-linear"`
 
 Defined in: [modules/core/src/api/adapter/canvas-surface.ts:46](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/canvas-surface.ts#L46)
 

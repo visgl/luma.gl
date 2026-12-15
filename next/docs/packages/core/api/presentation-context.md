@@ -80,20 +80,20 @@ Because of this design, WebGL presentation contexts are sequential and require t
 
 `PresentationContextProps` is currently the same type as `CanvasContextProps`.
 
-| Property           | Type                                                 | Description                                                                  |
-| ------------------ | ---------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `autoResize?`      | `boolean`                                            | Whether to resize the tracked drawing buffer when canvas size changes        |
-| `useDevicePixels?` | `boolean \| number`                                  | Whether to size the drawing buffer from device pixels or a fixed pixel ratio |
-| `width?`           | `number`                                             | Width in pixels of a newly created destination canvas                        |
-| `height?`          | `number`                                             | Height in pixels of a newly created destination canvas                       |
-| `canvas?`          | `HTMLCanvasElement` \| `OffscreenCanvas` \| `string` | Destination canvas to present into                                           |
-| `container?`       | `HTMLElement` \| `string`                            | Parent DOM element for a newly created destination canvas                    |
-| `visible?`         | `boolean`                                            | Visibility for a newly created destination canvas                            |
-| `alphaMode?`       | `'opaque' \| 'premultiplied'`                        | Canvas alpha mode metadata                                                   |
-| `colorSpace?`      | `'srgb' \| 'display-p3'`                             | Presentation color space                                                     |
-| `colorFormat?`     | `'rgba8unorm' \| 'bgra8unorm' \| 'rgba16float'`      | Requested WebGPU presentation texture format                                 |
-| `toneMapping?`     | `'standard' \| 'extended'`                           | Whether WebGPU presentation preserves HDR luminance                          |
-| `trackPosition?`   | `boolean`                                            | Whether to track destination canvas position                                 |
+| Property           | Type                                                             | Description                                                                                                                                                                                                                   |
+| ------------------ | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `autoResize?`      | `boolean`                                                        | Whether to resize the tracked drawing buffer when canvas size changes                                                                                                                                                         |
+| `useDevicePixels?` | `boolean \| number`                                              | Whether to size the drawing buffer from device pixels or a fixed pixel ratio                                                                                                                                                  |
+| `width?`           | `number`                                                         | Width in pixels of a newly created destination canvas                                                                                                                                                                         |
+| `height?`          | `number`                                                         | Height in pixels of a newly created destination canvas                                                                                                                                                                        |
+| `canvas?`          | `HTMLCanvasElement` \| `OffscreenCanvas` \| `string`             | Destination canvas to present into                                                                                                                                                                                            |
+| `container?`       | `HTMLElement` \| `string`                                        | Parent DOM element for a newly created destination canvas                                                                                                                                                                     |
+| `visible?`         | `boolean`                                                        | Visibility for a newly created destination canvas                                                                                                                                                                             |
+| `alphaMode?`       | `'opaque' \| 'premultiplied'`                                    | Canvas alpha mode metadata                                                                                                                                                                                                    |
+| `colorSpace?`      | `'srgb' \| 'display-p3' \| 'srgb-linear' \| 'display-p3-linear'` | Presentation color space. Use `rgba16float` and linear shader output for [linear WebGPU color spaces](https://developer.chrome.com/blog/new-in-webgpu-155-156). Older browsers can reject these values at configuration time. |
+| `colorFormat?`     | `'rgba8unorm' \| 'bgra8unorm' \| 'rgba16float'`                  | Requested WebGPU presentation texture format                                                                                                                                                                                  |
+| `toneMapping?`     | `'standard' \| 'extended'`                                       | Whether WebGPU presentation preserves HDR luminance                                                                                                                                                                           |
+| `trackPosition?`   | `boolean`                                                        | Whether to track destination canvas position                                                                                                                                                                                  |
 
 ## Fields[​](#fields "Direct link to Fields")
 
