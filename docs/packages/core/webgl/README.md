@@ -102,7 +102,6 @@ extensions. A `+` means all listed requirements must be met.
 | `norm16-renderable-webgl` | `norm16-webgl` |
 | `snorm16-renderable-webgl` | `norm16-webgl` + `EXT_render_snorm` |
 | `float32-filterable` | `OES_texture_float_linear` |
-| `float16-filterable-webgl` | `OES_texture_half_float_linear` |
 | `texture-filterable-anisotropic-webgl` | `EXT_texture_filter_anisotropic` |
 | `texture-blend-float-webgl` | `EXT_float_blend` |
 | `texture-compression-bc` | `WEBGL_compressed_texture_s3tc` + `WEBGL_compressed_texture_s3tc_srgb` + `EXT_texture_compression_rgtc` + `EXT_texture_compression_bptc` |

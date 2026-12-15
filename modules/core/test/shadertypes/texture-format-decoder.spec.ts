@@ -122,6 +122,30 @@ it('preserves the feature required for linear float filtering', () => {
     expect(textureFormatDecoder.getCapabilities(format).filter).toBe('float32-filterable');
   }
   for (const format of ['r16float', 'rg16float', 'rgba16float'] as const) {
-    expect(textureFormatDecoder.getCapabilities(format).filter).toBe('float16-filterable-webgl');
+    expect(textureFormatDecoder.getCapabilities(format).filter).toBe(true);
+  }
+});
+
+it('checks render features independently of float filtering', () => {
+  const device = new NullDevice({});
+  const renderDevice = new NullDevice({});
+  try {
+    renderDevice.features = new DeviceFeatures(
+      ['float16-renderable-webgl', 'float32-renderable-webgl'],
+      {}
+    );
+    for (const format of ['rgba16float', 'rgba32float'] as const) {
+      expect(device.isTextureFormatRenderable(format)).toBe(false);
+      expect(renderDevice.isTextureFormatRenderable(format)).toBe(true);
+      expect(renderDevice.isTextureFormatFilterable(format)).toBe(format === 'rgba16float');
+    }
+    expect(textureFormatDecoder.getCapabilities('rgba8snorm').render).toBe(
+      'snorm8-renderable-webgl'
+    );
+    expect(textureFormatDecoder.getCapabilities('depth32float').render).toBe(false);
+    expect(textureFormatDecoder.getCapabilities('bc1-rgba-unorm').render).toBe(false);
+  } finally {
+    device.destroy();
+    renderDevice.destroy();
   }
 });

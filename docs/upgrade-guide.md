@@ -1,5 +1,11 @@
 # Upgrading
 
+## Float texture capabilities
+
+Remove checks for `float16-filterable-webgl`. WebGL 2 and WebGPU both support linear filtering of 16-bit float textures.
+Use `device.isTextureFormatRenderable("rgba16float")` to check whether you can render to a half-float texture.
+For 32-bit float textures, continue to check filtering separately with `device.isTextureFormatFilterable("rgba32float")`.
+
 ## GPU Graph budgeting and diagnostics
 
 Import the helpers you use from `@luma.gl/graph/api`. The following instance methods have been removed so ordinary graph runs can omit their implementations.

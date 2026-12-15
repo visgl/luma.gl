@@ -29,7 +29,6 @@ it('WebGLDevice filters 16-bit float formats without a WebGL 1 extension', async
 
   try {
     // OpenGL ES 3.0 makes 16-bit float formats filterable in the core specification.
-    expect(device.features.has('float16-filterable-webgl')).toBe(true);
     for (const format of ['r16float', 'rg16float', 'rgba16float'] as const) {
       expect(device.getTextureFormatCapabilities(format).filter, format).toBe(true);
     }

@@ -776,10 +776,8 @@ describe('SceneRenderer', () => {
       const glassModel = renderer.draws[1].scene.surfaces[1].model;
       const captureTexture = glassModel.shaderInputs.getBindingValues()
         .pbr_transmissionFramebufferSampler as Texture;
-      // The capture uses rgba16float only when the device can filter it linearly.
-      const floatColor = device.getTextureFormatCapabilities('rgba16float');
-      const captureFormat = floatColor.render && floatColor.filter ? 'rgba16float' : 'rgba8unorm';
-      expect(captureTexture).toMatchObject({width: 8, height: 8, format: captureFormat});
+      // The null device can filter rgba16float but cannot render to it.
+      expect(captureTexture).toMatchObject({width: 8, height: 8, format: 'rgba8unorm'});
       const captureModel = renderer.draws[0].scene.surfaces[0].model;
       expect(captureModel).not.toBe(opaqueModel);
       expect(captureModel.shaderInputs.getUniformValues().pbrScene).toMatchObject({

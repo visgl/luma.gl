@@ -367,7 +367,6 @@ export type WebGLDeviceFeature =
   | 'snorm16-renderable-webgl'
 
   // texture filtering
-  | 'float16-filterable-webgl'
   | 'texture-filterable-anisotropic-webgl'
 
   // texture storage bindings

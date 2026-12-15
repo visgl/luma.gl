@@ -55,9 +55,6 @@ export const TEXTURE_FEATURES: Partial<Record<DeviceFeature, TextureFeatureDefin
   'snorm16-renderable-webgl': {features: ['norm16-webgl'], extensions: [EXT_render_snorm]},
 
   'float32-filterable': {extensions: ['OES_texture_float_linear']},
-  // WebGL 2 (OpenGL ES 3.0) filters 16-bit float formats without an extension.
-  // OES_texture_half_float_linear is a WebGL 1 extension and WebGL 2 contexts do not expose it.
-  'float16-filterable-webgl': {},
   'texture-filterable-anisotropic-webgl': {extensions: ['EXT_texture_filter_anisotropic']},
 
   'texture-blend-float-webgl': {extensions: ['EXT_float_blend']},

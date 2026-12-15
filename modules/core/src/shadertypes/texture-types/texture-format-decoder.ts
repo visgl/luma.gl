@@ -147,7 +147,9 @@ function getTextureFormatCapabilities(format: TextureFormat): TextureFormatCapab
   const isCompressed = Boolean(formatInfo?.compressed);
 
   // Only uncompressed color formats can be used as color-renderable attachments.
-  formatCapabilities.render &&= !isDepthStencil && !isCompressed;
+  if (isDepthStencil || isCompressed) {
+    formatCapabilities.render = false;
+  }
   // signed and integer formats are not filterable
   if (isDepthStencil || isSigned || isInteger || isWebGLSpecific) {
     formatCapabilities.filter = false;
