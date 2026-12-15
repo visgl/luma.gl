@@ -6,7 +6,7 @@ import {expect, it, vi} from 'vitest';
 import type {CanvasContextProps, PresentationContextProps} from '@luma.gl/core/api';
 import {CanvasContext, PresentationContext, Framebuffer} from '@luma.gl/core/api';
 import {isBrowser} from 'probe.gl/env';
-import {getTestDevices, getWebGLTestDevice} from '@luma.gl/core/test-utils';
+import {getTestDevices, getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 /** Mock CanvasContext */
 class TestCanvasContext extends CanvasContext {
@@ -1219,4 +1219,53 @@ it('WebGLCanvasContext#cssToDeviceRatio', async () => {
   });
 
   void 0;
+});
+
+it('preserves linear WebGPU presentation color spaces on both canvas APIs', () => {
+  for (const colorSpace of ['srgb-linear', 'display-p3-linear'] as const) {
+    const props = {colorFormat: 'rgba16float', colorSpace} as const;
+    const canvas = new TestCanvasContext(props, false);
+    const presentation = new TestPresentationContext(props, false);
+    try {
+      expect(canvas.props.colorSpace).toBe(colorSpace);
+      expect(presentation.props.colorSpace).toBe(colorSpace);
+    } finally {
+      canvas.destroy();
+      presentation.destroy();
+    }
+  }
+});
+
+it('configures linear WebGPU canvas and presentation contexts when available', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) skip('No WebGPU device');
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('webgpu');
+  if (!context) skip('No WebGPU canvas');
+  for (const colorSpace of ['srgb-linear', 'display-p3-linear'] as const) {
+    try {
+      context.configure({
+        device: device.handle as GPUDevice,
+        format: 'rgba16float',
+        colorSpace: colorSpace as GPUCanvasConfiguration['colorSpace']
+      });
+    } catch (error) {
+      if (error instanceof TypeError) skip('Linear canvas color spaces unavailable');
+      throw error;
+    }
+    context.unconfigure();
+    const props = {canvas, colorSpace, colorFormat: 'rgba16float'} as const;
+    for (const create of [
+      () => device.createCanvasContext(props),
+      () => device.createPresentationContext(props)
+    ]) {
+      const surface = create();
+      try {
+        expect(context.getConfiguration()?.colorSpace).toBe(colorSpace);
+        expect(context.getConfiguration()?.format).toBe('rgba16float');
+      } finally {
+        surface.destroy();
+      }
+    }
+  }
 });
