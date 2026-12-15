@@ -40,23 +40,32 @@ yarn vite test/bench/bindless-tiles
 ```
 
 Open the printed local URL in a WebGPU browser. Change **Tile grid** to
-compare the two rendered images. The page decodes the globe example's local
+compare the rendered images. The page decodes the globe example's local
 [Earth image](../../../examples/showcase/globe/public/earth.jpg) into a
 512 × 256 RGBA raster, splits it into independent textures and reads back
-both render targets. It checks every channel against the input, including
+the output of each path. It checks every channel against the input, including
 tile boundaries. It needs no network tile service.
 
-| Grid | Per-tile draws | Instanced draws with a table | Slots including sampler |
-| --- | ---: | ---: | ---: |
-| 4 × 2 | 8 | 1 | 9 |
-| 8 × 4 | 32 | 1 | 33 |
-| 16 × 8 | 128 | 1 | 129 |
+| Grid | Per-tile draws | Array draws | Table draws | Slots including sampler |
+| --- | ---: | ---: | ---: | ---: |
+| 4 × 2 | 8 | 1 | 1 | 9 |
+| 8 × 4 | 32 | 1 | 1 | 33 |
+| 16 × 8 | 128 | 1 | 1 | 129 |
+
+![At 128 tiles the baseline uses 128 draws and the array and table use one draw each](./images/bindless-tiles-128.png)
 
 Chrome 159 on Apple M2 reproduced these counts with all 131,072 pixels
-matching for each grid. Chromium without the feature rendered the fallback
-and labeled it as such. The second panel then repeats the ordinary draws.
-The table path uses nearest filtering and explicit mip level zero. The
-prototype isolates sampling and draw count. It does not measure frame time,
+matching for every grid on all three paths. Chromium 151 ran the array and
+baseline paths and reused the baseline preview in the third panel.
+
+Both instanced models use a `uint32x4` attribute. The table model reads
+`[column, row, textureViewSlot, samplerSlot]`. The array model reads
+`[column, row, layer, 0]`. The layer and slot indices reach the fragment
+shader through flat interpolation. The array uses one `texture_2d_array<f32>`
+with one layer per tile, populated in reverse order before timing. All paths
+use the same nearest sampler and explicit mip level zero.
+
+The prototype isolates sampling and draw count. It does not measure frame time,
 load a live tileset or simulate deck.gl's projection, picking or cache.
 
 The [browser test](../../../modules/engine/test/api/model/bindless-tiles.spec.ts)
@@ -65,6 +74,48 @@ sampling errors and missing fragments. Run it with
 `yarn test-headless modules/engine/test/api/model/bindless-tiles.spec.ts`.
 Verify the resource-table result on a browser that exposes the feature.
 A fallback-only run establishes portable coverage.
+
+### CPU and GPU timings
+
+The page benchmarks all three grids. Use **Run again** to repeat the comparison.
+Each row shows median milliseconds per pass over 21 rounds after five warmups.
+The starting path rotates each round. Speedup divides baseline time by array or table time
+before rounding. A value above 1× favors batching. Missing features and
+unresolved timings produce dashes.
+
+- CPU measures JavaScript encoding and submission for 32 passes, each submitted
+  separately, divided by 32. The queue wait is outside the timer.
+- GPU uses a separate submission of 32 passes. Divide the interval from the
+  first pass start to the last pass end by 32 to count overlapping work once.
+  This measures throughput. CPU and GPU measurements cannot be added.
+
+All paths reuse resident textures and models. Setup, upload and readback are
+excluded. The final run of three on Apple M2 in headless Chrome 159 with
+`--enable-unsafe-webgpu --ignore-gpu-blocklist` produced these results.
+
+| Timer | Tiles | Baseline (ms) | Array (ms) | Array speedup | Table (ms) | Table speedup |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| CPU | 8 | 0.1000 | 0.0563 | 1.78× | 0.0562 | 1.78× |
+| CPU | 32 | 0.2656 | 0.0437 | 6.07× | 0.0406 | 6.54× |
+| CPU | 128 | 0.5812 | 0.0281 | 20.67× | 0.0281 | 20.67× |
+| GPU | 8 | 0.1684 | 0.1693 | 0.99× | 0.1932 | 0.87× |
+| GPU | 32 | 0.1721 | 0.1653 | 1.04× | 0.1187 | 1.45× |
+| GPU | 128 | 0.1324 | 0.1775 | 0.75× | 0.1592 | 0.83× |
+
+Across three runs at 128 tiles, CPU speedup was 19.60–23.22× for the array
+and 20.67–21.78× for the table. GPU speedup ranged from 0.75–1.14× for the
+array and 0.79–1.49× for the table. Both approaches reduced CPU work.
+Neither consistently won on the GPU. These measurements exclude the cost
+of maintaining the array or table as tiles load and expire.
+
+![Chrome 159 renders identical imagery with 32 ordinary draws, one array draw and one resource-table draw, with timing results for all grids](./images/bindless-tiles.png)
+
+<details>
+<summary>Chromium 151 fallback without resource tables</summary>
+
+![Chromium shows baseline and array timings with unavailable table results marked by dashes](./images/bindless-tiles-fallback.png)
+
+</details>
 
 ## luma.gl design
 

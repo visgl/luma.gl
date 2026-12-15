@@ -3,7 +3,9 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {webgpuAdapter, type WebGPUDevice} from '@luma.gl/core/webgpu';
-import {WIDTH, HEIGHT, renderTiles, uploadTiles} from './render-tiles';
+import {WIDTH, HEIGHT, compareTiles, uploadTiles} from './render-tiles';
+
+import {speedup, PASSES, WARMUPS, SAMPLES} from './timing';
 
 /** Output for progress and comparison results. */
 const status = document.querySelector('output')!;
@@ -20,33 +22,78 @@ function display(selector: string, pixels: Uint8Array) {
     .putImageData(new ImageData(new Uint8ClampedArray(pixels), WIDTH, HEIGHT), 0, 0);
 }
 
-/** Render both paths from identical resident textures and compare every channel. */
+/** Display time in milliseconds and isolate missing or below-resolution measurements. */
+function format(value: number | null, ratio = false) {
+  return value === null ? '—' : ratio ? value.toFixed(2) + '×' : value.toFixed(4);
+}
+
+/** Display the selected verified frames without repeating the benchmark. */
+function displayResult(result: Awaited<ReturnType<typeof compareTiles>>) {
+  const {reference, array, selected, bindless} = result;
+  display('#reference', reference.pixels);
+  display('#array', array.pixels);
+  document.querySelector('#layers')!.textContent =
+    `${array.draws} draw · ${reference.draws} layers`;
+  display('#candidate', selected.pixels);
+  document.querySelector('#ordinary')!.textContent = `${reference.draws} draws`;
+  document.querySelector('#strategy')!.textContent = bindless
+    ? 'Resource table'
+    : 'Bind group fallback';
+  document.querySelector('#draws')!.textContent = bindless
+    ? `1 draw · ${reference.draws + 1} slots`
+    : `${selected.draws} draws`;
+}
+
+/** Time every grid, checking both readbacks before publishing its row. */
 async function compare(device: WebGPUDevice, pixels: Uint8Array) {
+  const button = document.querySelector('button')!;
+  const body = document.querySelector('tbody')!;
   grid.disabled = true;
-  status.textContent = 'Drawing tiles…';
-  const tiles = uploadTiles(device, pixels, Number(grid.value));
+  button.disabled = true;
+  body.replaceChildren();
+  const results = new Map<string, Awaited<ReturnType<typeof compareTiles>>>();
   try {
-    const reference = await renderTiles(device, tiles, false);
-    const candidate = await renderTiles(device, tiles, true);
-    display('#reference', reference.pixels);
-    display('#candidate', candidate.pixels);
-    document.querySelector('#ordinary')!.textContent = `${reference.draws} draws`;
-    document.querySelector('#strategy')!.textContent = candidate.bindless
-      ? 'Resource table'
-      : 'Bind group fallback';
-    document.querySelector('#draws')!.textContent = candidate.bindless
-      ? `1 draw · ${tiles.length + 1} slots`
-      : `${candidate.draws} draws`;
-    const mismatch = reference.pixels.findIndex(
-      (value, index) => value !== pixels[index] || value !== candidate.pixels[index]
-    );
-    if (mismatch !== -1) throw new Error('Pixel mismatch at byte ' + mismatch);
-    status.textContent = candidate.bindless
-      ? 'All 131,072 pixels match the source on both paths.'
-      : 'Resource tables unavailable. Verified the portable WebGPU path against the source.';
-  } finally {
-    for (const tile of tiles) tile.destroy();
+    for (const option of Array.from(grid.options)) {
+      const tiles = uploadTiles(device, pixels, Number(option.value));
+      try {
+        status.textContent = `Measuring ${tiles.length} tiles…`;
+        const result = await compareTiles(device, tiles);
+        const {reference, array, selected, timings} = result;
+        const mismatch = pixels.findIndex(
+          (value, index) =>
+            value !== reference.pixels[index] ||
+            value !== array.pixels[index] ||
+            value !== selected.pixels[index]
+        );
+        if (mismatch !== -1) throw new Error('Pixel mismatch at byte ' + mismatch);
+        results.set(option.value, result);
+        displayResult(result);
+        const [baseline, layered, table] = timings;
+        const row = body.insertRow();
+        row.insertCell().textContent = String(tiles.length);
+        for (const metric of ['cpu', 'gpu'] as const) {
+          const first = baseline[metric];
+          row.insertCell().textContent = format(first);
+          for (const path of [layered, table]) {
+            const second = path?.[metric] ?? null;
+            row.insertCell().textContent = format(second);
+            row.insertCell().textContent = format(speedup(first, second), true);
+          }
+        }
+      } finally {
+        for (const tile of tiles) tile.destroy();
+      }
+    }
+    grid.onchange = () => displayResult(results.get(grid.value)!);
+    displayResult(results.get(grid.value)!);
     grid.disabled = false;
+    status.textContent =
+      (device.features.has('sampling-resource-table')
+        ? 'All three grids match the source on all three paths.'
+        : 'Resource tables unavailable. Per-tile and array results match the source.') +
+      (device.features.has('timestamp-query') ? '' : ' GPU timestamps unavailable.');
+  } finally {
+    button.disabled = false;
   }
 }
 
@@ -63,8 +110,12 @@ async function start() {
   const context = new OffscreenCanvas(WIDTH, HEIGHT).getContext('2d')!;
   context.drawImage(image, 0, 0, WIDTH, HEIGHT);
   const pixels = new Uint8Array(context.getImageData(0, 0, WIDTH, HEIGHT).data.buffer);
-  const device = await webgpuAdapter.create({optionalFeatures: ['sampling-resource-table']});
-  grid.onchange = () => void compare(device, pixels).catch(showError);
+  const device = await webgpuAdapter.create({
+    optionalFeatures: ['sampling-resource-table', 'timestamp-query']
+  });
+  document.querySelector('button')!.onclick = () => void compare(device, pixels).catch(showError);
+  document.querySelector('#method')!.textContent =
+    `Median of ${SAMPLES} rounds after ${WARMUPS} warmups, ${PASSES} passes per sample. CPU includes encoding and submission. GPU spans the first pass start to the last pass end in one submission. Both show milliseconds per pass. Upload, setup and readback are excluded.`;
   await compare(device, pixels);
 }
 

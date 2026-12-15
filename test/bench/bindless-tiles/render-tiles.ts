@@ -2,20 +2,29 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, Texture, type ResourceTable} from '@luma.gl/core/api';
+import {
+  Buffer,
+  Texture,
+  type Framebuffer,
+  type Sampler,
+  type ResourceTable
+} from '@luma.gl/core/api';
 import type {WebGPUDevice} from '@luma.gl/core/webgpu';
 import {Model} from '@luma.gl/engine/api';
+import {benchmarkTiles, type TileDraw} from './timing';
 
 /** Width in physical pixels. The RGBA row pitch is a multiple of 256. */
 export const WIDTH = 512;
 /** Height of the equirectangular test scene. */
 export const HEIGHT = 256;
 
-/** Draw one independent texture per tile, using the same instance layout on both paths. */
-export async function renderTiles(
+type Strategy = 'ordinary' | 'array' | 'table';
+
+/** Compare per-tile bindings, a layered texture and optional resource-table slots. */
+export async function compareTiles(
   device: WebGPUDevice,
   tiles: readonly Texture[],
-  preferTable: boolean
+  measure = true
 ) {
   if (
     !tiles.length ||
@@ -27,17 +36,40 @@ export async function renderTiles(
   if (!Number.isInteger(columns) || !Number.isInteger(rows) || columns * rows !== tiles.length) {
     throw new Error('Expected a complete grid of equal-sized tiles');
   }
-  const bindless = preferTable && device.features.has('sampling-resource-table');
+  const bindless = device.features.has('sampling-resource-table');
   using sampler = device.createSampler({minFilter: 'nearest', magFilter: 'nearest'});
   using table = bindless
     ? device.createResourceTable({size: tiles.length + 1, slots: {0: sampler}})
     : undefined;
   const records = new Uint32Array(tiles.length * 4);
+  const arrayRecords = new Uint32Array(records.length);
+  using textureArray = device.createTexture({
+    dimension: '2d-array',
+    width: tiles[0].width,
+    height: tiles[0].height,
+    depth: tiles.length,
+    format: 'rgba8unorm',
+    usage: Texture.SAMPLE | Texture.COPY_DST
+  });
   // Register in reverse order so using the instance ID as the texture slot fails visibly.
   for (let index = tiles.length - 1; index >= 0; index--) {
     const slot = table?.insert(tiles[index].view) ?? 0;
-    records.set([index % columns, Math.floor(index / columns), slot, 0], index * 4);
+    const column = index % columns;
+    const row = Math.floor(index / columns);
+    records.set([column, row, slot, 0], index * 4);
+    const layer = tiles.length - index - 1;
+    arrayRecords.set([column, row, layer, 0], index * 4);
+    device.commandEncoder.copyTextureToTexture({
+      sourceTexture: tiles[index],
+      destinationTexture: textureArray,
+      destinationOrigin: [0, 0, layer],
+      width: textureArray.width,
+      height: textureArray.height,
+      depthOrArrayLayers: 1
+    });
   }
+  device.submit();
+  using arrayInstances = device.createBuffer({data: arrayRecords, usage: Buffer.VERTEX});
   using instances = device.createBuffer({data: records, usage: Buffer.VERTEX});
   using color = device.createTexture({
     width: WIDTH,
@@ -50,37 +82,58 @@ export async function renderTiles(
     byteLength: WIDTH * HEIGHT * 4,
     usage: Buffer.COPY_DST | Buffer.MAP_READ
   });
-  const model = new Model(device, {
-    id: table ? 'table-tiles' : 'bound-tiles',
-    source: tileShader(device, table, columns, rows),
-    topology: 'triangle-strip',
-    vertexCount: 4,
-    isInstanced: true,
-    instanceCount: table ? tiles.length : 1,
-    colorAttachmentFormats: ['rgba8unorm'],
-    bufferLayout: [{name: 'tile', format: 'uint32x4', stepMode: 'instance'}],
-    attributes: {tile: instances},
-    shaderLayout: {
-      usesResourceTable: bindless,
-      attributes: [{name: 'tile', location: 0, type: 'vec4<u32>', stepMode: 'instance'}],
-      bindings: table
-        ? []
-        : [
-            {name: 'imageView', type: 'texture', group: 0, location: 0},
-            {name: 'imageSampler', type: 'sampler', group: 0, location: 1, samplerType: 'filtering'}
-          ]
-    }
-  });
-  try {
+  using ordinaryModel = createTileModel(device, instances, tiles.length, columns, rows, 'ordinary');
+  using arrayModel = createTileModel(device, arrayInstances, tiles.length, columns, rows, 'array');
+  arrayModel.setBindings({imageView: textureArray.view, imageSampler: sampler});
+  using tableModel = table
+    ? createTileModel(device, instances, tiles.length, columns, rows, 'table')
+    : undefined;
+  const resources = {device, framebuffer, tiles, instances, sampler};
+  const ordinary = makeDraw(resources, ordinaryModel, 'ordinary');
+  const layered = makeDraw(resources, arrayModel, 'array');
+  const candidate = tableModel ? makeDraw(resources, tableModel, 'table', table) : undefined;
+  // Validate one complete frame from each active path before benchmarking the same models.
+  const reference = await capture(device, color, readback, ordinary);
+  const array = await capture(device, color, readback, layered);
+  const selected = candidate ? await capture(device, color, readback, candidate) : reference;
+  const timings = measure ? await benchmarkTiles(device, ordinary, layered, candidate) : [];
+  return {reference, array, selected, bindless, timings};
+}
+
+/** Keep the same resident resources and pass parameters throughout the trial. */
+function makeDraw(
+  {
+    device,
+    framebuffer,
+    tiles,
+    instances,
+    sampler
+  }: {
+    device: WebGPUDevice;
+    framebuffer: Framebuffer;
+    tiles: readonly Texture[];
+    instances: Buffer;
+    sampler: Sampler;
+  },
+  model: Model,
+  strategy: Strategy,
+  activeTable?: ResourceTable
+): TileDraw {
+  return (timestampQuerySet, firstQuery = 0) => {
     const pass = device.beginRenderPass({
       framebuffer,
-      resourceTable: table,
+      resourceTable: activeTable,
+      ...(timestampQuerySet && {
+        timestampQuerySet,
+        beginTimestampIndex: firstQuery,
+        endTimestampIndex: firstQuery + 1
+      }),
       clearColor: [0, 0, 0, 0]
     });
     let draws = 0;
     try {
-      for (let index = 0; index < (table ? 1 : tiles.length); index++) {
-        if (!table) {
+      for (let index = 0; index < (strategy === 'ordinary' ? tiles.length : 1); index++) {
+        if (strategy === 'ordinary') {
           model.setAttributes({tile: instances}, {byteOffsets: {tile: index * 16}});
           model.setBindings({imageView: tiles[index].view, imageSampler: sampler});
         }
@@ -90,21 +143,66 @@ export async function renderTiles(
     } finally {
       pass.end();
     }
-    device.submit();
-    color.readBuffer({width: WIDTH, height: HEIGHT}, readback);
-    return {pixels: await readback.readAsync(), draws, bindless};
-  } finally {
-    model.destroy();
-  }
+
+    return draws;
+  };
+}
+/** Readback is outside both timing intervals. */
+async function capture(device: WebGPUDevice, color: Texture, readback: Buffer, draw: TileDraw) {
+  const draws = draw();
+  device.submit();
+  color.readBuffer({width: WIDTH, height: HEIGHT}, readback);
+  return {pixels: await readback.readAsync(), draws};
+}
+
+/** Create the pipeline and vertex layout once per path. */
+function createTileModel(
+  device: WebGPUDevice,
+  instances: Buffer,
+  count: number,
+  columns: number,
+  rows: number,
+  strategy: Strategy
+) {
+  const table = strategy === 'table';
+  return new Model(device, {
+    id: `${strategy}-tiles`,
+    source: tileShader(device, strategy, columns, rows),
+    topology: 'triangle-strip',
+    vertexCount: 4,
+    isInstanced: true,
+    instanceCount: strategy === 'ordinary' ? 1 : count,
+    colorAttachmentFormats: ['rgba8unorm'],
+    bufferLayout: [{name: 'tile', format: 'uint32x4', stepMode: 'instance'}],
+    attributes: {tile: instances},
+    shaderLayout: {
+      usesResourceTable: table,
+      attributes: [{name: 'tile', location: 0, type: 'vec4<u32>', stepMode: 'instance'}],
+      bindings: table
+        ? []
+        : [
+            {
+              name: 'imageView',
+              type: 'texture',
+              viewDimension: strategy === 'array' ? '2d-array' : '2d',
+              group: 0,
+              location: 0
+            },
+            {name: 'imageSampler', type: 'sampler', group: 0, location: 1, samplerType: 'filtering'}
+          ]
+    }
+  });
 }
 
 /** Pass integer view and sampler indices through the quad without interpolation. */
 function tileShader(
   device: WebGPUDevice,
-  table: ResourceTable | undefined,
+  strategy: Strategy,
   columns: number,
   rows: number
 ): string {
+  const table = strategy === 'table';
+  const array = strategy === 'array';
   const extension = device.handle.features.has('chromium-experimental-sampling-resource-table')
     ? 'chromium_experimental_resource_table'
     : 'resource_table';
@@ -112,7 +210,7 @@ function tileShader(
     table
       ? 'enable ' + extension + ';'
       : `
-@group(0) @binding(0) var imageView: texture_2d<f32>;
+@group(0) @binding(0) var imageView: ${array ? 'texture_2d_array' : 'texture_2d'}<f32>;
 @group(0) @binding(1) var imageSampler: sampler;`
   }
 struct TileVertex {
@@ -132,7 +230,7 @@ struct TileVertex {
   let imageSampler = getResource<sampler>(input.slots.y);`
       : ''
   }
-  return textureSampleLevel(imageView, imageSampler, input.uv, 0.0);
+  return textureSampleLevel(imageView, imageSampler, input.uv, ${array ? 'input.slots.x, ' : ''}0.0);
 }`;
 }
 
@@ -159,7 +257,7 @@ export function uploadTiles(device: WebGPUDevice, pixels: Uint8Array, size: numb
           width: size,
           height: size,
           format: 'rgba8unorm',
-          usage: Texture.SAMPLE | Texture.COPY_DST
+          usage: Texture.SAMPLE | Texture.COPY_DST | Texture.COPY_SRC
         });
         tiles.push(tile);
         tile.writeData(data);
