@@ -8,13 +8,13 @@
 <style>
 * {box-sizing:border-box}
 body {margin:0;background:#10181f;color:#eff6fb;font:16px/1.5 system-ui}
-main {max-width:1120px;margin:4vh auto;padding:0 32px}
+main {max-width:1240px;margin:4vh auto;padding:0 32px}
 header,figcaption {display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
 h1 {font-size:clamp(30px,5vw,54px);letter-spacing:-.045em;margin:.15em 0}
 small {color:#69e4cc;font:600 13px monospace;letter-spacing:.12em}
 select {margin-left:8px;border-radius:6px;background:#223541;color:inherit;padding:8px 12px;font:inherit;border:1px solid #506672}
 p {color:#bdcfda;margin:0 0 22px}
-section {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:32px}
+section {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(308px,100%),1fr));gap:24px}
 figure {margin:0} canvas {display:block;width:100%;aspect-ratio:2;background:#16262f;margin-top:12px}
 strong {color:#69e4cc;font:14px monospace} output {display:block;border-top:1px solid #38505d;margin-top:32px;padding:18px 0}
 button {border:1px solid #47666d;background:#172932;color:#69e4cc;border-radius:6px;font:inherit;padding:6px 14px;cursor:pointer}
@@ -22,8 +22,8 @@ button:disabled {opacity:.5;cursor:progress} h2 {font-size:19px;margin:0}
 table {border-collapse:collapse;width:100%;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
 th,td {padding:9px 12px;border-bottom:1px solid #30444f}
 th {color:#b6cbd8;font-weight:500;font-size:14px}
-td:nth-child(3n+1):not(:first-child) {color:#69e4cc;background:#15282f;font-weight:600}
-td:first-child,th:first-child {text-align:left}
+td:nth-child(4),td:nth-child(6),td:nth-child(9),td:nth-child(11) {color:#69e4cc;background:#15282f;font-weight:600}
+td:first-child,th[rowspan] {text-align:left}
 div {overflow-x:auto;margin:12px 0} footer {color:#a8becb;font-size:14px;margin-bottom:30px}
 output {margin-top:14px;border-top:0;padding:0 0 24px;color:#b6cbd8}
 </style>
@@ -33,17 +33,21 @@ output {margin-top:14px;border-top:0;padding:0 0 24px;color:#b6cbd8}
 <small>LUMA.GL / WEBGPU</small>
 <header><h1>Tiled imagery</h1>
 <label>Tile grid <select disabled><option value="128">4 × 2</option><option value="64" selected>8 × 4</option><option value="32">16 × 8</option></select></label></header>
-<p>Each tile has its own texture. All tiles share one sampler.</p>
+<p>Compare independent textures with a single layered texture. All paths share one sampler.</p>
 <section>
 <figure><figcaption>Per-tile bindings <strong id="ordinary"></strong></figcaption><canvas id="reference" aria-label="Image from individual tile draws"></canvas></figure>
+<figure><figcaption>2D texture array <strong id="layers"></strong></figcaption><canvas id="array" aria-label="Image from one instanced texture array draw"></canvas></figure>
 <figure><figcaption><span id="strategy">Resource table</span> <strong id="draws"></strong></figcaption><canvas id="candidate" aria-label="Image from the selected sampling strategy"></canvas></figure>
 </section>
 <output>Loading Earth imagery…</output>
 <header><h2>Time per pass · ms</h2><button disabled>Run again</button></header>
 <div><table aria-label="CPU and GPU time in milliseconds">
-<thead><tr><th>Tiles</th><th>CPU baseline</th><th>CPU table</th><th>CPU speedup</th><th>GPU baseline</th><th>GPU table</th><th>GPU speedup</th></tr></thead>
+<thead>
+<tr><th rowspan="2">Tiles</th><th colspan="5" style="text-align:center">CPU · encode and submit</th><th colspan="5" style="text-align:center">GPU · render passes</th></tr>
+<tr><th>Baseline</th><th>Array</th><th>Array speedup</th><th>Table</th><th>Table speedup</th><th>Baseline</th><th>Array</th><th>Array speedup</th><th>Table</th><th>Table speedup</th></tr>
+</thead>
 <tbody></tbody></table></div>
-<footer>Speedup = per-tile draws ÷ table draw. Above 1× favors the table. A dash indicates unavailable or unresolved timing.<br><span id="method"></span></footer>
+<footer>Speedup = baseline time ÷ array or table time. Above 1× favors batching. A dash indicates unavailable or unresolved timing.<br><span id="method"></span></footer>
 </main>
 <script type="module" src="./app.ts"></script>
 </body>

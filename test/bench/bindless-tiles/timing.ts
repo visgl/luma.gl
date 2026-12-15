@@ -72,12 +72,17 @@ async function sample(
   return {cpu, gpu: gpuMilliseconds(await queries.readResults(), PASSES)};
 }
 
-/** Alternate path order and wait for each batch before timing the next one. */
-export async function benchmarkTiles(device: WebGPUDevice, ordinary: TileDraw, table?: TileDraw) {
+/** Rotate path order and wait for each batch before timing the next one. */
+export async function benchmarkTiles(
+  device: WebGPUDevice,
+  ordinary: TileDraw,
+  layered: TileDraw,
+  table?: TileDraw
+) {
   using queries = device.features.has('timestamp-query')
     ? device.createQuerySet({type: 'timestamp', count: 4})
     : undefined;
-  const paths = table ? [ordinary, table] : [ordinary];
+  const paths = table ? [ordinary, layered, table] : [ordinary, layered];
   const samples = paths.map(() => ({cpu: [] as number[], gpu: [] as number[]}));
   await device.handle.queue.onSubmittedWorkDone();
   for (let round = 0; round < WARMUPS + SAMPLES; round++) {

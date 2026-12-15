@@ -29,8 +29,11 @@ function format(value: number | null, ratio = false) {
 
 /** Display the selected verified frames without repeating the benchmark. */
 function displayResult(result: Awaited<ReturnType<typeof compareTiles>>) {
-  const {reference, selected, bindless} = result;
+  const {reference, array, selected, bindless} = result;
   display('#reference', reference.pixels);
+  display('#array', array.pixels);
+  document.querySelector('#layers')!.textContent =
+    `${array.draws} draw · ${reference.draws} layers`;
   display('#candidate', selected.pixels);
   document.querySelector('#ordinary')!.textContent = `${reference.draws} draws`;
   document.querySelector('#strategy')!.textContent = bindless
@@ -55,22 +58,27 @@ async function compare(device: WebGPUDevice, pixels: Uint8Array) {
       try {
         status.textContent = `Measuring ${tiles.length} tiles…`;
         const result = await compareTiles(device, tiles);
-        const {reference, selected, timings} = result;
+        const {reference, array, selected, timings} = result;
         const mismatch = pixels.findIndex(
-          (value, index) => value !== reference.pixels[index] || value !== selected.pixels[index]
+          (value, index) =>
+            value !== reference.pixels[index] ||
+            value !== array.pixels[index] ||
+            value !== selected.pixels[index]
         );
         if (mismatch !== -1) throw new Error('Pixel mismatch at byte ' + mismatch);
         results.set(option.value, result);
         displayResult(result);
-        const [baseline, table] = timings;
+        const [baseline, layered, table] = timings;
         const row = body.insertRow();
         row.insertCell().textContent = String(tiles.length);
         for (const metric of ['cpu', 'gpu'] as const) {
           const first = baseline[metric];
-          const second = table?.[metric] ?? null;
           row.insertCell().textContent = format(first);
-          row.insertCell().textContent = format(second);
-          row.insertCell().textContent = format(speedup(first, second), true);
+          for (const path of [layered, table]) {
+            const second = path?.[metric] ?? null;
+            row.insertCell().textContent = format(second);
+            row.insertCell().textContent = format(speedup(first, second), true);
+          }
         }
       } finally {
         for (const tile of tiles) tile.destroy();
@@ -81,8 +89,8 @@ async function compare(device: WebGPUDevice, pixels: Uint8Array) {
     grid.disabled = false;
     status.textContent =
       (device.features.has('sampling-resource-table')
-        ? 'All three grids match the source on both paths.'
-        : 'Resource tables unavailable. Only per-tile rendering was measured.') +
+        ? 'All three grids match the source on all three paths.'
+        : 'Resource tables unavailable. Per-tile and array results match the source.') +
       (device.features.has('timestamp-query') ? '' : ' GPU timestamps unavailable.');
   } finally {
     button.disabled = false;

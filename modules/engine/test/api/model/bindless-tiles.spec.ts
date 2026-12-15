@@ -23,7 +23,7 @@ function makePixels(): Uint8Array {
   return pixels;
 }
 
-it('renders independent imagery tiles with ordinary bindings and optional table slots', async ({
+it('renders independent imagery tiles with ordinary bindings, array layers and optional table slots', async ({
   skip
 }) => {
   const device = await getWebGPUTestDevice();
@@ -31,11 +31,12 @@ it('renders independent imagery tiles with ordinary bindings and optional table 
   const expected = makePixels();
   const tiles = uploadTiles(device, expected, 64);
   try {
-    const {reference, selected, bindless} = await compareTiles(device, tiles, false);
+    const {reference, array, selected, bindless} = await compareTiles(device, tiles, false);
     expect(bindless).toBe(device.features.has('sampling-resource-table'));
     expect(reference.draws).toBe(32);
+    expect(array.draws).toBe(1);
     expect(selected.draws).toBe(bindless ? 1 : 32);
-    for (const {pixels} of [reference, selected]) {
+    for (const {pixels} of [reference, array, selected]) {
       expect(pixels.length).toBe(expected.length);
       expect(pixels.findIndex((value, index) => value !== expected[index])).toBe(-1);
     }
