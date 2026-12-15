@@ -16,7 +16,10 @@ async function readRow(texture: Texture): Promise<Uint8Array> {
   try {
     device.submit();
     texture.readBuffer({width, height: 1}, readback);
-    return (await readback.readAsync()).slice(0, width * 4);
+    return (await readback.readAsync()).slice(
+      0,
+      width * (texture.format === 'rgba16float' ? 8 : 4)
+    );
   } finally {
     readback.destroy();
   }
@@ -138,5 +141,31 @@ it.each(backends)('matches the color chain crop at zero coverage on $backend', a
     sourceTexture.destroy();
     maskTexture.destroy();
     canvas.setDrawingBufferSize(...previousSize);
+  }
+});
+
+it('preserves sub-byte coverage at zero radius on WebGPU', async context => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return context.skip();
+  // Half-float 2^-10 rounds to zero if either intermediate texture uses rgba8unorm.
+  const coverage = 0x1400;
+  const mask = device.createTexture({
+    width: 1,
+    height: 1,
+    format: 'rgba16float',
+    data: new Uint16Array([coverage, 0, 0, 0x3c00])
+  });
+  const renderer = new EffectRenderer(device, {
+    colorFormat: 'rgba16float',
+    effects: [{effect: featherMaskEffect, options: {radius: 0}}]
+  });
+  try {
+    renderer.resize([1, 1]);
+    const output = renderer.renderToTexture({sourceTexture: mask})!;
+    const pixels = await readRow(output);
+    expect(new Uint16Array(pixels.buffer, pixels.byteOffset, 1)[0]).toBe(coverage);
+  } finally {
+    renderer.destroy();
+    mask.destroy();
   }
 });

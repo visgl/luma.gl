@@ -7,7 +7,7 @@ import type {
   EffectDefinition
 } from '../../../../api/passes/effect-renderer';
 import type {FullscreenEffectModule} from '../../../../api/passes/fullscreen-effect-module';
-import {DETAIL_RESOURCES, makeDetailBlurPasses} from '../detail/detail-blur';
+import {makeDetailBlurPasses} from '../detail/detail-blur';
 
 /** Feather radius in output pixels. Zero preserves the original coverage. */
 export type FeatherMaskProps = {radius?: number};
@@ -31,6 +31,9 @@ vec4 maskCoverage_filterColor_ext(vec4 color, vec2 size, vec2 uv) {
 /** Horizontal and vertical coverage blur share the standard Gaussian kernel. */
 const blurPasses = makeDetailBlurPasses('featherMaskBlur', 8);
 
+/** Inherit the renderer format so floating-point masks retain small coverage values. */
+const coverageTarget = {sampler: {minFilter: 'linear', magFilter: 'linear'}} as const;
+
 /** Default feather radius with a public numeric option type. */
 const featherMaskDefaults: FeatherMaskProps = {radius: 8};
 
@@ -39,7 +42,7 @@ export const featherMaskEffect = {
   name: 'featherMask',
   optionDefaults: featherMaskDefaults,
   optionUniforms: {[blurPasses[0].module.name]: {radius: {option: 'radius'}}},
-  resources: {mask: DETAIL_RESOURCES.horizontal, horizontal: DETAIL_RESOURCES.horizontal},
+  resources: {mask: coverageTarget, horizontal: coverageTarget},
   passes: [
     {kind: 'filter', module: maskCoverage, output: 'mask'},
     {...blurPasses[0], inputs: {sourceTexture: 'mask'}},
