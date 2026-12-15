@@ -89,6 +89,8 @@ for (const backend of ['webgpu', 'webgl'] as const) {
       expect(await readPixel(2, bottomRow)).toEqual([0, 0, 0, 255]);
       const adjusted = await readPixel(2, topRow);
       // The clip shows the green half of the image while leaving the red half untouched.
+      // The scene already wrote green here. Sepia must add red inside the clip.
+      expect(adjusted[0]).toBeGreaterThan(50);
       expect(adjusted[1]).toBeGreaterThan(adjusted[0]);
       expect(adjusted[1]).toBeGreaterThan(150);
     } finally {
