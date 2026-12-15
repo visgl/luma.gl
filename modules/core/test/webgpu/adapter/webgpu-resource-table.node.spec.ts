@@ -40,6 +40,7 @@ it('rejects sampling tables on unsupported devices', () => {
 it('forwards native slot operations and pass bindings while borrowing entries', () => {
   const nativeTable = {insert: vi.fn(() => 5), update: vi.fn(), remove: vi.fn(), destroy: vi.fn()};
   const handle = {
+    features: new Set<string>(),
     createResourceTable: vi.fn(() => nativeTable),
     createPipelineLayout: vi.fn(() => ({}))
   };
@@ -79,9 +80,15 @@ it('forwards native slot operations and pass bindings while borrowing entries', 
     expect(nativeTable.insert).toHaveBeenCalledWith(sampler.handle);
     table.update(2, texture.view);
     expect(nativeTable.update).toHaveBeenCalledWith(2, texture.view.handle);
+    expect(table.supportsCompute).toBe(true);
     pass.setResourceTable(table);
     pass.setResourceTable(null);
     expect(setResourceTable.mock.calls).toEqual([[nativeTable], [null]]);
+    handle.features.add(experimental);
+    Object.assign(device.info, {gpuArchitecture: 'metal-3'});
+    expect(table.supportsCompute).toBe(false);
+    expect(() => pass.setResourceTable(table)).toThrow();
+    expect(setResourceTable).toHaveBeenCalledTimes(2);
     table.remove(slot);
     expect(nativeTable.remove).toHaveBeenCalledWith(5);
     expect(sampler.owner).toBeUndefined();
@@ -118,7 +125,7 @@ it('initializes sparse borrowed slots by index and releases partial tables on fa
   const base = new NullDevice({});
   const sampler = base.createSampler({});
   const texture = base.createTexture({width: 1, height: 1});
-  const slots = [texture.view, null, sampler] as const;
+  const slots = {0: texture.view, 2: sampler};
   const update = vi.fn();
   const destroy = vi.fn();
   const createResourceTable = vi.fn(() => ({update, destroy}));
@@ -129,6 +136,8 @@ it('initializes sparse borrowed slots by index and releases partial tables on fa
   const create = WebGPUDevice.prototype.createResourceTable.bind(device);
   try {
     expect(() => create({size: 2, slots})).toThrow();
+    expect(() => create({slots: {[-1]: sampler}})).toThrow();
+    expect(() => create({slots: {1.5: sampler}})).toThrow();
     expect(createResourceTable).not.toHaveBeenCalled();
     const table = create({slots});
     expect(table.size).toBe(3);
@@ -139,7 +148,7 @@ it('initializes sparse borrowed slots by index and releases partial tables on fa
     ]);
     expect(table.props).not.toHaveProperty('slots');
     table.destroy();
-    const reserved = create({size: 16, slots});
+    const reserved = create({size: 16, slots: {0: texture.view, 1: sampler}});
     expect(reserved.size).toBe(16);
     reserved.destroy();
     update

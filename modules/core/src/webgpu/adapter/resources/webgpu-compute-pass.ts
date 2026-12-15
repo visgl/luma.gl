@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {
+  assert,
   ComputePass,
   ComputePassProps,
   type ResourceTable,
@@ -65,6 +66,8 @@ export class WebGPUComputePass extends ComputePass {
   }
 
   override setResourceTable(table: ResourceTable | null): void {
+    // Some experimental backends only implement resource tables for render passes.
+    assert(!table || table.supportsCompute);
     const pass = this.handle as GPUComputePassEncoder & {setResourceTable(handle: unknown): void};
     pass.setResourceTable(table?.handle ?? null);
   }

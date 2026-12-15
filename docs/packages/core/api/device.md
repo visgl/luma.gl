@@ -436,6 +436,7 @@ device feature before creating a table. Other devices should keep using bind gro
 
 ```ts
 if (device.features.has('sampling-resource-table')) {
+  const texture = device.createTexture({width: 1, height: 1, usage: Texture.SAMPLE | Texture.COPY_DST});
   const table = device.createResourceTable({size: 1024});
   const slot = table.insert(texture.view);
   const samplerSlot = table.insert(sampler);
@@ -448,34 +449,42 @@ if (device.features.has('sampling-resource-table')) {
   table.remove(slot);
   table.remove(samplerSlot);
   table.destroy();
+  texture.destroy();
 }
 ```
 
+Chromium's experimental implementation requires sample-only views. The
+default texture also allows rendering, so request `Texture.SAMPLE | Texture.COPY_DST`
+for textures that you upload and sample.
+
 #### Initial slots
 
-Use `slots` to populate the table at creation. Each array index is the shader
-slot. Each slot holds one `TextureView` or one `Sampler`. A `null` entry leaves
-that slot available without shifting later entries. Multiple views can share
-a sampler by using the same sampler index.
+Use `insert` when a material needs an index assigned at runtime. Use `slots`
+when the shader or material already defines the indices. Each index holds
+one `TextureView` or one `Sampler`. Several views can share one sampler index.
 
 ```ts
+const BASE_COLOR = 0;
+const LINEAR_SAMPLER = 2;
 const table = device.createResourceTable({
-  slots: [texture.view, null, sampler]
+  slots: {[BASE_COLOR]: texture.view, [LINEAR_SAMPLER]: sampler}
 });
-// The view is at slot 0 and the sampler at slot 2.
 table.update(1, otherTexture.view);
-// Both views can use the sampler at slot 2.
 ```
 
-`table.size` defaults to the array length. Supply a larger `size` to reserve
-capacity or just `size` to start empty. Capacity must be positive and at least
-the array length. Initial slots have the same borrowing rules as `update`.
+`table.size` defaults to the highest supplied index plus one. Omitted indices
+are vacant. Supply a larger `size` to reserve
+capacity or just `size` to start empty. Initial slots borrow their resources.
 
 #### Pass scope
 
 A render pass can use one resource table, selected when the pass begins. All
 draws in that pass share it. Start a new render pass to change tables. For
-compute, call `computePass.setResourceTable(table)` before dispatch. Only one
+compute, first check `table.supportsCompute`. Chromium's experimental Metal
+implementation can lose the device when dispatching with a table. luma.gl
+rejects that binding on recognized Metal adapters. Keep a bind group fallback.
+
+Call `computePass.setResourceTable(table)` before dispatch. Only one
 table is active at a time, but you can switch tables between dispatches or
 clear the binding with `computePass.setResourceTable(null)`. Both kinds of pass
 can also use ordinary bind groups.
