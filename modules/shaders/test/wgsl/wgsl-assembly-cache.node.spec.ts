@@ -47,6 +47,22 @@ it('evicts the least recently used result at the byte limit and skips oversized 
   expect(cache.get('c')).toBeDefined();
 });
 
+it('charges the same bytes for equal-length source strings regardless of JSON escaping', () => {
+  const output = {
+    source: 'x'.repeat(256),
+    bindingTable: [],
+    bindingAssignments: [],
+    shaderLayout: null
+  };
+  const cache = new WGSLAssemblyCache(800);
+  cache.put('a', output);
+  expect(cache.get('a')).toEqual(output);
+  const escaped = {...output, source: '\n"\\\t'.repeat(64)};
+  cache.put('b', escaped);
+  expect(cache.get('b')).toEqual(escaped);
+  expect(cache.get('a')).toBeUndefined();
+});
+
 it('uses the current uniform callback on a hit and invalidates changed source', () => {
   const {run, store} = fixture();
   const first = run({...moduleA, getUniforms: () => ({scale: 1})});
